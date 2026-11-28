@@ -721,6 +721,10 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/guards.ts` | EMPTIED_LINES, MALFORMED, CLOSER_RE, isCloserSentence, trimClosers, OBJECTION_RE |
 | `backend/src/lib/guestControlsNotice.ts` | noticeGuestsWithoutControls |
 | `backend/src/lib/healthSnapshot.ts` | __resetChatPauseTrackingForTests, collectHealth |
+| `backend/src/lib/hear.ts` | createHearState, decideSoundEvent |
+| `backend/src/lib/hearNotify.ts` | notifySoundEvent |
+| `backend/src/lib/hearSampler.ts` | createHearSampler, attachHearSampler, __resetHearSamplerCapForTests |
+| `backend/src/lib/hearStack.ts` | classifyWindow |
 | `backend/src/lib/heldBack.ts` | heldBackView |
 | `backend/src/lib/hlc.ts` | nextHlc, seedHlc, __resetHlcForTests, HLC_BEARING_TABLES, seedHlcFromDatabase |
 | `backend/src/lib/homeCardQueries.ts` | isFixedHomeCardQuery |
