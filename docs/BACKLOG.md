@@ -2647,6 +2647,7 @@ Design: [smart home through Home Assistant](design/smart-home-2026-10-17.md) (20
       feeds a real multi-source answer. Reading a calendar is itself a
       lookup (Priority 1 by the Skills rule above) - it's the auth/sync
       plumbing underneath that makes this L-sized, not the read.
+    Status 2026-11-28: first read-only slice built, wired to nothing and off by default: `backend/src/lib/calendar/ics.ts` (ICS parser, simple daily/weekly/monthly/yearly repeats, a household calendar record, and `readCalendar`, whose result is marked tainted with source `calendar_event` and fenced as untrusted text; a titles-only mode for lower age bands). Tests `backend/tests/calendarIcs.test.ts` with fixture `backend/tests/fixtures/calendar/family.ics`. Left: the tool registration and its taint entry in `turnMachine/nodes/policy.ts` (the run counts as tainted when a `calendar_event` item is in context), storage of the calendar records and the feed URL fetch with its egress allowance, the per-person read grant, any write (out of scope: no sending, no writes).
     Design: [mcp-connectors-survey-2026-10-03](plans/mcp-connectors-survey-2026-10-03.md)
 - [ ] **Email search** (L) - doesn't exist. No permission-vocab slot fits
       inbox access yet; needs its own consent design (see `docs/dev.md`'s
