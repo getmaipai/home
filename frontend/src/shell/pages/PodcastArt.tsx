@@ -28,7 +28,7 @@ export function useArtTint(src: string | null | undefined, target: RefObject<HTM
         let r = 0, g = 0, b = 0;
         for (let i = 0; i < data.length; i += 4) { r += data[i]!; g += data[i + 1]!; b += data[i + 2]!; }
         const n = (data.length / 4) * 255;
-        if (live) element.style.backgroundImage = `linear-gradient(to bottom, color-mix(in oklab, color(srgb ${r / n} ${g / n} ${b / n}) 40%, var(--background)), var(--background))`;
+        if (live) element.style.backgroundImage = `linear-gradient(to bottom, color-mix(in oklab, color(srgb ${r / n} ${g / n} ${b / n}) 60%, var(--background)), var(--background))`;
       } catch { /* a tainted canvas: keep the muted gradient */ }
     };
     image.src = src;
