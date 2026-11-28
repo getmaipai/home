@@ -18,6 +18,9 @@ type Row = { id: string; title: string; channel?: string; author?: string; thumb
 
 const t = (id: string) => i18n._({ id, message: id });
 
+/** The show an episode row belongs to: its channel, else the part of the meta line after the date, else its own title. */
+const showNameOf = (row: Row) => row.channel || (row.meta ?? "").split(" · ").slice(1).join(" · ") || row.title;
+
 /** Package data rows for a page block; an error or no answer is an empty list, so the block simply draws nothing. */
 function useRows(key: string, dataId: string, params: Record<string, unknown>, enabled = true) {
   return useQuery({ queryKey: ["podcasts", "browse", key, dataId, params], queryFn: async () => { try { return await api.appData<Row[]>("podcasts", dataId, params); } catch { return []; } }, enabled, staleTime: 60_000 });
@@ -55,7 +58,7 @@ function UpNextEpisode({ row, onOpen }: { row: Row; onOpen: () => void }) {
   const play = () => { void host?.onPlay(row.id, row as unknown as Record<string, unknown>); };
   return <article data-slot="podcast-up-next" className="flex w-44 shrink-0 flex-col gap-2 sm:w-56">
     <button type="button" aria-label={row.title} onClick={onOpen} className="flex flex-col gap-2 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring">
-      <PodcastArt src={row.thumbnail} title={row.channel || row.title} className="w-full" />
+      <PodcastArt src={row.thumbnail} title={showNameOf(row)} className="w-full" />
       <span className="line-clamp-1 text-caption text-muted-foreground">{row.meta}</span>
       <span className="line-clamp-2 text-body font-semibold text-foreground">{row.title}</span>
     </button>

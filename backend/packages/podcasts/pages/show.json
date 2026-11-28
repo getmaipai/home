@@ -29,48 +29,6 @@
       }
     },
     {
-      "type": "picker",
-      "state": "filter",
-      "label": "Filter",
-      "variant": "pill",
-      "placeholder": "All episodes",
-      "leading": [
-        {
-          "value": "all",
-          "label": "All episodes"
-        },
-        {
-          "value": "unplayed",
-          "label": "Unplayed"
-        }
-      ]
-    },
-    {
-      "type": "picker",
-      "state": "order",
-      "label": "Sort",
-      "variant": "pill",
-      "placeholder": "Newest",
-      "leading": [
-        {
-          "value": "latest",
-          "label": "Newest"
-        },
-        {
-          "value": "oldest",
-          "label": "Oldest"
-        },
-        {
-          "value": "top",
-          "label": "Top"
-        },
-        {
-          "value": "seasons",
-          "label": "Seasons"
-        }
-      ]
-    },
-    {
       "type": "section",
       "condition": "order == 'seasons'",
       "children": [

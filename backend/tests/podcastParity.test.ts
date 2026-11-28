@@ -177,9 +177,10 @@ describe("the pages", () => {
 
   test("the show page has Latest, Top and Seasons, and Follow or Following by state", () => {
     const body = read("show").body as Array<Record<string, any>>;
-    const order = body.find((node) => node.type === "picker" && node.state === "order")!;
-    expect(order.variant).toBe("pill");
-    expect(order.leading.map((option: { value: string }) => option.value)).toEqual(["latest", "oldest", "top", "seasons"]);
+    // Filter and Sort pills are the frontend PodcastShowToolbar (one line); the list reads their state.
+    expect(body.some((node) => node.type === "picker" && (node.state === "order" || node.state === "filter"))).toBe(false);
+    const list = (body.find((node) => node.heading === "Episodes")!.children as Array<Record<string, any>>)[0]!;
+    expect(list.bind.params).toMatchObject({ sort: "$state.order", filter: "$state.filter" });
     const seasons = body.find((node) => node.type === "section" && node.condition === "order == 'seasons'")!;
     expect(seasons.children[0]).toMatchObject({ type: "picker", state: "season", variant: "pill" });
     // The header (art, title, Follow or Following, Skip settings) is the frontend PodcastShowHeader; the page has no banner.

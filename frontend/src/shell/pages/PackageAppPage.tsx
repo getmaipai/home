@@ -39,6 +39,7 @@ import { PodcastSegmentsPage } from "@/shell/pages/PodcastSegmentsPage";
 import { PodcastShowSkipSettingsAction, PodcastSkipSettingsPage } from "@/shell/pages/PodcastSkipSettingsPage";
 import { PodcastTimeSaved } from "@/shell/pages/PodcastTimeSaved";
 import { PodcastShowHeader } from "@/shell/pages/PodcastShowHeader";
+import { PodcastShowToolbar } from "@/shell/pages/PodcastShowToolbar";
 import { PodcastCategoriesPage } from "@/shell/pages/PodcastCategoriesPage";
 import { PodcastHome, PodcastNew, PodcastSearch } from "@/shell/pages/PodcastBrowse";
 
@@ -308,6 +309,7 @@ export function PackageAppPage({ person }: { person: Roster }) {
           {packageId === "podcasts" && pageId === "index" ? <PodcastHome /> : null}
           {packageId === "podcasts" && pageId === "new-episodes" ? <PodcastNew /> : null}
           {packageId === "podcasts" && pageId === "show" ? <PodcastShowHeader showId={String(arrivedState.id ?? new URLSearchParams(location.search).get("id") ?? "")} /> : null}
+          {packageId === "podcasts" && pageId === "show" ? <PodcastShowToolbar /> : null}
           {packageId === "podcasts" && pageId === "search" && (arrivedState.genre || new URLSearchParams(location.search).get("genre")) ? <h2 className="px-4 pt-4 text-title font-semibold">{String(arrivedState.category ?? new URLSearchParams(location.search).get("category") ?? "")}</h2> : null}
           {packageId === "podcasts" && pageId === "categories" ? <PodcastCategoriesPage /> : packageId === "podcasts" && pageId === "search" && !arrivedState.genre && !new URLSearchParams(location.search).get("genre") ? <PodcastSearch /> : isStudioPage(packageId, pageId) ? <MusicStudioPage pageId={pageId} search={location.search} adult={person.age_band === "adult"} /> : packageId === "weather" && pageId === "index" ? null : <ArticleSpeechBridge><SchemaPage key={`${packageId}/${pageId}`} page={doc} packageId={packageId} hideTitle sidebar={sidebarProps !== null} /></ArticleSpeechBridge>}
           {media && packageId !== "audio" && isMediaPlayPage(packageId, pageId) ? <div className="flex max-sm:hidden"><MinimizeButton appHome={`/apps/${packageId}`} /></div> : null}
