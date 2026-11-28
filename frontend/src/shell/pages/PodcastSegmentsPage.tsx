@@ -5,7 +5,6 @@ import { api, type Roster } from "@/lib/api";
 import { useAudioSession } from "@/shell/audioSessionContext";
 import { Badge } from "@maipai/ui/src/ui/badge";
 import { Button } from "@maipai/ui/src/dashboard/components/ui/button";
-import { Alert, AlertDescription } from "@maipai/ui/src/dashboard/components/ui/alert";
 import { skipSourceLabel } from "@/shell/skip/skipPlan";
 
 const segmentKindLabel = (kind: string) => ({ ad: i18n._({ id: "Ad", message: "Ad" }), sponsor: i18n._({ id: "Sponsor", message: "Sponsor" }), bumper: i18n._({ id: "Break bumper", message: "Break bumper" }), selfpromo: i18n._({ id: "Self-promotion", message: "Self-promotion" }), intro: i18n._({ id: "Intro", message: "Intro" }), outro: i18n._({ id: "Outro", message: "Outro" }), recap: i18n._({ id: "Recap", message: "Recap" }), filler: i18n._({ id: "Filler", message: "Filler" }) }[kind] ?? kind);
@@ -24,11 +23,11 @@ export function PodcastSegmentsPage({ person, id }: { person: Roster; id: string
   const canReview = person.age_band === "adult";
   if (!canReview) return null;
   if (query.isPending) return <p role="status">{i18n._({ id: "Loading episode segments…", message: "Loading episode segments…" })}</p>;
-  if (query.isError) return <section><Alert variant="destructive"><AlertDescription>{i18n._({ id: "Could not load this episode’s segment details. Playback is still available; reload to try again.", message: "Could not load this episode’s segment details. Playback is still available; reload to try again." })}</AlertDescription></Alert></section>;
+  if (query.isError) return <p className="text-body text-muted-foreground">{i18n._({ id: "Ad skipping details could not be loaded. The episode plays normally.", message: "Ad skipping details could not be loaded. The episode plays normally." })}</p>;
   const data = query.data;
-  if (!data || data.state === "not_processed") return <p className="text-body text-muted-foreground">{i18n._({ id: "This saved episode has not been analyzed yet. Save a copy to check for breaks.", message: "This saved episode has not been analyzed yet. Save a copy to check for breaks." })}</p>;
-  if (data.state === "queued" || data.state === "processing") return <p role="status" className="text-body text-muted-foreground">{i18n._({ id: "Processing. You can keep listening while Stack checks this saved copy.", message: "Processing. You can keep listening while Stack checks this saved copy." })}</p>;
-  if (data.state === "offline" || data.state === "unavailable") return <section><Alert variant="destructive"><AlertDescription>{data.reason ?? i18n._({ id: "Stack is offline. Playback remains available; try again later.", message: "Stack is offline. Playback remains available; try again later." })}</AlertDescription></Alert></section>;
+  if (!data || data.state === "not_processed") return <p className="text-body text-muted-foreground">{i18n._({ id: "This episode has not been checked for ads yet.", message: "This episode has not been checked for ads yet." })}</p>;
+  if (data.state === "queued" || data.state === "processing") return <p role="status" className="text-body text-muted-foreground">{i18n._({ id: "Checking this episode for ads. You can keep listening.", message: "Checking this episode for ads. You can keep listening." })}</p>;
+  if (data.state === "offline" || data.state === "unavailable") return <p className="text-body text-muted-foreground">{i18n._({ id: "Ad skipping is not available right now, so this episode has no skip marks. It plays normally.", message: "Ad skipping is not available right now, so this episode has no skip marks. It plays normally." })}</p>;
   const segments = [...(data.segments ?? [])].sort((a, b) => a.start - b.start);
   const saveMissingRange = (end: number) => {
     if (markStart === null || end <= markStart) { setMessage(i18n._({ id: "Mark an end time after the start time, then send the range.", message: "Mark an end time after the start time, then send the range." })); return; }

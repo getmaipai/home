@@ -2037,7 +2037,7 @@ msgid "Activity was not cleared"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:11
+#: src/shell/pages/PodcastSegmentsPage.tsx:10
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:15
 msgid "Ad"
 msgstr ""
@@ -2053,7 +2053,17 @@ msgid "setting.podcasts.skip.ad.shows.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:46
+#: src/shell/pages/PodcastSegmentsPage.tsx:26
+msgid "Ad skipping details could not be loaded. The episode plays normally."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/PodcastSegmentsPage.tsx:30
+msgid "Ad skipping is not available right now, so this episode has no skip marks. It plays normally."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/PodcastSegmentsPage.tsx:45
 msgid "Ad start marked. Listen to its end, then mark the end."
 msgstr ""
 
@@ -3614,7 +3624,7 @@ msgstr ""
 #: src/apps/settings/CloseAppsSettings.tsx:97
 #: src/apps/setup/CloseAppsStep.tsx:74
 #: src/apps/setup/CloseAppsStep.tsx:74
-#: src/shell/pages/PodcastSegmentsPage.tsx:12
+#: src/shell/pages/PodcastSegmentsPage.tsx:11
 msgid "Automatic"
 msgstr ""
 
@@ -4296,7 +4306,7 @@ msgid "setting.search.brave_api_key.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:11
+#: src/shell/pages/PodcastSegmentsPage.tsx:10
 msgid "Break bumper"
 msgstr ""
 
@@ -4503,7 +4513,7 @@ msgstr ""
 #: src/shell/pages/CompanionAudienceDialog.tsx:64
 #: src/shell/pages/CompanionsPage.tsx:187
 #: src/shell/pages/FilesPage.tsx:436
-#: src/shell/pages/PodcastSegmentsPage.tsx:46
+#: src/shell/pages/PodcastSegmentsPage.tsx:45
 #: src/shell/pages/settings/SettingField.tsx:149
 #: src/shell/pages/settings/SettingField.tsx:268
 #: src/shell/pages/settings/SettingsRenderer.tsx:179
@@ -4679,7 +4689,7 @@ msgid "Cast"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastCategoriesPage.tsx:18
+#: src/shell/pages/PodcastCategoriesPage.tsx:17
 msgid "Categories"
 msgstr ""
 
@@ -5204,6 +5214,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/FilesPage.tsx:210
 msgid "Checking the picture. This can take a minute."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/PodcastSegmentsPage.tsx:29
+msgid "Checking this episode for ads. You can keep listening."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -6413,7 +6428,7 @@ msgstr ""
 #: src/apps/code/SessionTabs.tsx:31
 #: src/apps/settings/TwoStepSignInSection.tsx:50
 #: src/shell/components/DataTableRowActions.tsx:57
-#: src/shell/pages/PodcastSegmentsPage.tsx:44
+#: src/shell/pages/PodcastSegmentsPage.tsx:43
 #: src/shell/pages/settings/HouseSettings.tsx:50
 #: src/shell/pages/settings/SettingsRenderer.tsx:189
 #: src/shell/pages/UpdatesPage.tsx:202
@@ -6436,7 +6451,7 @@ msgid "Confirm this change to make the automatically locked pictures visible aga
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:12
+#: src/shell/pages/PodcastSegmentsPage.tsx:11
 msgid "Confirmed"
 msgstr ""
 
@@ -7228,11 +7243,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/reader/ReaderArticle.tsx:75
 msgid "Could not load this article."
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:27
-msgid "Could not load this episode’s segment details. Playback is still available; reload to try again."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -8708,7 +8718,7 @@ msgid "Detect speakers"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:39
+#: src/shell/pages/PodcastSegmentsPage.tsx:38
 msgid "Detected breaks"
 msgstr ""
 
@@ -9581,7 +9591,7 @@ msgid "Environment"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:38
+#: src/shell/pages/PodcastSegmentsPage.tsx:37
 msgid "Episode segments"
 msgstr ""
 
@@ -10123,7 +10133,7 @@ msgid "Fill in at least one thing to change."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:11
+#: src/shell/pages/PodcastSegmentsPage.tsx:10
 msgid "Filler"
 msgstr ""
 
@@ -13446,7 +13456,7 @@ msgid "setting.status.internet_probe.tcp_port.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:11
+#: src/shell/pages/PodcastSegmentsPage.tsx:10
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:15
 msgid "Intro"
 msgstr ""
@@ -15087,7 +15097,7 @@ msgid "Loading engines"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:26
+#: src/shell/pages/PodcastSegmentsPage.tsx:25
 msgid "Loading episode segments…"
 msgstr ""
 
@@ -15174,7 +15184,7 @@ msgid "Loading performance"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastCategoriesPage.tsx:16
+#: src/shell/pages/PodcastCategoriesPage.tsx:15
 msgid "Loading podcast categories"
 msgstr ""
 
@@ -16361,7 +16371,7 @@ msgid "Mark all-ages"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:34
+#: src/shell/pages/PodcastSegmentsPage.tsx:33
 msgid "Mark an end time after the start time, then send the range."
 msgstr ""
 
@@ -16371,7 +16381,7 @@ msgid "Mark ready"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:46
+#: src/shell/pages/PodcastSegmentsPage.tsx:45
 msgid "Marked range cleared."
 msgstr ""
 
@@ -16785,12 +16795,12 @@ msgid "setting.host.guard.metal_minutes.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:23
+#: src/shell/pages/PodcastSegmentsPage.tsx:22
 msgid "Missed ad report sent to Stack."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:46
+#: src/shell/pages/PodcastSegmentsPage.tsx:45
 msgid "Missed an ad"
 msgstr ""
 
@@ -17389,7 +17399,7 @@ msgid "Needs restart"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:12
+#: src/shell/pages/PodcastSegmentsPage.tsx:11
 msgid "Needs review"
 msgstr ""
 
@@ -17840,7 +17850,7 @@ msgid "No book for children or teens is removed."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:45
+#: src/shell/pages/PodcastSegmentsPage.tsx:44
 msgid "No breaks were found in this episode."
 msgstr ""
 
@@ -19806,7 +19816,7 @@ msgid "Outbound connections"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:11
+#: src/shell/pages/PodcastSegmentsPage.tsx:10
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:15
 msgid "Outro"
 msgstr ""
@@ -20844,7 +20854,7 @@ msgid "setting.ui.enrollment_sounds.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:44
+#: src/shell/pages/PodcastSegmentsPage.tsx:43
 msgid "Play this range"
 msgstr ""
 
@@ -20924,7 +20934,7 @@ msgid "Pod"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastCategoriesPage.tsx:17
+#: src/shell/pages/PodcastCategoriesPage.tsx:16
 msgid "Podcast categories are unavailable right now."
 msgstr ""
 
@@ -21192,11 +21202,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1373
 msgid "setting.resources.quiet_timeout.option_label.proceed"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:30
-msgid "Processing. You can keep listening while Stack checks this saved copy."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -21621,7 +21626,7 @@ msgid "setting.synths.real_people_allowed.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:11
+#: src/shell/pages/PodcastSegmentsPage.tsx:10
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:15
 msgid "Recap"
 msgstr ""
@@ -21778,7 +21783,7 @@ msgid "Refresh Trash"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:12
+#: src/shell/pages/PodcastSegmentsPage.tsx:11
 msgid "Rejected"
 msgstr ""
 
@@ -22472,7 +22477,7 @@ msgid "Retry"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:46
+#: src/shell/pages/PodcastSegmentsPage.tsx:45
 msgid "Retry missed-ad report"
 msgstr ""
 
@@ -23586,7 +23591,7 @@ msgid "Search offline city data for a time zone."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastCategoriesPage.tsx:17
+#: src/shell/pages/PodcastCategoriesPage.tsx:16
 msgid "Search podcasts"
 msgstr ""
 
@@ -23885,7 +23890,7 @@ msgid "setting.chat.model_id.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:11
+#: src/shell/pages/PodcastSegmentsPage.tsx:10
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:15
 msgid "Self-promotion"
 msgstr ""
@@ -23917,7 +23922,7 @@ msgid "api.error.file_edit_nothing"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:46
+#: src/shell/pages/PodcastSegmentsPage.tsx:45
 msgid "Send marked range"
 msgstr ""
 
@@ -25771,7 +25776,7 @@ msgid "Spoken version, if different (optional)"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:11
+#: src/shell/pages/PodcastSegmentsPage.tsx:10
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:15
 msgid "Sponsor"
 msgstr ""
@@ -25817,18 +25822,13 @@ msgid "Stack contract:"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:22
+#: src/shell/pages/PodcastSegmentsPage.tsx:21
 msgid "Stack could not save that correction. Check that it is online, then try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:23
+#: src/shell/pages/PodcastSegmentsPage.tsx:22
 msgid "Stack could not save that report. Retry to send the marked range."
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:31
-msgid "Stack is offline. Playback remains available; try again later."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -28868,6 +28868,11 @@ msgid "This device's camera"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/PodcastSegmentsPage.tsx:28
+msgid "This episode has not been checked for ads yet."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:176
 msgid "This example is too long to pin. Shorten it to 60 characters or fewer."
 msgstr ""
@@ -29058,11 +29063,6 @@ msgid "This role requires a PIN or password. Enter one above, then try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:29
-msgid "This saved episode has not been analyzed yet. Save a copy to check for breaks."
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/apps/settings/RobotWifi.tsx:59
 msgid "This sends the password across your home network to the robot. OK on your own home network. Use the tailnet for networks away from home."
 msgstr ""
@@ -29159,7 +29159,7 @@ msgid "This voice engine has one built-in voice. To give this synth another, add
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:44
+#: src/shell/pages/PodcastSegmentsPage.tsx:43
 msgid "This was wrong"
 msgstr ""
 
@@ -32593,7 +32593,7 @@ msgid "setting.content.own_ceiling.web.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:22
+#: src/shell/pages/PodcastSegmentsPage.tsx:21
 msgid "Your correction was sent to Stack."
 msgstr ""
 

@@ -23,5 +23,15 @@
     "file": "shell/media/AudioVisualizer.tsx",
     "pattern": "#000",
     "reason": "An opaque stop in a CSS mask that fades the strip's edges; it is an alpha value, not a visible color."
+  },
+  {
+    "file": "shell/pages/PodcastCategoriesPage.tsx",
+    "pattern": "black",
+    "reason": "A dark fade over each category picture keeps the white name legible on any generated picture."
+  },
+  {
+    "file": "shell/pages/PodcastCategoriesPage.tsx",
+    "pattern": "white",
+    "reason": "The category name sits on a picture with a dark fade, so it stays white in light and dark themes."
   }
 ]
