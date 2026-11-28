@@ -723,6 +723,11 @@ body {
   html:has([data-slot="phone-nav"]) [data-slot="global-mini-player"] {
     bottom: calc(49px + env(safe-area-inset-bottom));
   }
+  /* PHONE-NAV-CLEAR-01 (owner, 2026-11-28): the floating phone nav sits over the page
+   * foot, so every page body keeps room for it, mini player or not. */
+  html:has([data-slot="phone-nav"]) [data-slot="rail-body"] {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
   html:has([data-slot="phone-nav"]):has([data-slot="global-mini-player"]) [data-slot="rail-body"] {
     padding-bottom: calc(7rem + env(safe-area-inset-bottom));
   }
