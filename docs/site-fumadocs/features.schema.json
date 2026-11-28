@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MaiPai Home features",
+  "description": "Single source for the Home feature pages, the Features index cards and the README one-liners. Edit features.json, then run: bun scripts/gen-features.ts",
+  "type": "object",
+  "required": ["checkedOn", "areas"],
+  "properties": {
+    "checkedOn": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "areas": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["slug", "name", "icon", "card", "readme", "headline", "lead", "guide", "visual", "features", "compare", "related"],
+        "properties": {
+          "slug": { "type": "string", "pattern": "^[a-z-]+$" },
+          "name": { "type": "string" },
+          "icon": { "type": "string" },
+          "card": { "type": "string", "description": "One line for the Features index card" },
+          "readme": { "type": "string", "description": "One line for the README list" },
+          "headline": {
+            "type": "object",
+            "required": ["before", "hl", "after"],
+            "properties": { "before": { "type": "string" }, "hl": { "type": "string" }, "after": { "type": "string" } }
+          },
+          "lead": { "type": "string" },
+          "guide": { "type": "string", "description": "Docs path (no leading slash) of the feature's user guide" },
+          "visual": {
+            "type": "object",
+            "required": ["kind", "alt"],
+            "properties": {
+              "kind": { "enum": ["screen", "illustration"] },
+              "id": { "type": "string", "description": "screenshots.json id, for kind screen" },
+              "alt": { "type": "string" }
+            }
+          },
+          "features": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["name", "line", "status", "needsStack", "docs", "evidence"],
+              "properties": {
+                "name": { "type": "string" },
+                "line": { "type": "string" },
+                "status": { "enum": ["Shipped", "Planned", "Preview"] },
+                "needsStack": { "type": "boolean" },
+                "docs": { "type": "string" },
+                "evidence": { "type": "string", "description": "Backlog id or code path that proves the status. Not rendered." }
+              }
+            }
+          },
+          "compare": {
+            "type": "object",
+            "required": ["columns", "rows", "sources"],
+            "properties": {
+              "columns": { "type": "array", "items": { "type": "string" }, "description": "Names of the other products, in column order" },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["what", "home", "others"],
+                  "properties": {
+                    "what": { "type": "string" },
+                    "home": { "enum": ["Yes", "No", "Partly"] },
+                    "others": { "type": "array", "items": { "enum": ["Yes", "No", "Partly", "TBD"] } }
+                  }
+                }
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["product", "url", "checked"],
+                  "properties": { "product": { "type": "string" }, "url": { "type": "string" }, "checked": { "type": "string" } }
+                }
+              }
+            }
+          },
+          "related": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["title", "text", "docs"],
+              "properties": { "title": { "type": "string" }, "text": { "type": "string" }, "docs": { "type": "string" } }
+            }
+          }
+        }
+      }
+    }
+  }
+}

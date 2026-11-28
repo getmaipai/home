@@ -1,0 +1,1635 @@
+{
+  "checkedOn": "2026-11-28",
+  "areas": [
+    {
+      "slug": "chat",
+      "name": "Chat",
+      "icon": "<path d=\"M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.5A8 8 0 1 1 21 12z\"/>",
+      "card": "Memory, thinking levels and ask-once actions with undo.",
+      "readme": "Memory, thinking levels and ask-once actions with undo.",
+      "headline": {
+        "before": "Chat that ",
+        "hl": "remembers",
+        "after": ", then does the work."
+      },
+      "lead": "You talk, Home remembers what matters, asks before it changes things, and lets you take it back.",
+      "guide": "user/everyday-use/send-a-message",
+      "visual": {
+        "kind": "screen",
+        "id": "chat-empty",
+        "alt": "The Chat page: New chat, a suggestion row and the Send a message box."
+      },
+      "features": [
+        {
+          "name": "Memory",
+          "line": "Remembers useful facts and shows each one as a chip you can forget.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/everyday-use/send-a-message",
+          "evidence": "MEMORY-MERGE-01 [x]; docs/user/chat.md 'See what MaiPai remembered'; backend/src/routes/memory.ts"
+        },
+        {
+          "name": "Save by hand",
+          "line": "Tap Remember this under any reply to keep it.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/everyday-use/send-a-message",
+          "evidence": "docs/user/chat.md 'See what MaiPai remembered'; backend/src/routes/memory.ts"
+        },
+        {
+          "name": "Thinking folded",
+          "line": "Thinking stays folded, then shows 'Thought for 12s' you can open.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/everyday-use/send-a-message",
+          "evidence": "docs/user/chat.md 'Thinking, and what the words mean' (no backlog id found)"
+        },
+        {
+          "name": "Thinking levels",
+          "line": "Pick Instant, Thinking or Max on models that can switch.",
+          "status": "Preview",
+          "needsStack": true,
+          "docs": "user/everyday-use/send-a-message",
+          "evidence": "chat.md 'Chat options'; always-thinking models show a badge only; INSTANT-03 and INSTANT-04 open"
+        },
+        {
+          "name": "Ask first",
+          "line": "Asks you to say yes before it does anything bigger.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/everyday-use/send-a-message",
+          "evidence": "ASSIST-BRAKE-01 [x]; docs/user/lists-reminders-alarms.md 'When MaiPai asks first'"
+        },
+        {
+          "name": "Undo",
+          "line": "Tap Undo within 10 minutes to take back a reminder or list change.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/everyday-use/send-a-message",
+          "evidence": "ASSIST-UNDO-01 [x]; backend/src/lib/toolUndo.ts"
+        },
+        {
+          "name": "Projects",
+          "line": "Group chats about one thing in a project, and drag chats in.",
+          "status": "Preview",
+          "needsStack": false,
+          "docs": "user/everyday-use/send-a-message",
+          "evidence": "CHAT-PROJECT-01 open; backend/src/lib/chatFolders.ts and routes/chatFolders.ts exist; chat.md 'Projects'"
+        },
+        {
+          "name": "Incognito",
+          "line": "Incognito chats are temporary, never saved, never remembered, never in projects.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/everyday-use/send-a-message",
+          "evidence": "PRIVACY-LEVEL-PROOF-01 [x]; chat.md 'Incognito'; INCOGNITO-05/06 open (sharing guard, download-to-keep)"
+        }
+      ],
+      "compare": {
+        "columns": [
+          "ChatGPT",
+          "Claude"
+        ],
+        "rows": [
+          {
+            "what": "See and delete single memories",
+            "home": "Yes",
+            "others": [
+              "Yes",
+              "Yes"
+            ]
+          },
+          {
+            "what": "A temporary chat that skips memory",
+            "home": "Yes",
+            "others": [
+              "Yes",
+              "Yes"
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "product": "ChatGPT",
+            "url": "https://help.openai.com/en/articles/8590148-memory-faq",
+            "checked": "2026-11-28"
+          },
+          {
+            "product": "Claude",
+            "url": "https://support.claude.com/en/articles/11817273-use-claude-s-chat-search-and-memory-to-build-on-previous-conversations",
+            "checked": "2026-11-28"
+          }
+        ]
+      },
+      "related": [
+        {
+          "title": "Getting started",
+          "text": "Install Home and sign in.",
+          "docs": "user/start-here/your-first-minutes"
+        },
+        {
+          "title": "Chat guide",
+          "text": "Step by step, with screenshots.",
+          "docs": "user/everyday-use/send-a-message"
+        },
+        {
+          "title": "Private by default",
+          "text": "What stays in the house and what never leaves.",
+          "docs": "user/privacy-and-safety/what-never-leaves"
+        }
+      ]
+    },
+    {
+      "slug": "voice",
+      "name": "Voice",
+      "icon": "<rect x=\"9\" y=\"3\" width=\"6\" height=\"11\" rx=\"3\"/><path d=\"M5 11a7 7 0 0 0 14 0M12 18v3\"/>",
+      "card": "Natural talk, a voice you pick, and a wake word.",
+      "readme": "Natural talk, a voice you pick, and a wake word.",
+      "headline": {
+        "before": "Talk to your home and it ",
+        "hl": "talks back",
+        "after": "."
+      },
+      "lead": "You speak, Home answers out loud in a voice you picked, and you can cut in at any time.",
+      "guide": "user/everyday-use/talk-instead-of-type",
+      "visual": {
+        "kind": "illustration",
+        "alt": "Drawn illustration of Voice"
+      },
+      "features": [
+        {
+          "name": "Dictate",
+          "line": "Tap the mic, speak, and it sends when you stop.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/everyday-use/talk-instead-of-type",
+          "evidence": "VOICE-REPLY-01 [x]; voice.md 'Talk to Home'"
+        },
+        {
+          "name": "Interrupt",
+          "line": "Talk over Home, or tap Stop, and it listens.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/everyday-use/talk-instead-of-type",
+          "evidence": "voice.md 'Talk to Home'; chat.md 'Talk instead of type'"
+        },
+        {
+          "name": "Read aloud",
+          "line": "Hear one reply with Listen, or have every reply read aloud.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/everyday-use/talk-instead-of-type",
+          "evidence": "voice.md 'Talk to Home'"
+        },
+        {
+          "name": "Choose a voice",
+          "line": "Pick a voice in Settings and press Test to hear it.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/everyday-use/talk-instead-of-type",
+          "evidence": "voice.md 'Choose your voice'; backend/src/lib/voiceForSpeech.ts"
+        },
+        {
+          "name": "Laughs and sighs",
+          "line": "Replies can include a small laugh or hmm, never for children.",
+          "status": "Preview",
+          "needsStack": true,
+          "docs": "user/everyday-use/talk-instead-of-type",
+          "evidence": "voice.md 'Natural speech sounds'; backend/src/settings/voiceKeys.ts; VOICE-STUDIO-01 open; full six sounds only on Chatterbox (64 GB or more)"
+        },
+        {
+          "name": "Voice clone",
+          "line": "Make a voice from a 6 to 30 second recording you have rights to.",
+          "status": "Preview",
+          "needsStack": true,
+          "docs": "user/everyday-use/talk-instead-of-type",
+          "evidence": "VOICES-04 open (upload built 2026-10-20); VOICE-RENAME-01 [x]; backend/src/lib/clonedVoices.ts"
+        },
+        {
+          "name": "Wake word",
+          "line": "Say the wake word to start a voice chat on one device.",
+          "status": "Preview",
+          "needsStack": true,
+          "docs": "user/everyday-use/talk-instead-of-type",
+          "evidence": "WAKEUX-01 and -02 [x]; WAKEWORD-CATALOG-01 open; chat.md 'Wake word (experimental)'; backend/src/lib/wakewordAssets.ts"
+        },
+        {
+          "name": "Child voice",
+          "line": "A parent can choose the voice a child hears.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/everyday-use/talk-instead-of-type",
+          "evidence": "voice.md 'Choose your voice'"
+        }
+      ],
+      "compare": {
+        "columns": [
+          "ChatGPT voice mode"
+        ],
+        "rows": [
+          {
+            "what": "Choose the voice it speaks with",
+            "home": "Yes",
+            "others": [
+              "Yes"
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "product": "ChatGPT voice mode",
+            "url": "https://help.openai.com/en/articles/8400625-voice-mode-faq",
+            "checked": "2026-11-28"
+          }
+        ]
+      },
+      "related": [
+        {
+          "title": "Getting started",
+          "text": "Install Home and sign in.",
+          "docs": "user/start-here/your-first-minutes"
+        },
+        {
+          "title": "Voice guide",
+          "text": "Step by step, with screenshots.",
+          "docs": "user/everyday-use/talk-instead-of-type"
+        },
+        {
+          "title": "Voice does not work",
+          "text": "Quick fixes for the microphone and the speaker.",
+          "docs": "user/fix-a-problem/voice-does-not-work"
+        }
+      ]
+    },
+    {
+      "slug": "pictures",
+      "name": "Pictures",
+      "icon": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"3\"/><circle cx=\"9\" cy=\"10\" r=\"2\"/><path d=\"M21 16l-5-5-8 8\"/>",
+      "card": "Create, edit by asking, erase, upscale.",
+      "readme": "Create, edit by asking, erase, upscale.",
+      "headline": {
+        "before": "Pictures you can ",
+        "hl": "change by asking",
+        "after": "."
+      },
+      "lead": "You describe a picture, then fix it in plain words or with a few taps, and the original stays.",
+      "guide": "user/everyday-use/make-and-edit-pictures",
+      "visual": {
+        "kind": "illustration",
+        "alt": "Drawn illustration of Pictures"
+      },
+      "features": [
+        {
+          "name": "Create",
+          "line": "Ask in chat and get up to four pictures in any shape.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/everyday-use/make-and-edit-pictures",
+          "evidence": "pictures.md 'Ask in chat'; backend/src/routes/pictures.ts (no single done backlog id found)"
+        },
+        {
+          "name": "Standard or Boost",
+          "line": "Standard takes seconds; Boost takes longer for finer detail.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/everyday-use/make-and-edit-pictures",
+          "evidence": "pictures.md 'Standard or Boost'; docs/user/levels.md"
+        },
+        {
+          "name": "Edit by asking",
+          "line": "Say 'make the sky clear' and get a new version.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/everyday-use/make-and-edit-pictures",
+          "evidence": "IMGGEN-EDIT-01 [x]; IMGTOOLS-03 [x]; backend/src/lib/imageEdit.ts"
+        },
+        {
+          "name": "Point and change",
+          "line": "Tap or paint a spot and describe the change; only that spot changes.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/everyday-use/make-and-edit-pictures",
+          "evidence": "IMGTOOLS-05 [x]; pictures-studio.md 'The tools'"
+        },
+        {
+          "name": "Erase",
+          "line": "Paint over something and Home fills the hole.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/everyday-use/make-and-edit-pictures",
+          "evidence": "IMGTOOLS-05 [x]; IMGTOOLS-07 (large holes) open"
+        },
+        {
+          "name": "Remove background",
+          "line": "Keep the subject and make the background clear.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/everyday-use/make-and-edit-pictures",
+          "evidence": "IMGTOOLS-05 [x]; pictures.md 'editor tools'"
+        },
+        {
+          "name": "Upscale",
+          "line": "Make a picture 2x or 4x bigger and sharper.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/everyday-use/make-and-edit-pictures",
+          "evidence": "IMGTOOLS-05 [x]; pictures.md 'editor tools'"
+        },
+        {
+          "name": "Versions",
+          "line": "Every change is a new version; undo goes back, nothing is lost.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/everyday-use/make-and-edit-pictures",
+          "evidence": "pictures-studio.md 'Keep or discard'"
+        }
+      ],
+      "compare": {
+        "columns": [
+          "Midjourney"
+        ],
+        "rows": [
+          {
+            "what": "Erase, remove background and upscale",
+            "home": "Yes",
+            "others": [
+              "Yes"
+            ]
+          },
+          {
+            "what": "Change one area with words",
+            "home": "Yes",
+            "others": [
+              "Yes"
+            ]
+          },
+          {
+            "what": "Original kept when you edit",
+            "home": "Yes",
+            "others": [
+              "Yes"
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "product": "Midjourney",
+            "url": "https://docs.midjourney.com/hc/en-us/articles/32764383466893-Editor",
+            "checked": "2026-11-28"
+          }
+        ]
+      },
+      "related": [
+        {
+          "title": "Getting started",
+          "text": "Install Home and sign in.",
+          "docs": "user/start-here/your-first-minutes"
+        },
+        {
+          "title": "Pictures guide",
+          "text": "Step by step, with screenshots.",
+          "docs": "user/everyday-use/make-and-edit-pictures"
+        },
+        {
+          "title": "Rate or fix a reply",
+          "text": "Tell Home what to change.",
+          "docs": "user/everyday-use/rate-or-fix-a-reply"
+        }
+      ]
+    },
+    {
+      "slug": "video",
+      "name": "Video and films",
+      "icon": "<rect x=\"3\" y=\"5\" width=\"13\" height=\"14\" rx=\"3\"/><path d=\"M16 10l5-3v10l-5-3\"/>",
+      "card": "Clips, a film from one sentence, captions.",
+      "readme": "Clips, a film from one sentence, captions.",
+      "headline": {
+        "before": "One sentence in, a ",
+        "hl": "finished film",
+        "after": " out."
+      },
+      "lead": "You describe a video or a whole film, then trim, caption and redo shots without leaving Home.",
+      "guide": "user/everyday-use/make-short-videos",
+      "visual": {
+        "kind": "illustration",
+        "alt": "Drawn illustration of Video and films"
+      },
+      "features": [
+        {
+          "name": "Clips from words",
+          "line": "Describe a clip in Video or chat and Home makes it.",
+          "status": "Preview",
+          "needsStack": true,
+          "docs": "user/everyday-use/make-short-videos",
+          "evidence": "VIDEO-CHAT-01 open; videos.md 'Make a video in the Video app'"
+        },
+        {
+          "name": "Film from a sentence",
+          "line": "Ask for a film, check the plan, press Go.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/everyday-use/make-short-videos",
+          "evidence": "FILM-01, FILM-02, FILM-04 [x]; backend/src/routes/films.ts"
+        },
+        {
+          "name": "Faceless films",
+          "line": "Make a narrated film with moving stills, captions and music.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/everyday-use/make-short-videos",
+          "evidence": "FILM-05 [x]; videos-film.md 'Films with no faces'"
+        },
+        {
+          "name": "Redo a shot",
+          "line": "Redo one shot or the music; the rest stays.",
+          "status": "Preview",
+          "needsStack": true,
+          "docs": "user/everyday-use/make-short-videos",
+          "evidence": "videos-film.md 'Change a film'; FILM-GRADE-01 and FILM-CANCEL-01 open"
+        },
+        {
+          "name": "Chat editing",
+          "line": "Ask chat to trim, join, mix or continue a video.",
+          "status": "Preview",
+          "needsStack": true,
+          "docs": "user/everyday-use/make-short-videos",
+          "evidence": "videos.md 'Change a video in chat'; VIDEO-CHAT-01 and VIDEO-UI-08 open; backend edit_video"
+        },
+        {
+          "name": "Studio timeline",
+          "line": "Cut, add voice and music by hand, then export a new clip.",
+          "status": "Preview",
+          "needsStack": true,
+          "docs": "user/everyday-use/make-short-videos",
+          "evidence": "VIDEO-STUDIO-01 to -04 open; docs/user/videos-studio.md"
+        },
+        {
+          "name": "Captions",
+          "line": "Make captions, translate them, or burn them into a copy.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/everyday-use/make-short-videos",
+          "evidence": "CAPTION-02, -03, -04 [x]; CAPTION-01 (workspace) open"
+        },
+        {
+          "name": "Templates",
+          "line": "Start a video from a template or save your own.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/everyday-use/make-short-videos",
+          "evidence": "TEMPLATE-01 [x]"
+        },
+        {
+          "name": "Upscale a clip",
+          "line": "Make a clip sharper and bigger with an optional add-on.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/everyday-use/make-short-videos",
+          "evidence": "FILM-UPSCALE-01 [x]"
+        },
+        {
+          "name": "Swap a character",
+          "line": "Put a cast member's face and hair into a clip.",
+          "status": "Preview",
+          "needsStack": true,
+          "docs": "user/everyday-use/make-short-videos",
+          "evidence": "CREATOR-57 [x]; CREATOR-57-LIVE-01, VF-SWAP-01 open; adults only"
+        }
+      ],
+      "compare": {
+        "columns": [
+          "CapCut"
+        ],
+        "rows": [
+          {
+            "what": "Automatic captions",
+            "home": "Yes",
+            "others": [
+              "Yes"
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "product": "CapCut",
+            "url": "https://www.capcut.com/help/auto-captions",
+            "checked": "2026-11-28"
+          }
+        ]
+      },
+      "related": [
+        {
+          "title": "Getting started",
+          "text": "Install Home and sign in.",
+          "docs": "user/start-here/your-first-minutes"
+        },
+        {
+          "title": "Video and films guide",
+          "text": "Step by step, with screenshots.",
+          "docs": "user/everyday-use/make-short-videos"
+        },
+        {
+          "title": "Shows and films",
+          "text": "Watch and keep what you make.",
+          "docs": "user/media-and-more/shows-and-films"
+        }
+      ]
+    },
+    {
+      "slug": "music",
+      "name": "Music",
+      "icon": "<path d=\"M9 18V5l11-2v13\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><circle cx=\"17\" cy=\"16\" r=\"3\"/>",
+      "card": "Songs, bands, stems, a studio mixer and an AI DJ.",
+      "readme": "Songs, bands, stems, a studio mixer and an AI DJ.",
+      "headline": {
+        "before": "Music you can ",
+        "hl": "make",
+        "after": ", split and keep at home."
+      },
+      "lead": "You can play your own library and make songs, bands and albums that stay in your home.",
+      "guide": "user/everyday-use/make-songs",
+      "visual": {
+        "kind": "illustration",
+        "alt": "Drawn illustration of Music"
+      },
+      "features": [
+        {
+          "name": "Songs",
+          "line": "Describe a song in chat and get a full track with lyrics.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/everyday-use/make-songs",
+          "evidence": "MUSIC-GEN-03 and MUSIC-GEN-16 done; backend/src/lib/music/tool.ts, packages/generate_music"
+        },
+        {
+          "name": "Bands",
+          "line": "Make a band with a name, a look and a sound.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/everyday-use/make-songs",
+          "evidence": "MUSIC-LIKE-01 done; backend/src/lib/music/band.ts, packages/make_band"
+        },
+        {
+          "name": "Albums",
+          "line": "Make an album with a cover and songs from one request.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/everyday-use/make-songs",
+          "evidence": "MUSIC-GEN-03 done (tools); backend/src/lib/music/album.ts, packages/make_album. No separate backlog row."
+        },
+        {
+          "name": "Stems",
+          "line": "Split a song into vocals, drums, bass and other.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/everyday-use/make-songs",
+          "evidence": "TIER-STEMS-02 done; docs/user/songs.md 'Split a song into stems'"
+        },
+        {
+          "name": "Karaoke",
+          "line": "Lyrics highlight word by word as the song is sung.",
+          "status": "Preview",
+          "needsStack": true,
+          "docs": "user/everyday-use/make-songs",
+          "evidence": "MUSIC-GEN-20, 20b open; code backend/src/lib/music/timedWords.ts, libraryAlign.ts"
+        },
+        {
+          "name": "Studio mixer",
+          "line": "Open a song and mix its tracks with loop, tempo and effects.",
+          "status": "Preview",
+          "needsStack": true,
+          "docs": "user/everyday-use/make-songs",
+          "evidence": "MUSIC-STUDIO-01 and MUSIC-PORT-01 open; frontend/src/shell/pages/MusicStudioPages.test.ts, backend/src/lib/music/effects.ts"
+        },
+        {
+          "name": "Covers and restyles",
+          "line": "Bring a song, change its style, remove vocals or swap the voice.",
+          "status": "Preview",
+          "needsStack": true,
+          "docs": "user/everyday-use/make-songs",
+          "evidence": "MUSIC-REMIX-01 open; MUSIC-GEN-14 done (audio source); frontend/src/shell/pages/MusicRemix.tsx"
+        },
+        {
+          "name": "AI DJ",
+          "line": "A voice says what is next between songs, with a short fact.",
+          "status": "Preview",
+          "needsStack": true,
+          "docs": "user/everyday-use/make-songs",
+          "evidence": "MUSIC-DJ-01 open; backend/src/lib/music/djLines.ts, frontend/src/shell/musicDj.ts; off for children and teens by default"
+        },
+        {
+          "name": "Radio",
+          "line": "Play live internet stations and record them.",
+          "status": "Preview",
+          "needsStack": false,
+          "docs": "user/everyday-use/make-songs",
+          "evidence": "RADIO-03, 05, 06 done; RADIO-02 (find and save stations) open"
+        },
+        {
+          "name": "Sound effects",
+          "line": "Type a sound and get it, with takes and loops.",
+          "status": "Preview",
+          "needsStack": true,
+          "docs": "user/everyday-use/make-songs",
+          "evidence": "SOUNDS-FOLLOW-01 and AUDIO-PARITY-01 open; backend/src/lib/music/soundMaker.ts, packages/make_sound"
+        }
+      ],
+      "compare": {
+        "columns": [
+          "Suno"
+        ],
+        "rows": [
+          {
+            "what": "Split a song into stems on any plan",
+            "home": "Yes",
+            "others": [
+              "Partly"
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "product": "Suno",
+            "url": "https://help.suno.com/en/articles/13925185",
+            "checked": "2026-11-28"
+          }
+        ]
+      },
+      "related": [
+        {
+          "title": "Getting started",
+          "text": "Install Home and sign in.",
+          "docs": "user/start-here/your-first-minutes"
+        },
+        {
+          "title": "Music guide",
+          "text": "Step by step, with screenshots.",
+          "docs": "user/everyday-use/make-songs"
+        },
+        {
+          "title": "Music and radio",
+          "text": "Play your library and live stations.",
+          "docs": "user/media-and-more/music-and-radio"
+        }
+      ]
+    },
+    {
+      "slug": "podcasts",
+      "name": "Podcasts",
+      "icon": "<circle cx=\"12\" cy=\"11\" r=\"2\"/><path d=\"M7.5 15.5a6 6 0 1 1 9 0M4.5 18.5a10 10 0 1 1 15 0M12 13v7\"/>",
+      "card": "Follow, save, skip intros, snip clips, search transcripts.",
+      "readme": "Follow, save, skip intros, snip clips, search transcripts.",
+      "headline": {
+        "before": "Podcasts that ",
+        "hl": "skip",
+        "after": " what you skip."
+      },
+      "lead": "You can follow any show, save episodes on your hub, and pick up where you left off.",
+      "guide": "user/media-and-more/podcasts",
+      "visual": {
+        "kind": "illustration",
+        "alt": "Drawn illustration of Podcasts"
+      },
+      "features": [
+        {
+          "name": "Follow and directory",
+          "line": "Search a public show list and follow a show.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/media-and-more/podcasts",
+          "evidence": "PODCAST-PORT-01 and PORT-12 done"
+        },
+        {
+          "name": "Offline and resume",
+          "line": "Save episodes on your hub, and each one resumes where you stopped.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/media-and-more/podcasts",
+          "evidence": "MEDIA-PODCASTS-01 done; saved copies play with the internet off"
+        },
+        {
+          "name": "Per-show skip and chapters",
+          "line": "Each show can skip its intro, and chapters let you jump.",
+          "status": "Preview",
+          "needsStack": false,
+          "docs": "user/media-and-more/podcasts",
+          "evidence": "PODCAST-PORT-02 open; backend/packages/podcasts/pages/chapters.json"
+        },
+        {
+          "name": "Ad skip",
+          "line": "Playback jumps past ads it found in the episode.",
+          "status": "Planned",
+          "needsStack": true,
+          "docs": "user/media-and-more/podcasts",
+          "evidence": "Confirmed Planned: HOME-ADSKIP-01 and 02 open (also 03 to 13). Partial backend exists (backend/src/lib/media/podcastSegments.ts, /segments routes) but skip.json page is a placeholder stub and no user doc covers it."
+        },
+        {
+          "name": "Snips",
+          "line": "Save a short clip of an episode with a note.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/media-and-more/podcasts",
+          "evidence": "PODCAST-PORT-07 done"
+        },
+        {
+          "name": "Transcript search",
+          "line": "Search the words said across your episodes and jump to the spot.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/media-and-more/podcasts",
+          "evidence": "PODCAST-PORT-04 done; publisher transcript first, else a Stack Whisper job"
+        },
+        {
+          "name": "Stats",
+          "line": "See your listening totals for the year.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/media-and-more/podcasts",
+          "evidence": "PODCAST-PORT-13 done"
+        },
+        {
+          "name": "Child view",
+          "line": "Children see only shows a grown-up chose, and never explicit episodes.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/media-and-more/podcasts",
+          "evidence": "MEDIA-PODCASTS-01 done; docs/user/podcasts.md 'If you are a child'"
+        },
+        {
+          "name": "Daily briefing",
+          "line": "A morning news briefing read by one synth anchor.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/media-and-more/podcasts",
+          "evidence": "TALENT-04 done; backend/src/lib/talent/scriptedBriefing.ts. No docs/user page covers it yet."
+        },
+        {
+          "name": "Round-table podcasts",
+          "line": "Several synths talk a topic over as a round table.",
+          "status": "Planned",
+          "needsStack": true,
+          "docs": "user/media-and-more/podcasts",
+          "evidence": "Confirmed Planned: TALENT-05 open; only the format file backend/packages/talent/formats/round_table.json exists"
+        }
+      ],
+      "compare": {
+        "columns": [
+          "Apple Podcasts"
+        ],
+        "rows": [
+          {
+            "what": "Save episodes to play offline",
+            "home": "Yes",
+            "others": [
+              "Yes"
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "product": "Apple Podcasts",
+            "url": "https://support.apple.com/en-in/guide/podcasts/toc",
+            "checked": "2026-11-28"
+          }
+        ]
+      },
+      "related": [
+        {
+          "title": "Getting started",
+          "text": "Install Home and sign in.",
+          "docs": "user/start-here/your-first-minutes"
+        },
+        {
+          "title": "Podcasts guide",
+          "text": "Step by step, with screenshots.",
+          "docs": "user/media-and-more/podcasts"
+        },
+        {
+          "title": "What a child sees",
+          "text": "Set limits before a child listens.",
+          "docs": "user/your-family/sites-and-news-a-child-sees"
+        }
+      ]
+    },
+    {
+      "slug": "news",
+      "name": "News",
+      "icon": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\"/><path d=\"M8 9h8M8 13h8M8 17h5\"/>",
+      "card": "Summaries written on your computer, read aloud.",
+      "readme": "Summaries written on your computer, read aloud.",
+      "headline": {
+        "before": "News written ",
+        "hl": "short",
+        "after": " on your own hub."
+      },
+      "lead": "You can read today's stories, hear them read aloud and get short summaries, all made on your hub.",
+      "guide": "user/media-and-more/news",
+      "visual": {
+        "kind": "illustration",
+        "alt": "Drawn illustration of News"
+      },
+      "features": [
+        {
+          "name": "Today and Following",
+          "line": "See recent stories from topics and sources you follow.",
+          "status": "Preview",
+          "needsStack": false,
+          "docs": "user/media-and-more/news",
+          "evidence": "NEWS-02, NEWS-03 open; backend/packages/news/pages, backend/src/lib/news/records.ts"
+        },
+        {
+          "name": "News shelf",
+          "line": "A quiet background job keeps a shelf of recent headlines.",
+          "status": "Preview",
+          "needsStack": false,
+          "docs": "user/media-and-more/news",
+          "evidence": "KS-05 landed per NEWS-02 text; admin lists in docs/user/news-shelf.md"
+        },
+        {
+          "name": "Key points",
+          "line": "A short summary written on your hub from the article.",
+          "status": "Preview",
+          "needsStack": true,
+          "docs": "user/media-and-more/news",
+          "evidence": "NEWS-04 open; backend/src/lib/news/summary.ts"
+        },
+        {
+          "name": "Read aloud",
+          "line": "Press Listen and your hub's voice reads the story.",
+          "status": "Preview",
+          "needsStack": true,
+          "docs": "user/media-and-more/news",
+          "evidence": "NEWS-04 open; frontend/src/shell/newsListen.ts"
+        },
+        {
+          "name": "My Mix",
+          "line": "Picks stories from what you open and save.",
+          "status": "Preview",
+          "needsStack": false,
+          "docs": "user/media-and-more/news",
+          "evidence": "NEWS-05 open; backend/src/lib/news/mixAffinity.ts; teens and adults only"
+        },
+        {
+          "name": "Search News",
+          "line": "Search headlines, summaries and sources, with recent searches kept.",
+          "status": "Preview",
+          "needsStack": false,
+          "docs": "user/media-and-more/news",
+          "evidence": "NEWS-03 open; backend/src/lib/news/search.ts"
+        },
+        {
+          "name": "Discuss",
+          "line": "Open a chat that already holds the story.",
+          "status": "Preview",
+          "needsStack": true,
+          "docs": "user/media-and-more/news",
+          "evidence": "backend/src/lib/news/discuss.ts; NEWS-03 open; teens and adults"
+        },
+        {
+          "name": "Saved stories",
+          "line": "Save stories to read again.",
+          "status": "Preview",
+          "needsStack": false,
+          "docs": "user/media-and-more/news",
+          "evidence": "NEWS-03 open; packages/news/pages/saved.json"
+        },
+        {
+          "name": "Child view",
+          "line": "Children read only stories from kids' news lists.",
+          "status": "Preview",
+          "needsStack": false,
+          "docs": "user/media-and-more/news",
+          "evidence": "backend/src/lib/news/childGate.ts, newsMinorFloor.ts; NEWS-03 open"
+        }
+      ],
+      "compare": {
+        "columns": [
+          "Apple News"
+        ],
+        "rows": [
+          {
+            "what": "Hear stories read aloud",
+            "home": "Partly",
+            "others": [
+              "Yes"
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "product": "Apple News",
+            "url": "https://support.apple.com/en-euro/guide/iphone/listen-to-news-stories-iphb604a57e9/18.0/ios/18.0",
+            "checked": "2026-11-28"
+          }
+        ]
+      },
+      "related": [
+        {
+          "title": "Getting started",
+          "text": "Install Home and sign in.",
+          "docs": "user/start-here/your-first-minutes"
+        },
+        {
+          "title": "News guide",
+          "text": "Step by step, with screenshots.",
+          "docs": "user/media-and-more/news"
+        },
+        {
+          "title": "What a child sees",
+          "text": "Set limits before a child reads.",
+          "docs": "user/your-family/sites-and-news-a-child-sees"
+        }
+      ]
+    },
+    {
+      "slug": "search",
+      "name": "Search and reference",
+      "icon": "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M21 21l-5-5\"/>",
+      "card": "Sourced research and offline Wikipedia.",
+      "readme": "Sourced research and offline Wikipedia.",
+      "headline": {
+        "before": "Answers that ",
+        "hl": "show",
+        "after": " their sources."
+      },
+      "lead": "You can ask a question and see which pages the answer came from, even with the internet off.",
+      "guide": "user/everyday-use/ask-it-to-look-something-up",
+      "visual": {
+        "kind": "illustration",
+        "alt": "Drawn illustration of Search and reference"
+      },
+      "features": [
+        {
+          "name": "Sourced research",
+          "line": "Answers carry numbered links to the pages they read.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/everyday-use/ask-it-to-look-something-up",
+          "evidence": "docs/user/web-search.md; backend/src/lib/turnMachine/nodes/answer.ts (reads up to three pages)"
+        },
+        {
+          "name": "Unsupported claims flagged",
+          "line": "A sentence its sources do not back is marked not confirmed.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/everyday-use/ask-it-to-look-something-up",
+          "evidence": "backend/src/lib/turnMachine/nodes/answer.ts checkClaims (RESEARCH-CLAIM-01); RESEARCH-SWITCH-01 open only for an optional admin switch; feature always runs. No user doc."
+        },
+        {
+          "name": "Offline Wikipedia",
+          "line": "Read Wikipedia from a copy on your own computer.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/everyday-use/ask-it-to-look-something-up",
+          "evidence": "READER-01 to READER-11 done; backend/src/lib/kiwixClient.ts"
+        },
+        {
+          "name": "Save articles",
+          "line": "Save Wikipedia articles to your own list.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/everyday-use/ask-it-to-look-something-up",
+          "evidence": "READER-05 done"
+        },
+        {
+          "name": "Reference books",
+          "line": "Read dictionaries, health and how-to books saved on your hub.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/everyday-use/ask-it-to-look-something-up",
+          "evidence": "READER-03 done; docs/user/reference.md; backend/src/lib/referenceLibrary.ts"
+        },
+        {
+          "name": "Choose offline books",
+          "line": "An admin picks how much to keep, from short intros to everything.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/everyday-use/ask-it-to-look-something-up",
+          "evidence": "backend/src/lib/kiwixCatalog.ts; KS-STACK-REF-01 (move to Stack) open"
+        },
+        {
+          "name": "Web search, model decides",
+          "line": "The model searches when a question needs it, no button.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/everyday-use/ask-it-to-look-something-up",
+          "evidence": "RECENCY-01 and RECENCY-02 done; SEARCH-RATING-02 done; SEARCH-FRESH-01 open"
+        },
+        {
+          "name": "Your own search server",
+          "line": "Point Home at your own SearXNG or use DuckDuckGo.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/everyday-use/ask-it-to-look-something-up",
+          "evidence": "backend/src/lib/searchEngines.ts; docs/user/web-search.md"
+        }
+      ],
+      "compare": {
+        "columns": [
+          "Perplexity",
+          "Kiwix"
+        ],
+        "rows": [
+          {
+            "what": "Answers link their sources",
+            "home": "Yes",
+            "others": [
+              "Yes",
+              "TBD"
+            ]
+          },
+          {
+            "what": "Read Wikipedia with no internet",
+            "home": "Yes",
+            "others": [
+              "TBD",
+              "Yes"
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "product": "Perplexity",
+            "url": "https://www.perplexity.ai/help-center/en/articles/10352895-how-does-perplexity-work",
+            "checked": "2026-11-28"
+          },
+          {
+            "product": "Kiwix",
+            "url": "https://kiwix.org/en/about/",
+            "checked": "2026-11-28"
+          }
+        ]
+      },
+      "related": [
+        {
+          "title": "Getting started",
+          "text": "Install Home and sign in.",
+          "docs": "user/start-here/your-first-minutes"
+        },
+        {
+          "title": "Search and reference guide",
+          "text": "Step by step, with screenshots.",
+          "docs": "user/everyday-use/ask-it-to-look-something-up"
+        },
+        {
+          "title": "What stays in the house",
+          "text": "What a search sends out, and what it does not.",
+          "docs": "user/privacy-and-safety/what-stays-in-the-house"
+        }
+      ]
+    },
+    {
+      "slug": "memory",
+      "name": "Memory",
+      "icon": "<path d=\"M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V4a3 3 0 0 0-3 0zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1\"/>",
+      "card": "Remembers what you say. You decide what it keeps.",
+      "readme": "Remembers what you say. You decide what it keeps.",
+      "headline": {
+        "before": "It remembers what you tell it, and you hold the ",
+        "hl": "eraser",
+        "after": "."
+      },
+      "lead": "You tell Home once that your daughter is allergic to peanuts, and you decide what stays.",
+      "guide": "user/everyday-use/see-what-it-remembered",
+      "visual": {
+        "kind": "screen",
+        "id": "memory",
+        "alt": "Sage's profile, Memories tab, with Select memories and Clear all."
+      },
+      "features": [
+        {
+          "name": "Remembers facts",
+          "line": "Remembers useful details from your chats, like a favorite food or an allergy.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/everyday-use/see-what-it-remembered",
+          "evidence": "backend/src/lib/memoryIngestion.ts, memoryJudge.ts (local judge and embed model); MEMORY-MERGE-01 done"
+        },
+        {
+          "name": "Standing facts",
+          "line": "Keeps up to eight standing facts in mind on every message.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/everyday-use/see-what-it-remembered",
+          "evidence": "backend/src/lib/memoryProfile.ts"
+        },
+        {
+          "name": "Remember on request",
+          "line": "Say \"remember that...\" and it always saves the note, with its date.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/everyday-use/see-what-it-remembered",
+          "evidence": "backend/packages/remember; POST /api/memory in backend/src/routes/memory.ts"
+        },
+        {
+          "name": "Saved chips",
+          "line": "A small chip under a reply shows what was saved. Tap x to forget.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/everyday-use/see-what-it-remembered",
+          "evidence": "docs/user/chat.md 'See what MaiPai remembered'; routes/memory.ts /:id/archive"
+        },
+        {
+          "name": "See and forget",
+          "line": "See everything it remembered in Settings, then forget one, several, or all.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/everyday-use/see-what-it-remembered",
+          "evidence": "routes/memory.ts /forget, /:id/archive; frontend PersonMemories.tsx"
+        },
+        {
+          "name": "Export",
+          "line": "Save your memories to a file you keep.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/everyday-use/see-what-it-remembered",
+          "evidence": "routes/memory.ts GET /export"
+        },
+        {
+          "name": "Passwords never kept",
+          "line": "Passwords and keys said in chat are never stored in memory.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/everyday-use/see-what-it-remembered",
+          "evidence": "backend/src/lib/memoryContentPolicy.ts"
+        },
+        {
+          "name": "Who may hear",
+          "line": "An adult can limit a household memory to adults only.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/everyday-use/see-what-it-remembered",
+          "evidence": "routes/memory.ts POST /:id/audience; MEM-HOUSE-01 (admin publish) is open, not claimed"
+        },
+        {
+          "name": "Incognito",
+          "line": "Turn on Incognito and the chat is not saved or remembered.",
+          "status": "Preview",
+          "needsStack": false,
+          "docs": "user/everyday-use/see-what-it-remembered",
+          "evidence": "routes/conversations.ts /incognito; conversationOpening.ts. Open: THIN-INC, INCOGNITO-05, INCOGNITO-06 in docs/BACKLOG.md"
+        },
+        {
+          "name": "Robot memories apart",
+          "line": "Each robot keeps its own memories about you, never mixed.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/everyday-use/see-what-it-remembered",
+          "evidence": "ROBOT-MEMORY-01 done"
+        }
+      ],
+      "compare": {
+        "columns": [
+          "ChatGPT",
+          "Claude"
+        ],
+        "rows": [
+          {
+            "what": "See and delete single memories",
+            "home": "Yes",
+            "others": [
+              "Yes",
+              "Yes"
+            ]
+          },
+          {
+            "what": "A private chat that skips memory",
+            "home": "Yes",
+            "others": [
+              "Yes",
+              "Yes"
+            ]
+          },
+          {
+            "what": "Export your memories",
+            "home": "Yes",
+            "others": [
+              "TBD",
+              "Yes"
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "product": "ChatGPT",
+            "url": "https://help.openai.com/en/articles/8590148-memory-faq",
+            "checked": "2026-11-28"
+          },
+          {
+            "product": "Claude",
+            "url": "https://support.claude.com/en/articles/11817273-use-claude-s-chat-search-and-memory-to-build-on-previous-conversations",
+            "checked": "2026-11-28"
+          }
+        ]
+      },
+      "related": [
+        {
+          "title": "Getting started",
+          "text": "Install Home and sign in.",
+          "docs": "user/start-here/your-first-minutes"
+        },
+        {
+          "title": "Memory guide",
+          "text": "Step by step, with screenshots.",
+          "docs": "user/everyday-use/see-what-it-remembered"
+        },
+        {
+          "title": "Forget something",
+          "text": "Remove one memory or all of them.",
+          "docs": "user/privacy-and-safety/forget-something"
+        }
+      ]
+    },
+    {
+      "slug": "family",
+      "name": "Family and safety",
+      "icon": "<circle cx=\"9\" cy=\"8\" r=\"3\"/><path d=\"M3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M18 20a6 6 0 0 0-3-5\"/>",
+      "card": "Profiles, ratings, passcodes and a child view.",
+      "readme": "Profiles, ratings, passcodes and a child view.",
+      "headline": {
+        "before": "Everyone gets their own ",
+        "hl": "place",
+        "after": ", and kids get a safe one."
+      },
+      "lead": "You add each person to the house once, and each gets the right controls.",
+      "guide": "user/your-family/who-is-in-the-house",
+      "visual": {
+        "kind": "screen",
+        "id": "people",
+        "alt": "The Family page with a card each for Sage, Marlow and Nova."
+      },
+      "features": [
+        {
+          "name": "Profiles",
+          "line": "Each person gets a profile with their own chats and memories.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/your-family/who-is-in-the-house",
+          "evidence": "backend/src/routes/people.ts"
+        },
+        {
+          "name": "Roles",
+          "line": "Six roles: Owner, Admin, Adult, Teen, Child and Guest.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/your-family/who-is-in-the-house",
+          "evidence": "frontend/src/apps/people/roles.ts (ROLE-RENAME-01 open is a rename only)"
+        },
+        {
+          "name": "Manage people",
+          "line": "Owners and admins add, edit or remove people in Settings.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/your-family/who-is-in-the-house",
+          "evidence": "frontend/src/apps/people/NewPersonForm.tsx, ProfileForm.tsx"
+        },
+        {
+          "name": "Sign-in",
+          "line": "Sign in with a PIN, password, passkey, or a code from an app.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/your-family/who-is-in-the-house",
+          "evidence": "backend/src/routes/auth.ts, passkeys.ts, totp.ts"
+        },
+        {
+          "name": "Lock screen",
+          "line": "An admin can set a lock screen that asks for the PIN when idle.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/your-family/who-is-in-the-house",
+          "evidence": "docs/user/sign-in.md; idle lock in backend/src/routes/auth.ts (not exercised by me)"
+        },
+        {
+          "name": "Child and teen filters",
+          "line": "Child and teen controls limit what chat, search and pictures show.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/your-family/who-is-in-the-house",
+          "evidence": "CONTENT-POLICY-01,02,03,05 done; songs (CONTENT-POLICY-04) open"
+        },
+        {
+          "name": "Rating ceiling",
+          "line": "Each person has a content rating ceiling an admin can lower.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/your-family/who-is-in-the-house",
+          "evidence": "CONTENT-POLICY-05 done; backend/src/lib/contentCeiling.ts; doc page does not describe it yet"
+        },
+        {
+          "name": "Sensitive subjects",
+          "line": "Choose how MaiPai talks with a child about bodies, health and risk.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/your-family/who-is-in-the-house",
+          "evidence": "backend/src/lib/topicStances.ts; MINOR-TOPICS-01g (bench only) open"
+        },
+        {
+          "name": "Worry note",
+          "line": "Adults get a note naming the child when a chat worries MaiPai.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/your-family/who-is-in-the-house",
+          "evidence": "backend/src/lib/notificationTypes.ts childName template"
+        },
+        {
+          "name": "Check in",
+          "line": "Owners and admins can read a child's chats and memories.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/your-family/who-is-in-the-house",
+          "evidence": "docs/user/people.md 'Check in on a child's activity'; frontend/src/apps/memory/PersonMemories.tsx"
+        }
+      ],
+      "compare": {
+        "columns": [],
+        "rows": [],
+        "sources": []
+      },
+      "related": [
+        {
+          "title": "Getting started",
+          "text": "Install Home and sign in.",
+          "docs": "user/start-here/your-first-minutes"
+        },
+        {
+          "title": "Family and safety guide",
+          "text": "Step by step, with screenshots.",
+          "docs": "user/your-family/who-is-in-the-house"
+        },
+        {
+          "title": "What each role can do",
+          "text": "Owner, Admin, Adult, Teen, Child and Guest.",
+          "docs": "user/your-family/what-each-role-can-do"
+        }
+      ]
+    },
+    {
+      "slug": "companions",
+      "name": "Companions and robot",
+      "icon": "<rect x=\"4\" y=\"8\" width=\"16\" height=\"12\" rx=\"3\"/><path d=\"M12 4v4M9 14h.01M15 14h.01\"/>",
+      "card": "A companion with a look, a voice and a life.",
+      "readme": "A companion with a look, a voice and a life.",
+      "headline": {
+        "before": "A companion that ",
+        "hl": "knows",
+        "after": " your home, on screen or on a desk."
+      },
+      "lead": "You pick a character you like, and it talks with you at home and on a robot.",
+      "guide": "user/media-and-more/companions",
+      "visual": {
+        "kind": "illustration",
+        "alt": "Drawn illustration of Companions and robot"
+      },
+      "features": [
+        {
+          "name": "Choose companion",
+          "line": "Pick a synth as your companion and new chats use it.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/media-and-more/companions",
+          "evidence": "COMPANIONS-APP-01 done; backend/src/routes/companions.ts"
+        },
+        {
+          "name": "Personality",
+          "line": "Each synth has a name and its own way of speaking.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/media-and-more/companions",
+          "evidence": "backend/src/lib/companionPersonality.ts, synths.ts"
+        },
+        {
+          "name": "Look",
+          "line": "A synth can have a face and moving expressions made for it.",
+          "status": "Preview",
+          "needsStack": true,
+          "docs": "user/media-and-more/companions",
+          "evidence": "backend/src/lib/companionLook.ts, companionPack.ts; COMPANION-ART-MODEL-01 done, COMPANIONS-ART-BENCH-01 open; doc silent"
+        },
+        {
+          "name": "Voice",
+          "line": "A synth speaks in a voice you choose, or one you clone.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/media-and-more/companions",
+          "evidence": "ROBOT-VOICE-01 done; backend/src/lib/tts.ts, clonedVoices.ts"
+        },
+        {
+          "name": "Life notes",
+          "line": "Read a synth's dated life notes, add one, or forget one.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/media-and-more/companions",
+          "evidence": "routes/companions.ts records route (recordId)"
+        },
+        {
+          "name": "Based on",
+          "line": "Base a synth on nobody, a household member, or a real person.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/media-and-more/companions",
+          "evidence": "docs/user/companions.md; backend/src/lib/synths.ts"
+        },
+        {
+          "name": "Add a StackChan",
+          "line": "Install MaiPai on a StackChan robot from Chrome with a USB cable.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/media-and-more/companions",
+          "evidence": "STACKCHAN-INSTALL-01 done; backend/src/lib/stackchanInstall.ts"
+        },
+        {
+          "name": "Robot controls",
+          "line": "A robot set to child keeps child-safe answers and its own voice.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/media-and-more/companions",
+          "evidence": "ROBOT-COMPANION-01..03, DYNAMIC-COMPANION-01 done; backend/src/lib/robotCompanion.ts"
+        },
+        {
+          "name": "Robot status",
+          "line": "Home shows if a robot is online, its Wi-Fi and its battery.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/media-and-more/companions",
+          "evidence": "ROBOT-CHECKIN-01 done; backend/src/lib/robotCheckin.ts"
+        }
+      ],
+      "compare": {
+        "columns": [],
+        "rows": [],
+        "sources": []
+      },
+      "related": [
+        {
+          "title": "Getting started",
+          "text": "Install Home and sign in.",
+          "docs": "user/start-here/your-first-minutes"
+        },
+        {
+          "title": "Companions and robot guide",
+          "text": "Step by step, with screenshots.",
+          "docs": "user/media-and-more/companions"
+        },
+        {
+          "title": "Synths",
+          "text": "Create and choose a companion.",
+          "docs": "user/media-and-more/synths"
+        }
+      ]
+    },
+    {
+      "slug": "apps",
+      "name": "Apps and house",
+      "icon": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/>",
+      "card": "Weather, books, radio, smart home, backups and updates.",
+      "readme": "Weather, books, radio, smart home, backups and updates.",
+      "headline": {
+        "before": "The everyday ",
+        "hl": "apps",
+        "after": " a home needs, kept in the home."
+      },
+      "lead": "You ask for the weather, a timer or a backup, and it runs on your own computer.",
+      "guide": "user/everyday-use/find-and-favorite-your-apps",
+      "visual": {
+        "kind": "screen",
+        "id": "feat-apps",
+        "alt": "The Tools page listing Define, Translate, Joke, Lights On and Timers."
+      },
+      "features": [
+        {
+          "name": "Weather",
+          "line": "Ask for the weather in chat and get a small forecast card.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/everyday-use/find-and-favorite-your-apps",
+          "evidence": "WEATHER-PORT-01,03 done; backend/packages/weather. Weather app page (WEATHER-APP-01) open"
+        },
+        {
+          "name": "Weather alerts",
+          "line": "US weather alerts for your home place reach you as notifications.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/everyday-use/find-and-favorite-your-apps",
+          "evidence": "WEATHER-PORT-05,06 done; backend/src/lib/weatherAlerts.ts"
+        },
+        {
+          "name": "Books",
+          "line": "Read books and play audiobooks. Home saves your place and has a sleep timer.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/everyday-use/find-and-favorite-your-apps",
+          "evidence": "MEDIA-BOOKS-01 done; backend/packages/books"
+        },
+        {
+          "name": "Radio",
+          "line": "Play live radio stations, and record one for 15 minutes.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/everyday-use/find-and-favorite-your-apps",
+          "evidence": "RADIO-03,05,06,08 done (record uses a Stack media.fetch job); RADIO-02 search and save open"
+        },
+        {
+          "name": "Smart home",
+          "line": "Turn lights on and off and lock doors from House or chat.",
+          "status": "Preview",
+          "needsStack": false,
+          "docs": "user/everyday-use/find-and-favorite-your-apps",
+          "evidence": "backend/src/routes/house.ts, lib/house/, packages/lights-on, lock-doors; HOUSE-01..05 open (not verified on a real Home Assistant)"
+        },
+        {
+          "name": "Reminders and timers",
+          "line": "Say it for reminders, alarms and timers. Each has Undo for ten minutes.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/everyday-use/find-and-favorite-your-apps",
+          "evidence": "ALARM-01,02, REMINDERS-01,02, CLOCK-01,03,04 done; backend/src/routes/alarms.ts, quickTimers.ts"
+        },
+        {
+          "name": "Library and Trash",
+          "line": "Share files with the family. Deleted files stay in Trash 30 days.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/everyday-use/find-and-favorite-your-apps",
+          "evidence": "LIBRARY-REVAMP-01,02,04, TRASH-01 done; backend/src/lib/libraryTrash.ts"
+        },
+        {
+          "name": "Backups",
+          "line": "A backup runs each day, and the owner can restore one.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/everyday-use/find-and-favorite-your-apps",
+          "evidence": "backend/src/routes/backups.ts, lib/backup.ts; BACKUP-GATE-01 open (update gating only)"
+        },
+        {
+          "name": "Updates",
+          "line": "See what has an update, apply it, or go back to the old version.",
+          "status": "Shipped",
+          "needsStack": true,
+          "docs": "user/everyday-use/find-and-favorite-your-apps",
+          "evidence": "PARTS-UPDATE-01, ENGINE-UPDATE-01 done; backend/src/routes/updates.ts"
+        },
+        {
+          "name": "Notifications",
+          "line": "A bell shows alerts for 30 days, and Telegram can carry them.",
+          "status": "Shipped",
+          "needsStack": false,
+          "docs": "user/everyday-use/find-and-favorite-your-apps",
+          "evidence": "NOTIFY-OUT-01 done; backend/src/lib/telegramChannel.ts; NOTIFY-BARK-01 open"
+        }
+      ],
+      "compare": {
+        "columns": [
+          "Google Home",
+          "Google Photos"
+        ],
+        "rows": [
+          {
+            "what": "Timers by voice or chat, with an app to manage them",
+            "home": "Yes",
+            "others": [
+              "Yes",
+              "TBD"
+            ]
+          },
+          {
+            "what": "Deleted files kept 30 days before removal",
+            "home": "Yes",
+            "others": [
+              "TBD",
+              "Yes"
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "product": "Google Home",
+            "url": "https://support.google.com/googlehome/answer/7028899",
+            "checked": "2026-11-28"
+          },
+          {
+            "product": "Google Photos",
+            "url": "https://support.google.com/photos/answer/6128858",
+            "checked": "2026-11-28"
+          }
+        ]
+      },
+      "related": [
+        {
+          "title": "Getting started",
+          "text": "Install Home and sign in.",
+          "docs": "user/start-here/your-first-minutes"
+        },
+        {
+          "title": "Apps and house guide",
+          "text": "Step by step, with screenshots.",
+          "docs": "user/everyday-use/find-and-favorite-your-apps"
+        },
+        {
+          "title": "House",
+          "text": "Lights, locks and rooms.",
+          "docs": "user/media-and-more/house"
+        }
+      ]
+    }
+  ]
+}

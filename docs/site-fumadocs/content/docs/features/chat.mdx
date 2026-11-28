@@ -1,0 +1,53 @@
+---
+title: Chat
+description: Memory, thinking levels and ask-once actions with undo.
+---
+
+{/* Generated from features.json by scripts/gen-features.ts. Edit the data, not this file. */}
+
+<FeatureHero
+  area={"Chat"}
+  before={"Chat that "}
+  hl={"remembers"}
+  after={", then does the work."}
+  lead={"You talk, Home remembers what matters, asks before it changes things, and lets you take it back."}
+  guideHref={"/docs/user/everyday-use/send-a-message"}
+  startHref="/docs/user/start-here/your-first-minutes"
+  icon={"<path d=\"M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.5A8 8 0 1 1 21 12z\"/>"}
+  visual={{"kind":"screen","id":"chat-empty","alt":"The Chat page: New chat, a suggestion row and the Send a message box."}}
+  items={["Memory","Save by hand","Thinking folded"]}
+/>
+
+## What it does
+
+- Remembers useful facts and shows each one as a chip you can forget. <Status kind="Shipped" /> <Status kind="Built on Stack" />
+- Tap Remember this under any reply to keep it. <Status kind="Shipped" />
+- Thinking stays folded, then shows 'Thought for 12s' you can open. <Status kind="Shipped" /> <Status kind="Built on Stack" />
+- Pick Instant, Thinking or Max on models that can switch. <Status kind="Preview" /> <Status kind="Built on Stack" />
+- Asks you to say yes before it does anything bigger. <Status kind="Shipped" />
+- Tap Undo within 10 minutes to take back a reminder or list change. <Status kind="Shipped" />
+- Group chats about one thing in a project, and drag chats in. <Status kind="Preview" />
+- Incognito chats are temporary, never saved, never remembered, never in projects. <Status kind="Shipped" />
+
+## What you know, and what is new
+
+How Chat compares with the apps you use today. Each rating comes from the maker's own documentation, checked 2026-11-28. TBD means we could not confirm it.
+
+| What matters | MaiPai Home | ChatGPT | Claude |
+|---|---|---|---|
+| See and delete single memories | Yes | Yes | Yes |
+| A temporary chat that skips memory | Yes | Yes | Yes |
+
+Sources: [ChatGPT](https://help.openai.com/en/articles/8590148-memory-faq) (checked 2026-11-28), [Claude](https://support.claude.com/en/articles/11817273-use-claude-s-chat-search-and-memory-to-build-on-previous-conversations) (checked 2026-11-28).
+
+## Related docs
+
+<DocCards items={[
+  { title: "Getting started", text: "Install Home and sign in.", href: "/docs/user/start-here/your-first-minutes" },
+  { title: "Chat guide", text: "Step by step, with screenshots.", href: "/docs/user/everyday-use/send-a-message" },
+  { title: "Private by default", text: "What stays in the house and what never leaves.", href: "/docs/user/privacy-and-safety/what-never-leaves" },
+]} />
+
+## More features
+
+<FeatureCards slugs={["voice","pictures","video"]} />

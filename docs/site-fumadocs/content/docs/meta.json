@@ -1,6 +1,7 @@
 {
   "pages": [
     "index",
+    "features",
     "user",
     "admin",
     "developers",

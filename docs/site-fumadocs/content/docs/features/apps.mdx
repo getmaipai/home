@@ -1,0 +1,55 @@
+---
+title: Apps and house
+description: Weather, books, radio, smart home, backups and updates.
+---
+
+{/* Generated from features.json by scripts/gen-features.ts. Edit the data, not this file. */}
+
+<FeatureHero
+  area={"Apps and house"}
+  before={"The everyday "}
+  hl={"apps"}
+  after={" a home needs, kept in the home."}
+  lead={"You ask for the weather, a timer or a backup, and it runs on your own computer."}
+  guideHref={"/docs/user/everyday-use/find-and-favorite-your-apps"}
+  startHref="/docs/user/start-here/your-first-minutes"
+  icon={"<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/>"}
+  visual={{"kind":"screen","id":"feat-apps","alt":"The Tools page listing Define, Translate, Joke, Lights On and Timers."}}
+  items={["Weather","Weather alerts","Books"]}
+/>
+
+## What it does
+
+- Ask for the weather in chat and get a small forecast card. <Status kind="Shipped" />
+- US weather alerts for your home place reach you as notifications. <Status kind="Shipped" />
+- Read books and play audiobooks. Home saves your place and has a sleep timer. <Status kind="Shipped" />
+- Play live radio stations, and record one for 15 minutes. <Status kind="Shipped" /> <Status kind="Built on Stack" />
+- Turn lights on and off and lock doors from House or chat. <Status kind="Preview" />
+- Say it for reminders, alarms and timers. Each has Undo for ten minutes. <Status kind="Shipped" />
+- Share files with the family. Deleted files stay in Trash 30 days. <Status kind="Shipped" />
+- A backup runs each day, and the owner can restore one. <Status kind="Shipped" />
+- See what has an update, apply it, or go back to the old version. <Status kind="Shipped" /> <Status kind="Built on Stack" />
+- A bell shows alerts for 30 days, and Telegram can carry them. <Status kind="Shipped" />
+
+## What you know, and what is new
+
+How Apps and house compares with the apps you use today. Each rating comes from the maker's own documentation, checked 2026-11-28. TBD means we could not confirm it.
+
+| What matters | MaiPai Home | Google Home | Google Photos |
+|---|---|---|---|
+| Timers by voice or chat, with an app to manage them | Yes | Yes | TBD |
+| Deleted files kept 30 days before removal | Yes | TBD | Yes |
+
+Sources: [Google Home](https://support.google.com/googlehome/answer/7028899) (checked 2026-11-28), [Google Photos](https://support.google.com/photos/answer/6128858) (checked 2026-11-28).
+
+## Related docs
+
+<DocCards items={[
+  { title: "Getting started", text: "Install Home and sign in.", href: "/docs/user/start-here/your-first-minutes" },
+  { title: "Apps and house guide", text: "Step by step, with screenshots.", href: "/docs/user/everyday-use/find-and-favorite-your-apps" },
+  { title: "House", text: "Lights, locks and rooms.", href: "/docs/user/media-and-more/house" },
+]} />
+
+## More features
+
+<FeatureCards slugs={["chat","voice","pictures"]} />

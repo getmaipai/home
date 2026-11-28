@@ -1,0 +1,13 @@
+<!-- Generated from docs/site-fumadocs/features.json by scripts/gen-features.ts. Paste into the README. -->
+- **Chat**: Memory, thinking levels and ask-once actions with undo.
+- **Voice**: Natural talk, a voice you pick, and a wake word.
+- **Pictures**: Create, edit by asking, erase, upscale.
+- **Video and films**: Clips, a film from one sentence, captions.
+- **Music**: Songs, bands, stems, a studio mixer and an AI DJ.
+- **Podcasts**: Follow, save, skip intros, snip clips, search transcripts.
+- **News**: Summaries written on your computer, read aloud.
+- **Search and reference**: Sourced research and offline Wikipedia.
+- **Memory**: Remembers what you say. You decide what it keeps.
+- **Family and safety**: Profiles, ratings, passcodes and a child view.
+- **Companions and robot**: A companion with a look, a voice and a life.
+- **Apps and house**: Weather, books, radio, smart home, backups and updates.
