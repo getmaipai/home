@@ -21492,6 +21492,12 @@ msgid "setting.robot.live_view.enabled.help"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:828
+#, needs-review
+msgid "setting.generation.styles.civitai.help"
+msgstr "Desactivado hasta que lo actives. Este equipo solo contacta con civitai.com cuando buscas o instalas algo."
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:681
 #, needs-review
 msgid "setting.engines.stack.remote.allow_tailnet.help"
@@ -21717,12 +21723,6 @@ msgstr "Activado por defecto para cada niño mientras el interruptor del hogar e
 #, needs-review
 msgid "setting.person.vision.gestures.help"
 msgstr "Activado por defecto; un padre puede cambiar la configuración de un niño y los adolescentes controlan su propia configuración."
-
-#. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:828
-#, needs-review
-msgid "setting.generation.styles.civitai.help"
-msgstr "Desactivado hasta que lo actives. Este equipo solo contacta con civitai.com cuando buscas o instalas algo."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1491

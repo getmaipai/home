@@ -19042,6 +19042,11 @@ msgid "setting.robot.live_view.enabled.help"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:828
+msgid "setting.generation.styles.civitai.help"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:681
 msgid "setting.engines.stack.remote.allow_tailnet.help"
 msgstr ""
@@ -19241,11 +19246,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1140
 msgid "setting.person.vision.gestures.help"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:828
-msgid "setting.generation.styles.civitai.help"
 msgstr ""
 
 #. js-lingui-explicit-id

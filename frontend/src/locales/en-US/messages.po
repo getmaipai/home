@@ -19055,6 +19055,11 @@ msgid "setting.robot.live_view.enabled.help"
 msgstr "Off until an admin enables it. Only admins and adults explicitly named in robot.live_view.who may view."
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:828
+msgid "setting.generation.styles.civitai.help"
+msgstr "Off until you turn it on. This computer only contacts civitai.com when you search or install."
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:681
 msgid "setting.engines.stack.remote.allow_tailnet.help"
 msgstr "Off, Home reaches the engine computer only from inside your home network. On, Home may also reach it through your private tailnet when you are away. Turn it on only if you have joined both computers to your tailnet yourself. Only an admin can change this. Shown only while the engine runs on another computer."
@@ -19255,11 +19260,6 @@ msgstr "On by default for every child while the home switch is on. A parent or a
 #: src/lib/settingCopy.generated.ts:1140
 msgid "setting.person.vision.gestures.help"
 msgstr "On by default; a parent can change a child setting and teens control their own setting."
-
-#. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:828
-msgid "setting.generation.styles.civitai.help"
-msgstr "Off until you turn it on. This computer only contacts civitai.com when you search or install."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1491
