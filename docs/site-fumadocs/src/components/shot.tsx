@@ -1,3 +1,4 @@
+import { withBase } from '@/kit/base';
 import shots from '../../screenshots.json';
 
 type Entry = { file: string; alt: string; caption: string };
@@ -9,7 +10,7 @@ export function Shot({ id }: { id: string }) {
   if (!s) throw new Error(`Unknown screenshot id "${id}". Add it to screenshots.json.`);
   return (
     <figure className="shot">
-      <img src={`/screens/${s.file}`} alt={s.alt} loading="lazy" />
+      <img src={`${withBase('/screens/')}${s.file}`} alt={s.alt} loading="lazy" />
       <figcaption>{s.caption}</figcaption>
     </figure>
   );
