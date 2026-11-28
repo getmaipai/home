@@ -377,7 +377,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/PodcastShowHeader.tsx` | PodcastShowHeader |
 | `frontend/src/shell/pages/PodcastShowToolbar.tsx` | PodcastShowToolbar |
 | `frontend/src/shell/pages/PodcastSkipSettingsPage.tsx` | PodcastSkipSettingsPage, PodcastShowSkipSettingsAction |
-| `frontend/src/shell/pages/PodcastTimeSaved.tsx` | PodcastTimeSaved |
+| `frontend/src/shell/pages/PodcastTimeSaved.tsx` | adTime, PodcastTimeSaved |
 | `frontend/src/shell/pages/PrivacyPage.tsx` | PrivacyIcon, PrivacyPage |
 | `frontend/src/shell/pages/ProjectsPage.tsx` | ProjectsPage |
 | `frontend/src/shell/pages/ReferencePage.tsx` | ReferencePage |
@@ -455,7 +455,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/reader/SearchResults.tsx` | SearchResults |
 | `frontend/src/shell/sessionLockContext.tsx` | useSessionLocked, SessionLockGate |
 | `frontend/src/shell/skip/SkipControls.tsx` | SkipRanges, SkippedPill, SkipButton, SkipTrack |
-| `frontend/src/shell/skip/SkipPrepStatus.tsx` | skipWatchLabel, SkipPrepStatus, EpisodeSkipPrep |
+| `frontend/src/shell/skip/SkipPrepStatus.tsx` | skipWatchLabel, SkipPrepStatus, adLineOf, EpisodeSkipPrep |
 | `frontend/src/shell/tierLease/TierLeaseNotice.tsx` | TierLeaseNotice |
 | `frontend/src/shell/useAmbientCompanion.tsx` | useAmbientCompanion |
 | `frontend/src/shell/useSideChat.tsx` | SPOKEN_IDLE_NEW_CONVERSATION_MS, useSideChat |
@@ -903,6 +903,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/parsers/tv.ts` | seasonFolderNumber, parseTvName, findFolderArt |
 | `backend/src/lib/media/parsers/zip.ts` | openZip |
 | `backend/src/lib/media/pictureFragments.ts` | RELIGHT_KEEP, PICTURE_PICK_KEYS, resolvePicks, composePicturePrompt, pictureFragmentChips |
+| `backend/src/lib/media/podcastAdStats.ts` | AD_KINDS, isAcceptedAdRange, episodeAdInfo, recordAdSkip, householdAdTotals, plainLength |
 | `backend/src/lib/media/podcastApp.ts` | showRulesLine, podcastSnipLabel, podcastSnipRowsForRoute |
 | `backend/src/lib/media/podcastDirectory.ts` | PODCAST_GENRES, __resetDirectoryForTests, directoryShowForFeed, directoryAllowed, podcastDirectoryStatus, searchDirectory |
 | `backend/src/lib/media/podcastFilters.ts` | MAX_FILTERS, parseRules, matchesRules, evaluateFilter, filterSummary, draftRows |
