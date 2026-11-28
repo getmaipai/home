@@ -370,6 +370,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/PerformancePage.tsx` | PerformanceIcon, PerformancePage |
 | `frontend/src/shell/pages/PersonContentSection.tsx` | OWN_CONTENT_KEYS, useOwnContentKeys, PersonContentSection |
 | `frontend/src/shell/pages/PersonProfilePage.tsx` | PersonProfilePage |
+| `frontend/src/shell/pages/PodcastArt.tsx` | PodcastArt, useArtTint |
+| `frontend/src/shell/pages/PodcastBrowse.tsx` | PodcastHome, PodcastNew, PodcastSearch |
 | `frontend/src/shell/pages/PodcastCategoriesPage.tsx` | PodcastCategoriesPage |
 | `frontend/src/shell/pages/PodcastSegmentsPage.tsx` | PodcastSegmentsPage |
 | `frontend/src/shell/pages/PodcastShowHeader.tsx` | PodcastShowHeader |
