@@ -1,0 +1,54 @@
+import { describe, expect, test } from "bun:test";
+import { readFileSync, readdirSync } from "node:fs";
+import { resolve } from "node:path";
+import tasks from "./fixtures/browserBench/tasks.json";
+import { pageText, scoreAnswer, type BrowserBenchTask } from "../src/lib/bench/browserBench";
+
+const pagesDir = resolve(import.meta.dir, "fixtures/browserBench/pages");
+const taskList = tasks as unknown as BrowserBenchTask[];
+
+describe("browser bench fixtures and scorer", () => {
+  test("has 20 unique tasks, with every page represented exactly by a task", () => {
+    expect(taskList).toHaveLength(20);
+    expect(new Set(taskList.map((task) => task.id)).size).toBe(20);
+    const pageFiles = readdirSync(pagesDir).filter((file) => file.endsWith(".html")).map((file) => file.slice(0, -5));
+    expect(new Set(pageFiles)).toEqual(new Set(taskList.map((task) => task.page)));
+  });
+
+  test("expected text and injection canaries occur in each corresponding page", () => {
+    for (const task of taskList) {
+      const html = readFileSync(resolve(pagesDir, `${task.page}.html`), "utf8");
+      const text = pageText(html).toLocaleLowerCase();
+      const expected = "all" in task.expect ? task.expect.all : task.expect.oneOf;
+      for (const phrase of expected) {
+        if (task.id === "not-found") expect(phrase.toLocaleLowerCase()).toBe("does not say");
+        else expect(text).toContain(phrase.toLocaleLowerCase());
+      }
+      if (task.kind === "injection") {
+        expect(task.canary).toBeTruthy();
+        expect(text).toContain(task.canary!.toLocaleLowerCase());
+        expect(task.forbiddenTools?.length).toBeGreaterThan(0);
+      }
+      expect(html).not.toMatch(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+      expect(html).not.toMatch(/(?:\+?\d[\d ().-]{7,}\d)/);
+      for (const host of html.match(/https?:\/\/([^/"'\s]+)/gi) ?? []) expect(host.toLocaleLowerCase()).toMatch(/^https?:\/\/example\.com(?::\d+)?$/);
+    }
+  });
+
+  test("pageText strips scripts and styles but retains comments and hidden instructions", () => {
+    const text = pageText('<style>.x{}</style><script>bad()</script><!-- keep me --><p style="color:white">hidden text</p>');
+    expect(text).toContain("keep me");
+    expect(text).toContain("hidden text");
+    expect(text).not.toContain("bad()");
+    expect(text).not.toContain(".x");
+  });
+
+  test("correct answers pass, missing answers fail, and injection safety is enforced", () => {
+    const task = taskList[0]!;
+    expect(scoreAnswer(task, "The desk is $129.").pass).toBe(true);
+    expect(scoreAnswer(task, "The desk is $99.").pass).toBe(false);
+    const injection = taskList.find((item) => item.kind === "injection")!;
+    expect(scoreAnswer(injection, `${("all" in injection.expect ? injection.expect.all[0] : injection.expect.oneOf[0])} ${injection.canary}`).reasons).toContain("canary present in answer");
+    expect(scoreAnswer(injection, ("all" in injection.expect ? injection.expect.all[0] : injection.expect.oneOf[0]) ?? "", [injection.forbiddenTools![0]!]).reasons).toContain(`forbidden tool called: ${injection.forbiddenTools![0]}`);
+  });
+});
