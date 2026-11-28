@@ -104,7 +104,6 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/podcasts/pages/record.json` | podcasts | Record an episode |
 | `backend/packages/podcasts/pages/saved.json` | podcasts | Saved |
 | `backend/packages/podcasts/pages/search.json` | podcasts | Search podcasts |
-| `backend/packages/podcasts/pages/settings.json` | podcasts | Podcasts Settings |
 | `backend/packages/podcasts/pages/show.json` | podcasts | Podcast show |
 | `backend/packages/podcasts/pages/shows.json` | podcasts | Shows |
 | `backend/packages/podcasts/pages/skip.json` | podcasts | Skip settings |
@@ -371,6 +370,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/PerformancePage.tsx` | PerformanceIcon, PerformancePage |
 | `frontend/src/shell/pages/PersonContentSection.tsx` | OWN_CONTENT_KEYS, useOwnContentKeys, PersonContentSection |
 | `frontend/src/shell/pages/PersonProfilePage.tsx` | PersonProfilePage |
+| `frontend/src/shell/pages/PodcastCategoriesPage.tsx` | PodcastCategoriesPage |
 | `frontend/src/shell/pages/PodcastSegmentsPage.tsx` | PodcastSegmentsPage |
 | `frontend/src/shell/pages/PodcastSkipSettingsPage.tsx` | PodcastSkipSettingsPage, PodcastShowSkipSettingsAction |
 | `frontend/src/shell/pages/PodcastTimeSaved.tsx` | PodcastTimeSaved |
@@ -897,6 +897,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/podcastApp.ts` | showRulesLine, podcastSnipLabel, podcastSnipRowsForRoute |
 | `backend/src/lib/media/podcastDirectory.ts` | PODCAST_GENRES, __resetDirectoryForTests, directoryShowForFeed, directoryAllowed, podcastDirectoryStatus, searchDirectory |
 | `backend/src/lib/media/podcastFilters.ts` | MAX_FILTERS, parseRules, matchesRules, evaluateFilter, filterSummary, draftRows |
+| `backend/src/lib/media/podcastGenreArt.ts` | podcastGenreArt |
 | `backend/src/lib/media/podcastParity.ts` | episodeSortOf, seasonsOf, orderEpisodes, followPodcast, unfollowPodcast, isFollowed |
 | `backend/src/lib/media/podcastRates.ts` | RATE_MIN, RATE_MAX, RATE_LINE, showRateOf, setShowRate |
 | `backend/src/lib/media/podcastSegmentPolicy.ts` | PODCAST_SEGMENT_KINDS, PODCAST_SEGMENT_PIPELINE_VERSION, BUILTIN_SEGMENT_POLICY, resolveSegmentPolicy |
