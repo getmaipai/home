@@ -44,7 +44,7 @@
       "autoplay": false,
       "item_key_field": "id",
       "item_title_field": "title",
-      "item_subtitle_field": "{author} · {genre}",
+      "item_subtitle_field": "{author} \u00b7 {genre}",
       "item_art_field": "thumbnail",
       "primary": {
         "label": "Follow",
@@ -63,10 +63,27 @@
         {
           "label": "Skip settings",
           "icon": "skip-forward",
-          "action": { "navigate": { "to": "/apps/podcasts/skip", "state": { "show": "{id}" } } }
+          "action": {
+            "navigate": {
+              "to": "/apps/podcasts/skip",
+              "state": {
+                "show": "{id}"
+              }
+            }
+          }
         }
       ],
-      "empty_state": { "type": "empty_state", "icon": "mic", "text": "This show is no longer available. Search for it again or choose another show.", "action": { "navigate": { "to": "/apps/podcasts/search" } }, "action_label": "Search podcasts" }
+      "empty_state": {
+        "type": "empty_state",
+        "icon": "mic",
+        "text": "This show is no longer available. Search for it again or choose another show.",
+        "action": {
+          "navigate": {
+            "to": "/apps/podcasts/search"
+          }
+        },
+        "action_label": "Search podcasts"
+      }
     },
     {
       "type": "billboard",
@@ -84,7 +101,7 @@
       "autoplay": false,
       "item_key_field": "id",
       "item_title_field": "title",
-      "item_subtitle_field": "{author} · {genre}",
+      "item_subtitle_field": "{author} \u00b7 {genre}",
       "item_art_field": "thumbnail",
       "primary": {
         "label": "Following",
@@ -108,7 +125,14 @@
         {
           "label": "Skip settings",
           "icon": "skip-forward",
-          "action": { "navigate": { "to": "/apps/podcasts/skip", "state": { "show": "{id}" } } }
+          "action": {
+            "navigate": {
+              "to": "/apps/podcasts/skip",
+              "state": {
+                "show": "{id}"
+              }
+            }
+          }
         }
       ]
     },
@@ -243,89 +267,114 @@
       ]
     },
     {
-      "type": "media_shelf",
+      "type": "section",
       "heading": "Episodes",
-      "bind": {
-        "source": "package",
-        "path": "directory",
-        "params": {
-          "scope": "show-episodes",
-          "id": "$state.id",
-          "sort": "$state.order",
-          "season": "$state.season"
-        }
-      },
-      "item_key_field": "id",
-      "item_label_field": "title",
-      "item_subtitle_field": "{date} · {description}",
-      "item_media_field": "thumbnail",
-      "item_meta_field": "duration_s",
-      "item_badge_field": "unplayed",
-      "aspect": "wide",
-      "variant": "plain",
-      "orientation": "vertical",
-      "density": "default",
-      "on_select": {
-        "navigate": {
-          "to": "/apps/podcasts/episode",
-          "state": {
-            "id": "{id}"
-          }
-        }
-      },
-      "empty_state": {
-        "type": "empty_state",
-        "icon": "headphones",
-        "text": "No episodes here yet. A followed show checks for new ones about every hour; Latest shows every episode it has.",
-        "action": {
-          "navigate": {
-            "to": "/apps/podcasts/shows"
-          }
-        },
-        "action_label": "Open Shows"
-      },
-      "row_actions": [
+      "children": [
         {
-          "icon": "play",
-          "label": "Play",
-          "action": {
+          "type": "episode_list",
+          "bind": {
+            "source": "package",
+            "path": "directory",
+            "params": {
+              "scope": "show-episodes",
+              "id": "$state.id",
+              "sort": "$state.order",
+              "season": "$state.season"
+            }
+          },
+          "item_key_field": "id",
+          "item_title_field": "title",
+          "item_meta_field": "meta",
+          "item_summary_field": "summary",
+          "item_media_field": "thumbnail",
+          "item_duration_field": "duration_s",
+          "item_progress_field": "progress",
+          "on_select": {
+            "navigate": {
+              "to": "/apps/podcasts/episode",
+              "state": {
+                "id": "{id}"
+              }
+            }
+          },
+          "on_play": {
             "play": {
               "media_id": "{id}"
             }
-          }
-        },
-        {
-          "icon": "list-video",
-          "label": "Add to queue",
-          "label_field": "queue_label",
-          "show_when_field": "can_act",
-          "action": {
-            "call": {
-              "target": "/api/plugins/podcasts/queue",
-              "args": {
-                "media_id": "{id}",
-                "on": "{queue_next}"
+          },
+          "density": "roomy",
+          "item_badge_field": "unplayed",
+          "empty_state": {
+            "type": "empty_state",
+            "icon": "headphones",
+            "text": "No episodes here yet. A followed show checks for new ones about every hour; Latest shows every episode it has.",
+            "action": {
+              "navigate": {
+                "to": "/apps/podcasts/shows"
               }
+            },
+            "action_label": "Open Shows"
+          },
+          "menu": [
+            {
+              "label": "Add to queue",
+              "icon": "list-video",
+              "action": {
+                "call": {
+                  "target": "/api/plugins/podcasts/queue",
+                  "args": {
+                    "media_id": "{id}",
+                    "on": true
+                  }
+                }
+              },
+              "condition_field": "can_queue"
+            },
+            {
+              "label": "Remove from queue",
+              "icon": "list-video",
+              "action": {
+                "call": {
+                  "target": "/api/plugins/podcasts/queue",
+                  "args": {
+                    "media_id": "{id}",
+                    "on": false
+                  }
+                }
+              },
+              "condition_field": "queued"
+            },
+            {
+              "label": "Mark played",
+              "icon": "check",
+              "action": {
+                "call": {
+                  "target": "/api/plugins/podcasts/played",
+                  "args": {
+                    "media_id": "{id}",
+                    "on": true
+                  }
+                }
+              },
+              "condition_field": "can_mark_played"
+            },
+            {
+              "label": "Mark unplayed",
+              "icon": "check",
+              "action": {
+                "call": {
+                  "target": "/api/plugins/podcasts/played",
+                  "args": {
+                    "media_id": "{id}",
+                    "on": false
+                  }
+                }
+              },
+              "condition_field": "played"
             }
-          }
-        },
-        {
-          "icon": "check",
-          "label": "Mark played",
-          "label_field": "played_label",
-          "show_when_field": "can_act",
-          "action": {
-            "call": {
-              "target": "/api/plugins/podcasts/played",
-              "args": {
-                "media_id": "{id}",
-                "on": "{played_next}"
-              }
-            }
-          }
+          ]
         }
-      ],
-      "item_badge_presentation": "dot"
+      ]
     }
   ]
 }

@@ -4,39 +4,104 @@
   "title": "Queue",
   "body": [
     {
-      "type": "media_shelf",
+      "type": "section",
       "heading": "Queue",
-      "bind": {
-        "source": "package",
-        "path": "queue"
-      },
-      "item_key_field": "id",
-      "item_label_field": "title",
-      "item_subtitle_field": "{channel} · {summary}",
-      "item_media_field": "thumbnail",
-      "item_progress_field": "progress",
-      "item_badge_field": "copy_label",
-      "item_meta_field": "duration_s",
-      "aspect": "square",
-      "variant": "plain",
-      "orientation": "vertical",
-      "density": "default",
-      "on_select": {
-        "play": {
-          "media_id": "{id}"
+      "children": [
+        {
+          "type": "episode_list",
+          "bind": {
+            "source": "package",
+            "path": "queue"
+          },
+          "item_key_field": "id",
+          "item_title_field": "title",
+          "item_meta_field": "meta",
+          "item_summary_field": "summary",
+          "item_media_field": "thumbnail",
+          "item_duration_field": "duration_s",
+          "item_progress_field": "progress",
+          "on_select": {
+            "play": {
+              "media_id": "{id}"
+            }
+          },
+          "on_play": {
+            "play": {
+              "media_id": "{id}"
+            }
+          },
+          "density": "roomy",
+          "empty_state": {
+            "type": "empty_state",
+            "icon": "layout-list",
+            "text": "Your queue is empty. Choose Add to queue on an episode and it waits here.",
+            "action": {
+              "navigate": {
+                "to": "/apps/podcasts/episodes"
+              }
+            },
+            "action_label": "Browse episodes"
+          },
+          "menu": [
+            {
+              "label": "Add to queue",
+              "icon": "list-video",
+              "action": {
+                "call": {
+                  "target": "/api/plugins/podcasts/queue",
+                  "args": {
+                    "media_id": "{id}",
+                    "on": true
+                  }
+                }
+              },
+              "condition_field": "can_queue"
+            },
+            {
+              "label": "Remove from queue",
+              "icon": "list-video",
+              "action": {
+                "call": {
+                  "target": "/api/plugins/podcasts/queue",
+                  "args": {
+                    "media_id": "{id}",
+                    "on": false
+                  }
+                }
+              },
+              "condition_field": "queued"
+            },
+            {
+              "label": "Mark played",
+              "icon": "check",
+              "action": {
+                "call": {
+                  "target": "/api/plugins/podcasts/played",
+                  "args": {
+                    "media_id": "{id}",
+                    "on": true
+                  }
+                }
+              },
+              "condition_field": "can_mark_played"
+            },
+            {
+              "label": "Mark unplayed",
+              "icon": "check",
+              "action": {
+                "call": {
+                  "target": "/api/plugins/podcasts/played",
+                  "args": {
+                    "media_id": "{id}",
+                    "on": false
+                  }
+                }
+              },
+              "condition_field": "played"
+            }
+          ]
         }
-      },
-      "empty_state": {
-        "type": "empty_state",
-        "icon": "layout-list",
-        "text": "Your queue is empty. Choose Add to queue on an episode and it waits here.",
-        "action": {
-          "navigate": {
-            "to": "/apps/podcasts/episodes"
-          }
-        },
-        "action_label": "Browse episodes"
-      }
+      ]
     }
   ]
 }

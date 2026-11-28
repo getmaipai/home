@@ -2,7 +2,7 @@
 // /api/plugins/podcasts; adults and admins only where noted. The shows an admin follows live in `feeds` (purpose podcast) and `media_sources`.
 import type { Context } from "hono";
 import { allowedSources, queryItems, readableIn } from "@/lib/media/appHost";
-import { correctedStamp, getProgress, writeProgress } from "@/lib/media/progress";
+import { correctedStamp, getProgress, percentOf, writeProgress } from "@/lib/media/progress";
 import { coerceNumber } from "@/lib/media/appHost";
 import { queuePodcastAutoRules, getPodcastTranscript, pollPodcastNow, saveEpisode, subscribePodcast, unsaveEpisode, updatePodcastSource } from "@/lib/media/podcasts";
 import { jsonBody } from "@/lib/validation";
@@ -68,7 +68,10 @@ export async function podcastDiscoveryRows(person: PersonRow, scope: string, gen
   const band = mediaBandOf(person);
   const enabled = directoryAllowed({ band }, { enabled: getHouseholdSettingValue("podcasts.directory.enabled") === true, teens: getHouseholdSettingValue("podcasts.directory.teens") === true });
   if (!enabled) return [];
-  if (scope === "categories") return PODCAST_GENRES.map(({ id, name }) => ({ id, title: name, name, feed_url: "" }));
+  if (scope === "categories") {
+    const palette = ["#D94F70", "#E57C36", "#C49A28", "#4A9B73", "#3887B8", "#7161B5", "#A64E9A", "#607D8B"];
+    return PODCAST_GENRES.map(({ id, name }, index) => ({ id, title: name, name, color: palette[index % palette.length], feed_url: "" }));
+  }
   if (scope === "trending") {
     const [top, local] = await Promise.all([podcastDirectoryRows(person, "", "top", "shows"), Promise.resolve(podcastMostPlayedRows(person))]);
     return [...local, ...dedupeDirectoryRows(top)];
@@ -167,7 +170,7 @@ async function showEpisodes(person: PersonRow, id: string): Promise<Shown[]> {
     const fields = episodeFields(person, items);
     return items.map((item) => ({
       id: item.id, published: item.external?.published_at ?? item.added_at, season: item.season, episode: item.episode,
-      row: { ...fields.get(item.id), id: item.id, title: item.title, summary: source.kind === "production" ? item.added_at.slice(0, 10) : podcastDate(item.external?.published_at), description: item.description?.slice(0, 140) ?? "", date: source.kind === "production" ? item.added_at.slice(0, 10) : podcastDate(item.external?.published_at), duration_s: item.duration_s, thumbnail: item.artwork ? `/api/media/items/${encodeURIComponent(item.id)}/art` : showArt, followed: true, can_act: true, ...(source.kind === "production" ? { action_label: "Made here" } : {}) },
+      row: { ...fields.get(item.id), id: item.id, title: item.title, meta: [podcastDate(item.external?.published_at ?? item.added_at), source.label].filter(Boolean).join(" · "), summary: item.description ?? "", description: item.description?.slice(0, 140) ?? "", date: source.kind === "production" ? item.added_at.slice(0, 10) : podcastDate(item.external?.published_at), duration_s: item.duration_s ?? 0, thumbnail: item.artwork ? `/api/media/items/${encodeURIComponent(item.id)}/art` : showArt, progress: 0, followed: true, can_act: true, ...(source.kind === "production" ? { action_label: "Made here" } : {}) },
     }));
   }
   if (mediaBandOf(person) === "child" || !directoryShowForFeed(id)) return [];
@@ -177,7 +180,7 @@ async function showEpisodes(person: PersonRow, id: string): Promise<Shown[]> {
   const artwork = directory?.art ? artProxyAddress(directory.art) : null;
   return result.value.show.episodes.map((episode, index) => ({
     id: `${encodeURIComponent(id)}#${index}`, published: episode.publishedAt ?? "", season: episode.season, episode: episode.episode,
-    row: { id: `${encodeURIComponent(id)}#${index}`, title: episode.title, summary: podcastDate(episode.publishedAt), description: episode.description.slice(0, 140), date: podcastDate(episode.publishedAt), duration_s: episode.durationS, thumbnail: artwork, followed: false, can_act: false, kind: "podcast_episode" },
+    row: { id: `${encodeURIComponent(id)}#${index}`, title: episode.title, meta: [podcastDate(episode.publishedAt), result.value.show.title].filter(Boolean).join(" · "), summary: episode.description ?? "", description: episode.description.slice(0, 140), date: podcastDate(episode.publishedAt), duration_s: episode.durationS ?? 0, thumbnail: artwork, progress: 0, followed: false, can_act: false, kind: "podcast_episode" },
   }));
 }
 

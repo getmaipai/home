@@ -118,6 +118,7 @@ export function episodeFields(person: PersonRow, items: readonly MediaItem[], no
     const isQueued = queued.has(item.id);
     out.set(item.id, {
       date: dateLabel(published), played, queued: isQueued,
+      can_queue: !isQueued, can_mark_played: !played, can_save: !saved,
       queue_label: isQueued ? "Remove from queue" : "Add to queue", queue_next: !isQueued,
       played_label: played ? "Mark unplayed" : "Mark played", played_next: !played,
       save_label: saved ? "Remove saved copy" : "Save", save_next: !saved,

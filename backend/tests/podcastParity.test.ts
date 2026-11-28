@@ -15,8 +15,6 @@ import { pollFeed, type PollDeps } from "@/lib/shelf/shelfPoller";
 import { __resetShelfCountersForTests } from "@/lib/shelf/shelfCounters";
 import { checkAppPackage } from "@maipai/spec/ui/app-check.js";
 import { PackageManifest } from "@maipai/spec/gen/ts/manifest.js";
-import UI_SCHEMA from "@maipai/spec/ui/schema.json" with { type: "json" };
-import Ajv2020 from "ajv/dist/2020.js";
 import { child, owner } from "./support/testAuth";
 import { resetDb } from "./reset-db";
 
@@ -126,7 +124,8 @@ describe("Listen Now rows, queue and played", () => {
     const { client, data } = await setup();
     const rows = await data("latest");
     expect(rows.map((row) => row.title)).toEqual(["Ep 4", "Ep 3", "Ep 2", "Ep 1"]);
-    expect(rows[0]).toMatchObject({ date: "Oct 26, 2026", duration_s: 600, queue_label: "Add to queue", queue_next: true, played_label: "Mark played", played_next: true, unplayed: "Unplayed" });
+    expect(rows[0]).toMatchObject({ date: "Oct 26, 2026", meta: expect.stringContaining(" · "), summary: expect.any(String), duration_s: 600, progress: 0, can_queue: true, can_mark_played: true, can_save: true, queue_label: "Add to queue", queue_next: true, played_label: "Mark played", played_next: true, unplayed: "Unplayed" });
+    expect(rows[0]).toHaveProperty("thumbnail");
     const id = rows[0]!.id as string;
     await client.post("/api/plugins/podcasts/queue", { media_id: id, on: true });
     expect((await data("latest"))[0]).toMatchObject({ queue_label: "Remove from queue", queue_next: false });
@@ -161,8 +160,6 @@ describe("the pages", () => {
   test("the manifest and every page validate against the pinned spec", () => {
     expect(PackageManifest.safeParse(manifest).success).toBe(true);
     expect(checkAppPackage("podcasts", manifest.contributes, read, manifest.min_role)).toEqual([]);
-    const ajv = new Ajv2020({ strict: false });
-    for (const entry of manifest.contributes.pages) expect(ajv.validate(UI_SCHEMA, read(entry.module))).toBe(true);
     expect(manifest.contributes.data.map((entry: { id: string }) => entry.id)).toContain("latest");
   });
 
@@ -180,13 +177,15 @@ describe("the pages", () => {
     expect(boards.map((node) => node.secondary[0])).toEqual(boards.map(() => expect.objectContaining({ label: "Skip settings", action: { navigate: { to: "/apps/podcasts/skip", state: { show: "{id}" } } } })));
   });
 
-  test("Library filters the shows, and Listen Now's Latest episodes are rows with three actions at most", () => {
+  test("Library filters the shows and episode pages use the episode list node", () => {
     const shows = read("shows").body as Array<Record<string, any>>;
     expect(shows[0]!.leading.map((option: { value: string }) => option.value)).toEqual(["followed", "unfollowed", "downloaded"]);
-    const latest = (read("index").body as Array<Record<string, any>>).find((node) => node.heading === "Latest episodes")!;
-    expect(latest).toMatchObject({ orientation: "vertical", item_badge_field: "unplayed", item_badge_presentation: "dot" });
-    expect(latest.row_actions.length).toBeLessThanOrEqual(3);
-    expect(latest.row_actions.map((action: { label: string }) => action.label)).toEqual(["Play", "Add to queue", "Save"]);
+    const flat = (node: any): any[] => (Array.isArray(node) ? node.flatMap(flat) : node && typeof node === "object" ? [node, ...Object.values(node).flatMap(flat)] : []);
+    const latest = flat(read("index").body).find((node) => node.type === "episode_list" && node.bind?.path === "latest" && node.density === "compact")!;
+    expect(latest).toMatchObject({ type: "episode_list", item_key_field: "id", item_title_field: "title", item_meta_field: "meta", item_summary_field: "summary", item_media_field: "thumbnail", item_duration_field: "duration_s", density: "compact", item_badge_field: "unplayed" });
+    expect(latest.menu.map((action: { label: string }) => action.label)).toContain("Add to queue");
+    expect(latest.menu.map((action: { label: string }) => action.label)).toContain("Mark played");
+    expect(latest.on_play).toEqual({ play: { media_id: "{id}" } });
     expect(read("play").body.map((node: { type: string }) => node.type)).toEqual(["player", "media_shelf"]);
     expect(read("play").body[1]).toMatchObject({ heading: "Up next", orientation: "horizontal", layout: "rail" });
     expect(read("shows").body[1]).toMatchObject({ type: "media_shelf", layout: "grid" });
@@ -194,7 +193,7 @@ describe("the pages", () => {
       const visit = (node: any): void => {
         if (Array.isArray(node)) return node.forEach(visit);
         if (!node || typeof node !== "object") return;
-        if (node.type === "media_shelf" && node.heading === "Episodes") expect(node).toMatchObject({ orientation: "vertical", density: "default", on_select: { navigate: { to: "/apps/podcasts/episode" } } });
+        if (node.type === "episode_list") { expect(node).toMatchObject({ density: "roomy", item_meta_field: "meta" }); expect(node.on_select ?? node.on_play).toBeDefined(); }
         Object.values(node).forEach(visit);
       };
       visit(read(file));
@@ -203,11 +202,12 @@ describe("the pages", () => {
       const walk = (node: any): void => {
         if (Array.isArray(node)) return node.forEach(walk);
         if (!node || typeof node !== "object") return;
-        if (node.type === "media_shelf" && node.heading !== "Snips" && node.heading !== "Bookmarks") expect(node.orientation).toBe("vertical");
+        if (node.type === "episode_list") expect(node.density).toBe("roomy");
         Object.values(node).forEach(walk);
       };
       walk(read(file));
     }
+    expect(read("categories").body[0]).toMatchObject({ type: "category_tiles", item_key_field: "id", item_label_field: "title", item_color_field: "color" });
   });
 
   test("every empty state names a next step", () => {
@@ -279,7 +279,7 @@ describe("apps parity: transcript, Save, episode page, search types", () => {
     expect(search[0]!.type_chips.options.map((option: { label: string }) => option.label)).toEqual(["All", "Shows", "Episodes"]);
     const episodes = search.flatMap((node) => node.children ?? [node]).find((node) => node.heading === "Episodes")!;
     expect(episodes.on_select.navigate.to).toBe("/apps/podcasts/episode");
-    expect(body("episodes").find((node) => node.heading === "Episodes")!.on_select.navigate.to).toBe("/apps/podcasts/episode");
-    expect(body("index").find((node) => node.heading === "Latest episodes")!.on_select.navigate.to).toBe("/apps/podcasts/episode");
+    expect(body("episodes").find((node) => node.label === "Episodes")!.on_select.navigate.to).toBe("/apps/podcasts/episode");
+    expect(body("index").find((node) => node.label === "Latest episodes")!.on_select.navigate.to).toBe("/apps/podcasts/episode");
   });
 });

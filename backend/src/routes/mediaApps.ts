@@ -21,7 +21,9 @@ import "@/lib/media/podcastApp"; // registers the Podcasts data ids and item vie
 import "@/lib/media/musicApp"; // registers the Music lyrics fields with the shared host
 import "@/lib/media/videoCreateApp"; // registers Videos' Create data ids (recipes, making, creations)
 import "@/lib/media/radioRecordings"; // adds the Recordings scope to Music's existing radio data id
-import { showSaveRows } from "@/lib/media/podcastParity";
+import { episodeFields, showSaveRows } from "@/lib/media/podcastParity";
+import { getProgress, percentOf } from "@/lib/media/progress";
+import { readableIn } from "@/lib/media/appHost";
 import { videoPlaylistRoutes } from "./videoPlaylists";
 import { changeVideoPlaylistMembers, videoPlaylistFor } from "@/lib/videos/playlists";
 import { podcastRoutes, podcastDirectoryRows, podcastDiscoveryRows, podcastShowRows, podcastShowEpisodeRows, podcastShowSeasonRows, podcastTranscriptRows } from "./podcastApp";
@@ -144,7 +146,20 @@ export function createMediaAppRoutes(appId: MediaAppId) {
         // PODCAST-PARITY-01: the page's Follow and Following billboards each ask for their own state; the other draws nothing.
         return c.json((body.follow === "yes" ? rows.filter((row) => row.followed === true) : body.follow === "no" ? rows.filter((row) => row.followed !== true) : rows) as never, 200);
       }
-      if (body.scope === "show-episodes") return c.json(await podcastShowEpisodeRows(person, typeof body.id === "string" ? body.id : "", { sort: body.sort, season: body.season }) as never, 200);
+      if (body.scope === "show-episodes") {
+        const rows = await podcastShowEpisodeRows(person, typeof body.id === "string" ? body.id : "", { sort: body.sort, season: body.season }) as Array<Record<string, unknown>>;
+        const items = rows.map((row) => typeof row.id === "string" ? readableIn(person, "podcasts", row.id) : null).filter((item): item is NonNullable<typeof item> => !!item);
+        const flags = episodeFields(person, items);
+        const byId = new Map(items.map((item) => [item.id, item]));
+        return c.json(rows.map((row) => {
+          const item = byId.get(String(row.id));
+          if (!item) return { ...row, meta: [row.date, row.channel].filter(Boolean).join(" · "), summary: String(row.summary ?? ""), thumbnail: row.thumbnail ?? null, duration_s: Number(row.duration_s ?? 0), progress: 0, can_queue: false, can_mark_played: false, can_save: false };
+          const fields = flags.get(item.id) ?? {};
+          const seen = getProgress(person.id, item.id);
+          const value = seen ? percentOf(seen.position, seen.duration_s ?? item.duration_s) : null;
+          return { ...row, ...fields, meta: [row.date, row.channel ?? item.artist ?? item.subtitle].filter(Boolean).join(" · "), summary: String(row.summary ?? item.description ?? ""), thumbnail: row.thumbnail ?? null, duration_s: item.duration_s ?? 0, progress: value === null ? 0 : Math.max(0, Math.min(1, value / 100)), can_queue: !fields.queued, can_mark_played: !fields.played, can_save: !fields.saved };
+        }) as never, 200);
+      }
       // APPS-PARITY: the player's transcript reader (rows {start_s, text}); publisher text is fetched on request, same guard and rate limit as the transcript route.
       if (body.scope === "transcript") return c.json(await podcastTranscriptRows(person, typeof body.id === "string" ? body.id : "") as never, 200);
       if (body.scope === "show-saved") return c.json(showSaveRows(person, typeof body.id === "string" ? body.id : "") as never, 200);

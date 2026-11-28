@@ -4,12 +4,38 @@
   "title": "Categories",
   "body": [
     {
-      "type": "list",
-      "bind": { "source": "package", "path": "directory", "params": { "scope": "categories" } },
+      "type": "category_tiles",
+      "label": "Categories",
+      "bind": {
+        "source": "package",
+        "path": "directory",
+        "params": {
+          "scope": "categories"
+        }
+      },
       "item_key_field": "id",
       "item_label_field": "title",
-      "row_action": { "icon": "arrow-right", "label": "Browse {title}", "action": { "navigate": { "to": "/apps/podcasts/search", "state": { "genre": "{id}", "category": "{title}" } } } },
-      "empty_state": { "type": "empty_state", "icon": "compass", "text": "Podcast categories are unavailable right now.", "action": { "navigate": { "to": "/apps/podcasts/search" } }, "action_label": "Search podcasts" }
+      "item_color_field": "color",
+      "on_select": {
+        "navigate": {
+          "to": "/apps/podcasts/search",
+          "state": {
+            "genre": "{id}",
+            "category": "{title}"
+          }
+        }
+      },
+      "empty_state": {
+        "type": "empty_state",
+        "icon": "compass",
+        "text": "Podcast categories are unavailable right now.",
+        "action": {
+          "navigate": {
+            "to": "/apps/podcasts/search"
+          }
+        },
+        "action_label": "Search podcasts"
+      }
     }
   ]
 }

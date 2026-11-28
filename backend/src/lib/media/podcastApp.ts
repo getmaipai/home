@@ -6,14 +6,14 @@ import { eq } from "drizzle-orm";
 import { mediaItems } from "@/db/schema";
 import type { PersonRow } from "@/types";
 import { liveSourceById } from "./access";
-import { allowedSources, readableIn, artworkUrl, collectionIds, contextFor, copyLabelOf, queryItems, registerItemView, registerMediaAppData, rowOf, rowsOf, type DataParams, type MediaItemView, type MediaRow } from "./appHost";
-import { getProgress, getProgressMany, recentProgress } from "./progress";
+import { allowedSources, readableIn, artworkUrl, collectionIds, contextFor, copyLabelOf, queryItems, registerItemView, registerMediaAppData, rowOf, rowsOf, whenLabel, type DataParams, type MediaItemView, type MediaRow } from "./appHost";
+import { getProgress, getProgressMany, percentOf, recentProgress } from "./progress";
 import { showRateOf } from "./podcastRates";
 import { getPersonSettingValue } from "@/lib/settings";
 import type { MediaItem, MediaSource } from "./model";
 import { draftRows, filterEpisodes, personFilters, viewOf } from "./podcastFilters";
 import { podcastStatsRows } from "./podcastStats";
-import { isFollowed, showFilterOf, showMatches, withEpisodeFields, type ShowFilter } from "./podcastParity";
+import { episodeFields, isFollowed, showFilterOf, showMatches, withEpisodeFields, type ShowFilter } from "./podcastParity";
 import { podcastSummaryFor, searchPodcastTranscripts } from "./podcasts";
 import { podcastDirectoryRows, podcastDiscoveryRows, dedupePodcastShowRows } from "@/routes/podcastApp";
 import { loadFormats } from "@/lib/talent/formats";
@@ -65,10 +65,19 @@ function episodesOf(person: PersonRow, params: DataParams, limit: number, savedO
   return items.filter((item) => !savedOnly || !(item.location as { url?: string }).url).sort((a, b) => publishedOf(b).localeCompare(publishedOf(a))).slice(0, limit);
 }
 
-const episodeRows = (person: PersonRow, items: readonly MediaItem[]): MediaRow[] => rowsOf(person, items);
+type PodcastEpisodeRow = MediaRow & { meta: string; duration_s: number; progress: number; thumbnail: string | null; summary: string };
+const episodeRows = (person: PersonRow, items: readonly MediaItem[]): PodcastEpisodeRow[] => rowsOf(person, items).map((row, index) => {
+  const item = items[index]!;
+  const published = publishedOf(item);
+  const date = whenLabel(published);
+  const show = item.artist ?? item.subtitle ?? "";
+  const seen = getProgress(person.id, item.id);
+  const progress = seen ? percentOf(seen.position, seen.duration_s ?? item.duration_s) : null;
+  return { ...row, meta: [date, show].filter(Boolean).join(" · "), summary: item.description ?? "", thumbnail: row.thumbnail ?? null, duration_s: item.duration_s ?? 0, progress: progress === null ? 0 : Math.max(0, Math.min(1, progress / 100)) };
+});
 
-function bookmarkRows(person: PersonRow, limit: number): MediaRow[] {
-  const rows: MediaRow[] = [];
+function bookmarkRows(person: PersonRow, limit: number): PodcastEpisodeRow[] {
+  const rows: PodcastEpisodeRow[] = [];
   const ids = recentProgress(person.id, 200).filter((progress) => progress.marks.length > 0).map((progress) => progress.media_id);
   for (const progress of getProgressMany(person.id, ids)) {
     const item = readableIn(person, APP, progress.media_id);
@@ -76,7 +85,8 @@ function bookmarkRows(person: PersonRow, limit: number): MediaRow[] {
     const context = contextFor(person, [item]);
     for (const mark of progress.marks) {
       const base = rowOf(item, context);
-      rows.push({ ...base, id: item.id, summary: `Bookmark at ${clock(mark.at_s)}${mark.label ? `: ${mark.label}` : ""}`, duration_s: null });
+      const actionFields = episodeFields(person, [item]).get(item.id) ?? {};
+      rows.push({ ...base, ...actionFields, id: item.id, meta: [whenLabel(publishedOf(item)), item.artist ?? item.subtitle].filter(Boolean).join(" · "), summary: `Bookmark at ${clock(mark.at_s)}${mark.label ? `: ${mark.label}` : ""}`, thumbnail: base.thumbnail ?? null, duration_s: item.duration_s ?? 0, progress: typeof base.progress === "number" ? base.progress : 0 });
     }
     if (rows.length >= limit) break;
   }
@@ -132,10 +142,15 @@ registerMediaAppData(APP, (person, dataId, params) => {
       return withEpisodeFields(person, unplayed, episodeRows(person, unplayed));
     }
     case "directory": {
-      if (params.scope === "show-episodes") return podcastShowEpisodeRows(person, params.id ?? "", { sort: params.sort, season: params.season });
+      if (params.scope === "show-episodes") return null;
       if (params.scope === "show-seasons") return podcastShowSeasonRows(person, params.id ?? "");
       if (params.scope === "transcript") return podcastTranscriptRows(person, params.id ?? "");
       return params.scope === "talent-formats" ? [...loadFormats().values()].filter((format) => ["news_briefing", "kids_news", "round_table"].includes(format.id)).map((format) => ({ id: format.id, label: format.label })) : params.scope === "categories" || params.scope === "trending" || params.scope === "recommended" || params.scope === "genre" ? podcastDiscoveryRows(person, params.scope, params.genre) : podcastDirectoryRows(person, params.query ?? "", params.scope ?? "search", params.shelf, params.kind, params.genre);
+    }
+    case "queue": {
+      const ids = collectionIds(person, "queue");
+      const items = ids.map((id) => readableIn(person, APP, id)).filter((item): item is MediaItem => !!item).slice(0, limit);
+      return withEpisodeFields(person, items, episodeRows(person, items));
     }
     case "episodes": {
       if (params.scope === "history") {
@@ -160,7 +175,7 @@ registerMediaAppData(APP, (person, dataId, params) => {
     }
     case "saved": {
       const items = episodesOf(person, params, limit, true);
-      return params.scope === "downloads" ? episodeRows(person, items.filter((item) => !(item.location as { url?: string }).url)) : params.scope === "snips" ? podcastSnipRowsForRoute(person, limit).map(({ start_s, snip_id, ...row }) => ({ ...row, id: snip_id, media_id: row.id, start_s })) : episodeRows(person, items);
+      return params.scope === "downloads" ? (() => { const downloaded = items.filter((item) => !(item.location as { url?: string }).url); return withEpisodeFields(person, downloaded, episodeRows(person, downloaded)); })() : params.scope === "snips" ? podcastSnipRowsForRoute(person, limit).map(({ start_s, snip_id, ...row }) => ({ ...row, id: snip_id, media_id: row.id, start_s })) : withEpisodeFields(person, items, episodeRows(person, items));
     }
     case "bookmarks": return bookmarkRows(person, limit);
     // PODCAST-PORT-03: the person's own saved filters, and the episodes one of them shows now.

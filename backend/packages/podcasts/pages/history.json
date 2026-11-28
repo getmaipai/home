@@ -4,37 +4,46 @@
   "title": "History",
   "body": [
     {
-      "type": "media_shelf",
+      "type": "section",
       "heading": "Recently played",
-      "bind": {
-        "source": "package",
-        "path": "episodes",
-        "params": {
-          "scope": "history"
-        }
-      },
-      "item_key_field": "id",
-      "item_label_field": "title",
-      "item_subtitle_field": "{channel}",
-      "item_meta_field": "duration_s",
-      "item_media_field": "thumbnail",
-      "aspect": "square",
-      "variant": "plain",
-      "orientation": "vertical",
-      "density": "default",
-      "on_select": {
-        "navigate": {
-          "to": "/apps/podcasts/episode",
-          "state": {
-            "id": "{id}"
+      "children": [
+        {
+          "type": "episode_list",
+          "bind": {
+            "source": "package",
+            "path": "episodes",
+            "params": {
+              "scope": "history"
+            }
+          },
+          "item_key_field": "id",
+          "item_title_field": "title",
+          "item_meta_field": "meta",
+          "item_summary_field": "summary",
+          "item_media_field": "thumbnail",
+          "item_duration_field": "duration_s",
+          "item_progress_field": "progress",
+          "on_select": {
+            "navigate": {
+              "to": "/apps/podcasts/episode",
+              "state": {
+                "id": "{id}"
+              }
+            }
+          },
+          "on_play": {
+            "play": {
+              "media_id": "{id}"
+            }
+          },
+          "density": "roomy",
+          "empty_state": {
+            "type": "empty_state",
+            "icon": "history",
+            "text": "You have not played any episodes yet."
           }
         }
-      },
-      "empty_state": {
-        "type": "empty_state",
-        "icon": "history",
-        "text": "You have not played any episodes yet."
-      }
+      ]
     }
   ]
 }
