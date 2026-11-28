@@ -49,23 +49,15 @@ Home runs on [MaiPai Stack](https://getmaipai.github.io/stack/), which manages t
 | [Admin guide](docs/site-fumadocs/content/docs/admin/index.mdx) | The person who runs the house: setup, settings, backups, support. |
 | [Developer guide](docs/site-fumadocs/content/docs/developers/index.mdx) | Contributors: architecture, building, reference. |
 
-## Development
+## How it was built
 
-Contributing starts in the Developer guide. `scripts/check.sh` is the gate; it needs a sibling checkout of `getmaipai/.github`. The design record for this README and the public pages is [docs/design/readme-and-landing-pages-2026-11-28.md](docs/design/readme-and-landing-pages-2026-11-28.md).
+MaiPai Home was built with the help of AI. All code is scanned and tested for security, function and performance before release.
 
----
+<details>
+<summary>Legal notice</summary>
 
-MaiPai is open-source software for personal, self-hosted, non-commercial
-use by you and your household. It is not affiliated with, endorsed by, or
-sponsored by any platform it can connect to or any product named above.
-All product names and trademarks belong to their respective owners. You
-are responsible for complying with the terms and laws that apply to you
-and the services you access.
+MaiPai is open-source software for personal, self-hosted, non-commercial use by you and your household. It is not affiliated with, endorsed by, or sponsored by any platform it can connect to or any product named above. All product names and trademarks belong to their respective owners. You are responsible for complying with the terms and laws that apply to you and the services you access.
 
-The AI in this product runs on third-party models you choose to
-download. What they say can be wrong, offensive, or harmful; it is not
-medical, legal, or professional advice; and you are responsible for
-how you use it. Parents decide what children in the household can
-reach.
+</details>
 
 Licensed under [AGPL-3.0](LICENSE).
