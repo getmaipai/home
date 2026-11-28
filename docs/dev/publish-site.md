@@ -1,0 +1,42 @@
+# Publishing the static sites (GitHub Pages)
+
+`scripts/publish-site.sh` builds a static site with the Pages base path, checks every link and
+asset, and compares the result with the live `gh-pages` branch. It runs by hand on a Mac. It
+never runs in a workflow (it exits when `CI` or `GITHUB_ACTIONS` is set), because GitHub limits
+how often workflows run.
+
+## Use
+
+```bash
+bash scripts/publish-site.sh                # dry run: build, link check, diff against live
+bash scripts/publish-site.sh --serve 4173   # same, then serve it at http://localhost:4173/home/
+bash scripts/publish-site.sh --push         # real publish; only on the owner's word
+```
+
+`--repo home` is the default. `--repo stack` needs `STACK_SITE_DIR` (the Stack site folder) or
+the `STACK HOOK` block in the script finished; until the Stack site lands it exits with a message.
+Use `--keep` to leave the temp build in `$TMPDIR` for inspection.
+
+## What it does
+
+1. Builds `docs/site-fumadocs` with `DOCS_BASE_PATH=/home` (Next `basePath`).
+2. Prefixes the base path on root links that Next does not touch: raw `<img>` and `<a>` in MDX
+   (`/img`, `/screens`, `/brand`, `/docs`, ...) and the same asset paths inside the page data
+   (JSON strings and preload hints). Missing the page data makes images vanish after load.
+3. Fails on any root link or CSS asset that does not resolve inside the output, or any asset
+   path left without the base.
+4. Clones `gh-pages` and prints file counts (added, removed, changed) and the pages whose URLs
+   would start returning 404.
+5. `--push` creates a fresh single-commit `gh-pages` (force push, no history) and asks Pages to
+   rebuild.
+
+## Where the sites live
+
+| Site | Source | Address |
+|---|---|---|
+| Home | `docs/site-fumadocs` | https://getmaipai.github.io/home/ (this repo, `gh-pages`) |
+| Org page | repo `getmaipai/getmaipai.github.io` | https://getmaipai.github.io/ (separate Astro site, not touched here) |
+| Stack | Stack repo | https://getmaipai.github.io/stack/ once published |
+
+The script replaces the earlier `publish-docs.sh` (removed in AUDIT-GATE-01 because nothing
+referenced it; the last publish was 2026-10-16).
