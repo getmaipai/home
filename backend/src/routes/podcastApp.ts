@@ -55,7 +55,16 @@ export async function podcastDirectoryRows(person: PersonRow, q: string, scope =
   const admin = (isOwnerOrAdmin(person)) && band === "adult";
   const local = words.length >= 2 ? dedupePodcastShowRows(queryItems(person, "podcasts", { followedOnly: true, limit: 500 }).filter((item) => `${item.artist ?? ""} ${item.subtitle ?? ""}`.toLocaleLowerCase().includes(words.toLocaleLowerCase())).map((item) => ({ id: item.source_id ?? item.id, title: item.artist ?? item.subtitle ?? item.title, author: item.artist ?? "", summary: "In your library", thumbnail: item.artwork ? `/api/media/items/${encodeURIComponent(item.id)}/artwork` : null, feed_url: "", ...(admin ? { action_label: "Listen" } : {}) }))).slice(0, 12) : [];
   if (scope === "search" && words === "") return [];
-  if (shelf === "episodes") return local;
+  if (shelf === "episodes") {
+    // Episodes of followed shows whose title, notes or show name contain the words, newest first.
+    if (words.length < 2) return [];
+    const needle = words.toLocaleLowerCase();
+    const found = queryItems(person, "podcasts", { followedOnly: true, limit: 500 })
+      .filter((item) => `${item.title} ${item.description ?? ""} ${item.artist ?? ""} ${item.subtitle ?? ""}`.toLocaleLowerCase().includes(needle))
+      .sort((x, y) => String(y.external?.published_at ?? y.added_at).localeCompare(String(x.external?.published_at ?? x.added_at)))
+      .slice(0, 40);
+    return found.map((item) => ({ id: item.id, title: item.title, author: item.artist ?? item.subtitle ?? "", summary: [podcastDate(item.external?.published_at ?? item.added_at), item.subtitle ?? item.artist ?? ""].filter(Boolean).join(" · "), thumbnail: item.artwork ? `/api/media/items/${encodeURIComponent(item.id)}/artwork` : null, feed_url: "" })) as unknown as DirectoryRow[];
+  }
   const deniedSearch = words !== "" && !allowed;
   const unsafeSearch = words !== "" && minorQueryHit(words, band);
   if (scope === "search" && shelf === "shows" && (deniedSearch || unsafeSearch)) return [];
