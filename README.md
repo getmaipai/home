@@ -5,56 +5,80 @@
   </picture>
 </p>
 
-<h3 align="center">Your own AI, at home. For just you or everyone.</h3>
+<h1 align="center">Your own AI, at home.<br>For just you or everyone.</h1>
 
-<p align="center"><a href="#install">Quick start</a> · <a href="docs/site-fumadocs/content/docs/user/index.mdx">Documentation</a> · <a href="CHANGELOG.md">Releases</a> · <a href="https://github.com/getmaipai/stack">MaiPai Stack</a></p>
+<p align="center">Chat, voice, pictures, video, music, podcasts and a robot friend, in one private place on your own computer.<br>Nothing leaves it. Every part is optional.</p>
 
-Chat, voice, pictures, video, music, podcasts and a robot friend, all in one private place on your own computer. Nothing leaves it. Use it just for you, then add profiles, ratings and child safety when others join.
+<p align="center">
+  <a href="https://getmaipai.github.io/home/"><b>Website</b></a> ·
+  <a href="https://getmaipai.github.io/home/docs/features">Features</a> ·
+  <a href="https://getmaipai.github.io/home/docs">Docs</a> ·
+  <a href="#install">Install</a> ·
+  <a href="CHANGELOG.md">Releases</a> ·
+  <a href="https://getmaipai.github.io/stack/">MaiPai Stack</a>
+</p>
 
-Every part is optional. Start with chat alone, and turn on voice, pictures, video, music or the rest when you want them. No juggling apps, logins or subscriptions.
+<p align="center">
+  <img alt="License AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-0a8fc9?style=flat-square">
+  <img alt="Runs on macOS with Apple silicon" src="https://img.shields.io/badge/runs%20on-macOS%20(Apple%20silicon)-0a8fc9?style=flat-square">
+  <img alt="Status: early release" src="https://img.shields.io/badge/status-early%20release-orange?style=flat-square">
+</p>
 
-<picture>
-  <img src="docs/site-fumadocs/public/screens/home-desktop-light.png" alt="The Home screen: a greeting, the people in the house, update status and recent activity." width="720">
-</picture>
+<table>
+<tr>
+<td valign="top" width="52%">
+
+### Start with chat. Add the rest when you want it.
+
+Use Home just for you, then add profiles, ratings and child safety when others join. No juggling apps, logins or subscriptions.
+
+- **Zero subscriptions, zero ads, zero tracking.**
+- **Private by design.** Your chats, memories, pictures and files stay on your computer.
+- **One house, many people.** Child, teen, adult and guest profiles.
+- **Built on [MaiPai Stack](https://getmaipai.github.io/stack/)**, which runs the AI engines for you.
+
+<a href="#install"><b>Install in one command</b></a>
+
+</td>
+<td valign="top" width="48%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/site-fumadocs/public/screens/banner-dark.png">
+    <img src="docs/site-fumadocs/public/screens/banner-light.png" alt="A list of the optional parts of Home, such as chat, voice, pictures, video and music, each with an on and off switch." width="100%">
+  </picture>
+</td>
+</tr>
+</table>
 
 ## What you can do
 
-- **Chat** with memory. Ask once and it makes pictures, songs, videos and documents, sets reminders and controls your lights, with an **Undo** button for house actions.
-- **Voice.** Talk and listen, with laughs and sighs, your own cloned voice and a voice-over for any script.
-- **Pictures.** Make them, edit them in chat or an editor, and swap clothes or backgrounds while keeping the faces.
-- **Video and films.** Make clips, edit them by asking, and turn one sentence into a whole film with characters that stay the same.
-- **Music.** Songs, bands and albums, stem splitting with karaoke, a studio mixer, sound effects and a DJ that talks between songs.
-- **Podcasts.** Follow shows, save them offline, snip clips with notes, search transcripts and set skip rules per show.
-- **News, search and reference.** Summaries written on your own computer, researched answers with sources, and Wikipedia offline.
-- **Memory** you can see, fix and forget, with sharing levels for a household.
-- **Family and safety.** Child, teen, adult and guest profiles, passcodes and a locked tile for adult media.
-- **Companions and a robot.** Give a companion a voice and a look, and put it in a StackChan robot.
-- **Apps for the house.** Weather, books, radio, smart-home controls, backups and updates with a way back.
+<table>
+<tr>
+<td valign="top" width="33%"><b>Chat</b><br>With memory. Ask once and it makes pictures, songs and documents, sets reminders and runs your lights, with an Undo button.</td>
+<td valign="top" width="33%"><b>Voice</b><br>Talk and listen, with laughs and sighs, your own cloned voice and a voice-over for any script.</td>
+<td valign="top" width="33%"><b>Pictures</b><br>Make them, edit them in chat, and swap clothes or backgrounds while keeping the faces.</td>
+</tr>
+<tr>
+<td valign="top"><b>Video and films</b><br>Make clips, edit by asking, and turn one sentence into a whole film with characters that stay the same.</td>
+<td valign="top"><b>Music</b><br>Songs, bands and albums, stem splitting with karaoke, a studio mixer and a DJ that talks between songs.</td>
+<td valign="top"><b>Podcasts</b><br>Follow shows, save them offline, snip clips with notes and search transcripts.</td>
+</tr>
+<tr>
+<td valign="top"><b>News and search</b><br>Summaries written on your own computer, researched answers with sources, and Wikipedia offline.</td>
+<td valign="top"><b>Memory</b><br>See it, fix it and forget it, with sharing levels for a household.</td>
+<td valign="top"><b>Family and safety</b><br>Child, teen, adult and guest profiles, passcodes and a locked tile for adult media.</td>
+</tr>
+<tr>
+<td valign="top"><b>Companions and a robot</b><br>Give a companion a voice and a look, and put it in a StackChan robot.</td>
+<td valign="top"><b>Apps for the house</b><br>Weather, books, radio, smart-home controls, backups and updates with a way back.</td>
+<td valign="top"><b>Your choice of parts</b><br>Each area has its own page. <i>Preview</i> means rough edges. <i>Planned</i> means not built yet.</td>
+</tr>
+</table>
 
-Each area has its own page with the full list of what it does. *Preview* means it works with rough edges. *Planned* means it is not built yet.
-
-## Familiar, then further
-
-Home brings together what people like in today's popular apps, then goes past it.
-
-- **A DJ like Spotify's**, plus song facts, artist bios and lyric translation as it plays.
-- **Podcasts like Apple Podcasts**, plus snips with notes and transcript search that jumps to the spot.
-- **Briefings like NotebookLM**, read by a synth anchor you choose.
-- **Songs like Suno**, plus stem splitting, a studio mixer and covers of real songs.
-- **Video editing like CapCut**, by asking in chat, with cuts to the beat and whole films from one sentence.
-- **Answers like Perplexity**, with a flag on claims it cannot support.
-
-Each feature page lists the apps it replaces. Home is free, runs on your own computer and shows no ads. A podcast can still carry its own ads. Ad skip is *Planned*.
-
-## Built on MaiPai Stack
-
-Home runs on [MaiPai Stack](https://github.com/getmaipai/stack), the foundation that installs, tunes and watches the AI engines, queues heavy jobs and keeps everything inside your computer's memory. It is what lets Home work for two people or twenty. Home's installer sets it up for you.
+Home covers what people like in apps such as Spotify, Apple Podcasts, NotebookLM, Suno, CapCut and Perplexity, then goes further. Every [feature page](https://getmaipai.github.io/home/docs/features) has a table that compares it with those apps, rated only from their makers' own documentation.
 
 ## Private by design
 
-What you create, say and remember stays on your own computer. Your conversations, memories, pictures, songs, videos and files are not sent to a cloud service. No company holds your data, so there is nothing for anyone to sell, leak or use to aim ads at you, and nothing trains anyone's AI.
-
-Home does reach out for information it needs from the world: web searches, weather, news and podcast feeds, downloads of models and updates, and a daily check for a new release. These requests bring information in. The Privacy page in Settings lists each one and what it sends. There is no tracking and no crash reporting.
+What you create, say and remember stays on your own computer. No company holds your data, so there is nothing to sell, leak or aim ads with, and nothing trains anyone's AI. Home does reach out for information it needs: web searches, weather, news and podcast feeds, model downloads, updates and a daily check for a new release. The Privacy page in Settings lists each request and what it sends. There is no tracking and no crash reporting.
 
 ## Install
 
@@ -66,11 +90,9 @@ curl -fsSL https://raw.githubusercontent.com/getmaipai/home/main/scripts/install
 
 Home is up in about a minute. Open the address it prints and the setup wizard installs the AI engine. Steps, upgrade, rollback and uninstall: [Install, upgrade, uninstall and fix](docs/user/install-upgrade-uninstall.md).
 
-**What you need.** A Mac. Chat and basic voice run on 16 GB of memory or more. Reading pictures needs 32 GB, songs need 64 GB, and making video needs 128 GB. Each feature's guide page lists what it needs.
+**What you need.** A Mac. Chat and basic voice run on 16 GB of memory or more. Reading pictures needs 32 GB, songs need 64 GB, and making video needs 128 GB.
 
-## Status
-
-Home is an early release (0.2.x), first tested on a Mac Studio, with rough edges in places. Read the [changelog](CHANGELOG.md) before you upgrade. Found a bug? Open an issue on this repo.
+**Status.** Home is an early release (0.2.x), first tested on a Mac Studio, with rough edges in places. Read the [changelog](CHANGELOG.md) before you upgrade. Found a bug? Open an issue on this repo.
 
 ## Documentation
 
