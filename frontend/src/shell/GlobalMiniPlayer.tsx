@@ -42,6 +42,22 @@ export function onPlayPageOf(held: HoistedMedia, pathname: string, search: strin
   return id === held.id || (app === "books" && page === "listen");
 }
 
+/** MINI-FULL-01 (owner, 2026-11-28): the mini bar and a full player never show together. One media element can sit in one
+ * player only, so a bar over a page player left the page's Play button stale. Any full (video or audio layout) player on the
+ * page means the page is the player and the bar steps aside. */
+const FULL_PLAYER = '[data-slot="player"]:not([data-layout="mini"])';
+export function useFullPlayerOnPage(): boolean {
+  const [present, setPresent] = useState(() => typeof document !== "undefined" && document.querySelector(FULL_PLAYER) !== null);
+  useEffect(() => {
+    const check = () => setPresent(document.querySelector(FULL_PLAYER) !== null);
+    check();
+    const watcher = new MutationObserver(check);
+    watcher.observe(document.body, { childList: true, subtree: true });
+    return () => watcher.disconnect();
+  }, []);
+  return present;
+}
+
 /** Video plays in a hidden element under the mini layout; for Picture in picture or Full screen it is shown for as long as the browser holds it. */
 async function withVideoShown(el: HTMLMediaElement, enter: () => Promise<unknown>, leaveEvent: "leavepictureinpicture" | "fullscreenchange") {
   const before = el.style.display;
@@ -93,7 +109,8 @@ export function GlobalMiniPlayer() {
     el.addEventListener("podcast-skip-announced", announce);
     return () => el.removeEventListener("podcast-skip-announced", announce);
   }, [el, held?.appId]);
-  if (!held || !held.started || onPlayPageOf(held, pathname, search, stateId)) return null;
+  const fullPlayerOnPage = useFullPlayerOnPage();
+  if (!held || !held.started || fullPlayerOnPage || onPlayPageOf(held, pathname, search, stateId)) return null;
 
   const PipIcon = getIcon("picture-in-picture"), FullIcon = getIcon("maximize");
   const playerEl = held.el;
