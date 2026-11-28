@@ -520,6 +520,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/botRelease.ts` | __setBotReleaseForTests, hasBotReleaseAssets, botReleaseVersion, botReleaseSigningKeys, ensureBotRelease, ensureStackChanFirmware |
 | `backend/src/lib/boundedMap.ts` | MAX_REMEMBERED_KEYS, setBounded |
 | `backend/src/lib/bundledPackages.ts` | hashPackageDir, isDirectory |
+| `backend/src/lib/calendar/ics.ts` | CALENDAR_READ_DEFAULT_ENABLED, CALENDAR_TAINT_MARKER, parseIcs, eventsInRange, readCalendar |
 | `backend/src/lib/canary/checks.ts` | SEARCH_PHRASES, LOOPBACK_PHRASE, WEATHER_PHRASE, GPU_CAUSE, GPU_FIX, wordMatch |
 | `backend/src/lib/canary/identity.ts` | HEALTH_ACTOR_ID, healthActor |
 | `backend/src/lib/canary/index.ts` | startCanary |
