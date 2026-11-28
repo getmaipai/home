@@ -372,6 +372,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/PersonProfilePage.tsx` | PersonProfilePage |
 | `frontend/src/shell/pages/PodcastCategoriesPage.tsx` | PodcastCategoriesPage |
 | `frontend/src/shell/pages/PodcastSegmentsPage.tsx` | PodcastSegmentsPage |
+| `frontend/src/shell/pages/PodcastShowHeader.tsx` | PodcastShowHeader |
 | `frontend/src/shell/pages/PodcastSkipSettingsPage.tsx` | PodcastSkipSettingsPage, PodcastShowSkipSettingsAction |
 | `frontend/src/shell/pages/PodcastTimeSaved.tsx` | PodcastTimeSaved |
 | `frontend/src/shell/pages/PrivacyPage.tsx` | PrivacyIcon, PrivacyPage |
