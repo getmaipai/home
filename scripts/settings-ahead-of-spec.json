@@ -7,6 +7,8 @@
   "news.default_topics.child",
   "news.default_topics.teen",
   "notifications.alarm.due.telegram",
+  "notifications.house.sound_event.telegram",
+  "notifications.house.sound_event_alarm.telegram",
   "notifications.remind.due.telegram",
   "notifications.timer.done.telegram",
   "podcasts.skip.ad",
