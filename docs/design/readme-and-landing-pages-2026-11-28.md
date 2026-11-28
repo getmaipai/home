@@ -26,7 +26,7 @@ The clickable mockup is in [docs-site-mockup-2026-11-28/](docs-site-mockup-2026-
 1. **The foundation for local AI, at any size.** Headline: "Local AI without the homework." Label above it: "The foundation for local AI, at any size."
 2. **The newcomer's questions, answered.** Ten rows: which models, how to install, how to tune, how to stop crashes, how to run one without slowing another, how to give one job full power and keep the rest light, where the logs are, how to ask, how to connect other apps, how to update safely. The first row is "I only want simple chat. Why do I need this?"
 3. **The same Stack at every size.** One person or many, one model or many, simple chat or heavy video, one computer or two.
-4. **Bring your own front end.** Stack speaks the OpenAI format on one local address, so a client built for that API works unchanged (stated in `stack/docs/integrations.md`). We name no third-party front end until one is tested.
+4. **Bring your own front end (goal, decided 2026-11-28: build app keys).** Stack speaks the OpenAI format on one local address, but today every request needs Home's token, so other apps cannot use it yet. Keys for other apps are planned (`docs/plans/admin-and-standalone` in the Stack repo) and now a job. Until they ship, the Stack site and README say only what is true today. We name no third-party front end until one is tested.
 5. **Home is the first app built on it.** A promotion section, framed as one example.
 6. Stack does not promote models. Models are a setting, not the pitch.
 
@@ -78,7 +78,7 @@ Check each against the code or the docs before it is published. Cut it if it can
 - **Every part is optional.** Stack lets you turn features on and off (its README). Confirm the same is true in Home before the Home landing page ships.
 - **Queue behavior** (fair turns, short jobs ahead of long ones, retries) and per-feature Standard, Boost and Max: check against Stack code and docs before any page says so.
 - **Competitor facts** ("From Spotify DJ" and similar): rate only what the maker's own docs say, and date it. Naming a product is fine; imitating its look is not (`docs/TRADEMARKS.md`).
-- **OpenAI-format address:** documented in `stack/docs/integrations.md`. Not yet tested with any named third-party front end.
+- **OpenAI-format address:** the format is documented in `stack/docs/integrations.md`, but every POST needs Home's token today. Do not say "any client works" until app keys ship. Not yet tested with any named third-party front end.
 
 ## How we got here
 
@@ -99,7 +99,7 @@ Check each against the code or the docs before it is published. Cut it if it can
 
 A browsable directory of what connects to the product, one page each, with a count in the hero ("Works with N things"). It answers "will it work with what I have" at a glance and gives the long tail a home that does not crowd the feature pages.
 
-- **Home:** an Integrations index (cards with category filter: Smart home and monitoring, Messaging, Music and media data, Models and styles) and a page per integration. Shipped today: Home Assistant (lights, locks, scenes, schedules), Uptime Kuma (read-only status), Telegram (per-person alerts), MusicBrainz, Cover Art Archive and Wikimedia (song matches, covers, artist photos and bios), Hugging Face and Civitai (more picture and video styles). Planned: MCP servers. Each page says what it does, what you need, who controls it (an admin switches it on), what it sends out (it links to the Privacy page), and its status. Source: one `integrations.json`, like `features.json`.
+- **Home:** an Integrations index (cards with category filter: Smart home and monitoring, Messaging, Music and media data, Models and styles) and a page per integration. Shipped today: Home Assistant (lights, locks, scenes, schedules). Preview: Uptime Kuma (read-only chat tool, no screen adds an instance yet). Telegram (per-person alerts), MusicBrainz, Cover Art Archive and Wikimedia (song matches, covers, artist photos and bios), Hugging Face and Civitai (more picture and video styles; Civitai is off by default, decided 2026-11-28). Planned: MCP servers. Each page says what it does, what you need, who controls it (an admin switches it on), what it sends out (it links to the Privacy page), and its status. Source: one `integrations.json`, like `features.json`.
 - **Stack:** a "Works with" page. Any client built for the OpenAI API (documented in `stack/docs/integrations.md`), MaiPai Home, and the engines and hardware it runs. Name a third-party client only after it is tested.
 - Packages from the signed catalog (apps, companions, integrations) join this directory when the catalog ships. Not before.
 
