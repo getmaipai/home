@@ -553,6 +553,22 @@ header nav a:has(> img[alt="logo"]) {
   gap: 0.5rem;
 }
 
+/* AD-MARK-01: the colours of the small status marks on episode rows (ads found but kept, ads skipped). Icon-sized, so 3:1 on the page is the bar. */
+:root {
+  --status-warn: hsl(32 95% 36%);
+  --status-ok: hsl(142 70% 29%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --status-warn: hsl(38 95% 60%);
+    --status-ok: hsl(142 65% 55%);
+  }
+}
+.dark {
+  --status-warn: hsl(38 95% 60%);
+  --status-ok: hsl(142 65% 55%);
+}
+
 :root {
   /* Home's brand accent is cyan, not the kit's electric blue
    * (brand/README.md's per-product accent table). 26%, not the

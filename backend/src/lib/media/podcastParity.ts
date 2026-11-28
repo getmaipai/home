@@ -6,6 +6,7 @@
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { podcastSkipRowFields } from "@/lib/media/podcastSegments";
+import { episodeMarks, type AdState } from "@/lib/media/podcastAdStats";
 import { mediaItems, mediaSources } from "@/db/schema";
 import type { PersonRow } from "@/types";
 import { findFeedByUrl } from "@/lib/shelf/feedStore";
@@ -146,9 +147,11 @@ export const withEpisodeFields = (person: PersonRow, items: readonly MediaItem[]
     const own = fields.get(row.id) ?? {};
     // AD-SKIP-WATCH-01: where ad-skip preparation stands rides on the row's meta line ("Nov 27 · Show · Listening for ads 63%") until the episode is ready.
     // AD-STATS-01: once the episode is ready the same spot says how much of it is ads, or how much was skipped.
+    const adState = typeof own.ad_state === "string" ? own.ad_state as AdState : null;
+    const marks = episodeMarks(person, { played: own.played === true, saved: own.can_save === false }, adState ? { state: adState, count: typeof own.ad_count === "number" ? own.ad_count : 0 } : null);
     const status = typeof own.skip_status === "string" && own.skip_phase !== "ready" ? own.skip_status : typeof own.ad_line === "string" ? own.ad_line : "";
     const meta = (row as { meta?: unknown }).meta;
-    return { ...row, ...own, ...(status && typeof meta === "string" ? { meta: [meta, status].filter(Boolean).join(" · ") } : {}) };
+    return { ...row, ...own, marks, ...(status && typeof meta === "string" ? { meta: [meta, status].filter(Boolean).join(" · ") } : {}) };
   });
 };
 

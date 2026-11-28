@@ -189,7 +189,18 @@
               "condition_field": "can_retry_skip"
             }
           ],
-          "group_field": "year"
+          "group_field": "year",
+          "item_marks_field": "marks",
+          "on_mark": {
+            "ads": {
+              "navigate": {
+                "to": "/apps/podcasts/episode",
+                "state": {
+                  "id": "{id}"
+                }
+              }
+            }
+          }
         }
       ]
     },

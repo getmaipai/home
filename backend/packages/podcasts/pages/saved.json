@@ -117,7 +117,18 @@
               },
               "condition_field": "saved"
             }
-          ]
+          ],
+          "item_marks_field": "marks",
+          "on_mark": {
+            "ads": {
+              "navigate": {
+                "to": "/apps/podcasts/episode",
+                "state": {
+                  "id": "{id}"
+                }
+              }
+            }
+          }
         }
       ]
     },
@@ -239,7 +250,18 @@
               },
               "condition_field": "can_retry_skip"
             }
-          ]
+          ],
+          "item_marks_field": "marks",
+          "on_mark": {
+            "ads": {
+              "navigate": {
+                "to": "/apps/podcasts/episode",
+                "state": {
+                  "id": "{id}"
+                }
+              }
+            }
+          }
         }
       ]
     }

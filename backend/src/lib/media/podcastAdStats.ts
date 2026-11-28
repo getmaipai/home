@@ -20,6 +20,8 @@ const length = (range: Range): number => Math.max(0, range.endSec - range.startS
 export interface EpisodeAdInfo {
   /** Ad time the Stack found in this episode (accepted ranges only). */
   found_seconds: number;
+  /** How many ad breaks were found (accepted ranges only). */
+  found_count: number;
   /** The part of it this person's settings skip by themselves. */
   will_skip_seconds: number;
   /** Ad time this person's player has really skipped in this episode. */
@@ -32,7 +34,7 @@ export function episodeAdInfo(plan: PlanLike, personId: string, mediaItemId: str
   const ranges = adRangesOf(plan);
   const found = ranges.reduce((sum, range) => sum + length(range), 0);
   const willSkip = ranges.filter((range) => range.mode === "skip").reduce((sum, range) => sum + length(range), 0);
-  return { found_seconds: found, will_skip_seconds: willSkip, skipped_seconds: skippedSeconds(personId, mediaItemId), can_play_clean: found > 0 && willSkip < found };
+  return { found_seconds: found, found_count: ranges.length, will_skip_seconds: willSkip, skipped_seconds: skippedSeconds(personId, mediaItemId), can_play_clean: found > 0 && willSkip < found };
 }
 
 function skippedSeconds(personId: string, mediaItemId: string): number {
@@ -103,4 +105,42 @@ export function adLineFor(info: EpisodeAdInfo, durationS: number | null, person:
   if (info.will_skip_seconds > 0) return es ? `${plainLength(info.will_skip_seconds)} de anuncios se omitirán` : `${plainLength(info.will_skip_seconds)} of ads will be skipped`;
   const ads = es ? `${plainLength(info.found_seconds)} de anuncios` : `${plainLength(info.found_seconds)} of ads`;
   return durationS && durationS > 0 ? `${plainLength(durationS)}, ${ads}` : ads;
+}
+
+// ---- AD-MARK-01: the status marks on an episode row (played, saved on the hub, ads) ----
+
+export type AdState = "not_scanned" | "scanning" | "found" | "stripped" | "clean";
+/** Where an episode stands for ads: not looked at, being looked at, ads found but kept, ads that this person's settings skip, or nothing to skip. */
+export function adStateOf(planState: string, info: EpisodeAdInfo, preparing: boolean): AdState {
+  if (preparing || planState === "queued" || planState === "processing") return "scanning";
+  if (planState === "ready" || planState === "nothing_found") {
+    if (info.found_seconds <= 0) return "clean";
+    return info.will_skip_seconds > 0 || info.skipped_seconds > 0 ? "stripped" : "found";
+  }
+  return "not_scanned";
+}
+
+export interface EpisodeMark { id: string; icon: string; label: string; tone: "muted" | "warn" | "ok" | "accent"; badge?: number; busy?: boolean }
+
+/** The small icons at the end of a row's meta line. The ad mark is always there so "not scanned" is visible; played and saved appear when they apply. */
+export function episodeMarks(person: PersonRow, flags: { played: boolean; saved: boolean }, ad: { state: AdState; count: number } | null): EpisodeMark[] {
+  const es = spanish(person);
+  const marks: EpisodeMark[] = [];
+  if (flags.played) marks.push({ id: "played", icon: "check", label: es ? "Reproducido" : "Played", tone: "muted" });
+  if (flags.saved) marks.push({ id: "saved", icon: "download", label: es ? "Guardado en el hub" : "Saved on the hub", tone: "muted" });
+  if (ad) {
+    const words: Record<AdState, [string, string]> = {
+      not_scanned: ["Not scanned for ads. Tap for details", "Sin analizar. Toca para ver detalles"],
+      scanning: ["Scanning for ads", "Buscando anuncios"],
+      found: ["Ads found, not skipped. Tap for details", "Anuncios encontrados, sin omitir. Toca para ver detalles"],
+      stripped: ["Ads skipped. Tap for details", "Anuncios omitidos. Toca para ver detalles"],
+      clean: ["No ads found", "Sin anuncios"],
+    };
+    marks.push({
+      id: "ads", icon: ad.state === "stripped" || ad.state === "clean" ? "shield-check" : "sparkles", label: words[ad.state][es ? 1 : 0],
+      tone: ad.state === "found" ? "warn" : ad.state === "stripped" ? "ok" : "muted",
+      ...(ad.count > 0 && (ad.state === "found" || ad.state === "stripped") ? { badge: ad.count } : {}), ...(ad.state === "scanning" ? { busy: true } : {}),
+    });
+  }
+  return marks;
 }

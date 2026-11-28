@@ -8,7 +8,7 @@ import { checkShowNow, episodeWatchStatus, syncShowWatch, watchModeFor } from ".
 import { getHouseholdSettingValue, getSettingValueForPerson } from "@/lib/settings";
 import { mediaBandOf } from "@/lib/media/band";
 import { allowedSources } from "./appHost";
-import { adLineFor, episodeAdInfo, householdAdTotals, isAcceptedAdRange } from "./podcastAdStats";
+import { adLineFor, adStateOf, episodeAdInfo, householdAdTotals, isAcceptedAdRange } from "./podcastAdStats";
 import { isOwnerOrAdmin } from "@/lib/access";
 import type { PersonRow } from "@/types";
 import { BUILTIN_SEGMENT_POLICY, PODCAST_SEGMENT_KINDS, resolveSegmentPolicy, type PodcastSegmentKind, type SegmentPolicy, PODCAST_SEGMENT_PIPELINE_VERSION } from "./podcastSegmentPolicy";
@@ -152,7 +152,7 @@ export function canAnalyseEpisode(person: PersonRow, source: { paused: boolean; 
   return mediaBandOf(person) === "adult" && !source.paused && !!source.externalId && planState === "not_processed" && !preparing;
 }
 
-export function podcastSkipRowFields(mediaItemId: string, person: PersonRow, durationS: number | null = null): Record<string, string | boolean> {
+export function podcastSkipRowFields(mediaItemId: string, person: PersonRow, durationS: number | null = null): Record<string, string | boolean | number> {
   const item = db.select({ sourceId: mediaItems.sourceId, externalId: mediaItems.externalId }).from(mediaItems).where(eq(mediaItems.id, mediaItemId)).get();
   const source = item ? db.select({ kind: mediaSources.kind, paused: mediaSources.paused }).from(mediaSources).where(eq(mediaSources.id, item.sourceId)).get() : null;
   if (source?.kind !== "feed") return {};
@@ -162,6 +162,7 @@ export function podcastSkipRowFields(mediaItemId: string, person: PersonRow, dur
   const watch = episodeWatchStatus(mediaItemId);
   const adFields = {
     ad_line: adLineFor(info, durationS, person), can_play_clean: info.can_play_clean,
+    ad_state: adStateOf(fullPlan.state, info, !!watch && watch.phase !== "ready" && watch.phase !== "failed"), ad_count: info.found_count,
     can_analyse: canAnalyseEpisode(person, { paused: source.paused, externalId: item?.externalId ?? null }, fullPlan.state, !!watch),
   };
   // AD-SKIP-WATCH-01: an episode of a followed show with ad skipping On says where its preparation stands, in calm words.

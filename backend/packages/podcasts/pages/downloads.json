@@ -41,6 +41,17 @@
             "type": "empty_state",
             "icon": "download",
             "text": "No episodes are downloaded on this hub yet."
+          },
+          "item_marks_field": "marks",
+          "on_mark": {
+            "ads": {
+              "navigate": {
+                "to": "/apps/podcasts/episode",
+                "state": {
+                  "id": "{id}"
+                }
+              }
+            }
           }
         }
       ]
@@ -87,7 +98,18 @@
           },
           "condition_field": "can_retry_skip"
         }
-      ]
+      ],
+      "item_marks_field": "marks",
+      "on_mark": {
+        "ads": {
+          "navigate": {
+            "to": "/apps/podcasts/episode",
+            "state": {
+              "id": "{id}"
+            }
+          }
+        }
+      }
     }
   ]
 }
