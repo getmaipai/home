@@ -77,7 +77,7 @@ function Stats() {
   return (
     <div className="wrap" style={{ paddingBottom: 8 }}>
       <div className="stats">
-        {[['0', 'phone-home calls'], [String(areas.length), 'feature areas'], ['AGPL-3.0', 'open source'], ['1', 'install command']].map(([v, l]) => (
+        {[['0', 'subscriptions'], ['0', 'ads or tracking'], [String(areas.length), 'things you can do'], ['1', 'command to install']].map(([v, l]) => (
           <div className="stat" key={l}><b>{v}</b><small>{l}</small></div>
         ))}
       </div>

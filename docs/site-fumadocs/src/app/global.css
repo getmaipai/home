@@ -109,3 +109,6 @@ a[data-card]:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgb(0 1
 .ft-card b { display: block; margin: .6rem 0 .25rem; }
 .ft-card p { margin: 0 0 .5rem; font-size: .9rem; color: var(--color-fd-muted-foreground); }
 .ft-card em { font-style: normal; font-size: .85rem; color: var(--color-fd-primary); }
+
+/* Use more of the screen width on wide displays. */
+:root { --fd-layout-width: 1680px; }
