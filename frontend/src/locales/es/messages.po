@@ -4309,6 +4309,7 @@ msgstr "Azelma"
 #: src/apps/people/FaceEnrollmentPage.tsx:95
 #: src/apps/settings/EngineLinkCredentialSection.tsx:285
 #: src/apps/setup/SetupReviewPage.tsx:65
+#: src/shell/ImmersivePlayerBack.tsx:35
 #: src/shell/pageHeaderTitle.tsx:149
 #: src/shell/pages/companionFlow/AnimateStep.tsx:155
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:200
@@ -4445,7 +4446,7 @@ msgstr "Límite de almacenamiento de copias de seguridad (GB)"
 #: src/apps/settings/AiModelsPage.tsx:26
 #: src/apps/settings/BackupsSection.tsx:204
 #: src/shell/pageHeaderTitle.tsx:104
-#: src/shell/Routes.tsx:244
+#: src/shell/Routes.tsx:245
 #, needs-review
 msgid "Backups"
 msgstr "Copias de seguridad"
@@ -5845,7 +5846,7 @@ msgstr "Configuración del chat"
 #: src/shell/pages/UiShowcasePage.tsx:132
 #: src/shell/pages/UiShowcasePage.tsx:167
 #: src/shell/pages/UiShowcasePage.tsx:170
-#: src/shell/Routes.tsx:247
+#: src/shell/Routes.tsx:248
 #, needs-review
 msgid "Chat showcase"
 msgstr "Demo de chat"
@@ -7280,7 +7281,7 @@ msgstr "Próximamente"
 #. js-lingui-explicit-id
 #: src/apps/settings/CommandsSection.tsx:105
 #: src/shell/pageHeaderTitle.tsx:106
-#: src/shell/Routes.tsx:245
+#: src/shell/Routes.tsx:246
 #, needs-review
 msgid "Commands"
 msgstr "Comandos"
@@ -7989,7 +7990,7 @@ msgid "Could not delete this voice. Try again."
 msgstr "No se pudo eliminar esta voz. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:539
+#: src/shell/Routes.tsx:540
 #, needs-review
 msgid "Could not discard Incognito chats. Try again."
 msgstr "No se pudieron descartar los chats Incógnito. Inténtalo de nuevo."
@@ -8551,7 +8552,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:317
-#: src/shell/Routes.tsx:441
+#: src/shell/Routes.tsx:442
 #, needs-review
 msgid "Could not reach {name}. Try again."
 msgstr "No se pudo contactar a {name}. Inténtalo de nuevo."
@@ -9078,7 +9079,7 @@ msgstr "Carátula"
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicStudioPages.tsx:183
 #: src/shell/pages/ProjectsPage.tsx:39
-#: src/shell/Routes.tsx:555
+#: src/shell/Routes.tsx:556
 #, needs-review
 msgid "Create"
 msgstr "Crear"
@@ -11714,7 +11715,7 @@ msgstr "Encuentra todo en tu hogar."
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:273
-#: src/shell/Routes.tsx:441
+#: src/shell/Routes.tsx:442
 #, needs-review
 msgid "Find me"
 msgstr "Encuéntrame"
@@ -13386,8 +13387,8 @@ msgstr "Guarda lo que algunos descargados piden antes de comenzar."
 #: src/shell/pages/WikipediaPage.tsx:155
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
-#: src/shell/Routes.tsx:553
-#: src/shell/Routes.tsx:607
+#: src/shell/Routes.tsx:554
+#: src/shell/Routes.tsx:609
 #, needs-review
 msgid "Home"
 msgstr "Home"
@@ -16834,7 +16835,7 @@ msgstr "Nivel: {toFixed} por ciento"
 #: src/shell/pages/personAccessCopy.ts:10
 #: src/shell/pages/settings/settingsBackLink.ts:53
 #: src/shell/pages/status/StatusComponents.tsx:31
-#: src/shell/Routes.tsx:556
+#: src/shell/Routes.tsx:557
 #, needs-review
 msgid "Library"
 msgstr "Biblioteca"
@@ -18894,8 +18895,8 @@ msgstr "Velocidad máxima usada para actualizaciones automáticas de la bibliote
 #: src/shell/pages/MediaHomePage.tsx:25
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
-#: src/shell/Routes.tsx:554
-#: src/shell/Routes.tsx:607
+#: src/shell/Routes.tsx:555
+#: src/shell/Routes.tsx:609
 #, needs-review
 msgid "Media"
 msgstr "Medios"
@@ -23075,7 +23076,7 @@ msgstr "Porcentaje del tamaño de texto normal. \"Predeterminado\" sigue tu elec
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:101
 #: src/shell/pages/PerformancePage.tsx:55
-#: src/shell/Routes.tsx:240
+#: src/shell/Routes.tsx:241
 #, needs-review
 msgid "Performance"
 msgstr "Rendimiento"
@@ -25297,7 +25298,7 @@ msgstr "Problemas de reparación"
 #: src/shell/pageHeaderTitle.tsx:103
 #: src/shell/pages/dashboard/Attention.tsx:25
 #: src/shell/pages/RepairsPage.tsx:60
-#: src/shell/Routes.tsx:242
+#: src/shell/Routes.tsx:243
 #, needs-review
 msgid "Repairs"
 msgstr "Reparaciones"
@@ -27762,7 +27763,7 @@ msgstr "Configurando tu IA"
 #: src/shell/pages/FilesPage.tsx:304
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:45
-#: src/shell/Routes.tsx:607
+#: src/shell/Routes.tsx:609
 #, needs-review
 msgid "Settings"
 msgstr "Ajustes"
@@ -28059,7 +28060,7 @@ msgid "Show keyboard shortcuts"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:515
+#: src/shell/Routes.tsx:516
 #, needs-review
 msgid "Show me around"
 msgstr "Muéstrame por dónde"
@@ -29791,7 +29792,7 @@ msgstr ""
 #: src/shell/pages/RepairsPage.tsx:67
 #: src/shell/pages/StatusPage.tsx:37
 #: src/shell/pages/UpdatesPage.tsx:53
-#: src/shell/Routes.tsx:243
+#: src/shell/Routes.tsx:244
 #, needs-review
 msgid "Status"
 msgstr "Estado"
@@ -30027,7 +30028,7 @@ msgstr "Cronómetro en marcha"
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:58
-#: src/shell/Routes.tsx:239
+#: src/shell/Routes.tsx:240
 #, needs-review
 msgid "Storage"
 msgstr "Almacenamiento"
@@ -30938,7 +30939,7 @@ msgstr "No se envió. Inténtalo de nuevo."
 #: src/shell/pages/UpdatesPage.tsx:129
 #: src/shell/pages/UpdatesPage.tsx:184
 #: src/shell/pages/UpdatesPage.tsx:187
-#: src/shell/Routes.tsx:441
+#: src/shell/Routes.tsx:442
 #: src/shell/sessionLockContext.tsx:124
 #, needs-review
 msgid "That did not work"
@@ -33894,7 +33895,7 @@ msgstr "¿Apagar esta función?"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:405
-#: src/shell/Routes.tsx:291
+#: src/shell/Routes.tsx:292
 #, needs-review
 msgid "Turn trace"
 msgstr "Trazado de turnos"
@@ -34467,7 +34468,7 @@ msgstr ""
 #: src/shell/pageHeaderTitle.tsx:102
 #: src/shell/pages/dashboard/Attention.tsx:26
 #: src/shell/pages/UpdatesPage.tsx:78
-#: src/shell/Routes.tsx:241
+#: src/shell/Routes.tsx:242
 #, needs-review
 msgid "Updates"
 msgstr "Actualizaciones"
@@ -34806,7 +34807,7 @@ msgstr "Usado en el chat"
 #: src/apps/settings/UsersSection.tsx:180
 #: src/shell/pageHeaderTitle.tsx:108
 #: src/shell/pages/UsersPage.tsx:12
-#: src/shell/Routes.tsx:246
+#: src/shell/Routes.tsx:247
 #, needs-review
 msgid "Users"
 msgstr "Usuarios"
