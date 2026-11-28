@@ -824,8 +824,8 @@ function itemView(person: PersonRow, appId: MediaAppId, item: MediaItem): MediaI
       : [item.year === null ? null : String(item.year), duration, item.genre];
   const facts = factParts.filter((part): part is string => typeof part === "string" && part.trim().length > 0).join(" · ");
   const view: MediaItemView = {
-    // A stream-only item (a podcast episode not saved yet) plays from its own address on the person's device; the hub never relays it.
-    ...base, channel: item.subtitle, src: direct ?? `/api/media/items/${encodeURIComponent(item.id)}/content`, subtitle: item.subtitle, description: item.description, poster: artworkUrl(item),
+    // A stream-only item plays from its own address on the person's device (a podcast episode goes through the hub's same-origin stream route, the page may only load same-origin media).
+    ...base, channel: item.subtitle, src: direct ? (item.kind === "podcast_episode" ? `/api/plugins/podcasts/stream/${encodeURIComponent(item.id)}` : direct) : `/api/media/items/${encodeURIComponent(item.id)}/content`, subtitle: item.subtitle, description: item.description, poster: artworkUrl(item),
     chapters: item.chapters.map((chapter) => ({ start_s: chapter.start_s, title: chapter.title })), captions: appId === "video" || appId === "shows" ? captionsForItem(person, item.id) : [],
     ...(facts ? { facts } : {}),
     ...(appId === "audio" && item.kind === "track" ? (() => { const fact = songFactFor(item, person); return fact ? { song_fact: fact } : {}; })() : {}),

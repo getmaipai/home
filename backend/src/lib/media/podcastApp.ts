@@ -19,7 +19,7 @@ import { podcastSummaryFor, searchPodcastTranscripts } from "./podcasts";
 import { podcastDirectoryRows, podcastDiscoveryRows, dedupePodcastShowRows } from "@/routes/podcastApp";
 import { loadFormats } from "@/lib/talent/formats";
 import { podcastPlayerSkipBindings, skipPlanFor } from "./podcastSegments";
-import { podcastShowEpisodeRows, podcastShowSeasonRows, podcastTranscriptRows } from "@/routes/podcastApp";
+import { podcastShowEpisodeRows, podcastShowMakeRows, podcastShowSeasonRows, podcastTranscriptRows } from "@/routes/podcastApp";
 
 const APP = "podcasts" as const;
 const publishedOf = (item: MediaItem): string => item.external?.published_at ?? item.added_at;
@@ -151,6 +151,7 @@ registerMediaAppData(APP, (person, dataId, params) => {
     case "directory": {
       if (params.scope === "show-episodes") return null;
       if (params.scope === "show-seasons") return podcastShowSeasonRows(person, params.id ?? "");
+      if (params.scope === "show-make") return podcastShowMakeRows(person, params.id ?? "");
       if (params.scope === "transcript") return podcastTranscriptRows(person, params.id ?? "");
       return params.scope === "talent-formats" ? [...loadFormats().values()].filter((format) => ["news_briefing", "kids_news", "round_table"].includes(format.id)).map((format) => ({ id: format.id, label: format.label })) : params.scope === "categories" || params.scope === "trending" || params.scope === "recommended" || params.scope === "genre" ? podcastDiscoveryRows(person, params.scope, params.genre) : podcastDirectoryRows(person, params.query ?? "", params.scope ?? "search", params.shelf, params.kind, params.genre);
     }

@@ -20,8 +20,8 @@ import type { MediaItem, MediaSource } from "./model";
 import { AUTO_DOWNLOAD_PER_REFRESH, mayManageSaves, pollPodcastNow, queuePodcastAutoRules, sourceRowForFeed, subscribePodcast, updatePodcastSource, type Outcome } from "./podcasts";
 import { getSettingValueForPerson } from "@/lib/settings";
 
-export type EpisodeSort = "latest" | "top" | "seasons";
-export const episodeSortOf = (value: unknown): EpisodeSort => (value === "top" || value === "seasons" ? value : "latest");
+export type EpisodeSort = "latest" | "oldest" | "top" | "seasons";
+export const episodeSortOf = (value: unknown): EpisodeSort => (value === "top" || value === "seasons" || value === "oldest" ? value : "latest");
 
 /** What the sort needs from an episode: a real one in the library, or one read from a directory preview. */
 export interface SortableEpisode { id: string; published: string; season: number | null; episode: number | null }
@@ -53,6 +53,7 @@ export function orderEpisodes<T extends SortableEpisode>(personId: string, episo
     if (wanted === null) return [];
     return episodes.filter((e) => e.season === wanted).sort((a, b) => (a.episode ?? Number.MAX_SAFE_INTEGER) - (b.episode ?? Number.MAX_SAFE_INTEGER) || a.published.localeCompare(b.published));
   }
+  if (sort === "oldest") return [...episodes].sort((a, b) => a.published.localeCompare(b.published));
   return [...episodes].sort(newest);
 }
 

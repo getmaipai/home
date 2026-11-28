@@ -9,13 +9,13 @@
         "source": "package",
         "path": "directory",
         "params": {
-          "scope": "show",
+          "scope": "show-make",
           "id": "$state.id"
         }
       },
       "hide_when_empty": true,
       "item_key_field": "id",
-      "item_label_field": "description",
+      "item_label_field": "title",
       "item_badge_field": "action_label",
       "row_action": {
         "icon": "play",
@@ -138,26 +138,6 @@
     },
     {
       "type": "media_shelf",
-      "heading": "About",
-      "bind": {
-        "source": "package",
-        "path": "directory",
-        "params": {
-          "scope": "show",
-          "id": "$state.id"
-        }
-      },
-      "item_key_field": "id",
-      "item_label_field": "description",
-      "aspect": "square",
-      "variant": "plain",
-      "orientation": "vertical",
-      "hide_when_empty": true,
-      "item_media_field": "thumbnail",
-      "density": "compact"
-    },
-    {
-      "type": "media_shelf",
       "heading": "On the hub",
       "bind": {
         "source": "package",
@@ -225,13 +205,17 @@
     {
       "type": "picker",
       "state": "order",
-      "label": "Order",
+      "label": "Sort",
       "variant": "pill",
-      "placeholder": "Latest",
+      "placeholder": "Newest",
       "leading": [
         {
           "value": "latest",
-          "label": "Latest"
+          "label": "Newest"
+        },
+        {
+          "value": "oldest",
+          "label": "Oldest"
         },
         {
           "value": "top",

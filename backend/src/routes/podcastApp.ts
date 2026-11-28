@@ -81,7 +81,7 @@ export async function podcastDiscoveryRows(person: PersonRow, scope: string, gen
   const enabled = directoryAllowed({ band }, { enabled: getHouseholdSettingValue("podcasts.directory.enabled") === true, teens: getHouseholdSettingValue("podcasts.directory.teens") === true });
   if (!enabled) return [];
   if (scope === "categories") {
-    const palette = ["#D94F70", "#E57C36", "#C49A28", "#4A9B73", "#3887B8", "#7161B5", "#A64E9A", "#607D8B"];
+    const palette = ["#B02A4C", "#BF4E12", "#8F6A06", "#26754E", "#185F90", "#4B3D98", "#7E2A76", "#3E5766"];
     return PODCAST_GENRES.map(({ id, name }, index) => ({ id, title: name, name, color: palette[index % palette.length], thumbnail: podcastGenreArt[id], feed_url: "" }));
   }
   if (scope === "trending") {
@@ -198,8 +198,17 @@ async function showEpisodes(person: PersonRow, id: string): Promise<Shown[]> {
 
 export async function podcastShowEpisodeRows(person: PersonRow, id: string, options: ShowEpisodeOptions = {}): Promise<unknown[]> {
   const shown = await showEpisodes(person, id);
-  const ordered = orderEpisodes(person.id, shown, episodeSortOf(options.sort), options.season);
-  return ordered.map((entry) => entry.row);
+  const sort = episodeSortOf(options.sort);
+  const ordered = orderEpisodes(person.id, shown, sort, options.season);
+  // Newest and oldest order read as one timeline, so each row names its year (the list draws a heading where it changes); other orders have no year headings.
+  const timeline = sort === "latest" || sort === "oldest";
+  return ordered.map((entry) => ({ ...entry.row, year: timeline ? String(entry.published ?? "").slice(0, 4) : "" }));
+}
+
+/** The one "make an episode" action of a show made here; a followed feed has none. */
+export async function podcastShowMakeRows(person: PersonRow, id: string): Promise<unknown[]> {
+  const rows = (await podcastShowRows(person, id, "show")) as Array<Record<string, unknown>>;
+  return rows.filter((row) => typeof row.production_id === "string" && row.production_id !== "").map((row) => ({ id: row.id, title: row.title, action_label: row.action_label ?? "Make an episode", production_id: row.production_id }));
 }
 
 /** The seasons a show names, newest first, for the Seasons picker. A show with none gives none. */
@@ -209,7 +218,7 @@ export async function podcastShowSeasonRows(person: PersonRow, id: string): Prom
 
 export function podcastRoutes() {
   const routes = apiRouter();
-  gateMediaApp(routes, "podcasts", ["/data/directory", "/preview/*", "/transcript/*", "/save", "/bookmark", "/snips", "/subscribe", "/source", "/filters", "/filters/*", "/directory/*", "/played", "/played-all", "/show-auto", "/shows", "/shows/*", "/segments/*", "/segments-summary", "/processing/*"]);
+  gateMediaApp(routes, "podcasts", ["/data/directory", "/preview/*", "/stream/*", "/transcript/*", "/save", "/bookmark", "/snips", "/subscribe", "/source", "/filters", "/filters/*", "/directory/*", "/played", "/played-all", "/show-auto", "/shows", "/shows/*", "/segments/*", "/segments-summary", "/processing/*"]);
 
   routes.get("/processing", requireAuth, async (c) => {
     const person = c.get("person");
@@ -308,10 +317,8 @@ const lookupPreferringV4: DnsLookup = async (hostname) => {
 
 // Playing an episode of a show the person has not followed: the bytes pass through here (every redirect hop checked), so the player
   // keeps to same-origin addresses. Range requests pass on, so seeking works. Nothing is stored.
-  routes.get("/preview/:id", requireAuth, async (c, next) => {
-    const person = c.get("person");
-    const address = previewEpisodeAddress(person, c.req.param("id"));
-    if (!address) return c.json({ error: "That episode is no longer available. Open the show again." }, 404);
+  /** Passes an episode's bytes through the hub (every redirect hop checked, Range requests forwarded so seeking works, nothing stored). */
+  const relayEpisode = async (c: Context, address: string) => {
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), 10000);
     c.req.raw.signal.addEventListener("abort", () => abort.abort(), { once: true });
@@ -328,6 +335,22 @@ const lookupPreferringV4: DnsLookup = async (hostname) => {
       clearTimeout(timer);
       return c.json({ error: "The show did not answer. Try again later." }, 502);
     }
+  };
+
+  routes.get("/preview/:id", requireAuth, async (c, next) => {
+    const person = c.get("person");
+    const address = previewEpisodeAddress(person, c.req.param("id"));
+    if (!address) return c.json({ error: "That episode is no longer available. Open the show again." }, 404);
+    return relayEpisode(c, address);
+  });
+
+  // A followed show's episode that is not saved yet plays from its own address, but the page may only load same-origin media: the bytes pass through here.
+  routes.get("/stream/:id", requireAuth, async (c, next) => {
+    const person = c.get("person");
+    const item = readableIn(person, "podcasts", c.req.param("id"));
+    const raw = item ? (item.location as { url?: string }).url : undefined;
+    if (!item || item.kind !== "podcast_episode" || !raw || !/^https?:\/\//i.test(raw)) return c.json({ error: "That episode is not available to play. Open the show again." }, 404);
+    return relayEpisode(c, raw.replace(/^http:\/\//i, "https://"));
   });
 
   routes.get("/transcript/:media_id", requireAuth, async (c, next) => {

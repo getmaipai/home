@@ -115,20 +115,16 @@ export async function topShowsForGenre(genreId?: string, deps: DirectoryDeps = {
   const cacheKey = genreId ? `top:${genreId}` : "top";
   const cached = cache.get(cacheKey);
   if (cached && cached.until > now) { if (cached.result.ok) rememberShows(cached.result.shows, now); return cached.result; }
-  // The overall chart answers from rss.marketingtools.apple.com; a genre chart only exists on the iTunes RSS feed, whose entries are shaped differently.
+  // Both the overall chart and a genre chart are read from the iTunes RSS feed (the marketingtools chart address does not answer for genres).
   type Entry = { id: string; name: string; artistName: string; artworkUrl100: string };
   let entries: Entry[] = [];
-  if (genreId) {
-    const list = (await get(`https://itunes.apple.com/us/rss/toppodcasts/limit=${MAX_RESULTS}/genre=${encodeURIComponent(genreId)}/json`, deps)) as { feed?: { entry?: Array<Record<string, any>> } } | null;
-    const rows = Array.isArray(list?.feed?.entry) ? list!.feed!.entry! : [];
-    entries = rows.map((row) => {
-      const images = Array.isArray(row["im:image"]) ? row["im:image"] as Array<{ label?: unknown }> : [];
-      return { id: text(row.id?.attributes?.["im:id"]), name: text(row["im:name"]?.label), artistName: text(row["im:artist"]?.label), artworkUrl100: text(images[images.length - 1]?.label) };
-    });
-  } else {
-    const list = (await get(`https://rss.marketingtools.apple.com/api/v2/us/podcasts/top/${MAX_RESULTS}/podcasts.json`, deps)) as { feed?: { results?: Array<Record<string, unknown>> } } | null;
-    entries = (Array.isArray(list?.feed?.results) ? list!.feed!.results! : []).map((row) => ({ id: text(row.id), name: text(row.name), artistName: text(row.artistName), artworkUrl100: text(row.artworkUrl100) }));
-  }
+  const chartAddress = `https://itunes.apple.com/us/rss/toppodcasts/limit=${MAX_RESULTS}${genreId ? `/genre=${encodeURIComponent(genreId)}` : ""}/json`;
+  const list = (await get(chartAddress, deps)) as { feed?: { entry?: Array<Record<string, any>> } } | null;
+  const rows = Array.isArray(list?.feed?.entry) ? list!.feed!.entry! : [];
+  entries = rows.map((row) => {
+    const images = Array.isArray(row["im:image"]) ? row["im:image"] as Array<{ label?: unknown }> : [];
+    return { id: text(row.id?.attributes?.["im:id"]), name: text(row["im:name"]?.label), artistName: text(row["im:artist"]?.label), artworkUrl100: text(images[images.length - 1]?.label) };
+  });
   if (entries.length === 0) {
     const result: DirectoryResult = { ok: false, status: 502, error: DOWN };
     cache.set(cacheKey, { until: now + FAILURE_CACHE_MS, result });

@@ -86,6 +86,18 @@ describe("show page order and seasons", () => {
   });
 });
 
+describe("playing a followed show's episode that is not saved", () => {
+  test("its audio address is the hub's same-origin stream route, never the outside host", async () => {
+    const { client, sourceId, directory } = await setup();
+    const rows = await directory({ scope: "show-episodes", id: sourceId, sort: "latest" });
+    const id = rows[0]!.id as string;
+    const item = (await (await client.post("/api/plugins/podcasts/data/item", { scope: "item", id })).json()) as { src: string };
+    expect(item.src).toBe(`/api/plugins/podcasts/stream/${encodeURIComponent(id)}`);
+    const missing = await client.get("/api/plugins/podcasts/stream/not-an-episode");
+    expect(missing.status).toBe(404);
+  });
+});
+
 describe("Following and unfollowing", () => {
   test("unfollow keeps the show as Unfollowed, follow again brings it back, and the Library filters agree", async () => {
     const { client, sourceId, directory, data } = await setup();
@@ -167,7 +179,7 @@ describe("the pages", () => {
     const body = read("show").body as Array<Record<string, any>>;
     const order = body.find((node) => node.type === "picker" && node.state === "order")!;
     expect(order.variant).toBe("pill");
-    expect(order.leading.map((option: { value: string }) => option.value)).toEqual(["latest", "top", "seasons"]);
+    expect(order.leading.map((option: { value: string }) => option.value)).toEqual(["latest", "oldest", "top", "seasons"]);
     const seasons = body.find((node) => node.type === "section" && node.condition === "order == 'seasons'")!;
     expect(seasons.children[0]).toMatchObject({ type: "picker", state: "season", variant: "pill" });
     const boards = body.filter((node) => node.type === "billboard");

@@ -89,7 +89,7 @@ describe("the podcast directory lookups", () => {
     on();
     const result = await topShows();
     expect(result.ok || result.status === 502).toBe(true);
-    expect(urls.some((url) => url.includes("marketingtools.apple.com"))).toBe(true);
+    expect(urls.some((url) => url.includes("itunes.apple.com/us/rss/toppodcasts"))).toBe(true);
   });
 
   test("the privacy table lists the directory only while the switch is on", async () => {
@@ -239,5 +239,5 @@ test("podcast manifest and all referenced schema pages validate at boot", () => 
   const billboards = show.body.filter((node: { type: string }) => node.type === "billboard");
   expect(billboards.map((node: { primary: { label: string } }) => node.primary.label)).toEqual(["Follow", "Following"]);
   expect(billboards.every((node: { secondary: unknown[] }) => node.secondary.length === 1)).toBe(true);
-  expect(show.body.some((node: { type: string; item_label_field?: string }) => (node.type === "list" || node.type === "media_shelf") && node.item_label_field === "description")).toBe(true);
+  expect(show.body.some((node: { type: string; bind?: { params?: { scope?: string } } }) => node.type === "list" && node.bind?.params?.scope === "show-make")).toBe(true);
 });
