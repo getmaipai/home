@@ -384,6 +384,11 @@ msgid "{count, plural, one {Saving # face sample…} other {Saving # face sample
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:42
+msgid "{count} ads, {length} in all"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/AlarmRinger.tsx:47
 msgid "{count} alarms"
 msgstr ""
@@ -2498,8 +2503,23 @@ msgid "api.error.grant_backup_self"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:91
+msgid "Ads found, not skipped. Tap for details"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:49
+msgid "Ads in this episode"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/PodcastTimeSaved.tsx:21
 msgid "Ads skipped"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:91
+msgid "Ads skipped. Tap for details"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -3128,7 +3148,7 @@ msgid "An encyclopedia written for children."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:357
+#: src/shell/mediaHost.tsx:360
 msgid "An episode you asked for is ready. Use Play without ads when you want to listen."
 msgstr ""
 
@@ -3166,6 +3186,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1238
 msgid "setting.podcasts.skip.mode.label"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:71
+msgid "Analyse now"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -3944,7 +3969,7 @@ msgstr ""
 #: src/apps/settings/AiModelsPage.tsx:26
 #: src/apps/settings/BackupsSection.tsx:204
 #: src/shell/pageHeaderTitle.tsx:104
-#: src/shell/Routes.tsx:245
+#: src/shell/Routes.tsx:246
 msgid "Backups"
 msgstr ""
 
@@ -4490,7 +4515,7 @@ msgid "setting.companion.voice.buddy.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:161
+#: src/shell/GlobalMiniPlayer.tsx:163
 msgid "Buffering"
 msgstr ""
 
@@ -5188,7 +5213,7 @@ msgstr ""
 #: src/shell/pages/UiShowcasePage.tsx:132
 #: src/shell/pages/UiShowcasePage.tsx:167
 #: src/shell/pages/UiShowcasePage.tsx:170
-#: src/shell/Routes.tsx:248
+#: src/shell/Routes.tsx:249
 msgid "Chat showcase"
 msgstr ""
 
@@ -5354,6 +5379,11 @@ msgid "Checking the picture. This can take a minute."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:38
+msgid "Checking this episode…"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/setup/SetupWizard.tsx:60
 msgid "Checking your computer"
 msgstr ""
@@ -5486,7 +5516,7 @@ msgid "setting.person.robot.topics.option_label.chit_chat"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:582
+#: src/shell/mediaHost.tsx:585
 msgid "Choose a clip"
 msgstr ""
 
@@ -5724,7 +5754,7 @@ msgid "Choose one computer, or add a bigger one for the AI."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:583
+#: src/shell/mediaHost.tsx:586
 msgid "Choose one of your own pictures, or add a new one."
 msgstr ""
 
@@ -6208,6 +6238,7 @@ msgstr ""
 #: src/shell/pages/ChatPage.tsx:1761
 #: src/shell/pages/status/StatusBoard.tsx:114
 #: src/shell/pages/status/StatusBoard.tsx:133
+#: src/shell/skip/AdDetailsSheet.tsx:74
 msgid "Close"
 msgstr ""
 
@@ -6463,7 +6494,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/CommandsSection.tsx:105
 #: src/shell/pageHeaderTitle.tsx:106
-#: src/shell/Routes.tsx:246
+#: src/shell/Routes.tsx:247
 msgid "Commands"
 msgstr ""
 
@@ -6614,7 +6645,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/StackChanInstallDialog.tsx:18
-#: src/shell/GlobalMiniPlayer.tsx:161
+#: src/shell/GlobalMiniPlayer.tsx:163
 #: src/shell/pages/StatusPage.tsx:26
 msgid "Connecting"
 msgstr ""
@@ -7100,7 +7131,7 @@ msgid "Could not delete this voice. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:540
+#: src/shell/Routes.tsx:541
 msgid "Could not discard Incognito chats. Try again."
 msgstr ""
 
@@ -7591,7 +7622,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:317
-#: src/shell/Routes.tsx:442
+#: src/shell/Routes.tsx:443
 msgid "Could not reach {name}. Try again."
 msgstr ""
 
@@ -8059,7 +8090,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicStudioPages.tsx:183
 #: src/shell/pages/ProjectsPage.tsx:39
-#: src/shell/Routes.tsx:556
+#: src/shell/Routes.tsx:557
 msgid "Create"
 msgstr ""
 
@@ -10386,7 +10417,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:273
-#: src/shell/Routes.tsx:442
+#: src/shell/Routes.tsx:443
 msgid "Find me"
 msgstr ""
 
@@ -10991,13 +11022,13 @@ msgid "setting.robot.barge_in.open_mic.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:183
+#: src/shell/GlobalMiniPlayer.tsx:185
 #: src/shell/media/MusicVisualizerSection.tsx:74
 msgid "Full screen"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:181
+#: src/shell/GlobalMiniPlayer.tsx:183
 #: src/shell/media/MusicVisualizerSection.tsx:74
 msgid "Full screen visualizer"
 msgstr ""
@@ -11352,7 +11383,7 @@ msgid "Getting the score. It will appear in Activity."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:259
+#: src/shell/mediaHost.tsx:262
 msgid "Getting this episode ready. It will start without ads when it is done."
 msgstr ""
 
@@ -11893,8 +11924,8 @@ msgstr ""
 #: src/shell/pages/WikipediaPage.tsx:155
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
-#: src/shell/Routes.tsx:554
-#: src/shell/Routes.tsx:609
+#: src/shell/Routes.tsx:555
+#: src/shell/Routes.tsx:611
 msgid "Home"
 msgstr ""
 
@@ -14918,7 +14949,7 @@ msgstr ""
 #: src/shell/pages/personAccessCopy.ts:10
 #: src/shell/pages/settings/settingsBackLink.ts:53
 #: src/shell/pages/status/StatusComponents.tsx:31
-#: src/shell/Routes.tsx:557
+#: src/shell/Routes.tsx:558
 msgid "Library"
 msgstr ""
 
@@ -16744,8 +16775,8 @@ msgstr ""
 #: src/shell/pages/MediaHomePage.tsx:25
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
-#: src/shell/Routes.tsx:555
-#: src/shell/Routes.tsx:609
+#: src/shell/Routes.tsx:556
+#: src/shell/Routes.tsx:611
 msgid "Media"
 msgstr ""
 
@@ -18046,12 +18077,22 @@ msgid "No activity for {name} yet."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:89
+msgid "No ads found"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:41
+msgid "No ads found in this episode."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/PodcastTimeSaved.tsx:22
 msgid "No ads skipped yet. When an episode's ads are found and skipped, the time shows here."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:362
+#: src/shell/mediaHost.tsx:365
 msgid "No ads were found in this episode. Playing it as it is."
 msgstr ""
 
@@ -18765,6 +18806,16 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:202
 msgid "Not running. Ready: {available}."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:43
+msgid "Not scanned for ads yet."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:93
+msgid "Not scanned for ads. Tap for details"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -20478,7 +20529,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:101
 #: src/shell/pages/PerformancePage.tsx:55
-#: src/shell/Routes.tsx:241
+#: src/shell/Routes.tsx:242
 msgid "Performance"
 msgstr ""
 
@@ -20746,7 +20797,7 @@ msgid "Pick one and it goes into the bar above."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:583
+#: src/shell/mediaHost.tsx:586
 msgid "Pick one of your own clips to put after this one."
 msgstr ""
 
@@ -20927,7 +20978,7 @@ msgid "Picture"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:182
+#: src/shell/GlobalMiniPlayer.tsx:184
 msgid "Picture in picture"
 msgstr ""
 
@@ -21206,6 +21257,7 @@ msgid "Play voice sample"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:66
 #: src/shell/skip/SkipPrepStatus.tsx:71
 msgid "Play without ads"
 msgstr ""
@@ -22469,7 +22521,7 @@ msgstr ""
 #: src/shell/pageHeaderTitle.tsx:103
 #: src/shell/pages/dashboard/Attention.tsx:25
 #: src/shell/pages/RepairsPage.tsx:60
-#: src/shell/Routes.tsx:243
+#: src/shell/Routes.tsx:244
 msgid "Repairs"
 msgstr ""
 
@@ -22810,7 +22862,7 @@ msgstr ""
 #: src/apps/reminders/RemindersPage.tsx:193
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
 #: src/apps/settings/StackChanInstallDialog.tsx:147
-#: src/shell/GlobalMiniPlayer.tsx:166
+#: src/shell/GlobalMiniPlayer.tsx:168
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:88
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:158
 #: src/shell/pages/settings/HouseSettings.tsx:47
@@ -23502,7 +23554,7 @@ msgid "Saved"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:156
+#: src/shell/GlobalMiniPlayer.tsx:158
 msgid "Saved {time}"
 msgstr ""
 
@@ -23736,6 +23788,12 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/TwoStepSignInSection.tsx:45
 msgid "Scan this code with an authenticator app, then enter the 6-digit code it shows."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:39
+#: src/shell/skip/AdDetailsSheet.tsx:87
+msgid "Scanning for ads"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -24176,7 +24234,7 @@ msgid "Seed {seed}. Take {index} of {total}."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:173
+#: src/shell/GlobalMiniPlayer.tsx:175
 #: src/shell/media/NowPlayingStage.tsx:179
 #: src/shell/music/MusicPlayerBar.tsx:151
 msgid "Seek"
@@ -24665,7 +24723,7 @@ msgstr ""
 #: src/shell/pages/FilesPage.tsx:304
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:45
-#: src/shell/Routes.tsx:609
+#: src/shell/Routes.tsx:611
 msgid "Settings"
 msgstr ""
 
@@ -24925,7 +24983,7 @@ msgid "Show keyboard shortcuts"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:516
+#: src/shell/Routes.tsx:517
 msgid "Show me around"
 msgstr ""
 
@@ -25418,7 +25476,7 @@ msgid "setting.podcasts.skip.bumpers_with_ads.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:157
+#: src/shell/GlobalMiniPlayer.tsx:159
 msgid "Skip ads this time"
 msgstr ""
 
@@ -26490,7 +26548,7 @@ msgstr ""
 #: src/shell/pages/RepairsPage.tsx:67
 #: src/shell/pages/StatusPage.tsx:37
 #: src/shell/pages/UpdatesPage.tsx:53
-#: src/shell/Routes.tsx:244
+#: src/shell/Routes.tsx:245
 msgid "Status"
 msgstr ""
 
@@ -26697,7 +26755,7 @@ msgstr ""
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:58
-#: src/shell/Routes.tsx:240
+#: src/shell/Routes.tsx:241
 msgid "Storage"
 msgstr ""
 
@@ -27519,7 +27577,7 @@ msgstr ""
 #: src/shell/pages/UpdatesPage.tsx:129
 #: src/shell/pages/UpdatesPage.tsx:184
 #: src/shell/pages/UpdatesPage.tsx:187
-#: src/shell/Routes.tsx:442
+#: src/shell/Routes.tsx:443
 #: src/shell/sessionLockContext.tsx:124
 msgid "That did not work"
 msgstr ""
@@ -29256,12 +29314,12 @@ msgid "This did not start. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:366
+#: src/shell/mediaHost.tsx:369
 msgid "This episode could not be made ready for ad skipping. It still plays, with its ads."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:359
+#: src/shell/mediaHost.tsx:362
 msgid "This episode is ready. Press Play to listen without ads."
 msgstr ""
 
@@ -29516,7 +29574,7 @@ msgid "This song is locked. Unlock it from the Library to open it."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:303
+#: src/shell/mediaHost.tsx:306
 msgid "This song is not available. Go back to Music and choose another."
 msgstr ""
 
@@ -29526,7 +29584,7 @@ msgid "This song's file is missing. Make it again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:166
+#: src/shell/GlobalMiniPlayer.tsx:168
 msgid "This station did not start. Check your connection, then press Retry."
 msgstr ""
 
@@ -30155,7 +30213,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:405
-#: src/shell/Routes.tsx:292
+#: src/shell/Routes.tsx:293
 msgid "Turn trace"
 msgstr ""
 
@@ -30664,7 +30722,7 @@ msgstr ""
 #: src/shell/pageHeaderTitle.tsx:102
 #: src/shell/pages/dashboard/Attention.tsx:26
 #: src/shell/pages/UpdatesPage.tsx:78
-#: src/shell/Routes.tsx:242
+#: src/shell/Routes.tsx:243
 msgid "Updates"
 msgstr ""
 
@@ -30963,7 +31021,7 @@ msgstr ""
 #: src/apps/settings/UsersSection.tsx:180
 #: src/shell/pageHeaderTitle.tsx:108
 #: src/shell/pages/UsersPage.tsx:12
-#: src/shell/Routes.tsx:247
+#: src/shell/Routes.tsx:248
 msgid "Users"
 msgstr ""
 

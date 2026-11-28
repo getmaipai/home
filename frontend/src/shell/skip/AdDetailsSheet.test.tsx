@@ -1,0 +1,20 @@
+// AD-SHEET-01: the broom's state on a screen is worked out from the skip plan.
+import { expect, test } from "bun:test";
+import { adMarkOf, adRangesOf } from "./AdDetailsSheet";
+import type { SkipPlan } from "./skipPlan";
+
+const plan = (over: Partial<SkipPlan>): SkipPlan => ({ state: "ready", ranges: [], ...over } as SkipPlan);
+const ad = (start: number, end: number, status?: string) => ({ startSec: start, endSec: end, kind: "ad", status });
+
+test("held and rejected ranges are not counted as ads", () => {
+  expect(adRangesOf([ad(0, 30), ad(40, 50, "held"), ad(60, 70, "rejected"), { startSec: 1, endSec: 2, kind: "intro" }])).toHaveLength(1);
+});
+
+test("the broom: not scanned, scanning, none found, found and kept, skipped", () => {
+  expect(adMarkOf(null, null)).toBeNull();
+  expect(adMarkOf(plan({ state: "not_processed" }), null)).toMatchObject({ tone: "muted" });
+  expect(adMarkOf(plan({ state: "processing" }), null)).toMatchObject({ busy: true });
+  expect(adMarkOf(plan({}), null)).toMatchObject({ tone: "muted", label: "No ads found" });
+  expect(adMarkOf(plan({ ranges: [ad(0, 60), ad(100, 160)], ad: { found_seconds: 120, will_skip_seconds: 0, skipped_seconds: 0, can_play_clean: true, can_analyse: false, duration_s: 600 } }), null)).toMatchObject({ tone: "warn", badge: 2 });
+  expect(adMarkOf(plan({ ranges: [ad(0, 60)], ad: { found_seconds: 60, will_skip_seconds: 60, skipped_seconds: 0, can_play_clean: false, can_analyse: false, duration_s: 600 } }), null)).toMatchObject({ tone: "ok", badge: 1 });
+});

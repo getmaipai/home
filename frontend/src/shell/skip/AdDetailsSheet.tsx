@@ -1,0 +1,100 @@
+// AD-SHEET-01: tapping the broom (an episode row, the player's tool row or the mini player) opens this one sheet: what was found, how long it is, and
+// the two things a person can do about it. Opened by a window event so every place that draws the broom opens the same sheet.
+import { useContext, useEffect, useState } from "react";
+import { i18n } from "@lingui/core";
+import { Button } from "@maipai/ui/src/dashboard/components/ui/button";
+import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@maipai/ui/src/ui/drawer";
+import { EpisodeMarks, type EpisodeMark } from "@maipai/ui/src/primitives/EpisodeRow";
+import { MediaHostContext } from "@maipai/ui/src/schema/mediaHost";
+import { api } from "@/lib/api";
+import { clock } from "@/shell/media/NowPlayingStage";
+import { useSkipPlan } from "./useSkipPlan";
+import { formatSkipDuration, skipWatchBusy, type SkipPlan, type SkipRange, type SkipWatch } from "./skipPlan";
+
+export const OPEN_AD_DETAILS = "podcast-ad-details";
+/** Opens the ad details sheet for an episode (the broom's tap). */
+export const openAdDetails = (episodeId: string): void => { window.dispatchEvent(new CustomEvent(OPEN_AD_DETAILS, { detail: { id: episodeId } })); };
+
+const AD_KINDS = new Set(["ad", "sponsor", "bumper"]);
+export const adRangesOf = (ranges: readonly SkipRange[]): SkipRange[] => ranges.filter((range) => AD_KINDS.has(range.kind) && range.status !== "held" && range.status !== "rejected");
+
+export function AdDetailsHost() {
+  const [id, setId] = useState<string | null>(null);
+  useEffect(() => {
+    const open = (event: Event) => { const next = (event as CustomEvent<{ id?: string }>).detail?.id; if (next) setId(next); };
+    window.addEventListener(OPEN_AD_DETAILS, open);
+    return () => window.removeEventListener(OPEN_AD_DETAILS, open);
+  }, []);
+  return id ? <AdDetailsSheet key={id} episodeId={id} onClose={() => setId(null)} /> : null;
+}
+
+function AdDetailsSheet({ episodeId, onClose }: { episodeId: string; onClose: () => void }) {
+  const { plan, watch } = useSkipPlan(episodeId, { followReady: true });
+  const host = useContext(MediaHostContext);
+  const [busy, setBusy] = useState(false);
+  const ads = plan ? adRangesOf(plan.ranges) : [];
+  const total = ads.reduce((sum, range) => sum + Math.max(0, range.endSec - range.startSec), 0);
+  const scanning = skipWatchBusy(watch) || plan?.state === "queued" || plan?.state === "processing";
+  const summary = !plan ? i18n._({ id: "Checking this episode…", message: "Checking this episode…" })
+    : scanning ? (watch?.label || i18n._({ id: "Scanning for ads", message: "Scanning for ads" }))
+    : plan.state === "ready" || plan.state === "nothing_found"
+      ? ads.length === 0 ? i18n._({ id: "No ads found in this episode.", message: "No ads found in this episode." })
+        : i18n._({ id: "{count} ads, {length} in all", message: "{count} ads, {length} in all", values: { count: ads.length, length: formatSkipDuration(total) } })
+      : i18n._({ id: "Not scanned for ads yet.", message: "Not scanned for ads yet." });
+  const act = async (run: () => Promise<unknown>) => { setBusy(true); try { await run(); onClose(); } catch { setBusy(false); } };
+  return (
+    <Drawer open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DrawerContent data-testid="ad-details-sheet">
+        <DrawerHeader>
+          <DrawerTitle>{i18n._({ id: "Ads in this episode", message: "Ads in this episode" })}</DrawerTitle>
+          <DrawerDescription>{summary}</DrawerDescription>
+        </DrawerHeader>
+        <div className="flex flex-col gap-3 overflow-y-auto px-4 pb-6">
+          {ads.length > 0 ? (
+            <ul className="flex flex-col gap-1" data-slot="ad-detail-list">
+              {ads.map((range, index) => (
+                <li key={range.id ?? `${range.startSec}-${index}`} className="flex items-center justify-between gap-3 text-body tabular-nums">
+                  <span>{clock(range.startSec)} – {clock(range.endSec)}</span>
+                  <span className="text-muted-foreground">{formatSkipDuration(range.endSec - range.startSec)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <div className="flex flex-wrap gap-2">
+            {plan?.ad?.can_play_clean ? (
+              <Button type="button" disabled={busy} onClick={() => void act(async () => { await host?.onPlay(`noads:${episodeId}`, { kind: "podcast_episode" }); })}>
+                {i18n._({ id: "Play without ads", message: "Play without ads" })}
+              </Button>
+            ) : null}
+            {plan?.ad?.can_analyse ? (
+              <Button type="button" variant="secondary" disabled={busy} onClick={() => void act(async () => { await api.analysePodcastEpisode(episodeId); })}>
+                {i18n._({ id: "Analyse now", message: "Analyse now" })}
+              </Button>
+            ) : null}
+            <Button type="button" variant="ghost" onClick={onClose}>{i18n._({ id: "Close", message: "Close" })}</Button>
+          </div>
+        </div>
+      </DrawerContent>
+    </Drawer>
+  );
+}
+
+/** The broom for an episode, worked out on the screen from its skip plan: the same five states the rows show (the server draws the rows' own). */
+export function adMarkOf(plan: SkipPlan | null, watch: SkipWatch | null): EpisodeMark | null {
+  if (!plan) return null;
+  const ads = adRangesOf(plan.ranges);
+  const found = ads.length;
+  if (skipWatchBusy(watch) || plan.state === "queued" || plan.state === "processing") return { id: "ads", icon: "broom", label: i18n._({ id: "Scanning for ads", message: "Scanning for ads" }), tone: "muted", busy: true };
+  if (plan.state === "ready" || plan.state === "nothing_found") {
+    if (found === 0) return { id: "ads", icon: "broom", label: i18n._({ id: "No ads found", message: "No ads found" }), tone: "muted" };
+    const stripped = (plan.ad?.will_skip_seconds ?? 0) > 0 || (plan.ad?.skipped_seconds ?? 0) > 0;
+    return { id: "ads", icon: "broom", label: stripped ? i18n._({ id: "Ads skipped. Tap for details", message: "Ads skipped. Tap for details" }) : i18n._({ id: "Ads found, not skipped. Tap for details", message: "Ads found, not skipped. Tap for details" }), tone: stripped ? "ok" : "warn", badge: found };
+  }
+  return { id: "ads", icon: "broom", label: i18n._({ id: "Not scanned for ads. Tap for details", message: "Not scanned for ads. Tap for details" }), tone: "muted" };
+}
+
+/** The broom on the mini player: tap opens the ad details sheet. */
+export function AdMark({ plan, watch, episodeId }: { plan: SkipPlan | null; watch: SkipWatch | null; episodeId: string }) {
+  const mark = adMarkOf(plan, watch);
+  return mark ? <EpisodeMarks marks={[mark]} onMark={() => openAdDetails(episodeId)} /> : null;
+}
