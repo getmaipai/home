@@ -13,9 +13,10 @@ bash scripts/publish-site.sh --serve 4173   # same, then serve it at http://loca
 bash scripts/publish-site.sh --push         # real publish; only on the owner's word
 ```
 
-`--repo home` is the default. `--repo stack` needs `STACK_SITE_DIR` (the Stack site folder) or
-the `STACK HOOK` block in the script finished; until the Stack site lands it exits with a message.
-Use `--keep` to leave the temp build in `$TMPDIR` for inspection.
+`--repo home` is the default. `--repo stack` builds a clean export of the Stack repo's
+`origin/main` (`docs/site`, base path `/stack`), so local edits in the Stack checkout never leak
+in; `STACK_REPO` overrides the checkout path. Stack has no `gh-pages` yet, so its first `--push`
+also turns Pages on for that branch. Use `--keep` to leave the temp build in `$TMPDIR` for inspection.
 
 ## What it does
 
@@ -36,7 +37,7 @@ Use `--keep` to leave the temp build in `$TMPDIR` for inspection.
 |---|---|---|
 | Home | `docs/site-fumadocs` | https://getmaipai.github.io/home/ (this repo, `gh-pages`) |
 | Org page | repo `getmaipai/getmaipai.github.io` | https://getmaipai.github.io/ (separate Astro site, not touched here) |
-| Stack | Stack repo | https://getmaipai.github.io/stack/ once published |
+| Stack | Stack repo, `docs/site` | https://getmaipai.github.io/stack/ (not published yet) |
 
 The script replaces the earlier `publish-docs.sh` (removed in AUDIT-GATE-01 because nothing
 referenced it; the last publish was 2026-10-16).

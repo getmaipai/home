@@ -35,14 +35,13 @@ case "$REPO" in
     DIR="$ROOT/docs/site-fumadocs"; BASE=/home; REMOTE=getmaipai/home
     PAGES_URL=https://getmaipai.github.io/home/ ;;
   stack)
-    # STACK HOOK: the Stack site is built by the stack-site session in the Stack repo and has
-    # not landed. When it does, set DIR to its site folder (it needs the same DOCS_BASE_PATH
-    # contract and a `bun run build` that writes out/), then delete this guard.
-    DIR="${STACK_SITE_DIR:-}"; BASE=/stack; REMOTE=getmaipai/stack
-    PAGES_URL=https://getmaipai.github.io/stack/
-    if [ -z "$DIR" ] || [ ! -d "$DIR" ]; then
-      echo "publish-site: the Stack site is not wired up yet. Set STACK_SITE_DIR=<path to its site folder> or finish the hook in this script (search STACK HOOK)." >&2; exit 3
-    fi ;;
+    # Built from a clean export of the Stack repo's origin/main (docs/site), so local edits
+    # in the Stack checkout never leak into a publish. STACK_REPO overrides the checkout path.
+    STACK_REPO="${STACK_REPO:-$ROOT/../../../stack}"
+    [ -d "$STACK_REPO/.git" ] || STACK_REPO=/Users/jessetorres/Developer/github.com/getmaipai/stack
+    [ -d "$STACK_REPO/.git" ] || { echo "publish-site: no Stack checkout found; set STACK_REPO=<path>." >&2; exit 3; }
+    BASE=/stack; REMOTE=getmaipai/stack; PAGES_URL=https://getmaipai.github.io/stack/
+    DIR="" ;;
   *) echo "publish-site: --repo must be home or stack" >&2; exit 2 ;;
 esac
 
@@ -55,6 +54,12 @@ cleanup() {
 }
 trap cleanup EXIT
 
+if [ "$REPO" = stack ]; then
+  git -C "$STACK_REPO" fetch -q origin main
+  mkdir -p "$WORK/src" && git -C "$STACK_REPO" archive origin/main docs | tar -x -C "$WORK/src"
+  DIR="$WORK/src/docs/site"
+  echo "stack source: origin/main $(git -C "$STACK_REPO" rev-parse --short origin/main)"
+fi
 echo "== build ($REPO, base path $BASE)"
 cd "$DIR"
 bun install --frozen-lockfile >/dev/null 2>&1 || bun install >/dev/null
@@ -62,7 +67,7 @@ DOCS_BASE_PATH="$BASE" bun run build >"$WORK/build.log" 2>&1 || { tail -30 "$WOR
 mkdir -p "$OUT" && cp -R out/. "$OUT/"
 rm -rf out .next
 # The build's screenshot sync can touch tracked files; leave the checkout as it was.
-git -C "$ROOT" checkout -- "$DIR" 2>/dev/null || true
+[ "$REPO" = home ] && git -C "$ROOT" checkout -- "$DIR" 2>/dev/null || true
 
 # Raw HTML in pages (images, card links) uses root paths that Next does not prefix.
 # Add the base path to them; paths already under it are left alone.
@@ -136,8 +141,10 @@ echo "== PUSH to gh-pages on $REMOTE"
 cd "$OUT"
 git init -q -b gh-pages
 git add --all
-git commit -q -m "Publish $REPO site (built from $(git -C "$ROOT" rev-parse --short HEAD))"
+git commit -q -m "Publish $REPO site (built from $(git -C "${STACK_REPO:-$ROOT}" rev-parse --short "$([ "$REPO" = stack ] && echo origin/main || echo HEAD)"))"
 git remote add origin "$URL"
 git push -f origin gh-pages
+# First publish of a repo: turn Pages on for gh-pages (Stack has no Pages site yet).
+gh api "repos/$REMOTE/pages" >/dev/null 2>&1 || gh api -X POST "repos/$REMOTE/pages" -f 'source[branch]=gh-pages' -f 'source[path]=/' >/dev/null
 gh api -X POST "repos/$REMOTE/pages/builds" >/dev/null 2>&1 || true
 echo "Published. Live in about a minute: $PAGES_URL"
