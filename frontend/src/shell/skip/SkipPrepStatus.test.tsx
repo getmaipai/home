@@ -1,6 +1,7 @@
 import { afterEach, expect, mock, test } from "bun:test";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ToastProvider } from "@maipai/ui/src/primitives/Toast";
 import { EpisodeSkipPrep, SkipPrepStatus, skipWatchLabel } from "./SkipPrepStatus";
 import { useSkipPlan } from "./useSkipPlan";
 import type { SkipWatch } from "./skipPlan";
@@ -64,7 +65,7 @@ test("the plan is read once; while the Stack works only the watch line keeps upd
 
 test("the episode page says nothing for a show with ad skipping Off", async () => {
   globalThis.fetch = mock(async () => new Response(JSON.stringify({ state: "not_processed", ranges: [], watch: null }), { status: 200 })) as unknown as typeof fetch;
-  const view = render(<QueryClientProvider client={new QueryClient()}><EpisodeSkipPrep id="e1" /></QueryClientProvider>);
+  const view = render(<ToastProvider><QueryClientProvider client={new QueryClient()}><EpisodeSkipPrep id="e1" /></QueryClientProvider></ToastProvider>);
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); });
   expect(view.queryByTestId("skip-prep")).toBeNull();
 });

@@ -63,7 +63,7 @@ export function EpisodeSkipPrep({ id }: { id: string }) {
   if (!skip.watch && !line && !canPlayClean && !canAnalyse) return null;
   const start = async (prefix: string, after?: () => void) => {
     try { await host?.onPlay(`${prefix}${id}`, { kind: "podcast_episode" }); after?.(); }
-    catch (error) { push(error instanceof Error && error.message ? error.message : i18n._({ id: "This did not start. Check your connection and try again.", message: "This did not start. Check your connection and try again." })); }
+    catch { push(i18n._({ id: "This did not start. Check your connection and try again.", message: "This did not start. Check your connection and try again." })); }
   };
   return <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pt-2" data-testid="episode-ads">
     <SkipPrepStatus watch={skip.watch} onRetry={() => void skip.retry()} showReady />
