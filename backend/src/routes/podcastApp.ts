@@ -47,6 +47,13 @@ function sourceForFeedAddress(address: string) {
   return row && row.kind === "feed" && !row.deletedAt ? row : undefined;
 }
 
+/** A show page opened by feed address (a Top Shows tile) shows the followed show's own stored episodes when the person follows it, not a temporary preview. */
+export function followedIdFor(person: PersonRow, id: string): string {
+  if (!/^https?:\/\//i.test(id)) return id;
+  const source = sourceForFeedAddress(id);
+  return source && allowedSources(person).some((row) => row.id === source.id) ? source.id : id;
+}
+
 export async function podcastDirectoryRows(person: PersonRow, q: string, scope = "search", shelf?: string, kind?: string, genreId?: string): Promise<DirectoryRow[]> {
   // APPS-PARITY: the Search page's Shows and Episodes shelves ask separately, and the Shows / Episodes chip (`kind`) switches the other one off.
   if (scope === "search" && ((shelf === "episodes" && kind === "shows") || (shelf === "shows" && kind === "episodes"))) return [];
@@ -156,7 +163,8 @@ export async function podcastTranscriptRows(person: PersonRow, id: string): Prom
 }
 
 /** One existing directory data id serves both directory previews and followed show details. */
-export async function podcastShowRows(person: PersonRow, id: string, scope: string): Promise<unknown[]> {
+export async function podcastShowRows(person: PersonRow, given: string, scope: string): Promise<unknown[]> {
+  const id = followedIdFor(person, given);
   const adult = mediaBandOf(person) === "adult";
   const canFollow = adult && isOwnerOrAdmin(person);
   const source = allowedSources(person).find((row) => row.id === id && (row.kind === "feed" || row.kind === "production"));
@@ -191,7 +199,8 @@ export interface ShowEpisodeOptions { sort?: unknown; season?: unknown }
 type Shown = SortableEpisode & { row: Record<string, unknown> };
 
 /** The show's episodes for the page, ordered by Latest, Top or Seasons (PODCAST-PARITY-01). A followed show's rows carry the queue and played fields; a preview's do not. */
-async function showEpisodes(person: PersonRow, id: string): Promise<Shown[]> {
+async function showEpisodes(person: PersonRow, given: string): Promise<Shown[]> {
+  const id = followedIdFor(person, given);
   const source = allowedSources(person).find((row) => row.id === id && (row.kind === "feed" || row.kind === "production"));
   if (source) {
     const items = queryItems(person, "podcasts", { where: eq(mediaItems.sourceId, source.id), limit: 200 });

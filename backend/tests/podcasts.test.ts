@@ -145,6 +145,19 @@ describe("parsing", () => {
   });
 });
 
+describe("a followed show opened by its feed address", () => {
+  test("lists its own stored episodes (real ids), not a temporary preview", async () => {
+    const { adult, data, subscribe, poll } = await setup();
+    feedXml = feedFor(episode4);
+    const { feedId } = await subscribe([adult.id]); await poll(feedId);
+    const rows = await data<Array<{ id: string }>>(adult.client, "directory", { scope: "show-episodes", id: `${HOST}/feed.xml` });
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((row) => !row.id.includes("#"))).toBe(true);
+    const item = await data<{ title?: string }>(adult.client, "item", { scope: "item", id: rows[0]!.id });
+    expect(Array.isArray(item)).toBe(false);
+  });
+});
+
 describe("podcast transcripts", () => {
   test("one cached summary job serves an episode and children receive none", async () => {
     const { owner, adult, child, subscribe, poll, idOf } = await setup();

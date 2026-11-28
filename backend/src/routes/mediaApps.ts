@@ -26,7 +26,7 @@ import { getProgress, percentOf } from "@/lib/media/progress";
 import { readableIn } from "@/lib/media/appHost";
 import { videoPlaylistRoutes } from "./videoPlaylists";
 import { changeVideoPlaylistMembers, videoPlaylistFor } from "@/lib/videos/playlists";
-import { podcastRoutes, podcastDirectoryRows, podcastDiscoveryRows, podcastShowRows, podcastShowMakeRows, podcastShowEpisodeRows, podcastShowSeasonRows, podcastTranscriptRows } from "./podcastApp";
+import { podcastRoutes, podcastDirectoryRows, podcastDiscoveryRows, podcastShowRows, followedIdFor, podcastShowMakeRows, podcastShowEpisodeRows, podcastShowSeasonRows, podcastTranscriptRows } from "./podcastApp";
 import { radioRoutes, radioDirectoryRows, radioSavedRows, radioStationRow, radioCountryRows, radioGenreRows } from "./radioApp";
 import { fetchRadioArt, radioArtCard } from "@/lib/media/radioArt";
 import { radioDirectoryAllowed, radioDirectoryHasFavicon } from "@/lib/media/radioDirectory";
@@ -165,7 +165,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       }
       // APPS-PARITY: the player's transcript reader (rows {start_s, text}); publisher text is fetched on request, same guard and rate limit as the transcript route.
       if (body.scope === "transcript") return c.json(await podcastTranscriptRows(person, typeof body.id === "string" ? body.id : "") as never, 200);
-      if (body.scope === "show-saved") return c.json(showSaveRows(person, typeof body.id === "string" ? body.id : "") as never, 200);
+      if (body.scope === "show-saved") return c.json(showSaveRows(person, followedIdFor(person, typeof body.id === "string" ? body.id : "")) as never, 200);
       if (body.scope === "show-make") return c.json(await podcastShowMakeRows(person, typeof body.id === "string" ? body.id : "") as never, 200);
       if (body.scope === "show-seasons") return c.json(await podcastShowSeasonRows(person, typeof body.id === "string" ? body.id : "") as never, 200);
       if (["categories", "trending", "recommended", "genre"].includes(String(body.scope))) return c.json(withLimit(body, await podcastDiscoveryRows(person, String(body.scope), typeof body.genre === "string" ? body.genre : undefined)) as never, 200);
