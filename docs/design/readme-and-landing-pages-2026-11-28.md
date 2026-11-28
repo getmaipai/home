@@ -95,6 +95,18 @@ Check each against the code or the docs before it is published. Cut it if it can
 - **Separate jobs, each its own session and branch.** (1) This record and the Home README. (2) The Stack README. (3) The org profile and canonical copy in `.github`. (4) The shared docs kit and the Home and Stack landing pages. (5) The feature data file and the feature pages.
 - The canonical copy in `.github/brand/COPY.md` is the source for descriptions. It must change first. Its current Stack entry says Stack has no interface and is never installed alone, which no longer matches the Stack README or this record.
 
+## Integrations directory (added 2026-11-28)
+
+A browsable directory of what connects to the product, one page each, with a count in the hero ("Works with N things"). It answers "will it work with what I have" at a glance and gives the long tail a home that does not crowd the feature pages.
+
+- **Home:** an Integrations index (cards with category filter: Smart home and monitoring, Messaging, Music and media data, Models and styles) and a page per integration. Shipped today: Home Assistant (lights, locks, scenes, schedules), Uptime Kuma (read-only status), Telegram (per-person alerts), MusicBrainz, Cover Art Archive and Wikimedia (song matches, covers, artist photos and bios), Hugging Face and Civitai (more picture and video styles). Planned: MCP servers. Each page says what it does, what you need, who controls it (an admin switches it on), what it sends out (it links to the Privacy page), and its status. Source: one `integrations.json`, like `features.json`.
+- **Stack:** a "Works with" page. Any client built for the OpenAI API (documented in `stack/docs/integrations.md`), MaiPai Home, and the engines and hardware it runs. Name a third-party client only after it is tested.
+- Packages from the signed catalog (apps, companions, integrations) join this directory when the catalog ships. Not before.
+
+## Publishing (open)
+
+Where the built static site is hosted, and the manual publish steps, are not written down yet. Until Jesse says where, the sites are built and verified but not published. A publish script (manual, no workflow) is its own job.
+
 ## Feature data
 
 One file (`features.json` or similar) holds every feature: area, name, one line, status, whether it needs Stack, and a docs link. The landing tiles, the features index, the feature pages and the README list are generated from it. Status changes in one place.
