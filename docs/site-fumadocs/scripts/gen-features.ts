@@ -47,7 +47,7 @@ for (const a of data.areas) {
     if (!docExists(f.docs)) err(`${a.slug}/${f.name}: docs ${f.docs} does not exist`);
     if (!f.evidence.trim()) err(`${a.slug}/${f.name}: no evidence`);
   }
-  if (a.compare.rows.length > 4) err(`${a.slug}: more than 4 comparison rows`);
+  if (a.compare.rows.length > 8) err(`${a.slug}: more than 8 comparison rows`);
   for (const r of a.compare.rows) {
     text(a.slug, r.what);
     if (r.others.length !== a.compare.columns.length) err(`${a.slug}/${r.what}: cell count`);

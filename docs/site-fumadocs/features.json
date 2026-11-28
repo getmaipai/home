@@ -106,6 +106,46 @@
               "Yes",
               "Yes"
             ]
+          },
+          {
+            "what": "Runs on your own computer, so chats never leave home",
+            "home": "Yes",
+            "others": [
+              "No",
+              "No"
+            ]
+          },
+          {
+            "what": "Child, teen, adult and guest profiles on one shared account",
+            "home": "Yes",
+            "others": [
+              "No",
+              "No"
+            ]
+          },
+          {
+            "what": "Pictures, songs and video made from the chat",
+            "home": "Yes",
+            "others": [
+              "TBD",
+              "No"
+            ]
+          },
+          {
+            "what": "Thinking folded away, with how long it thought",
+            "home": "Yes",
+            "others": [
+              "TBD",
+              "Yes"
+            ]
+          },
+          {
+            "what": "Asks you to say yes before a bigger action",
+            "home": "Yes",
+            "others": [
+              "Yes",
+              "Yes"
+            ]
           }
         ],
         "sources": [
@@ -117,6 +157,46 @@
           {
             "product": "Claude",
             "url": "https://support.claude.com/en/articles/11817273-use-claude-s-chat-search-and-memory-to-build-on-previous-conversations",
+            "checked": "2026-11-28"
+          },
+          {
+            "product": "ChatGPT",
+            "url": "https://openai.com/policies/row-privacy-policy/",
+            "checked": "2026-11-28"
+          },
+          {
+            "product": "ChatGPT",
+            "url": "https://help.openai.com/en/articles/12315553-parental-controls-faq",
+            "checked": "2026-11-28"
+          },
+          {
+            "product": "ChatGPT",
+            "url": "https://openai.com/index/introducing-chatgpt-agent/",
+            "checked": "2026-11-28"
+          },
+          {
+            "product": "Claude",
+            "url": "https://www.anthropic.com/legal/privacy",
+            "checked": "2026-11-28"
+          },
+          {
+            "product": "Claude",
+            "url": "https://support.claude.com/en/articles/13117299-minimum-age-requirement-access-restriction",
+            "checked": "2026-11-28"
+          },
+          {
+            "product": "Claude",
+            "url": "https://support.claude.com/en/articles/9002504-can-claude-produce-images",
+            "checked": "2026-11-28"
+          },
+          {
+            "product": "Claude",
+            "url": "https://support.claude.com/en/articles/10574485-using-extended-thinking",
+            "checked": "2026-11-28"
+          },
+          {
+            "product": "Claude",
+            "url": "https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities",
             "checked": "2026-11-28"
           }
         ]

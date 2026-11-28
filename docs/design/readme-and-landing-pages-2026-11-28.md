@@ -47,7 +47,7 @@ The clickable mockup is in [docs-site-mockup-2026-11-28/](docs-site-mockup-2026-
 - An announcement banner sits above the header on each landing page (Home: what is new; Stack: its pre-1.0 status).
 - A Sponsors section with logo slots and a "Become a sponsor" button sits near the bottom of each landing page. The list is one shared file for both sites.
 - Each feature page links into the user docs (Getting started, the feature's guide, a tour page). The landing page does the same in "Start in three steps".
-- The comparison lives on each feature page, three or four rows, because one large table is too much to read. The README keeps a short "familiar, then further" list instead of the old 21-row table. The full mapping is kept below so nothing is lost.
+- The comparison lives on each feature page, up to eight rows, with the features only we have among them (each rival cell comes from the maker's own docs, and a row where every rival is unconfirmed is dropped), because one large table is too much to read. The README keeps a short "familiar, then further" list instead of the old 21-row table. The full mapping is kept below so nothing is lost.
 
 ## Wording rules
 
