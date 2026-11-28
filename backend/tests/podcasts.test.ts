@@ -254,7 +254,7 @@ describe("the one poller reads a podcast feed", () => {
     expect(episodes.every((row) => row.copy_label === "Not saved")).toBe(true);
     expect(episodes[0]!.channel).toMatch(/ · Sprout Science$/); // "Today · The show", as Apple Podcasts says it
     const item = await data<{ src: string; saved: boolean; duration_s: number }>(adult.client, "item", { id: episodes[0]!.id });
-    expect(item.src).toBe(`${HOST}/sprout-ep3.mp3`); // the person's own device plays it; the hub relays nothing
+    expect(item.src).toBe(`/api/plugins/podcasts/stream/${episodes[0]!.id}`); // the page CSP allows only same-origin audio, so the hub relays the stream
     expect(item.saved).toBe(false);
     expect(item.duration_s).toBe(12);
     expect((item as unknown as { channel: string }).channel).toBe("Sprout Science"); // the player's artist line is the show alone
@@ -311,7 +311,7 @@ describe("the one poller reads a podcast feed", () => {
     expect(await removed.json()).toMatchObject({ on: false, label: "Not saved" });
     expect(db.select().from(attachments).all().filter((candidate) => candidate.provenance === "podcast:manual")).toHaveLength(1);
     expect(((await (await owner.get("/api/trash")).json()) as { rows: unknown[] }).rows).toHaveLength(1);
-    expect((await data<{ src: string }>(adult.client, "item", { id })).src).toBe(`${HOST}/sprout-ep3.mp3`);
+    expect((await data<{ src: string }>(adult.client, "item", { id })).src).toBe(`/api/plugins/podcasts/stream/${id}`);
   });
 
   test("an episode resumes where it stopped; the show's skip-intro is where a first listen starts; skip-outro counts as played", async () => {
@@ -798,7 +798,7 @@ describe("Podcasts review regressions", () => {
     feedXml = feedXml.replaceAll(`${HOST}/sprout-ep`, "http://pod.example.com/sprout-ep");
     await poll(feedId);
     const id = await idOf("Question 3");
-    expect((await data<{ src: string }>(adult.client, "item", { id })).src).toBe(`${HOST}/sprout-ep3.mp3`);
+    expect((await data<{ src: string }>(adult.client, "item", { id })).src).toBe(`/api/plugins/podcasts/stream/${id}`);
     const atlas = db.select().from(people).all().find((row) => row.role === "owner")!;
     let hops = 0;
     const redirecting: PollDeps = { ...deps, fetch: (async (input: URL | string) => {

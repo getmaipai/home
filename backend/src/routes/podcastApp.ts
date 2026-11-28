@@ -80,6 +80,18 @@ export async function podcastDirectoryRows(person: PersonRow, q: string, scope =
   return shelf === "shows" ? directory : [...local, ...directory];
 }
 
+/** The genre id of each followed show (one entry per show), read from its newest stored episode. */
+function followedGenreIds(person: PersonRow): string[] {
+  const sources = allowedSources(person).filter((row) => row.kind === "feed" && isFollowed(row));
+  const items = sources.flatMap((source) => queryItems(person, "podcasts", { where: eq(mediaItems.sourceId, source.id), limit: 1 }));
+  return items.map((item) => {
+    const externalGenre = (item.external as (typeof item.external & { genre_id?: string }) | null)?.genre_id;
+    const match = typeof externalGenre === "string" ? externalGenre : null;
+    if (match && PODCAST_GENRES.some((genre) => genre.id === match)) return match;
+    return PODCAST_GENRES.find((genre) => genre.name.toLocaleLowerCase() === (item.genre ?? "").toLocaleLowerCase())?.id;
+  }).filter((id): id is string => !!id);
+}
+
 /** Purpose-built rows for the discovery shelves and genre picker, sharing the existing directory data id. */
 export async function podcastDiscoveryRows(person: PersonRow, scope: string, genreId?: string): Promise<unknown[]> {
   if (scope === "status") {
@@ -91,7 +103,9 @@ export async function podcastDiscoveryRows(person: PersonRow, scope: string, gen
   if (!enabled) return [];
   if (scope === "categories") {
     const palette = ["#B02A4C", "#BF4E12", "#8F6A06", "#26754E", "#185F90", "#4B3D98", "#7E2A76", "#3E5766"];
-    return PODCAST_GENRES.map(({ id, name }, index) => ({ id, title: name, name, color: palette[index % palette.length], thumbnail: podcastGenreArt[id], feed_url: "" }));
+    const counts = new Map<string, number>();
+    for (const id of followedGenreIds(person)) counts.set(id, (counts.get(id) ?? 0) + 1);
+    return PODCAST_GENRES.map(({ id, name }, index) => ({ id, title: name, name, color: palette[index % palette.length], thumbnail: podcastGenreArt[id], summary: String(counts.get(id) ?? 0), feed_url: "" }));
   }
   if (scope === "trending") {
     const [top, local] = await Promise.all([podcastDirectoryRows(person, "", "top", "shows"), Promise.resolve(podcastMostPlayedRows(person))]);
@@ -100,13 +114,7 @@ export async function podcastDiscoveryRows(person: PersonRow, scope: string, gen
   if (scope === "genre") return podcastDirectoryRows(person, "", "genre", "shows", undefined, genreId);
   if (scope === "recommended") {
     const sources = allowedSources(person).filter((row) => row.kind === "feed" && isFollowed(row));
-    const items = sources.flatMap((source) => queryItems(person, "podcasts", { where: eq(mediaItems.sourceId, source.id), limit: 1 }));
-    const genreIds = new Set(items.map((item) => {
-      const externalGenre = (item.external as (typeof item.external & { genre_id?: string }) | null)?.genre_id;
-      const match = typeof externalGenre === "string" ? externalGenre : null;
-      if (match && PODCAST_GENRES.some((genre) => genre.id === match)) return match;
-      return PODCAST_GENRES.find((genre) => genre.name.toLocaleLowerCase() === (item.genre ?? "").toLocaleLowerCase())?.id;
-    }).filter((id): id is string => !!id));
+    const genreIds = new Set(followedGenreIds(person));
     const recommendations = genreIds.size ? (await Promise.all([...genreIds].map((genreId) => podcastDirectoryRows(person, "", "genre", "shows", undefined, genreId)))).flat() : await podcastDirectoryRows(person, "", "top", "shows");
     const followed = new Set(sources.map((source) => source.url));
     return dedupeDirectoryRows(recommendations).filter((row) => !followed.has(row.feed_url));

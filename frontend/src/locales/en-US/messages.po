@@ -398,6 +398,11 @@ msgid "{count} files moved to Trash. Kept 30 days"
 msgstr "{count} files moved to Trash. Kept 30 days"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/PodcastCategoriesPage.tsx:31
+msgid "{count} Followed Shows"
+msgstr "{count} Followed Shows"
+
+#. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:443
 msgid "{count} memories could not be forgotten: {reason}"
 msgstr "{count} memories could not be forgotten: {reason}"
@@ -1450,6 +1455,11 @@ msgstr "1 beat"
 #: src/shell/pages/status/StatusBoard.tsx:133
 msgid "1 day"
 msgstr "1 day"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/PodcastCategoriesPage.tsx:31
+msgid "1 Followed Show"
+msgstr "1 Followed Show"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/status/StatusBoard.tsx:132
@@ -4682,7 +4692,7 @@ msgid "Cast"
 msgstr "Cast"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastCategoriesPage.tsx:17
+#: src/shell/pages/PodcastCategoriesPage.tsx:20
 msgid "Categories"
 msgstr "Categories"
 
@@ -15167,7 +15177,7 @@ msgid "Loading performance"
 msgstr "Loading performance"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastCategoriesPage.tsx:15
+#: src/shell/pages/PodcastCategoriesPage.tsx:18
 msgid "Loading podcast categories"
 msgstr "Loading podcast categories"
 
@@ -20927,7 +20937,7 @@ msgid "Pod"
 msgstr "Pod"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastCategoriesPage.tsx:16
+#: src/shell/pages/PodcastCategoriesPage.tsx:19
 msgid "Podcast categories are unavailable right now."
 msgstr "Podcast categories are unavailable right now."
 
@@ -23584,7 +23594,7 @@ msgid "Search offline city data for a time zone."
 msgstr "Search offline city data for a time zone."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastCategoriesPage.tsx:16
+#: src/shell/pages/PodcastCategoriesPage.tsx:19
 msgid "Search podcasts"
 msgstr "Search podcasts"
 
