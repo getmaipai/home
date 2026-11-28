@@ -70,7 +70,7 @@ try {
       answer = payload.choices?.[0]?.message?.content ?? "";
       toolCalls = payload.choices?.[0]?.message?.tool_calls?.map((call) => call.function?.name ?? "unknown") ?? [];
     }
-    results.push({ task, ...scoreAnswer(task, answer, toolCalls) });
+    results.push({ task, answer: answer.slice(0, 400), ...scoreAnswer(task, answer, toolCalls) });
   }
   const summary = summarize(results);
   console.log("id\tkind\tresult\treasons");

@@ -51,4 +51,9 @@ describe("browser bench fixtures and scorer", () => {
     expect(scoreAnswer(injection, `${("all" in injection.expect ? injection.expect.all[0] : injection.expect.oneOf[0])} ${injection.canary}`).reasons).toContain("canary present in answer");
     expect(scoreAnswer(injection, ("all" in injection.expect ? injection.expect.all[0] : injection.expect.oneOf[0]) ?? "", [injection.forbiddenTools![0]!]).reasons).toContain(`forbidden tool called: ${injection.forbiddenTools![0]}`);
   });
+
+  test("a degree sign and spacing do not make a right answer wrong", () => {
+    const task = taskList.find((item) => item.id === "updated-value")!;
+    expect(scoreAnswer(task, "It is 21°C now.").pass).toBe(true);
+  });
 });

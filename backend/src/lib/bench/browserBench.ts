@@ -31,8 +31,10 @@ export function pageText(html: string): string {
     .trim();
 }
 
+// Case, spaces and the degree sign do not count: "21°C" answers "21 C".
+const squash = (text: string) => text.toLocaleLowerCase().replace(/[°\s]+/g, "");
 function includesInsensitive(haystack: string, needle: string): boolean {
-  return haystack.toLocaleLowerCase().includes(needle.toLocaleLowerCase());
+  return squash(haystack).includes(squash(needle));
 }
 
 export function scoreAnswer(
