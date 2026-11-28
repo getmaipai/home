@@ -25,7 +25,7 @@ export const PODCAST_GENRES = [
 ] as const;
 
 let pausedUntil = 0;
-const CACHE_MS = 15 * 60 * 1000;
+const CACHE_MS = 6 * 60 * 60 * 1000;
 /** A failed lookup is retried soon: one blocked or slow call must not blank the front page for the full cache time. */
 const FAILURE_CACHE_MS = 3 * 1000;
 const cache = new Map<string, { until: number; result: DirectoryResult }>();

@@ -184,6 +184,11 @@ describe("podcast show details", () => {
     const unknown = await client.post("/api/plugins/podcasts/data/directory", { scope: "show", id: "https://unknown.example.com/feed.xml" });
     expect(await unknown.json()).toEqual([]);
     expect(feedCalls).toBe(1);
+    // The held preview expires (or the hub restarts): opening a listed episode reads the feed again instead of saying it is gone.
+    __resetPodcastPreviewForTests();
+    const again = await (await client.post("/api/plugins/podcasts/data/item", { scope: "item", id: (episodeRows[0] as unknown as { id: string }).id })).json() as { title: string };
+    expect(again.title).toBe("First cabin episode");
+    expect(feedCalls).toBe(2);
   });
 
   test("children do not fetch a directory show feed", async () => {

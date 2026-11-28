@@ -68,7 +68,7 @@ export async function previewPodcastFeed(actor: PersonRow, address: string, nowM
     const body = await response.text();
     const show = parsePodcastFeed(body, nowMs);
     const result = { ...show, title: show.title || directoryShow.title, author: show.author || directoryShow.author };
-    previewCache.set(address, { until: nowMs + 5 * 60 * 1000, show: result });
+    previewCache.set(address, { until: nowMs + 30 * 60 * 1000, show: result });
     return { ok: true, value: { show: result } };
   } catch {
     return { ok: false, status: 502, error: "The show feed did not answer." };
