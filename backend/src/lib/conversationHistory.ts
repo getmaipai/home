@@ -35,7 +35,7 @@ import { musicJobIdsByTurnRedacted } from "@/lib/music/lock";
 // when no real model is running yet.
 import { CRISIS_RESOURCES_TEXT, CRISIS_STATE_TURNS, crisisSupportFor } from "@/lib/failureCopy";
 import { eq, and, or, not, ne, lt, gt, gte, isNull, isNotNull, inArray, asc, desc, sql } from "drizzle-orm";
-import { redactCredentials, CREDENTIAL_REDACTION, CREDENTIAL_SAFE_MESSAGE } from "@/lib/memoryContentPolicy";
+import { redactCredentials, detectCredential, CREDENTIAL_REDACTION, CREDENTIAL_SAFE_MESSAGE } from "@/lib/memoryContentPolicy";
 import { withoutBankLines, bankLineNote, bankLinesOf, splitIntoSentences } from "@/lib/guards";
 import { archiveByProvenance } from "@/lib/memory";
 import { deleteAttachmentsForTurns } from "@/lib/attachments";
@@ -486,7 +486,7 @@ export function insertProvisionalTurn(actor: PersonRow, surface: Surface, conver
       personId: actor.id,
       surface,
       conversationId,
-      userText: redactCredentials(rawUserText),
+      userText: detectCredential(rawUserText).detected ? CREDENTIAL_REDACTION : redactCredentials(rawUserText),
       replyText: "",
       source: "model",
       safetyAction: "allow",

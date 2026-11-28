@@ -50,4 +50,19 @@ describe("package install journal recovery", () => {
     expect(existsSync(activeDir)).toBe(true);
     expect(existsSync(staging)).toBe(false);
   });
+
+  test("an activated install crash before smoke restores the previous version", () => {
+    const oldDir = installedPackageVersionDir(id, "1.0.0");
+    const nextDir = installedPackageVersionDir(id, "2.0.0");
+    mkdirSync(oldDir, { recursive: true }); manifest(oldDir);
+    mkdirSync(nextDir, { recursive: true }); manifest(nextDir);
+    db.insert(packageInstalls).values({ packageId: id, version: "2.0.0", previousVersion: "1.0.0", channel: "stable", sourceCommit: "test", permissions: "[]", installedAt: new Date().toISOString() }).run();
+    beginInstall(root, { packageId: id, version: "2.0.0", previousVersion: "1.0.0", stagingDir: installStagingDir(id), versionDir: nextDir });
+    markInstallStep(root, id, "activated");
+    const recovered = recoverInterruptedPackageInstalls();
+    expect(recovered.repairNeeded).toContain(id);
+    expect(getActiveInstall(id)?.version).toBe("1.0.0");
+    expect(existsSync(oldDir)).toBe(true);
+    expect(existsSync(nextDir)).toBe(true);
+  });
 });

@@ -56,6 +56,10 @@ export function recoverInterruptedPackageInstalls(): { handled: number; repairNe
       dirHasManifest: (dir) => existsSync(join(dir, "manifest.json")),
       exists: existsSync,
       remove: (path) => rmSync(path, { recursive: true, force: true }),
+      restoreActiveVersion: (id, version) => {
+        db.update(packageInstalls).set({ version }).where(eq(packageInstalls.packageId, id)).run();
+      },
+      removeActiveInstall: (id) => { db.delete(packageInstalls).where(eq(packageInstalls.packageId, id)).run(); },
     });
     return { handled: result.handled.length, repairNeeded: result.repairNeeded };
   } catch {
@@ -345,8 +349,7 @@ async function installLocked(opts: InstallOptions): Promise<InstallResult> {
       },
     })
     .run();
-  markInstallStep(journalRoot, opts.id, "committed");
-  finishInstall(journalRoot, opts.id);
+  markInstallStep(journalRoot, opts.id, "activated");
 
   // A live sandbox process for the OLD version must not keep running
   // against files this call just replaced - see
@@ -358,6 +361,8 @@ async function installLocked(opts: InstallOptions): Promise<InstallResult> {
     await killLiveProcessForInstallChange(opts.id);
 
   const smoke = await runSmoke(opts.id);
+  markInstallStep(journalRoot, opts.id, "committed");
+  finishInstall(journalRoot, opts.id);
   return {
     ok: true,
     value: { version: manifest.version, previousVersion: previousVersionToRecord, smokeOk: smoke.ok, smokeMessage: smoke.message },

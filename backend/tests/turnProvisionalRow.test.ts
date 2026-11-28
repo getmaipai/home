@@ -89,6 +89,22 @@ describe("CHAT-RESUME-02 provisional turn row", () => {
     } finally { restore(); }
   }, 15_000);
 
+  test("recognized credential text is marker-only before and after interruption", async () => {
+    const { actor } = await owner();
+    const created = createConversation(actor, { surface: "chat" });
+    if (!created.ok) throw new Error("conversation creation failed");
+    const credential = "my wifi password is Juniper.2026.";
+    insertProvisionalTurn(actor, "chat", created.value.id, "turn-credential-running", credential);
+    const { CREDENTIAL_REDACTION } = await import("@/lib/memoryContentPolicy");
+    const before = db.select().from(conversationTurns).where(eq(conversationTurns.id, "turn-credential-running")).get();
+    expect(before?.userText).toBe(CREDENTIAL_REDACTION);
+    expect(failInterruptedTurns()).toBe(1);
+    const after = db.select().from(conversationTurns).where(eq(conversationTurns.id, "turn-credential-running")).get();
+    expect(after?.status).toBe("failed");
+    expect(after?.userText).toBe(CREDENTIAL_REDACTION);
+    expect(after?.userText).not.toContain("Juniper.2026");
+  });
+
   test("a normally completed turn has no running row", async () => {
     const { client } = await owner();
     const response = await client.post("/api/turn/stream", { text: "say hello" });

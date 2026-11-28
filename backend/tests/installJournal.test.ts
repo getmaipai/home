@@ -82,6 +82,11 @@ describe("install journal", () => {
     expect(decideRecovery(journal({ step: "committed" }), state())).toEqual([
       { do: "drop-journal", why: "install is committed" },
     ]);
+    expect(decideRecovery(journal({ step: "activated" }), state({ activeVersion: "2.0.0", versionDirHasManifest: true }))).toEqual([
+      { do: "restore-previous-version", version: "1.0.0", why: "install activated but process invalidation and smoke did not finish" },
+      { do: "flag-repair-needed", why: "interrupted install requires repair review" },
+      { do: "drop-journal", why: "recovery decision recorded" },
+    ]);
     expect(decideRecovery(journal(), state({ activeVersion: "1.0.0", stagingExists: true }))).toEqual([
       { do: "remove-staging", path: "/packages/.demo-staging", why: "remove interrupted staging directory" },
       { do: "remove-version-dir", path: "/packages/demo/2.0.0", why: "remove orphan version directory" },

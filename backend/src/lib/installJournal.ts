@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-export type InstallStep = "started" | "staged" | "swapped" | "committed";
+export type InstallStep = "started" | "staged" | "swapped" | "activated" | "committed";
 
 export interface InstallJournal {
   packageId: string;
@@ -59,7 +59,7 @@ function parseJournal(raw: string): InstallJournal | null {
       !(typeof value.previousVersion === "string" || value.previousVersion === null) ||
       typeof value.stagingDir !== "string" ||
       typeof value.versionDir !== "string" ||
-      !["started", "staged", "swapped", "committed"].includes(value.step ?? "") ||
+      !["started", "staged", "swapped", "activated", "committed"].includes(value.step ?? "") ||
       typeof value.startedAt !== "string"
     ) return null;
     safePackageId(value.packageId);
@@ -85,13 +85,20 @@ export function readOpenJournals(root: string): { journals: InstallJournal[]; co
   return { journals, corrupt };
 }
 
-export type RecoveryAction = { do: "remove-staging" | "remove-version-dir" | "keep-active" | "flag-repair-needed" | "drop-journal"; path?: string; why: string };
+export type RecoveryAction = { do: "remove-staging" | "remove-version-dir" | "restore-previous-version" | "remove-active-install" | "keep-active" | "flag-repair-needed" | "drop-journal"; path?: string; version?: string; why: string };
 
 export function decideRecovery(
   journal: InstallJournal,
   state: { activeVersion: string | null; versionDirHasManifest: boolean; stagingExists: boolean },
 ): RecoveryAction[] {
   if (journal.step === "committed") return [{ do: "drop-journal", why: "install is committed" }];
+  if (journal.step === "activated") return [
+    ...(journal.previousVersion
+      ? [{ do: "restore-previous-version" as const, version: journal.previousVersion, why: "install activated but process invalidation and smoke did not finish" }]
+      : [{ do: "remove-active-install" as const, why: "first install activated but process invalidation and smoke did not finish" }]),
+    { do: "flag-repair-needed", why: "interrupted install requires repair review" },
+    { do: "drop-journal", why: "recovery decision recorded" },
+  ];
   const actions: RecoveryAction[] = [];
   if (state.stagingExists) actions.push({ do: "remove-staging", path: journal.stagingDir, why: "remove interrupted staging directory" });
   if (state.activeVersion !== journal.version) {
@@ -108,7 +115,7 @@ export function decideRecovery(
 
 export function recoverInterruptedInstalls(
   root: string,
-  deps: { activeVersionOf: (packageId: string) => string | null; dirHasManifest: (dir: string) => boolean; exists: (p: string) => boolean; remove: (p: string) => void },
+  deps: { activeVersionOf: (packageId: string) => string | null; dirHasManifest: (dir: string) => boolean; exists: (p: string) => boolean; remove: (p: string) => void; restoreActiveVersion?: (packageId: string, version: string) => void; removeActiveInstall?: (packageId: string) => void },
 ): { handled: Array<{ packageId: string; actions: string[] }>; repairNeeded: string[]; corrupt: string[] } {
   const { journals, corrupt } = readOpenJournals(root);
   const handled: Array<{ packageId: string; actions: string[] }> = [];
@@ -122,6 +129,12 @@ export function recoverInterruptedInstalls(
     for (const action of actions) {
       if (action.do === "remove-staging" || action.do === "remove-version-dir") {
         if (action.path) deps.remove(action.path);
+      } else if (action.do === "restore-previous-version" && action.version) {
+        deps.restoreActiveVersion?.(journal.packageId, action.version);
+        repairNeeded.push(journal.packageId);
+      } else if (action.do === "remove-active-install") {
+        deps.removeActiveInstall?.(journal.packageId);
+        repairNeeded.push(journal.packageId);
       } else if (action.do === "flag-repair-needed") repairNeeded.push(journal.packageId);
     }
     rmSync(journalPath(root, journal.packageId), { force: true });
