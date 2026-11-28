@@ -81,15 +81,14 @@ function page(a: Area, i: number): string {
     const strengths = (a.compare as { strengths?: string[] }).strengths?.length ? (a.compare as { strengths?: string[] }).strengths!.join(', ') : 'polished apps, very large cloud models and no computer of your own to set up';
     const fair = { what: `Where they are ahead: ${strengths}`, home: 'Not matched', others: a.compare.columns.map(() => 'Yes') };
     const table = `<CompareTable columns={${JSON.stringify(a.compare.columns)}} rows={${JSON.stringify(a.compare.rows.map((r) => ({ what: r.what, home: r.home, others: r.others })))}} fair={${JSON.stringify(fair)}} />`;
-    const src = a.compare.sources.map((s) => `[${s.product}](${s.url}) (checked ${s.checked})`).join(', ');
     compare = `
 ## What you know, and what is new
 
-How ${a.name} compares with the apps you use today. Each rating comes from the maker's own documentation, checked ${data.checkedOn}. A dashed ? means we could not confirm it.
+How ${a.name} compares with the apps you use today. Each rating comes from the maker's own documentation. A dashed ? means we could not confirm it.
 
 ${table}
 
-Sources: ${src}.
+Last checked ${data.checkedOn}.
 `;
   }
   const works = integrations.integrations.filter((x) => x.related.includes(a.slug)).map((x) => x.slug);
