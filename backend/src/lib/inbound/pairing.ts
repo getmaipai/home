@@ -1,5 +1,6 @@
 import { createHash, randomInt } from "node:crypto";
 import type { Binding } from "./decide";
+import { isAdultBand } from "@/lib/audience";
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const TTL_MS = 10 * 60_000;
@@ -49,7 +50,7 @@ export function createInboundPairing(
   pairings.set(key, {
     personId: input.personId,
     band: input.band,
-    capabilities: input.band === "child" ? [] : [...input.capabilities],
+    capabilities: isAdultBand(input.band) ? [...input.capabilities] : [],
     expiresAt,
   });
   return { code, expiresAt };

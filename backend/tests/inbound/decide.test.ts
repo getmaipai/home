@@ -16,6 +16,13 @@ describe("decideInbound", () => {
     expect(decideInbound(all, { senderId: "1003", isGroup: false })).toEqual({ speaker: "member", personId: "p-child", band: "child", tools: [], tainted: true, reason: "bound" });
   });
 
+  test("only the exact adult band retains a write capability", () => {
+    for (const binding of [teen, child]) {
+      expect(decideInbound([{ ...binding, capabilities: ["remind"] }], { senderId: binding.externalId, isGroup: false }).tools).toEqual([]);
+    }
+    expect(decideInbound([{ ...adult, capabilities: ["remind"] }], { senderId: adult.externalId, isGroup: false }).tools).toEqual(["remind"]);
+  });
+
   test("a stranger is an unknown speaker at the child band with no tools", () => {
     expect(decideInbound(all, { senderId: "9999", isGroup: false })).toEqual({ speaker: "unknown", personId: null, band: "child", tools: [], tainted: true, reason: "no-binding" });
   });

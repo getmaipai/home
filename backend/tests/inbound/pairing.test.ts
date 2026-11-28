@@ -14,6 +14,16 @@ describe("inbound pairing", () => {
     expect(redeemInboundPairing({ code: "ABC234", externalId: "1", source: "s" }, { now: () => 11 })).toMatchObject({ ok: true, binding: { capabilities: [] } });
   });
 
+  test("teen and child capabilities are stripped while adult capabilities remain", () => {
+    for (const [personId, band] of [["teen", "teen"], ["kid", "child"]] as const) {
+      createInboundPairing({ personId, band, capabilities: ["remind"] }, { now: () => 10, randomCode: () => band === "teen" ? "DEF567" : "GHI789" });
+    }
+    createInboundPairing({ personId: "adult", band: "adult", capabilities: ["remind"] }, { now: () => 10, randomCode: () => "JKL234" });
+    expect(redeemInboundPairing({ code: "DEF567", externalId: "2", source: "s" }, { now: () => 11 })).toMatchObject({ ok: true, binding: { band: "teen", capabilities: [] } });
+    expect(redeemInboundPairing({ code: "GHI789", externalId: "3", source: "s" }, { now: () => 11 })).toMatchObject({ ok: true, binding: { band: "child", capabilities: [] } });
+    expect(redeemInboundPairing({ code: "JKL234", externalId: "4", source: "s" }, { now: () => 11 })).toMatchObject({ ok: true, binding: { band: "adult", capabilities: ["remind"] } });
+  });
+
   test("a code is one time only", () => {
     createInboundPairing({ personId: "p1", band: "teen", capabilities: [] }, { now: () => 1, randomCode: () => "ABC234" });
     expect(redeemInboundPairing({ code: "ABC234", externalId: "1", source: "s" }, { now: () => 2 }).ok).toBe(true);

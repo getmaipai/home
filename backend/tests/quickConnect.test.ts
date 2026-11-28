@@ -61,6 +61,17 @@ describe("the approve -> poll flow", () => {
     expect(approveQuickConnect(req.code, "person-def456")).toBe(false);
   });
 
+  test("replaying an already-approved code does not lock its source", () => {
+    const approved = createQuickConnect("192.0.2.1", "Approved TV", "tv")!;
+    const pending = createQuickConnect("192.0.2.1", "Pending TV", "tv")!;
+    expect(approveQuickConnect(approved.code, "person-abc123", "192.0.2.1")).toBe(true);
+    for (let i = 0; i < 10; i++) {
+      expect(approveQuickConnect(approved.code, "person-abc123", "192.0.2.1")).toBe(false);
+      recordQuickConnectWrongGuess(approved.code, "192.0.2.1");
+    }
+    expect(approveQuickConnect(pending.code, "person-def456", "192.0.2.1")).toBe(true);
+  });
+
   test("poll address buckets do not turn a rate limit into an expired token", () => {
     const req = createQuickConnect("192.0.2.1", "Living room TV", "tv")!;
     let last: unknown;

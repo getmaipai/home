@@ -159,7 +159,11 @@ export function recordQuickConnectWrongGuess(code: string, sourceAddress = "unkn
   if (sourceLock?.locked && sourceLock.expiresAt > Date.now()) return;
   const normalized = code.trim().toUpperCase();
   const req = requestsByCode.get(normalized);
-  if (req && !req.approvedPersonId && !req.consumed) wrongByCode.set(normalized, (wrongByCode.get(normalized) ?? 0) + 1);
+  // A known code that is no longer pending is a replay, not a wrong
+  // guess. Unknown codes still count toward the source lockout, while
+  // only a live pending code accumulates its own per-code counter.
+  if (req && (req.expiresAt <= Date.now() || req.approvedPersonId || req.consumed)) return;
+  if (req) wrongByCode.set(normalized, (wrongByCode.get(normalized) ?? 0) + 1);
   const previous = wrongBySource.get(sourceAddress);
   const count = previous && previous.expiresAt > Date.now() ? previous.count + 1 : 1;
   wrongBySource.set(sourceAddress, { count, expiresAt: Date.now() + WRONG_GUESS_WINDOW_MS, locked: count >= MAX_WRONG_PER_SOURCE });
