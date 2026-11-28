@@ -151,14 +151,16 @@ export function createMediaAppRoutes(appId: MediaAppId) {
         const items = rows.map((row) => typeof row.id === "string" ? readableIn(person, "podcasts", row.id) : null).filter((item): item is NonNullable<typeof item> => !!item);
         const flags = episodeFields(person, items);
         const byId = new Map(items.map((item) => [item.id, item]));
-        return c.json(rows.map((row) => {
+        const shaped = rows.map((row) => {
           const item = byId.get(String(row.id));
           if (!item) return { ...row, meta: [row.date, row.channel].filter(Boolean).join(" · "), summary: String(row.summary ?? ""), thumbnail: row.thumbnail ?? null, duration_s: Number(row.duration_s ?? 0), progress: 0, can_queue: false, can_mark_played: false, can_save: false };
           const fields = flags.get(item.id) ?? {};
           const seen = getProgress(person.id, item.id);
           const value = seen ? percentOf(seen.position, seen.duration_s ?? item.duration_s) : null;
           return { ...row, ...fields, meta: [row.date, row.channel ?? item.artist ?? item.subtitle].filter(Boolean).join(" · "), summary: String(row.summary ?? item.description ?? ""), thumbnail: row.thumbnail ?? null, duration_s: item.duration_s ?? 0, progress: value === null ? 0 : Math.max(0, Math.min(1, value / 100)), can_queue: !fields.queued, can_mark_played: !fields.played, can_save: !fields.saved };
-        }) as never, 200);
+        });
+        // Apple's "Filtered by: Unplayed": only the episodes not yet played.
+        return c.json((body.filter === "unplayed" ? shaped.filter((row) => Boolean((row as { unplayed?: unknown }).unplayed)) : shaped) as never, 200);
       }
       // APPS-PARITY: the player's transcript reader (rows {start_s, text}); publisher text is fetched on request, same guard and rate limit as the transcript route.
       if (body.scope === "transcript") return c.json(await podcastTranscriptRows(person, typeof body.id === "string" ? body.id : "") as never, 200);

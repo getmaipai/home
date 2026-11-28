@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { i18n } from "@lingui/core";
 import { Button } from "@maipai/ui/src/ui/button";
-import { SafeImage } from "@maipai/ui/src/primitives/SafeImage";
+import { PodcastArt, useArtTint } from "@/shell/pages/PodcastArt";
 import { getIcon } from "@maipai/ui/src/icons";
 import { api, request } from "@/lib/api";
 
@@ -11,7 +11,7 @@ const CheckIcon = getIcon("check");
 const PlusIcon = getIcon("plus");
 const SkipIcon = getIcon("skip-forward");
 
-type Show = { id: string; title: string; author?: string; genre?: string; description?: string; thumbnail?: string | null; followed?: boolean; can_follow?: boolean; feed_url?: string };
+type Show = { rating?: number | string; id: string; title: string; author?: string; genre?: string; description?: string; thumbnail?: string | null; followed?: boolean; can_follow?: boolean; feed_url?: string };
 
 const post = (path: string, body: Record<string, unknown>) => request<unknown>(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
@@ -23,14 +23,17 @@ export function PodcastShowHeader({ showId }: { showId: string }) {
   const [more, setMore] = useState(false);
   const show = useQuery({ queryKey: ["podcasts", "show-header", showId], queryFn: async () => (await api.appData<Show[]>("podcasts", "directory", { scope: "show", id: showId }))[0] ?? null, enabled: showId !== "", staleTime: 30_000 });
   const row = show.data;
+  const count = useQuery({ queryKey: ["podcasts", "show-count", showId], queryFn: async () => (await api.appData<unknown[]>("podcasts", "directory", { scope: "show-episodes", id: showId })).length, enabled: showId !== "", staleTime: 60_000 });
+  const tint = useArtTint(row?.thumbnail);
   if (show.isSuccess && !row) return <p className="px-4 pt-6 text-body text-muted-foreground">{i18n._({ id: "This show is no longer available. Search for it again or choose another show.", message: "This show is no longer available. Search for it again or choose another show." })}</p>;
   if (!row) return null;
   const refresh = async () => { await queryClient.invalidateQueries(); };
   const follow = async () => { await post("/api/plugins/podcasts/directory/add", { url: row.feed_url }); await refresh(); };
   const unfollow = async () => { setConfirming(false); await post("/api/plugins/podcasts/directory/remove", { source_id: row.id }); await refresh(); };
-  const meta = [row.author, row.genre].filter(Boolean).join(" · ");
-  return <header className="flex flex-col gap-4 bg-gradient-to-b from-muted to-background px-4 pb-4 pt-6 sm:flex-row sm:items-end">
-    <SafeImage src={row.thumbnail ?? undefined} alt="" kind="music" tintSeed={row.title} className="size-36 shrink-0 rounded-2xl object-cover shadow-lg sm:size-44" />
+  const episodes = count.data ? (count.data === 1 ? i18n._({ id: "1 Episode", message: "1 Episode" }) : i18n._({ id: "{count} Episodes", message: "{count} Episodes", values: { count: count.data } })) : "";
+  const meta = [row.author, row.genre, episodes, row.rating ? `★ ${row.rating}` : ""].filter(Boolean).join(" · ");
+  return <header data-slot="podcast-show-header" className="flex flex-col gap-4 bg-gradient-to-b from-[var(--art-tint,var(--muted))] to-background px-4 pb-4 pt-6 sm:flex-row sm:items-end" style={tint ? { "--art-tint": `color-mix(in oklab, ${tint} 35%, var(--background))` } as CSSProperties : undefined}>
+    <PodcastArt src={row.thumbnail} title={row.title} className="size-36 shrink-0 rounded-2xl shadow-lg sm:size-44" />
     <div className="flex min-w-0 flex-1 flex-col gap-2">
       <h1 className="text-title font-bold text-foreground">{row.title}</h1>
       {meta ? <p className="text-body text-muted-foreground">{meta}</p> : null}

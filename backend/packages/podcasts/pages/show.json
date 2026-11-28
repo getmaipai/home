@@ -29,68 +29,19 @@
       }
     },
     {
-      "type": "media_shelf",
-      "heading": "On the hub",
-      "bind": {
-        "source": "package",
-        "path": "directory",
-        "params": {
-          "scope": "show-saved",
-          "id": "$state.id"
-        }
-      },
-      "item_key_field": "id",
-      "item_label_field": "title",
-      "item_media_field": "thumbnail",
-      "item_subtitle_field": "{description}",
-      "aspect": "square",
-      "variant": "plain",
-      "orientation": "vertical",
-      "density": "compact",
-      "hide_when_empty": true,
-      "row_actions": [
+      "type": "picker",
+      "state": "filter",
+      "label": "Filter",
+      "variant": "pill",
+      "placeholder": "All episodes",
+      "leading": [
         {
-          "icon": "download",
-          "label": "Save new episodes",
-          "label_field": "auto_label",
-          "show_when_field": "can_manage",
-          "action": {
-            "call": {
-              "target": "/api/plugins/podcasts/show-auto",
-              "args": {
-                "source_id": "{id}",
-                "on": "{auto_next}"
-              }
-            }
-          }
+          "value": "all",
+          "label": "All episodes"
         },
         {
-          "icon": "check",
-          "label": "Mark all played",
-          "action": {
-            "call": {
-              "target": "/api/plugins/podcasts/played-all",
-              "args": {
-                "source_id": "{id}",
-                "on": true
-              },
-              "success_label": "Marked all as played"
-            }
-          }
-        },
-        {
-          "icon": "circle-dot",
-          "label": "Mark all unplayed",
-          "action": {
-            "call": {
-              "target": "/api/plugins/podcasts/played-all",
-              "args": {
-                "source_id": "{id}",
-                "on": false
-              },
-              "success_label": "Marked all as unplayed"
-            }
-          }
+          "value": "unplayed",
+          "label": "Unplayed"
         }
       ]
     },
@@ -155,7 +106,8 @@
               "scope": "show-episodes",
               "id": "$state.id",
               "sort": "$state.order",
-              "season": "$state.season"
+              "season": "$state.season",
+              "filter": "$state.filter"
             }
           },
           "item_key_field": "id",
@@ -250,6 +202,72 @@
             }
           ],
           "group_field": "year"
+        }
+      ]
+    },
+    {
+      "type": "media_shelf",
+      "heading": "On the hub",
+      "bind": {
+        "source": "package",
+        "path": "directory",
+        "params": {
+          "scope": "show-saved",
+          "id": "$state.id"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_media_field": "thumbnail",
+      "item_subtitle_field": "{description}",
+      "aspect": "square",
+      "variant": "plain",
+      "orientation": "vertical",
+      "density": "compact",
+      "hide_when_empty": true,
+      "row_actions": [
+        {
+          "icon": "download",
+          "label": "Save new episodes",
+          "label_field": "auto_label",
+          "show_when_field": "can_manage",
+          "action": {
+            "call": {
+              "target": "/api/plugins/podcasts/show-auto",
+              "args": {
+                "source_id": "{id}",
+                "on": "{auto_next}"
+              }
+            }
+          }
+        },
+        {
+          "icon": "check",
+          "label": "Mark all played",
+          "action": {
+            "call": {
+              "target": "/api/plugins/podcasts/played-all",
+              "args": {
+                "source_id": "{id}",
+                "on": true
+              },
+              "success_label": "Marked all as played"
+            }
+          }
+        },
+        {
+          "icon": "circle-dot",
+          "label": "Mark all unplayed",
+          "action": {
+            "call": {
+              "target": "/api/plugins/podcasts/played-all",
+              "args": {
+                "source_id": "{id}",
+                "on": false
+              },
+              "success_label": "Marked all as unplayed"
+            }
+          }
         }
       ]
     }

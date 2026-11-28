@@ -40,6 +40,7 @@ import { PodcastShowSkipSettingsAction, PodcastSkipSettingsPage } from "@/shell/
 import { PodcastTimeSaved } from "@/shell/pages/PodcastTimeSaved";
 import { PodcastShowHeader } from "@/shell/pages/PodcastShowHeader";
 import { PodcastCategoriesPage } from "@/shell/pages/PodcastCategoriesPage";
+import { PodcastHome, PodcastNew, PodcastSearch } from "@/shell/pages/PodcastBrowse";
 
 
 function VideoDetails({ id }: { id: string }) {
@@ -303,10 +304,12 @@ export function PackageAppPage({ person }: { person: Roster }) {
         errorMessage={i18n._({ id: "Could not open this app. Check your connection and try again.", message: "Could not open this app. Check your connection and try again." })}
         loadingLabel={i18n._({ id: "Opening the app", message: "Opening the app" })}
       >
-        {(shown) => { const doc = phoneSearchTo && pageId !== "search" ? withoutSearchBox(shown) : shown; return (hasQuery && !sameQuery ? null : <PodcastScroll on={packageId === "podcasts" && ["episode", "skip", "stats", "show"].includes(pageId)}>
+        {(shown) => { const doc = phoneSearchTo && pageId !== "search" ? withoutSearchBox(shown) : shown; return (hasQuery && !sameQuery ? null : <PodcastScroll on={packageId === "podcasts" && ["episode", "skip", "stats", "show", "index", "new-episodes", "search"].includes(pageId)}>
+          {packageId === "podcasts" && pageId === "index" ? <PodcastHome /> : null}
+          {packageId === "podcasts" && pageId === "new-episodes" ? <PodcastNew /> : null}
           {packageId === "podcasts" && pageId === "show" ? <PodcastShowHeader showId={String(arrivedState.id ?? new URLSearchParams(location.search).get("id") ?? "")} /> : null}
           {packageId === "podcasts" && pageId === "search" && (arrivedState.genre || new URLSearchParams(location.search).get("genre")) ? <h2 className="px-4 pt-4 text-title font-semibold">{String(arrivedState.category ?? new URLSearchParams(location.search).get("category") ?? "")}</h2> : null}
-          {packageId === "podcasts" && (pageId === "categories" || (pageId === "search" && !String(arrivedState.q ?? new URLSearchParams(location.search).get("q") ?? "").trim() && !arrivedState.genre && !new URLSearchParams(location.search).get("genre"))) ? <PodcastCategoriesPage /> : isStudioPage(packageId, pageId) ? <MusicStudioPage pageId={pageId} search={location.search} adult={person.age_band === "adult"} /> : packageId === "weather" && pageId === "index" ? null : <ArticleSpeechBridge><SchemaPage key={`${packageId}/${pageId}`} page={doc} packageId={packageId} hideTitle sidebar={sidebarProps !== null} /></ArticleSpeechBridge>}
+          {packageId === "podcasts" && pageId === "categories" ? <PodcastCategoriesPage /> : packageId === "podcasts" && pageId === "search" && !arrivedState.genre && !new URLSearchParams(location.search).get("genre") ? <PodcastSearch /> : isStudioPage(packageId, pageId) ? <MusicStudioPage pageId={pageId} search={location.search} adult={person.age_band === "adult"} /> : packageId === "weather" && pageId === "index" ? null : <ArticleSpeechBridge><SchemaPage key={`${packageId}/${pageId}`} page={doc} packageId={packageId} hideTitle sidebar={sidebarProps !== null} /></ArticleSpeechBridge>}
           {media && packageId !== "audio" && isMediaPlayPage(packageId, pageId) ? <div className="flex max-sm:hidden"><MinimizeButton appHome={`/apps/${packageId}`} /></div> : null}
           {packageId === "podcasts" && pageId === "episode" ? <PodcastSegmentsPage person={person} id={new URLSearchParams(location.search).get("id") ?? String((location.state as { pageState?: { id?: string } } | null)?.pageState?.id ?? "")} /> : null}
           {packageId === "podcasts" && pageId === "skip" ? <PodcastSkipSettingsPage person={person} showId={new URLSearchParams(location.search).get("show") ?? (String((location.state as { pageState?: { show?: string } } | null)?.pageState?.show ?? "") || undefined)} /> : null}
