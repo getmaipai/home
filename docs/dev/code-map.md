@@ -104,6 +104,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/podcasts/pages/record.json` | podcasts | Record an episode |
 | `backend/packages/podcasts/pages/saved.json` | podcasts | Saved |
 | `backend/packages/podcasts/pages/search.json` | podcasts | Search podcasts |
+| `backend/packages/podcasts/pages/settings.json` | podcasts | Podcasts Settings |
 | `backend/packages/podcasts/pages/show.json` | podcasts | Podcast show |
 | `backend/packages/podcasts/pages/shows.json` | podcasts | Shows |
 | `backend/packages/podcasts/pages/skip.json` | podcasts | Skip settings |
