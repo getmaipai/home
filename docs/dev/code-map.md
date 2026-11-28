@@ -1542,6 +1542,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/whisperTurns.ts` | markWhisperTurn, isWhisperTurn, __resetWhisperTurnsForTests, setWhisperMode, isWhisperMode, noteWhisperTag |
 | `backend/src/lib/widgets.ts` | widgetCardBlock, listWidgets, widgetKey, orderHomeCards, arrangeHomeCards, arrangeHomeSections |
 | `backend/src/lib/wikimediaLive.ts` | WIKIMEDIA_LIVE_RATE_LIMIT_KEY, WIKIMEDIA_LIVE_RATE_LIMIT, wikimediaLiveBaseUrl |
+| `backend/src/lib/workspace/saveDecision.ts` | decideSave, decideUndo |
 | `backend/src/lib/workspaceFs.ts` | WorkspacePathError, resolveInsideWorkspace, __setWorkspaceReadHooksForTests, readWorkspaceFile, listWorkspaceDir |
 | `backend/src/lib/worldPlaces.ts` | listWorldPlaces, createWorldPlace, updateWorldPlace, deleteWorldPlace |
 | `backend/src/lib/writingFormats.ts` | WRITING_FORMAT_TOOL_ID, __setWritingFormatsForTests, installedWritingFormats, writingFormatsFor, writingFormatToolSpec, writingFormatForArgs |
