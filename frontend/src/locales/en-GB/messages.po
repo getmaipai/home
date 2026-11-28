@@ -1153,17 +1153,17 @@ msgid "{pictures} and {videos}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:324
+#: src/shell/pages/PackageAppPage.tsx:326
 msgid "{place} is already in your list."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:335
+#: src/shell/pages/PackageAppPage.tsx:337
 msgid "{place} is your home place. Change it in Settings, Weather."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:342
+#: src/shell/pages/PackageAppPage.tsx:344
 msgid "{place} removed from your list."
 msgstr ""
 
@@ -3352,7 +3352,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/composerAddMenu.tsx:260
-#: src/shell/pages/PackageAppPage.tsx:209
+#: src/shell/pages/PackageAppPage.tsx:210
 #: src/shell/pages/status/StatusApps.tsx:115
 #: src/shell/phoneMenuLinks.tsx:31
 msgid "Apps"
@@ -3717,7 +3717,7 @@ msgstr ""
 #: src/shell/pages/companionFlow/AnimateStep.tsx:155
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:200
 #: src/shell/pages/packageAppHeaderBar.tsx:112
-#: src/shell/pages/PackageAppPage.tsx:295
+#: src/shell/pages/PackageAppPage.tsx:296
 #: src/shell/pages/settings/settingsBackLink.ts:51
 #: src/shell/pages/settings/settingsBackLink.ts:56
 #: src/shell/pages/SignInPage.tsx:188
@@ -7437,7 +7437,7 @@ msgid "Could not open the pull request. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:302
+#: src/shell/pages/PackageAppPage.tsx:303
 msgid "Could not open this app. Check your connection and try again."
 msgstr ""
 
@@ -7506,7 +7506,7 @@ msgid "Could not remove that person. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:343
+#: src/shell/pages/PackageAppPage.tsx:345
 msgid "Could not remove this place."
 msgstr ""
 
@@ -10384,6 +10384,11 @@ msgid "Folder {path}"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/PodcastShowHeader.tsx:46
+msgid "Follow"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1830
 msgid "setting.topics.bodies.option_label.default"
 msgstr ""
@@ -10451,6 +10456,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1180
 msgid "setting.podcasts.auto_download.option_label.followed"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/PodcastShowHeader.tsx:45
+msgid "Following"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -13732,6 +13742,11 @@ msgid "Keep draft"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/PodcastShowHeader.tsx:44
+msgid "Keep following"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1044
 msgid "setting.news.full_text_prefetch.help"
 msgstr ""
@@ -14368,6 +14383,11 @@ msgstr ""
 #: src/shell/pages/MakeSongPage.tsx:165
 #: src/shell/pages/MakeSongPage.tsx:166
 msgid "Length"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/PodcastShowHeader.tsx:39
+msgid "less"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -15377,7 +15397,7 @@ msgid "Loading voices"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:317
+#: src/shell/pages/PackageAppPage.tsx:319
 msgid "Loading weather"
 msgstr ""
 
@@ -16909,6 +16929,11 @@ msgstr ""
 #: src/shell/pages/status/StatusBoard.tsx:111
 #: src/shell/pages/status/StatusBoard.tsx:111
 msgid "Monthly"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/PodcastShowHeader.tsx:39
+msgid "more"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -19755,7 +19780,7 @@ msgid "OpenCode · same key"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:303
+#: src/shell/pages/PackageAppPage.tsx:304
 msgid "Opening the app"
 msgstr ""
 
@@ -20823,7 +20848,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/library/useSaveAsCharacter.tsx:49
 #: src/shell/MediaPickerDialog.tsx:76
-#: src/shell/pages/PackageAppPage.tsx:342
+#: src/shell/pages/PackageAppPage.tsx:344
 msgid "Place"
 msgstr ""
 
@@ -23569,7 +23594,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/packageAppHeaderBar.tsx:125
-#: src/shell/pages/PackageAppPage.tsx:295
+#: src/shell/pages/PackageAppPage.tsx:296
 msgid "Search {name}"
 msgstr ""
 
@@ -23828,9 +23853,9 @@ msgid "seconds"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:383
-#: src/shell/pages/PackageAppPage.tsx:401
-#: src/shell/pages/PackageAppPage.tsx:416
+#: src/shell/pages/PackageAppPage.tsx:385
+#: src/shell/pages/PackageAppPage.tsx:403
+#: src/shell/pages/PackageAppPage.tsx:418
 msgid "Sections"
 msgstr ""
 
@@ -25147,6 +25172,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/skip/SkipControls.tsx:12
 msgid "Skip ranges"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/PodcastShowHeader.tsx:47
+msgid "Skip settings"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -27188,7 +27218,7 @@ msgstr ""
 #: src/shell/pages/MusicStudioView.tsx:155
 #: src/shell/pages/MusicStudioView.tsx:156
 #: src/shell/pages/MusicStudioView.tsx:159
-#: src/shell/pages/PackageAppPage.tsx:316
+#: src/shell/pages/PackageAppPage.tsx:318
 #: src/shell/pages/ProjectsPage.tsx:137
 #: src/shell/pages/RepairsPage.tsx:124
 #: src/shell/pages/settings/SettingsAreaPage.tsx:275
@@ -28816,7 +28846,7 @@ msgid "This app is also on the Never close list, so it stays open."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:124
+#: src/shell/pages/PackageAppPage.tsx:125
 msgid "This app's page is not valid."
 msgstr ""
 
@@ -29053,7 +29083,7 @@ msgid "This picture becomes the element. Use the name with @ in chat or on Creat
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:335
+#: src/shell/pages/PackageAppPage.tsx:337
 msgid "This place"
 msgstr ""
 
@@ -29145,6 +29175,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:100
 msgid "This show"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/PodcastShowHeader.tsx:26
+msgid "This show is no longer available. Search for it again or choose another show."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -30087,6 +30122,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/AutoLocksSection.tsx:55
 msgid "Undo could not be completed. Look again and try once more."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/PodcastShowHeader.tsx:44
+msgid "Unfollow"
 msgstr ""
 
 #. js-lingui-explicit-id

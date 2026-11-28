@@ -236,8 +236,6 @@ test("podcast manifest and all referenced schema pages validate at boot", () => 
   for (const entry of manifest.contributes.pages) expect(ajv.validate(UI_SCHEMA, read(entry.module))).toBe(true);
   expect(manifest.contributes.pages.some((page: { id: string }) => page.id === "find")).toBe(false);
   const show = read("show");
-  const billboards = show.body.filter((node: { type: string }) => node.type === "billboard");
-  expect(billboards.map((node: { primary: { label: string } }) => node.primary.label)).toEqual(["Follow", "Following"]);
-  expect(billboards.every((node: { secondary: unknown[] }) => node.secondary.length === 1)).toBe(true);
+  expect(show.body.some((node: { type: string }) => node.type === "billboard")).toBe(false); // the header is the frontend PodcastShowHeader
   expect(show.body.some((node: { type: string; bind?: { params?: { scope?: string } } }) => node.type === "list" && node.bind?.params?.scope === "show-make")).toBe(true);
 });

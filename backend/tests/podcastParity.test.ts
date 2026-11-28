@@ -182,11 +182,8 @@ describe("the pages", () => {
     expect(order.leading.map((option: { value: string }) => option.value)).toEqual(["latest", "oldest", "top", "seasons"]);
     const seasons = body.find((node) => node.type === "section" && node.condition === "order == 'seasons'")!;
     expect(seasons.children[0]).toMatchObject({ type: "picker", state: "season", variant: "pill" });
-    const boards = body.filter((node) => node.type === "billboard");
-    expect(boards.map((node) => node.primary.label)).toEqual(["Follow", "Following"]);
-    expect(boards[1]!.primary.action.confirm.on_confirm.call.target).toBe("/api/plugins/podcasts/directory/remove");
-    expect(boards.every((node) => node.hide_when_empty === true)).toBe(true);
-    expect(boards.map((node) => node.secondary[0])).toEqual(boards.map(() => expect.objectContaining({ label: "Skip settings", action: { navigate: { to: "/apps/podcasts/skip", state: { show: "{id}" } } } })));
+    // The header (art, title, Follow or Following, Skip settings) is the frontend PodcastShowHeader; the page has no banner.
+    expect(body.some((node) => node.type === "billboard")).toBe(false);
   });
 
   test("Library filters the shows and episode pages use the episode list node", () => {
