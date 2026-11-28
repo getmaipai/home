@@ -92,22 +92,6 @@
         ],
         "rows": [
           {
-            "what": "See and delete single memories",
-            "home": "Yes",
-            "others": [
-              "Yes",
-              "Yes"
-            ]
-          },
-          {
-            "what": "A temporary chat that skips memory",
-            "home": "Yes",
-            "others": [
-              "Yes",
-              "Yes"
-            ]
-          },
-          {
             "what": "Runs on your own computer, so chats never leave home",
             "home": "Yes",
             "others": [
@@ -132,15 +116,15 @@
             ]
           },
           {
-            "what": "Thinking folded away, with how long it thought",
+            "what": "See and delete single memories",
             "home": "Yes",
             "others": [
-              "TBD",
+              "Yes",
               "Yes"
             ]
           },
           {
-            "what": "Asks you to say yes before a bigger action",
+            "what": "A temporary chat that skips memory",
             "home": "Yes",
             "others": [
               "Yes",
@@ -199,6 +183,11 @@
             "url": "https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities",
             "checked": "2026-11-28"
           }
+        ],
+        "strengths": [
+          "very large cloud models",
+          "polished phone apps",
+          "no computer of your own to set up"
         ]
       },
       "related": [
@@ -313,6 +302,27 @@
             "others": [
               "Yes"
             ]
+          },
+          {
+            "what": "Make a voice from your own recording",
+            "home": "Preview",
+            "others": [
+              "No"
+            ]
+          },
+          {
+            "what": "Talk over it to interrupt",
+            "home": "Yes",
+            "others": [
+              "Yes"
+            ]
+          },
+          {
+            "what": "A parent sets the voice access for a child",
+            "home": "Yes",
+            "others": [
+              "Partial"
+            ]
           }
         ],
         "sources": [
@@ -320,7 +330,17 @@
             "product": "ChatGPT voice mode",
             "url": "https://help.openai.com/en/articles/8400625-voice-mode-faq",
             "checked": "2026-11-28"
+          },
+          {
+            "product": "ChatGPT voice mode",
+            "url": "https://openai.com/index/navigating-the-challenges-and-opportunities-of-synthetic-voices/",
+            "checked": "2026-11-28"
           }
+        ],
+        "strengths": [
+          "Phone and desktop apps",
+          "Keeps talking in the background",
+          "Live video and screen sharing, many languages"
         ]
       },
       "related": [
@@ -456,7 +476,17 @@
             "product": "Midjourney",
             "url": "https://docs.midjourney.com/hc/en-us/articles/32764383466893-Editor",
             "checked": "2026-11-28"
+          },
+          {
+            "product": "Midjourney",
+            "url": "https://docs.midjourney.com/docs/upscalers",
+            "checked": "2026-11-28"
           }
+        ],
+        "strengths": [
+          "Very polished image quality",
+          "Large community and gallery",
+          "Creative and Subtle upscalers"
         ]
       },
       "related": [
@@ -582,7 +612,28 @@
         ],
         "rows": [
           {
+            "what": "Make a video clip from a text description",
+            "home": "Preview",
+            "others": [
+              "Yes"
+            ]
+          },
+          {
+            "what": "Cut and arrange clips on a timeline",
+            "home": "Preview",
+            "others": [
+              "Yes"
+            ]
+          },
+          {
             "what": "Automatic captions",
+            "home": "Yes",
+            "others": [
+              "Yes"
+            ]
+          },
+          {
+            "what": "Start a video from a template",
             "home": "Yes",
             "others": [
               "Yes"
@@ -594,7 +645,22 @@
             "product": "CapCut",
             "url": "https://www.capcut.com/help/auto-captions",
             "checked": "2026-11-28"
+          },
+          {
+            "product": "CapCut",
+            "url": "https://www.capcut.com/create/ai-video-generator/capcut-ai-video-generator-faq",
+            "checked": "2026-11-28"
+          },
+          {
+            "product": "CapCut",
+            "url": "https://www.capcut.com/resource/how-to-translate-and-edit-video-captions-in-capcut",
+            "checked": "2026-11-28"
           }
+        ],
+        "strengths": [
+          "Big video models and many tools",
+          "Mobile and web apps",
+          "Huge template library"
         ]
       },
       "related": [
@@ -720,10 +786,38 @@
         ],
         "rows": [
           {
+            "what": "Make a full song from a text description",
+            "home": "Yes",
+            "others": [
+              "Yes"
+            ]
+          },
+          {
             "what": "Split a song into stems on any plan",
             "home": "Yes",
             "others": [
-              "Partly"
+              "Partial"
+            ]
+          },
+          {
+            "what": "Mix a song's tracks in a studio",
+            "home": "Preview",
+            "others": [
+              "Partial"
+            ]
+          },
+          {
+            "what": "Make songs on your own computer, not on a web service",
+            "home": "Yes",
+            "others": [
+              "No"
+            ]
+          },
+          {
+            "what": "Change a song's style with a cover",
+            "home": "Preview",
+            "others": [
+              "Yes"
             ]
           }
         ],
@@ -732,7 +826,22 @@
             "product": "Suno",
             "url": "https://help.suno.com/en/articles/13925185",
             "checked": "2026-11-28"
+          },
+          {
+            "product": "Suno",
+            "url": "https://suno.com/llms.txt",
+            "checked": "2026-11-28"
+          },
+          {
+            "product": "Suno",
+            "url": "https://help.suno.com/en/categories/550017-making-music",
+            "checked": "2026-11-28"
           }
+        ],
+        "strengths": [
+          "Mobile app plus web on any device",
+          "Up to 12 stems, MIDI export and Custom Models",
+          "Free tier with covers and audio upload"
         ]
       },
       "related": [
@@ -863,6 +972,34 @@
             "others": [
               "Yes"
             ]
+          },
+          {
+            "what": "Find shows in a directory and follow them",
+            "home": "Yes",
+            "others": [
+              "Yes"
+            ]
+          },
+          {
+            "what": "Search the words in an episode transcript",
+            "home": "Yes",
+            "others": [
+              "Yes"
+            ]
+          },
+          {
+            "what": "Children only get shows a grown-up chose",
+            "home": "Yes",
+            "others": [
+              "Partial"
+            ]
+          },
+          {
+            "what": "Jump between chapters in an episode",
+            "home": "Preview",
+            "others": [
+              "Yes"
+            ]
           }
         ],
         "sources": [
@@ -870,7 +1007,32 @@
             "product": "Apple Podcasts",
             "url": "https://support.apple.com/en-in/guide/podcasts/toc",
             "checked": "2026-11-28"
+          },
+          {
+            "product": "Apple Podcasts",
+            "url": "https://support.apple.com/en-gb/guide/podcasts/pod9c2e8c4ab/mac",
+            "checked": "2026-11-28"
+          },
+          {
+            "product": "Apple Podcasts",
+            "url": "https://support.apple.com/en-gb/guide/podcasts/pod970198c2/mac",
+            "checked": "2026-11-28"
+          },
+          {
+            "product": "Apple Podcasts",
+            "url": "https://support.apple.com/en-gb/guide/podcasts/poda4f6be01/mac",
+            "checked": "2026-11-28"
+          },
+          {
+            "product": "Apple Podcasts",
+            "url": "https://support.apple.com/guide/podcasts/restrict-access-to-explicit-content-pod999e35de4/mac",
+            "checked": "2026-11-28"
           }
+        ],
+        "strengths": [
+          "Huge public directory and sync across Apple devices",
+          "Chapters and transcripts built in",
+          "Explicit limits through Screen Time"
         ]
       },
       "related": [
@@ -989,9 +1151,30 @@
         "rows": [
           {
             "what": "Hear stories read aloud",
-            "home": "Partly",
+            "home": "Preview",
+            "others": [
+              "Partial"
+            ]
+          },
+          {
+            "what": "Follow topics and sources you like",
+            "home": "Preview",
             "others": [
               "Yes"
+            ]
+          },
+          {
+            "what": "Short story summaries written on your own hub",
+            "home": "Preview",
+            "others": [
+              "Partial"
+            ]
+          },
+          {
+            "what": "Children see only stories from kids' lists",
+            "home": "Preview",
+            "others": [
+              "Partial"
             ]
           }
         ],
@@ -1000,7 +1183,27 @@
             "product": "Apple News",
             "url": "https://support.apple.com/en-euro/guide/iphone/listen-to-news-stories-iphb604a57e9/18.0/ios/18.0",
             "checked": "2026-11-28"
+          },
+          {
+            "product": "Apple News",
+            "url": "https://support.apple.com/en-gb/guide/news/toc",
+            "checked": "2026-11-28"
+          },
+          {
+            "product": "Apple News",
+            "url": "https://support.apple.com/guide/iphone/get-webpage-summaries-in-safari-iph60293c790/ios",
+            "checked": "2026-11-28"
+          },
+          {
+            "product": "Apple News",
+            "url": "https://support.apple.com/en-us/105121",
+            "checked": "2026-11-28"
           }
+        ],
+        "strengths": [
+          "Audio stories, puzzles and downloaded issues with News+",
+          "Sync across all your Apple devices",
+          "Local news and many publisher channels"
         ]
       },
       "related": [
@@ -1119,6 +1322,14 @@
             ]
           },
           {
+            "what": "Search the live web",
+            "home": "Yes",
+            "others": [
+              "Yes",
+              "No"
+            ]
+          },
+          {
             "what": "Read Wikipedia with no internet",
             "home": "Yes",
             "others": [
@@ -1137,7 +1348,17 @@
             "product": "Kiwix",
             "url": "https://kiwix.org/en/about/",
             "checked": "2026-11-28"
+          },
+          {
+            "product": "Kiwix",
+            "url": "https://get.kiwix.org/en/faq/",
+            "checked": "2026-11-28"
           }
+        ],
+        "strengths": [
+          "Perplexity lets Pro users pick from several top models",
+          "Kiwix has free phone apps",
+          "Kiwix holds all of Wikipedia offline"
         ]
       },
       "related": [
@@ -1274,7 +1495,7 @@
           },
           {
             "what": "A private chat that skips memory",
-            "home": "Yes",
+            "home": "Preview",
             "others": [
               "Yes",
               "Yes"
@@ -1285,6 +1506,22 @@
             "home": "Yes",
             "others": [
               "TBD",
+              "Yes"
+            ]
+          },
+          {
+            "what": "Passwords and keys never saved",
+            "home": "Yes",
+            "others": [
+              "No",
+              "Partial"
+            ]
+          },
+          {
+            "what": "Memory kept in separate spaces",
+            "home": "Yes",
+            "others": [
+              "Yes",
               "Yes"
             ]
           }
@@ -1300,6 +1537,11 @@
             "url": "https://support.claude.com/en/articles/11817273-use-claude-s-chat-search-and-memory-to-build-on-previous-conversations",
             "checked": "2026-11-28"
           }
+        ],
+        "strengths": [
+          "Claude can import memories from other assistants",
+          "Both offer project-only memory",
+          "ChatGPT lets parents manage teen memory controls"
         ]
       },
       "related": [
@@ -1421,9 +1663,79 @@
         }
       ],
       "compare": {
-        "columns": [],
-        "rows": [],
-        "sources": []
+        "columns": [
+          "ChatGPT parental controls",
+          "Google Family Link"
+        ],
+        "rows": [
+          {
+            "what": "Six roles: owner, admin, adult, teen, child, guest",
+            "home": "Yes",
+            "others": [
+              "No",
+              "TBD"
+            ]
+          },
+          {
+            "what": "Content filter for teens and children",
+            "home": "Yes",
+            "others": [
+              "Yes",
+              "Partial"
+            ]
+          },
+          {
+            "what": "Set times when a child cannot use it",
+            "home": "No",
+            "others": [
+              "Yes",
+              "Yes"
+            ]
+          },
+          {
+            "what": "Adults can read a child's chats and memories",
+            "home": "Yes",
+            "others": [
+              "No",
+              "TBD"
+            ]
+          },
+          {
+            "what": "Adults get a note when a chat worries the AI",
+            "home": "Yes",
+            "others": [
+              "Yes",
+              "TBD"
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "product": "ChatGPT parental controls",
+            "url": "https://help.openai.com/en/articles/12315553-parental-controls",
+            "checked": "2026-11-28"
+          },
+          {
+            "product": "Google Family Link",
+            "url": "https://support.google.com/families/answer/7101025",
+            "checked": "2026-11-28"
+          },
+          {
+            "product": "Google Family Link",
+            "url": "https://support.google.com/families/answer/7087030",
+            "checked": "2026-11-28"
+          },
+          {
+            "product": "Google Family Link",
+            "url": "https://support.google.com/gemini/answer/16109150",
+            "checked": "2026-11-28"
+          }
+        ],
+        "strengths": [
+          "Time limits, bedtimes and app approval",
+          "Child location on Android devices",
+          "Works across a whole phone, not one app"
+        ]
       },
       "related": [
         {
@@ -1535,9 +1847,79 @@
         }
       ],
       "compare": {
-        "columns": [],
-        "rows": [],
-        "sources": []
+        "columns": [
+          "Character.AI",
+          "Replika"
+        ],
+        "rows": [
+          {
+            "what": "Huge library of ready-made characters",
+            "home": "No",
+            "others": [
+              "Yes",
+              "TBD"
+            ]
+          },
+          {
+            "what": "Each companion has its own personality",
+            "home": "Yes",
+            "others": [
+              "Yes",
+              "Yes"
+            ]
+          },
+          {
+            "what": "Speaks in a voice you choose",
+            "home": "Yes",
+            "others": [
+              "Yes",
+              "TBD"
+            ]
+          },
+          {
+            "what": "Lives on a desk robot you install yourself",
+            "home": "Yes",
+            "others": [
+              "No",
+              "No"
+            ]
+          },
+          {
+            "what": "Separate child-safe answers",
+            "home": "Yes",
+            "others": [
+              "Yes",
+              "TBD"
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "product": "Character.AI",
+            "url": "https://character.ai/about",
+            "checked": "2026-11-28"
+          },
+          {
+            "product": "Character.AI",
+            "url": "https://blog.character.ai/how-character-ai-prioritizes-teen-safety/",
+            "checked": "2026-11-28"
+          },
+          {
+            "product": "Character.AI",
+            "url": "https://support.character.ai/hc/en-us/articles/23957274129691-Character-Calls-Voice-FAQ",
+            "checked": "2026-11-28"
+          },
+          {
+            "product": "Replika",
+            "url": "https://replika.com/",
+            "checked": "2026-11-28"
+          }
+        ],
+        "strengths": [
+          "Millions of characters and free voice calls",
+          "Replika: memory, calls, selfies and avatar looks",
+          "Polished iPhone and Android apps"
+        ]
       },
       "related": [
         {
@@ -1678,6 +2060,22 @@
               "TBD",
               "Yes"
             ]
+          },
+          {
+            "what": "Turn lights on and off",
+            "home": "Preview",
+            "others": [
+              "Yes",
+              "TBD"
+            ]
+          },
+          {
+            "what": "Automatic backup",
+            "home": "Yes",
+            "others": [
+              "TBD",
+              "Yes"
+            ]
           }
         ],
         "sources": [
@@ -1687,10 +2085,25 @@
             "checked": "2026-11-28"
           },
           {
+            "product": "Google Home",
+            "url": "https://support.google.com/googlenest/answer/7073578",
+            "checked": "2026-11-28"
+          },
+          {
+            "product": "Google Home",
+            "url": "https://support.google.com/googlenest/answer/7071793",
+            "checked": "2026-11-28"
+          },
+          {
             "product": "Google Photos",
             "url": "https://support.google.com/photos/answer/6128858",
             "checked": "2026-11-28"
           }
+        ],
+        "strengths": [
+          "Google Home controls many linked smart devices",
+          "Google Photos backs up across devices",
+          "Both come from a large, polished product team"
         ]
       },
       "related": [

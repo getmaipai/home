@@ -47,7 +47,7 @@ for (const a of data.areas) {
     if (!docExists(f.docs)) err(`${a.slug}/${f.name}: docs ${f.docs} does not exist`);
     if (!f.evidence.trim()) err(`${a.slug}/${f.name}: no evidence`);
   }
-  if (a.compare.rows.length > 8) err(`${a.slug}: more than 8 comparison rows`);
+  if (a.compare.rows.length > 5) err(`${a.slug}: more than 5 comparison rows`);
   for (const r of a.compare.rows) {
     text(a.slug, r.what);
     if (r.others.length !== a.compare.columns.length) err(`${a.slug}/${r.what}: cell count`);
@@ -78,18 +78,16 @@ function page(a: Area, i: number): string {
   }).join('\n');
   let compare = '';
   if (a.compare.rows.length) {
-    const head = `| What matters | MaiPai Home | ${a.compare.columns.join(' | ')} |`;
-    const sep = `|---|---|${a.compare.columns.map(() => '---|').join('')}`;
-    const rows = a.compare.rows.map((r) => `| ${r.what} | ${r.home} | ${r.others.join(' | ')} |`).join('\n');
+    const strengths = (a.compare as { strengths?: string[] }).strengths?.length ? (a.compare as { strengths?: string[] }).strengths!.join(', ') : 'polished apps, very large cloud models and no computer of your own to set up';
+    const fair = { what: `Where they are ahead: ${strengths}`, home: 'Not matched', others: a.compare.columns.map(() => 'Yes') };
+    const table = `<CompareTable columns={${JSON.stringify(a.compare.columns)}} rows={${JSON.stringify(a.compare.rows.map((r) => ({ what: r.what, home: r.home, others: r.others })))}} fair={${JSON.stringify(fair)}} />`;
     const src = a.compare.sources.map((s) => `[${s.product}](${s.url}) (checked ${s.checked})`).join(', ');
     compare = `
 ## What you know, and what is new
 
-How ${a.name} compares with the apps you use today. Each rating comes from the maker's own documentation, checked ${data.checkedOn}. TBD means we could not confirm it.
+How ${a.name} compares with the apps you use today. Each rating comes from the maker's own documentation, checked ${data.checkedOn}. A dashed ? means we could not confirm it.
 
-${head}
-${sep}
-${rows}
+${table}
 
 Sources: ${src}.
 `;
