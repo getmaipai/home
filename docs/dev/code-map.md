@@ -455,6 +455,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/reader/SearchBox.tsx` | ReaderSearchBox |
 | `frontend/src/shell/reader/SearchResults.tsx` | SearchResults |
 | `frontend/src/shell/sessionLockContext.tsx` | useSessionLocked, SessionLockGate |
+| `frontend/src/shell/skip/AdDetailsSheet.tsx` | OPEN_AD_DETAILS, openAdDetails, adRangesOf, AdDetailsHost, adMarkOf, AdMark |
 | `frontend/src/shell/skip/SkipControls.tsx` | SkipRanges, SkippedPill, SkipButton, SkipTrack |
 | `frontend/src/shell/skip/SkipPrepStatus.tsx` | skipWatchLabel, SkipPrepStatus, adLineOf, EpisodeSkipPrep |
 | `frontend/src/shell/tierLease/TierLeaseNotice.tsx` | TierLeaseNotice |
