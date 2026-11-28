@@ -19,9 +19,10 @@ test("an episode's ad state follows the plan, the preparation and this person's 
 test("marks: the ad mark is always there, played and saved only when they apply, the count rides on found and stripped", () => {
   expect(episodeMarks(person, { played: false, saved: false }, { state: "not_scanned", count: 0 }).map((m) => m.id)).toEqual(["ads"]);
   const all = episodeMarks(person, { played: true, saved: true }, { state: "stripped", count: 3 });
-  expect(all.map((m) => m.id)).toEqual(["played", "saved", "ads"]);
-  expect(all[2]).toMatchObject({ icon: "shield-check", tone: "ok", badge: 3 });
-  expect(episodeMarks(person, { played: false, saved: false }, { state: "found", count: 2 })[0]).toMatchObject({ icon: "sparkles", tone: "warn", badge: 2 });
+  expect(all.map((m) => m.id)).toEqual(["played", "ads"]);
+  expect(all[1]).toMatchObject({ icon: "broom", tone: "ok", badge: 3 });
+  expect(episodeMarks(person, { played: false, saved: true }, { state: "not_scanned", count: 0 }).map((m) => m.id)).toEqual(["saved", "ads"]);
+  expect(episodeMarks(person, { played: false, saved: false }, { state: "found", count: 2 })[0]).toMatchObject({ icon: "broom", tone: "warn", badge: 2 });
   expect(episodeMarks(person, { played: false, saved: false }, { state: "scanning", count: 0 })[0]).toMatchObject({ busy: true });
   expect(episodeMarks(person, { played: false, saved: false }, null)).toEqual([]);
 });

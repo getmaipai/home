@@ -127,7 +127,9 @@ export function episodeMarks(person: PersonRow, flags: { played: boolean; saved:
   const es = spanish(person);
   const marks: EpisodeMark[] = [];
   if (flags.played) marks.push({ id: "played", icon: "check", label: es ? "Reproducido" : "Played", tone: "muted" });
-  if (flags.saved) marks.push({ id: "saved", icon: "download", label: es ? "Guardado en el hub" : "Saved on the hub", tone: "muted" });
+  // A scanned episode is on the hub by definition, so the broom says it all; the download arrow shows only while the ad mark is not scanned.
+  const scanned = ad !== null && ad.state !== "not_scanned";
+  if (flags.saved && !scanned) marks.push({ id: "saved", icon: "download", label: es ? "Guardado en el hub" : "Saved on the hub", tone: "muted" });
   if (ad) {
     const words: Record<AdState, [string, string]> = {
       not_scanned: ["Not scanned for ads. Tap for details", "Sin analizar. Toca para ver detalles"],
@@ -137,7 +139,7 @@ export function episodeMarks(person: PersonRow, flags: { played: boolean; saved:
       clean: ["No ads found", "Sin anuncios"],
     };
     marks.push({
-      id: "ads", icon: ad.state === "stripped" || ad.state === "clean" ? "shield-check" : "sparkles", label: words[ad.state][es ? 1 : 0],
+      id: "ads", icon: "broom", label: words[ad.state][es ? 1 : 0],
       tone: ad.state === "found" ? "warn" : ad.state === "stripped" ? "ok" : "muted",
       ...(ad.count > 0 && (ad.state === "found" || ad.state === "stripped") ? { badge: ad.count } : {}), ...(ad.state === "scanning" ? { busy: true } : {}),
     });
