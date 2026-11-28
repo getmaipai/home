@@ -72,7 +72,7 @@ rm -rf out .next
 # Raw HTML in pages (images, card links) uses root paths that Next does not prefix.
 # Add the base path to them; paths already under it are left alone.
 find "$OUT" -type f \( -name '*.html' -o -name '*.txt' -o -name '*.md' \) -print0 |
-  xargs -0 perl -pi -e 's{((?:src|href)=\\?["\x27])/(?!'"${BASE#/}"'/)(img|screens|brand|docs|features|llms|api)}{$1'"$BASE"'/$2}g'
+  xargs -0 perl -pi -e 's{((?:src|href)=\\?["\x27])/(?!'"${BASE#/}"'[/"\x27\\?#]|/)}{$1'"$BASE"'/}g'
 # The same assets also appear inside the page data (JSON strings, preload hints) that React reads
 # when the page loads; unfixed, images vanish after hydration. Static asset folders only: Next
 # prefixes its own links.
