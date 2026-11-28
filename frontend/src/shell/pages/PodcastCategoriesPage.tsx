@@ -17,7 +17,7 @@ export function PodcastCategoriesPage() {
   return <section aria-label={i18n._({ id: "Categories", message: "Categories" })} className="grid grid-cols-2 gap-4 p-4 md:grid-cols-3 xl:grid-cols-4">
     {categories.data.map((category) => (
       <button key={category.id} type="button" onClick={() => navigate("/apps/podcasts/search", { state: { pageState: { genre: category.id, category: category.title } } })}
-        className="group relative aspect-[3/2] overflow-hidden rounded-2xl bg-muted text-left outline-none focus-visible:ring-2 focus-visible:ring-ring" style={category.color ? { backgroundColor: category.color } : undefined}>
+        className="group relative aspect-3/2 overflow-hidden rounded-2xl bg-muted text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <img src={`/podcast-genres/${encodeURIComponent(category.id)}.jpg`} alt="" loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-105" onError={(event) => { event.currentTarget.style.display = "none"; }} />
         <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
         <span className="absolute inset-x-0 bottom-0 p-3 text-title font-semibold text-white">{category.title}</span>
