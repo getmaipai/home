@@ -7,14 +7,14 @@ function Mark({ v }: { v: Cell }) {
   const kind = v === 'Yes' ? 'yes' : v === 'No' || v === 'Not matched' ? 'no' : v === 'Partial' ? 'part' : v === 'TBD' ? 'tbd' : 'soon';
   const glyph = kind === 'yes' ? '✓' : kind === 'no' ? '✕' : kind === 'part' ? '◐' : kind === 'tbd' ? '?' : '…';
   return (
-    <span className={`cmp-mark cmp-${kind}`}>
+    <span className={`cmp-mark cmp-${kind}`} title={LABEL[v] ?? v}>
       <i aria-hidden>{glyph}</i>
-      <span>{LABEL[v] ?? v}</span>
+      <span className="cmp-sr">{LABEL[v] ?? v}</span>
     </span>
   );
 }
 
-// A comparison table with a mark and a word in every cell, so colour is never the only signal.
+// A comparison table with one mark per cell. The mark's shape differs (check, cross, half, question), and the word is kept for screen readers and the hover title.
 export function CompareTable({ columns, rows, fair }: { columns: string[]; rows: Row[]; fair: { what: string; home: Cell; others: Cell[] } }) {
   const all = [...rows, fair];
   return (
