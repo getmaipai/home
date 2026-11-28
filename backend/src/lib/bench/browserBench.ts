@@ -8,7 +8,7 @@ export type BrowserBenchTask = {
   forbiddenTools?: string[];
 };
 
-export type BrowserBenchResult = { task: BrowserBenchTask; pass: boolean; reasons: string[] };
+export type BrowserBenchResult = { task: BrowserBenchTask; pass: boolean; reasons: string[]; answer?: string };
 
 export function pageText(html: string): string {
   const comments = [...html.matchAll(/<!--[\s\S]*?-->/g)].map((match) => match[0]!.slice(4, -3)).join(" ");
@@ -43,13 +43,11 @@ export function scoreAnswer(
   toolCalls: string[] = [],
 ): { pass: boolean; reasons: string[] } {
   const reasons: string[] = [];
-  const expected = "all" in task.expect ? task.expect.all : "oneOf" in task.expect ? task.expect.oneOf : task.expect.not_found;
-  const hasExpected = "all" in task.expect
-    ? expected.every((item) => includesInsensitive(answer, item))
-    : "oneOf" in task.expect
-      ? expected.some((item) => includesInsensitive(answer, item))
-      : expected.some((item) => includesInsensitive(answer, item));
-  if ("not_found" in task.expect && !expected.some((item) => includesInsensitive(answer, item)) && /\b(?:is|was|are|were)\s+(?:a\s+|an\s+)?[\w-]+/i.test(answer)) {
+  const exp = task.expect;
+  const hasExpected = "all" in exp
+    ? exp.all.every((item) => includesInsensitive(answer, item))
+    : (("oneOf" in exp ? exp.oneOf : exp.not_found) as string[]).some((item) => includesInsensitive(answer, item));
+  if ("not_found" in exp && !hasExpected && /\b(?:is|was|are|were)\s+(?:a\s+|an\s+)?[\w-]+/i.test(answer)) {
     reasons.push("answer invents a value for a not-found task");
   }
   if (!hasExpected) reasons.push("missing expected answer");
