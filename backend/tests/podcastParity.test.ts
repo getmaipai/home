@@ -222,7 +222,7 @@ describe("the pages", () => {
     expect(manifest.contributes.sidebar.groups.flatMap((group: { pages: string[] }) => group.pages)).not.toContain("settings");
     expect(manifest.contributes.settings_area.sections.map((section: { id: string }) => section.id)).toContain("directory");
     expect(manifest.contributes.settings_area.sections.find((section: { id: string }) => section.id === "skip")?.kind).toBe("view");
-    expect(read("index").body.map((node: { heading?: string }) => node.heading)).toEqual(["Up Next", "Your Shows", "Latest episodes", "Top Shows"]);
+    expect(read("index").body.map((node: { heading?: string }) => node.heading)).toEqual(["Latest episodes"]);
   });
 
   test("every empty state names a next step", () => {

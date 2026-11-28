@@ -13,7 +13,6 @@ import { PodcastArt } from "@/shell/pages/PodcastArt";
 import { PodcastCategoriesPage } from "@/shell/pages/PodcastCategoriesPage";
 
 const PlayIcon = getIcon("play");
-const SearchIcon = getIcon("search");
 
 type Row = { id: string; title: string; channel?: string; author?: string; thumbnail?: string | null; feed_url?: string; meta?: string; summary?: string; remaining?: string; progress?: number; duration_s?: number; unplayed?: string; followed?: boolean; played?: boolean };
 
@@ -51,7 +50,7 @@ function TileShelf({ heading, rows, onOpen }: { heading: string; rows: readonly 
 }
 
 /** An Up Next card: show art, the show, the episode title, how much is left and one play pill. */
-function UpNextCard({ row, onOpen }: { row: Row; onOpen: () => void }) {
+function UpNextEpisode({ row, onOpen }: { row: Row; onOpen: () => void }) {
   const host = useContext(MediaHostContext);
   const play = () => { void host?.onPlay(row.id, row as unknown as Record<string, unknown>); };
   return <article data-slot="podcast-up-next" className="flex w-44 shrink-0 flex-col gap-2 sm:w-56">
@@ -72,20 +71,18 @@ export function PodcastHome() {
   const top = useRows("home-top", "directory", { scope: "top" });
   const upNext = (latest.data ?? []).slice(0, 12);
   return <>
-    {upNext.length ? <Shelf heading={t("Up Next")}><div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-2">{upNext.map((row) => <UpNextCard key={row.id} row={row} onOpen={() => open.episode(row)} />)}</div></Shelf> : null}
+    {upNext.length ? <Shelf heading={t("Up Next")}><div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-2">{upNext.map((row) => <UpNextEpisode key={row.id} row={row} onOpen={() => open.episode(row)} />)}</div></Shelf> : null}
     <TileShelf heading={t("Your Top Shows")} rows={(shows.data ?? []).slice(0, 20)} onOpen={open.show} />
     <TileShelf heading={t("Top Shows")} rows={(top.data ?? []).slice(0, 20)} onOpen={open.show} />
   </>;
 }
 
 /** A wide feature card: art filling the card, a small label and the title on top. */
-function FeatureCard({ row, label, onOpen }: { row: Row; label: string; onOpen: () => void }) {
-  return <button type="button" onClick={onOpen} data-slot="podcast-feature" className="relative flex aspect-[1.75] w-72 shrink-0 flex-col justify-end overflow-hidden rounded-2xl text-start outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-96">
-    <PodcastArt src={row.thumbnail} title={row.title} className="absolute inset-0 size-full rounded-none" />
-    <span className="relative flex flex-col gap-0.5 bg-gradient-to-t from-black/70 to-transparent p-4 text-white">
-      <span className="text-caption font-medium uppercase tracking-wide text-white/80">{label}</span>
-      <span className="line-clamp-2 text-body font-semibold">{row.title}</span>
-    </span>
+function FeaturedShow({ row, label, onOpen }: { row: Row; label: string; onOpen: () => void }) {
+  return <button type="button" onClick={onOpen} data-slot="podcast-feature" className="flex w-72 shrink-0 flex-col gap-2 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-96">
+    <span className="text-caption font-medium uppercase tracking-wide text-muted-foreground">{label}</span>
+    <PodcastArt src={row.thumbnail} title={row.title} className="aspect-video w-full rounded-2xl" />
+    <span className="line-clamp-1 text-body font-semibold text-foreground">{row.title}</span>
   </button>;
 }
 
@@ -99,8 +96,8 @@ export function PodcastNew() {
   const features = (ranked.length ? ranked : (latest.data ?? []).filter((row) => row.thumbnail)).slice(0, 4);
   const featureLabel = ranked.length ? t("Featured Show") : t("New Episode");
   return <>
-    {features.length ? <Shelf heading={t("Featured")}><div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-2">{features.map((row) => <FeatureCard key={row.id} row={row} label={featureLabel} onOpen={() => (ranked.length ? open.show(row) : open.episode(row))} />)}</div></Shelf> : null}
-    {ranked.length ? <Shelf heading={t("Top Shows")}><ol className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 lg:grid-cols-3">{ranked.map((row, index) => <li key={row.id} className="border-b border-border"><button type="button" onClick={() => open.show(row)} className="flex w-full items-center gap-3 py-2 text-start outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"><span className="w-6 text-center text-body font-semibold text-muted-foreground">{index + 1}</span><PodcastArt src={row.thumbnail} title={row.title} className="size-14 shrink-0 rounded-lg text-xl" /><span className="min-w-0 flex-1"><span className="block truncate text-body font-semibold text-foreground">{row.title}</span><span className="block truncate text-caption text-muted-foreground">{row.author}</span></span></button></li>)}</ol></Shelf> : null}
+    {features.length ? <Shelf heading={t("Featured")}><div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-2">{features.map((row) => <FeaturedShow key={row.id} row={row} label={featureLabel} onOpen={() => (ranked.length ? open.show(row) : open.episode(row))} />)}</div></Shelf> : null}
+    {ranked.length ? <Shelf heading={t("Top Shows")}><ol className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 lg:grid-cols-3">{ranked.map((row, index) => <li key={row.id} className="border-b border-border"><button type="button" onClick={() => open.show(row)} className="flex w-full items-center gap-3 py-2 text-start outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"><span className="w-6 text-center text-body font-semibold text-muted-foreground">{index + 1}</span><PodcastArt src={row.thumbnail} title={row.title} className="size-14 shrink-0 rounded-lg" /><span className="min-w-0 flex-1"><span className="block truncate text-body font-semibold text-foreground">{row.title}</span><span className="block truncate text-caption text-muted-foreground">{row.author}</span></span></button></li>)}</ol></Shelf> : null}
     <TileShelf heading={t("New Shows")} rows={(recommended.data ?? []).slice(0, 20)} onOpen={open.show} />
   </>;
 }
@@ -133,7 +130,7 @@ export function PodcastSearch() {
   return <div className="flex flex-col gap-4">
     <div className="flex flex-col gap-3 px-4 pt-6">
       <h1 className="text-title font-bold text-foreground">{t("Search")}</h1>
-      <div className="relative"><SearchIcon aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" /><Input type="search" value={text} onChange={(event) => setText(event.target.value)} placeholder={t("Search podcasts")} aria-label={t("Search podcasts")} autoComplete="off" /></div>
+      <Input type="search" value={text} onChange={(event) => setText(event.target.value)} placeholder={t("Search podcasts")} aria-label={t("Search podcasts")} autoComplete="off" />
       <div role="group" aria-label={t("Search in")} className="flex gap-2">
         <Button type="button" size="sm" variant={library ? "secondary" : "default"} aria-pressed={!library} onClick={() => setLibrary(false)}>{t("All Podcasts")}</Button>
         <Button type="button" size="sm" variant={library ? "default" : "secondary"} aria-pressed={library} onClick={() => setLibrary(true)}>{t("Library")}</Button>

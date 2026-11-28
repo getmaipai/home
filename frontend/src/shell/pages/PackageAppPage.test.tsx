@@ -388,6 +388,8 @@ describe("media index empty states", () => {
         }
       };
       walk(page.body);
+      // Podcasts Home draws its Up Next and show shelves from Home components (PodcastBrowse), so its schema keeps only the episode list.
+      if (paths.size === 0 && packageId === "podcasts") continue;
       if (paths.size === 0) throw new Error(`${packageId} index has no bound shelves`);
       const lastShelfEmptyText: string[] = [];
       const findLast = (nodes: unknown[]) => {

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { i18n } from "@lingui/core";
@@ -24,7 +24,8 @@ export function PodcastShowHeader({ showId }: { showId: string }) {
   const show = useQuery({ queryKey: ["podcasts", "show-header", showId], queryFn: async () => (await api.appData<Show[]>("podcasts", "directory", { scope: "show", id: showId }))[0] ?? null, enabled: showId !== "", staleTime: 30_000 });
   const row = show.data;
   const count = useQuery({ queryKey: ["podcasts", "show-count", showId], queryFn: async () => (await api.appData<unknown[]>("podcasts", "directory", { scope: "show-episodes", id: showId })).length, enabled: showId !== "", staleTime: 60_000 });
-  const tint = useArtTint(row?.thumbnail);
+  const headerRef = useRef<HTMLElement>(null);
+  useArtTint(row?.thumbnail, headerRef);
   if (show.isSuccess && !row) return <p className="px-4 pt-6 text-body text-muted-foreground">{i18n._({ id: "This show is no longer available. Search for it again or choose another show.", message: "This show is no longer available. Search for it again or choose another show." })}</p>;
   if (!row) return null;
   const refresh = async () => { await queryClient.invalidateQueries(); };
@@ -32,7 +33,7 @@ export function PodcastShowHeader({ showId }: { showId: string }) {
   const unfollow = async () => { setConfirming(false); await post("/api/plugins/podcasts/directory/remove", { source_id: row.id }); await refresh(); };
   const episodes = count.data ? (count.data === 1 ? i18n._({ id: "1 Episode", message: "1 Episode" }) : i18n._({ id: "{count} Episodes", message: "{count} Episodes", values: { count: count.data } })) : "";
   const meta = [row.author, row.genre, episodes, row.rating ? `★ ${row.rating}` : ""].filter(Boolean).join(" · ");
-  return <header data-slot="podcast-show-header" className="flex flex-col gap-4 bg-gradient-to-b from-[var(--art-tint,var(--muted))] to-background px-4 pb-4 pt-6 sm:flex-row sm:items-end" style={tint ? { "--art-tint": `color-mix(in oklab, ${tint} 35%, var(--background))` } as CSSProperties : undefined}>
+  return <header ref={headerRef} data-slot="podcast-show-header" className="flex flex-col gap-4 bg-gradient-to-b from-muted to-background px-4 pb-4 pt-6 sm:flex-row sm:items-end">
     <PodcastArt src={row.thumbnail} title={row.title} className="size-36 shrink-0 rounded-2xl shadow-lg sm:size-44" />
     <div className="flex min-w-0 flex-1 flex-col gap-2">
       <h1 className="text-title font-bold text-foreground">{row.title}</h1>
