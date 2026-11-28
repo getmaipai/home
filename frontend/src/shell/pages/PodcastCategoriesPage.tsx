@@ -23,6 +23,8 @@ export function PodcastCategoriesPage() {
       return (
         <button key={category.id} type="button" onClick={() => navigate("/apps/podcasts/search", { state: { pageState: { genre: category.id, category: category.title } } })}
           className="flex items-center gap-3 rounded-xl bg-muted p-3 text-start outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
+          {/* The tile colour comes from the category itself (set through --tile), so no theme token can name it. */}
+          {/* eslint-disable-next-line shadcn/no-arbitrary-values */}
           <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-xl bg-[var(--tile)] bg-gradient-to-b from-white/25 to-black/20 bg-blend-soft-light" style={{ "--tile": category.color } as CSSProperties}>
             {category.thumbnail ? <img src={category.thumbnail} alt="" className="size-6" /> : null}
           </span>
