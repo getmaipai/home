@@ -4351,7 +4351,7 @@ msgid "setting.companion.voice.buddy.label"
 msgstr "Buddy's voice"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:133
+#: src/shell/GlobalMiniPlayer.tsx:135
 msgid "Buffering"
 msgstr "Buffering"
 
@@ -6465,7 +6465,7 @@ msgstr "Connected over the internet"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/StackChanInstallDialog.tsx:18
-#: src/shell/GlobalMiniPlayer.tsx:133
+#: src/shell/GlobalMiniPlayer.tsx:135
 #: src/shell/pages/StatusPage.tsx:26
 msgid "Connecting"
 msgstr "Connecting"
@@ -10789,13 +10789,13 @@ msgid "setting.robot.barge_in.open_mic.label"
 msgstr "Full open-mic interruption"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:154
+#: src/shell/GlobalMiniPlayer.tsx:157
 #: src/shell/media/MusicVisualizerSection.tsx:74
 msgid "Full screen"
 msgstr "Full screen"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:152
+#: src/shell/GlobalMiniPlayer.tsx:155
 #: src/shell/media/MusicVisualizerSection.tsx:74
 msgid "Full screen visualizer"
 msgstr "Full screen visualizer"
@@ -20578,7 +20578,7 @@ msgid "Picture"
 msgstr "Picture"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:153
+#: src/shell/GlobalMiniPlayer.tsx:156
 msgid "Picture in picture"
 msgstr "Picture in picture"
 
@@ -22460,7 +22460,7 @@ msgstr "Off, Home's own engine does this. Turn on only after the Stack has been 
 #: src/apps/reminders/RemindersPage.tsx:193
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
 #: src/apps/settings/StackChanInstallDialog.tsx:147
-#: src/shell/GlobalMiniPlayer.tsx:138
+#: src/shell/GlobalMiniPlayer.tsx:140
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:32
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:100
 #: src/shell/pages/settings/HouseSettings.tsx:47
@@ -23816,7 +23816,7 @@ msgid "Seed {seed}. Take {index} of {total}."
 msgstr "Seed {seed}. Take {index} of {total}."
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:145
+#: src/shell/GlobalMiniPlayer.tsx:147
 #: src/shell/media/NowPlayingStage.tsx:179
 #: src/shell/music/MusicPlayerBar.tsx:151
 msgid "Seek"
@@ -29121,7 +29121,7 @@ msgid "This song's file is missing. Make it again."
 msgstr "This song's file is missing. Make it again."
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:138
+#: src/shell/GlobalMiniPlayer.tsx:140
 msgid "This station did not start. Check your connection, then press Retry."
 msgstr "This station did not start. Check your connection, then press Retry."
 

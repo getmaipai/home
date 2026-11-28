@@ -57,3 +57,11 @@ export function formatTimeSaved(seconds: number): string {
 export function screenReaderSkipLine(savedSeconds: number): { id: "Skipped a {mins} minute break"; values: { mins: number } } {
   return { id: "Skipped a {mins} minute break", values: { mins: Math.max(1, Math.round(savedSeconds / 60)) } };
 }
+
+const sectionNames: Record<string, string> = { ad: "Advertisement", sponsor: "Sponsor message", bumper: "Ad break jingle", selfpromo: "Promotion", intro: "Intro", outro: "Outro", recap: "Recap" };
+/** The detected section the position is inside, with its plain name, or null in the show itself. */
+export function sectionAt(plan: SkipPlan | null | undefined, positionSec: number): { range: SkipRange; label: string } | null {
+  if (!plan || plan.state !== "ready") return null;
+  const range = plan.ranges.find((entry) => entry.status !== "rejected" && positionSec >= entry.startSec && positionSec < entry.endSec);
+  return range ? { range, label: sectionNames[range.kind] ?? range.kind } : null;
+}

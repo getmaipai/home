@@ -27,3 +27,11 @@ export function SkipButton({ range, onSkip, onHear }: { range: SkipRange | null;
   const label = i18n._({ id: "Skip {kind}", message: "Skip {kind}", values: { kind: kindLabel(range.kind).toLowerCase() } });
   return <span className="inline-flex gap-1"><Button size="sm" onClick={onSkip}>{label}</Button><Button variant="ghost" size="sm" onClick={onHear}>{i18n._({ id: "Hear it anyway", message: "Hear it anyway" })}</Button></span>;
 }
+
+/** A thin colour strip under the mini player's seek bar: each detected section in its own colour, so the bar shows where the breaks are. */
+export function SkipTrack({ plan, duration }: { plan: SkipPlan | null; duration: number }) {
+  if (!plan || plan.state !== "ready" || !duration || !Number.isFinite(duration)) return null;
+  return <div aria-hidden="true" data-testid="skip-track" className="pointer-events-none absolute inset-x-0 -bottom-1.5 h-1 overflow-hidden rounded-full">
+    {plan.ranges.filter((range) => range.status !== "rejected").map((range, index) => <span key={`${range.startSec}-${index}`} title={kindLabel(range.kind)} className={`absolute inset-y-0 min-w-0.5 ${kindStyle[range.kind] ?? "bg-muted"}`} style={{ left: `${range.startSec / duration * 100}%`, width: `${Math.max(0.5, (range.endSec - range.startSec) / duration * 100)}%` }} />)}
+  </div>;
+}

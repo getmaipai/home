@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { i18n } from "@lingui/core";
-import { applySkip, formatTimeSaved, mapTime, mergeSkipToast, screenReaderSkipLine, skipSourceLabel, type SkipPlan } from "./skipPlan";
+import { applySkip, sectionAt, formatTimeSaved, mapTime, mergeSkipToast, screenReaderSkipLine, skipSourceLabel, type SkipPlan } from "./skipPlan";
 
 describe("shared skip plan", () => {
   const plan: SkipPlan = { state: "ready", ranges: [{ startSec: 10, endSec: 20, kind: "ad", status: "auto" }, { startSec: 30, endSec: 35, kind: "intro", status: "held" }], modes: { ad: "skip", intro: "skip" } };
@@ -46,5 +46,20 @@ describe("time saved label", () => {
     expect(formatTimeSaved(173)).toContain("53");
     expect(formatTimeSaved(1500)).toContain("25");
     expect(formatTimeSaved(3840)).toContain("1");
+  });
+});
+
+describe("sectionAt (the mini player's subtitle)", () => {
+  const plan = { state: "ready", ranges: [{ startSec: 10, endSec: 70, kind: "ad" }, { startSec: 100, endSec: 110, kind: "intro" }, { startSec: 200, endSec: 230, kind: "ad", status: "rejected" }] };
+  test("names the section the position is inside, in plain words", () => {
+    expect(sectionAt(plan, 30)?.label).toBe("Advertisement");
+    expect(sectionAt(plan, 105)?.label).toBe("Intro");
+  });
+  test("is empty in the show itself, past the end of a section, and inside a rejected one", () => {
+    expect(sectionAt(plan, 5)).toBeNull();
+    expect(sectionAt(plan, 70)).toBeNull();
+    expect(sectionAt(plan, 210)).toBeNull();
+    expect(sectionAt({ state: "pending", ranges: plan.ranges }, 30)).toBeNull();
+    expect(sectionAt(null, 30)).toBeNull();
   });
 });

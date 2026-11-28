@@ -24,9 +24,9 @@ import { clock } from "@/shell/media/NowPlayingStage";
 import { useArtPalette } from "@/lib/media/artPalette";
 import { START_GIVE_UP_MS, useMediaLoading } from "@/lib/media/mediaLoading";
 import { Spinner } from "@maipai/ui/src/dashboard/components/ui/spinner";
-import { SkipRanges, SkippedPill, SkipButton } from "@/shell/skip/SkipControls";
+import { SkipTrack, SkippedPill, SkipButton } from "@/shell/skip/SkipControls";
 import { useSkipPlan } from "@/shell/skip/useSkipPlan";
-import { applySkip, type SkipRange } from "@/shell/skip/skipPlan";
+import { applySkip, sectionAt, type SkipRange } from "@/shell/skip/skipPlan";
 
 /** True when the person is on the page that plays `held` right now (its watch, play, listen or read page). */
 export function onPlayPageOf(held: HoistedMedia, pathname: string, search: string, stateId: string | undefined): boolean {
@@ -91,6 +91,8 @@ export function GlobalMiniPlayer() {
   const PipIcon = getIcon("picture-in-picture"), FullIcon = getIcon("maximize");
   const playerEl = held.el;
   const activeRange = held.appId === "podcasts" ? applySkip(skip.plan, position) : null;
+  // The section being heard (Advertisement, Sponsor, Intro...) shows under the title so a person always knows why the bar is coloured.
+  const section = held.appId === "podcasts" ? sectionAt(skip.plan, position) : null;
   const skipRange = activeRange?.kind === "intro" || activeRange?.kind === "recap" || activeRange?.kind === "sponsor" ? activeRange : null;
   const doSkip = (range: SkipRange | null) => { if (!range) return; setSkipped(range); playerEl.currentTime = range.endSec; };
   const undoSkip = () => { if (skipped) { playerEl.dispatchEvent(new Event("podcast-skip-undo")); setSkipped(null); } };
@@ -103,7 +105,7 @@ export function GlobalMiniPlayer() {
   const openPlayPage = () => navigate(listening ? `/apps/news/story?id=${encodeURIComponent(listenStory!)}` : `/apps/${held.appId}/${live ? "station" : playPageOf(held.appId)}?id=${encodeURIComponent(held.id)}`, listening ? undefined : { state: { pageState: { id: held.id } } });
 
   return (
-    <div data-slot="global-mini-player" data-testid="global-mini-player" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-2 pb-2 md:inset-x-auto md:start-1/2 md:w-[min(690px,calc(100vw-7rem))] md:-translate-x-1/2 md:pb-[10px] print:hidden">
+    <div data-slot="global-mini-player" data-testid="global-mini-player" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-2 pb-2 md:start-14 md:ps-4 md:pe-4 md:pb-4 print:hidden">
       <div className="pointer-events-auto surface-float relative overflow-hidden">
         <Player
           key={held.id}
@@ -114,7 +116,7 @@ export function GlobalMiniPlayer() {
           onClose={dock.clear}
           placement="dock"
           title={held.title}
-          subtitle={held.subtitle}
+          subtitle={section ? section.label : held.subtitle}
           poster={held.poster}
           voiceover={held.appId === "audio" ? dock.voiceover : undefined}
           live={live}
@@ -141,8 +143,9 @@ export function GlobalMiniPlayer() {
               {!live && duration > 0 && Number.isFinite(duration) ? (
                 <span className="flex items-center gap-2 pe-2 text-base tabular-nums text-muted-foreground" data-testid="mini-time">
                   <span>{clock(position)}</span>
-                  <div className="w-28 lg:w-40">
+                  <div className="relative w-28 lg:w-40">
                     <Slider aria-label={i18n._({ id: "Seek", message: "Seek" })} min={0} max={duration} step={1} value={[Math.min(position, duration)]} onValueChange={(value) => { const next = Array.isArray(value) ? value[0] : value; if (typeof next === "number") playerEl.currentTime = next; }} />
+                    {held.appId === "podcasts" ? <SkipTrack plan={skip.plan} duration={duration} /> : null}
                   </div>
                   <span>{clock(duration)}</span>
                 </span>
@@ -155,7 +158,6 @@ export function GlobalMiniPlayer() {
             </>
           }
         />
-        {held.appId === "podcasts" ? <div className="absolute inset-x-2 bottom-1 pointer-events-auto"><SkipRanges plan={skip.plan} duration={duration} onSeek={(p) => { playerEl.currentTime = p; }} /></div> : null}
         {isAudio && vizOn ? <AudioVisualizer variant={variant} mode="strip" getAnalyser={getAnalyser} palette={palette} active={playing} opacity={0.4} fade className="pointer-events-none absolute inset-0 z-40 size-full grayscale" /> : null}
       </div>
       {stage ? <NowPlayingStage media={held} onClose={closeStage} /> : null}

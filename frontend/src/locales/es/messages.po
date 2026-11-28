@@ -4920,7 +4920,7 @@ msgid "setting.companion.voice.buddy.label"
 msgstr "Voz de Buddy"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:133
+#: src/shell/GlobalMiniPlayer.tsx:135
 #, needs-review
 msgid "Buffering"
 msgstr "Cargando"
@@ -7295,7 +7295,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/StackChanInstallDialog.tsx:18
-#: src/shell/GlobalMiniPlayer.tsx:133
+#: src/shell/GlobalMiniPlayer.tsx:135
 #: src/shell/pages/StatusPage.tsx:26
 #, needs-review
 msgid "Connecting"
@@ -12184,14 +12184,14 @@ msgid "setting.robot.barge_in.open_mic.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:154
+#: src/shell/GlobalMiniPlayer.tsx:157
 #: src/shell/media/MusicVisualizerSection.tsx:74
 #, needs-review
 msgid "Full screen"
 msgstr "Pantalla completa"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:152
+#: src/shell/GlobalMiniPlayer.tsx:155
 #: src/shell/media/MusicVisualizerSection.tsx:74
 #, needs-review
 msgid "Full screen visualizer"
@@ -23205,7 +23205,7 @@ msgid "Picture"
 msgstr "Imagen"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:153
+#: src/shell/GlobalMiniPlayer.tsx:156
 #, needs-review
 msgid "Picture in picture"
 msgstr "Imagen en imagen"
@@ -25327,7 +25327,7 @@ msgstr "Retirado. El MaiPai Stack ahora decide qué motor hace cada tarea, así 
 #: src/apps/reminders/RemindersPage.tsx:193
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
 #: src/apps/settings/StackChanInstallDialog.tsx:147
-#: src/shell/GlobalMiniPlayer.tsx:138
+#: src/shell/GlobalMiniPlayer.tsx:140
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:32
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:100
 #: src/shell/pages/settings/HouseSettings.tsx:47
@@ -26845,7 +26845,7 @@ msgid "Seed {seed}. Take {index} of {total}."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:145
+#: src/shell/GlobalMiniPlayer.tsx:147
 #: src/shell/media/NowPlayingStage.tsx:179
 #: src/shell/music/MusicPlayerBar.tsx:151
 #, needs-review
@@ -32761,7 +32761,7 @@ msgid "This song's file is missing. Make it again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:138
+#: src/shell/GlobalMiniPlayer.tsx:140
 #, needs-review
 msgid "This station did not start. Check your connection, then press Retry."
 msgstr "La estación no empezó. Revisa tu conexión y luego pulsa Reintentar."
