@@ -1142,17 +1142,17 @@ msgid "{pictures} and {videos}"
 msgstr "{pictures} and {videos}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:323
+#: src/shell/pages/PackageAppPage.tsx:324
 msgid "{place} is already in your list."
 msgstr "{place} is already in your list."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:334
+#: src/shell/pages/PackageAppPage.tsx:335
 msgid "{place} is your home place. Change it in Settings, Weather."
 msgstr "{place} is your home place. Change it in Settings, Weather."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:341
+#: src/shell/pages/PackageAppPage.tsx:342
 msgid "{place} removed from your list."
 msgstr "{place} removed from your list."
 
@@ -7474,7 +7474,7 @@ msgid "Could not remove that person. Check your connection and try again."
 msgstr "Could not remove that person. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:342
+#: src/shell/pages/PackageAppPage.tsx:343
 msgid "Could not remove this place."
 msgstr "Could not remove this place."
 
@@ -15330,7 +15330,7 @@ msgid "Loading voices"
 msgstr "Loading voices"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:316
+#: src/shell/pages/PackageAppPage.tsx:317
 msgid "Loading weather"
 msgstr "Loading weather"
 
@@ -20756,7 +20756,7 @@ msgstr "Pitch {value}"
 #. js-lingui-explicit-id
 #: src/shell/library/useSaveAsCharacter.tsx:49
 #: src/shell/MediaPickerDialog.tsx:76
-#: src/shell/pages/PackageAppPage.tsx:341
+#: src/shell/pages/PackageAppPage.tsx:342
 msgid "Place"
 msgstr "Place"
 
@@ -23761,9 +23761,9 @@ msgid "seconds"
 msgstr "seconds"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:382
-#: src/shell/pages/PackageAppPage.tsx:400
-#: src/shell/pages/PackageAppPage.tsx:415
+#: src/shell/pages/PackageAppPage.tsx:383
+#: src/shell/pages/PackageAppPage.tsx:401
+#: src/shell/pages/PackageAppPage.tsx:416
 msgid "Sections"
 msgstr "Sections"
 
@@ -27111,7 +27111,7 @@ msgstr "That did not send. Try again."
 #: src/shell/pages/MusicStudioView.tsx:155
 #: src/shell/pages/MusicStudioView.tsx:156
 #: src/shell/pages/MusicStudioView.tsx:159
-#: src/shell/pages/PackageAppPage.tsx:315
+#: src/shell/pages/PackageAppPage.tsx:316
 #: src/shell/pages/ProjectsPage.tsx:137
 #: src/shell/pages/RepairsPage.tsx:124
 #: src/shell/pages/settings/SettingsAreaPage.tsx:275
@@ -28976,7 +28976,7 @@ msgid "This picture becomes the element. Use the name with @ in chat or on Creat
 msgstr "This picture becomes the element. Use the name with @ in chat or on Create."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:334
+#: src/shell/pages/PackageAppPage.tsx:335
 msgid "This place"
 msgstr "This place"
 

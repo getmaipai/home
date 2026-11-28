@@ -66,7 +66,7 @@ describe("search", () => {
   });
   test("the request budget is a person's pace, not a flood", async () => {
     let refused = 0;
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 45; i++) {
       const out = await searchDirectory(`term ${i}`, deps(() => SEARCH));
       if (!out.ok) refused += 1;
     }
@@ -126,5 +126,15 @@ describe("cover art", () => {
     const deps2: DirectoryDeps = { fetch: (async () => { calls += 1; return new Response(png); }) as unknown as typeof fetch, nowMs: () => 1 };
     expect(await fetchDirectoryArt("https://evil.example.com/a.png", deps2)).toBeNull();
     expect(calls).toBe(0);
+  });
+});
+
+describe("category list", () => {
+  test("every category has a unique id and name, and a picture icon", async () => {
+    const { podcastGenreArt } = await import("./podcastGenreArt");
+    const ids = PODCAST_GENRES.map((genre) => genre.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(new Set(PODCAST_GENRES.map((genre) => genre.name)).size).toBe(ids.length);
+    for (const id of ids) expect(podcastGenreArt[id], `icon for ${id}`).toBeTruthy();
   });
 });

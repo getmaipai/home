@@ -8,25 +8,26 @@ export type DirectoryResult = { ok: true; shows: DirectoryShow[] } | { ok: false
 export interface DirectoryDeps { fetch?: typeof fetch; nowMs?: () => number }
 
 const BUCKET = "net:podcast-directory:itunes.apple.com";
-const PACE = { capacity: 5, refillPerSecond: 1 / 3 } as const;
+// Browsing categories makes two requests each (the chart, then the feed addresses), so a person clicking through them needs room; the cache keeps repeats off the network.
+const PACE = { capacity: 30, refillPerSecond: 1 } as const;
 const PAUSE_MS = 60 * 60 * 1000;
 const DOWN = "The podcast directory did not answer. Try again in a few minutes.";
 const MAX_RESULTS = 25;
 
 /** Apple podcast genre ids used by the public directory charts. */
 export const PODCAST_GENRES = [
-  { id: "1301", name: "Arts" }, { id: "1302", name: "Design" }, { id: "1303", name: "Comedy" }, { id: "1304", name: "Education" },
-  { id: "1305", name: "Kids & Family" }, { id: "1306", name: "Leisure" }, { id: "1307", name: "Health & Fitness" }, { id: "1309", name: "TV & Film" },
-  { id: "1310", name: "Music" }, { id: "1311", name: "News" }, { id: "1314", name: "Religion & Spirituality" },
-  { id: "1315", name: "Science" }, { id: "1316", name: "Sports" }, { id: "1318", name: "Technology" },
-  { id: "1321", name: "Business" }, { id: "1323", name: "Games" }, { id: "1324", name: "Society & Culture" },
-  { id: "1325", name: "Government" }, { id: "1329", name: "History" }, { id: "1489", name: "Fiction" },
+  { id: "1301", name: "Arts" }, { id: "1402", name: "Design" }, { id: "1303", name: "Comedy" }, { id: "1304", name: "Education" },
+  { id: "1305", name: "Kids & Family" }, { id: "1502", name: "Leisure" }, { id: "1512", name: "Health & Fitness" }, { id: "1309", name: "TV & Film" },
+  { id: "1310", name: "Music" }, { id: "1489", name: "News" }, { id: "1314", name: "Religion & Spirituality" },
+  { id: "1533", name: "Science" }, { id: "1545", name: "Sports" }, { id: "1318", name: "Technology" },
+  { id: "1321", name: "Business" }, { id: "1324", name: "Society & Culture" }, { id: "1511", name: "Government" },
+  { id: "1487", name: "History" }, { id: "1483", name: "Fiction" }, { id: "1488", name: "True Crime" },
 ] as const;
 
 let pausedUntil = 0;
 const CACHE_MS = 15 * 60 * 1000;
 /** A failed lookup is retried soon: one blocked or slow call must not blank the front page for the full cache time. */
-const FAILURE_CACHE_MS = 20 * 1000;
+const FAILURE_CACHE_MS = 3 * 1000;
 const cache = new Map<string, { until: number; result: DirectoryResult }>();
 // Feed addresses are usable for previews only after Apple returned them in a result.
 const approvedFeeds = new Map<string, { until: number; show: DirectoryShow }>();
