@@ -45,7 +45,7 @@ try {
     let answer = "";
     let toolCalls: string[] = [];
     if (dryRun) {
-      answer = "all" in task.expect ? task.expect.all.join(" ") : task.expect.oneOf[0]!;
+      answer = "all" in task.expect ? task.expect.all.join(" ") : ("oneOf" in task.expect ? task.expect.oneOf : task.expect.not_found)[0]!;
     } else {
       const key = readFileSync(keyFile!, "utf8").trim();
       const body = {
