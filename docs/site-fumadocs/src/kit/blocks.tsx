@@ -171,7 +171,7 @@ export function AreaCards({ areas, base, product }: { areas: Area[]; base: strin
     <div className="cards">
       {areas.map((a) => (
         <Link className="card" href={`${base}/${a.slug}`} key={a.slug}>
-          <Icon name={a.icon} />
+          <Icon paths={a.icon} />
           <b>{a.title}</b>
           <p>{a.line}</p>
           <em>Read about {a.title} &rarr;</em>
