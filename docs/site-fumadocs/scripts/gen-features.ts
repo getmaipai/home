@@ -20,6 +20,7 @@ type Data = { checkedOn: string; areas: Area[] };
 
 const root = new URL('..', import.meta.url).pathname;
 const data: Data = JSON.parse(readFileSync(join(root, 'features.json'), 'utf8'));
+const integrations: { integrations: { slug: string; related: string[] }[] } = JSON.parse(readFileSync(join(root, 'integrations.json'), 'utf8'));
 const outDir = join(root, 'content/docs/features');
 const check = process.argv.includes('--check');
 
@@ -93,6 +94,12 @@ ${rows}
 Sources: ${src}.
 `;
   }
+  const works = integrations.integrations.filter((x) => x.related.includes(a.slug)).map((x) => x.slug);
+  const worksWith = works.length ? `
+## Works with
+
+<IntegrationCards slugs={${JSON.stringify(works)}} />
+` : '';
   const relatedCards = a.related.map((r) => `  { title: ${q(r.title)}, text: ${q(r.text)}, href: ${q(link(r.docs))} },`).join('\n');
   return `---
 title: ${a.name}
@@ -117,7 +124,7 @@ ${AUTO}
 ## What it does
 
 ${list}
-${compare}
+${compare}${worksWith}
 ## Related docs
 
 <DocCards items={[

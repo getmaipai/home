@@ -2,6 +2,7 @@
   "pages": [
     "index",
     "features",
+    "integrations",
     "user",
     "admin",
     "developers",

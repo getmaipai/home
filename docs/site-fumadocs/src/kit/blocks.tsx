@@ -29,7 +29,7 @@ export function Nav({ site, stars }: { site: SiteConfig; stars: string | null })
           <img className="l-dark" src={withBase(site.logo.dark)} alt="" />
         </Link>
         <div className="links">
-          <Link href={site.featuresHref}>Features</Link>
+          <Link href={site.featuresHref}>Features</Link>          {site.integrationsHref && <Link href={site.integrationsHref}>Integrations</Link>}
           <Link href={site.docsHref}>Docs</Link>
           <a href={site.sister.href}>{site.sister.name}</a>
         </div>

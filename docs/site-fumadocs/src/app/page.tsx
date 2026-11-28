@@ -63,6 +63,9 @@ export default async function Page() {
         <AreaCards areas={areas.slice(0, 6)} base={featuresBase} product="home" />
         <p style={{ marginTop: 22 }}><Link className="btn" href={site.featuresHref}>See all {areas.length} features &rarr;</Link></p>
       </Section>
+      <Section alt eyebrow="Integrations" title="Works with the things you already run." sub="Home Assistant, Telegram, Uptime Kuma and more. Each one says what you need and what it sends out.">
+        <p><Link className="btn" href={site.integrationsHref ?? '/integrations'}>See all integrations &rarr;</Link></p>
+      </Section>
       <StackBand stackHref={site.sister.href} />
       <Sponsors />
       <Footer site={site} />

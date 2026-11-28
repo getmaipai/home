@@ -6,6 +6,7 @@ export type SiteConfig = {
   sister: { name: string; href: string };
   docsHref: string;
   featuresHref: string;
+  integrationsHref?: string; // optional: only products with an Integrations directory set it
   getStartedHref: string;
   sponsorHref: string;
   privacyHref: string;

@@ -9,6 +9,7 @@ export const site: SiteConfig = {
   sister: { name: 'Stack', href: 'https://github.com/getmaipai/stack' },
   docsHref: '/docs/user',
   featuresHref: '/features',
+  integrationsHref: '/integrations',
   getStartedHref: '/docs/user',
   sponsorHref: 'https://github.com/sponsors/getmaipai',
   privacyHref: '/docs/user',

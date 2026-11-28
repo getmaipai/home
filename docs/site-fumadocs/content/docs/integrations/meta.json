@@ -1,0 +1,15 @@
+{
+  "title": "Integrations",
+  "pages": [
+    "index",
+    "home-assistant",
+    "uptime-kuma",
+    "telegram",
+    "musicbrainz",
+    "cover-art-archive",
+    "wikimedia",
+    "hugging-face",
+    "civitai",
+    "mcp-servers"
+  ]
+}

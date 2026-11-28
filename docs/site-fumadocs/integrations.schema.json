@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MaiPai Home integrations",
+  "description": "Single source for the Integrations directory and the one page per integration. Edit integrations.json, then run: bun scripts/gen-integrations.ts",
+  "type": "object",
+  "required": ["checkedOn", "categories", "integrations"],
+  "properties": {
+    "checkedOn": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "categories": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "object", "required": ["id", "name"], "properties": { "id": { "type": "string" }, "name": { "type": "string" } } }
+    },
+    "integrations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["slug", "name", "category", "icon", "card", "headline", "lead", "status", "statusNote", "does", "need", "sends", "docs", "guide", "related", "evidence"],
+        "properties": {
+          "slug": { "type": "string", "pattern": "^[a-z-]+$" },
+          "name": { "type": "string" },
+          "category": { "type": "string", "description": "A categories id" },
+          "icon": { "type": "string", "description": "Inner SVG markup, 24 by 24 viewBox" },
+          "card": { "type": "string", "description": "One line for the directory card" },
+          "headline": { "type": "object", "required": ["before", "hl", "after"], "properties": { "before": { "type": "string" }, "hl": { "type": "string" }, "after": { "type": "string" } } },
+          "lead": { "type": "string" },
+          "status": { "enum": ["Shipped", "Preview", "Planned"] },
+          "statusNote": { "type": "string" },
+          "does": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "need": {
+            "type": "object",
+            "required": ["account", "token", "who"],
+            "properties": { "account": { "type": "string" }, "token": { "type": "string" }, "who": { "type": "string", "description": "Who switches it on" } }
+          },
+          "sends": {
+            "type": "object",
+            "required": ["leavesHome", "where", "what", "when"],
+            "properties": { "leavesHome": { "type": "boolean" }, "where": { "type": "string" }, "what": { "type": "string" }, "when": { "type": "string" } }
+          },
+          "docs": { "type": "array", "items": { "type": "object", "required": ["title", "href"], "properties": { "title": { "type": "string" }, "href": { "type": "string", "description": "Docs path, no leading slash" } } } },
+          "guide": { "type": "string" },
+          "related": { "type": "array", "items": { "type": "string" }, "description": "Feature area slugs from features.json that link here" },
+          "evidence": { "type": "string", "description": "Code path or backlog id that proves the status. Not rendered." }
+        }
+      }
+    }
+  }
+}

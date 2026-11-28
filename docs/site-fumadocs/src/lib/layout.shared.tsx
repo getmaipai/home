@@ -9,6 +9,7 @@ export function baseOptions(): BaseLayoutProps {
     githubUrl: `https://github.com/${site.repo.user}/${site.repo.repo}`,
     links: [
       { text: 'Features', url: site.featuresHref },
+      ...(site.integrationsHref ? [{ text: 'Integrations', url: site.integrationsHref }] : []),
       { text: 'Docs', url: site.docsHref },
       { text: site.sister.name, url: site.sister.href, external: true },
     ],

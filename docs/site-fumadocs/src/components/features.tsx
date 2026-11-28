@@ -4,7 +4,7 @@ import shots from '../../screenshots.json';
 type Area = (typeof data.areas)[number];
 const areas = data.areas as Area[];
 
-function Icon({ d }: { d: string }) {
+export function Icon({ d }: { d: string }) {
   return (
     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden dangerouslySetInnerHTML={{ __html: d }} />
   );
@@ -50,7 +50,7 @@ type Visual = { kind: 'screen' | 'illustration'; id?: string; alt: string };
 
 // Real screen from the seeded demo household when one exists, otherwise a drawn
 // illustration, labeled as one.
-function Visual({ visual, icon, items, area }: { visual: Visual; icon: string; items: string[]; area: string }) {
+export function Visual({ visual, icon, items, area }: { visual: Visual; icon: string; items: string[]; area: string }) {
   const s = visual.kind === 'screen' && visual.id ? (shots as Record<string, { file: string }>)[visual.id] : undefined;
   if (s) {
     return (
