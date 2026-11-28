@@ -236,7 +236,7 @@
         "leavesHome": true,
         "where": "Hugging Face (huggingface.co).",
         "what": "The search an admin types, the name of the file, and your home's internet address. Nothing anyone in the house said, asked or saved.",
-        "when": "Only when an admin searches or adds a style."
+        "when": "Off until an admin switches it on. After that, only when an admin searches or adds a style."
       },
       "docs": [
         { "title": "Make and edit pictures", "href": "user/everyday-use/make-and-edit-pictures" },
@@ -255,7 +255,7 @@
       "headline": { "before": "A bigger shelf of ", "hl": "styles", "after": "." },
       "lead": "An admin can search Civitai for styles and add them next to the ones from Hugging Face.",
       "status": "Shipped",
-      "statusNote": "Works today. Only admins add styles, and an admin can switch Civitai off.",
+      "statusNote": "Works today. Off until an admin switches it on. Only admins add styles.",
       "does": [
         "Searches Civitai for picture and video styles when an admin asks.",
         "Each style shows what it is, its licence and its size before you add it.",
@@ -270,14 +270,14 @@
         "leavesHome": true,
         "where": "Civitai (civitai.com).",
         "what": "The search an admin types, the style requested, and your home's internet address. Nothing anyone in the house said, asked or saved.",
-        "when": "Only when an admin searches or adds a style."
+        "when": "Off until an admin switches it on. After that, only when an admin searches or adds a style."
       },
       "docs": [
         { "title": "Make and edit pictures", "href": "user/everyday-use/make-and-edit-pictures" }
       ],
       "guide": "user/everyday-use/make-and-edit-pictures",
       "related": ["pictures", "video"],
-      "evidence": "backend/src/settings/pictureKeys.ts generation.styles.civitai and civitai_key; docs/user/pictures.md line 68. The code default is on, the en-US help text and the site page say off: not stated on this page."
+      "evidence": "backend/src/settings/pictureKeys.ts generation.styles.civitai and civitai_key; docs/user/pictures.md line 68. Default off (2026-11-28): the code, the en-US help text and docs/user/pictures.md agree."
     },
     {
       "slug": "mcp-servers",

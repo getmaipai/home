@@ -152,6 +152,11 @@ export function platformConnections(): PrivacyConnection[] {
       when: "the first time someone uses streaming speech input, when Home downloads its small voice-activity model to cut speech into sentences; speech recognition runs on the Stack",
       what: DOWNLOAD_CARRIES,
     }),
+    // Off by default (2026-11-28): the row exists only once an admin switched Civitai on.
+    row("platform:civitai-styles", getHouseholdSettingValue("generation.styles.civitai") === true ? "civitai.com" : null, {
+      when: "when an admin searches Civitai for a style or installs one, and only while Civitai is switched on in Settings, Pictures, videos and music, Styles",
+      what: "the search an admin typed or the style requested, and your home's internet address. Nothing anyone in the house said, asked, or saved.",
+    }),
     row("platform:coding-model-download", codingVisible ? "Hugging Face or the mirror chosen in Stack settings" : null, {
       when: "once, when an admin installs the coding model and its Splash draft",
       what: "the file request and your home's internet address. Nothing anyone in the house said, asked, or saved.",

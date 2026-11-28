@@ -21,8 +21,8 @@ describe("settings registry and the spec's areas", () => {
     expect(key?.help).toContain("key itself is never stored");
   });
 
-  test("Civitai search is on by default and names its on-demand contact", () => {
-    expect(getRegistry().find((entry) => entry.key === "generation.styles.civitai")).toMatchObject({ default: true, help: expect.stringContaining("only when an admin searches or installs") });
+  test("Civitai is off by default and says nothing leaves until an admin switches it on", () => {
+    expect(getRegistry().find((entry) => entry.key === "generation.styles.civitai")).toMatchObject({ default: false, help: expect.stringContaining("Off until") });
   });
 
   test("every key's group is the one the pinned spec's keys.json carries", () => {

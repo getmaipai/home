@@ -5,7 +5,7 @@ import { privacyConnections, platformConnections, pluginConnections, offlinePlug
 import { ROBOT_ASSETS } from "@/lib/robotAssets";
 import { listPackageIds, loadPackage } from "@/lib/plugins";
 import type { PrivacyConnection } from "@/wire";
-import { __resetSettingsCacheForTests, setHouseholdSettingValue } from "@/lib/settings";
+import { __resetSettingsCacheForTests, setHouseholdSettingValue, getHouseholdSettingValue } from "@/lib/settings";
 import { spyOn } from "bun:test";
 
 describe("Shazam privacy row", () => {
@@ -21,6 +21,22 @@ describe("Shazam privacy row", () => {
     const switchSpy = spyOn(await import("@/lib/music/identify"), "shazamEnabled").mockReturnValue(false);
     expect(platformConnections().some((c) => c.id === "platform:music-identify-shazam")).toBe(false);
     switchSpy.mockRestore();
+  });
+});
+
+describe("Civitai privacy row and default", () => {
+  test("off by default: no row; a stored on stays on and lists the row; a stored off hides it", () => {
+    resetDb(); __resetSettingsCacheForTests();
+    expect(getHouseholdSettingValue("generation.styles.civitai")).toBe(false);
+    expect(platformConnections().some((c) => c.id === "platform:civitai-styles")).toBe(false);
+    setHouseholdSettingValue("generation.styles.civitai", true);
+    __resetSettingsCacheForTests();
+    expect(getHouseholdSettingValue("generation.styles.civitai")).toBe(true);
+    const found = platformConnections().find((c) => c.id === "platform:civitai-styles")!;
+    expect(found.destination).toBe("civitai.com"); expect(found.when).toContain("admin");
+    setHouseholdSettingValue("generation.styles.civitai", false);
+    __resetSettingsCacheForTests();
+    expect(platformConnections().some((c) => c.id === "platform:civitai-styles")).toBe(false);
   });
 });
 
