@@ -22,12 +22,11 @@ export function PodcastSegmentsPage({ person, id }: { person: Roster; id: string
   const missing = useMutation({ mutationFn: (range: { start: number; end: number }) => api.reportMissingPodcastAd(id, range), onSuccess: () => { setMessage(i18n._({ id: "Missed ad report sent to Stack.", message: "Missed ad report sent to Stack." })); setPendingRange(null); void queryClient.invalidateQueries({ queryKey: ["podcast-segments", id] }); }, onError: () => setMessage(i18n._({ id: "Stack could not save that report. Retry to send the marked range.", message: "Stack could not save that report. Retry to send the marked range." })) });
   const canReview = person.age_band === "adult";
   if (!canReview) return null;
-  if (query.isPending) return <p role="status">{i18n._({ id: "Loading episode segments…", message: "Loading episode segments…" })}</p>;
-  if (query.isError) return <p className="text-body text-muted-foreground">{i18n._({ id: "Ad skipping details could not be loaded. The episode plays normally.", message: "Ad skipping details could not be loaded. The episode plays normally." })}</p>;
+  // Nothing is said about ad skipping until there are detected breaks to show: a person who is not using it is not told about a service
+  // that is off, still loading, busy or unavailable. Problems show up where a person acts (correcting a break), not as a banner here.
+  if (query.isPending || query.isError) return null;
   const data = query.data;
-  if (!data || data.state === "not_processed") return <p className="text-body text-muted-foreground">{i18n._({ id: "This episode has not been checked for ads yet.", message: "This episode has not been checked for ads yet." })}</p>;
-  if (data.state === "queued" || data.state === "processing") return <p role="status" className="text-body text-muted-foreground">{i18n._({ id: "Checking this episode for ads. You can keep listening.", message: "Checking this episode for ads. You can keep listening." })}</p>;
-  if (data.state === "offline" || data.state === "unavailable") return <p className="text-body text-muted-foreground">{i18n._({ id: "Ad skipping is not available right now, so this episode has no skip marks. It plays normally.", message: "Ad skipping is not available right now, so this episode has no skip marks. It plays normally." })}</p>;
+  if (!data || data.state === "not_processed" || data.state === "queued" || data.state === "processing" || data.state === "offline" || data.state === "unavailable") return null;
   const segments = [...(data.segments ?? [])].sort((a, b) => a.start - b.start);
   const saveMissingRange = (end: number) => {
     if (markStart === null || end <= markStart) { setMessage(i18n._({ id: "Mark an end time after the start time, then send the range.", message: "Mark an end time after the start time, then send the range." })); return; }

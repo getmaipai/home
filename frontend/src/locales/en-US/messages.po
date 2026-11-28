@@ -2057,17 +2057,7 @@ msgid "setting.podcasts.skip.ad.shows.label"
 msgstr "ad show overrides"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:26
-msgid "Ad skipping details could not be loaded. The episode plays normally."
-msgstr "Ad skipping details could not be loaded. The episode plays normally."
-
-#. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:30
-msgid "Ad skipping is not available right now, so this episode has no skip marks. It plays normally."
-msgstr "Ad skipping is not available right now, so this episode has no skip marks. It plays normally."
-
-#. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:45
+#: src/shell/pages/PodcastSegmentsPage.tsx:44
 msgid "Ad start marked. Listen to its end, then mark the end."
 msgstr "Ad start marked. Listen to its end, then mark the end."
 
@@ -4516,7 +4506,7 @@ msgstr "Can use it now"
 #: src/shell/pages/CompanionAudienceDialog.tsx:64
 #: src/shell/pages/CompanionsPage.tsx:187
 #: src/shell/pages/FilesPage.tsx:436
-#: src/shell/pages/PodcastSegmentsPage.tsx:45
+#: src/shell/pages/PodcastSegmentsPage.tsx:44
 #: src/shell/pages/settings/SettingField.tsx:149
 #: src/shell/pages/settings/SettingField.tsx:268
 #: src/shell/pages/settings/SettingsRenderer.tsx:179
@@ -5218,11 +5208,6 @@ msgstr "Checking the connection"
 #: src/shell/pages/FilesPage.tsx:210
 msgid "Checking the picture. This can take a minute."
 msgstr "Checking the picture. This can take a minute."
-
-#. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:29
-msgid "Checking this episode for ads. You can keep listening."
-msgstr "Checking this episode for ads. You can keep listening."
 
 #. js-lingui-explicit-id
 #: src/apps/setup/SetupWizard.tsx:60
@@ -6431,7 +6416,7 @@ msgstr "Computers, phones, the internet, software, artificial intelligence, gadg
 #: src/apps/code/SessionTabs.tsx:31
 #: src/apps/settings/TwoStepSignInSection.tsx:50
 #: src/shell/components/DataTableRowActions.tsx:57
-#: src/shell/pages/PodcastSegmentsPage.tsx:43
+#: src/shell/pages/PodcastSegmentsPage.tsx:42
 #: src/shell/pages/settings/HouseSettings.tsx:50
 #: src/shell/pages/settings/SettingsRenderer.tsx:189
 #: src/shell/pages/UpdatesPage.tsx:202
@@ -8721,7 +8706,7 @@ msgid "Detect speakers"
 msgstr "Detect speakers"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:38
+#: src/shell/pages/PodcastSegmentsPage.tsx:37
 msgid "Detected breaks"
 msgstr "Detected breaks"
 
@@ -9594,7 +9579,7 @@ msgid "Environment"
 msgstr "Environment"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:37
+#: src/shell/pages/PodcastSegmentsPage.tsx:36
 msgid "Episode segments"
 msgstr "Episode segments"
 
@@ -15100,11 +15085,6 @@ msgid "Loading engines"
 msgstr "Loading engines"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:25
-msgid "Loading episode segments…"
-msgstr "Loading episode segments…"
-
-#. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:491
 msgid "Loading faded memories…"
 msgstr "Loading faded memories…"
@@ -16384,7 +16364,7 @@ msgid "Mark all-ages"
 msgstr "Mark all-ages"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:33
+#: src/shell/pages/PodcastSegmentsPage.tsx:32
 msgid "Mark an end time after the start time, then send the range."
 msgstr "Mark an end time after the start time, then send the range."
 
@@ -16394,7 +16374,7 @@ msgid "Mark ready"
 msgstr "Mark ready"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:45
+#: src/shell/pages/PodcastSegmentsPage.tsx:44
 msgid "Marked range cleared."
 msgstr "Marked range cleared."
 
@@ -16813,7 +16793,7 @@ msgid "Missed ad report sent to Stack."
 msgstr "Missed ad report sent to Stack."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:45
+#: src/shell/pages/PodcastSegmentsPage.tsx:44
 msgid "Missed an ad"
 msgstr "Missed an ad"
 
@@ -17863,7 +17843,7 @@ msgid "No book for children or teens is removed."
 msgstr "No book for children or teens is removed."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:44
+#: src/shell/pages/PodcastSegmentsPage.tsx:43
 msgid "No breaks were found in this episode."
 msgstr "No breaks were found in this episode."
 
@@ -20867,7 +20847,7 @@ msgid "setting.ui.enrollment_sounds.help"
 msgstr "Play soft sounds during face enrollment as the camera finds your face, then a chime when a photo is taken."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:43
+#: src/shell/pages/PodcastSegmentsPage.tsx:42
 msgid "Play this range"
 msgstr "Play this range"
 
@@ -22490,7 +22470,7 @@ msgid "Retry"
 msgstr "Retry"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:45
+#: src/shell/pages/PodcastSegmentsPage.tsx:44
 msgid "Retry missed-ad report"
 msgstr "Retry missed-ad report"
 
@@ -23935,7 +23915,7 @@ msgid "api.error.file_edit_nothing"
 msgstr "Send a new name or a keep setting, then save again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:45
+#: src/shell/pages/PodcastSegmentsPage.tsx:44
 msgid "Send marked range"
 msgstr "Send marked range"
 
@@ -28881,11 +28861,6 @@ msgid "This device's camera"
 msgstr "This device's camera"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:28
-msgid "This episode has not been checked for ads yet."
-msgstr "This episode has not been checked for ads yet."
-
-#. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:176
 msgid "This example is too long to pin. Shorten it to 60 characters or fewer."
 msgstr "This example is too long to pin. Shorten it to 60 characters or fewer."
@@ -29172,7 +29147,7 @@ msgid "This voice engine has one built-in voice. To give this synth another, add
 msgstr "This voice engine has one built-in voice. To give this synth another, add a voice from a short recording in Settings, Voices."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:43
+#: src/shell/pages/PodcastSegmentsPage.tsx:42
 msgid "This was wrong"
 msgstr "This was wrong"
 
