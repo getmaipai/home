@@ -9,6 +9,7 @@ import { useAudioRegistration } from "@/shell/audioSessionContext";
 import type { AudioChapter, AudioItem, AudioKind } from "@/shell/audioSession";
 import { useSkipPlan } from "@/shell/skip/useSkipPlan";
 import { applySkip, formatTimeSaved, mergeSkipToast, type SkipRange, type SkipToastBatch } from "@/shell/skip/skipPlan";
+import { adSaved, useSkipAdsThisPlay, withAdsSkipped } from "@/shell/skip/playSkip";
 import { i18n } from "@lingui/core";
 import { useToast } from "@maipai/ui/src/primitives/Toast";
 
@@ -50,6 +51,14 @@ interface RegistrationProps { appId: string; mediaId: string | null; element: HT
 function RegisteredPlayer({ appId, mediaId, element, next, liveSubtitle }: Omit<RegistrationProps, "adultOnly">) {
   const skip = useSkipPlan(appId === "podcasts" ? mediaId : null);
   const refreshSkip = skip.refresh;
+  // AD-STATS-01: "Play without ads" and "Skip ads this time" turn ad skipping on for this play only; nothing in settings changes.
+  const [adsThisPlay] = useSkipAdsThisPlay(appId === "podcasts" ? mediaId : null);
+  const plan = useMemo(() => (adsThisPlay ? withAdsSkipped(skip.plan) ?? null : skip.plan), [adsThisPlay, skip.plan]);
+  // AD-STATS-01: tell the hub which ad breaks this player really skipped (it counts the plan's own length), and which ones Undo gave back.
+  const reportSkip = useCallback((body: { start_sec: number; end_sec?: number; undone?: boolean }) => {
+    if (!mediaId) return;
+    void api.reportPodcastAdSkip(mediaId, body).then((answer) => adSaved.set(mediaId, answer.skipped_seconds)).catch(() => undefined);
+  }, [mediaId]);
   const { push } = useToast();
   const pushRef = useRef(push); pushRef.current = push;
   const lastSkip = useRef<SkipRange | null>(null);
@@ -58,12 +67,13 @@ function RegisteredPlayer({ appId, mediaId, element, next, liveSubtitle }: Omit<
   const batchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const undo = useCallback(() => {
     if (!element || !lastSkip.current || !batch.current) return;
+    reportSkip({ start_sec: batch.current.undoRange.startSec, end_sec: batch.current.replayEnd, undone: true });
     element.currentTime = batch.current.undoRange.startSec;
     replayEnd.current = batch.current.replayEnd;
     lastSkip.current = null; batch.current = null;
     element.play().catch(() => {});
     element.dispatchEvent(new Event("podcast-skip-undone"));
-  }, [element]);
+  }, [element, reportSkip]);
   useEffect(() => {
     if (!element) return;
     const onUndo = () => undo();
@@ -77,9 +87,10 @@ function RegisteredPlayer({ appId, mediaId, element, next, liveSubtitle }: Omit<
         if (element.currentTime >= replayEnd.current) replayEnd.current = null;
         else return;
       }
-      const range = applySkip(skip.plan, element.currentTime);
+      const range = applySkip(plan, element.currentTime);
       if (!range) return;
       lastSkip.current = range;
+      reportSkip({ start_sec: range.startSec, end_sec: range.endSec });
       batch.current = mergeSkipToast(batch.current, range, Date.now());
       const currentBatch = batch.current;
       element.dispatchEvent(new CustomEvent("podcast-skip-announced", { detail: { ...range, startSec: currentBatch.undoRange.startSec, endSec: currentBatch.replayEnd, savedSeconds: currentBatch.savedSeconds } }));
@@ -90,7 +101,7 @@ function RegisteredPlayer({ appId, mediaId, element, next, liveSubtitle }: Omit<
     };
     element.addEventListener("timeupdate", onTime);
     return () => { element.removeEventListener("timeupdate", onTime); if (batchTimer.current) clearTimeout(batchTimer.current); };
-  }, [appId, element, skip.plan]);
+  }, [appId, element, plan, reportSkip]);
   useEffect(() => {
     if (!element || appId !== "podcasts") return;
     const onPlan = () => { void refreshSkip(); };

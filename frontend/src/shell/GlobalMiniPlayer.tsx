@@ -28,6 +28,7 @@ import { SkipTrack, SkippedPill, SkipButton } from "@/shell/skip/SkipControls";
 import { useSkipPlan } from "@/shell/skip/useSkipPlan";
 import { SkipPrepStatus } from "@/shell/skip/SkipPrepStatus";
 import { applySkip, sectionAt, type SkipRange } from "@/shell/skip/skipPlan";
+import { useAdSaved, useSkipAdsThisPlay, withAdsSkipped } from "@/shell/skip/playSkip";
 
 /** True when the person is on the page that plays `held` right now (its watch, play, listen or read page). */
 export function onPlayPageOf(held: HoistedMedia, pathname: string, search: string, stateId: string | undefined): boolean {
@@ -80,6 +81,11 @@ export function GlobalMiniPlayer() {
   // Hooks stay above the early return below so their order never changes between renders.
   const skip = useSkipPlan(held?.appId === "podcasts" ? held.id : null);
   const [skipped, setSkipped] = useState<SkipRange | null>(null);
+  // AD-STATS-01: "Skip ads this time" turns skipping on for this play only (nothing in settings changes); "Saved 6:12" is the ad time skipped in this episode so far.
+  const podcastId = held?.appId === "podcasts" ? held.id : null;
+  const [adsThisPlay, setAdsThisPlay] = useSkipAdsThisPlay(podcastId);
+  const adSaved = useAdSaved(podcastId, skip.plan?.ad?.skipped_seconds);
+  const shownPlan = adsThisPlay ? withAdsSkipped(skip.plan) ?? null : skip.plan;
   const el = held?.el ?? null;
   useEffect(() => {
     if (!el || held?.appId !== "podcasts") return;
@@ -91,9 +97,9 @@ export function GlobalMiniPlayer() {
 
   const PipIcon = getIcon("picture-in-picture"), FullIcon = getIcon("maximize");
   const playerEl = held.el;
-  const activeRange = held.appId === "podcasts" ? applySkip(skip.plan, position) : null;
+  const activeRange = held.appId === "podcasts" ? applySkip(shownPlan, position) : null;
   // The section being heard (Advertisement, Sponsor, Intro...) shows under the title so a person always knows why the bar is coloured.
-  const section = held.appId === "podcasts" ? sectionAt(skip.plan, position) : null;
+  const section = held.appId === "podcasts" ? sectionAt(shownPlan, position) : null;
   const skipRange = activeRange?.kind === "intro" || activeRange?.kind === "recap" || activeRange?.kind === "sponsor" ? activeRange : null;
   const doSkip = (range: SkipRange | null) => { if (!range) return; setSkipped(range); playerEl.currentTime = range.endSec; };
   const undoSkip = () => { if (skipped) { playerEl.dispatchEvent(new Event("podcast-skip-undo")); setSkipped(null); } };
@@ -129,7 +135,9 @@ export function GlobalMiniPlayer() {
           }}
           actionsSlot={
             <>
-              {held.appId === "podcasts" ? <><SkippedPill range={skipped} onUndo={undoSkip} /><SkipButton range={skipRange} onSkip={() => doSkip(skipRange)} onHear={() => { if (skipRange) playerEl.currentTime = skipRange.startSec; }} /><SkipPrepStatus watch={skip.watch} onRetry={() => void skip.retry()} /></> : null}
+              {held.appId === "podcasts" ? <><SkippedPill range={skipped} onUndo={undoSkip} /><SkipButton range={skipRange} onSkip={() => doSkip(skipRange)} onHear={() => { if (skipRange) playerEl.currentTime = skipRange.startSec; }} /><SkipPrepStatus watch={skip.watch} onRetry={() => void skip.retry()} />
+                {adSaved > 0 ? <span data-testid="mini-ad-saved" className="whitespace-nowrap pe-2 text-base tabular-nums text-muted-foreground">{i18n._({ id: "Saved {time}", message: "Saved {time}", values: { time: clock(adSaved) } })}</span> : null}
+                {skip.plan?.ad?.can_play_clean ? <Button variant={adsThisPlay ? "secondary" : "ghost"} size="sm" aria-pressed={adsThisPlay} data-testid="mini-skip-ads-once" onClick={() => setAdsThisPlay(!adsThisPlay)}>{i18n._({ id: "Skip ads this time", message: "Skip ads this time" })}</Button> : null}</> : null}
               {waiting.loading ? (
                 <span role="status" data-testid="mini-loading" className="flex items-center gap-2 pe-2 text-base text-muted-foreground">
                   <Spinner aria-hidden="true" role="presentation" />
@@ -146,7 +154,7 @@ export function GlobalMiniPlayer() {
                   <span>{clock(position)}</span>
                   <div className="relative w-28 lg:w-40">
                     <Slider aria-label={i18n._({ id: "Seek", message: "Seek" })} min={0} max={duration} step={1} value={[Math.min(position, duration)]} onValueChange={(value) => { const next = Array.isArray(value) ? value[0] : value; if (typeof next === "number") playerEl.currentTime = next; }} />
-                    {held.appId === "podcasts" ? <SkipTrack plan={skip.plan} duration={duration} /> : null}
+                    {held.appId === "podcasts" ? <SkipTrack plan={shownPlan} duration={duration} /> : null}
                   </div>
                   <span>{clock(duration)}</span>
                 </span>

@@ -28,6 +28,7 @@ import {
   podcastSegmentLinks,
   podcastSegmentRecords,
   podcastWatchEpisodes,
+  podcastAdSkips,
   podcastWatches,
   podcastShowKeys,
   alarms,
@@ -258,6 +259,7 @@ export function resetDb(): void {
   installFakeLoraStack(); // STACK-LORAS-01: the Stack holds the library; every test starts with an empty fake one
   db.delete(podcastSegmentLinks).run();
   db.delete(podcastSegmentRecords).run();
+  db.delete(podcastAdSkips).run();
   db.delete(podcastWatchEpisodes).run();
   db.delete(podcastWatches).run();
   __resetPodcastWatchForTests();

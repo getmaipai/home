@@ -4,6 +4,10 @@
 // the Stack's exact copy into the household file store and stores the segment record by that file hash, so the existing skip plan applies.
 // Until then, and whenever skipping is Off, an episode streams live from the publisher with no skipping.
 //
+// AD-STATS-01: one more way in. An adult may ask for ONE episode of a followed show whose skipping is Off ("Analyse and skip ads"). That marks the
+// episode `requested`; while a request is open the show is watched for that episode alone (no backfill, the slowest interval), and the watch is
+// deleted again once the copy is adopted. Off still registers nothing by itself.
+//
 // A Stack that cannot be reached is not an alarm: the wish stays in `podcast_watches` and is retried with a growing pause.
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { MediaSegmentsSchema } from "@maipai/spec/media/ts/segments.js";
@@ -91,10 +95,10 @@ export function forgetShowMode(sourceId: string): void {
 
 // ---- which shows should be watched -------------------------------------------------------------------------------------------------
 
-interface Wanted { sourceId: string; feedUrl: string }
+interface Wanted { sourceId: string; feedUrl: string; onDemand?: boolean }
 
-function followedFeedShows(): Wanted[] {
-  const out: Wanted[] = [];
+function followedFeedShows(): Array<{ sourceId: string; feedUrl: string }> {
+  const out: Array<{ sourceId: string; feedUrl: string }> = [];
   for (const row of db.select().from(mediaSources).where(and(eq(mediaSources.kind, "feed"), isNull(mediaSources.deletedAt))).all()) {
     if (row.paused || !row.feedId) continue;
     const feed = getFeed(row.feedId);
@@ -103,7 +107,34 @@ function followedFeedShows(): Wanted[] {
   return out;
 }
 
-const wantedNow = (): Wanted[] => followedFeedShows().filter((show) => watchModeFor(show.sourceId) === "on");
+// ---- one episode asked for by a person (AD-STATS-01) -------------------------------------------------------------------------------
+
+const DAY_MS = 86_400_000;
+/** A request that failed stays a day (so "Try again" is there), any other a week; then it is forgotten and the show's watch can go. */
+function requestIsOpen(row: { requested: boolean; state: string; updatedAt: string }): boolean {
+  if (!row.requested) return false;
+  const age = Date.now() - Date.parse(row.updatedAt);
+  return Number.isFinite(age) ? age < (row.state === "failed" ? DAY_MS : 7 * DAY_MS) : false;
+}
+const openRequests = () => db.select().from(podcastWatchEpisodes).where(eq(podcastWatchEpisodes.requested, true)).all().filter(requestIsOpen);
+const requestedSources = (): Set<string> => new Set(openRequests().map((row) => row.sourceId));
+
+/** Forget requests nobody is waiting for any more (they stop holding a watch open). */
+function expireRequests(): void {
+  for (const row of db.select().from(podcastWatchEpisodes).where(eq(podcastWatchEpisodes.requested, true)).all()) {
+    if (!requestIsOpen(row)) db.update(podcastWatchEpisodes).set({ requested: false }).where(and(eq(podcastWatchEpisodes.sourceId, row.sourceId), eq(podcastWatchEpisodes.guid, row.guid))).run();
+  }
+}
+
+const wantedNow = (): Wanted[] => {
+  const asked = requestedSources();
+  const out: Wanted[] = [];
+  for (const show of followedFeedShows()) {
+    if (watchModeFor(show.sourceId) === "on") out.push({ ...show, onDemand: false });
+    else if (asked.has(show.sourceId)) out.push({ ...show, onDemand: true });
+  }
+  return out;
+};
 
 const CALM_WAIT = "The Stack is not answering just now. This will start by itself when it is back.";
 const now = () => new Date().toISOString();
@@ -144,16 +175,20 @@ export function queueWatchReconcile(): void {
 
 async function reconcileOnce(force: boolean): Promise<ReconcileResult> {
   const result: ReconcileResult = { registered: 0, deleted: 0, waiting: 0 };
+  expireRequests();
   const wanted = new Map(wantedNow().map((show) => [show.feedUrl, show]));
   const stamp = now();
-  const interval = watchIntervalMin();
+  // A show watched only because a person asked for one episode looks at nothing else: no backfill, the slowest interval.
+  const intervalOf = (show: Wanted): WatchInterval => show.onDemand ? 1440 : watchIntervalMin();
+  const backfillOf = (show: Wanted): number => show.onDemand ? 0 : backfillCount();
   const rows = db.select().from(podcastWatches).all();
   for (const row of rows) if (row.want === "on" && !wanted.has(row.feedUrl)) db.update(podcastWatches).set({ want: "off", attempts: 0, updatedAt: stamp }).where(eq(podcastWatches.feedUrl, row.feedUrl)).run();
   for (const [feedUrl, show] of wanted) {
     const row = rows.find((entry) => entry.feedUrl === feedUrl);
-    if (!row) db.insert(podcastWatches).values({ feedUrl, sourceId: show.sourceId, want: "on", intervalMin: interval, backfill: backfillCount(), updatedAt: stamp }).run();
-    else if (row.want !== "on" || row.intervalMin !== interval || row.sourceId !== show.sourceId) {
-      db.update(podcastWatches).set({ want: "on", sourceId: show.sourceId, intervalMin: interval, attempts: 0, ...(row.want !== "on" ? { registeredInterval: null } : {}), updatedAt: stamp }).where(eq(podcastWatches.feedUrl, feedUrl)).run();
+    const interval = intervalOf(show), backfill = backfillOf(show);
+    if (!row) db.insert(podcastWatches).values({ feedUrl, sourceId: show.sourceId, want: "on", intervalMin: interval, backfill, updatedAt: stamp }).run();
+    else if (row.want !== "on" || row.intervalMin !== interval || row.sourceId !== show.sourceId || row.backfill !== backfill) {
+      db.update(podcastWatches).set({ want: "on", sourceId: show.sourceId, intervalMin: interval, backfill, attempts: 0, ...(row.want !== "on" || row.backfill !== backfill ? { registeredInterval: null } : {}), updatedAt: stamp }).where(eq(podcastWatches.feedUrl, feedUrl)).run();
     }
   }
   for (const row of db.select().from(podcastWatches).all()) {
@@ -274,14 +309,14 @@ export async function adoptEpisode(sourceId: string, guid: string): Promise<"ado
     if (!row || row.state !== "ready" || !sha) return "waiting";
     const item = itemFor(sourceId, guid, row.enclosureUrl);
     const source = db.select().from(mediaSources).where(and(eq(mediaSources.id, sourceId), isNull(mediaSources.deletedAt))).get();
-    if (!item || !source || source.paused || watchModeFor(sourceId) !== "on") return "waiting";
+    if (!item || !source || source.paused || (watchModeFor(sourceId) !== "on" && !requestIsOpen(row))) return "waiting";
     const mark = (set: Partial<typeof podcastWatchEpisodes.$inferInsert>) => db.update(podcastWatchEpisodes).set({ mediaItemId: item.id, updatedAt: now(), ...set }).where(and(eq(podcastWatchEpisodes.sourceId, sourceId), eq(podcastWatchEpisodes.guid, guid))).run();
     const client = getStackClient();
     if (!client.fetchSegmentSource || !client.segmentRecord) return "waiting";
     let file = item.locFileId ? db.select().from(attachments).where(eq(attachments.id, item.locFileId)).get() : undefined;
     if (!(file && file.sha256 === sha && file.origin === "fetched")) {
       // A copy a person saved on purpose stays theirs; only an automatic copy (or none) is replaced by the Stack's.
-      if (file && file.provenance !== "podcast:auto") { mark({ adopted: true }); return "kept_own_copy"; }
+      if (file && file.provenance !== "podcast:auto") { mark({ adopted: true, requested: false }); return "kept_own_copy"; }
       const owner = source.ownerPersonId ? db.select().from(people).where(eq(people.id, source.ownerPersonId)).get() : undefined;
       if (!owner) return "waiting";
       const response = await client.fetchSegmentSource(sha);
@@ -306,7 +341,9 @@ export async function adoptEpisode(sourceId: string, guid: string): Promise<"ado
     if (!record) return "waiting";
     const accepted = storeSegmentRecord(item.id, sha, record);
     if (!accepted.ok) { mark({ state: "failed", reason: accepted.error, fixAction: "retry" }); return "failed"; }
-    mark({ adopted: true });
+    // The person's request is answered; with the show's skipping Off, the watch opened for it can now be closed.
+    mark({ adopted: true, requested: false });
+    if (row.requested && watchModeFor(sourceId) !== "on") queueWatchReconcile();
     return "adopted";
   } catch {
     return "waiting";
@@ -338,8 +375,10 @@ export interface EpisodeWatchStatus { phase: WatchPhase; label: string; percent:
 const withPercent = (text: string, percent: number | null | undefined) => (percent === null || percent === undefined ? text : `${text} ${percent}%`);
 
 /** Calm wording for one episode of a followed show with ad skipping On; null for anything else (Off, not followed, not one of the newest episodes). */
-export function statusOfRow(row: { state: string; percent: number | null; reason: string | null; fixAction: string | null; adopted: boolean }): EpisodeWatchStatus | null {
+export function statusOfRow(row: { state: string; percent: number | null; reason: string | null; fixAction: string | null; adopted: boolean; requested?: boolean }): EpisodeWatchStatus | null {
   switch (row.state) {
+    // An episode a person asked for that the Stack has listed but not started yet is simply waiting.
+    case "skipped": return row.requested ? { phase: "waiting", label: "Waiting", percent: null, can_retry: false, reason: null } : null;
     case "queued": return { phase: "waiting", label: "Waiting", percent: null, can_retry: false, reason: null };
     case "downloading": return { phase: "downloading", label: withPercent("Downloading", row.percent), percent: row.percent, can_retry: false, reason: null };
     case "transcribing": return { phase: "listening", label: withPercent("Listening for ads", row.percent), percent: row.percent, can_retry: false, reason: null };
@@ -353,7 +392,7 @@ export function statusOfRow(row: { state: string; percent: number | null; reason
 /** The status of one episode, for rows, the episode page, Downloads and the mini player. */
 export function episodeWatchStatus(mediaItemId: string): EpisodeWatchStatus | null {
   const row = db.select().from(podcastWatchEpisodes).where(eq(podcastWatchEpisodes.mediaItemId, mediaItemId)).get();
-  if (!row || watchModeFor(row.sourceId) !== "on") return null;
+  if (!row || (watchModeFor(row.sourceId) !== "on" && !requestIsOpen(row))) return null;
   const source = db.select({ paused: mediaSources.paused, deletedAt: mediaSources.deletedAt }).from(mediaSources).where(eq(mediaSources.id, row.sourceId)).get();
   if (!source || source.paused || source.deletedAt) return null;
   return statusOfRow(row);
@@ -369,8 +408,8 @@ export function showWatchState(sourceId: string): { mode: WatchMode; own: WatchM
 /** Episodes of followed On shows that are still getting ready, or could not finish (the Downloads page's "Getting ready" list). */
 export function episodesInProgress(sourceIds: readonly string[]): string[] {
   if (!sourceIds.length) return [];
-  return db.select().from(podcastWatchEpisodes).where(and(inArray(podcastWatchEpisodes.sourceId, [...sourceIds]), inArray(podcastWatchEpisodes.state, ["queued", "downloading", "transcribing", "detecting", "failed"]))).all()
-    .filter((row) => row.mediaItemId && watchModeFor(row.sourceId) === "on").map((row) => row.mediaItemId!);
+  return db.select().from(podcastWatchEpisodes).where(and(inArray(podcastWatchEpisodes.sourceId, [...sourceIds]), inArray(podcastWatchEpisodes.state, ["queued", "downloading", "transcribing", "detecting", "failed", "skipped"]))).all()
+    .filter((row) => row.mediaItemId && (row.state === "skipped" ? requestIsOpen(row) : watchModeFor(row.sourceId) === "on" || requestIsOpen(row))).map((row) => row.mediaItemId!);
 }
 
 /** "Try again" on a failed episode: the Stack requeues it and Home reads the new state. */
@@ -385,6 +424,38 @@ export async function retryWatchEpisode(mediaItemId: string): Promise<{ ok: true
   db.update(podcastWatchEpisodes).set({ state: "queued", percent: null, reason: null, fixAction: null, adopted: false, updatedAt: now() }).where(and(eq(podcastWatchEpisodes.sourceId, row.sourceId), eq(podcastWatchEpisodes.guid, row.guid))).run();
   void syncShowWatch(row.sourceId);
   return { ok: true };
+}
+
+/** AD-STATS-01: "Analyse and skip ads" for one episode of a followed show. Marks the episode as asked for, opens the watch for it if the show's skipping is
+ * Off, and asks the Stack to take that one episode. A Stack that is away is not an error: the wish stays and is retried by the loop. */
+export async function requestEpisodeAnalysis(mediaItemId: string): Promise<{ ok: true; waiting: boolean } | { ok: false; error: string }> {
+  const item = db.select().from(mediaItems).where(and(eq(mediaItems.id, mediaItemId), isNull(mediaItems.deletedAt))).get();
+  if (!item || item.kind !== "podcast_episode") return { ok: false, error: "That episode is not available." };
+  const source = db.select().from(mediaSources).where(and(eq(mediaSources.id, item.sourceId), isNull(mediaSources.deletedAt))).get();
+  if (!source || source.kind !== "feed" || source.paused || !source.feedId) return { ok: false, error: "Follow this show first, then ads can be found in its episodes." };
+  if (!item.externalId) return { ok: false, error: "This episode has no identifier from its publisher, so ads cannot be found in it." };
+  const guid = item.externalId;
+  const prior = db.select().from(podcastWatchEpisodes).where(and(eq(podcastWatchEpisodes.sourceId, source.id), eq(podcastWatchEpisodes.guid, guid))).get();
+  if (prior?.adopted && prior.state === "ready") return { ok: true, waiting: false };
+  const stamp = now();
+  if (prior) db.update(podcastWatchEpisodes).set({ requested: true, mediaItemId: item.id, updatedAt: stamp }).where(and(eq(podcastWatchEpisodes.sourceId, source.id), eq(podcastWatchEpisodes.guid, guid))).run();
+  else db.insert(podcastWatchEpisodes).values({ sourceId: source.id, guid, mediaItemId: item.id, enclosureUrl: item.locUrl ?? null, state: "queued", percent: null, adopted: false, requested: true, updatedAt: stamp }).run();
+  await reconcileWatches({ force: true });
+  const watch = db.select().from(podcastWatches).where(and(eq(podcastWatches.sourceId, source.id), eq(podcastWatches.want, "on"))).get();
+  if (!watch?.stackWatchId) return { ok: true, waiting: true };
+  const client = getStackClient();
+  try {
+    // The Stack lists the feed's episodes at its own check; ask it to look now, read what it listed, and take this one if it left it aside.
+    await client.checkWatch?.(watch.stackWatchId);
+    await syncShowWatch(source.id);
+    const listed = db.select().from(podcastWatchEpisodes).where(and(eq(podcastWatchEpisodes.sourceId, source.id), eq(podcastWatchEpisodes.guid, guid))).get();
+    if (listed && (listed.state === "skipped" || listed.state === "failed") && client.retryWatchEpisode) {
+      await client.retryWatchEpisode(watch.stackWatchId, guid);
+      db.update(podcastWatchEpisodes).set({ state: "queued", percent: null, reason: null, fixAction: null, adopted: false, updatedAt: now() }).where(and(eq(podcastWatchEpisodes.sourceId, source.id), eq(podcastWatchEpisodes.guid, guid))).run();
+    }
+  } catch { return { ok: true, waiting: true }; }
+  void syncShowWatch(source.id);
+  return { ok: true, waiting: false };
 }
 
 /** "Check now" for a show (the admin's backfill button): the watch looks for new episodes at once. */

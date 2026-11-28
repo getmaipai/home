@@ -210,6 +210,26 @@
               "condition_field": "played"
             },
             {
+              "label": "Play without ads",
+              "icon": "skip-forward",
+              "action": {
+                "play": {
+                  "media_id": "noads:{id}"
+                }
+              },
+              "condition_field": "can_play_clean"
+            },
+            {
+              "label": "Analyse and skip ads",
+              "icon": "sparkles",
+              "action": {
+                "play": {
+                  "media_id": "analyse:{id}"
+                }
+              },
+              "condition_field": "can_analyse"
+            },
+            {
               "label": "Try ad skipping again",
               "icon": "refresh-cw",
               "action": {

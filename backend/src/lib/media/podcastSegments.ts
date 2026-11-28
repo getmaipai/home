@@ -8,6 +8,7 @@ import { checkShowNow, episodeWatchStatus, syncShowWatch, watchModeFor } from ".
 import { getHouseholdSettingValue, getSettingValueForPerson } from "@/lib/settings";
 import { mediaBandOf } from "@/lib/media/band";
 import { allowedSources } from "./appHost";
+import { adLineFor, episodeAdInfo, householdAdTotals, isAcceptedAdRange } from "./podcastAdStats";
 import { isOwnerOrAdmin } from "@/lib/access";
 import type { PersonRow } from "@/types";
 import { BUILTIN_SEGMENT_POLICY, PODCAST_SEGMENT_KINDS, resolveSegmentPolicy, type PodcastSegmentKind, type SegmentPolicy, PODCAST_SEGMENT_PIPELINE_VERSION } from "./podcastSegmentPolicy";
@@ -117,6 +118,8 @@ export function segmentReviewFor(mediaItemId: string, person: PersonRow) {
   } catch { return { state: "unavailable", reason: "The saved segment record could not be read. Reload this episode.", ranges: [], segments: [] }; }
 }
 
+/** AD-STATS-01: `played` is what players really skipped (every person's, summed for the household); `found` is the ad time the Stack detected in saved
+ * episodes whether or not anyone listened. The older `this_week`, `this_month` and `household_seconds` are the found time by when each episode was analysed. */
 export function podcastSkipSummary(person: PersonRow) {
   const sources = new Map(allowedSources(person).map((source) => [source.id, source.label] as const));
   const episodes = db.select().from(mediaItems).all().filter((row) => row.kind === "podcast_episode" && sources.has(row.sourceId));
@@ -127,28 +130,44 @@ export function podcastSkipSummary(person: PersonRow) {
     try {
       const parsed = MediaSegmentsSchema.safeParse(JSON.parse(link.record));
       if (!parsed.success) continue;
-      const ads = parsed.data.segments.filter((segment) => segment.kind === "ad" && segment.status !== "rejected" && segment.status !== "held");
+      const ads = parsed.data.segments.filter((segment) => isAcceptedAdRange(segment));
       result.push({ id: item.id, show_id: item.sourceId, show: sources.get(item.sourceId)!, updated_at: link.updatedAt, ads_skipped: ads.length, seconds_saved: ads.reduce((sum, segment) => sum + Math.max(0, segment.endSec - segment.startSec), 0) });
     } catch { /* malformed local data contributes no time */ }
   }
   const now = Date.now();
-  const shows = [...new Set(result.map((row) => row.show_id))].map((showId) => {
+  const played = householdAdTotals(new Set(episodes.map((row) => row.id)), now);
+  const showIds = [...new Set([...result.map((row) => row.show_id), ...played.by_show.keys()])];
+  const shows = showIds.map((showId) => {
     const rows = result.filter((row) => row.show_id === showId);
-    return { show: rows[0]!.show, show_id: showId, ads_skipped: rows.reduce((sum, row) => sum + row.ads_skipped, 0), seconds_saved: rows.reduce((sum, row) => sum + row.seconds_saved, 0) };
+    return { show: sources.get(showId) ?? rows[0]?.show ?? "", show_id: showId, ads_skipped: rows.reduce((sum, row) => sum + row.ads_skipped, 0), seconds_saved: rows.reduce((sum, row) => sum + row.seconds_saved, 0), played_seconds: played.by_show.get(showId) ?? 0 };
   });
-  const aggregate = { this_week: result.filter((row) => Date.parse(row.updated_at) >= now - 7 * 86400000).reduce((sum, row) => sum + row.seconds_saved, 0), this_month: result.filter((row) => Date.parse(row.updated_at) >= now - 30 * 86400000).reduce((sum, row) => sum + row.seconds_saved, 0), household_seconds: result.reduce((sum, row) => sum + row.seconds_saved, 0) };
+  const found = { seconds: result.reduce((sum, row) => sum + row.seconds_saved, 0), episodes: result.filter((row) => row.seconds_saved > 0).length };
+  const aggregate = { played: { this_week: played.this_week, this_month: played.this_month, all_time: played.all_time, episodes: played.episodes }, found, this_week: result.filter((row) => Date.parse(row.updated_at) >= now - 7 * 86400000).reduce((sum, row) => sum + row.seconds_saved, 0), this_month: result.filter((row) => Date.parse(row.updated_at) >= now - 30 * 86400000).reduce((sum, row) => sum + row.seconds_saved, 0), household_seconds: result.reduce((sum, row) => sum + row.seconds_saved, 0) };
   if (mediaBandOf(person) !== "adult") return { ...aggregate, shows: [], episodes: [] };
   return { ...aggregate, shows, episodes: result };
 }
 
-export function podcastSkipRowFields(mediaItemId: string, person: PersonRow): Record<string, string | boolean> {
-  const item = db.select({ sourceId: mediaItems.sourceId }).from(mediaItems).where(eq(mediaItems.id, mediaItemId)).get();
-  const source = item ? db.select({ kind: mediaSources.kind }).from(mediaSources).where(eq(mediaSources.id, item.sourceId)).get() : null;
+/** "Analyse and skip ads" is offered to an adult for an episode of a followed show that nobody has analysed and that is not being prepared. */
+export function canAnalyseEpisode(person: PersonRow, source: { paused: boolean; externalId: string | null }, planState: string, preparing: boolean): boolean {
+  return mediaBandOf(person) === "adult" && !source.paused && !!source.externalId && planState === "not_processed" && !preparing;
+}
+
+export function podcastSkipRowFields(mediaItemId: string, person: PersonRow, durationS: number | null = null): Record<string, string | boolean> {
+  const item = db.select({ sourceId: mediaItems.sourceId, externalId: mediaItems.externalId }).from(mediaItems).where(eq(mediaItems.id, mediaItemId)).get();
+  const source = item ? db.select({ kind: mediaSources.kind, paused: mediaSources.paused }).from(mediaSources).where(eq(mediaSources.id, item.sourceId)).get() : null;
   if (source?.kind !== "feed") return {};
-  // AD-SKIP-WATCH-01: an episode of a followed show with ad skipping On says where its preparation stands, in calm words.
+  // AD-STATS-01: how much of the episode is ads (or how much was skipped), and the two buttons the rows' menus offer. Both answer from the saved plan, never the Stack.
+  const fullPlan = skipPlanFor(mediaItemId, person) as { state: string; ranges?: Array<{ kind: string; startSec: number; endSec: number; status?: string; mode?: string }> };
+  const info = episodeAdInfo(fullPlan, person.id, mediaItemId);
   const watch = episodeWatchStatus(mediaItemId);
+  const adFields = {
+    ad_line: adLineFor(info, durationS, person), can_play_clean: info.can_play_clean,
+    can_analyse: canAnalyseEpisode(person, { paused: source.paused, externalId: item?.externalId ?? null }, fullPlan.state, !!watch),
+  };
+  // AD-SKIP-WATCH-01: an episode of a followed show with ad skipping On says where its preparation stands, in calm words.
   if (watch) {
     return {
+      ...adFields,
       skip_badge: watch.label, skip_status: watch.label, skip_phase: watch.phase, skip_percent: watch.percent === null ? "" : String(watch.percent),
       skip_help: watch.phase === "failed" ? `${watch.reason ?? "The episode could not be made ready for ad skipping."} It still plays, without skipping.` : watch.phase === "ready" ? "Ads in this episode are found and will be skipped." : "This episode is being made ready for ad skipping. It plays now, without skipping, until it is ready.",
       can_retry_skip: watch.can_retry,
@@ -160,7 +179,7 @@ export function podcastSkipRowFields(mediaItemId: string, person: PersonRow): Re
   const needsReview = mediaBandOf(person) === "adult" && (plan.state === "not_processed" || plan.ranges?.some((range) => range.status === "held"));
   const skip_badge = ["queued", "processing"].includes(plan.state) ? "Processing" : ["offline", "unavailable"].includes(plan.state) ? "Will retry" : needsReview ? "Needs review" : plan.state === "nothing_found" ? "No ads found" : mode === "off" ? "Skipping off" : mode === "mark" ? "Ready" : skipped ? `${skipped} breaks skipped` : "No ads found";
   const skip_help = plan.state === "queued" || plan.state === "processing" ? "Stack is checking this saved episode. Keep listening while it runs." : plan.state === "offline" || plan.state === "unavailable" ? plan.reason ?? "Analysis will be tried again later. Playback is not affected." : plan.state === "not_processed" ? mediaBandOf(person) === "adult" ? "This episode has not been analyzed. Save a copy; an adult admin can add it to the processing queue." : "" : needsReview ? "Some detected ranges need review. Open this episode to confirm them or report a detection as wrong." : plan.state === "nothing_found" ? "Analysis finished without finding ad breaks. Nothing needs fixing." : mode === "off" ? "Break analysis is ready, but skipping is off. Change this in podcast skip settings." : mode === "mark" ? "Analysis is ready. Marked ranges stay visible and will not be skipped." : `${skipped} detected breaks will be skipped during playback.`;
-  return { skip_badge, skip_help };
+  return { ...adFields, skip_badge, skip_help };
 }
 
 /** Called after a copy is saved or an episode arrives. Analysis is the Stack watch's job now (podcastWatch.ts): a show with ad skipping On is

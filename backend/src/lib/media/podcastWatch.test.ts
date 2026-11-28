@@ -12,12 +12,14 @@ import { getHouseholdSettingValue, setHouseholdSettingValue, setValue } from "@/
 import { createFeed } from "@/lib/shelf/feedStore";
 import { newMediaItemId } from "@/lib/id";
 import type { PersonRow } from "@/types";
-import type { MediaSegmentsRecord } from "@maipai/spec/media/ts/segments.js";
+import type { MediaSegment, MediaSegmentsRecord } from "@maipai/spec/media/ts/segments.js";
 import type { StackWatch, StackWatchEpisode } from "@/lib/stack/watch";
-import { skipPlanFor, podcastSkipRowFields } from "./podcastSegments";
+import { skipPlanFor, podcastSkipRowFields, podcastSkipSummary } from "./podcastSegments";
+import { adLineFor, episodeAdInfo, plainLength, clockLength, recordAdSkip } from "./podcastAdStats";
+import { podcastAdSkips } from "@/db/schema";
 import { withEpisodeFields } from "./podcastParity";
 import {
-  adoptEpisode, applyFollowDefault, applyWatchEvent, episodeWatchStatus, episodesInProgress, reconcileWatches, retryWatchEpisode, setShowMode, showWatchState, statusOfRow,
+  requestEpisodeAnalysis, adoptEpisode, applyFollowDefault, applyWatchEvent, episodeWatchStatus, episodesInProgress, reconcileWatches, retryWatchEpisode, setShowMode, showWatchState, statusOfRow,
   syncShowWatch, watchIntervalMin, watchModeFor,
 } from "./podcastWatch";
 
@@ -35,9 +37,10 @@ let watches: Map<string, StackWatch>;
 let episodes: StackWatchEpisode[];
 let hasRecord: boolean;
 let sourceBytes: Uint8Array;
+let extraSegments: MediaSegment[] = [];
 
 const record = (sha: string): MediaSegmentsRecord => ({
-  fileSha256: sha, durationSec: 100, segments: [{ id: "seg-1", kind: "ad", startSec: 10, endSec: 20, confidence: 0.95, source: "llm", status: "auto" }],
+  fileSha256: sha, durationSec: 100, segments: [{ id: "seg-1", kind: "ad", startSec: 10, endSec: 20, confidence: 0.95, source: "llm", status: "auto" }, ...extraSegments],
   producedBy: { transcriptRevision: "rev-1", modelId: "fixture", pipelineVersion: "1", createdAt: new Date().toISOString() }, cleanCopy: true,
   created_at: new Date().toISOString(), hlc: "1:0:fixture01", provenance: "stack:media.segments",
 });
@@ -56,6 +59,7 @@ beforeEach(async () => {
   db.insert(mediaSources).values({ id: SOURCE, kind: "feed", scope: "household", ownerPersonId: owner.id, label: "Show", feedId: feed.id, auto: "{}", paused: false, visibleTo: '"household"', archive: "[]", prune: true, createdAt: stamp, hlc: "1:0:fixture03", provenance: "test" } as never).run();
   itemId = newMediaItemId();
   db.insert(mediaItems).values({ id: itemId, kind: "podcast_episode", title: "Episode 1", sourceId: SOURCE, externalId: "ep1", locUrl: "https://pod.example.com/ep1.mp3", mediaType: "audio/mpeg", playable: "original", chapters: "[]", subtitles: "[]", locatorKind: "url", bandOk: "adult", advisoryExplicit: false, addedAt: stamp, createdAt: stamp, hlc: "1:0:fixture04", provenance: "test" } as never).run();
+  extraSegments = [];
   reachable = true; calls = []; watches = new Map(); episodes = []; hasRecord = true; sourceBytes = BYTES;
   __setStackClientForTests({
     registerWatch: async (body: { feedUrl: string; intervalMin?: number; backfill?: number }) => {
@@ -68,7 +72,7 @@ beforeEach(async () => {
     watchStatus: async (feedUrl: string) => { calls.push(`status ${feedUrl}`); if (!reachable) throw down(); const watch = watches.get(feedUrl); return watch ? { watch, episodes } : null; },
     deleteWatch: async (id: string) => { calls.push(`delete ${id}`); if (!reachable) throw down(); for (const [url, watch] of watches) if (watch.id === id) watches.delete(url); },
     checkWatch: async (id: string) => { calls.push(`check ${id}`); },
-    retryWatchEpisode: async (id: string, guid: string) => { calls.push(`retry ${id} ${guid}`); },
+    retryWatchEpisode: async (id: string, guid: string) => { calls.push(`retry ${id} ${guid}`); episodes = episodes.map((entry) => (entry.guid === guid ? { ...entry, state: "queued" as const } : entry)); },
     fetchSegmentSource: async (sha: string) => { calls.push(`source ${sha.slice(0, 6)}`); return new Response(sourceBytes, { headers: { "content-type": "audio/mpeg" } }); },
     segmentRecord: async (sha: string) => { calls.push(`record ${sha.slice(0, 6)}`); return hasRecord ? record(sha) : null; },
   } as never);
@@ -337,5 +341,151 @@ describe("status wording", () => {
     const labels = ["queued", "downloading", "transcribing", "detecting", "ready", "failed", "skipped"].map((state) => statusOfRow({ ...base, state })?.label ?? null);
     expect(labels).toEqual(["Waiting", "Downloading", "Listening for ads", "Finding ads", "Finding ads", "Couldn't finish", null]);
     expect(labels.join(" ").toLowerCase()).not.toContain("offline");
+  });
+});
+
+// ---- AD-STATS-01: one episode on demand, and the ad numbers ------------------------------------------------------------------------
+
+describe("Analyse and skip ads for one episode (the show's skipping is Off)", () => {
+  test("Off registers nothing by itself; asking registers the show for that episode alone and asks the Stack to take it", async () => {
+    await reconcileWatches({ force: true });
+    expect(calls).toEqual([]);
+    episodes = [{ guid: "ep1", state: "skipped" }];
+    expect(await requestEpisodeAnalysis(itemId)).toEqual({ ok: true, waiting: false });
+    await __drainBackgroundWorkForTests();
+    expect(calls).toContain(`register ${FEED} every 1440 newest 0`);
+    expect(calls).toContain("check watch-1");
+    expect(calls).toContain("retry watch-1 ep1");
+    expect(episodeRow()).toMatchObject({ requested: true, state: "queued", mediaItemId: itemId });
+    expect(episodeWatchStatus(itemId)).toMatchObject({ phase: "waiting", label: "Waiting" });
+    expect(episodesInProgress([SOURCE])).toEqual([itemId]);
+    expect(podcastSkipRowFields(itemId, owner)).toMatchObject({ skip_status: "Waiting", can_analyse: false });
+  });
+
+  test("the ready copy is adopted, the plan applies, the request is closed and the watch is deleted again", async () => {
+    episodes = [{ guid: "ep1", state: "skipped" }];
+    await requestEpisodeAnalysis(itemId);
+    await __drainBackgroundWorkForTests();
+    episodes = [{ guid: "ep1", state: "transcribing", percent: 30 }];
+    await syncShowWatch(SOURCE);
+    expect(episodeWatchStatus(itemId)?.label).toBe("Listening for ads 30%");
+    episodes = [ready()];
+    await syncShowWatch(SOURCE);
+    expect(skipPlanFor(itemId, owner)).toMatchObject({ state: "ready", sourceHash: SHA });
+    expect(episodeRow()).toMatchObject({ adopted: true, requested: false });
+    await reconcileWatches({ force: true });
+    expect(calls).toContain("delete watch-1");
+    expect(watchRow()).toBeUndefined();
+    expect(watchModeFor(SOURCE)).toBe("off");
+  });
+
+  test("other episodes of an Off show are not analysed, and the watch asks for none of them", async () => {
+    episodes = [{ guid: "ep1", state: "skipped" }, { guid: "ep2", state: "skipped" }];
+    await requestEpisodeAnalysis(itemId);
+    expect(watchRow()).toMatchObject({ backfill: 0, intervalMin: 1440 });
+    expect(calls.filter((call) => call.startsWith("retry"))).toEqual(["retry watch-1 ep1"]);
+  });
+
+  test("a Stack that is not answering is calm: the wish stays and starts by itself later", async () => {
+    reachable = false;
+    expect(await requestEpisodeAnalysis(itemId)).toEqual({ ok: true, waiting: true });
+    expect(episodeRow()).toMatchObject({ requested: true });
+    expect(watchRow()).toMatchObject({ want: "on", stackWatchId: null });
+    reachable = true;
+    episodes = [{ guid: "ep1", state: "skipped" }];
+    await reconcileWatches({ force: true });
+    expect(watchRow()).toMatchObject({ stackWatchId: "watch-1" });
+  });
+
+  test("a failed request can be tried again and is forgotten after a day", async () => {
+    episodes = [{ guid: "ep1", state: "failed", reason: "The episode could not be downloaded.", fix: { label: "Try again", action: "retry" } }];
+    await requestEpisodeAnalysis(itemId);
+    db.update(podcastWatchEpisodes).set({ state: "failed", reason: "The episode could not be downloaded." }).run();
+    expect(episodeWatchStatus(itemId)).toMatchObject({ phase: "failed", can_retry: true });
+    db.update(podcastWatchEpisodes).set({ updatedAt: new Date(Date.now() - 2 * 86_400_000).toISOString() }).run();
+    expect(episodeWatchStatus(itemId)).toBeNull();
+    await reconcileWatches({ force: true });
+    expect(watchRow()).toBeUndefined();
+  });
+
+  test("an unfollowed show, or an episode with no publisher id, is refused in plain words", async () => {
+    db.update(mediaSources).set({ paused: true }).where(eq(mediaSources.id, SOURCE)).run();
+    expect(await requestEpisodeAnalysis(itemId)).toMatchObject({ ok: false, error: expect.stringContaining("Follow this show") });
+    db.update(mediaSources).set({ paused: false }).where(eq(mediaSources.id, SOURCE)).run();
+    db.update(mediaItems).set({ externalId: null }).where(eq(mediaItems.id, itemId)).run();
+    expect(await requestEpisodeAnalysis(itemId)).toMatchObject({ ok: false });
+  });
+
+  test("the row offers Analyse only for an adult, only when nothing is prepared or running, and Play without ads once ads are found", async () => {
+    expect(podcastSkipRowFields(itemId, owner)).toMatchObject({ can_analyse: true, can_play_clean: false, ad_line: "" });
+    expect(podcastSkipRowFields(itemId, child)).toMatchObject({ can_analyse: false });
+    episodes = [{ guid: "ep1", state: "skipped" }];
+    await requestEpisodeAnalysis(itemId);
+    await __drainBackgroundWorkForTests();
+    episodes = [ready()];
+    await syncShowWatch(SOURCE);
+    // The person's ad setting is Mark (not Skip), so ads are found but nothing is skipped by itself.
+    setValue(owner, `person:${owner.id}`, "podcasts.skip.ad", "mark");
+    const fields = podcastSkipRowFields(itemId, owner, 38 * 60);
+    expect(fields).toMatchObject({ can_play_clean: true, can_analyse: false, ad_line: "38 min, 10 sec of ads" });
+    const item = { id: itemId, location: { url: "https://pod.example.com/ep1.mp3" }, external: { published_at: new Date().toISOString() }, added_at: new Date().toISOString() };
+    const [row] = withEpisodeFields(owner, [item as never], [{ id: itemId, meta: "Nov 27 · Show" } as never]);
+    expect((row as unknown as { meta: string }).meta).toContain("Nov 27 · Show · ");
+  });
+});
+
+describe("what was skipped and what was found", () => {
+  beforeEach(async () => { setShowMode(SOURCE, "on"); await reconcileWatches({ force: true }); });
+  const adopt = async () => { episodes = [ready()]; await syncShowWatch(SOURCE); };
+  const seg = (over: Partial<MediaSegment>): MediaSegment => ({ id: "x", kind: "ad", startSec: 40, endSec: 70, confidence: 0.9, source: "llm", status: "auto", ...over } as MediaSegment);
+
+  test("only accepted ad, sponsor and bumper ranges count as found; held, rejected and other kinds do not", async () => {
+    extraSegments = [seg({ id: "s2", kind: "sponsor", startSec: 30, endSec: 45 }), seg({ id: "s3", kind: "bumper", startSec: 50, endSec: 55 }), seg({ id: "s4", kind: "ad", startSec: 60, endSec: 90, status: "held" }), seg({ id: "s5", kind: "ad", startSec: 95, endSec: 99, status: "rejected" }), seg({ id: "s6", kind: "intro", startSec: 0, endSec: 8 })];
+    await adopt();
+    const info = episodeAdInfo(skipPlanFor(itemId, owner), owner.id, itemId);
+    expect(info).toMatchObject({ found_seconds: 10 + 15 + 5, skipped_seconds: 0 });
+  });
+
+  test("a break the player skipped is counted once, from the plan's own length, and Undo gives it back", async () => {
+    await adopt();
+    const plan = () => skipPlanFor(itemId, owner);
+    expect(recordAdSkip(plan(), owner, itemId, { startSec: 10.2 })).toEqual({ skipped_seconds: 10 });
+    expect(recordAdSkip(plan(), owner, itemId, { startSec: 10 })).toEqual({ skipped_seconds: 10 });
+    expect(recordAdSkip(plan(), owner, itemId, { startSec: 300 })).toEqual({ skipped_seconds: 10 });
+    expect(db.select().from(podcastAdSkips).all()).toHaveLength(1);
+    expect(recordAdSkip(plan(), owner, itemId, { startSec: 10, endSec: 20, undo: true })).toEqual({ skipped_seconds: 0 });
+  });
+
+  test("a held range is never counted even when the browser says it skipped it", async () => {
+    extraSegments = [seg({ id: "h", kind: "ad", startSec: 60, endSec: 90, status: "held" })];
+    await adopt();
+    expect(recordAdSkip(skipPlanFor(itemId, owner), owner, itemId, { startSec: 60 })).toEqual({ skipped_seconds: 0 });
+  });
+
+  test("the household total is summed over people and split into this week, this month and all time", async () => {
+    await adopt();
+    recordAdSkip(skipPlanFor(itemId, owner), owner, itemId, { startSec: 10 });
+    recordAdSkip(skipPlanFor(itemId, child), child, itemId, { startSec: 10 });
+    const old = new Date(Date.now() - 20 * 86_400_000).toISOString();
+    db.update(podcastAdSkips).set({ skippedAt: old }).where(eq(podcastAdSkips.personId, child.id)).run();
+    const summary = podcastSkipSummary(owner);
+    expect(summary.played).toEqual({ this_week: 10, this_month: 20, all_time: 20, episodes: 1 });
+    expect(summary.found).toEqual({ seconds: 10, episodes: 1 });
+    expect(summary.shows[0]).toMatchObject({ show_id: SOURCE, played_seconds: 20 });
+    // A child never gets the list of shows or episodes (this adult show is not theirs to see either).
+    expect(podcastSkipSummary(child)).toMatchObject({ shows: [], episodes: [] });
+  });
+
+  test("the words: skipped, will be skipped, and how much of the length is ads", () => {
+    const info = (over: Partial<ReturnType<typeof episodeAdInfo>>) => ({ found_seconds: 420, will_skip_seconds: 0, skipped_seconds: 0, can_play_clean: true, ...over });
+    expect(adLineFor(info({}), 38 * 60, owner)).toBe("38 min, 7 min of ads");
+    expect(adLineFor(info({ skipped_seconds: 372 }), 38 * 60, owner)).toBe("Skipped 6:12 of ads");
+    expect(adLineFor(info({ will_skip_seconds: 420, can_play_clean: false }), 38 * 60, owner)).toBe("7 min of ads will be skipped");
+    expect(adLineFor(info({ found_seconds: 0, can_play_clean: false }), 38 * 60, owner)).toBe("");
+    expect(plainLength(3840)).toBe("1 hr 4 min");
+    expect(clockLength(3849)).toBe("1:04:09");
+    setValue(owner, `person:${owner.id}`, "person.locale", "es");
+    expect(adLineFor(info({}), 38 * 60, owner)).toBe("38 min, 7 min de anuncios");
+    expect(adLineFor(info({ skipped_seconds: 372 }), 38 * 60, owner)).toBe("Omitidos 6:12 de anuncios");
   });
 });

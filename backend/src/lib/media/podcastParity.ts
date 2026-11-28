@@ -134,7 +134,7 @@ export function episodeFields(person: PersonRow, items: readonly MediaItem[], no
       // PODCAST-DOT-01: the unplayed dot is drawn when this field is not empty (its text is the dot's accessible name).
       unplayed: played ? "" : "Unplayed",
       badge: played ? "Played" : !heard && fresh ? "New" : saved ? "Saved" : "",
-      ...podcastSkipRowFields(item.id, person),
+      ...podcastSkipRowFields(item.id, person, item.duration_s ?? null),
     });
   }
   return out;
@@ -145,7 +145,8 @@ export const withEpisodeFields = (person: PersonRow, items: readonly MediaItem[]
   return rows.map((row) => {
     const own = fields.get(row.id) ?? {};
     // AD-SKIP-WATCH-01: where ad-skip preparation stands rides on the row's meta line ("Nov 27 · Show · Listening for ads 63%") until the episode is ready.
-    const status = typeof own.skip_status === "string" && own.skip_phase !== "ready" ? own.skip_status : "";
+    // AD-STATS-01: once the episode is ready the same spot says how much of it is ads, or how much was skipped.
+    const status = typeof own.skip_status === "string" && own.skip_phase !== "ready" ? own.skip_status : typeof own.ad_line === "string" ? own.ad_line : "";
     const meta = (row as { meta?: unknown }).meta;
     return { ...row, ...own, ...(status && typeof meta === "string" ? { meta: [meta, status].filter(Boolean).join(" · ") } : {}) };
   });

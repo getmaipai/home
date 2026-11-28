@@ -152,7 +152,17 @@ msgid "{activeLabel}, {displayTime} remaining"
 msgstr "{activeLabel}, {displayTime} remaining"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/skipPlan.ts:57
+#: src/shell/skip/SkipPrepStatus.tsx:48
+msgid "{ads} of ads"
+msgstr "{ads} of ads"
+
+#. js-lingui-explicit-id
+#: src/shell/skip/SkipPrepStatus.tsx:46
+msgid "{ads} of ads will be skipped"
+msgstr "{ads} of ads will be skipped"
+
+#. js-lingui-explicit-id
+#: src/shell/skip/skipPlan.ts:59
 msgid "{amount} saved"
 msgstr "{amount} saved"
 
@@ -165,11 +175,6 @@ msgstr "{category} at {tier}"
 #: src/apps/setup/SetupWizard.tsx:148
 msgid "{checksErrorMessage} Refresh this page and try again."
 msgstr "{checksErrorMessage} Refresh this page and try again."
-
-#. js-lingui-explicit-id
-#: src/shell/pages/PodcastTimeSaved.tsx:16
-msgid "{count, plural, one {# ad skipped} other {# ads skipped}}"
-msgstr "{count, plural, one {# ad skipped} other {# ads skipped}}"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:158
@@ -393,7 +398,7 @@ msgid "settings.attention.backups.many"
 msgstr "{count} backups"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastShowHeader.tsx:34
+#: src/shell/pages/PodcastShowHeader.tsx:37
 msgid "{count} Episodes"
 msgstr "{count} Episodes"
 
@@ -408,7 +413,7 @@ msgid "{count} files moved to Trash. Kept 30 days"
 msgstr "{count} files moved to Trash. Kept 30 days"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastCategoriesPage.tsx:31
+#: src/shell/pages/PodcastCategoriesPage.tsx:33
 msgid "{count} Followed Shows"
 msgstr "{count} Followed Shows"
 
@@ -749,6 +754,11 @@ msgstr "{label}: on"
 #: ../backend/src/lib/notificationCopy.ts:25
 msgid "notification.alarm.due"
 msgstr "{labelled, select, no {Alarm} other {Alarm: {task}}}"
+
+#. js-lingui-explicit-id
+#: src/shell/skip/SkipPrepStatus.tsx:48
+msgid "{length}, {ads} of ads"
+msgstr "{length}, {ads} of ads"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:209
@@ -1319,10 +1329,30 @@ msgid "{time} before: {text}"
 msgstr "{time} before: {text}"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/PodcastTimeSaved.tsx:35
+msgid "{time} found"
+msgstr "{time} found"
+
+#. js-lingui-explicit-id
 #: src/lib/etaLabel.ts:9
 #: src/lib/etaLabel.ts:9
 msgid "{time} left"
 msgstr "{time} left"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/PodcastTimeSaved.tsx:32
+msgid "{time} of ads found in {count, plural, one {# analysed episode} other {# analysed episodes}}"
+msgstr "{time} of ads found in {count, plural, one {# analysed episode} other {# analysed episodes}}"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/PodcastShowHeader.tsx:39
+msgid "{time} of ads found in its analysed episodes"
+msgstr "{time} of ads found in its analysed episodes"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/PodcastTimeSaved.tsx:35
+msgid "{time} skipped"
+msgstr "{time} skipped"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatToolUis.tsx:341
@@ -1477,12 +1507,12 @@ msgid "1 day"
 msgstr "1 day"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastShowHeader.tsx:34
+#: src/shell/pages/PodcastShowHeader.tsx:37
 msgid "1 Episode"
 msgstr "1 Episode"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastCategoriesPage.tsx:31
+#: src/shell/pages/PodcastCategoriesPage.tsx:33
 msgid "1 Followed Show"
 msgstr "1 Followed Show"
 
@@ -2127,6 +2157,11 @@ msgid "Ad start marked. Listen to its end, then mark the end."
 msgstr "Ad start marked. Listen to its end, then mark the end."
 
 #. js-lingui-explicit-id
+#: src/shell/pages/PodcastTimeSaved.tsx:17
+msgid "Ad time could not be loaded. Check your connection and reload to try again."
+msgstr "Ad time could not be loaded. Check your connection and reload to try again."
+
+#. js-lingui-explicit-id
 #: src/apps/chat/composerAddMenu.tsx:295
 #: src/apps/chat/composerAddMenu.tsx:306
 #: src/apps/chat/composerAddMenu.tsx:315
@@ -2465,6 +2500,11 @@ msgstr "Admins can view. This list may name adults only; children and teens are 
 #: ../backend/src/lib/apiErrorCopy.ts:69
 msgid "api.error.grant_backup_self"
 msgstr "Admins cannot grant themselves backup restore access. Ask the owner to grant it."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/PodcastTimeSaved.tsx:21
+msgid "Ads skipped"
+msgstr "Ads skipped"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1431
@@ -2849,6 +2889,11 @@ msgid "All synths"
 msgstr "All synths"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/PodcastTimeSaved.tsx:28
+msgid "All time"
+msgstr "All time"
+
+#. js-lingui-explicit-id
 #: src/apps/people/VoiceEnrollmentBody.tsx:83
 msgid "All voice samples deleted."
 msgstr "All voice samples deleted."
@@ -3087,6 +3132,11 @@ msgid "An encyclopedia written for children."
 msgstr "An encyclopedia written for children."
 
 #. js-lingui-explicit-id
+#: src/shell/mediaHost.tsx:357
+msgid "An episode you asked for is ready. Use Play without ads when you want to listen."
+msgstr "An episode you asked for is ready. Use Play without ads when you want to listen."
+
+#. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:228
 msgid "failure.composer.gpu.more"
 msgstr "An owner can reboot the Mac when it is quiet."
@@ -3111,6 +3161,11 @@ msgstr "An update is available for {name}: {version}."
 #: src/shell/pages/dashboard/Attention.tsx:26
 msgid "An update is ready"
 msgstr "An update is ready"
+
+#. js-lingui-explicit-id
+#: src/shell/skip/SkipPrepStatus.tsx:72
+msgid "Analyse and skip ads"
+msgstr "Analyse and skip ads"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddVoiceForm.tsx:100
@@ -4432,7 +4487,7 @@ msgid "setting.companion.voice.buddy.label"
 msgstr "Buddy's voice"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:136
+#: src/shell/GlobalMiniPlayer.tsx:144
 msgid "Buffering"
 msgstr "Buffering"
 
@@ -5428,7 +5483,7 @@ msgid "setting.person.robot.topics.option_label.chit_chat"
 msgstr "Chit Chat"
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:534
+#: src/shell/mediaHost.tsx:582
 msgid "Choose a clip"
 msgstr "Choose a clip"
 
@@ -5666,7 +5721,7 @@ msgid "Choose one computer, or add a bigger one for the AI."
 msgstr "Choose one computer, or add a bigger one for the AI."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:535
+#: src/shell/mediaHost.tsx:583
 msgid "Choose one of your own pictures, or add a new one."
 msgstr "Choose one of your own pictures, or add a new one."
 
@@ -6556,7 +6611,7 @@ msgstr "Connected over the internet"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/StackChanInstallDialog.tsx:18
-#: src/shell/GlobalMiniPlayer.tsx:136
+#: src/shell/GlobalMiniPlayer.tsx:144
 #: src/shell/pages/StatusPage.tsx:26
 msgid "Connecting"
 msgstr "Connecting"
@@ -7937,7 +7992,7 @@ msgid "Couldn't check on this project right now."
 msgstr "Couldn't check on this project right now."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/SkipPrepStatus.tsx:15
+#: src/shell/skip/SkipPrepStatus.tsx:20
 msgid "Couldn't finish"
 msgstr "Couldn't finish"
 
@@ -7971,6 +8026,16 @@ msgstr "Count"
 #: src/lib/settingCopy.generated.ts:123
 msgid "setting.chat.specifics_check.label"
 msgstr "Count unsupported specifics in replies"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/PodcastTimeSaved.tsx:30
+msgid "Counted from the ad breaks your household's players skipped while someone listened."
+msgstr "Counted from the ad breaks your household's players skipped while someone listened."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/PodcastTimeSaved.tsx:33
+msgid "Counted from the ads found in saved episodes, whether or not anyone played them."
+msgstr "Counted from the ads found in saved episodes, whether or not anyone played them."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddVoiceBox.tsx:59
@@ -9145,12 +9210,12 @@ msgstr "Download your backup key to continue."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ReferenceLibrarySettings.tsx:90
-#: src/shell/skip/SkipPrepStatus.tsx:11
+#: src/shell/skip/SkipPrepStatus.tsx:16
 msgid "Downloading"
 msgstr "Downloading"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/SkipPrepStatus.tsx:11
+#: src/shell/skip/SkipPrepStatus.tsx:16
 msgid "Downloading {percent}%"
 msgstr "Downloading {percent}%"
 
@@ -10338,7 +10403,7 @@ msgid "Find the failing test, work out why it fails, and fix it."
 msgstr "Find the failing test, work out why it fails, and fix it."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/SkipPrepStatus.tsx:13
+#: src/shell/skip/SkipPrepStatus.tsx:18
 msgid "Finding ads"
 msgstr "Finding ads"
 
@@ -10476,7 +10541,7 @@ msgid "Folder {path}"
 msgstr "Folder {path}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastShowHeader.tsx:50
+#: src/shell/pages/PodcastShowHeader.tsx:56
 msgid "Follow"
 msgstr "Follow"
 
@@ -10551,7 +10616,7 @@ msgid "setting.podcasts.auto_download.option_label.followed"
 msgstr "Followed"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastShowHeader.tsx:49
+#: src/shell/pages/PodcastShowHeader.tsx:55
 msgid "Following"
 msgstr "Following"
 
@@ -10923,13 +10988,13 @@ msgid "setting.robot.barge_in.open_mic.label"
 msgstr "Full open-mic interruption"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:158
+#: src/shell/GlobalMiniPlayer.tsx:166
 #: src/shell/media/MusicVisualizerSection.tsx:74
 msgid "Full screen"
 msgstr "Full screen"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:156
+#: src/shell/GlobalMiniPlayer.tsx:164
 #: src/shell/media/MusicVisualizerSection.tsx:74
 msgid "Full screen visualizer"
 msgstr "Full screen visualizer"
@@ -11282,6 +11347,11 @@ msgstr "Getting the camera and face models ready…"
 #: src/shell/pages/MusicSongDetails.tsx:89
 msgid "Getting the score. It will appear in Activity."
 msgstr "Getting the score. It will appear in Activity."
+
+#. js-lingui-explicit-id
+#: src/shell/mediaHost.tsx:259
+msgid "Getting this episode ready. It will start without ads when it is done."
+msgstr "Getting this episode ready. It will start without ads when it is done."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/useSheetWait.ts:28
@@ -12652,7 +12722,6 @@ msgid "Household synth"
 msgstr "Household synth"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastTimeSaved.tsx:16
 #: src/shell/pages/StoragePage.tsx:85
 #: src/shell/pages/StoragePage.tsx:155
 msgid "Household total"
@@ -13701,6 +13770,11 @@ msgid "It will need to be paired again. This also deletes the robot's memories a
 msgstr "It will need to be paired again. This also deletes the robot's memories and its saved firmware backup."
 
 #. js-lingui-explicit-id
+#: src/shell/skip/SkipPrepStatus.tsx:73
+msgid "It will start without ads when it is ready."
+msgstr "It will start without ads when it is ready."
+
+#. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:79
 msgid "It will wait until you answer."
 msgstr "It will wait until you answer."
@@ -13850,7 +13924,7 @@ msgid "Keep draft"
 msgstr "Keep draft"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastShowHeader.tsx:48
+#: src/shell/pages/PodcastShowHeader.tsx:54
 msgid "Keep following"
 msgstr "Keep following"
 
@@ -14378,7 +14452,7 @@ msgstr "Last probe:"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:158
-#: src/shell/pages/PodcastTimeSaved.tsx:16
+#: src/shell/pages/PodcastTimeSaved.tsx:36
 msgid "Last processed {when}"
 msgstr "Last processed {when}"
 
@@ -14494,7 +14568,7 @@ msgid "Length"
 msgstr "Length"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastShowHeader.tsx:43
+#: src/shell/pages/PodcastShowHeader.tsx:49
 msgid "less"
 msgstr "less"
 
@@ -15052,12 +15126,12 @@ msgid "area.Listening and playback"
 msgstr "Listening and playback"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/SkipPrepStatus.tsx:12
+#: src/shell/skip/SkipPrepStatus.tsx:17
 msgid "Listening for ads"
 msgstr "Listening for ads"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/SkipPrepStatus.tsx:12
+#: src/shell/skip/SkipPrepStatus.tsx:17
 msgid "Listening for ads {percent}%"
 msgstr "Listening for ads {percent}%"
 
@@ -15212,6 +15286,11 @@ msgstr "Loading activity"
 #: src/shell/pages/CompanionsPage.tsx:335
 msgid "Loading activity…"
 msgstr "Loading activity…"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/PodcastTimeSaved.tsx:16
+msgid "Loading ad time"
+msgstr "Loading ad time"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AwaySessionsSection.tsx:40
@@ -15478,11 +15557,6 @@ msgstr "Loading the song"
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:281
 msgid "Loading the styles"
 msgstr "Loading the styles"
-
-#. js-lingui-explicit-id
-#: src/shell/pages/PodcastTimeSaved.tsx:11
-msgid "Loading time saved"
-msgstr "Loading time saved"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/dashboard/TodaySection.tsx:118
@@ -17066,7 +17140,7 @@ msgid "Monthly"
 msgstr "Monthly"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastShowHeader.tsx:43
+#: src/shell/pages/PodcastShowHeader.tsx:49
 msgid "more"
 msgstr "more"
 
@@ -17979,6 +18053,16 @@ msgid "No activity for {name} yet."
 msgstr "No activity for {name} yet."
 
 #. js-lingui-explicit-id
+#: src/shell/pages/PodcastTimeSaved.tsx:22
+msgid "No ads skipped yet. When an episode's ads are found and skipped, the time shows here."
+msgstr "No ads skipped yet. When an episode's ads are found and skipped, the time shows here."
+
+#. js-lingui-explicit-id
+#: src/shell/mediaHost.tsx:362
+msgid "No ads were found in this episode. Playing it as it is."
+msgstr "No ads were found in this episode. Playing it as it is."
+
+#. js-lingui-explicit-id
 #: src/apps/clock/AlarmsTab.tsx:75
 msgid "No alarms"
 msgstr "No alarms"
@@ -18170,11 +18254,6 @@ msgstr "No install in progress"
 #: src/shell/pages/TrashPage.tsx:60
 msgid "No items match your search."
 msgstr "No items match your search."
-
-#. js-lingui-explicit-id
-#: src/shell/pages/PodcastTimeSaved.tsx:15
-msgid "No listening time saved yet."
-msgstr "No listening time saved yet."
 
 #. js-lingui-explicit-id
 #: src/shell/MediaPickerDialog.tsx:78
@@ -20669,7 +20748,7 @@ msgid "Pick one and it goes into the bar above."
 msgstr "Pick one and it goes into the bar above."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:535
+#: src/shell/mediaHost.tsx:583
 msgid "Pick one of your own clips to put after this one."
 msgstr "Pick one of your own clips to put after this one."
 
@@ -20850,7 +20929,7 @@ msgid "Picture"
 msgstr "Picture"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:157
+#: src/shell/GlobalMiniPlayer.tsx:165
 msgid "Picture in picture"
 msgstr "Picture in picture"
 
@@ -21127,6 +21206,11 @@ msgstr "Play this range"
 #: src/shell/pages/MusicSpeechPage.tsx:58
 msgid "Play voice sample"
 msgstr "Play voice sample"
+
+#. js-lingui-explicit-id
+#: src/shell/skip/SkipPrepStatus.tsx:71
+msgid "Play without ads"
+msgstr "Play without ads"
 
 #. js-lingui-explicit-id
 #: src/shell/media/MusicVisualizerSection.tsx:64
@@ -21877,7 +21961,7 @@ msgstr "Ready"
 #: src/shell/pages/companionFlow/AnimateStep.tsx:31
 #: src/shell/pages/CompanionsPage.tsx:247
 #: src/shell/pages/EnginesPage.tsx:34
-#: src/shell/skip/SkipPrepStatus.tsx:14
+#: src/shell/skip/SkipPrepStatus.tsx:19
 msgid "Ready"
 msgstr "Ready"
 
@@ -22738,7 +22822,7 @@ msgstr "Off, Home's own engine does this. Turn on only after the Stack has been 
 #: src/apps/reminders/RemindersPage.tsx:193
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
 #: src/apps/settings/StackChanInstallDialog.tsx:147
-#: src/shell/GlobalMiniPlayer.tsx:141
+#: src/shell/GlobalMiniPlayer.tsx:149
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:88
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:158
 #: src/shell/pages/settings/HouseSettings.tsx:47
@@ -23430,6 +23514,11 @@ msgid "Saved"
 msgstr "Saved"
 
 #. js-lingui-explicit-id
+#: src/shell/GlobalMiniPlayer.tsx:139
+msgid "Saved {time}"
+msgstr "Saved {time}"
+
+#. js-lingui-explicit-id
 #: src/shell/library/useSaveAsCharacter.tsx:61
 msgid "Saved as an element"
 msgstr "Saved as an element"
@@ -24099,7 +24188,7 @@ msgid "Seed {seed}. Take {index} of {total}."
 msgstr "Seed {seed}. Take {index} of {total}."
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:148
+#: src/shell/GlobalMiniPlayer.tsx:156
 #: src/shell/media/NowPlayingStage.tsx:179
 #: src/shell/music/MusicPlayerBar.tsx:151
 msgid "Seek"
@@ -25341,6 +25430,11 @@ msgid "setting.podcasts.skip.bumpers_with_ads.help"
 msgstr "Skip a bumper when it is grouped with an adjacent skipped ad."
 
 #. js-lingui-explicit-id
+#: src/shell/GlobalMiniPlayer.tsx:140
+msgid "Skip ads this time"
+msgstr "Skip ads this time"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:153
 msgid "Skip bumpers with ads"
 msgstr "Skip bumpers with ads"
@@ -25366,7 +25460,7 @@ msgid "Skip ranges"
 msgstr "Skip ranges"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastShowHeader.tsx:51
+#: src/shell/pages/PodcastShowHeader.tsx:57
 msgid "Skip settings"
 msgstr "Skip settings"
 
@@ -25388,12 +25482,22 @@ msgid "Skip this step"
 msgstr "Skip this step"
 
 #. js-lingui-explicit-id
+#: src/shell/skip/SkipPrepStatus.tsx:43
+msgid "Skipped {time} of ads"
+msgstr "Skipped {time} of ads"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/PodcastShowHeader.tsx:39
+msgid "Skipped {time} of ads in this show"
+msgstr "Skipped {time} of ads in this show"
+
+#. js-lingui-explicit-id
 #: src/shell/skip/SkipControls.tsx:22
 msgid "Skipped a {mins} minute break"
 msgstr "Skipped a {mins} minute break"
 
 #. js-lingui-explicit-id
-#: src/shell/MediaPlayerRegistration.tsx:86
+#: src/shell/MediaPlayerRegistration.tsx:97
 #: src/shell/skip/SkipControls.tsx:22
 msgid "Skipped a break, {saved}"
 msgstr "Skipped a break, {saved}"
@@ -29159,6 +29263,21 @@ msgid "This device's camera"
 msgstr "This device's camera"
 
 #. js-lingui-explicit-id
+#: src/shell/skip/SkipPrepStatus.tsx:66
+msgid "This did not start. Check your connection and try again."
+msgstr "This did not start. Check your connection and try again."
+
+#. js-lingui-explicit-id
+#: src/shell/mediaHost.tsx:366
+msgid "This episode could not be made ready for ad skipping. It still plays, with its ads."
+msgstr "This episode could not be made ready for ad skipping. It still plays, with its ads."
+
+#. js-lingui-explicit-id
+#: src/shell/mediaHost.tsx:359
+msgid "This episode is ready. Press Play to listen without ads."
+msgstr "This episode is ready. Press Play to listen without ads."
+
+#. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:176
 msgid "This example is too long to pin. Shorten it to 60 characters or fewer."
 msgstr "This example is too long to pin. Shorten it to 60 characters or fewer."
@@ -29229,7 +29348,7 @@ msgid "This makes a new voice based on the recording. It is not a copy of the vo
 msgstr "This makes a new voice based on the recording. It is not a copy of the voice."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastTimeSaved.tsx:16
+#: src/shell/pages/PodcastTimeSaved.tsx:27
 msgid "This month"
 msgstr "This month"
 
@@ -29369,7 +29488,7 @@ msgid "This show"
 msgstr "This show"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastShowHeader.tsx:29
+#: src/shell/pages/PodcastShowHeader.tsx:32
 msgid "This show is no longer available. Search for it again or choose another show."
 msgstr "This show is no longer available. Search for it again or choose another show."
 
@@ -29409,7 +29528,7 @@ msgid "This song is locked. Unlock it from the Library to open it."
 msgstr "This song is locked. Unlock it from the Library to open it."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:289
+#: src/shell/mediaHost.tsx:303
 msgid "This song is not available. Go back to Music and choose another."
 msgstr "This song is not available. Go back to Music and choose another."
 
@@ -29419,7 +29538,7 @@ msgid "This song's file is missing. Make it again."
 msgstr "This song's file is missing. Make it again."
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:141
+#: src/shell/GlobalMiniPlayer.tsx:149
 msgid "This station did not start. Check your connection, then press Retry."
 msgstr "This station did not start. Check your connection, then press Retry."
 
@@ -29455,7 +29574,7 @@ msgid "This was wrong"
 msgstr "This was wrong"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastTimeSaved.tsx:16
+#: src/shell/pages/PodcastTimeSaved.tsx:26
 msgid "This week"
 msgstr "This week"
 
@@ -29519,17 +29638,6 @@ msgstr "Time estimate unavailable"
 #: src/apps/reminders/ComingUpRow.tsx:22
 msgid "Time remaining"
 msgstr "Time remaining"
-
-#. js-lingui-explicit-id
-#: src/shell/pages/PodcastTimeSaved.tsx:15
-#: src/shell/pages/PodcastTimeSaved.tsx:16
-msgid "Time saved"
-msgstr "Time saved"
-
-#. js-lingui-explicit-id
-#: src/shell/pages/PodcastTimeSaved.tsx:12
-msgid "Time saved could not be loaded. Check Stack and reload to try again."
-msgstr "Time saved could not be loaded. Check Stack and reload to try again."
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:418
@@ -29904,7 +30012,7 @@ msgstr "Trigger phrase, e.g. \"movie night\""
 #: src/shell/pages/MusicLibrary.tsx:183
 #: src/shell/pages/musicSongStatus.tsx:37
 #: src/shell/pages/settings/WebSearchSettings.tsx:103
-#: src/shell/skip/SkipPrepStatus.tsx:30
+#: src/shell/skip/SkipPrepStatus.tsx:35
 msgid "Try again"
 msgstr "Try again"
 
@@ -30303,7 +30411,7 @@ msgstr "Understood the request"
 #: src/apps/code/sessionActions.ts:43
 #: src/apps/settings/AutoLocksSection.tsx:73
 #: src/shell/library/TranscriptPanel.tsx:428
-#: src/shell/MediaPlayerRegistration.tsx:86
+#: src/shell/MediaPlayerRegistration.tsx:97
 #: src/shell/pages/FilesPage.tsx:190
 #: src/shell/pages/MusicLibrary.tsx:169
 #: src/shell/pages/MusicStudioView.tsx:182
@@ -30317,7 +30425,7 @@ msgid "Undo could not be completed. Look again and try once more."
 msgstr "Undo could not be completed. Look again and try once more."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastShowHeader.tsx:48
+#: src/shell/pages/PodcastShowHeader.tsx:54
 msgid "Unfollow"
 msgstr "Unfollow"
 
@@ -30681,7 +30789,7 @@ msgstr "Use Civitai"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:48
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:146
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:148
 msgid "Use default"
 msgstr "Use default"
 
@@ -30943,7 +31051,7 @@ msgstr "Using a password? Tap \"Use a password instead\"."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:48
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:146
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:148
 msgid "Using default: {value}"
 msgstr "Using default: {value}"
 
@@ -31368,7 +31476,7 @@ msgstr "Wait for the end of a sentence before replying"
 #: src/shell/activityRows.tsx:13
 #: src/shell/pages/musicSongStatus.tsx:30
 #: src/shell/pages/status/StatusComponents.tsx:159
-#: src/shell/skip/SkipPrepStatus.tsx:10
+#: src/shell/skip/SkipPrepStatus.tsx:15
 msgid "Waiting"
 msgstr "Waiting"
 

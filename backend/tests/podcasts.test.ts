@@ -1036,4 +1036,31 @@ describe("ad skipping preparation with the Stack watch (AD-SKIP-WATCH-01)", () =
     expect(stackCalls).toContain("retry watch-9 urn:sprout:ep3");
     await settle();
   });
+
+  test("AD-STATS-01: Analyse and skip ads works for an episode of a show whose skipping is Off, for an adult only; a skip report with no ads found counts nothing", async () => {
+    stackStub();
+    const { adult, child, subscribe, poll, idOf } = await setup();
+    const owner = adult.client;
+    const { sourceId, feedId } = await subscribe([child.id, adult.id]);
+    await poll(feedId);
+    await settle();
+    expect(stackCalls).toEqual([]);
+    const id = await idOf("Question 3");
+    const rowsBefore = await (await owner.post("/api/plugins/podcasts/data/episodes", {})).json() as Array<{ id: string; can_analyse?: boolean; can_play_clean?: boolean }>;
+    expect(rowsBefore.find((row) => row.id === id)).toMatchObject({ can_analyse: true, can_play_clean: false });
+    expect((await child.client.post(`/api/plugins/podcasts/processing/${id}/analyse`, {})).status).toBe(403);
+    expect(stackCalls).toEqual([]);
+    expect((await owner.post(`/api/plugins/podcasts/processing/${id}/analyse`, {})).status).toBe(202);
+    await settle();
+    expect(stackCalls).toContain(`register ${HOST}/feed.xml`);
+    expect(await (await owner.get(`/api/plugins/podcasts/processing/${sourceId}/state`)).json()).toMatchObject({ mode: "off" });
+    // Nothing found yet: the plan says so, the ad numbers are zero, and a skip report is accepted but counts nothing.
+    const plan = await (await owner.get(`/api/plugins/podcasts/segments/${id}`)).json() as { ad: { found_seconds: number; skipped_seconds: number; can_play_clean: boolean } };
+    expect(plan.ad).toMatchObject({ found_seconds: 0, skipped_seconds: 0, can_play_clean: false });
+    expect(await (await owner.post("/api/plugins/podcasts/skip-played", { media_id: id, start_sec: 10 })).json()).toEqual({ skipped_seconds: 0 });
+    expect((await owner.post("/api/plugins/podcasts/skip-played", { media_id: id })).status).toBe(400);
+    expect((await owner.post("/api/plugins/podcasts/skip-played", { media_id: "nope", start_sec: 1 })).status).toBe(404);
+    const summary = await (await owner.get("/api/plugins/podcasts/segments-summary")).json() as { played: { all_time: number }; found: { seconds: number } };
+    expect(summary).toMatchObject({ played: { all_time: 0 }, found: { seconds: 0 } });
+  });
 });

@@ -31,8 +31,9 @@ import { eq } from "drizzle-orm";
 import { isOwnerOrAdmin } from "@/lib/access";
 import { setShowAutoSave, setShowPlayed, showSaveRows, episodeFields, episodeSortOf, followPodcast, isFollowed, orderEpisodes, seasonsOf, setPlayed, unfollowPodcast, type SortableEpisode } from "@/lib/media/podcastParity";
 import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
-import { episodeWatchStatus, retryWatchEpisode, showWatchState } from "@/lib/media/podcastWatch";
-import { skipPlanFor, playbackSkipPlanFor, segmentReviewFor, podcastSkipSummary, correctPodcastSegment, reportMissingPodcastAd, podcastSkipAction, pollPodcastSegments, queuePodcastRows, cancelPodcastProcessing, backfillPodcastShow } from "@/lib/media/podcastSegments";
+import { episodeWatchStatus, requestEpisodeAnalysis, retryWatchEpisode, showWatchState } from "@/lib/media/podcastWatch";
+import { episodeAdInfo, recordAdSkip } from "@/lib/media/podcastAdStats";
+import { skipPlanFor, playbackSkipPlanFor, segmentReviewFor, podcastSkipSummary, correctPodcastSegment, reportMissingPodcastAd, podcastSkipAction, canAnalyseEpisode, pollPodcastSegments, queuePodcastRows, cancelPodcastProcessing, backfillPodcastShow } from "@/lib/media/podcastSegments";
 
 
 type DirectoryRow = { id: string; title: string; author: string; summary: string; thumbnail: string | null; feed_url: string; action_label?: string };
@@ -245,7 +246,7 @@ export async function podcastShowSeasonRows(person: PersonRow, id: string): Prom
 
 export function podcastRoutes() {
   const routes = apiRouter();
-  gateMediaApp(routes, "podcasts", ["/data/directory", "/preview/*", "/stream/*", "/transcript/*", "/save", "/bookmark", "/snips", "/subscribe", "/source", "/filters", "/filters/*", "/directory/*", "/played", "/played-all", "/show-auto", "/shows", "/shows/*", "/segments/*", "/segments-summary", "/processing/*"]);
+  gateMediaApp(routes, "podcasts", ["/data/directory", "/preview/*", "/stream/*", "/transcript/*", "/save", "/bookmark", "/snips", "/subscribe", "/source", "/filters", "/filters/*", "/directory/*", "/played", "/played-all", "/show-auto", "/shows", "/shows/*", "/segments/*", "/segments-summary", "/skip-played", "/processing/*"]);
 
   routes.get("/processing", requireAuth, async (c) => {
     const person = c.get("person");
@@ -275,6 +276,14 @@ export function podcastRoutes() {
     const result = await retryWatchEpisode(item.id);
     return result.ok ? c.json({ ok: true }, 202) : c.json({ error: result.error }, 409);
   });
+  // AD-STATS-01: "Analyse and skip ads" for one episode, whatever its show's ad skipping is set to. Any adult in the household may ask; the Stack does the work.
+  routes.post("/processing/:media_id/analyse", requireAuth, async (c) => {
+    const person = c.get("person"), item = readableIn(person, "podcasts", c.req.param("media_id"));
+    if (mediaBandOf(person) !== "adult") return c.json({ error: NOT_AVAILABLE_HERE }, 403);
+    if (!item || !allowedSources(person).some((row) => row.id === item.source_id && row.kind === "feed")) return c.json({ error: "That episode is not in a followed show." }, 404);
+    const result = await requestEpisodeAnalysis(item.id);
+    return result.ok ? c.json({ ok: true, waiting: result.waiting }, 202) : c.json({ error: result.error }, 409);
+  });
   routes.post("/processing/:source_id/backfill", requireAuth, async (c) => {
     try { return c.json(await backfillPodcastShow(c.get("person"), c.req.param("source_id")), 202); }
     catch (error) { return c.json({ error: error instanceof Error ? error.message : "Could not queue episode analysis." }, 403); }
@@ -293,7 +302,19 @@ export function podcastRoutes() {
     await pollPodcastSegments(item.id);
     // AD-SKIP-WATCH-01: `watch` is where the Stack's preparation of this episode stands (null for a show with ad skipping Off).
     const plan = mediaBandOf(person) === "adult" ? segmentReviewFor(item.id, person) ?? skipPlanFor(item.id, person) : playbackSkipPlanFor(item.id, person);
-    return c.json({ ...plan, watch: episodeWatchStatus(item.id) }, 200);
+    // AD-STATS-01: `ad` is how much ad time the episode holds and how much this person's player has skipped; the episode page and the mini player say it in words.
+    const watch = episodeWatchStatus(item.id), full = skipPlanFor(item.id, person);
+    const source = allowedSources(person).find((row) => row.id === item.source_id && row.kind === "feed");
+    const canAnalyse = !!source && canAnalyseEpisode(person, { paused: !!source.paused, externalId: db.select({ id: mediaItems.externalId }).from(mediaItems).where(eq(mediaItems.id, item.id)).get()?.id ?? null }, full.state, !!watch);
+    return c.json({ ...plan, watch, ad: { ...episodeAdInfo(full, person.id, item.id), can_analyse: canAnalyse, duration_s: item.duration_s ?? null } }, 200);
+  });
+  // AD-STATS-01: the player says it skipped (or gave back, with `undone`) the ad break that starts at `start_sec`. The length counted is the plan's.
+  routes.post("/skip-played", requireAuth, async (c) => {
+    const person = c.get("person"), body = await jsonBody(c);
+    const item = typeof body.media_id === "string" ? readableIn(person, "podcasts", body.media_id) : null;
+    if (!item) return c.json({ error: "That episode is not in your Podcasts list." }, 404);
+    if (typeof body.start_sec !== "number") return c.json({ error: "Say where the skipped break starts." }, 400);
+    return c.json(recordAdSkip(skipPlanFor(item.id, person), person, item.id, { startSec: body.start_sec, ...(typeof body.end_sec === "number" ? { endSec: body.end_sec } : {}), undo: body.undone === true }), 200);
   });
   routes.post("/segments/:media_id/correction", requireAuth, async (c) => {
     const person = c.get("person");

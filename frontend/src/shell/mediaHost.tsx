@@ -40,6 +40,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { musicPlayer } from "@/shell/music/musicPlayer";
 import { trackIsPlayable, type Track } from "@/shell/music/musicQueue";
 import { musicListOf, musicTrackOf, pendingTrackOf, type AudioItemView } from "@/shell/music/musicHandoff";
+import { analyseThenPlay, parsePlayId, skipAdsThisPlay, useAnalyseThenPlay } from "@/shell/skip/playSkip";
 
 export const hlsPathFor = (src: string, canPlayNative: boolean): "native" | "hls" | "direct" => {
   if (!/[?&]hls=1(?:&|$)/i.test(src) && !/\.m3u8(?:[?#]|$)/i.test(src)) return "direct";
@@ -247,7 +248,20 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
         freshRef.current = pending;
         setFresh(pending);
       }),
-      async onPlay(mediaId, item, options) {
+      async onPlay(playId, item, options) {
+        // AD-STATS-01: a podcast row's "Play without ads" (`noads:<id>`) skips ads for this play only, and "Analyse and skip ads" (`analyse:<id>`)
+        // asks for the episode to be analysed and starts it without ads when it is ready. Settings are never changed.
+        const parsed = parsePlayId(playId);
+        const mediaId = parsed.episodeId;
+        if (parsed.analyse) {
+          await api.analysePodcastEpisode(mediaId);
+          analyseThenPlay.add(mediaId);
+          pushRef.current(i18n._({ id: "Getting this episode ready. It will start without ads when it is done.", message: "Getting this episode ready. It will start without ads when it is done." }));
+          return;
+        }
+        // A person who presses Play on the episode that was waiting starts it themselves; it no longer starts by itself.
+        analyseThenPlay.remove(mediaId);
+        if (parsed.withoutAds) skipAdsThisPlay.set(mediaId);
         if (mediaId === "story" && typeof item.story_id === "string") return listener.listen(item.story_id);
         // MEDIA-PARITY-02: a Library row's Save for offline arrives as a play with the media id `offline:<song id>`; it keeps or removes the copy and says which.
         const offline = offlineIdOf(mediaId);
@@ -323,6 +337,40 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
     [navigate, store, listener, personId, pickMedia, makingNotice, composer, location.search, location.state],
   );
   const current = useSyncExternalStore(store.subscribe, store.get, store.get);
+  // AD-STATS-01: "this play only" ends when the player closes or another episode starts.
+  const heldId = current?.id ?? null;
+  useEffect(() => { skipAdsThisPlay.follow(heldId); }, [heldId]);
+  const hostRef = useRef(host); hostRef.current = host;
+  const waitingEpisodes = useAnalyseThenPlay();
+  useEffect(() => {
+    if (!waitingEpisodes.length) return;
+    let live = true;
+    const look = async () => {
+      for (const id of analyseThenPlay.list()) {
+        try {
+          const plan = await api.requestSkipPlan(id);
+          if (!live || !analyseThenPlay.list().includes(id)) continue;
+          if (plan.state === "ready") {
+            analyseThenPlay.remove(id);
+            // Something else is playing right now: never cut it off. The row's "Play without ads" is there when the person is ready.
+            const busy = store.get();
+            if (busy && busy.id !== id && !busy.el.paused && !busy.el.ended) { pushRef.current(i18n._({ id: "An episode you asked for is ready. Use Play without ads when you want to listen.", message: "An episode you asked for is ready. Use Play without ads when you want to listen." })); continue; }
+            try { await hostRef.current.onPlay(`noads:${id}`, { kind: "podcast_episode" }); }
+            catch { pushRef.current(i18n._({ id: "This episode is ready. Press Play to listen without ads.", message: "This episode is ready. Press Play to listen without ads." })); }
+          } else if (plan.state === "nothing_found") {
+            analyseThenPlay.remove(id);
+            pushRef.current(i18n._({ id: "No ads were found in this episode. Playing it as it is.", message: "No ads were found in this episode. Playing it as it is." }));
+            try { await hostRef.current.onPlay(id, { kind: "podcast_episode" }); } catch { /* the row's own Play is still there */ }
+          } else if (plan.watch?.phase === "failed") {
+            analyseThenPlay.remove(id);
+            pushRef.current(i18n._({ id: "This episode could not be made ready for ad skipping. It still plays, with its ads.", message: "This episode could not be made ready for ad skipping. It still plays, with its ads." }));
+          }
+        } catch { /* the next look tries again */ }
+      }
+    };
+    const timer = setInterval(() => { void look(); }, 5000);
+    return () => { live = false; clearInterval(timer); };
+  }, [waitingEpisodes.length]);
   const djFor = useMusicDj(current ? { id: current.id, appId: current.appId, live: liveStationIdOf(current.src) !== null } : null);
   const voiceoverFor = useCallback((ref: MediaItemRef) => ref.id === djFor?.id ? djFor?.voiceover : undefined, [djFor]);
   // NOW-PLAYING-01: on the Audio app's pages the kit's Now Playing draws shuffle, repeat and the Up next button from the same play mode the

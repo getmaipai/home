@@ -2405,7 +2405,19 @@ export const podcastWatchEpisodes = sqliteTable("podcast_watch_episodes", {
   sourceId: text("source_id").notNull(), guid: text("guid").notNull(), mediaItemId: text("media_item_id"), enclosureUrl: text("enclosure_url"),
   state: text("state").notNull(), percent: integer("percent"), fileSha256: text("file_sha256"), reason: text("reason"), fixAction: text("fix_action"),
   adopted: integer("adopted", { mode: "boolean" }).notNull().default(false), updatedAt: text("updated_at").notNull(),
+  // AD-STATS-01: an adult asked for this one episode to be analysed ("Analyse and skip ads") although its show's ad skipping is Off. Set only by that
+  // button; cleared when the copy is adopted, and ignored after a day. While it is set, Home asks the Stack to watch this show for this episode alone.
+  requested: integer("requested", { mode: "boolean" }).notNull().default(false),
 }, (table) => [primaryKey({ columns: [table.sourceId, table.guid] })]);
+
+// AD-STATS-01: the ad breaks a person's player really skipped, one row per person, episode and break start (a replay counts once; Undo removes the row).
+// `seconds` is the length the saved plan gives that break, never a number the browser claims. Time saved is counted from here; the ads the Stack
+// found but nobody skipped are counted from the segment records instead, and the screens say which is which.
+export const podcastAdSkips = sqliteTable("podcast_ad_skips", {
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  mediaItemId: text("media_item_id").notNull().references(() => mediaItems.id, { onDelete: "cascade" }),
+  startSec: integer("start_sec").notNull(), kind: text("kind").notNull(), seconds: integer("seconds").notNull(), skippedAt: text("skipped_at").notNull(),
+}, (table) => [primaryKey({ columns: [table.personId, table.mediaItemId, table.startSec] }), index("podcast_ad_skips_at_idx").on(table.skippedAt)]);
 
 // MUSIC-ID-01 (docs/design/music-identify-2026-11-13.md): each scanned library song's Chromaprint fingerprint, kept next to the library
 // records so a heard clip is matched against the household's own music with no network. `fingerprint` is base64 of little-endian 32-bit
