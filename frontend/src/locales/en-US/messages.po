@@ -4682,6 +4682,11 @@ msgid "Cast"
 msgstr "Cast"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/PodcastCategoriesPage.tsx:18
+msgid "Categories"
+msgstr "Categories"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1985
 msgid "setting.weather.unit.option_label.celsius"
 msgstr "Celsius"
@@ -15172,6 +15177,11 @@ msgid "Loading performance"
 msgstr "Loading performance"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/PodcastCategoriesPage.tsx:16
+msgid "Loading podcast categories"
+msgstr "Loading podcast categories"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:33
 msgid "Loading podcast skip settings…"
 msgstr "Loading podcast skip settings…"
@@ -20927,6 +20937,11 @@ msgid "Pod"
 msgstr "Pod"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/PodcastCategoriesPage.tsx:17
+msgid "Podcast categories are unavailable right now."
+msgstr "Podcast categories are unavailable right now."
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1167
 msgid "setting.podcasts.auto_download_max_gb.label"
 msgstr "Podcast downloads limit (GB)"
@@ -23582,6 +23597,11 @@ msgstr "Search name, detail, country or language"
 #: src/apps/clock/WorldClocksTab.tsx:163
 msgid "Search offline city data for a time zone."
 msgstr "Search offline city data for a time zone."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/PodcastCategoriesPage.tsx:17
+msgid "Search podcasts"
+msgstr "Search podcasts"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ProjectsPage.tsx:142
