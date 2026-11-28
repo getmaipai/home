@@ -140,6 +140,9 @@ fi
 echo "== PUSH to gh-pages on $REMOTE"
 cd "$OUT"
 git init -q -b gh-pages
+# The temp repo has no identity of its own: use the source repo's (the GitHub noreply address).
+git config user.name "$(git -C "$ROOT" config user.name)"
+git config user.email "$(git -C "$ROOT" config user.email)"
 git add --all
 git commit -q -m "Publish $REPO site (built from $(git -C "${STACK_REPO:-$ROOT}" rev-parse --short "$([ "$REPO" = stack ] && echo origin/main || echo HEAD)"))"
 git remote add origin "$URL"
