@@ -843,6 +843,8 @@ export function setValue(
   const result = setValueGated(actor, scope, key, value);
   // SETTINGS-AUDIT-01: after the write succeeded and only then.
   if (result.ok && layer) recordSettingsChange({ key, scope: layer, actorRole: actor.role, value, previous });
+  // AD-SKIP-WATCH-01: a change to which shows are prepared for ad skipping, or how often the Stack checks, tells the Stack in the background.
+  if (result.ok && (key === "podcasts.skip.mode" || key === "podcasts.skip.mode.shows" || key === "podcasts.watch.interval_min")) void import("@/lib/media/podcastWatch").then((m) => m.queueWatchReconcile()).catch(() => undefined);
   return result;
 }
 

@@ -31,6 +31,7 @@ import { eq } from "drizzle-orm";
 import { isOwnerOrAdmin } from "@/lib/access";
 import { setShowAutoSave, setShowPlayed, showSaveRows, episodeFields, episodeSortOf, followPodcast, isFollowed, orderEpisodes, seasonsOf, setPlayed, unfollowPodcast, type SortableEpisode } from "@/lib/media/podcastParity";
 import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
+import { episodeWatchStatus, retryWatchEpisode, showWatchState } from "@/lib/media/podcastWatch";
 import { skipPlanFor, playbackSkipPlanFor, segmentReviewFor, podcastSkipSummary, correctPodcastSegment, reportMissingPodcastAd, podcastSkipAction, pollPodcastSegments, queuePodcastRows, cancelPodcastProcessing, backfillPodcastShow } from "@/lib/media/podcastSegments";
 
 
@@ -250,6 +251,21 @@ export function podcastRoutes() {
     if (!allowedSources(person).some((row) => row.id === sourceId && row.kind === "feed" && !row.paused)) return c.json({ error: "That followed show is not available." }, 404);
     return c.json({ episodes: queuePodcastRows(sourceId) }, 200);
   });
+  // AD-SKIP-WATCH-01: the show's ad-skip preparation in one line (On or Off, its own choice, a calm note when the Stack could not be told yet).
+  routes.get("/processing/:source_id/state", requireAuth, async (c) => {
+    const person = c.get("person"), sourceId = c.req.param("source_id");
+    if (mediaBandOf(person) !== "adult") return c.json({ error: NOT_AVAILABLE_HERE }, 403);
+    if (!allowedSources(person).some((row) => row.id === sourceId && row.kind === "feed")) return c.json({ error: "That show is not available." }, 404);
+    return c.json(showWatchState(sourceId), 200);
+  });
+  // "Try again" for an episode the Stack could not finish. Any adult in the household may ask; the Stack requeues it.
+  routes.post("/processing/:media_id/retry", requireAuth, async (c) => {
+    const person = c.get("person"), item = readableIn(person, "podcasts", c.req.param("media_id"));
+    if (mediaBandOf(person) !== "adult") return c.json({ error: NOT_AVAILABLE_HERE }, 403);
+    if (!item || !allowedSources(person).some((row) => row.id === item.source_id && row.kind === "feed")) return c.json({ error: "That episode is not in a followed show." }, 404);
+    const result = await retryWatchEpisode(item.id);
+    return result.ok ? c.json({ ok: true }, 202) : c.json({ error: result.error }, 409);
+  });
   routes.post("/processing/:source_id/backfill", requireAuth, async (c) => {
     try { return c.json(await backfillPodcastShow(c.get("person"), c.req.param("source_id")), 202); }
     catch (error) { return c.json({ error: error instanceof Error ? error.message : "Could not queue episode analysis." }, 403); }
@@ -266,7 +282,9 @@ export function podcastRoutes() {
     const item = readableIn(person, "podcasts", c.req.param("media_id"));
     if (!item) return c.json({ error: "That episode is not in your Podcasts list." }, 404);
     await pollPodcastSegments(item.id);
-    return c.json(mediaBandOf(person) === "adult" ? segmentReviewFor(item.id, person) ?? skipPlanFor(item.id, person) : playbackSkipPlanFor(item.id, person), 200);
+    // AD-SKIP-WATCH-01: `watch` is where the Stack's preparation of this episode stands (null for a show with ad skipping Off).
+    const plan = mediaBandOf(person) === "adult" ? segmentReviewFor(item.id, person) ?? skipPlanFor(item.id, person) : playbackSkipPlanFor(item.id, person);
+    return c.json({ ...plan, watch: episodeWatchStatus(item.id) }, 200);
   });
   routes.post("/segments/:media_id/correction", requireAuth, async (c) => {
     const person = c.get("person");

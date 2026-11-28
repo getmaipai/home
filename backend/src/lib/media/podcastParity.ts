@@ -142,7 +142,13 @@ export function episodeFields(person: PersonRow, items: readonly MediaItem[], no
 
 export const withEpisodeFields = (person: PersonRow, items: readonly MediaItem[], rows: readonly MediaRow[]): MediaRow[] => {
   const fields = episodeFields(person, items);
-  return rows.map((row) => ({ ...row, ...(fields.get(row.id) ?? {}) }));
+  return rows.map((row) => {
+    const own = fields.get(row.id) ?? {};
+    // AD-SKIP-WATCH-01: where ad-skip preparation stands rides on the row's meta line ("Nov 27 · Show · Listening for ads 63%") until the episode is ready.
+    const status = typeof own.skip_status === "string" && own.skip_phase !== "ready" ? own.skip_status : "";
+    const meta = (row as { meta?: unknown }).meta;
+    return { ...row, ...own, ...(status && typeof meta === "string" ? { meta: [meta, status].filter(Boolean).join(" · ") } : {}) };
+  });
 };
 
 // ---- Mark played ----

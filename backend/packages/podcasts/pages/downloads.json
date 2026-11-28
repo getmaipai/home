@@ -44,6 +44,50 @@
           }
         }
       ]
+    },
+    {
+      "type": "episode_list",
+      "bind": {
+        "source": "package",
+        "path": "saved",
+        "params": {
+          "scope": "skip-progress"
+        }
+      },
+      "item_key_field": "id",
+      "item_title_field": "title",
+      "item_meta_field": "meta",
+      "item_summary_field": "summary",
+      "item_media_field": "thumbnail",
+      "item_duration_field": "duration_s",
+      "item_progress_field": "progress",
+      "group_field": "skip_group",
+      "on_select": {
+        "navigate": {
+          "to": "/apps/podcasts/episode",
+          "state": {
+            "id": "{id}"
+          }
+        }
+      },
+      "on_play": {
+        "play": {
+          "media_id": "{id}"
+        }
+      },
+      "density": "roomy",
+      "menu": [
+        {
+          "label": "Try ad skipping again",
+          "icon": "refresh-cw",
+          "action": {
+            "call": {
+              "target": "/api/plugins/podcasts/processing/{id}/retry"
+            }
+          },
+          "condition_field": "can_retry_skip"
+        }
+      ]
     }
   ]
 }

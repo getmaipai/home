@@ -19,6 +19,7 @@ import { podcastSummaryFor, searchPodcastTranscripts } from "./podcasts";
 import { podcastDirectoryRows, podcastDiscoveryRows, dedupePodcastShowRows } from "@/routes/podcastApp";
 import { loadFormats } from "@/lib/talent/formats";
 import { podcastPlayerSkipBindings, skipPlanFor } from "./podcastSegments";
+import { episodesInProgress } from "./podcastWatch";
 import { podcastShowEpisodeRows, podcastShowMakeRows, podcastShowSeasonRows, podcastTranscriptRows } from "@/routes/podcastApp";
 
 const APP = "podcasts" as const;
@@ -182,7 +183,13 @@ registerMediaAppData(APP, (person, dataId, params) => {
       return rows.map((row) => ({ ...row, start_s: starts.get(String((row as { id?: string }).id)) ?? 0 }));
     }
     case "saved": {
-      const items = episodesOf(person, params, limit, true);
+      const items = episodesOf(person, params, limit, params.scope !== "skip-progress");
+      // AD-SKIP-WATCH-01: episodes of followed shows with ad skipping On that are still getting ready (or could not finish), under their own heading on Downloads.
+      if (params.scope === "skip-progress") {
+        const waiting = new Set(episodesInProgress([...new Set(items.map((item) => item.source_id))]));
+        const rows = items.filter((item) => waiting.has(item.id));
+        return withEpisodeFields(person, rows, episodeRows(person, rows)).map((row) => ({ ...row, skip_group: "Getting ready for ad skipping" }));
+      }
       return params.scope === "downloads" ? (() => { const downloaded = items.filter((item) => !(item.location as { url?: string }).url); return withEpisodeFields(person, downloaded, episodeRows(person, downloaded)); })() : params.scope === "snips" ? podcastSnipRowsForRoute(person, limit).map(({ start_s, snip_id, ...row }) => ({ ...row, id: snip_id, media_id: row.id, start_s })) : withEpisodeFields(person, items, episodeRows(person, items));
     }
     case "bookmarks": return bookmarkRows(person, limit);

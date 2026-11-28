@@ -2,8 +2,9 @@ import { and, eq, isNull } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { MediaSegmentsSchema, skipPlan, type MediaSegmentsRecord, type MediaSegment } from "@maipai/spec/media/ts/segments.js";
 import { db } from "@/db";
-import { podcastSegmentLinks, podcastSegmentRecords, podcastShowKeys, attachments, mediaItems, mediaSources } from "@/db/schema";
+import { podcastSegmentLinks, podcastSegmentRecords, attachments, mediaItems, mediaSources } from "@/db/schema";
 import { getStackClient } from "@/lib/stackEngine";
+import { checkShowNow, episodeWatchStatus, syncShowWatch, watchModeFor } from "./podcastWatch";
 import { getHouseholdSettingValue, getSettingValueForPerson } from "@/lib/settings";
 import { mediaBandOf } from "@/lib/media/band";
 import { allowedSources } from "./appHost";
@@ -140,60 +141,39 @@ export function podcastSkipSummary(person: PersonRow) {
   return { ...aggregate, shows, episodes: result };
 }
 
-export function podcastSkipRowFields(mediaItemId: string, person: PersonRow): Record<string, string> {
+export function podcastSkipRowFields(mediaItemId: string, person: PersonRow): Record<string, string | boolean> {
   const item = db.select({ sourceId: mediaItems.sourceId }).from(mediaItems).where(eq(mediaItems.id, mediaItemId)).get();
   const source = item ? db.select({ kind: mediaSources.kind }).from(mediaSources).where(eq(mediaSources.id, item.sourceId)).get() : null;
   if (source?.kind !== "feed") return {};
+  // AD-SKIP-WATCH-01: an episode of a followed show with ad skipping On says where its preparation stands, in calm words.
+  const watch = episodeWatchStatus(mediaItemId);
+  if (watch) {
+    return {
+      skip_badge: watch.label, skip_status: watch.label, skip_phase: watch.phase, skip_percent: watch.percent === null ? "" : String(watch.percent),
+      skip_help: watch.phase === "failed" ? `${watch.reason ?? "The episode could not be made ready for ad skipping."} It still plays, without skipping.` : watch.phase === "ready" ? "Ads in this episode are found and will be skipped." : "This episode is being made ready for ad skipping. It plays now, without skipping, until it is ready.",
+      can_retry_skip: watch.can_retry,
+    };
+  }
   const plan = skipPlanFor(mediaItemId, person) as { state: string; reason?: string | null; ranges?: Array<{ id?: string; mode?: string; kind?: string; groupId?: string; status?: string }> };
   const skipped = new Set(plan.ranges?.filter((range) => range.mode === "skip" && !["held", "rejected"].includes(range.status ?? "") && ["ad", "sponsor", "bumper"].includes(range.kind ?? "")).map((range) => range.kind === "bumper" && range.groupId ? `bumper:${range.groupId}` : range.id) ?? []).size;
   const mode = plan.ranges?.some((range) => range.mode === "skip") ? "skip" : plan.ranges?.some((range) => range.mode === "mark") ? "mark" : "off";
   const needsReview = mediaBandOf(person) === "adult" && (plan.state === "not_processed" || plan.ranges?.some((range) => range.status === "held"));
-  const skip_badge = ["queued", "processing"].includes(plan.state) ? "Processing" : ["offline", "unavailable"].includes(plan.state) ? "Stack offline" : needsReview ? "Needs review" : plan.state === "nothing_found" ? "No ads found" : mode === "off" ? "Skipping off" : mode === "mark" ? "Ready" : skipped ? `${skipped} breaks skipped` : "No ads found";
-  const skip_help = plan.state === "queued" || plan.state === "processing" ? "Stack is checking this saved episode. Keep listening while it runs." : plan.state === "offline" || plan.state === "unavailable" ? plan.reason ?? "Analysis could not reach Stack. Playback remains available; retry when Stack is online." : plan.state === "not_processed" ? mediaBandOf(person) === "adult" ? "This episode has not been analyzed. Save a copy; an adult admin can add it to the processing queue." : "" : needsReview ? "Some detected ranges need review. Open this episode to confirm them or report a detection as wrong." : plan.state === "nothing_found" ? "Analysis finished without finding ad breaks. Nothing needs fixing." : mode === "off" ? "Break analysis is ready, but skipping is off. Change this in podcast skip settings." : mode === "mark" ? "Analysis is ready. Marked ranges stay visible and will not be skipped." : `${skipped} detected breaks will be skipped during playback.`;
+  const skip_badge = ["queued", "processing"].includes(plan.state) ? "Processing" : ["offline", "unavailable"].includes(plan.state) ? "Will retry" : needsReview ? "Needs review" : plan.state === "nothing_found" ? "No ads found" : mode === "off" ? "Skipping off" : mode === "mark" ? "Ready" : skipped ? `${skipped} breaks skipped` : "No ads found";
+  const skip_help = plan.state === "queued" || plan.state === "processing" ? "Stack is checking this saved episode. Keep listening while it runs." : plan.state === "offline" || plan.state === "unavailable" ? plan.reason ?? "Analysis will be tried again later. Playback is not affected." : plan.state === "not_processed" ? mediaBandOf(person) === "adult" ? "This episode has not been analyzed. Save a copy; an adult admin can add it to the processing queue." : "" : needsReview ? "Some detected ranges need review. Open this episode to confirm them or report a detection as wrong." : plan.state === "nothing_found" ? "Analysis finished without finding ad breaks. Nothing needs fixing." : mode === "off" ? "Break analysis is ready, but skipping is off. Change this in podcast skip settings." : mode === "mark" ? "Analysis is ready. Marked ranges stay visible and will not be skipped." : `${skipped} detected breaks will be skipped during playback.`;
   return { skip_badge, skip_help };
 }
 
-/** Enqueue analysis after a fetched copy commits. This is intentionally fire-and-forget for playback/save callers. */
+/** Called after a copy is saved or an episode arrives. Analysis is the Stack watch's job now (podcastWatch.ts): a show with ad skipping On is
+ * registered with the Stack, which downloads and analyses on its own schedule, and Home adopts the finished copy. Off means nothing is analysed.
+ * Kept as the one entry point the save and keep-rule paths call: it asks the watch to look again and never submits an analysis itself. */
 export async function processPodcastCopy(mediaItemId: string, options: { idle?: boolean } = {}) {
   if (options.idle === false) return { state: "deferred" as const };
   const item = db.select().from(mediaItems).where(eq(mediaItems.id, mediaItemId)).get();
-  const file = item?.locFileId ? db.select().from(attachments).where(eq(attachments.id, item.locFileId)).get() : null;
-  if (!item || item.kind !== "podcast_episode" || (file && (file.origin !== "fetched" || !file.provenance.startsWith("podcast:"))) || (!file && !item.locUrl)) return { state: "not_processed" as const };
+  if (!item || item.kind !== "podcast_episode") return { state: "not_processed" as const };
   const source = db.select().from(mediaSources).where(eq(mediaSources.id, item.sourceId)).get();
-  const disabled = getHouseholdSettingValue("podcasts.skip.enabled") === false || getHouseholdSettingValue("podcasts.skip.enabled") === "off" || PODCAST_SEGMENT_KINDS.every((kind) => {
-    const raw = getHouseholdSettingValue(`podcasts.skip.${kind}.shows`);
-    let show: SegmentPolicy | undefined;
-    try { show = (JSON.parse(typeof raw === "string" ? raw : "{}") as Record<string, SegmentPolicy>)[item.sourceId]; } catch { show = undefined; }
-    const policy = resolveSegmentPolicy(kind, { show, household: getHouseholdSettingValue(`podcasts.skip.${kind}.default`) as SegmentPolicy | undefined });
-    return policy === "off";
-  });
-  if (!source || source.kind !== "feed" || source.paused || disabled) return { state: "not_processed" as const };
-  const pendingSha = `pending:${mediaItemId}`;
-  const prev = file ? db.select().from(podcastSegmentRecords).where(and(eq(podcastSegmentRecords.sha256, file.sha256), eq(podcastSegmentRecords.pipelineVersion, PODCAST_SEGMENT_PIPELINE_VERSION))).get() : null;
-  if (prev && ["queued", "processing", "ready", "nothing_found"].includes(prev.state)) {
-    const savedSha = file!.sha256;
-    db.insert(podcastSegmentLinks).values({ mediaItemId, sha256: savedSha, pipelineVersion: PODCAST_SEGMENT_PIPELINE_VERSION, state: prev.state, recordId: prev.recordId, jobId: prev.jobId, record: prev.record, reason: prev.reason, updatedAt: prev.updatedAt }).onConflictDoUpdate({ target: podcastSegmentLinks.mediaItemId, set: { sha256: savedSha, pipelineVersion: PODCAST_SEGMENT_PIPELINE_VERSION, state: prev.state, recordId: prev.recordId, jobId: prev.jobId, record: prev.record, reason: prev.reason, updatedAt: prev.updatedAt } }).run();
-    return { state: prev.state };
-  }
-  const stamp = new Date().toISOString();
-  const jobSha = file?.sha256 ?? pendingSha;
-  if (file) db.insert(podcastSegmentRecords).values({ sha256: file.sha256, pipelineVersion: PODCAST_SEGMENT_PIPELINE_VERSION, state: "processing", recordId: null, jobId: null, record: null, reason: null, updatedAt: stamp }).onConflictDoUpdate({ target: [podcastSegmentRecords.sha256, podcastSegmentRecords.pipelineVersion], set: { state: "processing", recordId: null, jobId: null, record: null, reason: null, updatedAt: stamp } }).run();
-  db.insert(podcastSegmentLinks).values({ mediaItemId, sha256: jobSha, pipelineVersion: PODCAST_SEGMENT_PIPELINE_VERSION, state: "processing", recordId: null, jobId: null, record: null, reason: null, updatedAt: stamp }).onConflictDoUpdate({ target: podcastSegmentLinks.mediaItemId, set: { sha256: jobSha, pipelineVersion: PODCAST_SEGMENT_PIPELINE_VERSION, state: "processing", recordId: null, jobId: null, record: null, reason: null, updatedAt: stamp } }).run();
-  try {
-    let showKey = db.select().from(podcastShowKeys).where(eq(podcastShowKeys.sourceId, source.id)).get()?.showKey;
-    if (!showKey) { showKey = randomUUID(); db.insert(podcastShowKeys).values({ sourceId: source.id, showKey }).onConflictDoNothing().run(); showKey = db.select().from(podcastShowKeys).where(eq(podcastShowKeys.sourceId, source.id)).get()!.showKey; }
-    // When a Home copy exists, analyze those exact bytes by path. Otherwise Stack fetches the
-    // episode URL itself; its analysis is reusable only if a later saved copy has the returned SHA.
-    const job = await getStackClient().submitJob({ kind: "media.segments", input: { ...(file ? { path: file.storagePath } : { url: item.locUrl! }), showKey, kinds: [...PODCAST_SEGMENT_KINDS] } });
-    const state = job.state === "done" ? "processing" : "queued";
-    if (file) db.update(podcastSegmentRecords).set({ jobId: job.id, state, updatedAt: new Date().toISOString() }).where(and(eq(podcastSegmentRecords.sha256, file.sha256), eq(podcastSegmentRecords.pipelineVersion, PODCAST_SEGMENT_PIPELINE_VERSION))).run();
-    db.update(podcastSegmentLinks).set({ jobId: job.id, state, updatedAt: new Date().toISOString() }).where(eq(podcastSegmentLinks.mediaItemId, mediaItemId)).run();
-    return { state: job.state === "done" ? "processing" as const : "queued" as const, jobId: job.id };
-  } catch {
-    if (file) db.update(podcastSegmentRecords).set({ state: "offline", reason: "Stack is offline; playback remains available. Try again later.", updatedAt: new Date().toISOString() }).where(and(eq(podcastSegmentRecords.sha256, file.sha256), eq(podcastSegmentRecords.pipelineVersion, PODCAST_SEGMENT_PIPELINE_VERSION))).run();
-    db.update(podcastSegmentLinks).set({ state: "offline", reason: "Stack is offline; playback remains available. Try again later.", updatedAt: new Date().toISOString() }).where(eq(podcastSegmentLinks.mediaItemId, mediaItemId)).run();
-    return { state: "offline" as const };
-  }
+  if (!source || source.kind !== "feed" || source.paused || watchModeFor(source.id) !== "on") return { state: "not_processed" as const };
+  void syncShowWatch(source.id);
+  return { state: "watched" as const };
 }
 
 export function queuePodcastRows(sourceId: string) {
@@ -203,7 +183,7 @@ export function queuePodcastRows(sourceId: string) {
       const file = item.locFileId ? db.select().from(attachments).where(eq(attachments.id, item.locFileId)).get() : null;
       const shared = file ? db.select().from(podcastSegmentRecords).where(and(eq(podcastSegmentRecords.sha256, file.sha256), eq(podcastSegmentRecords.pipelineVersion, PODCAST_SEGMENT_PIPELINE_VERSION))).get() : null;
       const currentLink = file && link?.sha256 !== file.sha256 ? null : link;
-      return { media_id: item.id, state: shared?.state ?? currentLink?.state ?? "not_processed", reason: shared?.reason ?? currentLink?.reason ?? null, job_id: shared?.jobId ?? currentLink?.jobId ?? null, sha256: file?.sha256 ?? (link?.sha256.startsWith("pending:") ? null : link?.sha256) ?? null, updated_at: shared?.updatedAt ?? currentLink?.updatedAt ?? null };
+      return { media_id: item.id, watch: episodeWatchStatus(item.id), state: shared?.state ?? currentLink?.state ?? "not_processed", reason: shared?.reason ?? currentLink?.reason ?? null, job_id: shared?.jobId ?? currentLink?.jobId ?? null, sha256: file?.sha256 ?? (link?.sha256.startsWith("pending:") ? null : link?.sha256) ?? null, updated_at: shared?.updatedAt ?? currentLink?.updatedAt ?? null };
     });
 }
 
@@ -221,15 +201,14 @@ export async function backfillPodcastShow(person: PersonRow, sourceId: string) {
   if (!isOwnerOrAdmin(person) || mediaBandOf(person) !== "adult") throw new Error("Only an adult admin can backfill podcast episodes.");
   const source = db.select().from(mediaSources).where(and(eq(mediaSources.id, sourceId), eq(mediaSources.kind, "feed"), isNull(mediaSources.deletedAt))).get();
   if (!source || source.paused) throw new Error("Follow the show before processing its episodes.");
+  if (watchModeFor(sourceId) !== "on") throw new Error("Turn on ad skipping for this show first. Nothing is analysed while it is off.");
   const countValue = Number(getHouseholdSettingValue("podcasts.skip.backfill_latest") ?? 3);
   const count = Math.max(1, Math.min(20, Number.isInteger(countValue) ? countValue : 3));
-  const published = (external: string | null, addedAt: string) => {
-    try { return (external ? (JSON.parse(external) as { published_at?: string | null }).published_at : null) ?? addedAt; } catch { return addedAt; }
-  };
-  const ids = db.select({ id: mediaItems.id, addedAt: mediaItems.addedAt, external: mediaItems.external }).from(mediaItems).where(and(eq(mediaItems.sourceId, sourceId), eq(mediaItems.kind, "podcast_episode"), isNull(mediaItems.deletedAt))).all()
-    .sort((a, b) => published(b.external, b.addedAt).localeCompare(published(a.external, a.addedAt))).slice(0, count).map((row) => row.id);
-  void import("@/lib/media/podcasts").then(({ queuePodcastSegmentProcessing }) => queuePodcastSegmentProcessing(sourceId, ids)).catch(() => {});
-  return { queued: ids.length };
+  // The Stack's watch looks at the newest episodes by itself; this asks it to look right now.
+  const checked = await checkShowNow(sourceId);
+  if (!checked.ok) throw new Error(checked.error);
+  const total = db.select({ id: mediaItems.id }).from(mediaItems).where(and(eq(mediaItems.sourceId, sourceId), eq(mediaItems.kind, "podcast_episode"), isNull(mediaItems.deletedAt))).all().length;
+  return { queued: Math.min(count, total) };
 }
 
 export function acceptPodcastSegments(mediaItemId: string, sha256: string, recordId: string, value: unknown) {

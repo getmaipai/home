@@ -2391,6 +2391,22 @@ export const podcastSegmentRecords = sqliteTable("podcast_segment_records", {
   state: text("state").notNull(), recordId: text("record_id"), jobId: text("job_id"), record: text("record"), reason: text("reason"), updatedAt: text("updated_at").notNull(),
 }, (table) => [primaryKey({ columns: [table.sha256, table.pipelineVersion] })]);
 
+// AD-SKIP-WATCH-01: which shows Home has asked the Stack to watch. One row per feed address; `want` is what Home wants ("on" registers a watch,
+// "off" means delete it), `stack_watch_id` is what the Stack answered, and a row stays until the Stack has confirmed the wish, so a Stack that
+// was down at unfollow time is told later. No person, no setting per person: the Stack sees only the feed address.
+export const podcastWatches = sqliteTable("podcast_watches", {
+  feedUrl: text("feed_url").primaryKey(), sourceId: text("source_id"), want: text("want").notNull(), stackWatchId: text("stack_watch_id"),
+  intervalMin: integer("interval_min").notNull().default(60), registeredInterval: integer("registered_interval"), backfill: integer("backfill").notNull().default(3),
+  attempts: integer("attempts").notNull().default(0), lastError: text("last_error"), lastSyncAt: text("last_sync_at"), updatedAt: text("updated_at").notNull(),
+});
+// What the Stack last said about each watched episode (the progress the rows, the episode page, Downloads and the mini player show). `adopted`
+// is set once the Stack's copy is in the household file store and its segment record is stored, so the skip plan by file hash applies.
+export const podcastWatchEpisodes = sqliteTable("podcast_watch_episodes", {
+  sourceId: text("source_id").notNull(), guid: text("guid").notNull(), mediaItemId: text("media_item_id"), enclosureUrl: text("enclosure_url"),
+  state: text("state").notNull(), percent: integer("percent"), fileSha256: text("file_sha256"), reason: text("reason"), fixAction: text("fix_action"),
+  adopted: integer("adopted", { mode: "boolean" }).notNull().default(false), updatedAt: text("updated_at").notNull(),
+}, (table) => [primaryKey({ columns: [table.sourceId, table.guid] })]);
+
 // MUSIC-ID-01 (docs/design/music-identify-2026-11-13.md): each scanned library song's Chromaprint fingerprint, kept next to the library
 // records so a heard clip is matched against the household's own music with no network. `fingerprint` is base64 of little-endian 32-bit
 // words ('' when fpcalc could not read the file, so it is not retried until the file changes); `file_key` is the item's own

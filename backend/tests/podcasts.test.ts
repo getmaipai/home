@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { attachments, conversationTurns, fileReferences, mediaCollections, mediaItems, mediaSources, podcastTranscripts, shares, people, transcripts, transcriptRevisions, podcastSegmentRecords } from "@/db/schema";
+import { attachments, conversationTurns, fileReferences, mediaCollections, mediaItems, mediaSources, podcastTranscripts, shares, people, transcripts, transcriptRevisions, podcastSegmentRecords, podcastWatchEpisodes, podcastWatches } from "@/db/schema";
 import { evaluateFilter, filterSummary } from "@/lib/media/podcastFilters";
 import { sharedWith } from "@/lib/media/collections";
 import { TestClient } from "./client";
@@ -25,7 +25,8 @@ import { createShare } from "@/lib/shares";
 import { purgeExpired } from "@/lib/trash/registry";
 import { nextHlc } from "@/lib/hlc";
 import { newConversationTurnId, newMediaItemId, newShareId } from "@/lib/id";
-import { setHouseholdSettingValue } from "@/lib/settings";
+import { setHouseholdSettingValue, setValue } from "@/lib/settings";
+import { __drainBackgroundWorkForTests } from "@/lib/backgroundWork";
 import { skipPlanFor } from "@/lib/media/podcastSegments";
 import { syncShelfFeeds } from "@/lib/shelf/shelfFeeds";
 import { runShelfTick } from "@/lib/shelf/shelfJobs";
@@ -960,5 +961,66 @@ describe("smart filters", () => {
     // A child cannot name a show nobody cleared for them, and a name that trips the word floor is refused.
     expect((await child.client.post("/api/plugins/podcasts/filters", { show: "nothing" })).status).toBe(400);
     expect((await child.client.post("/api/plugins/podcasts/filters", { title: "hardcore porn" })).status).toBe(400);
+  });
+});
+
+describe("ad skipping preparation with the Stack watch (AD-SKIP-WATCH-01)", () => {
+  const stackCalls: string[] = [];
+  const stackStub = () => {
+    stackCalls.length = 0;
+    __setStackClientForTests({
+      registerWatch: async (body: { feedUrl: string }) => { stackCalls.push(`register ${body.feedUrl}`); return { id: "watch-9", feedUrl: body.feedUrl, intervalMin: 60, enabled: true, state: "idle" }; },
+      watchStatus: async () => ({ watch: { id: "watch-9", feedUrl: `${HOST}/feed.xml`, intervalMin: 60, enabled: true, state: "idle" }, episodes: [] }),
+      deleteWatch: async (id: string) => { stackCalls.push(`delete ${id}`); },
+      retryWatchEpisode: async (id: string, guid: string) => { stackCalls.push(`retry ${id} ${guid}`); },
+    } as never);
+  };
+  const settle = async () => { await new Promise((resolve) => setTimeout(resolve, 30)); await __drainBackgroundWorkForTests(); };
+
+  test("following a show registers nothing while ad skipping is not chosen, and Off analyses nothing", async () => {
+    stackStub();
+    const { owner, subscribe } = await setup();
+    const { sourceId } = await subscribe();
+    await settle();
+    expect(stackCalls).toEqual([]);
+    const state = await (await owner.get(`/api/plugins/podcasts/processing/${sourceId}/state`)).json() as { mode: string; own: string | null };
+    expect(state).toMatchObject({ mode: "off", own: null });
+  });
+
+  test("an adult who skips ads follows a show On: the Stack is told the feed address, and unfollowing deletes the watch", async () => {
+    stackStub();
+    const { owner, subscribe } = await setup();
+    setValue(ownerRow(), `person:${(ownerRow() as { id: string }).id}`, "podcasts.skip.ad", "skip");
+    const { sourceId } = await subscribe();
+    await settle();
+    expect(stackCalls).toEqual([`register ${HOST}/feed.xml`]);
+    expect(await (await owner.get(`/api/plugins/podcasts/processing/${sourceId}/state`)).json()).toMatchObject({ mode: "on", own: "on" });
+    stackCalls.length = 0;
+    expect(unsubscribe(sourceId).ok).toBe(true);
+    await settle();
+    expect(stackCalls).toEqual(["delete watch-9"]);
+  });
+
+  test("the segments route says where preparation stands, and Try again asks the Stack to requeue", async () => {
+    stackStub();
+    const { owner, subscribe, poll, idOf } = await setup();
+    setValue(ownerRow(), `person:${(ownerRow() as { id: string }).id}`, "podcasts.skip.ad", "skip");
+    const { sourceId, feedId } = await subscribe();
+    await poll(feedId);
+    await settle();
+    const id = await idOf("Question 3");
+    const stamp = new Date().toISOString();
+    db.update(podcastWatches).set({ stackWatchId: "watch-9" }).where(eq(podcastWatches.sourceId, sourceId)).run();
+    db.insert(podcastWatchEpisodes).values({ sourceId, guid: "urn:sprout:ep3", mediaItemId: id, enclosureUrl: null, state: "transcribing", percent: 63, fileSha256: null, reason: null, fixAction: null, adopted: false, updatedAt: stamp }).run();
+    expect((await (await owner.get(`/api/plugins/podcasts/segments/${id}`)).json() as { watch: Record<string, unknown> }).watch).toMatchObject({ phase: "listening", label: "Listening for ads 63%", can_retry: false });
+    expect((await owner.post(`/api/plugins/podcasts/processing/${id}/retry`, {})).status).toBe(409);
+    db.update(podcastWatchEpisodes).set({ state: "failed", reason: "It did not download.", fixAction: "retry" }).where(eq(podcastWatchEpisodes.mediaItemId, id)).run();
+    const rows = await (await owner.post("/api/plugins/podcasts/data/saved", { scope: "skip-progress" })).json() as Array<{ id: string; skip_group: string; can_retry_skip: boolean; meta: string }>;
+    expect(rows.map((row) => row.id)).toContain(id);
+    expect(rows.find((row) => row.id === id)).toMatchObject({ skip_group: "Getting ready for ad skipping", can_retry_skip: true });
+    expect(rows.find((row) => row.id === id)!.meta).toContain("Couldn't finish");
+    expect((await owner.post(`/api/plugins/podcasts/processing/${id}/retry`, {})).status).toBe(202);
+    expect(stackCalls).toContain("retry watch-9 urn:sprout:ep3");
+    await settle();
   });
 });

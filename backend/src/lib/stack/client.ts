@@ -14,6 +14,7 @@ import { hostLabel, type EngineIdentity } from "../engineIdentity";
 import { StackError, type StackErrorKind } from "./errors";
 import { defaultStackBaseUrl } from "../ports";
 import { StackVoiceSchema, type StackSelfHeal } from "./types";
+import { StackWatchStatusSchema, StackWatchSchema, parseSseChunk, watchEventFrom, type StackWatch, type StackWatchEvent, type StackWatchRegistration, type StackWatchStatus } from "./watch";
 import { StackCodingModeSchema } from "./contract";
 import type { DiskPlan } from "../../../../shared/diskPlanMath";
 import type { TokenCountRequest, TokenCountResponse } from "@maipai/spec/stack/ts/token-count.js";
@@ -201,6 +202,22 @@ export interface StackClient {
   talkFramePicture?(job: string, index: number, opts?: { signal?: AbortSignal }): Promise<Uint8Array>;
   submitJob(request: { kind: string; role?: string | null; input?: Record<string, unknown> }, opts?: { signal?: AbortSignal }): Promise<StackJob>;
   correctMediaSegment?(segmentId: string, status: "confirmed" | "rejected", opts?: { signal?: AbortSignal; range?: { startSec: number; endSec: number } }): Promise<unknown>;
+  /** AD-SKIP-WATCH-01: POST /stack/v1/watches. Idempotent by feed address (a second call updates the interval). Optional so an older Stack or a test double without it still type-checks. */
+  registerWatch?(body: StackWatchRegistration, opts?: { signal?: AbortSignal }): Promise<StackWatch>;
+  /** GET /stack/v1/watches/status?feedUrl=: the watch and its newest episodes, or null when the Stack has none for that address (404). */
+  watchStatus?(feedUrl: string, opts?: { signal?: AbortSignal }): Promise<StackWatchStatus | null>;
+  /** DELETE /stack/v1/watches/{id}: stops polling and forgets the episode rows; the segment records by file hash stay. A watch already gone is not an error. */
+  deleteWatch?(id: string, opts?: { signal?: AbortSignal }): Promise<void>;
+  /** POST /stack/v1/watches/{id}/check: look for new episodes now (202; a poll already running answers with its state). */
+  checkWatch?(id: string, opts?: { signal?: AbortSignal }): Promise<void>;
+  /** POST /stack/v1/watches/{id}/episodes/retry: requeue a failed episode. */
+  retryWatchEpisode?(id: string, guid: string, opts?: { signal?: AbortSignal }): Promise<void>;
+  /** GET /stack/v1/segments/{sha256}/source: the stored copy as a stream, so Home adopts the exact bytes the analysis ran on. */
+  fetchSegmentSource?(sha256: string, opts?: { signal?: AbortSignal; timeoutMs?: number }): Promise<Response>;
+  /** GET /stack/v1/segments/{sha256}: the segment record for a file hash, or null when none. */
+  segmentRecord?(sha256: string, opts?: { signal?: AbortSignal }): Promise<unknown | null>;
+  /** GET /stack/v1/events: holds the feed open and calls `onEvent` for each `watch.*` frame until the signal aborts or the connection ends (then it resolves; the caller reconnects). */
+  watchEvents?(onEvent: (event: StackWatchEvent) => void, opts: { signal: AbortSignal }): Promise<void>;
   job(id: string, opts?: { signal?: AbortSignal }): Promise<StackJob>;
   jobs(opts?: { signal?: AbortSignal }): Promise<StackJob[]>;
   cancelJob(id: string, opts?: { signal?: AbortSignal }): Promise<StackJob>;
@@ -572,6 +589,42 @@ export function createStackClient(options: StackClientOptions = {}): StackClient
     talkFramePicture: (job, index, opts) => call(`/v1/images/talk-frames/${encodeURIComponent(job)}/${index}`, { method: "GET" }, async (res) => new Uint8Array(await res.arrayBuffer()), opts),
     imageEditResult: (job, opts) => call(`/v1/images/edits/${encodeURIComponent(job)}`, { method: "GET" }, async (res) => new Uint8Array(await res.arrayBuffer()), opts),
     submitJob: (request, opts) => call("/stack/v1/jobs", jsonInit(request), async (res) => StackJobSchema.parse((await json<{ job: unknown }>(res)).job), opts),
+    registerWatch: (body, opts) => call("/stack/v1/watches", jsonInit(body), async (res) => StackWatchSchema.parse((await json<{ watch: unknown }>(res)).watch), opts),
+    watchStatus: async (feedUrl, opts) => {
+      try { return await call(`/stack/v1/watches/status?feedUrl=${encodeURIComponent(feedUrl)}`, { method: "GET" }, async (res) => StackWatchStatusSchema.parse(await json<unknown>(res)), opts); }
+      catch (error) { if (error instanceof StackError && error.status === 404) return null; throw error; }
+    },
+    deleteWatch: async (id, opts) => {
+      try { await call(`/stack/v1/watches/${encodeURIComponent(id)}`, { method: "DELETE" }, async () => undefined, opts); }
+      catch (error) { if (!(error instanceof StackError && error.status === 404)) throw error; }
+    },
+    checkWatch: (id, opts) => call(`/stack/v1/watches/${encodeURIComponent(id)}/check`, { method: "POST" }, async () => undefined, opts),
+    retryWatchEpisode: (id, guid, opts) => call(`/stack/v1/watches/${encodeURIComponent(id)}/episodes/retry`, jsonInit({ guid }), async () => undefined, opts),
+    fetchSegmentSource: (sha256, opts) => call(`/stack/v1/segments/${encodeURIComponent(sha256)}/source`, { method: "GET" }, async (res) => res, { signal: opts?.signal, timeoutMs: opts?.timeoutMs ?? 120_000 }),
+    segmentRecord: async (sha256, opts) => {
+      try { return (await call(`/stack/v1/segments/${encodeURIComponent(sha256)}`, { method: "GET" }, async (res) => json<{ record?: unknown }>(res), opts)).record ?? null; }
+      catch (error) { if (error instanceof StackError && error.status === 404) return null; throw error; }
+    },
+    watchEvents: async (onEvent, opts) => {
+      let res: Response;
+      try { res = await doFetch(base + "/stack/v1/events", { method: "GET", headers: { accept: "text/event-stream" }, signal: opts.signal }); }
+      catch (err) { if (opts.signal.aborted) return; wrapError(err); }
+      if (!res.ok || !res.body) { if (!res.ok) await fail(res); return; }
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      try {
+        while (!opts.signal.aborted) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const parsed = parseSseChunk(buffer);
+          buffer = parsed.rest;
+          for (const frame of parsed.frames) { const event = watchEventFrom(frame); if (event) onEvent(event); }
+        }
+      } catch (err) { if (!opts.signal.aborted) wrapError(err); }
+      finally { await reader.cancel().catch(() => undefined); }
+    },
     correctMediaSegment: (segmentId, status, opts) => call(`/stack/v1/segments/${encodeURIComponent(segmentId)}`, { ...jsonInit({ status, ...(opts?.range ? { start_sec: opts.range.startSec, end_sec: opts.range.endSec, source: "person" } : {}) }), method: "PUT" }, async (res) => json<unknown>(res), opts?.signal ? { signal: opts.signal } : undefined),
     job: (id, opts) => call(`/stack/v1/jobs/${encodeURIComponent(id)}`, { method: "GET" }, async (res) => StackJobSchema.parse((await json<{ job: unknown }>(res)).job), opts),
     jobs: (opts) => call("/stack/v1/jobs", { method: "GET" }, async (res) => { const body = await json<{ jobs: unknown }>(res); return Array.isArray(body.jobs) ? body.jobs.map((job) => StackJobSchema.parse(job)) : []; }, opts),

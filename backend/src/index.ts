@@ -89,6 +89,7 @@ import { restoreWasApplied } from "@/db";
 import { syncTailscaleRenewalSetting } from "@/lib/tailscale";
 import { startDdgsStackSync } from "@/lib/retrieval/ddgsStackSync";
 import { startStackSelfHealWatch } from "@/lib/stackSelfHeal";
+import { startPodcastWatchSync } from "@/lib/media/podcastWatch";
 import { startCanary } from "@/lib/canary";
 import { startPerfWatch } from "@/lib/perfWatch";
 import { noticeGuestsWithoutControls } from "@/lib/guestControlsNotice";
@@ -395,6 +396,7 @@ setInterval(() => {
 setInterval(() => void sampleEngineStats(), 60_000);
 // ROBUST-01: the Stack restarts engines that stop; this tells the admins once and counts it for the Status page.
 startStackSelfHealWatch();
+startPodcastWatchSync();
 startCanary();
 const statusSampleInterval = setInterval(() => void recordStatusSample(), 30_000);
 statusSampleInterval.unref();

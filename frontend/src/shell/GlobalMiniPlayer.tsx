@@ -26,6 +26,7 @@ import { START_GIVE_UP_MS, useMediaLoading } from "@/lib/media/mediaLoading";
 import { Spinner } from "@maipai/ui/src/dashboard/components/ui/spinner";
 import { SkipTrack, SkippedPill, SkipButton } from "@/shell/skip/SkipControls";
 import { useSkipPlan } from "@/shell/skip/useSkipPlan";
+import { SkipPrepStatus } from "@/shell/skip/SkipPrepStatus";
 import { applySkip, sectionAt, type SkipRange } from "@/shell/skip/skipPlan";
 
 /** True when the person is on the page that plays `held` right now (its watch, play, listen or read page). */
@@ -128,7 +129,7 @@ export function GlobalMiniPlayer() {
           }}
           actionsSlot={
             <>
-              {held.appId === "podcasts" ? <><SkippedPill range={skipped} onUndo={undoSkip} /><SkipButton range={skipRange} onSkip={() => doSkip(skipRange)} onHear={() => { if (skipRange) playerEl.currentTime = skipRange.startSec; }} /></> : null}
+              {held.appId === "podcasts" ? <><SkippedPill range={skipped} onUndo={undoSkip} /><SkipButton range={skipRange} onSkip={() => doSkip(skipRange)} onHear={() => { if (skipRange) playerEl.currentTime = skipRange.startSec; }} /><SkipPrepStatus watch={skip.watch} onRetry={() => void skip.retry()} /></> : null}
               {waiting.loading ? (
                 <span role="status" data-testid="mini-loading" className="flex items-center gap-2 pe-2 text-base text-muted-foreground">
                   <Spinner aria-hidden="true" role="presentation" />

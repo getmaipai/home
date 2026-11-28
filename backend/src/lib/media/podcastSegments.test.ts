@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { attachments, mediaItems, mediaSources, people, podcastSegmentLinks } from "@/db/schema";
+import { attachments, mediaItems, mediaSources, people, podcastSegmentLinks, podcastSegmentRecords } from "@/db/schema";
 import { __setStackClientForTests } from "@/lib/stackEngine";
+import { setHouseholdSettingValue } from "@/lib/settings";
 import { resetDb } from "../../../tests/reset-db";
 import { newMediaItemId } from "@/lib/id";
 import { BUILTIN_SEGMENT_POLICY, PODCAST_SEGMENT_KINDS, resolveSegmentPolicy } from "./podcastSegmentPolicy";
@@ -61,6 +62,12 @@ beforeEach(async () => {
   } as never);
 });
 const correctionCalls: Array<[string, string]> = [];
+/** What a finished Stack analysis leaves behind before its record arrives: the shared record row and the episode's link, in "processing". */
+const seedAnalysis = (jobId: string | null = null) => {
+  const stamp = new Date().toISOString();
+  db.insert(podcastSegmentRecords).values({ sha256: sha, pipelineVersion: "1", state: "processing", recordId: null, jobId, record: null, reason: null, updatedAt: stamp }).onConflictDoNothing().run();
+  db.insert(podcastSegmentLinks).values({ mediaItemId: itemId, sha256: sha, pipelineVersion: "1", state: "processing", recordId: null, jobId, record: null, reason: null, updatedAt: stamp }).onConflictDoNothing().run();
+};
 
 describe("saved podcast segment lifecycle", () => {
   test("player bindings show marked ranges but expose only skip-mode time as saved", () => {
@@ -74,31 +81,29 @@ describe("saved podcast segment lifecycle", () => {
     expect(bindings.ranges[3]).toMatchObject({ id: "intro1", start_sec: 0, end_sec: 45, status: "auto" });
     expect(bindings.bar.saved_label).toBe("2 minutes saved");
   });
-  test("submits once per file SHA and pipeline version, polls and stores the result on the media item link", async () => {
-    expect(await processPodcastCopy(itemId)).toMatchObject({ state: "queued", jobId: "segments-1" });
-    expect(lastRequest).toMatchObject({ kind: "media.segments", input: { path: "podcast/file", kinds: PODCAST_SEGMENT_KINDS } });
-    const showKey = (lastRequest as { input: { showKey: string } }).input.showKey;
-    expect(showKey).not.toBe("msrc-podcasttest");
-    expect(showKey).toMatch(/^[0-9a-f-]{36}$/);
-    expect(await processPodcastCopy(itemId)).toMatchObject({ state: "queued" });
-    expect(jobNo).toBe(1);
+  test("analysis is the Stack watch's job: Off submits nothing, On leaves it to the watch, and Home never submits a segments job itself", async () => {
+    expect(await processPodcastCopy(itemId)).toMatchObject({ state: "not_processed" });
+    setHouseholdSettingValue("podcasts.skip.mode.shows", JSON.stringify({ "msrc-podcasttest": "on" }));
+    expect(await processPodcastCopy(itemId)).toMatchObject({ state: "watched" });
+    expect(await processPodcastCopy(itemId, { idle: false })).toMatchObject({ state: "deferred" });
+    expect(jobNo).toBe(0);
+    expect(lastRequest).toBeNull();
+  });
+  test("an in-flight job from before the watch still finishes and stores its result on the media item link", async () => {
+    seedAnalysis("segments-1");
     pollResult = stackJob("segments-1", "done", { record_id: "record-1", sha256: sha, record: record(sha) });
     expect(await pollPodcastSegments(itemId)).toBe("ready");
     expect(db.select().from(podcastSegmentLinks).where(eq(podcastSegmentLinks.mediaItemId, itemId)).get()).toMatchObject({ state: "ready", recordId: "record-1", sha256: sha, pipelineVersion: "1" });
   });
-  test("Stack down and failed jobs retain a reason, preserve plain playback, and allow retry", async () => {
-    submitFailure = true;
-    expect(await processPodcastCopy(itemId)).toMatchObject({ state: "offline" });
-    expect(skipPlanFor(itemId, adult)).toMatchObject({ state: "offline", ranges: [] });
-    expect(db.select().from(podcastSegmentLinks).where(eq(podcastSegmentLinks.mediaItemId, itemId)).get()?.reason?.toLowerCase()).toContain("playback remains available");
-    submitFailure = false;
-    expect(await processPodcastCopy(itemId)).toMatchObject({ state: "queued" });
+  test("a failed legacy job keeps a calm reason and playback stays plain", async () => {
+    seedAnalysis("segments-2");
     pollResult = stackJob("segments-2", "failed");
     expect(await pollPodcastSegments(itemId)).toBe("offline");
-    expect(await processPodcastCopy(itemId)).toMatchObject({ state: "queued", jobId: "segments-3" });
+    expect(skipPlanFor(itemId, adult)).toMatchObject({ ranges: [] });
+    expect(db.select().from(podcastSegmentLinks).where(eq(podcastSegmentLinks.mediaItemId, itemId)).get()?.reason?.toLowerCase()).toContain("playback remains available");
   });
   test("child receives a playback plan without review data; correction is sent to Stack", async () => {
-    await processPodcastCopy(itemId);
+    seedAnalysis();
     const accepted = acceptPodcastSegments(itemId, sha, "record-1", record(sha));
     expect(accepted.ok).toBe(true);
     const childPlan = skipPlanFor(itemId, child) as Record<string, unknown>;
@@ -116,7 +121,7 @@ describe("saved podcast segment lifecycle", () => {
     expect(correctionCalls).toEqual([["seg-1", "rejected"]]);
   });
   test("skip actions answer with player instructions the page renderer applies; a child cannot review", async () => {
-    await processPodcastCopy(itemId);
+    seedAnalysis();
     acceptPodcastSegments(itemId, sha, "record-1", record(sha));
     const undo = await podcastSkipAction(child, { mediaId: itemId, actionId: "undo", id: "seg-1" }) as { player: Record<string, unknown> };
     expect(undo.player).toMatchObject({ seek_to_sec: 10, play_once_until_sec: 20, resume_after: true });
@@ -132,20 +137,15 @@ describe("saved podcast segment lifecycle", () => {
     expect(missingCorrection).toMatchObject({ id: expect.stringMatching(/^person-/), status: "confirmed", range: { startSec: 32, endSec: 48 } });
   });
   test("a completed plan follows matching saved-copy SHA, never the publisher stream", async () => {
-    await processPodcastCopy(itemId);
+    seedAnalysis();
     expect(acceptPodcastSegments(itemId, sha, "record-1", record(sha)).ok).toBe(true);
     const secondId = newMediaItemId();
     db.insert(mediaItems).values({ id: secondId, kind: "podcast_episode", title: "Same bytes", sourceId: "msrc-podcasttest", locFileId: "podcast-file-copy-2", mediaType: "audio/mpeg", playable: "original", chapters: "[]", subtitles: "[]", locatorKind: "file", bandOk: "adult", advisoryExplicit: false, advisorySource: "tag", hidden: false, addedAt: new Date().toISOString(), createdAt: new Date().toISOString(), hlc: "1:0:fixture02", provenance: "test" }).run();
     db.insert(attachments).values({ id: "podcast-file-copy-2", ownerPersonId: adult.id, conversationId: null, turnId: null, mediaType: "audio/mpeg", size: 100, sha256: sha, storagePath: "podcast/identical", retention: "kept", provenance: "podcast:manual", origin: "fetched", mediaSourceId: "msrc-podcasttest", deletedAt: null, trashUntil: null, name: null, createdAt: new Date().toISOString(), hlc: "1:0:fixture02" }).run();
     expect(skipPlanFor(secondId, adult)).toMatchObject({ state: "ready", ranges: [{ startSec: 10, endSec: 20 }] });
-    expect(await processPodcastCopy(secondId)).toMatchObject({ state: "ready" });
-    expect(jobNo).toBe(1);
   });
-  test("without a saved copy, Stack receives the episode URL and the plan remains unavailable to stream playback", async () => {
+  test("an episode with no saved copy has no plan to apply to the publisher stream", async () => {
     db.update(mediaItems).set({ locFileId: null, locUrl: "https://publisher.example/episode.mp3" }).where(eq(mediaItems.id, itemId)).run();
-    expect(await processPodcastCopy(itemId)).toMatchObject({ state: "queued" });
-    expect(lastRequest).toMatchObject({ kind: "media.segments", input: { url: "https://publisher.example/episode.mp3" } });
-    expect((lastRequest as { input: Record<string, unknown> }).input).not.toHaveProperty("path");
     expect(skipPlanFor(itemId, adult)).toMatchObject({ ranges: [] });
   });
 });

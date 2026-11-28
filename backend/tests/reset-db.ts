@@ -20,12 +20,15 @@ import { __resetSkillCacheForTests } from "@/lib/skills";
 import { __resetPackageQuietWindowsForTests } from "@/lib/packageHost";
 import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
 import { forgetAlbumCovers } from "@/lib/media/albumCoverStore";
+import { __resetPodcastWatchForTests } from "@/lib/media/podcastWatch";
 import { __forgetStackOutagesForTests } from "@/lib/stackEngine";
 import { isolateQueueProvidersForTests } from "@/lib/jobs/householdQueue";
 import {
   people,
   podcastSegmentLinks,
   podcastSegmentRecords,
+  podcastWatchEpisodes,
+  podcastWatches,
   podcastShowKeys,
   alarms,
   worldPlaces,
@@ -255,6 +258,9 @@ export function resetDb(): void {
   installFakeLoraStack(); // STACK-LORAS-01: the Stack holds the library; every test starts with an empty fake one
   db.delete(podcastSegmentLinks).run();
   db.delete(podcastSegmentRecords).run();
+  db.delete(podcastWatchEpisodes).run();
+  db.delete(podcastWatches).run();
+  __resetPodcastWatchForTests();
   db.delete(podcastShowKeys).run();
   db.delete(mediaCollections).run(); // MEDIA-LIB-01: progress and collections reference people and items, items reference sources
   db.delete(mediaProgress).run();

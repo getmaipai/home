@@ -98,6 +98,16 @@
                 }
               },
               "condition_field": "played"
+            },
+            {
+              "label": "Try ad skipping again",
+              "icon": "refresh-cw",
+              "action": {
+                "call": {
+                  "target": "/api/plugins/podcasts/processing/{id}/retry"
+                }
+              },
+              "condition_field": "can_retry_skip"
             }
           ]
         }

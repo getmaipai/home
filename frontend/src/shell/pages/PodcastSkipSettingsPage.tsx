@@ -19,6 +19,61 @@ const readChoice = (rows: Array<{ key: string; value: unknown }> | undefined, ke
   return choices.includes(value as Choice) ? value as Choice : undefined;
 };
 
+type PrepMode = "on" | "off";
+type Values = Array<{ key: string; value: unknown }> | undefined;
+const readMode = (rows: Values): "auto" | PrepMode => { const value = rows?.find((entry) => entry.key === "podcasts.skip.mode")?.value; return value === "on" || value === "off" ? value : "auto"; };
+const readMinutes = (rows: Values): number => { const value = Number(rows?.find((entry) => entry.key === "podcasts.watch.interval_min")?.value); return [30, 60, 360, 1440].includes(value) ? value : 60; };
+const showModes = (rows: Values): Record<string, PrepMode> => {
+  const raw = rows?.find((entry) => entry.key === "podcasts.skip.mode.shows")?.value;
+  try { return JSON.parse(typeof raw === "string" ? raw : "{}") as Record<string, PrepMode>; } catch { return {}; }
+};
+const minutesLabel = (minutes: number) => minutes === 30 ? i18n._({ id: "30 minutes", message: "30 minutes" }) : minutes === 60 ? i18n._({ id: "Every hour", message: "Every hour" }) : minutes === 360 ? i18n._({ id: "Every 6 hours", message: "Every 6 hours" }) : i18n._({ id: "Once a day", message: "Once a day" });
+
+/** A row of pill buttons for one choice among a few (plain markup; the kit's buttons are not restyled). */
+function Pills<T extends string | number>({ label, value, options, onPick }: { label: string; value: T | undefined; options: Array<{ value: T; label: string }>; onPick: (value: T) => void }) {
+  return <div role="group" aria-label={label} className="inline-flex flex-wrap rounded-full bg-muted p-1">
+    {options.map((option) => <button key={String(option.value)} type="button" aria-pressed={value === option.value} onClick={() => onPick(option.value)} className={value === option.value ? "rounded-full bg-background px-3 py-1 text-body font-medium text-foreground shadow-sm" : "rounded-full px-3 py-1 text-body text-muted-foreground"}>{option.label}</button>)}
+  </div>;
+}
+
+/** One show: get its new episodes ready for ad skipping (On) or leave everything to stream live (Off). */
+function PrepForShow({ showId, state, homeDefault, onPick }: { showId: string; state: { mode: PrepMode; own: PrepMode | null; note: string | null; episodes: number; ready: number } | undefined; homeDefault: unknown; onPick: (choice: PrepMode | null) => void }) {
+  const own = state?.own ?? undefined;
+  const fallback = homeDefault === "on" ? i18n._({ id: "On", message: "On" }) : i18n._({ id: "Off", message: "Off" });
+  return <div className="flex flex-col gap-2" data-show={showId}>
+    <h3 className="text-title font-medium">{i18n._({ id: "Get new episodes ready", message: "Get new episodes ready" })}</h3>
+    <div className="divide-y rounded-xl border">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <div className="min-w-0"><p className="font-medium">{i18n._({ id: "Find ads before you press play", message: "Find ads before you press play" })}</p>
+          <p className="text-body text-muted-foreground">{own ? <button type="button" className="underline" onClick={() => onPick(null)}>{i18n._({ id: "Use default", message: "Use default" })}</button> : i18n._({ id: "Using default: {value}", message: "Using default: {value}", values: { value: fallback } })}</p></div>
+        <Pills label={i18n._({ id: "Get new episodes ready", message: "Get new episodes ready" })} value={own} options={[{ value: "on" as PrepMode, label: i18n._({ id: "On", message: "On" }) }, { value: "off" as PrepMode, label: i18n._({ id: "Off", message: "Off" }) }]} onPick={(choice) => onPick(choice)} />
+      </div>
+      <p className="px-4 py-3 text-body text-muted-foreground">{state?.mode === "on"
+        ? (state.note ?? (state.ready ? i18n._({ id: "{count} episodes are ready. New ones are prepared as they come out; the rest play live.", message: "{count} episodes are ready. New ones are prepared as they come out; the rest play live.", values: { count: state.ready } }) : i18n._({ id: "New episodes are prepared as they come out. Until one is ready it plays live, without skipping.", message: "New episodes are prepared as they come out. Until one is ready it plays live, without skipping." })))
+        : i18n._({ id: "Off: nothing is downloaded or checked for this show. Episodes play live.", message: "Off: nothing is downloaded or checked for this show. Episodes play live." })}</p>
+    </div>
+  </div>;
+}
+
+/** The household's starting choice for a followed show, and how often the Stack looks for new episodes. */
+function PrepForHome({ mode, minutes, onMode, onMinutes }: { mode: "auto" | PrepMode; minutes: number; onMode: (mode: "auto" | PrepMode) => void; onMinutes: (minutes: number) => void }) {
+  return <div className="flex flex-col gap-2">
+    <h3 className="text-title font-medium">{i18n._({ id: "Getting episodes ready", message: "Getting episodes ready" })}</h3>
+    <div className="divide-y rounded-xl border">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <div className="min-w-0"><p className="font-medium">{i18n._({ id: "Find ads before you press play", message: "Find ads before you press play" })}</p>
+          <p className="text-body text-muted-foreground">{i18n._({ id: "Auto turns it on for a show when an adult who skips ads follows it. Each show can differ.", message: "Auto turns it on for a show when an adult who skips ads follows it. Each show can differ." })}</p></div>
+        <Pills label={i18n._({ id: "Find ads before you press play", message: "Find ads before you press play" })} value={mode} options={[{ value: "auto" as const, label: i18n._({ id: "Auto", message: "Auto" }) }, { value: "on" as const, label: i18n._({ id: "On", message: "On" }) }, { value: "off" as const, label: i18n._({ id: "Off", message: "Off" }) }]} onPick={onMode} />
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <div className="min-w-0"><p className="font-medium">{i18n._({ id: "Look for new episodes", message: "Look for new episodes" })}</p>
+          <p className="text-body text-muted-foreground">{i18n._({ id: "Only shows with this turned on are checked.", message: "Only shows with this turned on are checked." })}</p></div>
+        <Pills label={i18n._({ id: "Look for new episodes", message: "Look for new episodes" })} value={minutes} options={[30, 60, 360, 1440].map((value) => ({ value, label: minutesLabel(value) }))} onPick={onMinutes} />
+      </div>
+    </div>
+  </div>;
+}
+
 export function PodcastSkipSettingsPage({ person, showId, embedded = false }: { person: Roster; showId?: string; embedded?: boolean }) {
   const scope = `person:${person.id}`;
   const queryClient = useQueryClient();
@@ -28,6 +83,7 @@ export function PodcastSkipSettingsPage({ person, showId, embedded = false }: { 
   const personValues = useQuery({ queryKey: ["podcast-skip-settings", scope], queryFn: () => api.settingsValues(scope) });
   const household = useQuery({ queryKey: ["podcast-skip-settings", "household"], queryFn: () => api.settingsValues("household"), enabled: person.role === "owner" || person.role === "admin" || Boolean(showId) });
   const showQuery = useQuery({ queryKey: ["podcast-show-name", showId], queryFn: async () => (await api.appData<Array<{ id: string; title: string }>>("podcasts", "directory", { scope: "show", id: showId! }))[0], enabled: Boolean(showId) });
+  const watchState = useQuery({ queryKey: ["podcast-watch-state", showId], queryFn: () => api.podcastWatchState(showId!), enabled: Boolean(showId) && (person.role === "owner" || person.role === "admin"), retry: false });
   const summary = useQuery({ queryKey: ["podcast-skip-summary"], queryFn: api.podcastSegmentsSummary, retry: false });
   if (personValues.isError || household.isError) return <section><Alert variant="destructive"><AlertDescription>{i18n._({ id: "Could not load podcast skip settings. Your saved choices were not changed. Retry or close this page.", message: "Could not load podcast skip settings. Your saved choices were not changed. Retry or close this page." })}</AlertDescription></Alert><Button type="button" variant="outline" onClick={() => { void personValues.refetch(); void household.refetch(); }}>{i18n._({ id: "Retry", message: "Retry" })}</Button></section>;
   if (personValues.isPending) return <p role="status">{i18n._({ id: "Loading podcast skip settings…", message: "Loading podcast skip settings…" })}</p>;
@@ -92,6 +148,8 @@ export function PodcastSkipSettingsPage({ person, showId, embedded = false }: { 
         </div>;
       })}
     </div>
+    {showId ? <PrepForShow showId={showId} state={watchState.data} onPick={(choice) => { const next = showModes(homeValues); if (choice) next[showId] = choice; else delete next[showId]; void save("household", "podcasts.skip.mode.shows", JSON.stringify(next)).then(() => queryClient.invalidateQueries({ queryKey: ["podcast-watch-state"] })); }} homeDefault={homeValues.find((entry) => entry.key === "podcasts.skip.mode")?.value} /> : null}
+    {!showId && isAdmin ? <PrepForHome mode={readMode(homeValues)} minutes={readMinutes(homeValues)} onMode={(mode) => void save("household", "podcasts.skip.mode", mode)} onMinutes={(minutes) => void save("household", "podcasts.watch.interval_min", String(minutes))} /> : null}
     {editingHousehold ? <div className="divide-y rounded-xl border"><Switch label={i18n._({ id: "Skip bumpers with ads", message: "Skip bumpers with ads" })} hint={i18n._({ id: "A bumper is a short sound or spoken tag around an ad break. One next to a skipped ad goes with it.", message: "A bumper is a short sound or spoken tag around an ad break. One next to a skipped ad goes with it." })} on={bumpersWithAds} onToggle={() => void save("household", "podcasts.skip.bumpers_with_ads", !bumpersWithAds)} /></div> : null}
     {!showId && !embedded ? <div className="flex flex-col gap-2"><h3 className="text-title font-medium">{i18n._({ id: "Finding shows", message: "Finding shows" })}</h3>
       <div className="divide-y rounded-xl border">{isAdmin

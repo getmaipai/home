@@ -30,6 +30,7 @@ import { getSettingValueForPerson } from "@/lib/settings";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { DEFAULT_IDLE_WINDOW_MS, turnActiveWithin } from "@/lib/turnActivity";
 import { mayManagePodcastCopy, trashPodcastCopy } from "@/lib/trash/podcastCopies";
+import { applyFollowDefault, forgetShowMode, queueWatchReconcile, syncShowWatch, watchModeFor } from "./podcastWatch";
 import { trackBackgroundWork } from "@/lib/backgroundWork";
 import { reportShelfEvent } from "@/lib/shelf/shelfEvents";
 import { archivePath, removeSource } from "./sources";
@@ -293,6 +294,9 @@ export function subscribePodcast(actor: PersonRow, input: SubscribeInput, nowIso
     id, kind: "feed", scope: "household", ownerPersonId: actor.id, label: checked.host, feedId: feed.id, pollMinutes, visibleTo: JSON.stringify(input.visibleTo ?? "household"),
     createdAt: nowIso, hlc: nextHlc(), provenance: `person:${actor.id}`,
   }).run();
+  // AD-SKIP-WATCH-01: a new follow starts with ad skipping On only when an adult who skips ads follows it; the Stack is told in the background.
+  applyFollowDefault(actor, id);
+  queueWatchReconcile();
   return { ok: true, value: { source: sourceFromRow(db.select().from(mediaSources).where(eq(mediaSources.id, id)).get()!), feed: getFeed(feed.id)! } };
 }
 
@@ -317,6 +321,9 @@ export function unsubscribePodcast(actor: PersonRow, sourceId: string): Outcome<
   }
   for (const artId of artIds) if (!stillUsed.has(artId)) removeFetchedFile(artId);
   if (row.feedId) deleteFeed(row.feedId);
+  // AD-SKIP-WATCH-01: the show's own ad-skip choice goes with it, and the Stack's watch is deleted (retried later when the Stack is away).
+  forgetShowMode(row.id);
+  queueWatchReconcile();
   return { ok: true, value: { id: row.id } };
 }
 
@@ -359,6 +366,7 @@ export function updatePodcastSource(actor: PersonRow, sourceId: string, patch: S
   if (patch.paused !== undefined) set.paused = patch.paused;
   if (patch.visible_to !== undefined) set.visibleTo = JSON.stringify(patch.visible_to);
   db.update(mediaSources).set(set).where(eq(mediaSources.id, sourceId)).run();
+  if (patch.paused !== undefined) queueWatchReconcile();
   return { ok: true, value: sourceFromRow(db.select().from(mediaSources).where(eq(mediaSources.id, sourceId)).get()!) };
 }
 
@@ -740,21 +748,12 @@ export function queuePodcastAutoRules(sourceId: string, deps: PollDeps = routeDe
   autoWorker = trackBackgroundWork(runAutoQueue());
 }
 
-/** Runs analysis only after the keep lane has committed fetched copies; Stack work stays out of the feed poll and playback path. */
-export function queuePodcastSegmentProcessing(sourceId: string, ids?: readonly string[]): void {
-  void import("@/lib/media/podcastSegments").then(async ({ processPodcastCopy }) => {
-    const source = liveSourceById(sourceId);
-    if (!source || source.kind !== "feed" || source.paused) return;
-    const latest = db.select().from(mediaItems).where(and(eq(mediaItems.sourceId, sourceId), isNull(mediaItems.deletedAt), eq(mediaItems.hidden, false))).all()
-      .sort((a, b) => publishedOf(b).localeCompare(publishedOf(a)));
-    const count = Math.max(1, Math.min(20, Number(getHouseholdSettingValue("podcasts.skip.backfill_latest") ?? 3) || 3));
-    const selected = ids ? latest.filter((row) => ids.includes(row.id)) : latest.slice(0, count);
-    // Serial jobs run on a later turn and only when there has been no recent household interaction.
-    setTimeout(async () => {
-      if (turnActiveWithin(DEFAULT_IDLE_WINDOW_MS)) { setTimeout(() => queuePodcastSegmentProcessing(sourceId, ids), DEFAULT_IDLE_WINDOW_MS); return; }
-      for (const row of selected) if (row.locFileId || row.locUrl) await processPodcastCopy(row.id, { idle: true });
-    }, 0);
-  }).catch(() => {});
+/** Analysis is the Stack watch's job (podcastWatch.ts). After a copy is saved or the keep lane commits one, ask the watch to look again; nothing is
+ * submitted from here, and a show with ad skipping Off is never touched. */
+export function queuePodcastSegmentProcessing(sourceId: string, _ids?: readonly string[]): void {
+  const source = liveSourceById(sourceId);
+  if (!source || source.kind !== "feed" || source.paused || watchModeFor(sourceId) !== "on") return;
+  void syncShowWatch(sourceId);
 }
 async function runAutoQueue(): Promise<void> {
   await new Promise<void>((resolve) => setTimeout(resolve, 0));
