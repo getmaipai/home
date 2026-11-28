@@ -6,6 +6,8 @@ import { trigger } from "@/lib/notifications";
 import type { HearEvent } from "@/lib/hear";
 
 export async function notifySoundEvent(event: HearEvent, deviceId: string): Promise<void> {
+  // A3: an ambient (tier A) sound is context only and never notifies.
+  if (event.tier === "A") return;
   const device = db.select({ name: devices.name }).from(devices).where(eq(devices.id, deviceId)).get();
   const label = SOUND_CLASSES.classes.find((item) => item.id === event.class)?.label;
   if (!device || !label) return;

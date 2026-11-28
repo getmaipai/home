@@ -17,6 +17,7 @@ day the hub arrives; the rest are for when you need them.
 - [Weather](weather.md): ask in chat, open the Weather app, and set your places and units.
 - [Synths](companions.md): meet the synths, make your own, and pick your companion.
 - [Robots](robots.md): add a StackChan robot and choose how it talks.
+- [Household sounds](sound-events.md): let a robot or hub device listen for alarms, glass, a doorbell and a few other sounds.
 - [Turn Home off and on](maipai-command.md): stop Home to free the computer's memory, start it again, and check it is running.
 - [All apps](all-apps.md): find any app, and choose which ones sit in the left rail.
 - [Media](media.md): open the Videos, Shows and Films, Music, Podcasts and Books apps from one place.

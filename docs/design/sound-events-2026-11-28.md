@@ -82,3 +82,24 @@ licensed and their source recorded in the fixture README.
 1. SCENE-02b Stack route, health, privacy row, tests. 2. commons `sound-events.json` and `robot-offer.cue` (spec first). 3. Home `hear.ts`,
 setting, age gates. 4. Voice-socket sampler for robot and hub devices. 5. Notification and offer. 6. Docs (user page grade 6, dev page).
 7. Dev-hub preview. 8. Bench numbers.
+
+## Built and left open (2026-11-28)
+
+Built: the closed vocabulary and the optional robot offer `cue` in `commons/spec` (spec-v0.1.494); the Stack route `POST /v1/audio/events`
+(SCENE-02b, thresholds provisional); in Home the hear core, the `device.ambient` and `house.ambient.enabled` switches, the `house.sound_event`
+notifications for adults (ambient tier never notifies), and the sampler on the voice socket for robot, pod and hub devices.
+
+Not built, and why:
+
+- The robot offer and `cue` hub wiring (SCENE-02e). An offer is a stored row, and its line would name the heard class. Rule A1 forbids
+  keeping a class anywhere on disk or in a persisted queue, so building it needs an owner ruling (a class-free stored offer, or an
+  in-memory offer queue). The `cue` field is in the spec so the robot side can be built the day the ruling exists.
+- The activity row for adults (Jesse asked for it). A1 forbids a readable history of heard sounds. Only the notification exists. A notification
+  is stored until dismissed (that is how every notification works); it is the one place a heard class is visible, for the adults it is for.
+- The browser and phone classifier, the listening indicator and `/me/scene` (SCENE-02c, later part).
+- Robot-side rows (firmware owner, not edited here): SOUND-ROBOT-01 handle `cue` on an offer (`turn_toward` and the surprised face for a
+  doorbell or knock, `calm_face` and no alarm earcon for a baby cry, smoke or glass, never frightening, nothing spoken to a child);
+  SOUND-ROBOT-02 on-robot tagging at 1 Hz as SCENE-02d. Contract for both: a Home `offer` command with an optional `cue` from
+  `commons/spec` `robot-offer` (`turn_toward`, `alert_face`, `calm_face`, `none`); a robot that does not know `cue` ignores it.
+- Measurements (SCENE-SOUND-BENCH-01): CPU and latency per window, resident memory with the model loaded, and false-positive rates on
+  fixtures. Waits for an idle Studio (load average was 17 to 20 on 2026-11-28).
