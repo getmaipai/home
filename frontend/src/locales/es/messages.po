@@ -3572,6 +3572,11 @@ msgid "Analyse and skip ads"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:1238
+msgid "setting.podcasts.skip.mode.label"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/AddVoiceForm.tsx:100
 msgid "Angry recording (optional)"
 msgstr ""
@@ -5056,7 +5061,7 @@ msgid "setting.companion.voice.buddy.label"
 msgstr "Voz de Buddy"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:144
+#: src/shell/GlobalMiniPlayer.tsx:161
 #, needs-review
 msgid "Buffering"
 msgstr "Cargando"
@@ -7441,7 +7446,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/StackChanInstallDialog.tsx:18
-#: src/shell/GlobalMiniPlayer.tsx:144
+#: src/shell/GlobalMiniPlayer.tsx:161
 #: src/shell/pages/StatusPage.tsx:26
 #, needs-review
 msgid "Connecting"
@@ -12383,14 +12388,14 @@ msgid "setting.robot.barge_in.open_mic.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:166
+#: src/shell/GlobalMiniPlayer.tsx:183
 #: src/shell/media/MusicVisualizerSection.tsx:74
 #, needs-review
 msgid "Full screen"
 msgstr "Pantalla completa"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:164
+#: src/shell/GlobalMiniPlayer.tsx:181
 #: src/shell/media/MusicVisualizerSection.tsx:74
 #, needs-review
 msgid "Full screen visualizer"
@@ -21870,6 +21875,11 @@ msgid "Older backups still hold their data for up to three months, until those b
 msgstr "Las copias de seguridad antiguas aún conservan sus datos durante hasta tres meses, hasta que esas copias caduquen. Restaurar una copia antigua completa los devolvería. Los registros del hub aún los mencionan, sin nada de lo que dijeron, durante 7 días."
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:1204
+msgid "setting.podcasts.skip.backfill_latest.label"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/performance/QueuesBody.tsx:12
 #, needs-review
 msgid "oldest since {date}"
@@ -23556,7 +23566,7 @@ msgid "Picture"
 msgstr "Imagen"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:165
+#: src/shell/GlobalMiniPlayer.tsx:182
 #, needs-review
 msgid "Picture in picture"
 msgstr "Imagen en imagen"
@@ -23960,11 +23970,6 @@ msgid "setting.podcasts.auto_download_max_gb.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:1204
-msgid "setting.podcasts.skip.backfill_latest.label"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:121
 msgid "Podcast settings"
 msgstr ""
@@ -24051,11 +24056,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/performance/WaterfallBody.tsx:10
 msgid "Prefill"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:1238
-msgid "setting.podcasts.skip.mode.label"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -25689,7 +25689,7 @@ msgstr "Retirado. El MaiPai Stack ahora decide qué motor hace cada tarea, así 
 #: src/apps/reminders/RemindersPage.tsx:193
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
 #: src/apps/settings/StackChanInstallDialog.tsx:147
-#: src/shell/GlobalMiniPlayer.tsx:149
+#: src/shell/GlobalMiniPlayer.tsx:166
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:88
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:158
 #: src/shell/pages/settings/HouseSettings.tsx:47
@@ -26451,7 +26451,7 @@ msgid "Saved"
 msgstr "Guardado"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:139
+#: src/shell/GlobalMiniPlayer.tsx:156
 msgid "Saved {time}"
 msgstr ""
 
@@ -27217,7 +27217,7 @@ msgid "Seed {seed}. Take {index} of {total}."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:156
+#: src/shell/GlobalMiniPlayer.tsx:173
 #: src/shell/media/NowPlayingStage.tsx:179
 #: src/shell/music/MusicPlayerBar.tsx:151
 #, needs-review
@@ -28608,7 +28608,7 @@ msgid "setting.podcasts.skip.bumpers_with_ads.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:140
+#: src/shell/GlobalMiniPlayer.tsx:157
 msgid "Skip ads this time"
 msgstr ""
 
@@ -33178,7 +33178,7 @@ msgid "This song's file is missing. Make it again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:149
+#: src/shell/GlobalMiniPlayer.tsx:166
 #, needs-review
 msgid "This station did not start. Check your connection, then press Retry."
 msgstr "La estación no empezó. Revisa tu conexión y luego pulsa Reintentar."

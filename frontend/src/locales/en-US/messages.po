@@ -3168,6 +3168,11 @@ msgid "Analyse and skip ads"
 msgstr "Analyse and skip ads"
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:1238
+msgid "setting.podcasts.skip.mode.label"
+msgstr "Prepare followed shows for ad skipping"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/AddVoiceForm.tsx:100
 msgid "Angry recording (optional)"
 msgstr "Angry recording (optional)"
@@ -4487,7 +4492,7 @@ msgid "setting.companion.voice.buddy.label"
 msgstr "Buddy's voice"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:144
+#: src/shell/GlobalMiniPlayer.tsx:161
 msgid "Buffering"
 msgstr "Buffering"
 
@@ -6611,7 +6616,7 @@ msgstr "Connected over the internet"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/StackChanInstallDialog.tsx:18
-#: src/shell/GlobalMiniPlayer.tsx:144
+#: src/shell/GlobalMiniPlayer.tsx:161
 #: src/shell/pages/StatusPage.tsx:26
 msgid "Connecting"
 msgstr "Connecting"
@@ -10988,13 +10993,13 @@ msgid "setting.robot.barge_in.open_mic.label"
 msgstr "Full open-mic interruption"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:166
+#: src/shell/GlobalMiniPlayer.tsx:183
 #: src/shell/media/MusicVisualizerSection.tsx:74
 msgid "Full screen"
 msgstr "Full screen"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:164
+#: src/shell/GlobalMiniPlayer.tsx:181
 #: src/shell/media/MusicVisualizerSection.tsx:74
 msgid "Full screen visualizer"
 msgstr "Full screen visualizer"
@@ -19419,6 +19424,11 @@ msgid "Older backups still hold their data for up to three months, until those b
 msgstr "Older backups still hold their data for up to three months, until those backups age out. Restoring a whole older backup would bring them back. The hub's logs still mention them, without anything they said, for 7 days."
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:1204
+msgid "setting.podcasts.skip.backfill_latest.label"
+msgstr "Podcast episodes to backfill"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/performance/QueuesBody.tsx:12
 msgid "oldest since {date}"
 msgstr "oldest since {date}"
@@ -20929,7 +20939,7 @@ msgid "Picture"
 msgstr "Picture"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:165
+#: src/shell/GlobalMiniPlayer.tsx:182
 msgid "Picture in picture"
 msgstr "Picture in picture"
 
@@ -21293,11 +21303,6 @@ msgid "setting.podcasts.auto_download_max_gb.label"
 msgstr "Podcast downloads limit (GB)"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:1204
-msgid "setting.podcasts.skip.backfill_latest.label"
-msgstr "Podcast episodes to backfill"
-
-#. js-lingui-explicit-id
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:121
 msgid "Podcast settings"
 msgstr "Podcast settings"
@@ -21378,11 +21383,6 @@ msgstr "Preamp"
 #: src/shell/pages/performance/WaterfallBody.tsx:10
 msgid "Prefill"
 msgstr "Prefill"
-
-#. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:1238
-msgid "setting.podcasts.skip.mode.label"
-msgstr "Prepare followed shows for ad skipping"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/StackChanInstallDialog.tsx:139
@@ -22822,7 +22822,7 @@ msgstr "Off, Home's own engine does this. Turn on only after the Stack has been 
 #: src/apps/reminders/RemindersPage.tsx:193
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
 #: src/apps/settings/StackChanInstallDialog.tsx:147
-#: src/shell/GlobalMiniPlayer.tsx:149
+#: src/shell/GlobalMiniPlayer.tsx:166
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:88
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:158
 #: src/shell/pages/settings/HouseSettings.tsx:47
@@ -23514,7 +23514,7 @@ msgid "Saved"
 msgstr "Saved"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:139
+#: src/shell/GlobalMiniPlayer.tsx:156
 msgid "Saved {time}"
 msgstr "Saved {time}"
 
@@ -24188,7 +24188,7 @@ msgid "Seed {seed}. Take {index} of {total}."
 msgstr "Seed {seed}. Take {index} of {total}."
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:156
+#: src/shell/GlobalMiniPlayer.tsx:173
 #: src/shell/media/NowPlayingStage.tsx:179
 #: src/shell/music/MusicPlayerBar.tsx:151
 msgid "Seek"
@@ -25430,7 +25430,7 @@ msgid "setting.podcasts.skip.bumpers_with_ads.help"
 msgstr "Skip a bumper when it is grouped with an adjacent skipped ad."
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:140
+#: src/shell/GlobalMiniPlayer.tsx:157
 msgid "Skip ads this time"
 msgstr "Skip ads this time"
 
@@ -29538,7 +29538,7 @@ msgid "This song's file is missing. Make it again."
 msgstr "This song's file is missing. Make it again."
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:149
+#: src/shell/GlobalMiniPlayer.tsx:166
 msgid "This station did not start. Check your connection, then press Retry."
 msgstr "This station did not start. Check your connection, then press Retry."
 
