@@ -84,7 +84,7 @@ function page(a: Area, i: number): string {
     compare = `
 ## What you know, and what is new
 
-How ${a.name} compares with the apps you use today. Each rating comes from the maker's own documentation. A dashed ? means we could not confirm it.
+How ${a.name} compares with the apps you use today. Each rating comes from the maker's own documentation. TBD means we could not confirm it.
 
 ${table}
 

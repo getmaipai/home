@@ -1,7 +1,7 @@
 type Cell = string;
 type Row = { what: string; home: Cell; others: Cell[] };
 
-const LABEL: Record<string, string> = { Yes: 'Yes', No: 'No', Partial: 'Partly', TBD: 'Not confirmed', Preview: 'Preview', Planned: 'Planned', 'Not matched': 'Not matched' };
+const LABEL: Record<string, string> = { Yes: 'Yes', No: 'No', Partial: 'Part', TBD: 'TBD', Preview: 'Preview', Planned: 'Planned', 'Not matched': 'Not matched' };
 
 function Mark({ v }: { v: Cell }) {
   const kind = v === 'Yes' ? 'yes' : v === 'No' || v === 'Not matched' ? 'no' : v === 'Partial' ? 'part' : v === 'TBD' ? 'tbd' : 'soon';
@@ -9,12 +9,12 @@ function Mark({ v }: { v: Cell }) {
   return (
     <span className={`cmp-mark cmp-${kind}`} title={LABEL[v] ?? v}>
       <i aria-hidden>{glyph}</i>
-      <span className="cmp-sr">{LABEL[v] ?? v}</span>
+      <span>{LABEL[v] ?? v}</span>
     </span>
   );
 }
 
-// A comparison table with one mark per cell. The mark's shape differs (check, cross, half, question), and the word is kept for screen readers and the hover title.
+// A comparison table with one mark per cell. Short word beside each mark: Yes, No, Part, TBD, Preview, Planned.
 export function CompareTable({ columns, rows, fair }: { columns: string[]; rows: Row[]; fair: { what: string; home: Cell; others: Cell[] } }) {
   const all = [...rows, fair];
   return (

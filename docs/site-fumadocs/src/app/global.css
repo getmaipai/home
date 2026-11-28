@@ -113,16 +113,16 @@ a[data-card]:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgb(0 1
 /* Use more of the screen width on wide displays. */
 :root { --fd-layout-width: 1680px; }
 
-/* Comparison tables: one mark per cell. */
+/* Comparison tables: a mark and one short word per cell. */
 .cmp-wrap { overflow-x: auto; margin: 1rem 0; border: 1px solid var(--color-fd-border); border-radius: 14px; }
 .cmp { width: 100%; border-collapse: collapse; font-size: .92rem; margin: 0; }
-.cmp th, .cmp td { padding: .7rem .9rem; text-align: left; border-bottom: 1px solid var(--color-fd-border); vertical-align: middle; }
+.cmp th, .cmp td { padding: .6rem .7rem; text-align: left; border-bottom: 1px solid var(--color-fd-border); vertical-align: middle; }
 .cmp thead th { background: var(--color-fd-accent); font-weight: 700; white-space: nowrap; }
 .cmp tbody tr:last-child td { border-bottom: 0; }
 .cmp-home { background: color-mix(in srgb, var(--color-fd-primary) 8%, transparent); }
 .cmp td:first-child { font-weight: 500; min-width: 15rem; }
 .cmp-fair td { background: var(--color-fd-muted); font-size: .88rem; }
-.cmp-mark { display: inline-flex; align-items: center; gap: .45rem; white-space: nowrap; font-weight: 600; }
+.cmp-mark { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; font-weight: 600; }
 .cmp-mark i { display: inline-grid; place-items: center; width: 1.45rem; height: 1.45rem; border-radius: 50%; font-style: normal; font-size: .8rem; font-weight: 800; border: 1.5px solid currentColor; }
 .cmp-yes { color: #15803d; } .cmp-yes i { background: color-mix(in srgb, currentColor 16%, transparent); }
 .cmp-no { color: #b42318; } .cmp-no i { background: color-mix(in srgb, currentColor 12%, transparent); }
