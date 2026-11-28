@@ -8,6 +8,7 @@ const SEARCH = { results: [
   { collectionId: 3, collectionName: "Loud", artistName: "Y", feedUrl: "http://feeds.example.com/loud.xml", collectionExplicitness: "explicit" },
 ] };
 const CHARTS = { feed: { results: [{ id: "10", name: "Top One", artistName: "A", artworkUrl100: "https://img.example.com/1.jpg" }, { id: "11", name: "Top Two", artistName: "B" }] } };
+const GENRE_CHART = { feed: { entry: [{ id: { attributes: { "im:id": "10" } }, "im:name": { label: "Top One" }, "im:artist": { label: "A" }, "im:image": [{ label: "https://img.example.com/s.jpg" }, { label: "https://img.example.com/1.jpg" }] }, { id: { attributes: { "im:id": "11" } }, "im:name": { label: "Top Two" }, "im:artist": { label: "B" }, "im:image": [] }] } };
 const LOOKUP = { results: [{ collectionId: 10, feedUrl: "https://feeds.example.com/one.xml" }, { collectionId: 11, feedUrl: "https://feeds.example.com/two.xml" }] };
 
 let urls: string[];
@@ -83,13 +84,14 @@ describe("charts", () => {
     expect(new URL(urls[1]!).searchParams.get("id")).toBe("10,11");
   });
   test("a fixed genre id reads that Apple chart and rejects unknown ids at the row boundary", async () => {
-    const out = await topShowsForGenre("1303", deps((url) => (url.includes("rss.marketingtools.apple.com") ? CHARTS : LOOKUP)));
+    const out = await topShowsForGenre("1303", deps((url) => (url.includes("/rss/toppodcasts/") ? GENRE_CHART : LOOKUP)));
     expect(out.ok).toBe(true);
-    expect(new URL(urls[0]!).pathname).toContain("/podcast-genres/1303/");
+    if (out.ok) expect(out.shows.map((show) => show.title)).toEqual(["Top One", "Top Two"]);
+    expect(new URL(urls[0]!).pathname).toContain("/genre=1303/");
     expect(PODCAST_GENRES.find((genre) => genre.id === "1303")?.name).toBe("Comedy");
   });
   test("genre charts are cached separately", async () => {
-    const fake = deps((url) => (url.includes("rss.marketingtools.apple.com") ? CHARTS : LOOKUP));
+    const fake = deps((url) => (url.includes("/rss/toppodcasts/") ? GENRE_CHART : LOOKUP));
     await topShowsForGenre("1303", fake);
     const prior = urls.length;
     await topShowsForGenre("1303");

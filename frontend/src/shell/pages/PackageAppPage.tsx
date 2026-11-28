@@ -38,6 +38,7 @@ import "./packageAppWeather.css";
 import { PodcastSegmentsPage } from "@/shell/pages/PodcastSegmentsPage";
 import { PodcastShowSkipSettingsAction, PodcastSkipSettingsPage } from "@/shell/pages/PodcastSkipSettingsPage";
 import { PodcastTimeSaved } from "@/shell/pages/PodcastTimeSaved";
+import { PodcastCategoriesPage } from "@/shell/pages/PodcastCategoriesPage";
 
 
 function VideoDetails({ id }: { id: string }) {
@@ -156,6 +157,12 @@ function pagesOf(app: NonNullable<ReturnType<typeof useAppRows>>[number]): strin
  * disabled or uninstalled app or page is the same "not found" page. */
 /** The reader keeps its own speech context (the dev server loads the package-path copy and the kit's own copy as two objects), so the
  * shell's Listen status is handed over here, beside the page that holds the reader. */
+/** The Podcasts pages that draw extra blocks under the schema page (break list, skip controls, time saved) scroll as one column,
+ * so the extras never squeeze the page above them into a thin strip. */
+function PodcastScroll({ on, children }: { on: boolean; children: React.ReactNode }) {
+  return on ? <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-y-auto [&>*]:!h-auto [&>*]:flex-none" data-slot="podcast-scroll">{children}</div> : <>{children}</>;
+}
+
 function ArticleSpeechBridge({ children }: { children: React.ReactNode }) {
   const speech = useContext(ListenStatusContext);
   return <ArticleSpeechContext.Provider value={speech}>{children}</ArticleSpeechContext.Provider>;
@@ -271,7 +278,8 @@ export function PackageAppPage({ person }: { person: Roster }) {
   const searchTo = navigateTo(app?.sidebar?.search);
   const pageDoc = page.data as { title?: string; body?: Array<{ type?: string }> } | undefined;
   const activeLabel = sidebarProps?.groups?.flatMap((group) => group.items).find((item) => item.active)?.label;
-  const contextTitle = sidebarProps ? contextTitleFor(activeLabel, pageDoc?.title) : undefined;
+  const categoryTitle = packageId === "podcasts" && pageId === "search" && typeof arrivedState.category === "string" ? arrivedState.category : undefined;
+  const contextTitle = categoryTitle ?? (sidebarProps ? contextTitleFor(activeLabel, pageDoc?.title) : undefined);
   useEffect(() => {
     publishPackageAppHeader(app ? { to: app.to, label: app.label, detail, ...(detail && !controlsRow ? { back: app.to } : {}), ...(phoneSearchTo ? { phoneSearchTo } : {}), ...(contextTitle ? { title: contextTitle } : {}), ...(app.settings_area?.id ? { settingsArea: app.settings_area.id } : {}), ...(app.header ? { header: app.header, ...(mode ? { mode, onMode } : {}), ...(searchTo ? { searchTo } : {}) } : {}) } : null);
     return () => publishPackageAppHeader(null);
@@ -294,11 +302,11 @@ export function PackageAppPage({ person }: { person: Roster }) {
         errorMessage={i18n._({ id: "Could not open this app. Check your connection and try again.", message: "Could not open this app. Check your connection and try again." })}
         loadingLabel={i18n._({ id: "Opening the app", message: "Opening the app" })}
       >
-        {(shown) => { const doc = phoneSearchTo && pageId !== "search" ? withoutSearchBox(shown) : shown; return (hasQuery && !sameQuery ? null : <>
-          {isStudioPage(packageId, pageId) ? <MusicStudioPage pageId={pageId} search={location.search} adult={person.age_band === "adult"} /> : packageId === "weather" && pageId === "index" ? null : <ArticleSpeechBridge><SchemaPage key={`${packageId}/${pageId}`} page={doc} packageId={packageId} hideTitle sidebar={sidebarProps !== null} /></ArticleSpeechBridge>}
+        {(shown) => { const doc = phoneSearchTo && pageId !== "search" ? withoutSearchBox(shown) : shown; return (hasQuery && !sameQuery ? null : <PodcastScroll on={packageId === "podcasts" && ["episode", "skip", "stats", "show"].includes(pageId)}>
+          {packageId === "podcasts" && pageId === "categories" ? <PodcastCategoriesPage /> : isStudioPage(packageId, pageId) ? <MusicStudioPage pageId={pageId} search={location.search} adult={person.age_band === "adult"} /> : packageId === "weather" && pageId === "index" ? null : <ArticleSpeechBridge><SchemaPage key={`${packageId}/${pageId}`} page={doc} packageId={packageId} hideTitle sidebar={sidebarProps !== null} /></ArticleSpeechBridge>}
           {media && packageId !== "audio" && isMediaPlayPage(packageId, pageId) ? <div className="flex max-sm:hidden"><MinimizeButton appHome={`/apps/${packageId}`} /></div> : null}
           {packageId === "podcasts" && pageId === "episode" ? <PodcastSegmentsPage person={person} id={new URLSearchParams(location.search).get("id") ?? String((location.state as { pageState?: { id?: string } } | null)?.pageState?.id ?? "")} /> : null}
-          {packageId === "podcasts" && (pageId === "skip" || pageId === "settings") ? <PodcastSkipSettingsPage person={person} showId={new URLSearchParams(location.search).get("show") ?? (String((location.state as { pageState?: { show?: string } } | null)?.pageState?.show ?? "") || undefined)} /> : null}
+          {packageId === "podcasts" && pageId === "skip" ? <PodcastSkipSettingsPage person={person} showId={new URLSearchParams(location.search).get("show") ?? (String((location.state as { pageState?: { show?: string } } | null)?.pageState?.show ?? "") || undefined)} /> : null}
           {packageId === "podcasts" && pageId === "stats" ? <PodcastTimeSaved person={person} /> : null}
           {packageId === "podcasts" && pageId === "show" ? <PodcastShowSkipSettingsAction person={person} showId={new URLSearchParams(location.search).get("id") ?? String((location.state as { pageState?: { id?: string } } | null)?.pageState?.id ?? "")} /> : null}
           {packageId === "video" && pageId === "watch" ? <VideoDetails id={new URLSearchParams(location.search).get("id") ?? String((location.state as { pageState?: { id?: string } } | null)?.pageState?.id ?? "")} /> : null}
@@ -334,7 +342,7 @@ export function PackageAppPage({ person }: { person: Roster }) {
               }).catch((error: unknown) => setWeatherProblem(errorLine(error, i18n._({ id: "Could not remove this place.", message: "Could not remove this place." }))));
             }} locale={navigator.language} unit={weatherUnit === "celsius" ? "C" : "F"} advice={weatherSelectedAdvice} summary={weatherSelectedForecast?.summary} />}
           </> : null}
-        </>); }}
+        </PodcastScroll>); }}
       </AsyncState>
     </div>
   );

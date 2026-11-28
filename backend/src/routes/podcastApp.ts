@@ -1,5 +1,7 @@
 // MEDIA-PODCASTS-01: the Podcasts routes that sit beside the shared media-app ones (data, progress, queue). Everything under
 // /api/plugins/podcasts; adults and admins only where noted. The shows an admin follows live in `feeds` (purpose podcast) and `media_sources`.
+import { findFeedByUrl } from "@/lib/shelf/feedStore";
+import { sourceRowForFeed } from "@/lib/media/podcasts";
 import type { Context } from "hono";
 import { allowedSources, queryItems, readableIn } from "@/lib/media/appHost";
 import { correctedStamp, getProgress, percentOf, writeProgress } from "@/lib/media/progress";
@@ -18,6 +20,7 @@ import { personFilters, saveFilter, viewOf } from "@/lib/media/podcastFilters";
 import { setShowRate, showRateOf } from "@/lib/media/podcastRates";
 import { artProxyAddress, directoryAllowed, podcastDirectoryStatus, fetchDirectoryArt, searchDirectory, topShows, topShowsForGenre, PODCAST_GENRES, directoryShowForFeed } from "@/lib/media/podcastDirectory";
 import { podcastSnipLabel, podcastSnipRowsForRoute } from "@/lib/media/podcastApp";
+import { podcastGenreArt } from "@/lib/media/podcastGenreArt";
 import { previewEpisodeAddress, previewPodcastFeed } from "@/lib/media/podcasts";
 import { guardedFetch, type DnsLookup } from "@maipai/core/src/ssrfGuard";
 import { lookup } from "node:dns/promises";
@@ -34,6 +37,15 @@ import { skipPlanFor, playbackSkipPlanFor, segmentReviewFor, podcastSkipSummary,
 type DirectoryRow = { id: string; title: string; author: string; summary: string; thumbnail: string | null; feed_url: string; action_label?: string };
 
 /** The Find shows rows for the page's shelf: the search when words are typed, else Apple's top list. Not allowed, or no answer, is an empty list (the page says so). */
+/** The feed source this home already has for a feed address: found by the source's own address or, for a followed show, through its feed record. */
+function sourceForFeedAddress(address: string) {
+  const byUrl = db.select().from(mediaSources).where(eq(mediaSources.url, address)).all().find((row) => row.kind === "feed" && !row.deletedAt);
+  if (byUrl) return byUrl;
+  const feed = findFeedByUrl(address);
+  const row = feed ? sourceRowForFeed(feed.id) : undefined;
+  return row && row.kind === "feed" && !row.deletedAt ? row : undefined;
+}
+
 export async function podcastDirectoryRows(person: PersonRow, q: string, scope = "search", shelf?: string, kind?: string, genreId?: string): Promise<DirectoryRow[]> {
   // APPS-PARITY: the Search page's Shows and Episodes shelves ask separately, and the Shows / Episodes chip (`kind`) switches the other one off.
   if (scope === "search" && ((shelf === "episodes" && kind === "shows") || (shelf === "shows" && kind === "episodes"))) return [];
@@ -41,7 +53,7 @@ export async function podcastDirectoryRows(person: PersonRow, q: string, scope =
   const allowed = directoryAllowed({ band }, { enabled: getHouseholdSettingValue("podcasts.directory.enabled") === true, teens: getHouseholdSettingValue("podcasts.directory.teens") === true });
   const words = q.trim();
   const admin = (isOwnerOrAdmin(person)) && band === "adult";
-  const local = words.length >= 2 ? dedupePodcastShowRows(queryItems(person, "podcasts", { followedOnly: true, limit: 500 }).filter((item) => `${item.artist ?? ""} ${item.subtitle ?? ""}`.toLocaleLowerCase().includes(words.toLocaleLowerCase())).map((item) => ({ id: item.source_id ?? item.id, title: item.artist ?? item.subtitle ?? item.title, author: item.artist ?? "", summary: "In your library", thumbnail: item.artwork ? `/api/media/items/${encodeURIComponent(item.id)}/art` : null, feed_url: "", ...(admin ? { action_label: "Listen" } : {}) }))).slice(0, 12) : [];
+  const local = words.length >= 2 ? dedupePodcastShowRows(queryItems(person, "podcasts", { followedOnly: true, limit: 500 }).filter((item) => `${item.artist ?? ""} ${item.subtitle ?? ""}`.toLocaleLowerCase().includes(words.toLocaleLowerCase())).map((item) => ({ id: item.source_id ?? item.id, title: item.artist ?? item.subtitle ?? item.title, author: item.artist ?? "", summary: "In your library", thumbnail: item.artwork ? `/api/media/items/${encodeURIComponent(item.id)}/artwork` : null, feed_url: "", ...(admin ? { action_label: "Listen" } : {}) }))).slice(0, 12) : [];
   if (scope === "search" && words === "") return [];
   if (shelf === "episodes") return local;
   const deniedSearch = words !== "" && !allowed;
@@ -52,7 +64,7 @@ export async function podcastDirectoryRows(person: PersonRow, q: string, scope =
   const result = scope === "top" || scope === "trending" ? await topShows() : scope === "genre" && PODCAST_GENRES.some((genre) => genre.id === genreId) ? await topShowsForGenre(genreId) : words !== "" ? await searchDirectory(words) : { ok: true as const, shows: [] };
   if (!result.ok) return local;
   const directory = result.shows.map((show) => {
-    const existing = db.select().from(mediaSources).where(eq(mediaSources.url, show.feed_url)).all().find((row) => row.kind === "feed" && !row.deletedAt);
+    const existing = sourceForFeedAddress(show.feed_url);
     const followed = existing ? isFollowed(existing as never) : false;
     return { id: existing?.id ?? show.id, title: show.title, author: show.author, summary: show.genre ?? "", thumbnail: artProxyAddress(show.art), feed_url: show.feed_url, followed, ...(admin ? { action_label: followed ? "Following" : "Follow" } : {}) };
   });
@@ -70,7 +82,7 @@ export async function podcastDiscoveryRows(person: PersonRow, scope: string, gen
   if (!enabled) return [];
   if (scope === "categories") {
     const palette = ["#D94F70", "#E57C36", "#C49A28", "#4A9B73", "#3887B8", "#7161B5", "#A64E9A", "#607D8B"];
-    return PODCAST_GENRES.map(({ id, name }, index) => ({ id, title: name, name, color: palette[index % palette.length], feed_url: "" }));
+    return PODCAST_GENRES.map(({ id, name }, index) => ({ id, title: name, name, color: palette[index % palette.length], thumbnail: podcastGenreArt[id], feed_url: "" }));
   }
   if (scope === "trending") {
     const [top, local] = await Promise.all([podcastDirectoryRows(person, "", "top", "shows"), Promise.resolve(podcastMostPlayedRows(person))]);
@@ -115,7 +127,7 @@ function podcastMostPlayedRows(person: PersonRow): DirectoryRow[] {
   }
   return sources.filter((source) => counts.has(source.id)).sort((a, b) => (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0)).map((source) => {
     const item = queryItems(person, "podcasts", { where: eq(mediaItems.sourceId, source.id), limit: 1 })[0];
-    return { id: source.id, title: source.label, author: item?.artist ?? "", summary: "Most played in your library", thumbnail: item?.artwork ? `/api/media/items/${encodeURIComponent(item.id)}/art` : null, feed_url: source.url ?? "" };
+    return { id: source.id, title: source.label, author: item?.artist ?? "", summary: "Most played in your library", thumbnail: item?.artwork ? `/api/media/items/${encodeURIComponent(item.id)}/artwork` : null, feed_url: source.url ?? "" };
   });
 }
 
@@ -136,7 +148,7 @@ export async function podcastShowRows(person: PersonRow, id: string, scope: stri
     const production = source.kind === "production" && source.production_id ? db.select().from(mediaProductions).where(eq(mediaProductions.id, source.production_id)).get() : null;
     const show = production?.show ? JSON.parse(production.show) as { schedule?: { every: string; at: string } | null; state?: { stage?: string } | null } : null;
     const scheduleLabel = show?.schedule ? ` · ${show.schedule.every === "1d" ? "Daily" : "Weekly"} at ${show.schedule.at}` : "";
-    return [{ id: source.id, title: source.label, author: source.kind === "production" ? "Made here" : first?.artist ?? "", genre: first?.genre ?? "", description: `${source.kind === "production" ? `Made here${scheduleLabel}` : first?.description ?? ""}`, thumbnail: first ? `/api/media/items/${encodeURIComponent(first.id)}/art` : null, followed: isFollowed(source), can_follow: source.kind === "feed" && canFollow, feed_url: source.url ?? "", ...(source.kind === "production" ? { production_id: source.production_id, stage: show?.state?.stage ?? null, action_label: production?.ownerPersonId === person.id ? show?.state?.stage && show.state.stage !== "done" ? "Making today's episode" : "Make today's episode" : undefined } : {}) }];
+    return [{ id: source.id, title: source.label, author: source.kind === "production" ? "Made here" : first?.artist ?? "", genre: first?.genre ?? "", description: `${source.kind === "production" ? `Made here${scheduleLabel}` : first?.description ?? ""}`, thumbnail: first ? `/api/media/items/${encodeURIComponent(first.id)}/artwork` : null, followed: isFollowed(source), can_follow: source.kind === "feed" && canFollow, feed_url: source.url ?? "", ...(source.kind === "production" ? { production_id: source.production_id, stage: show?.state?.stage ?? null, action_label: production?.ownerPersonId === person.id ? show?.state?.stage && show.state.stage !== "done" ? "Making today's episode" : "Make today's episode" : undefined } : {}) }];
   }
   if (mediaBandOf(person) === "child") return [];
   const address = id;
@@ -145,7 +157,7 @@ export async function podcastShowRows(person: PersonRow, id: string, scope: stri
   if (!result.ok) return [];
   const show = result.value.show;
   const directory = directoryShowForFeed(address);
-  const existing = db.select().from(mediaSources).where(eq(mediaSources.url, address)).all().find((row) => row.kind === "feed" && !row.deletedAt);
+  const existing = sourceForFeedAddress(address);
   const followed = existing ? isFollowed(existing as never) : false;
   return [{ id: existing?.id ?? address, title: show.title || directory?.title, author: show.author || directory?.author, genre: directory?.genre ?? "", description: show.description, thumbnail: directory?.art ? artProxyAddress(directory.art) : null, followed, can_follow: canFollow && !followed, feed_url: address }];
 }
@@ -166,11 +178,11 @@ async function showEpisodes(person: PersonRow, id: string): Promise<Shown[]> {
   if (source) {
     const items = queryItems(person, "podcasts", { where: eq(mediaItems.sourceId, source.id), limit: 200 });
     const newest = items.slice().sort((x, y) => (y.external?.published_at ?? "").localeCompare(x.external?.published_at ?? ""))[0];
-    const showArt = newest?.artwork ? `/api/media/items/${encodeURIComponent(newest.id)}/art` : null;
+    const showArt = newest?.artwork ? `/api/media/items/${encodeURIComponent(newest.id)}/artwork` : null;
     const fields = episodeFields(person, items);
     return items.map((item) => ({
       id: item.id, published: item.external?.published_at ?? item.added_at, season: item.season, episode: item.episode,
-      row: { ...fields.get(item.id), id: item.id, title: item.title, meta: [podcastDate(item.external?.published_at ?? item.added_at), source.label].filter(Boolean).join(" · "), summary: item.description ?? "", description: item.description?.slice(0, 140) ?? "", date: source.kind === "production" ? item.added_at.slice(0, 10) : podcastDate(item.external?.published_at), duration_s: item.duration_s ?? 0, thumbnail: item.artwork ? `/api/media/items/${encodeURIComponent(item.id)}/art` : showArt, progress: 0, followed: true, can_act: true, ...(source.kind === "production" ? { action_label: "Made here" } : {}) },
+      row: { ...fields.get(item.id), id: item.id, title: item.title, meta: [podcastDate(item.external?.published_at ?? item.added_at), source.label].filter(Boolean).join(" · "), summary: item.description ?? "", description: item.description?.slice(0, 140) ?? "", date: source.kind === "production" ? item.added_at.slice(0, 10) : podcastDate(item.external?.published_at), duration_s: item.duration_s ?? 0, thumbnail: item.artwork ? `/api/media/items/${encodeURIComponent(item.id)}/artwork` : showArt, progress: 0, followed: true, can_act: true, ...(source.kind === "production" ? { action_label: "Made here" } : {}) },
     }));
   }
   if (mediaBandOf(person) === "child" || !directoryShowForFeed(id)) return [];

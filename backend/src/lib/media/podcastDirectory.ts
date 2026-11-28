@@ -115,27 +115,36 @@ export async function topShowsForGenre(genreId?: string, deps: DirectoryDeps = {
   const cacheKey = genreId ? `top:${genreId}` : "top";
   const cached = cache.get(cacheKey);
   if (cached && cached.until > now) { if (cached.result.ok) rememberShows(cached.result.shows, now); return cached.result; }
-  const chartUrl = genreId
-    ? `https://rss.marketingtools.apple.com/api/v2/us/podcast-genres/${genreId}/podcasts/top/${MAX_RESULTS}/podcasts.json`
-    : `https://rss.marketingtools.apple.com/api/v2/us/podcasts/top/${MAX_RESULTS}/podcasts.json`;
-  const list = (await get(chartUrl, deps)) as { feed?: { results?: Array<Record<string, unknown>> } } | null;
-  const entries = list?.feed?.results;
-  if (!Array.isArray(entries) || entries.length === 0) {
+  // The overall chart answers from rss.marketingtools.apple.com; a genre chart only exists on the iTunes RSS feed, whose entries are shaped differently.
+  type Entry = { id: string; name: string; artistName: string; artworkUrl100: string };
+  let entries: Entry[] = [];
+  if (genreId) {
+    const list = (await get(`https://itunes.apple.com/us/rss/toppodcasts/limit=${MAX_RESULTS}/genre=${encodeURIComponent(genreId)}/json`, deps)) as { feed?: { entry?: Array<Record<string, any>> } } | null;
+    const rows = Array.isArray(list?.feed?.entry) ? list!.feed!.entry! : [];
+    entries = rows.map((row) => {
+      const images = Array.isArray(row["im:image"]) ? row["im:image"] as Array<{ label?: unknown }> : [];
+      return { id: text(row.id?.attributes?.["im:id"]), name: text(row["im:name"]?.label), artistName: text(row["im:artist"]?.label), artworkUrl100: text(images[images.length - 1]?.label) };
+    });
+  } else {
+    const list = (await get(`https://rss.marketingtools.apple.com/api/v2/us/podcasts/top/${MAX_RESULTS}/podcasts.json`, deps)) as { feed?: { results?: Array<Record<string, unknown>> } } | null;
+    entries = (Array.isArray(list?.feed?.results) ? list!.feed!.results! : []).map((row) => ({ id: text(row.id), name: text(row.name), artistName: text(row.artistName), artworkUrl100: text(row.artworkUrl100) }));
+  }
+  if (entries.length === 0) {
     const result: DirectoryResult = { ok: false, status: 502, error: DOWN };
     cache.set(cacheKey, { until: now + FAILURE_CACHE_MS, result });
     return result;
   }
-  const ids = entries.map((entry) => text(entry.id)).filter((id) => /^\d+$/.test(id));
+  const ids = entries.map((entry) => entry.id).filter((id) => /^\d+$/.test(id));
   const looked = (await get(`https://itunes.apple.com/lookup?${new URLSearchParams({ id: ids.join(",") })}`, deps)) as { results?: Array<Record<string, unknown>> } | null;
   const feeds = new Map<string, string>();
   for (const row of looked?.results ?? []) if (row.collectionId !== undefined && text(row.feedUrl) !== "") feeds.set(String(row.collectionId), https(text(row.feedUrl)));
   const shows: DirectoryShow[] = [];
   for (const entry of entries) {
-    const id = text(entry.id);
+    const id = entry.id;
     const feed = feeds.get(id);
-    if (!feed || !feed.startsWith("https://") || text(entry.name) === "") continue;
+    if (!feed || !feed.startsWith("https://") || entry.name === "") continue;
     const lookupRow = looked?.results?.find((row) => String(row.collectionId ?? "") === id);
-    shows.push({ id, title: text(entry.name), author: text(entry.artistName), feed_url: feed, art: artOrNull(entry.artworkUrl100), genre: text(lookupRow?.primaryGenreName) || null, genre_id: lookupRow?.primaryGenreId === undefined ? undefined : String(lookupRow.primaryGenreId), explicit: lookupRow?.collectionExplicitness === "explicit" });
+    shows.push({ id, title: entry.name, author: entry.artistName, feed_url: feed, art: artOrNull(entry.artworkUrl100), genre: text(lookupRow?.primaryGenreName) || null, genre_id: lookupRow?.primaryGenreId === undefined ? undefined : String(lookupRow.primaryGenreId), explicit: lookupRow?.collectionExplicitness === "explicit" });
   }
   const result: DirectoryResult = shows.length > 0 ? { ok: true, shows } : { ok: false, status: 502, error: DOWN };
   rememberShows(shows, now);

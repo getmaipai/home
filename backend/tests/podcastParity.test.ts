@@ -207,7 +207,13 @@ describe("the pages", () => {
       };
       walk(read(file));
     }
-    expect(read("categories").body[0]).toMatchObject({ type: "category_tiles", item_key_field: "id", item_label_field: "title", item_color_field: "color" });
+    expect(read("categories").body[0]).toMatchObject({ type: "category_tiles", item_key_field: "id", item_label_field: "title", item_color_field: "color", item_media_field: "thumbnail" });
+    const manifestPages = manifest.contributes.pages.map((entry: { id: string }) => entry.id);
+    expect(manifestPages).not.toContain("settings");
+    expect(manifest.contributes.sidebar.groups.flatMap((group: { pages: string[] }) => group.pages)).not.toContain("settings");
+    expect(manifest.contributes.settings_area.sections.map((section: { id: string }) => section.id)).toContain("directory");
+    expect(manifest.contributes.settings_area.sections.find((section: { id: string }) => section.id === "skip")?.kind).toBe("view");
+    expect(read("index").body.map((node: { heading?: string }) => node.heading)).toEqual(["Up Next", "Your Shows", "Latest episodes", "Top Shows"]);
   });
 
   test("every empty state names a next step", () => {
@@ -275,11 +281,15 @@ describe("apps parity: transcript, Save, episode page, search types", () => {
   test("lists open the episode page and search has Shows and Episodes chips", () => {
     const body = (module: string) => read(module).body as Array<Record<string, any>>;
     const search = body("search");
-    expect(search[0]!.type_chips).toMatchObject({ state: "kind" });
-    expect(search[0]!.type_chips.options.map((option: { label: string }) => option.label)).toEqual(["All", "Shows", "Episodes"]);
-    const episodes = search.flatMap((node) => node.children ?? [node]).find((node) => node.heading === "Episodes")!;
+    const findNode = (node: any, type: string): any => Array.isArray(node) ? node.map((entry) => findNode(entry, type)).find(Boolean) : node && typeof node === "object" ? (node.type === type ? node : Object.values(node).map((entry) => findNode(entry, type)).find(Boolean)) : undefined;
+    const findShelf = (node: any, heading: string): any => Array.isArray(node) ? node.map((entry) => findShelf(entry, heading)).find(Boolean) : node && typeof node === "object" ? (node.type === "media_shelf" && node.heading === heading ? node : Object.values(node).map((entry) => findShelf(entry, heading)).find(Boolean)) : undefined;
+    expect(findNode(search, "search").type_chips).toMatchObject({ state: "kind" });
+    expect(findNode(search, "search").type_chips.options.map((option: { label: string }) => option.label)).toEqual(["All", "Shows", "Episodes"]);
+    const episodes = findShelf(search, "Episodes");
     expect(episodes.on_select.navigate.to).toBe("/apps/podcasts/episode");
-    expect(body("episodes").find((node) => node.label === "Episodes")!.on_select.navigate.to).toBe("/apps/podcasts/episode");
-    expect(body("index").find((node) => node.label === "Latest episodes")!.on_select.navigate.to).toBe("/apps/podcasts/episode");
+    const episodesPage = findNode(body("episodes"), "episode_list");
+    const latestHome = findNode(body("index"), "episode_list");
+    expect(episodesPage.on_select.navigate.to).toBe("/apps/podcasts/episode");
+    expect(latestHome.on_select.navigate.to).toBe("/apps/podcasts/episode");
   });
 });

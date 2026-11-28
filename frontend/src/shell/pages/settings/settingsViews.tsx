@@ -122,7 +122,7 @@ function HomeDevicesAdminSettings({ person, detailId, tab }: SettingsViewProps) 
 function HomeRoutingStatsSettings() { return <RoutingStatsSection />; }
 
 export const SETTINGS_VIEWS: Record<string, ComponentType<SettingsViewProps>> = {
-  "podcasts.skip": ({ person }) => <PodcastSkipSettingsPage person={person} />,
+  "podcasts.skip": ({ person }) => <PodcastSkipSettingsPage person={person} embedded />,
   "account.profile": AccountProfile,
   "account.memories": AccountMemories,
   "account.coding_keys": CodingKeysSettings,

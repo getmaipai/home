@@ -171,7 +171,7 @@ describe("podcast show details", () => {
     expect((await first.json() as Array<{ description: string }>)[0]?.description).toBe("A quiet show from the woods.");
     const episodes = await client.post("/api/plugins/podcasts/data/directory", { scope: "show-episodes", id: url });
     const episodeRows = await episodes.json() as Array<{ title: string; summary: string; description: string; thumbnail: string | null; action_label?: string }>;
-    expect(episodeRows[0]).toMatchObject({ title: "First cabin episode", summary: "Oct 26, 2026", description: "Welcome to the cabin.", thumbnail: "/api/plugins/podcasts/directory/art?u=https%3A%2F%2Fis1-ssl.mzstatic.com%2Fimage%2Fx%2F200x200bb.jpg" });
+    expect(episodeRows[0]).toMatchObject({ title: "First cabin episode", description: "Welcome to the cabin.", thumbnail: "/api/plugins/podcasts/directory/art?u=https%3A%2F%2Fis1-ssl.mzstatic.com%2Fimage%2Fx%2F200x200bb.jpg" });
     expect(episodeRows[0]?.action_label).toBeUndefined();
     // A previewed episode plays: its row names its kind, its item view points at the hub's own stream address, and an unheld one is refused.
     expect((episodeRows[0] as { kind?: string }).kind).toBe("podcast_episode");
@@ -232,7 +232,6 @@ test("podcast manifest and all referenced schema pages validate at boot", () => 
   const read = (module: string) => JSON.parse(readFileSync(join(dir, "pages", `${module}.json`), "utf8"));
   expect(PackageManifest.safeParse(manifest).success).toBe(true);
   expect(checkAppPackage("podcasts", manifest.contributes, read, manifest.min_role)).toEqual([]);
-  expect(manifest.contributes.sidebar.groups.find((group: { id: string }) => group.id === "play-tools")?.pages).toContain("settings");
   const ajv = new Ajv2020({ strict: false });
   for (const entry of manifest.contributes.pages) expect(ajv.validate(UI_SCHEMA, read(entry.module))).toBe(true);
   expect(manifest.contributes.pages.some((page: { id: string }) => page.id === "find")).toBe(false);

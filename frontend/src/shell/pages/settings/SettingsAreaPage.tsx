@@ -229,6 +229,10 @@ function SettingsAreaBody({ area, packageAreas, person, onPersonChange, packageA
   } else if (active) {
     content = detailId && active.detail
       ? <SettingsView view={active.detail.view} person={person} onPersonChange={onPersonChange} tab={tab} detailId={detailId} />
+      : area.id === "podcasts" && active.id === "skip"
+      ? <SettingsView view="podcasts.skip" person={person} onPersonChange={onPersonChange} />
+      : area.id === "podcasts" && active.id === "directory"
+      ? <SettingsRenderer scope="household" scopeValue="household" honouredBy="home" only={["household.media_online"]} includeKeys={["podcasts.directory.enabled", "podcasts.directory.teens"]} titleOverrides={{ "household.media_online": "Finding shows" }} />
       : active.kind === "view"
       ? <>{(active.tabs?.find((item) => item.id === currentTab)?.view ?? active.view) ? <SettingsView view={(active.tabs?.find((item) => item.id === currentTab)?.view ?? active.view)!} person={person} onPersonChange={onPersonChange} tab={currentTab} /> : null}</>
       : area.id === "settings" && active.id === "stack" && currentTab === "maintain"

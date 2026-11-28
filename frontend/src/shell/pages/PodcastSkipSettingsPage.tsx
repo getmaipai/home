@@ -19,7 +19,7 @@ const readChoice = (rows: Array<{ key: string; value: unknown }> | undefined, ke
   return choices.includes(value as Choice) ? value as Choice : undefined;
 };
 
-export function PodcastSkipSettingsPage({ person, showId }: { person: Roster; showId?: string }) {
+export function PodcastSkipSettingsPage({ person, showId, embedded = false }: { person: Roster; showId?: string; embedded?: boolean }) {
   const scope = `person:${person.id}`;
   const queryClient = useQueryClient();
   const [error, setError] = useState("");
@@ -65,7 +65,7 @@ export function PodcastSkipSettingsPage({ person, showId }: { person: Roster; sh
   const title = showId ? i18n._({ id: "Skip settings for {show}", message: "Skip settings for {show}", values: { show: showQuery.data?.title ?? i18n._({ id: "this show", message: "this show" }) } }) : i18n._({ id: "Podcast settings", message: "Podcast settings" });
   return <section className="flex max-w-2xl flex-col gap-5" aria-label={title}>
     <div className="flex items-baseline justify-between gap-3">
-      <h2 className="text-title font-semibold">{title}</h2>
+      {embedded ? <span /> : <h2 className="text-title font-semibold">{title}</h2>}
       <p role="status" className="text-body text-muted-foreground">{saved ? i18n._({ id: "Saved", message: "Saved" }) : ""}</p>
     </div>
     {error ? <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert> : null}
@@ -93,7 +93,7 @@ export function PodcastSkipSettingsPage({ person, showId }: { person: Roster; sh
       })}
     </div>
     {editingHousehold ? <div className="divide-y rounded-xl border"><Switch label={i18n._({ id: "Skip bumpers with ads", message: "Skip bumpers with ads" })} hint={i18n._({ id: "A bumper is a short sound or spoken tag around an ad break. One next to a skipped ad goes with it.", message: "A bumper is a short sound or spoken tag around an ad break. One next to a skipped ad goes with it." })} on={bumpersWithAds} onToggle={() => void save("household", "podcasts.skip.bumpers_with_ads", !bumpersWithAds)} /></div> : null}
-    {!showId ? <div className="flex flex-col gap-2"><h3 className="text-title font-medium">{i18n._({ id: "Finding shows", message: "Finding shows" })}</h3>
+    {!showId && !embedded ? <div className="flex flex-col gap-2"><h3 className="text-title font-medium">{i18n._({ id: "Finding shows", message: "Finding shows" })}</h3>
       <div className="divide-y rounded-xl border">{isAdmin
         ? <Switch label={i18n._({ id: "Search the public podcast directory", message: "Search the public podcast directory" })} hint={i18n._({ id: "Lets adults find and follow shows. Only the words you type are sent.", message: "Lets adults find and follow shows. Only the words you type are sent." })} on={dirOn} onToggle={() => void save("household", "podcasts.directory.enabled", !dirOn)} />
         : <p className="px-4 py-3 text-body text-muted-foreground">{i18n._({ id: "Only an admin can change whether people can find shows in the directory.", message: "Only an admin can change whether people can find shows in the directory." })}</p>}</div></div> : null}

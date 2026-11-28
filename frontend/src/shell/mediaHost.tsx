@@ -247,7 +247,7 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
         freshRef.current = pending;
         setFresh(pending);
       }),
-      async onPlay(mediaId, item) {
+      async onPlay(mediaId, item, options) {
         if (mediaId === "story" && typeof item.story_id === "string") return listener.listen(item.story_id);
         // MEDIA-PARITY-02: a Library row's Save for offline arrives as a play with the media id `offline:<song id>`; it keeps or removes the copy and says which.
         const offline = offlineIdOf(mediaId);
@@ -256,6 +256,17 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
         // A10: the pressed song shows in the mini player at once, before any of the fetches below has answered.
         if (item.kind === "track") musicPlayer.showPending(pendingTrackOf(item, mediaId));
         const kind = typeof item.kind === "string" ? item.kind : (await api.mediaItem(mediaId)).item.kind;
+        // Podcasts use the same hoisted element and audio session as their player page, but a row's Play pill
+        // starts it in place. Selecting the row remains the separate route to episode details.
+        if (kind === "podcast_episode") {
+          const view = await api.appData<{ id: string; title: string; src: string; subtitle?: string | null; poster?: string | null; position_s?: number } | []>("podcasts", "item", { scope: "item", id: mediaId });
+          if (Array.isArray(view) || !view.src) throw new Error("This episode is not available to play.");
+          store.allowAutoplay(mediaId);
+          const element = store.elementFor({ id: mediaId, src: view.src, kind: "audio", title: view.title, subtitle: view.subtitle ?? undefined, poster: view.poster ?? undefined }, "podcasts");
+          if (options?.position_s !== undefined) element.currentTime = options.position_s;
+          await element.play();
+          return;
+        }
         // Music playback has one owner. Resolve the clicked row and its visible source list into the Music store instead of
         // opening the legacy Audio player page; deep links from cards take this same path.
         if (kind === "track") {

@@ -1,9 +1,9 @@
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "bun:test";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createQueryClient } from "@maipai/ui/src/queryClient";
-import { PackageAppHeaderLeft, publishPackageAppHeader, sectionsBarEntries } from "./packageAppHeaderBar";
+import { PackageAppHeaderActions, PackageAppHeaderLeft, publishPackageAppHeader, sectionsBarEntries } from "./packageAppHeaderBar";
 
 afterEach(() => { cleanup(); publishPackageAppHeader(null); });
 
@@ -21,6 +21,15 @@ test("mode tabs are hidden below md", () => {
   publishPackageAppHeader({ to: "/apps/video", label: "Videos", header: { modes: [{ id: "browse", label: "Browse", icon: "play", page: "index" }, { id: "create", label: "Create", icon: "sparkles", page: "create" }] }, mode: "browse" });
   const header = render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><PackageAppHeaderLeft /></MemoryRouter></QueryClientProvider>);
   expect(header.container.querySelector("[data-slot='tabs']")?.className).toContain("max-md:hidden");
+});
+
+test("the Podcasts gear opens its existing settings area", () => {
+  publishPackageAppHeader({ to: "/apps/podcasts", label: "Podcasts", settingsArea: "podcasts" });
+  let path = "";
+  function LocationProbe() { path = useLocation().pathname; return null; }
+  const view = render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><PackageAppHeaderActions /><LocationProbe /></MemoryRouter></QueryClientProvider>);
+  fireEvent.click(view.getByRole("button", { name: "Podcasts settings" }));
+  expect(path).toBe("/settings/podcasts");
 });
 
 describe("sectionsBarEntries search", () => {

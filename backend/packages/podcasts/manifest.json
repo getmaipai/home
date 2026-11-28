@@ -266,15 +266,6 @@
           "segments",
           "bumper"
         ]
-      },
-      {
-        "id": "settings",
-        "label": "Settings",
-        "icon": "settings",
-        "nav": true,
-        "kind": "schema",
-        "module": "settings",
-        "min_role": "adult"
       }
     ],
     "sidebar": {
@@ -330,8 +321,7 @@
           "title": "Tools",
           "pages": [
             "filters",
-            "stats",
-            "settings"
+            "stats"
           ]
         },
         {
@@ -455,7 +445,8 @@
           "sections": [
             "speed",
             "storage",
-            "skip"
+            "skip",
+            "directory"
           ]
         }
       ],
@@ -475,15 +466,24 @@
         },
         {
           "id": "skip",
-          "label": "Skip breaks",
+          "label": "Skip settings",
           "icon": "skip-forward",
-          "kind": "link",
-          "href": "/apps/podcasts",
+          "kind": "view",
+          "view": "home.media_music",
           "keywords": [
             "ads",
             "segments",
             "skip"
           ]
+        },
+        {
+          "id": "directory",
+          "label": "Finding shows",
+          "icon": "search",
+          "min_role": "admin",
+          "kind": "view",
+          "view": "home.media_music",
+          "keywords": ["directory", "online", "find shows"]
         },
         {
           "id": "storage",

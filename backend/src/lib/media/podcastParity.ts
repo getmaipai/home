@@ -9,6 +9,7 @@ import { podcastSkipRowFields } from "@/lib/media/podcastSegments";
 import { mediaItems, mediaSources } from "@/db/schema";
 import type { PersonRow } from "@/types";
 import { findFeedByUrl } from "@/lib/shelf/feedStore";
+import { directoryShowForFeed } from "./podcastDirectory";
 import { checkFeedAddress } from "@/lib/shelf/feedAddresses";
 import { allowedSources, collectionIds, queryItems, readableIn, type MediaRow } from "./appHost";
 import { isMediaAdmin } from "./access";
@@ -60,7 +61,14 @@ export function orderEpisodes<T extends SortableEpisode>(personId: string, episo
 /** Follow: a show this home stopped following comes back (and is checked now); a new one is added as before. */
 export function followPodcast(actor: PersonRow, url: string): Outcome<{ source_id: string }> {
   const added = subscribePodcast(actor, { url });
-  if (added.ok) { void import("./podcasts").then(({ queuePodcastSegmentProcessing }) => queuePodcastSegmentProcessing(added.value.source.id)).catch(() => {}); return { ok: true, value: { source_id: added.value.source.id } }; }
+  if (added.ok) {
+    // A show found in the directory keeps the name Apple gave it, and its first episodes are fetched now, so it is in the list at once.
+    const known = directoryShowForFeed(url.trim());
+    if (known?.title) db.update(mediaSources).set({ label: known.title }).where(eq(mediaSources.id, added.value.source.id)).run();
+    void pollPodcastNow(added.value.feed.id);
+    void import("./podcasts").then(({ queuePodcastSegmentProcessing }) => queuePodcastSegmentProcessing(added.value.source.id)).catch(() => {});
+    return { ok: true, value: { source_id: added.value.source.id } };
+  }
   if (added.status !== 409) return added;
   const checked = checkFeedAddress(url.trim());
   const feed = checked.ok ? findFeedByUrl(checked.url) : null;
@@ -199,5 +207,5 @@ export function showSaveRows(person: PersonRow, sourceId: string): Array<Record<
   const global = getSettingValueForPerson(source.owner_person_id ?? person.id, "podcasts.auto_download") === "followed";
   const rule = own ? `New episodes are saved automatically, the newest ${source.auto.keep_latest ?? 1} kept.` : global ? "New episodes are saved automatically because Automatic podcast saving is on in your settings." : "New episodes stream until you save them.";
   const manage = isMediaAdmin(person) && mediaBandOf(person) === "adult" && mayManageSaves(person);
-  return [{ id: row.id, title: "Saved episodes", thumbnail: art ? `/api/media/items/${encodeURIComponent(art.id)}/art` : null, description: `${have} ${rule}`, can_manage: manage, auto_label: own ? "Stop saving new episodes" : "Save new episodes", auto_next: !own }];
+  return [{ id: row.id, title: "Saved episodes", thumbnail: art ? `/api/media/items/${encodeURIComponent(art.id)}/artwork` : null, description: `${have} ${rule}`, can_manage: manage, auto_label: own ? "Stop saving new episodes" : "Save new episodes", auto_next: !own }];
 }

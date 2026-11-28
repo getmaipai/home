@@ -2,6 +2,7 @@
 // (`shows`, `episodes`, `saved`, `bookmarks`) and the fields a podcast item view carries (saved, queued, the show's skip-intro start).
 // Rows go through the same `queryItems` (band, source `visible_to`, allowlist for a child), so a child sees only child-cleared shows and
 // never an explicit episode, exactly as in Videos. Registered by importing this file (routes/mediaApps.ts does).
+import { mediaBandOf } from "./band";
 import { eq } from "drizzle-orm";
 import { mediaItems } from "@/db/schema";
 import type { PersonRow } from "@/types";
@@ -38,7 +39,8 @@ function showRows(person: PersonRow, filter: ShowFilter = "all"): MediaRow[] {
   const rows: MediaRow[] = [];
   for (const source of allowedSources(person).filter((candidate) => candidate.kind === "feed" || candidate.kind === "production")) {
     const items = queryItems(person, APP, { where: eq(mediaItems.sourceId, source.id), limit: 500 });
-    if (items.length === 0 && source.kind !== "production") continue; // a child's followed-feed list has no show with nothing child-cleared in it
+    // A child's list has no show with nothing child-cleared in it; an adult sees a show they just followed while its first episodes load.
+    if (items.length === 0 && source.kind !== "production" && mediaBandOf(person) !== "adult") continue;
     const saved = items.filter((item) => !(item.location as { url?: string }).url).length;
     if (!showMatches(filter, source, saved)) continue;
     const art = items.find((item) => item.artwork);
@@ -65,7 +67,7 @@ function episodesOf(person: PersonRow, params: DataParams, limit: number, savedO
   return items.filter((item) => !savedOnly || !(item.location as { url?: string }).url).sort((a, b) => publishedOf(b).localeCompare(publishedOf(a))).slice(0, limit);
 }
 
-type PodcastEpisodeRow = MediaRow & { meta: string; duration_s: number; progress: number; thumbnail: string | null; summary: string };
+type PodcastEpisodeRow = MediaRow & { meta: string; duration_s: number; remaining: string; progress: number; thumbnail: string | null; summary: string };
 const episodeRows = (person: PersonRow, items: readonly MediaItem[]): PodcastEpisodeRow[] => rowsOf(person, items).map((row, index) => {
   const item = items[index]!;
   const published = publishedOf(item);
@@ -73,7 +75,10 @@ const episodeRows = (person: PersonRow, items: readonly MediaItem[]): PodcastEpi
   const show = item.artist ?? item.subtitle ?? "";
   const seen = getProgress(person.id, item.id);
   const progress = seen ? percentOf(seen.position, seen.duration_s ?? item.duration_s) : null;
-  return { ...row, meta: [date, show].filter(Boolean).join(" · "), summary: item.description ?? "", thumbnail: row.thumbnail ?? null, duration_s: item.duration_s ?? 0, progress: progress === null ? 0 : Math.max(0, Math.min(1, progress / 100)) };
+  const duration = item.duration_s ?? 0;
+  const position = seen && "seconds" in seen.position ? seen.position.seconds : 0;
+  const left = Math.max(0, duration - position);
+  return { ...row, meta: [date, show].filter(Boolean).join(" · "), summary: item.description ?? "", thumbnail: row.thumbnail ?? null, duration_s: duration, remaining: `${clock(left)} left`, progress: progress === null ? 0 : Math.max(0, Math.min(1, progress / 100)) };
 });
 
 function bookmarkRows(person: PersonRow, limit: number): PodcastEpisodeRow[] {
@@ -86,7 +91,9 @@ function bookmarkRows(person: PersonRow, limit: number): PodcastEpisodeRow[] {
     for (const mark of progress.marks) {
       const base = rowOf(item, context);
       const actionFields = episodeFields(person, [item]).get(item.id) ?? {};
-      rows.push({ ...base, ...actionFields, id: item.id, meta: [whenLabel(publishedOf(item)), item.artist ?? item.subtitle].filter(Boolean).join(" · "), summary: `Bookmark at ${clock(mark.at_s)}${mark.label ? `: ${mark.label}` : ""}`, thumbnail: base.thumbnail ?? null, duration_s: item.duration_s ?? 0, progress: typeof base.progress === "number" ? base.progress : 0 });
+      const duration = item.duration_s ?? 0;
+      const position = "seconds" in progress.position ? progress.position.seconds : 0;
+      rows.push({ ...base, ...actionFields, id: item.id, meta: [whenLabel(publishedOf(item)), item.artist ?? item.subtitle].filter(Boolean).join(" · "), summary: `Bookmark at ${clock(mark.at_s)}${mark.label ? `: ${mark.label}` : ""}`, thumbnail: base.thumbnail ?? null, duration_s: duration, remaining: `${clock(Math.max(0, duration - position))} left`, progress: typeof base.progress === "number" ? base.progress : 0 });
     }
     if (rows.length >= limit) break;
   }
