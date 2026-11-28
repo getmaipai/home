@@ -131,6 +131,8 @@ export function PodcastSkipSettingsPage({ person, showId, embedded = false }: { 
     {!showId && isAdmin ? <div role="group" aria-label={i18n._({ id: "Whose settings", message: "Whose settings" })} className="inline-flex self-start rounded-full bg-muted p-1">
       {(["me", "household"] as const).map((v) => <button key={v} type="button" aria-pressed={viewScope === v} onClick={() => setViewScope(v)} className={viewScope === v ? "rounded-full bg-background px-4 py-1 text-body font-medium shadow-sm" : "rounded-full px-4 py-1 text-body text-muted-foreground"}>{v === "me" ? i18n._({ id: "For me", message: "For me" }) : i18n._({ id: "For the household", message: "For the household" })}</button>)}
     </div> : null}
+    {showId ? <PrepForShow showId={showId} state={watchState.data} onPick={(choice) => { const next = showModes(homeValues); if (choice) next[showId] = choice; else delete next[showId]; void save("household", "podcasts.skip.mode.shows", JSON.stringify(next)).then(() => queryClient.invalidateQueries({ queryKey: ["podcast-watch-state"] })); }} homeDefault={homeValues.find((entry) => entry.key === "podcasts.skip.mode")?.value} /> : null}
+    {!showId && isAdmin ? <PrepForHome mode={readMode(homeValues)} minutes={readMinutes(homeValues)} onMode={(mode) => void save("household", "podcasts.skip.mode", mode)} onMinutes={(minutes) => void save("household", "podcasts.watch.interval_min", String(minutes))} /> : null}
     <div className="divide-y rounded-xl border">
       {rowKinds.map((kind) => {
         const key = `podcasts.skip.${kind}`;
@@ -148,8 +150,6 @@ export function PodcastSkipSettingsPage({ person, showId, embedded = false }: { 
         </div>;
       })}
     </div>
-    {showId ? <PrepForShow showId={showId} state={watchState.data} onPick={(choice) => { const next = showModes(homeValues); if (choice) next[showId] = choice; else delete next[showId]; void save("household", "podcasts.skip.mode.shows", JSON.stringify(next)).then(() => queryClient.invalidateQueries({ queryKey: ["podcast-watch-state"] })); }} homeDefault={homeValues.find((entry) => entry.key === "podcasts.skip.mode")?.value} /> : null}
-    {!showId && isAdmin ? <PrepForHome mode={readMode(homeValues)} minutes={readMinutes(homeValues)} onMode={(mode) => void save("household", "podcasts.skip.mode", mode)} onMinutes={(minutes) => void save("household", "podcasts.watch.interval_min", String(minutes))} /> : null}
     {editingHousehold ? <div className="divide-y rounded-xl border"><Switch label={i18n._({ id: "Skip bumpers with ads", message: "Skip bumpers with ads" })} hint={i18n._({ id: "A bumper is a short sound or spoken tag around an ad break. One next to a skipped ad goes with it.", message: "A bumper is a short sound or spoken tag around an ad break. One next to a skipped ad goes with it." })} on={bumpersWithAds} onToggle={() => void save("household", "podcasts.skip.bumpers_with_ads", !bumpersWithAds)} /></div> : null}
     {!showId && !embedded ? <div className="flex flex-col gap-2"><h3 className="text-title font-medium">{i18n._({ id: "Finding shows", message: "Finding shows" })}</h3>
       <div className="divide-y rounded-xl border">{isAdmin
