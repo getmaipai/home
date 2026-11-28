@@ -5,6 +5,8 @@
 /** The English template for each translatable notification type. An i18n magic comment marks each literal so `lingui extract` puts it in the catalogs. */
 export interface NotificationLine { id: string; message: string }
 export const NOTIFICATION_COPY: Readonly<Record<string, NotificationLine>> = {
+  "house.sound_event": /*i18n*/ { id: "notification.house.sound_event", message: "{label} heard by {device}" },
+  "house.sound_event_alarm": /*i18n*/ { id: "notification.house.sound_event_alarm", message: "{label} heard by {device}" },
   "engines.chat_engine_changed": /*i18n*/ { id: "notification.engines.chat_engine_changed", message: "Chat was switched from {from} to {to} with an assistant key." },
   "model.download_ready": /*i18n*/ { id: "notification.model.download_ready", message: "{modelName} finished downloading and is ready to use." },
   "model.download_failed": /*i18n*/ { id: "notification.model.download_failed", message: "{modelName} failed to download: {error}" },

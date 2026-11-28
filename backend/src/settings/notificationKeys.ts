@@ -19,6 +19,8 @@
 import { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
 
 export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
+  SettingsKey.parse({ key: "notifications.house.sound_event.telegram", scope: "person", selector: "boolean", default: false, label: "Telegram me about household sounds", level: "basic", lives_in: "person.telegram", honoured_by: ["home"] }),
+  SettingsKey.parse({ key: "notifications.house.sound_event_alarm.telegram", scope: "person", selector: "boolean", default: false, label: "Telegram me about a household alarm sound", level: "basic", lives_in: "person.telegram", honoured_by: ["home"] }),
   SettingsKey.parse({
     key: "notifications.browser.enabled",
     scope: "person",

@@ -1,0 +1,13 @@
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { devices } from "@/db/schema";
+import { SOUND_CLASSES } from "@maipai/spec/sound/ts/soundEvents.js";
+import { trigger } from "@/lib/notifications";
+import type { HearEvent } from "@/lib/hear";
+
+export async function notifySoundEvent(event: HearEvent, deviceId: string): Promise<void> {
+  const device = db.select({ name: devices.name }).from(devices).where(eq(devices.id, deviceId)).get();
+  const label = SOUND_CLASSES.classes.find((item) => item.id === event.class)?.label;
+  if (!device || !label) return;
+  await trigger(event.tier === "E" ? "house.sound_event_alarm" : "house.sound_event", { label, device: device.name });
+}

@@ -61,6 +61,8 @@ function isDeliveredChannel(channel: string): channel is NotificationChannel {
 // off the household's own history of what happened, not just muting a
 // ping. Every type - configurable or not - always gets it.
 export const NOTIFICATION_TYPES: readonly NotificationType[] = [
+  { id: "house.sound_event", level: "passive", audience: "adults", template: "{label} heard by {device}", configurable: true, privacy: true, defaultChannels: ["in_app"], toast: true },
+  { id: "house.sound_event_alarm", level: "time_sensitive", audience: "adults", template: "{label} heard by {device}", configurable: true, privacy: true, defaultChannels: ["in_app"], toast: true },
   { id: "storage.disk_warning", level: "passive", audience: "admins", template: "{title}", configurable: false, defaultChannels: ["in_app"], toast: true },
   // INITIATIVE-01: a robot offer nobody answered in time lands here once, so the item is not lost.
   // The body never carries the prepared text, only the plain line the robot would have said.

@@ -1,6 +1,8 @@
 // I18N-B1: hand-written Spanish templates for the server's own channels (Telegram), short and gender-neutral. Keyed by notification typeId;
 // ICU plurals are allowed. The web bell reads the extracted catalog instead, so the two are checked to carry the same placeholders (tests).
 export const NOTIFICATION_ES: Readonly<Record<string, string>> = {
+  "house.sound_event": "{label} se oyó en {device}.",
+  "house.sound_event_alarm": "{label} se oyó en {device}.",
   "engines.chat_engine_changed": "El chat cambió de {from} a {to} con una clave de asistente.",
   "model.download_ready": "La descarga de {modelName} terminó. Ya se puede usar.",
   "model.download_failed": "La descarga de {modelName} falló: {error}",

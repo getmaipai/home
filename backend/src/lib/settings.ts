@@ -9,7 +9,7 @@ import { checkFeedAddressBox } from "@/lib/shelf/feedAddresses";
 import { eq, and, isNull, like } from "drizzle-orm";
 import { db } from "@/db";
 import { recordSettingsChange } from "@/lib/settingsAudit";
-import { settingsValues, people, entities } from "@/db/schema";
+import { settingsValues, people, entities, devices } from "@/db/schema";
 import { getRegistry, getRegistryKey, isRetiredKey, registerStoredHouseholdReader } from "@/lib/settingsRegistry";
 import { calledAdminForOwnSettings } from "@/lib/relationships";
 import { nextHlc, compareHlc, seedHlc } from "@/lib/hlc";
@@ -862,6 +862,10 @@ function setValueGated(
     && (parsed.kind === "household" || parsed.kind === "person") && keyDef.layers?.includes(parsed.kind);
   if (keyDef.scope !== parsed.kind && !companionsLayer) {
     return { ok: false, status: 400, error: `${key} is a ${keyDef.scope}-scope key, not ${parsed.kind}` };
+  }
+  if (key === "device.ambient" && parsed.kind === "device") {
+    const device = db.select({ kind: devices.kind }).from(devices).where(eq(devices.id, parsed.id!)).get();
+    if (!device || (device.kind !== "robot" && device.kind !== "hub" && device.kind !== "pod")) return { ok: false, status: 400, error: "ambient listening is only available on robot and hub devices" };
   }
 
   if (keyDef.selector === "location" && parsed.kind === "person" && parsed.id !== actor.id) {

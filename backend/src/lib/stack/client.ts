@@ -142,6 +142,8 @@ export type StackReducedResult =
   | { state: "refused"; reason: string };
 
 export interface StackClient {
+  /** POST /v1/audio/events: bounded raw mono PCM classification; the Stack drops the audio after the call. */
+  audioEvents?(pcm16: Uint8Array, sampleRate: number, opts?: { signal?: AbortSignal }): Promise<{ data: { events: Array<{ class: string; score: number }> }; identity: EngineIdentity }>;
   disk?(opts?: { signal?: AbortSignal }): Promise<StackDiskReading>;
   diskConfig?(body: { warn_free_gb: number; critical_free_gb: number }, opts?: { signal?: AbortSignal }): Promise<unknown>;
   installPart?(id: string, opts?: { signal?: AbortSignal }): Promise<unknown>;
@@ -431,6 +433,7 @@ export function createStackClient(options: StackClientOptions = {}): StackClient
   }
 
   return {
+    audioEvents: (pcm16, sampleRate, opts) => call(`/v1/audio/events?sampleRate=${encodeURIComponent(sampleRate)}`, { method: "POST", headers: { "content-type": "audio/pcm;format=s16le;channels=1" }, body: pcm16 }, rawJson<{ events: Array<{ class: string; score: number }> }>, opts),
     disk: (opts) => call("/stack/v1/disk", { method: "GET" }, json<StackDiskReading>, opts),
     diskConfig: (body, opts) => call("/stack/v1/disk/config", { method: "POST", body: JSON.stringify(body) }, json<unknown>, opts),
     installPart: (id, opts) => call(`/stack/v1/components/${encodeURIComponent(id)}/install`, jsonInit({}), json<unknown>, opts),
