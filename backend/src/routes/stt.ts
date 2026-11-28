@@ -15,7 +15,7 @@ import { robotsEnabled } from "@/lib/robots";
 import { getDeviceById } from "@/lib/devices";
 import { getCookie } from "hono/cookie";
 import { resolveSessionDeviceId } from "@/middleware/auth";
-import { getPersonSettingValue } from "@/lib/settings";
+import { getPersonSettingValue, getDeviceSettingValue, getHouseholdSettingValue } from "@/lib/settings";
 import { countLiveVoicePrintsForPerson } from "@/lib/biometricPrints";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { attachSpeechTiming, findVoiceTiming, setCuePlaybackTiming, setFirstSentenceBeforeFinal, setVoiceOutcome, setVoiceTiming, VoiceTimingMessageSchema } from "@/lib/voiceTiming";
@@ -23,6 +23,11 @@ import { scoreEdgePartial } from "@/lib/turnEnd";
 import { noteListeningActivity } from "@/lib/turnActivity";
 import { computeVoiceVerdict } from "@/lib/voiceMatch";
 import { setVoiceMatchVerdict, voiceMatchSessionKey } from "@/lib/voiceMatchVerdict";
+import { attachHearSampler } from "@/lib/hearSampler";
+import { classifyWindow } from "@/lib/hearStack";
+import { createHearState, decideSoundEvent } from "@/lib/hear";
+import { notifySoundEvent } from "@/lib/hearNotify";
+import { ambientAllowedFor, DEVICE_AMBIENT_KEY, HOUSE_AMBIENT_ENABLED_KEY } from "@/settings/ambientKeys";
 
 export const sttRoutes = apiRouter();
 
@@ -44,13 +49,32 @@ sttRoutes.get(
   upgradeWebSocket((c) => {
     let session: SttSession | null = null;
     let ended = false;
+    let sampler: ReturnType<typeof attachHearSampler> = null;
+    let speaking = false;
+    let hearState = createHearState();
     const pendingPcm: Float32Array[] = [];
     let trackedRobotSocket: { close(code: number, reason: string): void } | undefined;
     const sessionToken = getCookie(c, "session");
     const deviceId = sessionToken ? resolveSessionDeviceId(sessionToken) : null;
-    const isRobot = !!deviceId && getDeviceById(deviceId)?.kind === "robot";
+    const socketDevice = deviceId ? getDeviceById(deviceId) : null;
+    const isRobot = socketDevice?.kind === "robot";
     return {
       onOpen(_evt, ws) {
+        if (deviceId && socketDevice) {
+          try {
+            sampler = attachHearSampler({
+              deviceId, person: c.get("person"), deviceKind: socketDevice.kind, sampleRate: SESSION_CONFIG.sampleRate,
+              isAllowed: (person) => ambientAllowedFor(deviceId, person, {
+                householdEnabled: getHouseholdSettingValue(HOUSE_AMBIENT_ENABLED_KEY),
+                deviceMode: getDeviceSettingValue(deviceId, DEVICE_AMBIENT_KEY), deviceKind: socketDevice.kind,
+              }),
+              speaking: () => speaking,
+              classify: classifyWindow,
+              decide: (events, now, id) => { const result = decideSoundEvent(events, hearState, now, id); hearState = result.state; return result.event; },
+              notify: notifySoundEvent,
+            });
+          } catch { sampler = null; }
+        }
         if (isRobot) {
           trackedRobotSocket = { close: (code, reason) => ws.close(code, reason) };
           robotSttSockets.add(trackedRobotSocket);
@@ -71,6 +95,7 @@ sttRoutes.get(
             setVoiceMatchVerdict(voiceMatchSessionKey(c.get("sessionId"), person.id), pending);
           } : undefined;
           session = new SttSession({ ...config, ...(onSpeechClip ? { onSpeechClip, shouldCaptureClip } : {}) }, (msg) => {
+            if (msg.t === "vad") speaking = msg.speaking;
             // LISTEN-GATE-01: the person is talking in an open call, so background model work (the memory judge) waits.
             if ((msg.t === "vad" && msg.speaking) || msg.t === "final") noteListeningActivity();
             ws.send(JSON.stringify(msg));
@@ -137,11 +162,13 @@ sttRoutes.get(
           return;
         }
         session.pushPcm(new Float32Array(evt.data));
+        try { sampler?.pushPcm(new Float32Array(evt.data)); } catch { /* ambient sensing never affects voice */ }
       },
       onClose() {
         if (trackedRobotSocket) robotSttSockets.delete(trackedRobotSocket);
         ended = true;
         pendingPcm.length = 0;
+        sampler?.close(); sampler = null;
         session?.close();
         session = null;
       },
