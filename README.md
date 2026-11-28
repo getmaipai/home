@@ -51,7 +51,7 @@ Home runs on [MaiPai Stack](https://getmaipai.github.io/stack/), which manages t
 
 ## How it was built
 
-MaiPai Home was built with the help of AI. All code is scanned and tested for security, function and performance before release.
+MaiPai Home was built with the help of AI. All code is tested and scanned before release.
 
 <details>
 <summary>Legal notice</summary>
