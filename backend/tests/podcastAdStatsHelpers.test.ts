@@ -77,7 +77,7 @@ describe("episodeAdInfo", () => {
 
 describe("adLineFor", () => {
   test("a 38 minute episode with 7 minutes of ads says so exactly", () => {
-    const info = { found_seconds: 420, will_skip_seconds: 0, skipped_seconds: 0, can_play_clean: true };
+    const info = { found_seconds: 420, found_count: 2, will_skip_seconds: 0, skipped_seconds: 0, can_play_clean: true };
     const line = adLineFor(info, 38 * 60, person);
     expect(line).toContain("7");
     expect(line).toContain("ads");

@@ -18,7 +18,8 @@ import { episodeFields, isFollowed, showFilterOf, showMatches, withEpisodeFields
 import { podcastSummaryFor, searchPodcastTranscripts } from "./podcasts";
 import { podcastDirectoryRows, podcastDiscoveryRows, dedupePodcastShowRows } from "@/routes/podcastApp";
 import { loadFormats } from "@/lib/talent/formats";
-import { podcastPlayerSkipBindings, skipPlanFor } from "./podcastSegments";
+import { podcastPlayerSkipBindings, podcastSkipRowFields, skipPlanFor } from "./podcastSegments";
+import { episodeMarks, type AdState } from "./podcastAdStats";
 import { episodesInProgress } from "./podcastWatch";
 import { podcastShowEpisodeRows, podcastShowMakeRows, podcastShowSeasonRows, podcastTranscriptRows } from "@/routes/podcastApp";
 
@@ -209,6 +210,10 @@ registerItemView(APP, (person, item, view) => {
   const source = liveSourceById(item.source_id);
   const saved = !(item.location as { url?: string }).url;
   const out = { ...view, saved, queued: collectionIds(person, "queue").includes(item.id), copy_label: copyLabelOf(item) };
+  // AD-MARK-01: the same status marks the episode rows draw (played, saved, ads), for the player's tool row.
+  const markFields = item.kind === "podcast_episode" ? podcastSkipRowFields(item.id, person, item.duration_s ?? null) : {};
+  const adMarkState = typeof markFields.ad_state === "string" ? markFields.ad_state as AdState : null;
+  Object.assign(out, { marks: episodeMarks(person, { played: getProgress(person.id, item.id)?.completed === true, saved }, adMarkState ? { state: adMarkState, count: typeof markFields.ad_count === "number" ? markFields.ad_count : 0 } : null) });
   const skipBindings = item.kind === "podcast_episode" ? podcastPlayerSkipBindings(skipPlanFor(item.id, person)) : null;
   let summaryFacts: string | undefined;
   if (item.kind === "podcast_episode") {

@@ -477,7 +477,7 @@ describe("what was skipped and what was found", () => {
   });
 
   test("the words: skipped, will be skipped, and how much of the length is ads", () => {
-    const info = (over: Partial<ReturnType<typeof episodeAdInfo>>) => ({ found_seconds: 420, will_skip_seconds: 0, skipped_seconds: 0, can_play_clean: true, ...over });
+    const info = (over: Partial<ReturnType<typeof episodeAdInfo>>) => ({ found_seconds: 420, found_count: 2, will_skip_seconds: 0, skipped_seconds: 0, can_play_clean: true, ...over });
     expect(adLineFor(info({}), 38 * 60, owner)).toBe("38 min, 7 min of ads");
     expect(adLineFor(info({ skipped_seconds: 372 }), 38 * 60, owner)).toBe("Skipped 6:12 of ads");
     expect(adLineFor(info({ will_skip_seconds: 420, can_play_clean: false }), 38 * 60, owner)).toBe("7 min of ads will be skipped");

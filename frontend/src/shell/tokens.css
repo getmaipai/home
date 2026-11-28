@@ -744,6 +744,15 @@ body {
   html:has([data-slot="phone-nav"]) [data-slot="rail-body"] {
     padding-bottom: calc(6rem + env(safe-area-inset-bottom));
   }
+  /* IMMERSIVE-01: the phone Now Playing screen is the whole screen; the app header steps aside (ImmersivePlayerBack draws the way back). */
+  html:has([data-slot="player"][data-immersive="true"]) [data-slot="rail-page-header"],
+  html:has([data-slot="player"][data-immersive="true"]) [data-slot="app-section-tabs"] {
+    display: none;
+  }
+  html:has([data-slot="player"][data-immersive="true"]) [data-slot="rail-body"],
+  html:has([data-slot="player"][data-immersive="true"]) [data-slot="rail-body"] > div {
+    padding-top: 0;
+  }
   html:has([data-slot="phone-nav"]):has([data-slot="global-mini-player"]) [data-slot="rail-body"] {
     padding-bottom: calc(7rem + env(safe-area-inset-bottom));
   }

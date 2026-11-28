@@ -30,6 +30,7 @@ import { AudioSessionProvider } from "@/shell/audioSessionContext";
 import { MediaHostProvider, MediaLinkRedirect } from "@/shell/mediaHost";
 import { AdultLockProvider } from "@maipai/ui/src/elements/adult-lock";
 import { AdultLockController, useAdultLockProps } from "@/shell/AdultLockHost";
+import { ImmersivePlayerBack } from "@/shell/ImmersivePlayerBack";
 import { GlobalMiniPlayer } from "@/shell/GlobalMiniPlayer";
 import { ErrorBoundary } from "@maipai/ui/src/primitives/ErrorBoundary";
 import { MusicPlayerBar } from "@/shell/music/MusicPlayerBar";
@@ -561,6 +562,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
       {shellWake.indicator && !ambient ? <LauncherBubble docked open={false} unread={0} greeting="" prompts={[]} {...shellWake.indicator} /> : null}
       <ShellInstallStrip person={person} />
       <GlobalMiniPlayer />
+      <ImmersivePlayerBack />
       {/* A fault inside the song bar must never blank the page: it fails quietly (the song stops, the page stays). */}
       <ErrorBoundary fallback={null}><MusicPlayerBar /></ErrorBoundary>
       {activeTour ? (

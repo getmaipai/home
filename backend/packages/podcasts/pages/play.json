@@ -212,7 +212,8 @@
           "scope": "transcript",
           "id": "$state.id"
         }
-      }
+      },
+      "marks_field": "marks"
     },
     {
       "type": "media_shelf",
