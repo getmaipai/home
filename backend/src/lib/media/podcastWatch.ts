@@ -370,12 +370,27 @@ function storeSegmentRecord(mediaItemId: string, sha: string, value: unknown): {
 // ---- what a screen shows ------------------------------------------------------------------------------------------------------------
 
 export type WatchPhase = "waiting" | "downloading" | "listening" | "finding" | "ready" | "failed";
-export interface EpisodeWatchStatus { phase: WatchPhase; label: string; percent: number | null; can_retry: boolean; reason: string | null }
+/** `stage` is the step in plain words (Waiting, Downloading, Transcribing, Finding ads) and `progress` how far along the whole job is (0 to 100, null when unknown): the broom's ring. */
+export interface EpisodeWatchStatus { phase: WatchPhase; label: string; percent: number | null; can_retry: boolean; reason: string | null; stage?: string; progress?: number | null }
+
+/** Downloading is the first quarter, transcribing the next 60%, finding ads the last 15%. */
+const STAGE_SPAN: Record<string, readonly [string, number, number]> = { waiting: ["Waiting", 0, 0], downloading: ["Downloading", 0, 25], listening: ["Transcribing", 25, 85], finding: ["Finding ads", 85, 100] };
+function withStage(status: EpisodeWatchStatus): EpisodeWatchStatus {
+  const span = STAGE_SPAN[status.phase];
+  if (!span) return status;
+  const [stage, from, to] = span;
+  const progress = status.phase === "waiting" ? 0 : status.percent === null ? (status.phase === "finding" ? from : null) : Math.round(from + (to - from) * Math.min(100, Math.max(0, status.percent)) / 100);
+  return { ...status, stage, progress };
+}
 
 const withPercent = (text: string, percent: number | null | undefined) => (percent === null || percent === undefined ? text : `${text} ${percent}%`);
 
 /** Calm wording for one episode of a followed show with ad skipping On; null for anything else (Off, not followed, not one of the newest episodes). */
 export function statusOfRow(row: { state: string; percent: number | null; reason: string | null; fixAction: string | null; adopted: boolean; requested?: boolean }): EpisodeWatchStatus | null {
+  const status = statusOfRowRaw(row);
+  return status ? withStage(status) : null;
+}
+function statusOfRowRaw(row: { state: string; percent: number | null; reason: string | null; fixAction: string | null; adopted: boolean; requested?: boolean }): EpisodeWatchStatus | null {
   switch (row.state) {
     // An episode a person asked for that the Stack has listed but not started yet is simply waiting.
     case "skipped": return row.requested ? { phase: "waiting", label: "Waiting", percent: null, can_retry: false, reason: null } : null;

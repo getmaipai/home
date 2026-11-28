@@ -36,7 +36,7 @@ function AdDetailsSheet({ episodeId, onClose }: { episodeId: string; onClose: ()
   const total = ads.reduce((sum, range) => sum + Math.max(0, range.endSec - range.startSec), 0);
   const scanning = skipWatchBusy(watch) || plan?.state === "queued" || plan?.state === "processing";
   const summary = !plan ? i18n._({ id: "Checking this episode…", message: "Checking this episode…" })
-    : scanning ? (watch?.label || i18n._({ id: "Scanning for ads", message: "Scanning for ads" }))
+    : scanning ? (watch?.stage ? `${watch.stage}${typeof watch.progress === "number" && watch.progress > 0 ? ` ${watch.progress}%` : ""}` : watch?.label || i18n._({ id: "Scanning for ads", message: "Scanning for ads" }))
     : plan.state === "ready" || plan.state === "nothing_found"
       ? ads.length === 0 ? i18n._({ id: "No ads found in this episode.", message: "No ads found in this episode." })
         : i18n._({ id: "{count} ads, {length} in all", message: "{count} ads, {length} in all", values: { count: ads.length, length: formatSkipDuration(total) } })
@@ -84,7 +84,7 @@ export function adMarkOf(plan: SkipPlan | null, watch: SkipWatch | null): Episod
   if (!plan) return null;
   const ads = adRangesOf(plan.ranges);
   const found = ads.length;
-  if (skipWatchBusy(watch) || plan.state === "queued" || plan.state === "processing") return { id: "ads", icon: "broom", label: i18n._({ id: "Scanning for ads", message: "Scanning for ads" }), tone: "muted", busy: true };
+  if (skipWatchBusy(watch) || plan.state === "queued" || plan.state === "processing") return { id: "ads", icon: "broom", label: watch?.stage ? `${watch.stage}${typeof watch.progress === "number" && watch.progress > 0 ? ` ${watch.progress}%` : ""}` : i18n._({ id: "Scanning for ads", message: "Scanning for ads" }), tone: "muted", busy: true, ...(typeof watch?.progress === "number" ? { progress: watch.progress } : {}) };
   if (plan.state === "ready" || plan.state === "nothing_found") {
     if (found === 0) return { id: "ads", icon: "broom", label: i18n._({ id: "No ads found", message: "No ads found" }), tone: "muted" };
     const stripped = (plan.ad?.will_skip_seconds ?? 0) > 0 || (plan.ad?.skipped_seconds ?? 0) > 0;

@@ -26,3 +26,15 @@ test("marks: the ad mark is always there, played and saved only when they apply,
   expect(episodeMarks(person, { played: false, saved: false }, { state: "scanning", count: 0 })[0]).toMatchObject({ busy: true });
   expect(episodeMarks(person, { played: false, saved: false }, null)).toEqual([]);
 });
+
+import { statusOfRow } from "@/lib/media/podcastWatch";
+
+test("the scanning mark names its stage and carries overall progress for the ring", () => {
+  const row = (state: string, percent: number | null) => statusOfRow({ state, percent, reason: null, fixAction: null, adopted: false });
+  expect(row("queued", null)).toMatchObject({ stage: "Waiting", progress: 0 });
+  expect(row("downloading", 40)).toMatchObject({ stage: "Downloading", progress: 10 });
+  expect(row("transcribing", 50)).toMatchObject({ stage: "Transcribing", progress: 55 });
+  expect(row("detecting", null)).toMatchObject({ stage: "Finding ads", progress: 85 });
+  const mark = episodeMarks(person, { played: false, saved: false }, { state: "scanning", count: 0, stage: "Transcribing", progress: 55 })[0];
+  expect(mark).toMatchObject({ busy: true, progress: 55, label: "Transcribing 55%" });
+});

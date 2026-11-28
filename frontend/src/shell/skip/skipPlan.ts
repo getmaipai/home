@@ -4,7 +4,7 @@ export type SkipMode = "skip" | "mark" | "off";
 export type SkipRange = { startSec: number; endSec: number; kind: string; status?: string; id?: string; source?: string; confidence?: number; mode?: SkipMode; segmentIds?: string[] };
 /** Where the Stack's preparation of an episode stands (AD-SKIP-WATCH-01); null for a show with ad skipping Off. */
 export type SkipWatchPhase = "waiting" | "downloading" | "listening" | "finding" | "ready" | "failed";
-export type SkipWatch = { phase: SkipWatchPhase; label: string; percent: number | null; can_retry: boolean; reason: string | null };
+export type SkipWatch = { phase: SkipWatchPhase; label: string; percent: number | null; can_retry: boolean; reason: string | null; stage?: string; progress?: number | null };
 export const skipWatchBusy = (watch: SkipWatch | null | undefined): boolean => !!watch && ["waiting", "downloading", "listening", "finding"].includes(watch.phase);
 /** AD-STATS-01: how much ad time the episode holds and how much this person has skipped in it (seconds); `can_analyse` when an adult may ask for it to be analysed. */
 export type SkipAdInfo = { found_seconds: number; will_skip_seconds: number; skipped_seconds: number; can_play_clean: boolean; can_analyse: boolean; duration_s: number | null };

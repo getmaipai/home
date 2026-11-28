@@ -154,7 +154,8 @@
           "id": "$state.id"
         }
       },
-      "marks_field": "marks"
+      "marks_field": "marks",
+      "details_placement": "side"
     }
   ]
 }

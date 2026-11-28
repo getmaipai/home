@@ -213,7 +213,7 @@ registerItemView(APP, (person, item, view) => {
   // AD-MARK-01: the same status marks the episode rows draw (played, saved, ads), for the player's tool row.
   const markFields = item.kind === "podcast_episode" ? podcastSkipRowFields(item.id, person, item.duration_s ?? null) : {};
   const adMarkState = typeof markFields.ad_state === "string" ? markFields.ad_state as AdState : null;
-  Object.assign(out, { marks: episodeMarks(person, { played: getProgress(person.id, item.id)?.completed === true, saved }, adMarkState ? { state: adMarkState, count: typeof markFields.ad_count === "number" ? markFields.ad_count : 0 } : null) });
+  Object.assign(out, { marks: episodeMarks(person, { played: getProgress(person.id, item.id)?.completed === true, saved }, adMarkState ? { state: adMarkState, count: typeof markFields.ad_count === "number" ? markFields.ad_count : 0, stage: typeof markFields.ad_stage === "string" ? markFields.ad_stage : undefined, progress: typeof markFields.ad_progress === "number" ? markFields.ad_progress : null } : null) });
   const skipBindings = item.kind === "podcast_episode" ? podcastPlayerSkipBindings(skipPlanFor(item.id, person)) : null;
   let summaryFacts: string | undefined;
   if (item.kind === "podcast_episode") {

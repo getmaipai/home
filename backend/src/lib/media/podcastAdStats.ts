@@ -120,10 +120,10 @@ export function adStateOf(planState: string, info: EpisodeAdInfo, preparing: boo
   return "not_scanned";
 }
 
-export interface EpisodeMark { id: string; icon: string; label: string; tone: "muted" | "warn" | "ok" | "accent"; badge?: number; busy?: boolean }
+export interface EpisodeMark { id: string; icon: string; label: string; tone: "muted" | "warn" | "ok" | "accent"; badge?: number; busy?: boolean; progress?: number }
 
 /** The small icons at the end of a row's meta line. The ad mark is always there so "not scanned" is visible; played and saved appear when they apply. */
-export function episodeMarks(person: PersonRow, flags: { played: boolean; saved: boolean }, ad: { state: AdState; count: number } | null): EpisodeMark[] {
+export function episodeMarks(person: PersonRow, flags: { played: boolean; saved: boolean }, ad: { state: AdState; count: number; stage?: string; progress?: number | null } | null): EpisodeMark[] {
   const es = spanish(person);
   const marks: EpisodeMark[] = [];
   if (flags.played) marks.push({ id: "played", icon: "check", label: es ? "Reproducido" : "Played", tone: "muted" });
@@ -139,9 +139,10 @@ export function episodeMarks(person: PersonRow, flags: { played: boolean; saved:
       clean: ["No ads found", "Sin anuncios"],
     };
     marks.push({
-      id: "ads", icon: "broom", label: words[ad.state][es ? 1 : 0],
+      id: "ads", icon: "broom", label: ad.state === "scanning" && ad.stage ? `${ad.stage}${typeof ad.progress === "number" && ad.progress > 0 ? ` ${ad.progress}%` : ""}` : words[ad.state][es ? 1 : 0],
       tone: ad.state === "found" ? "warn" : ad.state === "stripped" ? "ok" : "muted",
-      ...(ad.count > 0 && (ad.state === "found" || ad.state === "stripped") ? { badge: ad.count } : {}), ...(ad.state === "scanning" ? { busy: true } : {}),
+      ...(ad.count > 0 && (ad.state === "found" || ad.state === "stripped") ? { badge: ad.count } : {}),
+      ...(ad.state === "scanning" ? { busy: true, ...(typeof ad.progress === "number" ? { progress: ad.progress } : {}) } : {}),
     });
   }
   return marks;
