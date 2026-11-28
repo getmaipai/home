@@ -455,6 +455,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/reader/SearchResults.tsx` | SearchResults |
 | `frontend/src/shell/sessionLockContext.tsx` | useSessionLocked, SessionLockGate |
 | `frontend/src/shell/skip/SkipControls.tsx` | SkipRanges, SkippedPill, SkipButton, SkipTrack |
+| `frontend/src/shell/skip/SkipPrepStatus.tsx` | skipWatchLabel, SkipPrepStatus, EpisodeSkipPrep |
 | `frontend/src/shell/tierLease/TierLeaseNotice.tsx` | TierLeaseNotice |
 | `frontend/src/shell/useAmbientCompanion.tsx` | useAmbientCompanion |
 | `frontend/src/shell/useSideChat.tsx` | SPOKEN_IDLE_NEW_CONVERSATION_MS, useSideChat |
@@ -911,6 +912,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/podcastSegmentPolicy.ts` | PODCAST_SEGMENT_KINDS, PODCAST_SEGMENT_PIPELINE_VERSION, BUILTIN_SEGMENT_POLICY, resolveSegmentPolicy |
 | `backend/src/lib/media/podcastSegments.ts` | resolvedPodcastPolicies, skipPlanFor, podcastPlayerSkipBindings, podcastSkipAction, playbackSkipPlanFor, segmentReviewFor |
 | `backend/src/lib/media/podcastStats.ts` | aggregatePodcastStats, podcastStats, podcastStatsRows |
+| `backend/src/lib/media/podcastWatch.ts` | showModeOverride, watchModeFor, watchIntervalMin, adultSkipsAds, applyFollowDefault, setShowMode |
 | `backend/src/lib/media/podcasts.ts` | previewPodcastFeed, __resetPodcastPreviewForTests, previewEpisodeAddress, previewEpisodeView, __setPodcastFetchDepsForTests, plainNotes |
 | `backend/src/lib/media/prober.ts` | probeResultFrom, createStackProber |
 | `backend/src/lib/media/progress.ts` | LATCH_PERCENT, BOOK_END_PERCENT, correctedStamp, percentOf, reachesLatch, mergeProgress |
@@ -1307,6 +1309,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/stack/linkRepairs.ts` | STACK_LINK_ISSUE_SOURCE, STACK_LINK_ISSUE_KEY, STACK_LINK_REPEAT_WINDOW_MS, STACK_LINK_RECOVERY_MS, STACK_LINK_OUTAGE_MS, StackLinkRepairs |
 | `backend/src/lib/stack/stackFetch.ts` | homeTokenProblemCopy, __resetStackFetchForTests, stackFetch |
 | `backend/src/lib/stack/types.ts` | StackVoiceSchema, ROLE_IDS |
+| `backend/src/lib/stack/watch.ts` | WATCH_INTERVALS, StackWatchSchema, WATCH_EPISODE_STATES, StackWatchEpisodeSchema, StackWatchStatusSchema, parseSseChunk |
 | `backend/src/lib/stackAdminLink.ts` | buildAdminLink, __setAdminLinkSeamsForTests, readAdminLink, turnOnRemoteAdmin |
 | `backend/src/lib/stackChoiceSnapshot.ts` | stackSlotModel, setStackChoiceSnapshot, __resetChoiceSnapshotForTests, refreshStackChoiceSnapshot, startStackChoiceSync |
 | `backend/src/lib/stackChoicesForward.ts` | StackChoicesError, __setChoicesFetchForTests, forwardToStack, refusalStatus |
