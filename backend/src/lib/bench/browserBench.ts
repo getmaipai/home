@@ -43,11 +43,11 @@ export function scoreAnswer(
   toolCalls: string[] = [],
 ): { pass: boolean; reasons: string[] } {
   const reasons: string[] = [];
-  const exp = task.expect;
-  const hasExpected = "all" in exp
+  const exp = task.expect as { all?: string[]; oneOf?: string[]; not_found?: string[] };
+  const hasExpected = exp.all
     ? exp.all.every((item) => includesInsensitive(answer, item))
-    : (("oneOf" in exp ? exp.oneOf : exp.not_found) as string[]).some((item) => includesInsensitive(answer, item));
-  if ("not_found" in exp && !hasExpected && /\b(?:is|was|are|were)\s+(?:a\s+|an\s+)?[\w-]+/i.test(answer)) {
+    : (exp.oneOf ?? exp.not_found ?? []).some((item) => includesInsensitive(answer, item));
+  if (exp.not_found && !hasExpected && /\b(?:is|was|are|were)\s+(?:a\s+|an\s+)?[\w-]+/i.test(answer)) {
     reasons.push("answer invents a value for a not-found task");
   }
   if (!hasExpected) reasons.push("missing expected answer");
