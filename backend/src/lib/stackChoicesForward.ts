@@ -19,7 +19,7 @@ export const __setChoicesFetchForTests = stack.__setFetchForTests;
 export interface Forwarded { status: number; body: unknown }
 
 /** One call to the Stack with a JSON body (or none), answered as the Stack answered it. A refusal throws `StackChoicesError` with the Stack's sentence and code. */
-export async function forwardToStack(method: "GET" | "PUT" | "POST" | "DELETE", path: string, body?: unknown): Promise<Forwarded> {
+export async function forwardToStack(method: "GET" | "PUT" | "POST" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<Forwarded> {
   const init: RequestInit = { method, ...(body === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }) };
   const res = await stack.request(path, init);
   if (!res.ok) return stack.failure(res, { fallback: (status) => `The engine answered ${status}. Try again in a moment.` });
