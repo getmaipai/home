@@ -38229,6 +38229,9 @@
                           ]
                         }
                       },
+                      "listening": {
+                        "type": "boolean"
+                      },
                       "state": {
                         "type": "object",
                         "nullable": true,
@@ -38533,6 +38536,9 @@
                             "offline.records"
                           ]
                         }
+                      },
+                      "listening": {
+                        "type": "boolean"
                       },
                       "state": {
                         "type": "object",
@@ -39704,6 +39710,9 @@
                           "offline.records"
                         ]
                       }
+                    },
+                    "listening": {
+                      "type": "boolean"
                     },
                     "state": {
                       "type": "object",

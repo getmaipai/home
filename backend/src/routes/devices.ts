@@ -28,6 +28,7 @@ import { closeDeviceCommandChannel, deviceCommandWebSocket, issueDeviceCommand, 
 import { listHubEndpoints } from "@/lib/hubEndpoints";
 import { getHubInstanceId } from "@/lib/hubIdentity";
 import { getDeviceSettingValue, getHouseholdSettingValue } from "@/lib/settings";
+import { soundListeningNow, DEVICE_AMBIENT_KEY, HOUSE_AMBIENT_ENABLED_KEY } from "@/settings/ambientKeys";
 import { companionsForControls, robotCompanionOf, robotControlsOf } from "@/lib/robotCompanion";
 import { mayUseCompanion } from "@/lib/companionsApp";
 import { resolvePersona } from "@/lib/persona";
@@ -78,6 +79,8 @@ const DeviceSchema = z.object({
   // exists.
   capabilities: z.array(z.string()),
   offlineScope: z.array(z.enum(["media.offline", "offline.records"])),
+  /** A live sign that this device is listening for household sounds now (a sign only: no sound name, no history). */
+  listening: z.boolean().optional(),
   state: z.object({
     activity: RobotState.shape.activity,
     muted: z.boolean(),
@@ -97,6 +100,10 @@ const DeviceSchema = z.object({
   }).nullable(),
 });
 
+function listeningFor(d: { id: string; kind: string }): boolean {
+  return soundListeningNow({ householdEnabled: getHouseholdSettingValue(HOUSE_AMBIENT_ENABLED_KEY), deviceMode: getDeviceSettingValue(d.id, DEVICE_AMBIENT_KEY), deviceKind: d.kind });
+}
+
 const listRoute = createRoute({
   method: "get",
   path: "/",
@@ -113,7 +120,7 @@ devicesRoutes.openapi(listRoute, (c) => {
   const { kind } = c.req.valid("query");
   const devices = listDevicesForPerson(actor.id).filter((device) => kind === undefined || device.kind === kind);
   return c.json(
-    devices.map((d) => ({ id: d.id, kind: d.kind, name: d.name, area: d.area, lastSeenAt: d.lastSeenAt, ...(d.kind === "robot" ? { online: getRobotCheckin(d.id)?.online ?? false } : {}), createdAt: d.createdAt, ...(d.kind === "robot" && isOwnerOrAdmin(actor) && getRobotSocketAddress(d.id) ? { ipAddress: getRobotSocketAddress(d.id)! } : {}), capabilities: d.capabilities, offlineScope: d.offlineScope as Array<"media.offline" | "offline.records">, state: d.kind === "robot" ? stateForViewer(getDeviceState(d.id), actor) : null })),
+    devices.map((d) => ({ id: d.id, kind: d.kind, name: d.name, area: d.area, lastSeenAt: d.lastSeenAt, ...(d.kind === "robot" ? { online: getRobotCheckin(d.id)?.online ?? false } : {}), createdAt: d.createdAt, ...(d.kind === "robot" && isOwnerOrAdmin(actor) && getRobotSocketAddress(d.id) ? { ipAddress: getRobotSocketAddress(d.id)! } : {}), capabilities: d.capabilities, offlineScope: d.offlineScope as Array<"media.offline" | "offline.records">, listening: listeningFor(d), state: d.kind === "robot" ? stateForViewer(getDeviceState(d.id), actor) : null })),
     200,
   );
 });
@@ -149,7 +156,7 @@ devicesRoutes.openapi(listRobotsRoute, (c) => {
         : { voice_id: named(getHouseholdSettingValue("tts.home_voice")) ?? "default", source: "home" as const };
       const faceColor = getDeviceSettingValue(d.id, "robot.face.color");
       const night = getDeviceSettingValue(d.id, "robot.night.mode");
-      return { id: d.id, kind: d.kind, name: d.name, area: d.area, lastSeenAt: d.lastSeenAt, ...(d.kind === "robot" ? { online: getRobotCheckin(d.id)?.online ?? false } : {}), createdAt: d.createdAt, ...(admin && getRobotSocketAddress(d.id) ? { ipAddress: getRobotSocketAddress(d.id)! } : {}), ...(ownerNames.has(d.personId) ? { ownerName: ownerNames.get(d.personId)!, ownerId: d.personId } : {}), capabilities: d.capabilities, offlineScope: d.offlineScope as Array<"media.offline" | "offline.records">, state: stateForViewer(getDeviceState(d.id), viewer), ...(companionUsable ? { companion_id: companionUsable.id, companion_name: companionUsable.name, ...(typeof faceColor === "string" ? { face_color: faceColor } : {}), ...(typeof night === "boolean" ? { night } : {}), speaking } : {}) };
+      return { id: d.id, kind: d.kind, name: d.name, area: d.area, lastSeenAt: d.lastSeenAt, ...(d.kind === "robot" ? { online: getRobotCheckin(d.id)?.online ?? false } : {}), createdAt: d.createdAt, ...(admin && getRobotSocketAddress(d.id) ? { ipAddress: getRobotSocketAddress(d.id)! } : {}), ...(ownerNames.has(d.personId) ? { ownerName: ownerNames.get(d.personId)!, ownerId: d.personId } : {}), capabilities: d.capabilities, offlineScope: d.offlineScope as Array<"media.offline" | "offline.records">, listening: listeningFor(d), state: stateForViewer(getDeviceState(d.id), viewer), ...(companionUsable ? { companion_id: companionUsable.id, companion_name: companionUsable.name, ...(typeof faceColor === "string" ? { face_color: faceColor } : {}), ...(typeof night === "boolean" ? { night } : {}), speaking } : {}) };
     }),
     200,
   );

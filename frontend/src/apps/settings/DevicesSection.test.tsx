@@ -172,6 +172,34 @@ describe("DevicesSection", () => {
       expect(await view.findByRole("link", { name: "Riff settings" })).toHaveAttribute("href", "/settings/apps/robot-1?tab=overview");
     } finally { restore(); }
   });
+  test("the household robot list shows the listening sign on a listening robot", async () => {
+    const restore = settingsFetch(false, [], undefined, { robot: { listening: true } });
+    try {
+      const view = renderWithQueryClient(<MemoryRouter><HouseholdRobotsSection /></MemoryRouter>);
+      expect(await view.findByText("Listening for sounds")).toBeTruthy();
+    } finally { restore(); }
+  });
+  test("a robot that is listening for household sounds shows a live sign, and one that is not shows none", async () => {
+    const on = settingsFetch(false, [], undefined, { robot: { listening: true } });
+    try {
+      const view = renderRobots();
+      expect(await view.findByText("Listening for sounds")).toBeTruthy();
+    } finally { on(); cleanup(); }
+    const off = settingsFetch(false, [], undefined, { robot: { listening: false } });
+    try {
+      const view = renderRobots();
+      await view.findByText("Riff");
+      expect(view.queryByText("Listening for sounds")).toBeNull();
+    } finally { off(); }
+  });
+  test("a device row shows the listening sign only while it is listening", async () => {
+    const restore = stubFetch([device({ id: "pod-1", kind: "pod", name: "Hall pod", listening: true }), device({ id: "pod-2", kind: "pod", name: "Den pod", listening: false })], []);
+    try {
+      const view = renderSection();
+      await view.findByText("Hall pod");
+      expect(view.getAllByText("Listening for sounds")).toHaveLength(1);
+    } finally { restore(); }
+  });
   test("robot Voice row lists mocked voices with the companion's voice first", async () => {
     const restore = settingsFetch(false);
     try {

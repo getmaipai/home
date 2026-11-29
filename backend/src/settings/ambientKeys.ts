@@ -13,3 +13,9 @@ export function ambientAllowedFor(deviceId: string, person: PersonRow | null, op
   const band = audienceBand(person);
   return options.householdEnabled === true && (options.deviceMode === "continual" || options.deviceMode === "on_demand") && (options.deviceKind === "robot" || options.deviceKind === "hub" || options.deviceKind === "pod") && !!person && person.role !== "guest" && isAdultBand(band);
 }
+
+/** The live "listening" sign (SCENE-02c, rule A1: a sign, never a history). True while the device switch and the
+ *  household switch are both on for a device kind that can listen. It carries no sound name and stores nothing. */
+export function soundListeningNow(options: { householdEnabled: unknown; deviceMode: unknown; deviceKind: string }): boolean {
+  return options.householdEnabled === true && (options.deviceMode === "continual" || options.deviceMode === "on_demand") && (options.deviceKind === "robot" || options.deviceKind === "hub" || options.deviceKind === "pod");
+}

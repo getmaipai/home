@@ -103,3 +103,13 @@ Not built, and why:
   `commons/spec` `robot-offer` (`turn_toward`, `alert_face`, `calm_face`, `none`); a robot that does not know `cue` ignores it.
 - Measurements (SCENE-SOUND-BENCH-01): CPU and latency per window, resident memory with the model loaded, and false-positive rates on
   fixtures. Waits for an idle Studio (load average was 17 to 20 on 2026-11-28).
+
+## Listening indicator and generic robot reaction (2026-11-29, owner answers)
+
+- Sound history stays notification only (rule A1). The listening indicator is a live sign, not a record: `GET /api/devices` rows carry `listening`
+  (true while `device.ambient` is `continual` or `on_demand`, the household switch `house.ambient.enabled` is on, and the kind is robot, hub or pod).
+  It is computed from the two switches on each read. It holds no sound name, class, time or count. Shown as a "Listening for sounds" Badge on the
+  device card (`DevicesSection`) and the robot card (`RobotBody`), the kit's shipped Badge as it is.
+- Robot cue contract: the reaction to a heard sound is generic. A robot that receives or detects a sound event shows a gentle face or light and
+  turns toward the sound (cue `turn_toward` or `calm_face`). It never speaks or displays the sound's name, and stores nothing about it. A line
+  that names the sound is not allowed on the robot. Firmware owner builds it (SOUND-ROBOT-01); a robot that does not know `cue` ignores it.

@@ -21,11 +21,15 @@ You need to be an owner or admin.
 2. Set **Listen for household sounds** to **Continual**.
 3. Check that **Allow household sounds to be heard** is on in the household settings. It is on by default. Turning it off stops every device at once.
 
-You'll know it worked when the device shows the setting as Continual. If the sound model is not installed, install it from the Engines page on the Stack, then try again.
+You'll know it worked when the device shows the setting as Continual and a **Listening for sounds** tag appears on its card. The tag shows only while the device and the household switch are both on, and it goes away the moment either is turned off. It is a live sign. It never says what was heard. If the sound model is not installed, install it from the Engines page on the Stack, then try again.
 
 ## What happens when it hears something
 
 Adults get a notification such as "Doorbell heard by Kitchen robot". Children, teens and guests never get it, and a device is never listened through while a child or guest is the one signed in.
+
+## What a robot does when it hears something
+
+A robot reacts to a heard sound without naming it: a gentle face or light, and a turn toward the sound. It says nothing about what the sound was, and nothing about it is kept.
 
 ## What it does not do
 

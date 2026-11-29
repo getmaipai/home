@@ -117,6 +117,7 @@ export function DevicesSection({ search = "" }: { search?: string }) {
                       <div className="flex items-center gap-2">
                         <Badge variant="secondary">{deviceKindLabels()[d.kind]}</Badge>
                         <span className="truncate text-base font-medium">{d.name}</span>
+                        {d.listening ? <Badge variant="outline">{i18n._({ id: "Listening for sounds", message: "Listening for sounds" })}</Badge> : null}
                       </div>
                       <span className="text-sm text-muted-foreground">
                         {d.area ? `${d.area} · ` : ""}

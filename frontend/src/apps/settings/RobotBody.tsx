@@ -188,6 +188,7 @@ export function RobotBody({
         <CardDescription>{[device.area ?? i18n._({ id: "Robot", message: "Robot" }), device.ownerName ? i18n._({ id: "Belongs to {owner}", message: "Belongs to {owner}", values: { owner: device.ownerName } }) : null].filter(Boolean).join(" · ")}</CardDescription>
         <CardAction>
           <Badge variant={unreachable ? "destructive" : "secondary"}>{status}</Badge>
+          {device.listening ? <Badge variant="outline">{i18n._({ id: "Listening for sounds", message: "Listening for sounds" })}</Badge> : null}
           <Badge variant="secondary">{i18n._({ id: "Paired", message: "Paired" })}</Badge>
         </CardAction>
       </CardHeader>

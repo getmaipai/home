@@ -359,6 +359,8 @@ export interface DeviceInfo {
   capabilities: string[];
   /** ROBOT-CARD-01: robots only; `null` until the first report. */
   offlineScope?: Array<"media.offline" | "offline.records">;
+  /** A live sign that this device is listening for household sounds now (a sign only: no sound name, no history). */
+  listening?: boolean;
   state?: RobotDeviceState | null;
   companion_id?: string;
   companion_name?: string;

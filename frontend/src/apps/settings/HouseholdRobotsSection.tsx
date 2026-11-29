@@ -91,6 +91,7 @@ export function HouseholdRobotsSection({ detailId, tab, role }: { detailId?: str
                     <ItemContent>
                       <ItemTitle>{robot.name}</ItemTitle>
                       <ItemDescription>{robot.area ? `${robot.area} · ` : ""}{robot.lastSeenAt ? robotOnline(robot) ? i18n._({ id: "Online", message: "Online" }) : i18n._({ id: "Offline, last seen {time}", message: "Offline, last seen {time}", values: { time: robotLastSeen(robot) } }) : i18n._({ id: "Never connected", message: "Never connected" })}</ItemDescription>
+                      {robot.listening ? <span><Badge variant="outline">{i18n._({ id: "Listening for sounds", message: "Listening for sounds" })}</Badge></span> : null}
                     </ItemContent>
                     <Badge variant="secondary">{robotOnline(robot) ? i18n._({ id: "Online", message: "Online" }) : statusText(robot)}</Badge>
                   </Item>
