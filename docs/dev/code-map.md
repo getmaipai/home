@@ -913,7 +913,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/pictureFragments.ts` | RELIGHT_KEEP, PICTURE_PICK_KEYS, resolvePicks, composePicturePrompt, pictureFragmentChips |
 | `backend/src/lib/media/podcastAdStats.ts` | AD_KINDS, isAcceptedAdRange, episodeAdInfo, recordAdSkip, householdAdTotals, plainLength |
 | `backend/src/lib/media/podcastApp.ts` | showRulesLine, podcastSnipLabel, podcastSnipRowsForRoute |
-| `backend/src/lib/media/podcastDescription.ts` | splitEpisodeDescription |
+| `backend/src/lib/media/podcastDescription.ts` | splitEpisodeDescription, episodeNumberOf |
 | `backend/src/lib/media/podcastDirectory.ts` | PODCAST_GENRES, __resetDirectoryForTests, directoryShowForFeed, directoryAllowed, podcastDirectoryStatus, searchDirectory |
 | `backend/src/lib/media/podcastFilters.ts` | MAX_FILTERS, parseRules, matchesRules, evaluateFilter, filterSummary, draftRows |
 | `backend/src/lib/media/podcastGenreArt.ts` | podcastGenreArt |
