@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { i18n } from "@lingui/core";
@@ -61,9 +61,9 @@ function UpNextEpisode({ row, onOpen }: { row: Row; onOpen: () => void }) {
   const tint = palette?.dominant ?? "var(--muted)";
   const deep = palette?.dark ?? "var(--card)";
   const progress = typeof row.progress === "number" && row.progress > 0 ? Math.min(1, row.progress) : 0;
-  return <article data-slot="podcast-up-next" style={{ background: `linear-gradient(to bottom, ${tint}, ${deep})` }} className="relative flex w-64 shrink-0 snap-start flex-col overflow-hidden rounded-2xl text-white sm:w-80">
+  return <article data-slot="podcast-up-next" style={{ "--up-next-tint": tint, "--up-next-deep": deep } as CSSProperties} className="relative flex w-64 shrink-0 snap-start flex-col overflow-hidden rounded-2xl text-white sm:w-80">
     <button type="button" aria-label={row.title} onClick={onOpen} className="flex flex-col text-start outline-none focus-visible:ring-2 focus-visible:ring-ring">
-      <span className="block aspect-square w-full overflow-hidden" style={{ maskImage: "linear-gradient(to bottom, black 70%, transparent)" }}><PodcastArt src={row.thumbnail} title={showNameOf(row)} className="size-full" /></span>
+      <span data-slot="podcast-up-next-art" className="block aspect-square w-full overflow-hidden"><PodcastArt src={row.thumbnail} title={showNameOf(row)} className="size-full" /></span>
       <span className="-mt-10 flex flex-col gap-1 px-4 pb-2">
         <span className="line-clamp-1 text-caption font-semibold text-white/80">{row.meta}</span>
         <span className="line-clamp-2 text-section font-bold">{row.title}</span>
@@ -73,7 +73,7 @@ function UpNextEpisode({ row, onOpen }: { row: Row; onOpen: () => void }) {
     <div className="flex items-center gap-2 px-4 pb-4 pt-1">
       <Button type="button" variant="secondary" size="sm" aria-label={`${t("Play")} ${row.title}`} onClick={play}>
         <PlayIcon aria-hidden="true" className="size-3 fill-current" />
-        {progress > 0 ? <span aria-hidden="true" className="h-1 w-8 overflow-hidden rounded-full bg-foreground/25"><span className="block h-full bg-foreground" style={{ width: `${Math.round(progress * 100)}%` }} /></span> : null}
+        {progress > 0 ? <span aria-hidden="true" className="h-1 w-8 overflow-hidden rounded-full bg-foreground/25"><span data-slot="podcast-up-next-bar" className="block h-full bg-foreground" style={{ "--up-next-progress": progress } as CSSProperties} /></span> : null}
         {row.remaining ?? t("Play")}
       </Button>
     </div>
