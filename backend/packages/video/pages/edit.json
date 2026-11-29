@@ -1,0 +1,68 @@
+{
+  "type": "page",
+  "id": "video-edit",
+  "title": "Edit",
+  "body": [
+    {
+      "type": "section",
+      "heading": "Change a clip with one tool",
+      "children": [
+        {
+          "type": "empty_state",
+          "icon": "sliders-horizontal",
+          "text": "Studio: trim, join and mix clips on a timeline.",
+          "action": {
+            "navigate": {
+              "to": "/apps/video/studio"
+            }
+          },
+          "action_label": "Open Studio"
+        },
+        {
+          "type": "empty_state",
+          "icon": "user-round",
+          "text": "Swap character: put someone from your cast into a clip.",
+          "action": {
+            "navigate": {
+              "to": "/apps/video/swap"
+            }
+          },
+          "action_label": "Swap a character"
+        },
+        {
+          "type": "empty_state",
+          "icon": "mic",
+          "text": "Voiceover: add a voice to a clip from a line you type.",
+          "action": {
+            "navigate": {
+              "to": "/apps/video/voiceover"
+            }
+          },
+          "action_label": "Add a voiceover"
+        },
+        {
+          "type": "empty_state",
+          "icon": "captions",
+          "text": "Captions: add words that follow the speech.",
+          "action": {
+            "navigate": {
+              "to": "/apps/video/captions"
+            }
+          },
+          "action_label": "Add captions"
+        },
+        {
+          "type": "empty_state",
+          "icon": "user-round",
+          "text": "Talking avatar: make a cast member say your line.",
+          "action": {
+            "navigate": {
+              "to": "/apps/video/talking-avatar"
+            }
+          },
+          "action_label": "Make them talk"
+        }
+      ]
+    }
+  ]
+}

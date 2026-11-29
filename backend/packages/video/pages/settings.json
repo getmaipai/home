@@ -1,0 +1,68 @@
+{
+  "type": "page",
+  "id": "video-settings",
+  "title": "Settings",
+  "body": [
+    {
+      "type": "tabs",
+      "state": "tab",
+      "tabs": [
+        {
+          "id": "engine",
+          "label": "Engine",
+          "body": [
+            {
+              "type": "empty_state",
+              "icon": "cpu",
+              "text": "Clips are made on this home computer. Pick Standard, Boost or Max for each clip when you make it."
+            }
+          ]
+        },
+        {
+          "id": "models",
+          "label": "Models",
+          "body": [
+            {
+              "type": "empty_state",
+              "icon": "layers",
+              "text": "Clips are made with the video maker your home chose. More makers can be added from the catalog."
+            }
+          ]
+        },
+        {
+          "id": "defaults",
+          "label": "Defaults",
+          "body": [
+            {
+              "type": "empty_state",
+              "icon": "sliders-horizontal",
+              "text": "Choose the length, shape and sound a new clip starts with."
+            }
+          ]
+        },
+        {
+          "id": "limits",
+          "label": "Limits",
+          "body": [
+            {
+              "type": "empty_state",
+              "icon": "clock",
+              "text": "See how long a clip can be and how many you can make at once."
+            }
+          ]
+        },
+        {
+          "id": "about",
+          "label": "About",
+          "body": [
+            {
+              "type": "empty_state",
+              "icon": "book-open",
+              "text": "Video is where you make, watch and change clips. Everything stays in your home."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
