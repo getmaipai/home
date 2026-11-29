@@ -53,6 +53,18 @@ const path = (id: string, tail = "") => `${BASE}/${encodeURIComponent(id)}${tail
 browserStackRoutes.openapi(createRoute({ method: "get", path: "/sessions", tags: ["Browser"], summary: "Hosted browser sessions (the Stack's GET /stack/v1/browser/sessions)", middleware: [requireRole("owner", "admin")] as const, responses: ok("The Stack's answer, unchanged.") }),
   (c) => pass(c, "read", () => forwardToStack("GET", BASE)));
 
+// The connections a session can start on: the Stack's proxy routes (name, exit hint, state) and which one its rules pick for a browser session
+// when none is named. `direct` is always a choice and is the page's own word, so it is not in this list.
+type RouteRow = { name?: unknown; exit_hint?: unknown; state?: unknown; paused?: unknown };
+browserStackRoutes.openapi(createRoute({ method: "get", path: "/connections", tags: ["Browser"], summary: "Connections a browser session can start on (the Stack's egress routes and its default for a browser session)", middleware: [requireRole("owner", "admin")] as const, responses: ok("The routes and the default.") }),
+  (c) => pass(c, "read", async () => {
+    const routes = await forwardToStack("GET", "/stack/v1/egress/routes");
+    const resolved = await forwardToStack("GET", "/stack/v1/egress/resolve?purpose=browser.session").catch(() => null);
+    const rows = ((routes.body as { routes?: RouteRow[] }).routes ?? []).map((row) => ({ name: String(row.name ?? ""), exit_hint: String(row.exit_hint ?? ""), state: String(row.state ?? "unknown"), paused: row.paused === true })).filter((row) => row.name !== "");
+    const chosen = resolved?.body as { route?: unknown; state?: unknown } | undefined;
+    return { status: 200, body: { default: { route: typeof chosen?.route === "string" ? chosen.route : "direct", state: typeof chosen?.state === "string" ? chosen.state : "direct" }, routes: rows } };
+  }));
+
 // Create: only the fields the page may set go on; `driver` is always the person.
 const CreateBody = z.object({ id: z.string().regex(/^[a-z0-9][a-z0-9-]{5,39}$/), egress: z.string().max(80).optional(), allow_hosts: z.array(z.string().max(253)).max(100).optional(), deny_hosts: z.array(z.string().max(253)).max(100).optional(), confirm: z.enum(["none", "all-actions"]).optional() }).strict();
 type CreateSent = z.infer<typeof CreateBody>;

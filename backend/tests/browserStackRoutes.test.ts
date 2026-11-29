@@ -19,6 +19,8 @@ beforeEach(() => {
     const url = new URL(String(input)); const method = init?.method ?? "GET";
     calls.push({ method, path: url.pathname, body: typeof init?.body === "string" ? JSON.parse(init.body) : undefined });
     if (refuse) return Response.json({ error: refuse.error, code: refuse.code }, { status: refuse.status });
+    if (method === "GET" && url.pathname === "/stack/v1/egress/routes") return Response.json({ routes: [{ id: "route_a1", name: "vpn-1", kind: "http", url: "http://192.0.2.1:8118", has_login: true, exit_hint: "Netherlands", paused: false, state: "up" }, { id: "route_b2", name: "vpn-3", kind: "http", url: "http://192.0.2.3:8118", has_login: false, exit_hint: "", paused: true, state: "unknown" }] });
+    if (method === "GET" && url.pathname === "/stack/v1/egress/resolve") return Response.json({ route: "vpn-1", rule: "default", state: "up" });
     if (method === "GET") return Response.json({ sessions: [{ id: "person-abcd1234", state: "ready", controller: "agent", confirm: "none", resting_hosts: [], address: "about:blank", held: null }] });
     return Response.json({ id: "person-abcd1234", state: "ready", controller: "person", confirm: "none", resting_hosts: [], address: "about:blank", held: null }, { status: method === "POST" && url.pathname.endsWith("/sessions") ? 201 : 200 });
   }) as never);
@@ -64,6 +66,14 @@ describe("forwarding", () => {
     } finally { console.log = original; }
     expect(calls[0]).toMatchObject({ method: "GET", path: "/stack/v1/browser/sessions" });
     expect(lines.some((line) => line.includes("[hosted-browser]"))).toBe(false);
+  });
+
+  test("connections lists the Stack's routes (no address, no login) and the default for a browser session", async () => {
+    const { client } = await admin();
+    const response = await client.get("/api/browser/stack/connections");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ default: { route: "vpn-1", state: "up" }, routes: [{ name: "vpn-1", exit_hint: "Netherlands", state: "up", paused: false }, { name: "vpn-3", exit_hint: "", state: "unknown", paused: true }] });
+    expect(calls.map((call) => call.path)).toEqual(["/stack/v1/egress/routes", "/stack/v1/egress/resolve"]);
   });
 
   test("create forces driver person, drops nothing the page may set, and refuses fields it may not", async () => {

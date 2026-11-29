@@ -27,6 +27,7 @@ export function streamAddress(id: string, location: Pick<Location, "protocol" | 
 export function createHomeBrowserClient(): StackClient {
   const browser: StackBrowserClient = {
     list: () => call("/sessions"),
+    connections: () => call("/connections"),
     create: (body) => call<StackBrowserSession>("/sessions", send("POST", body)),
     handoff: (id, reason) => call<StackBrowserSession>(`/sessions/${part(id)}/handoff`, send("POST", { reason })),
     resume: (id) => call<StackBrowserSession>(`/sessions/${part(id)}/resume`, send("POST", {})),

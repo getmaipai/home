@@ -1,11 +1,11 @@
 // HOME-BROWSER-02 (docs/plans/hosted-browser-home-2026-11-29.md): the relay between a person's page and the Stack's viewer socket. These are its rules,
 // kept apart from the socket glue so each is tested alone. Home keeps no copy of a frame, a key or an address and logs none of them.
 
-export const MAX_FRAME_BYTES = 1_500_000;        // a picture frame larger than this is dropped
+export const MAX_FRAME_BYTES = 3_000_000;        // a picture frame larger than this is dropped
 export const MAX_STATE_BYTES = 4_096;            // a state message larger than this is dropped
 export const MAX_INPUT_BYTES = 2_048;            // one input message from the page
 export const MAX_INPUT_PER_SECOND = 120;         // input messages per socket per second; the extra are dropped, not queued
-export const BACKPRESSURE_BYTES = 2_000_000;     // the page's socket is this far behind: drop frames until it catches up
+export const BACKPRESSURE_BYTES = 6_000_000;     // the page's socket is this far behind: drop frames until it catches up
 export const IDLE_MS = 5 * 60_000;               // no traffic either way for this long closes both sides
 
 const INPUT_KINDS = new Set(["pointer", "key", "nav", "back", "forward", "reload", "stop", "resize"]);

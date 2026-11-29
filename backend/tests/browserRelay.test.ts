@@ -32,7 +32,7 @@ describe("input from the page", () => {
 });
 
 describe("pictures to the page", () => {
-  test("a frame over 1.5 MB is dropped, and frames are dropped while the page is backed up", () => {
+  test("a frame over 3 MB is dropped, and frames are dropped while the page is backed up", () => {
     expect(frameAllowed(MAX_FRAME_BYTES, 0)).toBe(true);
     expect(frameAllowed(MAX_FRAME_BYTES + 1, 0)).toBe(false);
     expect(frameAllowed(1000, BACKPRESSURE_BYTES)).toBe(false);

@@ -18,7 +18,8 @@ The hosted browser is a web browser that the engine runs in its own locked box. 
 2. Select **Start a browser session**. The page shows **Connecting to the browser...**, then a search page. If the live picture stops, the page says why and offers **Reconnect**.
 3. Select **Take over**. You can type an address in the box and select **Go**, click on the page, and type. You'll know it worked when **You are in control** shows.
 4. When you are done, select **Give back to the agent**. An assistant cannot see the page while you hold it, so it cannot read a password you type.
-5. Select **Close session** when nobody needs it. The box is removed.
+5. Select the connection button (a shield with a name, such as **vpn-1** or **Direct**) to pick how the browser reaches the internet: **Automatic**, one of your VPN connections, or **Direct (no VPN)**. A dot shows whether the connection works. Before you start a session the choice applies to the next one. While a session is open, switching asks first, because it restarts the browser and closes the page.
+6. Select the **x** on the tab when nobody needs the session. The box is removed.
 
 If an assistant asks you to approve a step, the page shows what it wants to do with **Approve** and **Refuse**.
 
