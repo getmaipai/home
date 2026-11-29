@@ -8,7 +8,7 @@ STACK_ROOT=/opt/maipai-stack
 STACK_STORE=/data/stack/engines
 PAIR_FILE="${MAIPAI_ENGINE_PAIR_FILE:-/var/lib/maipai-stack/paired-home.json}"
 AUTH_KEYS="${MAIPAI_ENGINE_AUTH_KEYS:-$STACK_HOME/.ssh/authorized_keys}"
-STACK_TAG="d9e7a2cb6f79d84c38a07636699012a039f7a35a"
+STACK_TAG="afb1e11062c9d6d2dc43b71f03dde1a468602e08"
 STACK_REPO=getmaipai/stack
 DRY_RUN=no
 # The scratch folder update() builds in. A global on purpose: a trap that names a function's local variable
@@ -882,6 +882,7 @@ commons_archive_sha256() {
     ui-v0.5.794) printf '%s\n' "18ed41c6f97f601b0eb4162fa36202e1c9c3148178183a06efe33ec650c5c840" ;;
     spec-v0.1.503) printf '%s\n' "31391257c3bd4f20740ff5281ad0d4f0bc89db5e88f5d25a26852a0a1e199286" ;;
     ui-v0.5.795) printf '%s\n' "3f7a46991c116d62e27beba8f9cc74aa955243e812894bff45e3093f0a24daab" ;;
+    ui-v0.5.790) printf '%s\n' "f083496eeba61cfdc0777019a5a3d7632f0e31968721e86b1074c75e2c48cd29" ;;
     *) return 1 ;;
   esac
 }
