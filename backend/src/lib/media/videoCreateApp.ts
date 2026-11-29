@@ -298,6 +298,9 @@ registerAppPageFill("video", "talking-avatar", (person, page) => {
     }
   }
   const tier = videoTierSegment(person);
+  // The Length chip's value rides in the Make call (it was shown but never sent).
+  const submitArgs = (bar.submit as { call?: { args?: Record<string, unknown> } } | undefined)?.call?.args;
+  if (submitArgs) submitArgs.seconds = "{seconds}";
   bar.chips = [...chips, { state: "seconds", label: "Length", group: "Settings", icon: "clock", icon_only: true, presentation: "popover", default: QUICK_MAX_SECONDS, options: lengthOptions().map((value) => ({ value, label: `${value} seconds` })) }, ...(tier ? [{ state: "tier", label: "Quality", icon: "sparkles", icon_only: true, presentation: "popover", default: tier.default, options: (tier.tiers as Array<{ id: string; label: string }>).map((entry) => ({ value: entry.id, label: entry.label })) }] : [])];
 });
 
