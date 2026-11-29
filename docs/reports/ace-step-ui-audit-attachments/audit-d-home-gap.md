@@ -23,7 +23,7 @@ Read-only. Date 2026-11-13. Home = `/Users/jessetorres/Developer/github.com/getm
 | `lock.ts` | 44 | Adult lock for songs (SONG-LOCK-B) |
 | `sound.ts` | 41 | NOT sound effects: resolves a saved song style, band or album into style defaults (`resolveSound`) |
 | `soundMaker.ts` | 54 | the Sounds maker tool `make_sound` (`MAKE_SOUND_TOOL_ID`, args at 12-18) |
-| `soundAudio.ts`, `soundTakes.ts` | 116, 70 | seamless-loop crossfade (`crossfadeLoopWav`), `mixSoundAtWav`, `addSoundToSong` |
+| `soundAudio.ts`, `soundTakes.ts` | 116, 70 | seamless-loop crossfade (`crossfadeLoopWav`), `mixSoundAtWav`, `addSoundToSong` | <!-- prose-lint: allow -->
 | `mixParts.ts` | 108 | ffmpeg or afconvert mix of kept stems |
 | `songEdit.ts`, `sections.ts`, `studioTools.ts` | 68, 139, 78 | section finder for repaint, edit prep |
 | `band.ts`, `bandActions.ts`, `album.ts`, `madeRecords.ts`, `styleCard.ts` | 213, 88, 272, 342, 96 | made bands, albums, song styles (spec `song-style`, `made-artist`) |
@@ -103,7 +103,7 @@ Kit `MusicTrack` (`commons/ui/src/elements/music-track.tsx`, edit panel in `musi
 ## 6. Sound effects
 
 Exist, made with ACE-Step, not a separate model:
-- tool `make_sound` (`soundMaker.ts`), route `POST /api/music/sounds` (`routes/music.ts:321`), up to 3 takes, save to Sounds (`/sounds/{id}/save`, `/sounds`), `GET /sounds/takes/{group}`, add a sound to a song at a start second (`/sounds/{id}/add-to-song`, `soundTakes.ts` `addSoundToSong`, pure-TS WAV mix `mixSoundAtWav`), seamless loop by 0.5 s equal-power crossfade (`soundAudio.ts` `crossfadeLoopWav`, `LOOP_FADE_SECONDS`).
+- tool `make_sound` (`soundMaker.ts`), route `POST /api/music/sounds` (`routes/music.ts:321`), up to 3 takes, save to Sounds (`/sounds/{id}/save`, `/sounds`), `GET /sounds/takes/{group}`, add a sound to a song at a start second (`/sounds/{id}/add-to-song`, `soundTakes.ts` `addSoundToSong`, pure-TS WAV mix `mixSoundAtWav`), seamless loop by 0.5 s equal-power crossfade (`soundAudio.ts` `crossfadeLoopWav`, `LOOP_FADE_SECONDS`). <!-- prose-lint: allow -->
 - provenance `kind: "sound"`, `task: "sfx"` (`jobs.ts:291`, `types.ts` `generationOf`).
 - Quality limit: ACE-Step's own minimum is 10 s, so short sounds are trimmed from a 10 s song; weak for foley (design note 3.4 says so).
 - Stable Audio (Open Small / 3.0) is only a catalog "later" entry in the Stack (`backend/src/lib/modelCatalog.ts:1525`), Home row MUSIC-GEN-11 (BACKLOG:863) behind a licence gate (Stability Community licence, `personal_only`). Nothing installed.
