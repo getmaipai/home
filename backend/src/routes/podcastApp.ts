@@ -3,7 +3,7 @@
 import { findFeedByUrl } from "@/lib/shelf/feedStore";
 import { sourceRowForFeed } from "@/lib/media/podcasts";
 import type { Context } from "hono";
-import { allowedSources, queryItems, readableIn } from "@/lib/media/appHost";
+import { allowedSources, artworkUrl, queryItems, readableIn } from "@/lib/media/appHost";
 import { correctedStamp, getProgress, percentOf, writeProgress } from "@/lib/media/progress";
 import { coerceNumber } from "@/lib/media/appHost";
 import { queuePodcastAutoRules, getPodcastTranscript, pollPodcastNow, saveEpisode, subscribePodcast, unsaveEpisode, updatePodcastSource } from "@/lib/media/podcasts";
@@ -251,11 +251,11 @@ type Shown = SortableEpisode & { row: Record<string, unknown> };
 /** The rows a followed show's stored episodes draw, with the queue, played and skip fields each carries (one pass for the whole set). */
 function shownFromItems(person: PersonRow, source: ReturnType<typeof allowedSources>[number], items: MediaItem[]): Shown[] {
   const newest = items.slice().sort((x, y) => (y.external?.published_at ?? "").localeCompare(x.external?.published_at ?? ""))[0];
-  const showArt = newest?.artwork ? `/api/media/items/${encodeURIComponent(newest.id)}/artwork` : null;
+  const showArt = newest ? artworkUrl(newest) : null;
   const fields = episodeFields(person, items);
   return items.map((item) => ({
     id: item.id, published: item.external?.published_at ?? item.added_at, season: item.season, episode: item.episode,
-    row: { ...fields.get(item.id), id: item.id, title: item.title, meta: [podcastDate(item.external?.published_at ?? item.added_at), source.label].filter(Boolean).join(" · "), summary: item.description ?? "", description: item.description?.slice(0, 140) ?? "", date: source.kind === "production" ? item.added_at.slice(0, 10) : podcastDate(item.external?.published_at), duration_s: item.duration_s ?? 0, thumbnail: item.artwork ? `/api/media/items/${encodeURIComponent(item.id)}/artwork` : showArt, progress: 0, followed: true, can_act: true, ...(source.kind === "production" ? { action_label: "Made here" } : {}) },
+    row: { ...fields.get(item.id), id: item.id, title: item.title, meta: [podcastDate(item.external?.published_at ?? item.added_at), source.label].filter(Boolean).join(" · "), summary: item.description ?? "", description: item.description?.slice(0, 140) ?? "", date: source.kind === "production" ? item.added_at.slice(0, 10) : podcastDate(item.external?.published_at), duration_s: item.duration_s ?? 0, thumbnail: artworkUrl(item) ?? showArt, progress: 0, followed: true, can_act: true, ...(source.kind === "production" ? { action_label: "Made here" } : {}) },
   }));
 
 }

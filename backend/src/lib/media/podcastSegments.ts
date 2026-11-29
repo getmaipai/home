@@ -59,9 +59,11 @@ export function skipPlanFor(mediaItemId: string, person: PersonRow) {
   const ownLink = db.select().from(podcastSegmentLinks).where(eq(podcastSegmentLinks.mediaItemId, mediaItemId)).get();
   const item = db.select().from(mediaItems).where(eq(mediaItems.id, mediaItemId)).get();
   const file = item?.locFileId ? db.select().from(attachments).where(eq(attachments.id, item.locFileId)).get() : null;
-  if (!item || item.kind !== "podcast_episode" || !file || file.origin !== "fetched") return { state: ownLink?.state ?? "not_processed", reason: ownLink?.reason ?? null, ranges: [] };
+  // A "ready" or "nothing_found" answer without ranges is not a finding: the episode has no saved copy here (or no record to read), so no ads were looked for in it, and it reads as not scanned.
+  const unread = (state: string | undefined): string => (!state || state === "ready" || state === "nothing_found" ? "not_processed" : state);
+  if (!item || item.kind !== "podcast_episode" || !file || file.origin !== "fetched") return { state: unread(ownLink?.state), reason: ownLink?.reason ?? null, ranges: [] };
   const link = db.select().from(podcastSegmentRecords).where(and(eq(podcastSegmentRecords.sha256, file.sha256), eq(podcastSegmentRecords.pipelineVersion, PODCAST_SEGMENT_PIPELINE_VERSION))).get();
-  if (!link || !link.record) return { state: link?.state ?? (ownLink?.sha256 === file.sha256 ? ownLink.state : "not_processed"), reason: link?.reason ?? (ownLink?.sha256 === file.sha256 ? ownLink.reason : null) ?? null, ranges: [] };
+  if (!link || !link.record) return { state: unread(link?.state ?? (ownLink?.sha256 === file.sha256 ? ownLink.state : "not_processed")), reason: link?.reason ?? (ownLink?.sha256 === file.sha256 ? ownLink.reason : null) ?? null, ranges: [] };
   // This plan applies only to bytes with this SHA. If the publisher stream differs from the
   // stored copy, the plan never applies to the live stream.
   let rawRecord: unknown;

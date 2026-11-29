@@ -33,7 +33,7 @@ import { statusOfRow } from "@/lib/media/podcastWatch";
 
 test("the scanning mark names its stage and carries overall progress for the ring", () => {
   const row = (state: string, percent: number | null) => statusOfRow({ state, percent, reason: null, fixAction: null, adopted: false });
-  expect(row("queued", null)).toMatchObject({ stage: "Waiting", progress: 0 });
+  expect(row("queued", null)).toMatchObject({ stage: "Starting", progress: 0 });
   expect(row("downloading", 40)).toMatchObject({ stage: "Downloading", progress: 10 });
   expect(row("transcribing", 50)).toMatchObject({ stage: "Transcribing", progress: 55 });
   expect(row("detecting", null)).toMatchObject({ stage: "Finding ads", progress: 85 });

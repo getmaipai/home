@@ -81,6 +81,13 @@ describe("saved podcast segment lifecycle", () => {
     expect(bindings.ranges[3]).toMatchObject({ id: "intro1", start_sec: 0, end_sec: 45, status: "auto" });
     expect(bindings.bar.saved_label).toBe("2 minutes saved");
   });
+  test("a ready link on an episode with no saved copy reads as not scanned, never as no ads", async () => {
+    const { skipPlanFor } = await import("./podcastSegments");
+    db.insert(podcastSegmentLinks).values({ mediaItemId: itemId, sha256: sha, pipelineVersion: "1", state: "ready", recordId: "rec-x", jobId: null, record: JSON.stringify(record(sha)), reason: null, updatedAt: new Date().toISOString() }).run();
+    db.update(mediaItems).set({ locFileId: null }).where(eq(mediaItems.id, itemId)).run();
+    expect(skipPlanFor(itemId, adult)).toMatchObject({ state: "not_processed", ranges: [] });
+  });
+
   test("analysis is the Stack watch's job: Off submits nothing, On leaves it to the watch, and Home never submits a segments job itself", async () => {
     expect(await processPodcastCopy(itemId)).toMatchObject({ state: "not_processed" });
     setHouseholdSettingValue("podcasts.skip.mode.shows", JSON.stringify({ "msrc-podcasttest": "on" }));

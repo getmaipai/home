@@ -266,7 +266,23 @@ export function oneLine(text: string | null, max: number): string {
   return flat.length <= max ? flat : `${flat.slice(0, max - 1).trimEnd()}…`;
 }
 
-export const artworkUrl = (item: MediaItem): string | null => (item.artwork ? `/api/media/items/${encodeURIComponent(item.id)}/artwork` : null);
+// Every episode of a show carries the same cover (one stored file), but each has its own artwork address, so a list of them made the phone fetch the same picture
+// once per row and the covers appeared one after another. Episodes with the same cover, show and rating share the address of the first of them seen, so the
+// browser loads it once. The shared address is kept ten minutes and then looked up again.
+const sharedCover = new Map<string, { id: string; until: number }>();
+export const artworkUrl = (item: MediaItem): string | null => {
+  if (!item.artwork) return null;
+  let id = item.id;
+  const fileId = item.kind === "podcast_episode" ? (item.artwork as { file_id?: unknown }).file_id : undefined;
+  if (typeof fileId === "string" && fileId !== "") {
+    const key = `${item.source_id}|${fileId}|${item.band_ok}|${item.advisory.explicit === true}`;
+    const now = Date.now();
+    const held = sharedCover.get(key);
+    if (held && held.until > now) id = held.id;
+    else { if (sharedCover.size > 2000) sharedCover.clear(); sharedCover.set(key, { id: item.id, until: now + 600_000 }); }
+  }
+  return `/api/media/items/${encodeURIComponent(id)}/artwork`;
+};
 
 /** A podcast's per-show "skip the last N seconds"; 0 for every other kind. */
 function outroSecondsOf(item: MediaItem): number {
@@ -828,7 +844,7 @@ function itemView(person: PersonRow, appId: MediaAppId, item: MediaItem): MediaI
   const factParts = appId === "audio"
     ? [item.album, item.year === null ? null : String(item.year), item.genre]
     : appId === "podcasts"
-      ? [whenLabel(item.external?.published_at ?? item.added_at), duration]
+      ? [item.episode ? `Episode ${item.episode}` : null, whenLabel(item.external?.published_at ?? item.added_at), duration]
       : [item.year === null ? null : String(item.year), duration, item.genre];
   const facts = factParts.filter((part): part is string => typeof part === "string" && part.trim().length > 0).join(" · ");
   const view: MediaItemView = {
