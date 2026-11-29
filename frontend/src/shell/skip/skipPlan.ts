@@ -23,6 +23,13 @@ export function skipSourceLabel(source: string, confidence: number): SkipSourceL
   return { id: "Found by the AI, {confidence}% sure", values: { confidence: Math.round(confidence * 100) } };
 }
 
+/** The words for who found a break, with the number filled in. Each wording is written out here so the translation tools can see it (a text chosen by a variable is invisible to them). */
+export function skipSourceText(source: string, confidence: number): string {
+  if (source === "person") return i18n._({ id: "Found by you", message: "Found by you" });
+  if (source === "fingerprint" || source === "alignment") return i18n._({ id: "Found by matching the same sound as other episodes", message: "Found by matching the same sound as other episodes" });
+  return i18n._({ id: "Found by the AI, {confidence}% sure", message: "Found by the AI, {confidence}% sure", values: { confidence: Math.round(confidence * 100) } });
+}
+
 export function applySkip(plan: SkipPlan | null | undefined, positionSec: number, toleranceSec = 0.35): SkipRange | null {
   if (!plan || plan.state !== "ready") return null;
   return plan.ranges.find((range) => (range.status === undefined || range.status === "auto" || range.status === "confirmed") && (range.mode ?? plan.modes?.[range.kind] ?? "skip") === "skip" && positionSec >= range.startSec - toleranceSec && positionSec < range.endSec) ?? null;

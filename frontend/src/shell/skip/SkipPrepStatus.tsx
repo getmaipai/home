@@ -1,11 +1,11 @@
-import { useContext } from "react";
+import { useContext, useEffect, useRef } from "react";
 import { i18n } from "@lingui/core";
 import { Button } from "@maipai/ui/src/dashboard/components/ui/button";
 import { MediaHostContext } from "@maipai/ui/src/schema/mediaHost";
 import { useToast } from "@maipai/ui/src/primitives/Toast";
 import { clock } from "@/shell/media/NowPlayingStage";
 import { useSkipPlan } from "./useSkipPlan";
-import { formatSkipDuration, type SkipAdInfo, type SkipWatch } from "./skipPlan";
+import { formatSkipDuration, skipWatchBusy, type SkipAdInfo, type SkipWatch } from "./skipPlan";
 import { ANALYSE_THEN_PLAY, PLAY_WITHOUT_ADS, useAnalyseThenPlay, useAdSaved } from "./playSkip";
 
 /** Calm words for where an episode's ad-skip preparation stands. The Stack's percent is within the current step. */
@@ -56,6 +56,14 @@ export function EpisodeSkipPrep({ id }: { id: string }) {
   const { push } = useToast();
   const waiting = useAnalyseThenPlay().includes(id);
   const saved = useAdSaved(id || null, skip.plan?.ad?.skipped_seconds);
+  // SKIP-LIVE-01: when the scan finishes while this episode is open and not playing, open it again so the player takes the finished plan and the saved copy it was made
+  // from (a player keeps the plan it started with on purpose, so a stream is never cut by a plan made for different bytes); no page refresh by hand.
+  const wasBusy = useRef(false);
+  const busyNow = skipWatchBusy(skip.watch);
+  useEffect(() => {
+    if (wasBusy.current && !busyNow && skip.watch?.phase === "ready" && id && !host?.playback?.isPlaying(id)) window.location.reload();
+    wasBusy.current = busyNow;
+  }, [busyNow, skip.watch?.phase, id, host]);
   const ad = skip.plan?.ad;
   const line = adLineOf(ad, saved);
   const canPlayClean = !!ad?.can_play_clean && skip.plan?.state === "ready";

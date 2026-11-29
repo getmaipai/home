@@ -150,6 +150,12 @@ registerMediaAppData(APP, (person, dataId, params) => {
       const unplayed = items.filter((item) => !getProgress(person.id, item.id)?.completed).slice(0, limit);
       return withEpisodeFields(person, unplayed, episodeRows(person, unplayed));
     }
+    // CONTINUE-01: what the person was listening to, most recent first: episodes with a saved place that are not finished, each row carrying how far along it is.
+    case "continue": {
+      const started = recentProgress(person.id, 60).filter((entry) => !entry.completed && "seconds" in entry.position && entry.position.seconds > 5);
+      const items = started.flatMap((entry) => { const item = readableIn(person, APP, entry.media_id); return item ? [item] : []; }).slice(0, limit);
+      return withEpisodeFields(person, items, episodeRows(person, items));
+    }
     case "directory": {
       if (params.scope === "show-episodes") return null;
       if (params.scope === "show-seasons") return podcastShowSeasonRows(person, params.id ?? "");

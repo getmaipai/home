@@ -22,50 +22,6 @@
         "chapters",
         "transcript"
       ],
-      "actions": [
-        {
-          "label": "Add to queue",
-          "icon": "list-video",
-          "field": "queued",
-          "on_label": "In your queue",
-          "action": {
-            "call": {
-              "target": "/api/plugins/podcasts/queue",
-              "args": {
-                "media_id": "{id}",
-                "on": "{on}"
-              }
-            }
-          }
-        },
-        {
-          "label": "Save on the hub",
-          "icon": "hard-drive",
-          "field": "saved",
-          "on_label": "Saved on the hub",
-          "action": {
-            "call": {
-              "target": "/api/plugins/podcasts/save",
-              "args": {
-                "media_id": "{id}",
-                "on": "{on}"
-              }
-            }
-          }
-        },
-        {
-          "label": "Bookmark",
-          "icon": "bookmark",
-          "action": {
-            "call": {
-              "target": "/api/plugins/podcasts/bookmark",
-              "args": {
-                "media_id": "{id}"
-              }
-            }
-          }
-        }
-      ],
       "on_progress": {
         "call": {
           "target": "/api/plugins/podcasts/progress",

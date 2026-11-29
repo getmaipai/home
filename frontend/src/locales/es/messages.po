@@ -174,7 +174,7 @@ msgid "{ads} of ads will be skipped"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/skipPlan.ts:59
+#: src/shell/skip/skipPlan.ts:66
 msgid "{amount} saved"
 msgstr ""
 
@@ -435,7 +435,7 @@ msgid "{count, plural, one {Saving # face sample…} other {Saving # face sample
 msgstr "{count, plural, one {Guardando # muestra facial…} other {Guardando # muestras faciales…}}"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:43
+#: src/shell/skip/AdDetailsSheet.tsx:54
 msgid "{count} ads, {length} in all"
 msgstr ""
 
@@ -2680,6 +2680,11 @@ msgid "Add to household"
 msgstr "Añadir al hogar"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/EpisodeHeaderBar.tsx:35
+msgid "Add to queue"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/SoundExtras.tsx:83
 msgid "Add to the song"
 msgstr ""
@@ -2837,12 +2842,12 @@ msgid "api.error.grant_backup_self"
 msgstr "Los administradores no pueden concederse acceso de restauración. Pide al propietario que lo conceda."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:100
+#: src/shell/skip/AdDetailsSheet.tsx:122
 msgid "Ads found, not skipped. Tap for details"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:52
+#: src/shell/skip/AdDetailsSheet.tsx:63
 msgid "Ads in this episode"
 msgstr ""
 
@@ -2852,7 +2857,7 @@ msgid "Ads skipped"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:100
+#: src/shell/skip/AdDetailsSheet.tsx:122
 msgid "Ads skipped. Tap for details"
 msgstr ""
 
@@ -4930,6 +4935,11 @@ msgid "Body software {version}"
 msgstr "Software de carrocería {version}"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/EpisodeHeaderBar.tsx:37
+msgid "Bookmark"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/ReferenceLibrarySettings.tsx:40
 #, needs-review
 msgid "Books and how-to"
@@ -6056,7 +6066,7 @@ msgid "Checking the picture. This can take a minute."
 msgstr "Revisando la imagen. Esto puede tardar un minuto."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:38
+#: src/shell/skip/AdDetailsSheet.tsx:49
 msgid "Checking this episode…"
 msgstr ""
 
@@ -6831,7 +6841,7 @@ msgid "Claude Code · same key"
 msgstr "Claude Code · misma clave"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:74
+#: src/shell/skip/AdDetailsSheet.tsx:96
 msgid "Clean ads"
 msgstr ""
 
@@ -7025,7 +7035,7 @@ msgstr ""
 #: src/shell/pages/ChatPage.tsx:1761
 #: src/shell/pages/status/StatusBoard.tsx:114
 #: src/shell/pages/status/StatusBoard.tsx:133
-#: src/shell/skip/AdDetailsSheet.tsx:82
+#: src/shell/skip/AdDetailsSheet.tsx:104
 #, needs-review
 msgid "Close"
 msgstr "Cerrar"
@@ -10280,6 +10290,11 @@ msgid "setting.notifications.file_shared.muted_senders.label"
 msgstr "No me notifiques sobre compartidos de"
 
 #. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:85
+msgid "Don't skip ads in this episode"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:62
 #: src/apps/people/FaceEnrollmentPage.tsx:603
 #: src/apps/reminders/ComingUpRow.tsx:43
@@ -12236,6 +12251,21 @@ msgstr ""
 #, needs-review
 msgid "Forward 30 seconds"
 msgstr "Avanzar 30 segundos"
+
+#. js-lingui-explicit-id
+#: src/shell/skip/skipPlan.ts:29
+msgid "Found by matching the same sound as other episodes"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/skip/skipPlan.ts:30
+msgid "Found by the AI, {confidence}% sure"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/skip/skipPlan.ts:28
+msgid "Found by you"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:419
@@ -19409,6 +19439,11 @@ msgid "More actions"
 msgstr "Más acciones"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/EpisodeHeaderBar.tsx:33
+msgid "More actions for this episode"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/CodingSettings.tsx:107
 #, needs-review
 msgid "More Coding settings"
@@ -20384,12 +20419,12 @@ msgid "No activity for {name} yet."
 msgstr "Aún no hay actividad para {name}."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:98
+#: src/shell/skip/AdDetailsSheet.tsx:120
 msgid "No ads found"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:42
+#: src/shell/skip/AdDetailsSheet.tsx:53
 msgid "No ads found in this episode."
 msgstr ""
 
@@ -21110,6 +21145,11 @@ msgid "Not allowed"
 msgstr "No permitido"
 
 #. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:77
+msgid "Not an ad"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/status/statusChecksFormat.ts:13
 #, needs-review
 msgid "Not checked"
@@ -21212,12 +21252,12 @@ msgid "Not running. Ready: {available}."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:45
+#: src/shell/skip/AdDetailsSheet.tsx:56
 msgid "Not scanned for ads yet. Clean ads downloads the episode, reads it and finds the ads."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:102
+#: src/shell/skip/AdDetailsSheet.tsx:124
 msgid "Not scanned for ads. Tap for details"
 msgstr ""
 
@@ -23934,7 +23974,7 @@ msgid "Play voice sample"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:69
+#: src/shell/skip/AdDetailsSheet.tsx:91
 #: src/shell/skip/SkipPrepStatus.tsx:72
 msgid "Play without ads"
 msgstr ""
@@ -25165,6 +25205,11 @@ msgid "Remove echo and room sound (uses the echo remover model)"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/EpisodeHeaderBar.tsx:35
+msgid "Remove from queue"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:83
 #, needs-review
 msgid "Remove from Yours"
@@ -25204,6 +25249,11 @@ msgstr ""
 #, needs-review
 msgid "Remove the connected Hugging Face token?"
 msgstr "¿Eliminar el token de Hugging Face conectado?"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/EpisodeHeaderBar.tsx:36
+msgid "Remove the saved copy"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/musicComposerMode.ts:82
@@ -26480,6 +26530,11 @@ msgid "Save name and area"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/EpisodeHeaderBar.tsx:36
+msgid "Save on the hub"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:191
 #, needs-review
 msgid "Save Synth"
@@ -26779,8 +26834,8 @@ msgid "Scan this code with an authenticator app, then enter the 6-digit code it 
 msgstr "Escanea este código con una app de autenticación y luego introduce el código de 6 dígitos que muestra."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:40
-#: src/shell/skip/AdDetailsSheet.tsx:96
+#: src/shell/skip/AdDetailsSheet.tsx:51
+#: src/shell/skip/AdDetailsSheet.tsx:118
 msgid "Scanning for ads"
 msgstr ""
 
@@ -28019,6 +28074,7 @@ msgstr "Frases más cortas y palabras cotidianas."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:265
+#: src/shell/pages/EpisodeHeaderBar.tsx:29
 #: src/shell/pages/MusicLibrary.tsx:195
 msgid "Show"
 msgstr ""
@@ -28674,6 +28730,11 @@ msgid "setting.podcasts.skip.bumpers_with_ads.help"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:85
+msgid "Skip ads in this episode"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/GlobalMiniPlayer.tsx:159
 msgid "Skip ads this time"
 msgstr ""
@@ -28717,6 +28778,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:165
 msgid "Skip settings for this show"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:77
+msgid "Skip this"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -31363,7 +31429,7 @@ msgid "The {name} did not respond. Try again."
 msgstr "{name} no respondió. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:44
+#: src/shell/skip/AdDetailsSheet.tsx:55
 msgid "The ad scan could not finish."
 msgstr ""
 
@@ -33784,7 +33850,7 @@ msgstr "Frase de activación, p. ej. \"noche de cine\""
 #: src/shell/pages/MusicLibrary.tsx:183
 #: src/shell/pages/musicSongStatus.tsx:37
 #: src/shell/pages/settings/WebSearchSettings.tsx:103
-#: src/shell/skip/AdDetailsSheet.tsx:79
+#: src/shell/skip/AdDetailsSheet.tsx:101
 #: src/shell/skip/SkipPrepStatus.tsx:35
 #, needs-review
 msgid "Try again"

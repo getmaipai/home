@@ -87,7 +87,11 @@ export function PodcastHome() {
   const shows = useRows("home-shows", "shows", {});
   const top = useRows("home-top", "directory", { scope: "top" });
   const upNext = (latest.data ?? []).slice(0, 12);
+  // CONTINUE-01: what was being listened to, with how far along, before anything new.
+  const resume = useRows("home-continue", "continue", {});
+  const continuing = (resume.data ?? []).slice(0, 12);
   return <>
+    {continuing.length ? <Shelf heading={t("Continue Listening")}><div data-slot="podcast-tile-row" className="-mx-4 flex snap-x gap-4 overflow-x-auto overflow-y-hidden px-4 pb-2">{continuing.map((row) => <UpNextEpisode key={row.id} row={row} onOpen={() => open.episode(row)} />)}</div></Shelf> : null}
     {upNext.length ? <Shelf heading={t("Up Next")}><div data-slot="podcast-tile-row" className="-mx-4 flex snap-x gap-4 overflow-x-auto overflow-y-hidden px-4 pb-2">{upNext.map((row) => <UpNextEpisode key={row.id} row={row} onOpen={() => open.episode(row)} />)}</div></Shelf> : null}
     <TileShelf heading={t("Your Top Shows")} rows={(shows.data ?? []).slice(0, 20)} onOpen={open.show} />
     <TileShelf heading={t("Top Shows")} rows={(top.data ?? []).slice(0, 20)} onOpen={open.show} />

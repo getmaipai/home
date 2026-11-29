@@ -9,7 +9,8 @@ import { MediaHostContext } from "@maipai/ui/src/schema/mediaHost";
 import { api } from "@/lib/api";
 import { clock } from "@/shell/media/NowPlayingStage";
 import { useSkipPlan } from "./useSkipPlan";
-import { formatSkipDuration, skipWatchBusy, type SkipPlan, type SkipRange, type SkipWatch } from "./skipPlan";
+import { useSmoothProgress } from "./useSmoothProgress";
+import { formatSkipDuration, skipSourceText, skipWatchBusy, type SkipPlan, type SkipRange, type SkipWatch } from "./skipPlan";
 
 export const OPEN_AD_DETAILS = "podcast-ad-details";
 /** Opens the ad details sheet for an episode (the broom's tap). */
@@ -33,6 +34,17 @@ function AdDetailsSheet({ episodeId, onClose }: { episodeId: string; onClose: ()
   const host = useContext(MediaHostContext);
   const [busy, setBusy] = useState(false);
   const ads = plan ? adRangesOf(plan.ranges) : [];
+  // Every break found, including the ones the person turned off, so each can be turned back on.
+  const everyAd = plan ? plan.ranges.filter((range) => AD_KINDS.has(range.kind) && range.status !== "held") : [];
+  const skippingAny = ads.length > 0;
+  const setSkipping = async (ranges: readonly SkipRange[], rejected: boolean) => {
+    if (!plan?.recordId) return;
+    setBusy(true);
+    try {
+      for (const range of ranges) for (const segmentId of range.segmentIds?.length ? range.segmentIds : range.id ? [range.id] : []) await api.correctPodcastSegment(episodeId, { record_id: plan.recordId, segment_id: segmentId, rejected });
+      window.dispatchEvent(new CustomEvent("podcast-skip-plan-updated"));
+    } finally { setBusy(false); }
+  };
   const total = ads.reduce((sum, range) => sum + Math.max(0, range.endSec - range.startSec), 0);
   const scanning = skipWatchBusy(watch);
   const summary = !plan ? i18n._({ id: "Checking this episode…", message: "Checking this episode…" })
@@ -53,15 +65,26 @@ function AdDetailsSheet({ episodeId, onClose }: { episodeId: string; onClose: ()
           <DrawerDescription>{summary}</DrawerDescription>
         </DrawerHeader>
         <div className="flex flex-col gap-3 overflow-y-auto px-4 pb-6">
-          {ads.length > 0 ? (
-            <ul className="flex flex-col gap-1" data-slot="ad-detail-list">
-              {ads.map((range, index) => (
-                <li key={range.id ?? `${range.startSec}-${index}`} className="flex items-center justify-between gap-3 text-body tabular-nums">
-                  <span>{clock(range.startSec)} – {clock(range.endSec)}</span>
-                  <span className="text-muted-foreground">{formatSkipDuration(range.endSec - range.startSec)}</span>
-                </li>
-              ))}
+          {everyAd.length > 0 ? (
+            <ul className="flex flex-col gap-2" data-slot="ad-detail-list">
+              {everyAd.map((range, index) => {
+                const off = range.status === "rejected";
+                return (
+                  <li key={range.id ?? `${range.startSec}-${index}`} className="flex items-center justify-between gap-3">
+                    <span className={off ? "flex min-w-0 flex-col opacity-60" : "flex min-w-0 flex-col"}>
+                      <span className="text-body tabular-nums">{clock(range.startSec)} – {clock(range.endSec)} <span className="text-muted-foreground">· {formatSkipDuration(range.endSec - range.startSec)}</span></span>
+                      <span className="text-caption text-muted-foreground">{skipSourceText(range.source ?? "llm", range.confidence ?? 1)}</span>
+                    </span>
+                    <Button type="button" variant="ghost" size="sm" disabled={busy || !plan?.recordId} onClick={() => void setSkipping([range], !off)}>{off ? i18n._({ id: "Skip this", message: "Skip this" }) : i18n._({ id: "Not an ad", message: "Not an ad" })}</Button>
+                  </li>
+                );
+              })}
             </ul>
+          ) : null}
+          {everyAd.length > 0 && plan?.recordId ? (
+            <Button type="button" variant="secondary" disabled={busy} onClick={() => void setSkipping(everyAd, skippingAny)}>
+              {skippingAny ? i18n._({ id: "Don't skip ads in this episode", message: "Don't skip ads in this episode" }) : i18n._({ id: "Skip ads in this episode", message: "Skip ads in this episode" })}
+            </Button>
           ) : null}
           <div className="flex flex-wrap gap-2">
             {plan?.ad?.can_play_clean ? (
@@ -104,6 +127,8 @@ export function adMarkOf(plan: SkipPlan | null, watch: SkipWatch | null): Episod
 
 /** The broom on the mini player: tap opens the ad details sheet. */
 export function AdMark({ plan, watch, episodeId }: { plan: SkipPlan | null; watch: SkipWatch | null; episodeId: string }) {
-  const mark = adMarkOf(plan, watch);
+  const smooth = useSmoothProgress(watch?.progress, skipWatchBusy(watch));
+  const base = adMarkOf(plan, watch);
+  const mark = base && base.busy && smooth !== null ? { ...base, progress: smooth } : base;
   return mark ? <EpisodeMarks marks={[mark]} onMark={() => openAdDetails(episodeId)} /> : null;
 }
