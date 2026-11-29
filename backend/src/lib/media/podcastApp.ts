@@ -7,6 +7,7 @@ import { eq } from "drizzle-orm";
 import { mediaItems } from "@/db/schema";
 import type { PersonRow } from "@/types";
 import { liveSourceById } from "./access";
+import { splitEpisodeDescription } from "@/lib/media/podcastDescription";
 import { allowedSources, readableIn, artworkUrl, collectionIds, contextFor, copyLabelOf, queryItems, registerItemView, registerMediaAppData, rowOf, rowsOf, whenLabel, type DataParams, type MediaItemView, type MediaRow } from "./appHost";
 import { getProgress, getProgressMany, percentOf, recentProgress } from "./progress";
 import { showRateOf } from "./podcastRates";
@@ -217,6 +218,12 @@ registerItemView(APP, (person, item, view) => {
   const saved = !(item.location as { url?: string }).url;
   const out = { ...view, saved, queued: collectionIds(person, "queue").includes(item.id), copy_label: copyLabelOf(item) };
   // AD-MARK-01: the same status marks the episode rows draw (played, saved, ads), for the player's tool row.
+  // EPISODE-DESC-01: the notes show what the episode is about; the show's links and promotions after it sit behind More. The line under the title is the episode number, date and length.
+  if (item.kind === "podcast_episode") {
+    const facts = (view as { facts?: unknown }).facts;
+    const notes = splitEpisodeDescription(typeof view.description === "string" ? view.description : item.description);
+    Object.assign(out, { description: notes.main, ...(notes.more ? { description_more: notes.more } : {}), ...(typeof facts === "string" && facts ? { meta_line: facts } : {}) });
+  }
   const markFields = item.kind === "podcast_episode" ? podcastSkipRowFields(item.id, person, item.duration_s ?? null) : {};
   const adMarkState = typeof markFields.ad_state === "string" ? markFields.ad_state as AdState : null;
   Object.assign(out, { marks: episodeMarks(person, { played: getProgress(person.id, item.id)?.completed === true, saved }, adMarkState ? { state: adMarkState, count: typeof markFields.ad_count === "number" ? markFields.ad_count : 0, stage: typeof markFields.ad_stage === "string" ? markFields.ad_stage : undefined, progress: typeof markFields.ad_progress === "number" ? markFields.ad_progress : null } : null) });
