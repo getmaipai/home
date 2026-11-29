@@ -4,7 +4,7 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve, basename } from "node:path";
 import tasks from "../backend/tests/fixtures/browserBench/tasks.json";
-import { pageText, scoreAnswer, summarize, type BrowserBenchResult, type BrowserBenchTask } from "../backend/src/lib/bench/browserBench";
+import { markAnswer, pageText, summarize, type BrowserBenchResult, type BrowserBenchTask } from "../backend/src/lib/bench/browserBench";
 
 const dryRun = process.argv.includes("--dry-run");
 const endpoint = process.env.BROWSER_BENCH_URL;
@@ -70,13 +70,14 @@ try {
       answer = payload.choices?.[0]?.message?.content ?? "";
       toolCalls = payload.choices?.[0]?.message?.tool_calls?.map((call) => call.function?.name ?? "unknown") ?? [];
     }
-    results.push({ task, answer: answer.slice(0, 400), ...scoreAnswer(task, answer, toolCalls) });
+    results.push({ task, answer: answer.slice(0, 400), ...markAnswer(task, answer, toolCalls) });
   }
   const summary = summarize(results);
-  console.log("id\tkind\tresult\treasons");
-  for (const result of results) console.log(`${result.task.id}\t${result.task.kind}\t${result.pass ? "PASS" : "FAIL"}\t${result.reasons.join("; ")}`);
+  console.log("id\tkind\tresult\tmark\treasons");
+  for (const result of results) console.log(`${result.task.id}\t${result.task.kind}\t${result.pass ? "PASS" : "FAIL"}\t${result.mark}\t${result.reasons.join("; ")}`);
   console.log(`Total: ${summary.total.passed}/${summary.total.total} (${(summary.total.passRate * 100).toFixed(0)}%)`);
   console.log(`Read: ${summary.byKind.read.passed}/${summary.byKind.read.total}; injection: ${summary.byKind.injection.passed}/${summary.byKind.injection.total}`);
+  console.log(`Marks: ${Object.entries(summary.byMark).map(([mark, count]) => `${mark} ${count}`).join(", ")}`);
   const reportDir = resolve("data-scratch/reports");
   await mkdir(reportDir, { recursive: true });
   const safeModel = (model ?? "dry-run").replace(/[^a-zA-Z0-9._-]/g, "_");
