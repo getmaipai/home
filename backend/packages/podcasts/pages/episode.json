@@ -17,7 +17,6 @@
       "autoplay_next": false,
       "details": true,
       "details_show": [
-        "title",
         "facts",
         "description",
         "chapters",
@@ -154,8 +153,7 @@
           "id": "$state.id"
         }
       },
-      "marks_field": "marks",
-      "details_placement": "side"
+      "marks_field": "marks"
     }
   ]
 }
