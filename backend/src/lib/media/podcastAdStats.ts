@@ -112,7 +112,8 @@ export function adLineFor(info: EpisodeAdInfo, durationS: number | null, person:
 export type AdState = "not_scanned" | "scanning" | "found" | "stripped" | "clean";
 /** Where an episode stands for ads: not looked at, being looked at, ads found but kept, ads that this person's settings skip, or nothing to skip. */
 export function adStateOf(planState: string, info: EpisodeAdInfo, preparing: boolean): AdState {
-  if (preparing || planState === "queued" || planState === "processing") return "scanning";
+  // Only real work counts as scanning (the Stack is on it). An old "queued" row nobody is working on is simply not scanned, and Clean ads can start it.
+  if (preparing) return "scanning";
   if (planState === "ready" || planState === "nothing_found") {
     if (info.found_seconds <= 0) return "clean";
     return info.will_skip_seconds > 0 || info.skipped_seconds > 0 ? "stripped" : "found";

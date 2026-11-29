@@ -34,13 +34,14 @@ function AdDetailsSheet({ episodeId, onClose }: { episodeId: string; onClose: ()
   const [busy, setBusy] = useState(false);
   const ads = plan ? adRangesOf(plan.ranges) : [];
   const total = ads.reduce((sum, range) => sum + Math.max(0, range.endSec - range.startSec), 0);
-  const scanning = skipWatchBusy(watch) || plan?.state === "queued" || plan?.state === "processing";
+  const scanning = skipWatchBusy(watch);
   const summary = !plan ? i18n._({ id: "Checking this episode…", message: "Checking this episode…" })
     : scanning ? (watch?.stage ? `${watch.stage}${typeof watch.progress === "number" && watch.progress > 0 ? ` ${watch.progress}%` : ""}` : watch?.label || i18n._({ id: "Scanning for ads", message: "Scanning for ads" }))
     : plan.state === "ready" || plan.state === "nothing_found"
       ? ads.length === 0 ? i18n._({ id: "No ads found in this episode.", message: "No ads found in this episode." })
         : i18n._({ id: "{count} ads, {length} in all", message: "{count} ads, {length} in all", values: { count: ads.length, length: formatSkipDuration(total) } })
-      : i18n._({ id: "Not scanned for ads yet.", message: "Not scanned for ads yet." });
+      : watch?.phase === "failed" ? (watch.reason || i18n._({ id: "The ad scan could not finish.", message: "The ad scan could not finish." }))
+      : i18n._({ id: "Not scanned for ads yet. Clean ads downloads the episode, reads it and finds the ads.", message: "Not scanned for ads yet. Clean ads downloads the episode, reads it and finds the ads." });
   const act = async (run: () => Promise<unknown>) => { setBusy(true); try { await run(); onClose(); } catch { setBusy(false); } };
   return (
     <div data-slot="ad-details-sheet">
@@ -68,8 +69,13 @@ function AdDetailsSheet({ episodeId, onClose }: { episodeId: string; onClose: ()
               </Button>
             ) : null}
             {plan?.ad?.can_analyse ? (
-              <Button type="button" variant="secondary" disabled={busy} onClick={() => void act(async () => { await api.analysePodcastEpisode(episodeId); })}>
-                {i18n._({ id: "Analyse now", message: "Analyse now" })}
+              <Button type="button" disabled={busy} onClick={() => void act(async () => { await api.analysePodcastEpisode(episodeId); })}>
+                {i18n._({ id: "Clean ads", message: "Clean ads" })}
+              </Button>
+            ) : null}
+            {watch?.phase === "failed" ? (
+              <Button type="button" variant="secondary" disabled={busy} onClick={() => void act(async () => { await api.retryPodcastSkip(episodeId); })}>
+                {i18n._({ id: "Try again", message: "Try again" })}
               </Button>
             ) : null}
             <Button type="button" variant="ghost" onClick={onClose}>{i18n._({ id: "Close", message: "Close" })}</Button>
@@ -86,7 +92,7 @@ export function adMarkOf(plan: SkipPlan | null, watch: SkipWatch | null): Episod
   if (!plan) return null;
   const ads = adRangesOf(plan.ranges);
   const found = ads.length;
-  if (skipWatchBusy(watch) || plan.state === "queued" || plan.state === "processing") return { id: "ads", icon: "broom", label: watch?.stage ? `${watch.stage}${typeof watch.progress === "number" && watch.progress > 0 ? ` ${watch.progress}%` : ""}` : i18n._({ id: "Scanning for ads", message: "Scanning for ads" }), tone: "muted", busy: true, ...(typeof watch?.progress === "number" ? { progress: watch.progress } : {}) };
+  if (skipWatchBusy(watch)) return { id: "ads", icon: "broom", label: watch?.stage ? `${watch.stage}${typeof watch.progress === "number" && watch.progress > 0 ? ` ${watch.progress}%` : ""}` : i18n._({ id: "Scanning for ads", message: "Scanning for ads" }), tone: "muted", busy: true, ...(typeof watch?.progress === "number" ? { progress: watch.progress } : {}) };
   if (plan.state === "ready" || plan.state === "nothing_found") {
     if (found === 0) return { id: "ads", icon: "broom", label: i18n._({ id: "No ads found", message: "No ads found" }), tone: "muted" };
     const stripped = (plan.ad?.will_skip_seconds ?? 0) > 0 || (plan.ad?.skipped_seconds ?? 0) > 0;

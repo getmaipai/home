@@ -9,7 +9,8 @@ const info = (found: number, willSkip: number, skipped = 0, count = 2): EpisodeA
 test("an episode's ad state follows the plan, the preparation and this person's settings", () => {
   expect(adStateOf("not_processed", info(0, 0), false)).toBe("not_scanned");
   expect(adStateOf("not_processed", info(0, 0), true)).toBe("scanning");
-  expect(adStateOf("processing", info(0, 0), false)).toBe("scanning");
+  // An old queued or processing row nobody is working on is not scanning: Clean ads can start it.
+  expect(adStateOf("processing", info(0, 0), false)).toBe("not_scanned");
   expect(adStateOf("ready", info(0, 0), false)).toBe("clean");
   expect(adStateOf("ready", info(120, 0), false)).toBe("found");
   expect(adStateOf("ready", info(120, 120), false)).toBe("stripped");

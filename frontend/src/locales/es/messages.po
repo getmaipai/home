@@ -2837,12 +2837,12 @@ msgid "api.error.grant_backup_self"
 msgstr "Los administradores no pueden concederse acceso de restauración. Pide al propietario que lo conceda."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:91
+#: src/shell/skip/AdDetailsSheet.tsx:99
 msgid "Ads found, not skipped. Tap for details"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:49
+#: src/shell/skip/AdDetailsSheet.tsx:51
 msgid "Ads in this episode"
 msgstr ""
 
@@ -2852,7 +2852,7 @@ msgid "Ads skipped"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:91
+#: src/shell/skip/AdDetailsSheet.tsx:99
 msgid "Ads skipped. Tap for details"
 msgstr ""
 
@@ -3594,11 +3594,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1238
 msgid "setting.podcasts.skip.mode.label"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:71
-msgid "Analyse now"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -6836,6 +6831,11 @@ msgid "Claude Code · same key"
 msgstr "Claude Code · misma clave"
 
 #. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:73
+msgid "Clean ads"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1629
 #, needs-review
 msgid "setting.search.page_text_cleaning.label"
@@ -7025,7 +7025,7 @@ msgstr ""
 #: src/shell/pages/ChatPage.tsx:1761
 #: src/shell/pages/status/StatusBoard.tsx:114
 #: src/shell/pages/status/StatusBoard.tsx:133
-#: src/shell/skip/AdDetailsSheet.tsx:74
+#: src/shell/skip/AdDetailsSheet.tsx:81
 #, needs-review
 msgid "Close"
 msgstr "Cerrar"
@@ -20377,7 +20377,7 @@ msgid "No activity for {name} yet."
 msgstr "Aún no hay actividad para {name}."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:89
+#: src/shell/skip/AdDetailsSheet.tsx:97
 msgid "No ads found"
 msgstr ""
 
@@ -21205,12 +21205,12 @@ msgid "Not running. Ready: {available}."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:43
-msgid "Not scanned for ads yet."
+#: src/shell/skip/AdDetailsSheet.tsx:44
+msgid "Not scanned for ads yet. Clean ads downloads the episode, reads it and finds the ads."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:93
+#: src/shell/skip/AdDetailsSheet.tsx:101
 msgid "Not scanned for ads. Tap for details"
 msgstr ""
 
@@ -23927,7 +23927,7 @@ msgid "Play voice sample"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:66
+#: src/shell/skip/AdDetailsSheet.tsx:68
 #: src/shell/skip/SkipPrepStatus.tsx:71
 msgid "Play without ads"
 msgstr ""
@@ -26773,7 +26773,7 @@ msgstr "Escanea este código con una app de autenticación y luego introduce el 
 
 #. js-lingui-explicit-id
 #: src/shell/skip/AdDetailsSheet.tsx:39
-#: src/shell/skip/AdDetailsSheet.tsx:87
+#: src/shell/skip/AdDetailsSheet.tsx:95
 msgid "Scanning for ads"
 msgstr ""
 
@@ -31356,6 +31356,11 @@ msgid "The {name} did not respond. Try again."
 msgstr "{name} no respondió. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:43
+msgid "The ad scan could not finish."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:867
 #, needs-review
 msgid "setting.home.base_url.help"
@@ -33772,6 +33777,7 @@ msgstr "Frase de activación, p. ej. \"noche de cine\""
 #: src/shell/pages/MusicLibrary.tsx:183
 #: src/shell/pages/musicSongStatus.tsx:37
 #: src/shell/pages/settings/WebSearchSettings.tsx:103
+#: src/shell/skip/AdDetailsSheet.tsx:78
 #: src/shell/skip/SkipPrepStatus.tsx:35
 #, needs-review
 msgid "Try again"

@@ -2507,12 +2507,12 @@ msgid "api.error.grant_backup_self"
 msgstr "Admins cannot grant themselves backup restore access. Ask the owner to grant it."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:91
+#: src/shell/skip/AdDetailsSheet.tsx:99
 msgid "Ads found, not skipped. Tap for details"
 msgstr "Ads found, not skipped. Tap for details"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:49
+#: src/shell/skip/AdDetailsSheet.tsx:51
 msgid "Ads in this episode"
 msgstr "Ads in this episode"
 
@@ -2522,7 +2522,7 @@ msgid "Ads skipped"
 msgstr "Ads skipped"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:91
+#: src/shell/skip/AdDetailsSheet.tsx:99
 msgid "Ads skipped. Tap for details"
 msgstr "Ads skipped. Tap for details"
 
@@ -3191,11 +3191,6 @@ msgstr "Analyse and skip ads"
 #: src/lib/settingCopy.generated.ts:1238
 msgid "setting.podcasts.skip.mode.label"
 msgstr "Prepare followed shows for ad skipping"
-
-#. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:71
-msgid "Analyse now"
-msgstr "Analyse now"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddVoiceForm.tsx:100
@@ -6067,6 +6062,11 @@ msgid "Claude Code · same key"
 msgstr "Claude Code · same key"
 
 #. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:73
+msgid "Clean ads"
+msgstr "Clean ads"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1629
 msgid "setting.search.page_text_cleaning.label"
 msgstr "Page text check"
@@ -6241,7 +6241,7 @@ msgstr "Clone settings"
 #: src/shell/pages/ChatPage.tsx:1761
 #: src/shell/pages/status/StatusBoard.tsx:114
 #: src/shell/pages/status/StatusBoard.tsx:133
-#: src/shell/skip/AdDetailsSheet.tsx:74
+#: src/shell/skip/AdDetailsSheet.tsx:81
 msgid "Close"
 msgstr "Close"
 
@@ -18090,7 +18090,7 @@ msgid "No activity for {name} yet."
 msgstr "No activity for {name} yet."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:89
+#: src/shell/skip/AdDetailsSheet.tsx:97
 msgid "No ads found"
 msgstr "No ads found"
 
@@ -18822,12 +18822,12 @@ msgid "Not running. Ready: {available}."
 msgstr "Not running. Ready: {available}."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:43
-msgid "Not scanned for ads yet."
-msgstr "Not scanned for ads yet."
+#: src/shell/skip/AdDetailsSheet.tsx:44
+msgid "Not scanned for ads yet. Clean ads downloads the episode, reads it and finds the ads."
+msgstr "Not scanned for ads yet. Clean ads downloads the episode, reads it and finds the ads."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:93
+#: src/shell/skip/AdDetailsSheet.tsx:101
 msgid "Not scanned for ads. Tap for details"
 msgstr "Not scanned for ads. Tap for details"
 
@@ -21270,7 +21270,7 @@ msgid "Play voice sample"
 msgstr "Play voice sample"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:66
+#: src/shell/skip/AdDetailsSheet.tsx:68
 #: src/shell/skip/SkipPrepStatus.tsx:71
 msgid "Play without ads"
 msgstr "Play without ads"
@@ -23805,7 +23805,7 @@ msgstr "Scan this code with an authenticator app, then enter the 6-digit code it
 
 #. js-lingui-explicit-id
 #: src/shell/skip/AdDetailsSheet.tsx:39
-#: src/shell/skip/AdDetailsSheet.tsx:87
+#: src/shell/skip/AdDetailsSheet.tsx:95
 msgid "Scanning for ads"
 msgstr "Scanning for ads"
 
@@ -27905,6 +27905,11 @@ msgid "The {name} did not respond. Try again."
 msgstr "The {name} did not respond. Try again."
 
 #. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:43
+msgid "The ad scan could not finish."
+msgstr "The ad scan could not finish."
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:867
 msgid "setting.home.base_url.help"
 msgstr "The address of your Home Assistant instance, e.g. http://homeassistant.local:8123."
@@ -30071,6 +30076,7 @@ msgstr "Trigger phrase, e.g. \"movie night\""
 #: src/shell/pages/MusicLibrary.tsx:183
 #: src/shell/pages/musicSongStatus.tsx:37
 #: src/shell/pages/settings/WebSearchSettings.tsx:103
+#: src/shell/skip/AdDetailsSheet.tsx:78
 #: src/shell/skip/SkipPrepStatus.tsx:35
 msgid "Try again"
 msgstr "Try again"

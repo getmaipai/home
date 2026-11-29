@@ -149,7 +149,7 @@ export function podcastSkipSummary(person: PersonRow) {
 
 /** "Analyse and skip ads" is offered to an adult for an episode of a followed show that nobody has analysed and that is not being prepared. */
 export function canAnalyseEpisode(person: PersonRow, source: { paused: boolean; externalId: string | null }, planState: string, preparing: boolean): boolean {
-  return mediaBandOf(person) === "adult" && !source.paused && !!source.externalId && planState === "not_processed" && !preparing;
+  return mediaBandOf(person) === "adult" && !source.paused && !!source.externalId && ["not_processed", "queued", "processing", "offline", "unavailable"].includes(planState) && !preparing;
 }
 
 export function podcastSkipRowFields(mediaItemId: string, person: PersonRow, durationS: number | null = null): Record<string, string | boolean | number> {
