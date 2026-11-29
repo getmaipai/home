@@ -406,9 +406,16 @@ export async function adoptEpisode(sourceId: string, guid: string): Promise<"ado
   }
 }
 
+/** The Stack notes which egress route fetched the episode (`route`) on the record it keeps; that is the Stack's own bookkeeping, not part of the shared segment record, so it is left off. */
+export function sharedSegmentRecord(value: unknown): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  const { route: _stackRoute, ...shared } = value as Record<string, unknown>;
+  return shared;
+}
+
 /** Store the Stack's segment record under the copy's file hash and link it to the episode, as the skip plan reads it. */
 function storeSegmentRecord(mediaItemId: string, sha: string, value: unknown): { ok: true } | { ok: false; error: string } {
-  const parsed = MediaSegmentsSchema.safeParse(value);
+  const parsed = MediaSegmentsSchema.safeParse(sharedSegmentRecord(value));
   if (!parsed.success || parsed.data.fileSha256 !== sha) return { ok: false, error: "The Stack's ad analysis could not be read. Try again." };
   if (parsed.data.producedBy.pipelineVersion !== PODCAST_SEGMENT_PIPELINE_VERSION) return { ok: false, error: "The Stack's ad analysis is from a different version than Home reads. Update Home and the Stack, then try again." };
   const stamp = now();

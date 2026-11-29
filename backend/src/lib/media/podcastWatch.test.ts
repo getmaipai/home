@@ -618,3 +618,15 @@ describe("what was skipped and what was found", () => {
     expect(adLineFor(info({ skipped_seconds: 372 }), 38 * 60, owner)).toBe("Omitidos 6:12 de anuncios");
   });
 });
+
+describe("the Stack's segment record", () => {
+  test("the Stack's own `route` note is left off, so the shared record parses", async () => {
+    const { MediaSegmentsSchema } = await import("@maipai/spec/media/ts/segments.js");
+    const { sharedSegmentRecord } = await import("./podcastWatch");
+    const sha = "a".repeat(64);
+    const base = { fileSha256: sha, durationSec: 60, segments: [], producedBy: { transcriptRevision: "stt-current", modelId: "chat-current", pipelineVersion: "1", createdAt: "2026-11-29T05:00:00.000Z" }, created_at: "2026-11-29T05:00:00.000Z", hlc: "1:0:aaaaaa", provenance: "stack" };
+    expect(MediaSegmentsSchema.safeParse({ ...base, route: "direct" }).success).toBe(false);
+    expect(MediaSegmentsSchema.safeParse(sharedSegmentRecord({ ...base, route: "direct" })).success).toBe(true);
+    expect(sharedSegmentRecord(null)).toBeNull();
+  });
+});
