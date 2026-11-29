@@ -17,7 +17,7 @@ function find(value: unknown, pick: (node: Node) => boolean): Node | undefined {
   return undefined;
 }
 
-test("video Create shows two quiet icon-only placeholder chips (Model, Resolution) that are never sent and never push the bar past 16 chips", async () => {
+test("video Create shows two quiet icon-only placeholder chips (Resolution, Enhance) that are never sent and never push the bar past 16 chips", async () => {
   const { row } = await owner();
   const page = getAppPage(row, "video", "create");
   expect(page.ok).toBe(true);
@@ -25,7 +25,7 @@ test("video Create shows two quiet icon-only placeholder chips (Model, Resolutio
   const bar = find(page.value, (node) => node.type === "prompt_bar") as { chips: Array<{ state: string; group?: string; icon?: string; icon_only?: boolean; options: Array<{ value: string; label: string; note?: string }> }>; submit: { call: { args: Record<string, unknown> } } };
   expect(bar.chips.length).toBeLessThanOrEqual(16);
   const placeholders = bar.chips.filter((chip) => chip.group === "Advanced");
-  expect(placeholders.map((chip) => chip.state)).toEqual(["adv_model", "adv_resolution"]);
+  expect(placeholders.map((chip) => chip.state)).toEqual(["adv_resolution", "adv_enhance"]);
   for (const chip of placeholders) {
     expect(chip.icon_only).toBe(true);
     expect(typeof chip.icon).toBe("string");
