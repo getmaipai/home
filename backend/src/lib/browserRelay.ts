@@ -4,7 +4,7 @@
 export const MAX_FRAME_BYTES = 3_000_000;        // a picture frame larger than this is dropped
 export const MAX_STATE_BYTES = 4_096;            // a state message larger than this is dropped
 export const MAX_INPUT_BYTES = 2_048;            // one input message from the page
-export const MAX_INPUT_PER_SECOND = 120;         // input messages per socket per second; the extra are dropped, not queued
+export const MAX_INPUT_PER_SECOND = 240;         // input messages per socket per second; the extra are dropped, not queued
 export const BACKPRESSURE_BYTES = 6_000_000;     // the page's socket is this far behind: drop frames until it catches up
 export const IDLE_MS = 5 * 60_000;               // no traffic either way for this long closes both sides
 
