@@ -59,6 +59,15 @@ function AdDetailsSheet({ episodeId, onClose }: { episodeId: string; onClose: ()
       : watch?.phase === "failed" ? (watch.reason || i18n._({ id: "The ad scan could not finish.", message: "The ad scan could not finish." }))
       : i18n._({ id: "Not scanned for ads yet. Clean ads downloads the episode, reads it and finds the ads.", message: "Not scanned for ads yet. Clean ads downloads the episode, reads it and finds the ads." });
   const act = async (run: () => Promise<unknown>) => { setBusy(true); try { await run(); onClose(); } catch { setBusy(false); } };
+  // Clean ads and Try again close the sheet at once; the request runs behind it, then the page data is read again so the broom on the page,
+  // the rows and the mini player show the scan's progress straight away.
+  const startScan = (run: () => Promise<unknown>) => {
+    onClose();
+    void run().catch(() => undefined).finally(() => {
+      window.dispatchEvent(new CustomEvent("podcast-skip-plan-updated"));
+      void queryClient.invalidateQueries({ queryKey: ["schema-binding"] });
+    });
+  };
   return (
     <div data-slot="ad-details-sheet">
     <Drawer open onOpenChange={(open) => { if (!open) onClose(); }}>
@@ -96,12 +105,12 @@ function AdDetailsSheet({ episodeId, onClose }: { episodeId: string; onClose: ()
               </Button>
             ) : null}
             {plan?.ad?.can_analyse ? (
-              <Button type="button" disabled={busy} onClick={() => void act(async () => { await api.analysePodcastEpisode(episodeId); })}>
+              <Button type="button" disabled={busy} onClick={() => startScan(() => api.analysePodcastEpisode(episodeId))}>
                 {i18n._({ id: "Clean ads", message: "Clean ads" })}
               </Button>
             ) : null}
             {watch?.phase === "failed" ? (
-              <Button type="button" variant="secondary" disabled={busy} onClick={() => void act(async () => { await api.retryPodcastSkip(episodeId); })}>
+              <Button type="button" variant="secondary" disabled={busy} onClick={() => startScan(() => api.retryPodcastSkip(episodeId))}>
                 {i18n._({ id: "Try again", message: "Try again" })}
               </Button>
             ) : null}
