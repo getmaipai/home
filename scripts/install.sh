@@ -572,7 +572,8 @@ clear_quarantine_and_sign() {
 wait_for_url() {
   local url="$1" label="$2" max_tries="${3:-60}" tries=0
   [ -n "${HEALTH_TRIES:-}" ] && max_tries="$HEALTH_TRIES"
-  while ! curl -sf -o /dev/null "$url" 2>/dev/null; do
+  # -m 5: a server that accepts the connection but never answers (the Stack held by a macOS permission prompt, 2026-11-29) must not hang this loop.
+  while ! curl -sf -m 5 -o /dev/null "$url" 2>/dev/null; do
     tries=$((tries + 1))
     if [ "$tries" -ge "$max_tries" ]; then
       log "${label} did not answer at ${url} in time."
@@ -2197,6 +2198,66 @@ stack_install_service_command() {
   echo "${args[*]}"
 }
 
+# STACK-SIGN-01 (2026-11-29): macOS remembers a "may this program access files on a removable (or network) volume" answer per program
+# identity. The Stack is compiled here on every Stack bump, and an ad-hoc signature's identity is the hash of the file, so every rebuild was
+# a new program to macOS: the prompt came back, and until someone clicked Allow at the Mac the Stack's first read of a model on the external
+# drive blocked and the whole Stack stopped answering. Signing every build with one local identity (a self-signed code-signing certificate
+# made once on this computer, kept in its own keychain, never leaving it) and one identifier gives every build the same designated
+# requirement, so the answer given once stays valid across rebuilds. Not trusted by anyone else and not an Apple Developer ID: it only names
+# the program to this Mac's own privacy settings. Needs root (the installer's normal case); MAIPAI_SIGNING_DIR moves it for tests.
+STACK_SIGNING_NAME="MaiPai Stack Local Signing"
+STACK_SIGNING_IDENTIFIER="ai.maipai.stack"
+stack_signing_dir() { echo "${MAIPAI_SIGNING_DIR:-/var/db/maipai-signing}"; }
+# Prints the SHA-1 of the local signing certificate, making the keychain and certificate the first time. Returns 1 when it cannot.
+ensure_stack_signing_identity() {
+  local dir kc pass_file pass work p12pass hash
+  dir=$(stack_signing_dir); kc="${dir}/maipai-stack.keychain-db"; pass_file="${dir}/keychain-pass"
+  command -v security >/dev/null 2>&1 && command -v openssl >/dev/null 2>&1 || return 1
+  mkdir -p "$dir" && chmod 0700 "$dir" || return 1
+  if [ ! -s "$pass_file" ]; then (umask 077; openssl rand -hex 24 > "$pass_file") || return 1; fi
+  pass=$(cat "$pass_file") || return 1
+  if [ ! -f "$kc" ]; then security create-keychain -p "$pass" "$kc" >/dev/null 2>&1 || return 1; fi
+  security unlock-keychain -p "$pass" "$kc" >/dev/null 2>&1 || return 1
+  # No auto-lock: an install that runs for an hour must still find the key unlocked.
+  security set-keychain-settings "$kc" >/dev/null 2>&1 || true
+  hash=$(security find-certificate -c "$STACK_SIGNING_NAME" -Z "$kc" 2>/dev/null | awk '/SHA-1 hash/ {print $3; exit}')
+  if [ -z "$hash" ]; then
+    work=$(mktemp -d) || return 1
+    p12pass=$(openssl rand -hex 16)
+    if ! { openssl req -x509 -newkey rsa:2048 -nodes -days 7300 -subj "/CN=${STACK_SIGNING_NAME}" \
+          -addext "keyUsage=critical,digitalSignature" -addext "extendedKeyUsage=critical,codeSigning" -addext "basicConstraints=critical,CA:false" \
+          -keyout "${work}/key.pem" -out "${work}/cert.pem" >/dev/null 2>&1 \
+        && openssl pkcs12 -export -inkey "${work}/key.pem" -in "${work}/cert.pem" -out "${work}/id.p12" -passout "pass:${p12pass}" >/dev/null 2>&1 \
+        && security import "${work}/id.p12" -k "$kc" -P "$p12pass" -f pkcs12 -T /usr/bin/codesign >/dev/null 2>&1; }; then
+      rm -rf "$work"; return 1
+    fi
+    rm -rf "$work"
+    # Lets codesign use the key without a dialog.
+    security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$pass" "$kc" >/dev/null 2>&1 || true
+    hash=$(security find-certificate -c "$STACK_SIGNING_NAME" -Z "$kc" 2>/dev/null | awk '/SHA-1 hash/ {print $3; exit}')
+  fi
+  [ -n "$hash" ] || return 1
+  echo "$hash"
+}
+# Signs the Stack binary with the local identity. Any failure leaves the ad-hoc signature clear_quarantine_and_sign gave it (the Stack
+# still runs; macOS just asks again after the next rebuild) and says so.
+sign_stack_binary() {
+  local os="$1" binary="$2" hash kc
+  [ "$os" = "darwin" ] || return 0
+  command -v codesign >/dev/null 2>&1 || return 0
+  if [ "$(id -u)" != 0 ] && [ -z "${MAIPAI_SIGNING_DIR:-}" ]; then return 0; fi
+  kc="$(stack_signing_dir)/maipai-stack.keychain-db"
+  if hash=$(ensure_stack_signing_identity) \
+    && codesign --force --sign "$hash" --keychain "$kc" --identifier "$STACK_SIGNING_IDENTIFIER" "$binary" >/dev/null 2>&1 \
+    && codesign --verify "$binary" >/dev/null 2>&1; then
+    log "Signed the Stack with this computer's own MaiPai signing identity, so a macOS file-access permission given once stays valid after updates."
+    return 0
+  fi
+  log "Could not sign the Stack with this computer's MaiPai signing identity; it keeps a basic signature. macOS may ask again whether it may read files on an external drive after each update: click Allow on the Mac's screen."
+  codesign --verify "$binary" >/dev/null 2>&1 || codesign --force --sign - "$binary" >/dev/null 2>&1 || true
+  return 0
+}
+
 install_stack_service() {
   local install_root="$1" bun_bin="$2" os="$3" arch="$4" dry_run="$5"
   local stack_dir="${install_root}/stack"
@@ -2251,6 +2312,7 @@ install_stack_service() {
   local install_service_argv=() argv_line
   while IFS= read -r argv_line; do install_service_argv+=("$argv_line"); done < <(stack_install_service_argv "$binary" "$stack_data_dir" "$stack_port" "$bun_bin")
   clear_quarantine_and_sign "$os" "$stack_dir" "$binary"
+  sign_stack_binary "$os" "$binary"
   # 2026-10-30: install-service failed with "Bootstrap failed: 5: Input/output error" when the old Stack service was still loaded or
   # still shutting down (launchd tears a service down asynchronously). Unload it first, give launchd a moment, and try the
   # install up to three times before giving up.
@@ -2273,23 +2335,31 @@ install_stack_service() {
   fi
 
   log "Waiting for the Stack to answer at http://127.0.0.1:${stack_port}/healthz..."
-  local tries=0 max_tries=40
-  [ -n "${STACK_HEALTH_TRIES:-}" ] && max_tries="$STACK_HEALTH_TRIES"
-  # -m 3: a Stack that accepts the connection but is slow to answer (a restart takes about two minutes) must not hang this loop for ever (2026-11-29: it did, for 26 minutes, with the hub stopped).
-  while ! curl -sf -m 3 "http://127.0.0.1:${stack_port}/healthz" >/dev/null 2>&1; do
-    tries=$((tries + 1))
+  # STACK-WAIT-01 (2026-11-29): a Stack start can take minutes (engines checked, models opened), and before VOLUME-STALL-01 a Stack held by a
+  # macOS permission prompt or a sleeping external drive accepted connections and answered nothing for 2 to 20+ minutes. So each try has its
+  # own time limit (-m 5), the wait is by the clock, not by a count of tries (40 tries of up to 3.5 s gave up after about 2 minutes and sent
+  # the install into a rollback that then failed too), and the default is 15 minutes. STACK_HEALTH_WAIT_SECONDS changes it; STACK_HEALTH_TRIES
+  # (tests) counts tries instead.
+  local tries=0 max_tries="${STACK_HEALTH_TRIES:-}" wait_seconds="${STACK_HEALTH_WAIT_SECONDS:-900}" started=$SECONDS kicked=no next_note=30 waited
+  while ! curl -sf -m 5 "http://127.0.0.1:${stack_port}/healthz" >/dev/null 2>&1; do
+    tries=$((tries + 1)); waited=$((SECONDS - started))
     # install-service can leave the new service file written but not loaded
-    # (2026-10-28: the Stack stayed down until `launchctl bootstrap` was run
-    # by hand). Halfway through the wait, ask the Stack to start itself once.
-    if [ "$tries" -eq $((max_tries / 2)) ]; then
+    # (2026-10-28: the Stack stayed down until `launchctl bootout`/`bootstrap` was run
+    # by hand). After a minute (or halfway through a counted wait), ask the Stack to start itself once.
+    if [ "$kicked" = no ] && { { [ -n "$max_tries" ] && [ "$tries" -ge $((max_tries / 2)) ]; } || { [ -z "$max_tries" ] && [ "$waited" -ge 60 ]; }; }; then
+      kicked=yes
       log "The Stack has not answered yet. Asking its service to start."
       run_as_console_user "$os" "$stack_user" "STACK_DATA_DIR=${stack_data_dir}" "PORT=${stack_port}" "STACK_BUN_BIN=${bun_bin}" "$binary" start >/dev/null 2>&1 || log "The Stack's start command did not succeed; still waiting."
     fi
-    if [ "$tries" -ge "$max_tries" ]; then
-      log "The Stack did not answer /healthz in time. The MaiPai Stack is required; installation cannot continue. Its log is ${stack_data_dir}/logs/stack.error.log."
+    if [ -z "$max_tries" ] && [ "$waited" -ge "$next_note" ]; then
+      next_note=$((next_note + 60))
+      log "Still waiting for the Stack (${waited} s of up to ${wait_seconds} s). If the Mac's screen shows a prompt asking whether maipai-stack may access files on a removable or network volume, click Allow. An external drive that is asleep or unplugged can also slow its start."
+    fi
+    if { [ -n "$max_tries" ] && [ "$tries" -ge "$max_tries" ]; } || { [ -z "$max_tries" ] && [ "$waited" -ge "$wait_seconds" ]; }; then
+      log "The Stack did not answer /healthz in time (waited $((SECONDS - started)) s). The MaiPai Stack is required; installation cannot continue. Likely causes: a macOS prompt on the Mac's screen asking whether maipai-stack may access files on a removable or network volume (click Allow, then run the installer again), an external model drive that is asleep or unplugged, or nobody logged in at the Mac. Its log is ${stack_data_dir}/logs/stack.error.log."
       return 1
     fi
-    sleep 0.5
+    sleep 1
   done
   log "MaiPai Stack is running at http://127.0.0.1:${stack_port}"
 

@@ -7,6 +7,9 @@ checklist (`docs/dev.md`). The first release is 0.1.0.
 
 ## [Unreleased]
 
+### Fixed
+- A Stack update no longer makes macOS ask again whether the Stack may read the external model drive, and the installer waits up to 15 minutes for a slow Stack start, naming the prompt and a sleeping drive when it gives up.
+
 ### Removed
 - The Ornith 1.5 122B heavy coding model and its draft are gone from Settings, Coding and the setup step; the Stack retired them and decides Max coding itself.
 
