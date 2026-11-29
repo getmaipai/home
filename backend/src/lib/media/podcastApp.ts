@@ -40,7 +40,7 @@ export function showRulesLine(source: MediaSource): string {
 function showRows(person: PersonRow, filter: ShowFilter = "all"): MediaRow[] {
   const rows: MediaRow[] = [];
   for (const source of allowedSources(person).filter((candidate) => candidate.kind === "feed" || candidate.kind === "production")) {
-    const items = queryItems(person, APP, { where: eq(mediaItems.sourceId, source.id), limit: 500 });
+    const items = queryItems(person, APP, { where: eq(mediaItems.sourceId, source.id), limit: 3000 });
     // A child's list has no show with nothing child-cleared in it; an adult sees a show they just followed while its first episodes load.
     if (items.length === 0 && source.kind !== "production" && mediaBandOf(person) !== "adult") continue;
     const saved = items.filter((item) => !(item.location as { url?: string }).url).length;

@@ -194,7 +194,7 @@ export async function podcastShowRows(person: PersonRow, given: string, scope: s
   const canFollow = adult && isOwnerOrAdmin(person);
   const source = allowedSources(person).find((row) => row.id === id && (row.kind === "feed" || row.kind === "production"));
   if (source) {
-    const items = queryItems(person, "podcasts", { where: eq(mediaItems.sourceId, source.id), limit: 200 }).sort((a, b) => (b.external?.published_at ?? "").localeCompare(a.external?.published_at ?? ""));
+    const items = queryItems(person, "podcasts", { where: eq(mediaItems.sourceId, source.id), limit: 3000 }).sort((a, b) => (b.external?.published_at ?? "").localeCompare(a.external?.published_at ?? ""));
     const first = items[0];
     const production = source.kind === "production" && source.production_id ? db.select().from(mediaProductions).where(eq(mediaProductions.id, source.production_id)).get() : null;
     const show = production?.show ? JSON.parse(production.show) as { schedule?: { every: string; at: string } | null; state?: { stage?: string } | null } : null;
@@ -228,7 +228,7 @@ async function showEpisodes(person: PersonRow, given: string): Promise<Shown[]> 
   const id = followedIdFor(person, given);
   const source = allowedSources(person).find((row) => row.id === id && (row.kind === "feed" || row.kind === "production"));
   if (source) {
-    const items = queryItems(person, "podcasts", { where: eq(mediaItems.sourceId, source.id), limit: 200 });
+    const items = queryItems(person, "podcasts", { where: eq(mediaItems.sourceId, source.id), limit: 3000 });
     const newest = items.slice().sort((x, y) => (y.external?.published_at ?? "").localeCompare(x.external?.published_at ?? ""))[0];
     const showArt = newest?.artwork ? `/api/media/items/${encodeURIComponent(newest.id)}/artwork` : null;
     const fields = episodeFields(person, items);

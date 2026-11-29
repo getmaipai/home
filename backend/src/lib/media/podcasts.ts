@@ -43,7 +43,7 @@ import { insertTranscript, storedTranscriptForItem, type Segment } from "@/lib/t
 import { applyOps } from "@/lib/transcripts/revisions";
 import type { Result } from "@/lib/result";
 
-const MAX_EPISODES_PER_FEED = 200;
+const MAX_EPISODES_PER_FEED = 3000;
 const MAX_ENCLOSURE_BYTES = 400 * 1024 * 1024;
 const MAX_ART_BYTES = 2 * 1024 * 1024;
 const DOWNLOAD_TIMEOUT_MS = 15 * 60 * 1000;
