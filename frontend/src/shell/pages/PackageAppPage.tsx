@@ -164,7 +164,7 @@ function pagesOf(app: NonNullable<ReturnType<typeof useAppRows>>[number]): strin
 /** The Podcasts pages that draw extra blocks under the schema page (break list, skip controls, time saved) scroll as one column,
  * so the extras never squeeze the page above them into a thin strip. */
 function PodcastScroll({ on, children }: { on: boolean; children: React.ReactNode }) {
-  return on ? <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-y-auto pb-(--phone-nav-offset) [&>*]:!h-auto [&>*]:flex-none" data-slot="podcast-scroll">{children}</div> : <>{children}</>;
+  return on ? <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-y-auto pb-(--phone-nav-offset) [&>*]:!h-auto [&>*]:flex-none" data-slot="podcast-scroll">{children}{/* A phone browser's own bottom bar can cover the last rows even past the phone nav padding, so the column ends with a little more room. */}<div aria-hidden="true" className="min-h-16 shrink-0 sm:hidden" /></div> : <>{children}</>;
 }
 
 function ArticleSpeechBridge({ children }: { children: React.ReactNode }) {
