@@ -71,3 +71,33 @@ test("pages walk the list by position in both directions with no repeats, and th
   const second = pageItems(me, "podcasts", { where, sort: "newest", limit: 5, after: first.next });
   expect(second.items.map((item) => item.title)).toEqual(["Episode 20", "Episode 19", "Episode 18", "Episode 17", "Episode 16"]);
 });
+
+test("the show page asks for pages by position: Latest and Oldest page, Top answers whole, and the pages join up with no repeat", async () => {
+  const owner = new TestClient();
+  expect((await owner.post("/api/auth/setup", { displayName: "atlas", secret: "correcthorse" })).status).toBe(201);
+  const now = new Date().toISOString();
+  db.insert(mediaSources).values({ id: "msrc-feed00000001", kind: "feed", scope: "household", ownerPersonId: null, label: "Long Show", rootPath: null, rootKinds: '["podcast_episode"]', url: "https://example.com/feed.xml", visibleTo: JSON.stringify("household"), createdAt: now, hlc: "1:0:aaaaaa", provenance: "test" }).run();
+  for (let n = 1; n <= 23; n++) episode(n, `Episode ${n}`, new Date(Date.UTC(2020, 0, n)).toISOString());
+  stampSeededMedia();
+  const ask = async (extra: Record<string, unknown>) => (await (await owner.post("/api/plugins/podcasts/data/directory", { scope: "show-episodes", id: "msrc-feed00000001", ...extra })).json()) as Array<{ title: string; cursor?: string; year?: string }>;
+  const titles: string[] = [];
+  let after: string | undefined;
+  for (let guard = 0; guard < 5; guard++) {
+    const page = await ask({ sort: "latest", limit: 10, ...(after ? { after } : {}) });
+    titles.push(...page.map((row) => row.title));
+    if (page.length < 10) break;
+    after = page.at(-1)!.cursor;
+    expect(after).toBeTruthy();
+  }
+  expect(titles).toHaveLength(23);
+  expect(new Set(titles).size).toBe(23);
+  expect(titles[0]).toBe("Episode 23");
+  expect(titles.at(-1)).toBe("Episode 1");
+  const oldest = await ask({ sort: "oldest", limit: 5 });
+  expect(oldest.map((row) => row.title)).toEqual(["Episode 1", "Episode 2", "Episode 3", "Episode 4", "Episode 5"]);
+  expect(oldest[0]!.year).toBe("2020");
+  // Top has no date order to page by: the whole list comes back with no cursors, so the list stops asking.
+  const top = await ask({ sort: "top", limit: 10 });
+  expect(top).toHaveLength(23);
+  expect(top.every((row) => row.cursor === undefined)).toBe(true);
+});

@@ -147,7 +147,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
         return c.json((body.follow === "yes" ? rows.filter((row) => row.followed === true) : body.follow === "no" ? rows.filter((row) => row.followed !== true) : rows) as never, 200);
       }
       if (body.scope === "show-episodes") {
-        const rows = await podcastShowEpisodeRows(person, typeof body.id === "string" ? body.id : "", { sort: body.sort, season: body.season }) as Array<Record<string, unknown>>;
+        const rows = await podcastShowEpisodeRows(person, typeof body.id === "string" ? body.id : "", { sort: body.sort, season: body.season, limit: body.limit, after: body.after, filter: body.filter }) as Array<Record<string, unknown>>;
         // SHOW-FAST-01: the rows already came through the person's gated item query and carry their own queue, played and skip fields, so nothing is looked up again per row
         // (it was about ten queries an episode): the saved places come in one batch, and a long description is trimmed, because the list only shows a line or two.
         const ids = rows.flatMap((row) => typeof row.id === "string" && !row.id.includes("#") ? [row.id] : []);

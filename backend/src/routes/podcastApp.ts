@@ -21,7 +21,8 @@ import { setShowRate, showRateOf } from "@/lib/media/podcastRates";
 import { artProxyAddress, searchEpisodesDirectory, directoryAllowed, podcastDirectoryStatus, fetchDirectoryArt, searchDirectory, topShows, topShowsForGenre, PODCAST_GENRES, directoryShowForFeed } from "@/lib/media/podcastDirectory";
 import { podcastSnipLabel, podcastSnipRowsForRoute } from "@/lib/media/podcastApp";
 import { podcastGenreArt } from "@/lib/media/podcastGenreArt";
-import { searchItemIds } from "@/lib/media/scale";
+import { searchItemIds, pageItems, cursorOf } from "@/lib/media/scale";
+import type { MediaItem } from "@/lib/media/model";
 import { previewEpisodeAddress, previewPodcastFeed, previewedEpisodes } from "@/lib/media/podcasts";
 import { guardedFetch, type DnsLookup } from "@maipai/core/src/ssrfGuard";
 import { lookup } from "node:dns/promises";
@@ -242,24 +243,27 @@ function podcastDate(value: string | null | undefined): string {
   return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(date);
 }
 
-export interface ShowEpisodeOptions { sort?: unknown; season?: unknown }
+export interface ShowEpisodeOptions { sort?: unknown; season?: unknown; /** MEDIA-SCALE-01: rows to return and the position to start after (a cursor from the last row of the page before). */ limit?: unknown; after?: unknown; filter?: unknown }
 
 type Shown = SortableEpisode & { row: Record<string, unknown> };
+
+/** The rows a followed show's stored episodes draw, with the queue, played and skip fields each carries (one pass for the whole set). */
+function shownFromItems(person: PersonRow, source: ReturnType<typeof allowedSources>[number], items: MediaItem[]): Shown[] {
+  const newest = items.slice().sort((x, y) => (y.external?.published_at ?? "").localeCompare(x.external?.published_at ?? ""))[0];
+  const showArt = newest?.artwork ? `/api/media/items/${encodeURIComponent(newest.id)}/artwork` : null;
+  const fields = episodeFields(person, items);
+  return items.map((item) => ({
+    id: item.id, published: item.external?.published_at ?? item.added_at, season: item.season, episode: item.episode,
+    row: { ...fields.get(item.id), id: item.id, title: item.title, meta: [podcastDate(item.external?.published_at ?? item.added_at), source.label].filter(Boolean).join(" · "), summary: item.description ?? "", description: item.description?.slice(0, 140) ?? "", date: source.kind === "production" ? item.added_at.slice(0, 10) : podcastDate(item.external?.published_at), duration_s: item.duration_s ?? 0, thumbnail: item.artwork ? `/api/media/items/${encodeURIComponent(item.id)}/artwork` : showArt, progress: 0, followed: true, can_act: true, ...(source.kind === "production" ? { action_label: "Made here" } : {}) },
+  }));
+
+}
 
 /** The show's episodes for the page, ordered by Latest, Top or Seasons (PODCAST-PARITY-01). A followed show's rows carry the queue and played fields; a preview's do not. */
 async function showEpisodes(person: PersonRow, given: string): Promise<Shown[]> {
   const id = followedIdFor(person, given);
   const source = allowedSources(person).find((row) => row.id === id && (row.kind === "feed" || row.kind === "production"));
-  if (source) {
-    const items = queryItems(person, "podcasts", { where: eq(mediaItems.sourceId, source.id), limit: 3000 });
-    const newest = items.slice().sort((x, y) => (y.external?.published_at ?? "").localeCompare(x.external?.published_at ?? ""))[0];
-    const showArt = newest?.artwork ? `/api/media/items/${encodeURIComponent(newest.id)}/artwork` : null;
-    const fields = episodeFields(person, items);
-    return items.map((item) => ({
-      id: item.id, published: item.external?.published_at ?? item.added_at, season: item.season, episode: item.episode,
-      row: { ...fields.get(item.id), id: item.id, title: item.title, meta: [podcastDate(item.external?.published_at ?? item.added_at), source.label].filter(Boolean).join(" · "), summary: item.description ?? "", description: item.description?.slice(0, 140) ?? "", date: source.kind === "production" ? item.added_at.slice(0, 10) : podcastDate(item.external?.published_at), duration_s: item.duration_s ?? 0, thumbnail: item.artwork ? `/api/media/items/${encodeURIComponent(item.id)}/artwork` : showArt, progress: 0, followed: true, can_act: true, ...(source.kind === "production" ? { action_label: "Made here" } : {}) },
-    }));
-  }
+  if (source) return shownFromItems(person, source, queryItems(person, "podcasts", { where: eq(mediaItems.sourceId, source.id), limit: 3000 }));
   if (mediaBandOf(person) === "child" || !directoryShowForFeed(id)) return [];
   const result = await previewPodcastFeed(person, id);
   if (!result.ok) return [];
@@ -271,9 +275,32 @@ async function showEpisodes(person: PersonRow, given: string): Promise<Shown[]> 
   }));
 }
 
-export async function podcastShowEpisodeRows(person: PersonRow, id: string, options: ShowEpisodeOptions = {}): Promise<unknown[]> {
+/** One page of a show's episodes in Latest or Oldest order, each row carrying `cursor` (its position) and `year`; null when this show cannot be paged here. */
+async function pagedShowEpisodes(person: PersonRow, given: string, sort: "latest" | "oldest", limit: number, after: string | null): Promise<unknown[] | null> {
+  const id = followedIdFor(person, given);
+  const source = allowedSources(person).find((row) => row.id === id && (row.kind === "feed" || row.kind === "production"));
+  if (source) {
+    const page = pageItems(person, "podcasts", { where: eq(mediaItems.sourceId, source.id), sort: sort === "latest" ? "newest" : "oldest", after, limit });
+    return shownFromItems(person, source, page.items).map((entry, index) => ({ ...entry.row, year: String(entry.published ?? "").slice(0, 4), cursor: cursorOf(page.items[index]!) }));
+  }
+  // A show that is not followed lives in the preview held in memory: its pages are places in that list, so the cursor is a place.
   const shown = await showEpisodes(person, id);
+  if (shown.length === 0) return null;
+  const ordered = orderEpisodes(person.id, shown, sort, undefined);
+  const start = after?.startsWith("o:") ? Math.max(0, Number(after.slice(2)) || 0) : 0;
+  return ordered.slice(start, start + limit).map((entry, index) => ({ ...entry.row, year: String(entry.published ?? "").slice(0, 4), cursor: `o:${start + index + 1}` }));
+}
+
+export async function podcastShowEpisodeRows(person: PersonRow, id: string, options: ShowEpisodeOptions = {}): Promise<unknown[]> {
   const sort = episodeSortOf(options.sort);
+  // MEDIA-SCALE-01: a list asking for pages of a date order (Latest or Oldest) gets just that page, found by position in the database (a followed show) or by place in
+  // the preview (a show not followed). Other orders (Top, Seasons) and the unplayed filter need the whole set, so they answer whole, with no cursors, and the list stops asking.
+  const limit = typeof options.limit === "number" && Number.isFinite(options.limit) ? Math.max(1, Math.min(Math.floor(options.limit), 200)) : 0;
+  if (limit > 0 && (sort === "latest" || sort === "oldest") && !options.season && options.filter !== "unplayed") {
+    const page = await pagedShowEpisodes(person, id, sort, limit, typeof options.after === "string" ? options.after : null);
+    if (page) return page;
+  }
+  const shown = await showEpisodes(person, id);
   const ordered = orderEpisodes(person.id, shown, sort, options.season);
   // Newest and oldest order read as one timeline, so each row names its year (the list draws a heading where it changes); other orders have no year headings.
   const timeline = sort === "latest" || sort === "oldest";

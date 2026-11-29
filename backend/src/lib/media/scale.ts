@@ -74,3 +74,6 @@ export function pageItems(person: PersonRow, appId: MediaAppId, opts: { where?: 
 
 /** The date an item pages by: its publish date when it has one, else when it was added (what the database column computes). */
 export const publishedOf = (item: MediaItem): string | null => (item.external as { published_at?: string | null } | null)?.published_at ?? item.added_at ?? null;
+
+/** An item's own position in a date order: what a list row carries so the next page can start after it. */
+export const cursorOf = (item: MediaItem): string => encode(publishedOf(item), item.id);
