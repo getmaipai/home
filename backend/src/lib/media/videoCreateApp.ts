@@ -153,15 +153,20 @@ export function videoTimeLine(tier: "standard" | "boost" | "max", seconds: numbe
   return (engine ? `${time} · ${engine}` : time).slice(0, 80);
 }
 
-/** The kit page schema allows at most 16 chips on a prompt bar. When styles, characters and strength all show beside the seven shot cards the set is over, so the last shot cards (Grade, then Film stock) give way. */
+/** The kit page schema allows at most 16 chips on a prompt bar. When styles, characters and strength all show beside the seven shot cards the set is over, so the shot cards give way first (Grade, then Film stock, then Light, then any other card). The quiet "Advanced" placeholder chips are kept: only if the rest still does not fit does the tail of the non-Advanced chips get dropped. */
 export function capChips(chips: Array<Record<string, unknown>>, max = 16): Array<Record<string, unknown>> {
   const out = [...chips];
+  const drop = (chip: Record<string, unknown>): boolean => typeof chip.state === "string" && chip.state.startsWith("card_");
   for (const state of ["card_grade", "card_film_stock", "card_light"]) {
     if (out.length <= max) break;
     const at = out.findIndex((chip) => chip.state === state);
     if (at >= 0) out.splice(at, 1);
   }
-  return out.slice(0, max);
+  // Trim the remaining shot cards before touching anything else.
+  for (let i = out.length - 1; i >= 0 && out.length > max; i -= 1) if (drop(out[i]!)) out.splice(i, 1);
+  // Last resort: drop from the end, but never an Advanced chip.
+  for (let i = out.length - 1; i >= 0 && out.length > max; i -= 1) if (out[i]!.group !== "Advanced") out.splice(i, 1);
+  return out;
 }
 
 registerAppPageFill("video", "create", (person, page) => {
@@ -219,6 +224,9 @@ registerAppPageFill("video", "create", (person, page) => {
     // VIDEO-LORA-09: Styles, Characters and Strength join the Style popover; the person's own access and the Stack's LoRA report decide what shows and when it is disabled.
     ...styleChips({ person, engine: peekVideoEngineStatus(), offered: ((videoTierSegment(person)?.tiers as Array<{ id: StyleTier }> | undefined)?.map((t) => t.id)) ?? ["standard"] }),
     ...shotCardChips(person),
+    // VIDEO-CREATE-02 placeholders: quiet icon-only chips in one Advanced group. They show what is coming without saying so, and their states never ride in the submit arguments.
+    { state: "adv_resolution", label: "Resolution", group: "Advanced", icon: "monitor", icon_only: true, presentation: "popover", default: "auto", quiet_value: "auto", options: [{ value: "auto", label: "Automatic", note: "Set by the quality level and the Shape chip." }] },
+    { state: "adv_enhance", label: "Enhance", group: "Advanced", icon: "sparkles", icon_only: true, presentation: "popover", default: "auto", quiet_value: "auto", options: [{ value: "auto", label: "Automatic", note: "Your words are used as written." }] },
   ];
   bar.chips = capChips(allChips as Array<Record<string, unknown>>);
   // VIDEO-INPUTS-03: a second picture slot (the clip ends on it) only where the maker reports `end_image`; the kit's `row` slot sits beside the Start picture's field slot.
