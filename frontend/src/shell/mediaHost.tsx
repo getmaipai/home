@@ -8,6 +8,7 @@ import { i18n } from "@lingui/core";
 // note section 6). The element is registered with the shell's one audio session for as long as it is loaded.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
+import { EpisodeMenu } from "@/shell/pages/EpisodeMenu";
 import { openAdDetails } from "@/shell/skip/AdDetailsSheet";
 import { ADULT_ONLY_PAGE_ONLY, MediaHostContext, refuseAdultOnly, type MediaHost, type MediaItemRef } from "@maipai/ui/src/schema/mediaHost";
 import { api, request, ApiError, type Roster } from "@/lib/api";
@@ -244,6 +245,8 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
     () => ({
       playback: store.playback,
       // AD-SHEET-01: a tap on the broom opens the ad details sheet for that episode.
+      // EPISODE-BAR-02: a podcast episode's 3-dot menu sits at the end of the title row under its player.
+      detailsTitleAction: (item) => (item.kind === "podcast_episode" && typeof item.id === "string" ? <EpisodeMenu id={item.id} /> : null),
       markTap: (markId, item) => { if (markId !== "ads" || typeof item.id !== "string") return false; openAdDetails(item.id); return true; },
       confirmFresh: (item, opts) => new Promise((resolve) => {
         freshRef.current?.resolve(null);

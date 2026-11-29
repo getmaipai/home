@@ -2377,7 +2377,7 @@ msgid "Add to household"
 msgstr "Add to household"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EpisodeHeaderBar.tsx:34
+#: src/shell/pages/EpisodeMenu.tsx:26
 msgid "Add to queue"
 msgstr "Add to queue"
 
@@ -3167,7 +3167,7 @@ msgid "An encyclopedia written for children."
 msgstr "An encyclopedia written for children."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:360
+#: src/shell/mediaHost.tsx:363
 msgid "An episode you asked for is ready. Use Play without ads when you want to listen."
 msgstr "An episode you asked for is ready. Use Play without ads when you want to listen."
 
@@ -4395,7 +4395,7 @@ msgid "Body software {version}"
 msgstr "Body software {version}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EpisodeHeaderBar.tsx:37
+#: src/shell/pages/EpisodeMenu.tsx:29
 msgid "Bookmark"
 msgstr "Bookmark"
 
@@ -5536,7 +5536,7 @@ msgid "setting.person.robot.topics.option_label.chit_chat"
 msgstr "Chit Chat"
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:585
+#: src/shell/mediaHost.tsx:588
 msgid "Choose a clip"
 msgstr "Choose a clip"
 
@@ -5774,7 +5774,7 @@ msgid "Choose one computer, or add a bigger one for the AI."
 msgstr "Choose one computer, or add a bigger one for the AI."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:586
+#: src/shell/mediaHost.tsx:589
 msgid "Choose one of your own pictures, or add a new one."
 msgstr "Choose one of your own pictures, or add a new one."
 
@@ -9236,7 +9236,7 @@ msgid "Download CSV"
 msgstr "Download CSV"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EpisodeHeaderBar.tsx:36
+#: src/shell/pages/EpisodeMenu.tsx:28
 msgid "Download episode"
 msgstr "Download episode"
 
@@ -11433,7 +11433,7 @@ msgid "Getting the score. It will appear in Activity."
 msgstr "Getting the score. It will appear in Activity."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:262
+#: src/shell/mediaHost.tsx:265
 msgid "Getting this episode ready. It will start without ads when it is done."
 msgstr "Getting this episode ready. It will start without ads when it is done."
 
@@ -17268,7 +17268,7 @@ msgid "More actions"
 msgstr "More actions"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EpisodeHeaderBar.tsx:32
+#: src/shell/pages/EpisodeMenu.tsx:24
 msgid "More actions for this episode"
 msgstr "More actions for this episode"
 
@@ -18169,7 +18169,7 @@ msgid "No ads skipped yet. When an episode's ads are found and skipped, the time
 msgstr "No ads skipped yet. When an episode's ads are found and skipped, the time shows here."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:365
+#: src/shell/mediaHost.tsx:368
 msgid "No ads were found in this episode. Playing it as it is."
 msgstr "No ads were found in this episode. Playing it as it is."
 
@@ -20884,7 +20884,7 @@ msgid "Pick one and it goes into the bar above."
 msgstr "Pick one and it goes into the bar above."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:586
+#: src/shell/mediaHost.tsx:589
 msgid "Pick one of your own clips to put after this one."
 msgstr "Pick one of your own clips to put after this one."
 
@@ -22440,7 +22440,7 @@ msgid "Remove echo and room sound (uses the echo remover model)"
 msgstr "Remove echo and room sound (uses the echo remover model)"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EpisodeHeaderBar.tsx:34
+#: src/shell/pages/EpisodeMenu.tsx:26
 msgid "Remove from queue"
 msgstr "Remove from queue"
 
@@ -22481,7 +22481,7 @@ msgid "Remove the connected Hugging Face token?"
 msgstr "Remove the connected Hugging Face token?"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EpisodeHeaderBar.tsx:35
+#: src/shell/pages/EpisodeMenu.tsx:27
 msgid "Remove the saved copy"
 msgstr "Remove the saved copy"
 
@@ -23624,7 +23624,7 @@ msgid "Save name and area"
 msgstr "Save name and area"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EpisodeHeaderBar.tsx:35
+#: src/shell/pages/EpisodeMenu.tsx:27
 msgid "Save on the hub"
 msgstr "Save on the hub"
 
@@ -24992,7 +24992,7 @@ msgstr "Shorter sentences and everyday words."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:265
-#: src/shell/pages/EpisodeHeaderBar.tsx:28
+#: src/shell/pages/EpisodeHeaderBar.tsx:19
 #: src/shell/pages/MusicLibrary.tsx:195
 msgid "Show"
 msgstr "Show"
@@ -29433,12 +29433,12 @@ msgid "This did not start. Check your connection and try again."
 msgstr "This did not start. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:369
+#: src/shell/mediaHost.tsx:372
 msgid "This episode could not be made ready for ad skipping. It still plays, with its ads."
 msgstr "This episode could not be made ready for ad skipping. It still plays, with its ads."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:362
+#: src/shell/mediaHost.tsx:365
 msgid "This episode is ready. Press Play to listen without ads."
 msgstr "This episode is ready. Press Play to listen without ads."
 
@@ -29698,7 +29698,7 @@ msgid "This song is locked. Unlock it from the Library to open it."
 msgstr "This song is locked. Unlock it from the Library to open it."
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:306
+#: src/shell/mediaHost.tsx:309
 msgid "This song is not available. Go back to Music and choose another."
 msgstr "This song is not available. Go back to Music and choose another."
 
