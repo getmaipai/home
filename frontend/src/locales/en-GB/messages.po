@@ -32276,7 +32276,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2158
-msgid "area.Which Homes and tools can use this Stack?"
+msgid "area.Which Homes and tools can use this Stack, and which proxy routes its web traffic can take?"
 msgstr ""
 
 #. js-lingui-explicit-id

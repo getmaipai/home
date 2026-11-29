@@ -36265,9 +36265,8 @@ msgstr "¿Qué funciones están activadas y qué modelo usa cada una?"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2158
-#, needs-review
-msgid "area.Which Homes and tools can use this Stack?"
-msgstr "¿Qué Homes y herramientas pueden usar este Stack?"
+msgid "area.Which Homes and tools can use this Stack, and which proxy routes its web traffic can take?"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:10

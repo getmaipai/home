@@ -2155,7 +2155,7 @@ export const AREA_COPY: Record<string, () => string> = {
   "What is doing the work behind the scenes?": () => i18n._({ id: "area.What is doing the work behind the scenes?", message: "What is doing the work behind the scenes?" }),
   "What is the hosted browser doing, and do you want to take over?": () => i18n._({ id: "area.What is the hosted browser doing, and do you want to take over?", message: "What is the hosted browser doing, and do you want to take over?" }),
   "Where the Stack keeps its files, and how full each drive is.": () => i18n._({ id: "area.Where the Stack keeps its files, and how full each drive is.", message: "Where the Stack keeps its files, and how full each drive is." }),
-  "Which Homes and tools can use this Stack?": () => i18n._({ id: "area.Which Homes and tools can use this Stack?", message: "Which Homes and tools can use this Stack?" }),
+  "Which Homes and tools can use this Stack, and which proxy routes its web traffic can take?": () => i18n._({ id: "area.Which Homes and tools can use this Stack, and which proxy routes its web traffic can take?", message: "Which Homes and tools can use this Stack, and which proxy routes its web traffic can take?" }),
   "Which features are on, and which model does each one use?": () => i18n._({ id: "area.Which features are on, and which model does each one use?", message: "Which features are on, and which model does each one use?" }),
   "Which model terms have been accepted?": () => i18n._({ id: "area.Which model terms have been accepted?", message: "Which model terms have been accepted?" }),
   "Who can code": () => i18n._({ id: "area.Who can code", message: "Who can code" }),
