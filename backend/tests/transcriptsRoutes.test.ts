@@ -179,7 +179,7 @@ describe("transcript routes", () => {
     expect(made.status).toBe(201);
     const { id } = await made.json() as { id: string };
     expect((await req(`/transcripts/${id}`, stranger)).status).toBe(404);
-    expect((await req(`/transcripts/${id}`, child)).status).toBe(403);
+    expect((await req(`/transcripts/${id}`, child)).status).toBe(404);
   });
 });
 
@@ -290,7 +290,7 @@ describe("detect speakers", () => {
     expect(failed.status).toBe(502);
     expect((await failed.json() as { error: string }).error).toContain("try again");
     expect((await req(`/transcripts/${doc.id}/detect-speakers`, token, "POST", { num_speakers: 99 })).status).toBe(400);
-    expect((await req(`/transcripts/${doc.id}/detect-speakers`, child, "POST")).status).toBe(403);
+    expect((await req(`/transcripts/${doc.id}/detect-speakers`, child, "POST")).status).toBe(404);
   });
 });
 
