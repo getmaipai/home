@@ -1908,6 +1908,11 @@ msgid "setting.person.voice_print.enrollment.consent_child_parent"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/coreLabels.ts:34
+msgid "A private browser that runs on your hub. Watch it, or take over to sign in."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1993
 msgid "setting.voice.hesitations.option.light"
 msgstr ""
@@ -2113,7 +2118,7 @@ msgid "Active"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:19
+#: src/shell/coreLabels.ts:20
 #: src/shell/InstallDock.tsx:265
 #: src/shell/pages/ActivityPage.tsx:35
 #: src/shell/pages/CompanionsPage.tsx:333
@@ -2368,7 +2373,7 @@ msgid "Add to household"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EpisodeHeaderBar.tsx:35
+#: src/shell/pages/EpisodeHeaderBar.tsx:34
 msgid "Add to queue"
 msgstr ""
 
@@ -2827,7 +2832,7 @@ msgid "area.Alarms"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:30
+#: src/shell/coreLabels.ts:31
 msgid "Alarms, timers and things to remember."
 msgstr ""
 
@@ -3635,7 +3640,7 @@ msgid "setting.music.identify.shazam.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:26
+#: src/shell/coreLabels.ts:27
 #, needs-review
 msgid "Ask, think, and talk things through."
 msgstr "Ask, think and talk things through."
@@ -3974,7 +3979,7 @@ msgstr ""
 #: src/apps/settings/AiModelsPage.tsx:26
 #: src/apps/settings/BackupsSection.tsx:204
 #: src/shell/pageHeaderTitle.tsx:104
-#: src/shell/Routes.tsx:246
+#: src/shell/Routes.tsx:250
 msgid "Backups"
 msgstr ""
 
@@ -4387,7 +4392,7 @@ msgid "Body software {version}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EpisodeHeaderBar.tsx:38
+#: src/shell/pages/EpisodeHeaderBar.tsx:37
 msgid "Bookmark"
 msgstr ""
 
@@ -4506,6 +4511,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/DevicesSection.tsx:28
+#: src/shell/coreLabels.ts:19
+#: src/shell/pages/BrowserPage.tsx:17
 msgid "Browser"
 msgstr ""
 
@@ -5223,7 +5230,7 @@ msgstr ""
 #: src/shell/pages/UiShowcasePage.tsx:132
 #: src/shell/pages/UiShowcasePage.tsx:167
 #: src/shell/pages/UiShowcasePage.tsx:170
-#: src/shell/Routes.tsx:249
+#: src/shell/Routes.tsx:253
 msgid "Chat showcase"
 msgstr ""
 
@@ -6509,7 +6516,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/CommandsSection.tsx:105
 #: src/shell/pageHeaderTitle.tsx:106
-#: src/shell/Routes.tsx:247
+#: src/shell/Routes.tsx:251
 msgid "Commands"
 msgstr ""
 
@@ -7146,7 +7153,7 @@ msgid "Could not delete this voice. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:541
+#: src/shell/Routes.tsx:545
 msgid "Could not discard Incognito chats. Try again."
 msgstr ""
 
@@ -7637,7 +7644,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:317
-#: src/shell/Routes.tsx:443
+#: src/shell/Routes.tsx:447
 msgid "Could not reach {name}. Try again."
 msgstr ""
 
@@ -8105,7 +8112,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicStudioPages.tsx:183
 #: src/shell/pages/ProjectsPage.tsx:39
-#: src/shell/Routes.tsx:557
+#: src/shell/Routes.tsx:561
 msgid "Create"
 msgstr ""
 
@@ -9226,7 +9233,7 @@ msgid "Download CSV"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EpisodeHeaderBar.tsx:37
+#: src/shell/pages/EpisodeHeaderBar.tsx:36
 msgid "Download episode"
 msgstr ""
 
@@ -9964,7 +9971,7 @@ msgid "Everyone in your household, everything MaiPai remembers, and every conver
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:29
+#: src/shell/coreLabels.ts:30
 msgid "Everyone who shares your home."
 msgstr ""
 
@@ -10442,7 +10449,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:273
-#: src/shell/Routes.tsx:443
+#: src/shell/Routes.tsx:447
 msgid "Find me"
 msgstr ""
 
@@ -11964,8 +11971,8 @@ msgstr ""
 #: src/shell/pages/WikipediaPage.tsx:155
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
-#: src/shell/Routes.tsx:555
-#: src/shell/Routes.tsx:611
+#: src/shell/Routes.tsx:559
+#: src/shell/Routes.tsx:615
 msgid "Home"
 msgstr ""
 
@@ -14994,7 +15001,7 @@ msgstr ""
 #: src/shell/pages/personAccessCopy.ts:10
 #: src/shell/pages/settings/settingsBackLink.ts:53
 #: src/shell/pages/status/StatusComponents.tsx:31
-#: src/shell/Routes.tsx:558
+#: src/shell/Routes.tsx:562
 msgid "Library"
 msgstr ""
 
@@ -16357,7 +16364,7 @@ msgid "Make key"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:35
+#: src/shell/coreLabels.ts:37
 msgid "Make MaiPai feel like yours."
 msgstr ""
 
@@ -16827,8 +16834,8 @@ msgstr ""
 #: src/shell/pages/MediaHomePage.tsx:25
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
-#: src/shell/Routes.tsx:556
-#: src/shell/Routes.tsx:611
+#: src/shell/Routes.tsx:560
+#: src/shell/Routes.tsx:615
 msgid "Media"
 msgstr ""
 
@@ -16898,7 +16905,7 @@ msgid "Meet the synths in your home. Chat with one, or pick yours."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:28
+#: src/shell/coreLabels.ts:29
 msgid "Meet your household's synths and pick who is your companion."
 msgstr ""
 
@@ -17248,7 +17255,7 @@ msgid "More actions"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EpisodeHeaderBar.tsx:33
+#: src/shell/pages/EpisodeHeaderBar.tsx:32
 msgid "More actions for this episode"
 msgstr ""
 
@@ -20089,6 +20096,11 @@ msgid "Open Tailscale on this computer and sign in. Home will check again automa
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/stack/StackBrowserTab.tsx:21
+msgid "Open the Browser app"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1975
 msgid "setting.ui.reasoning_open.help"
 msgstr ""
@@ -20591,7 +20603,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:101
 #: src/shell/pages/PerformancePage.tsx:55
-#: src/shell/Routes.tsx:242
+#: src/shell/Routes.tsx:246
 msgid "Performance"
 msgstr ""
 
@@ -22021,7 +22033,7 @@ msgid "setting.news.reader_open.option.reader"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:32
+#: src/shell/coreLabels.ts:33
 msgid "Read Wikipedia from your own library, no internet needed."
 msgstr ""
 
@@ -22415,7 +22427,7 @@ msgid "Remove echo and room sound (uses the echo remover model)"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EpisodeHeaderBar.tsx:35
+#: src/shell/pages/EpisodeHeaderBar.tsx:34
 msgid "Remove from queue"
 msgstr ""
 
@@ -22456,7 +22468,7 @@ msgid "Remove the connected Hugging Face token?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EpisodeHeaderBar.tsx:36
+#: src/shell/pages/EpisodeHeaderBar.tsx:35
 msgid "Remove the saved copy"
 msgstr ""
 
@@ -22593,7 +22605,7 @@ msgstr ""
 #: src/shell/pageHeaderTitle.tsx:103
 #: src/shell/pages/dashboard/Attention.tsx:25
 #: src/shell/pages/RepairsPage.tsx:60
-#: src/shell/Routes.tsx:244
+#: src/shell/Routes.tsx:248
 msgid "Repairs"
 msgstr ""
 
@@ -23599,7 +23611,7 @@ msgid "Save name and area"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EpisodeHeaderBar.tsx:36
+#: src/shell/pages/EpisodeHeaderBar.tsx:35
 msgid "Save on the hub"
 msgstr ""
 
@@ -24800,7 +24812,7 @@ msgstr ""
 #: src/shell/pages/FilesPage.tsx:304
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:45
-#: src/shell/Routes.tsx:611
+#: src/shell/Routes.tsx:615
 msgid "Settings"
 msgstr ""
 
@@ -24967,7 +24979,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:265
-#: src/shell/pages/EpisodeHeaderBar.tsx:29
+#: src/shell/pages/EpisodeHeaderBar.tsx:28
 #: src/shell/pages/MusicLibrary.tsx:195
 msgid "Show"
 msgstr ""
@@ -25061,7 +25073,7 @@ msgid "Show keyboard shortcuts"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:517
+#: src/shell/Routes.tsx:521
 msgid "Show me around"
 msgstr ""
 
@@ -26636,7 +26648,7 @@ msgstr ""
 #: src/shell/pages/RepairsPage.tsx:67
 #: src/shell/pages/StatusPage.tsx:37
 #: src/shell/pages/UpdatesPage.tsx:53
-#: src/shell/Routes.tsx:245
+#: src/shell/Routes.tsx:249
 msgid "Status"
 msgstr ""
 
@@ -26843,7 +26855,7 @@ msgstr ""
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:58
-#: src/shell/Routes.tsx:241
+#: src/shell/Routes.tsx:245
 msgid "Storage"
 msgstr ""
 
@@ -27665,7 +27677,7 @@ msgstr ""
 #: src/shell/pages/UpdatesPage.tsx:129
 #: src/shell/pages/UpdatesPage.tsx:184
 #: src/shell/pages/UpdatesPage.tsx:187
-#: src/shell/Routes.tsx:443
+#: src/shell/Routes.tsx:447
 #: src/shell/sessionLockContext.tsx:124
 msgid "That did not work"
 msgstr ""
@@ -28251,7 +28263,7 @@ msgid "setting.ui.activity_seen_at.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:27
+#: src/shell/coreLabels.ts:28
 msgid "The details you want MaiPai to remember."
 msgstr ""
 
@@ -29033,7 +29045,7 @@ msgid "The talking character could not be made. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:31
+#: src/shell/coreLabels.ts:32
 msgid "The time, alarms and timers."
 msgstr ""
 
@@ -30312,7 +30324,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:405
-#: src/shell/Routes.tsx:293
+#: src/shell/Routes.tsx:297
 msgid "Turn trace"
 msgstr ""
 
@@ -30538,7 +30550,7 @@ msgid "Under maintenance for {time}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:34
+#: src/shell/coreLabels.ts:36
 msgid "Understand and control what you share."
 msgstr ""
 
@@ -30821,7 +30833,7 @@ msgstr ""
 #: src/shell/pageHeaderTitle.tsx:102
 #: src/shell/pages/dashboard/Attention.tsx:26
 #: src/shell/pages/UpdatesPage.tsx:78
-#: src/shell/Routes.tsx:243
+#: src/shell/Routes.tsx:247
 msgid "Updates"
 msgstr ""
 
@@ -31120,7 +31132,7 @@ msgstr ""
 #: src/apps/settings/UsersSection.tsx:180
 #: src/shell/pageHeaderTitle.tsx:108
 #: src/shell/pages/UsersPage.tsx:12
-#: src/shell/Routes.tsx:248
+#: src/shell/Routes.tsx:252
 msgid "Users"
 msgstr ""
 
@@ -31930,7 +31942,7 @@ msgid "What Incognito does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:33
+#: src/shell/coreLabels.ts:35
 msgid "What is being made, what finished and what needs a look."
 msgstr ""
 

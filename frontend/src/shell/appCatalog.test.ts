@@ -49,13 +49,13 @@ test("default pins are the apps that ask for one, lowest pin_order first, then b
 test("the rail lists package apps and the starrable built-ins, pinned first in pin order, then the rest by name; a pinned fixed route is not repeated", () => {
   const apps = mergeAppCatalog([weatherApp, notesApp, clockApp], false);
   const list = railApps(apps, ["/chat", "/apps/weather"]);
-  expect(list.map((app) => [app.url, app.pinned])).toEqual([["/apps/weather", true], ["/activity", false], ["/clock", false], ["/apps/clock", false], ["/apps/notes", false], ["/reminders", false], ["/wikipedia", false]]);
+  expect(list.map((app) => [app.url, app.pinned])).toEqual([["/apps/weather", true], ["/activity", false], ["/browser", false], ["/clock", false], ["/apps/clock", false], ["/apps/notes", false], ["/reminders", false], ["/wikipedia", false]]);
   expect(list[0]).toMatchObject({ name: "Weather", icon: "cloud-sun" });
 });
 test("an Incognito-blocked app is in neither the rail nor the launcher while Incognito is on", () => {
   const blocked = { ...weatherApp, incognito: "blocked" as const };
-  expect(railApps(mergeAppCatalog([blocked, notesApp], true), ["/apps/weather"]).map((app) => app.url)).toEqual(["/activity", "/clock", "/apps/notes", "/reminders", "/wikipedia"]);
-  expect(railApps(mergeAppCatalog([blocked, notesApp], false), ["/apps/weather"]).map((app) => app.url)).toEqual(["/apps/weather", "/activity", "/clock", "/apps/notes", "/reminders", "/wikipedia"]);
+  expect(railApps(mergeAppCatalog([blocked, notesApp], true), ["/apps/weather"]).map((app) => app.url)).toEqual(["/activity", "/browser", "/clock", "/apps/notes", "/reminders", "/wikipedia"]);
+  expect(railApps(mergeAppCatalog([blocked, notesApp], false), ["/apps/weather"]).map((app) => app.url)).toEqual(["/apps/weather", "/activity", "/browser", "/clock", "/apps/notes", "/reminders", "/wikipedia"]);
 });
 
 // ACTIVITY-PAGE-01: the Activity entry is a core, starrable app that starts pinned.

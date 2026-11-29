@@ -1912,6 +1912,11 @@ msgid "setting.person.voice_print.enrollment.consent_child_parent"
 msgstr "A parent must agree before a child's voice pattern is saved."
 
 #. js-lingui-explicit-id
+#: src/shell/coreLabels.ts:34
+msgid "A private browser that runs on your hub. Watch it, or take over to sign in."
+msgstr "A private browser that runs on your hub. Watch it, or take over to sign in."
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1993
 msgid "setting.voice.hesitations.option.light"
 msgstr "A rare \"hmm,\" or laugh, at most once per reply."
@@ -2117,7 +2122,7 @@ msgid "Active"
 msgstr "Active"
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:19
+#: src/shell/coreLabels.ts:20
 #: src/shell/InstallDock.tsx:265
 #: src/shell/pages/ActivityPage.tsx:35
 #: src/shell/pages/CompanionsPage.tsx:333
@@ -2372,7 +2377,7 @@ msgid "Add to household"
 msgstr "Add to household"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EpisodeHeaderBar.tsx:35
+#: src/shell/pages/EpisodeHeaderBar.tsx:34
 msgid "Add to queue"
 msgstr "Add to queue"
 
@@ -2831,7 +2836,7 @@ msgid "area.Alarms"
 msgstr "Alarms"
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:30
+#: src/shell/coreLabels.ts:31
 msgid "Alarms, timers and things to remember."
 msgstr "Alarms, timers and things to remember."
 
@@ -3639,7 +3644,7 @@ msgid "setting.music.identify.shazam.label"
 msgstr "Ask Shazam about short clips"
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:26
+#: src/shell/coreLabels.ts:27
 msgid "Ask, think, and talk things through."
 msgstr "Ask, think, and talk things through."
 
@@ -3977,7 +3982,7 @@ msgstr "Backup storage limit (GB)"
 #: src/apps/settings/AiModelsPage.tsx:26
 #: src/apps/settings/BackupsSection.tsx:204
 #: src/shell/pageHeaderTitle.tsx:104
-#: src/shell/Routes.tsx:246
+#: src/shell/Routes.tsx:250
 msgid "Backups"
 msgstr "Backups"
 
@@ -4390,7 +4395,7 @@ msgid "Body software {version}"
 msgstr "Body software {version}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EpisodeHeaderBar.tsx:38
+#: src/shell/pages/EpisodeHeaderBar.tsx:37
 msgid "Bookmark"
 msgstr "Bookmark"
 
@@ -4509,6 +4514,8 @@ msgstr "Browse this book"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/DevicesSection.tsx:28
+#: src/shell/coreLabels.ts:19
+#: src/shell/pages/BrowserPage.tsx:17
 msgid "Browser"
 msgstr "Browser"
 
@@ -5226,7 +5233,7 @@ msgstr "Chat settings"
 #: src/shell/pages/UiShowcasePage.tsx:132
 #: src/shell/pages/UiShowcasePage.tsx:167
 #: src/shell/pages/UiShowcasePage.tsx:170
-#: src/shell/Routes.tsx:249
+#: src/shell/Routes.tsx:253
 msgid "Chat showcase"
 msgstr "Chat showcase"
 
@@ -6512,7 +6519,7 @@ msgstr "Coming up"
 #. js-lingui-explicit-id
 #: src/apps/settings/CommandsSection.tsx:105
 #: src/shell/pageHeaderTitle.tsx:106
-#: src/shell/Routes.tsx:247
+#: src/shell/Routes.tsx:251
 msgid "Commands"
 msgstr "Commands"
 
@@ -7149,7 +7156,7 @@ msgid "Could not delete this voice. Try again."
 msgstr "Could not delete this voice. Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:541
+#: src/shell/Routes.tsx:545
 msgid "Could not discard Incognito chats. Try again."
 msgstr "Could not discard Incognito chats. Try again."
 
@@ -7640,7 +7647,7 @@ msgstr "Could not push. Try again."
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:317
-#: src/shell/Routes.tsx:443
+#: src/shell/Routes.tsx:447
 msgid "Could not reach {name}. Try again."
 msgstr "Could not reach {name}. Try again."
 
@@ -8108,7 +8115,7 @@ msgstr "Cover art"
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicStudioPages.tsx:183
 #: src/shell/pages/ProjectsPage.tsx:39
-#: src/shell/Routes.tsx:557
+#: src/shell/Routes.tsx:561
 msgid "Create"
 msgstr "Create"
 
@@ -9229,7 +9236,7 @@ msgid "Download CSV"
 msgstr "Download CSV"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EpisodeHeaderBar.tsx:37
+#: src/shell/pages/EpisodeHeaderBar.tsx:36
 msgid "Download episode"
 msgstr "Download episode"
 
@@ -9967,7 +9974,7 @@ msgid "Everyone in your household, everything MaiPai remembers, and every conver
 msgstr "Everyone in your household, everything MaiPai remembers, and every conversation will go back to how they were then. Anything added since will be gone. This takes effect the next time MaiPai Home starts."
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:29
+#: src/shell/coreLabels.ts:30
 msgid "Everyone who shares your home."
 msgstr "Everyone who shares your home."
 
@@ -10445,7 +10452,7 @@ msgstr "Find anything across your household."
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:273
-#: src/shell/Routes.tsx:443
+#: src/shell/Routes.tsx:447
 msgid "Find me"
 msgstr "Find me"
 
@@ -11967,8 +11974,8 @@ msgstr "Holds what some downloads ask for before they start."
 #: src/shell/pages/WikipediaPage.tsx:155
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
-#: src/shell/Routes.tsx:555
-#: src/shell/Routes.tsx:611
+#: src/shell/Routes.tsx:559
+#: src/shell/Routes.tsx:615
 msgid "Home"
 msgstr "Home"
 
@@ -14997,7 +15004,7 @@ msgstr "Level: {toFixed} percent"
 #: src/shell/pages/personAccessCopy.ts:10
 #: src/shell/pages/settings/settingsBackLink.ts:53
 #: src/shell/pages/status/StatusComponents.tsx:31
-#: src/shell/Routes.tsx:558
+#: src/shell/Routes.tsx:562
 msgid "Library"
 msgstr "Library"
 
@@ -16370,7 +16377,7 @@ msgid "Make key"
 msgstr "Make key"
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:35
+#: src/shell/coreLabels.ts:37
 msgid "Make MaiPai feel like yours."
 msgstr "Make MaiPai feel like yours."
 
@@ -16840,8 +16847,8 @@ msgstr "Maximum speed used for automatic reference library updates."
 #: src/shell/pages/MediaHomePage.tsx:25
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
-#: src/shell/Routes.tsx:556
-#: src/shell/Routes.tsx:611
+#: src/shell/Routes.tsx:560
+#: src/shell/Routes.tsx:615
 msgid "Media"
 msgstr "Media"
 
@@ -16911,7 +16918,7 @@ msgid "Meet the synths in your home. Chat with one, or pick yours."
 msgstr "Meet the synths in your home. Chat with one, or pick yours."
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:28
+#: src/shell/coreLabels.ts:29
 msgid "Meet your household's synths and pick who is your companion."
 msgstr "Meet your household's synths and pick who is your companion."
 
@@ -17261,7 +17268,7 @@ msgid "More actions"
 msgstr "More actions"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EpisodeHeaderBar.tsx:33
+#: src/shell/pages/EpisodeHeaderBar.tsx:32
 msgid "More actions for this episode"
 msgstr "More actions for this episode"
 
@@ -20102,6 +20109,11 @@ msgid "Open Tailscale on this computer and sign in. Home will check again automa
 msgstr "Open Tailscale on this computer and sign in. Home will check again automatically."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/stack/StackBrowserTab.tsx:21
+msgid "Open the Browser app"
+msgstr "Open the Browser app"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1975
 msgid "setting.ui.reasoning_open.help"
 msgstr "Open the model's reasoning under each chat reply instead of keeping it collapsed."
@@ -20604,7 +20616,7 @@ msgstr "Percent of the normal text size. \"Preset\" follows your ease of use cho
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:101
 #: src/shell/pages/PerformancePage.tsx:55
-#: src/shell/Routes.tsx:242
+#: src/shell/Routes.tsx:246
 msgid "Performance"
 msgstr "Performance"
 
@@ -22034,7 +22046,7 @@ msgid "setting.news.reader_open.option.reader"
 msgstr "Read the story inside News."
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:32
+#: src/shell/coreLabels.ts:33
 msgid "Read Wikipedia from your own library, no internet needed."
 msgstr "Read Wikipedia from your own library, no internet needed."
 
@@ -22428,7 +22440,7 @@ msgid "Remove echo and room sound (uses the echo remover model)"
 msgstr "Remove echo and room sound (uses the echo remover model)"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EpisodeHeaderBar.tsx:35
+#: src/shell/pages/EpisodeHeaderBar.tsx:34
 msgid "Remove from queue"
 msgstr "Remove from queue"
 
@@ -22469,7 +22481,7 @@ msgid "Remove the connected Hugging Face token?"
 msgstr "Remove the connected Hugging Face token?"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EpisodeHeaderBar.tsx:36
+#: src/shell/pages/EpisodeHeaderBar.tsx:35
 msgid "Remove the saved copy"
 msgstr "Remove the saved copy"
 
@@ -22606,7 +22618,7 @@ msgstr "Repair issues"
 #: src/shell/pageHeaderTitle.tsx:103
 #: src/shell/pages/dashboard/Attention.tsx:25
 #: src/shell/pages/RepairsPage.tsx:60
-#: src/shell/Routes.tsx:244
+#: src/shell/Routes.tsx:248
 msgid "Repairs"
 msgstr "Repairs"
 
@@ -23612,7 +23624,7 @@ msgid "Save name and area"
 msgstr "Save name and area"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EpisodeHeaderBar.tsx:36
+#: src/shell/pages/EpisodeHeaderBar.tsx:35
 msgid "Save on the hub"
 msgstr "Save on the hub"
 
@@ -24813,7 +24825,7 @@ msgstr "Setting up your AI"
 #: src/shell/pages/FilesPage.tsx:304
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:45
-#: src/shell/Routes.tsx:611
+#: src/shell/Routes.tsx:615
 msgid "Settings"
 msgstr "Settings"
 
@@ -24980,7 +24992,7 @@ msgstr "Shorter sentences and everyday words."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:265
-#: src/shell/pages/EpisodeHeaderBar.tsx:29
+#: src/shell/pages/EpisodeHeaderBar.tsx:28
 #: src/shell/pages/MusicLibrary.tsx:195
 msgid "Show"
 msgstr "Show"
@@ -25074,7 +25086,7 @@ msgid "Show keyboard shortcuts"
 msgstr "Show keyboard shortcuts"
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:517
+#: src/shell/Routes.tsx:521
 msgid "Show me around"
 msgstr "Show me around"
 
@@ -26649,7 +26661,7 @@ msgstr "Starts at (seconds)"
 #: src/shell/pages/RepairsPage.tsx:67
 #: src/shell/pages/StatusPage.tsx:37
 #: src/shell/pages/UpdatesPage.tsx:53
-#: src/shell/Routes.tsx:245
+#: src/shell/Routes.tsx:249
 msgid "Status"
 msgstr "Status"
 
@@ -26856,7 +26868,7 @@ msgstr "Stopwatch running"
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:58
-#: src/shell/Routes.tsx:241
+#: src/shell/Routes.tsx:245
 msgid "Storage"
 msgstr "Storage"
 
@@ -27678,7 +27690,7 @@ msgstr "That did not send. Try again."
 #: src/shell/pages/UpdatesPage.tsx:129
 #: src/shell/pages/UpdatesPage.tsx:184
 #: src/shell/pages/UpdatesPage.tsx:187
-#: src/shell/Routes.tsx:443
+#: src/shell/Routes.tsx:447
 #: src/shell/sessionLockContext.tsx:124
 msgid "That did not work"
 msgstr "That did not work"
@@ -28264,7 +28276,7 @@ msgid "setting.ui.activity_seen_at.help"
 msgstr "The date and time this person last opened the activity list, as an ISO string. Items newer than this show as unseen. Set by opening the list, not by editing this directly."
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:27
+#: src/shell/coreLabels.ts:28
 msgid "The details you want MaiPai to remember."
 msgstr "The details you want MaiPai to remember."
 
@@ -29046,7 +29058,7 @@ msgid "The talking character could not be made. Try again."
 msgstr "The talking character could not be made. Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:31
+#: src/shell/coreLabels.ts:32
 msgid "The time, alarms and timers."
 msgstr "The time, alarms and timers."
 
@@ -30325,7 +30337,7 @@ msgstr "Turn this feature off?"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:405
-#: src/shell/Routes.tsx:293
+#: src/shell/Routes.tsx:297
 msgid "Turn trace"
 msgstr "Turn trace"
 
@@ -30551,7 +30563,7 @@ msgid "Under maintenance for {time}"
 msgstr "Under maintenance for {time}"
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:34
+#: src/shell/coreLabels.ts:36
 msgid "Understand and control what you share."
 msgstr "Understand and control what you share."
 
@@ -30834,7 +30846,7 @@ msgstr "Updated {when}"
 #: src/shell/pageHeaderTitle.tsx:102
 #: src/shell/pages/dashboard/Attention.tsx:26
 #: src/shell/pages/UpdatesPage.tsx:78
-#: src/shell/Routes.tsx:243
+#: src/shell/Routes.tsx:247
 msgid "Updates"
 msgstr "Updates"
 
@@ -31133,7 +31145,7 @@ msgstr "Used in chat"
 #: src/apps/settings/UsersSection.tsx:180
 #: src/shell/pageHeaderTitle.tsx:108
 #: src/shell/pages/UsersPage.tsx:12
-#: src/shell/Routes.tsx:248
+#: src/shell/Routes.tsx:252
 msgid "Users"
 msgstr "Users"
 
@@ -31943,7 +31955,7 @@ msgid "What Incognito does"
 msgstr "What Incognito does"
 
 #. js-lingui-explicit-id
-#: src/shell/coreLabels.ts:33
+#: src/shell/coreLabels.ts:35
 msgid "What is being made, what finished and what needs a look."
 msgstr "What is being made, what finished and what needs a look."
 
