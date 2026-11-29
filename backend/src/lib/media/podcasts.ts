@@ -44,6 +44,8 @@ import { applyOps } from "@/lib/transcripts/revisions";
 import type { Result } from "@/lib/result";
 
 const MAX_EPISODES_PER_FEED = 3000;
+/** Only this many of a feed's newest episodes can be "new": a long back catalogue arriving later is stored without auto-downloads or analysis. */
+const NEW_EPISODE_WINDOW = 20;
 const MAX_ENCLOSURE_BYTES = 400 * 1024 * 1024;
 const MAX_ART_BYTES = 2 * 1024 * 1024;
 const DOWNLOAD_TIMEOUT_MS = 15 * 60 * 1000;
@@ -430,7 +432,10 @@ export async function ingestPodcastFeed(feed: FeedRecord, body: string, deps: Po
   let artFileId = db.select({ artwork: mediaItems.artwork }).from(mediaItems).where(and(eq(mediaItems.sourceId, source.id), isNull(mediaItems.deletedAt))).all().map((item) => (item.artwork ? (JSON.parse(item.artwork) as { file_id?: string }).file_id : undefined)).find((id) => id) ?? null;
   if (!artFileId && show.imageUrl) artFileId = await fetchShowArt(source, show.imageUrl, deps, nowMs);
   const freshIds: string[] = [];
+  // ALL-EPISODES-01: the whole back catalogue is stored, but only the newest few count as "new" for auto-download, notices and ad analysis; older ones arrive silently.
+  let position = -1;
   for (const episode of show.episodes) {
+    position++;
     if (archive.has(episode.guid)) continue; // deleted stays gone
     const existing = rowFor(source.id, episode.guid);
     if (existing?.deletedAt) continue;
@@ -440,7 +445,7 @@ export async function ingestPodcastFeed(feed: FeedRecord, body: string, deps: Po
     values.locUrl = episode.enclosureUrl;
     values.locFileId = existing?.locFileId ?? null;
     if (existing) db.update(mediaItems).set({ ...values, id: existing.id }).where(eq(mediaItems.id, existing.id)).run();
-    else { db.insert(mediaItems).values(values).run(); freshIds.push(record.id); }
+    else { db.insert(mediaItems).values(values).run(); if (position < NEW_EPISODE_WINDOW) freshIds.push(record.id); }
     stampMediaById(existing?.id ?? record.id); // RATE-INGEST-01: the stored rating, written with the row
     if (episode.transcriptUrl) {
       // The transcript text lives in the shared Transcript record (CAPTION-01h); this row keeps the publisher address, the Stack job, the summary and takeaways.
