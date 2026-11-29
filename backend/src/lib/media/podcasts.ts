@@ -63,7 +63,7 @@ export async function previewPodcastFeed(actor: PersonRow, address: string, nowM
   try {
     const checked = checkFeedAddress(address);
     if (!checked.ok || checked.url !== address) return { ok: false, status: 404, error: "That show is not available for preview." };
-    const response = await guardedGet(address, routeDeps, () => nowMs, AbortSignal.timeout(8000), { maxRedirects: 5, accept: "application/rss+xml, application/atom+xml, application/feed+json, application/xml, text/xml, */*;q=0.5", bucket: { prefix: "podcast-preview", capacity: 5, refillPerSecond: 1 / 3 } });
+    const response = await guardedGet(address, routeDeps, () => nowMs, AbortSignal.timeout(20000), { maxRedirects: 5, accept: "application/rss+xml, application/atom+xml, application/feed+json, application/xml, text/xml, */*;q=0.5", bucket: { prefix: "podcast-preview", capacity: 5, refillPerSecond: 1 / 3 } });
     if (!response.ok) return { ok: false, status: 502, error: "The show feed did not answer." };
     const body = await response.text();
     const show = parsePodcastFeed(body, nowMs);
