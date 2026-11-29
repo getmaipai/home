@@ -188,7 +188,7 @@
   "frontend/src/shell/library/TranscriptPanel.tsx": 1,
   "frontend/src/shell/library/useSaveAsCharacter.tsx": 1,
   "frontend/src/shell/pages/AllAppsPage.tsx": 1,
-  "frontend/src/shell/pages/ChatPage.tsx": 7,
+  "frontend/src/shell/pages/ChatPage.tsx": 6,
   "frontend/src/shell/pages/chatProjectPageModel.ts": 1,
   "frontend/src/shell/pages/dashboard/HomeShelves.tsx": 2,
   "frontend/src/shell/pages/dashboard/MakeShelf.tsx": 1,

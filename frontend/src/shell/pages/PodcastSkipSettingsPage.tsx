@@ -7,6 +7,7 @@ import { api, type Roster } from "@/lib/api";
 import { Button } from "@maipai/ui/src/dashboard/components/ui/button";
 import { Alert, AlertDescription } from "@maipai/ui/src/dashboard/components/ui/alert";
 import { formatRelative } from "@/lib/format";
+import { isMinor } from "@/lib/audience";
 
 type Choice = "skip" | "mark" | "off" | "inherit";
 const choices: Choice[] = ["skip", "mark", "off", "inherit"];
@@ -88,7 +89,7 @@ export function PodcastSkipSettingsPage({ person, showId, embedded = false }: { 
   if (personValues.isError || household.isError) return <section><Alert variant="destructive"><AlertDescription>{i18n._({ id: "Could not load podcast skip settings. Your saved choices were not changed. Retry or close this page.", message: "Could not load podcast skip settings. Your saved choices were not changed. Retry or close this page." })}</AlertDescription></Alert><Button type="button" variant="outline" onClick={() => { void personValues.refetch(); void household.refetch(); }}>{i18n._({ id: "Retry", message: "Retry" })}</Button></section>;
   if (personValues.isPending) return <p role="status">{i18n._({ id: "Loading podcast skip settings…", message: "Loading podcast skip settings…" })}</p>;
   const isAdmin = person.role === "owner" || person.role === "admin";
-  if (person.age_band !== "adult") return <p className="text-body text-muted-foreground">{i18n._({ id: "Podcast skip choices follow the household settings.", message: "Podcast skip choices follow the household settings." })}</p>;
+  if (isMinor(person)) return <p className="text-body text-muted-foreground">{i18n._({ id: "Podcast skip choices follow the household settings.", message: "Podcast skip choices follow the household settings." })}</p>;
   const people = personValues.data ?? [];
   const homeValues = household.data ?? [];
   const showOverrideMap = (kind: string): Record<string, Choice> => {
@@ -161,6 +162,6 @@ export function PodcastSkipSettingsPage({ person, showId, embedded = false }: { 
 
 export function PodcastShowSkipSettingsAction({ person, showId }: { person: Roster; showId: string }) {
   const navigate = useNavigate();
-  if (person.age_band !== "adult" || (person.role !== "owner" && person.role !== "admin") || !showId) return null;
+  if (isMinor(person) || (person.role !== "owner" && person.role !== "admin") || !showId) return null;
   return <div className="px-4 pb-6"><Button type="button" variant="outline" onClick={() => navigate(`/apps/podcasts/skip?show=${encodeURIComponent(showId)}`, { state: { pageState: { show: showId } } })}>{i18n._({ id: "Skip settings for this show", message: "Skip settings for this show" })}</Button></div>;
 }

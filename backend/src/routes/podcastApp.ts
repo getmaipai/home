@@ -36,6 +36,7 @@ import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
 import { episodeWatchStatus, requestEpisodeAnalysis, retryWatchEpisode, showWatchState } from "@/lib/media/podcastWatch";
 import { episodeAdInfo, recordAdSkip } from "@/lib/media/podcastAdStats";
 import { localSkipChoice, setLocalSkip, skipPlanFor, playbackSkipPlanFor, segmentReviewFor, podcastSkipSummary, correctPodcastSegment, reportMissingPodcastAd, podcastSkipAction, canAnalyseEpisode, pollPodcastSegments, queuePodcastRows, cancelPodcastProcessing, backfillPodcastShow } from "@/lib/media/podcastSegments";
+import { isChildBand } from "@/lib/audience";
 
 
 type DirectoryRow = { id: string; title: string; author: string; summary: string; thumbnail: string | null; feed_url: string; action_label?: string };
@@ -104,7 +105,7 @@ export async function podcastDirectoryRows(person: PersonRow, q: string, scope =
     const found = readable.sort((x, y) => (rank.get(x.id) ?? 0) - (rank.get(y.id) ?? 0)).slice(0, 60);
     const stored = found.map((item) => ({ id: item.id, title: item.title, author: item.artist ?? item.subtitle ?? "", summary: [podcastDate(item.external?.published_at ?? item.added_at), item.subtitle ?? item.artist ?? ""].filter(Boolean).join(" · "), thumbnail: item.artwork ? `/api/media/items/${encodeURIComponent(item.id)}/artwork` : null, feed_url: "" })) as unknown as DirectoryRow[];
     // SEARCH-CACHED-01: episodes of shows opened as a preview lately (not followed) are searched too, with the ids their preview pages use.
-    const cachedHits = band === "child" ? [] : searchStoredEpisodes(previewedEpisodes().map((entry) => ({ title: entry.episode.title, description: entry.episode.description, artist: entry.show, subtitle: null, external: { published_at: entry.episode.publishedAt }, added_at: entry.episode.publishedAt ?? "", entry })), words).slice(0, 30);
+    const cachedHits = isChildBand(band) ? [] : searchStoredEpisodes(previewedEpisodes().map((entry) => ({ title: entry.episode.title, description: entry.episode.description, artist: entry.show, subtitle: null, external: { published_at: entry.episode.publishedAt }, added_at: entry.episode.publishedAt ?? "", entry })), words).slice(0, 30);
     const cached = cachedHits.map(({ entry }) => ({ id: `${encodeURIComponent(entry.address)}#${entry.index}`, title: entry.episode.title, author: entry.show, summary: [podcastDate(entry.episode.publishedAt), entry.show].filter(Boolean).join(" · "), thumbnail: (() => { const art = directoryShowForFeed(entry.address)?.art; return art ? artProxyAddress(art) : null; })(), feed_url: "" })) as unknown as DirectoryRow[];
     // SEARCH-REMOTE-01: Apple's episode search finds episodes of shows we have never opened; a tap opens that show, whose page lists every episode. Off when the directory is off or the words are unsafe for the person's age.
     const seen = new Set([...stored, ...cached].map((row) => `${searchTokens(row.title).join(" ")}|${searchTokens(row.author).join(" ")}`));

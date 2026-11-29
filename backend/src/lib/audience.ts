@@ -22,6 +22,14 @@ export function stricterBand(a: AgeBand, b: AgeBand): AgeBand {
   return RANK[a] <= RANK[b] ? a : b;
 }
 
+export function isChildBand(band: string | null | undefined): boolean {
+  return band === "child";
+}
+
+export function isTeenBand(band: string | null | undefined): boolean {
+  return band === "teen";
+}
+
 export function isMinorBand(band: AgeBand): boolean {
   return band !== "adult";
 }

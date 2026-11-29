@@ -6,6 +6,7 @@ import { useAudioSession } from "@/shell/audioSessionContext";
 import { Badge } from "@maipai/ui/src/ui/badge";
 import { Button } from "@maipai/ui/src/dashboard/components/ui/button";
 import { skipSourceLabel } from "@/shell/skip/skipPlan";
+import { isMinor } from "@/lib/audience";
 
 const segmentKindLabel = (kind: string) => ({ ad: i18n._({ id: "Ad", message: "Ad" }), sponsor: i18n._({ id: "Sponsor", message: "Sponsor" }), bumper: i18n._({ id: "Break bumper", message: "Break bumper" }), selfpromo: i18n._({ id: "Self-promotion", message: "Self-promotion" }), intro: i18n._({ id: "Intro", message: "Intro" }), outro: i18n._({ id: "Outro", message: "Outro" }), recap: i18n._({ id: "Recap", message: "Recap" }), filler: i18n._({ id: "Filler", message: "Filler" }) }[kind] ?? kind);
 const segmentStatusLabel = (status: string) => ({ auto: i18n._({ id: "Automatic", message: "Automatic" }), held: i18n._({ id: "Needs review", message: "Needs review" }), confirmed: i18n._({ id: "Confirmed", message: "Confirmed" }), rejected: i18n._({ id: "Rejected", message: "Rejected" }) }[status] ?? status);
@@ -17,10 +18,10 @@ export function PodcastSegmentsPage({ person, id }: { person: Roster; id: string
   const [markStart, setMarkStart] = useState<number | null>(null);
   const [pendingRange, setPendingRange] = useState<{ start: number; end: number } | null>(null);
   const [message, setMessage] = useState("");
-  const query = useQuery({ queryKey: ["podcast-segments", id], queryFn: () => api.podcastSegments(id), enabled: Boolean(id) && person.age_band === "adult", retry: false });
+  const query = useQuery({ queryKey: ["podcast-segments", id], queryFn: () => api.podcastSegments(id), enabled: Boolean(id) && !isMinor(person), retry: false });
   const correction = useMutation({ mutationFn: (input: { segment_id: string; rejected: boolean }) => api.correctPodcastSegment(id, { record_id: query.data?.record_id ?? "", ...input }), onSuccess: () => { setMessage(i18n._({ id: "Your correction was sent to Stack.", message: "Your correction was sent to Stack." })); void queryClient.invalidateQueries({ queryKey: ["podcast-segments", id] }); }, onError: () => setMessage(i18n._({ id: "Stack could not save that correction. Check that it is online, then try again.", message: "Stack could not save that correction. Check that it is online, then try again." })) });
   const missing = useMutation({ mutationFn: (range: { start: number; end: number }) => api.reportMissingPodcastAd(id, range), onSuccess: () => { setMessage(i18n._({ id: "Missed ad report sent to Stack.", message: "Missed ad report sent to Stack." })); setPendingRange(null); void queryClient.invalidateQueries({ queryKey: ["podcast-segments", id] }); }, onError: () => setMessage(i18n._({ id: "Stack could not save that report. Retry to send the marked range.", message: "Stack could not save that report. Retry to send the marked range." })) });
-  const canReview = person.age_band === "adult";
+  const canReview = !isMinor(person);
   if (!canReview) return null;
   // Nothing is said about ad skipping until there are detected breaks to show: a person who is not using it is not told about a service
   // that is off, still loading, busy or unavailable. Problems show up where a person acts (correcting a break), not as a banner here.

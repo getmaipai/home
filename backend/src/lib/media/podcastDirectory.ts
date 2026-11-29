@@ -2,6 +2,7 @@
 // hub on a person's request only, never in the background. Every request goes through the shared net bucket (a person's pace), a refusal
 // pauses the directory for an hour, and nothing about the household is sent but the search words. Who may use it is decided here.
 import { tryConsume } from "@/lib/rateLimiter";
+import { isChildBand } from "@/lib/audience";
 
 export interface DirectoryShow { id: string; title: string; author: string; feed_url: string; art: string | null; genre: string | null; genre_id?: string; explicit: boolean }
 export type DirectoryResult = { ok: true; shows: DirectoryShow[] } | { ok: false; status: 502; error: string };
@@ -54,7 +55,7 @@ export function directoryAllowed(person: { band: "adult" | "teen" | "child" }, s
 export function podcastDirectoryStatus(person: { band: "adult" | "teen" | "child" }, switches: { enabled: boolean; teens: boolean }): { allowed: boolean; note?: string } {
   const allowed = directoryAllowed(person, switches);
   if (allowed) return { allowed };
-  if (person.band === "child") return { allowed };
+  if (isChildBand(person.band)) return { allowed };
   return { allowed, note: "Online podcast search is off. An admin can turn it on in Settings → Podcasts → Find podcasts online." };
 }
 

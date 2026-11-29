@@ -6,6 +6,7 @@ import { useRemixAsk } from "@/apps/chat/chatRemix";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@maipai/ui/src/dashboard/components/ui/alert-dialog";
 import { Textarea } from "@maipai/ui/src/ui/textarea";
 import { DeleteCancelled } from "@/apps/chat/chatThreadListAdapter";
+import { isMinor } from "@/lib/audience";
 import { currentLocationIfGranted } from "@/lib/currentLocation";
 import { Link, useLocation, useMatch, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -334,7 +335,7 @@ function useChatRuntime(person: Roster, closeSheet: () => void, temporaryNext: b
   }, []);
   // The signed-in payload carries the backend's shared band. Keep model,
   // thinking and temporary-chat controls aligned with the turn gate.
-  const thinkingAllowed = person.age_band === "adult" && canHaveTemporaryChatRole(person.role);
+  const thinkingAllowed = !isMinor(person) && canHaveTemporaryChatRole(person.role);
   const applyConversationThinking = useCallback((value: boolean) => {
     thinkingRef.current = value;
     setThinkingState(value);
@@ -1856,7 +1857,7 @@ export function ChatPage({ person }: { person: Roster }) {
                   temporary={temporaryNext}
                   onEditSend={(_messageId, turnId) => setPendingSupersedes(turnId ?? null)}
                   thinkingModeVisible={thinkingModeVisible}
-                  canUseIncognito={person.age_band === "adult" && canHaveTemporaryChatRole(person.role)}
+                  canUseIncognito={!isMinor(person) && canHaveTemporaryChatRole(person.role)}
                   onOpenSettings={() => navigate("/settings/chat")}
                   openingConversationId={openingConversationId}
                   originConversationId={requestedConversationId}

@@ -5,6 +5,7 @@ import { formatRelative, formatUnit } from "@/lib/format";
 import { formatSkipDuration } from "@/shell/skip/skipPlan";
 import { Card, CardContent, CardHeader, CardTitle } from "@maipai/ui/src/dashboard/components/ui/card";
 import { Alert, AlertDescription } from "@maipai/ui/src/dashboard/components/ui/alert";
+import { isMinor } from "@/lib/audience";
 
 /** A length for a total: "0 min" rather than nothing when no time was counted. */
 export const adTime = (seconds: number): string => formatSkipDuration(seconds) || formatUnit(0, "minute", { maximumFractionDigits: 0 });
@@ -16,7 +17,7 @@ export function PodcastTimeSaved({ person }: { person: Roster }) {
   if (query.isPending) return <p role="status">{i18n._({ id: "Loading ad time", message: "Loading ad time" })}</p>;
   if (query.isError) return <section><Alert variant="destructive"><AlertDescription>{i18n._({ id: "Ad time could not be loaded. Check your connection and reload to try again.", message: "Ad time could not be loaded. Check your connection and reload to try again." })}</AlertDescription></Alert></section>;
   const data = query.data;
-  const canSeeShows = person.age_band === "adult";
+  const canSeeShows = !isMinor(person);
   const played = data?.played, found = data?.found;
   const title = i18n._({ id: "Ads skipped", message: "Ads skipped" });
   if (!data || (!played?.all_time && !found?.seconds)) return <section><Card><CardHeader><CardTitle>{title}</CardTitle></CardHeader><CardContent><p className="text-body text-muted-foreground">{i18n._({ id: "No ads skipped yet. When an episode's ads are found and skipped, the time shows here.", message: "No ads skipped yet. When an episode's ads are found and skipped, the time shows here." })}</p></CardContent></Card></section>;

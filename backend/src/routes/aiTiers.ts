@@ -12,6 +12,7 @@ import { closedAppsLines } from "@/lib/jobs/closeApps";
 import { codingModeReadiness } from "@/lib/codingMode";
 import { isOwnerOrAdmin } from "@/lib/access";
 import { ensureSelfTest } from "@/lib/maxAutoSelfTest";
+import { audienceBand, isTeenBand } from "@/lib/audience";
 
 export const aiTiersRoutes = apiRouter();
 
@@ -53,7 +54,7 @@ const leaseShape = z.object({ state: z.enum(["off", "starting", "held", "releasi
 const leaseView = (person: { id: string; role: string }) => {
   const snap = getChatLease().snapshot();
   const mine = snap.holderId === person.id;
-  return { state: snap.state, held_by_you: mine, pinned: mine && snap.pinned, can_use: person.role !== "teen" && holdsMax(person as never, "chat"), releases_in_seconds: mine ? snap.releasesInSeconds : null, estimates: maxEstimates() };
+  return { state: snap.state, held_by_you: mine, pinned: mine && snap.pinned, can_use: !isTeenBand(audienceBand(person as never)) && holdsMax(person as never, "chat"), releases_in_seconds: mine ? snap.releasesInSeconds : null, estimates: maxEstimates() };
 };
 const leaseGetRoute = createRoute({
   method: "get", path: "/chat-lease", tags: ["AI"], summary: "Whether the big chat model is leased, whether you hold it and whether you may (TIER-HOME-05)",

@@ -8,6 +8,7 @@ import { ProjectSettingsDialog, type ProjectSettingsValue } from "@maipai/ui/src
 import { useNavigate } from "react-router-dom";
 import { api, type ChatFolderView, type Roster } from "@/lib/api";
 import { pendingChatFolderId, setPendingChatFolder, takeCreatedChatFolder } from "@/apps/chat/chatThreadListAdapter";
+import { isChild } from "@/lib/audience";
 
 // PROJECTS-01b (CHAT-PROJECT-01): the person's projects for the kit thread
 // list's projects mode. Data and copy only; the kit draws every row
@@ -67,7 +68,7 @@ export function useChatProjects({ person, temporary, onNewChatStarted, runtime }
   const editing = temporary ? null : folders.find((folder) => folder.id === editingId) ?? null;
   const projects = useMemo<ThreadListProjects | undefined>(() => {
     if (temporary) return undefined;
-    const canManage = person.role !== "child";
+    const canManage = !isChild(person);
     const allManage = folders.length > 0 && folders.every((folder) => folder.access === "manage");
     const allEditable = folders.length > 0 && folders.every((folder) => folder.access === "manage" || folder.access === "edit");
     return {

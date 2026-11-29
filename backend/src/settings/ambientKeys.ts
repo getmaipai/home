@@ -1,5 +1,5 @@
 import { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
-import { audienceBand, isAdultBand } from "@/lib/audience";
+import { audienceBand, isAdultBand, isGuestRole } from "@/lib/audience";
 import type { PersonRow } from "@/types";
 
 export const DEVICE_AMBIENT_KEY = "device.ambient";
@@ -11,7 +11,7 @@ export const AMBIENT_SETTINGS_KEYS = [
 export function ambientAllowedFor(deviceId: string, person: PersonRow | null, options: { householdEnabled: unknown; deviceMode: unknown; deviceKind: string }): boolean {
   void deviceId;
   const band = audienceBand(person);
-  return options.householdEnabled === true && (options.deviceMode === "continual" || options.deviceMode === "on_demand") && (options.deviceKind === "robot" || options.deviceKind === "hub" || options.deviceKind === "pod") && !!person && person.role !== "guest" && isAdultBand(band);
+  return options.householdEnabled === true && (options.deviceMode === "continual" || options.deviceMode === "on_demand") && (options.deviceKind === "robot" || options.deviceKind === "hub" || options.deviceKind === "pod") && !!person && !isGuestRole(person.role) && isAdultBand(band);
 }
 
 /** The live "listening" sign (SCENE-02c, rule A1: a sign, never a history). True while the device switch and the
