@@ -8,7 +8,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { getIcon } from "@maipai/ui/src/icons";
 import { api, request } from "@/lib/api";
 
-const BackIcon = getIcon("chevron-left");
 const MoreIcon = getIcon("more-horizontal");
 
 type Item = { id: string; show_id?: string; subtitle?: string; queued?: boolean; saved?: boolean };
@@ -23,10 +22,10 @@ export function EpisodeHeaderBar({ id }: { id: string }) {
   const row = item.data;
   const run = async (path: string, body: Record<string, unknown>) => { try { await post(path, body); } finally { await queryClient.invalidateQueries({ queryKey: key }); } };
   return (
-    <div data-slot="episode-header-bar" className="flex min-w-0 items-center gap-1 px-4 pt-2">
+    <div data-slot="episode-header-bar" className="flex min-w-0 items-center gap-1 px-4 pt-2 max-sm:pl-16">
       {row.show_id ? (
         <Button asChild variant="ghost" size="sm">
-          <Link className="min-w-0 truncate font-semibold text-primary" to={`/apps/podcasts/show?id=${encodeURIComponent(row.show_id)}`} state={{ pageState: { id: row.show_id } }}><BackIcon aria-hidden="true" />{row.subtitle || i18n._({ id: "Show", message: "Show" })}</Link>
+          <Link className="min-w-0 truncate font-semibold text-primary max-sm:hidden" to={`/apps/podcasts/show?id=${encodeURIComponent(row.show_id)}`} state={{ pageState: { id: row.show_id } }}>{row.subtitle || i18n._({ id: "Show", message: "Show" })}</Link>
         </Button>
       ) : null}
       <DropdownMenu>

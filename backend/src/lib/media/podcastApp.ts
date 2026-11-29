@@ -234,5 +234,5 @@ registerItemView(APP, (person, item, view) => {
   // The Podcast speed setting is the start for a show with neither (the player no longer writes the setting: each show keeps its own).
   const kindSpeed = getPersonSettingValue(person, "audio.speed.podcast");
   const rate = showRateOf(person, source.id) ?? (source.speed || null) ?? (typeof kindSpeed === "number" && kindSpeed > 0 && kindSpeed !== 1 ? kindSpeed : null);
-  return { ...out, ...(skipBindings ? { skip_ranges: skipBindings.ranges, skip_bar: skipBindings.bar, media_id: out.id } : {}), show_id: source.id, ...(rate ? { show_rate: rate } : {}), ...(source.speed ? { speed: source.speed } : {}), skip_intro_s: source.skip_intro_s, skip_outro_s: source.skip_outro_s, ...(summaryFacts ? { facts: summaryFacts } : {}) } as MediaItemView;
+  return { ...out, ...(skipBindings ? { skip_ranges: skipBindings.ranges, skip_bar: skipBindings.bar, media_id: out.id } : {}), show_id: source.id, subtitle_href: `/apps/podcasts/show?id=${encodeURIComponent(source.id)}`, ...(rate ? { show_rate: rate } : {}), ...(source.speed ? { speed: source.speed } : {}), skip_intro_s: source.skip_intro_s, skip_outro_s: source.skip_outro_s, ...(summaryFacts ? { facts: summaryFacts } : {}) } as MediaItemView;
 });
