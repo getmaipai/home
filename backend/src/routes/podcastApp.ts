@@ -380,7 +380,7 @@ export function podcastRoutes() {
     // AD-STATS-01: `ad` is how much ad time the episode holds and how much this person's player has skipped; the episode page and the mini player say it in words.
     const watch = episodeWatchStatus(item.id), full = skipPlanFor(item.id, person);
     const source = allowedSources(person).find((row) => row.id === item.source_id && row.kind === "feed");
-    const canAnalyse = !!source && canAnalyseEpisode(person, { paused: !!source.paused, externalId: db.select({ id: mediaItems.externalId }).from(mediaItems).where(eq(mediaItems.id, item.id)).get()?.id ?? null }, full.state, !!watch);
+    const canAnalyse = !!source && canAnalyseEpisode(person, { paused: !!source.paused, externalId: db.select({ id: mediaItems.externalId }).from(mediaItems).where(eq(mediaItems.id, item.id)).get()?.id ?? null }, full.state, !!watch && watch.phase !== "ready");
     return c.json({ ...plan, watch, ad: { ...episodeAdInfo(full, person.id, item.id), can_analyse: canAnalyse, duration_s: item.duration_s ?? null } }, 200);
   });
   // AD-STATS-01: the player says it skipped (or gave back, with `undone`) the ad break that starts at `start_sec`. The length counted is the plan's.
