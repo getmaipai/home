@@ -14,6 +14,8 @@ describe("origin", () => {
 describe("input from the page", () => {
   test("only the three kinds, small, as JSON", () => {
     expect(inputAllowed('{"t":"pointer","type":"down","x":1,"y":2}')).toBe(true);
+    for (const kind of ["back", "forward", "reload", "stop"]) expect(inputAllowed(`{"t":"${kind}"}`)).toBe(true);
+    expect(inputAllowed('{"t":"resize","width":900,"height":600}')).toBe(true);
     expect(inputAllowed('{"t":"key","type":"char","key":"a","text":"a"}')).toBe(true);
     expect(inputAllowed('{"t":"nav","url":"https://example.com/"}')).toBe(true);
     expect(inputAllowed('{"t":"eval","code":"1"}')).toBe(false);
@@ -30,7 +32,7 @@ describe("input from the page", () => {
 });
 
 describe("pictures to the page", () => {
-  test("a frame over 1 MB is dropped, and frames are dropped while the page is backed up", () => {
+  test("a frame over 1.5 MB is dropped, and frames are dropped while the page is backed up", () => {
     expect(frameAllowed(MAX_FRAME_BYTES, 0)).toBe(true);
     expect(frameAllowed(MAX_FRAME_BYTES + 1, 0)).toBe(false);
     expect(frameAllowed(1000, BACKPRESSURE_BYTES)).toBe(false);

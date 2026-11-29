@@ -15,7 +15,7 @@ export function BrowserPage() {
   const client = useMemo(() => createHomeBrowserClient(), []);
   return (
     <Page title={i18n._({ id: "Browser", message: "Browser" })} hideTitle>
-      <main className="p-4" data-testid="browser-app">
+      <main className="flex min-h-0 flex-1 flex-col p-2" data-testid="browser-app">
         <StackBrowserPage client={client} startAddress={BROWSER_START_ADDRESS} />
       </main>
     </Page>
