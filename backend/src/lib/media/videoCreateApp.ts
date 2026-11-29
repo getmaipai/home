@@ -229,6 +229,11 @@ registerAppPageFill("video", "create", (person, page) => {
     { state: "adv_enhance", label: "Enhance", group: "Advanced", icon: "sparkles", icon_only: true, presentation: "popover", default: "auto", quiet_value: "auto", options: [{ value: "auto", label: "Automatic", note: "Your words are used as written." }] },
   ];
   bar.chips = capChips(allChips as Array<Record<string, unknown>>);
+  // VIDEO-SHOT-CARDS: each shot card chip that survived the cap rides in the submit arguments as `{card_<group>}` so the maker receives the chosen id.
+  if (call?.args) for (const chip of bar.chips as Array<Record<string, unknown>>) {
+    const state = chip.state;
+    if (typeof state === "string" && state.startsWith("card_")) call.args[state] = `{${state}}`;
+  }
   // VIDEO-INPUTS-03: a second picture slot (the clip ends on it) only where the maker reports `end_image`; the kit's `row` slot sits beside the Start picture's field slot.
   const engineNow = peekVideoEngineStatus();
   const refs = Array.isArray(bar.references) ? (bar.references as Array<Record<string, unknown>>).filter((ref) => ref.state !== "end_frame") : [];

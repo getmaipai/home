@@ -16,6 +16,7 @@ import type { StyleStrength } from "@/lib/loras/promptPlan";
 import { screenInputImage, viewerOf } from "@/lib/pictures/ageCheck";
 import sharp from "sharp";
 import { fillTemplateBlanks, resolveTemplate, templateBlanks, templateSettingsFor } from "@/lib/media/templates";
+import { composeShotPrompt, type ShotCard } from "@/lib/media/shotCard";
 import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
 
 /** The most takes one press of Generate makes (the Takes chip offers 1 to 4; a level may cap lower, `MAX_TAKES_BY_TIER`). */
@@ -44,6 +45,14 @@ export function readMakeBody(raw: Record<string, unknown>): { ok: true; body: Ma
   if ((effectivePrompt.length < 3 && !template) || effectivePrompt.length > 1200) return { ok: false, error: "Describe the video in 3 to 1200 characters, then try again." };
   const text = (value: unknown) => (typeof value === "string" ? value.trim().toLowerCase() : "");
   const body: MakeVideoBody = { prompt: effectivePrompt };
+  // VIDEO-SHOT-CARDS: the Create bar's shot chips ride as `card_framing`, `card_camera`, `card_lens`, `card_light`, `card_film_stock`, `card_look`, `card_grade`.
+  // None and unfilled blanks are already "" after `notGiven`; when at least one card is chosen its words join the person's own in the composed prompt.
+  const shotCard: ShotCard = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (!key.startsWith("card_")) continue;
+    if (typeof value === "string" && value) (shotCard as Record<string, string>)[key.slice(5)] = value;
+  }
+  if (Object.keys(shotCard).length > 0) body.prompt = composeShotPrompt({ subject: effectivePrompt, ...shotCard }).prompt;
   if (template) body.template = template;
   // The Create page sends each blank as its own top-level `blank_<name>` argument.
   const flatBlanks = Object.fromEntries(Object.entries(raw).filter(([key, value]) => key.startsWith("blank_") && typeof value === "string" && String(value).trim()).map(([key, value]) => [key.slice(6), String(value).trim().slice(0, 300)]));
