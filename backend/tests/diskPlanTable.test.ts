@@ -16,7 +16,9 @@ describe("the disk plan table shipped with Home", () => {
       const ids = plan.rows.map((row) => row.id);
       expect(new Set(ids).size).toBe(ids.length);
       for (const row of plan.rows) {
-        expect(Number.isInteger(row.installed_bytes) && row.installed_bytes > 0).toBe(true);
+        // A part that ships inside an engine (a bundled model) takes no space of its own, so 0 is a true size; only a model with a download must have bytes.
+        expect(Number.isInteger(row.installed_bytes) && row.installed_bytes >= 0).toBe(true);
+        if (row.download_bytes > 0) expect(row.installed_bytes).toBeGreaterThan(0);
         expect(row.installed_bytes).toBeGreaterThanOrEqual(row.download_bytes - 1);
         for (const engine of row.engines) expect(ids).toContain(engine);
       }
