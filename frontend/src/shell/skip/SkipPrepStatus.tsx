@@ -68,13 +68,14 @@ export function EpisodeSkipPrep({ id }: { id: string }) {
   const line = adLineOf(ad, saved);
   const canPlayClean = !!ad?.can_play_clean && skip.plan?.state === "ready";
   const canAnalyse = !!ad?.can_analyse && !skip.watch;
-  if (!skip.watch && !line && !canPlayClean && !canAnalyse) return null;
+  // The broom says where the ads stand and its sheet has the buttons; this line is only for work in progress or a failure (not "Ready", not the ad total).
+  if (!skip.watch || skip.watch.phase === "ready") return null;
   const start = async (prefix: string, after?: () => void) => {
     try { await host?.onPlay(`${prefix}${id}`, { kind: "podcast_episode" }); after?.(); }
     catch { push(i18n._({ id: "This did not start. Check your connection and try again.", message: "This did not start. Check your connection and try again." })); }
   };
   return <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pt-2" data-testid="episode-ads">
-    <SkipPrepStatus watch={skip.watch} onRetry={() => void skip.retry()} showReady />
+    <SkipPrepStatus watch={skip.watch} onRetry={() => void skip.retry()} />
     {skip.watch?.phase === "waiting" && skip.watch.reason ? <span className="basis-full text-body text-muted-foreground" data-testid="episode-ad-wait">{skip.watch.reason}</span> : null}
     {line ? <span className="text-body text-muted-foreground" data-testid="episode-ad-line">{line}</span> : null}
     {canPlayClean ? <Button type="button" variant="secondary" size="sm" disabled={!host} onClick={() => void start(PLAY_WITHOUT_ADS)}>{i18n._({ id: "Play without ads", message: "Play without ads" })}</Button> : null}

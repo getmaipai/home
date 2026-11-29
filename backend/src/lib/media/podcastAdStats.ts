@@ -116,7 +116,8 @@ export function adStateOf(planState: string, info: EpisodeAdInfo, preparing: boo
   if (preparing) return "scanning";
   if (planState === "ready" || planState === "nothing_found") {
     if (info.found_seconds <= 0) return "clean";
-    return info.will_skip_seconds > 0 || info.skipped_seconds > 0 ? "stripped" : "found";
+    // Stripped means this person's settings skip them now: turning skipping off for an episode makes it "found" again, whatever was skipped before.
+    return info.will_skip_seconds > 0 ? "stripped" : "found";
   }
   return "not_scanned";
 }

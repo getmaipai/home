@@ -34,6 +34,7 @@ export function EpisodeHeaderBar({ id }: { id: string }) {
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => void run("/api/plugins/podcasts/queue", { media_id: id, on: !row.queued })}>{row.queued ? i18n._({ id: "Remove from queue", message: "Remove from queue" }) : i18n._({ id: "Add to queue", message: "Add to queue" })}</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void run("/api/plugins/podcasts/save", { media_id: id, on: !row.saved })}>{row.saved ? i18n._({ id: "Remove the saved copy", message: "Remove the saved copy" }) : i18n._({ id: "Save on the hub", message: "Save on the hub" })}</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => { window.location.assign(`/api/plugins/podcasts/stream/${encodeURIComponent(id)}?download=1`); }}>{i18n._({ id: "Download episode", message: "Download episode" })}</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void run("/api/plugins/podcasts/bookmark", { media_id: id })}>{i18n._({ id: "Bookmark", message: "Bookmark" })}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

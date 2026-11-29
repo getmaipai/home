@@ -8,7 +8,7 @@ export type SkipWatch = { phase: SkipWatchPhase; label: string; percent: number 
 export const skipWatchBusy = (watch: SkipWatch | null | undefined): boolean => !!watch && ["waiting", "downloading", "listening", "finding"].includes(watch.phase);
 /** AD-STATS-01: how much ad time the episode holds and how much this person has skipped in it (seconds); `can_analyse` when an adult may ask for it to be analysed. */
 export type SkipAdInfo = { found_seconds: number; will_skip_seconds: number; skipped_seconds: number; can_play_clean: boolean; can_analyse: boolean; duration_s: number | null };
-export type SkipPlan = { watch?: SkipWatch | null; ad?: SkipAdInfo; state: string; reason?: string | null; ranges: SkipRange[]; modes?: Record<string, SkipMode>; recordId?: string; sourceHash?: string };
+export type SkipPlan = { local?: { off: boolean; rejected: string[] }; watch?: SkipWatch | null; ad?: SkipAdInfo; state: string; reason?: string | null; ranges: SkipRange[]; modes?: Record<string, SkipMode>; recordId?: string; sourceHash?: string };
 
 export type SkipToastBatch = { startedAt: number; savedSeconds: number; undoRange: SkipRange; replayEnd: number };
 export function mergeSkipToast(batch: SkipToastBatch | null, range: SkipRange, now: number): SkipToastBatch {

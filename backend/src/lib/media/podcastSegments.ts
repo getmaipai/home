@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { podcastSegmentLinks, podcastSegmentRecords, attachments, mediaItems, mediaSources } from "@/db/schema";
 import { getStackClient } from "@/lib/stackEngine";
 import { checkShowNow, episodeWatchStatus, syncShowWatch, watchModeFor } from "./podcastWatch";
-import { getHouseholdSettingValue, getSettingValueForPerson } from "@/lib/settings";
+import { getHouseholdSettingValue, getSettingValueForPerson, setValue } from "@/lib/settings";
 import { mediaBandOf } from "@/lib/media/band";
 import { allowedSources } from "./appHost";
 import { adLineFor, adStateOf, episodeAdInfo, householdAdTotals, isAcceptedAdRange } from "./podcastAdStats";
@@ -25,6 +25,36 @@ export function resolvedPodcastPolicies(person: PersonRow, showId: string) {
   })) as Record<PodcastSegmentKind, Exclude<SegmentPolicy, "inherit">>;
 }
 
+// SKIP-LOCAL-01: a person's own choices for one episode, kept in their settings: ads not skipped in it (`off`), and single breaks they marked "not an ad" (`rejected`).
+const LOCAL_KEY = "podcasts.skip.local";
+const LOCAL_KEEP = 200;
+export interface LocalSkipChoice { off: boolean; rejected: string[] }
+type LocalSkipMap = Record<string, { off?: boolean; rejected?: string[] }>;
+function readLocalSkip(person: PersonRow): LocalSkipMap {
+  const raw = getSettingValueForPerson(person.id, LOCAL_KEY);
+  try { const parsed = JSON.parse(typeof raw === "string" ? raw : "{}") as unknown; return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as LocalSkipMap : {}; } catch { return {}; }
+}
+export function localSkipChoice(person: PersonRow, mediaItemId: string): LocalSkipChoice {
+  const entry = readLocalSkip(person)[mediaItemId];
+  return { off: entry?.off === true, rejected: Array.isArray(entry?.rejected) ? entry.rejected.filter((id): id is string => typeof id === "string") : [] };
+}
+/** Turns skipping off or on for one episode, or marks one break not an ad (or an ad again). Returns false when the setting could not be written. */
+export function setLocalSkip(person: PersonRow, mediaItemId: string, change: { off?: boolean; segmentId?: string; rejected?: boolean }): boolean {
+  const map = readLocalSkip(person);
+  const entry = map[mediaItemId] ?? {};
+  if (typeof change.off === "boolean") { if (change.off) entry.off = true; else delete entry.off; }
+  if (change.segmentId) {
+    const set = new Set(entry.rejected ?? []);
+    if (change.rejected) set.add(change.segmentId); else set.delete(change.segmentId);
+    if (set.size) entry.rejected = [...set]; else delete entry.rejected;
+  }
+  delete map[mediaItemId];
+  if (entry.off || entry.rejected?.length) map[mediaItemId] = entry;
+  // The newest choices stay: the map is kept to its last LOCAL_KEEP episodes.
+  const kept = Object.fromEntries(Object.entries(map).slice(-LOCAL_KEEP));
+  return setValue(person, `person:${person.id}`, LOCAL_KEY, JSON.stringify(kept)).ok;
+}
+
 export function skipPlanFor(mediaItemId: string, person: PersonRow) {
   const ownLink = db.select().from(podcastSegmentLinks).where(eq(podcastSegmentLinks.mediaItemId, mediaItemId)).get();
   const item = db.select().from(mediaItems).where(eq(mediaItems.id, mediaItemId)).get();
@@ -39,8 +69,9 @@ export function skipPlanFor(mediaItemId: string, person: PersonRow) {
   const record = MediaSegmentsSchema.safeParse(rawRecord);
   if (!record.success) return { state: "unavailable", reason: "The Stack returned an invalid segment record. Reprocess this saved episode.", ranges: [] };
   const policies = resolvedPodcastPolicies(person, item.sourceId);
-  const ranges = record.data.segments.map((segment) => ({ id: segment.id, kind: segment.kind, startSec: segment.startSec, endSec: segment.endSec, status: segment.status, source: segment.source, confidence: segment.confidence, ...(segment.groupId ? { groupId: segment.groupId } : {}), mode: policies[segment.kind as PodcastSegmentKind] ?? "off" }));
-  return { state: record.data.segments.length ? "ready" : "nothing_found", reason: null, recordId: link.recordId, sourceHash: file.sha256, modes: policies, ranges };
+  const local = localSkipChoice(person, mediaItemId);
+  const ranges = record.data.segments.map((segment) => ({ id: segment.id, kind: segment.kind, startSec: segment.startSec, endSec: segment.endSec, status: local.rejected.includes(segment.id) ? "rejected" as typeof segment.status : segment.status, source: segment.source, confidence: segment.confidence, ...(segment.groupId ? { groupId: segment.groupId } : {}), mode: local.off ? "mark" as const : policies[segment.kind as PodcastSegmentKind] ?? "off" }));
+  return { state: record.data.segments.length ? "ready" : "nothing_found", reason: null, recordId: link.recordId, sourceHash: file.sha256, modes: policies, local, ranges };
 }
 
 /** The Player's two package bindings. Marked ranges remain visible, while only skip-mode ranges are automatic jump candidates. */

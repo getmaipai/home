@@ -14,7 +14,7 @@ test("an episode's ad state follows the plan, the preparation and this person's 
   expect(adStateOf("ready", info(0, 0), false)).toBe("clean");
   expect(adStateOf("ready", info(120, 0), false)).toBe("found");
   expect(adStateOf("ready", info(120, 120), false)).toBe("stripped");
-  expect(adStateOf("ready", info(120, 0, 60), false)).toBe("stripped");
+  expect(adStateOf("ready", info(120, 0, 60), false)).toBe("found");
 });
 
 test("marks: the ad mark is always there, played and saved only when they apply, the count rides on found and stripped", () => {

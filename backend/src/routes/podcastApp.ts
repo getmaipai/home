@@ -35,7 +35,7 @@ import { setShowAutoSave, setShowPlayed, showSaveRows, episodeFields, episodeSor
 import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
 import { episodeWatchStatus, requestEpisodeAnalysis, retryWatchEpisode, showWatchState } from "@/lib/media/podcastWatch";
 import { episodeAdInfo, recordAdSkip } from "@/lib/media/podcastAdStats";
-import { skipPlanFor, playbackSkipPlanFor, segmentReviewFor, podcastSkipSummary, correctPodcastSegment, reportMissingPodcastAd, podcastSkipAction, canAnalyseEpisode, pollPodcastSegments, queuePodcastRows, cancelPodcastProcessing, backfillPodcastShow } from "@/lib/media/podcastSegments";
+import { localSkipChoice, setLocalSkip, skipPlanFor, playbackSkipPlanFor, segmentReviewFor, podcastSkipSummary, correctPodcastSegment, reportMissingPodcastAd, podcastSkipAction, canAnalyseEpisode, pollPodcastSegments, queuePodcastRows, cancelPodcastProcessing, backfillPodcastShow } from "@/lib/media/podcastSegments";
 
 
 type DirectoryRow = { id: string; title: string; author: string; summary: string; thumbnail: string | null; feed_url: string; action_label?: string };
@@ -404,6 +404,18 @@ export function podcastRoutes() {
     try { await correctPodcastSegment(item.id, body.record_id, body.segment_id, body.rejected); return c.json({ ok: true }, 200); }
     catch { return c.json({ error: "The Stack could not save this correction. Check that it is online, then try again." }, 503); }
   });
+  // SKIP-LOCAL-01: this person's own choice for one episode: ads not skipped in it, or one break marked "not an ad".
+  routes.post("/skip-episode", requireAuth, async (c) => {
+    const person = c.get("person");
+    if (mediaBandOf(person) !== "adult") return c.json({ error: NOT_AVAILABLE_HERE }, 403);
+    const body = await jsonBody(c);
+    const item = typeof body.media_id === "string" ? readableIn(person, "podcasts", body.media_id) : null;
+    if (!item) return c.json({ error: "That episode is not in your Podcasts list." }, 404);
+    if (typeof body.segment_id === "string" && typeof body.rejected === "boolean") { if (!setLocalSkip(person, item.id, { segmentId: body.segment_id, rejected: body.rejected })) return c.json({ error: "This choice could not be saved. Try again." }, 422); }
+    else if (typeof body.off === "boolean") { if (!setLocalSkip(person, item.id, { off: body.off })) return c.json({ error: "This choice could not be saved. Try again." }, 422); }
+    else return c.json({ error: "Choose whether ads are skipped in this episode." }, 400);
+    return c.json({ ok: true as const, local: localSkipChoice(person, item.id) }, 200);
+  });
   routes.post("/skip-action", requireAuth, async (c) => {
     const person = c.get("person"), body = await jsonBody(c);
     const mediaId = typeof body.media_id === "string" ? body.media_id : typeof body.id === "string" ? body.id : "";
@@ -489,7 +501,17 @@ const lookupPreferringV4: DnsLookup = async (hostname) => {
     const item = readableIn(person, "podcasts", c.req.param("id"));
     const raw = item ? (item.location as { url?: string }).url : undefined;
     if (!item || item.kind !== "podcast_episode" || !raw || !/^https?:\/\//i.test(raw)) return c.json({ error: "That episode is not available to play. Open the show again." }, 404);
-    return relayEpisode(c, raw.replace(/^http:\/\//i, "https://"));
+    const relayed = await relayEpisode(c, raw.replace(/^http:\/\//i, "https://"));
+    // DOWNLOAD-01: with ?download=1 the same bytes come back as a file the browser saves, named after the episode.
+    if (c.req.query("download") && relayed instanceof Response && relayed.ok) {
+      const name = `${item.title.replace(/[\\/:*?"<>|\n\r]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) || "episode"}`;
+      const type = relayed.headers.get("content-type") ?? "audio/mpeg";
+      const extension = /mp4|m4a|aac/i.test(type) ? "m4a" : /ogg|opus/i.test(type) ? "ogg" : "mp3";
+      const headers = new Headers(relayed.headers);
+      headers.set("content-disposition", `attachment; filename="episode.${extension}"; filename*=UTF-8''${encodeURIComponent(`${name}.${extension}`)}`);
+      return new Response(relayed.body, { status: relayed.status, headers });
+    }
+    return relayed;
   });
 
   routes.get("/transcript/:media_id", requireAuth, async (c, next) => {

@@ -36,12 +36,11 @@ function AdDetailsSheet({ episodeId, onClose }: { episodeId: string; onClose: ()
   const ads = plan ? adRangesOf(plan.ranges) : [];
   // Every break found, including the ones the person turned off, so each can be turned back on.
   const everyAd = plan ? plan.ranges.filter((range) => AD_KINDS.has(range.kind) && range.status !== "held") : [];
-  const skippingAny = ads.length > 0;
-  const setSkipping = async (ranges: readonly SkipRange[], rejected: boolean) => {
-    if (!plan?.recordId) return;
+  const episodeOff = plan?.local?.off === true;
+  const setSkipping = async (change: { off: boolean } | { segment_id: string; rejected: boolean }) => {
     setBusy(true);
     try {
-      for (const range of ranges) for (const segmentId of range.segmentIds?.length ? range.segmentIds : range.id ? [range.id] : []) await api.correctPodcastSegment(episodeId, { record_id: plan.recordId, segment_id: segmentId, rejected });
+      await api.setPodcastEpisodeSkip(episodeId, change);
       window.dispatchEvent(new CustomEvent("podcast-skip-plan-updated"));
     } finally { setBusy(false); }
   };
@@ -68,22 +67,22 @@ function AdDetailsSheet({ episodeId, onClose }: { episodeId: string; onClose: ()
           {everyAd.length > 0 ? (
             <ul className="flex flex-col gap-2" data-slot="ad-detail-list">
               {everyAd.map((range, index) => {
-                const off = range.status === "rejected";
+                const off = range.status === "rejected" || episodeOff;
                 return (
                   <li key={range.id ?? `${range.startSec}-${index}`} className="flex items-center justify-between gap-3">
                     <span className={off ? "flex min-w-0 flex-col opacity-60" : "flex min-w-0 flex-col"}>
                       <span className="text-body tabular-nums">{clock(range.startSec)} – {clock(range.endSec)} <span className="text-muted-foreground">· {formatSkipDuration(range.endSec - range.startSec)}</span></span>
                       <span className="text-caption text-muted-foreground">{skipSourceText(range.source ?? "llm", range.confidence ?? 1)}</span>
                     </span>
-                    <Button type="button" variant="ghost" size="sm" disabled={busy || !plan?.recordId} onClick={() => void setSkipping([range], !off)}>{off ? i18n._({ id: "Skip this", message: "Skip this" }) : i18n._({ id: "Not an ad", message: "Not an ad" })}</Button>
+                    <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void setSkipping({ segment_id: range.id ?? "", rejected: !off })}>{off ? i18n._({ id: "Skip this", message: "Skip this" }) : i18n._({ id: "Not an ad", message: "Not an ad" })}</Button>
                   </li>
                 );
               })}
             </ul>
           ) : null}
-          {everyAd.length > 0 && plan?.recordId ? (
-            <Button type="button" variant="secondary" disabled={busy} onClick={() => void setSkipping(everyAd, skippingAny)}>
-              {skippingAny ? i18n._({ id: "Don't skip ads in this episode", message: "Don't skip ads in this episode" }) : i18n._({ id: "Skip ads in this episode", message: "Skip ads in this episode" })}
+          {everyAd.length > 0 ? (
+            <Button type="button" variant="secondary" disabled={busy} onClick={() => void setSkipping({ off: !episodeOff })}>
+              {episodeOff ? i18n._({ id: "Skip ads in this episode", message: "Skip ads in this episode" }) : i18n._({ id: "Don't skip ads in this episode", message: "Don't skip ads in this episode" })}
             </Button>
           ) : null}
           <div className="flex flex-wrap gap-2">
@@ -119,7 +118,7 @@ export function adMarkOf(plan: SkipPlan | null, watch: SkipWatch | null): Episod
   if (skipWatchBusy(watch)) return { id: "ads", icon: "broom", label: watch?.stage ? `${watch.stage}${typeof watch.progress === "number" && watch.progress > 0 ? ` ${watch.progress}%` : ""}` : i18n._({ id: "Scanning for ads", message: "Scanning for ads" }), tone: "muted", busy: true, ...(typeof watch?.progress === "number" ? { progress: watch.progress } : {}) };
   if (plan.state === "ready" || plan.state === "nothing_found") {
     if (found === 0) return { id: "ads", icon: "broom", label: i18n._({ id: "No ads found", message: "No ads found" }), tone: "muted" };
-    const stripped = (plan.ad?.will_skip_seconds ?? 0) > 0 || (plan.ad?.skipped_seconds ?? 0) > 0;
+    const stripped = (plan.ad?.will_skip_seconds ?? 0) > 0;
     return { id: "ads", icon: "broom", label: stripped ? i18n._({ id: "Ads skipped. Tap for details", message: "Ads skipped. Tap for details" }) : i18n._({ id: "Ads found, not skipped. Tap for details", message: "Ads found, not skipped. Tap for details" }), tone: stripped ? "ok" : "warn", badge: found };
   }
   return { id: "ads", icon: "broom", label: i18n._({ id: "Not scanned for ads. Tap for details", message: "Not scanned for ads. Tap for details" }), tone: "muted", badge: "?" };

@@ -15,7 +15,7 @@ import { newMediaItemId } from "@/lib/id";
 import type { PersonRow } from "@/types";
 import type { MediaSegment, MediaSegmentsRecord } from "@maipai/spec/media/ts/segments.js";
 import type { StackWatch, StackWatchEpisode } from "@/lib/stack/watch";
-import { skipPlanFor, podcastSkipRowFields, podcastSkipSummary } from "./podcastSegments";
+import { skipPlanFor, podcastSkipRowFields, podcastSkipSummary, setLocalSkip, localSkipChoice } from "./podcastSegments";
 import { adLineFor, episodeAdInfo, plainLength, clockLength, recordAdSkip } from "./podcastAdStats";
 import { podcastAdSkips } from "@/db/schema";
 import { withEpisodeFields } from "./podcastParity";
@@ -298,6 +298,21 @@ describe("progress and adopting the Stack's copy", () => {
     await syncShowWatch(SOURCE);
     expect(storedTranscriptForItem(itemId)).toBeNull();
     expect(episodeWatchStatus(itemId)?.label).toBe("Ready");
+  });
+
+  test("a person's own choices for one episode: skipping off marks every break, a break marked not an ad stops being skipped, and both can be undone", async () => {
+    episodes = [ready()];
+    await syncShowWatch(SOURCE);
+    expect(skipPlanFor(itemId, owner)).toMatchObject({ ranges: [{ id: "seg-1", mode: "skip", status: "auto" }] });
+    expect(setLocalSkip(owner, itemId, { off: true })).toBe(true);
+    expect(localSkipChoice(owner, itemId)).toEqual({ off: true, rejected: [] });
+    expect(skipPlanFor(itemId, owner)).toMatchObject({ local: { off: true }, ranges: [{ id: "seg-1", mode: "mark" }] });
+    expect(setLocalSkip(owner, itemId, { off: false })).toBe(true);
+    expect(setLocalSkip(owner, itemId, { segmentId: "seg-1", rejected: true })).toBe(true);
+    expect(skipPlanFor(itemId, owner)).toMatchObject({ ranges: [{ id: "seg-1", mode: "skip", status: "rejected" }] });
+    expect(setLocalSkip(owner, itemId, { segmentId: "seg-1", rejected: false })).toBe(true);
+    expect(skipPlanFor(itemId, owner)).toMatchObject({ ranges: [{ id: "seg-1", status: "auto" }] });
+    expect(localSkipChoice(owner, itemId)).toEqual({ off: false, rejected: [] });
   });
 
   test("a copy that does not match the file hash is refused and can be tried again", async () => {
