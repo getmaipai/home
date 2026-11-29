@@ -128,6 +128,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/video/pages/clips.json` | video | My clips |
 | `backend/packages/video/pages/create.json` | video | Create |
 | `backend/packages/video/pages/drafts.json` | video | Unfinished |
+| `backend/packages/video/pages/edit.json` | video | Edit |
 | `backend/packages/video/pages/family-picks.json` | video | Family Picks |
 | `backend/packages/video/pages/film-maker.json` | video | Film maker |
 | `backend/packages/video/pages/film-render.json` | video | Making your film |
@@ -139,6 +140,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/video/pages/playlist.json` | video | Playlist |
 | `backend/packages/video/pages/playlists.json` | video | Playlists |
 | `backend/packages/video/pages/search.json` | video | Search |
+| `backend/packages/video/pages/settings.json` | video | Settings |
 | `backend/packages/video/pages/studio.json` | video | Studio |
 | `backend/packages/video/pages/swap.json` | video | Swap character |
 | `backend/packages/video/pages/talking-avatar.json` | video | Talking avatar |
