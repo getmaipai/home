@@ -177,7 +177,7 @@ msgid "{checksErrorMessage} Refresh this page and try again."
 msgstr "{checksErrorMessage} Refresh this page and try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:158
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:159
 msgid "{count, plural, one {# ad skipped} other {# ads skipped}} · {saved}"
 msgstr "{count, plural, one {# ad skipped} other {# ads skipped}} · {saved}"
 
@@ -408,7 +408,7 @@ msgid "{count} Episodes"
 msgstr "{count} Episodes"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:52
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:53
 msgid "{count} episodes are ready. New ones are prepared as they come out; the rest play live."
 msgstr "{count} episodes are ready. New ones are prepared as they come out; the rest play live."
 
@@ -1149,7 +1149,7 @@ msgid "{names} {count, plural, one {isn't running} other {aren't running}}"
 msgstr "{names} {count, plural, one {isn't running} other {aren't running}}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/AdminPages.es.test.tsx:118
+#: src/shell/pages/AdminPages.es.test.tsx:120
 #: src/shell/pages/status/StatusIncident.tsx:22
 msgid "{names} {count, plural, one {needs attention} other {need attention}}"
 msgstr "{names} {count, plural, one {needs attention} other {need attention}}"
@@ -1232,7 +1232,7 @@ msgid "{result} hop {id}. To fix: {fix}"
 msgstr "{result} hop {id}. To fix: {fix}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/AdminPages.es.test.tsx:116
+#: src/shell/pages/AdminPages.es.test.tsx:118
 #: src/shell/pages/performance/EnginesHealthBody.tsx:50
 msgid "{roles, plural, one {# role} other {# roles}}, {engines, plural, one {# engine} other {# engines}} -"
 msgstr "{roles, plural, one {# role} other {# roles}}, {engines, plural, one {# engine} other {# engines}} -"
@@ -1334,7 +1334,7 @@ msgid "{time} before: {text}"
 msgstr "{time} before: {text}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastTimeSaved.tsx:35
+#: src/shell/pages/PodcastTimeSaved.tsx:36
 msgid "{time} found"
 msgstr "{time} found"
 
@@ -1345,7 +1345,7 @@ msgid "{time} left"
 msgstr "{time} left"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastTimeSaved.tsx:32
+#: src/shell/pages/PodcastTimeSaved.tsx:33
 msgid "{time} of ads found in {count, plural, one {# analysed episode} other {# analysed episodes}}"
 msgstr "{time} of ads found in {count, plural, one {# analysed episode} other {# analysed episodes}}"
 
@@ -1355,7 +1355,7 @@ msgid "{time} of ads found in its analysed episodes"
 msgstr "{time} of ads found in its analysed episodes"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastTimeSaved.tsx:35
+#: src/shell/pages/PodcastTimeSaved.tsx:36
 msgid "{time} skipped"
 msgstr "{time} skipped"
 
@@ -1620,7 +1620,7 @@ msgid "30 days"
 msgstr "30 days"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:30
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:31
 msgid "30 minutes"
 msgstr "30 minutes"
 
@@ -1687,7 +1687,7 @@ msgid "setting.notifications.telegram.bot_token.help"
 msgstr "A bot token from @BotFather, used to send notifications to Telegram. One bot for the whole household; each person links their own chat below."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:153
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:154
 msgid "A bumper is a short sound or spoken tag around an ad break. One next to a skipped ad goes with it."
 msgstr "A bumper is a short sound or spoken tag around an ad break. One next to a skipped ad goes with it."
 
@@ -1897,7 +1897,7 @@ msgid "setting.home.access_token.help"
 msgstr "A long-lived access token from your Home Assistant profile page, used to control your smart-home devices."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:912
+#: src/shell/pages/ChatPage.tsx:913
 msgid "A new chat always uses one of your companions. Choose a companion to switch."
 msgstr "A new chat always uses one of your companions. Choose a companion to switch."
 
@@ -2146,8 +2146,8 @@ msgid "Activity was not cleared"
 msgstr "Activity was not cleared"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:10
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:15
+#: src/shell/pages/PodcastSegmentsPage.tsx:11
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:16
 msgid "Ad"
 msgstr "Ad"
 
@@ -2167,12 +2167,12 @@ msgid "setting.podcasts.skip.ad.shows.label"
 msgstr "ad show overrides"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:44
+#: src/shell/pages/PodcastSegmentsPage.tsx:45
 msgid "Ad start marked. Listen to its end, then mark the end."
 msgstr "Ad start marked. Listen to its end, then mark the end."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastTimeSaved.tsx:17
+#: src/shell/pages/PodcastTimeSaved.tsx:18
 msgid "Ad time could not be loaded. Check your connection and reload to try again."
 msgstr "Ad time could not be loaded. Check your connection and reload to try again."
 
@@ -2522,22 +2522,22 @@ msgid "api.error.grant_backup_self"
 msgstr "Admins cannot grant themselves backup restore access. Ask the owner to grant it."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:126
+#: src/shell/skip/AdDetailsSheet.tsx:135
 msgid "Ads found, not skipped. Tap for details"
 msgstr "Ads found, not skipped. Tap for details"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:67
+#: src/shell/skip/AdDetailsSheet.tsx:76
 msgid "Ads in this episode"
 msgstr "Ads in this episode"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastTimeSaved.tsx:21
+#: src/shell/pages/PodcastTimeSaved.tsx:22
 msgid "Ads skipped"
 msgstr "Ads skipped"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:126
+#: src/shell/skip/AdDetailsSheet.tsx:135
 msgid "Ads skipped. Tap for details"
 msgstr "Ads skipped. Tap for details"
 
@@ -2924,7 +2924,7 @@ msgid "All synths"
 msgstr "All synths"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastTimeSaved.tsx:28
+#: src/shell/pages/PodcastTimeSaved.tsx:29
 msgid "All time"
 msgstr "All time"
 
@@ -3679,7 +3679,7 @@ msgid "Asked the robot to reach the hub over the tailnet for 10 minutes."
 msgstr "Asked the robot to reach the hub over the tailnet for 10 minutes."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1668
+#: src/shell/pages/ChatPage.tsx:1669
 msgid "Asking the bare model…"
 msgstr "Asking the bare model…"
 
@@ -3749,7 +3749,7 @@ msgstr "Authenticator setup QR code"
 #: src/shell/pages/MusicComposer.tsx:255
 #: src/shell/pages/MusicComposer.tsx:258
 #: src/shell/pages/musicCreateForm.ts:43
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:66
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:67
 msgid "Auto"
 msgstr "Auto"
 
@@ -3779,7 +3779,7 @@ msgid "Auto edit"
 msgstr "Auto edit"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:65
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:66
 msgid "Auto turns it on for a show when an adult who skips ads follows it. Each show can differ."
 msgstr "Auto turns it on for a show when an adult who skips ads follows it. Each show can differ."
 
@@ -3793,7 +3793,7 @@ msgstr "Auto, for example C major"
 #: src/apps/settings/CloseAppsSettings.tsx:97
 #: src/apps/setup/CloseAppsStep.tsx:74
 #: src/apps/setup/CloseAppsStep.tsx:74
-#: src/shell/pages/PodcastSegmentsPage.tsx:11
+#: src/shell/pages/PodcastSegmentsPage.tsx:12
 msgid "Automatic"
 msgstr "Automatic"
 
@@ -4035,13 +4035,13 @@ msgid "Bands could not be loaded. Open this page again."
 msgstr "Bands could not be loaded. Open this page again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1841
+#: src/shell/pages/ChatPage.tsx:1842
 msgid "Bare mode is on"
 msgstr "Bare mode is on"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:867
-#: src/shell/pages/ChatPage.tsx:1666
+#: src/shell/pages/ChatPage.tsx:1667
 msgid "Bare model"
 msgstr "Bare model"
 
@@ -4481,7 +4481,7 @@ msgid "setting.search.brave_api_key.label"
 msgstr "Brave Search key (optional)"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:10
+#: src/shell/pages/PodcastSegmentsPage.tsx:11
 msgid "Break bumper"
 msgstr "Break bumper"
 
@@ -4551,7 +4551,7 @@ msgid "Built-in synth"
 msgstr "Built-in synth"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:15
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:16
 msgid "Bumper"
 msgstr "Bumper"
 
@@ -4685,12 +4685,12 @@ msgstr "Can use it now"
 #: src/apps/setup/StorageStep.tsx:190
 #: src/shell/components/DataTableRowActions.tsx:53
 #: src/shell/pages/ActivityPage.tsx:125
-#: src/shell/pages/ChatPage.tsx:1719
-#: src/shell/pages/ChatPage.tsx:1735
+#: src/shell/pages/ChatPage.tsx:1720
+#: src/shell/pages/ChatPage.tsx:1736
 #: src/shell/pages/CompanionAudienceDialog.tsx:64
 #: src/shell/pages/CompanionsPage.tsx:187
 #: src/shell/pages/FilesPage.tsx:436
-#: src/shell/pages/PodcastSegmentsPage.tsx:44
+#: src/shell/pages/PodcastSegmentsPage.tsx:45
 #: src/shell/pages/settings/SettingField.tsx:149
 #: src/shell/pages/settings/SettingField.tsx:268
 #: src/shell/pages/settings/SettingsRenderer.tsx:179
@@ -5038,7 +5038,7 @@ msgstr "Charles"
 #: src/shell/AmbientCompanionPane.tsx:329
 #: src/shell/coreLabels.ts:8
 #: src/shell/pageHeaderTitle.tsx:96
-#: src/shell/pages/ChatPage.tsx:1789
+#: src/shell/pages/ChatPage.tsx:1790
 #: src/shell/pages/CompanionsPage.tsx:168
 #: src/shell/pages/CompanionsPage.tsx:173
 #: src/shell/pages/personAccessCopy.ts:7
@@ -5221,11 +5221,11 @@ msgid "setting.access.tier.max.option.chat"
 msgstr "Chat replies with full power."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1149
-#: src/shell/pages/ChatPage.tsx:1537
-#: src/shell/pages/ChatPage.tsx:1537
-#: src/shell/pages/ChatPage.tsx:1945
-#: src/shell/pages/ChatPage.tsx:1945
+#: src/shell/pages/ChatPage.tsx:1150
+#: src/shell/pages/ChatPage.tsx:1538
+#: src/shell/pages/ChatPage.tsx:1538
+#: src/shell/pages/ChatPage.tsx:1946
+#: src/shell/pages/ChatPage.tsx:1946
 msgid "Chat settings"
 msgstr "Chat settings"
 
@@ -5829,7 +5829,7 @@ msgid "Choose what each person can use. A feature someone cannot use is simply a
 msgstr "Choose what each person can use. A feature someone cannot use is simply absent for them."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:129
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:130
 msgid "Choose what happens to each kind of break in this show. Use default follows your own choice, then the household's."
 msgstr "Choose what happens to each kind of break in this show. Use default follows your own choice, then the household's."
 
@@ -6084,7 +6084,7 @@ msgid "Claude Code · same key"
 msgstr "Claude Code · same key"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:100
+#: src/shell/skip/AdDetailsSheet.tsx:109
 msgid "Clean ads"
 msgstr "Clean ads"
 
@@ -6197,7 +6197,7 @@ msgid "Cleared {count, plural, one {# saved copy} other {# saved copies}} ({size
 msgstr "Cleared {count, plural, one {# saved copy} other {# saved copies}} ({size}) from {source}."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/AdminPages.es.test.tsx:117
+#: src/shell/pages/AdminPages.es.test.tsx:119
 #: src/shell/pages/StoragePage.tsx:131
 msgid "Cleared {count, plural, one {# saved copy} other {# saved copies}} ({size}) from all sources."
 msgstr "Cleared {count, plural, one {# saved copy} other {# saved copies}} ({size}) from all sources."
@@ -6260,10 +6260,10 @@ msgstr "Clone settings"
 #: src/apps/setup/AwayFromHome.tsx:175
 #: src/shell/AmbientCompanionPane.tsx:271
 #: src/shell/AmbientCompanionPane.tsx:273
-#: src/shell/pages/ChatPage.tsx:1761
+#: src/shell/pages/ChatPage.tsx:1762
 #: src/shell/pages/status/StatusBoard.tsx:114
 #: src/shell/pages/status/StatusBoard.tsx:133
-#: src/shell/skip/AdDetailsSheet.tsx:108
+#: src/shell/skip/AdDetailsSheet.tsx:117
 msgid "Close"
 msgstr "Close"
 
@@ -6583,7 +6583,7 @@ msgid "Companions"
 msgstr "Companions"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1973
+#: src/shell/pages/ChatPage.tsx:1974
 msgid "Compare with the bare model"
 msgstr "Compare with the bare model"
 
@@ -6616,7 +6616,7 @@ msgstr "Computers, phones, the internet, software, artificial intelligence, gadg
 #: src/apps/code/SessionTabs.tsx:31
 #: src/apps/settings/TwoStepSignInSection.tsx:50
 #: src/shell/components/DataTableRowActions.tsx:57
-#: src/shell/pages/PodcastSegmentsPage.tsx:42
+#: src/shell/pages/PodcastSegmentsPage.tsx:43
 #: src/shell/pages/settings/HouseSettings.tsx:50
 #: src/shell/pages/settings/SettingsRenderer.tsx:189
 #: src/shell/pages/UpdatesPage.tsx:202
@@ -6639,7 +6639,7 @@ msgid "Confirm this change to make the automatically locked pictures visible aga
 msgstr "Confirm this change to make the automatically locked pictures visible again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:11
+#: src/shell/pages/PodcastSegmentsPage.tsx:12
 msgid "Confirmed"
 msgstr "Confirmed"
 
@@ -6868,9 +6868,9 @@ msgstr "Conversation with {name}"
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:328
-#: src/shell/pages/ChatPage.tsx:1541
-#: src/shell/pages/ChatPage.tsx:1942
-#: src/shell/pages/ChatPage.tsx:1945
+#: src/shell/pages/ChatPage.tsx:1542
+#: src/shell/pages/ChatPage.tsx:1943
+#: src/shell/pages/ChatPage.tsx:1946
 msgid "Conversations"
 msgstr "Conversations"
 
@@ -6900,7 +6900,7 @@ msgid "Copy"
 msgstr "Copy"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1760
+#: src/shell/pages/ChatPage.tsx:1761
 #: src/shell/pages/TurnErrorDetails.tsx:94
 msgid "Copy details"
 msgstr "Copy details"
@@ -7092,7 +7092,7 @@ msgid "Could not continue this side chat. Try again."
 msgstr "Could not continue this side chat. Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1567
+#: src/shell/pages/ChatPage.tsx:1568
 #: src/shell/pages/MicTestPage.tsx:50
 msgid "Could not copy. Select the text instead."
 msgstr "Could not copy. Select the text instead."
@@ -7113,9 +7113,9 @@ msgid "Could not delete that command."
 msgstr "Could not delete that command."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatProjects.tsx:90
-#: src/apps/chat/chatProjects.tsx:172
-#: src/shell/pages/ChatPage.tsx:1270
+#: src/apps/chat/chatProjects.tsx:91
+#: src/apps/chat/chatProjects.tsx:173
+#: src/shell/pages/ChatPage.tsx:1271
 #: src/shell/pages/ProjectsPage.tsx:127
 msgid "Could not delete that project. Try again."
 msgstr "Could not delete that project. Try again."
@@ -7136,7 +7136,7 @@ msgid "Could not delete the voice sample."
 msgstr "Could not delete the voice sample."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:965
+#: src/shell/pages/ChatPage.tsx:966
 msgid "Could not delete this chat. Try again."
 msgstr "Could not delete this chat. Try again."
 
@@ -7302,7 +7302,7 @@ msgid "Could not load pets."
 msgstr "Could not load pets."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:88
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:89
 msgid "Could not load podcast skip settings. Your saved choices were not changed. Retry or close this page."
 msgstr "Could not load podcast skip settings. Your saved choices were not changed. Retry or close this page."
 
@@ -7559,7 +7559,7 @@ msgid "Could not make a copy. Check your connection and try again."
 msgstr "Could not make a copy. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatProjects.tsx:138
+#: src/apps/chat/chatProjects.tsx:139
 #: src/shell/pages/ProjectsPage.tsx:107
 msgid "Could not make that project. Try again."
 msgstr "Could not make that project. Try again."
@@ -7694,7 +7694,7 @@ msgid "Could not remove those people. Check your connection and try again."
 msgstr "Could not remove those people. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:957
+#: src/shell/pages/ChatPage.tsx:958
 msgid "Could not rename this chat. Try again."
 msgstr "Could not rename this chat. Try again."
 
@@ -7769,7 +7769,7 @@ msgid "Could not save"
 msgstr "Could not save"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:101
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:102
 msgid "Could not save {key}. Check your connection and try again."
 msgstr "Could not save {key}. Check your connection and try again."
 
@@ -7800,7 +7800,7 @@ msgid "Could not save that change. Check your connection and try again."
 msgstr "Could not save that change. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatProjects.tsx:161
+#: src/apps/chat/chatProjects.tsx:162
 #: src/shell/pages/ProjectsPage.tsx:117
 msgid "Could not save that project. Try again."
 msgstr "Could not save that project. Try again."
@@ -7837,9 +7837,9 @@ msgid "Could not save the voice matching setting. Try again."
 msgstr "Could not save the voice matching setting. Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:331
-#: src/shell/pages/ChatPage.tsx:371
-#: src/shell/pages/ChatPage.tsx:522
+#: src/shell/pages/ChatPage.tsx:332
+#: src/shell/pages/ChatPage.tsx:372
+#: src/shell/pages/ChatPage.tsx:523
 msgid "Could not save this chat's settings. Try again."
 msgstr "Could not save this chat's settings. Try again."
 
@@ -8018,9 +8018,9 @@ msgid "Could not update reminders."
 msgstr "Could not update reminders."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatProjects.tsx:101
-#: src/shell/pages/ChatPage.tsx:1251
-#: src/shell/pages/ChatPage.tsx:1261
+#: src/apps/chat/chatProjects.tsx:102
+#: src/shell/pages/ChatPage.tsx:1252
+#: src/shell/pages/ChatPage.tsx:1262
 #: src/shell/pages/ProjectsPage.tsx:192
 msgid "Could not update that project. Try again."
 msgstr "Could not update that project. Try again."
@@ -8087,12 +8087,12 @@ msgid "setting.chat.specifics_check.label"
 msgstr "Count unsupported specifics in replies"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastTimeSaved.tsx:30
+#: src/shell/pages/PodcastTimeSaved.tsx:31
 msgid "Counted from the ad breaks your household's players skipped while someone listened."
 msgstr "Counted from the ad breaks your household's players skipped while someone listened."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastTimeSaved.tsx:33
+#: src/shell/pages/PodcastTimeSaved.tsx:34
 msgid "Counted from the ads found in saved episodes, whether or not anyone played them."
 msgstr "Counted from the ads found in saved episodes, whether or not anyone played them."
 
@@ -8702,7 +8702,7 @@ msgid "Delete all samples"
 msgstr "Delete all samples"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1721
+#: src/shell/pages/ChatPage.tsx:1722
 msgid "Delete chat and {media}"
 msgstr "Delete chat and {media}"
 
@@ -8736,7 +8736,7 @@ msgid "Delete this alarm?"
 msgstr "Delete this alarm?"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1715
+#: src/shell/pages/ChatPage.tsx:1716
 msgid "Delete this chat?"
 msgstr "Delete this chat?"
 
@@ -8816,7 +8816,7 @@ msgid "Describe it, pick a sound, press Make. Your songs, bands and albums stay 
 msgstr "Describe it, pick a sound, press Make. Your songs, bands and albums stay on this Home."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1733
+#: src/shell/pages/ChatPage.tsx:1734
 msgid "Describe the changes to this {kind}"
 msgstr "Describe the changes to this {kind}"
 
@@ -8862,7 +8862,7 @@ msgid "Describe the task, for example: fix the failing test in the thermostat co
 msgstr "Describe the task, for example: fix the failing test in the thermostat code."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1731
+#: src/shell/pages/ChatPage.tsx:1732
 msgid "Describe what you want changed. The original stays."
 msgstr "Describe what you want changed. The original stays."
 
@@ -8916,7 +8916,7 @@ msgid "Details"
 msgstr "Details"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1567
+#: src/shell/pages/ChatPage.tsx:1568
 msgid "Details copied."
 msgstr "Details copied."
 
@@ -8926,7 +8926,7 @@ msgid "Detect speakers"
 msgstr "Detect speakers"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:37
+#: src/shell/pages/PodcastSegmentsPage.tsx:38
 msgid "Detected breaks"
 msgstr "Detected breaks"
 
@@ -9102,7 +9102,7 @@ msgid "setting.tools.timer.mode.option_label.do"
 msgstr "Do"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1961
+#: src/shell/pages/ChatPage.tsx:1962
 #: src/shell/pages/FilesPage.tsx:166
 msgid "Document"
 msgstr "Document"
@@ -9144,7 +9144,7 @@ msgid "setting.notifications.file_shared.muted_senders.label"
 msgstr "Don't notify me about shares from"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:89
+#: src/shell/skip/AdDetailsSheet.tsx:98
 msgid "Don't skip ads in this episode"
 msgstr "Don't skip ads in this episode"
 
@@ -9815,7 +9815,7 @@ msgid "Environment"
 msgstr "Environment"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:36
+#: src/shell/pages/PodcastSegmentsPage.tsx:37
 msgid "Episode segments"
 msgstr "Episode segments"
 
@@ -9882,7 +9882,7 @@ msgid "setting.tts.voice_id.option_label.eve"
 msgstr "Eve"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:30
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:31
 msgid "Every 6 hours"
 msgstr "Every 6 hours"
 
@@ -9912,7 +9912,7 @@ msgid "Every earlier version is kept, so it can be brought back."
 msgstr "Every earlier version is kept, so it can be brought back."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:30
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:31
 msgid "Every hour"
 msgstr "Every hour"
 
@@ -9927,7 +9927,7 @@ msgid "setting.synths.real_people.option.all"
 msgstr "Every one is allowed."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1842
+#: src/shell/pages/ChatPage.tsx:1843
 msgid "Every reply in this conversation is the bare model - no persona, routing, packages, or quality guards."
 msgstr "Every reply in this conversation is the bare model - no persona, routing, packages, or quality guards."
 
@@ -10367,7 +10367,7 @@ msgid "Fill in at least one thing to change."
 msgstr "Fill in at least one thing to change."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:10
+#: src/shell/pages/PodcastSegmentsPage.tsx:11
 msgid "Filler"
 msgstr "Filler"
 
@@ -10433,9 +10433,9 @@ msgid "Find a show"
 msgstr "Find a show"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:47
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:64
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:66
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:48
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:65
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:67
 msgid "Find ads before you press play"
 msgstr "Find ads before you press play"
 
@@ -10482,7 +10482,7 @@ msgid "Finding articles…"
 msgstr "Finding articles…"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:154
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:155
 msgid "Finding shows"
 msgstr "Finding shows"
 
@@ -10816,7 +10816,7 @@ msgid "For example: 96"
 msgstr "For example: 96"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1733
+#: src/shell/pages/ChatPage.tsx:1734
 msgid "For example: make it night time, add a red hat"
 msgstr "For example: make it night time, add a red hat"
 
@@ -10826,12 +10826,12 @@ msgid "For example: slower, acoustic, with a warm piano"
 msgstr "For example: slower, acoustic, with a warm piano"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:132
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:133
 msgid "For me"
 msgstr "For me"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:132
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:133
 msgid "For the household"
 msgstr "For the household"
 
@@ -11375,8 +11375,8 @@ msgid "Get a one-time code"
 msgstr "Get a one-time code"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:44
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:49
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:45
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:50
 msgid "Get new episodes ready"
 msgstr "Get new episodes ready"
 
@@ -11391,7 +11391,7 @@ msgid "Get the score"
 msgstr "Get the score"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:61
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:62
 msgid "Getting episodes ready"
 msgstr "Getting episodes ready"
 
@@ -11651,7 +11651,7 @@ msgid "setting.music.library_sort.option.creator"
 msgstr "Grouped by artist or creator."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1657
+#: src/shell/pages/ChatPage.tsx:1658
 msgid "Guard:"
 msgstr "Guard:"
 
@@ -13493,7 +13493,7 @@ msgid "Ingestion"
 msgstr "Ingestion"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:16
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:17
 msgid "Inherit"
 msgstr "Inherit"
 
@@ -13757,8 +13757,8 @@ msgid "setting.status.internet_probe.tcp_port.label"
 msgstr "Internet check port"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:10
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:15
+#: src/shell/pages/PodcastSegmentsPage.tsx:11
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:16
 msgid "Intro"
 msgstr "Intro"
 
@@ -13978,7 +13978,7 @@ msgid "Keep"
 msgstr "Keep"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1720
+#: src/shell/pages/ChatPage.tsx:1721
 msgid "Keep {media}"
 msgstr "Keep {media}"
 
@@ -14408,7 +14408,7 @@ msgid "Label exports are made only when an operator runs the export tool. Names 
 msgstr "Label exports are made only when an operator runs the export tool. Names are replaced, and exports stay until someone deletes them."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/AdminPages.es.test.tsx:115
+#: src/shell/pages/AdminPages.es.test.tsx:117
 #: src/shell/pages/PerformancePage.tsx:167
 msgid "Label harvest ({turns, plural, one {# turn} other {# turns}})"
 msgstr "Label harvest ({turns, plural, one {# turn} other {# turns}})"
@@ -14540,8 +14540,8 @@ msgid "Last probe:"
 msgstr "Last probe:"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:158
-#: src/shell/pages/PodcastTimeSaved.tsx:36
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:159
+#: src/shell/pages/PodcastTimeSaved.tsx:37
 msgid "Last processed {when}"
 msgstr "Last processed {when}"
 
@@ -14717,7 +14717,7 @@ msgid "setting.ease.word_help.does"
 msgstr "Lets a person press a word to see what it means."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:156
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:157
 msgid "Lets adults find and follow shows. Only the words you type are sent."
 msgstr "Lets adults find and follow shows. Only the words you type are sent."
 
@@ -15384,7 +15384,7 @@ msgid "Loading activity…"
 msgstr "Loading activity…"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastTimeSaved.tsx:16
+#: src/shell/pages/PodcastTimeSaved.tsx:17
 msgid "Loading ad time"
 msgstr "Loading ad time"
 
@@ -15532,7 +15532,7 @@ msgid "Loading podcast categories"
 msgstr "Loading podcast categories"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:89
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:90
 msgid "Loading podcast skip settings…"
 msgstr "Loading podcast skip settings…"
 
@@ -15808,8 +15808,8 @@ msgid "area.Look and ease"
 msgstr "Look and ease"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:69
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:71
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:70
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:72
 msgid "Look for new episodes"
 msgstr "Look for new episodes"
 
@@ -16357,7 +16357,7 @@ msgid "Make Inspired voice"
 msgstr "Make Inspired voice"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1736
+#: src/shell/pages/ChatPage.tsx:1737
 msgid "Make it"
 msgstr "Make it"
 
@@ -16644,7 +16644,7 @@ msgid "setting.tts.voice_id.option_label.marius"
 msgstr "Marius"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:16
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:17
 msgid "Mark"
 msgstr "Mark"
 
@@ -16725,7 +16725,7 @@ msgid "Mark all-ages"
 msgstr "Mark all-ages"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:32
+#: src/shell/pages/PodcastSegmentsPage.tsx:33
 msgid "Mark an end time after the start time, then send the range."
 msgstr "Mark an end time after the start time, then send the range."
 
@@ -16735,7 +16735,7 @@ msgid "Mark ready"
 msgstr "Mark ready"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:44
+#: src/shell/pages/PodcastSegmentsPage.tsx:45
 msgid "Marked range cleared."
 msgstr "Marked range cleared."
 
@@ -17003,7 +17003,7 @@ msgstr "Microphone access is unavailable. Check your browser permission and try 
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:273
-#: src/shell/pages/ChatPage.tsx:1748
+#: src/shell/pages/ChatPage.tsx:1749
 msgid "Microphone help"
 msgstr "Microphone help"
 
@@ -17149,12 +17149,12 @@ msgid "setting.host.guard.metal_minutes.label"
 msgstr "Minutes of graphics failure before a restart"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:22
+#: src/shell/pages/PodcastSegmentsPage.tsx:23
 msgid "Missed ad report sent to Stack."
 msgstr "Missed ad report sent to Stack."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:44
+#: src/shell/pages/PodcastSegmentsPage.tsx:45
 msgid "Missed an ad"
 msgstr "Missed an ad"
 
@@ -17200,7 +17200,7 @@ msgid "area.Model per job"
 msgstr "Model per job"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1659
+#: src/shell/pages/ChatPage.tsx:1660
 msgid "Model:"
 msgstr "Model:"
 
@@ -17630,7 +17630,7 @@ msgid "Name the album and say how it sounds. Home adds the cover and the songs i
 msgstr "Name the album and say how it sounds. Home adds the cover and the songs in chat."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatProjects.tsx:144
+#: src/apps/chat/chatProjects.tsx:145
 msgid "Name the project and set its icon and instructions."
 msgstr "Name the project and set its icon and instructions."
 
@@ -17763,7 +17763,7 @@ msgid "Needs restart"
 msgstr "Needs restart"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:11
+#: src/shell/pages/PodcastSegmentsPage.tsx:12
 msgid "Needs review"
 msgstr "Needs review"
 
@@ -17889,7 +17889,7 @@ msgid "New alarm"
 msgstr "New alarm"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1528
+#: src/shell/pages/ChatPage.tsx:1529
 msgid "New chat"
 msgstr "New chat"
 
@@ -17915,7 +17915,7 @@ msgid "New cover art"
 msgstr "New cover art"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:52
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:53
 msgid "New episodes are prepared as they come out. Until one is ready it plays live, without skipping."
 msgstr "New episodes are prepared as they come out. Until one is ready it plays live, without skipping."
 
@@ -17955,7 +17955,7 @@ msgid "New PIN"
 msgstr "New PIN"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/chatProjects.tsx:143
+#: src/apps/chat/chatProjects.tsx:144
 msgid "New project"
 msgstr "New project"
 
@@ -18154,7 +18154,7 @@ msgid "No activity for {name} yet."
 msgstr "No activity for {name} yet."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:124
+#: src/shell/skip/AdDetailsSheet.tsx:133
 msgid "No ads found"
 msgstr "No ads found"
 
@@ -18164,7 +18164,7 @@ msgid "No ads found in this episode."
 msgstr "No ads found in this episode."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastTimeSaved.tsx:22
+#: src/shell/pages/PodcastTimeSaved.tsx:23
 msgid "No ads skipped yet. When an episode's ads are found and skipped, the time shows here."
 msgstr "No ads skipped yet. When an episode's ads are found and skipped, the time shows here."
 
@@ -18239,7 +18239,7 @@ msgid "No book for children or teens is removed."
 msgstr "No book for children or teens is removed."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:43
+#: src/shell/pages/PodcastSegmentsPage.tsx:44
 msgid "No breaks were found in this episode."
 msgstr "No breaks were found in this episode."
 
@@ -18462,7 +18462,7 @@ msgid "no recent use"
 msgstr "no recent use"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/AdminPages.es.test.tsx:119
+#: src/shell/pages/AdminPages.es.test.tsx:121
 #: src/shell/pages/status/StatusApps.tsx:56
 msgid "No recent use: {count, plural, one {# service} other {# services}}"
 msgstr "No recent use: {count, plural, one {# service} other {# services}}"
@@ -18794,7 +18794,7 @@ msgid "Not allowed"
 msgstr "Not allowed"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:81
+#: src/shell/skip/AdDetailsSheet.tsx:90
 msgid "Not an ad"
 msgstr "Not an ad"
 
@@ -18896,7 +18896,7 @@ msgid "Not scanned for ads yet. Clean ads downloads the episode, reads it and fi
 msgstr "Not scanned for ads yet. Clean ads downloads the episode, reads it and finds the ads."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:128
+#: src/shell/skip/AdDetailsSheet.tsx:137
 msgid "Not scanned for ads. Tap for details"
 msgstr "Not scanned for ads. Tap for details"
 
@@ -19075,7 +19075,7 @@ msgid "Nothing shared yet."
 msgstr "Nothing shared yet."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:158
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:159
 msgid "Nothing skipped yet."
 msgstr "Nothing skipped yet."
 
@@ -19175,10 +19175,10 @@ msgstr "off"
 #: src/apps/settings/SafetyChangesSection.tsx:13
 #: src/lib/settingCopy.ts:42
 #: src/shell/pages/dashboard/ArrangeHome.tsx:106
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:16
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:42
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:49
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:66
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:17
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:43
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:50
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:67
 #: src/shell/pages/status/StatusComponents.tsx:159
 msgid "Off"
 msgstr "Off"
@@ -19459,7 +19459,7 @@ msgid "setting.engines.vision.choice.option.off"
 msgstr "Off: Home will not use photo understanding."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:53
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:54
 msgid "Off: nothing is downloaded or checked for this show. Episodes play live."
 msgstr "Off: nothing is downloaded or checked for this show. Episodes play live."
 
@@ -19571,9 +19571,9 @@ msgstr "on"
 #: src/apps/settings/RobotBody.tsx:214
 #: src/apps/settings/SafetyChangesSection.tsx:13
 #: src/lib/settingCopy.ts:41
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:42
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:49
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:66
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:43
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:50
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:67
 msgid "On"
 msgstr "On"
 
@@ -19711,7 +19711,7 @@ msgid "Once · {weekday}"
 msgstr "Once · {weekday}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:30
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:31
 msgid "Once a day"
 msgstr "Once a day"
 
@@ -19853,7 +19853,7 @@ msgid "area.Online radio and podcasts"
 msgstr "Online radio and podcasts"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:157
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:158
 msgid "Only an admin can change whether people can find shows in the directory."
 msgstr "Only an admin can change whether people can find shows in the directory."
 
@@ -19893,7 +19893,7 @@ msgid "Only if an adult sets it up on purpose, for a specific app or device you 
 msgstr "Only if an adult sets it up on purpose, for a specific app or device you choose."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:70
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:71
 msgid "Only shows with this turned on are checked."
 msgstr "Only shows with this turned on are checked."
 
@@ -20271,12 +20271,12 @@ msgid "Other running timers"
 msgstr "Other running timers"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1974
+#: src/shell/pages/ChatPage.tsx:1975
 msgid "Our reply beside the same model with no routing, packages, persona or guards"
 msgstr "Our reply beside the same model with no routing, packages, persona or guards"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1645
+#: src/shell/pages/ChatPage.tsx:1646
 msgid "Ours"
 msgstr "Ours"
 
@@ -20291,8 +20291,8 @@ msgid "Outbound connections"
 msgstr "Outbound connections"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:10
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:15
+#: src/shell/pages/PodcastSegmentsPage.tsx:11
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:16
 msgid "Outro"
 msgstr "Outro"
 
@@ -20476,7 +20476,7 @@ msgid "Password"
 msgstr "Password"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1943
+#: src/shell/pages/ChatPage.tsx:1944
 msgid "Past conversations"
 msgstr "Past conversations"
 
@@ -20632,7 +20632,7 @@ msgid "Person"
 msgstr "Person"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1660
+#: src/shell/pages/ChatPage.tsx:1661
 msgid "Persona in effect:"
 msgstr "Persona in effect:"
 
@@ -21334,7 +21334,7 @@ msgid "setting.ui.enrollment_sounds.help"
 msgstr "Play soft sounds during face enrollment as the camera finds your face, then a chime when a photo is taken."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:42
+#: src/shell/pages/PodcastSegmentsPage.tsx:43
 msgid "Play this range"
 msgstr "Play this range"
 
@@ -21344,7 +21344,7 @@ msgid "Play voice sample"
 msgstr "Play voice sample"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:95
+#: src/shell/skip/AdDetailsSheet.tsx:104
 #: src/shell/skip/SkipPrepStatus.tsx:81
 msgid "Play without ads"
 msgstr "Play without ads"
@@ -21430,12 +21430,12 @@ msgid "setting.podcasts.auto_download_max_gb.label"
 msgstr "Podcast downloads limit (GB)"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:121
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:122
 msgid "Podcast settings"
 msgstr "Podcast settings"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:91
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:92
 msgid "Podcast skip choices follow the household settings."
 msgstr "Podcast skip choices follow the household settings."
 
@@ -22108,8 +22108,8 @@ msgid "setting.synths.real_people_allowed.label"
 msgstr "Real-person synths a parent allowed"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:10
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:15
+#: src/shell/pages/PodcastSegmentsPage.tsx:11
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:16
 msgid "Recap"
 msgstr "Recap"
 
@@ -22265,7 +22265,7 @@ msgid "Refresh Trash"
 msgstr "Refresh Trash"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:11
+#: src/shell/pages/PodcastSegmentsPage.tsx:12
 msgid "Rejected"
 msgstr "Rejected"
 
@@ -22347,7 +22347,7 @@ msgid "Remix and edit"
 msgstr "Remix and edit"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1730
+#: src/shell/pages/ChatPage.tsx:1731
 msgid "Remix this {kind}"
 msgstr "Remix this {kind}"
 
@@ -22960,8 +22960,8 @@ msgstr "Off, Home's own engine does this. Turn on only after the Stack has been 
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
 #: src/apps/settings/StackChanInstallDialog.tsx:147
 #: src/shell/GlobalMiniPlayer.tsx:168
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:88
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:158
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:89
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:159
 #: src/shell/pages/settings/HouseSettings.tsx:47
 #: src/shell/pages/settings/HouseSettings.tsx:47
 #: src/shell/pages/settings/HouseSettings.tsx:47
@@ -22969,7 +22969,7 @@ msgid "Retry"
 msgstr "Retry"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:44
+#: src/shell/pages/PodcastSegmentsPage.tsx:45
 msgid "Retry missed-ad report"
 msgstr "Retry missed-ad report"
 
@@ -23410,7 +23410,7 @@ msgid "Route taken"
 msgstr "Route taken"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1653
+#: src/shell/pages/ChatPage.tsx:1654
 msgid "Route:"
 msgstr "Route:"
 
@@ -23431,7 +23431,7 @@ msgid "Rows per page:"
 msgstr "Rows per page:"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1656
+#: src/shell/pages/ChatPage.tsx:1657
 msgid "Rules fired:"
 msgstr "Rules fired:"
 
@@ -23467,7 +23467,7 @@ msgid "Run the test"
 msgstr "Run the test"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1651
+#: src/shell/pages/ChatPage.tsx:1652
 msgid "Rung:"
 msgstr "Rung:"
 
@@ -23646,7 +23646,7 @@ msgstr "Save your backup key"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicSpeechPage.tsx:80
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:125
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:126
 #: src/shell/pages/settings/HouseSettings.tsx:47
 #: src/shell/pages/WikipediaPage.tsx:91
 #: src/shell/pages/WikipediaPage.tsx:92
@@ -23894,7 +23894,7 @@ msgstr "Scan this code with an authenticator app, then enter the 6-digit code it
 
 #. js-lingui-explicit-id
 #: src/shell/skip/AdDetailsSheet.tsx:55
-#: src/shell/skip/AdDetailsSheet.tsx:122
+#: src/shell/skip/AdDetailsSheet.tsx:131
 msgid "Scanning for ads"
 msgstr "Scanning for ads"
 
@@ -24053,8 +24053,8 @@ msgid "Search articles"
 msgstr "Search articles"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1538
-#: src/shell/pages/ChatPage.tsx:1945
+#: src/shell/pages/ChatPage.tsx:1539
+#: src/shell/pages/ChatPage.tsx:1946
 msgid "Search chats"
 msgstr "Search chats"
 
@@ -24162,7 +24162,7 @@ msgid "Search table rows"
 msgstr "Search table rows"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:156
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:157
 msgid "Search the public podcast directory"
 msgstr "Search the public podcast directory"
 
@@ -24398,8 +24398,8 @@ msgid "setting.chat.model_id.label"
 msgstr "Selected chat model"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:10
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:15
+#: src/shell/pages/PodcastSegmentsPage.tsx:11
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:16
 msgid "Self-promotion"
 msgstr "Self-promotion"
 
@@ -24430,7 +24430,7 @@ msgid "api.error.file_edit_nothing"
 msgstr "Send a new name or a keep setting, then save again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:44
+#: src/shell/pages/PodcastSegmentsPage.tsx:45
 msgid "Send marked range"
 msgstr "Send marked range"
 
@@ -25038,7 +25038,7 @@ msgid "Show archived ({count})"
 msgstr "Show archived ({count})"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1828
+#: src/shell/pages/ChatPage.tsx:1829
 msgid "Show conversations"
 msgstr "Show conversations"
 
@@ -25489,7 +25489,7 @@ msgstr "Skills added to this home"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/dashboard/GettingStarted.tsx:32
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:16
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:17
 msgid "Skip"
 msgstr "Skip"
 
@@ -25579,7 +25579,7 @@ msgid "setting.podcasts.skip.bumpers_with_ads.help"
 msgstr "Skip a bumper when it is grouped with an adjacent skipped ad."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:89
+#: src/shell/skip/AdDetailsSheet.tsx:98
 msgid "Skip ads in this episode"
 msgstr "Skip ads in this episode"
 
@@ -25589,7 +25589,7 @@ msgid "Skip ads this time"
 msgstr "Skip ads this time"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:153
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:154
 msgid "Skip bumpers with ads"
 msgstr "Skip bumpers with ads"
 
@@ -25599,7 +25599,7 @@ msgid "setting.podcasts.skip.bumpers_with_ads.label"
 msgstr "Skip bumpers with ads"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:130
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:131
 msgid "Skip jumps over the break. Mark shows it on the progress bar and lets you skip with one tap. Off leaves it alone."
 msgstr "Skip jumps over the break. Mark shows it on the progress bar and lets you skip with one tap. Off leaves it alone."
 
@@ -25619,17 +25619,17 @@ msgid "Skip settings"
 msgstr "Skip settings"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:121
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:122
 msgid "Skip settings for {show}"
 msgstr "Skip settings for {show}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:165
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:166
 msgid "Skip settings for this show"
 msgstr "Skip settings for this show"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:81
+#: src/shell/skip/AdDetailsSheet.tsx:90
 msgid "Skip this"
 msgstr "Skip this"
 
@@ -26320,8 +26320,8 @@ msgid "Spoken version, if different (optional)"
 msgstr "Spoken version, if different (optional)"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:10
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:15
+#: src/shell/pages/PodcastSegmentsPage.tsx:11
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:16
 msgid "Sponsor"
 msgstr "Sponsor"
 
@@ -26366,17 +26366,17 @@ msgid "Stack contract:"
 msgstr "Stack contract:"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:21
+#: src/shell/pages/PodcastSegmentsPage.tsx:22
 msgid "Stack could not save that correction. Check that it is online, then try again."
 msgstr "Stack could not save that correction. Check that it is online, then try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:22
+#: src/shell/pages/PodcastSegmentsPage.tsx:23
 msgid "Stack could not save that report. Retry to send the marked range."
 msgstr "Stack could not save that report. Retry to send the marked range."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:158
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:159
 msgid "Stack is offline. Retry to reload this show summary."
 msgstr "Stack is offline. Retry to reload this show summary."
 
@@ -26574,6 +26574,7 @@ msgstr "starting"
 #: src/shell/pages/status/StatusComponents.tsx:44
 #: src/shell/pages/status/StatusComponents.tsx:46
 #: src/shell/pages/status/StatusComponents.tsx:120
+#: src/shell/skip/SkipPrepStatus.tsx:15
 msgid "Starting"
 msgstr "Starting"
 
@@ -28146,7 +28147,7 @@ msgid "The backup from {backupDate} will replace everything in MaiPai Home the n
 msgstr "The backup from {backupDate} will replace everything in MaiPai Home the next time it starts. Nothing has changed yet. Restart MaiPai Home to finish{value}."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1671
+#: src/shell/pages/ChatPage.tsx:1672
 msgid "The bare reply was refused by the same safety pass a real turn uses."
 msgstr "The bare reply was refused by the same safety pass a real turn uses."
 
@@ -28301,7 +28302,7 @@ msgid "setting.music.dj.does"
 msgstr "The DJ talks between songs."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1962
+#: src/shell/pages/ChatPage.tsx:1963
 msgid "The document from this reply"
 msgstr "The document from this reply"
 
@@ -29280,7 +29281,7 @@ msgid "setting.coding.thinking_budget.label"
 msgstr "Thinking tokens per request"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1658
+#: src/shell/pages/ChatPage.tsx:1659
 msgid "Thinking:"
 msgstr "Thinking:"
 
@@ -29350,7 +29351,7 @@ msgid "failure.prompt_limit.carry_offer.minor"
 msgstr "This chat is really long now. Tap New chat and I'll bring along what we talked about."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1716
+#: src/shell/pages/ChatPage.tsx:1717
 msgid "This chat made {media}. Delete them too, or keep them in your Library? Deleted files wait in Trash for 30 days."
 msgstr "This chat made {media}. Delete them too, or keep them in your Library? Deleted files wait in Trash for 30 days."
 
@@ -29512,7 +29513,7 @@ msgid "This makes a new voice based on the recording. It is not a copy of the vo
 msgstr "This makes a new voice based on the recording. It is not a copy of the voice."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastTimeSaved.tsx:27
+#: src/shell/pages/PodcastTimeSaved.tsx:28
 msgid "This month"
 msgstr "This month"
 
@@ -29647,12 +29648,12 @@ msgid "This session ran out of its budget. Start a new session to carry on."
 msgstr "This session ran out of its budget. Start a new session to carry on."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:121
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:122
 msgid "this show"
 msgstr "this show"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:158
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:159
 msgid "This show"
 msgstr "This show"
 
@@ -29738,12 +29739,12 @@ msgid "This voice engine has one built-in voice. To give this synth another, add
 msgstr "This voice engine has one built-in voice. To give this synth another, add a voice from a short recording in Settings, Voices."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:42
+#: src/shell/pages/PodcastSegmentsPage.tsx:43
 msgid "This was wrong"
 msgstr "This was wrong"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastTimeSaved.tsx:26
+#: src/shell/pages/PodcastTimeSaved.tsx:27
 msgid "This week"
 msgstr "This week"
 
@@ -30025,7 +30026,7 @@ msgid "Tour targets not found"
 msgstr "Tour targets not found"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1650
+#: src/shell/pages/ChatPage.tsx:1651
 msgid "Trace"
 msgstr "Trace"
 
@@ -30181,7 +30182,7 @@ msgstr "Trigger phrase, e.g. \"movie night\""
 #: src/shell/pages/MusicLibrary.tsx:183
 #: src/shell/pages/musicSongStatus.tsx:37
 #: src/shell/pages/settings/WebSearchSettings.tsx:103
-#: src/shell/skip/AdDetailsSheet.tsx:105
+#: src/shell/skip/AdDetailsSheet.tsx:114
 #: src/shell/skip/SkipPrepStatus.tsx:35
 msgid "Try again"
 msgstr "Try again"
@@ -30958,8 +30959,8 @@ msgid "setting.generation.styles.civitai.label"
 msgstr "Use Civitai"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:48
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:148
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:49
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:149
 msgid "Use default"
 msgstr "Use default"
 
@@ -31220,8 +31221,8 @@ msgid "Using a password? Tap \"Use a password instead\"."
 msgstr "Using a password? Tap \"Use a password instead\"."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:48
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:148
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:49
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:149
 msgid "Using default: {value}"
 msgstr "Using default: {value}"
 
@@ -31510,7 +31511,7 @@ msgid "Voice cloning will no longer be able to use this token."
 msgstr "Voice cloning will no longer be able to use this token."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1770
+#: src/shell/pages/ChatPage.tsx:1771
 msgid "Voice conversation"
 msgstr "Voice conversation"
 
@@ -31525,7 +31526,7 @@ msgid "Voice for this synth"
 msgstr "Voice for this synth"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:483
+#: src/shell/pages/ChatPage.tsx:484
 #: src/shell/useSideChat.tsx:57
 msgid "Voice input needs a one-time download that hasn't finished on this hub yet."
 msgstr "Voice input needs a one-time download that hasn't finished on this hub yet."
@@ -31646,7 +31647,6 @@ msgstr "Wait for the end of a sentence before replying"
 #: src/shell/activityRows.tsx:13
 #: src/shell/pages/musicSongStatus.tsx:30
 #: src/shell/pages/status/StatusComponents.tsx:159
-#: src/shell/skip/SkipPrepStatus.tsx:15
 msgid "Waiting"
 msgstr "Waiting"
 
@@ -32470,7 +32470,7 @@ msgid "Whole word"
 msgstr "Whole word"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSkipSettingsPage.tsx:131
+#: src/shell/pages/PodcastSkipSettingsPage.tsx:132
 msgid "Whose settings"
 msgstr "Whose settings"
 
@@ -33109,7 +33109,7 @@ msgid "Your character will appear here"
 msgstr "Your character will appear here"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ChatPage.tsx:1513
+#: src/shell/pages/ChatPage.tsx:1514
 msgid "Your chats will show up here."
 msgstr "Your chats will show up here."
 
@@ -33181,7 +33181,7 @@ msgid "setting.content.own_ceiling.web.label"
 msgstr "Your content level for web search"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastSegmentsPage.tsx:21
+#: src/shell/pages/PodcastSegmentsPage.tsx:22
 msgid "Your correction was sent to Stack."
 msgstr "Your correction was sent to Stack."
 
