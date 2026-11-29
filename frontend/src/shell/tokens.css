@@ -750,8 +750,11 @@ body {
     display: none;
   }
   html:has([data-slot="player"][data-immersive="true"]) [data-slot="rail-body"],
-  html:has([data-slot="player"][data-immersive="true"]) [data-slot="rail-body"] > div {
+  html:has([data-slot="player"][data-immersive="true"]) [data-slot="rail-body"] > div,
+  html:has([data-slot="player"][data-immersive="true"]) [data-slot="package-app-frame"] > div,
+  html:has([data-slot="player"][data-immersive="true"]) [data-slot="schema-page-body"] {
     padding-top: 0;
+    padding-bottom: 0;
   }
   html:has([data-slot="phone-nav"]):has([data-slot="global-mini-player"]) [data-slot="rail-body"] {
     padding-bottom: calc(7rem + env(safe-area-inset-bottom));
