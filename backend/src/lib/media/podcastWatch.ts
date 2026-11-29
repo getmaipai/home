@@ -25,6 +25,7 @@ import type { PersonRow } from "@/types";
 import { mediaBandOf } from "./band";
 import { createFetchedFileFromResponse, removeFetchedFile } from "./fetchedFiles";
 import { PODCAST_SEGMENT_PIPELINE_VERSION } from "./podcastSegmentPolicy";
+import { insertTranscript, storedTranscriptForItem } from "@/lib/transcripts/store";
 
 export type WatchMode = "on" | "off";
 const MAX_COPY_BYTES = 400 * 1024 * 1024;
@@ -395,6 +396,7 @@ export async function adoptEpisode(sourceId: string, guid: string): Promise<"ado
     if (!record) return "waiting";
     const accepted = storeSegmentRecord(item.id, sha, record);
     if (!accepted.ok) { mark({ state: "failed", reason: accepted.error, fixAction: "retry" }); return "failed"; }
+    await keepTranscript(item.id, sha, source.ownerPersonId);
     // The person's request is answered; with the show's skipping Off, the watch opened for it can now be closed.
     mark({ adopted: true, requested: false });
     if (row.requested && watchModeFor(sourceId) !== "on") queueWatchReconcile();
@@ -411,6 +413,19 @@ export function sharedSegmentRecord(value: unknown): unknown {
   if (!value || typeof value !== "object" || Array.isArray(value)) return value;
   const { route: _stackRoute, ...shared } = value as Record<string, unknown>;
   return shared;
+}
+
+/** TRANSCRIPT-HANDOFF-01: the Stack holds the words it heard in memory for a while after an analysis; Home keeps them with the person's data, so the Transcript button has the text. Never fails an adoption. */
+async function keepTranscript(mediaItemId: string, sha: string, ownerPersonId: string | null): Promise<void> {
+  try {
+    if (storedTranscriptForItem(mediaItemId)) return;
+    const client = getStackClient();
+    if (!client.segmentTranscript || !ownerPersonId) return;
+    const owner = db.select().from(people).where(eq(people.id, ownerPersonId)).get();
+    const words = await client.segmentTranscript(sha);
+    if (!owner || !words || words.length === 0) return;
+    insertTranscript(owner, { itemId: mediaItemId, language: "en", segments: words.map((word, index) => ({ id: `s${index + 1}`, start: word.start, end: word.end, text: word.text })), provenance: { engine: "stack-stt", model_id: "parakeet-tdt-0.6b-v2", source_kind: "generated" } });
+  } catch { /* the transcript is a convenience; the ad analysis already stands */ }
 }
 
 /** Store the Stack's segment record under the copy's file hash and link it to the episode, as the skip plan reads it. */

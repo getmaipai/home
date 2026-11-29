@@ -216,6 +216,8 @@ export interface StackClient {
   fetchSegmentSource?(sha256: string, opts?: { signal?: AbortSignal; timeoutMs?: number }): Promise<Response>;
   /** GET /stack/v1/segments/{sha256}: the segment record for a file hash, or null when none. */
   segmentRecord?(sha256: string, opts?: { signal?: AbortSignal }): Promise<unknown | null>;
+  /** GET /stack/v1/segments/{sha256}/transcript: the timed words of an analysed file, held in the Stack's memory for a while after the analysis; null when it no longer holds them. */
+  segmentTranscript?(sha256: string, opts?: { signal?: AbortSignal }): Promise<Array<{ start: number; end: number; text: string }> | null>;
   /** GET /stack/v1/events: holds the feed open and calls `onEvent` for each `watch.*` frame until the signal aborts or the connection ends (then it resolves; the caller reconnects). */
   watchEvents?(onEvent: (event: StackWatchEvent) => void, opts: { signal: AbortSignal }): Promise<void>;
   job(id: string, opts?: { signal?: AbortSignal }): Promise<StackJob>;
@@ -603,6 +605,10 @@ export function createStackClient(options: StackClientOptions = {}): StackClient
     fetchSegmentSource: (sha256, opts) => call(`/stack/v1/segments/${encodeURIComponent(sha256)}/source`, { method: "GET" }, async (res) => res, { signal: opts?.signal, timeoutMs: opts?.timeoutMs ?? 120_000 }),
     segmentRecord: async (sha256, opts) => {
       try { return (await call(`/stack/v1/segments/${encodeURIComponent(sha256)}`, { method: "GET" }, async (res) => json<{ record?: unknown }>(res), opts)).record ?? null; }
+      catch (error) { if (error instanceof StackError && error.status === 404) return null; throw error; }
+    },
+    segmentTranscript: async (sha256, opts) => {
+      try { return (await call(`/stack/v1/segments/${encodeURIComponent(sha256)}/transcript`, { method: "GET" }, async (res) => json<{ segments?: Array<{ start: number; end: number; text: string }> }>(res), opts)).segments ?? null; }
       catch (error) { if (error instanceof StackError && error.status === 404) return null; throw error; }
     },
     watchEvents: async (onEvent, opts) => {

@@ -1,4 +1,5 @@
 // AD-SKIP-WATCH-01: Home's half of the Stack watch service, against a scripted fake Stack client (no network, no Stack).
+import { storedTranscriptForItem } from "@/lib/transcripts/store";
 import { beforeEach, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
@@ -40,6 +41,7 @@ let unlisted: StackWatchEpisode[];
 /** False plays a Stack from before its list also carried the asked-for older episodes. */
 let listsAsked: boolean;
 let hasRecord: boolean;
+let transcriptWords: Array<{ start: number; end: number; text: string }> | null = null;
 let sourceBytes: Uint8Array;
 let extraSegments: MediaSegment[] = [];
 
@@ -64,7 +66,7 @@ beforeEach(async () => {
   itemId = newMediaItemId();
   db.insert(mediaItems).values({ id: itemId, kind: "podcast_episode", title: "Episode 1", sourceId: SOURCE, externalId: "ep1", locUrl: "https://pod.example.com/ep1.mp3", mediaType: "audio/mpeg", playable: "original", chapters: "[]", subtitles: "[]", locatorKind: "url", bandOk: "adult", advisoryExplicit: false, addedAt: stamp, createdAt: stamp, hlc: "1:0:fixture04", provenance: "test" } as never).run();
   extraSegments = [];
-  reachable = true; calls = []; watches = new Map(); episodes = []; unlisted = []; listsAsked = true; hasRecord = true; sourceBytes = BYTES;
+  reachable = true; calls = []; watches = new Map(); episodes = []; unlisted = []; listsAsked = true; hasRecord = true; transcriptWords = null; sourceBytes = BYTES;
   __setStackClientForTests({
     registerWatch: async (body: { feedUrl: string; intervalMin?: number; backfill?: number }) => {
       calls.push(`register ${body.feedUrl} every ${body.intervalMin} newest ${body.backfill}`);
@@ -90,6 +92,7 @@ beforeEach(async () => {
     },
     fetchSegmentSource: async (sha: string) => { calls.push(`source ${sha.slice(0, 6)}`); return new Response(sourceBytes, { headers: { "content-type": "audio/mpeg" } }); },
     segmentRecord: async (sha: string) => { calls.push(`record ${sha.slice(0, 6)}`); return hasRecord ? record(sha) : null; },
+    segmentTranscript: async () => transcriptWords,
   } as never);
 });
 
@@ -277,6 +280,23 @@ describe("progress and adopting the Stack's copy", () => {
     expect(episodeWatchStatus(itemId)?.label).toBe("Finding ads");
     hasRecord = true;
     await syncShowWatch(SOURCE);
+    expect(episodeWatchStatus(itemId)?.label).toBe("Ready");
+  });
+
+  test("the transcript the Stack still holds is kept with the person's data when the episode is adopted", async () => {
+    transcriptWords = [{ start: 0, end: 3, text: "Welcome to the show." }, { start: 3, end: 6, text: "Brought to you by a sponsor." }];
+    episodes = [ready()];
+    await syncShowWatch(SOURCE);
+    const kept = storedTranscriptForItem(itemId);
+    expect(kept?.segments.map((segment) => segment.text)).toEqual(["Welcome to the show.", "Brought to you by a sponsor."]);
+    expect(kept?.provenance.source_kind).toBe("generated");
+  });
+
+  test("an adoption does not fail when the Stack no longer holds the transcript", async () => {
+    transcriptWords = null;
+    episodes = [ready()];
+    await syncShowWatch(SOURCE);
+    expect(storedTranscriptForItem(itemId)).toBeNull();
     expect(episodeWatchStatus(itemId)?.label).toBe("Ready");
   });
 
