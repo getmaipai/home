@@ -142,14 +142,14 @@ registerAppPageFill("image", "create", (person, page) => {
     shelf.item_meta_field = "meta";
     shelf.item_progress_field = "progress";
     shelf.making_field = "making";
-    shelf.poll_while = { field: "making", values: ["yes"] };
+    shelf.poll_while = { field: "making", values: ["true"] };
   }
   if (call?.args) {
     call.args.template = "{template}";
     if (blankNames.size) call.args.blanks = Object.fromEntries([...blankNames].map((name) => [name, `{blank_${name}}`]));
   }
   const chips = pictureFragmentChips(person);
-  if (chips.length === 0) { bar.chips = [...existing, templateChip]; return; }
+  if (chips.length === 0) { bar.chips = [...existing, templateChip, ...advancedPlaceholderChips()]; return; }
   for (const item of existing) if (item && typeof item === "object") {
     const chip = item as Record<string, unknown>;
     if (chip.state === "shape") {
@@ -161,7 +161,7 @@ registerAppPageFill("image", "create", (person, page) => {
     }
     if (chip.state === "count") { chip.group = "Pictures"; chip.icon = "layers"; chip.icon_only = true; }
   }
-  bar.chips = [...existing, templateChip, ...chips.map((chip) => ({ state: chip.id, label: chip.label, group: "Style", icon: chip.id.startsWith("look_") ? "palette" : "sparkles", icon_only: true, presentation: "popover", default: "none", quiet_value: "none", options: chip.options }))];
+  bar.chips = [...existing, templateChip, ...chips.map((chip) => ({ state: chip.id, label: chip.label, group: "Style", icon: chip.id.startsWith("look_") ? "palette" : "sparkles", icon_only: true, presentation: "popover", default: "none", quiet_value: "none", options: chip.options })), ...advancedPlaceholderChips()];
   if (call?.args) for (const chip of chips) call.args[chip.id] = `{${chip.id}}`;
 });
 registerAppPageFill("image", "index", (_person, page) => {
@@ -171,8 +171,7 @@ registerAppPageFill("image", "index", (_person, page) => {
   shelf.item_meta_field = "meta";
   shelf.item_progress_field = "progress";
   shelf.making_field = "making";
-  shelf.making_field = "making";
-  shelf.poll_while = { field: "making", values: ["yes"] };
+  shelf.poll_while = { field: "making", values: ["true"] };
 });
 registerAppPageFill("image", "recent", (_person, page) => {
   const shelf = findRecentShelf(page.body);
@@ -181,7 +180,7 @@ registerAppPageFill("image", "recent", (_person, page) => {
   shelf.item_meta_field = "meta";
   shelf.item_progress_field = "progress";
   shelf.making_field = "making";
-  shelf.poll_while = { field: "making", values: ["yes"] };
+  shelf.poll_while = { field: "making", values: ["true"] };
 });
 registerAppPageFill("image", "creations", (_person, page) => {
   const shelf = findRecentShelf(page.body);
@@ -190,8 +189,24 @@ registerAppPageFill("image", "creations", (_person, page) => {
   shelf.item_meta_field = "meta";
   shelf.item_progress_field = "progress";
   shelf.making_field = "making";
-  shelf.poll_while = { field: "making", values: ["yes"] };
+  shelf.poll_while = { field: "making", values: ["true"] };
 });
+/** IMG-CREATE-ADV: the Advanced group on Create. Five quiet icon-only chips, each a popover with one plain
+ * option saying what happens today. They hold state only; none of them rides in the submit args yet. */
+function advancedPlaceholderChips(): Array<Record<string, unknown>> {
+  const chip = (state: string, label: string, icon: string, note: string): Record<string, unknown> => ({
+    state, label, group: "Advanced", icon, icon_only: true,
+    presentation: "popover", default: "auto", quiet_value: "auto",
+    options: [{ value: "auto", label: "Automatic", note }],
+  });
+  return [
+    chip("adv_model", "Model", "cpu", "Picked from your quality level."),
+    chip("adv_size", "Size", "ratio", "Set by the Shape chip."),
+    chip("adv_steps", "Steps", "gauge", "Set by the quality level."),
+    chip("adv_seed", "Seed", "dice-5", "A new random seed each time."),
+    chip("adv_negative", "Avoid", "ban", "Describe what to leave out in the box for now."),
+  ];
+}
 function findRecentShelf(value: unknown): Record<string, unknown> | undefined {
   if (Array.isArray(value)) { for (const item of value) { const hit = findRecentShelf(item); if (hit) return hit; } return undefined; }
   if (!value || typeof value !== "object") return undefined;
