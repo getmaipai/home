@@ -21,7 +21,10 @@ export function PodcastShowToolbar() {
   const filter = read("filter", "all");
   const choose = (key: string, value: string) => {
     const next: Record<string, unknown> = { ...Object.fromEntries(query), ...arrived, [key]: value };
-    navigate(`${location.pathname}${location.search}`, { replace: true, state: { ...(location.state as object | null), pageState: next } });
+    // The address changes with the choice: the shell reads the address as the truth, so a choice that left the old one behind was put back (Oldest to Newest did nothing).
+    const params = new URLSearchParams(location.search);
+    params.set(key, value);
+    navigate(`${location.pathname}?${params.toString()}`, { replace: true, state: { ...(location.state as object | null), pageState: next } });
   };
   const filters: Option[] = [{ value: "all", label: t("All episodes") }, { value: "unplayed", label: t("Unplayed") }];
   const orders: Option[] = [{ value: "latest", label: t("Newest") }, { value: "oldest", label: t("Oldest") }, { value: "top", label: t("Top") }, { value: "seasons", label: t("Seasons") }];
