@@ -195,8 +195,9 @@ export function podcastSkipRowFields(mediaItemId: string, person: PersonRow, dur
   const watch = episodeWatchStatus(mediaItemId);
   const adFields = {
     ad_line: adLineFor(info, durationS, person), can_play_clean: info.can_play_clean,
-    ad_state: adStateOf(fullPlan.state, info, !!watch && watch.phase !== "ready" && watch.phase !== "failed"), ad_count: info.found_count, ad_stage: watch?.stage ?? "", ad_progress: typeof watch?.progress === "number" ? watch.progress : "",
-    can_analyse: canAnalyseEpisode(person, { paused: source.paused, externalId: item?.externalId ?? null }, fullPlan.state, !!watch),
+    ad_state: adStateOf(fullPlan.state, info, !!watch && watch.phase !== "ready"), ad_count: info.found_count, ad_stage: watch?.stage ?? "", ad_progress: typeof watch?.progress === "number" ? watch.progress : "",
+    // A watch that says "ready" while Home holds no plan for the episode (the copy was never taken over) is not work in progress: Clean ads can ask again.
+    can_analyse: canAnalyseEpisode(person, { paused: source.paused, externalId: item?.externalId ?? null }, fullPlan.state, !!watch && watch.phase !== "ready"),
   };
   // AD-SKIP-WATCH-01: an episode of a followed show with ad skipping On says where its preparation stands, in calm words.
   if (watch) {

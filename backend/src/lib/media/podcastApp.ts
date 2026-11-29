@@ -3,8 +3,10 @@
 // Rows go through the same `queryItems` (band, source `visible_to`, allowlist for a child), so a child sees only child-cleared shows and
 // never an explicit episode, exactly as in Videos. Registered by importing this file (routes/mediaApps.ts does).
 import { mediaBandOf } from "./band";
+import { db } from "@/db";
 import { eq } from "drizzle-orm";
-import { mediaItems } from "@/db/schema";
+import { mediaItems, podcastTranscripts } from "@/db/schema";
+import { storedTranscriptForItem } from "@/lib/transcripts/store";
 import type { PersonRow } from "@/types";
 import { liveSourceById } from "./access";
 import { episodeNumberOf, splitEpisodeDescription } from "@/lib/media/podcastDescription";
@@ -227,6 +229,10 @@ registerItemView(APP, (person, item, view) => {
   const markFields = item.kind === "podcast_episode" ? podcastSkipRowFields(item.id, person, item.duration_s ?? null) : {};
   const adMarkState = typeof markFields.ad_state === "string" ? markFields.ad_state as AdState : null;
   Object.assign(out, { marks: episodeMarks(person, { played: false, saved }, adMarkState ? { state: adMarkState, count: typeof markFields.ad_count === "number" ? markFields.ad_count : 0, stage: typeof markFields.ad_stage === "string" ? markFields.ad_stage : undefined, progress: typeof markFields.ad_progress === "number" ? markFields.ad_progress : null } : null) });
+  // TRANSCRIPT-EMPTY-01: with no transcript stored or published, and the ad scan not yet run, the Transcript tab says how to get one: the scan reads the episode and keeps the text.
+  if (item.kind === "podcast_episode" && markFields.can_analyse === true && !storedTranscriptForItem(item.id) && !db.select().from(podcastTranscripts).where(eq(podcastTranscripts.itemId, item.id)).get()?.transcriptUrl) {
+    Object.assign(out, { transcript_empty: "No transcript yet. Clean ads reads this episode and makes one.", transcript_empty_action: "Clean ads", transcript_empty_mark: "ads" });
+  }
   const skipBindings = item.kind === "podcast_episode" ? podcastPlayerSkipBindings(skipPlanFor(item.id, person)) : null;
   let summaryFacts: string | undefined;
   if (item.kind === "podcast_episode") {
