@@ -294,7 +294,7 @@ describe("apps parity: transcript, Save, episode page, search types", () => {
     const findNode = (node: any, type: string): any => Array.isArray(node) ? node.map((entry) => findNode(entry, type)).find(Boolean) : node && typeof node === "object" ? (node.type === type ? node : Object.values(node).map((entry) => findNode(entry, type)).find(Boolean)) : undefined;
     const findShelf = (node: any, heading: string): any => Array.isArray(node) ? node.map((entry) => findShelf(entry, heading)).find(Boolean) : node && typeof node === "object" ? (node.type === "media_shelf" && node.heading === heading ? node : Object.values(node).map((entry) => findShelf(entry, heading)).find(Boolean)) : undefined;
     expect(findNode(search, "search").type_chips).toMatchObject({ state: "kind" });
-    expect(findNode(search, "search").type_chips.options.map((option: { label: string }) => option.label)).toEqual(["All", "Shows", "Episodes"]);
+    expect(findNode(search, "search").type_chips.options.map((option: { label: string }) => option.label)).toEqual(["All", "Shows", "Episodes", "Categories"]);
     const episodes = findShelf(search, "Episodes");
     expect(episodes.on_select.navigate.to).toBe("/apps/podcasts/episode");
     const episodesPage = findNode(body("episodes"), "episode_list");

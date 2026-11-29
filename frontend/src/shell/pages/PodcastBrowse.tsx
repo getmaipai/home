@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { i18n } from "@lingui/core";
@@ -49,7 +49,7 @@ function ShowTile({ row, onOpen, rank }: { row: Row; onOpen: () => void; rank?: 
 
 function TileShelf({ heading, rows, onOpen }: { heading: string; rows: readonly Row[]; onOpen: (row: Row) => void }) {
   if (!rows.length) return null;
-  return <Shelf heading={heading}><div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-2">{rows.map((row) => <ShowTile key={row.id} row={row} onOpen={() => onOpen(row)} />)}</div></Shelf>;
+  return <Shelf heading={heading}><div className="-mx-4 flex snap-x gap-4 overflow-x-auto overflow-y-hidden px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{rows.map((row) => <ShowTile key={row.id} row={row} onOpen={() => onOpen(row)} />)}</div></Shelf>;
 }
 
 /** An Up Next card: show art, the show, the episode title, how much is left and one play pill. */
@@ -74,7 +74,7 @@ export function PodcastHome() {
   const top = useRows("home-top", "directory", { scope: "top" });
   const upNext = (latest.data ?? []).slice(0, 12);
   return <>
-    {upNext.length ? <Shelf heading={t("Up Next")}><div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-2">{upNext.map((row) => <UpNextEpisode key={row.id} row={row} onOpen={() => open.episode(row)} />)}</div></Shelf> : null}
+    {upNext.length ? <Shelf heading={t("Up Next")}><div className="-mx-4 flex snap-x gap-4 overflow-x-auto overflow-y-hidden px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{upNext.map((row) => <UpNextEpisode key={row.id} row={row} onOpen={() => open.episode(row)} />)}</div></Shelf> : null}
     <TileShelf heading={t("Your Top Shows")} rows={(shows.data ?? []).slice(0, 20)} onOpen={open.show} />
     <TileShelf heading={t("Top Shows")} rows={(top.data ?? []).slice(0, 20)} onOpen={open.show} />
   </>;
@@ -99,7 +99,7 @@ export function PodcastNew() {
   const features = (ranked.length ? ranked : (latest.data ?? []).filter((row) => row.thumbnail)).slice(0, 4);
   const featureLabel = ranked.length ? t("Featured Show") : t("New Episode");
   return <>
-    {features.length ? <Shelf heading={t("Featured")}><div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-2">{features.map((row) => <FeaturedShow key={row.id} row={row} label={featureLabel} onOpen={() => (ranked.length ? open.show(row) : open.episode(row))} />)}</div></Shelf> : null}
+    {features.length ? <Shelf heading={t("Featured")}><div className="-mx-4 flex snap-x gap-4 overflow-x-auto overflow-y-hidden px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{features.map((row) => <FeaturedShow key={row.id} row={row} label={featureLabel} onOpen={() => (ranked.length ? open.show(row) : open.episode(row))} />)}</div></Shelf> : null}
     {ranked.length ? <Shelf heading={t("Top Shows")}><ol className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 lg:grid-cols-3">{ranked.map((row, index) => <li key={row.id} className="border-b border-border"><button type="button" onClick={() => open.show(row)} className="flex w-full items-center gap-3 py-2 text-start outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"><span className="w-6 text-center text-body font-semibold text-muted-foreground">{index + 1}</span><PodcastArt src={row.thumbnail} title={row.title} className="size-14 shrink-0 rounded-lg" /><span className="min-w-0 flex-1"><span className="block truncate text-body font-semibold text-foreground">{row.title}</span><span className="block truncate text-caption text-muted-foreground">{row.author}</span></span></button></li>)}</ol></Shelf> : null}
     <TileShelf heading={t("New Shows")} rows={(recommended.data ?? []).slice(0, 20)} onOpen={open.show} />
   </>;
@@ -111,38 +111,53 @@ function useQueryText(): string {
   return String(state?.q ?? new URLSearchParams(location.search).get("q") ?? "");
 }
 
-/** Search: a big box under the title, an All Podcasts / Library switch, the category cards while the box is empty, and shows and episodes once there is text. */
+type SearchTab = "all" | "shows" | "episodes" | "categories" | "library";
+const SEARCH_TABS: ReadonlyArray<{ id: SearchTab; label: string }> = [
+  { id: "all", label: "All" }, { id: "shows", label: "Shows" }, { id: "episodes", label: "Episodes" }, { id: "categories", label: "Categories" }, { id: "library", label: "Library" },
+];
+
+/** Search: a big box under the title (the cursor is in it), tabs for All, Shows, Episodes, Categories and Library, the category cards while the box is empty, and results once there is text.
+ * Episodes of shows you follow come first: they are the likeliest thing someone typing a title wants (SEARCH-EP-01). */
 export function PodcastSearch() {
   const open = useOpen();
   const navigate = useNavigate();
   const host = useContext(MediaHostContext);
   const fromRoute = useQueryText();
   const [text, setText] = useState(fromRoute);
-  const [library, setLibrary] = useState(false);
+  const [tab, setTab] = useState<SearchTab>("all");
+  const field = useRef<HTMLInputElement>(null);
+  // SEARCH-FOCUS-01: opening Search puts the cursor in the box.
+  useEffect(() => { field.current?.focus(); }, []);
   useEffect(() => setText(fromRoute), [fromRoute]);
   const [words, setWords] = useState(fromRoute.trim());
   useEffect(() => { const timer = setTimeout(() => setWords(text.trim()), 250); return () => clearTimeout(timer); }, [text]);
   const hasWords = words.length >= 2;
-  const shows = useRows("search-shows", "directory", { q: words, query: words, scope: "search", shelf: "shows" }, hasWords && !library);
+  const library = tab === "library";
+  const wantShows = tab === "all" || tab === "shows" || library;
+  const wantEpisodes = tab === "all" || tab === "episodes" || library;
+  const wantCategories = tab === "all" || tab === "categories";
+  const shows = useRows("search-shows", "directory", { q: words, query: words, scope: "search", shelf: "shows" }, hasWords && wantShows && !library);
   const mine = useRows("search-mine", "shows", {}, hasWords && library);
-  const episodes = useRows("search-episodes", "directory", { q: words, query: words, scope: "search", shelf: "episodes" }, hasWords);
+  const episodes = useRows("search-episodes", "directory", { q: words, query: words, scope: "search", shelf: "episodes" }, hasWords && wantEpisodes);
+  const categories = useRows("search-categories", "directory", { q: words, query: words, scope: "search", shelf: "categories" }, hasWords && wantCategories);
   const lower = words.toLocaleLowerCase();
-  const showRows = library ? (mine.data ?? []).filter((row) => `${row.title} ${row.channel ?? ""}`.toLocaleLowerCase().includes(lower)) : shows.data ?? [];
-  const episodeRows = episodes.data ?? [];
-  const done = (library ? mine.isSuccess : shows.isSuccess) && episodes.isSuccess;
+  const showRows = !wantShows ? [] : library ? (mine.data ?? []).filter((row) => `${row.title} ${row.channel ?? ""}`.toLocaleLowerCase().includes(lower)) : shows.data ?? [];
+  const episodeRows = wantEpisodes ? episodes.data ?? [] : [];
+  const categoryRows = wantCategories ? categories.data ?? [] : [];
+  const done = (!wantShows || (library ? mine.isSuccess : shows.isSuccess)) && (!wantEpisodes || episodes.isSuccess) && (!wantCategories || categories.isSuccess);
   return <div className="flex flex-col gap-4">
     <div className="flex flex-col gap-3 px-4 pt-6">
       <h1 className="text-title font-bold text-foreground">{t("Search")}</h1>
-      <Input type="search" value={text} onChange={(event) => setText(event.target.value)} placeholder={t("Search podcasts")} aria-label={t("Search podcasts")} autoComplete="off" />
-      <div role="group" aria-label={t("Search in")} className="flex gap-2">
-        <Button type="button" size="sm" variant={library ? "secondary" : "default"} aria-pressed={!library} onClick={() => setLibrary(false)}>{t("All Podcasts")}</Button>
-        <Button type="button" size="sm" variant={library ? "default" : "secondary"} aria-pressed={library} onClick={() => setLibrary(true)}>{t("Library")}</Button>
+      <Input ref={field} type="search" value={text} onChange={(event) => setText(event.target.value)} placeholder={t("Search podcasts")} aria-label={t("Search podcasts")} autoComplete="off" />
+      <div role="group" aria-label={t("Search in")} className="flex flex-wrap gap-2" data-slot="podcast-search-tabs">
+        {SEARCH_TABS.map((entry) => <Button key={entry.id} type="button" size="sm" variant={tab === entry.id ? "default" : "secondary"} aria-pressed={tab === entry.id} onClick={() => setTab(entry.id)}>{t(entry.label)}</Button>)}
       </div>
     </div>
     {!hasWords ? <PodcastCategoriesPage /> : <>
-      <TileShelf heading={t("Shows")} rows={showRows} onOpen={open.show} />
       {episodeRows.length ? <Shelf heading={t("Episodes")}><ul className="flex flex-col">{episodeRows.map((row) => <EpisodeRow key={row.id} title={row.title} meta={row.author} summary={row.summary} art={row.thumbnail ?? undefined} onSelect={() => open.episode(row)} onPlay={() => { void host?.onPlay(row.id, row as unknown as Record<string, unknown>); }} />)}</ul></Shelf> : null}
-      {done && !showRows.length && !episodeRows.length ? <EmptyState icon="search" text={t("No shows or episodes match. Check the spelling, or add a feed address with New show.")} actionLabel={t("New show")} onAction={() => navigate("/apps/podcasts/new-show")} /> : null}
+      <TileShelf heading={t("Shows")} rows={showRows} onOpen={open.show} />
+      {categoryRows.length ? <Shelf heading={t("Categories")}><div className="flex flex-wrap gap-2">{categoryRows.map((row) => <Button key={row.id} type="button" size="sm" variant="secondary" onClick={() => navigate("/apps/podcasts/search", { state: { pageState: { genre: row.id, category: row.title } } })}>{row.title}</Button>)}</div></Shelf> : null}
+      {done && !showRows.length && !episodeRows.length && !categoryRows.length ? <EmptyState icon="search" text={t("No shows or episodes match. Check the spelling, or add a feed address with New show.")} actionLabel={t("New show")} onAction={() => navigate("/apps/podcasts/new-show")} /> : null}
     </>}
   </div>;
 }
