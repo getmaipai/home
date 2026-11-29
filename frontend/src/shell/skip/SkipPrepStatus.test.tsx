@@ -69,3 +69,14 @@ test("the episode page says nothing for a show with ad skipping Off", async () =
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); });
   expect(view.queryByTestId("skip-prep")).toBeNull();
 });
+
+test("a wait that has lasted says why on the episode page; a young wait says only Waiting", async () => {
+  const why = "The Stack has not taken this episode yet, 12 minutes after it was asked. Home asks again every minute; nothing is lost.";
+  for (const reason of [why, null]) {
+    globalThis.fetch = mock(async () => new Response(JSON.stringify({ state: "not_processed", ranges: [], watch: { phase: "waiting", label: "Waiting", percent: null, can_retry: false, reason, stage: "Waiting", progress: 0 } }), { status: 200 })) as unknown as typeof fetch;
+    const view = render(<ToastProvider><QueryClientProvider client={new QueryClient()}><EpisodeSkipPrep id={reason ? "e1" : "e2"} /></QueryClientProvider></ToastProvider>);
+    expect((await view.findByTestId("skip-prep")).textContent).toBe("Waiting");
+    expect(view.queryByTestId("episode-ad-wait")?.textContent ?? null).toBe(reason);
+    cleanup();
+  }
+});

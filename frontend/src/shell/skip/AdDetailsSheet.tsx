@@ -36,7 +36,8 @@ function AdDetailsSheet({ episodeId, onClose }: { episodeId: string; onClose: ()
   const total = ads.reduce((sum, range) => sum + Math.max(0, range.endSec - range.startSec), 0);
   const scanning = skipWatchBusy(watch);
   const summary = !plan ? i18n._({ id: "Checking this episode…", message: "Checking this episode…" })
-    : scanning ? (watch?.stage ? `${watch.stage}${typeof watch.progress === "number" && watch.progress > 0 ? ` ${watch.progress}%` : ""}` : watch?.label || i18n._({ id: "Scanning for ads", message: "Scanning for ads" }))
+    // A wait that has lasted says why (the server's sentence), so "Waiting" is never the whole answer.
+    : scanning ? [watch?.stage ? `${watch.stage}${typeof watch.progress === "number" && watch.progress > 0 ? ` ${watch.progress}%` : ""}` : watch?.label || i18n._({ id: "Scanning for ads", message: "Scanning for ads" }), watch?.phase === "waiting" ? watch.reason : null].filter(Boolean).join(". ")
     : plan.state === "ready" || plan.state === "nothing_found"
       ? ads.length === 0 ? i18n._({ id: "No ads found in this episode.", message: "No ads found in this episode." })
         : i18n._({ id: "{count} ads, {length} in all", message: "{count} ads, {length} in all", values: { count: ads.length, length: formatSkipDuration(total) } })

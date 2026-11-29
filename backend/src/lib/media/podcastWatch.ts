@@ -19,6 +19,7 @@ import { trackBackgroundWork } from "@/lib/backgroundWork";
 import { getFeed } from "@/lib/shelf/feedStore";
 import { getHouseholdSettingValue, getSettingValueForPerson, setHouseholdSettingValue } from "@/lib/settings";
 import { getStackClient } from "@/lib/stackEngine";
+import { StackError } from "@/lib/stack/errors";
 import { WATCH_INTERVALS, type StackWatchEpisode, type StackWatchEvent, type WatchInterval } from "@/lib/stack/watch";
 import type { PersonRow } from "@/types";
 import { mediaBandOf } from "./band";
@@ -221,7 +222,7 @@ async function reconcileOnce(force: boolean): Promise<ReconcileResult> {
 }
 
 /** Test-only: forget the pauses between tries and the in-flight guards. */
-export function __resetPodcastWatchForTests(): void { nextTry.clear(); reconcileAgain = false; syncing.clear(); adopting.clear(); }
+export function __resetPodcastWatchForTests(): void { nextTry.clear(); reconcileAgain = false; syncing.clear(); adopting.clear(); lastAsk.clear(); }
 
 // ---- sync: read what the Stack says about each watched episode ----------------------------------------------------------------------
 
@@ -236,12 +237,60 @@ function storeEpisode(sourceId: string, episode: Pick<StackWatchEpisode, "guid" 
   const values = {
     mediaItemId: item?.id ?? prior?.mediaItemId ?? null, enclosureUrl: episode.enclosureUrl ?? prior?.enclosureUrl ?? null, state: episode.state,
     percent: episode.percent === undefined || episode.percent === null ? null : Math.max(0, Math.min(100, Math.round(episode.percent))),
-    fileSha256: sha, reason: episode.reason ?? null, fixAction: episode.fix?.action ?? null,
+    // The Stack's note on an episode it left aside ("an older episode") is not shown anywhere; a waiting row's reason is why it has not started.
+    fileSha256: sha, reason: episode.state === "skipped" ? null : episode.reason ?? null, fixAction: episode.fix?.action ?? null,
     // A copy adopted for this exact file stays adopted; a retry (state back to a running one) starts over.
-    adopted: prior?.adopted === true && prior.fileSha256 === sha && episode.state === "ready", updatedAt: now(),
+    adopted: prior?.adopted === true && prior.fileSha256 === sha && episode.state === "ready",
   };
-  if (prior) db.update(podcastWatchEpisodes).set(values).where(and(eq(podcastWatchEpisodes.sourceId, sourceId), eq(podcastWatchEpisodes.guid, episode.guid))).run();
-  else db.insert(podcastWatchEpisodes).values({ sourceId, guid: episode.guid, ...values }).run();
+  // `updatedAt` is when the row last changed, not when it was last read: it is how long an episode has been waiting, and when a request grows old.
+  const same = prior && prior.state === values.state && prior.percent === values.percent && prior.fileSha256 === values.fileSha256 && prior.reason === values.reason
+    && prior.fixAction === values.fixAction && prior.adopted === values.adopted && prior.mediaItemId === values.mediaItemId && prior.enclosureUrl === values.enclosureUrl;
+  if (same) return;
+  if (prior) db.update(podcastWatchEpisodes).set({ ...values, updatedAt: now() }).where(and(eq(podcastWatchEpisodes.sourceId, sourceId), eq(podcastWatchEpisodes.guid, episode.guid))).run();
+  else db.insert(podcastWatchEpisodes).values({ sourceId, guid: episode.guid, ...values, updatedAt: now() }).run();
+}
+
+// ---- an asked-for episode the Stack has not taken yet -------------------------------------------------------------------------------
+// In Home's table `skipped` on an asked-for row means "the Stack has not taken it yet"; `queued` means the Stack said it is in its queue. The Stack lists a
+// feed's newest episodes and whatever it was asked to work on, so an older episode is not in its list until it has accepted the ask: Home asks until it does.
+
+const ASK_AGAIN_MS = 60_000;
+const lastAsk = new Map<string, number>();
+export const NOT_LISTED_WAIT = "The Stack has not found this episode in the show's feed yet. Home asks again every minute. If this stays, the publisher may have removed the episode from the feed.";
+const OLD_STACK_WAIT = "This Stack cannot start one chosen episode yet. Update the Stack, then choose it again.";
+
+/** Ask the Stack to take one asked-for episode now. Never throws. `started`: it is in the Stack's queue. `underway`: the Stack already has it waiting, running or
+ * finished (its events and the next read say which). Anything else leaves the ask open with the reason on the row, and the loop asks again. */
+async function askStackToStart(stackWatchId: string, sourceId: string, guid: string, opts: { force?: boolean } = {}): Promise<"started" | "underway" | "not_listed" | "away" | "paused"> {
+  const where = and(eq(podcastWatchEpisodes.sourceId, sourceId), eq(podcastWatchEpisodes.guid, guid));
+  // A reason alone never moves `updatedAt`: that stays the moment the wait began.
+  const note = (reason: string) => { db.update(podcastWatchEpisodes).set({ reason }).where(where).run(); };
+  const client = getStackClient();
+  if (!client.retryWatchEpisode) { note(OLD_STACK_WAIT); return "away"; }
+  const key = `${sourceId}:${guid}`;
+  if (!opts.force && Date.now() - (lastAsk.get(key) ?? 0) < ASK_AGAIN_MS) return "paused";
+  lastAsk.set(key, Date.now());
+  try {
+    await client.retryWatchEpisode(stackWatchId, guid);
+    db.update(podcastWatchEpisodes).set({ state: "queued", percent: null, reason: null, fixAction: null, adopted: false, updatedAt: now() }).where(where).run();
+    return "started";
+  } catch (error) {
+    const status = error instanceof StackError ? error.status : undefined;
+    if (status === 409) { db.update(podcastWatchEpisodes).set({ reason: null }).where(and(where, inArray(podcastWatchEpisodes.reason, [NOT_LISTED_WAIT, CALM_WAIT, OLD_STACK_WAIT]))).run(); return "underway"; }
+    if (status === 404) { note(NOT_LISTED_WAIT); return "not_listed"; }
+    note(CALM_WAIT);
+    return "away";
+  }
+}
+
+/** Every open ask of a show that the Stack's list does not show as taken (not listed at all, or listed as left aside) is asked for again. */
+async function startAskedEpisodes(sourceId: string, stackWatchId: string, listed: ReadonlyMap<string, string>, opts: { force?: boolean } = {}): Promise<void> {
+  for (const entry of openRequests()) {
+    if (entry.sourceId !== sourceId || (entry.state !== "queued" && entry.state !== "skipped")) continue;
+    const seen = listed.get(entry.guid);
+    if (seen && seen !== "skipped") continue;
+    await askStackToStart(stackWatchId, sourceId, entry.guid, opts);
+  }
 }
 
 const syncing = new Map<string, Promise<void>>();
@@ -269,18 +318,9 @@ async function syncOnce(sourceId: string): Promise<void> {
   }
   db.update(podcastWatches).set({ stackWatchId: status.watch.id, lastSyncAt: now(), lastError: null, attempts: 0, updatedAt: now() }).where(eq(podcastWatches.feedUrl, row.feedUrl)).run();
   for (const episode of status.episodes) storeEpisode(sourceId, episode);
-  // An episode a person asked for that the Stack left aside as an older one is started now (the Stack accepts that since its retry takes skipped episodes), so an
-  // ask made before, or while the Stack was away, never waits for ever.
-  const client = getStackClient();
-  if (client.retryWatchEpisode) {
-    const asked = db.select().from(podcastWatchEpisodes).where(and(eq(podcastWatchEpisodes.sourceId, sourceId), eq(podcastWatchEpisodes.requested, true), eq(podcastWatchEpisodes.state, "skipped"))).all();
-    for (const entry of asked) {
-      try {
-        await client.retryWatchEpisode(status.watch.id, entry.guid);
-        db.update(podcastWatchEpisodes).set({ state: "queued", percent: null, reason: null, fixAction: null, adopted: false, updatedAt: now() }).where(and(eq(podcastWatchEpisodes.sourceId, sourceId), eq(podcastWatchEpisodes.guid, entry.guid))).run();
-      } catch { /* an older Stack refuses; the ask stays and is tried again at the next sync */ }
-    }
-  }
+  // An episode a person asked for is started unless the Stack's own list shows it taken. The list is the feed's newest episodes plus what the Stack was asked
+  // to work on, so an older episode is missing from it until the ask is accepted: judging by Home's own row ("queued") left such an ask waiting for ever.
+  await startAskedEpisodes(sourceId, status.watch.id, new Map(status.episodes.map((episode) => [episode.guid, episode.state])));
   await adoptReadyEpisodes(sourceId);
 }
 
@@ -296,8 +336,10 @@ export async function applyWatchEvent(event: StackWatchEvent): Promise<void> {
   if (event.type === "watch.checked") { if ((event.data.newEpisodes ?? 0) > 0) await syncShowWatch(row.sourceId); return; }
   const { guid, state, percent, fileSha256, reason } = event.data;
   const prior = db.select().from(podcastWatchEpisodes).where(and(eq(podcastWatchEpisodes.sourceId, row.sourceId), eq(podcastWatchEpisodes.guid, guid))).get();
-  if (!prior || state === "ready" || state === "failed") { await syncShowWatch(row.sourceId); return; }
-  storeEpisode(row.sourceId, { guid, state, percent, fileSha256, reason, fix: prior.fixAction ? { label: "Try again", action: prior.fixAction } : null });
+  if (!prior) { await syncShowWatch(row.sourceId); return; }
+  // The event itself is recorded first, a finished one too: an older episode may be missing from the list the full read returns, and its end must still arrive.
+  storeEpisode(row.sourceId, { guid, state, percent, fileSha256, reason, fix: state === "failed" ? { label: "Try again", action: "retry" } : null });
+  if (state === "ready" || state === "failed") await syncShowWatch(row.sourceId);
 }
 
 // ---- adopt: the Stack's copy becomes the household's copy ---------------------------------------------------------------------------
@@ -422,7 +464,31 @@ export function episodeWatchStatus(mediaItemId: string): EpisodeWatchStatus | nu
   if (!row || (watchModeFor(row.sourceId) !== "on" && !requestIsOpen(row))) return null;
   const source = db.select({ paused: mediaSources.paused, deletedAt: mediaSources.deletedAt }).from(mediaSources).where(eq(mediaSources.id, row.sourceId)).get();
   if (!source || source.paused || source.deletedAt) return null;
-  return statusOfRow(row);
+  const status = statusOfRow(row);
+  // "Waiting" alone is not an answer once it has lasted: a wait says why, from what Home knows.
+  return status?.phase === "waiting" ? { ...status, reason: waitingReason(row) } : status;
+}
+
+/** A wait is normal for this long (the Stack looks every 30 seconds and Home reads it every 20); after that the row says why. */
+export const WAIT_QUIET_MS = 3 * 60_000;
+const minutesWords = (ms: number): string => { const minutes = Math.max(1, Math.round(ms / 60_000)); return minutes >= 120 ? `${Math.round(minutes / 60)} hours` : minutes === 1 ? "1 minute" : `${minutes} minutes`; };
+
+/** Why an episode is still waiting, or null while the wait is young and nothing is known to be in the way. The Stack's own reason for a queued episode (its
+ * queue is full) and "the Stack is not answering" are said at once; the rest only after the quiet time, so an ordinary start never shows a warning. */
+export function waitingReason(row: { sourceId: string; guid: string; state: string; reason: string | null; updatedAt: string }): string | null {
+  const watch = db.select().from(podcastWatches).where(eq(podcastWatches.sourceId, row.sourceId)).get();
+  if (watch?.lastError) return watch.lastError;
+  if (row.reason && row.reason !== NOT_LISTED_WAIT) return row.reason;
+  const waited = Date.now() - Date.parse(row.updatedAt);
+  if (!Number.isFinite(waited) || waited < WAIT_QUIET_MS) return null;
+  if (row.reason) return row.reason;
+  if (!watch?.stackWatchId) return "Home has not been able to tell the Stack about this show yet. It keeps trying, and the episode starts by itself after that.";
+  const running = db.select({ guid: podcastWatchEpisodes.guid, sourceId: podcastWatchEpisodes.sourceId }).from(podcastWatchEpisodes).where(inArray(podcastWatchEpisodes.state, ["downloading", "transcribing", "detecting"])).all()
+    .some((other) => other.guid !== row.guid || other.sourceId !== row.sourceId);
+  if (running) return "The Stack prepares one episode at a time and another one is running. This one starts by itself when that one is done.";
+  return row.state === "skipped"
+    ? `The Stack has not taken this episode yet, ${minutesWords(waited)} after it was asked. Home asks again every minute; nothing is lost.`
+    : `This episode has been in the Stack's queue for ${minutesWords(waited)} without starting. The Stack may be busy with other work or its speech engine may be off; it starts by itself when the Stack is free.`;
 }
 
 /** One line per show for Settings: whether ad skipping is prepared, and a calm note when the Stack could not be told yet. */
@@ -466,7 +532,8 @@ export async function requestEpisodeAnalysis(mediaItemId: string): Promise<{ ok:
   if (prior?.adopted && prior.state === "ready") return { ok: true, waiting: false };
   const stamp = now();
   if (prior) db.update(podcastWatchEpisodes).set({ requested: true, mediaItemId: item.id, updatedAt: stamp }).where(and(eq(podcastWatchEpisodes.sourceId, source.id), eq(podcastWatchEpisodes.guid, guid))).run();
-  else db.insert(podcastWatchEpisodes).values({ sourceId: source.id, guid, mediaItemId: item.id, enclosureUrl: item.locUrl ?? null, state: "queued", percent: null, adopted: false, requested: true, updatedAt: stamp }).run();
+  // Not "queued": the Stack has not taken it yet, and saying so is what keeps Home asking until it has.
+  else db.insert(podcastWatchEpisodes).values({ sourceId: source.id, guid, mediaItemId: item.id, enclosureUrl: item.locUrl ?? null, state: "skipped", percent: null, adopted: false, requested: true, updatedAt: stamp }).run();
   await reconcileWatches({ force: true });
   const watch = db.select().from(podcastWatches).where(and(eq(podcastWatches.sourceId, source.id), eq(podcastWatches.want, "on"))).get();
   if (!watch?.stackWatchId) return { ok: true, waiting: true };
@@ -474,15 +541,15 @@ export async function requestEpisodeAnalysis(mediaItemId: string): Promise<{ ok:
   try {
     // The Stack lists the feed's episodes at its own check; ask it to look now, read what it listed, and take this one if it left it aside.
     await client.checkWatch?.(watch.stackWatchId);
-    await syncShowWatch(source.id);
-    const listed = db.select().from(podcastWatchEpisodes).where(and(eq(podcastWatchEpisodes.sourceId, source.id), eq(podcastWatchEpisodes.guid, guid))).get();
-    if (listed && (listed.state === "skipped" || listed.state === "failed") && client.retryWatchEpisode) {
-      await client.retryWatchEpisode(watch.stackWatchId, guid);
-      db.update(podcastWatchEpisodes).set({ state: "queued", percent: null, reason: null, fixAction: null, adopted: false, updatedAt: now() }).where(and(eq(podcastWatchEpisodes.sourceId, source.id), eq(podcastWatchEpisodes.guid, guid))).run();
-    }
   } catch { return { ok: true, waiting: true }; }
+  // The read asks for every open ask the Stack's list does not show as taken. A read already under way began before this ask was written, so this one is asked
+  // for by name as well: left aside, failed before, or (a row from before this rule) marked queued with nothing behind it. An ask the Stack already has answers "underway".
+  await syncShowWatch(source.id);
+  const listed = db.select().from(podcastWatchEpisodes).where(and(eq(podcastWatchEpisodes.sourceId, source.id), eq(podcastWatchEpisodes.guid, guid))).get();
+  let outcome: Awaited<ReturnType<typeof askStackToStart>> = "underway";
+  if (listed && (listed.state === "skipped" || listed.state === "failed")) outcome = await askStackToStart(watch.stackWatchId, source.id, guid, { force: true });
   void syncShowWatch(source.id);
-  return { ok: true, waiting: false };
+  return { ok: true, waiting: outcome === "away" || outcome === "not_listed" };
 }
 
 /** "Check now" for a show (the admin's backfill button): the watch looks for new episodes at once. */
@@ -507,7 +574,8 @@ export function startPodcastWatchSync(opts: { tickMs?: number } = {}): () => voi
   const tick = async () => {
     ticks++;
     await reconcileWatches().catch(() => undefined);
-    const busy = db.select({ id: podcastWatchEpisodes.guid }).from(podcastWatchEpisodes).where(inArray(podcastWatchEpisodes.state, ["queued", "downloading", "transcribing", "detecting"])).limit(1).all().length > 0;
+    const busy = db.select({ id: podcastWatchEpisodes.guid }).from(podcastWatchEpisodes).where(inArray(podcastWatchEpisodes.state, ["queued", "downloading", "transcribing", "detecting"])).limit(1).all().length > 0
+      || openRequests().some((row) => row.state === "skipped");
     // Progress comes by events; this is the safety net, quick while something runs and slow otherwise.
     if (busy || ticks % 15 === 1) await syncAllWatches().catch(() => undefined);
   };

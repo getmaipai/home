@@ -170,7 +170,7 @@ export function podcastSkipRowFields(mediaItemId: string, person: PersonRow, dur
     return {
       ...adFields,
       skip_badge: watch.label, skip_status: watch.label, skip_phase: watch.phase, skip_percent: watch.percent === null ? "" : String(watch.percent),
-      skip_help: watch.phase === "failed" ? `${watch.reason ?? "The episode could not be made ready for ad skipping."} It still plays, without skipping.` : watch.phase === "ready" ? "Ads in this episode are found and will be skipped." : "This episode is being made ready for ad skipping. It plays now, without skipping, until it is ready.",
+      skip_help: watch.phase === "failed" ? `${watch.reason ?? "The episode could not be made ready for ad skipping."} It still plays, without skipping.` : watch.phase === "ready" ? "Ads in this episode are found and will be skipped." : watch.phase === "waiting" && watch.reason ? `${watch.reason} It plays now, without skipping.` : "This episode is being made ready for ad skipping. It plays now, without skipping, until it is ready.",
       can_retry_skip: watch.can_retry,
     };
   }

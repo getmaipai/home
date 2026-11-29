@@ -20,7 +20,7 @@ import { podcastAdSkips } from "@/db/schema";
 import { withEpisodeFields } from "./podcastParity";
 import {
   requestEpisodeAnalysis, adoptEpisode, applyFollowDefault, applyWatchEvent, episodeWatchStatus, episodesInProgress, reconcileWatches, retryWatchEpisode, setShowMode, showWatchState, statusOfRow,
-  syncShowWatch, watchIntervalMin, watchModeFor,
+  syncShowWatch, watchIntervalMin, watchModeFor, __resetPodcastWatchForTests, NOT_LISTED_WAIT, WAIT_QUIET_MS,
 } from "./podcastWatch";
 
 const FEED = "https://pod.example.com/feed.xml";
@@ -35,6 +35,10 @@ let reachable: boolean;
 let calls: string[];
 let watches: Map<string, StackWatch>;
 let episodes: StackWatchEpisode[];
+/** Episodes the Stack knows but leaves out of its list: older than the newest 50 of the feed. The real Stack lists such an episode only once it was asked to work on it. */
+let unlisted: StackWatchEpisode[];
+/** False plays a Stack from before its list also carried the asked-for older episodes. */
+let listsAsked: boolean;
 let hasRecord: boolean;
 let sourceBytes: Uint8Array;
 let extraSegments: MediaSegment[] = [];
@@ -60,7 +64,7 @@ beforeEach(async () => {
   itemId = newMediaItemId();
   db.insert(mediaItems).values({ id: itemId, kind: "podcast_episode", title: "Episode 1", sourceId: SOURCE, externalId: "ep1", locUrl: "https://pod.example.com/ep1.mp3", mediaType: "audio/mpeg", playable: "original", chapters: "[]", subtitles: "[]", locatorKind: "url", bandOk: "adult", advisoryExplicit: false, addedAt: stamp, createdAt: stamp, hlc: "1:0:fixture04", provenance: "test" } as never).run();
   extraSegments = [];
-  reachable = true; calls = []; watches = new Map(); episodes = []; hasRecord = true; sourceBytes = BYTES;
+  reachable = true; calls = []; watches = new Map(); episodes = []; unlisted = []; listsAsked = true; hasRecord = true; sourceBytes = BYTES;
   __setStackClientForTests({
     registerWatch: async (body: { feedUrl: string; intervalMin?: number; backfill?: number }) => {
       calls.push(`register ${body.feedUrl} every ${body.intervalMin} newest ${body.backfill}`);
@@ -72,7 +76,18 @@ beforeEach(async () => {
     watchStatus: async (feedUrl: string) => { calls.push(`status ${feedUrl}`); if (!reachable) throw down(); const watch = watches.get(feedUrl); return watch ? { watch, episodes } : null; },
     deleteWatch: async (id: string) => { calls.push(`delete ${id}`); if (!reachable) throw down(); for (const [url, watch] of watches) if (watch.id === id) watches.delete(url); },
     checkWatch: async (id: string) => { calls.push(`check ${id}`); },
-    retryWatchEpisode: async (id: string, guid: string) => { calls.push(`retry ${id} ${guid}`); episodes = episodes.map((entry) => (entry.guid === guid ? { ...entry, state: "queued" as const } : entry)); },
+    // As the real Stack answers: 404 for an episode it does not know, 409 for one that is already waiting, running or finished.
+    retryWatchEpisode: async (id: string, guid: string) => {
+      calls.push(`retry ${id} ${guid}`);
+      if (!reachable) throw down();
+      const hidden = unlisted.find((entry) => entry.guid === guid);
+      const known = episodes.find((entry) => entry.guid === guid) ?? hidden;
+      if (!known) throw new StackError("unexpected", "No such episode on this watch.", { status: 404 });
+      if (known.state !== "failed" && known.state !== "skipped") throw new StackError("unexpected", "Only an episode that failed or was left aside can be started again.", { status: 409 });
+      const queued = { ...known, state: "queued" as const, reason: null, fix: null };
+      if (!hidden) episodes = episodes.map((entry) => (entry.guid === guid ? queued : entry));
+      else { unlisted = unlisted.filter((entry) => entry.guid !== guid); if (listsAsked) episodes = [...episodes, queued]; else unlisted.push(queued); }
+    },
     fetchSegmentSource: async (sha: string) => { calls.push(`source ${sha.slice(0, 6)}`); return new Response(sourceBytes, { headers: { "content-type": "audio/mpeg" } }); },
     segmentRecord: async (sha: string) => { calls.push(`record ${sha.slice(0, 6)}`); return hasRecord ? record(sha) : null; },
   } as never);
@@ -311,9 +326,9 @@ describe("progress and adopting the Stack's copy", () => {
   test("Try again asks the Stack to requeue a failed episode and shows it waiting", async () => {
     episodes = [{ guid: "ep1", state: "failed", reason: "x", fix: { label: "Try again", action: "retry" } }];
     await syncShowWatch(SOURCE);
-    episodes = [{ guid: "ep1", state: "queued" }];
     expect(await retryWatchEpisode(itemId)).toEqual({ ok: true });
     expect(calls).toContain("retry watch-1 ep1");
+    expect(episodes[0]!.state).toBe("queued");
     expect(episodeWatchStatus(itemId)?.label).toBe("Waiting");
     expect(await retryWatchEpisode(itemId)).toMatchObject({ ok: false });
   });
@@ -341,6 +356,120 @@ describe("status wording", () => {
     const labels = ["queued", "downloading", "transcribing", "detecting", "ready", "failed", "skipped"].map((state) => statusOfRow({ ...base, state })?.label ?? null);
     expect(labels).toEqual(["Waiting", "Downloading", "Listening for ads", "Finding ads", "Finding ads", "Couldn't finish", null]);
     expect(labels.join(" ").toLowerCase()).not.toContain("offline");
+  });
+});
+
+// ---- an older episode: the live fault of 2026-11-28 ---------------------------------------------------------------------------------
+// A feed of 300 episodes, ad skipping On, the asked-for episode at place 200. The Stack listed the newest 50 only, so Home never saw the episode in the list, kept its
+// own row at "queued", and never asked the Stack to start it: the broom said Waiting for ever.
+
+describe("an older episode the Stack's list does not show", () => {
+  const newest: StackWatchEpisode[] = [{ guid: "new1", state: "ready", fileSha256: "a".repeat(64) }, { guid: "new2", state: "skipped" }];
+  const aged = (minutes: number) => db.update(podcastWatchEpisodes).set({ updatedAt: new Date(Date.now() - minutes * 60_000).toISOString() }).where(eq(podcastWatchEpisodes.guid, "ep1")).run();
+  beforeEach(async () => { setShowMode(SOURCE, "on"); await reconcileWatches({ force: true }); await __drainBackgroundWorkForTests(); episodes = [...newest]; unlisted = [{ guid: "ep1", state: "skipped" }]; calls.length = 0; });
+
+  test("asking for it starts it in the Stack although the list never showed it", async () => {
+    expect(await requestEpisodeAnalysis(itemId)).toEqual({ ok: true, waiting: false });
+    await __drainBackgroundWorkForTests();
+    expect(calls.filter((call) => call.startsWith("retry"))).toEqual(["retry watch-1 ep1"]);
+    expect(episodes.find((entry) => entry.guid === "ep1")?.state).toBe("queued");
+    expect(episodeRow()).toMatchObject({ requested: true, state: "queued", mediaItemId: itemId });
+    expect(episodeWatchStatus(itemId)).toMatchObject({ phase: "waiting", label: "Waiting", reason: null });
+  });
+
+  test("a row an earlier Home left at queued, with nothing behind it in the Stack, is started at the next read", async () => {
+    db.insert(podcastWatchEpisodes).values({ sourceId: SOURCE, guid: "ep1", mediaItemId: itemId, enclosureUrl: "https://pod.example.com/ep1.mp3", state: "queued", percent: null, adopted: false, requested: true, updatedAt: new Date(Date.now() - 3_600_000).toISOString() }).run();
+    await syncShowWatch(SOURCE);
+    expect(calls).toContain("retry watch-1 ep1");
+    expect(episodes.find((entry) => entry.guid === "ep1")?.state).toBe("queued");
+    // The Stack has it now: the next reads do not ask again.
+    __resetPodcastWatchForTests(); calls.length = 0;
+    await syncShowWatch(SOURCE);
+    expect(calls.filter((call) => call.startsWith("retry"))).toEqual([]);
+  });
+
+  test("it is followed to the end: progress, the ready copy and the skip plan, with a Stack that lists it and with one that never does", async () => {
+    for (const lists of [true, false]) {
+      listsAsked = lists; episodes = [...newest]; unlisted = [{ guid: "ep1", state: "skipped" }];
+      db.delete(podcastWatchEpisodes).run(); __resetPodcastWatchForTests();
+      await requestEpisodeAnalysis(itemId);
+      await __drainBackgroundWorkForTests();
+      await applyWatchEvent({ type: "watch.episode", data: { watchId: "watch-1", feedUrl: FEED, guid: "ep1", state: "transcribing", percent: 40 } });
+      expect(episodeWatchStatus(itemId)?.label).toBe("Listening for ads 40%");
+      const done = ready({ enclosureUrl: "https://pod.example.com/ep1.mp3" });
+      if (lists) episodes = episodes.map((entry) => (entry.guid === "ep1" ? done : entry)); else unlisted = [done];
+      await applyWatchEvent({ type: "watch.episode", data: { watchId: "watch-1", feedUrl: FEED, guid: "ep1", state: "ready", percent: 100, fileSha256: SHA } });
+      await __drainBackgroundWorkForTests();
+      expect(episodeRow()).toMatchObject({ state: "ready", adopted: true, requested: false, fileSha256: SHA });
+      expect(skipPlanFor(itemId, owner)).toMatchObject({ state: "ready", sourceHash: SHA });
+    }
+  });
+
+  test("a failure of an episode the list does not show still arrives, with its reason and Try again", async () => {
+    listsAsked = false;
+    await requestEpisodeAnalysis(itemId);
+    await __drainBackgroundWorkForTests();
+    unlisted = [{ guid: "ep1", state: "failed", reason: "The speech detector file (Silero VAD) is missing on this computer." }];
+    await applyWatchEvent({ type: "watch.episode", data: { watchId: "watch-1", feedUrl: FEED, guid: "ep1", state: "failed", reason: "The speech detector file (Silero VAD) is missing on this computer." } });
+    expect(episodeWatchStatus(itemId)).toMatchObject({ phase: "failed", can_retry: true, reason: "The speech detector file (Silero VAD) is missing on this computer." });
+    expect(await retryWatchEpisode(itemId)).toEqual({ ok: true });
+  });
+
+  test("an episode the Stack has not read from the feed yet keeps being asked for, and says so once the wait has lasted", async () => {
+    unlisted = [];
+    expect(await requestEpisodeAnalysis(itemId)).toEqual({ ok: true, waiting: true });
+    await __drainBackgroundWorkForTests();
+    expect(episodeRow()).toMatchObject({ requested: true, state: "skipped", reason: NOT_LISTED_WAIT });
+    expect(episodeWatchStatus(itemId)).toMatchObject({ phase: "waiting", label: "Waiting", reason: null });
+    expect(episodesInProgress([SOURCE])).toEqual([itemId]);
+    aged(WAIT_QUIET_MS / 60_000 + 1);
+    expect(episodeWatchStatus(itemId)?.reason).toBe(NOT_LISTED_WAIT);
+    expect(podcastSkipRowFields(itemId, owner).skip_help).toBe(`${NOT_LISTED_WAIT} It plays now, without skipping.`);
+    // Asked again no more than once a minute; then the Stack has read the feed and takes it.
+    calls.length = 0;
+    await syncShowWatch(SOURCE);
+    expect(calls.filter((call) => call.startsWith("retry"))).toEqual([]);
+    __resetPodcastWatchForTests();
+    unlisted = [{ guid: "ep1", state: "skipped" }];
+    await syncShowWatch(SOURCE);
+    expect(episodeRow()).toMatchObject({ state: "queued", reason: null });
+    expect(episodeWatchStatus(itemId)?.reason).toBeNull();
+  });
+
+  test("an ask the Stack already has is left alone, and a Stack that went away is said at once", async () => {
+    await requestEpisodeAnalysis(itemId);
+    await __drainBackgroundWorkForTests();
+    expect(await requestEpisodeAnalysis(itemId)).toEqual({ ok: true, waiting: false });
+    expect(episodeRow()).toMatchObject({ state: "queued", reason: null });
+    expect(calls.filter((call) => call.startsWith("retry"))).toEqual(["retry watch-1 ep1"]);
+    await __drainBackgroundWorkForTests();
+    reachable = false;
+    await syncShowWatch(SOURCE);
+    expect(episodeWatchStatus(itemId)?.reason).toBe("The Stack is not answering just now. This will start by itself when it is back.");
+    reachable = true;
+    await syncShowWatch(SOURCE);
+    expect(episodeWatchStatus(itemId)?.reason).toBeNull();
+  });
+
+  test("Waiting says why once it has lasted: the Stack's own reason at once, another episode running, or how long it has been", async () => {
+    await requestEpisodeAnalysis(itemId);
+    await __drainBackgroundWorkForTests();
+    const stamp = episodeRow()!.updatedAt;
+    await syncShowWatch(SOURCE);
+    // A read that changes nothing leaves the time of the last change alone: that time is how long the episode has waited.
+    expect(episodeRow()!.updatedAt).toBe(stamp);
+    episodes = episodes.map((entry) => (entry.guid === "ep1" ? { ...entry, reason: "The Stack's media queue is full, so this episode has not started yet. It starts by itself when there is room." } : entry));
+    await syncShowWatch(SOURCE);
+    expect(episodeWatchStatus(itemId)?.reason).toMatch(/media queue is full/);
+    episodes = episodes.map((entry) => (entry.guid === "ep1" ? { ...entry, reason: null } : entry));
+    await syncShowWatch(SOURCE);
+    expect(episodeWatchStatus(itemId)?.reason).toBeNull();
+    aged(12);
+    expect(episodeWatchStatus(itemId)?.reason).toMatch(/in the Stack's queue for 12 minutes without starting/);
+    episodes = [...episodes, { guid: "new3", state: "transcribing", percent: 10 }];
+    await syncShowWatch(SOURCE);
+    aged(12);
+    expect(episodeWatchStatus(itemId)?.reason).toMatch(/one episode at a time and another one is running/);
   });
 });
 

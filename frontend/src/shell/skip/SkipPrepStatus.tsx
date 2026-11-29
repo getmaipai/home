@@ -67,6 +67,7 @@ export function EpisodeSkipPrep({ id }: { id: string }) {
   };
   return <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pt-2" data-testid="episode-ads">
     <SkipPrepStatus watch={skip.watch} onRetry={() => void skip.retry()} showReady />
+    {skip.watch?.phase === "waiting" && skip.watch.reason ? <span className="basis-full text-body text-muted-foreground" data-testid="episode-ad-wait">{skip.watch.reason}</span> : null}
     {line ? <span className="text-body text-muted-foreground" data-testid="episode-ad-line">{line}</span> : null}
     {canPlayClean ? <Button type="button" variant="secondary" size="sm" disabled={!host} onClick={() => void start(PLAY_WITHOUT_ADS)}>{i18n._({ id: "Play without ads", message: "Play without ads" })}</Button> : null}
     {canAnalyse ? <Button type="button" variant="outline" size="sm" disabled={!host || waiting} onClick={() => void start(ANALYSE_THEN_PLAY, () => void skip.refresh(true))}>{i18n._({ id: "Analyse and skip ads", message: "Analyse and skip ads" })}</Button> : null}
