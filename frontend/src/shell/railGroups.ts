@@ -13,6 +13,7 @@ export const RAIL_GROUP_BY_APP_ID: Readonly<Record<string, string>> = {
   "/reminders": "tools",
   "/clock": "tools",
   "/activity": "tools",
+  "/browser": "tools",
 };
 
 export const RAIL_GROUPS: ReadonlyArray<{ id: string; label?: string }> = [

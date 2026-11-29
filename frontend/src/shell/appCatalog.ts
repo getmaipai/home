@@ -31,6 +31,8 @@ export const APP_CATALOG: readonly AppEntry[] = [
   { to: "/activity", icon: "activity", label: "Activity", description: "What is being made, what finished and what needs a look.", category: "Everyday", keywords: ["jobs", "progress", "making", "status", "finished", "videos", "pictures", "songs", "history"] },
   { to: "/clock", icon: "clock", label: "Clock", description: "The time, alarms and timers.", category: "Everyday", keywords: ["time", "alarm", "timer", "stopwatch"] },
   { to: "/wikipedia", icon: "book", label: "Wikipedia", description: "Read Wikipedia from your own library, no internet needed.", category: "Everyday", keywords: ["encyclopedia", "articles", "reference", "look up", "learn", "kiwix"] },
+  // HOME-BROWSER-04: the hosted browser as an app (owner and admin only: Routes hides it for everyone else, the hub gate is unchanged).
+  { to: "/browser", icon: "globe", label: "Browser", description: "A private browser that runs on your hub. Watch it, or take over to sign in.", category: "Everyday", keywords: ["web", "internet", "hosted browser", "sign in", "website", "chromium"] },
   { to: "/privacy", icon: "shield-check", label: "Privacy", description: "Understand and control what you share.", category: "System", keywords: ["data", "security"] },
   { to: "/settings", icon: "settings", label: "Settings", description: "Make MaiPai feel like yours.", category: "System", keywords: ["preferences", "voice", "models"] },
 ].map((app) => ({ ...app, ...NAV_ENTRIES.find((entry) => entry.to === app.to) }));
@@ -73,7 +75,7 @@ export function defaultPinnedRoutes(rows: readonly AppRow[] | undefined): string
 
 /** The rail's fixed places are Home, Search, Chat, Media, Library and Family (Jesse, 2026-10-30). Every other app is the person's to
  * star, built-in or package: these built-ins are pinnable, and Reminders and Clock start pinned (they used to be fixed) until the person chooses. */
-export const PINNABLE_BUILTIN_ROUTES: readonly string[] = ["/reminders", "/clock", "/wikipedia", "/activity"];
+export const PINNABLE_BUILTIN_ROUTES: readonly string[] = ["/reminders", "/clock", "/wikipedia", "/activity", "/browser"];
 export const DEFAULT_BUILTIN_PINS: readonly string[] = ["/reminders", "/clock", "/activity"];
 export const isPinnableApp = (to: string): boolean => to.startsWith("/apps/") || PINNABLE_BUILTIN_ROUTES.includes(to);
 

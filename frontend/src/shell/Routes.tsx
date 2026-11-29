@@ -24,7 +24,8 @@ import { meetsMinRole } from "@/apps/people/roles";
 import { SignInPage } from "@/shell/pages/SignInPage";
 import { ChatHeaderDataProvider } from "@/apps/chat/chatHeaderData";
 import { discardIncognitoThreads } from "@/apps/chat/chatThreadListAdapter";
-import { api, type Roster } from "@/lib/api";
+import { api, isOwnerOrAdminRole, type Roster } from "@/lib/api";
+const BROWSER_PATH = "/browser";
 import { toast } from "sonner";
 import { AudioSessionProvider } from "@/shell/audioSessionContext";
 import { MediaHostProvider, MediaLinkRedirect } from "@/shell/mediaHost";
@@ -135,6 +136,8 @@ const loadFilesPage = () => import("@/shell/pages/FilesPage");
 const FilesPage = lazyNamed(loadFilesPage, "FilesPage");
 const loadReferencePage = () => import("@/shell/pages/ReferencePage");
 const ReferencePage = lazyNamed(loadReferencePage, "ReferencePage");
+const loadBrowserPage = () => import("@/shell/pages/BrowserPage");
+const BrowserPage = lazyNamed(loadBrowserPage, "BrowserPage");
 const loadWikipediaPage = () => import("@/shell/pages/WikipediaPage");
 const WikipediaPage = lazyNamed(loadWikipediaPage, "WikipediaPage");
 const loadMusicLikeThisPage = () => import("@/shell/pages/MusicLikeThisPage");
@@ -191,6 +194,7 @@ registerRoutePreloaders({
   "/users": loadUsersPage,
   "/files": loadFilesPage,
   "/reference/*": loadReferencePage,
+  "/browser": loadBrowserPage,
   "/wikipedia/*": loadWikipediaPage,
   "/apps/audio/like-this": loadMusicLikeThisPage,
   "/apps/news/discuss": loadNewsDiscussPage,
@@ -318,7 +322,7 @@ function RoutesInner({ person, onPersonChange, onSignedOut }: { person: Roster; 
   const location = useLocation();
   const everyApp = useAppCatalog();
   // ACTIVITY-PAGE-01: a guest has no jobs of their own, so no Activity entry in the rail, the drawer or All apps.
-  const appCatalog = useMemo(() => person.role === "guest" ? everyApp.filter((app) => app.to !== ACTIVITY_PATH) : everyApp, [everyApp, person.role]);
+  const appCatalog = useMemo(() => everyApp.filter((app) => !(person.role === "guest" && app.to === ACTIVITY_PATH) && !(app.to === BROWSER_PATH && !isOwnerOrAdminRole(person.role))), [everyApp, person.role]);
   // The kit's phone layouts keep one column and the larger kid targets for a child (docs/design/phone-minimal-2026-10-25.md P4a):
   // the page says whose band it is, the kit's CSS reads it.
   useEffect(() => {
@@ -680,6 +684,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
             <Route path="privacy" element={<PrivacyPage />} />
             <Route path="users" element={<UsersPage person={person} />} />
             <Route path="reference/*" element={<ReferencePage person={person} />} />
+            <Route path="browser" element={isOwnerOrAdminRole(person.role) ? <Suspense fallback={null}><BrowserPage /></Suspense> : <Navigate to="/" replace />} />
             <Route path="wikipedia/*" element={<WikipediaPage person={person} />} />
             <Route path="all-apps" element={<AllAppsPage person={person} />} />
             {/* MEDIA-VIDEOS-01: the Pick up shelf's `/media/<id>` link opens the item in the app that owns its kind. */}

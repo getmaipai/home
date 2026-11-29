@@ -1,29 +1,27 @@
-// HOME-BROWSER-01: the Hosted browser screen of Settings, Stack, Models. The Stack owns the page (`StackBrowserPage` in `@maipai/ui`) and the
-// browser; Home mounts the page over its forwarder and relay and draws the screen's title and question from the shared menu (`screens.json`).
-// The tab itself is already admin-only (the Stack section's gate).
-import { useMemo } from "react";
-import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
-import { StackBrowserPage } from "@maipai/ui/src/stack/StackBrowserPage";
+// HOME-BROWSER-01 / HOME-BROWSER-04: the Hosted browser entry of Settings, Stack, Models. The browser itself is the Browser app (`/browser`,
+// shell/pages/BrowserPage.tsx); this screen is only the Stack's title and question and a link to the app. The tab is already admin-only.
+import { i18n } from "@lingui/core";
+import { Link } from "react-router-dom";
+import { Button } from "@maipai/ui/src/ui/button";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
 import { screenLabel, screenQuestion, STACK_SCREENS } from "@/apps/settings/stack/stackScreens";
-import { createHomeBrowserClient } from "@/lib/stackBrowserClient";
 
 export function StackBrowserTab() {
-  // One client per mounted page: the shared page keeps one cache per client object.
-  const client = useMemo(() => createHomeBrowserClient(), []);
   const screen = STACK_SCREENS.find((entry) => entry.id === "browser");
+  if (!screen) return null;
   return (
     <section className="flex min-w-0 flex-col gap-4" data-testid="stack-browser-tab">
-      {screen ? (
-        <ItemGroup variant="card">
-          <Item size="setting">
-            <ItemContent>
-              <ItemTitle>{screenLabel(screen)}</ItemTitle>
-              <ItemDescription clamp={false}>{screenQuestion(screen)}</ItemDescription>
-            </ItemContent>
-          </Item>
-        </ItemGroup>
-      ) : null}
-      <StackBrowserPage client={client} />
+      <ItemGroup variant="card">
+        <Item size="setting">
+          <ItemContent>
+            <ItemTitle>{screenLabel(screen)}</ItemTitle>
+            <ItemDescription clamp={false}>{screenQuestion(screen)}</ItemDescription>
+          </ItemContent>
+          <ItemActions>
+            <Button asChild variant="outline"><Link to="/browser">{i18n._({ id: "Open the Browser app", message: "Open the Browser app" })}</Link></Button>
+          </ItemActions>
+        </Item>
+      </ItemGroup>
     </section>
   );
 }
