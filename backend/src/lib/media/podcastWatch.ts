@@ -269,6 +269,18 @@ async function syncOnce(sourceId: string): Promise<void> {
   }
   db.update(podcastWatches).set({ stackWatchId: status.watch.id, lastSyncAt: now(), lastError: null, attempts: 0, updatedAt: now() }).where(eq(podcastWatches.feedUrl, row.feedUrl)).run();
   for (const episode of status.episodes) storeEpisode(sourceId, episode);
+  // An episode a person asked for that the Stack left aside as an older one is started now (the Stack accepts that since its retry takes skipped episodes), so an
+  // ask made before, or while the Stack was away, never waits for ever.
+  const client = getStackClient();
+  if (client.retryWatchEpisode) {
+    const asked = db.select().from(podcastWatchEpisodes).where(and(eq(podcastWatchEpisodes.sourceId, sourceId), eq(podcastWatchEpisodes.requested, true), eq(podcastWatchEpisodes.state, "skipped"))).all();
+    for (const entry of asked) {
+      try {
+        await client.retryWatchEpisode(status.watch.id, entry.guid);
+        db.update(podcastWatchEpisodes).set({ state: "queued", percent: null, reason: null, fixAction: null, adopted: false, updatedAt: now() }).where(and(eq(podcastWatchEpisodes.sourceId, sourceId), eq(podcastWatchEpisodes.guid, entry.guid))).run();
+      } catch { /* an older Stack refuses; the ask stays and is tried again at the next sync */ }
+    }
+  }
   await adoptReadyEpisodes(sourceId);
 }
 
