@@ -25,7 +25,7 @@ beforeEach(() => {
   __setHomeViewTokenForTests(TOKEN);
   fakeStack = Bun.serve({
     hostname: "127.0.0.1", port: 0,
-    fetch(request, server) { stackPaths.push(new URL(request.url).pathname); stackHeaders = Object.fromEntries(request.headers); return server.upgrade(request) ? undefined : new Response("no", { status: 400 }); },
+    fetch(request, server) { stackPaths.push(new URL(request.url).pathname); stackHeaders = Object.fromEntries(request.headers); return server.upgrade(request, { data: undefined } as never) ? undefined : new Response("no", { status: 400 }); },
     websocket: {
       open(socket) { stackSocketOpen++; socket.send(JSON.stringify({ t: "state", controller: "person", address: "about:blank" })); socket.send(new Uint8Array([0xff, 0xd8, 1, 2, 3])); socket.send(new Uint8Array(1_100_000)); },
       message(_socket, message) { stackReceived.push(String(message)); },
