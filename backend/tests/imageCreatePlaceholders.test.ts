@@ -35,8 +35,9 @@ test("image Create shows an Advanced group of placeholder chips that never chang
   expect(page.ok).toBe(true);
   if (!page.ok) return;
   const bar = find(page.value, (node) => node.type === "prompt_bar") as { chips: Array<{ state: string; group?: string; icon?: string; icon_only?: boolean; label: string; options: Array<{ value: string; label: string; note?: string }> }>; submit: { call: { args: Record<string, unknown> } } };
+  expect(bar.chips.length).toBeLessThanOrEqual(16); // the page schema refuses a prompt bar with more than 16 chips
   const advanced = bar.chips.filter((chip) => chip.group === "Advanced");
-  expect(advanced.map((chip) => chip.state)).toEqual(["adv_model", "adv_size", "adv_steps", "adv_seed", "adv_negative"]);
+  expect(advanced.map((chip) => chip.state)).toEqual(["adv_model", "adv_size", "adv_steps", "adv_seed"]);
   for (const chip of advanced) {
     expect(chip.icon_only).toBe(true);
     expect(typeof chip.icon).toBe("string");

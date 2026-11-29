@@ -191,7 +191,7 @@ registerAppPageFill("image", "creations", (_person, page) => {
   shelf.making_field = "making";
   shelf.poll_while = { field: "making", values: ["true"] };
 });
-/** IMG-CREATE-ADV: the Advanced group on Create. Five quiet icon-only chips, each a popover with one plain
+/** IMG-CREATE-ADV: the Advanced group on Create. Four quiet icon-only chips (the page schema allows 16 chips on a bar and the Style chips already take 12), each a popover with one plain
  * option saying what happens today. They hold state only; none of them rides in the submit args yet. */
 function advancedPlaceholderChips(): Array<Record<string, unknown>> {
   const chip = (state: string, label: string, icon: string, note: string): Record<string, unknown> => ({
@@ -201,10 +201,9 @@ function advancedPlaceholderChips(): Array<Record<string, unknown>> {
   });
   return [
     chip("adv_model", "Model", "cpu", "Picked from your quality level."),
-    chip("adv_size", "Size", "ratio", "Set by the Shape chip."),
+    chip("adv_size", "Size", "maximize", "Set by the Shape chip."),
     chip("adv_steps", "Steps", "gauge", "Set by the quality level."),
-    chip("adv_seed", "Seed", "dice-5", "A new random seed each time."),
-    chip("adv_negative", "Avoid", "ban", "Describe what to leave out in the box for now."),
+    chip("adv_seed", "Seed", "shuffle", "A new random seed each time."),
   ];
 }
 function findRecentShelf(value: unknown): Record<string, unknown> | undefined {
