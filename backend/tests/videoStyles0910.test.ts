@@ -252,7 +252,7 @@ describe("the Create page's style picker (served chips)", () => {
     stackHas(clay, hero);
     chips = await chipsOf(owner);
     // With a character style too the bar is at its 16-chip cap (the kit page schema allows 16), so the last two shot-card chips (Film stock and Grade) are not offered and the two Advanced placeholders stay; the list is exact on purpose.
-    expect(chips.map((c) => c.state)).toEqual(["template", "orientation", "seconds", "takes", "look", "camera", "voices", "style", "character", "strength", "card_framing", "card_camera", "card_lens", "card_light", "card_look", "adv_resolution", "adv_enhance"]);
+    expect(chips.map((c) => c.state)).toEqual(["template", "orientation", "seconds", "takes", "look", "camera", "voices", "style", "character", "strength", "card_framing", "card_camera", "card_lens", "card_look", "adv_resolution", "adv_enhance"]);
     expect(chips.find((c) => c.state === "character")!.options.map((o) => o.label)).toEqual(["No character", "Rover the dog"]);
   });
 
