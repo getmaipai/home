@@ -52,6 +52,8 @@ const performance = {
 const trashRow = { kind: "media_item", id: "media-nova001", title: "nova", deleted_at: "2026-10-17T00:00:00.000Z", trash_until: "2026-11-16T00:00:00.000Z", can_restore: true, can_purge: true };
 
 function route(url: string): unknown {
+  // The waterfall is its own route under /api/performance; answering it with the whole performance object left `recent` undefined.
+  if (url.includes("/api/performance/waterfall")) return { recent: [], median: {}, turns: 0 };
   if (url.includes("/api/performance")) return performance;
   if (url.includes("/api/privacy")) return { connections: [], offlinePlugins: [] };
   if (url.includes("/api/house/rooms")) return { rooms: [], status: "not_configured" };
