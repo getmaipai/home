@@ -25,7 +25,7 @@ export function AdDetailsHost() {
     window.addEventListener(OPEN_AD_DETAILS, open);
     return () => window.removeEventListener(OPEN_AD_DETAILS, open);
   }, []);
-  return id ? <AdDetailsSheet key={id} episodeId={id} onClose={() => setId(null)} /> : null;
+  return <div data-slot="ad-details-host">{id ? <AdDetailsSheet key={id} episodeId={id} onClose={() => setId(null)} /> : null}</div>;
 }
 
 function AdDetailsSheet({ episodeId, onClose }: { episodeId: string; onClose: () => void }) {
@@ -43,6 +43,7 @@ function AdDetailsSheet({ episodeId, onClose }: { episodeId: string; onClose: ()
       : i18n._({ id: "Not scanned for ads yet.", message: "Not scanned for ads yet." });
   const act = async (run: () => Promise<unknown>) => { setBusy(true); try { await run(); onClose(); } catch { setBusy(false); } };
   return (
+    <div data-slot="ad-details-sheet">
     <Drawer open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DrawerContent data-testid="ad-details-sheet">
         <DrawerHeader>
@@ -76,6 +77,7 @@ function AdDetailsSheet({ episodeId, onClose }: { episodeId: string; onClose: ()
         </div>
       </DrawerContent>
     </Drawer>
+    </div>
   );
 }
 

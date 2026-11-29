@@ -1,5 +1,5 @@
 // IMMERSIVE-01 (owner, 2026-11-28): on a phone the Now Playing screen is the whole screen: the app header and tabs step aside and one round Back
-// button floats over the art, top left. The kit Player marks itself `data-immersive` once it has read the art's colour; tokens.css hides the header
+// button floats over the art, top left. The kit Player marks itself `data-immersive` once it has read the art's colour; the kit stylesheet hides the app header
 // for that state, and this draws the way back. Wider screens never show it.
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
