@@ -742,6 +742,129 @@
         "backend/src/lib/talent/researcher.ts",
         "frontend/src/shell/pages/companionFlow/CreateCharacterStep.tsx"
       ]
+    },
+    "features/index": {
+      "areas": [
+        "shell"
+      ]
+    },
+    "features/chat": {
+      "areas": [
+        "chat"
+      ]
+    },
+    "features/search": {
+      "areas": [
+        "search"
+      ]
+    },
+    "features/memory": {
+      "areas": [
+        "memory"
+      ]
+    },
+    "features/voice": {
+      "areas": [
+        "voice"
+      ]
+    },
+    "features/family": {
+      "areas": [
+        "people",
+        "safety"
+      ]
+    },
+    "features/apps": {
+      "areas": [
+        "packages"
+      ]
+    },
+    "features/pictures": {
+      "areas": [
+        "chat",
+        "settings"
+      ]
+    },
+    "features/music": {
+      "covers": [
+        "backend/packages/music/**",
+        "frontend/src/shell/pages/Music*.tsx"
+      ]
+    },
+    "features/podcasts": {
+      "covers": [
+        "backend/packages/podcasts/**",
+        "frontend/src/shell/pages/Podcast*.tsx"
+      ]
+    },
+    "features/news": {
+      "covers": [
+        "backend/packages/news/**",
+        "backend/src/routes/newsRoutes.ts"
+      ]
+    },
+    "features/video": {
+      "covers": [
+        "backend/packages/videos/**"
+      ]
+    },
+    "features/companions": {
+      "covers": [
+        "frontend/src/shell/pages/CompanionsPage.tsx",
+        "frontend/src/shell/pages/companionFlow/**",
+        "backend/src/routes/companions.ts"
+      ]
+    },
+    "integrations/index": {
+      "areas": [
+        "shell"
+      ]
+    },
+    "integrations/telegram": {
+      "covers": [
+        "backend/src/lib/telegram*.ts",
+        "backend/src/routes/telegram*.ts"
+      ]
+    },
+    "integrations/home-assistant": {
+      "areas": [
+        "devices"
+      ]
+    },
+    "integrations/hugging-face": {
+      "areas": [
+        "engines"
+      ]
+    },
+    "integrations/civitai": {
+      "areas": [
+        "engines"
+      ]
+    },
+    "integrations/mcp-servers": {
+      "areas": [
+        "packages"
+      ]
+    },
+    "integrations/wikimedia": {
+      "areas": [
+        "search"
+      ]
+    },
+    "integrations/musicbrainz": {
+      "covers": [
+        "backend/packages/music/**"
+      ]
+    },
+    "integrations/cover-art-archive": {
+      "covers": [
+        "backend/packages/music/**"
+      ]
+    },
+    "integrations/uptime-kuma": {
+      "areas": [
+        "settings"
+      ]
     }
   },
   "shots": {
@@ -910,6 +1033,11 @@
     "engines-another-computer": {
       "areas": [
         "engines"
+      ]
+    },
+    "feat-apps": {
+      "areas": [
+        "packages"
       ]
     }
   }
