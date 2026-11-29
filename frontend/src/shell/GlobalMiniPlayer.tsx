@@ -27,7 +27,6 @@ import { Spinner } from "@maipai/ui/src/dashboard/components/ui/spinner";
 import { SkipTrack, SkippedPill, SkipButton } from "@/shell/skip/SkipControls";
 import { useSkipPlan } from "@/shell/skip/useSkipPlan";
 import { AdMark } from "@/shell/skip/AdDetailsSheet";
-import { SkipPrepStatus } from "@/shell/skip/SkipPrepStatus";
 import { applySkip, sectionAt, type SkipRange } from "@/shell/skip/skipPlan";
 import { useAdSaved, useSkipAdsThisPlay, withAdsSkipped } from "@/shell/skip/playSkip";
 
@@ -153,7 +152,7 @@ export function GlobalMiniPlayer() {
           }}
           actionsSlot={
             <>
-              {held.appId === "podcasts" ? <><SkippedPill range={skipped} onUndo={undoSkip} /><SkipButton range={skipRange} onSkip={() => doSkip(skipRange)} onHear={() => { if (skipRange) playerEl.currentTime = skipRange.startSec; }} /><SkipPrepStatus watch={skip.watch} onRetry={() => void skip.retry()} />
+              {held.appId === "podcasts" ? <><SkippedPill range={skipped} onUndo={undoSkip} /><SkipButton range={skipRange} onSkip={() => doSkip(skipRange)} onHear={() => { if (skipRange) playerEl.currentTime = skipRange.startSec; }} />
                 <AdMark plan={skip.plan} watch={skip.watch} episodeId={held.id} />
                 {adSaved > 0 ? <span data-testid="mini-ad-saved" className="whitespace-nowrap pe-2 text-body tabular-nums text-muted-foreground">{i18n._({ id: "Saved {time}", message: "Saved {time}", values: { time: clock(adSaved) } })}</span> : null}
                 {skip.plan?.ad?.can_play_clean ? <Button variant={adsThisPlay ? "secondary" : "ghost"} size="sm" aria-pressed={adsThisPlay} data-testid="mini-skip-ads-once" onClick={() => setAdsThisPlay(!adsThisPlay)}>{i18n._({ id: "Skip ads this time", message: "Skip ads this time" })}</Button> : null}</> : null}

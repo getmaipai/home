@@ -152,12 +152,12 @@ msgid "{activeLabel}, {displayTime} remaining"
 msgstr "{activeLabel}, {displayTime} remaining"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/SkipPrepStatus.tsx:48
+#: src/shell/skip/SkipPrepStatus.tsx:46
 msgid "{ads} of ads"
 msgstr "{ads} of ads"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/SkipPrepStatus.tsx:46
+#: src/shell/skip/SkipPrepStatus.tsx:44
 msgid "{ads} of ads will be skipped"
 msgstr "{ads} of ads will be skipped"
 
@@ -761,7 +761,7 @@ msgid "notification.alarm.due"
 msgstr "{labelled, select, no {Alarm} other {Alarm: {task}}}"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/SkipPrepStatus.tsx:48
+#: src/shell/skip/SkipPrepStatus.tsx:46
 msgid "{length}, {ads} of ads"
 msgstr "{length}, {ads} of ads"
 
@@ -3198,11 +3198,6 @@ msgid "An update is ready"
 msgstr "An update is ready"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/SkipPrepStatus.tsx:82
-msgid "Analyse and skip ads"
-msgstr "Analyse and skip ads"
-
-#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1240
 msgid "setting.podcasts.skip.mode.label"
 msgstr "Prepare followed shows for ad skipping"
@@ -4535,7 +4530,7 @@ msgid "setting.companion.voice.buddy.label"
 msgstr "Buddy's voice"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:163
+#: src/shell/GlobalMiniPlayer.tsx:162
 msgid "Buffering"
 msgstr "Buffering"
 
@@ -6670,7 +6665,7 @@ msgstr "Connected over the internet"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/StackChanInstallDialog.tsx:18
-#: src/shell/GlobalMiniPlayer.tsx:163
+#: src/shell/GlobalMiniPlayer.tsx:162
 #: src/shell/pages/StatusPage.tsx:26
 msgid "Connecting"
 msgstr "Connecting"
@@ -8051,7 +8046,7 @@ msgid "Couldn't check on this project right now."
 msgstr "Couldn't check on this project right now."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/SkipPrepStatus.tsx:20
+#: src/shell/skip/SkipPrepStatus.tsx:18
 msgid "Couldn't finish"
 msgstr "Couldn't finish"
 
@@ -9279,12 +9274,12 @@ msgstr "Download your backup key to continue."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ReferenceLibrarySettings.tsx:90
-#: src/shell/skip/SkipPrepStatus.tsx:16
+#: src/shell/skip/SkipPrepStatus.tsx:14
 msgid "Downloading"
 msgstr "Downloading"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/SkipPrepStatus.tsx:16
+#: src/shell/skip/SkipPrepStatus.tsx:14
 msgid "Downloading {percent}%"
 msgstr "Downloading {percent}%"
 
@@ -10472,7 +10467,7 @@ msgid "Find the failing test, work out why it fails, and fix it."
 msgstr "Find the failing test, work out why it fails, and fix it."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/SkipPrepStatus.tsx:18
+#: src/shell/skip/SkipPrepStatus.tsx:16
 msgid "Finding ads"
 msgstr "Finding ads"
 
@@ -11072,13 +11067,13 @@ msgid "setting.robot.barge_in.open_mic.label"
 msgstr "Full open-mic interruption"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:185
+#: src/shell/GlobalMiniPlayer.tsx:184
 #: src/shell/media/MusicVisualizerSection.tsx:74
 msgid "Full screen"
 msgstr "Full screen"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:183
+#: src/shell/GlobalMiniPlayer.tsx:182
 #: src/shell/media/MusicVisualizerSection.tsx:74
 msgid "Full screen visualizer"
 msgstr "Full screen visualizer"
@@ -13859,11 +13854,6 @@ msgid "It will need to be paired again. This also deletes the robot's memories a
 msgstr "It will need to be paired again. This also deletes the robot's memories and its saved firmware backup."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/SkipPrepStatus.tsx:83
-msgid "It will start without ads when it is ready."
-msgstr "It will start without ads when it is ready."
-
-#. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:79
 msgid "It will wait until you answer."
 msgstr "It will wait until you answer."
@@ -15215,12 +15205,12 @@ msgid "area.Listening and playback"
 msgstr "Listening and playback"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/SkipPrepStatus.tsx:17
+#: src/shell/skip/SkipPrepStatus.tsx:15
 msgid "Listening for ads"
 msgstr "Listening for ads"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/SkipPrepStatus.tsx:17
+#: src/shell/skip/SkipPrepStatus.tsx:15
 msgid "Listening for ads {percent}%"
 msgstr "Listening for ads {percent}%"
 
@@ -21065,7 +21055,7 @@ msgid "Picture"
 msgstr "Picture"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:184
+#: src/shell/GlobalMiniPlayer.tsx:183
 msgid "Picture in picture"
 msgstr "Picture in picture"
 
@@ -21345,7 +21335,6 @@ msgstr "Play voice sample"
 
 #. js-lingui-explicit-id
 #: src/shell/skip/AdDetailsSheet.tsx:104
-#: src/shell/skip/SkipPrepStatus.tsx:81
 msgid "Play without ads"
 msgstr "Play without ads"
 
@@ -22088,7 +22077,7 @@ msgstr "Ready"
 #: src/shell/pages/companionFlow/AnimateStep.tsx:31
 #: src/shell/pages/CompanionsPage.tsx:247
 #: src/shell/pages/EnginesPage.tsx:34
-#: src/shell/skip/SkipPrepStatus.tsx:19
+#: src/shell/skip/SkipPrepStatus.tsx:17
 msgid "Ready"
 msgstr "Ready"
 
@@ -22959,7 +22948,7 @@ msgstr "Off, Home's own engine does this. Turn on only after the Stack has been 
 #: src/apps/reminders/RemindersPage.tsx:193
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
 #: src/apps/settings/StackChanInstallDialog.tsx:147
-#: src/shell/GlobalMiniPlayer.tsx:168
+#: src/shell/GlobalMiniPlayer.tsx:167
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:89
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:159
 #: src/shell/pages/settings/HouseSettings.tsx:47
@@ -23656,7 +23645,7 @@ msgid "Saved"
 msgstr "Saved"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:158
+#: src/shell/GlobalMiniPlayer.tsx:157
 msgid "Saved {time}"
 msgstr "Saved {time}"
 
@@ -24336,7 +24325,7 @@ msgid "Seed {seed}. Take {index} of {total}."
 msgstr "Seed {seed}. Take {index} of {total}."
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:175
+#: src/shell/GlobalMiniPlayer.tsx:174
 #: src/shell/media/NowPlayingStage.tsx:179
 #: src/shell/music/MusicPlayerBar.tsx:151
 msgid "Seek"
@@ -25584,7 +25573,7 @@ msgid "Skip ads in this episode"
 msgstr "Skip ads in this episode"
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:159
+#: src/shell/GlobalMiniPlayer.tsx:158
 msgid "Skip ads this time"
 msgstr "Skip ads this time"
 
@@ -25641,7 +25630,7 @@ msgid "Skip this step"
 msgstr "Skip this step"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/SkipPrepStatus.tsx:43
+#: src/shell/skip/SkipPrepStatus.tsx:41
 msgid "Skipped {time} of ads"
 msgstr "Skipped {time} of ads"
 
@@ -26574,7 +26563,7 @@ msgstr "starting"
 #: src/shell/pages/status/StatusComponents.tsx:44
 #: src/shell/pages/status/StatusComponents.tsx:46
 #: src/shell/pages/status/StatusComponents.tsx:120
-#: src/shell/skip/SkipPrepStatus.tsx:15
+#: src/shell/skip/SkipPrepStatus.tsx:13
 msgid "Starting"
 msgstr "Starting"
 
@@ -29428,11 +29417,6 @@ msgid "This device's camera"
 msgstr "This device's camera"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/SkipPrepStatus.tsx:75
-msgid "This did not start. Check your connection and try again."
-msgstr "This did not start. Check your connection and try again."
-
-#. js-lingui-explicit-id
 #: src/shell/mediaHost.tsx:395
 msgid "This episode could not be made ready for ad skipping. It still plays, with its ads."
 msgstr "This episode could not be made ready for ad skipping. It still plays, with its ads."
@@ -29708,7 +29692,7 @@ msgid "This song's file is missing. Make it again."
 msgstr "This song's file is missing. Make it again."
 
 #. js-lingui-explicit-id
-#: src/shell/GlobalMiniPlayer.tsx:168
+#: src/shell/GlobalMiniPlayer.tsx:167
 msgid "This station did not start. Check your connection, then press Retry."
 msgstr "This station did not start. Check your connection, then press Retry."
 
@@ -30183,7 +30167,7 @@ msgstr "Trigger phrase, e.g. \"movie night\""
 #: src/shell/pages/musicSongStatus.tsx:37
 #: src/shell/pages/settings/WebSearchSettings.tsx:103
 #: src/shell/skip/AdDetailsSheet.tsx:114
-#: src/shell/skip/SkipPrepStatus.tsx:35
+#: src/shell/skip/SkipPrepStatus.tsx:33
 msgid "Try again"
 msgstr "Try again"
 
