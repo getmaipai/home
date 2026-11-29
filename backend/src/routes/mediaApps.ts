@@ -21,9 +21,8 @@ import "@/lib/media/podcastApp"; // registers the Podcasts data ids and item vie
 import "@/lib/media/musicApp"; // registers the Music lyrics fields with the shared host
 import "@/lib/media/videoCreateApp"; // registers Videos' Create data ids (recipes, making, creations)
 import "@/lib/media/radioRecordings"; // adds the Recordings scope to Music's existing radio data id
-import { episodeFields, showSaveRows } from "@/lib/media/podcastParity";
-import { getProgress, percentOf } from "@/lib/media/progress";
-import { readableIn } from "@/lib/media/appHost";
+import { showSaveRows } from "@/lib/media/podcastParity";
+import { getProgress, getProgressMany, percentOf } from "@/lib/media/progress";
 import { videoPlaylistRoutes } from "./videoPlaylists";
 import { changeVideoPlaylistMembers, videoPlaylistFor } from "@/lib/videos/playlists";
 import { podcastRoutes, podcastDirectoryRows, podcastDiscoveryRows, podcastShowRows, followedIdFor, podcastShowMakeRows, podcastShowEpisodeRows, podcastShowSeasonRows, podcastTranscriptRows } from "./podcastApp";
@@ -149,16 +148,16 @@ export function createMediaAppRoutes(appId: MediaAppId) {
       }
       if (body.scope === "show-episodes") {
         const rows = await podcastShowEpisodeRows(person, typeof body.id === "string" ? body.id : "", { sort: body.sort, season: body.season }) as Array<Record<string, unknown>>;
-        const items = rows.map((row) => typeof row.id === "string" ? readableIn(person, "podcasts", row.id) : null).filter((item): item is NonNullable<typeof item> => !!item);
-        const flags = episodeFields(person, items);
-        const byId = new Map(items.map((item) => [item.id, item]));
+        // SHOW-FAST-01: the rows already came through the person's gated item query and carry their own queue, played and skip fields, so nothing is looked up again per row
+        // (it was about ten queries an episode): the saved places come in one batch, and a long description is trimmed, because the list only shows a line or two.
+        const ids = rows.flatMap((row) => typeof row.id === "string" && !row.id.includes("#") ? [row.id] : []);
+        const places = new Map(getProgressMany(person.id, ids).map((entry) => [entry.media_id, entry]));
         const shaped = rows.map((row) => {
-          const item = byId.get(String(row.id));
-          if (!item) return { ...row, meta: [row.date, row.channel].filter(Boolean).join(" · "), summary: String(row.summary ?? ""), thumbnail: row.thumbnail ?? null, duration_s: Number(row.duration_s ?? 0), progress: 0, can_queue: false, can_mark_played: false, can_save: false };
-          const fields = flags.get(item.id) ?? {};
-          const seen = getProgress(person.id, item.id);
-          const value = seen ? percentOf(seen.position, seen.duration_s ?? item.duration_s) : null;
-          return { ...row, ...fields, meta: [row.date, row.channel ?? item.artist ?? item.subtitle].filter(Boolean).join(" · "), summary: String(row.summary ?? item.description ?? ""), thumbnail: row.thumbnail ?? null, duration_s: item.duration_s ?? 0, progress: value === null ? 0 : Math.max(0, Math.min(1, value / 100)), can_queue: !fields.queued, can_mark_played: !fields.played, can_save: !fields.saved };
+          const seen = typeof row.id === "string" ? places.get(row.id) : undefined;
+          const duration = Number(row.duration_s ?? 0);
+          const value = seen ? percentOf(seen.position, seen.duration_s ?? (duration || null)) : null;
+          return { ...row, meta: [row.date, row.channel].filter(Boolean).join(" · "), summary: String(row.summary ?? "").slice(0, 300), thumbnail: row.thumbnail ?? null, duration_s: duration,
+            progress: value === null ? 0 : Math.max(0, Math.min(1, value / 100)), can_queue: row.can_queue === true, can_mark_played: row.can_mark_played === true, can_save: row.can_save === true };
         });
         // Apple's "Filtered by: Unplayed": only the episodes not yet played.
         return c.json((body.filter === "unplayed" ? shaped.filter((row) => Boolean((row as { unplayed?: unknown }).unplayed)) : shaped) as never, 200);
