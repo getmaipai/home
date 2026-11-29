@@ -2673,6 +2673,26 @@ maintenance_flag_set() {
 }
 maintenance_flag_clear() { rm -f "$(maintenance_flag_path "$1")" 2>/dev/null || true; return 0; }
 
+# Install progress page (scripts/lib/install-progress/): once the port is chosen, a placeholder holds it and shows the step to anyone who
+# opens Home while it is down; it is released right before the real service starts, and the open page reloads itself when Home answers.
+# The helper comes from the tree this run just installed, so the first run on an older install has none and shows no page. Never fatal.
+INSTALL_PROGRESS_ON="no"
+home_progress_begin() {
+  local root="$1" port="$2" bun="$3" lib="$1/scripts/lib/install-progress/progress.sh"
+  [ "${MAIPAI_INSTALL_PROGRESS:-yes}" = "yes" ] && [ -f "$lib" ] || return 0
+  # shellcheck disable=SC1090
+  . "$lib" 2>/dev/null || return 0
+  PROGRESS_BUN="$bun"
+  progress_init "${root}/.install-progress" "MaiPai Home" "stop:Stopping_Home" "fetch:Fetching_the_new_version" "build:Building_the_app" "stack:Building_the_AI_engine" "start:Starting_Home" "check:Checking_that_it_answers" || return 0
+  INSTALL_PROGRESS_ON="yes"
+  progress_step fetch 12 25 20 "Fetching and installing the new version."
+  progress_hold "$port" 0.0.0.0
+  return 0
+}
+# hp <step id> <percent> <next percent> <expected seconds> "<message>"
+hp() { [ "$INSTALL_PROGRESS_ON" = "yes" ] && progress_step "$@"; return 0; }
+hp_release() { [ "$INSTALL_PROGRESS_ON" = "yes" ] && progress_release; return 0; }
+
 restart_home_service() {
   local os="$1"
   if [ "$os" = "linux" ]; then
@@ -2692,10 +2712,13 @@ on_install_exit() {
       log "The install stopped before changing anything on this computer. Read the error above, fix it, then run the installer again."
       ;;
     stopped)
+      hp_release
       restart_home_service "$os"
       log "The upgrade stopped before any file was replaced. Home was started again on the version it had before. Your data was not touched. Read the error above, fix it, then run the installer again."
       ;;
     replaced)
+      # A failed update leaves the placeholder up (it ends itself in an hour) so the page says so instead of going blank.
+      if [ "$INSTALL_PROGRESS_ON" = "yes" ]; then progress_fail "Run the installer again; it picks up where it stopped."; fi
       log "The install stopped part way. Your data is safe: it is in ${root}/data, and a copy from before the upgrade is in ${root}/upgrade-backups."
       log "To finish, fix what the error above names and run the same installer command again; it resumes where it stopped."
       if [ -f "${root}/.previous-tag" ]; then
@@ -3008,6 +3031,7 @@ main() {
   if [ "$port" != "$want_port" ]; then
     log "Port ${want_port} is already in use - using ${port} instead."
   fi
+  if [ "$kind" != "fresh" ]; then home_progress_begin "$install_root" "$port" "${install_root}/.bun/bin/bun"; fi
 
   ensure_bun_system_wide "$bun_home"
   ensure_deno "$install_root" "$os" "$arch"
@@ -3017,9 +3041,12 @@ main() {
   if [ "$direct_install" = "yes" ] && deps_reusable "$install_root" "$bun_bin" "$os" "$arch"; then reuse_deps="yes"; fi
   INSTALL_DEPS_REUSE="$reuse_deps" INSTALL_QUARANTINE_LIGHT="$direct_install" clear_quarantine_and_sign "$os" "$install_root" "$bun_bin"
   phase "tools ready; building the app"
+  hp build 25 55 45 "Building the app."
   build_app "$install_root" "$bun_bin" "$reuse_deps" "$deps_now" "$direct_install"
   phase "app built; preflight"
+  hp_release   # the preflight looks at the port, so the placeholder steps aside for it
   run_install_preflight "$bun_bin" "${install_root}/backend" "$port"
+  if [ "$INSTALL_PROGRESS_ON" = "yes" ]; then progress_hold "$port" 0.0.0.0; fi
   phase "preflight done"
 
   # Records for the wizard's Stack step, which runs later with a clean
@@ -3037,6 +3064,7 @@ main() {
   local stack_port
   if [ "$has_stack" = "yes" ]; then
     phase "Stack step"
+    hp stack 55 85 100 "Building the AI engine. This is the longest step."
     if ! setup_stack "$install_root" "$bun_bin" "$os" "$arch" "no" "reuse"; then
       log "The MaiPai Stack could not be rebuilt. Home's service was not started."
       exit 1
@@ -3049,6 +3077,8 @@ main() {
 
   # From here the hub can start and run its migrations: a rollback must now bring the data copy back (SHIP-ROLLBACK-02).
   phase "Stack ready; starting Home"
+  hp start 88 98 30 "Starting Home. This page reloads by itself when it is ready."
+  hp_release   # Home takes the port back; the open page keeps polling and reloads when Home answers
   maintenance_flag_set "$install_root"
   mark_migrations_started "$install_root"
   if [ "$os" = "linux" ]; then

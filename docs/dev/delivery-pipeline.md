@@ -548,3 +548,19 @@ Queue and wait: a checked entry queues like any normal entry (no `0-` prefix, th
 `MAIPAI_RUSH_SAFETY_OK=1` (the owner's word for an express landing of a safety file): the variable is read by `land.sh` when it queues the request and written into it as `safety_ok`; the lander reads it back. This end to end path is now tested and works (`scripts/landerExpress.test.ts`, "MAIPAI_RUSH_SAFETY_OK"), and the daemon copy in `pipeline-bin` was current on 2026-11-12, so the reported "ignored" could not be reproduced. Two ways it is lost, now stated in the refusal text: the variable is set on a different command than the `land.sh` call, or a later `land.sh` call for the same branch (a plain retry, `wait`) replaces the request without it. The refusal now also points at `--checked`.
 
 Proof: `scripts/landerExpress.test.ts` "land.sh --checked" (a failing check bounces it in DIRECT mode, failing T2 tests bounce a safety file and passing ones land it, the mode file is never written, GATED works, `--checked --express` and `--help`) and "MAIPAI_RUSH_SAFETY_OK".
+
+## 30. The install progress page (INSTALL-PROGRESS-01, 2026-11-29)
+
+While `install.sh` replaces a running Home, the person sees a progress page instead of a blank screen. After the new tree is in place and
+the port is chosen, `home_progress_begin` starts a placeholder (`scripts/lib/install-progress/server.ts`, run by Bun) on Home's port. It
+answers 503 with one self-contained page on every path, so no health check mistakes it for Home, and serves the step file at
+`/__install-progress.json`. `scripts/lib/install-progress/progress.sh` writes that file (`<install>/.install-progress/status.json`) at
+each step: fetching, building the app, building the AI engine, starting, checking. The page draws the steps and a bar (kit colour tokens,
+light and dark), and reloads by itself when the route stops answering its JSON, which means Home is back.
+
+Order matters and a test holds it: the placeholder starts after `find_free_port` (else Home moves to the next port), steps aside for
+`run_install_preflight` (which looks at the port), and is released just before the service starts. A failure after the files are replaced
+leaves the placeholder up with a "needs attention" page for an hour; a failure before that releases it and restarts the old Home. The first
+run on an install that predates the feature shows no page (the helper arrives with the tree). The Stack keeps answering until its service is
+swapped, so its port is not held here; the Stack's standalone installer has its own page for its restart (the same two files, kept
+identical in `getmaipai/stack` `scripts/install-progress/`). `MAIPAI_INSTALL_PROGRESS=no` turns it off.
