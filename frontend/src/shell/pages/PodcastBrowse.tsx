@@ -9,6 +9,7 @@ import { EmptyState } from "@maipai/ui/src/primitives/EmptyState";
 import { getIcon } from "@maipai/ui/src/icons";
 import { MediaHostContext } from "@maipai/ui/src/schema/mediaHost";
 import { api } from "@/lib/api";
+import { useArtPalette } from "@/lib/media/artPalette";
 import { PodcastArt } from "@/shell/pages/PodcastArt";
 import { PodcastCategoriesPage } from "@/shell/pages/PodcastCategoriesPage";
 
@@ -52,17 +53,30 @@ function TileShelf({ heading, rows, onOpen }: { heading: string; rows: readonly 
   return <Shelf heading={heading}><div data-slot="podcast-tile-row" className="-mx-4 flex snap-x gap-4 overflow-x-auto overflow-y-hidden px-4 pb-2">{rows.map((row) => <ShowTile key={row.id} row={row} onOpen={() => onOpen(row)} />)}</div></Shelf>;
 }
 
-/** An Up Next card: show art, the show, the episode title, how much is left and one play pill. */
+/** An Up Next card, like Apple's: the card takes the cover's own colour, the cover sits on top and fades into it, then one line of when (New, Resume), the title, a line of notes and a play pill. */
 function UpNextEpisode({ row, onOpen }: { row: Row; onOpen: () => void }) {
   const host = useContext(MediaHostContext);
+  const palette = useArtPalette(row.thumbnail ?? null);
   const play = () => { void host?.onPlay(row.id, row as unknown as Record<string, unknown>); };
-  return <article data-slot="podcast-up-next" className="flex w-44 shrink-0 flex-col gap-2 sm:w-56">
-    <button type="button" aria-label={row.title} onClick={onOpen} className="flex flex-col gap-2 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring">
-      <PodcastArt src={row.thumbnail} title={showNameOf(row)} className="w-full" />
-      <span className="line-clamp-1 text-caption text-muted-foreground">{row.meta}</span>
-      <span className="line-clamp-2 text-body font-semibold text-foreground">{row.title}</span>
+  const tint = palette?.dominant ?? "var(--muted)";
+  const deep = palette?.dark ?? "var(--card)";
+  const progress = typeof row.progress === "number" && row.progress > 0 ? Math.min(1, row.progress) : 0;
+  return <article data-slot="podcast-up-next" style={{ background: `linear-gradient(to bottom, ${tint}, ${deep})` }} className="relative flex w-64 shrink-0 snap-start flex-col overflow-hidden rounded-2xl text-white sm:w-80">
+    <button type="button" aria-label={row.title} onClick={onOpen} className="flex flex-col text-start outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <span className="block aspect-square w-full overflow-hidden" style={{ maskImage: "linear-gradient(to bottom, black 70%, transparent)" }}><PodcastArt src={row.thumbnail} title={showNameOf(row)} className="size-full" /></span>
+      <span className="-mt-10 flex flex-col gap-1 px-4 pb-2">
+        <span className="line-clamp-1 text-caption font-semibold text-white/80">{row.meta}</span>
+        <span className="line-clamp-2 text-section font-bold">{row.title}</span>
+        {row.summary ? <span className="line-clamp-2 text-body text-white/85">{row.summary}</span> : null}
+      </span>
     </button>
-    <div className="flex items-center gap-2"><Button type="button" variant="secondary" size="sm" aria-label={`${t("Play")} ${row.title}`} onClick={play}><PlayIcon aria-hidden="true" className="size-3 fill-current" />{row.remaining ?? t("Play")}</Button></div>
+    <div className="flex items-center gap-2 px-4 pb-4 pt-1">
+      <Button type="button" variant="secondary" size="sm" aria-label={`${t("Play")} ${row.title}`} onClick={play}>
+        <PlayIcon aria-hidden="true" className="size-3 fill-current" />
+        {progress > 0 ? <span aria-hidden="true" className="h-1 w-8 overflow-hidden rounded-full bg-foreground/25"><span className="block h-full bg-foreground" style={{ width: `${Math.round(progress * 100)}%` }} /></span> : null}
+        {row.remaining ?? t("Play")}
+      </Button>
+    </div>
   </article>;
 }
 
