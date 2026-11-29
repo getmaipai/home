@@ -4,7 +4,8 @@
 // No logic here: a refusal becomes a `StackClientError` carrying the Stack's own sentence so the page can show it as it is.
 import { ApiError, requestJson } from "@/lib/api";
 import { StackClientError } from "@maipai/ui/src/stack/StackClient";
-import type { StackBrowserClient, StackBrowserSession, StackBrowserStreamEvent, StackClient } from "@maipai/ui/src/stack/StackClient";
+import { decodeBrowserStreamMessage } from "@maipai/ui/src/stack/browserAudio";
+import type { StackBrowserClient, StackBrowserSession, StackClient } from "@maipai/ui/src/stack/StackClient";
 import { createHomeStackClient } from "@/lib/stackModelsClient";
 
 export const BROWSER_BASE = "/api/browser/stack";
@@ -35,10 +36,10 @@ export function createHomeBrowserClient(): StackClient {
     close: async (id) => { await call(`/sessions/${part(id)}`, send("DELETE")); },
     openStream(id, onEvent, onClose) {
       const socket = new WebSocket(streamAddress(id));
-      socket.binaryType = "blob";
+      socket.binaryType = "arraybuffer";
       socket.onmessage = (message) => {
-        if (typeof message.data === "string") { try { onEvent(JSON.parse(message.data) as StackBrowserStreamEvent); } catch { /* not ours */ } return; }
-        onEvent({ t: "frame", jpeg: message.data as Blob });
+        const event = decodeBrowserStreamMessage(message.data as string | ArrayBuffer);
+        if (event !== null) onEvent(event);
       };
       socket.onclose = onClose;
       return { send: (input) => { if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(input)); }, close: () => socket.close() };
