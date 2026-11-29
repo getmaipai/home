@@ -119,10 +119,72 @@
           "method": "POST",
           "args": {
             "id": "{clip}",
-            "cast": "{cast}"
+            "cast": "{cast}",
+            "from_s": "{from_s}",
+            "seconds": "{seconds}"
           }
         }
-      }
+      },
+      "chips": [
+        {
+          "state": "from_s",
+          "label": "Start",
+          "icon": "timer",
+          "icon_only": true,
+          "presentation": "popover",
+          "default": 0,
+          "quiet_value": 0,
+          "options": [
+            {
+              "value": 0,
+              "label": "From the start"
+            },
+            {
+              "value": 2,
+              "label": "From 2 seconds in"
+            },
+            {
+              "value": 4,
+              "label": "From 4 seconds in"
+            },
+            {
+              "value": 6,
+              "label": "From 6 seconds in"
+            },
+            {
+              "value": 8,
+              "label": "From 8 seconds in"
+            }
+          ]
+        },
+        {
+          "state": "seconds",
+          "label": "Length",
+          "icon": "clock",
+          "icon_only": true,
+          "presentation": "popover",
+          "default": 10,
+          "quiet_value": 10,
+          "options": [
+            {
+              "value": 3,
+              "label": "3 seconds"
+            },
+            {
+              "value": 5,
+              "label": "5 seconds"
+            },
+            {
+              "value": 7,
+              "label": "7 seconds"
+            },
+            {
+              "value": 10,
+              "label": "10 seconds"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
