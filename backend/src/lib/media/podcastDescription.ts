@@ -27,3 +27,10 @@ export function splitEpisodeDescription(description: string | null | undefined):
   const more = lines.slice(cut).join("\n").trim();
   return main === "" ? { main: text, more: "" } : { main, more };
 }
+
+/** The episode's number: the feed's own, or "Ep. 303" / "Episode #303" / "#303" in the title or the first lines of the notes; null when none says. */
+export function episodeNumberOf(item: { episode?: number | null; title?: string | null }, notes: string): number | null {
+  if (typeof item.episode === "number" && item.episode > 0) return item.episode;
+  const found = /\b(?:ep(?:isode)?\.?\s*#?|#)\s*(\d{1,4})\b/i.exec(`${item.title ?? ""}\n${notes.slice(0, 600)}`);
+  return found ? Number(found[1]) : null;
+}

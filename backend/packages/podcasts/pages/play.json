@@ -17,7 +17,6 @@
       "autoplay_next": true,
       "details": true,
       "details_show": [
-        "facts",
         "description",
         "chapters",
         "transcript"

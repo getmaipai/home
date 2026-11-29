@@ -844,7 +844,7 @@ function itemView(person: PersonRow, appId: MediaAppId, item: MediaItem): MediaI
   const factParts = appId === "audio"
     ? [item.album, item.year === null ? null : String(item.year), item.genre]
     : appId === "podcasts"
-      ? [item.episode ? `Episode ${item.episode}` : null, whenLabel(item.external?.published_at ?? item.added_at), duration]
+      ? [whenLabel(item.external?.published_at ?? item.added_at), duration]
       : [item.year === null ? null : String(item.year), duration, item.genre];
   const facts = factParts.filter((part): part is string => typeof part === "string" && part.trim().length > 0).join(" · ");
   const view: MediaItemView = {
