@@ -61,13 +61,13 @@ function UpNextEpisode({ row, onOpen }: { row: Row; onOpen: () => void }) {
   const tint = palette?.dominant ?? "var(--muted)";
   const deep = palette?.dark ?? "var(--card)";
   const progress = typeof row.progress === "number" && row.progress > 0 ? Math.min(1, row.progress) : 0;
-  return <article data-slot="podcast-up-next" style={{ "--up-next-tint": tint, "--up-next-deep": deep } as CSSProperties} className="relative flex w-64 shrink-0 snap-start flex-col overflow-hidden rounded-2xl text-white sm:w-80">
+  return <article data-slot="podcast-up-next" style={{ "--up-next-tint": tint, "--up-next-deep": deep } as CSSProperties} className="relative flex w-64 shrink-0 snap-start flex-col overflow-hidden rounded-2xl sm:w-80">
     <button type="button" aria-label={row.title} onClick={onOpen} className="flex flex-col text-start outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <span data-slot="podcast-up-next-art" className="block aspect-square w-full overflow-hidden"><PodcastArt src={row.thumbnail} title={showNameOf(row)} className="size-full" /></span>
       <span className="-mt-10 flex flex-col gap-1 px-4 pb-2">
-        <span className="line-clamp-1 text-caption font-semibold text-white/80">{row.meta}</span>
+        <span className="line-clamp-1 text-caption font-semibold opacity-80">{row.meta}</span>
         <span className="line-clamp-2 text-section font-bold">{row.title}</span>
-        {row.summary ? <span className="line-clamp-2 text-body text-white/85">{row.summary}</span> : null}
+        {row.summary ? <span className="line-clamp-2 text-body opacity-90">{row.summary}</span> : null}
       </span>
     </button>
     <div className="flex items-center gap-2 px-4 pb-4 pt-1">

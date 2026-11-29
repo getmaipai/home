@@ -806,6 +806,6 @@ html:not(.light) body {
 [data-slot="podcast-tile-row"]::-webkit-scrollbar { display: none; }
 
 /* Up Next cards (Home's own, like Apple's): the card takes the cover's colour, the cover fades into it, and the play pill shows how far along. */
-[data-slot="podcast-up-next"] { background: linear-gradient(to bottom, var(--up-next-tint), var(--up-next-deep)); }
+[data-slot="podcast-up-next"] { background: linear-gradient(to bottom, var(--up-next-tint), var(--up-next-deep)); color: var(--art-foreground); }
 [data-slot="podcast-up-next-art"] { mask-image: linear-gradient(to bottom, black 70%, transparent); }
 [data-slot="podcast-up-next-bar"] { width: calc(var(--up-next-progress, 0) * 100%); }

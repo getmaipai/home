@@ -2275,7 +2275,8 @@ install_stack_service() {
   log "Waiting for the Stack to answer at http://127.0.0.1:${stack_port}/healthz..."
   local tries=0 max_tries=40
   [ -n "${STACK_HEALTH_TRIES:-}" ] && max_tries="$STACK_HEALTH_TRIES"
-  while ! curl -sf "http://127.0.0.1:${stack_port}/healthz" >/dev/null 2>&1; do
+  # -m 3: a Stack that accepts the connection but is slow to answer (a restart takes about two minutes) must not hang this loop for ever (2026-11-29: it did, for 26 minutes, with the hub stopped).
+  while ! curl -sf -m 3 "http://127.0.0.1:${stack_port}/healthz" >/dev/null 2>&1; do
     tries=$((tries + 1))
     # install-service can leave the new service file written but not loaded
     # (2026-10-28: the Stack stayed down until `launchctl bootstrap` was run
