@@ -72,9 +72,10 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/image/pages/favorites.json` | image | Favorites |
 | `backend/packages/image/pages/from-reference.json` | image | From a reference |
 | `backend/packages/image/pages/from-template.json` | image | From a template |
-| `backend/packages/image/pages/index.json` | image | Image |
+| `backend/packages/image/pages/index.json` | image | Library |
 | `backend/packages/image/pages/library.json` | image | All images |
 | `backend/packages/image/pages/recent.json` | image | Recently made |
+| `backend/packages/image/pages/settings.json` | image | Settings |
 | `backend/packages/image/pages/shared.json` | image | Shared with home |
 | `backend/packages/image/pages/studio.json` | image | Studio |
 | `backend/packages/image/pages/templates.json` | image | Templates |
