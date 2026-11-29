@@ -144,7 +144,7 @@ test("Image Create submits to make, fills presets, and shows what was made on a 
   expect(args.blanks).toMatchObject({ subject: "{blank_subject}" });
   expect(recipeFields.some((field) => field.state.includes("photo_") || field.state.includes("cast_"))).toBe(false);
   expect(filledPage.body[1]).toMatchObject({ type: "media_shelf", heading: "Templates", bind: { source: "package", path: "templates" }, item_media_field: "thumbnail", item_label_field: "title", aspect: "square", on_select: { navigate: { to: "/apps/image/create", state: { template: "{id}" } } } });
-  expect(filledPage.body[2]).toMatchObject({ type: "media_shelf", heading: "My creations", bind: { source: "package", path: "recent" }, item_subtitle_field: "{subtitle}", item_badge_field: "badge", item_meta_field: "meta", item_progress_field: "progress", making_field: "making", poll_while: { field: "making", values: ["true"] } });
+  expect(filledPage.body[2]).toMatchObject({ type: "result_feed", bind: { source: "package", path: "feed" }, poll_while: { field: "making", values: ["true"] } });
   const manifest = loadManifestOnly("image");
   expect(manifest.ok && (manifest.value.contributes as { data: Array<{ id: string }> }).data.some((item) => item.id === "recent")).toBe(true);
   expect(appRouteAllowed(row, "image", "data", "recent")).toBe(true);

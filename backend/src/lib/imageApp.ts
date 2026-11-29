@@ -61,10 +61,46 @@ const rows = (person: PersonRow, body: unknown, madeOnly = false) => {
   return [...lockRows, ...visibleFinished];
 };
 
+/** IMAGE-FEED: one `rows` tile as a `result_feed` row. A job tile (`picture-job:` id) has no Library file behind it, so its src is empty;
+ * a finished row's src is the full-size content address the Studio link uses. A failed tile keeps its plain failure line. */
+function feedRow(item: Record<string, unknown>, hearted: ReadonlySet<string>) {
+  const id = String(item.id ?? "");
+  const jobTile = id.startsWith("picture-job:");
+  const badge = String(item.badge ?? "");
+  const status = badge === "Locked" || badge === "Done" ? "ready" : badge === "Failed" ? "failed" : badge === "Waiting" ? "queued" : badge === "Making" ? "generating" : "ready";
+  return {
+    id,
+    words: String(item.title ?? ""),
+    status,
+    progress: typeof item.progress === "number" ? item.progress : null,
+    making: item.making === true,
+    locked: badge === "Locked",
+    poster: jobTile ? "" : String(item.thumbnail ?? ""),
+    src: jobTile ? "" : `/api/files/${encodeURIComponent(id)}/content`,
+    favorite: hearted.has(id),
+    created_at: String(item.created_at ?? ""),
+    ...(badge === "Failed" ? { error: String(item.subtitle ?? "") || "I couldn't make that picture. Try again." } : {}),
+  };
+}
+
+/** The person's newest 30 made picture rows for the Create feed (the same rows `rows` builds for "recent", restated for the feed).
+ * With `body.id` (the feed's poll record) only that one row comes back. */
+const feedRows = (person: PersonRow, body: unknown) => {
+  const input = body && typeof body === "object" ? body as Record<string, unknown> : {};
+  const items = rows(person, { ...input, limit: Number.isInteger(input.limit) ? Number(input.limit) : 30 }, true);
+  const hearted = favoriteFileIds(person, items.map((item) => item.id));
+  const feed = items.map((item) => feedRow(item as unknown as Record<string, unknown>, hearted));
+  return typeof input.id === "string" && input.id !== "" ? feed.filter((row) => row.id === input.id) : feed;
+};
+
 export function imageAppData(person: PersonRow, dataId: string, body: unknown): unknown | null {
   if (dataId === "templates") return listTemplates({ actor: person, kind: "picture" }).map((template) => ({ id: template.id, title: template.title, subtitle: template.summary, summary: template.summary, thumbnail: templateCoverUrl(template.id) }));
   if (dataId === "library") return rows(person, body);
   if (dataId === "recent") return rows(person, body, true);
+  // IMAGE-FEED: the Create page's results feed: the newest 30 made rows in the kit `result_feed` shape. Finished pictures are ready rows
+  // (words = the file name, src = the full-size address, poster = the thumbnail, favorite from the heart marks); jobs still in flight keep
+  // the making tiles `rows` builds (queued or generating with progress, failed with its plain line), and locked pictures stay lock tiles.
+  if (dataId === "feed") return feedRows(person, body);
   // IMAGE-FAVORITES: Favorites holds the person's hearted pictures. The mark lives on the Library file id (video_favorites), so a
   // wider page of the newest images is read first and then kept down to the hearted ones; none hearted means an empty shelf.
   if (dataId === "favorites") {
@@ -152,6 +188,9 @@ registerAppPageFill("image", "create", (person, page) => {
     shelf.making_field = "making";
     shelf.poll_while = { field: "making", values: ["true"] };
   }
+  // IMAGE-FEED: the results feed polls while a row is being made (the same stamp the shelves get above).
+  const feed = findResultFeed(page.body);
+  if (feed) feed.poll_while = { field: "making", values: ["true"] };
   if (call?.args) {
     call.args.template = "{template}";
     if (blankNames.size) call.args.blanks = Object.fromEntries([...blankNames].map((name) => [name, `{blank_${name}}`]));
@@ -213,6 +252,14 @@ function advancedPlaceholderChips(): Array<Record<string, unknown>> {
     chip("adv_steps", "Steps", "gauge", "Set by the quality level."),
     chip("adv_seed", "Seed", "shuffle", "A new random seed each time."),
   ];
+}
+function findResultFeed(value: unknown): Record<string, unknown> | undefined {
+  if (Array.isArray(value)) { for (const item of value) { const hit = findResultFeed(item); if (hit) return hit; } return undefined; }
+  if (!value || typeof value !== "object") return undefined;
+  const node = value as Record<string, unknown>;
+  if (node.type === "result_feed") return node;
+  for (const child of Object.values(node)) { const hit = findResultFeed(child); if (hit) return hit; }
+  return undefined;
 }
 function findRecentShelf(value: unknown): Record<string, unknown> | undefined {
   if (Array.isArray(value)) { for (const item of value) { const hit = findRecentShelf(item); if (hit) return hit; } return undefined; }

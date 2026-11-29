@@ -38,6 +38,8 @@ import { getHouseholdSettingValue } from "@/lib/settings";
 import { anotherTakeFor, bodyOfVideoJob, makeAudienceOf, makeTakesFor, makeVideoFor, readMakeBody } from "@/lib/videos/make";
 import { makePictureFor, readPictureMakeBody } from "@/lib/pictures/make";
 import { getPictureJob } from "@/lib/pictures/jobs";
+import { cancelPictureJob } from "@/lib/pictures/jobs";
+import { trashFile } from "@/lib/libraryTrash";
 import { makeItMaxBody } from "@/lib/videos/editTool";
 import { startSpatialSound } from "@/lib/videos/spatialStart";
 import { addCredits, addTitle, burnCaptions, makeCaptions, saveCaptionText } from "@/lib/videos/captionsPage";
@@ -673,7 +675,7 @@ export const mediaAppRoutes: ReadonlyArray<{ id: MediaAppId; routes: ReturnType<
  */
 export function createImageAppRoutes() {
   const routes = apiRouter();
-  gateMediaApp(routes, "image", ["/actions/make", "/actions/op", "/actions/op-apply", "/actions/studio-run", "/actions/studio-comment", "/actions/studio-apply", "/actions/studio-markup", "/actions/studio-reference", "/actions/favorite"]);
+  gateMediaApp(routes, "image", ["/actions/make", "/actions/op", "/actions/op-apply", "/actions/studio-run", "/actions/studio-comment", "/actions/studio-apply", "/actions/studio-markup", "/actions/studio-reference", "/actions/favorite", "/actions/cancel", "/actions/retry", "/actions/delete"]);
   routes.post("/actions/make", requireAuth, async (c, next) => {
     const person = c.get("person");
     if (!appRouteAllowed(person, "image", "actions", "make")) return next();
@@ -714,6 +716,35 @@ export function createImageAppRoutes() {
     if (!visible) return c.json({ error: "That picture isn't available any more.", code: "gone" }, 404);
     const asked = body.favorite === true || body.favorite === "true" ? true : body.favorite === false || body.favorite === "false" ? false : undefined;
     return c.json({ ok: true as const, id, favorite: setFavoriteFile(person, id, asked) }, 200);
+  });
+  // IMAGE-FEED: the Create feed's Stop. Only the person's own queued or running picture job (a finished one stays finished); `cancelPictureJob` answers null for a stranger's job.
+  routes.post("/actions/cancel", requireAuth, async (c, next) => {
+    const person = c.get("person");
+    if (!appRouteAllowed(person, "image", "actions", "cancel")) return next();
+    const body = await jsonBody(c);
+    const stopped = typeof body.id === "string" ? await cancelPictureJob(person, body.id) : null;
+    if (!stopped) return c.json({ error: "That picture isn't there any more. Nothing to stop.", code: "gone" }, 404);
+    return c.json({ ok: true as const, id: stopped.id, state: stopped.state }, 200);
+  });
+  // IMAGE-FEED: Try again. The job's stored request starts a new job through the same start as /actions/make (makePictureFor); the old row stays.
+  routes.post("/actions/retry", requireAuth, async (c, next) => {
+    const person = c.get("person");
+    if (!appRouteAllowed(person, "image", "actions", "retry")) return next();
+    const body = await jsonBody(c);
+    const source = typeof body.id === "string" ? getPictureJob(person, body.id) : null;
+    if (!source) return c.json({ error: "That picture isn't there any more. Make a new one from the words above.", code: "gone" }, 404);
+    const made = await makePictureFor(person, { prompt: source.prompt, count: source.request.n, ...(source.request.tier ? { tier: source.request.tier } : {}) });
+    return made.ok ? c.json({ ok: true as const, id: made.ids[0], ids: made.ids, state: getPictureJob(person, made.ids[0]!)?.state ?? "queued", notice: made.notice }, 200) : c.json({ error: made.error, code: made.code }, made.status);
+  });
+  // IMAGE-FEED: Delete. The person's own made picture goes to the Trash through the Library's own delete (`trashFile` answers 404 for another person's file).
+  routes.post("/actions/delete", requireAuth, async (c, next) => {
+    const person = c.get("person");
+    if (!appRouteAllowed(person, "image", "actions", "delete")) return next();
+    const body = await jsonBody(c);
+    const id = typeof body.id === "string" ? body.id : "";
+    if (id === "" || id.startsWith("picture-job:")) return c.json({ error: "Say which picture to move to the Trash, then try again." }, 400);
+    const trashed = trashFile(person, id);
+    return trashed.ok ? c.json({ ok: true as const, id }, 200) : c.json({ error: "That picture isn't in your Library any more.", code: "gone" }, 404);
   });
   // IMG-STUDIO-02: the Studio page's calls (lib/mediaOps/studio.ts). Each answers in the shape the kit's `image_editor` handler names, or with one plain line.
   const studio = { "studio-run": studioRun, "studio-comment": studioComment, "studio-apply": studioApply, "studio-markup": studioMarkup, "studio-reference": studioReference } as const;

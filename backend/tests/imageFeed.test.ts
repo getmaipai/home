@@ -11,7 +11,7 @@ import { resetDb } from "./reset-db";
 beforeEach(() => resetDb());
 afterEach(() => __resetPackageCachesForTests());
 
-const picture = (id: string, personId: string) => db.insert(attachments).values({ id, ownerPersonId: personId, mediaType: "image/jpeg", size: 1, sha256: id, storagePath: `x/${id}`, provenance: "generated", createdAt: new Date().toISOString(), hlc: "h" } as never).run();
+const picture = (id: string, personId: string) => db.insert(attachments).values({ id, ownerPersonId: personId, mediaType: "image/jpeg", size: 1, sha256: id, storagePath: `x/${id}`, provenance: 'picture-gen:{"audience":"all-ages"}', createdAt: new Date().toISOString(), hlc: "h" } as never).run();
 
 type Node = Record<string, unknown>;
 function find(value: unknown, pick: (node: Node) => boolean): Node | undefined {
