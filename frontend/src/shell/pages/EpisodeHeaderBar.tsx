@@ -23,12 +23,12 @@ export function EpisodeHeaderBar({ id }: { id: string }) {
   const row = item.data;
   const run = async (path: string, body: Record<string, unknown>) => { try { await post(path, body); } finally { await queryClient.invalidateQueries({ queryKey: key }); } };
   return (
-    <div data-slot="episode-header-bar" className="flex items-center justify-between gap-2 px-4 pt-2">
+    <div data-slot="episode-header-bar" className="flex min-w-0 items-center gap-1 px-4 pt-2">
       {row.show_id ? (
         <Button asChild variant="ghost" size="sm">
-          <Link to={`/apps/podcasts/show?id=${encodeURIComponent(row.show_id)}`} state={{ pageState: { id: row.show_id } }}><BackIcon aria-hidden="true" />{row.subtitle || i18n._({ id: "Show", message: "Show" })}</Link>
+          <Link className="min-w-0 truncate font-semibold text-primary" to={`/apps/podcasts/show?id=${encodeURIComponent(row.show_id)}`} state={{ pageState: { id: row.show_id } }}><BackIcon aria-hidden="true" />{row.subtitle || i18n._({ id: "Show", message: "Show" })}</Link>
         </Button>
-      ) : <span />}
+      ) : null}
       <DropdownMenu>
         <DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label={i18n._({ id: "More actions for this episode", message: "More actions for this episode" })}><MoreIcon aria-hidden="true" /></Button></DropdownMenuTrigger>
         <DropdownMenuContent align="end">

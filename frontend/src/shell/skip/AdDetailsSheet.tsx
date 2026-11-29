@@ -1,5 +1,6 @@
 // AD-SHEET-01: tapping the broom (an episode row, the player's tool row or the mini player) opens this one sheet: what was found, how long it is, and
 // the two things a person can do about it. Opened by a window event so every place that draws the broom opens the same sheet.
+import { useQueryClient } from "@tanstack/react-query";
 import { useContext, useEffect, useState } from "react";
 import { i18n } from "@lingui/core";
 import { Button } from "@maipai/ui/src/dashboard/components/ui/button";
@@ -36,12 +37,15 @@ function AdDetailsSheet({ episodeId, onClose }: { episodeId: string; onClose: ()
   const ads = plan ? adRangesOf(plan.ranges) : [];
   // Every break found, including the ones the person turned off, so each can be turned back on.
   const everyAd = plan ? plan.ranges.filter((range) => AD_KINDS.has(range.kind) && range.status !== "held") : [];
+  const queryClient = useQueryClient();
   const episodeOff = plan?.local?.off === true;
   const setSkipping = async (change: { off: boolean } | { segment_id: string; rejected: boolean }) => {
     setBusy(true);
     try {
       await api.setPodcastEpisodeSkip(episodeId, change);
       window.dispatchEvent(new CustomEvent("podcast-skip-plan-updated"));
+      // The broom on the page, the rows and the player read their marks from the page data: fetch it again so the colour follows the choice.
+      await queryClient.invalidateQueries({ queryKey: ["schema-binding"] });
     } finally { setBusy(false); }
   };
   const total = ads.reduce((sum, range) => sum + Math.max(0, range.endSec - range.startSec), 0);
