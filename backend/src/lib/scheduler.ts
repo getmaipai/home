@@ -59,6 +59,7 @@ import { syncAllFileReferences } from "@/lib/fileContent";
 import { checkForUpdates } from "@/lib/updates";
 import { runListSync } from "@/lib/blocklists/listSync";
 import { isStackConfigured } from "@/lib/stackEngine";
+import { installPlannedToolParts } from "@/lib/toolPartsInstall";
 import { stackUpdatesEnabled, checkStackUpdates, runStackReadinessCheck, sweepStackStorage } from "@/lib/stackUpdates";
 import { raiseIssue, resolveIssue } from "@/lib/issues";
 import { sweepFavicons } from "@/lib/favicons";
@@ -403,6 +404,8 @@ const CORE_JOBS: Record<string, CoreJobHandler> = {
   "backup.run": async () => {
     await runBackupAndMirror();
   },
+  // TOOLS-AUTO-01: a required or recommended tools part (SponsorSieve) installs itself after the speech models are present.
+  "tools.install_planned": async () => { await installPlannedToolParts(); },
   "storage.check_disk_full": async () => {
     await checkDiskFull();
     await checkMissingModelFiles();

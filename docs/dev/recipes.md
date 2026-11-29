@@ -38,3 +38,7 @@ Next to the file (`name.test.ts`) or in `backend/tests/`, `bun:test`. Real netwo
 
 ## Change a script or the delivery path
 Read [delivery-pipeline.md](delivery-pipeline.md). `scripts/check.sh`, `wt.sh` and `land.sh` are risky surfaces: full `check.sh` under the machine lock and a `code-review`. Mode: `code`.
+
+## A Stack tools part that installs itself (TOOLS-AUTO-01)
+
+`beginInstall` (`backend/src/lib/installActions.ts`) requests only a fixed few components (ffmpeg, fpcalc, shazam-signature) during the first install, so a tools part a later Stack adds (SponsorSieve, `sponsorsieve-int8`, 154 MB) was never requested on a hub already set up. The core job `tools.install_planned` (every 10 minutes, `backend/src/lib/toolPartsInstall.ts`) now asks the Stack to install every `tools` part with `plan_need` required or recommended, once a speech model is installed and none is still downloading. Each id is asked for once per hub (recorded in `data/tool-parts-requested.json`), so a part the household removes later is not reinstalled; a part with a licence waiting for a yes, an unfit part and a failed part (a Repairs item) are skipped. Progress shows on the install strip as a component download and never gates chat or voice. Test: `backend/src/lib/toolPartsInstall.test.ts`. A new required tools part needs no Home change.

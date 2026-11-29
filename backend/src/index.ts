@@ -258,6 +258,8 @@ ensureCoreJob("websearch.check_searxng_health", "every:15m");
 ensureCoreJob("updates.check", "every:1d");
 // MINOR-SEARCH-01e-4: blocked-site lists; see lists.sync in lib/scheduler.ts.
 ensureCoreJob("lists.sync", "every:1h");
+// TOOLS-AUTO-01: see tools.install_planned in lib/scheduler.ts.
+ensureCoreJob("tools.install_planned", "every:10m");
 void reverifyStoredLists().then(() => warmHostIndex()).catch((err) => console.warn("blocked-site list re-check failed:", err));
 // HOME-STACK-05: same daily cadence as the app's own check above - the
 // job itself is a no-op when engines.stack.url is empty or the
