@@ -22,6 +22,7 @@ import { AiModelsPage } from "@/apps/settings/AiModelsPage";
 import { AiAlwaysOnView } from "@/apps/settings/AiJobCardView";
 import { withStackDown } from "@/apps/settings/stack/StackDown";
 import { StackGeneral } from "@/apps/settings/stack/StackGeneral";
+import { StackBrowserTab } from "@/apps/settings/stack/StackBrowserTab";
 import { StackScreenStubs } from "@/apps/settings/stack/StackScreenStubs";
 import { StackMaintain, StackMonitor } from "@/apps/settings/stack/StackTabs";
 import type { Card as SpecCard } from "@maipai/ui/src/settings/settingsAudience";
@@ -107,6 +108,7 @@ function HomeEngineAdminSettings({ person, tab }: SettingsViewProps) {
     <AiModelsPage person={person} onPersonChange={() => undefined} tab={tab} />
     <EngineLinkCredentialSection />
     <EnginesConsole person={person} />
+    <StackBrowserTab />
     <StackScreenStubs tab="models" />
   </>;
 }

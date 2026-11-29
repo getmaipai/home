@@ -1,0 +1,62 @@
+// HOME-BROWSER-02 (docs/plans/hosted-browser-home-2026-11-29.md): the relay between a person's page and the Stack's viewer socket. These are its rules,
+// kept apart from the socket glue so each is tested alone. Home keeps no copy of a frame, a key or an address and logs none of them.
+
+export const MAX_FRAME_BYTES = 1_000_000;        // a picture frame larger than this is dropped
+export const MAX_STATE_BYTES = 4_096;            // a state message larger than this is dropped
+export const MAX_INPUT_BYTES = 2_048;            // one input message from the page
+export const MAX_INPUT_PER_SECOND = 120;         // input messages per socket per second; the extra are dropped, not queued
+export const BACKPRESSURE_BYTES = 2_000_000;     // the page's socket is this far behind: drop frames until it catches up
+export const IDLE_MS = 5 * 60_000;               // no traffic either way for this long closes both sides
+
+const INPUT_KINDS = new Set(["pointer", "key", "nav"]);
+
+/** The page's own host only: a request from another origin never gets the relay (the page that holds the session cookie is Home's). */
+export function sameHostOrigin(origin: string | undefined | null, host: string | undefined | null): boolean {
+  if (!origin || !host) return false;
+  try { return new URL(origin).host === host; } catch { return false; }
+}
+
+/** A message the Stack's input channel takes: small, JSON, one of its three kinds. The Stack parses it again and drops the rest. */
+export function inputAllowed(text: string): boolean {
+  if (text.length > MAX_INPUT_BYTES) return false;
+  try {
+    const parsed = JSON.parse(text) as { t?: unknown };
+    return typeof parsed === "object" && parsed !== null && typeof parsed.t === "string" && INPUT_KINDS.has(parsed.t);
+  } catch { return false; }
+}
+
+/** A token bucket: `perSecond` messages in any second, the extra refused (never queued). */
+export class InputLimiter {
+  private tokens: number;
+  private last: number;
+  constructor(private readonly perSecond: number = MAX_INPUT_PER_SECOND, private readonly now: () => number = Date.now) { this.tokens = perSecond; this.last = now(); }
+  allow(): boolean {
+    const t = this.now();
+    this.tokens = Math.min(this.perSecond, this.tokens + ((t - this.last) / 1000) * this.perSecond);
+    this.last = t;
+    if (this.tokens < 1) return false;
+    this.tokens -= 1;
+    return true;
+  }
+}
+
+/** Whether one frame from the Stack should go to the page: a JPEG within the size cap, and the page's socket not backed up. */
+export function frameAllowed(size: number, pageBackedUpBytes: number): boolean {
+  return size <= MAX_FRAME_BYTES && pageBackedUpBytes < BACKPRESSURE_BYTES;
+}
+
+/** The Stack's viewer address for a session from its base address (`http` becomes `ws`). */
+export function upstreamAddress(stackBase: string, id: string): string {
+  return `${stackBase.replace(/\/$/, "").replace(/^http/, "ws")}/stack/v1/browser/sessions/${encodeURIComponent(id)}/stream`;
+}
+
+/** At most one viewer socket per person: a newer one replaces the older. */
+export class OnePerPerson {
+  private readonly open = new Map<string, () => void>();
+  claim(personId: string, close: () => void): () => void {
+    this.open.get(personId)?.();
+    this.open.set(personId, close);
+    return () => { if (this.open.get(personId) === close) this.open.delete(personId); };
+  }
+  has(personId: string): boolean { return this.open.has(personId); }
+}

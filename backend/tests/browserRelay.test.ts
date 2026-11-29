@@ -1,0 +1,54 @@
+// HOME-BROWSER-02: the relay's rules, alone.
+import { describe, expect, test } from "bun:test";
+import { BACKPRESSURE_BYTES, frameAllowed, InputLimiter, inputAllowed, MAX_FRAME_BYTES, MAX_INPUT_BYTES, MAX_INPUT_PER_SECOND, OnePerPerson, sameHostOrigin, upstreamAddress } from "@/lib/browserRelay";
+
+describe("origin", () => {
+  test("only the page's own host may open the relay", () => {
+    expect(sameHostOrigin("http://home.example:8787", "home.example:8787")).toBe(true);
+    expect(sameHostOrigin("https://evil.example", "home.example:8787")).toBe(false);
+    expect(sameHostOrigin(undefined, "home.example:8787")).toBe(false);
+    expect(sameHostOrigin("not a url", "home.example:8787")).toBe(false);
+  });
+});
+
+describe("input from the page", () => {
+  test("only the three kinds, small, as JSON", () => {
+    expect(inputAllowed('{"t":"pointer","type":"down","x":1,"y":2}')).toBe(true);
+    expect(inputAllowed('{"t":"key","type":"char","key":"a","text":"a"}')).toBe(true);
+    expect(inputAllowed('{"t":"nav","url":"https://example.com/"}')).toBe(true);
+    expect(inputAllowed('{"t":"eval","code":"1"}')).toBe(false);
+    expect(inputAllowed("not json")).toBe(false);
+    expect(inputAllowed(`{"t":"nav","url":"${"x".repeat(MAX_INPUT_BYTES)}"}`)).toBe(false);
+  });
+  test("a socket may send 120 messages in a second and the extra are dropped, then it recovers", () => {
+    let now = 0; const limiter = new InputLimiter(MAX_INPUT_PER_SECOND, () => now);
+    let allowed = 0; for (let i = 0; i < 300; i++) if (limiter.allow()) allowed++;
+    expect(allowed).toBe(MAX_INPUT_PER_SECOND);
+    now += 1000;
+    expect(limiter.allow()).toBe(true);
+  });
+});
+
+describe("pictures to the page", () => {
+  test("a frame over 1 MB is dropped, and frames are dropped while the page is backed up", () => {
+    expect(frameAllowed(MAX_FRAME_BYTES, 0)).toBe(true);
+    expect(frameAllowed(MAX_FRAME_BYTES + 1, 0)).toBe(false);
+    expect(frameAllowed(1000, BACKPRESSURE_BYTES)).toBe(false);
+    expect(frameAllowed(1000, BACKPRESSURE_BYTES - 1)).toBe(true);
+  });
+});
+
+describe("the Stack's address and one socket per person", () => {
+  test("http becomes ws and the id is encoded", () => {
+    expect(upstreamAddress("http://127.0.0.1:8770/", "person-abcd1234")).toBe("ws://127.0.0.1:8770/stack/v1/browser/sessions/person-abcd1234/stream");
+  });
+  test("a second claim closes the first; releasing the first after that does not release the second", () => {
+    const registry = new OnePerPerson(); let firstClosed = 0; let secondClosed = 0;
+    const releaseFirst = registry.claim("p1", () => { firstClosed++; });
+    registry.claim("p1", () => { secondClosed++; });
+    expect(firstClosed).toBe(1);
+    releaseFirst();
+    expect(registry.has("p1")).toBe(true);
+    expect(secondClosed).toBe(0);
+  });
+});

@@ -11,6 +11,10 @@ import { requireRole } from "@/middleware/auth";
 import { sessionKeyOf } from "@/lib/adultLock";
 import { laneOfPerson } from "@/lib/pictures/laneGate";
 import { forwardToStack, refusalStatus, StackChoicesError, type Forwarded } from "@/lib/stackChoicesForward";
+import { upgradeWebSocket } from "hono/bun";
+import { getStackUrl } from "@/lib/stackEngine";
+import { homeViewToken, HOME_TOKEN_HEADER } from "@/lib/stack/homeViewToken";
+import { frameAllowed, IDLE_MS, InputLimiter, inputAllowed, MAX_STATE_BYTES, OnePerPerson, sameHostOrigin, upstreamAddress } from "@/lib/browserRelay";
 import type { PersonRow } from "@/types";
 
 export const browserStackRoutes = apiRouter();
@@ -70,3 +74,69 @@ browserStackRoutes.openapi(createRoute({ method: "post", path: "/sessions/{id}/r
 browserStackRoutes.openapi(createRoute({ method: "delete", path: "/sessions/{id}", tags: ["Browser"], summary: "Close a session (the Stack's DELETE /stack/v1/browser/sessions/{id})", middleware: [requireRole("owner", "admin")] as const, request: { params: idParam }, responses: ok("The Stack's answer, unchanged.") }),
   (c) => pass(c, "close", () => forwardToStack("DELETE", path(c.req.valid("param").id))));
 
+
+// HOME-BROWSER-02: the live picture and a person's input. The page connects here with its session cookie (the same sign-in every Home route uses);
+// Home opens the Stack's viewer socket with Home's own token and passes frames down and the small closed set of input messages up. The rules
+// (sizes, rate, backpressure, one socket per person, idle close) are in lib/browserRelay.ts. Nothing that crosses is stored or logged.
+const viewers = new OnePerPerson();
+browserStackRoutes.get("/sessions/:id/stream",
+  requireRole("owner", "admin"),
+  async (c, next) => {
+    if (!/^[a-z0-9][a-z0-9-]{5,39}$/.test(c.req.param("id"))) return c.json({ error: "That is not a browser session id.", code: "bad_id" }, 404);
+    const denied = browserGate(c);
+    if (denied) return denied;
+    if (!sameHostOrigin(c.req.header("origin"), c.req.header("host"))) return c.json({ error: "This page may not open the browser viewer. Open it from Home.", code: "origin_not_allowed" }, 403);
+    return next();
+  },
+  upgradeWebSocket((c) => {
+    const id = c.req.param("id") ?? "";
+    const personId = (c.get("person") as PersonRow).id;
+    const limiter = new InputLimiter();
+    let upstream: WebSocket | null = null;
+    let page: { close(code?: number, reason?: string): void; send(data: string | ArrayBuffer | Uint8Array): void; raw?: { getBufferedAmount?: () => number } } | null = null;
+    let ended = false;
+    let idle: ReturnType<typeof setTimeout> | null = null;
+    let release: () => void = () => undefined;
+    const end = (reason: string): void => {
+      if (ended) return;
+      ended = true;
+      if (idle) clearTimeout(idle);
+      release();
+      try { upstream?.close(); } catch { /* already gone */ }
+      try { page?.close(1000, reason); } catch { /* already gone */ }
+    };
+    const touch = (): void => { if (idle) clearTimeout(idle); idle = setTimeout(() => end("idle"), IDLE_MS); };
+    return {
+      async onOpen(_event, ws) {
+        page = ws as never;
+        release = viewers.claim(personId, () => end("replaced"));
+        touch();
+        const base = getStackUrl();
+        const token = await homeViewToken().catch(() => null);
+        if (!base || !token) { end("no_stack"); return; }
+        try {
+          upstream = new WebSocket(upstreamAddress(base, id), { headers: { [HOME_TOKEN_HEADER]: token } } as never);
+        } catch { end("unreachable"); return; }
+        upstream.binaryType = "arraybuffer";
+        upstream.onmessage = (message) => {
+          if (ended || page === null) return;
+          touch();
+          const data = message.data;
+          if (typeof data === "string") { if (data.length <= MAX_STATE_BYTES) page.send(data); return; }
+          const bytes = data as ArrayBuffer;
+          const behind = page.raw?.getBufferedAmount?.() ?? 0;
+          if (frameAllowed(bytes.byteLength, behind)) page.send(bytes);
+        };
+        upstream.onclose = () => end("closed");
+        upstream.onerror = () => end("unreachable");
+      },
+      onMessage(event) {
+        if (ended || typeof event.data !== "string") return;
+        touch();
+        if (!inputAllowed(event.data) || !limiter.allow()) return;
+        if (upstream && upstream.readyState === WebSocket.OPEN) upstream.send(event.data);
+      },
+      onClose() { end("closed"); },
+    };
+  }),
+);
