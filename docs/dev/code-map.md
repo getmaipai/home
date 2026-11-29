@@ -929,6 +929,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/radioStream.ts` | MAX_REDIRECTS, CONNECT_TIMEOUT_MS, publicRecordingAddress, MAX_STREAMS_PER_HOME, unplayable, __resetRadioStreamsForTests |
 | `backend/src/lib/media/savedTemplateActions.ts` | SAVED_NOT_FOUND_LINE, SAVED_CHILD_SHARE_LINE, SAVED_LOCKED_SHARE_LINE, saveTemplate, renameSavedTemplate, deleteSavedTemplate |
 | `backend/src/lib/media/savedTemplates.ts` | recordOf, visibleRows, listSavedTemplates, getSavedTemplate, savedTemplateSettings |
+| `backend/src/lib/media/scale.ts` | wordsOf, ftsQueryFor, searchItemIds, decodeCursor, pageItems, publishedOf |
 | `backend/src/lib/media/scan.ts` | DEFAULT_PRUNE_GRACE_MS, probePending, scanRoot, isScanning, syncMediaScanner, startMediaScanner |
 | `backend/src/lib/media/search.ts` | searchMedia |
 | `backend/src/lib/media/serve.ts` | lightArt, parseRange, resolveUnderRoot, serveBytes, serveItemBytes, serveItemArtwork |

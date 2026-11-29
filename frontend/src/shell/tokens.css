@@ -800,3 +800,7 @@ html:not(.light) body {
   --settings-column-divider: transparent;
   --page: color-mix(in srgb, var(--background), black 48%);
 }
+
+/* Home's own tile rows (Up Next, Featured, show tiles) scroll sideways without a scrollbar, like Apple's shelves. */
+[data-slot="podcast-tile-row"] { scrollbar-width: none; }
+[data-slot="podcast-tile-row"]::-webkit-scrollbar { display: none; }

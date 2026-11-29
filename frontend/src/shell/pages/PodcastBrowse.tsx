@@ -49,7 +49,7 @@ function ShowTile({ row, onOpen, rank }: { row: Row; onOpen: () => void; rank?: 
 
 function TileShelf({ heading, rows, onOpen }: { heading: string; rows: readonly Row[]; onOpen: (row: Row) => void }) {
   if (!rows.length) return null;
-  return <Shelf heading={heading}><div className="-mx-4 flex snap-x gap-4 overflow-x-auto overflow-y-hidden px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{rows.map((row) => <ShowTile key={row.id} row={row} onOpen={() => onOpen(row)} />)}</div></Shelf>;
+  return <Shelf heading={heading}><div data-slot="podcast-tile-row" className="-mx-4 flex snap-x gap-4 overflow-x-auto overflow-y-hidden px-4 pb-2">{rows.map((row) => <ShowTile key={row.id} row={row} onOpen={() => onOpen(row)} />)}</div></Shelf>;
 }
 
 /** An Up Next card: show art, the show, the episode title, how much is left and one play pill. */
@@ -74,7 +74,7 @@ export function PodcastHome() {
   const top = useRows("home-top", "directory", { scope: "top" });
   const upNext = (latest.data ?? []).slice(0, 12);
   return <>
-    {upNext.length ? <Shelf heading={t("Up Next")}><div className="-mx-4 flex snap-x gap-4 overflow-x-auto overflow-y-hidden px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{upNext.map((row) => <UpNextEpisode key={row.id} row={row} onOpen={() => open.episode(row)} />)}</div></Shelf> : null}
+    {upNext.length ? <Shelf heading={t("Up Next")}><div data-slot="podcast-tile-row" className="-mx-4 flex snap-x gap-4 overflow-x-auto overflow-y-hidden px-4 pb-2">{upNext.map((row) => <UpNextEpisode key={row.id} row={row} onOpen={() => open.episode(row)} />)}</div></Shelf> : null}
     <TileShelf heading={t("Your Top Shows")} rows={(shows.data ?? []).slice(0, 20)} onOpen={open.show} />
     <TileShelf heading={t("Top Shows")} rows={(top.data ?? []).slice(0, 20)} onOpen={open.show} />
   </>;
@@ -99,7 +99,7 @@ export function PodcastNew() {
   const features = (ranked.length ? ranked : (latest.data ?? []).filter((row) => row.thumbnail)).slice(0, 4);
   const featureLabel = ranked.length ? t("Featured Show") : t("New Episode");
   return <>
-    {features.length ? <Shelf heading={t("Featured")}><div className="-mx-4 flex snap-x gap-4 overflow-x-auto overflow-y-hidden px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{features.map((row) => <FeaturedShow key={row.id} row={row} label={featureLabel} onOpen={() => (ranked.length ? open.show(row) : open.episode(row))} />)}</div></Shelf> : null}
+    {features.length ? <Shelf heading={t("Featured")}><div data-slot="podcast-tile-row" className="-mx-4 flex snap-x gap-4 overflow-x-auto overflow-y-hidden px-4 pb-2">{features.map((row) => <FeaturedShow key={row.id} row={row} label={featureLabel} onOpen={() => (ranked.length ? open.show(row) : open.episode(row))} />)}</div></Shelf> : null}
     {ranked.length ? <Shelf heading={t("Top Shows")}><ol className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 lg:grid-cols-3">{ranked.map((row, index) => <li key={row.id} className="border-b border-border"><button type="button" onClick={() => open.show(row)} className="flex w-full items-center gap-3 py-2 text-start outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"><span className="w-6 text-center text-body font-semibold text-muted-foreground">{index + 1}</span><PodcastArt src={row.thumbnail} title={row.title} className="size-14 shrink-0 rounded-lg" /><span className="min-w-0 flex-1"><span className="block truncate text-body font-semibold text-foreground">{row.title}</span><span className="block truncate text-caption text-muted-foreground">{row.author}</span></span></button></li>)}</ol></Shelf> : null}
     <TileShelf heading={t("New Shows")} rows={(recommended.data ?? []).slice(0, 20)} onOpen={open.show} />
   </>;
