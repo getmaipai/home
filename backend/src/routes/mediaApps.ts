@@ -52,6 +52,7 @@ import { templateNameFromWords } from "@/lib/media/templateName";
 import { startStudioExport } from "@/lib/videos/studioExport";
 import { makeStudioNleExport } from "@/lib/videos/studioNleExport";
 import { setFavoriteFile } from "@/lib/videos/favorites";
+import { listLibrary } from "@/lib/library";
 import { meetsMinRole } from "@/lib/plugins";
 import { adultMarkJobBody } from "@/lib/adultMarkRoute";
 import { videoJobLockState, LOCKED_START_LINE } from "@/lib/videos/lock";
@@ -672,7 +673,7 @@ export const mediaAppRoutes: ReadonlyArray<{ id: MediaAppId; routes: ReturnType<
  */
 export function createImageAppRoutes() {
   const routes = apiRouter();
-  gateMediaApp(routes, "image", ["/actions/make", "/actions/op", "/actions/op-apply", "/actions/studio-run", "/actions/studio-comment", "/actions/studio-apply", "/actions/studio-markup", "/actions/studio-reference"]);
+  gateMediaApp(routes, "image", ["/actions/make", "/actions/op", "/actions/op-apply", "/actions/studio-run", "/actions/studio-comment", "/actions/studio-apply", "/actions/studio-markup", "/actions/studio-reference", "/actions/favorite"]);
   routes.post("/actions/make", requireAuth, async (c, next) => {
     const person = c.get("person");
     if (!appRouteAllowed(person, "image", "actions", "make")) return next();
@@ -702,6 +703,17 @@ export function createImageAppRoutes() {
       const mapped = error instanceof ImageEditError ? error : editErrorFrom(error);
       return c.json({ error: mapped.message, code: mapped.code }, mapped.status as never);
     }
+  });
+  routes.post("/actions/favorite", requireAuth, async (c, next) => {
+    const person = c.get("person");
+    if (!appRouteAllowed(person, "image", "actions", "favorite")) return next();
+    const body = await jsonBody(c);
+    const id = typeof body.id === "string" ? body.id : "";
+    // The mark lives on the Library file id; a picture the person cannot see in their own Library is a 404.
+    const visible = id !== "" && listLibrary(person, { type: "image", sort: "newest", limit: 60 }).items.some((file) => file.id === id);
+    if (!visible) return c.json({ error: "That picture isn't available any more.", code: "gone" }, 404);
+    const asked = body.favorite === true || body.favorite === "true" ? true : body.favorite === false || body.favorite === "false" ? false : undefined;
+    return c.json({ ok: true as const, id, favorite: setFavoriteFile(person, id, asked) }, 200);
   });
   // IMG-STUDIO-02: the Studio page's calls (lib/mediaOps/studio.ts). Each answers in the shape the kit's `image_editor` handler names, or with one plain line.
   const studio = { "studio-run": studioRun, "studio-comment": studioComment, "studio-apply": studioApply, "studio-markup": studioMarkup, "studio-reference": studioReference } as const;

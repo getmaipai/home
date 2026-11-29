@@ -4,6 +4,7 @@ import { listTemplates } from "@/lib/media/templates";
 import { templateCoverUrl } from "@/lib/templateCovers";
 import { registerAppData, registerAppPageFill } from "@/lib/apps";
 import { pictureFragmentChips } from "@/lib/media/pictureFragments";
+import { favoriteFileIds } from "@/lib/videos/favorites";
 import { studioOperationRows, studioPickerRows, studioRows } from "@/lib/mediaOps/studio";
 import { attachments, pictureJobs } from "@/db/schema";
 import { and, desc, eq, isNull } from "drizzle-orm";
@@ -64,6 +65,13 @@ export function imageAppData(person: PersonRow, dataId: string, body: unknown): 
   if (dataId === "templates") return listTemplates({ actor: person, kind: "picture" }).map((template) => ({ id: template.id, title: template.title, subtitle: template.summary, summary: template.summary, thumbnail: templateCoverUrl(template.id) }));
   if (dataId === "library") return rows(person, body);
   if (dataId === "recent") return rows(person, body, true);
+  // IMAGE-FAVORITES: Favorites holds the person's hearted pictures. The mark lives on the Library file id (video_favorites), so a
+  // wider page of the newest images is read first and then kept down to the hearted ones; none hearted means an empty shelf.
+  if (dataId === "favorites") {
+    const items = rows(person, { limit: 60 });
+    const hearted = favoriteFileIds(person, items.map((item) => item.id));
+    return items.filter((item) => hearted.has(item.id)).map((item) => ({ ...item, favorite: true }));
+  }
   // IMG-STUDIO-02: the Studio page. `studio` is the opened picture (one row, empty until a picture is chosen), `studio-tools` the registry's extra operations
   // for it, `studio-picker` the person's own pictures to choose from.
   const input = body && typeof body === "object" ? body as Record<string, unknown> : {};
@@ -195,7 +203,7 @@ registerAppPageFill("image", "creations", (_person, page) => {
  * option saying what happens today. They hold state only; none of them rides in the submit args yet. */
 function advancedPlaceholderChips(): Array<Record<string, unknown>> {
   const chip = (state: string, label: string, icon: string, note: string): Record<string, unknown> => ({
-    state, label, group: "Advanced", icon, icon_only: true,
+    state, label, group: "Advanced", icon,
     presentation: "popover", default: "auto", quiet_value: "auto",
     options: [{ value: "auto", label: "Automatic", note }],
   });

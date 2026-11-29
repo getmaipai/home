@@ -203,6 +203,10 @@
         "rows": "list"
       },
       {
+        "id": "favorites",
+        "rows": "list"
+      },
+      {
         "id": "studio",
         "rows": "list"
       },

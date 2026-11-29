@@ -13,6 +13,52 @@
         }
       },
       "action_label": "Make a picture"
+    },
+    {
+      "type": "media_shelf",
+      "heading": "Favorites",
+      "bind": {
+        "source": "package",
+        "path": "favorites"
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_media_field": "thumbnail",
+      "item_subtitle_field": "{subtitle}",
+      "aspect": "square",
+      "layout": "grid",
+      "favorite": {
+        "field": "favorite",
+        "action": {
+          "call": {
+            "target": "/api/plugins/image/actions/favorite",
+            "method": "POST",
+            "args": {
+              "id": "{id}",
+              "favorite": "{favorite}"
+            }
+          }
+        }
+      },
+      "on_select": {
+        "navigate": {
+          "to": "/apps/image/studio",
+          "state": {
+            "file": "{id}"
+          }
+        }
+      },
+      "empty_state": {
+        "type": "empty_state",
+        "icon": "heart",
+        "text": "Pictures you heart show up here so you can find them again.",
+        "action": {
+          "navigate": {
+            "to": "/apps/image/create"
+          }
+        },
+        "action_label": "Make a picture"
+      }
     }
   ]
 }

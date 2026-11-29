@@ -27,7 +27,7 @@ test("video Create shows two quiet icon-only placeholder chips (Resolution, Enha
   const placeholders = bar.chips.filter((chip) => chip.group === "Advanced");
   expect(placeholders.map((chip) => chip.state)).toEqual(["adv_resolution", "adv_enhance"]);
   for (const chip of placeholders) {
-    expect(chip.icon_only).toBe(true);
+    expect(chip.icon_only).not.toBe(true); // rows inside the popover need their name and value visible
     expect(typeof chip.icon).toBe("string");
     expect(chip.options.length).toBeGreaterThanOrEqual(1);
     expect(chip.options[0]!.note).toBeTruthy();

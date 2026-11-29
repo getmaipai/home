@@ -225,8 +225,8 @@ registerAppPageFill("video", "create", (person, page) => {
     ...styleChips({ person, engine: peekVideoEngineStatus(), offered: ((videoTierSegment(person)?.tiers as Array<{ id: StyleTier }> | undefined)?.map((t) => t.id)) ?? ["standard"] }),
     ...shotCardChips(person),
     // VIDEO-CREATE-02 placeholders: quiet icon-only chips in one Advanced group. They show what is coming without saying so, and their states never ride in the submit arguments.
-    { state: "adv_resolution", label: "Resolution", group: "Advanced", icon: "monitor", icon_only: true, presentation: "popover", default: "auto", quiet_value: "auto", options: [{ value: "auto", label: "Automatic", note: "Set by the quality level and the Shape chip." }] },
-    { state: "adv_enhance", label: "Enhance", group: "Advanced", icon: "sparkles", icon_only: true, presentation: "popover", default: "auto", quiet_value: "auto", options: [{ value: "auto", label: "Automatic", note: "Your words are used as written." }] },
+    { state: "adv_resolution", label: "Resolution", group: "Advanced", icon: "monitor", presentation: "popover", default: "auto", quiet_value: "auto", options: [{ value: "auto", label: "Automatic", note: "Set by the quality level and the Shape chip." }] },
+    { state: "adv_enhance", label: "Enhance", group: "Advanced", icon: "sparkles", presentation: "popover", default: "auto", quiet_value: "auto", options: [{ value: "auto", label: "Automatic", note: "Your words are used as written." }] },
   ];
   bar.chips = capChips(allChips as Array<Record<string, unknown>>);
   // VIDEO-SHOT-CARDS: each shot card chip that survived the cap rides in the submit arguments as `{card_<group>}` so the maker receives the chosen id.

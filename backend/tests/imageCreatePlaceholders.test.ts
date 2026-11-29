@@ -39,7 +39,7 @@ test("image Create shows an Advanced group of placeholder chips that never chang
   const advanced = bar.chips.filter((chip) => chip.group === "Advanced");
   expect(advanced.map((chip) => chip.state)).toEqual(["adv_model", "adv_size", "adv_steps", "adv_seed"]);
   for (const chip of advanced) {
-    expect(chip.icon_only).toBe(true);
+    expect(chip.icon_only).not.toBe(true); // rows inside the popover need their name and value visible
     expect(typeof chip.icon).toBe("string");
     expect(chip.options.length).toBeGreaterThanOrEqual(1);
     expect(chip.options[0]!.note).toBeTruthy();
