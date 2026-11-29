@@ -3853,7 +3853,7 @@ msgstr ""
 #: src/shell/pageHeaderTitle.tsx:149
 #: src/shell/pages/companionFlow/AnimateStep.tsx:155
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:200
-#: src/shell/pages/packageAppHeaderBar.tsx:112
+#: src/shell/pages/packageAppHeaderBar.tsx:111
 #: src/shell/pages/PackageAppPage.tsx:299
 #: src/shell/pages/settings/settingsBackLink.ts:51
 #: src/shell/pages/settings/settingsBackLink.ts:56
@@ -23976,7 +23976,7 @@ msgid "area.Search"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/packageAppHeaderBar.tsx:125
+#: src/shell/pages/packageAppHeaderBar.tsx:124
 #: src/shell/pages/PackageAppPage.tsx:299
 msgid "Search {name}"
 msgstr ""

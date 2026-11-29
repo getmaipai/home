@@ -7,6 +7,7 @@ import HeaderSearch, { type SearchGroup } from "@maipai/ui/src/dashboard/layouts
 import type { AppRow } from "@/lib/api";
 import { api } from "@/lib/api";
 import { APP_SEARCH_DATA, appSearchGroups, type AppSearchRow } from "./appSearchResults";
+import { categoryHref, episodeHref, fetchPodcastSearch, showHref } from "./podcastSearchData";
 import { navigateOf } from "@/shell/useAppSidebar";
 import { PageHeaderTitle } from "@/shell/pageHeaderTitle";
 import { getIcon } from "@maipai/ui/src/icons";
@@ -65,19 +66,17 @@ function AppSearch({ label, appTo }: { label: string; appTo: string }) {
     return async (query: string): Promise<SearchGroup[]> => {
       const q = query.trim();
       if (q.length < 2) return [];
-      const rows = spec ? await api.appData<AppSearchRow[]>(pkg, spec.data, pkg === "podcasts" ? { q, scope: "search", shelf: "shows" } : { q }).catch(() => []) : [];
-      const groups = appSearchGroups({ to: appTo, label }, q, Array.isArray(rows) ? rows : [], spec?.playPage);
-      if (pkg === "podcasts" && Array.isArray(rows)) {
-        const [statusRows, fallbackRows] = await Promise.all([
-          api.appData<Array<{ allowed: boolean; note?: string }>>(pkg, spec!.data, { scope: "status" }).catch(() => []),
-          api.appData<AppSearchRow[]>(pkg, spec!.data, { q, scope: "search" }).catch(() => []),
-        ]);
-        const status = statusRows[0];
-        if (fallbackRows.length) groups.push(...appSearchGroups({ to: appTo, label }, q, fallbackRows, spec?.playPage));
-        if (status && !status.allowed && status.note) groups.push({ kind: "app", heading: "Search status", results: [{ kind: "app", id: "directory-off", title: status.note, href: `${appTo}/search?q=${encodeURIComponent(q)}` }] });
+      if (pkg === "podcasts") {
+        // SEARCH-SAME-01: exactly what the Search page shows, in the same order (episodes of shows you follow, then shows, then categories).
+        const found = await fetchPodcastSearch(q);
+        const groups: SearchGroup[] = [];
+        if (found.episodes.length) groups.push({ kind: "app", heading: "Episodes", results: found.episodes.map((row) => ({ kind: "track", id: row.id, title: row.title, ...(row.author ? { subtitle: row.author } : {}), ...(row.summary ? { meta: row.summary } : {}), ...(row.thumbnail ? { thumbnail: row.thumbnail } : {}), href: episodeHref(row) })) });
+        if (found.shows.length) groups.push({ kind: "app", heading: "Shows", results: found.shows.map((row) => ({ kind: "app", id: row.id, title: row.title, ...(row.author || row.channel ? { subtitle: row.author || row.channel } : {}), ...(row.thumbnail ? { thumbnail: row.thumbnail } : {}), href: showHref(row), ...(row.feed_url ? { action: row.action_label ?? "Follow" } : {}) })) });
+        if (found.categories.length) groups.push({ kind: "app", heading: "Categories", results: found.categories.map((row) => ({ kind: "app", id: row.id, title: row.title, href: categoryHref(row) })) });
+        return [...groups, { kind: "app", heading: label, results: [{ kind: "app", id: "search", title: `Search ${label} for “${q}”`, href: `${appTo}/search?q=${encodeURIComponent(q)}` }] }];
       }
-      if (pkg !== "podcasts") return groups;
-      return [...groups, { kind: "app", heading: label, results: [{ kind: "app", id: "search", title: `Search ${label} for “${q}”`, href: `${appTo}/search?q=${encodeURIComponent(q)}` }] }];
+      const rows = spec ? await api.appData<AppSearchRow[]>(pkg, spec.data, { q }).catch(() => []) : [];
+      return appSearchGroups({ to: appTo, label }, q, Array.isArray(rows) ? rows : [], spec?.playPage);
     };
   }, [appTo, label]);
   return <HeaderSearch scope={{ label }} remote={remote} />;

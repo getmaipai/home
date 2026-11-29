@@ -10,6 +10,7 @@ import { getIcon } from "@maipai/ui/src/icons";
 import { MediaHostContext } from "@maipai/ui/src/schema/mediaHost";
 import { api } from "@/lib/api";
 import { useArtPalette } from "@/lib/media/artPalette";
+import { searchParams } from "@/shell/pages/podcastSearchData";
 import { PodcastArt } from "@/shell/pages/PodcastArt";
 import { PodcastCategoriesPage } from "@/shell/pages/PodcastCategoriesPage";
 
@@ -154,10 +155,10 @@ export function PodcastSearch() {
   const wantShows = tab === "all" || tab === "shows" || library;
   const wantEpisodes = tab === "all" || tab === "episodes" || library;
   const wantCategories = tab === "all" || tab === "categories";
-  const shows = useRows("search-shows", "directory", { q: words, query: words, scope: "search", shelf: "shows" }, hasWords && wantShows && !library);
+  const shows = useRows("search-shows", "directory", searchParams(words, "shows"), hasWords && wantShows && !library);
   const mine = useRows("search-mine", "shows", {}, hasWords && library);
-  const episodes = useRows("search-episodes", "directory", { q: words, query: words, scope: "search", shelf: "episodes" }, hasWords && wantEpisodes);
-  const categories = useRows("search-categories", "directory", { q: words, query: words, scope: "search", shelf: "categories" }, hasWords && wantCategories);
+  const episodes = useRows("search-episodes", "directory", searchParams(words, "episodes"), hasWords && wantEpisodes);
+  const categories = useRows("search-categories", "directory", searchParams(words, "categories"), hasWords && wantCategories);
   const lower = words.toLocaleLowerCase();
   const showRows = !wantShows ? [] : library ? (mine.data ?? []).filter((row) => `${row.title} ${row.channel ?? ""}`.toLocaleLowerCase().includes(lower)) : shows.data ?? [];
   const episodeRows = wantEpisodes ? episodes.data ?? [] : [];
