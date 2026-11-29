@@ -262,6 +262,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/UsersSection.tsx` | UsersSection |
 | `frontend/src/apps/settings/VoiceBrowserSection.tsx` | VoiceBrowserSection |
 | `frontend/src/apps/settings/VoiceManagerSection.tsx` | VoiceManagerSection |
+| `frontend/src/apps/settings/stack/StackBrowserTab.tsx` | StackBrowserTab |
 | `frontend/src/apps/settings/stack/StackDown.tsx` | STACK_GENERAL_KEY, readStackGeneral, stackDownProps, withStackDown |
 | `frontend/src/apps/settings/stack/StackGeneral.tsx` | StackGeneral |
 | `frontend/src/apps/settings/stack/StackScreenStubs.tsx` | StackScreenStubs |
@@ -527,6 +528,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/bootGuard.ts` | instanceLock |
 | `backend/src/lib/botRelease.ts` | __setBotReleaseForTests, hasBotReleaseAssets, botReleaseVersion, botReleaseSigningKeys, ensureBotRelease, ensureStackChanFirmware |
 | `backend/src/lib/boundedMap.ts` | MAX_REMEMBERED_KEYS, setBounded |
+| `backend/src/lib/browserRelay.ts` | MAX_FRAME_BYTES, MAX_STATE_BYTES, MAX_INPUT_BYTES, MAX_INPUT_PER_SECOND, BACKPRESSURE_BYTES, IDLE_MS |
 | `backend/src/lib/bundledPackages.ts` | hashPackageDir, isDirectory |
 | `backend/src/lib/calendar/ics.ts` | CALENDAR_READ_DEFAULT_ENABLED, CALENDAR_TAINT_MARKER, parseIcs, eventsInRange, readCalendar |
 | `backend/src/lib/canary/checks.ts` | SEARCH_PHRASES, LOOPBACK_PHRASE, WEATHER_PHRASE, GPU_CAUSE, GPU_FIX, wordMatch |
