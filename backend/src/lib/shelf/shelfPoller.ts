@@ -349,7 +349,8 @@ export async function pollDueFeeds(deps: PollDeps = {}, purposes: ReadonlyArray<
       for (const [index, feed] of queue.entries()) {
         if (index > 0) await sleep(HOST_SPACING_MS);
         if (skippedBusy) return;
-        if (busy()) { bumpShelfCounter("skipped_busy"); skippedBusy = true; return; }
+        // A podcast feed is one small request, so it is not held back for a busy house (only news, which then reads and summarises articles, waits): a person who follows a show must see its new and older episodes.
+        if (feed.purpose !== "podcast" && busy()) { bumpShelfCounter("skipped_busy"); skippedBusy = true; return; }
         await pollFeed(feed, deps);
         polled++;
       }
