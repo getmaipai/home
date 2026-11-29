@@ -8,7 +8,10 @@ import { i18n } from "@lingui/core";
 // note section 6). The element is registered with the shell's one audio session for as long as it is loaded.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
-import { EpisodeMenu } from "@/shell/pages/EpisodeMenu";
+import { EpisodeActions } from "@/shell/pages/EpisodeActions";
+import { Button } from "@maipai/ui/src/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@maipai/ui/src/ui/dropdown-menu";
+import { getIcon } from "@maipai/ui/src/icons";
 import { openAdDetails } from "@/shell/skip/AdDetailsSheet";
 import { ADULT_ONLY_PAGE_ONLY, MediaHostContext, refuseAdultOnly, type MediaHost, type MediaItemRef } from "@maipai/ui/src/schema/mediaHost";
 import { api, request, ApiError, type Roster } from "@/lib/api";
@@ -43,6 +46,8 @@ import { musicPlayer } from "@/shell/music/musicPlayer";
 import { trackIsPlayable, type Track } from "@/shell/music/musicQueue";
 import { musicListOf, musicTrackOf, pendingTrackOf, type AudioItemView } from "@/shell/music/musicHandoff";
 import { analyseThenPlay, parsePlayId, skipAdsThisPlay, useAnalyseThenPlay } from "@/shell/skip/playSkip";
+
+const EpisodeMoreIcon = getIcon("more-horizontal");
 
 export const hlsPathFor = (src: string, canPlayNative: boolean): "native" | "hls" | "direct" => {
   if (!/[?&]hls=1(?:&|$)/i.test(src) && !/\.m3u8(?:[?#]|$)/i.test(src)) return "direct";
@@ -246,7 +251,25 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
       playback: store.playback,
       // AD-SHEET-01: a tap on the broom opens the ad details sheet for that episode.
       // EPISODE-BAR-02: a podcast episode's 3-dot menu sits at the end of the title row under its player.
-      detailsTitleAction: (item) => (item.kind === "podcast_episode" && typeof item.id === "string" ? <EpisodeMenu id={item.id} /> : null),
+      detailsTitleAction: (item) => {
+        const id = item.id;
+        if (item.kind !== "podcast_episode" || typeof id !== "string") return null;
+        return (
+          <EpisodeActions id={id}>
+            {(row, run) => (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label={i18n._({ id: "More actions for this episode", message: "More actions for this episode" })}><EpisodeMoreIcon aria-hidden="true" /></Button></DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => void run("/api/plugins/podcasts/queue", { media_id: id, on: !row.queued })}>{row.queued ? i18n._({ id: "Remove from queue", message: "Remove from queue" }) : i18n._({ id: "Add to queue", message: "Add to queue" })}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void run("/api/plugins/podcasts/save", { media_id: id, on: !row.saved })}>{row.saved ? i18n._({ id: "Remove the saved copy", message: "Remove the saved copy" }) : i18n._({ id: "Save on the hub", message: "Save on the hub" })}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => { window.location.assign(`/api/plugins/podcasts/stream/${encodeURIComponent(id)}?download=1`); }}>{i18n._({ id: "Download episode", message: "Download episode" })}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void run("/api/plugins/podcasts/bookmark", { media_id: id })}>{i18n._({ id: "Bookmark", message: "Bookmark" })}</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </EpisodeActions>
+        );
+      },
       markTap: (markId, item) => { if (markId !== "ads" || typeof item.id !== "string") return false; openAdDetails(item.id); return true; },
       confirmFresh: (item, opts) => new Promise((resolve) => {
         freshRef.current?.resolve(null);
