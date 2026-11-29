@@ -6,23 +6,63 @@
     {
       "type": "section",
       "condition": "genre",
-      "children": [{
-        "type": "media_shelf",
-        "heading": "Top shows",
-        "bind": { "source": "package", "path": "directory", "params": { "scope": "genre", "genre": "$state.genre" } },
-        "item_key_field": "id",
-        "item_label_field": "title",
-        "item_subtitle_field": "{author}",
-        "item_media_field": "thumbnail",
-        "aspect": "square",
-        "variant": "plain",
-        "orientation": "vertical",
-        "layout": "grid",
-        "on_select": { "navigate": { "to": "/apps/podcasts/show", "state": { "id": "{feed_url}" } } },
-        "row_actions": [{ "icon": "plus", "label": "Follow", "label_field": "action_label", "action": { "call": { "target": "/api/plugins/podcasts/directory/add", "args": { "url": "{feed_url}" } } } }],
-        "hide_when_empty": false,
-        "empty_state": { "type": "empty_state", "icon": "headphones", "text": "No shows found. Online search is off, or this category has no shows right now. An admin can turn online search on in Settings > Podcasts > Finding shows.", "action": { "navigate": { "to": "/apps/podcasts/categories" } }, "action_label": "Browse categories" }
-      }]
+      "children": [
+        {
+          "type": "media_shelf",
+          "heading": "Top shows",
+          "bind": {
+            "source": "package",
+            "path": "directory",
+            "params": {
+              "scope": "genre",
+              "genre": "$state.genre"
+            }
+          },
+          "item_key_field": "id",
+          "item_label_field": "title",
+          "item_subtitle_field": "{author}",
+          "item_media_field": "thumbnail",
+          "aspect": "square",
+          "variant": "plain",
+          "orientation": "vertical",
+          "layout": "grid",
+          "on_select": {
+            "navigate": {
+              "to": "/apps/podcasts/show",
+              "state": {
+                "id": "{feed_url}"
+              }
+            }
+          },
+          "row_actions": [
+            {
+              "icon": "plus",
+              "label": "Follow",
+              "label_field": "action_label",
+              "action": {
+                "call": {
+                  "target": "/api/plugins/podcasts/directory/add",
+                  "args": {
+                    "url": "{feed_url}"
+                  }
+                }
+              }
+            }
+          ],
+          "hide_when_empty": false,
+          "empty_state": {
+            "type": "empty_state",
+            "icon": "headphones",
+            "text": "No shows found. Online search is off, or this category has no shows right now. An admin can turn online search on in Settings > Podcasts > Finding shows.",
+            "action": {
+              "navigate": {
+                "to": "/apps/podcasts/categories"
+              }
+            },
+            "action_label": "Browse categories"
+          }
+        }
+      ]
     },
     {
       "type": "section",
@@ -33,50 +73,186 @@
           "state": "q",
           "label": "Search podcasts",
           "placeholder": "Search podcasts",
-          "submit": { "navigate": { "to": "/apps/podcasts/search", "state": { "q": "{q}" } } },
-          "type_chips": { "state": "kind", "label": "Result type", "options": [{ "value": "all", "label": "All" }, { "value": "shows", "label": "Shows" }, { "value": "episodes", "label": "Episodes" }] }
+          "submit": {
+            "navigate": {
+              "to": "/apps/podcasts/search",
+              "state": {
+                "q": "{q}"
+              }
+            }
+          },
+          "type_chips": {
+            "state": "kind",
+            "label": "Result type",
+            "options": [
+              {
+                "value": "all",
+                "label": "All"
+              },
+              {
+                "value": "shows",
+                "label": "Shows"
+              },
+              {
+                "value": "episodes",
+                "label": "Episodes"
+              },
+              {
+                "value": "categories",
+                "label": "Categories"
+              }
+            ]
+          },
+          "autofocus": true
         },
         {
           "type": "section",
-          "condition": "!kind == 'episodes'",
-          "children": [{
-            "type": "media_shelf",
-            "heading": "Shows",
-            "bind": { "source": "package", "path": "directory", "params": { "query": "$state.q", "scope": "search", "shelf": "shows", "kind": "$state.kind" } },
-            "item_key_field": "id",
-            "item_label_field": "title",
-            "item_subtitle_field": "{author}",
-            "item_media_field": "thumbnail",
-            "aspect": "square",
-            "size_control": true,
-            "variant": "plain",
-            "orientation": "vertical",
-            "density": "compact",
-            "on_select": { "navigate": { "to": "/apps/podcasts/show", "state": { "id": "{feed_url}" } } },
-            "row_actions": [{ "icon": "plus", "label": "Follow", "label_field": "action_label", "action": { "call": { "target": "/api/plugins/podcasts/directory/add", "args": { "url": "{feed_url}" } } } }],
-            "hide_when_empty": false,
-            "empty_state": { "type": "empty_state", "icon": "search", "text": "No shows match. If online search is off, an admin can enable it in Settings > Podcasts > Finding shows. Otherwise check the spelling or add a feed address with New show.", "action": { "navigate": { "to": "/apps/podcasts/new-show" } }, "action_label": "New show" }
-          }]
+          "condition": "!kind == 'categories'",
+          "children": [
+            {
+              "type": "section",
+              "condition": "!kind == 'shows'",
+              "children": [
+                {
+                  "type": "media_shelf",
+                  "heading": "Episodes",
+                  "bind": {
+                    "source": "package",
+                    "path": "directory",
+                    "params": {
+                      "query": "$state.q",
+                      "scope": "search",
+                      "shelf": "episodes",
+                      "kind": "$state.kind"
+                    }
+                  },
+                  "item_key_field": "id",
+                  "item_label_field": "title",
+                  "item_subtitle_field": "{author}",
+                  "item_media_field": "thumbnail",
+                  "aspect": "square",
+                  "variant": "plain",
+                  "orientation": "vertical",
+                  "density": "compact",
+                  "on_select": {
+                    "navigate": {
+                      "to": "/apps/podcasts/episode",
+                      "state": {
+                        "id": "{id}"
+                      }
+                    }
+                  },
+                  "on_play": {
+                    "play": {
+                      "media_id": "{id}"
+                    }
+                  },
+                  "hide_when_empty": true
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "condition": "!kind == 'episodes'",
+              "children": [
+                {
+                  "type": "media_shelf",
+                  "heading": "Shows",
+                  "bind": {
+                    "source": "package",
+                    "path": "directory",
+                    "params": {
+                      "query": "$state.q",
+                      "scope": "search",
+                      "shelf": "shows",
+                      "kind": "$state.kind"
+                    }
+                  },
+                  "item_key_field": "id",
+                  "item_label_field": "title",
+                  "item_subtitle_field": "{author}",
+                  "item_media_field": "thumbnail",
+                  "aspect": "square",
+                  "size_control": true,
+                  "variant": "plain",
+                  "orientation": "vertical",
+                  "density": "compact",
+                  "on_select": {
+                    "navigate": {
+                      "to": "/apps/podcasts/show",
+                      "state": {
+                        "id": "{feed_url}"
+                      }
+                    }
+                  },
+                  "row_actions": [
+                    {
+                      "icon": "plus",
+                      "label": "Follow",
+                      "label_field": "action_label",
+                      "action": {
+                        "call": {
+                          "target": "/api/plugins/podcasts/directory/add",
+                          "args": {
+                            "url": "{feed_url}"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "hide_when_empty": false,
+                  "empty_state": {
+                    "type": "empty_state",
+                    "icon": "search",
+                    "text": "No shows match. If online search is off, an admin can enable it in Settings > Podcasts > Finding shows. Otherwise check the spelling or add a feed address with New show.",
+                    "action": {
+                      "navigate": {
+                        "to": "/apps/podcasts/new-show"
+                      }
+                    },
+                    "action_label": "New show"
+                  }
+                }
+              ]
+            }
+          ]
         },
         {
           "type": "section",
-          "condition": "!kind == 'shows'",
-          "children": [{
-            "type": "media_shelf",
-            "heading": "Episodes",
-            "bind": { "source": "package", "path": "directory", "params": { "query": "$state.q", "scope": "search", "shelf": "episodes", "kind": "$state.kind" } },
-            "item_key_field": "id",
-            "item_label_field": "title",
-            "item_subtitle_field": "{author}",
-            "item_media_field": "thumbnail",
-            "aspect": "square",
-            "variant": "plain",
-            "orientation": "vertical",
-            "density": "compact",
-            "on_select": { "navigate": { "to": "/apps/podcasts/episode", "state": { "id": "{id}" } } },
-            "on_play": { "play": { "media_id": "{id}" } },
-            "hide_when_empty": true
-          }]
+          "condition": "kind == 'categories'",
+          "children": [
+            {
+              "type": "media_shelf",
+              "heading": "Categories",
+              "bind": {
+                "source": "package",
+                "path": "directory",
+                "params": {
+                  "query": "$state.q",
+                  "scope": "search",
+                  "shelf": "categories",
+                  "kind": "$state.kind"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_media_field": "thumbnail",
+              "aspect": "square",
+              "variant": "plain",
+              "orientation": "vertical",
+              "density": "compact",
+              "on_select": {
+                "navigate": {
+                  "to": "/apps/podcasts/search",
+                  "state": {
+                    "genre": "{id}",
+                    "category": "{title}"
+                  }
+                }
+              },
+              "hide_when_empty": true
+            }
+          ]
         }
       ]
     }

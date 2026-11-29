@@ -55,23 +55,47 @@ export function followedIdFor(person: PersonRow, id: string): string {
   return source && allowedSources(person).some((row) => row.id === source.id) ? source.id : id;
 }
 
+/** SEARCH-EP-01: words typed into Search, folded to plain lower-case letters and digits (accents and punctuation do not matter). */
+export const searchTokens = (text: string): string[] => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+/** Episodes of followed shows that hold every typed word in their title, show name or notes, best match first (title words, then show name, then notes), newest first within a rank. */
+export function searchStoredEpisodes<T extends { title: string; description?: string | null; artist?: string | null; subtitle?: string | null; external?: { published_at?: string | null } | null; added_at: string }>(items: readonly T[], words: string): T[] {
+  const tokens = searchTokens(words);
+  if (tokens.length === 0) return [];
+  const ranked: Array<{ item: T; score: number; at: string }> = [];
+  for (const item of items) {
+    const title = searchTokens(item.title).join(" ");
+    const show = searchTokens(`${item.artist ?? ""} ${item.subtitle ?? ""}`).join(" ");
+    const notes = searchTokens(item.description ?? "").join(" ");
+    const all = `${title} ${show} ${notes}`;
+    if (!tokens.every((token) => all.includes(token))) continue;
+    const inTitle = tokens.filter((token) => title.includes(token)).length;
+    const inShow = tokens.filter((token) => show.includes(token)).length;
+    ranked.push({ item, score: inTitle * 3 + inShow * 2 + (title.includes(tokens.join(" ")) ? 5 : 0), at: String(item.external?.published_at ?? item.added_at) });
+  }
+  return ranked.sort((x, y) => y.score - x.score || y.at.localeCompare(x.at)).map((entry) => entry.item);
+}
+
 export async function podcastDirectoryRows(person: PersonRow, q: string, scope = "search", shelf?: string, kind?: string, genreId?: string): Promise<DirectoryRow[]> {
   // APPS-PARITY: the Search page's Shows and Episodes shelves ask separately, and the Shows / Episodes chip (`kind`) switches the other one off.
-  if (scope === "search" && ((shelf === "episodes" && kind === "shows") || (shelf === "shows" && kind === "episodes"))) return [];
+  if (scope === "search" && (shelf === "episodes" || shelf === "shows" || shelf === "categories") && kind && kind !== "all" && kind !== shelf) return [];
   const band = mediaBandOf(person);
   const allowed = directoryAllowed({ band }, { enabled: getHouseholdSettingValue("podcasts.directory.enabled") === true, teens: getHouseholdSettingValue("podcasts.directory.teens") === true });
   const words = q.trim();
   const admin = (isOwnerOrAdmin(person)) && band === "adult";
   const local = words.length >= 2 ? dedupePodcastShowRows(queryItems(person, "podcasts", { followedOnly: true, limit: 500 }).filter((item) => `${item.artist ?? ""} ${item.subtitle ?? ""}`.toLocaleLowerCase().includes(words.toLocaleLowerCase())).map((item) => ({ id: item.source_id ?? item.id, title: item.artist ?? item.subtitle ?? item.title, author: item.artist ?? "", summary: "In your library", thumbnail: item.artwork ? `/api/media/items/${encodeURIComponent(item.id)}/artwork` : null, feed_url: "", ...(admin ? { action_label: "Listen" } : {}) }))).slice(0, 12) : [];
   if (scope === "search" && words === "") return [];
+  // SEARCH-TABS-01: the Categories tab lists the categories whose name holds the typed words; a tap opens that category's top shows.
+  if (shelf === "categories") {
+    const tokens = searchTokens(words);
+    if (tokens.length === 0) return [];
+    return PODCAST_GENRES.filter(({ name }) => { const hay = searchTokens(name).join(" "); return tokens.every((token) => hay.includes(token)); })
+      .map(({ id, name }) => ({ id, title: name, author: "", summary: "", thumbnail: podcastGenreArt[id] ?? null, feed_url: "" }));
+  }
   if (shelf === "episodes") {
     // Episodes of followed shows whose title, notes or show name contain the words, newest first.
     if (words.length < 2) return [];
-    const needle = words.toLocaleLowerCase();
-    const found = queryItems(person, "podcasts", { followedOnly: true, limit: 500 })
-      .filter((item) => `${item.title} ${item.description ?? ""} ${item.artist ?? ""} ${item.subtitle ?? ""}`.toLocaleLowerCase().includes(needle))
-      .sort((x, y) => String(y.external?.published_at ?? y.added_at).localeCompare(String(x.external?.published_at ?? x.added_at)))
-      .slice(0, 40);
+    const found = searchStoredEpisodes(queryItems(person, "podcasts", { followedOnly: true, limit: 5000 }), words).slice(0, 60);
     return found.map((item) => ({ id: item.id, title: item.title, author: item.artist ?? item.subtitle ?? "", summary: [podcastDate(item.external?.published_at ?? item.added_at), item.subtitle ?? item.artist ?? ""].filter(Boolean).join(" · "), thumbnail: item.artwork ? `/api/media/items/${encodeURIComponent(item.id)}/artwork` : null, feed_url: "" })) as unknown as DirectoryRow[];
   }
   const deniedSearch = words !== "" && !allowed;
