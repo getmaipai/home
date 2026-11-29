@@ -2360,6 +2360,9 @@ export const mediaItems = sqliteTable(
     createdAt: text("created_at").notNull(),
     hlc: text("hlc").notNull(),
     provenance: text("provenance").notNull(),
+    // MEDIA-SCALE-01: when the item came out (a podcast's publish date, else when it was added), computed by the database from `external`, so
+    // "newest" and "oldest" are an index walk for every kind of media, never a sort in code. Never written.
+    publishedAt: text("published_at").generatedAlwaysAs(sql`COALESCE(json_extract(external, '$.published_at'), added_at)`, { mode: "virtual" }),
   },
   (table) => [
     // Identity: one item per (source_id, external id) or per (root_id, path); a re-scan updates, never duplicates.
@@ -2371,6 +2374,9 @@ export const mediaItems = sqliteTable(
     index("media_items_made_artist_idx").on(table.madeArtistId),
     index("media_items_file_idx").on(table.locFileId),
     index("media_items_dupes_idx").on(table.size, table.title),
+    // MEDIA-SCALE-01: keyset paging by date within a show, an album, a library: (container, date, id) is the order every list pages by.
+    index("media_items_source_pub_idx").on(table.sourceId, table.publishedAt, table.id),
+    index("media_items_kind_pub_idx").on(table.kind, table.publishedAt, table.id),
   ],
 );
 

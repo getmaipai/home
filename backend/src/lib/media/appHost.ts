@@ -165,6 +165,8 @@ export interface ItemFilter {
   /** Only items from sources that are not a library folder (channels, feeds, links). */
   followedOnly?: boolean;
   all?: boolean;
+  /** MEDIA-SCALE-01: filled in by the call: whether the database ran out of rows (no more to read), and the last row it read, for the next page. */
+  report?: { exhausted: boolean; last?: { id: string; publishedAt: string | null } };
 }
 
 /** Items of the app's kinds this person may read, filtered by the stored stamp and the stored band (no word check runs here), in the given order. */
@@ -180,7 +182,13 @@ export function queryItems(person: PersonRow, appId: MediaAppId, filter: ItemFil
   if (filter.where) conditions.push(filter.where);
   if (appId === "books") conditions.push(sql`${mediaItems.kind} <> 'chapter'`);
   const limit = filter.limit ?? 50;
-  const rows = db.select().from(mediaItems).where(and(...conditions)).orderBy(...(filter.order ?? [desc(mediaItems.addedAt)])).limit(filter.all ? -1 : limit * 2 + 2).all();
+  const dbLimit = limit * 2 + 2;
+  const rows = db.select().from(mediaItems).where(and(...conditions)).orderBy(...(filter.order ?? [desc(mediaItems.addedAt)])).limit(filter.all ? -1 : dbLimit).all();
+  if (filter.report) {
+    filter.report.exhausted = filter.all === true || rows.length < dbLimit;
+    const lastRow = rows[rows.length - 1];
+    if (lastRow) filter.report.last = { id: lastRow.id, publishedAt: lastRow.publishedAt ?? null };
+  }
   const items: MediaItem[] = [];
   const stamped = storedRatingFilter("media_item", person, rows.map((row) => row.id)); // RATE-INGEST-01: the stored rating, beside today's checks
   for (const row of rows) {

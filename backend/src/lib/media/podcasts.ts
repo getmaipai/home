@@ -46,6 +46,8 @@ import type { Result } from "@/lib/result";
 const MAX_EPISODES_PER_FEED = 3000;
 /** Only this many of a feed's newest episodes can be "new": a long back catalogue arriving later is stored without auto-downloads or analysis. */
 const NEW_EPISODE_WINDOW = 20;
+/** The stored columns an episode re-poll compares: when all are equal, nothing is written. */
+const SAME_COLUMNS = ["title", "subtitle", "description", "locUrl", "durationS", "season", "episode", "artist", "album", "mediaType", "size", "year", "genre", "advisoryExplicit", "bandOk", "external", "artwork"] as const satisfies ReadonlyArray<keyof MediaItemRow>;
 const MAX_ENCLOSURE_BYTES = 400 * 1024 * 1024;
 const MAX_ART_BYTES = 2 * 1024 * 1024;
 const DOWNLOAD_TIMEOUT_MS = 15 * 60 * 1000;
@@ -443,16 +445,21 @@ export async function ingestPodcastFeed(feed: FeedRecord, body: string, deps: Po
   const freshIds: string[] = [];
   // ALL-EPISODES-01: the whole back catalogue is stored, but only the newest few count as "new" for auto-download, notices and ad analysis; older ones arrive silently.
   let position = -1;
+  // MEDIA-SCALE-01: the show's stored episodes are read once (not one query per episode), and a re-poll writes only what changed, all in one transaction: an
+  // unchanged feed of 3,000 episodes costs one read and no writes.
+  const stored = new Map(db.select().from(mediaItems).where(eq(mediaItems.sourceId, source.id)).all().flatMap((row) => (row.externalId ? [[row.externalId, row] as const] : [])));
+  db.transaction(() => {
   for (const episode of show.episodes) {
     position++;
     if (archive.has(episode.guid)) continue; // deleted stays gone
-    const existing = rowFor(source.id, episode.guid);
+    const existing = stored.get(episode.guid);
     if (existing?.deletedAt) continue;
     const record = recordFor(source, feed, show, episode, existing, artFileId, nowIso);
     const values = itemToRow(record, { lastSeenScan: null, missingSince: null, pages: null, probeFailedFp: null });
     // The saved copy's location survives a re-poll: file_id and url are separate columns, so Unsave can go back to streaming.
     values.locUrl = episode.enclosureUrl;
     values.locFileId = existing?.locFileId ?? null;
+    if (existing && SAME_COLUMNS.every((column) => existing[column] === values[column])) continue;
     if (existing) db.update(mediaItems).set({ ...values, id: existing.id }).where(eq(mediaItems.id, existing.id)).run();
     else { db.insert(mediaItems).values(values).run(); if (position < NEW_EPISODE_WINDOW) freshIds.push(record.id); }
     stampMediaById(existing?.id ?? record.id); // RATE-INGEST-01: the stored rating, written with the row
@@ -463,6 +470,7 @@ export async function ingestPodcastFeed(feed: FeedRecord, body: string, deps: Po
         .onConflictDoUpdate({ target: podcastTranscripts.itemId, set: { transcriptUrl: episode.transcriptUrl, updatedAt: nowIso, hlc } }).run();
     }
   }
+  });
   db.update(mediaSources).set({ lastCheckedAt: nowIso, lastStatus: "ok", failures: 0, backoffUntil: null }).where(eq(mediaSources.id, source.id)).run();
   queuePodcastAutoRules(source.id, deps, nowMs, freshIds);
 }

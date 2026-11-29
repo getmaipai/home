@@ -21,13 +21,14 @@ import { setShowRate, showRateOf } from "@/lib/media/podcastRates";
 import { artProxyAddress, searchEpisodesDirectory, directoryAllowed, podcastDirectoryStatus, fetchDirectoryArt, searchDirectory, topShows, topShowsForGenre, PODCAST_GENRES, directoryShowForFeed } from "@/lib/media/podcastDirectory";
 import { podcastSnipLabel, podcastSnipRowsForRoute } from "@/lib/media/podcastApp";
 import { podcastGenreArt } from "@/lib/media/podcastGenreArt";
+import { searchItemIds } from "@/lib/media/scale";
 import { previewEpisodeAddress, previewPodcastFeed, previewedEpisodes } from "@/lib/media/podcasts";
 import { guardedFetch, type DnsLookup } from "@maipai/core/src/ssrfGuard";
 import { lookup } from "node:dns/promises";
 import { mediaItems } from "@/db/schema";
 import { mediaSources, mediaProductions } from "@/db/schema";
 import { db } from "@/db";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { isOwnerOrAdmin } from "@/lib/access";
 import { setShowAutoSave, setShowPlayed, showSaveRows, episodeFields, episodeSortOf, followPodcast, isFollowed, orderEpisodes, seasonsOf, setPlayed, unfollowPodcast, type SortableEpisode } from "@/lib/media/podcastParity";
 import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
@@ -95,7 +96,11 @@ export async function podcastDirectoryRows(person: PersonRow, q: string, scope =
   if (shelf === "episodes") {
     // Episodes of followed shows whose title, notes or show name contain the words, newest first.
     if (words.length < 2) return [];
-    const found = searchStoredEpisodes(queryItems(person, "podcasts", { followedOnly: true, limit: 5000 }), words).slice(0, 60);
+    // MEDIA-SCALE-01: the full-text index finds the ranked ids (any depth of back catalogue, no scan); the person's own gated query decides which they may read.
+    const rankedIds = searchItemIds(words, { kinds: ["podcast_episode"], limit: 200 });
+    const readable = rankedIds.length ? queryItems(person, "podcasts", { followedOnly: true, where: inArray(mediaItems.id, rankedIds), limit: rankedIds.length }) : [];
+    const rank = new Map(rankedIds.map((id, index) => [id, index]));
+    const found = readable.sort((x, y) => (rank.get(x.id) ?? 0) - (rank.get(y.id) ?? 0)).slice(0, 60);
     const stored = found.map((item) => ({ id: item.id, title: item.title, author: item.artist ?? item.subtitle ?? "", summary: [podcastDate(item.external?.published_at ?? item.added_at), item.subtitle ?? item.artist ?? ""].filter(Boolean).join(" · "), thumbnail: item.artwork ? `/api/media/items/${encodeURIComponent(item.id)}/artwork` : null, feed_url: "" })) as unknown as DirectoryRow[];
     // SEARCH-CACHED-01: episodes of shows opened as a preview lately (not followed) are searched too, with the ids their preview pages use.
     const cachedHits = band === "child" ? [] : searchStoredEpisodes(previewedEpisodes().map((entry) => ({ title: entry.episode.title, description: entry.episode.description, artist: entry.show, subtitle: null, external: { published_at: entry.episode.publishedAt }, added_at: entry.episode.publishedAt ?? "", entry })), words).slice(0, 30);

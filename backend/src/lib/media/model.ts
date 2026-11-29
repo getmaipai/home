@@ -58,7 +58,7 @@ export interface ItemExtras {
   musicbrainzCheckedKey?: string | null;
 }
 
-export function itemToRow(item: MediaItem, scan: ItemExtras = { lastSeenScan: null, missingSince: null, pages: null, probeFailedFp: null }): MediaItemRow {
+export function itemToRow(item: MediaItem, scan: ItemExtras = { lastSeenScan: null, missingSince: null, pages: null, probeFailedFp: null }): Omit<MediaItemRow, "publishedAt"> {
   const loc = item.location as { file_id?: string; root_id?: string; path?: string; url?: string };
   return {
     id: item.id, kind: item.kind, title: item.title, subtitle: item.subtitle, description: item.description, sourceId: item.source_id, parentId: item.parent_id,
