@@ -12,7 +12,7 @@ import { ANALYSE_THEN_PLAY, PLAY_WITHOUT_ADS, useAnalyseThenPlay, useAdSaved } f
 export function skipWatchLabel(watch: SkipWatch): string {
   const percent = watch.percent;
   switch (watch.phase) {
-    case "waiting": return i18n._({ id: "Waiting", message: "Waiting" });
+    case "waiting": return i18n._({ id: "Starting", message: "Starting" });
     case "downloading": return percent === null ? i18n._({ id: "Downloading", message: "Downloading" }) : i18n._({ id: "Downloading {percent}%", message: "Downloading {percent}%", values: { percent } });
     case "listening": return percent === null ? i18n._({ id: "Listening for ads", message: "Listening for ads" }) : i18n._({ id: "Listening for ads {percent}%", message: "Listening for ads {percent}%", values: { percent } });
     case "finding": return i18n._({ id: "Finding ads", message: "Finding ads" });

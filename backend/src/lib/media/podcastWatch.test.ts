@@ -215,7 +215,7 @@ describe("progress and adopting the Stack's copy", () => {
 
   test("each Stack state reads in calm words, only for a followed show with skipping On", async () => {
     const cases: Array<[StackWatchEpisode, string]> = [
-      [{ guid: "ep1", state: "queued" }, "Waiting"],
+      [{ guid: "ep1", state: "queued" }, "Starting"],
       [{ guid: "ep1", state: "downloading", percent: 42 }, "Downloading 42%"],
       [{ guid: "ep1", state: "transcribing", percent: 63 }, "Listening for ads 63%"],
       [{ guid: "ep1", state: "detecting", percent: 80 }, "Finding ads"],
@@ -364,7 +364,7 @@ describe("progress and adopting the Stack's copy", () => {
     expect(await retryWatchEpisode(itemId)).toEqual({ ok: true });
     expect(calls).toContain("retry watch-1 ep1");
     expect(episodes[0]!.state).toBe("queued");
-    expect(episodeWatchStatus(itemId)?.label).toBe("Waiting");
+    expect(episodeWatchStatus(itemId)?.label).toBe("Starting");
     expect(await retryWatchEpisode(itemId)).toMatchObject({ ok: false });
   });
 
@@ -389,7 +389,7 @@ describe("status wording", () => {
   test("every state has calm words and nothing says offline", () => {
     const base = { percent: null, reason: null, fixAction: null, adopted: false };
     const labels = ["queued", "downloading", "transcribing", "detecting", "ready", "failed", "skipped"].map((state) => statusOfRow({ ...base, state })?.label ?? null);
-    expect(labels).toEqual(["Waiting", "Downloading", "Listening for ads", "Finding ads", "Finding ads", "Couldn't finish", null]);
+    expect(labels).toEqual(["Starting", "Downloading", "Listening for ads", "Finding ads", "Finding ads", "Couldn't finish", null]);
     expect(labels.join(" ").toLowerCase()).not.toContain("offline");
   });
 });
@@ -409,7 +409,7 @@ describe("an older episode the Stack's list does not show", () => {
     expect(calls.filter((call) => call.startsWith("retry"))).toEqual(["retry watch-1 ep1"]);
     expect(episodes.find((entry) => entry.guid === "ep1")?.state).toBe("queued");
     expect(episodeRow()).toMatchObject({ requested: true, state: "queued", mediaItemId: itemId });
-    expect(episodeWatchStatus(itemId)).toMatchObject({ phase: "waiting", label: "Waiting", reason: null });
+    expect(episodeWatchStatus(itemId)).toMatchObject({ phase: "waiting", label: "Starting", reason: null });
   });
 
   test("a row an earlier Home left at queued, with nothing behind it in the Stack, is started at the next read", async () => {
@@ -455,7 +455,7 @@ describe("an older episode the Stack's list does not show", () => {
     expect(await requestEpisodeAnalysis(itemId)).toEqual({ ok: true, waiting: true });
     await __drainBackgroundWorkForTests();
     expect(episodeRow()).toMatchObject({ requested: true, state: "skipped", reason: NOT_LISTED_WAIT });
-    expect(episodeWatchStatus(itemId)).toMatchObject({ phase: "waiting", label: "Waiting", reason: null });
+    expect(episodeWatchStatus(itemId)).toMatchObject({ phase: "waiting", label: "Starting", reason: null });
     expect(episodesInProgress([SOURCE])).toEqual([itemId]);
     aged(WAIT_QUIET_MS / 60_000 + 1);
     expect(episodeWatchStatus(itemId)?.reason).toBe(NOT_LISTED_WAIT);
@@ -521,9 +521,9 @@ describe("Analyse and skip ads for one episode (the show's skipping is Off)", ()
     expect(calls).toContain("check watch-1");
     expect(calls).toContain("retry watch-1 ep1");
     expect(episodeRow()).toMatchObject({ requested: true, state: "queued", mediaItemId: itemId });
-    expect(episodeWatchStatus(itemId)).toMatchObject({ phase: "waiting", label: "Waiting" });
+    expect(episodeWatchStatus(itemId)).toMatchObject({ phase: "waiting", label: "Starting" });
     expect(episodesInProgress([SOURCE])).toEqual([itemId]);
-    expect(podcastSkipRowFields(itemId, owner)).toMatchObject({ skip_status: "Waiting", can_analyse: false });
+    expect(podcastSkipRowFields(itemId, owner)).toMatchObject({ skip_status: "Starting", can_analyse: false });
   });
 
   test("the ready copy is adopted, the plan applies, the request is closed and the watch is deleted again", async () => {

@@ -8,10 +8,10 @@ import type { SkipWatch } from "./skipPlan";
 
 const realFetch = globalThis.fetch;
 afterEach(() => { cleanup(); globalThis.fetch = realFetch; });
-const watch = (over: Partial<SkipWatch>): SkipWatch => ({ phase: "waiting", label: "Waiting", percent: null, can_retry: false, reason: null, ...over });
+const watch = (over: Partial<SkipWatch>): SkipWatch => ({ phase: "waiting", label: "Starting", percent: null, can_retry: false, reason: null, ...over });
 
 test("each state reads in calm words with its percent", () => {
-  expect(skipWatchLabel(watch({ phase: "waiting" }))).toBe("Waiting");
+  expect(skipWatchLabel(watch({ phase: "waiting" }))).toBe("Starting");
   expect(skipWatchLabel(watch({ phase: "downloading", percent: 42 }))).toBe("Downloading 42%");
   expect(skipWatchLabel(watch({ phase: "listening", percent: 63 }))).toBe("Listening for ads 63%");
   expect(skipWatchLabel(watch({ phase: "listening", percent: null }))).toBe("Listening for ads");
@@ -73,9 +73,9 @@ test("the episode page says nothing for a show with ad skipping Off", async () =
 test("a wait that has lasted says why on the episode page; a young wait says only Waiting", async () => {
   const why = "The Stack has not taken this episode yet, 12 minutes after it was asked. Home asks again every minute; nothing is lost.";
   for (const reason of [why, null]) {
-    globalThis.fetch = mock(async () => new Response(JSON.stringify({ state: "not_processed", ranges: [], watch: { phase: "waiting", label: "Waiting", percent: null, can_retry: false, reason, stage: "Waiting", progress: 0 } }), { status: 200 })) as unknown as typeof fetch;
+    globalThis.fetch = mock(async () => new Response(JSON.stringify({ state: "not_processed", ranges: [], watch: { phase: "waiting", label: "Starting", percent: null, can_retry: false, reason, stage: "Waiting", progress: 0 } }), { status: 200 })) as unknown as typeof fetch;
     const view = render(<ToastProvider><QueryClientProvider client={new QueryClient()}><EpisodeSkipPrep id={reason ? "e1" : "e2"} /></QueryClientProvider></ToastProvider>);
-    expect((await view.findByTestId("skip-prep")).textContent).toBe("Waiting");
+    expect((await view.findByTestId("skip-prep")).textContent).toBe("Starting");
     expect(view.queryByTestId("episode-ad-wait")?.textContent ?? null).toBe(reason);
     cleanup();
   }

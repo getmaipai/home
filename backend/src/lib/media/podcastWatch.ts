@@ -446,11 +446,11 @@ function storeSegmentRecord(mediaItemId: string, sha: string, value: unknown): {
 // ---- what a screen shows ------------------------------------------------------------------------------------------------------------
 
 export type WatchPhase = "waiting" | "downloading" | "listening" | "finding" | "ready" | "failed";
-/** `stage` is the step in plain words (Waiting, Downloading, Transcribing, Finding ads) and `progress` how far along the whole job is (0 to 100, null when unknown): the broom's ring. */
+/** `stage` is the step in plain words (Starting, Downloading, Transcribing, Finding ads) and `progress` how far along the whole job is (0 to 100, null when unknown): the broom's ring. */
 export interface EpisodeWatchStatus { phase: WatchPhase; label: string; percent: number | null; can_retry: boolean; reason: string | null; stage?: string; progress?: number | null }
 
 /** Downloading is the first quarter, transcribing the next 60%, finding ads the last 15%. */
-const STAGE_SPAN: Record<string, readonly [string, number, number]> = { waiting: ["Waiting", 0, 0], downloading: ["Downloading", 0, 25], listening: ["Transcribing", 25, 85], finding: ["Finding ads", 85, 100] };
+const STAGE_SPAN: Record<string, readonly [string, number, number]> = { waiting: ["Starting", 0, 0], downloading: ["Downloading", 0, 25], listening: ["Transcribing", 25, 85], finding: ["Finding ads", 85, 100] };
 function withStage(status: EpisodeWatchStatus): EpisodeWatchStatus {
   const span = STAGE_SPAN[status.phase];
   if (!span) return status;
@@ -469,8 +469,8 @@ export function statusOfRow(row: { state: string; percent: number | null; reason
 function statusOfRowRaw(row: { state: string; percent: number | null; reason: string | null; fixAction: string | null; adopted: boolean; requested?: boolean }): EpisodeWatchStatus | null {
   switch (row.state) {
     // An episode a person asked for that the Stack has listed but not started yet is simply waiting.
-    case "skipped": return row.requested ? { phase: "waiting", label: "Waiting", percent: null, can_retry: false, reason: null } : null;
-    case "queued": return { phase: "waiting", label: "Waiting", percent: null, can_retry: false, reason: null };
+    case "skipped": return row.requested ? { phase: "waiting", label: "Starting", percent: null, can_retry: false, reason: null } : null;
+    case "queued": return { phase: "waiting", label: "Starting", percent: null, can_retry: false, reason: null };
     case "downloading": return { phase: "downloading", label: withPercent("Downloading", row.percent), percent: row.percent, can_retry: false, reason: null };
     case "transcribing": return { phase: "listening", label: withPercent("Listening for ads", row.percent), percent: row.percent, can_retry: false, reason: null };
     case "detecting": return { phase: "finding", label: "Finding ads", percent: row.percent, can_retry: false, reason: null };
