@@ -122,7 +122,7 @@ export function adMarkOf(plan: SkipPlan | null, watch: SkipWatch | null): Episod
     const stripped = (plan.ad?.will_skip_seconds ?? 0) > 0 || (plan.ad?.skipped_seconds ?? 0) > 0;
     return { id: "ads", icon: "broom", label: stripped ? i18n._({ id: "Ads skipped. Tap for details", message: "Ads skipped. Tap for details" }) : i18n._({ id: "Ads found, not skipped. Tap for details", message: "Ads found, not skipped. Tap for details" }), tone: stripped ? "ok" : "warn", badge: found };
   }
-  return { id: "ads", icon: "broom", label: i18n._({ id: "Not scanned for ads. Tap for details", message: "Not scanned for ads. Tap for details" }), tone: "muted" };
+  return { id: "ads", icon: "broom", label: i18n._({ id: "Not scanned for ads. Tap for details", message: "Not scanned for ads. Tap for details" }), tone: "muted", badge: "?" };
 }
 
 /** The broom on the mini player: tap opens the ad details sheet. */

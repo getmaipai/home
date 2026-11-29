@@ -388,7 +388,7 @@ msgid "{count, plural, one {Saving # face sample…} other {Saving # face sample
 msgstr "{count, plural, one {Saving # face sample…} other {Saving # face samples…}}"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:54
+#: src/shell/skip/AdDetailsSheet.tsx:55
 msgid "{count} ads, {length} in all"
 msgstr "{count} ads, {length} in all"
 
@@ -2512,12 +2512,12 @@ msgid "api.error.grant_backup_self"
 msgstr "Admins cannot grant themselves backup restore access. Ask the owner to grant it."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:122
+#: src/shell/skip/AdDetailsSheet.tsx:123
 msgid "Ads found, not skipped. Tap for details"
 msgstr "Ads found, not skipped. Tap for details"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:63
+#: src/shell/skip/AdDetailsSheet.tsx:64
 msgid "Ads in this episode"
 msgstr "Ads in this episode"
 
@@ -2527,7 +2527,7 @@ msgid "Ads skipped"
 msgstr "Ads skipped"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:122
+#: src/shell/skip/AdDetailsSheet.tsx:123
 msgid "Ads skipped. Tap for details"
 msgstr "Ads skipped. Tap for details"
 
@@ -3188,7 +3188,7 @@ msgid "An update is ready"
 msgstr "An update is ready"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/SkipPrepStatus.tsx:73
+#: src/shell/skip/SkipPrepStatus.tsx:81
 msgid "Analyse and skip ads"
 msgstr "Analyse and skip ads"
 
@@ -5387,7 +5387,7 @@ msgid "Checking the picture. This can take a minute."
 msgstr "Checking the picture. This can take a minute."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:49
+#: src/shell/skip/AdDetailsSheet.tsx:50
 msgid "Checking this episode…"
 msgstr "Checking this episode…"
 
@@ -6072,7 +6072,7 @@ msgid "Claude Code · same key"
 msgstr "Claude Code · same key"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:96
+#: src/shell/skip/AdDetailsSheet.tsx:97
 msgid "Clean ads"
 msgstr "Clean ads"
 
@@ -6251,7 +6251,7 @@ msgstr "Clone settings"
 #: src/shell/pages/ChatPage.tsx:1761
 #: src/shell/pages/status/StatusBoard.tsx:114
 #: src/shell/pages/status/StatusBoard.tsx:133
-#: src/shell/skip/AdDetailsSheet.tsx:104
+#: src/shell/skip/AdDetailsSheet.tsx:105
 msgid "Close"
 msgstr "Close"
 
@@ -9132,7 +9132,7 @@ msgid "setting.notifications.file_shared.muted_senders.label"
 msgstr "Don't notify me about shares from"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:85
+#: src/shell/skip/AdDetailsSheet.tsx:86
 msgid "Don't skip ads in this episode"
 msgstr "Don't skip ads in this episode"
 
@@ -13837,7 +13837,7 @@ msgid "It will need to be paired again. This also deletes the robot's memories a
 msgstr "It will need to be paired again. This also deletes the robot's memories and its saved firmware backup."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/SkipPrepStatus.tsx:74
+#: src/shell/skip/SkipPrepStatus.tsx:82
 msgid "It will start without ads when it is ready."
 msgstr "It will start without ads when it is ready."
 
@@ -18132,12 +18132,12 @@ msgid "No activity for {name} yet."
 msgstr "No activity for {name} yet."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:120
+#: src/shell/skip/AdDetailsSheet.tsx:121
 msgid "No ads found"
 msgstr "No ads found"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:53
+#: src/shell/skip/AdDetailsSheet.tsx:54
 msgid "No ads found in this episode."
 msgstr "No ads found in this episode."
 
@@ -18772,7 +18772,7 @@ msgid "Not allowed"
 msgstr "Not allowed"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:77
+#: src/shell/skip/AdDetailsSheet.tsx:78
 msgid "Not an ad"
 msgstr "Not an ad"
 
@@ -18869,12 +18869,12 @@ msgid "Not running. Ready: {available}."
 msgstr "Not running. Ready: {available}."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:56
+#: src/shell/skip/AdDetailsSheet.tsx:57
 msgid "Not scanned for ads yet. Clean ads downloads the episode, reads it and finds the ads."
 msgstr "Not scanned for ads yet. Clean ads downloads the episode, reads it and finds the ads."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:124
+#: src/shell/skip/AdDetailsSheet.tsx:125
 msgid "Not scanned for ads. Tap for details"
 msgstr "Not scanned for ads. Tap for details"
 
@@ -21317,8 +21317,8 @@ msgid "Play voice sample"
 msgstr "Play voice sample"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:91
-#: src/shell/skip/SkipPrepStatus.tsx:72
+#: src/shell/skip/AdDetailsSheet.tsx:92
+#: src/shell/skip/SkipPrepStatus.tsx:80
 msgid "Play without ads"
 msgstr "Play without ads"
 
@@ -23866,8 +23866,8 @@ msgid "Scan this code with an authenticator app, then enter the 6-digit code it 
 msgstr "Scan this code with an authenticator app, then enter the 6-digit code it shows."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:51
-#: src/shell/skip/AdDetailsSheet.tsx:118
+#: src/shell/skip/AdDetailsSheet.tsx:52
+#: src/shell/skip/AdDetailsSheet.tsx:119
 msgid "Scanning for ads"
 msgstr "Scanning for ads"
 
@@ -25552,7 +25552,7 @@ msgid "setting.podcasts.skip.bumpers_with_ads.help"
 msgstr "Skip a bumper when it is grouped with an adjacent skipped ad."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:85
+#: src/shell/skip/AdDetailsSheet.tsx:86
 msgid "Skip ads in this episode"
 msgstr "Skip ads in this episode"
 
@@ -25602,7 +25602,7 @@ msgid "Skip settings for this show"
 msgstr "Skip settings for this show"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:77
+#: src/shell/skip/AdDetailsSheet.tsx:78
 msgid "Skip this"
 msgstr "Skip this"
 
@@ -27978,7 +27978,7 @@ msgid "The {name} did not respond. Try again."
 msgstr "The {name} did not respond. Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:55
+#: src/shell/skip/AdDetailsSheet.tsx:56
 msgid "The ad scan could not finish."
 msgstr "The ad scan could not finish."
 
@@ -29400,7 +29400,7 @@ msgid "This device's camera"
 msgstr "This device's camera"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/SkipPrepStatus.tsx:66
+#: src/shell/skip/SkipPrepStatus.tsx:74
 msgid "This did not start. Check your connection and try again."
 msgstr "This did not start. Check your connection and try again."
 
@@ -30149,7 +30149,7 @@ msgstr "Trigger phrase, e.g. \"movie night\""
 #: src/shell/pages/MusicLibrary.tsx:183
 #: src/shell/pages/musicSongStatus.tsx:37
 #: src/shell/pages/settings/WebSearchSettings.tsx:103
-#: src/shell/skip/AdDetailsSheet.tsx:101
+#: src/shell/skip/AdDetailsSheet.tsx:102
 #: src/shell/skip/SkipPrepStatus.tsx:35
 msgid "Try again"
 msgstr "Try again"
