@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { getAppPage, sidebarFor } from "@/lib/apps";
+import { getAppPage } from "@/lib/apps";
 import { loadManifestOnly, __resetPackageCachesForTests } from "@/lib/plugins";
 import { owner } from "./support/testAuth";
 import { resetDb } from "./reset-db";
@@ -32,5 +32,4 @@ test("Image has a Settings page with Engine, Models, History and About tabs, in 
   for (const tab of tabs.tabs) expect(tab.body.length).toBeGreaterThan(0);
   expect(JSON.stringify(page.value)).not.toMatch(/\b(GB|RAM|memory|credits|pack)\b/i);
   expect(JSON.stringify(page.value)).not.toMatch(/coming soon/i);
-  expect(sidebarFor(row).length).toBeGreaterThan(0);
 });

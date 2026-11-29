@@ -24,8 +24,8 @@ test("Image is a valid bundled app with four groups and every page file", async 
   expect(loaded.ok).toBe(true);
   if (!loaded.ok) return;
   const contributes = loaded.value.contributes as { sidebar: { groups: Array<{ title?: string; pages: string[] }> }; pages: Array<{ id: string; module: string }> };
-  expect(contributes.sidebar.groups.map((group) => group.title ?? "")).toEqual(["", "Library", "Make", "Edit"]);
-  expect(contributes.sidebar.groups).toHaveLength(4);
+  expect(contributes.sidebar.groups.map((group) => group.title ?? "")).toEqual(["", ""]);
+  expect(contributes.sidebar.groups).toHaveLength(2);
   expect(appPackageProblems(loaded.value, join(PACKAGES_DIR, "image"))).toEqual([]);
   for (const page of contributes.pages) expect(readFileSync(join(PACKAGES_DIR, "image", "pages", `${page.module}.json`), "utf8")).toBeTruthy();
   const ajv = new Ajv2020({ strict: false });
@@ -37,17 +37,15 @@ test("Image sidebar rows have distinct real icons, labels, and honest placeholde
   expect(loaded.ok).toBe(true);
   if (!loaded.ok) return;
   const contributes = loaded.value.contributes as { sidebar: { groups: Array<{ id: string; title?: string; pages: string[] }> }; pages: Array<{ id: string; label: string; icon: string; module: string; nav: boolean }> };
-  const iconNames = new Set(["heart", "layout-grid", "clock", "folder", "users", "file-text", "wand-sparkles", "layout-dashboard", "image", "sparkles", "square-pen"]);
+  const iconNames = new Set(["heart", "layout-grid", "clock", "folder", "users", "file-text", "wand-sparkles", "layout-dashboard", "image", "sparkles", "square-pen", "settings"]);
   const rows = contributes.sidebar.groups.flatMap((group) => group.pages.map((id) => contributes.pages.find((page) => page.id === id)!));
   expect(new Set(rows.map((page) => page.icon)).size).toBe(rows.length);
   for (const page of rows) expect(iconNames.has(page.icon)).toBe(true);
-  expect(contributes.sidebar.groups.map((group) => [group.id, group.title ?? ""])).toEqual([["browse-home", ""], ["browse-library", "Library"], ["create-make", "Make"], ["create-edit", "Edit"]]);
-  expect(contributes.pages.find((page) => page.id === "index")?.label).toBe("Image");
-  expect(contributes.pages.find((page) => page.id === "create")?.label).toBe("New picture");
+  expect(contributes.sidebar.groups.map((group) => [group.id, group.title ?? ""])).toEqual([["browse-home", ""], ["create-make", ""]]);
+  expect(contributes.pages.find((page) => page.id === "index")?.label).toBe("Library");
+  expect(contributes.pages.find((page) => page.id === "create")?.label).toBe("Create");
+  // The Library tabs (index) carry Collections and Shared; Drafts is a hidden deep link with its own page.
   const placeholders: Record<string, string> = {
-    favorites: "Pictures you heart show up here so you can find them again.",
-    collections: "Group pictures into named collections, like a trip or a project.",
-    shared: "Pictures other people at home chose to share with you will show up here.",
     drafts: "Pictures you started and have not finished wait here.",
   };
   for (const [id, text] of Object.entries(placeholders)) {
@@ -65,11 +63,10 @@ test("Image menu exposes working Create rows and keeps placeholders out of navig
   expect(loaded.ok).toBe(true);
   if (!loaded.ok) return;
   const contributes = loaded.value.contributes as { sidebar: { groups: Array<{ id: string; pages: string[] }> }; pages: Array<{ id: string; label: string; nav: boolean }> };
-  expect(contributes.sidebar.groups.find((group) => group.id === "browse-home")?.pages).toEqual(["index", "favorites"]);
-  expect(contributes.sidebar.groups.find((group) => group.id === "create-make")?.pages).toEqual(["create", "templates", "creations"]);
-  expect(contributes.sidebar.groups.find((group) => group.id === "create-edit")?.pages).toEqual(["studio"]);
+  expect(contributes.sidebar.groups.find((group) => group.id === "browse-home")?.pages).toEqual(["index"]);
+  expect(contributes.sidebar.groups.find((group) => group.id === "create-make")?.pages).toEqual(["create", "templates", "studio", "settings"]);
   expect(contributes.sidebar.groups.every((group) => group.pages.every((id) => contributes.pages.some((page) => page.id === id)))).toBe(true);
-  expect(contributes.pages.find((page) => page.id === "creations")?.label).toBe("My creations");
+  expect(contributes.pages.find((page) => page.id === "creations")?.nav).toBe(false);
   expect(contributes.pages.find((page) => page.id === "templates")?.label).toBe("Templates");
   for (const id of ["from-reference", "from-template", "combine"]) {
     expect(contributes.sidebar.groups.some((group) => group.pages.includes(id))).toBe(false);
@@ -84,9 +81,8 @@ test("Image launcher, sidebar groups and template rows are available to the hous
   const manifest = loadManifestOnly("image");
   if (!manifest.ok) throw new Error("Image manifest missing");
   const sidebarGroups = (sidebarFor(row, manifest.value, manifest.value.contributes as never)?.groups ?? []);
-  expect(sidebarGroups.map((group) => group.title ?? "")).toEqual(["", "Library", "Make", "Edit"]);
-  expect(sidebarGroups.find((group) => group.id === "create-make")?.pages?.map((page) => page.page)).toEqual(["create", "templates", "creations"]);
-  expect(sidebarGroups.find((group) => group.id === "create-edit")?.pages?.map((page) => page.page)).toEqual(["studio"]);
+  expect(sidebarGroups.map((group) => group.title ?? "")).toEqual(["", ""]);
+  expect(sidebarGroups.find((group) => group.id === "create-make")?.pages?.map((page) => page.page)).toEqual(["create", "templates", "studio", "settings"]);
   const templates = await client.post("/api/plugins/image/data/templates", {});
   expect(templates.status).toBe(200);
   const templateRows = await templates.json() as Array<{ id: string; title: string }>;
@@ -201,14 +197,17 @@ test("Image Create level hints add a measured wait only for a level with 3 finis
   expect(bar.tier.tiers.map(({ id, hint }) => [id, hint])).toEqual([["standard", "Fast. About 20 seconds."], ["boost", "More detail."], ["max", "More detail."]]);
 });
 
-test("Browse home shows only what was made: no Templates shelf (templates live under Create), a labeled Recently made rail with See all and an empty state", async () => {
+test("The Library page has tabs All, Favorites, Collections and Shared, each with a picture grid or an empty state with a start action", async () => {
   const { row } = await owner();
   const page = getAppPage(row, "image", "index");
   expect(page.ok).toBe(true);
   if (!page.ok) return;
   const body = (page.value as { body: Array<Record<string, unknown>> }).body;
-  expect(body.some((node) => node.heading === "Templates")).toBe(false);
-  expect(body.some((node) => JSON.stringify(node.bind) === JSON.stringify({ source: "package", path: "templates" }))).toBe(false);
   expect(body).toHaveLength(1);
-  expect(body[0]).toMatchObject({ type: "media_shelf", heading: "Recently made", bind: { source: "package", path: "recent" }, variant: "plain", aspect: "square", on_select: { navigate: { to: "/apps/image/studio", state: { file: "{id}" } } }, see_all: { label: "See all", action: { navigate: { to: "/apps/image/recent" } } }, empty_state: { type: "empty_state", action: { navigate: { to: "/apps/image/create" } } } });
+  const tabs = body[0] as { type: string; state: string; tabs: Array<{ id: string; label: string; body: Array<Record<string, unknown>> }> };
+  expect(tabs.type).toBe("tabs");
+  expect(tabs.tabs.map((tab) => tab.label)).toEqual(["All", "Favorites", "Collections", "Shared"]);
+  expect(tabs.tabs[0]!.body[0]).toMatchObject({ type: "media_shelf", bind: { source: "package", path: "library" }, layout: "grid", on_select: { navigate: { to: "/apps/image/studio", state: { file: "{id}" } } } });
+  expect(tabs.tabs[1]!.body[0]).toMatchObject({ type: "media_shelf", bind: { source: "package", path: "favorites" } });
+  for (const tab of tabs.tabs.slice(2)) expect(tab.body[0]).toMatchObject({ type: "empty_state", action: { navigate: { to: "/apps/image/create" } } });
 });

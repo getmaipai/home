@@ -1,53 +1,153 @@
 {
   "type": "page",
   "id": "image-index",
-  "title": "Image",
+  "title": "Library",
   "body": [
     {
-      "type": "media_shelf",
-      "heading": "Recently made",
-      "variant": "plain",
-      "see_all": {
-        "label": "See all",
-        "action": {
-          "navigate": {
-            "to": "/apps/image/recent"
-          }
-        }
-      },
-      "empty_state": {
-        "type": "empty_state",
-        "icon": "image",
-        "text": "Nothing made yet.",
-        "action": {
-          "navigate": {
-            "to": "/apps/image/create"
-          }
+      "type": "tabs",
+      "state": "view",
+      "tabs": [
+        {
+          "id": "all",
+          "label": "All",
+          "body": [
+            {
+              "type": "media_shelf",
+              "heading": "All pictures",
+              "bind": {
+                "source": "package",
+                "path": "library"
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{subtitle}",
+              "item_media_field": "thumbnail",
+              "aspect": "square",
+              "layout": "grid",
+              "size_control": true,
+              "on_select": {
+                "navigate": {
+                  "to": "/apps/image/studio",
+                  "state": {
+                    "file": "{id}"
+                  }
+                }
+              },
+              "empty_state": {
+                "type": "empty_state",
+                "icon": "image",
+                "text": "Pictures you make or add show up here.",
+                "action": {
+                  "navigate": {
+                    "to": "/apps/image/create"
+                  }
+                },
+                "action_label": "Make a picture"
+              },
+              "favorite": {
+                "field": "favorite",
+                "action": {
+                  "call": {
+                    "target": "/api/plugins/image/actions/favorite",
+                    "method": "POST",
+                    "args": {
+                      "id": "{id}",
+                      "favorite": "{favorite}"
+                    }
+                  }
+                }
+              }
+            }
+          ]
         },
-        "action_label": "Make a picture"
-      },
-      "bind": {
-        "source": "package",
-        "path": "recent"
-      },
-      "item_key_field": "id",
-      "item_label_field": "title",
-      "item_subtitle_field": "{subtitle}",
-      "item_media_field": "thumbnail",
-      "item_badge_field": "badge",
-      "item_meta_field": "meta",
-      "item_progress_field": "progress",
-      "making_field": "making",
-      "poll_while": { "field": "making", "values": ["yes"] },
-      "aspect": "square",
-      "on_select": {
-        "navigate": {
-          "to": "/apps/image/studio",
-          "state": {
-            "file": "{id}"
-          }
+        {
+          "id": "favorites",
+          "label": "Favorites",
+          "body": [
+            {
+              "type": "media_shelf",
+              "heading": "Favorites",
+              "bind": {
+                "source": "package",
+                "path": "favorites"
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{subtitle}",
+              "item_media_field": "thumbnail",
+              "aspect": "square",
+              "layout": "grid",
+              "size_control": true,
+              "on_select": {
+                "navigate": {
+                  "to": "/apps/image/studio",
+                  "state": {
+                    "file": "{id}"
+                  }
+                }
+              },
+              "empty_state": {
+                "type": "empty_state",
+                "icon": "heart",
+                "text": "Pictures you heart show up here so you can find them again.",
+                "action": {
+                  "navigate": {
+                    "to": "/apps/image/create"
+                  }
+                },
+                "action_label": "Make a picture"
+              },
+              "favorite": {
+                "field": "favorite",
+                "action": {
+                  "call": {
+                    "target": "/api/plugins/image/actions/favorite",
+                    "method": "POST",
+                    "args": {
+                      "id": "{id}",
+                      "favorite": "{favorite}"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "collections",
+          "label": "Collections",
+          "body": [
+            {
+              "type": "empty_state",
+              "icon": "folder",
+              "text": "Group pictures into collections, like a trip or a project, and find them in one place.",
+              "action": {
+                "navigate": {
+                  "to": "/apps/image/create"
+                }
+              },
+              "action_label": "Make a picture"
+            }
+          ]
+        },
+        {
+          "id": "shared",
+          "label": "Shared",
+          "body": [
+            {
+              "type": "empty_state",
+              "icon": "users",
+              "text": "Pictures people at home share with you show up here.",
+              "action": {
+                "navigate": {
+                  "to": "/apps/image/create"
+                }
+              },
+              "action_label": "Make a picture"
+            }
+          ]
         }
-      }
+      ]
     }
   ]
 }

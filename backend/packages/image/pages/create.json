@@ -99,7 +99,7 @@
           "label": "Set",
           "default": 0,
           "group": "Pictures",
-          "icon": "images",
+          "icon": "layers",
           "icon_only": true,
           "presentation": "popover",
           "options": [
@@ -237,7 +237,7 @@
       "actions": [
         {
           "label": "Delete",
-          "icon": "trash-2",
+          "icon": "trash",
           "action": {
             "call": {
               "target": "/api/plugins/image/actions/delete",

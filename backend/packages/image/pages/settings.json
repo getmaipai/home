@@ -1,0 +1,57 @@
+{
+  "type": "page",
+  "id": "image-settings",
+  "title": "Settings",
+  "body": [
+    {
+      "type": "tabs",
+      "state": "tab",
+      "tabs": [
+        {
+          "id": "engine",
+          "label": "Engine",
+          "body": [
+            {
+              "type": "empty_state",
+              "icon": "cpu",
+              "text": "Pictures are made on this home computer. Pick Standard, Boost or Max for each picture when you make it."
+            }
+          ]
+        },
+        {
+          "id": "models",
+          "label": "Models",
+          "body": [
+            {
+              "type": "empty_state",
+              "icon": "layers",
+              "text": "Pictures are made with the picture maker your home chose. More makers can be added from the catalog."
+            }
+          ]
+        },
+        {
+          "id": "history",
+          "label": "History",
+          "body": [
+            {
+              "type": "empty_state",
+              "icon": "clock",
+              "text": "Your latest pictures are kept here with their words and choices. Click one to open it again."
+            }
+          ]
+        },
+        {
+          "id": "about",
+          "label": "About",
+          "body": [
+            {
+              "type": "empty_state",
+              "icon": "info",
+              "text": "Image is where you make, find and change pictures. Everything stays in your home."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

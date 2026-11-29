@@ -19,7 +19,7 @@ function find(value: unknown, pick: (node: Node) => boolean): Node | undefined {
 
 test("image shelves poll while a picture is being made (the rows carry a boolean, the kit compares its string)", async () => {
   const { row } = await owner();
-  for (const id of ["index", "recent", "creations"]) {
+  for (const id of ["recent", "creations"]) {
     const page = getAppPage(row, "image", id);
     expect(page.ok).toBe(true);
     if (!page.ok) continue;
