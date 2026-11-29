@@ -62,15 +62,10 @@
       "error_actions": [
         {
           "label": "Try again",
-          "starts": "video",
           "icon": "refresh-cw",
           "action": {
-            "call": {
-              "target": "/api/plugins/video/actions/another",
-              "method": "POST",
-              "args": {
-                "id": "{id}"
-              }
+            "navigate": {
+              "to": "/apps/video/voiceover"
             }
           }
         }
