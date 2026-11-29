@@ -45,5 +45,6 @@
   "tools.remind.mode",
   "tools.timer.mode",
   "ui.rail_expanded",
-  "video.end_anchor"
+  "video.end_anchor",
+  "podcasts.skip.local"
 ]
