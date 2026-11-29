@@ -15,6 +15,7 @@ export function BrowserPage() {
   const client = useMemo(() => createHomeBrowserClient(), []);
   return (
     <Page title={i18n._({ id: "Browser", message: "Browser" })} hideTitle>
+      {/* eslint-disable-next-line shadcn/no-arbitrary-values -- the shell scrolls as a document, so a full-height page needs the viewport minus the shell's own header and padding; no scale token expresses that (same exemption as ClockPage) */}
       <main className="flex h-[calc(100dvh-6.5rem)] min-h-[24rem] flex-col p-2 max-md:h-[calc(100dvh-11rem)]" data-testid="browser-app">
         <StackBrowserPage client={client} startAddress={BROWSER_START_ADDRESS} />
       </main>
