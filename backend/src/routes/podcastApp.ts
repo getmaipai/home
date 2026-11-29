@@ -18,10 +18,10 @@ import { minorQueryHit } from "@/lib/retrieval/minorQueryCheck";
 import { deleteCollection, resolveCollection } from "@/lib/media/collections";
 import { personFilters, saveFilter, viewOf } from "@/lib/media/podcastFilters";
 import { setShowRate, showRateOf } from "@/lib/media/podcastRates";
-import { artProxyAddress, directoryAllowed, podcastDirectoryStatus, fetchDirectoryArt, searchDirectory, topShows, topShowsForGenre, PODCAST_GENRES, directoryShowForFeed } from "@/lib/media/podcastDirectory";
+import { artProxyAddress, searchEpisodesDirectory, directoryAllowed, podcastDirectoryStatus, fetchDirectoryArt, searchDirectory, topShows, topShowsForGenre, PODCAST_GENRES, directoryShowForFeed } from "@/lib/media/podcastDirectory";
 import { podcastSnipLabel, podcastSnipRowsForRoute } from "@/lib/media/podcastApp";
 import { podcastGenreArt } from "@/lib/media/podcastGenreArt";
-import { previewEpisodeAddress, previewPodcastFeed } from "@/lib/media/podcasts";
+import { previewEpisodeAddress, previewPodcastFeed, previewedEpisodes } from "@/lib/media/podcasts";
 import { guardedFetch, type DnsLookup } from "@maipai/core/src/ssrfGuard";
 import { lookup } from "node:dns/promises";
 import { mediaItems } from "@/db/schema";
@@ -96,7 +96,25 @@ export async function podcastDirectoryRows(person: PersonRow, q: string, scope =
     // Episodes of followed shows whose title, notes or show name contain the words, newest first.
     if (words.length < 2) return [];
     const found = searchStoredEpisodes(queryItems(person, "podcasts", { followedOnly: true, limit: 5000 }), words).slice(0, 60);
-    return found.map((item) => ({ id: item.id, title: item.title, author: item.artist ?? item.subtitle ?? "", summary: [podcastDate(item.external?.published_at ?? item.added_at), item.subtitle ?? item.artist ?? ""].filter(Boolean).join(" · "), thumbnail: item.artwork ? `/api/media/items/${encodeURIComponent(item.id)}/artwork` : null, feed_url: "" })) as unknown as DirectoryRow[];
+    const stored = found.map((item) => ({ id: item.id, title: item.title, author: item.artist ?? item.subtitle ?? "", summary: [podcastDate(item.external?.published_at ?? item.added_at), item.subtitle ?? item.artist ?? ""].filter(Boolean).join(" · "), thumbnail: item.artwork ? `/api/media/items/${encodeURIComponent(item.id)}/artwork` : null, feed_url: "" })) as unknown as DirectoryRow[];
+    // SEARCH-CACHED-01: episodes of shows opened as a preview lately (not followed) are searched too, with the ids their preview pages use.
+    const cachedHits = band === "child" ? [] : searchStoredEpisodes(previewedEpisodes().map((entry) => ({ title: entry.episode.title, description: entry.episode.description, artist: entry.show, subtitle: null, external: { published_at: entry.episode.publishedAt }, added_at: entry.episode.publishedAt ?? "", entry })), words).slice(0, 30);
+    const cached = cachedHits.map(({ entry }) => ({ id: `${encodeURIComponent(entry.address)}#${entry.index}`, title: entry.episode.title, author: entry.show, summary: [podcastDate(entry.episode.publishedAt), entry.show].filter(Boolean).join(" · "), thumbnail: (() => { const art = directoryShowForFeed(entry.address)?.art; return art ? artProxyAddress(art) : null; })(), feed_url: "" })) as unknown as DirectoryRow[];
+    // SEARCH-REMOTE-01: Apple's episode search finds episodes of shows we have never opened; a tap opens that show, whose page lists every episode. Off when the directory is off or the words are unsafe for the person's age.
+    const seen = new Set([...stored, ...cached].map((row) => `${searchTokens(row.title).join(" ")}|${searchTokens(row.author).join(" ")}`));
+    const remote: DirectoryRow[] = [];
+    if (allowed && !minorQueryHit(words, band)) {
+      const result = await searchEpisodesDirectory(words);
+      if (result.ok) for (const hit of result.episodes) {
+        const key = `${searchTokens(hit.title).join(" ")}|${searchTokens(hit.show).join(" ")}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const existing = sourceForFeedAddress(hit.feed_url);
+        const art = directoryShowForFeed(hit.feed_url)?.art ?? hit.art;
+        remote.push({ id: `remote:${hit.feed_url}`, title: hit.title, author: hit.show, summary: [podcastDate(hit.published), hit.show].filter(Boolean).join(" · "), thumbnail: art ? artProxyAddress(art) : null, feed_url: hit.feed_url, ...(existing ? { followed: true } : {}), remote: true } as DirectoryRow);
+      }
+    }
+    return [...stored, ...cached, ...remote];
   }
   const deniedSearch = words !== "" && !allowed;
   const unsafeSearch = words !== "" && minorQueryHit(words, band);

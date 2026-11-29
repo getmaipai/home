@@ -31,7 +31,7 @@ const FAILURE_CACHE_MS = 3 * 1000;
 const cache = new Map<string, { until: number; result: DirectoryResult }>();
 // Feed addresses are usable for previews only after Apple returned them in a result.
 const approvedFeeds = new Map<string, { until: number; show: DirectoryShow }>();
-export function __resetDirectoryForTests(): void { pausedUntil = 0; cache.clear(); approvedFeeds.clear(); }
+export function __resetDirectoryForTests(): void { pausedUntil = 0; cache.clear(); approvedFeeds.clear(); episodeCache.clear(); }
 
 export function directoryShowForFeed(address: string, now = Date.now()): DirectoryShow | null {
   const approved = approvedFeeds.get(address);
@@ -104,6 +104,31 @@ export async function searchDirectory(term: string, deps: DirectoryDeps = {}): P
   cache.set(key, { until: now + CACHE_MS, result });
   return result;
 }
+
+export interface DirectoryEpisode { title: string; show: string; feed_url: string; art: string | null; published: string | null; description: string }
+
+/** SEARCH-REMOTE-01: Apple's own episode search (the same host and pace as the show search): episodes by title for shows we may not follow. Only rows with a feed address are kept,
+ * because a tap opens the show, whose page lists every episode. */
+export async function searchEpisodesDirectory(term: string, deps: DirectoryDeps = {}): Promise<{ ok: true; episodes: DirectoryEpisode[] } | { ok: false }> {
+  const words = term.trim().slice(0, 80);
+  if (words.length < 2) return { ok: true, episodes: [] };
+  const now = deps.nowMs?.() ?? Date.now();
+  const key = `search-episodes:${words.toLocaleLowerCase()}`;
+  const cached = episodeCache.get(key);
+  if (cached && cached.until > now) return { ok: true, episodes: cached.episodes };
+  const url = `https://itunes.apple.com/search?${new URLSearchParams({ media: "podcast", entity: "podcastEpisode", limit: "25", term: words })}`;
+  const body = (await get(url, deps)) as { results?: unknown } | null;
+  if (!body || !Array.isArray(body.results)) return { ok: false };
+  const episodes = (body.results as Array<Record<string, unknown>>).flatMap((row): DirectoryEpisode[] => {
+    const feed = https(text(row.feedUrl));
+    const title = text(row.trackName);
+    if (!feed.startsWith("https://") || title === "") return [];
+    return [{ title, show: text(row.collectionName), feed_url: feed, art: artOrNull(row.artworkUrl600 ?? row.artworkUrl160 ?? row.artworkUrl100), published: text(row.releaseDate) || null, description: text(row.description ?? row.shortDescription).slice(0, 300) }];
+  });
+  episodeCache.set(key, { until: now + CACHE_MS, episodes });
+  return { ok: true, episodes };
+}
+const episodeCache = new Map<string, { until: number; episodes: DirectoryEpisode[] }>();
 
 /** Apple's top list, then one lookup for the feed addresses (the list carries none). */
 export async function topShows(deps: DirectoryDeps = {}): Promise<DirectoryResult> {

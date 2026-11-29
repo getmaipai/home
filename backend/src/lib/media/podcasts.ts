@@ -76,6 +76,15 @@ export async function previewPodcastFeed(actor: PersonRow, address: string, nowM
     return { ok: false, status: 502, error: "The show feed did not answer." };
   }
 }
+/** SEARCH-CACHED-01: the episodes of shows opened as a preview in the last half hour (no follow needed), with the address and place a tap needs. */
+export function previewedEpisodes(nowMs = Date.now()): Array<{ address: string; index: number; show: string; episode: ParsedShow["episodes"][number] }> {
+  const out: Array<{ address: string; index: number; show: string; episode: ParsedShow["episodes"][number] }> = [];
+  for (const [address, held] of previewCache) {
+    if (held.until <= nowMs) continue;
+    held.show.episodes.forEach((episode, index) => out.push({ address, index, show: held.show.title, episode }));
+  }
+  return out;
+}
 export function __resetPodcastPreviewForTests(): void { previewCache.clear(); }
 
 const safeDecode = (value: string): string => { try { return decodeURIComponent(value); } catch { return value; } };

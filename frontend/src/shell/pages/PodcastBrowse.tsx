@@ -14,7 +14,7 @@ import { PodcastCategoriesPage } from "@/shell/pages/PodcastCategoriesPage";
 
 const PlayIcon = getIcon("play");
 
-type Row = { id: string; title: string; channel?: string; author?: string; thumbnail?: string | null; feed_url?: string; meta?: string; summary?: string; remaining?: string; progress?: number; duration_s?: number; unplayed?: string; followed?: boolean; played?: boolean };
+type Row = { remote?: boolean; id: string; title: string; channel?: string; author?: string; thumbnail?: string | null; feed_url?: string; meta?: string; summary?: string; remaining?: string; progress?: number; duration_s?: number; unplayed?: string; followed?: boolean; played?: boolean };
 
 const t = (id: string) => i18n._({ id, message: id });
 
@@ -154,7 +154,7 @@ export function PodcastSearch() {
       </div>
     </div>
     {!hasWords ? <PodcastCategoriesPage /> : <>
-      {episodeRows.length ? <Shelf heading={t("Episodes")}><ul className="flex flex-col">{episodeRows.map((row) => <EpisodeRow key={row.id} title={row.title} meta={row.author} summary={row.summary} art={row.thumbnail ?? undefined} onSelect={() => open.episode(row)} onPlay={() => { void host?.onPlay(row.id, row as unknown as Record<string, unknown>); }} />)}</ul></Shelf> : null}
+      {episodeRows.length ? <Shelf heading={t("Episodes")}><ul className="flex flex-col">{episodeRows.map((row) => <EpisodeRow key={row.id} title={row.title} meta={row.author} summary={row.summary} art={row.thumbnail ?? undefined} onSelect={() => (row.remote ? open.show(row) : open.episode(row))} onPlay={row.remote ? () => open.show(row) : () => { void host?.onPlay(row.id, row as unknown as Record<string, unknown>); }} />)}</ul></Shelf> : null}
       <TileShelf heading={t("Shows")} rows={showRows} onOpen={open.show} />
       {categoryRows.length ? <Shelf heading={t("Categories")}><div className="flex flex-wrap gap-2">{categoryRows.map((row) => <Button key={row.id} type="button" size="sm" variant="secondary" onClick={() => navigate("/apps/podcasts/search", { state: { pageState: { genre: row.id, category: row.title } } })}>{row.title}</Button>)}</div></Shelf> : null}
       {done && !showRows.length && !episodeRows.length && !categoryRows.length ? <EmptyState icon="search" text={t("No shows or episodes match. Check the spelling, or add a feed address with New show.")} actionLabel={t("New show")} onAction={() => navigate("/apps/podcasts/new-show")} /> : null}

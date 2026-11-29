@@ -266,6 +266,10 @@ describe("apps parity: transcript, Save, episode page, search types", () => {
 
   test("search keeps shows and episodes apart, and the chip picks which shelf answers", async () => {
     const { client, directory } = await setup();
+    // The remote episode search must not reach the real network from a test: Apple's answer is empty here.
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: URL | string | Request, init?: RequestInit) => (String(input instanceof Request ? input.url : input).includes("itunes.apple.com") ? new Response(JSON.stringify({ results: [] }), { status: 200 }) : realFetch(input as never, init))) as typeof fetch;
+    try {
     const shows = await directory({ scope: "search", q: "Seasons", shelf: "shows", kind: "all" });
     expect(shows.every((row) => row.feed_url !== "")).toBe(true);
     const episodes = await directory({ scope: "search", q: "Ep 1", shelf: "episodes", kind: "all" });
@@ -274,6 +278,7 @@ describe("apps parity: transcript, Save, episode page, search types", () => {
     expect(await directory({ scope: "search", q: "Ep 1", shelf: "episodes", kind: "shows" })).toEqual([]);
     expect(await directory({ scope: "search", q: "Ep 1", shelf: "shows", kind: "episodes" })).toEqual([]);
     expect((await client.post("/api/plugins/podcasts/data/directory", { scope: "search", q: "Ep 1" })).status).toBe(200);
+    } finally { globalThis.fetch = realFetch; }
   });
 
   test("the play page has the sleep timer, 15 and 30 second skips and a transcript; an episode page exists", () => {
