@@ -128,24 +128,53 @@ function crc32(buffer: Buffer): number {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-/** A square cover: a two-colour diagonal gradient from the album's hue, a large soft circle and a few bands, all computed. */
+/** A square cover: one of five computed styles (sunset, rings, halftone, tiles, waves) picked from the seed, with grain and a vignette. */
 export function coverPng(hue: number, seed: string, size = 480): Buffer {
   const random = seededRandom(hashOf(seed));
-  const top = hslToRgb(hue, 0.65, 0.55);
-  const bottom = hslToRgb((hue + 50) % 360, 0.7, 0.28);
-  const accent = hslToRgb((hue + 180) % 360, 0.75, 0.7);
-  const cx = size * (0.3 + random() * 0.4), cy = size * (0.3 + random() * 0.4), radius = size * (0.18 + random() * 0.12);
-  const bandAt = size * (0.62 + random() * 0.2), bandHeight = size * 0.05;
+  const style = Math.floor(random() * 5);
+  const c1 = hslToRgb(hue, 0.7, 0.58);
+  const c2 = hslToRgb((hue + 40) % 360, 0.75, 0.32);
+  const c3 = hslToRgb((hue + 170) % 360, 0.8, 0.72);
+  const c4 = hslToRgb((hue + 320) % 360, 0.6, 0.15);
+  const cx = size * (0.3 + random() * 0.4), cy = size * (0.3 + random() * 0.4);
+  const phase = random() * 6.28, freq = 3 + random() * 4, cell = 14 + Math.floor(random() * 12);
+  const lerp = (a: number[], b: number[], t: number): number[] => a.map((v, i) => v * (1 - t) + b[i]! * t);
+  const clamp = (t: number): number => Math.max(0, Math.min(1, t));
   const raw = Buffer.alloc((size * 3 + 1) * size);
   for (let y = 0; y < size; y++) {
     raw[y * (size * 3 + 1)] = 0;
     for (let x = 0; x < size; x++) {
-      const mix = (x + y) / (2 * size);
-      let pixel = [0, 1, 2].map((i) => top[i]! * (1 - mix) + bottom[i]! * mix);
-      if (Math.hypot(x - cx, y - cy) < radius) pixel = pixel.map((v, i) => v * 0.25 + accent[i]! * 0.75);
-      else if (Math.abs(y - bandAt) < bandHeight && (x + y) % 40 < 28) pixel = pixel.map((v, i) => v * 0.6 + accent[i]! * 0.4);
+      const u = x / size, v = y / size;
+      let pixel: number[] = lerp(c1, c2, clamp((u + v) / 2));
+      if (style === 0) {
+        const horizon = 0.62, sun = Math.hypot(u - 0.5, v - 0.46);
+        pixel = lerp(c4, c3, clamp(1 - v * 1.2));
+        if (sun < 0.2) pixel = lerp(c1, c3, clamp(1 - sun / 0.2));
+        if (v > horizon) pixel = lerp(c2, c4, clamp((v - horizon) * 2.4));
+        const ridge = horizon + 0.05 * Math.sin(u * freq * 3 + phase) + 0.03 * Math.sin(u * 17 + phase * 2);
+        if (v > ridge - 0.12 && v < ridge + 0.02 && v > horizon - 0.1) pixel = lerp(c4, c2, 0.35 + 0.4 * (v - ridge + 0.12));
+      } else if (style === 1) {
+        const d = Math.hypot(x - cx, y - cy) / size;
+        pixel = Math.floor(d * freq * 5) % 2 === 0 ? lerp(c1, c3, clamp(d * 1.5)) : lerp(c2, c4, clamp(d * 1.5));
+      } else if (style === 2) {
+        const gx = (x % cell) - cell / 2, gy = (y % cell) - cell / 2;
+        const strength = clamp(1 - Math.hypot(u - cx / size, v - cy / size) * 1.4);
+        pixel = Math.hypot(gx, gy) < (cell / 2) * strength ? c3 : lerp(c4, c2, v);
+      } else if (style === 3) {
+        const tx = Math.floor(x / (size / 6)), ty = Math.floor(y / (size / 6));
+        const pick = (tx * 7 + ty * 13 + Math.floor(phase * 10)) % 4;
+        const inner = ((x % (size / 6)) / (size / 6) - 0.5) ** 2 + ((y % (size / 6)) / (size / 6) - 0.5) ** 2;
+        pixel = [c1, c2, c3, c4][pick]!;
+        if (pick % 2 === 0 && inner < 0.12) pixel = [c4, c3, c1, c2][pick]!;
+      } else {
+        const wave = Math.sin(u * freq * 4 + phase + v * 6) * 0.06 + Math.sin(u * 11 - phase) * 0.02;
+        const band = Math.max(0, Math.floor((v + wave) * 9));
+        pixel = lerp([c1, c2, c3, c4][band % 4]!, c4, clamp(v * 0.6));
+      }
+      const vignette = 1 - 0.35 * clamp(Math.hypot(u - 0.5, v - 0.5) * 1.5 - 0.3);
+      const grain = (random() - 0.5) * 22;
       const at = y * (size * 3 + 1) + 1 + x * 3;
-      raw[at] = pixel[0]!; raw[at + 1] = pixel[1]!; raw[at + 2] = pixel[2]!;
+      for (let i = 0; i < 3; i++) raw[at + i] = Math.max(0, Math.min(255, Math.round(pixel[i]! * vignette + grain)));
     }
   }
   const part = (type: string, body: Buffer): Buffer => {

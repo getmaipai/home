@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getStars } from '@/kit/stars';
 import { AreaCards, Banner, Chips, FamiliarCards, Footer, Hero, InfoCards, Kit, Nav, Section, Sponsors, StackBand } from '@/kit/blocks';
+import { withBase } from '@/kit/base';
 import { areas, featuresBase, installCommand, site } from '@/lib/site';
 
 export const metadata = { title: 'MaiPai Home: your own AI, at home', description: 'Private AI for one person or a whole household, on your own computer.' };
@@ -37,6 +38,15 @@ export default async function Page() {
         ]}
         caption="Illustration of the optional parts, not a real screen."
       />
+      <div className="wrap" style={{ paddingBottom: 40 }}>
+        <figure className="shot" style={{ margin: 0 }}>
+          <picture>
+            <source media="(prefers-color-scheme: dark)" srcSet={withBase('/screens/media-dark.png')} />
+            <img src={withBase('/screens/media-light.png')} alt="The Media page in MaiPai Home: songs, albums and podcasts shown as cover art in rows." style={{ display: 'block', width: '100%', height: 'auto' }} />
+          </picture>
+          <figcaption className="cap">The Media page in the demo household.</figcaption>
+        </figure>
+      </div>
       <Stats />
       <Section alt eyebrow="Who it is for" title="For just you, or the whole household." sub="Home scales down as well as up, and every part is optional. Use it alone, with a partner, or with a house full of kids, and switch on only what you need.">
         <InfoCards items={[

@@ -18,8 +18,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/site-fumadocs/public/screens/banner-dark.png">
-    <img src="docs/site-fumadocs/public/screens/banner-light.png" alt="A list of the optional parts of Home, such as chat, voice, pictures, video and music, each with an on and off switch." width="420">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/site-fumadocs/public/screens/media-dark.png">
+    <img src="docs/site-fumadocs/public/screens/media-light.png" alt="The Media page in MaiPai Home, with songs, albums and podcasts shown as cover art in rows." width="720">
   </picture>
 </p>
 

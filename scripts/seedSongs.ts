@@ -16,7 +16,7 @@ const SONGS = [
   { title: "Paper Planes", style: "bright indie pop, handclaps", hue: 200, cover: true, lines: ["Fold it once and let it fly", "Over the fence and past the trees", "Whatever you wrote down inside", "The wind will read it for you"] },
   { title: "Golden Hour", style: "warm soul, mellow groove", hue: 25, cover: true, lines: ["Sun is low and the street is gold", "Porch lights flicker on", "Hold this minute a while", "Before the evening is gone"] },
   { title: "Static Bloom", style: "lo-fi beats, vinyl crackle, instrumental feel", hue: 150, cover: false, lines: ["Static blooming in the speakers", "Petals made of tape hiss", "Turn it up and let it grow", "Quiet music for a quiet room"] },
-  { title: "Night Bus", style: "late night electronic, steady pulse", hue: 230, cover: false, lines: ["Last bus rolling through the rain", "Windows fogged and half asleep", "Count the stops until the end", "Home is a few blocks away"] },
+  { title: "Night Bus", style: "late night electronic, steady pulse", hue: 230, cover: true, lines: ["Last bus rolling through the rain", "Windows fogged and half asleep", "Count the stops until the end", "Home is a few blocks away"] },
 ];
 const lrcStamp = (s: number): string => `[${String(Math.floor(s / 60)).padStart(2, "0")}:${(s % 60).toFixed(2).padStart(5, "0")}]`;
 
