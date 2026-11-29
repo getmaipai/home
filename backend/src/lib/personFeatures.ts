@@ -33,7 +33,8 @@ export function personFeatures(target: PersonRow): PersonFeatureRow[] {
     const pick = found.find((grant) => grant.effect === "deny") ?? found[0];
     return pick ? { id: pick.id, effect: pick.effect } : null;
   };
-  const rows: PersonFeatureRow[] = userFacingManifests().map((manifest) => ({
+  // The bundled Code app is the package `code`; the Coding row below stands for it, so the package adds no row of its own.
+  const rows: PersonFeatureRow[] = userFacingManifests().filter((manifest) => manifest.id !== CODING_FEATURE_ID).map((manifest) => ({
     id: manifest.id,
     title: typeof manifest.display === "string" && manifest.display.trim() ? manifest.display : manifest.id,
     min_role: manifest.min_role,
