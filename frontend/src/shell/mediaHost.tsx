@@ -271,8 +271,6 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
         const id = item.id;
         if (item.kind !== "podcast_episode" || typeof id !== "string") return null;
         return (
-          <>
-          <ScanBadge id={id} />
           <EpisodeActions id={id}>
             {(row, run) => (
               <DropdownMenu>
@@ -286,9 +284,10 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
               </DropdownMenu>
             )}
           </EpisodeActions>
-          </>
         );
       },
+      // The ad scan's one word sits in the player's top-end corner, so it reads as the status of the episode playing.
+      playerStatus: (item) => (item.kind === "podcast_episode" && typeof item.id === "string" ? <ScanBadge id={item.id} /> : null),
       markTap: (markId, item) => { if (markId !== "ads" || typeof item.id !== "string") return false; openAdDetails(item.id); return true; },
       confirmFresh: (item, opts) => new Promise((resolve) => {
         freshRef.current?.resolve(null);
