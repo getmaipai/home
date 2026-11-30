@@ -383,6 +383,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/PodcastArt.tsx` | PodcastArt, useArtTint |
 | `frontend/src/shell/pages/PodcastBrowse.tsx` | PodcastHome, PodcastNew, PodcastSearch |
 | `frontend/src/shell/pages/PodcastCategoriesPage.tsx` | PodcastCategoriesPage |
+| `frontend/src/shell/pages/PodcastFiltersPage.tsx` | PodcastFiltersPage |
 | `frontend/src/shell/pages/PodcastSegmentsPage.tsx` | PodcastSegmentsPage |
 | `frontend/src/shell/pages/PodcastShowHeader.tsx` | PodcastShowHeader |
 | `frontend/src/shell/pages/PodcastShowToolbar.tsx` | PodcastShowToolbar |
