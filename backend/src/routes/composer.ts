@@ -10,7 +10,6 @@ import { listCast } from "@/lib/cast";
 import { getFragment } from "@/lib/media/templates";
 import { VIDEO_LOOKS } from "@/lib/videos/recipes";
 import { videoRecipeFor } from "@/lib/videos/recipes";
-import { videoEngineStatus } from "@/lib/videos/ready";
 
 // ONE-COMPOSER-2026-11-13 (COMPOSER-03): the modes of the one composer as data, for this person. Read once when a composer mounts; it is
 // never polled for status (readiness is the live health query's), and nothing here is logged beyond the request line.
@@ -75,11 +74,10 @@ composerRoutes.openapi(writeRoute, async (c) => {
     const fragment = key.startsWith("card_") || key.startsWith("look_") ? getFragment(value) : null;
     if (fragment) chips.push(fragment.prompt);
   }
-  const engine = body.surface === "image" ? null : await videoEngineStatus().catch(() => null);
   const made = await writePrompt({
     surface: body.surface, words: body.words, cast: people.map((e) => ({ name: e.name, description: e.locked_description || e.look.description })),
     place: place ? `${place.name}: ${place.locked_description || place.look.description}` : undefined, look, chips,
-    seconds: body.seconds, previous: body.previous, audio: engine?.audio === true, another: body.another,
+    seconds: body.seconds, previous: body.previous, another: body.another,
   }, { check: refuse });
   if (!made.ok) return c.json({ error: made.line, code: made.code }, made.status) as never;
   return c.json({ text: made.text }, 200);
