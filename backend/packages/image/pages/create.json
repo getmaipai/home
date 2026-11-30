@@ -260,6 +260,30 @@
         },
         {
           "type": "media_shelf",
+          "heading": "History",
+          "variant": "filmstrip",
+          "bind": {
+            "source": "package",
+            "path": "recent"
+          },
+          "item_key_field": "id",
+          "item_label_field": "title",
+          "item_media_field": "thumbnail",
+          "aspect": "square",
+          "layout": "rail",
+          "hide_when_empty": true,
+          "making_field": "making",
+          "on_select": {
+            "navigate": {
+              "to": "/apps/image/studio",
+              "state": {
+                "file": "{id}"
+              }
+            }
+          }
+        },
+        {
+          "type": "media_shelf",
           "heading": "Start with a template",
           "bind": {
             "source": "package",
@@ -281,7 +305,7 @@
         }
       ],
       "aside_side": "start",
-      "aside_width": "wide",
+      "aside_width": "control",
       "aside_label": "Create",
       "aside_sheet": "phone"
     }

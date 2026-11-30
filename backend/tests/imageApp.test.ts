@@ -146,7 +146,7 @@ test("Image Create submits to make, fills presets, and shows what was made on a 
   expect(recipeFields.some((field) => field.label === "Subject")).toBe(true);
   expect(args.blanks).toMatchObject({ subject: "{blank_subject}" });
   expect(recipeFields.some((field) => field.state.includes("photo_") || field.state.includes("cast_"))).toBe(false);
-  expect(byType(filledPage.body, "media_shelf")).toMatchObject({ type: "media_shelf", heading: "Start with a template", bind: { source: "package", path: "templates" }, item_media_field: "thumbnail", item_label_field: "title", aspect: "square", on_select: { navigate: { to: "/apps/image/create", state: { template: "{id}" } } } });
+  expect(allNodes(filledPage.body).find((n) => n.type === "media_shelf" && n.heading === "Start with a template")).toMatchObject({ type: "media_shelf", heading: "Start with a template", bind: { source: "package", path: "templates" }, item_media_field: "thumbnail", item_label_field: "title", aspect: "square", on_select: { navigate: { to: "/apps/image/create", state: { template: "{id}" } } } });
   expect(byType(filledPage.body, "result_feed")).toMatchObject({ type: "result_feed", bind: { source: "package", path: "feed" }, poll_while: { statuses: ["queued", "generating"], record: { path: "feed", params: { id: "{id}" } } } });
   const manifest = loadManifestOnly("image");
   expect(manifest.ok && (manifest.value.contributes as { data: Array<{ id: string }> }).data.some((item) => item.id === "recent")).toBe(true);

@@ -56,6 +56,25 @@
                     }
                   }
                 }
+              },
+              "batch": {
+                "select_label": "Select pictures",
+                "actions": [
+                  {
+                    "label": "Delete",
+                    "scope": "selected",
+                    "variant": "destructive",
+                    "action": {
+                      "call": {
+                        "target": "/api/plugins/image/actions/delete",
+                        "method": "POST",
+                        "args": {
+                          "id": "{id}"
+                        }
+                      }
+                    }
+                  }
+                ]
               }
             }
           ]
