@@ -31,6 +31,7 @@ export function createHomeBrowserClient(): StackClient {
     report: (sample) => { void call("/telemetry", send("POST", sample)).catch(() => undefined); },
     list: () => call("/sessions"),
     connections: () => call("/connections"),
+    suggest: (id, text) => call(`/sessions/${part(id)}/suggest?q=${encodeURIComponent(text)}`),
     create: (body) => call<StackBrowserSession>("/sessions", send("POST", body)),
     handoff: (id, reason) => call<StackBrowserSession>(`/sessions/${part(id)}/handoff`, send("POST", { reason })),
     resume: (id) => call<StackBrowserSession>(`/sessions/${part(id)}/resume`, send("POST", {})),

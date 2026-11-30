@@ -56,6 +56,10 @@ const path = (id: string, tail = "") => `${BASE}/${encodeURIComponent(id)}${tail
 browserStackRoutes.openapi(createRoute({ method: "get", path: "/sessions", tags: ["Browser"], summary: "Hosted browser sessions (the Stack's GET /stack/v1/browser/sessions)", middleware: [requireRole("owner", "admin")] as const, responses: ok("The Stack's answer, unchanged.") }),
   (c) => pass(c, "read", () => forwardToStack("GET", BASE)));
 
+// Address suggestions while a person types (the Stack owns the visited list). A read: no audit line, and the typed text is never logged here.
+browserStackRoutes.openapi(createRoute({ method: "get", path: "/sessions/{id}/suggest", tags: ["Browser"], summary: "Addresses that complete what is typed (the Stack's GET .../suggest)", middleware: [requireRole("owner", "admin")] as const, request: { params: idParam, query: z.object({ q: z.string().max(200) }) }, responses: ok("The Stack's answer, unchanged.") }),
+  (c) => pass(c, "read", () => forwardToStack("GET", `${path(c.req.valid("param").id, "/suggest")}?q=${encodeURIComponent(c.req.valid("query").q)}`)));
+
 // The connections a session can start on: the Stack's proxy routes (name, exit hint, state) and which one its rules pick for a browser session
 // when none is named. `direct` is always a choice and is the page's own word, so it is not in this list.
 type RouteRow = { name?: unknown; exit_hint?: unknown; state?: unknown; paused?: unknown };

@@ -55,6 +55,19 @@ describe("who may ask", () => {
   });
 });
 
+describe("address suggestions", () => {
+  test("suggest passes the typed text to the Stack and its answer back, for an owner or admin only", async () => {
+    const { client, actor } = await admin();
+    const res = await client.get(`${BASE}/person-abcd1234/suggest?q=${encodeURIComponent("wiki pedia")}`);
+    expect(res.status).toBe(200);
+    expect(calls.at(-1)).toMatchObject({ method: "GET", path: "/stack/v1/browser/sessions/person-abcd1234/suggest" });
+    demote(actor.id, "adult");
+    const before = calls.length;
+    expect((await client.get(`${BASE}/person-abcd1234/suggest?q=a`)).status).toBe(403);
+    expect(calls).toHaveLength(before);
+  });
+});
+
 describe("forwarding", () => {
   test("list passes the Stack's answer through and writes no audit line", async () => {
     const { client } = await admin();
