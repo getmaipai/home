@@ -76,7 +76,7 @@ describe("validation against the person's band", () => {
   test("an adult keeps what the Picture mode offers and drops the rest; plain chat, an unknown mode and an unknown key carry no hint", async () => {
     const hint = (await resolveComposerHint(people.owner, picture({ shape: "landscape", count: 2, quality: "boost", bogus: "x", nonsense: 9 }), OFFERED))!;
     expect(hint.tool).toBe("generate_image");
-    expect(hint.settings).toEqual({ shape: "landscape", count: 2, quality: "boost" });
+    expect(hint.settings).toEqual({ shape: "landscape", count: 2 });
     expect((await resolveComposerHint(people.owner, picture({ shape: "triangle", count: 99 }), OFFERED))!.settings).toEqual({});
     expect(await resolveComposerHint(people.owner, { mode: "ask" }, OFFERED)).toBeNull();
     expect(await resolveComposerHint(people.owner, { mode: "warp-drive" }, OFFERED)).toBeNull();
@@ -126,11 +126,11 @@ describe("validation against the person's band", () => {
 describe("defaults-fill", () => {
   let made: Awaited<ReturnType<typeof resolveComposerHint>>;
   const hint = () => made!;
-  beforeEach(async () => { made = await resolveComposerHint(people.owner, picture({ shape: "landscape", count: 2, quality: "boost" }), OFFERED); });
+  beforeEach(async () => { made = await resolveComposerHint(people.owner, picture({ shape: "landscape", count: 2 }), OFFERED); });
 
   test("fills only the arguments the model left unset, for the hinted tool only", () => {
-    expect(fillComposerDefaults(hint(), "generate_image", { prompt: "a dog on a beach" })).toEqual({ prompt: "a dog on a beach", size: "landscape", count: 2, tier: "boost" });
-    expect(fillComposerDefaults(hint(), "generate_image", { prompt: "a dog", size: "tall", count: 1 })).toEqual({ prompt: "a dog", size: "tall", count: 1, tier: "boost" });
+    expect(fillComposerDefaults(hint(), "generate_image", { prompt: "a dog on a beach" })).toEqual({ prompt: "a dog on a beach", size: "landscape", count: 2 });
+    expect(fillComposerDefaults(hint(), "generate_image", { prompt: "a dog", size: "tall", count: 1 })).toEqual({ prompt: "a dog", size: "tall", count: 1 });
     expect(fillComposerDefaults(hint(), "generate_video", { prompt: "a dog" })).toEqual({ prompt: "a dog" });
     expect(fillComposerDefaults(undefined, "generate_image", { prompt: "a dog" })).toEqual({ prompt: "a dog" });
   });

@@ -174,18 +174,18 @@ describe("checkPersonQuota()", () => {
 });
 
 describe("checkDiskFull()", () => {
-  test("raises a Repairs issue when free space is below the household threshold", () => {
+  test("raises a Repairs issue when free space is below the household threshold", async () => {
     setHouseholdSettingValue("storage.critical_free_gb", Number.MAX_SAFE_INTEGER);
-    checkDiskFull();
+    await checkDiskFull(() => ({ totalBytes: 1_000_000_000, freeBytes: 0 }));
     const issue = listIssues().find((i) => i.source === "storage" && i.key === "disk_full");
     expect(issue?.severity).toBe("error");
   });
 
-  test("resolves the issue once space is no longer critical", () => {
+  test("resolves the issue once space is no longer critical", async () => {
     setHouseholdSettingValue("storage.critical_free_gb", Number.MAX_SAFE_INTEGER);
-    checkDiskFull();
+    await checkDiskFull();
     setHouseholdSettingValue("storage.critical_free_gb", 0);
-    checkDiskFull();
+    await checkDiskFull();
     const issue = listIssues().find((i) => i.source === "storage" && i.key === "disk_full");
     expect(issue?.resolved_at).not.toBeNull();
   });

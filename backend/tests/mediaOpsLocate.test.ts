@@ -8,6 +8,7 @@ import { __resetAdapterCacheForTests } from "@/lib/pictures/adapters";
 import { runPictureTool } from "@/lib/pictures/people";
 import { __setPictureStatusForTests, readyStatusForTests } from "@/lib/pictures/ready";
 import { __setPicturesFetchForTests } from "@/lib/pictures/stack";
+import { __primeLoraSnapshotForTests, __resetLoraSnapshotForTests } from "@/lib/loras/stackLibrary";
 import { __resetStackEngineForTests, __setStackClientForTests } from "@/lib/stackEngine";
 import type { StackClient } from "@/lib/stack/client";
 import type { PersonRow } from "@/types";
@@ -39,6 +40,7 @@ afterEach(() => {
   __setImageToolsForTests(undefined);
   __setPictureStatusForTests(undefined);
   __setPicturesFetchForTests(null);
+  __resetLoraSnapshotForTests();
   __resetAdapterCacheForTests();
   __setStackClientForTests(null);
   __resetStackEngineForTests();
@@ -213,23 +215,14 @@ describe("picture people operations", () => {
       generated: true,
     });
     let editPosts = 0;
-    __setPicturesFetchForTests((async (input) => {
-      const url = String(input);
-      if (url.endsWith("/stack/v1/image/loras")) {
-        return new Response(JSON.stringify({ loras: [{
-          id: "lora-cccccccccccccccc",
-          name: "Watercolor",
-          sha256: "a".repeat(64),
-          bytes: 1,
-          base_model: "base",
-          licence: null,
-          source_url: null,
-          classification: "all-ages",
-          trigger_words: [],
-          strength_default: 1,
-          added_at: new Date().toISOString(),
-        }] }), { status: 200, headers: { "content-type": "application/json" } });
-      }
+    __primeLoraSnapshotForTests([{
+      id: "lora-cccccccccccccccc", media: "picture", name: "Watercolor", base_model: "unknown", classification: "all-ages",
+      sha256: "a".repeat(64), bytes: 1, strength_default: 1, trigger_words: [], licence: "unknown", source_url: null,
+      added_by: actor.id, added_at: new Date().toISOString(), disk_id: null, disk_label: "", status: "ready", status_note: null,
+      removed_at: null, trash_until: null, preview: null, home: { availability: { who: "adults" } },
+    }]);
+    __setPicturesFetchForTests((async (_input, init) => {
+      if (!(init?.body instanceof FormData)) return new Response("{}", { status: 404 });
       editPosts += 1;
       return new Response(JSON.stringify({ job: "unexpected" }), { status: 202, headers: { "content-type": "application/json" } });
     }) as typeof fetch);

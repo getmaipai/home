@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { MediaPlayerRegistration } from "@/shell/MediaPlayerRegistration";
 import { AudioSessionProvider } from "@/shell/audioSessionContext";
+import { ToastProvider } from "@maipai/ui/src/primitives/Toast";
 
 afterEach(() => cleanup());
 
@@ -17,7 +18,7 @@ describe("docked podcast speed", () => {
     (api as { appData: unknown }).appData = async () => ({ id: "e1", title: "Ep", channel: null, poster: null, duration_s: 60, chapters: [], show_id: "s1", show_rate: 1.25 });
     const el = document.createElement("audio");
     const client = new QueryClient();
-    render(<QueryClientProvider client={client}><AudioSessionProvider personId="p1"><MediaPlayerRegistration appId="podcasts" mediaId="e1" element={el} /></AudioSessionProvider></QueryClientProvider>);
+    render(<QueryClientProvider client={client}><ToastProvider><AudioSessionProvider personId="p1"><MediaPlayerRegistration appId="podcasts" mediaId="e1" element={el} /></AudioSessionProvider></ToastProvider></QueryClientProvider>);
     await waitFor(() => expect(api.appData).toBeDefined());
     await new Promise((r) => setTimeout(r, 50));
     el.playbackRate = 1.25; el.dispatchEvent(new Event("ratechange"));

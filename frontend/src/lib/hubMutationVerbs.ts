@@ -7,6 +7,7 @@ const COULD_NOT: Record<string, () => string> = {
   "bring this session back": () => i18n._({ id: "Could not bring this session back.", message: "Could not bring this session back." }),
   "delete this session": () => i18n._({ id: "Could not delete this session.", message: "Could not delete this session." }),
   "pin or unpin this session": () => i18n._({ id: "Could not pin or unpin this session.", message: "Could not pin or unpin this session." }),
+  "retry this session": () => i18n._({ id: "Could not retry this session.", message: "Could not retry this session." }),
   "rename this session": () => i18n._({ id: "Could not rename this session.", message: "Could not rename this session." }),
   "cancel the schedule": () => i18n._({ id: "Could not cancel the schedule.", message: "Could not cancel the schedule." }),
   "change the timer": () => i18n._({ id: "Could not change the timer.", message: "Could not change the timer." }),
