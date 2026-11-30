@@ -6089,7 +6089,7 @@ msgid "setting.search.page_text_cleaning.label"
 msgstr "Page text check"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/ScanBadge.tsx:12
+#: src/shell/skip/ScanBadge.tsx:13
 msgid "Cleaning"
 msgstr "Cleaning"
 
@@ -9283,7 +9283,7 @@ msgstr "Download your backup key to continue."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ReferenceLibrarySettings.tsx:90
-#: src/shell/skip/ScanBadge.tsx:10
+#: src/shell/skip/ScanBadge.tsx:11
 #: src/shell/skip/SkipPrepStatus.tsx:14
 msgid "Downloading"
 msgstr "Downloading"
@@ -29011,8 +29011,8 @@ msgstr "The Stack is running"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/stack/StackGeneral.tsx:37
-msgid "The Stack is running: {line}"
-msgstr "The Stack is running: {line}"
+msgid "The Stack is running. What each one is, and how to fix it, is listed below."
+msgstr "The Stack is running. What each one is, and how to fix it, is listed below."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/StackChanInstallDialog.tsx:98
@@ -30042,7 +30042,7 @@ msgid "Tracks, waveforms, mute and solo for any song."
 msgstr "Tracks, waveforms, mute and solo for any song."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/ScanBadge.tsx:11
+#: src/shell/skip/ScanBadge.tsx:12
 msgid "Transcribing"
 msgstr "Transcribing"
 
@@ -31955,11 +31955,6 @@ msgstr "What chat makes when nobody says. Anyone can ask for the other kind. A s
 #: src/lib/settingCopy.generated.ts:2162
 msgid "area.What connects to the internet"
 msgstr "What connects to the internet"
-
-#. js-lingui-explicit-id
-#: src/apps/settings/stack/StackGeneral.tsx:37
-msgid "What each one is, and how to fix it, is listed below."
-msgstr "What each one is, and how to fix it, is listed below."
 
 #. js-lingui-explicit-id
 #: src/apps/setup/PlanStep.tsx:135

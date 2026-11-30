@@ -6086,7 +6086,7 @@ msgid "setting.search.page_text_cleaning.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/ScanBadge.tsx:12
+#: src/shell/skip/ScanBadge.tsx:13
 msgid "Cleaning"
 msgstr ""
 
@@ -9280,7 +9280,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ReferenceLibrarySettings.tsx:90
-#: src/shell/skip/ScanBadge.tsx:10
+#: src/shell/skip/ScanBadge.tsx:11
 #: src/shell/skip/SkipPrepStatus.tsx:14
 msgid "Downloading"
 msgstr ""
@@ -28998,7 +28998,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/stack/StackGeneral.tsx:37
-msgid "The Stack is running: {line}"
+msgid "The Stack is running. What each one is, and how to fix it, is listed below."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -30029,7 +30029,7 @@ msgid "Tracks, waveforms, mute and solo for any song."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/ScanBadge.tsx:11
+#: src/shell/skip/ScanBadge.tsx:12
 msgid "Transcribing"
 msgstr ""
 
@@ -31941,11 +31941,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2162
 msgid "area.What connects to the internet"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/settings/stack/StackGeneral.tsx:37
-msgid "What each one is, and how to fix it, is listed below."
 msgstr ""
 
 #. js-lingui-explicit-id
