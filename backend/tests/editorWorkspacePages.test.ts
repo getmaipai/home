@@ -18,3 +18,11 @@ test("the Image Edit page uses the workspace layout and passes the schema", () =
   expect(PageNodeSchema.safeParse(page).success).toBe(true);
   expect(page.body.find((n) => n.type === "image_editor")?.layout).toBe("workspace");
 });
+
+// The hub validates every page against the UI JSON schema when it loads an app; a field the pinned spec does not list makes the whole app refuse.
+import { appLoadProblems } from "@/lib/apps";
+for (const id of ["video", "image"]) {
+  test(`the ${id} app loads: every page passes the hub's UI schema`, () => {
+    expect(appLoadProblems(id) ?? []).toEqual([]);
+  });
+}
