@@ -8,6 +8,8 @@ import { __resetVideoAdapterCacheForTests } from "@/lib/videos/adapters";
 import { __setVideoStatusForTests, readyVideoStatusForTests } from "@/lib/videos/ready";
 import { getVideoJobFor } from "@/lib/videos/jobs";
 import { listCast } from "@/lib/cast";
+/** The page keeps its composer inside the canvas-and-options split; find it at any depth. */
+const deepBar = (nodes: any[]): any => { for (const n of nodes) { if (n?.type === "prompt_bar") return n; for (const key of ["main", "aside", "children"]) { const hit = n?.[key] ? deepBar(n[key]) : undefined; if (hit) return hit; } } return undefined; };
 
 let fake: FakeVideoStack;
 beforeEach(() => { resetDb(); __resetVideoAdapterCacheForTests(); fake = installFakeVideoStack(); __setVideoStatusForTests(readyVideoStatusForTests()); });
@@ -20,7 +22,7 @@ describe("Talking avatar page", () => {
     expect(res.status).toBe(200);
     const page = await res.json() as Record<string, any>;
     expect(PageNodeSchema.safeParse(page).success).toBe(true);
-    const bar = page.body.find((n: Record<string, any>) => n.type === "prompt_bar");
+    const bar = deepBar(page.body);
     expect(bar.references).toContainEqual(expect.objectContaining({ state: "cast", kind: "character" }));
     expect(bar.prompt_state).toBe("line");
     expect(bar.placeholder).toBe("Type what they should say.");

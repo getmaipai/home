@@ -4,136 +4,201 @@
   "title": "Voiceover",
   "body": [
     {
-      "type": "media_stage",
-      "bind": {
-        "source": "package",
-        "path": "recipes",
-        "params": {
-          "scope": "stage",
-          "id": "$state.clip",
-          "filter": "edit"
-        }
-      },
-      "poll_while": {
-        "field": "state",
-        "values": [
-          "queued",
-          "running"
-        ]
-      },
-      "size": "stage",
-      "aspect": "short",
-      "media": {
-        "still": "still",
-        "loop": "loop",
-        "position": "position"
-      },
-      "description": "description",
-      "scrim": "strong",
-      "state": "stage_state",
-      "eyebrow": "eyebrow",
-      "title": "title",
-      "subtitle": "subtitle",
-      "progress": "progress",
-      "pills": [
+      "type": "split_view",
+      "main": [
         {
-          "label": "Open in Studio",
-          "icon": "scissors",
-          "action": {
+          "type": "media_stage",
+          "bind": {
+            "source": "package",
+            "path": "recipes",
+            "params": {
+              "scope": "stage",
+              "id": "$state.clip",
+              "filter": "edit"
+            }
+          },
+          "poll_while": {
+            "field": "state",
+            "values": [
+              "queued",
+              "running"
+            ]
+          },
+          "size": "stage",
+          "aspect": "short",
+          "media": {
+            "still": "still",
+            "loop": "loop",
+            "position": "position"
+          },
+          "description": "description",
+          "scrim": "strong",
+          "state": "stage_state",
+          "eyebrow": "eyebrow",
+          "title": "title",
+          "subtitle": "subtitle",
+          "progress": "progress",
+          "pills": [
+            {
+              "label": "Open in Studio",
+              "icon": "scissors",
+              "action": {
+                "navigate": {
+                  "to": "/apps/video/studio",
+                  "state": {
+                    "clip": "{id}"
+                  }
+                }
+              }
+            },
+            {
+              "label": "See in Create",
+              "icon": "film",
+              "action": {
+                "navigate": {
+                  "to": "/apps/video/create"
+                }
+              }
+            }
+          ],
+          "error_message": "error_message",
+          "error_actions": [
+            {
+              "label": "Try again",
+              "icon": "refresh-cw",
+              "action": {
+                "navigate": {
+                  "to": "/apps/video/voiceover"
+                }
+              }
+            }
+          ],
+          "waiting_actions": [
+            {
+              "label": "Stop",
+              "icon": "square",
+              "action": {
+                "call": {
+                  "target": "/api/plugins/video/actions/cancel",
+                  "method": "POST",
+                  "args": {
+                    "id": "{id}"
+                  },
+                  "success_label": "Stopped"
+                }
+              }
+            }
+          ],
+          "hide_when_empty": true
+        },
+        {
+          "type": "media_shelf",
+          "heading": "Pick a clip",
+          "heading_style": "eyebrow",
+          "bind": {
+            "source": "package",
+            "path": "recipes",
+            "params": {
+              "scope": "studio-picker",
+              "id": "$state.clip"
+            }
+          },
+          "item_key_field": "id",
+          "item_label_field": "title",
+          "item_subtitle_field": "{subtitle}",
+          "item_media_field": "thumbnail",
+          "item_meta_field": "duration_s",
+          "locked_field": "locked",
+          "making_field": "making",
+          "aspect": "wide",
+          "variant": "plain",
+          "layout": "grid",
+          "hide_when_empty": true,
+          "on_select": {
             "navigate": {
-              "to": "/apps/video/studio",
+              "to": "/apps/video/voiceover",
               "state": {
                 "clip": "{id}"
               }
             }
-          }
-        },
-        {
-          "label": "See in Create",
-          "icon": "film",
-          "action": {
-            "navigate": {
-              "to": "/apps/video/create"
-            }
-          }
-        }
-      ],
-      "error_message": "error_message",
-      "error_actions": [
-        {
-          "label": "Try again",
-          "icon": "refresh-cw",
-          "action": {
-            "navigate": {
-              "to": "/apps/video/voiceover"
-            }
+          },
+          "empty_state": {
+            "type": "empty_state",
+            "icon": "film",
+            "text": "You have no clips yet. Make one with Create.",
+            "action": {
+              "navigate": {
+                "to": "/apps/video/create"
+              }
+            },
+            "action_label": "Make a video"
           }
         }
       ],
-      "waiting_actions": [
+      "aside": [
         {
-          "label": "Stop",
-          "icon": "square",
-          "action": {
-            "call": {
-              "target": "/api/plugins/video/actions/cancel",
-              "method": "POST",
-              "args": {
-                "id": "{id}"
-              },
-              "success_label": "Stopped"
-            }
-          }
-        }
-      ],
-      "hide_when_empty": true
-    },
-    {
-      "type": "prompt_bar",
-      "placement": "inline",
-      "layout": "chat",
-      "chat_distribution": "start_end",
-      "label": "What should be said",
-      "placeholder": "Pick a clip, then type what the voice should say.",
-      "prompt_state": "line",
-      "max_length": 600,
-      "submit_label": "Make voiceover",
-      "starts": "video",
-      "chips": [
-        {
-          "state": "voice",
-          "label": "Voice",
-          "icon": "mic",
-          "icon_only": true,
-          "default": "default",
-          "options": [
+          "type": "section",
+          "heading": "Voiceover",
+          "children": [
             {
-              "value": "default",
-              "label": "My usual voice"
+              "type": "empty_state",
+              "icon": "mic",
+              "text": "Pick a clip, type a line and choose a voice. The voice is added to the clip."
             }
           ]
-        }
-      ],
-      "references": [
+        },
         {
-          "state": "clip",
-          "label": "Clip",
-          "kind": "video",
-          "placement": "row"
-        }
-      ],
-      "submit": {
-        "call": {
-          "target": "/api/plugins/video/actions/voiceover",
-          "method": "POST",
-          "args": {
-            "id": "{clip}",
-            "line": "{line}",
-            "voice": "{voice}",
-            "level": "{level}"
+          "type": "prompt_bar",
+          "placement": "inline",
+          "layout": "chat",
+          "chat_distribution": "start_end",
+          "label": "What should be said",
+          "placeholder": "Pick a clip, then type what the voice should say.",
+          "prompt_state": "line",
+          "max_length": 600,
+          "submit_label": "Make voiceover",
+          "starts": "video",
+          "chips": [
+            {
+              "state": "voice",
+              "label": "Voice",
+              "icon": "mic",
+              "icon_only": true,
+              "default": "default",
+              "options": [
+                {
+                  "value": "default",
+                  "label": "My usual voice"
+                }
+              ]
+            }
+          ],
+          "references": [
+            {
+              "state": "clip",
+              "label": "Clip",
+              "kind": "video",
+              "placement": "row"
+            }
+          ],
+          "submit": {
+            "call": {
+              "target": "/api/plugins/video/actions/voiceover",
+              "method": "POST",
+              "args": {
+                "id": "{clip}",
+                "line": "{line}",
+                "voice": "{voice}",
+                "level": "{level}"
+              }
+            }
           }
         }
-      }
+      ],
+      "aside_side": "end",
+      "aside_width": "wide",
+      "aside_label": "Voiceover",
+      "aside_sheet": "phone"
     }
   ]
 }

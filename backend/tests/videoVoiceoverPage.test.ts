@@ -26,6 +26,8 @@ import { installFakeEditStack, type FakeEditStack } from "./videoEditStackFixtur
 import { until } from "./pictureFixture";
 import type { PersonRow } from "@/types";
 import type { TurnState } from "@/lib/turnMachine/contract";
+/** The page keeps its composer inside the canvas-and-options split; find it at any depth. */
+const deepBar = (nodes: any[]): any => { for (const n of nodes) { if (n?.type === "prompt_bar") return n; for (const key of ["main", "aside", "children"]) { const hit = n?.[key] ? deepBar(n[key]) : undefined; if (hit) return hit; } } return undefined; };
 
 const ACTION = "/api/plugins/video/actions/voiceover";
 let video: FakeVideoStack;
@@ -60,7 +62,7 @@ async function createClip() {
   db.update(videoJobs).set({ conversationId: null }).where(eq(videoJobs.id, id)).run();
   return { ...fixture, me, jobId: id, fileId: getVideoJobFor(me, id)!.files[0]!.id };
 }
-const bar = (page: { body: unknown[] }) => page.body.find((node) => (node as { type: string }).type === "prompt_bar") as { chips: Array<{ state: string; icon_only?: boolean; options: Array<{ value: string; label: string }> }>; references: Array<{ state: string; kind: string }>; submit: { call: { target: string; args: Record<string, unknown> } } };
+const bar = (page: { body: unknown[] }) => deepBar(page.body) as { chips: Array<{ state: string; icon_only?: boolean; options: Array<{ value: string; label: string }> }>; references: Array<{ state: string; kind: string }>; submit: { call: { target: string; args: Record<string, unknown> } } };
 
 describe("the served page", () => {
   test("it validates for an adult and is closed to a teen and a child; the voice chip lists the usual voice, the household's and the engine's", async () => {

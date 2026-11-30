@@ -17,6 +17,8 @@ import { __setKeyframesForTests } from "@/lib/pictures/keyframes";
 import { installFakeVideoStack, testJpeg, type FakeVideoStack } from "./videoFixture";
 import { installFakeEditStack, type FakeEditStack } from "./videoEditStackFixture";
 import { until } from "./pictureFixture";
+/** The page keeps its composer inside the canvas-and-options split; find it at any depth. */
+const deepBar = (nodes: any[]): any => { for (const n of nodes) { if (n?.type === "prompt_bar") return n; for (const key of ["main", "aside", "children"]) { const hit = n?.[key] ? deepBar(n[key]) : undefined; if (hit) return hit; } } return undefined; };
 
 let video: FakeVideoStack;
 let stack: FakeEditStack;
@@ -56,7 +58,7 @@ describe("the served page", () => {
 
   test("its composer keeps the mode pill and icon-only chips, and every call it makes is an action the host serves", () => {
     const page = JSON.parse(readFileSync(new URL("../packages/video/pages/captions.json", import.meta.url), "utf8")) as { body: Array<Record<string, any>> };
-    const bar = page.body.find((node) => node.type === "prompt_bar")!;
+    const bar = deepBar(page.body)!;
     expect(bar.mode_selector.options.length).toBeLessThanOrEqual(4);
     for (const chip of bar.chips) expect(chip.icon_only).toBe(true);
     expect(Object.keys(bar.mode_actions).sort()).toEqual(bar.mode_selector.options.map((option: { value: string }) => option.value).sort());

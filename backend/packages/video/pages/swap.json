@@ -4,187 +4,252 @@
   "title": "Swap character",
   "body": [
     {
-      "type": "media_stage",
-      "bind": {
-        "source": "package",
-        "path": "recipes",
-        "params": {
-          "scope": "stage",
-          "id": "$state.clip",
-          "filter": "edit"
-        }
-      },
-      "poll_while": {
-        "field": "state",
-        "values": [
-          "queued",
-          "running"
-        ]
-      },
-      "size": "stage",
-      "aspect": "short",
-      "media": {
-        "still": "still",
-        "loop": "loop",
-        "position": "position"
-      },
-      "description": "description",
-      "scrim": "strong",
-      "state": "stage_state",
-      "eyebrow": "eyebrow",
-      "title": "title",
-      "subtitle": "subtitle",
-      "progress": "progress",
-      "pills": [
+      "type": "split_view",
+      "main": [
         {
-          "label": "Open in Studio",
-          "icon": "scissors",
-          "action": {
+          "type": "media_stage",
+          "bind": {
+            "source": "package",
+            "path": "recipes",
+            "params": {
+              "scope": "stage",
+              "id": "$state.clip",
+              "filter": "edit"
+            }
+          },
+          "poll_while": {
+            "field": "state",
+            "values": [
+              "queued",
+              "running"
+            ]
+          },
+          "size": "stage",
+          "aspect": "short",
+          "media": {
+            "still": "still",
+            "loop": "loop",
+            "position": "position"
+          },
+          "description": "description",
+          "scrim": "strong",
+          "state": "stage_state",
+          "eyebrow": "eyebrow",
+          "title": "title",
+          "subtitle": "subtitle",
+          "progress": "progress",
+          "pills": [
+            {
+              "label": "Open in Studio",
+              "icon": "scissors",
+              "action": {
+                "navigate": {
+                  "to": "/apps/video/studio",
+                  "state": {
+                    "clip": "{id}"
+                  }
+                }
+              }
+            },
+            {
+              "label": "See in Create",
+              "icon": "film",
+              "action": {
+                "navigate": {
+                  "to": "/apps/video/create"
+                }
+              }
+            }
+          ],
+          "error_message": "error_message",
+          "error_actions": [
+            {
+              "label": "Try again",
+              "icon": "refresh-cw",
+              "action": {
+                "navigate": {
+                  "to": "/apps/video/swap"
+                }
+              }
+            }
+          ],
+          "waiting_actions": [
+            {
+              "label": "Stop",
+              "icon": "square",
+              "action": {
+                "call": {
+                  "target": "/api/plugins/video/actions/cancel",
+                  "method": "POST",
+                  "args": {
+                    "id": "{id}"
+                  },
+                  "success_label": "Stopped"
+                }
+              }
+            }
+          ],
+          "hide_when_empty": true
+        },
+        {
+          "type": "media_shelf",
+          "heading": "Pick a clip",
+          "heading_style": "eyebrow",
+          "bind": {
+            "source": "package",
+            "path": "recipes",
+            "params": {
+              "scope": "studio-picker",
+              "id": "$state.clip"
+            }
+          },
+          "item_key_field": "id",
+          "item_label_field": "title",
+          "item_subtitle_field": "{subtitle}",
+          "item_media_field": "thumbnail",
+          "item_meta_field": "duration_s",
+          "locked_field": "locked",
+          "making_field": "making",
+          "aspect": "wide",
+          "variant": "plain",
+          "layout": "grid",
+          "hide_when_empty": true,
+          "on_select": {
             "navigate": {
-              "to": "/apps/video/studio",
+              "to": "/apps/video/swap",
               "state": {
                 "clip": "{id}"
               }
             }
+          },
+          "empty_state": {
+            "type": "empty_state",
+            "icon": "film",
+            "text": "You have no clips yet. Make one with Create.",
+            "action": {
+              "navigate": {
+                "to": "/apps/video/create"
+              }
+            },
+            "action_label": "Make a video"
           }
+        }
+      ],
+      "aside": [
+        {
+          "type": "section",
+          "heading": "Swap character",
+          "children": [
+            {
+              "type": "empty_state",
+              "icon": "user-round",
+              "text": "Pick a clip and one cast member. They replace the person in the clip for up to 10 seconds."
+            }
+          ]
         },
         {
-          "label": "See in Create",
-          "icon": "film",
-          "action": {
-            "navigate": {
-              "to": "/apps/video/create"
+          "type": "prompt_bar",
+          "placement": "inline",
+          "layout": "chat",
+          "chat_distribution": "start_end",
+          "label": "Swap character",
+          "placeholder": "Pick a clip and one cast member. The swap uses up to 10 seconds of the clip.",
+          "prompt_state": "note",
+          "max_length": 200,
+          "submit_label": "Swap character",
+          "starts": "video",
+          "references": [
+            {
+              "state": "clip",
+              "label": "Clip",
+              "kind": "video",
+              "placement": "row"
+            },
+            {
+              "state": "cast",
+              "label": "Cast",
+              "kind": "character",
+              "placement": "row"
             }
-          }
-        }
-      ],
-      "error_message": "error_message",
-      "error_actions": [
-        {
-          "label": "Try again",
-          "icon": "refresh-cw",
-          "action": {
-            "navigate": {
-              "to": "/apps/video/swap"
-            }
-          }
-        }
-      ],
-      "waiting_actions": [
-        {
-          "label": "Stop",
-          "icon": "square",
-          "action": {
+          ],
+          "submit": {
             "call": {
-              "target": "/api/plugins/video/actions/cancel",
+              "target": "/api/plugins/video/actions/swap",
               "method": "POST",
               "args": {
-                "id": "{id}"
-              },
-              "success_label": "Stopped"
+                "id": "{clip}",
+                "cast": "{cast}",
+                "from_s": "{from_s}",
+                "seconds": "{seconds}"
+              }
             }
-          }
-        }
-      ],
-      "hide_when_empty": true
-    },
-    {
-      "type": "prompt_bar",
-      "placement": "inline",
-      "layout": "chat",
-      "chat_distribution": "start_end",
-      "label": "Swap character",
-      "placeholder": "Pick a clip and one cast member. The swap uses up to 10 seconds of the clip.",
-      "prompt_state": "note",
-      "max_length": 200,
-      "submit_label": "Swap character",
-      "starts": "video",
-      "references": [
-        {
-          "state": "clip",
-          "label": "Clip",
-          "kind": "video",
-          "placement": "row"
-        },
-        {
-          "state": "cast",
-          "label": "Cast",
-          "kind": "character",
-          "placement": "row"
-        }
-      ],
-      "submit": {
-        "call": {
-          "target": "/api/plugins/video/actions/swap",
-          "method": "POST",
-          "args": {
-            "id": "{clip}",
-            "cast": "{cast}",
-            "from_s": "{from_s}",
-            "seconds": "{seconds}"
-          }
-        }
-      },
-      "chips": [
-        {
-          "state": "from_s",
-          "label": "Start",
-          "icon": "timer",
-          "icon_only": true,
-          "presentation": "popover",
-          "default": 0,
-          "quiet_value": 0,
-          "options": [
+          },
+          "chips": [
             {
-              "value": 0,
-              "label": "From the start"
+              "state": "from_s",
+              "label": "Start",
+              "icon": "timer",
+              "icon_only": true,
+              "presentation": "popover",
+              "default": 0,
+              "quiet_value": 0,
+              "options": [
+                {
+                  "value": 0,
+                  "label": "From the start"
+                },
+                {
+                  "value": 2,
+                  "label": "From 2 seconds in"
+                },
+                {
+                  "value": 4,
+                  "label": "From 4 seconds in"
+                },
+                {
+                  "value": 6,
+                  "label": "From 6 seconds in"
+                },
+                {
+                  "value": 8,
+                  "label": "From 8 seconds in"
+                }
+              ]
             },
             {
-              "value": 2,
-              "label": "From 2 seconds in"
-            },
-            {
-              "value": 4,
-              "label": "From 4 seconds in"
-            },
-            {
-              "value": 6,
-              "label": "From 6 seconds in"
-            },
-            {
-              "value": 8,
-              "label": "From 8 seconds in"
-            }
-          ]
-        },
-        {
-          "state": "seconds",
-          "label": "Length",
-          "icon": "clock",
-          "icon_only": true,
-          "presentation": "popover",
-          "default": 10,
-          "quiet_value": 10,
-          "options": [
-            {
-              "value": 3,
-              "label": "3 seconds"
-            },
-            {
-              "value": 5,
-              "label": "5 seconds"
-            },
-            {
-              "value": 7,
-              "label": "7 seconds"
-            },
-            {
-              "value": 10,
-              "label": "10 seconds"
+              "state": "seconds",
+              "label": "Length",
+              "icon": "clock",
+              "icon_only": true,
+              "presentation": "popover",
+              "default": 10,
+              "quiet_value": 10,
+              "options": [
+                {
+                  "value": 3,
+                  "label": "3 seconds"
+                },
+                {
+                  "value": 5,
+                  "label": "5 seconds"
+                },
+                {
+                  "value": 7,
+                  "label": "7 seconds"
+                },
+                {
+                  "value": 10,
+                  "label": "10 seconds"
+                }
+              ]
             }
           ]
         }
-      ]
+      ],
+      "aside_side": "end",
+      "aside_width": "wide",
+      "aside_label": "Swap character",
+      "aside_sheet": "phone"
     }
   ]
 }
