@@ -96,7 +96,8 @@ const feedRows = (person: PersonRow, body: unknown) => {
 
 export function imageAppData(person: PersonRow, dataId: string, body: unknown): unknown | null {
   if (dataId === "templates") return listTemplates({ actor: person, kind: "picture" }).filter((template) => { const want = (body as { category?: unknown } | null)?.category; return typeof want !== "string" || want === "" || want === "all" || (template as { category?: string }).category === want; }).map((template) => ({ id: template.id, title: template.title, subtitle: template.summary, summary: template.summary, thumbnail: templateCoverUrl(template.id) }));
-  if (dataId === "library") return rows(person, body);
+  // The Library groups its tiles by day when the list is by date; an A to Z list has no date on its rows, so the page draws no day groups.
+  if (dataId === "library") { const list = rows(person, body); return (body as { sort?: unknown } | null)?.sort === "name" ? list.map(({ created_at: _day, ...row }) => row) : list; }
   if (dataId === "recent") return rows(person, body, true);
   // IMAGE-FEED: the Create page's results feed: the newest 30 made rows in the kit `result_feed` shape. Finished pictures are ready rows
   // (words = the file name, src = the full-size address, poster = the thumbnail, favorite from the heart marks); jobs still in flight keep

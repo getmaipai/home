@@ -27,6 +27,8 @@
               "item_media_field": "thumbnail",
               "aspect": "square",
               "layout": "grid",
+              "group_by_field": "created_at",
+              "group_noun": { "one": "picture", "other": "pictures" },
               "size_control": true,
               "on_select": {
                 "navigate": {
