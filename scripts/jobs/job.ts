@@ -185,7 +185,9 @@ function orphans(stop: boolean): number {
   const found: Array<{ pid: number; why: string; recorded?: JobRecord }> = [];
   const recorded = readJobs().filter((j) => j.type === "server" && alive(j.pid) && !existsSync(j.worktree));
   for (const j of recorded) found.push({ pid: j.pid, why: `recorded server, worktree gone: ${j.worktree}`, recorded: j });
-  const ps = spawnSync("/bin/ps", ["-axo", "pid=,command="], { encoding: "utf-8" }).stdout ?? "";
+  const ps = process.env.MAIPAI_ORPHANS_PS_FILE
+    ? readFileSync(process.env.MAIPAI_ORPHANS_PS_FILE, "utf-8")
+    : spawnSync("/bin/ps", ["-axo", "pid=,command="], { encoding: "utf-8" }).stdout ?? "";
   for (const line of ps.split("\n")) {
     const m = /^\s*(\d+)\s+(.*(?:bun|vite|node)\b.*(?:dev|vite|server).*)$/.exec(line);
     if (!m || found.some((f) => f.pid === Number(m[1]))) continue;

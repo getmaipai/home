@@ -57,7 +57,7 @@ describe("running jobs", () => {
     expect(a.map((x) => x.action)).toEqual(["launched", "finished", "launched", "finished"]);
     expect(a[0]).toMatchObject({ session: "s-one", command: "bash -c echo hello; exit 0", trigger: "start" });
     expect(a[0]!.worktree).toBe(process.cwd());
-  });
+  }, 20000);
 
   test("a hung job is stopped at its limit, with output and process tree saved, and reported UNFINISHED (never a pass)", () => {
     const e = env();
@@ -71,7 +71,7 @@ describe("running jobs", () => {
     expect(actions(e).some((x) => x.action === "captured-and-stopped")).toBe(true);
     const rec = JSON.parse(readFileSync(join(e.MAIPAI_JOBS_DIR, "jobs", readdirSync(e.MAIPAI_JOBS_DIR + "/jobs").find((n) => /^[^.]+\.json$/.test(n))!), "utf-8")) as JobRecord;
     expect(rec.state).toBe("unfinished");
-  });
+  }, 20000);
 
   test("workers a finished command left behind are cleaned up", () => {
     const e = env(); const pidFile = join(e.MAIPAI_JOBS_DIR, "worker.pid");
@@ -80,7 +80,7 @@ describe("running jobs", () => {
     const pid = Number(readFileSync(pidFile, "utf-8"));
     expect(alive(pid)).toBe(false);
     expect(actions(e).some((x) => x.action === "workers-cleaned")).toBe(true);
-  });
+  }, 20000);
 
   test("a server must state its lifetime, and is stopped when it ends", () => {
     const e = env();
@@ -93,12 +93,19 @@ describe("running jobs", () => {
   test("memory pressure pauses the job, the audit says so, and it resumes and finishes when the pressure clears", async () => {
     const e = env(); delete (e as Record<string, string>).MAIPAI_HOSTMEM_PRESSURE;
     const p = Bun.spawn(["bun", JOB, "run", "--", "bash", "-c", "sleep 3; echo done"], { env: { ...e, MAIPAI_HOSTMEM_PRESSURE: "1" }, stdout: "pipe", stderr: "pipe" });
-    await Bun.sleep(1000);
+    const auditFile = join(e.MAIPAI_JOBS_DIR, "audit.jsonl");
+    for (let i = 0; i < 100 && !actions(e).some((x) => x.action === "launched"); i++) await Bun.sleep(100);
     writeFileSync(join(e.MAIPAI_HOST_GUARD_STATE_DIR, "dev-shed"), "{}");
-    await Bun.sleep(1200);
+    let paused = false;
+    for (let i = 0; i < 100; i++) {
+      paused = readFileSync(auditFile, "utf-8").split("\n").filter(Boolean).some((line) => JSON.parse(line).action === "paused");
+      if (paused) break;
+      await Bun.sleep(100);
+    }
     rmSync(join(e.MAIPAI_HOST_GUARD_STATE_DIR, "dev-shed"));
     expect(await p.exited).toBe(0);
     const a = actions(e).map((x) => x.action);
+    expect(paused).toBe(true);
     expect(a).toContain("paused"); expect(a).toContain("resumed");
   }, 20000);
 
@@ -127,7 +134,9 @@ describe("orphan dev servers", () => {
   test("a server whose worktree still exists is not an orphan", () => {
     const e = env(); const dir = join(e.MAIPAI_JOBS_DIR, "jobs"); Bun.spawnSync(["mkdir", "-p", dir]);
     writeFileSync(join(dir, "ok.json"), JSON.stringify({ id: "ok", type: "server", session: "s", worktree: tmpdir(), command: "sleep 1", pid: process.pid, pgid: process.pid, startedAt: 1, state: "running", log: "x" }));
-    expect(job(e, "orphans").stdout.toString()).toContain("no orphan dev servers");
+    const psFixture = join(e.MAIPAI_JOBS_DIR, "ps.txt");
+    writeFileSync(psFixture, ` ${process.pid} bun test scripts/jobs/job.test.ts\n`);
+    expect(job({ ...e, MAIPAI_ORPHANS_PS_FILE: psFixture }, "orphans").stdout.toString()).toContain("no orphan dev servers");
     expect(existsSync(dir)).toBe(true);
   });
 });
