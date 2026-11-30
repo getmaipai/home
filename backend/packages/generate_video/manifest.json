@@ -108,7 +108,7 @@
       },
       "draft": {
         "type": "boolean",
-        "description": "True when the person wants a quick draft first, to improve later with make_it_better. Ignored when they asked for a quality level."
+        "description": "True when the person wants a quick test first; a note only. make_it_better later makes a clearer version of that exact take. Ignored when they asked for a quality level."
       },
       "styles": {
         "type": "array",

@@ -328,7 +328,7 @@ export async function runGenerateVideo(input: RunGenerateVideoInput): Promise<To
   const maxWordsOnly = maxReady && tierAsked.tier === "max" && !maxMade && (image !== undefined || (adapters.length > 0 && !ltx25Route)) ? " Max cannot use a style, and cannot start from a picture on this computer yet, so this one was not made at Max; say so in one short sentence." : "";
   const qualityNote = tierAsked.line ? ` ${tierAsked.line}` : choice.note ? ` ${VIDEO_QUALITY_NOTE_LINE[choice.note]}` : choice.announce ? " This one has sound and speech; say so in one short sentence." : "";
   // DRAFT-FIRST-01: a draft is the lowest level; a person who named a level gets exactly that, no draft note.
-  const draftNote = args.draft === true && args.tier === undefined ? " This is a draft at the lowest level. Tell the person in one short sentence that they can say \"make this one better\" to improve this exact take." : "";
+  const draftNote = args.draft === true && args.tier === undefined ? " This is a draft at the lowest level. Tell the person in one short sentence that they can say \"make this one better\" to get a clearer version of that exact take (it adds no new detail)." : "";
   const lengthNote = choice.shortened ? ` The most this kind makes is ${seconds} seconds, so it is ${seconds}; say so briefly.` : "";
   const soundNote = choice.maker === "wan" && lane !== "adult" ? " A Quick video has no sound; if they wanted sound or spoken words, offer to make a video from words." : "";
 
