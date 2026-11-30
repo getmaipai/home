@@ -28,27 +28,32 @@
                 {
                   "value": "square",
                   "label": "Square",
-                  "icon": "square"
+                  "icon": "square",
+                  "media": "shapes/square.png"
                 },
                 {
                   "value": "landscape",
                   "label": "Landscape",
-                  "icon": "rectangle-horizontal"
+                  "icon": "rectangle-horizontal",
+                  "media": "shapes/landscape.png"
                 },
                 {
                   "value": "portrait",
                   "label": "Portrait",
-                  "icon": "rectangle-vertical"
+                  "icon": "rectangle-vertical",
+                  "media": "shapes/portrait.png"
                 },
                 {
                   "value": "wide",
                   "label": "Wide",
-                  "icon": "monitor"
+                  "icon": "monitor",
+                  "media": "shapes/wide.png"
                 },
                 {
                   "value": "tall",
                   "label": "Tall",
-                  "icon": "smartphone"
+                  "icon": "smartphone",
+                  "media": "shapes/tall.png"
                 }
               ],
               "variant": "tiles"

@@ -59,3 +59,16 @@ test("image Create's short lists (Shape, Pictures, Set) open as tiles, never as 
   // The page must pass the kit schema or the app will not open ("Could not open this app").
   expect(PageNodeSchema.safeParse(page.value).success).toBe(true);
 });
+
+test("image Create's Shape tiles each carry a picture that exists in the package", async () => {
+  const { packageAssetFile } = await import("@/lib/packageAssets");
+  const { row } = await owner();
+  const page = getAppPage(row, "image", "create");
+  expect(page.ok).toBe(true);
+  if (!page.ok) return;
+  const bar = find(page.value, (node) => node.type === "prompt_bar") as { chips: Array<{ state: string; options: Array<{ value: string; media?: string }> }> };
+  const shape = bar.chips.find((chip) => chip.state === "shape")!;
+  expect(shape.options.length).toBeGreaterThanOrEqual(5);
+  for (const option of shape.options) expect(packageAssetFile("image", option.media ?? ""), option.value).not.toBeNull();
+  expect(PageNodeSchema.safeParse(page.value).success).toBe(true);
+});
