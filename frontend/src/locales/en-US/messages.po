@@ -388,11 +388,6 @@ msgid "{count, plural, one {Saving # face sample…} other {Saving # face sample
 msgstr "{count, plural, one {Saving # face sample…} other {Saving # face samples…}}"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:58
-msgid "{count} ads, {length} in all"
-msgstr "{count} ads, {length} in all"
-
-#. js-lingui-explicit-id
 #: src/shell/AlarmRinger.tsx:47
 msgid "{count} alarms"
 msgstr "{count} alarms"
@@ -2522,14 +2517,9 @@ msgid "api.error.grant_backup_self"
 msgstr "Admins cannot grant themselves backup restore access. Ask the owner to grant it."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:135
+#: src/shell/skip/AdDetailsSheet.tsx:71
 msgid "Ads found, not skipped. Tap for details"
 msgstr "Ads found, not skipped. Tap for details"
-
-#. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:76
-msgid "Ads in this episode"
-msgstr "Ads in this episode"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PodcastTimeSaved.tsx:22
@@ -2537,7 +2527,7 @@ msgid "Ads skipped"
 msgstr "Ads skipped"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:135
+#: src/shell/skip/AdDetailsSheet.tsx:71
 msgid "Ads skipped. Tap for details"
 msgstr "Ads skipped. Tap for details"
 
@@ -5394,7 +5384,7 @@ msgid "Checking the picture. This can take a minute."
 msgstr "Checking the picture. This can take a minute."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:53
+#: src/shell/skip/AdDetailsSheet.tsx:52
 msgid "Checking this episode…"
 msgstr "Checking this episode…"
 
@@ -6079,7 +6069,7 @@ msgid "Claude Code · same key"
 msgstr "Claude Code · same key"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:109
+#: src/shell/skip/AdDetailsSheet.tsx:53
 msgid "Clean ads"
 msgstr "Clean ads"
 
@@ -6258,7 +6248,6 @@ msgstr "Clone settings"
 #: src/shell/pages/ChatPage.tsx:1762
 #: src/shell/pages/status/StatusBoard.tsx:114
 #: src/shell/pages/status/StatusBoard.tsx:133
-#: src/shell/skip/AdDetailsSheet.tsx:117
 msgid "Close"
 msgstr "Close"
 
@@ -9137,11 +9126,6 @@ msgstr "Don't keep them"
 #: src/lib/settingCopy.generated.ts:1095
 msgid "setting.notifications.file_shared.muted_senders.label"
 msgstr "Don't notify me about shares from"
-
-#. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:98
-msgid "Don't skip ads in this episode"
-msgstr "Don't skip ads in this episode"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:62
@@ -18144,14 +18128,9 @@ msgid "No activity for {name} yet."
 msgstr "No activity for {name} yet."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:133
+#: src/shell/skip/AdDetailsSheet.tsx:69
 msgid "No ads found"
 msgstr "No ads found"
-
-#. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:57
-msgid "No ads found in this episode."
-msgstr "No ads found in this episode."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PodcastTimeSaved.tsx:23
@@ -18784,11 +18763,6 @@ msgid "Not allowed"
 msgstr "Not allowed"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:90
-msgid "Not an ad"
-msgstr "Not an ad"
-
-#. js-lingui-explicit-id
 #: src/shell/pages/status/statusChecksFormat.ts:13
 msgid "Not checked"
 msgstr "Not checked"
@@ -18881,12 +18855,7 @@ msgid "Not running. Ready: {available}."
 msgstr "Not running. Ready: {available}."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:60
-msgid "Not scanned for ads yet. Clean ads downloads the episode, reads it and finds the ads."
-msgstr "Not scanned for ads yet. Clean ads downloads the episode, reads it and finds the ads."
-
-#. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:137
+#: src/shell/skip/AdDetailsSheet.tsx:73
 msgid "Not scanned for ads. Tap for details"
 msgstr "Not scanned for ads. Tap for details"
 
@@ -21334,7 +21303,12 @@ msgid "Play voice sample"
 msgstr "Play voice sample"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:104
+#: src/shell/skip/AdDetailsSheet.tsx:55
+msgid "Play with ads"
+msgstr "Play with ads"
+
+#. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:56
 msgid "Play without ads"
 msgstr "Play without ads"
 
@@ -23882,8 +23856,7 @@ msgid "Scan this code with an authenticator app, then enter the 6-digit code it 
 msgstr "Scan this code with an authenticator app, then enter the 6-digit code it shows."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:55
-#: src/shell/skip/AdDetailsSheet.tsx:131
+#: src/shell/skip/AdDetailsSheet.tsx:67
 msgid "Scanning for ads"
 msgstr "Scanning for ads"
 
@@ -25568,11 +25541,6 @@ msgid "setting.podcasts.skip.bumpers_with_ads.help"
 msgstr "Skip a bumper when it is grouped with an adjacent skipped ad."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:98
-msgid "Skip ads in this episode"
-msgstr "Skip ads in this episode"
-
-#. js-lingui-explicit-id
 #: src/shell/GlobalMiniPlayer.tsx:158
 msgid "Skip ads this time"
 msgstr "Skip ads this time"
@@ -25616,11 +25584,6 @@ msgstr "Skip settings for {show}"
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:166
 msgid "Skip settings for this show"
 msgstr "Skip settings for this show"
-
-#. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:90
-msgid "Skip this"
-msgstr "Skip this"
 
 #. js-lingui-explicit-id
 #: src/apps/setup/HostTuneStep.tsx:68
@@ -27995,11 +27958,6 @@ msgid "The {name} did not respond. Try again."
 msgstr "The {name} did not respond. Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:59
-msgid "The ad scan could not finish."
-msgstr "The ad scan could not finish."
-
-#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:867
 msgid "setting.home.base_url.help"
 msgstr "The address of your Home Assistant instance, e.g. http://homeassistant.local:8123."
@@ -30166,7 +30124,7 @@ msgstr "Trigger phrase, e.g. \"movie night\""
 #: src/shell/pages/MusicLibrary.tsx:183
 #: src/shell/pages/musicSongStatus.tsx:37
 #: src/shell/pages/settings/WebSearchSettings.tsx:103
-#: src/shell/skip/AdDetailsSheet.tsx:114
+#: src/shell/skip/AdDetailsSheet.tsx:54
 #: src/shell/skip/SkipPrepStatus.tsx:33
 msgid "Try again"
 msgstr "Try again"
