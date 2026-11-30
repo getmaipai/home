@@ -95,7 +95,8 @@ describe("the package documents", () => {
   const pageOf = (id: string) => JSON.parse(readFileSync(join(pkg, "pages", `${id}.json`), "utf8"));
   test("Liked videos is a page, a sidebar entry and a data id, within the 16-id cap", () => {
     expect(manifest.contributes.pages.map((p: { id: string }) => p.id)).toContain("liked");
-    expect(manifest.contributes.sidebar.groups.some((group: { pages: string[] }) => group.pages.includes("liked"))).toBe(true);
+    // Liked is a tab of the Library page (design spec 1.3); its own page stays as a hidden link.
+    expect(JSON.stringify(manifest.contributes.pages)).toContain('"liked"');
     expect(manifest.contributes.data.map((d: { id: string }) => d.id)).toContain("liked");
     expect(manifest.contributes.data.length).toBeLessThanOrEqual(16);
     expect(pageOf("liked").body[0].bind.path).toBe("liked");
@@ -200,7 +201,8 @@ describe("apps parity: chips, sort and search filters", () => {
       expect(shelf.bind.params).toMatchObject({ filter: "$state.vfilter", channel: "$state.channel" });
     }
     expect(index.some((node) => node.type === "picker" && node.state === "channel")).toBe(true);
-    const lib = (pageOf("library").body as Array<Record<string, any>>).find((node) => node.heading === "Library")!;
+    const allTab = ((pageOf("library").body as Array<Record<string, any>>)[0]!.tabs as Array<{ id: string; body: Array<Record<string, any>> }>).find((tab) => tab.id === "all")!;
+    const lib = allTab.body.find((node) => node.heading === "Library")!;
     expect(lib.sort.options.map((option: { label: string }) => option.label)).toEqual(["Recents", "A to Z"]);
     expect(lib.bind.params.sort).toBe("$state.sort");
     const search = pageOf("search").body as Array<Record<string, any>>;

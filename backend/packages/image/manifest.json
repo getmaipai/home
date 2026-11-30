@@ -57,7 +57,7 @@
     "pages": [
       {
         "id": "index",
-        "label": "Library",
+        "label": "Image",
         "icon": "layout-grid",
         "nav": true,
         "kind": "schema",

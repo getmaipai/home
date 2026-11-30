@@ -42,7 +42,8 @@ test("Image sidebar rows have distinct real icons, labels, and honest placeholde
   expect(new Set(rows.map((page) => page.icon)).size).toBe(rows.length);
   for (const page of rows) expect(iconNames.has(page.icon)).toBe(true);
   expect(contributes.sidebar.groups.map((group) => [group.id, group.title ?? ""])).toEqual([["browse-home", ""], ["create-make", ""]]);
-  expect(contributes.pages.find((page) => page.id === "index")?.label).toBe("Library");
+  // The index page names the app in the launcher (Image); the sidebar draws it as Home.
+  expect(contributes.pages.find((page) => page.id === "index")?.label).toBe("Image");
   expect(contributes.pages.find((page) => page.id === "create")?.label).toBe("Create");
   // The Library tabs (index) carry Collections and Shared; Drafts is a hidden deep link with its own page.
   const placeholders: Record<string, string> = {

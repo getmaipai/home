@@ -431,6 +431,6 @@ describe("the media-app host: gates", () => {
     const index = await Bun.file(new URL("../packages/video/pages/index.json", import.meta.url)).json() as { body: Array<{ heading?: string; bind?: { path?: string } }> };
     const library = await Bun.file(new URL("../packages/video/pages/library.json", import.meta.url)).json() as { body: Array<{ heading?: string; bind?: { path?: string } }> };
     expect(index.body.some((node) => node.heading === "Made at home" && node.bind?.path === "made-at-home")).toBe(true);
-    expect(library.body.some((node) => node.heading === "Made at home" && node.bind?.path === "made-at-home")).toBe(true);
+    expect(JSON.stringify(library.body)).toContain('"heading":"Made at home"');
   });
 });

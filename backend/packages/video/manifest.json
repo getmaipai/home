@@ -66,43 +66,19 @@
           "pages": [
             "index",
             "clips-feed",
-            "library",
-            "clips",
-            "drafts"
-          ]
-        },
-        {
-          "id": "play-watch",
-          "mode": "play",
-          "title": "Watch",
-          "pages": [
-            "watch-later",
-            "liked",
-            "history",
-            "family-picks",
-            "playlists"
+            "library"
           ]
         },
         {
           "id": "create-make",
           "mode": "create",
-          "title": "Make",
           "pages": [
             "create",
-            "talking-avatar",
+            "edit",
+            "clips",
             "film-maker",
-            "templates"
-          ]
-        },
-        {
-          "id": "create-edit",
-          "mode": "create",
-          "title": "Edit",
-          "pages": [
-            "studio",
-            "captions",
-            "voiceover",
-            "swap"
+            "templates",
+            "settings"
           ]
         }
       ]
@@ -126,8 +102,8 @@
       },
       {
         "id": "library",
-        "label": "All videos",
-        "icon": "library",
+        "label": "Library",
+        "icon": "layout-grid",
         "nav": true,
         "kind": "schema",
         "module": "library"
@@ -158,7 +134,7 @@
         "id": "watch-later",
         "label": "Watch later",
         "icon": "clock",
-        "nav": true,
+        "nav": false,
         "kind": "schema",
         "module": "watch-later"
       },
@@ -166,7 +142,7 @@
         "id": "liked",
         "label": "Liked videos",
         "icon": "thumbs-up",
-        "nav": true,
+        "nav": false,
         "kind": "schema",
         "module": "liked"
       },
@@ -174,7 +150,7 @@
         "id": "playlists",
         "label": "Playlists",
         "icon": "list-video",
-        "nav": true,
+        "nav": false,
         "kind": "schema",
         "module": "playlists"
       },
@@ -182,7 +158,7 @@
         "id": "family-picks",
         "label": "Family Picks",
         "icon": "thumbs-up",
-        "nav": true,
+        "nav": false,
         "kind": "schema",
         "module": "family-picks"
       },
@@ -206,7 +182,7 @@
         "id": "history",
         "label": "History",
         "icon": "history",
-        "nav": true,
+        "nav": false,
         "kind": "schema",
         "module": "history"
       },
@@ -220,7 +196,7 @@
       },
       {
         "id": "create",
-        "label": "Video",
+        "label": "Create",
         "icon": "wand-sparkles",
         "nav": true,
         "kind": "schema",
@@ -231,7 +207,7 @@
         "id": "studio",
         "label": "Studio",
         "icon": "sliders-horizontal",
-        "nav": true,
+        "nav": false,
         "kind": "schema",
         "module": "studio",
         "min_role": "adult"
@@ -264,9 +240,9 @@
       },
       {
         "id": "film-maker",
-        "label": "Film maker",
+        "label": "Films",
         "icon": "film",
-        "nav": false,
+        "nav": true,
         "kind": "schema",
         "module": "film-maker",
         "min_role": "adult"
@@ -284,7 +260,7 @@
         "id": "templates",
         "label": "Templates",
         "icon": "rectangle-horizontal",
-        "nav": false,
+        "nav": true,
         "kind": "schema",
         "module": "templates",
         "min_role": "adult"
@@ -333,6 +309,24 @@
         "kind": "schema",
         "module": "drafts",
         "min_role": "adult"
+      },
+      {
+        "id": "edit",
+        "label": "Edit",
+        "icon": "wand-sparkles",
+        "min_role": "adult",
+        "nav": true,
+        "kind": "schema",
+        "module": "edit"
+      },
+      {
+        "id": "settings",
+        "label": "Settings",
+        "icon": "settings",
+        "min_role": "adult",
+        "nav": true,
+        "kind": "schema",
+        "module": "settings"
       }
     ],
     "data": [

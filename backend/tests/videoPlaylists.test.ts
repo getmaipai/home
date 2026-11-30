@@ -254,7 +254,8 @@ describe("the Videos pages", () => {
   test("playlists, channels and suggestions are wired: manifest pages, sidebar, reorder, avatar strip and search.suggest", () => {
     const ids = manifest.contributes.pages.map((p: { id: string }) => p.id);
     for (const id of ["playlists", "playlist", "channel"]) expect(ids).toContain(id);
-    expect(manifest.contributes.sidebar.groups.some((group: { pages: string[] }) => group.pages.includes("playlists"))).toBe(true);
+    // Playlists is a tab of the Library page (design spec 1.3); its own page stays as a hidden link.
+    expect(JSON.stringify(JSON.parse(await Bun.file(new URL("../packages/video/pages/library.json", import.meta.url)).text()))).toContain('"id":"playlists"');
     expect(manifest.contributes.data.length).toBeLessThanOrEqual(16);
     const list = shelves("playlist").find((n) => n.reorder)!;
     expect(list.reorder).toEqual({ call: { call: { target: "/api/plugins/video/playlists/reorder", args: { playlist_id: "{playlist_id}" } } }, id_param: "ids" });

@@ -1,197 +1,548 @@
 {
   "type": "page",
   "id": "library",
-  "title": "All videos",
+  "title": "Library",
   "body": [
     {
-      "type": "media_shelf",
-      "heading": "Making now",
-      "bind": {
-        "source": "package",
-        "path": "recipes",
-        "params": {
-          "scope": "making-films"
-        }
-      },
-      "item_key_field": "id",
-      "item_label_field": "title",
-      "item_subtitle_field": "{subtitle}",
-      "item_media_field": "thumbnail",
-      "layout": "rail",
-      "card_radius": "soft",
-      "hide_when_empty": true,
-      "on_select": {
-        "navigate": {
-          "to": "/apps/video/film-maker"
-        }
-      }
-    },
-    {
-      "type": "media_shelf",
-      "heading": "Playlists",
-      "bind": {
-        "source": "package",
-        "path": "library",
-        "params": {
-          "scope": "playlists"
-        }
-      },
-      "item_key_field": "id",
-      "item_label_field": "title",
-      "item_subtitle_field": "{channel}",
-      "item_media_field": "thumbnail",
-      "item_meta_field": "duration_s",
-      "aspect": "wide",
-      "variant": "plain",
-      "card_radius": "soft",
-      "hide_when_empty": true,
-      "see_all": {
-        "label": "See all",
-        "action": {
-          "navigate": {
-            "to": "/apps/video/playlists"
-          }
-        }
-      },
-      "on_select": {
-        "navigate": {
-          "to": "/apps/video/playlist",
-          "state": {
-            "id": "{id}"
-          }
-        }
-      },
-      "look": "backdrop"
-    },
-    {
-      "type": "media_shelf",
-      "heading": "Made at home",
-      "bind": {
-        "source": "package",
-        "path": "made-at-home"
-      },
-      "item_key_field": "id",
-      "item_label_field": "title",
-      "item_subtitle_field": "{channel}",
-      "item_media_field": "thumbnail",
-      "item_meta_field": "duration_s",
-      "aspect": "wide",
-      "variant": "plain",
-      "on_select": {
-        "play": {
-          "media_id": "{id}"
-        }
-      },
-      "hide_when_empty": true,
-      "card_radius": "soft",
-      "look": "backdrop",
-      "layout": "rail",
-      "density": "compact"
-    },
-    {
-      "type": "picker",
-      "state": "channel",
-      "label": "Channel",
-      "placeholder": "All channels",
-      "bind": {
-        "source": "package",
-        "path": "channels"
-      },
-      "item_key_field": "id",
-      "item_label_field": "label"
-    },
-    {
-      "type": "media_shelf",
-      "heading": "Library",
-      "bind": {
-        "source": "package",
-        "path": "library",
-        "params": {
-          "channel": "$state.channel",
-          "sort": "$state.sort"
-        }
-      },
-      "item_key_field": "id",
-      "item_label_field": "title",
-      "item_subtitle_field": "{byline}",
-      "item_media_field": "thumbnail",
-      "item_progress_field": "progress",
-      "item_badge_field": "copy_label",
-      "item_meta_field": "duration_s",
-      "row_actions": [
+      "type": "tabs",
+      "state": "view",
+      "tabs": [
         {
-          "icon": "clock",
-          "label": "Watch later",
-          "action": {
-            "call": {
-              "target": "/api/plugins/video/watch-later",
-              "args": {
-                "media_id": "{id}"
-              }
-            }
-          }
-        },
-        {
-          "icon": "list-plus",
-          "label": "Save to playlist",
-          "action": {
-            "call": {
-              "target": "/api/plugins/video/playlists/save",
-              "args": {
-                "media_id": "{id}"
+          "id": "all",
+          "label": "All",
+          "body": [
+            {
+              "type": "media_shelf",
+              "heading": "Making now",
+              "bind": {
+                "source": "package",
+                "path": "recipes",
+                "params": {
+                  "scope": "making-films"
+                }
               },
-              "success_label": "Saved to the playlist"
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{subtitle}",
+              "item_media_field": "thumbnail",
+              "layout": "rail",
+              "card_radius": "soft",
+              "hide_when_empty": true,
+              "on_select": {
+                "navigate": {
+                  "to": "/apps/video/film-maker"
+                }
+              }
+            },
+            {
+              "type": "media_shelf",
+              "heading": "Playlists",
+              "bind": {
+                "source": "package",
+                "path": "library",
+                "params": {
+                  "scope": "playlists"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{channel}",
+              "item_media_field": "thumbnail",
+              "item_meta_field": "duration_s",
+              "aspect": "wide",
+              "variant": "plain",
+              "card_radius": "soft",
+              "hide_when_empty": true,
+              "see_all": {
+                "label": "See all",
+                "action": {
+                  "navigate": {
+                    "to": "/apps/video/playlists"
+                  }
+                }
+              },
+              "on_select": {
+                "navigate": {
+                  "to": "/apps/video/playlist",
+                  "state": {
+                    "id": "{id}"
+                  }
+                }
+              },
+              "look": "backdrop"
+            },
+            {
+              "type": "media_shelf",
+              "heading": "Made at home",
+              "bind": {
+                "source": "package",
+                "path": "made-at-home"
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{channel}",
+              "item_media_field": "thumbnail",
+              "item_meta_field": "duration_s",
+              "aspect": "wide",
+              "variant": "plain",
+              "on_select": {
+                "play": {
+                  "media_id": "{id}"
+                }
+              },
+              "hide_when_empty": true,
+              "card_radius": "soft",
+              "look": "backdrop",
+              "layout": "rail",
+              "density": "compact"
+            },
+            {
+              "type": "picker",
+              "state": "channel",
+              "label": "Channel",
+              "placeholder": "All channels",
+              "bind": {
+                "source": "package",
+                "path": "channels"
+              },
+              "item_key_field": "id",
+              "item_label_field": "label"
+            },
+            {
+              "type": "media_shelf",
+              "heading": "Library",
+              "bind": {
+                "source": "package",
+                "path": "library",
+                "params": {
+                  "channel": "$state.channel",
+                  "sort": "$state.sort"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{byline}",
+              "item_media_field": "thumbnail",
+              "item_progress_field": "progress",
+              "item_badge_field": "copy_label",
+              "item_meta_field": "duration_s",
+              "row_actions": [
+                {
+                  "icon": "clock",
+                  "label": "Watch later",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/watch-later",
+                      "args": {
+                        "media_id": "{id}"
+                      }
+                    }
+                  }
+                },
+                {
+                  "icon": "list-plus",
+                  "label": "Save to playlist",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/playlists/save",
+                      "args": {
+                        "media_id": "{id}"
+                      },
+                      "success_label": "Saved to the playlist"
+                    }
+                  }
+                },
+                {
+                  "icon": "share",
+                  "label": "Share",
+                  "action": {
+                    "share": {
+                      "to": "/apps/video/watch?id={id}",
+                      "title": "{title}"
+                    }
+                  }
+                }
+              ],
+              "aspect": "wide",
+              "variant": "plain",
+              "layout": "grid",
+              "size_control": true,
+              "on_select": {
+                "play": {
+                  "media_id": "{id}"
+                }
+              },
+              "empty_state": {
+                "type": "empty_state",
+                "icon": "film",
+                "text": "No videos in the library yet.",
+                "action": {
+                  "navigate": {
+                    "to": "/apps/video/create"
+                  }
+                },
+                "action_label": "Make a video"
+              },
+              "sort": {
+                "state": "sort",
+                "label": "Sort by",
+                "options": [
+                  {
+                    "value": "recents",
+                    "label": "Recents"
+                  },
+                  {
+                    "value": "a-z",
+                    "label": "A to Z"
+                  }
+                ]
+              },
+              "card_radius": "soft",
+              "item_avatar_field": "channel_avatar",
+              "look": "backdrop"
             }
-          }
+          ]
         },
         {
-          "icon": "share",
-          "label": "Share",
-          "action": {
-            "share": {
-              "to": "/apps/video/watch?id={id}",
-              "title": "{title}"
+          "id": "watch-later",
+          "label": "Watch later",
+          "body": [
+            {
+              "type": "media_shelf",
+              "heading": "Watch later",
+              "bind": {
+                "source": "package",
+                "path": "watch-later"
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{byline}",
+              "item_media_field": "thumbnail",
+              "item_progress_field": "progress",
+              "item_badge_field": "copy_label",
+              "item_meta_field": "duration_s",
+              "row_actions": [
+                {
+                  "icon": "x",
+                  "label": "Remove",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/watch-later",
+                      "args": {
+                        "media_id": "{id}"
+                      }
+                    }
+                  }
+                },
+                {
+                  "icon": "list-plus",
+                  "label": "Save to playlist",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/playlists/save",
+                      "args": {
+                        "media_id": "{id}"
+                      },
+                      "success_label": "Saved to the playlist"
+                    }
+                  }
+                },
+                {
+                  "icon": "share",
+                  "label": "Share",
+                  "action": {
+                    "share": {
+                      "to": "/apps/video/watch?id={id}",
+                      "title": "{title}"
+                    }
+                  }
+                }
+              ],
+              "aspect": "wide",
+              "variant": "plain",
+              "orientation": "vertical",
+              "on_select": {
+                "play": {
+                  "media_id": "{id}"
+                }
+              },
+              "empty_state": {
+                "type": "empty_state",
+                "icon": "film",
+                "text": "Nothing saved for later. Choose Watch later on a video to keep it here.",
+                "action": {
+                  "navigate": {
+                    "to": "/apps/video/index"
+                  }
+                },
+                "action_label": "Browse videos"
+              },
+              "card_radius": "soft",
+              "item_avatar_field": "channel_avatar",
+              "look": "backdrop"
             }
-          }
-        }
-      ],
-      "aspect": "wide",
-      "variant": "plain",
-      "layout": "grid",
-      "size_control": true,
-      "on_select": {
-        "play": {
-          "media_id": "{id}"
-        }
-      },
-      "empty_state": {
-        "type": "empty_state",
-        "icon": "film",
-        "text": "No videos in the library yet.",
-        "action": {
-          "navigate": {
-            "to": "/apps/video/create"
-          }
+          ]
         },
-        "action_label": "Make a video"
-      },
-      "sort": {
-        "state": "sort",
-        "label": "Sort by",
-        "options": [
-          {
-            "value": "recents",
-            "label": "Recents"
-          },
-          {
-            "value": "a-z",
-            "label": "A to Z"
-          }
-        ]
-      },
-      "card_radius": "soft",
-      "item_avatar_field": "channel_avatar",
-      "look": "backdrop"
+        {
+          "id": "liked",
+          "label": "Liked",
+          "body": [
+            {
+              "type": "media_shelf",
+              "heading": "Liked videos",
+              "bind": {
+                "source": "package",
+                "path": "liked"
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{byline}",
+              "item_media_field": "thumbnail",
+              "item_progress_field": "progress",
+              "item_badge_field": "copy_label",
+              "item_meta_field": "duration_s",
+              "row_actions": [
+                {
+                  "icon": "thumbs-down",
+                  "label": "Unlike",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/like",
+                      "args": {
+                        "media_id": "{id}"
+                      }
+                    }
+                  }
+                },
+                {
+                  "icon": "list-plus",
+                  "label": "Save to playlist",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/playlists/save",
+                      "args": {
+                        "media_id": "{id}"
+                      },
+                      "success_label": "Saved to the playlist"
+                    }
+                  }
+                },
+                {
+                  "icon": "share",
+                  "label": "Share",
+                  "action": {
+                    "share": {
+                      "to": "/apps/video/watch?id={id}",
+                      "title": "{title}"
+                    }
+                  }
+                }
+              ],
+              "aspect": "wide",
+              "variant": "plain",
+              "orientation": "vertical",
+              "on_select": {
+                "play": {
+                  "media_id": "{id}"
+                }
+              },
+              "empty_state": {
+                "type": "empty_state",
+                "icon": "film",
+                "text": "No liked videos yet. Choose Like on a video to keep it here.",
+                "action": {
+                  "navigate": {
+                    "to": "/apps/video/index"
+                  }
+                },
+                "action_label": "Browse videos"
+              },
+              "card_radius": "soft",
+              "item_avatar_field": "channel_avatar",
+              "look": "backdrop"
+            }
+          ]
+        },
+        {
+          "id": "playlists",
+          "label": "Playlists",
+          "body": [
+            {
+              "type": "media_shelf",
+              "heading": "Start a playlist",
+              "bind": {
+                "source": "package",
+                "path": "library",
+                "params": {
+                  "scope": "new-playlist"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{channel}",
+              "item_media_field": "thumbnail",
+              "aspect": "wide",
+              "variant": "plain",
+              "card_radius": "soft",
+              "on_select": {
+                "call": {
+                  "target": "/api/plugins/video/playlists/new",
+                  "args": {},
+                  "then": {
+                    "navigate": {
+                      "to": "/apps/video/playlist",
+                      "state": {
+                        "id": "{id}"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "media_shelf",
+              "heading": "Your playlists",
+              "bind": {
+                "source": "package",
+                "path": "library",
+                "params": {
+                  "scope": "playlists"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{channel}",
+              "item_media_field": "thumbnail",
+              "aspect": "wide",
+              "variant": "plain",
+              "card_radius": "soft",
+              "layout": "grid",
+              "size_control": true,
+              "on_select": {
+                "navigate": {
+                  "to": "/apps/video/playlist",
+                  "state": {
+                    "id": "{id}"
+                  }
+                }
+              },
+              "empty_state": {
+                "type": "empty_state",
+                "icon": "film",
+                "text": "No playlists yet. Save a video to a playlist from its menu, or start one above."
+              }
+            },
+            {
+              "type": "media_shelf",
+              "heading": "Shared with you",
+              "bind": {
+                "source": "package",
+                "path": "library",
+                "params": {
+                  "scope": "shared-playlists"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{channel}",
+              "item_media_field": "thumbnail",
+              "aspect": "wide",
+              "variant": "plain",
+              "card_radius": "soft",
+              "layout": "grid",
+              "on_select": {
+                "navigate": {
+                  "to": "/apps/video/playlist",
+                  "state": {
+                    "id": "{id}"
+                  }
+                }
+              },
+              "hide_when_empty": true
+            }
+          ]
+        },
+        {
+          "id": "history",
+          "label": "History",
+          "body": [
+            {
+              "type": "media_shelf",
+              "heading": "History",
+              "bind": {
+                "source": "package",
+                "path": "history"
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{byline}",
+              "item_media_field": "thumbnail",
+              "item_progress_field": "progress",
+              "item_badge_field": "copy_label",
+              "item_meta_field": "duration_s",
+              "row_actions": [
+                {
+                  "icon": "list-plus",
+                  "label": "Save to playlist",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/playlists/save",
+                      "args": {
+                        "media_id": "{id}"
+                      },
+                      "success_label": "Saved to the playlist"
+                    }
+                  }
+                },
+                {
+                  "icon": "share",
+                  "label": "Share",
+                  "action": {
+                    "share": {
+                      "to": "/apps/video/watch?id={id}",
+                      "title": "{title}"
+                    }
+                  }
+                },
+                {
+                  "icon": "x",
+                  "label": "Remove from history",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/video/history/remove",
+                      "args": {
+                        "media_id": "{id}"
+                      }
+                    }
+                  }
+                }
+              ],
+              "aspect": "wide",
+              "variant": "plain",
+              "orientation": "vertical",
+              "on_select": {
+                "play": {
+                  "media_id": "{id}"
+                }
+              },
+              "empty_state": {
+                "type": "empty_state",
+                "icon": "film",
+                "text": "Videos you watch show up here.",
+                "action": {
+                  "navigate": {
+                    "to": "/apps/video/index"
+                  }
+                },
+                "action_label": "Browse videos"
+              },
+              "card_radius": "soft",
+              "item_avatar_field": "channel_avatar",
+              "look": "backdrop"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
