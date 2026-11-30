@@ -809,3 +809,6 @@ html:not(.light) body {
 [data-slot="podcast-up-next"] { background: linear-gradient(to bottom, var(--up-next-tint), var(--up-next-deep)); color: var(--art-foreground); }
 [data-slot="podcast-up-next-art"] { mask-image: linear-gradient(to bottom, black 70%, transparent); }
 [data-slot="podcast-up-next-bar"] { width: calc(var(--up-next-progress, 0) * 100%); }
+
+/* An Up Next card's title sits between the row size and the section size. */
+[data-slot="podcast-up-next-title"] { font-size: calc(var(--font-size-section) - 3px); line-height: var(--line-height-title); }

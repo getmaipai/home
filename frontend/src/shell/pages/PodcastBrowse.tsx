@@ -67,7 +67,7 @@ function UpNextEpisode({ row, onOpen }: { row: Row; onOpen: () => void }) {
       <span data-slot="podcast-up-next-art" className="block aspect-square w-full overflow-hidden"><PodcastArt src={row.thumbnail} title={showNameOf(row)} className="size-full" /></span>
       <span className="-mt-10 flex flex-col gap-1 px-4 pb-2">
         <span className="line-clamp-1 text-caption font-semibold opacity-80">{row.meta}</span>
-        <span className="line-clamp-2 text-lg font-semibold">{row.title}</span>
+        <span data-slot="podcast-up-next-title" className="line-clamp-2 font-semibold">{row.title}</span>
         {row.summary ? <span className="line-clamp-2 text-caption opacity-90">{row.summary}</span> : null}
       </span>
     </button>

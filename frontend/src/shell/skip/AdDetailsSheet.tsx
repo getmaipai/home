@@ -78,6 +78,7 @@ function AdMenu({ episodeId, at, onClose }: { episodeId: string; at: Box; onClos
     void queryClient.invalidateQueries({ queryKey: ["schema-binding"] });
   };
   return (
+    <>
     <DropdownMenu open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DropdownMenuTrigger asChild><span aria-hidden="true" style={{ position: "fixed", left: at.x, top: at.y, width: at.w, height: at.h, pointerEvents: "none" }} /></DropdownMenuTrigger>
       <DropdownMenuContent align="end" data-testid="ad-menu">
@@ -94,10 +95,11 @@ function AdMenu({ episodeId, at, onClose }: { episodeId: string; at: Box; onClos
           {plan?.ad?.can_analyse ? <DropdownMenuItem onSelect={() => startScan(() => api.analysePodcastEpisode(episodeId))}>{i18n._({ id: "Clean ads", message: "Clean ads" })}</DropdownMenuItem> : null}
           {watch?.phase === "failed" ? <DropdownMenuItem onSelect={() => startScan(() => api.retryPodcastSkip(episodeId))}>{i18n._({ id: "Try again", message: "Try again" })}</DropdownMenuItem> : null}
           {/* What is happening, small and italic at the bottom. */}
-          <p className="px-2 pt-1.5 pb-1 text-xs text-muted-foreground italic" data-testid="ad-menu-status">{summary ?? i18n._({ id: "Checking…", message: "Checking…" })}</p>
+          <p className="px-2 pt-1.5 pb-1 text-supporting text-muted-foreground italic" data-testid="ad-menu-status">{summary ?? i18n._({ id: "Checking…", message: "Checking…" })}</p>
         </div>
       </DropdownMenuContent>
     </DropdownMenu>
+    </>
   );
 }
 

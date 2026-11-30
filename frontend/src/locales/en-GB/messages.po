@@ -399,6 +399,11 @@ msgid "settings.attention.backups.many"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/PodcastFiltersPage.tsx:84
+msgid "{count} episodes"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/PodcastShowHeader.tsx:37
 msgid "{count} Episodes"
 msgstr ""
@@ -411,11 +416,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/FilesPage.tsx:188
 msgid "{count} files moved to Trash. Kept 30 days"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/shell/pages/PodcastCategoriesPage.tsx:33
-msgid "{count} Followed Shows"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -447,6 +447,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: ../backend/src/routes/settings.ts:97
 msgid "settings.attention.robots.many"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/PodcastCategoriesPage.tsx:28
+msgid "{count} shows"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -1178,17 +1183,17 @@ msgid "{pictures} and {videos}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:333
+#: src/shell/pages/PackageAppPage.tsx:334
 msgid "{place} is already in your list."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:344
+#: src/shell/pages/PackageAppPage.tsx:345
 msgid "{place} is your home place. Change it in Settings, Weather."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:351
+#: src/shell/pages/PackageAppPage.tsx:352
 msgid "{place} removed from your list."
 msgstr ""
 
@@ -1513,11 +1518,6 @@ msgid "1 Episode"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastCategoriesPage.tsx:33
-msgid "1 Followed Show"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/shell/pages/status/StatusBoard.tsx:132
 #: src/shell/pages/status/StatusBoard.tsx:133
 msgid "1 hour"
@@ -1531,6 +1531,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: ../backend/src/routes/settings.ts:96
 msgid "settings.attention.robots.one"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/PodcastCategoriesPage.tsx:28
+msgid "1 show"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -2523,7 +2528,7 @@ msgid "api.error.grant_backup_self"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:113
+#: src/shell/skip/AdDetailsSheet.tsx:115
 msgid "Ads found, not skipped. Tap for details"
 msgstr ""
 
@@ -2533,7 +2538,7 @@ msgid "Ads skipped"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:113
+#: src/shell/skip/AdDetailsSheet.tsx:115
 msgid "Ads skipped. Tap for details"
 msgstr ""
 
@@ -3482,7 +3487,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/composerAddMenu.tsx:260
-#: src/shell/pages/PackageAppPage.tsx:213
+#: src/shell/pages/PackageAppPage.tsx:214
 #: src/shell/pages/status/StatusApps.tsx:115
 #: src/shell/phoneMenuLinks.tsx:31
 msgid "Apps"
@@ -3859,7 +3864,7 @@ msgstr ""
 #: src/shell/pages/companionFlow/AnimateStep.tsx:155
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:200
 #: src/shell/pages/packageAppHeaderBar.tsx:111
-#: src/shell/pages/PackageAppPage.tsx:299
+#: src/shell/pages/PackageAppPage.tsx:300
 #: src/shell/pages/settings/settingsBackLink.ts:51
 #: src/shell/pages/settings/settingsBackLink.ts:56
 #: src/shell/pages/SignInPage.tsx:188
@@ -4858,7 +4863,7 @@ msgid "Cast"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastCategoriesPage.tsx:20
+#: src/shell/pages/PodcastCategoriesPage.tsx:19
 msgid "Categories"
 msgstr ""
 
@@ -5406,7 +5411,7 @@ msgid "Checking..."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:97
+#: src/shell/skip/AdDetailsSheet.tsx:98
 msgid "Checking…"
 msgstr ""
 
@@ -6076,7 +6081,7 @@ msgid "Claude Code · same key"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:94
+#: src/shell/skip/AdDetailsSheet.tsx:95
 msgid "Clean ads"
 msgstr ""
 
@@ -7601,7 +7606,7 @@ msgid "Could not open the pull request. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:306
+#: src/shell/pages/PackageAppPage.tsx:307
 msgid "Could not open this app. Check your connection and try again."
 msgstr ""
 
@@ -7670,7 +7675,7 @@ msgid "Could not remove that person. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:352
+#: src/shell/pages/PackageAppPage.tsx:353
 msgid "Could not remove this place."
 msgstr ""
 
@@ -15524,7 +15529,7 @@ msgid "Loading performance"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastCategoriesPage.tsx:18
+#: src/shell/pages/PodcastCategoriesPage.tsx:17
 msgid "Loading podcast categories"
 msgstr ""
 
@@ -15682,7 +15687,7 @@ msgid "Loading voices"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:326
+#: src/shell/pages/PackageAppPage.tsx:327
 msgid "Loading weather"
 msgstr ""
 
@@ -18146,7 +18151,7 @@ msgid "No activity for {name} yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:111
+#: src/shell/skip/AdDetailsSheet.tsx:113
 msgid "No ads found"
 msgstr ""
 
@@ -18878,7 +18883,7 @@ msgid "Not scanned for ads"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:115
+#: src/shell/skip/AdDetailsSheet.tsx:117
 msgid "Not scanned for ads. Tap for details"
 msgstr ""
 
@@ -20152,7 +20157,7 @@ msgid "OpenCode · same key"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:307
+#: src/shell/pages/PackageAppPage.tsx:308
 msgid "Opening the app"
 msgstr ""
 
@@ -21225,7 +21230,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/library/useSaveAsCharacter.tsx:49
 #: src/shell/MediaPickerDialog.tsx:76
-#: src/shell/pages/PackageAppPage.tsx:351
+#: src/shell/pages/PackageAppPage.tsx:352
 msgid "Place"
 msgstr ""
 
@@ -21396,7 +21401,7 @@ msgid "Pod"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PodcastCategoriesPage.tsx:19
+#: src/shell/pages/PodcastCategoriesPage.tsx:18
 msgid "Podcast categories are unavailable right now."
 msgstr ""
 
@@ -22936,6 +22941,7 @@ msgstr ""
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
 #: src/apps/settings/StackChanInstallDialog.tsx:147
 #: src/shell/GlobalMiniPlayer.tsx:167
+#: src/shell/pages/PodcastCategoriesPage.tsx:18
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:89
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:159
 #: src/shell/pages/settings/HouseSettings.tsx:47
@@ -23874,7 +23880,7 @@ msgid "Scan this code with an authenticator app, then enter the 6-digit code it 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:109
+#: src/shell/skip/AdDetailsSheet.tsx:111
 msgid "Scanning for ads"
 msgstr ""
 
@@ -23997,7 +24003,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/packageAppHeaderBar.tsx:124
-#: src/shell/pages/PackageAppPage.tsx:299
+#: src/shell/pages/PackageAppPage.tsx:300
 msgid "Search {name}"
 msgstr ""
 
@@ -24076,11 +24082,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/clock/WorldClocksTab.tsx:163
 msgid "Search offline city data for a time zone."
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/shell/pages/PodcastCategoriesPage.tsx:19
-msgid "Search podcasts"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -24256,9 +24257,9 @@ msgid "seconds"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:392
-#: src/shell/pages/PackageAppPage.tsx:410
-#: src/shell/pages/PackageAppPage.tsx:425
+#: src/shell/pages/PackageAppPage.tsx:393
+#: src/shell/pages/PackageAppPage.tsx:411
+#: src/shell/pages/PackageAppPage.tsx:426
 msgid "Sections"
 msgstr ""
 
@@ -25559,7 +25560,7 @@ msgid "setting.podcasts.skip.bumpers_with_ads.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:89
+#: src/shell/skip/AdDetailsSheet.tsx:90
 msgid "Skip ads"
 msgstr ""
 
@@ -27658,7 +27659,7 @@ msgstr ""
 #: src/shell/pages/MusicStudioView.tsx:155
 #: src/shell/pages/MusicStudioView.tsx:156
 #: src/shell/pages/MusicStudioView.tsx:159
-#: src/shell/pages/PackageAppPage.tsx:325
+#: src/shell/pages/PackageAppPage.tsx:326
 #: src/shell/pages/ProjectsPage.tsx:137
 #: src/shell/pages/RepairsPage.tsx:124
 #: src/shell/pages/settings/SettingsAreaPage.tsx:275
@@ -29286,7 +29287,7 @@ msgid "This app is also on the Never close list, so it stays open."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:128
+#: src/shell/pages/PackageAppPage.tsx:129
 msgid "This app's page is not valid."
 msgstr ""
 
@@ -29538,7 +29539,7 @@ msgid "This picture becomes the element. Use the name with @ in chat or on Creat
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:344
+#: src/shell/pages/PackageAppPage.tsx:345
 msgid "This place"
 msgstr ""
 
@@ -30162,7 +30163,7 @@ msgstr ""
 #: src/shell/pages/MusicLibrary.tsx:183
 #: src/shell/pages/musicSongStatus.tsx:37
 #: src/shell/pages/settings/WebSearchSettings.tsx:103
-#: src/shell/skip/AdDetailsSheet.tsx:95
+#: src/shell/skip/AdDetailsSheet.tsx:96
 #: src/shell/skip/SkipPrepStatus.tsx:33
 msgid "Try again"
 msgstr ""
