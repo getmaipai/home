@@ -19,6 +19,7 @@ beforeEach(() => {
     wire.push({ method, path: url.pathname, body });
     if (method === "GET" && url.pathname === "/api/browser/stack/sessions/suggest") return Response.json({ suggestions: [{ address: "https://www.youtube.com/", title: "YouTube", kind: "site" }] });
     if (method === "GET" && url.pathname === "/api/browser/stack/sessions") return Response.json({ sessions: [] });
+    if (method === "GET" && url.pathname === "/api/browser/stack/connections") return Response.json({ default: { route: "direct" }, routes: [] });
     if (method === "POST" && url.pathname === "/api/browser/stack/sessions") return Response.json({ error: "The hosted browser is switched off. Turn it on in Settings, Browser.", code: "bad_request" }, { status: 503 });
     return Response.json({});
   }) as typeof fetch;
@@ -36,7 +37,7 @@ describe("Hosted browser screen and Browser app", () => {
   test("the Browser app shows the shared page; a refusal shows the Stack's own sentence", async () => {
     const view = renderWithQueryClient(<MemoryRouter><BrowserPage /></MemoryRouter>);
     const screen = within(view.container);
-    const start = await screen.findByRole("button", { name: "Start a browser session" });
+    const start = (await screen.findAllByRole("button", { name: "New tab" }))[0]!;
     fireEvent.click(start);
     expect(await screen.findByText(/switched off/)).toBeTruthy();
     await waitFor(() => expect(wire.some((call) => call.method === "POST" && call.path === "/api/browser/stack/sessions")).toBe(true));
