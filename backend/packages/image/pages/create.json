@@ -165,8 +165,9 @@
               "state": "reference",
               "label": "Image reference",
               "kind": "picture",
-              "placement": "in_field",
-              "max": 3
+              "placement": "grid",
+              "max": 3,
+              "mention": "@Image {n}"
             },
             {
               "state": "cast",

@@ -72,3 +72,13 @@ test("image Create's Shape tiles each carry a picture that exists in the package
   for (const option of shape.options) expect(packageAssetFile("image", option.media ?? ""), option.value).not.toBeNull();
   expect(PageNodeSchema.safeParse(page.value).success).toBe(true);
 });
+
+test("image Create's picture references sit in a grid with @Image names and the page still passes the kit schema", async () => {
+  const { row } = await owner();
+  const page = getAppPage(row, "image", "create");
+  expect(page.ok).toBe(true);
+  if (!page.ok) return;
+  const bar = find(page.value, (node) => node.type === "prompt_bar") as { references: Array<{ state: string; placement?: string; mention?: string }> };
+  expect(bar.references.find((ref) => ref.state === "reference")).toMatchObject({ placement: "grid", mention: "@Image {n}" });
+  expect(PageNodeSchema.safeParse(page.value).success).toBe(true);
+});
