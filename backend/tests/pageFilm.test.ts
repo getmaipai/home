@@ -482,3 +482,28 @@ describe("refusals and access", () => {
     expect(page.body.indexOf(card)).toBeLessThan(page.body.findIndex((node) => node.heading === "Shots"));
   });
 });
+
+describe("story arc chips on the Film maker page", () => {
+  test("the three story questions are chips with offered options and each is skippable", async () => {
+    const { owner } = await household();
+    const doc = await (await owner.get(`${T}/pages/film-maker`)).json() as { body: Array<Record<string, any>> };
+    const bar = doc.body.find((node) => node.type === "prompt_bar")!;
+    for (const state of ["arc_span", "arc_turn", "arc_end"]) {
+      const chip = bar.chips.find((c: any) => c.state === state);
+      expect(chip.default).toBe("none");
+      expect(chip.options.length).toBeGreaterThanOrEqual(4);
+      expect(chip.options.some((o: any) => o.value === "none")).toBe(true);
+    }
+    expect(bar.submit.call.args).toMatchObject({ arc_span: "{arc_span}", arc_turn: "{arc_turn}", arc_end: "{arc_end}" });
+  });
+  test("the answers reach the planner as story_arc, and a skipped one does not", async () => {
+    const seen: string[] = [];
+    __setFilmPlanCompleterForTests(async (messages) => { seen.push(messages[1]!.content); return { ok: true, text: JSON.stringify(plan) }; });
+    const { client: owner, row } = await signedInOwner();
+    await planned(owner, row, { arc_span: "years", arc_turn: "none", arc_end: "quiet" });
+    const sent = JSON.parse(seen[0]!);
+    expect(sent.story_arc.covers).toMatch(/years/i);
+    expect(sent.story_arc.ending).toMatch(/quiet/i);
+    expect(sent.story_arc).not.toHaveProperty("turning_point");
+  });
+});

@@ -2,6 +2,7 @@
 // one sentence plans the shot list (`startFilm`, waiting for Go), "Draft all" makes only the pictures, each draft is kept or skipped, "Finish kept" renders the
 // kept shots and joins them (the same run a full Go makes), and "Music video to the beat" is the chat tool's `cut_to_beat` edit over the finished film's clips.
 // The page's rows are `recipes` scopes `film` (the person's newest film) and `film-shots` (its shots); the actions are `film-*` under /api/plugins/video/actions.
+import { arcFromBody, ARC_QUESTIONS } from "@/lib/films/arc";
 import { startVoicedPreview } from "./voicedPreview";
 import { repairLine } from "./repair";
 import type { PersonRow } from "@/types";
@@ -71,7 +72,7 @@ async function planFromPage(person: PersonRow, body: Record<string, unknown>): P
   const chosen = await castForTool(person, { cast }, { band: speakerAgeBand(person, new Date()), temporary: false });
   if (!chosen.ok) return fail(422, chosen.line, "cast");
   const idea = format ? `${prompt}\n\nPlan it in the "${format.title}" reel format (format id ${format.id}).` : prompt;
-  const started = startFilm({ actor: person, idea, seconds, castHints: castHintsFor(chosen), castSubjectIds: chosen.subjects.map(({ subject }) => subject.id), goAhead: false });
+  const started = startFilm({ actor: person, idea, seconds, castHints: castHintsFor(chosen), castSubjectIds: chosen.subjects.map(({ subject }) => subject.id), goAhead: false, arc: arcFromBody(body) });
   if ("line" in started) return fail(422, started.line, "not_started");
   return { ok: true, id: started.id, state: "planning" };
 }
@@ -197,6 +198,7 @@ export function fillFilmMakerPage(person: PersonRow, page: Record<string, unknow
   const run = pageFilmRun(person);
   const options: Record<string, Array<Record<string, unknown>>> = {
     format: [{ value: "none", label: "Any style" }, ...listReelFormats().map((format) => ({ value: format.id, label: format.title, note: format.summary }))],
+    ...Object.fromEntries(ARC_QUESTIONS.map((q) => [q.state, q.options.map((o) => ({ value: o.value, label: o.label }))])),
     shot: (run?.plan?.shots ?? []).map((shot, index) => ({ value: shot.id, label: `Shot ${index + 1}` })),
   };
   if (!options.shot!.length) options.shot = [{ value: "none", label: "No shots yet" }];

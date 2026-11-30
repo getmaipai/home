@@ -1,3 +1,4 @@
+import type { ArcAnswers } from "@/lib/films/arc";
 import { noteAfterRepair, repairFinishedFilm } from "./repair";
 import type { PersonRow } from "@/types";
 import { recordFilmCreation, safely } from "@/lib/creations/writers";
@@ -98,14 +99,14 @@ export function startPlannedFilm(input: {actor:PersonRow;idea:string;plan:FilmPl
   return {id:run.id,done};
 }
 export type StartFilmResult = {id:string} | {line:string};
-export function startFilm(input: {actor:PersonRow;idea:string;shots?:number;seconds?:number;look?:string;castHints?:string[];castSubjectIds?:string[];faceless?:boolean;goAhead:boolean;stillsFirst?:boolean;musicFileId?:string}): StartFilmResult {
+export function startFilm(input: {actor:PersonRow;idea:string;shots?:number;seconds?:number;look?:string;castHints?:string[];castSubjectIds?:string[];faceless?:boolean;goAhead:boolean;stillsFirst?:boolean;musicFileId?:string;arc?:ArcAnswers}): StartFilmResult {
   const {actor}=input;
   if(!allowed(actor)) return {line:"Making a film is for adults on their own written screen."};
   if(listFilmRunsInStates(["planning","running"]).some((r)=>r.person_id===actor.id)) return {line:"A film is already running. Wait for it to finish or cancel it first."};
   const run=createFilmRun(actor,{idea:input.idea,goAhead:input.goAhead,faceless:input.faceless});
   if(input.stillsFirst) previewFirst.add(run.id);
   if(input.musicFileId) ownMusic.set(run.id,input.musicFileId);
-  launch(actor,run,"plan",undefined,{idea:input.idea,shots:input.shots,targetSeconds:input.seconds,look:input.look,castHints:input.castHints,faceless:input.faceless},input.castSubjectIds); return {id:run.id};
+  launch(actor,run,"plan",undefined,{idea:input.idea,shots:input.shots,targetSeconds:input.seconds,look:input.look,castHints:input.castHints,faceless:input.faceless,arc:input.arc},input.castSubjectIds); return {id:run.id};
 }
 function ownedAdult(actor:PersonRow,id:string): FilmRun | null { if(!allowed(actor)) return null; return getFilmRun(actor,id); }
 export function getFilmProgress(actor:PersonRow,id:string): FilmRun | null { return ownedAdult(actor,id); }
