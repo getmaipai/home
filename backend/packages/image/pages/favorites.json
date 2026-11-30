@@ -4,17 +4,6 @@
   "title": "Favorites",
   "body": [
     {
-      "type": "empty_state",
-      "icon": "heart",
-      "text": "Pictures you heart show up here so you can find them again.",
-      "action": {
-        "navigate": {
-          "to": "/apps/image/create"
-        }
-      },
-      "action_label": "Make a picture"
-    },
-    {
       "type": "media_shelf",
       "heading": "Favorites",
       "bind": {
