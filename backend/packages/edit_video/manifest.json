@@ -52,6 +52,7 @@
           "another_take",
           "remix",
           "make_it_max",
+          "make_it_better",
           "trim",
           "join",
           "film",
@@ -82,7 +83,7 @@
         "minLength": 3,
         "maxLength": 1200,
         "grounded": false,
-        "description": "remix, continue, retake: full new description; quoted lines, one speaker at a time."
+        "description": "remix, continue, retake: full new description; quoted lines."
       },
       "look": {
         "type": "string",

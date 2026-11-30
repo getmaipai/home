@@ -20,6 +20,7 @@ import { people as peopleTable } from "@/db/schema";
 import { laneOf } from "@/lib/pictures/lane";
 import { adapterAudiencesFor, pictureDenial, picturesAllowed, promptViolatesMinorLine, refusePrompt, PICTURE_NOT_HERE_LINE, PROMPT_REFUSAL_LINE, type PictureAudience } from "@/lib/pictures/policy";
 import { adaptersFor } from "@/lib/pictures/adapters";
+import { putLora } from "./fixtures/lora";
 import { getPictureJob, startPictureJob } from "@/lib/pictures/jobs";
 import { cardView } from "@/routes/pictures";
 import type { ChatCompletionRequest } from "@maipai/spec/llm/ts/types.js";
@@ -260,7 +261,7 @@ describe("the chat tool, even when a model calls it without being offered it", (
   });
 
   test("a style trigger that creates a CSAM match is refused after Home adds it", async () => {
-    fake.loras = [...fake.loras, { ...fake.loras[0]!, id: "lora-cccccccccccccccc", sha256: "c".repeat(64), name: "Soft Light", trigger_words: ["child porn", "softlight"], classification: "all-ages" }];
+    putLora(people.owner.id, { id: "lora-cccccccccccccccc", name: "Soft Light", media: "picture", trigger_words: ["child porn", "softlight"], audience: "all-ages", availability: { who: "adults", people: [] } });
     await withStub({ calls: (r) => (isPhrasing(r) || r.tool_choice === "none" ? undefined : [call({ prompt: "a portrait", style: "soft light" })]), reply: () => "ignored" }, async (seen) => {
       const value = await turn(people.owner, "a portrait in soft light");
       expect(value.picture).toBeUndefined();
