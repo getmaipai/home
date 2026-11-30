@@ -42,6 +42,8 @@ describe("Talking avatar page", () => {
 
   test("action routes cast and a quoted typed line through generate_video; unknown cast refuses before a job", async () => {
     const { owner, row } = await household();
+    fake.ltx25 = "ready";
+    __setVideoStatusForTests(readyVideoStatusForTests({ ltx25: "ready" }));
     const ownerRow = row("Sage");
     const castId = row("Marlow").id;
     const ok = await owner.post("/api/plugins/video/actions/make", { prompt: "A close-up of the person talking to the camera, looking natural.", cast: castId, line: "Hello there." });
@@ -62,6 +64,8 @@ describe("Talking avatar page", () => {
 
   test("empty cast placeholder means no cast", async () => {
     const { owner } = await household();
+    fake.ltx25 = "ready";
+    __setVideoStatusForTests(readyVideoStatusForTests({ ltx25: "ready" }));
     const res = await owner.post("/api/plugins/video/actions/make", { prompt: "A simple talking portrait", cast: "{cast}" });
     expect(res.status).toBe(200);
   });

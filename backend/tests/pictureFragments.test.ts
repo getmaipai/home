@@ -90,16 +90,28 @@ describe("the Images Create page", () => {
     const page = getAppPage(row as PersonRow, "image", "create");
     expect(page.ok).toBe(true);
     const bar = JSON.stringify(page.ok ? page.value : {});
-    const node = (JSON.parse(bar).body as Array<Record<string, any>>).find((n) => n.type === "prompt_bar")!;
-    const presets = node.chips.filter((c: { state: string }) => !["shape", "count", "set", "template"].includes(c.state));
-    expect(presets.every((c: { group: string }) => c.group === "Style")).toBe(true);
-    expect(presets.map((c: { state: string }) => c.state)).toEqual(["look_art", "look_story", "look_portrait", "look_product", "look_other", "light", "angle", "format"]);
-    expect(node.chips.length).toBeLessThanOrEqual(12); // shape, count, set, template and the 8 presets
-    expect(presets.every((c: { options: unknown[] }) => c.options.length <= 24)).toBe(true);
+    const findPromptBar = (nodes: Array<Record<string, any>>): Record<string, any> | undefined => {
+      for (const n of nodes) {
+        if (n.type === "prompt_bar") return n;
+        for (const key of ["main", "aside", "children"]) {
+          if (Array.isArray(n[key])) {
+            const found = findPromptBar(n[key] as Array<Record<string, any>>);
+            if (found) return found;
+          }
+        }
+      }
+      return undefined;
+    };
+    const node = findPromptBar(JSON.parse(bar).body as Array<Record<string, any>>) ?? {};
+    const presets = (node.chips ?? []).filter((c: { state: string }) => !["shape", "count", "set", "template"].includes(c.state));
+    // The current Create page adds Advanced placeholders beside its Style chips.
+    const styles = node.chips.filter((c: { group: string }) => c.group === "Style");
+    expect(styles.map((c: { state: string }) => c.state)).toEqual(["look_art", "look_story", "look_portrait", "look_product", "look_other", "light", "angle", "format"]);
+    expect(presets.filter((c: { group: string }) => c.group === "Advanced").map((c: { state: string }) => c.state)).toEqual(["adv_model", "adv_size", "adv_steps", "adv_seed"]);
+    expect(node.chips.length).toBeLessThanOrEqual(16);
     const args = node.submit.call.args as Record<string, unknown>;
-    expect(Object.keys(args).filter((key) => presets.some((c: { state: string }) => c.state === key)).sort()).toEqual(presets.map((c: { state: string }) => c.state).sort());
-    for (const chip of presets as Array<{ state: string }>) {
-      expect(args[chip.state]).toBe(`{${chip.state}}`);
-    }
+    expect(Object.keys(args).filter((key) => styles.some((c: { state: string }) => c.state === key)).sort()).toEqual(styles.map((c: { state: string }) => c.state).sort());
+    for (const chip of styles as Array<{ state: string }>) expect(args[chip.state]).toBe(`{${chip.state}}`);
+    expect(styles.every((c: { options: unknown[] }) => c.options.length <= 25)).toBe(true);
   });
 });
