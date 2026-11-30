@@ -686,10 +686,12 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/fileRecordObject.ts` | FileObject |
 | `backend/src/lib/fileThumbnails.ts` | thumbnailsDir, previewStats, clearPreviews, fileThumbnail, trashedFileThumbnail |
 | `backend/src/lib/films/animatic.ts` | makeFilmAnimatic |
+| `backend/src/lib/films/arc.ts` | ARC_QUESTIONS, arcFromBody, arcPlannerData, arcAskedLine, ARC_PLANNER_RULES |
 | `backend/src/lib/films/background.ts` | __setFilmEnginesForTests, allowed, startPlannedFilm, startFilm, getFilmProgress, goFilm |
 | `backend/src/lib/films/engines.ts` | stillSeed, backgroundTurn, submitComposition, realFilmEngines, makeFilm, resumeFilm |
 | `backend/src/lib/films/fidelity.ts` | measureClipDrift |
 | `backend/src/lib/films/filmProgress.ts` | shotProgressRow, pageShotRow, filmProgressPageRows, filmProgressRows |
+| `backend/src/lib/films/filmTotal.ts` | filmTotalSeconds, filmTotalLine |
 | `backend/src/lib/films/junkCleanup.ts` | JUNK, deriveJunkRegion, JUNK_PROMPT, cleanJunk |
 | `backend/src/lib/films/lines.ts` | shotLines, shotText |
 | `backend/src/lib/films/pageFilm.ts` | FILM_PAGE_ACTIONS, FILM_CAMERAS, pageFilmRun, filmPageAction, filmRows, filmRepairRows |
@@ -708,6 +710,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/films/speaker.ts` | speakerOfPlan |
 | `backend/src/lib/films/store.ts` | createFilmRun, getFilmRun, updateFilmRun, listFilmRunsInStates, failInterruptedFilmRuns, listFilmRunsByParent |
 | `backend/src/lib/films/storyboardRows.ts` | storyboardRows, roughCutRows, renderPlanRows, filmControlRows |
+| `backend/src/lib/films/templates.ts` | FILM_TEMPLATES, templateById, templatePlannerData |
 | `backend/src/lib/films/tool.ts` | MAKE_FILM_TOOL_ID, makeFilmArgs, __setStartFilmForTests, castHintsFor, runMakeFilmTurn, runMakeFilm |
 | `backend/src/lib/films/verifyFinished.ts` | filmShotList, faultsOf, verdictEntries, verdictLines, verifyFinishedFilm, verifyRoughCutFile |
 | `backend/src/lib/films/voicedPreview.ts` | VOICED_WORKING_NOTE, __setVoicedMakerForTests, startVoicedPreview |
