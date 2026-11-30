@@ -45,6 +45,22 @@ export function frameAllowed(size: number, pageBackedUpBytes: number): boolean {
   return size <= MAX_FRAME_BYTES && pageBackedUpBytes < BACKPRESSURE_BYTES;
 }
 
+export const MEDIA_BEHIND_BYTES = 750_000;       // a picture is dropped when the page's socket is this far behind (about a second of 6 Mbit/s video)
+
+/**
+ * One frame from the Stack, by kind (BROWSER-17). A link that cannot keep up must not build a queue of seconds: delta video and JPEG pictures are
+ * dropped as soon as the socket is `MEDIA_BEHIND_BYTES` behind (the page sees the gap in the numbering and asks for a key frame); a key frame
+ * is kept up to three times that; sound (marker 0x41, small) is kept until the socket is as far behind as the old limit, since a hole in sound is heard.
+ */
+export function frameKindAllowed(frame: Uint8Array | ArrayBuffer, pageBackedUpBytes: number): boolean {
+  const bytes = frame instanceof Uint8Array ? frame : new Uint8Array(frame, 0, Math.min(2, frame.byteLength));
+  const size = frame instanceof Uint8Array ? frame.length : frame.byteLength;
+  if (size > MAX_FRAME_BYTES) return false;
+  if (bytes[0] === 0x41) return pageBackedUpBytes < BACKPRESSURE_BYTES;
+  if (bytes[0] === 0x56 && (bytes[1]! & 1) === 1) return pageBackedUpBytes < MEDIA_BEHIND_BYTES * 3;
+  return pageBackedUpBytes < MEDIA_BEHIND_BYTES;
+}
+
 /** The Stack's viewer address for a session from its base address (`http` becomes `ws`). */
 export function upstreamAddress(stackBase: string, id: string): string {
   return `${stackBase.replace(/\/$/, "").replace(/^http/, "ws")}/stack/v1/browser/sessions/${encodeURIComponent(id)}/stream`;

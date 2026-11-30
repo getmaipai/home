@@ -14,7 +14,7 @@ import { forwardToStack, refusalStatus, StackChoicesError, type Forwarded } from
 import { upgradeWebSocket } from "hono/bun";
 import { getStackUrl } from "@/lib/stackEngine";
 import { homeViewToken, HOME_TOKEN_HEADER } from "@/lib/stack/homeViewToken";
-import { frameAllowed, IDLE_MS, InputLimiter, inputAllowed, MAX_STATE_BYTES, OnePerPerson, sameHostOrigin, upstreamAddress } from "@/lib/browserRelay";
+import { frameKindAllowed, IDLE_MS, InputLimiter, inputAllowed, MAX_STATE_BYTES, OnePerPerson, sameHostOrigin, upstreamAddress } from "@/lib/browserRelay";
 import type { PersonRow } from "@/types";
 
 export const browserStackRoutes = apiRouter();
@@ -137,7 +137,7 @@ browserStackRoutes.get("/sessions/:id/stream",
           if (typeof data === "string") { if (data.length <= MAX_STATE_BYTES) page.send(data); return; }
           const bytes = data as ArrayBuffer;
           const behind = page.raw?.getBufferedAmount?.() ?? 0;
-          if (frameAllowed(bytes.byteLength, behind)) page.send(bytes);
+          if (frameKindAllowed(bytes, behind)) page.send(bytes);
         };
         upstream.onclose = () => end("closed");
         upstream.onerror = () => end("unreachable");

@@ -7,6 +7,9 @@ checklist (`docs/dev.md`). The first release is 0.1.0.
 
 ## [Unreleased]
 
+### Fixed
+- Hosted browser: video no longer lags seconds behind on a slow link. The relay drops delta video and JPEG pictures once the page's socket is 750 KB behind (the page then waits for a new key frame), keeps key frames and sound longer, and sound and picture now play on one clock (kit ui 0.5.826).
+
 ### Changed
 - Hosted browser: the picture is H.264 video where the browser can decode it (kit ui 0.5.823) and the Stack can encode it, about a quarter of the data of the JPEG pictures at 30 frames a second; the relay passes the video frames and the page's two new messages (video on, new key frame). JPEG stays as the fallback. Needs a Stack with BROWSER-16.
 

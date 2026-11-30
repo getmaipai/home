@@ -57,3 +57,26 @@ describe("the Stack's address and one socket per person", () => {
     expect(secondClosed).toBe(0);
   });
 });
+
+import { frameKindAllowed as mediaFrameAllowed, MEDIA_BEHIND_BYTES } from "@/lib/browserRelay";
+describe("relay backpressure by kind of frame (BROWSER-17)", () => {
+  const video = (key: boolean, size = 5000): Uint8Array => { const b = new Uint8Array(size); b[0] = 0x56; b[1] = key ? 1 : 0; return b; };
+  const audio = (): Uint8Array => { const b = new Uint8Array(200); b[0] = 0x41; return b; };
+  const jpeg = (): Uint8Array => { const b = new Uint8Array(100_000); b[0] = 0xff; b[1] = 0xd8; return b; };
+  test("a link that is behind drops delta video and JPEG early, so the picture catches up instead of lagging seconds", () => {
+    expect(mediaFrameAllowed(video(false), 0)).toBe(true);
+    expect(mediaFrameAllowed(video(false), MEDIA_BEHIND_BYTES + 1)).toBe(false);
+    expect(mediaFrameAllowed(jpeg(), MEDIA_BEHIND_BYTES + 1)).toBe(false);
+  });
+  test("a key frame is kept a little longer, because the page waits for one after a drop", () => {
+    expect(mediaFrameAllowed(video(true), MEDIA_BEHIND_BYTES + 1)).toBe(true);
+    expect(mediaFrameAllowed(video(true), MEDIA_BEHIND_BYTES * 3)).toBe(false);
+  });
+  test("sound is dropped only when the socket is far behind", () => {
+    expect(mediaFrameAllowed(audio(), MEDIA_BEHIND_BYTES * 3)).toBe(true);
+    expect(mediaFrameAllowed(audio(), 6_000_001)).toBe(false);
+  });
+  test("a frame over the size limit is dropped whatever it is", () => {
+    expect(mediaFrameAllowed(video(true, 3_000_001), 0)).toBe(false);
+  });
+});
