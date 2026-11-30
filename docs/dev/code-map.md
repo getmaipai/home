@@ -135,7 +135,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/video/pages/history.json` | video | History |
 | `backend/packages/video/pages/how-made.json` | video | How it was made |
 | `backend/packages/video/pages/index.json` | video | Video |
-| `backend/packages/video/pages/library.json` | video | All videos |
+| `backend/packages/video/pages/library.json` | video | Library |
 | `backend/packages/video/pages/liked.json` | video | Liked videos |
 | `backend/packages/video/pages/playlist.json` | video | Playlist |
 | `backend/packages/video/pages/playlists.json` | video | Playlists |
@@ -889,6 +889,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/band.ts` | trips, bandOkAtIngest, mediaBandOf, allowedBandsFor, bandAllows, wordsAllowFor |
 | `backend/src/lib/media/collections.ts` | SINGLETON_KINDS, MADE_KINDS, ensureStandingCollections, listCollections, resolveCollection, createFilterCollection |
 | `backend/src/lib/media/duplicates.ts` | findDuplicates |
+| `backend/src/lib/media/editToolTiles.ts` | EDIT_TOOL_ROWS |
 | `backend/src/lib/media/familyPicks.ts` | listPicks, addPick, togglePickVote |
 | `backend/src/lib/media/fetchedFiles.ts` | createFetchedFile, createFetchedFileFromResponse, removeFetchedFile |
 | `backend/src/lib/media/heal.ts` | healMadeSources |
