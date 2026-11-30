@@ -618,6 +618,26 @@ registerMediaAppData("video", (person, dataId, params) => {
         ...tiers.map((tier) => ({ id: tier.id, title: tier.label, subtitle: (tier.hint ?? "").length > 8 ? tier.hint! : tier.id === "max" ? "Best quality. Pick it when you make a clip." : `${tier.label}. Pick it when you make a clip.` })),
       ];
     }
+    // Settings > Defaults / Limits / About: plain rows built from the same values Create uses.
+    case "settings-defaults": return [
+      { id: "length", title: "Length", subtitle: `A new clip starts at ${QUICK_MAX_SECONDS} seconds. Change it on Create.` },
+      { id: "shape", title: "Shape", subtitle: "A new clip starts as landscape. Pick portrait on Create for phones." },
+      { id: "quality", title: "Quality", subtitle: "A new clip starts at the default level. Open Engine to see the levels." },
+      { id: "sound", title: "Sound", subtitle: "Clips are made with sound when the level supports it." },
+    ];
+    case "settings-limits": {
+      const longest = Math.max(...lengthOptions());
+      return [
+        { id: "length", title: "Longest clip", subtitle: `Up to ${longest} seconds in one go. Join clips to go longer.` },
+        { id: "queue", title: "One at a time", subtitle: "Clips are made one after another. The next one starts when this one ends." },
+        { id: "keep", title: "Where clips live", subtitle: "Every clip stays on this home computer until you delete it." },
+      ];
+    }
+    case "settings-about": return [
+      { id: "what", title: "Video", subtitle: "Make, watch and change clips. Everything stays in your home." },
+      { id: "tools", title: "Tools", subtitle: "Studio, Swap character, Voiceover, Captions and Talking avatar are under Edit." },
+      { id: "private", title: "Private", subtitle: "Nothing is sent outside your home to make a clip." },
+    ];
     case "studio": return studioRows(person, params.id);
     case "studio-header": return studioHeaderRows(person, params.id);
     case "studio-picker": return params.id && !params.id.startsWith("$") ? [] : clipRows(person, "all", 60);

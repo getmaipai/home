@@ -19,3 +19,15 @@ test("Video Settings > Engine lists the video maker's state and the levels it of
   const text = readFileSync(new URL("../packages/video/pages/settings.json", import.meta.url), "utf8");
   expect(text).toContain('"scope": "settings-engine"');
 });
+
+test("Video Settings > Defaults, Limits and About list real rows, with no resource words", async () => {
+  const { client } = await owner();
+  const text = readFileSync(new URL("../packages/video/pages/settings.json", import.meta.url), "utf8");
+  for (const scope of ["settings-defaults", "settings-limits", "settings-about"]) {
+    const rows = await (await client.post("/api/plugins/video/data/recipes", { scope })).json() as Array<{ title: string; subtitle: string }>;
+    expect(rows.length).toBeGreaterThanOrEqual(3);
+    for (const row of rows) expect(row.subtitle.length).toBeGreaterThan(8);
+    expect(JSON.stringify(rows)).not.toMatch(/\b(GB|RAM|memory|credits|pack|model)\b/i);
+    expect(text).toContain(`"scope": "${scope}"`);
+  }
+});

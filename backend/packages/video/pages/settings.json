@@ -61,9 +61,17 @@
           "label": "Defaults",
           "body": [
             {
-              "type": "empty_state",
-              "icon": "sliders-horizontal",
-              "text": "Choose the length, shape and sound a new clip starts with."
+              "type": "list",
+              "bind": {
+                "source": "package",
+                "path": "recipes",
+                "params": {
+                  "scope": "settings-defaults"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{subtitle}"
             }
           ]
         },
@@ -72,9 +80,17 @@
           "label": "Limits",
           "body": [
             {
-              "type": "empty_state",
-              "icon": "clock",
-              "text": "See how long a clip can be and how many you can make at once."
+              "type": "list",
+              "bind": {
+                "source": "package",
+                "path": "recipes",
+                "params": {
+                  "scope": "settings-limits"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{subtitle}"
             }
           ]
         },
@@ -83,9 +99,17 @@
           "label": "About",
           "body": [
             {
-              "type": "empty_state",
-              "icon": "book-open",
-              "text": "Video is where you make, watch and change clips. Everything stays in your home."
+              "type": "list",
+              "bind": {
+                "source": "package",
+                "path": "recipes",
+                "params": {
+                  "scope": "settings-about"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{subtitle}"
             }
           ]
         }
