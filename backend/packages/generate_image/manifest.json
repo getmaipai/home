@@ -4,7 +4,7 @@
   "kind": "plugin",
   "category": "Media",
   "display": "Make or Change a Picture",
-  "description": "Make a new picture or change one the person has.",
+  "description": "Make a picture or edit one.",
   "offer": {
     "mode": "conditional",
     "gate": "picturesAllowed",
@@ -36,7 +36,7 @@
         "minLength": 3,
         "maxLength": 1200,
         "grounded": false,
-        "description": "A picture to make, not a real poster or photo (use show_images). Full description; their words for names and text. Never claim a picture exists without calling this tool. Imagined artwork, such as an album cover for an unannounced or unverified release, is still a picture request; do not research the release or decline. With change: the edit."
+        "description": "Picture prompt; preserve names and text."
       },
       "size": {
         "type": "string",
@@ -57,7 +57,7 @@
         "type": "integer",
         "minimum": 2,
         "maximum": 8,
-        "description": "set: make this many pictures that look like one family around the theme (2 to 8)"
+        "description": "Set count, 2 to 8."
       },
       "style": {
         "type": "string",
@@ -93,7 +93,7 @@
         "type": "string",
         "maxLength": 40,
         "grounded": false,
-        "description": "Edit a picture they have: attached, attached_2 or latest."
+        "description": "Edit attached, attached_2 or latest."
       },
       "kind": {
         "type": "string",
@@ -114,14 +114,14 @@
         "maxItems": 6,
         "items": { "type": "string", "maxLength": 40 },
         "grounded": false,
-        "description": "references: ids of pictures to use as references, up to the engine's own count (3 to 6)."
+        "description": "Reference picture ids, up to the offered limit."
       },
       "words": {
         "type": "array",
         "maxItems": 6,
         "items": { "type": "string", "minLength": 1, "maxLength": 80 },
         "grounded": false,
-        "description": "words: the exact text to show on the picture, spelled exactly; leave out when the picture must show no words."
+        "description": "Exact text to show; omit for no text."
       }
     }
   },

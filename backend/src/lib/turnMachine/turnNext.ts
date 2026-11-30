@@ -1,4 +1,7 @@
 import { getHouseholdSettingValue } from "@/lib/settings";
+import { db } from "@/db";
+import { conversationTurns } from "@/db/schema";
+import { eq } from "drizzle-orm";
 import { answerStyleFor, budgetForStyle } from "./research";
 import { chatLeaseHeldBy } from "@/lib/chatLease";
 import { SPOKEN_IDLE_NEW_CONVERSATION_MS } from "@/lib/conversationHistory";
@@ -624,7 +627,13 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   // A held (speculative) run writes nothing until the final transcript confirms it (STT-SMARTTURN-01).
   if (!temporary && opts.ephemeral !== true && !opts.speculation && mayRetain("transcript", { temporary, band })
     && (opts.documentAttachments?.length ?? 0) === 0) {
-    insertProvisionalTurn(actor, surface, conversation.id, turnId, rawUserText);
+    const existing = db.select({ id: conversationTurns.id, personId: conversationTurns.personId, surface: conversationTurns.surface, conversationId: conversationTurns.conversationId, status: conversationTurns.status })
+      .from(conversationTurns).where(eq(conversationTurns.id, turnId)).get();
+    if (existing) {
+      if (existing.personId !== actor.id || existing.surface !== surface || existing.conversationId !== conversation.id || existing.status !== "running") {
+        return { ok: false, result: { ok: false, status: 409, code: "unavailable", error: "That turn is no longer available." } };
+      }
+    } else insertProvisionalTurn(actor, surface, conversation.id, turnId, rawUserText);
   }
   // OPENER-01: the same shape opener commandOpenersFrom() reads for the
   // old path (the old engine file's own commandOpeners(effectiveLoaded)) - a

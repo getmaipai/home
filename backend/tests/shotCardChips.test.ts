@@ -67,11 +67,10 @@ describe("Video shot card chips", () => {
   });
 
   test("unknown ids, other tools, and minor bands preserve existing gates", async () => {
-    const { row } = await owner();
+    const { row, client } = await owner();
     const hint = (await resolveComposerHint(row, { mode: "video", settings: { card_framing: "missing-id" } }, ["generate_video"]))!;
     expect(fillComposerDefaults(hint, "generate_video", { prompt: "leave this" }).prompt).toBe("leave this");
     expect(fillComposerDefaults(hint, "another_tool", { prompt: "leave this" }).prompt).toBe("leave this");
-    const { client } = await owner();
     const { row: kid } = await child(client);
     expect(listFragments({ actor: kid as PersonRow, group: "framing" })).toHaveLength(9);
     const teen = { ...kid, role: "teen" } as PersonRow;

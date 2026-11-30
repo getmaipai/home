@@ -55,7 +55,7 @@ function maxTierEntry(person: PersonRow, engine: ReturnType<typeof peekVideoEngi
   // `maxOffered` reads the pass and the lane: a person outside the adult lane, or whose pass lacks Max, is not offered it.
   const holds = maxOffered(person, "video", undefined, true);
   if (!holds) return [];
-  if (ltx25MaxReady(engine)) return [{ id: "max", label: "Max", hint: "Sharpest picture, with sound. If this prompt is new, a quick test at Standard first saves time." }];
+  if (ltx25MaxReady(engine)) return [{ id: "max", label: "Max", hint: "Sharpest picture, with sound" }];
   if (engine?.qualities?.ltx25max) return [{ id: "max", label: "Max", disabled_reason: videoMaxNotReadyReason(engine) }];
   return [];
 }

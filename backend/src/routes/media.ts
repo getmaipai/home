@@ -5,7 +5,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import type { PersonRow } from "@/types";
 import { getCookie } from "hono/cookie";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { hashSessionToken } from "@/lib/session";
 import { db, sqlite } from "@/db";
 import { mediaItems, mediaSources, people } from "@/db/schema";
@@ -24,6 +24,11 @@ import { artistPhotoFile } from "@/lib/media/artistProfiles";
 import { createRootSource, listSourcesFor, removeSource, ROOT_KINDS } from "@/lib/media/sources";
 import { itemFromRow, sourceFromRow } from "@/lib/media/model";
 import { allowedBandsFor, bandAllows, mediaBandOf } from "@/lib/media/band";
+import { ceilingFor } from "@/lib/filter/ceiling";
+import { passForPerson } from "@/lib/filter/pass";
+import { audienceBand } from "@/lib/audience";
+import { getStamps, stampAllowed } from "@/lib/filter/stamps";
+import { mediaItemLocked } from "@/lib/adultLock";
 import { madeFileFor } from "@/lib/media/appHost";
 import { MediaProgress } from "@maipai/spec/gen/ts/media-progress.js";
 import { MediaCollection } from "@maipai/spec/gen/ts/media-collection.js";
@@ -61,12 +66,18 @@ function sourceView(row: typeof mediaSources.$inferSelect, actor: PersonRow) {
   // One query per source (callers already hold only sources this person may see). An adult reads every live, unhidden item the
   // allowed bands cover, so SQL counts exactly what readableItem would. A minor's read also re-runs the word floor in bandAllows,
   // which SQL cannot express: one SELECT of the band-eligible rows, filtered in memory, still a single query.
-  const bands = allowedBandsFor(actor);
-  const readable = mediaBandOf(actor) === "adult"
-    ? (sqlite.query(`SELECT count(*) AS n FROM media_items WHERE source_id = ? AND deleted_at IS NULL AND hidden = 0 AND band_ok IN (${bands.map(() => "?").join(",")})`).get(row.id, ...bands) as { n: number }).n
-    : db.select().from(mediaItems).where(and(eq(mediaItems.sourceId, row.id), isNull(mediaItems.deletedAt), eq(mediaItems.hidden, false), inArray(mediaItems.bandOk, bands))).all().filter((itemRow) => {
-      try { return bandAllows(actor, itemFromRow(itemRow)); } catch { return false; }
-    }).length;
+  const readable = (() => {
+      const rows = db.select().from(mediaItems).where(and(eq(mediaItems.sourceId, row.id), isNull(mediaItems.deletedAt), eq(mediaItems.hidden, false))).all();
+      const stamps = getStamps("media_item", rows.map((itemRow) => itemRow.id));
+      const pass = passForPerson(actor);
+      const ceiling = pass.ceiling.library;
+      return rows.filter((itemRow) => {
+        try {
+          const item = itemFromRow(itemRow);
+          return bandAllows(actor, item) && !mediaItemLocked(actor, item) && (ceiling >= 4 || stampAllowed(stamps.get(item.id) ?? null, ceiling, pass.unrated.has("library")));
+        } catch { return false; }
+      }).length;
+    })();
   const shown = { ...source, root: source.root ? { ...source.root, path: "" } : null, archive: [], url: null, owner_person_id: null, provenance: "hub" };
   return { source: shown, item_count: readable, scanning: isScanning(row.id), last_scan: null };
 }

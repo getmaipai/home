@@ -7,6 +7,7 @@ import { mediaItems, mediaSources, people } from "@/db/schema";
 import { TestClient } from "./client";
 import { resetDb } from "./reset-db";
 import { __resetProgressForTests } from "@/lib/media/progress";
+import { stampMediaById } from "@/lib/filter/ratingsSweep";
 
 beforeEach(() => { resetDb(); __resetProgressForTests(); });
 
@@ -32,9 +33,13 @@ async function setup() {
   const item = (id: string, sourceId: string, bandOk: string, title = "Moon song", kind = "video") =>
     db.insert(mediaItems).values({ id, sourceId, kind, title, locRootId: sourceId, locPath: `${id}.mp4`, mediaType: "video/mp4", playable: "original", size: 100, bandOk, addedAt: now, createdAt: now, hlc: "1:0:aaaaaa", provenance: "test" }).run();
   item("media-safe000001", "msrc-library0001", "child");
+  stampMediaById("media-safe000001");
   item("media-adult00001", "msrc-library0001", "adult", "Late show");
   item("media-teen000001", "msrc-library0001", "teen", "Older show");
   item("media-feed000001", "msrc-feed00000001", "child", "Feed video");
+  stampMediaById("media-adult00001");
+  stampMediaById("media-teen000001");
+  stampMediaById("media-feed000001");
   return { owner, child, teen, guest };
 }
 
