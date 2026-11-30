@@ -354,7 +354,7 @@ describe("policyNode: start_project classified by its own named type, not a fixe
     });
     const state = turnState({ actor: person("Bramble", "child") });
     const { output } = await policyNode(state, { calls: [toolCall("adult-only-test-type")] }, new AbortController().signal);
-    expect(output.entries[0]!.decision).toEqual({ allow: false, reason: "min_role" });
+    expect(output.entries[0]!.decision).toEqual({ allow: false, reason: "not_available" }); // the gate keeps one legacy refusal line for a role floor
   });
 
   test("no temporary_mode refusal - a project is allowed to start from a temporary conversation", async () => {

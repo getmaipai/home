@@ -621,7 +621,8 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   text = await attachDocuments(actor, surface, conversation.id, turnId, text, opts.documentAttachments ?? [], !mayRetain("attachment", { temporary, band }) || opts.ephemeral === true);
   // CHAT-RESUME-02: keep the person's words on disk before the model starts.
   // Document turns already made this same row after validating their files.
-  if (!temporary && opts.ephemeral !== true && mayRetain("transcript", { temporary, band })
+  // A held (speculative) run writes nothing until the final transcript confirms it (STT-SMARTTURN-01).
+  if (!temporary && opts.ephemeral !== true && !opts.speculation && mayRetain("transcript", { temporary, band })
     && (opts.documentAttachments?.length ?? 0) === 0) {
     insertProvisionalTurn(actor, surface, conversation.id, turnId, rawUserText);
   }
