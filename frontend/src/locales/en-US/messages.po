@@ -388,6 +388,11 @@ msgid "{count, plural, one {Saving # face sample…} other {Saving # face sample
 msgstr "{count, plural, one {Saving # face sample…} other {Saving # face samples…}}"
 
 #. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:53
+msgid "{count} ads, {length} in all"
+msgstr "{count} ads, {length} in all"
+
+#. js-lingui-explicit-id
 #: src/shell/AlarmRinger.tsx:47
 msgid "{count} alarms"
 msgstr "{count} alarms"
@@ -2517,7 +2522,7 @@ msgid "api.error.grant_backup_self"
 msgstr "Admins cannot grant themselves backup restore access. Ask the owner to grant it."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:71
+#: src/shell/skip/AdDetailsSheet.tsx:80
 msgid "Ads found, not skipped. Tap for details"
 msgstr "Ads found, not skipped. Tap for details"
 
@@ -2527,7 +2532,7 @@ msgid "Ads skipped"
 msgstr "Ads skipped"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:71
+#: src/shell/skip/AdDetailsSheet.tsx:80
 msgid "Ads skipped. Tap for details"
 msgstr "Ads skipped. Tap for details"
 
@@ -5384,7 +5389,7 @@ msgid "Checking the picture. This can take a minute."
 msgstr "Checking the picture. This can take a minute."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:52
+#: src/shell/skip/AdDetailsSheet.tsx:61
 msgid "Checking this episode…"
 msgstr "Checking this episode…"
 
@@ -6069,7 +6074,7 @@ msgid "Claude Code · same key"
 msgstr "Claude Code · same key"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:53
+#: src/shell/skip/AdDetailsSheet.tsx:62
 msgid "Clean ads"
 msgstr "Clean ads"
 
@@ -18128,9 +18133,14 @@ msgid "No activity for {name} yet."
 msgstr "No activity for {name} yet."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:69
+#: src/shell/skip/AdDetailsSheet.tsx:78
 msgid "No ads found"
 msgstr "No ads found"
+
+#. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:52
+msgid "No ads found in this episode."
+msgstr "No ads found in this episode."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PodcastTimeSaved.tsx:23
@@ -18855,7 +18865,7 @@ msgid "Not running. Ready: {available}."
 msgstr "Not running. Ready: {available}."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:73
+#: src/shell/skip/AdDetailsSheet.tsx:82
 msgid "Not scanned for ads. Tap for details"
 msgstr "Not scanned for ads. Tap for details"
 
@@ -21303,12 +21313,12 @@ msgid "Play voice sample"
 msgstr "Play voice sample"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:55
+#: src/shell/skip/AdDetailsSheet.tsx:64
 msgid "Play with ads"
 msgstr "Play with ads"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:56
+#: src/shell/skip/AdDetailsSheet.tsx:65
 msgid "Play without ads"
 msgstr "Play without ads"
 
@@ -23856,7 +23866,7 @@ msgid "Scan this code with an authenticator app, then enter the 6-digit code it 
 msgstr "Scan this code with an authenticator app, then enter the 6-digit code it shows."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:67
+#: src/shell/skip/AdDetailsSheet.tsx:76
 msgid "Scanning for ads"
 msgstr "Scanning for ads"
 
@@ -30124,7 +30134,7 @@ msgstr "Trigger phrase, e.g. \"movie night\""
 #: src/shell/pages/MusicLibrary.tsx:183
 #: src/shell/pages/musicSongStatus.tsx:37
 #: src/shell/pages/settings/WebSearchSettings.tsx:103
-#: src/shell/skip/AdDetailsSheet.tsx:54
+#: src/shell/skip/AdDetailsSheet.tsx:63
 #: src/shell/skip/SkipPrepStatus.tsx:33
 msgid "Try again"
 msgstr "Try again"

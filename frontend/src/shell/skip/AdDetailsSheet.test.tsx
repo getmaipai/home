@@ -39,3 +39,11 @@ test("the broom opens a small menu with Clean ads and Play with ads, and no list
   expect(text).not.toContain("Not an ad");
   view.unmount();
 });
+
+test("the broom menu says the total ad time found", async () => {
+  globalThis.fetch = mock(async () => new Response(JSON.stringify({ state: "ready", ranges: [{ id: "a", startSec: 0, endSec: 60, kind: "ad", status: "auto" }, { id: "b", startSec: 100, endSec: 190, kind: "sponsor", status: "auto" }], watch: null, ad: { found_seconds: 150, will_skip_seconds: 0, skipped_seconds: 0, can_play_clean: true, can_analyse: false, duration_s: 600 } }), { status: 200 })) as unknown as typeof fetch;
+  const view = render(<QueryClientProvider client={new QueryClient()}><AdDetailsHost /></QueryClientProvider>);
+  await act(async () => { openAdDetails("ep2"); await new Promise((resolve) => setTimeout(resolve, 20)); });
+  expect(document.body.textContent ?? "").toContain("2 ads, 2 min 30 sec in all");
+  view.unmount();
+});

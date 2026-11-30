@@ -10,7 +10,7 @@ import { api } from "@/lib/api";
 import { useSkipPlan } from "./useSkipPlan";
 import { useSmoothProgress } from "./useSmoothProgress";
 import { PLAY_WITHOUT_ADS } from "./playSkip";
-import { skipWatchBusy, type SkipPlan, type SkipRange, type SkipWatch } from "./skipPlan";
+import { formatSkipDuration, skipWatchBusy, type SkipPlan, type SkipRange, type SkipWatch } from "./skipPlan";
 
 export const OPEN_AD_DETAILS = "podcast-ad-details";
 /** Opens the ad details sheet for an episode (the broom's tap). */
@@ -44,11 +44,20 @@ function AdMenu({ episodeId, at, onClose }: { episodeId: string; at: { x: number
     const refresh = () => { window.dispatchEvent(new CustomEvent("podcast-skip-plan-updated")); void queryClient.invalidateQueries({ queryKey: ["schema-binding"] }); };
     void run().catch(() => undefined).finally(() => { refresh(); for (const seconds of [2, 5, 10, 20, 40]) setTimeout(refresh, seconds * 1000); });
   };
+  // The total ad time found, in one line at the top; where the ads are is on the timeline.
+  const ads = plan ? adRangesOf(plan.ranges) : [];
+  const total = ads.reduce((sum, range) => sum + Math.max(0, range.endSec - range.startSec), 0);
+  const summary = !plan || skipWatchBusy(watch) ? null
+    : plan.state === "ready" || plan.state === "nothing_found"
+      ? ads.length === 0 ? i18n._({ id: "No ads found in this episode.", message: "No ads found in this episode." })
+        : i18n._({ id: "{count} ads, {length} in all", message: "{count} ads, {length} in all", values: { count: ads.length, length: formatSkipDuration(total) } })
+      : null;
   const play = (id: string) => { onClose(); void Promise.resolve(host?.onPlay(id, { kind: "podcast_episode" })).catch(() => undefined); };
   return (
     <DropdownMenu open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DropdownMenuTrigger asChild><span aria-hidden="true" style={{ position: "fixed", left: at.x, top: at.y, width: 1, height: 1, pointerEvents: "none" }} /></DropdownMenuTrigger>
       <DropdownMenuContent align="center" data-testid="ad-menu">
+        {summary ? <DropdownMenuItem disabled>{summary}</DropdownMenuItem> : null}
         {!plan ? <DropdownMenuItem disabled>{i18n._({ id: "Checking this episode…", message: "Checking this episode…" })}</DropdownMenuItem> : null}
         {plan?.ad?.can_analyse ? <DropdownMenuItem onSelect={() => startScan(() => api.analysePodcastEpisode(episodeId))}>{i18n._({ id: "Clean ads", message: "Clean ads" })}</DropdownMenuItem> : null}
         {watch?.phase === "failed" ? <DropdownMenuItem onSelect={() => startScan(() => api.retryPodcastSkip(episodeId))}>{i18n._({ id: "Try again", message: "Try again" })}</DropdownMenuItem> : null}
