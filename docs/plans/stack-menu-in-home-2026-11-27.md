@@ -97,3 +97,14 @@ The settings spec caps a page at 5 tabs and the home list at 9 pages, so the 14-
 ## Update 2026-11-27 (later): Stack-down card and Spanish done
 
 Every Stack tab now shows one "The Stack is not answering" card (the Stack's own sentence, then Check now) instead of its page when the Stack does not answer, and draws nothing until the Stack has answered once (fail closed). It is `apps/settings/stack/StackDown.tsx`: `withStackDown` wraps the Models, Styles, Monitor and Maintain views, and `stackDownProps` feeds the kit `StatusCard` rendered directly (rule 9, no Home wrapper); General uses the same props. All share one read, `/api/ai/stack/general`. The Stack admin menu needs no card: it is served by the Stack, so a Stack that is down serves no admin page. Spanish: the Stack section strings and the shared menu labels (they reach Home's catalog through `settingCopy.generated.ts` as `area.*`; commons holds no catalog, so no commons change or tag) are filled in `locales/es` by hand, flagged `needs-review`, because the translate script's Stack chat call answers 401 from this checkout. Previewed on a private hub at desktop and phone width with the Stack answer faked as down: the card shows on Monitor and Styles, wraps cleanly at 375 px.
+
+## Update 2026-11-30: the Health screen is a kit page and Home mounts it (NEEDS-ATTENTION-HOME-01)
+
+General used to say "The Stack is running and lists 2 to look at. Open the Stack admin to see them." with no urgency, and its count included
+good-to-know items. Now the Stack's `health` screen is the kit page `StackHealthPage` (`commons/ui` 0.5.840, spec 0.1.514). Home mounts it over
+a forwarder (`/api/stack/health`: the list, a fix and a snooze, adults only, one audit line per change) in two places: under the status line on
+General, and on Monitor. The status line says the worst first ("The Stack is running: 1 critical, 1 to look at"), and `/api/ai/stack/general`
+now returns `problems` (everything that is not good-to-know), `critical` and `info`. Each item shows its severity word, its message, its cause and
+its one fix; good-to-know items sit in a quiet list with Remind me tomorrow. A fix that opens a screen goes to the tab here when Home draws that
+screen (models, styles, drives, browser, licences, engines, connections, stack version, health) and to that screen in the Stack admin otherwise
+(Hardware and Computer updates are not drawn in Home yet). The Updates notice for a new Stack release is unchanged.

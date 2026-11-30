@@ -17,3 +17,7 @@ export function stubScreensOf(tab: string): StackScreen[] {
 
 export const screenLabel = (screen: StackScreen): string => areaText(screen.label);
 export const screenQuestion = (screen: StackScreen): string => areaText(screen.question);
+
+/** Screens whose page Home draws in its own Settings, Stack tabs (a kit page over a forwarder, or the engines console). Any other screen is opened in the Stack admin. */
+const HOME_DRAWS: ReadonlySet<string> = new Set(["models", "styles", "drives", "browser", "licences", "engines", "connections", "stack-version", "health"]);
+export const homeDrawsScreen = (id: string): boolean => HOME_DRAWS.has(id);

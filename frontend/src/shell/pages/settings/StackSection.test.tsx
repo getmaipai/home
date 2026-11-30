@@ -126,11 +126,32 @@ describe("General", () => {
     expect(view.queryByText("The Stack is running")).toBeNull();
   });
 
-  test("a Stack that lists problems says so and sends the person to the Stack admin", async () => {
-    const view = open(makePerson("owner"), "/settings/stack", { stackGeneral: { where: "another_computer", reachable: true, version: "0.4.2", problems: 2, reason: null } });
-    expect(await view.findByText("The Stack is running and lists 2 to look at")).toBeTruthy();
-    expect(view.getByText("The Stack is running and lists 2 to look at").closest("section")!.querySelector("svg")).not.toBeNull();
+  test("a Stack that lists problems says the worst first and lists each one with its severity, its message and its one fix", async () => {
+    const health = [
+      { code: "settings-restart.needed", severity: "warning", title: "A saved setting waits for a restart", text: "Restart the Stack.", cause: "Saved while running.", since: "2026-11-30T09:30:00.000Z", fix: { label: "Restart the Stack", action: "apply_settings" } },
+      { code: "care.alert.gpu-temp", severity: "critical", title: "The external graphics card is overheating", text: "It reads 93 C.", cause: "The fan may be stopped.", since: "2026-11-30T09:00:00.000Z", fix: { label: "Open Hardware", action: "open_screen", screen: "hardware" } },
+      { code: "os-updates.available", severity: "info", title: "7 operating system updates are waiting", text: "None are security fixes.", cause: "Found by the update check.", since: "2026-11-29T09:00:00.000Z", snoozable: true },
+    ];
+    const view = open(makePerson("owner"), "/settings/stack", { stackGeneral: { where: "another_computer", reachable: true, version: "0.4.2", problems: 2, critical: 1, info: 1, reason: null }, stackHealth: health });
+    expect(await view.findByText("The Stack is running: 1 critical, 1 to look at")).toBeTruthy();
+    expect(view.getByText("The Stack is running: 1 critical, 1 to look at").closest("section")!.querySelector("svg")).not.toBeNull();
+    const needs = await view.findByTestId("health-needs");
+    expect(Array.from(needs.querySelectorAll("li")).map((li) => li.getAttribute("data-severity"))).toEqual(["critical", "warning"]);
+    expect(within(needs).getByText("Critical")).toBeTruthy();
+    expect(within(needs).getByRole("button", { name: "Open Hardware" })).toBeTruthy();
+    expect(within(needs).getByRole("button", { name: "Restart the Stack" })).toBeTruthy();
+    const quiet = view.getByTestId("health-info");
+    expect(within(quiet).getByText("7 operating system updates are waiting")).toBeTruthy();
+    expect(within(quiet).getByRole("button", { name: "Remind me tomorrow" })).toBeTruthy();
     expect(view.getByText("Another computer, over your home network or tailnet")).toBeTruthy();
+  });
+
+  test("only good-to-know items keep the plain running card and show them in the quiet list", async () => {
+    const health = [{ code: "os-updates.available", severity: "info", title: "7 operating system updates are waiting", text: "None are security fixes.", cause: "Found by the update check.", since: "2026-11-29T09:00:00.000Z" }];
+    const view = open(makePerson("owner"), "/settings/stack", { stackGeneral: { where: "this_computer", reachable: true, version: "0.4.2", problems: 0, critical: 0, info: 1, reason: null }, stackHealth: health });
+    expect(await view.findByText("The Stack is running")).toBeTruthy();
+    expect(await view.findByTestId("health-info")).toBeTruthy();
+    expect(view.queryByTestId("health-needs")).toBeNull();
   });
 });
 

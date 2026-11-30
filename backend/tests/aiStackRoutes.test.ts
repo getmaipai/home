@@ -301,7 +301,7 @@ describe("the General tab's read (STACK-MENU-SYNC-01)", () => {
     const { client } = await admin();
     const res = await client.get("/api/ai/stack/general");
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ where: "this_computer", reachable: true, version: "0.4.2", problems: 1, reason: null });
+    expect(await res.json()).toEqual({ where: "this_computer", reachable: true, version: "0.4.2", problems: 1, critical: 0, info: 0, reason: null });
   });
   test("a Stack that does not answer is a plain answer with its sentence, never an error", async () => {
     const { client } = await admin();

@@ -14,6 +14,8 @@ export interface StackGeneralView {
   reachable: boolean;
   version: string | null;
   problems: number | null;
+  critical: number | null;
+  info: number | null;
   reason: string | null;
 }
 

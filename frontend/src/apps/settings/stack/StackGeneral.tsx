@@ -8,6 +8,8 @@ import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { Button } from "@maipai/ui/src/ui/button";
 import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
 import { stackAdminButton, stackAdminHelp, useStackAdminLink } from "@/apps/settings/StackAdminLink";
+import { healthLine } from "@maipai/ui/src/stack/StackHealthPage";
+import { StackHealthPanel } from "@/apps/settings/stack/StackHealthPanel";
 import { StackUsage } from "@/apps/settings/stack/StackUsage";
 import { readStackGeneral, STACK_GENERAL_KEY, stackDownProps } from "@/apps/settings/stack/StackDown";
 import type { SettingsViewProps } from "@/shell/pages/settings/settingsViews";
@@ -32,8 +34,9 @@ export function StackGeneral({ person }: SettingsViewProps) {
       {!data.reachable
         ? <StatusCard {...stackDownProps({ reason: data.reason, onCheck: checkNow })} />
         : data.problems
-          ? <StatusCard kind="attention" textStyle="status" title={i18n._({ id: "The Stack is running and lists {count} to look at", message: "The Stack is running and lists {count} to look at", values: { count: data.problems } })} line={i18n._({ id: "Open the Stack admin to see them.", message: "Open the Stack admin to see them." })} />
+          ? <StatusCard kind={data.critical ? "problem" : "attention"} textStyle="status" title={i18n._({ id: "The Stack is running: {line}", message: "The Stack is running: {line}", values: { line: healthLine({ critical: data.critical ?? 0, needs: data.problems }) } })} line={i18n._({ id: "What each one is, and how to fix it, is listed below.", message: "What each one is, and how to fix it, is listed below." })} />
           : <StatusCard kind="done" textStyle="status" title={i18n._({ id: "The Stack is running", message: "The Stack is running" })} />}
+      {data.reachable && (data.problems || data.info) ? <StackHealthPanel /> : null}
       <ItemGroup variant="card">
         <Item size="setting">
           <ItemContent>

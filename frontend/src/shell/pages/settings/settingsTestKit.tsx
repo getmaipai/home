@@ -47,7 +47,7 @@ export interface HomeFixture {
   restore: () => void;
 }
 
-export function mockHome({ robots = false, robotsEnabled = robots, wakeword = false, hasChild = false, setupChecklist = [], pinnedApps, stackGeneral = { where: "this_computer", reachable: true, version: "0.4.2", problems: 0, reason: null }, apps, extraKeys = [], places = [], attention = { items: [], areas: {} } }: { apps?: unknown[]; extraKeys?: SettingsKey[]; places?: Array<Record<string, unknown>>; robots?: boolean; robotsEnabled?: boolean; wakeword?: boolean; hasChild?: boolean; setupChecklist?: Array<{ id: string; title: string; reason: string; done: boolean; open: { label: string; href: string } }>; pinnedApps?: string[]; stackGeneral?: Record<string, unknown>; attention?: { items: Array<{ id: string; kind: "problem" | "missing" | "not_set_up"; area: string; title: string; line: string; action: { label: string; href: string } }>; areas: Record<string, { state: "ok" | "missing" | "problem" | "off" | "not_set_up"; summary: string }> } } = {}): HomeFixture {
+export function mockHome({ robots = false, robotsEnabled = robots, wakeword = false, hasChild = false, setupChecklist = [], pinnedApps, stackGeneral = { where: "this_computer", reachable: true, version: "0.4.2", problems: 0, critical: 0, info: 0, reason: null }, stackHealth = [], apps, extraKeys = [], places = [], attention = { items: [], areas: {} } }: { apps?: unknown[]; extraKeys?: SettingsKey[]; places?: Array<Record<string, unknown>>; robots?: boolean; robotsEnabled?: boolean; wakeword?: boolean; hasChild?: boolean; setupChecklist?: Array<{ id: string; title: string; reason: string; done: boolean; open: { label: string; href: string } }>; pinnedApps?: string[]; stackGeneral?: Record<string, unknown>; stackHealth?: Array<Record<string, unknown>>; attention?: { items: Array<{ id: string; kind: "problem" | "missing" | "not_set_up"; area: string; title: string; line: string; action: { label: string; href: string } }>; areas: Record<string, { state: "ok" | "missing" | "problem" | "off" | "not_set_up"; summary: string }> } } = {}): HomeFixture {
   const original = globalThis.fetch;
   const requests: string[] = [];
   const scopes: string[] = [];
@@ -100,6 +100,7 @@ export function mockHome({ robots = false, robotsEnabled = robots, wakeword = fa
     if (route.endsWith("/api/ai/stack/components")) return Promise.resolve(Response.json({ components: [{ id: "nova-8b", label: "Nova 8B", kind: "model" }] }));
     if (route.endsWith("/api/ai/stack/choices")) return Promise.resolve(Response.json({ categories: [{ role: "chat" }, { role: "image" }, { role: "tts" }] }));
     if (route.endsWith("/api/ai/stack/general")) return Promise.resolve(Response.json(stackGeneral));
+    if (route.endsWith("/api/stack/health")) return Promise.resolve(Response.json({ health: stackHealth }));
     if (route.endsWith("/api/ai/stack/migration")) return Promise.resolve(Response.json({ done: true, done_at: "2026-11-22T00:00:00.000Z", accepted: 0, refused: [], dismissed: true }));
     if (route.endsWith("/api/engine-link/credentials")) return Promise.resolve(Response.json({ paired: false }));
     if (route.endsWith("/api/search/web")) return Promise.resolve(Response.json({ address: "", works: null, stackOwned: false, sources: ["ddgs"], ddgsReady: true }));
