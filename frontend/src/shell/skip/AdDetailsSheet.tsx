@@ -3,7 +3,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { i18n } from "@lingui/core";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuTrigger } from "@maipai/ui/src/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@maipai/ui/src/ui/dropdown-menu";
+import { Switch } from "@maipai/ui/src/ui/switch";
 import { EpisodeMarks, type EpisodeMark } from "@maipai/ui/src/primitives/EpisodeRow";
 import { api } from "@/lib/api";
 import { useSkipPlan } from "./useSkipPlan";
@@ -67,7 +68,9 @@ function AdMenu({ episodeId, at, onClose }: { episodeId: string; at: Box; onClos
     : plan.state === "ready" || plan.state === "nothing_found"
       ? i18n._({ id: "{count} ads found", message: "{count} ads found", values: { count: ads.length } }) + (ads.length > 0 ? ` · ${minutes(total)}` : "")
       : i18n._({ id: "Not scanned for ads", message: "Not scanned for ads" });
+  const [offNow, setOffNow] = useState<boolean | null>(null);
   const episodeOff = plan?.local?.off === true;
+  const skipOff = offNow ?? episodeOff;
   const hasAds = !!plan && (plan.state === "ready" || plan.state === "nothing_found") && ads.length > 0;
   const setSkipping = async (off: boolean) => {
     try { await api.setPodcastEpisodeSkip(episodeId, { off }); } catch { return; }
@@ -80,7 +83,14 @@ function AdMenu({ episodeId, at, onClose }: { episodeId: string; at: Box; onClos
       <DropdownMenuContent align="end" data-testid="ad-menu">
         {/* A fixed width, so the menu keeps its size whatever the status line says. */}
         <div className="w-44">
-          {hasAds ? <DropdownMenuCheckboxItem checked={!episodeOff} onCheckedChange={(on) => { onClose(); void setSkipping(!on); }}>{i18n._({ id: "Skip ads", message: "Skip ads" })}</DropdownMenuCheckboxItem> : null}
+          {hasAds ? (
+            <DropdownMenuItem onSelect={(event) => { event.preventDefault(); const off = !skipOff; setOffNow(off); void setSkipping(off); }}>
+              <span className="flex w-full items-center justify-between gap-3">
+                <span>{i18n._({ id: "Skip ads", message: "Skip ads" })}</span>
+                <span className="pointer-events-none" aria-hidden="true"><Switch size="sm" checked={!skipOff} tabIndex={-1} /></span>
+              </span>
+            </DropdownMenuItem>
+          ) : null}
           {plan?.ad?.can_analyse ? <DropdownMenuItem onSelect={() => startScan(() => api.analysePodcastEpisode(episodeId))}>{i18n._({ id: "Clean ads", message: "Clean ads" })}</DropdownMenuItem> : null}
           {watch?.phase === "failed" ? <DropdownMenuItem onSelect={() => startScan(() => api.retryPodcastSkip(episodeId))}>{i18n._({ id: "Try again", message: "Try again" })}</DropdownMenuItem> : null}
           {/* What is happening, small and italic at the bottom. */}
