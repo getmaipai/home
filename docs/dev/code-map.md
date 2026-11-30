@@ -64,6 +64,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/packages/elements/pages/props.json` | elements | Props |
 | `backend/packages/elements/pages/rename.json` | elements | Rename |
 | `backend/packages/elements/pages/search.json` | elements | Search |
+| `backend/packages/image/pages/collection.json` | image | Collection |
 | `backend/packages/image/pages/collections.json` | image | Collections |
 | `backend/packages/image/pages/combine.json` | image | Combine pictures |
 | `backend/packages/image/pages/create.json` | image | Image |
@@ -793,6 +794,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/imageSimilarity/geometry.ts` | MIN_INLIERS, MIN_AGREEMENT, __setOpencvLoaderForTests, warmGeometry, geometricFeatures, verifyPair |
 | `backend/src/lib/imageSimilarity/index.ts` | compare |
 | `backend/src/lib/imageUpload.ts` | MAX_CHAT_IMAGE_PIXELS, MAX_CHAT_IMAGE_EDGE, cleanChatImage, chatImageThumbnail, cleanChatImageFile |
+| `backend/src/lib/images/collections.ts` | imageCollections, createImageCollection, addPictureToCollection, removePictureFromCollection, reorderImageCollection, renameImageCollection |
 | `backend/src/lib/imaging/backdrop.ts` | compositeOnNeutral, borderLooksKeyed, cutOutBackground |
 | `backend/src/lib/imaging/crop.ts` | cropToFrame |
 | `backend/src/lib/imaging/fill.ts` | planFillCutOff |
