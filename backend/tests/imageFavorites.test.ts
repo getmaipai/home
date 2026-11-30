@@ -26,3 +26,13 @@ test("Image Favorites lists only the pictures the person hearted, and the heart 
   const rows = imageAppData(row, "favorites", {}) as Array<{ id: string }>;
   expect(rows.map((item) => item.id)).toEqual(["img-b"]);
 });
+
+test("Save to cast is allowed on the image app, wired on the reference, and answers 'gone' for a picture that is not the person's", async () => {
+  const { row, client } = await owner();
+  expect(appRouteAllowed(row, "image", "actions", "save-to-cast")).toBe(true);
+  const res = await client.post("/api/plugins/image/actions/save-to-cast", { reference: "file-not-mine" });
+  expect(res.status).toBe(404);
+  expect(((await res.json()) as { code: string }).code).toBe("gone");
+  const { readFileSync } = await import("node:fs");
+  expect(readFileSync(new URL("../packages/image/pages/create.json", import.meta.url), "utf8")).toContain("/api/plugins/image/actions/save-to-cast");
+});

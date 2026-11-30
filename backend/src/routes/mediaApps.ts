@@ -17,6 +17,7 @@ import { requireAuth } from "@/middleware/auth";
 import { getCookie } from "hono/cookie";
 import type { Context } from "hono";
 import { hashSessionToken } from "@/lib/session";
+import { CHARACTER_NAME_MAX, saveCharacterFromPicture } from "@/lib/characterFromPicture";
 import "@/lib/media/podcastApp"; // registers the Podcasts data ids and item view with the shared host
 import "@/lib/media/musicApp"; // registers the Music lyrics fields with the shared host
 import "@/lib/media/videoCreateApp"; // registers Videos' Create data ids (recipes, making, creations)
@@ -675,7 +676,7 @@ export const mediaAppRoutes: ReadonlyArray<{ id: MediaAppId; routes: ReturnType<
  */
 export function createImageAppRoutes() {
   const routes = apiRouter();
-  gateMediaApp(routes, "image", ["/actions/make", "/actions/op", "/actions/op-apply", "/actions/studio-run", "/actions/studio-comment", "/actions/studio-apply", "/actions/studio-markup", "/actions/studio-reference", "/actions/favorite", "/actions/cancel", "/actions/retry", "/actions/delete"]);
+  gateMediaApp(routes, "image", ["/actions/make", "/actions/op", "/actions/op-apply", "/actions/studio-run", "/actions/studio-comment", "/actions/studio-apply", "/actions/studio-markup", "/actions/studio-reference", "/actions/favorite", "/actions/save-to-cast", "/actions/cancel", "/actions/retry", "/actions/delete"]);
   routes.post("/actions/make", requireAuth, async (c, next) => {
     const person = c.get("person");
     if (!appRouteAllowed(person, "image", "actions", "make")) return next();
@@ -705,6 +706,19 @@ export function createImageAppRoutes() {
       const mapped = error instanceof ImageEditError ? error : editErrorFrom(error);
       return c.json({ error: mapped.message, code: mapped.code }, mapped.status as never);
     }
+  });
+  // The reference grid's "Save to cast" (hover on a reference): the picture becomes a cast member named after its Library name. The name rule, the age and
+  // surface gates and the look capture are the same as the Library's own Save as character (saveCharacterFromPicture).
+  routes.post("/actions/save-to-cast", requireAuth, async (c, next) => {
+    const person = c.get("person");
+    if (!appRouteAllowed(person, "image", "actions", "save-to-cast")) return next();
+    const body = await jsonBody(c);
+    const id = typeof body.reference === "string" ? body.reference.split(",")[0]! : "";
+    const file = id !== "" ? listLibrary(person, { type: "image", sort: "newest", limit: 60 }).items.find((item) => item.id === id) : undefined;
+    if (!file) return c.json({ error: "That picture isn't available any more.", code: "gone" }, 404);
+    const name = (file.name || "Reference").replace(/\.[a-z0-9]{2,4}$/i, "").trim().slice(0, CHARACTER_NAME_MAX) || "Reference";
+    const saved = await saveCharacterFromPicture(person, { fileId: id, name });
+    return saved.ok ? c.json({ ok: true as const, line: saved.line }, 200) : c.json({ error: saved.line, code: "refused" }, saved.status as never);
   });
   routes.post("/actions/favorite", requireAuth, async (c, next) => {
     const person = c.get("person");
