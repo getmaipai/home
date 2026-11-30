@@ -599,6 +599,14 @@ registerMediaAppData("video", (person, dataId, params) => {
     // pick from while none is open (no rows once one is, so the shelf under the Studio is not drawn).
     // The Edit page: one tile per tool page (design spec 1.3).
     case "edit-tools": return EDIT_TOOL_ROWS.map((row) => ({ ...row }));
+    // Settings > Engine: the video maker's state and the levels this person is offered, with the plain line each level carries on Create.
+    case "settings-engine": {
+      const tiers = ((videoTierSegment(person)?.tiers as Array<{ id: string; label: string; hint?: string }> | undefined) ?? [{ id: "standard", label: "Standard", hint: "Fast." }]);
+      return [
+        { id: "maker", title: "Video maker", subtitle: peekVideoEngineStatus() !== null ? "Ready on this home computer." : "Not ready yet. Check the Stack page, then try again." },
+        ...tiers.map((tier) => ({ id: tier.id, title: tier.label, subtitle: (tier.hint ?? "").length > 8 ? tier.hint! : `${tier.hint ?? tier.label}. Pick it when you make a clip.` })),
+      ];
+    }
     case "studio": return studioRows(person, params.id);
     case "studio-header": return studioHeaderRows(person, params.id);
     case "studio-picker": return params.id && !params.id.startsWith("$") ? [] : clipRows(person, "all", 60);

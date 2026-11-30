@@ -108,6 +108,17 @@ export function imageAppData(person: PersonRow, dataId: string, body: unknown): 
     const hearted = favoriteFileIds(person, items.map((item) => item.id));
     return items.filter((item) => hearted.has(item.id)).map((item) => ({ ...item, favorite: true }));
   }
+  // Settings > Engine: the picture maker's state and each level with the time it usually takes on this home computer (this hub's own finished pictures).
+  if (dataId === "settings-engine") {
+    const ready = peekPictureEngineStatus() !== null;
+    const level = (id: "standard" | "boost" | "max", title: string, fallback: string) => ({ id, title, subtitle: typicalWait(levelWaitMs(id)) ?? fallback });
+    return [
+      { id: "maker", title: "Picture maker", subtitle: ready ? "Ready on this home computer." : "Not ready yet. Check the Stack page, then try again." },
+      level("standard", "Standard", "Fast. Not enough pictures yet to say how long."),
+      level("boost", "Boost", "More detail. Not enough pictures yet to say how long."),
+      level("max", "Max", "Best quality. Not enough pictures yet to say how long."),
+    ];
+  }
   // IMG-STUDIO-02: the Studio page. `studio` is the opened picture (one row, empty until a picture is chosen), `studio-tools` the registry's extra operations
   // for it, `studio-picker` the person's own pictures to choose from.
   const input = body && typeof body === "object" ? body as Record<string, unknown> : {};

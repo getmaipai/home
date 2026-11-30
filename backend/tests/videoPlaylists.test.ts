@@ -230,7 +230,9 @@ describe("channels, suggestions, history and the saved sort", () => {
 
 describe("the Videos pages", () => {
   const actionsOf = (node: Row): string[] => (node.row_actions ?? []).map((a: { label: string }) => a.label);
-  const shelves = (page: string): Row[] => (pageOf(page).body as Row[]).filter((n) => n.type === "media_shelf");
+  // The Library page keeps its lists as tabs (design spec 1.3): read the shelves of every tab in order.
+  const flatTabs = (body: Row[]): Row[] => body.flatMap((n) => n.type === "tabs" ? (n.tabs as Array<{ body: Row[] }>).flatMap((tab) => flatTabs(tab.body)) : [n]);
+  const shelves = (page: string): Row[] => flatTabs(pageOf(page).body as Row[]).filter((n) => n.type === "media_shelf");
 
   test("Save and Share are on the index, library, search, history, channel and playlist cards within three actions", () => {
     for (const page of ["index", "library", "search", "history", "liked", "watch-later", "channel", "playlist"]) {
@@ -251,7 +253,7 @@ describe("the Videos pages", () => {
     }
   });
 
-  test("playlists, channels and suggestions are wired: manifest pages, sidebar, reorder, avatar strip and search.suggest", () => {
+  test("playlists, channels and suggestions are wired: manifest pages, sidebar, reorder, avatar strip and search.suggest", async () => {
     const ids = manifest.contributes.pages.map((p: { id: string }) => p.id);
     for (const id of ["playlists", "playlist", "channel"]) expect(ids).toContain(id);
     // Playlists is a tab of the Library page (design spec 1.3); its own page stays as a hidden link.

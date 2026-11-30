@@ -208,6 +208,10 @@
       {
         "id": "studio-picker",
         "rows": "list"
+      },
+      {
+        "id": "settings-engine",
+        "rows": "list"
       }
     ],
     "header": {

@@ -12,9 +12,22 @@
           "label": "Engine",
           "body": [
             {
-              "type": "empty_state",
-              "icon": "cpu",
-              "text": "Clips are made on this home computer. Pick Standard, Boost or Max for each clip when you make it."
+              "type": "list",
+              "bind": {
+                "source": "package",
+                "path": "recipes",
+                "params": {
+                  "scope": "settings-engine"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{subtitle}",
+              "empty_state": {
+                "type": "empty_state",
+                "icon": "cpu",
+                "text": "The video maker is not reporting yet."
+              }
             }
           ]
         },
