@@ -5,7 +5,7 @@ import { composeShotPrompt, sameShotFourLights, validatePalette, type ShotCard }
 import type { PersonRow } from "@/types";
 
 const actor = { id: "person-adult", role: "adult" } as PersonRow;
-const groupCounts = [["camera", 7], ["lens", 4], ["focal", 6], ["aperture", 4], ["framing", 9], ["light", 9], ["film_stock", 6], ["look", 8], ["grade", 7]] as const;
+const groupCounts = [["camera", 7], ["lens", 4], ["focal", 6], ["aperture", 4], ["framing", 9], ["light", 12], ["film_stock", 6], ["look", 8], ["grade", 7]] as const;
 
 describe("shot card data", () => {
   test("all groups have the requested counts and records pass the media template schema", () => {

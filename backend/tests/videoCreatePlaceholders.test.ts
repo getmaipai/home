@@ -18,23 +18,16 @@ function find(value: unknown, pick: (node: Node) => boolean): Node | undefined {
   return undefined;
 }
 
-test("video Create shows two quiet icon-only placeholder chips (Resolution, Enhance) that are never sent and never push the bar past 16 chips", async () => {
+test("video Create's two Details chips (Atmosphere, Pace and feeling) are quiet, off by default and fit within 16 chips", async () => {
   const { row } = await owner();
   const page = getAppPage(row, "video", "create");
   expect(page.ok).toBe(true);
   if (!page.ok) return;
-  const bar = find(page.value, (node) => node.type === "prompt_bar") as { chips: Array<{ state: string; group?: string; icon?: string; icon_only?: boolean; options: Array<{ value: string; label: string; note?: string }> }>; submit: { call: { args: Record<string, unknown> } } };
+  const bar = find(page.value, (node) => node.type === "prompt_bar") as { chips: Array<{ state: string; group?: string; icon?: string; default?: string; options: Array<{ value: string; label: string }> }> };
   expect(bar.chips.length).toBeLessThanOrEqual(16);
-  const placeholders = bar.chips.filter((chip) => chip.group === "Advanced");
-  expect(placeholders.map((chip) => chip.state)).toEqual(["adv_resolution", "adv_enhance"]);
-  for (const chip of placeholders) {
-    expect(chip.icon_only).not.toBe(true); // rows inside the popover need their name and value visible
-    expect(typeof chip.icon).toBe("string");
-    expect(chip.options.length).toBeGreaterThanOrEqual(1);
-    expect(chip.options[0]!.note).toBeTruthy();
-    expect(JSON.stringify(chip)).not.toMatch(/coming soon/i);
-    expect(JSON.stringify(bar.submit)).not.toContain(chip.state);
-  }
+  const details = bar.chips.filter((chip) => chip.group === "Details");
+  expect(details.map((chip) => chip.state)).toEqual(["card_atmosphere", "card_pace"]);
+  for (const chip of details) { expect(chip.default).toBe("none"); expect(chip.options[0]).toEqual({ value: "none", label: "None" }); expect(typeof chip.icon).toBe("string"); }
   // the real controls are still there
   for (const state of ["seconds", "takes", "look", "camera", "template"]) expect(bar.chips.some((chip) => chip.state === state), state).toBe(true);
 });

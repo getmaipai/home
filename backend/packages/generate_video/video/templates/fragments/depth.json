@@ -1,0 +1,80 @@
+[
+  {
+    "id": "mtpl-shotdepthshallow",
+    "kind": "fragment",
+    "group": "depth",
+    "title": "Shallow focus",
+    "summary": "The background is softly blurred.",
+    "category": "video",
+    "audience": "all-ages",
+    "prompt": "shallow focus, background softly blurred",
+    "references": [],
+    "styles": [],
+    "aspect": null,
+    "transparent": false,
+    "provenance": "MaiPai detail library (DETAIL-LIB-01), wording written for MaiPai 2026-11-30",
+    "created_at": "2026-11-30T12:00:00Z",
+    "updated_at": "2026-11-30T12:00:00Z",
+    "hlc": "1795800000925:925:maipai01",
+    "auto": {
+      "when": "close_up"
+    }
+  },
+  {
+    "id": "mtpl-shotdepthdeep",
+    "kind": "fragment",
+    "group": "depth",
+    "title": "Deep focus",
+    "summary": "Sharp from front to back.",
+    "category": "video",
+    "audience": "all-ages",
+    "prompt": "deep focus, the room is sharp from front to back",
+    "references": [],
+    "styles": [],
+    "aspect": null,
+    "transparent": false,
+    "provenance": "MaiPai detail library (DETAIL-LIB-01), wording written for MaiPai 2026-11-30",
+    "created_at": "2026-11-30T12:00:00Z",
+    "updated_at": "2026-11-30T12:00:00Z",
+    "hlc": "1795800000926:926:maipai01",
+    "auto": {
+      "when": "establishing"
+    }
+  },
+  {
+    "id": "mtpl-shotdepthforeground",
+    "kind": "fragment",
+    "group": "depth",
+    "title": "Soft foreground",
+    "summary": "A blurred foreground frames the subject.",
+    "category": "video",
+    "audience": "all-ages",
+    "prompt": "soft blurred foreground framing the subject",
+    "references": [],
+    "styles": [],
+    "aspect": null,
+    "transparent": false,
+    "provenance": "MaiPai detail library (DETAIL-LIB-01), wording written for MaiPai 2026-11-30",
+    "created_at": "2026-11-30T12:00:00Z",
+    "updated_at": "2026-11-30T12:00:00Z",
+    "hlc": "1795800000927:927:maipai01"
+  },
+  {
+    "id": "mtpl-shotdepthrack",
+    "kind": "fragment",
+    "group": "depth",
+    "title": "Focus shift",
+    "summary": "Focus moves from the hand to the face.",
+    "category": "video",
+    "audience": "all-ages",
+    "prompt": "focus slowly shifts from the hand to the face",
+    "references": [],
+    "styles": [],
+    "aspect": null,
+    "transparent": false,
+    "provenance": "MaiPai detail library (DETAIL-LIB-01), wording written for MaiPai 2026-11-30",
+    "created_at": "2026-11-30T12:00:00Z",
+    "updated_at": "2026-11-30T12:00:00Z",
+    "hlc": "1795800000928:928:maipai01"
+  }
+]

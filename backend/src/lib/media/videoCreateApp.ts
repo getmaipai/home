@@ -155,11 +155,11 @@ export function videoTimeLine(tier: "standard" | "boost" | "max", seconds: numbe
   return (engine ? `${time} · ${engine}` : time).slice(0, 80);
 }
 
-/** The kit page schema allows at most 16 chips on a prompt bar. When styles, characters and strength all show beside the seven shot cards the set is over, so the shot cards give way first (Grade, then Film stock, then Light, then any other card). The quiet "Advanced" placeholder chips are kept: only if the rest still does not fit does the tail of the non-Advanced chips get dropped. */
+/** The kit page schema allows at most 16 chips on a prompt bar. When styles, characters and strength all show beside the seven shot cards the set is over, so the shot cards give way first (Grade, then Film stock, then the two Details chips, then Light, then any other card). The quiet "Advanced" placeholder chips are kept: only if the rest still does not fit does the tail of the non-Advanced chips get dropped. */
 export function capChips(chips: Array<Record<string, unknown>>, max = 16): Array<Record<string, unknown>> {
   const out = [...chips];
   const drop = (chip: Record<string, unknown>): boolean => typeof chip.state === "string" && chip.state.startsWith("card_");
-  for (const state of ["card_grade", "card_film_stock", "card_light"]) {
+  for (const state of ["card_grade", "card_film_stock", "card_pace", "card_atmosphere", "card_light"]) {
     if (out.length <= max) break;
     const at = out.findIndex((chip) => chip.state === state);
     if (at >= 0) out.splice(at, 1);
@@ -226,9 +226,6 @@ registerAppPageFill("video", "create", (person, page) => {
     // VIDEO-LORA-09: Styles, Characters and Strength join the Style popover; the person's own access and the Stack's LoRA report decide what shows and when it is disabled.
     ...styleChips({ person, engine: peekVideoEngineStatus(), offered: ((videoTierSegment(person)?.tiers as Array<{ id: StyleTier }> | undefined)?.map((t) => t.id)) ?? ["standard"] }),
     ...shotCardChips(person),
-    // VIDEO-CREATE-02 placeholders: quiet icon-only chips in one Advanced group. They show what is coming without saying so, and their states never ride in the submit arguments.
-    { state: "adv_resolution", label: "Resolution", group: "Advanced", icon: "monitor", presentation: "popover", default: "auto", quiet_value: "auto", options: [{ value: "auto", label: "Automatic", note: "Set by the quality level and the Shape chip." }] },
-    { state: "adv_enhance", label: "Enhance", group: "Advanced", icon: "sparkles", presentation: "popover", default: "auto", quiet_value: "auto", options: [{ value: "auto", label: "Automatic", note: "Your words are used as written." }] },
   ];
   // A short list of plain choices opens as tiles inside the popover, so the choices are visible at once (a dropdown inside a popover looks empty).
   bar.chips = capChips(allChips as Array<Record<string, unknown>>).map((chip) => chip.presentation === "popover" && chip.variant === undefined && chip.kind !== "slider" && Array.isArray(chip.options) && chip.options.length <= 12 ? { ...chip, variant: "tiles" } : chip);
@@ -317,10 +314,16 @@ registerAppPageFill("video", "talking-avatar", (person, page) => {
 /** CREATOR-20b: the Video composer reads the all-ages shot-card vocabulary from the fragment catalog. */
 function shotCardChips(person: PersonRow): Array<Record<string, unknown>> {
   // The kit page schema allows at most 16 chips on a prompt bar.
-  const groups = [["framing", "Framing"], ["camera", "Camera"], ["lens", "Lens"], ["light", "Light"], ["film_stock", "Film stock"], ["look", "Look"], ["grade", "Grade"]] as const;
-  return groups.flatMap(([group, label]) => {
-    const rows = listFragments({ actor: person, group });
-    return rows.length ? [{ state: `card_${group}`, label, group: "Shot", icon: "camera", icon_only: true, presentation: "popover", default: "none", quiet_value: "none", options: [{ value: "none", label: "None" }, ...rows.map((row) => ({ value: row.id, label: row.title }))] }] : [];
+  // DETAIL-LIB-01: related groups share one chip so the bar stays inside the cap: Light also lists Time of day, Lens also lists Depth (focus), and two Details chips
+  // (Atmosphere: air, hair, atmosphere, texture; Pace: pace, feeling). None is on by default; the shared prompt writer adds the automatic ones.
+  const groups: Array<[string, string, string[], string, string]> = [
+    ["framing", "Framing", ["framing"], "Shot", "camera"], ["camera", "Camera", ["camera"], "Shot", "camera"], ["lens", "Lens", ["lens", "depth"], "Shot", "camera"], ["light", "Light", ["light", "time_of_day"], "Shot", "camera"],
+    ["film_stock", "Film stock", ["film_stock"], "Shot", "camera"], ["look", "Look", ["look"], "Shot", "camera"], ["grade", "Grade", ["grade"], "Shot", "camera"],
+    ["atmosphere", "Atmosphere", ["air", "hair", "atmosphere", "texture"], "Details", "wind"], ["pace", "Pace and feeling", ["pace", "feeling"], "Details", "footprints"],
+  ];
+  return groups.flatMap(([state, label, sources, group, icon]) => {
+    const rows = sources.flatMap((source) => listFragments({ actor: person, group: source as never }));
+    return rows.length ? [{ state: `card_${state}`, label, group, icon, icon_only: true, presentation: "popover", default: "none", quiet_value: "none", options: [{ value: "none", label: "None" }, ...rows.map((row) => ({ value: row.id, label: row.title }))] }] : [];
   });
 }
 

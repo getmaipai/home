@@ -18,7 +18,7 @@ describe("Video shot card chips", () => {
     expect(page.ok).toBe(true);
     if (!page.ok) return;
     const bar = ((page.value as { body: Array<{ type: string; chips?: Array<{ state: string; label: string; group: string; icon: string; options: Array<{ value: string; label: string }> }> }> }).body.flatMap((n: any) => n.type === "split_view" ? [...n.aside, ...n.main.flatMap((m: any) => m.type === "tabs" ? m.tabs[0].body : [m])] : [n]) as any[]).find((item: any) => item.type === "prompt_bar") as { chips: Array<AnyChip & { options: Array<{ value: string | number; label: string; icon?: string }> }> };
-    const expected = { framing: ["Framing", 9], camera: ["Camera", 7], lens: ["Lens", 4], light: ["Light", 9], film_stock: ["Film stock", 6], look: ["Look", 8], grade: ["Grade", 7] } as const;
+    const expected = { framing: ["Framing", 9], camera: ["Camera", 7], lens: ["Lens", 8], light: ["Light", 17], film_stock: ["Film stock", 6], look: ["Look", 8], grade: ["Grade", 7] } as const;
     for (const [group, count] of Object.entries(expected)) {
       const chip = bar.chips!.find((item) => item.state === `card_${group}`)!;
       expect(chip.label).toBe(count[0]);
@@ -27,7 +27,7 @@ describe("Video shot card chips", () => {
       expect(chip.options[0]).toEqual({ value: "none", label: "None" });
       expect(chip.options.slice(1)).toHaveLength(count[1]);
     }
-    expect(bar.chips!.filter((item) => item.state.startsWith("card_")).length).toBe(Object.keys(expected).length);
+    expect(bar.chips!.filter((item) => item.state.startsWith("card_") && item.group === "Shot").length).toBe(Object.keys(expected).length);
     expect(bar.chips!.length).toBeLessThanOrEqual(16); // the kit page schema's limit
   });
 

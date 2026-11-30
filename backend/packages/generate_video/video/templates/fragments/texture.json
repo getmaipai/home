@@ -1,0 +1,83 @@
+[
+  {
+    "id": "mtpl-shottexturehandmetal",
+    "kind": "fragment",
+    "group": "texture",
+    "title": "Hand on metal",
+    "summary": "A weathered hand on smooth dusty metal.",
+    "category": "video",
+    "audience": "all-ages",
+    "prompt": "a weathered hand resting on smooth dusty metal",
+    "references": [],
+    "styles": [],
+    "aspect": null,
+    "transparent": false,
+    "provenance": "MaiPai detail library (DETAIL-LIB-01), wording written for MaiPai 2026-11-30",
+    "created_at": "2026-11-30T12:00:00Z",
+    "updated_at": "2026-11-30T12:00:00Z",
+    "hlc": "1795800000921:921:maipai01",
+    "auto": {
+      "when": "two_materials"
+    }
+  },
+  {
+    "id": "mtpl-shottextureskinwood",
+    "kind": "fragment",
+    "group": "texture",
+    "title": "Skin and wood",
+    "summary": "Fine skin texture against rough wood.",
+    "category": "video",
+    "audience": "all-ages",
+    "prompt": "fine skin texture against rough wood",
+    "references": [],
+    "styles": [],
+    "aspect": null,
+    "transparent": false,
+    "provenance": "MaiPai detail library (DETAIL-LIB-01), wording written for MaiPai 2026-11-30",
+    "created_at": "2026-11-30T12:00:00Z",
+    "updated_at": "2026-11-30T12:00:00Z",
+    "hlc": "1795800000922:922:maipai01",
+    "auto": {
+      "when": "two_materials"
+    }
+  },
+  {
+    "id": "mtpl-shottexturefabricsteel",
+    "kind": "fragment",
+    "group": "texture",
+    "title": "Fabric and steel",
+    "summary": "Soft worn fabric against cold steel.",
+    "category": "video",
+    "audience": "all-ages",
+    "prompt": "soft worn fabric against cold polished steel",
+    "references": [],
+    "styles": [],
+    "aspect": null,
+    "transparent": false,
+    "provenance": "MaiPai detail library (DETAIL-LIB-01), wording written for MaiPai 2026-11-30",
+    "created_at": "2026-11-30T12:00:00Z",
+    "updated_at": "2026-11-30T12:00:00Z",
+    "hlc": "1795800000923:923:maipai01",
+    "auto": {
+      "when": "last_shot"
+    }
+  },
+  {
+    "id": "mtpl-shottexturechipped",
+    "kind": "fragment",
+    "group": "texture",
+    "title": "Chipped paint",
+    "summary": "Chipped paint and scratched surfaces.",
+    "category": "video",
+    "audience": "all-ages",
+    "prompt": "chipped paint and scratched surfaces",
+    "references": [],
+    "styles": [],
+    "aspect": null,
+    "transparent": false,
+    "provenance": "MaiPai detail library (DETAIL-LIB-01), wording written for MaiPai 2026-11-30",
+    "created_at": "2026-11-30T12:00:00Z",
+    "updated_at": "2026-11-30T12:00:00Z",
+    "hlc": "1795800000924:924:maipai01"
+  }
+]
