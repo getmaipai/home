@@ -25,6 +25,7 @@ import {
 } from "./podcastWatch";
 
 let sourceThrows = false;
+let sourceError = "the Stack no longer has the file";
 const FEED = "https://pod.example.com/feed.xml";
 const BYTES = new Uint8Array(2048).map((_, i) => (i * 13) % 251);
 const SHA = createHash("sha256").update(BYTES).digest("hex");
@@ -68,6 +69,7 @@ beforeEach(async () => {
   db.insert(mediaItems).values({ id: itemId, kind: "podcast_episode", title: "Episode 1", sourceId: SOURCE, externalId: "ep1", locUrl: "https://pod.example.com/ep1.mp3", mediaType: "audio/mpeg", playable: "original", chapters: "[]", subtitles: "[]", locatorKind: "url", bandOk: "adult", advisoryExplicit: false, addedAt: stamp, createdAt: stamp, hlc: "1:0:fixture04", provenance: "test" } as never).run();
   extraSegments = [];
   sourceThrows = false;
+  sourceError = "the Stack no longer has the file";
   reachable = true; calls = []; watches = new Map(); episodes = []; unlisted = []; listsAsked = true; hasRecord = true; transcriptWords = null; sourceBytes = BYTES;
   __setStackClientForTests({
     registerWatch: async (body: { feedUrl: string; intervalMin?: number; backfill?: number }) => {
@@ -92,7 +94,7 @@ beforeEach(async () => {
       if (!hidden) episodes = episodes.map((entry) => (entry.guid === guid ? queued : entry));
       else { unlisted = unlisted.filter((entry) => entry.guid !== guid); if (listsAsked) episodes = [...episodes, queued]; else unlisted.push(queued); }
     },
-    fetchSegmentSource: async (sha: string) => { calls.push(`source ${sha.slice(0, 6)}`); if (sourceThrows) throw new Error("the Stack no longer has the file"); return new Response(sourceBytes, { headers: { "content-type": "audio/mpeg" } }); },
+    fetchSegmentSource: async (sha: string) => { calls.push(`source ${sha.slice(0, 6)}`); if (sourceThrows) throw new Error(sourceError); return new Response(sourceBytes, { headers: { "content-type": "audio/mpeg" } }); },
     segmentRecord: async (sha: string) => { calls.push(`record ${sha.slice(0, 6)}`); return hasRecord ? record(sha) : null; },
     segmentTranscript: async () => transcriptWords,
   } as never);
@@ -375,6 +377,15 @@ describe("progress and adopting the Stack's copy", () => {
     expect(episodeRow()).toMatchObject({ state: "failed", fixAction: "retry" });
     expect(episodeRow()?.reason).toContain("no longer has the file");
     expect(episodeWatchStatus(itemId)).toMatchObject({ phase: "failed", can_retry: true });
+  });
+
+  test("when the Stack says it removed the audio, Home asks it once to run the episode again", async () => {
+    sourceThrows = true;
+    sourceError = "No stored copy for that file. Analyse it first, or it may have been removed to make room";
+    episodes = [ready()];
+    for (let i = 0; i < 4; i += 1) await syncShowWatch(SOURCE);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(calls.filter((call) => call.startsWith("retry")).length).toBe(1);
   });
 
   test("an episode Home does not have yet is adopted once its feed has been read", async () => {

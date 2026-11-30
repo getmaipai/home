@@ -223,7 +223,7 @@ async function reconcileOnce(force: boolean): Promise<ReconcileResult> {
 }
 
 /** Test-only: forget the pauses between tries and the in-flight guards. */
-export function __resetPodcastWatchForTests(): void { nextTry.clear(); autoAsked.clear(); adoptThrows.clear(); reconcileAgain = false; syncing.clear(); adopting.clear(); lastAsk.clear(); }
+export function __resetPodcastWatchForTests(): void { nextTry.clear(); autoAsked.clear(); adoptThrows.clear(); rescanAsked.clear(); reconcileAgain = false; syncing.clear(); adopting.clear(); lastAsk.clear(); }
 
 // ---- sync: read what the Stack says about each watched episode ----------------------------------------------------------------------
 
@@ -349,6 +349,7 @@ const adopting = new Set<string>();
 /** How many times in a row taking over a finished episode threw; after three the episode says so (Couldn't finish, Try again) instead of reading Cleaning for ever. */
 const adoptThrows = new Map<string, number>();
 const ADOPT_THROWS_BEFORE_FAILED = 3;
+const rescanAsked = new Set<string>();
 
 async function adoptReadyEpisodes(sourceId: string): Promise<void> {
   const ready = db.select().from(podcastWatchEpisodes).where(and(eq(podcastWatchEpisodes.sourceId, sourceId), eq(podcastWatchEpisodes.state, "ready"), eq(podcastWatchEpisodes.adopted, false))).all();
@@ -413,6 +414,9 @@ export async function adoptEpisode(sourceId: string, guid: string): Promise<"ado
     if (count >= ADOPT_THROWS_BEFORE_FAILED) {
       adoptThrows.delete(key);
       db.update(podcastWatchEpisodes).set({ state: "failed", reason: `Home could not take this episode's finished scan from the Stack (${detail}). Try again.`, fixAction: "retry", updatedAt: now() }).where(and(eq(podcastWatchEpisodes.sourceId, sourceId), eq(podcastWatchEpisodes.guid, guid))).run();
+      // The Stack removed the audio to make room: it re-downloads for a retry, so ask once by itself instead of leaving Try again to the person.
+      const row = db.select().from(podcastWatchEpisodes).where(and(eq(podcastWatchEpisodes.sourceId, sourceId), eq(podcastWatchEpisodes.guid, guid))).get();
+      if (/No stored copy/i.test(detail) && row?.mediaItemId && !rescanAsked.has(key)) { rescanAsked.add(key); void retryWatchEpisode(row.mediaItemId); }
       return "failed";
     }
     return "waiting";
