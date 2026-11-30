@@ -26,6 +26,12 @@
             "template": "{id}"
           }
         }
+      },
+      "search": {
+        "placeholder": "Search templates",
+        "fields": [
+          "title"
+        ]
       }
     },
     {

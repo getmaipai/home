@@ -38,3 +38,12 @@ test("Image Templates filter by category through the templates data", async () =
   expect(art.length).toBeGreaterThan(0);
   expect((await post({ category: "all" })).length).toBe(all.length);
 });
+
+test("Image and Video Templates pages have a search box and still pass the kit schema", async () => {
+  const { readFileSync } = await import("node:fs");
+  for (const app of ["image", "video"]) {
+    const text = readFileSync(new URL(`../packages/${app}/pages/templates.json`, import.meta.url), "utf8");
+    expect(text, app).toContain('"search"');
+    expect(PageNodeSchema.safeParse(JSON.parse(text)).success, app).toBe(true);
+  }
+});
