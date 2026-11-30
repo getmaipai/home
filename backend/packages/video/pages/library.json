@@ -166,6 +166,8 @@
               "aspect": "wide",
               "variant": "plain",
               "layout": "grid",
+              "group_by_field": "created_at",
+              "group_noun": { "one": "video", "other": "videos" },
               "size_control": true,
               "on_select": {
                 "play": {
