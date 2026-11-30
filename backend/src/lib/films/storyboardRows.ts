@@ -1,6 +1,7 @@
 // VF-UI-09: the rows of the Film maker page's storyboard_player and the one row of its action bar, for the viewer's own newest film (adults only).
 // Today a shot has a picture, a length and at most one line as words: the silent animatic. When the Stack's `media.rough_cut` op answers, `roughCutRows` turns its result into
 // the same row shape (Stack-known parts from the result, Home's own words and pictures beside it), so the page does not change.
+import { filmTotalLine } from "@/lib/films/filmTotal";
 import { roughCutShotRows, type StackRoughCutResult } from "@maipai/spec/stack/ts/stack-rough-cut.js";
 import { getMediaProduction } from "@/lib/mediaProductions";
 import { allowed } from "./background";
@@ -52,7 +53,7 @@ export function roughCutRows(person: PersonRow, result: StackRoughCutResult, id?
 }
 
 /** The action bar's one row: whether Render film can start now and, when it cannot, why in plain words. No estimate until the Stack serves one (VF-PROFILE-01). */
-export function renderPlanRows(person: PersonRow, id?: string): Array<{ run_id: string; ready: boolean; reason: string | null }> {
+export function renderPlanRows(person: PersonRow, id?: string): Array<{ run_id: string; ready: boolean; reason: string | null; total?: string }> {
   if (!allowed(person)) return [];
   const run = pageFilmRun(person, id);
   if (!run?.plan) return [];
@@ -61,7 +62,7 @@ export function renderPlanRows(person: PersonRow, id?: string): Array<{ run_id: 
   const missing = rows.filter((row) => row.status === "no_picture").length;
   if (rows.length < 2) return [{ run_id: run.id, ready: false, reason: "Keep at least two shots to render a film." }];
   if (missing > 0) return [{ run_id: run.id, ready: false, reason: missing === 1 ? "One shot has no picture yet. Draft all makes them." : `${missing} shots have no picture yet. Draft all makes them.` }];
-  return [{ run_id: run.id, ready: true, reason: null }];
+  return [{ run_id: run.id, ready: true, reason: null, total: filmTotalLine(run.plan) }];
 }
 
 /** FILM-CANCEL-01: the one-row scopes of the page's stop and resume bars. A bar with no row is not drawn: `film-stop` has a row only while the film is being made, `film-resume` only for a stopped film that can carry on. */

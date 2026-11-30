@@ -507,3 +507,27 @@ describe("story arc chips on the Film maker page", () => {
     expect(sent.story_arc).not.toHaveProperty("turning_point");
   });
 });
+
+describe("template cards and the approval time", () => {
+  test("the page offers three template cards and a chip, and a chosen template reaches the planner", async () => {
+    const seen: string[] = [];
+    __setFilmPlanCompleterForTests(async (messages) => { seen.push(messages[1]!.content); return { ok: true, text: JSON.stringify(plan) }; });
+    const { client: owner, row } = await signedInOwner();
+    expect((await rows(owner, "film-templates")).map((r) => r.title)).toEqual(["Bond montage", "Busy life", "Time passes"]);
+    const doc = await (await owner.get(`${T}/pages/film-maker`)).json() as { body: Array<Record<string, any>> };
+    expect(doc.body[0]!.chips.find((c: any) => c.state === "template").options.length).toBe(4);
+    expect(doc.body.some((n) => n.type === "media_shelf" && n.heading === "Templates")).toBe(true);
+    await planned(owner, row, { template: "time-passes" });
+    expect(JSON.parse(seen[0]!).template).toMatch(/match cut/i);
+  });
+  test("the Render film bar says the whole film's time once every shot has a picture", async () => {
+    const { client: owner, row } = await signedInOwner();
+    const id = await planned(owner, row);
+    await owner.post(`${T}/actions/film-draft`, { run: id });
+    await until(() => calls.filter((c) => c.startsWith("still:")).length === 3);
+    await until(() => (getFilmRun(row, id)?.plan?.shots.length ?? 0) === 3);
+    const bar = (await rows(owner, "render-plan", id))[0]!;
+    expect(bar.ready).toBe(true);
+    expect(bar.total).toMatch(/^The finished film runs about .* with its title and credits\.$/);
+  });
+});

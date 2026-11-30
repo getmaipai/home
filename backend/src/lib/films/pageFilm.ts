@@ -2,6 +2,7 @@
 // one sentence plans the shot list (`startFilm`, waiting for Go), "Draft all" makes only the pictures, each draft is kept or skipped, "Finish kept" renders the
 // kept shots and joins them (the same run a full Go makes), and "Music video to the beat" is the chat tool's `cut_to_beat` edit over the finished film's clips.
 // The page's rows are `recipes` scopes `film` (the person's newest film) and `film-shots` (its shots); the actions are `film-*` under /api/plugins/video/actions.
+import { FILM_TEMPLATES, templateById } from "@/lib/films/templates";
 import { arcFromBody, ARC_QUESTIONS } from "@/lib/films/arc";
 import { startVoicedPreview } from "./voicedPreview";
 import { repairLine } from "./repair";
@@ -72,7 +73,7 @@ async function planFromPage(person: PersonRow, body: Record<string, unknown>): P
   const chosen = await castForTool(person, { cast }, { band: speakerAgeBand(person, new Date()), temporary: false });
   if (!chosen.ok) return fail(422, chosen.line, "cast");
   const idea = format ? `${prompt}\n\nPlan it in the "${format.title}" reel format (format id ${format.id}).` : prompt;
-  const started = startFilm({ actor: person, idea, seconds, castHints: castHintsFor(chosen), castSubjectIds: chosen.subjects.map(({ subject }) => subject.id), goAhead: false, arc: arcFromBody(body) });
+  const started = startFilm({ actor: person, idea, seconds, castHints: castHintsFor(chosen), castSubjectIds: chosen.subjects.map(({ subject }) => subject.id), goAhead: false, arc: arcFromBody(body), ...(templateById(given(body.template)) ? { template: given(body.template) } : {}) });
   if ("line" in started) return fail(422, started.line, "not_started");
   return { ok: true, id: started.id, state: "planning" };
 }
@@ -191,6 +192,13 @@ export function filmShotRows(person: PersonRow, id?: string): Array<Record<strin
   });
 }
 
+/** `recipes` scope `film-templates`: the template cards. */
+export function filmTemplateRows(person: PersonRow): Array<Record<string, unknown>> {
+  if (!allowed(person)) return [];
+  const art: Record<string, string> = { "bond-montage": "handheld", "busy-life": "time-lapse", "time-passes": "still" };
+  return FILM_TEMPLATES.map((t) => ({ id: t.id, title: t.title, subtitle: t.subtitle, thumbnail: `/api/plugins/video/assets/loops/${art[t.id] ?? "film"}.jpg` }));
+}
+
 /** The Film maker page's composer lists, filled per person: the film styles from the reel catalog and the shots of the newest film (for Change a shot). */
 export function fillFilmMakerPage(person: PersonRow, page: Record<string, unknown>): void {
   const bar = (Array.isArray(page.body) ? page.body : []).find((node) => (node as { type?: string })?.type === "prompt_bar") as { chips?: Array<Record<string, unknown>> } | undefined;
@@ -198,6 +206,7 @@ export function fillFilmMakerPage(person: PersonRow, page: Record<string, unknow
   const run = pageFilmRun(person);
   const options: Record<string, Array<Record<string, unknown>>> = {
     format: [{ value: "none", label: "Any style" }, ...listReelFormats().map((format) => ({ value: format.id, label: format.title, note: format.summary }))],
+    template: [{ value: "none", label: "No template" }, ...FILM_TEMPLATES.map((t) => ({ value: t.id, label: t.title, note: t.subtitle }))],
     ...Object.fromEntries(ARC_QUESTIONS.map((q) => [q.state, q.options.map((o) => ({ value: o.value, label: o.label }))])),
     shot: (run?.plan?.shots ?? []).map((shot, index) => ({ value: shot.id, label: `Shot ${index + 1}` })),
   };

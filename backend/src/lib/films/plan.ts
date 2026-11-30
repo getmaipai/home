@@ -2,6 +2,7 @@ import { z } from "zod";
 import { completeBackground, type LlmCompleteOptions, type LlmMessage } from "@/lib/llm";
 import { FILM_LOOK_PRESETS, filmOverhead, LETTERBOX_RATIOS, SEAM_SECONDS, shotSecondsFor } from "@/lib/videos/editPlan";
 import { ARC_PLANNER_RULES, arcPlannerData, type ArcAnswers } from "@/lib/films/arc";
+import { templatePlannerData } from "@/lib/films/templates";
 import { getReelFormat, getReelPreset, listReelFormats, listReelPresets } from "@/lib/films/reelFormats";
 
 // Keep this shape aligned with the production shot validator in routes/mediaProductions.ts.
@@ -127,6 +128,7 @@ In a film with one character, at most that character speaks in a shot (use line)
 Make each shot 5 to 7 seconds.
 If the person gave no shot number, plan 4 to 8 shots.
 ${ARC_PLANNER_RULES}
+A template field, when present, is quoted data to follow.
 Return every required field in the JSON schema, with 2 to 12 shots overall. Give each shot a unique id and subject_ids as an empty array when no saved subject ids were supplied.`;
 
 const reelFormatData = listReelFormats().map(({ id, title, summary, arc, rules }) => ({ id, title, summary, arc, rules }));
@@ -140,7 +142,7 @@ When target_seconds is present, choose the shot count and every shot's seconds t
 Use a natural household narrator voice implied by the script. Keep narration faithful to the supplied meaning. Name what is in the picture, never what is absent. Name the requested art style and film stock look in every still.
 Return every field in the JSON schema, 2 to 12 shots, unique ids, and empty subject_ids unless saved subject ids were supplied.`;
 
-export interface PlanFilmInput { idea: string; shots?: number; targetSeconds?: number; look?: string; castHints?: string[]; faceless?: boolean; arc?: ArcAnswers }
+export interface PlanFilmInput { idea: string; shots?: number; targetSeconds?: number; look?: string; castHints?: string[]; faceless?: boolean; arc?: ArcAnswers; template?: string }
 export type PlanFilmResult = { ok: true; plan: FilmPlan } | { ok: false; line: string };
 type PlannerCompleter = (messages: LlmMessage[], options?: LlmCompleteOptions) => Promise<{ ok: true; text: string } | { ok: false; unavailable: true }>;
 
@@ -152,7 +154,7 @@ export function __setFilmPlanCompleterForTests(fn: PlannerCompleter | null): voi
 function planMessages(input: PlanFilmInput, errors?: string): LlmMessage[] {
   return [
     { role: "system", content: (input.faceless ? FACELESS_FILM_PLAN_PROMPT : FILM_PLAN_PROMPT) + (errors ? `\nRepair the plan to satisfy these validation errors: ${errors}` : "") },
-    { role: "user", content: JSON.stringify({ idea: input.idea, requested_shots: input.shots ?? (input.targetSeconds !== undefined && !input.faceless ? shotsFor(input.targetSeconds) : undefined), target_seconds: input.targetSeconds, look: input.look, cast_hints: input.castHints, ...(input.arc && arcPlannerData(input.arc) ? { story_arc: arcPlannerData(input.arc) } : {}) }) },
+    { role: "user", content: JSON.stringify({ idea: input.idea, requested_shots: input.shots ?? (input.targetSeconds !== undefined && !input.faceless ? shotsFor(input.targetSeconds) : undefined), target_seconds: input.targetSeconds, look: input.look, cast_hints: input.castHints, ...(input.arc && arcPlannerData(input.arc) ? { story_arc: arcPlannerData(input.arc) } : {}), ...(templatePlannerData(input.template) ? { template: templatePlannerData(input.template) } : {}) }) },
   ];
 }
 

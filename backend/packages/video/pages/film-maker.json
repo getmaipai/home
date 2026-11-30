@@ -106,6 +106,21 @@
           ]
         },
         {
+          "state": "template",
+          "label": "Template",
+          "group": "Story",
+          "icon": "layout-template",
+          "icon_only": true,
+          "presentation": "popover",
+          "default": "none",
+          "options": [
+            {
+              "value": "none",
+              "label": "No template"
+            }
+          ]
+        },
+        {
           "state": "film_seconds",
           "label": "Film length",
           "group": "Settings",
@@ -274,7 +289,8 @@
             "cast": "{cast}",
             "arc_span": "{arc_span}",
             "arc_turn": "{arc_turn}",
-            "arc_end": "{arc_end}"
+            "arc_end": "{arc_end}",
+            "template": "{template}"
           }
         }
       }
@@ -354,7 +370,8 @@
           }
         },
         "disabled_when": "ready"
-      }
+      },
+      "estimate": "total"
     },
     {
       "type": "action_bar",
@@ -633,6 +650,32 @@
         }
       ],
       "orientation": "vertical"
+    },
+    {
+      "type": "media_shelf",
+      "heading": "Templates",
+      "bind": {
+        "source": "package",
+        "path": "recipes",
+        "params": {
+          "scope": "film-templates"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "subtitle",
+      "item_media_field": "thumbnail",
+      "aspect": "wide",
+      "layout": "rail",
+      "variant": "plain",
+      "on_select": {
+        "navigate": {
+          "to": "/apps/video/film-maker",
+          "state": {
+            "template": "{id}"
+          }
+        }
+      }
     },
     {
       "type": "media_shelf",

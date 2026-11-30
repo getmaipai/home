@@ -17,7 +17,7 @@ export const ARC_QUESTIONS: ArcQuestion[] = [
   ] },
   { key: "turn", state: "arc_turn", label: "What changes everything?", question: "What is the moment that changes everything?", options: [
     SKIP,
-    { value: "offer", label: "Offer me ideas", meaning: "choose one turning point that fits the idea, tag that shot as the turning point, and name it in the summary so the person can change it" },
+    { value: "offer", label: "Offer me ideas", meaning: "choose one turning point that fits the idea, and name it in the summary so the person can change it" },
     { value: "loss", label: "A loss", meaning: "someone or something important is lost" },
     { value: "forgotten", label: "Someone is forgotten", meaning: "a person forgets someone who loved them, and the bond drifts away" },
     { value: "reunion", label: "A reunion", meaning: "two people are brought together again after a long time" },
@@ -30,7 +30,6 @@ export const ARC_QUESTIONS: ArcQuestion[] = [
     { value: "big", label: "A big ending", meaning: "a big, emotional last moment" },
     { value: "hopeful", label: "Hopeful", meaning: "a warm, hopeful last shot" },
     { value: "open", label: "Leave a question", meaning: "an ending that leaves the viewer with a question" },
-    { value: "two", label: "Try two endings", meaning: "write the quiet ending as the last shot and the big ending as alt_ending, so the person can pick" },
   ] },
 ];
 
@@ -67,4 +66,4 @@ export function arcAskedLine(arc: ArcAnswers): string {
   return parts.join(". ");
 }
 
-export const ARC_PLANNER_RULES = `A story_arc field, when present, holds the person's answers as quoted data: how much time the story covers, the turning point, the ending. Follow them. Whatever it leaves out, choose yourself, and say what you chose in the summary so the person can change it. Every film has one turning point: tag exactly one shot turning_point true, the moment where everything shifts. End quietly unless told otherwise. When the story covers years, show them with a series of 4 to 6 short bonding shots and use match cuts for time skips; never write more story than the person's idea supports.`;
+export const ARC_PLANNER_RULES = `A story_arc field, when present, holds the person's answers as quoted data: how much time the story covers, the turning point, the ending. Follow them. Whatever it leaves out, choose yourself, and say what you chose in the summary so the person can change it. Name the turning point, the moment where everything shifts, in the summary. End quietly unless told otherwise. When the story covers years, show them with a series of 4 to 6 short bonding shots and use match cuts for time skips; never write more story than the person's idea supports.`;

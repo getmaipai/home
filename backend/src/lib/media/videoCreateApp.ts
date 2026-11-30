@@ -34,7 +34,7 @@ import { listFragments, listTemplates, templateBlanks, videoTemplateSettings } f
 import { templateCoverUrl } from "@/lib/templateCovers";
 import { packageAssetFile } from "@/lib/packageAssets";
 import { meetsMinRole } from "@/lib/plugins";
-import { fillFilmMakerPage, filmRepairRows, filmRows, filmShotRows } from "@/lib/films/pageFilm";
+import { fillFilmMakerPage, filmRepairRows, filmRows, filmShotRows, filmTemplateRows } from "@/lib/films/pageFilm";
 import { allowed as filmAllowed } from "@/lib/films/background";
 import { listFilmRunsInStates, type FilmRunState } from "@/lib/films/store";
 import { filmControlRows, renderPlanRows, storyboardRows } from "@/lib/films/storyboardRows";
@@ -605,6 +605,7 @@ registerMediaAppData("video", (person, dataId, params) => {
     // FILM-PAGE-01: the Film maker page (lib/films/pageFilm.ts): the newest film, and its shots as cards.
     case "film": return filmRows(person, params.id);
     case "film-shots": return filmShotRows(person, params.id);
+    case "film-templates": return filmTemplateRows(person);
     case "how-made": return params.id ? creationDetailsFor(person, params.id) : [];
     case "clips": return clipRows(person, params.view, Math.min(params.limit ?? 200, 200));
     // VIDEO-STUDIO-07: the Studio page. `studio` is the opened clip as the TrackStudio's row, `studio-header` its header row, `studio-picker` the clips to

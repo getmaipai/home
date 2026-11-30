@@ -28,9 +28,9 @@ describe("story arc questions", () => {
     expect(turn.options.map((o) => o.value)).toContain("offer");
     expect(turn.options.filter((o) => o.value !== "none" && o.value !== "offer").length).toBeGreaterThanOrEqual(3);
   });
-  test("the ending question offers a quiet ending, a big one and two endings", () => {
+  test("the ending question offers a quiet ending and a big one", () => {
     const end = ARC_QUESTIONS.find((q) => q.key === "end")!;
-    expect(end.options.map((o) => o.value)).toEqual(expect.arrayContaining(["quiet", "big", "two"]));
+    expect(end.options.map((o) => o.value)).toEqual(expect.arrayContaining(["quiet", "big"]));
   });
 });
 
@@ -64,7 +64,7 @@ describe("the planner gets the arc", () => {
     expect(JSON.parse(seen[0]!)).not.toHaveProperty("story_arc");
     expect(JSON.parse(seen[1]!).story_arc).toMatchObject({ covers: expect.stringMatching(/years/i), ending: expect.stringMatching(/quiet/i) });
   });
-  test("the planner prompt says to tag the turning point and never to invent the story unasked", async () => {
+  test("the planner prompt says to name the turning point and never to invent the story unasked", async () => {
     let system = "";
     __setFilmPlanCompleterForTests(async (messages) => { system = messages[0]!.content; return { ok: true, text: JSON.stringify(goodPlan) }; });
     await planFilm({ idea: "A sailor crosses the sea", arc: { turn: "offer" } });
