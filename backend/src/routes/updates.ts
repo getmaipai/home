@@ -6,6 +6,7 @@ import { requireAuth, requireRoleOrGrant } from "@/middleware/auth";
 import { cachedUpdateProjection, cachedRobotUpdates, checkForUpdates, type RobotUpdates } from "@/lib/updates";
 import { isStackConfigured } from "@/lib/stackEngine";
 import { getStackUpdatesState, checkStackUpdates, applyStackEngineUpdate, rollbackStackEngine, sweepStackStorage, runStackReadinessCheck } from "@/lib/stackUpdates";
+import { readStackSelfUpdate, checkStackSelfUpdate } from "@/lib/stackSelfUpdate";
 import { getReferenceUpdates, type ReferenceUpdates } from "@/lib/referenceLibrary";
 
 export const updatesRoutes = apiRouter();
@@ -60,8 +61,15 @@ const RobotUpdateSchema = z.object({
   blockedBy: z.string().nullable().openapi({ description: "Set while an update is available: Home cannot install robot updates yet." }),
   lastChecked: z.string().nullable(),
 });
+// STACK-SELFUPDATE-HOME-01: the Stack program's own version (not an engine or model), additive and null when there is no Stack or it predates the route.
+const StackSelfUpdateSchema = z.object({
+  managed: z.boolean(), managed_reason: z.string().nullable(), checks_enabled: z.boolean(),
+  installed: z.string(), available: z.string().nullable(), available_since: z.string().nullable(), last_checked: z.string().nullable(), previous: z.string().nullable(),
+  run: z.object({ state: z.string(), action: z.string().nullable(), from: z.string().nullable(), to: z.string().nullable(), started_at: z.string().nullable(), message: z.string().nullable() }),
+});
 const UpdatesResponseSchema = UpdateProjectionSchema.extend({
   stack: StackUpdatesSchema.nullable(),
+  stackSelf: StackSelfUpdateSchema.nullable(),
   stackError: z.string().nullable(),
   reference: ReferenceUpdatesSchema.nullable(),
   referenceError: z.string().nullable(),
@@ -98,10 +106,11 @@ updatesRoutes.openapi(getRoute, async (c) => {
     robotUpdates = { robots: [], robotsError: err instanceof Error ? err.message : String(err) };
   }
   const { robots, robotsError } = robotUpdates;
-  if (!isStackConfigured()) return c.json({ ...app, stack: null, stackError: null, reference, referenceError, robots, robotsError }, 200);
+  if (!isStackConfigured()) return c.json({ ...app, stack: null, stackSelf: null, stackError: null, reference, referenceError, robots, robotsError }, 200);
+  const stackSelf = await readStackSelfUpdate();
   const stack = await getStackUpdatesState();
-  if (!stack.ok) return c.json({ ...app, stack: null, stackError: stack.error, reference, referenceError, robots, robotsError }, 200);
-  return c.json({ ...app, stack: { checksEnabled: stack.value.checksEnabled, engines: stack.value.engines, models: stack.value.models }, stackError: null, reference, referenceError, robots, robotsError }, 200);
+  if (!stack.ok) return c.json({ ...app, stack: null, stackSelf, stackError: stack.error, reference, referenceError, robots, robotsError }, 200);
+  return c.json({ ...app, stack: { checksEnabled: stack.value.checksEnabled, engines: stack.value.engines, models: stack.value.models }, stackSelf, stackError: null, reference, referenceError, robots, robotsError }, 200);
 });
 
 // Owner/admin (or a backups.run grant, the closest existing action to
@@ -137,6 +146,7 @@ const stackCheckRoute = createRoute({
 updatesRoutes.openapi(stackCheckRoute, async (c) => {
   const result = await checkStackUpdates();
   if (!result.ok) return respond(c, result);
+  await checkStackSelfUpdate();
   return c.json({ checksEnabled: result.value.checksEnabled, engines: result.value.engines, models: result.value.models }, 200);
 });
 

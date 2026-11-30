@@ -574,8 +574,15 @@ export interface AppUpdateProjection {
   error: string | null;
 }
 
+/** The Stack program's own version (`GET /stack/v1/self-update` through Home): not an engine or a model. */
+export interface StackSelfUpdateProjection {
+  managed: boolean; managed_reason: string | null; checks_enabled: boolean;
+  installed: string; available: string | null; available_since: string | null; last_checked: string | null; previous: string | null;
+}
+
 export interface UpdateProjection extends AppUpdateProjection {
   stack: StackUpdatesProjection | null;
+  stackSelf?: StackSelfUpdateProjection | null;
   stackError: string | null;
   reference: ReferenceUpdatesProjection | null;
   referenceError: string | null;

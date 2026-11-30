@@ -2,7 +2,7 @@ import { i18n } from "@lingui/core";
 import type { UpdateProjection } from "@/lib/api";
 
 export interface UpdateRow {
-  kind: "app" | "engine" | "model" | "reference" | "robot";
+  kind: "app" | "stack" | "engine" | "model" | "reference" | "robot";
   id: string;
   name: string;
   installed: string | null;
@@ -12,7 +12,7 @@ export interface UpdateRow {
   /** Robot rows only: the hub's own verdict, since a robot with an unknown
    * installed version must never read as behind. */
   updateAvailable?: boolean;
-  /** Robot rows only: why no action is offered. */
+  /** Robot and Stack rows only: why no action is offered. */
   blockedBy?: string | null;
   /** Robot rows only: secondary detail (the body's software version). */
   detail?: string | null;
@@ -22,6 +22,14 @@ export function rowsFrom(projection: UpdateProjection): UpdateRow[] {
   const rows: UpdateRow[] = [
     { kind: "app", id: "app", name: "MaiPai Home", installed: projection.installed, available: projection.latest, lastChecked: projection.checkedAt, notes: projection.error ?? projection.summary },
   ];
+  if (projection.stackSelf) {
+    const self = projection.stackSelf;
+    rows.push({
+      kind: "stack", id: "stack:self", name: i18n._({ id: "MaiPai Stack", message: "MaiPai Stack" }), installed: self.installed, available: self.available, lastChecked: self.last_checked, notes: null,
+      // A Stack placed by Home's installer cannot update itself: the row says why instead of offering anything.
+      blockedBy: self.available !== null && self.available !== self.installed && !self.managed ? self.managed_reason : null,
+    });
+  }
   if (projection.stack) {
     for (const engine of projection.stack.engines) {
       rows.push({ kind: "engine", id: `engine:${engine.name}`, name: engine.name, installed: engine.installed, available: engine.availableKnown ? engine.available : null, lastChecked: engine.lastChecked, notes: engine.notes });

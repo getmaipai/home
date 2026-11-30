@@ -60,6 +60,7 @@ import { checkForUpdates } from "@/lib/updates";
 import { runListSync } from "@/lib/blocklists/listSync";
 import { isStackConfigured } from "@/lib/stackEngine";
 import { installPlannedToolParts } from "@/lib/toolPartsInstall";
+import { checkStackSelfUpdate } from "@/lib/stackSelfUpdate";
 import { stackUpdatesEnabled, checkStackUpdates, runStackReadinessCheck, sweepStackStorage } from "@/lib/stackUpdates";
 import { raiseIssue, resolveIssue } from "@/lib/issues";
 import { sweepFavicons } from "@/lib/favicons";
@@ -436,6 +437,8 @@ const CORE_JOBS: Record<string, CoreJobHandler> = {
     if (!isStackConfigured() || !(await stackUpdatesEnabled())) return;
     const check = await checkStackUpdates();
     console.log(check.ok ? `[stack-updates] catalog check ok, ${check.value.engines.length} engine(s)` : `[stack-updates] catalog check failed: ${check.error}`);
+    const self = await checkStackSelfUpdate();
+    console.log(self ? `[stack-updates] stack release check ok, installed ${self.installed}, available ${self.available ?? "none"}` : "[stack-updates] stack release check unavailable");
     const readiness = await runStackReadinessCheck();
     console.log(readiness.ok ? `[stack-updates] readiness check ${readiness.value.ok ? "ok" : "failed"}: ${readiness.value.reason ?? "no reason given"}` : `[stack-updates] readiness check failed: ${readiness.error}`);
     const sweep = await sweepStackStorage();

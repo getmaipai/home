@@ -54,6 +54,7 @@ const updateColumns = (): readonly DataTableColumn<Row>[] => [
 ];
 
 function statusFor(row: UpdateRow): string {
+  if (row.kind === "stack" && hasUpdate(row) && row.blockedBy) return i18n._({ id: "Update available. {reason}", message: "Update available. {reason}", values: { reason: row.blockedBy } });
   if (row.kind === "robot") {
     if (hasUpdate(row)) return row.blockedBy ? i18n._({ id: "Update available. {reason}", message: "Update available. {reason}", values: { reason: row.blockedBy } }) : i18n._({ id: "Update available", message: "Update available" });
     if (row.installed === null) return i18n._({ id: "Version unknown", message: "Version unknown" });
