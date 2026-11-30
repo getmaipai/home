@@ -56,7 +56,7 @@ test("the broom menu shows short activity words, never a sentence of reasons", a
   const view = render(<QueryClientProvider client={new QueryClient()}><AdDetailsHost /></QueryClientProvider>);
   await act(async () => { openAdDetails("ep3"); await new Promise((resolve) => setTimeout(resolve, 20)); });
   const text = document.body.textContent ?? "";
-  expect(text).toContain("Starting scan");
+  expect(text).toContain("Downloading episode");
   expect(text).not.toContain("Stack has not found");
   view.unmount();
 });
