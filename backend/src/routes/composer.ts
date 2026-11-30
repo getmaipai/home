@@ -3,7 +3,6 @@ import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { composerModesFor } from "@/lib/composer/modes";
 import { writePrompt } from "@/lib/media/promptWriter";
-import { autoDetails } from "@/lib/media/detailAuto";
 import { routeAudience } from "@/lib/pictures/audience";
 import { promptCheck } from "@/lib/pictures/promptDoor";
 import { promptRefusalLineFor } from "@/lib/pictures/ageCheck";
@@ -49,7 +48,7 @@ const writeRoute = createRoute({
   method: "post", path: "/write", tags: ["Media"], summary: "Write one present-tense prompt paragraph from a few words, the cast, the chips and the previous shot", middleware: [requireAuth] as const,
   request: { body: { content: { "application/json": { schema: writeBody } } } },
   responses: {
-    200: { description: "The written paragraph. It is only text: nothing is made until the person presses Make.", content: { "application/json": { schema: z.object({ text: z.string(), added: z.array(z.string()).optional() }) } } },
+    200: { description: "The written paragraph. It is only text: nothing is made until the person presses Make.", content: { "application/json": { schema: z.object({ text: z.string() }) } } },
     ...errorResponses({ 422: "The words or the written text were refused by the age and surface gates", 503: "The writer is not ready" }),
   },
 });
@@ -66,7 +65,6 @@ composerRoutes.openapi(writeRoute, async (c) => {
   const people = chosen.filter((e) => e.subject_kind !== "place");
   const place = chosen.find((e) => e.subject_kind === "place");
   const chips: string[] = [];
-  const chosenFragments: string[] = [];
   let look: string | undefined;
   for (const [key, raw] of Object.entries(body.chips)) {
     const value = String(raw);
@@ -74,16 +72,13 @@ composerRoutes.openapi(writeRoute, async (c) => {
     if (key === "look") { const found = VIDEO_LOOKS.find((l) => l.id === value); if (found && found.wording) look = found.label; continue; }
     if (key === "camera") { const found = videoRecipeFor(value); if (found) chips.push(found.label); continue; }
     const fragment = key.startsWith("card_") || key.startsWith("look_") ? getFragment(value) : null;
-    if (fragment) { chips.push(fragment.prompt); chosenFragments.push(fragment.id); }
+    if (fragment) chips.push(fragment.prompt);
   }
-  // DETAIL-LIB-01: the detail library's automatic add-ons (a light breeze outdoors, window light, dust in the beam). The writer is running because the person asked or left the box empty, so these join the brief; they are listed back as `added` so each can be taken out.
-  const auto = body.surface === "image" ? [] : autoDetails({ actor, words: [body.words, place?.name, place?.locked_description].filter(Boolean).join(". "), chosen: chosenFragments });
-  for (const detail of auto) chips.push(detail.prompt);
   const made = await writePrompt({
     surface: body.surface, words: body.words, cast: people.map((e) => ({ name: e.name, description: e.locked_description || e.look.description })),
     place: place ? `${place.name}: ${place.locked_description || place.look.description}` : undefined, look, chips,
     seconds: body.seconds, previous: body.previous, another: body.another,
   }, { check: refuse });
   if (!made.ok) return c.json({ error: made.line, code: made.code }, made.status) as never;
-  return c.json({ text: made.text, ...(auto.length ? { added: auto.map((d) => d.label) } : {}) }, 200);
+  return c.json({ text: made.text }, 200);
 });

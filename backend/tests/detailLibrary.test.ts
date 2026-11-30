@@ -6,7 +6,6 @@ import { getAppPage } from "@/lib/apps";
 import { composeShotPrompt } from "@/lib/media/shotCard";
 import { listFragments } from "@/lib/media/templates";
 import { autoDetails, inferScene } from "@/lib/media/detailAuto";
-import { __setWriterRunnerForTests } from "@/lib/media/promptWriter";
 import type { PersonRow } from "@/types";
 
 beforeEach(() => resetDb());
@@ -93,20 +92,5 @@ describe("auto rules (data the shared writer reads)", () => {
     expect(inferScene("a dusty old shed with a window").old).toBe(true);
     expect(inferScene("a walk in the park").outdoors).toBe(true);
     expect(inferScene("a quiet kitchen").outdoors).toBe(false);
-  });
-});
-
-describe("the writer route uses the auto rules", () => {
-  test("outdoors the brief carries a light breeze and the answer lists it as added; a typed prompt alone is not touched", async () => {
-    const { client } = await owner();
-    let brief = "";
-    __setWriterRunnerForTests(async (messages) => { brief = messages.map((m) => m.content).join("\n"); return { ok: true, text: "A girl runs across a field." }; });
-    const res = await client.post("/api/composer/write", { surface: "video", words: "a girl runs across a field outside" });
-    const body = await res.json();
-    expect(body.added).toContain("Light breeze");
-    expect(brief).toContain("light breeze");
-    const still = await (await client.post("/api/composer/write", { surface: "video", words: "a girl stands still in a field outside" })).json();
-    expect(still.added ?? []).not.toContain("Light breeze");
-    __setWriterRunnerForTests(null);
   });
 });
