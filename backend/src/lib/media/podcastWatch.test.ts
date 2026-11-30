@@ -332,6 +332,17 @@ describe("progress and adopting the Stack's copy", () => {
     expect(calls.filter((call) => call.startsWith("source"))).toEqual([]);
   });
 
+  test("Clean ads on a finished episode whose copy is gone takes the Stack's analysis over again", async () => {
+    episodes = [ready()];
+    await syncShowWatch(SOURCE);
+    expect(episodeRow()).toMatchObject({ adopted: true });
+    // The copy vanished (a duplicate episode was merged away): the plan reads as not scanned, and asking again must bring it back.
+    db.update(mediaItems).set({ locFileId: null }).where(eq(mediaItems.id, itemId)).run();
+    expect(await requestEpisodeAnalysis(itemId)).toMatchObject({ ok: true });
+    expect(db.select().from(mediaItems).where(eq(mediaItems.id, itemId)).get()?.locFileId).not.toBeNull();
+    expect(episodeRow()).toMatchObject({ adopted: true, requested: false });
+  });
+
   test("an episode Home does not have yet is adopted once its feed has been read", async () => {
     db.update(mediaItems).set({ deletedAt: new Date().toISOString() }).where(eq(mediaItems.id, itemId)).run();
     episodes = [ready()];

@@ -551,11 +551,17 @@ export async function requestEpisodeAnalysis(mediaItemId: string): Promise<{ ok:
   if (!item.externalId) return { ok: false, error: "This episode has no identifier from its publisher, so ads cannot be found in it." };
   const guid = item.externalId;
   const prior = db.select().from(podcastWatchEpisodes).where(and(eq(podcastWatchEpisodes.sourceId, source.id), eq(podcastWatchEpisodes.guid, guid))).get();
-  if (prior?.adopted && prior.state === "ready") return { ok: true, waiting: false };
+  // Adopted and ready is finished only while Home still holds the copy the plan was made for. When the copy is gone (a duplicate episode was merged away, the file was
+  // removed) the plan reads as not scanned and Clean ads must bring the copy back, so the episode is taken over again.
+  const held = item.locFileId ? db.select().from(attachments).where(eq(attachments.id, item.locFileId)).get() : undefined;
+  const copyIntact = !!held && held.origin === "fetched" && held.sha256 === prior?.fileSha256;
+  if (prior?.adopted && prior.state === "ready" && copyIntact) return { ok: true, waiting: false };
   const stamp = now();
-  if (prior) db.update(podcastWatchEpisodes).set({ requested: true, mediaItemId: item.id, updatedAt: stamp }).where(and(eq(podcastWatchEpisodes.sourceId, source.id), eq(podcastWatchEpisodes.guid, guid))).run();
+  if (prior) db.update(podcastWatchEpisodes).set({ requested: true, mediaItemId: item.id, updatedAt: stamp, ...(prior.adopted && prior.state === "ready" ? { adopted: false } : {}) }).where(and(eq(podcastWatchEpisodes.sourceId, source.id), eq(podcastWatchEpisodes.guid, guid))).run();
   // Not "queued": the Stack has not taken it yet, and saying so is what keeps Home asking until it has.
   else db.insert(podcastWatchEpisodes).values({ sourceId: source.id, guid, mediaItemId: item.id, enclosureUrl: item.locUrl ?? null, state: "skipped", percent: null, adopted: false, requested: true, updatedAt: stamp }).run();
+  // The Stack already has the finished analysis: take it over now rather than at the next sync.
+  if (prior?.state === "ready" && !copyIntact) { await reconcileWatches({ force: true }); const taken = await adoptEpisode(source.id, guid); return { ok: true, waiting: taken === "waiting" }; }
   await reconcileWatches({ force: true });
   const watch = db.select().from(podcastWatches).where(and(eq(podcastWatches.sourceId, source.id), eq(podcastWatches.want, "on"))).get();
   if (!watch?.stackWatchId) return { ok: true, waiting: true };

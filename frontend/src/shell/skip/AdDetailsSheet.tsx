@@ -63,10 +63,9 @@ function AdDetailsSheet({ episodeId, onClose }: { episodeId: string; onClose: ()
   // the rows and the mini player show the scan's progress straight away.
   const startScan = (run: () => Promise<unknown>) => {
     onClose();
-    void run().catch(() => undefined).finally(() => {
-      window.dispatchEvent(new CustomEvent("podcast-skip-plan-updated"));
-      void queryClient.invalidateQueries({ queryKey: ["schema-binding"] });
-    });
+    const refresh = () => { window.dispatchEvent(new CustomEvent("podcast-skip-plan-updated")); void queryClient.invalidateQueries({ queryKey: ["schema-binding"] }); };
+    // The sheet is gone, so nothing else polls: read the marks again a few times while the hub takes the scan over, so the broom follows it.
+    void run().catch(() => undefined).finally(() => { refresh(); for (const seconds of [2, 5, 10, 20, 40]) setTimeout(refresh, seconds * 1000); });
   };
   return (
     <div data-slot="ad-details-sheet">
