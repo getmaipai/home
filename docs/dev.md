@@ -37869,6 +37869,6 @@ Owner decision (2026-11-21, final): the Stack holds every model choice; Home is 
 
 Home sends `PUT /stack/v1/storage/declared-folders` (owner `home`) at boot (retried after 15 s, 1 min and 5 min while the Stack is still starting) and on every hourly disk check
 (`syncStackDeclaredFolders` in `lib/storage.ts`). The folders come from the data classes (`lib/dataClasses.ts`, resolved by
-`classDir`): `backups` and `received-backups` are kind `backups`, every other class is kind `data`. No second list exists. A Stack
+`classDir`): `backups` and `received-backups` are kind `backups`, every other class is kind `data`. A class folder inside another declared folder of the same kind is dropped (the Stack takes at most 20 folders, and the first release sent 23 and was refused). No second list exists. A Stack
 that is down or too old for the route is skipped quietly; the next hourly check retries. The Stack measures them in the
 background and shows Home data and Home backups on its Overview drive bars; a folder its user cannot read shows as size unknown.

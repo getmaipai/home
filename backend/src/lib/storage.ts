@@ -231,10 +231,11 @@ export async function syncStackDiskConfig(): Promise<void> {
 
 /** STORAGE-DECLARED-02: the one list of Home's folders is the data classes; backup classes are kind "backups", everything else "data". */
 export function homeDeclaration() {
-  return {
-    owner: "home", label: "MaiPai Home",
-    folders: DATA_CLASSES.map((c) => ({ id: c.id, label: c.title, path: classDir(c.id), kind: (c.id === "backups" || c.id === "received-backups" ? "backups" : "data") as "data" | "backups" })),
-  };
+  const all = DATA_CLASSES.map((c) => ({ id: c.id, label: c.title, path: classDir(c.id), kind: (c.id === "backups" || c.id === "received-backups" ? "backups" : "data") as "data" | "backups" }));
+  // The Stack takes at most 20 folders and counts nested ones once anyway: a class folder inside another declared folder of the same kind adds nothing.
+  const inside = (a: string, b: string) => a !== b && a.startsWith(b.replace(/\/$/, "") + "/");
+  const folders = all.filter((f) => !all.some((g) => g !== f && g.kind === f.kind && inside(f.path, g.path))).slice(0, 20);
+  return { owner: "home", label: "MaiPai Home", folders };
 }
 
 /** Tells the Stack where Home's folders are so its Overview can show them. Best effort and quiet: a Stack that is down or too old for the route is retried by the next hourly check. */

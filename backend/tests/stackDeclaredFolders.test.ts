@@ -8,12 +8,15 @@ import type { StackClient } from "@/lib/stack/client";
 afterEach(() => __resetStackEngineForTests());
 
 describe("STORAGE-DECLARED-02: Home declares its folders to the Stack", () => {
-  test("the declaration comes from the data classes: one folder per class, backups classes as kind backups", () => {
+  test("the declaration comes from the data classes, within the Stack's 20-folder limit, with no folder inside another of the same kind", () => {
     const d = homeDeclaration();
     expect(d.owner).toBe("home");
-    expect(d.folders.map((f) => f.id).sort()).toEqual(DATA_CLASSES.map((c) => c.id).sort());
-    for (const f of d.folders) expect(f.path).toBe(classDir(f.id));
+    expect(d.folders.length).toBeLessThanOrEqual(20);
+    const known = new Set(DATA_CLASSES.map((c) => c.id));
+    for (const f of d.folders) { expect(known.has(f.id)).toBe(true); expect(f.path).toBe(classDir(f.id)); expect(f.label.length).toBeLessThanOrEqual(60); }
+    for (const f of d.folders) for (const g of d.folders) if (f !== g && f.kind === g.kind) expect(f.path.startsWith(g.path.replace(/\/$/, "") + "/")).toBe(false);
     expect(d.folders.filter((f) => f.kind === "backups").map((f) => f.id).sort()).toEqual(["backups", "received-backups"]);
+    expect(d.folders.some((f) => f.id === "records" && f.kind === "data")).toBe(true);
   });
 
   test("sync sends it through the Stack client; an old Stack (404) or a down Stack never throws", async () => {
