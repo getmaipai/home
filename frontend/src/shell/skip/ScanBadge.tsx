@@ -25,7 +25,7 @@ export function ScanBadge({ id }: { id: string }) {
   const word = skipWatchBusy(watch) ? scanWord(watch?.phase, watch?.stage) : null;
   if (!word || !plan) return null;
   return (
-    <span data-slot="scan-badge" className="inline-flex">
+    <span data-slot="scan-badge" className="inline-flex p-3">
       <Badge data-testid="scan-badge" role="status">
         <span aria-hidden="true" className="size-1.5 rounded-full bg-primary-foreground motion-safe:animate-pulse" />
         {word}
