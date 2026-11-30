@@ -30,8 +30,10 @@
       "on_select": { "play": { "media_id": "{id}" } },
       "empty_state": {
         "type": "empty_state",
-        "icon": "film",
-        "text": "Add a clip from any video's menu to start Family Picks."
+        "icon": "users",
+        "text": "Family Picks is empty until someone adds a clip from a video's menu.",
+        "action": { "navigate": { "to": "/apps/video" } },
+        "action_label": "Browse videos"
       },
       "look": "backdrop"
     }

@@ -65,7 +65,7 @@
       "empty_state": {
         "type": "empty_state",
         "icon": "film",
-        "text": "Videos you watch show up here.",
+        "text": "Your watched videos appear here. Videos get here when you play them.",
         "action": {
           "navigate": {
             "to": "/apps/video/index"
