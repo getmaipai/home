@@ -1,3 +1,4 @@
+import { PageNodeSchema } from "@/kit/schema/types";
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { getAppPage } from "@/lib/apps";
 import { __resetPackageCachesForTests } from "@/lib/plugins";
@@ -54,5 +55,7 @@ test("image Create's short lists (Shape, Pictures, Set) open as tiles, never as 
   expect(page.ok).toBe(true);
   if (!page.ok) return;
   const bar = find(page.value, (node) => node.type === "prompt_bar") as { chips: Array<{ state: string; variant?: string }> };
-  for (const state of ["shape", "count", "set"]) expect(bar.chips.find((chip) => chip.state === state)?.variant, state).toBe("tiles");
+  for (const state of ["shape", "count", "set", "template"]) expect(bar.chips.find((chip) => chip.state === state)?.variant, state).toBe("tiles");
+  // The page must pass the kit schema or the app will not open ("Could not open this app").
+  expect(PageNodeSchema.safeParse(page.value).success).toBe(true);
 });

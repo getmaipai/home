@@ -137,7 +137,8 @@ test("Image Create submits to make, fills presets, and shows what was made on a 
   expect(bar.chips!.find((chip) => chip.state === "template")).toMatchObject({ state: "template", label: "Template", group: "Template", icon: "sparkles", icon_only: true, presentation: "popover", default: "none", quiet_value: "none" });
   const templateChip = bar.chips!.find((chip) => chip.state === "template")!;
   const templatesResponse = (await import("@/lib/media/templates")).listTemplates({ actor: row, kind: "picture" });
-  expect(templateChip.options).toEqual([{ value: "none", label: "No template" }, ...templatesResponse.map((template) => ({ value: template.id, label: template.title }))]);
+  expect((templateChip.options as Array<{ value: string; label: string }>).map(({ value, label }) => ({ value, label }))).toEqual([{ value: "none", label: "No template" }, ...templatesResponse.map((template) => ({ value: template.id, label: template.title }))]);
+  expect((templateChip as { variant?: string }).variant).toBe("tiles"); // the choices show at once, not as a dropdown inside the popover
   expect(args.template).toBe("{template}");
   // The recipe form: one labelled field per plain blank, shown only while its template is chosen, and the values ride as `blanks`.
   const recipeFields = (bar as unknown as { fields?: Array<{ state: string; label: string; when: { state: string; equals: string } }> }).fields ?? [];

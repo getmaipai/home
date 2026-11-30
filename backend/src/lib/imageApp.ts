@@ -202,7 +202,7 @@ registerAppPageFill("image", "create", (person, page) => {
   const existing = Array.isArray(bar.chips) ? bar.chips as unknown[] : [];
   const templateChip = {
     state: "template", label: "Template", group: "Template", icon: "sparkles", icon_only: true,
-    presentation: "popover", default: "none", quiet_value: "none",
+    presentation: "popover", default: "none", quiet_value: "none", variant: "tiles",
     options: [{ value: "none", label: "No template" }, ...templates.map((template) => ({ value: template.id, label: template.title }))],
   };
   const call = (bar.submit as { call?: { args?: Record<string, unknown> } } | undefined)?.call;
@@ -236,7 +236,7 @@ registerAppPageFill("image", "create", (person, page) => {
     // A short list of plain choices shows as tiles in the popover, so the options are visible at once (not a dropdown inside a popover).
     if (chip.state === "shape" || chip.state === "count" || chip.state === "set") chip.variant = "tiles";
   }
-  bar.chips = [...existing, templateChip, ...chips.map((chip) => ({ state: chip.id, label: chip.label, group: "Style", icon: chip.id.startsWith("look_") ? "palette" : "sparkles", icon_only: true, presentation: "popover", default: "none", quiet_value: "none", options: chip.options })), ...advancedPlaceholderChips()];
+  bar.chips = [...existing, templateChip, ...chips.map((chip) => ({ state: chip.id, label: chip.label, group: "Style", icon: chip.id.startsWith("look_") ? "palette" : "sparkles", icon_only: true, variant: "tiles", presentation: "popover", default: "none", quiet_value: "none", options: chip.options })), ...advancedPlaceholderChips()];
   if (call?.args) for (const chip of chips) call.args[chip.id] = `{${chip.id}}`;
 });
 registerAppPageFill("image", "index", (_person, page) => {
