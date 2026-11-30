@@ -123,7 +123,7 @@ test("Image Create submits to make, fills presets, and shows what was made on a 
   const bar = byType(filledPage.body, "prompt_bar") as { chips?: AnyChip[]; submit?: { call: { args: Record<string, unknown> } }; fields?: Array<{ state: string; label: string; when: { state: string; equals: string } }>; references?: Array<{ state: string; disabled_reason?: string }> };
   expect(bar.chips!.slice(0, 3).map((chip) => [chip.state, chip.group])).toEqual([["shape", "Shape"], ["count", "Pictures"], ["set", "Pictures"]]);
   expect(bar.chips![2]!.options!.map((option) => [option.value, option.label])).toEqual([[0, "1 picture"], [4, "A set of 4"], [6, "A set of 6"]]);
-  expect(bar).toMatchObject({ placeholder: 'Describe the picture. Put exact words in quotes, like "Summer Fair". Type @ to add someone from your cast.' });
+  expect(bar).toMatchObject({ placeholder: "Describe the picture. Quote exact words. Type @ for your cast." });
   expect((bar as unknown as { tier: { tiers: Array<{ id: string; hint: string }> } }).tier.tiers.map(({ id, hint }) => [id, hint])).toEqual([["standard", "Fast."], ["boost", "More detail."], ["max", "More detail."]]);
   expect(bar.chips![0]).toMatchObject({ icon: "rectangle-horizontal", icon_only: true, options: [{ value: "square", icon: "square" }, { value: "landscape", icon: "rectangle-horizontal" }, { value: "portrait", icon: "rectangle-vertical" }, { value: "wide", icon: "monitor" }, { value: "tall", icon: "smartphone" }] });
   expect(bar.chips![1]).toMatchObject({ icon: "layers", icon_only: true });
