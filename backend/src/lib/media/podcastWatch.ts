@@ -272,7 +272,10 @@ async function askStackToStart(stackWatchId: string, sourceId: string, guid: str
   if (!opts.force && Date.now() - (lastAsk.get(key) ?? 0) < ASK_AGAIN_MS) return "paused";
   lastAsk.set(key, Date.now());
   try {
-    await client.retryWatchEpisode(stackWatchId, guid);
+    // Its own details go along, so an episode older than the feed window the Stack lists (and so unknown to it) is added and queued there.
+    const own = db.select().from(podcastWatchEpisodes).where(where).get();
+    const title = own?.mediaItemId ? db.select({ title: mediaItems.title }).from(mediaItems).where(eq(mediaItems.id, own.mediaItemId)).get()?.title : undefined;
+    await client.retryWatchEpisode(stackWatchId, guid, { ...(own?.enclosureUrl ? { enclosureUrl: own.enclosureUrl } : {}), ...(title ? { title } : {}) });
     db.update(podcastWatchEpisodes).set({ state: "queued", percent: null, reason: null, fixAction: null, adopted: false, updatedAt: now() }).where(where).run();
     return "started";
   } catch (error) {

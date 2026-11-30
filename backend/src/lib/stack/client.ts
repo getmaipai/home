@@ -211,7 +211,7 @@ export interface StackClient {
   /** POST /stack/v1/watches/{id}/check: look for new episodes now (202; a poll already running answers with its state). */
   checkWatch?(id: string, opts?: { signal?: AbortSignal }): Promise<void>;
   /** POST /stack/v1/watches/{id}/episodes/retry: requeue a failed episode. */
-  retryWatchEpisode?(id: string, guid: string, opts?: { signal?: AbortSignal }): Promise<void>;
+  retryWatchEpisode?(id: string, guid: string, opts?: { signal?: AbortSignal; enclosureUrl?: string; title?: string }): Promise<void>;
   /** GET /stack/v1/segments/{sha256}/source: the stored copy as a stream, so Home adopts the exact bytes the analysis ran on. */
   fetchSegmentSource?(sha256: string, opts?: { signal?: AbortSignal; timeoutMs?: number }): Promise<Response>;
   /** GET /stack/v1/segments/{sha256}: the segment record for a file hash, or null when none. */
@@ -601,7 +601,7 @@ export function createStackClient(options: StackClientOptions = {}): StackClient
       catch (error) { if (!(error instanceof StackError && error.status === 404)) throw error; }
     },
     checkWatch: (id, opts) => call(`/stack/v1/watches/${encodeURIComponent(id)}/check`, { method: "POST" }, async () => undefined, opts),
-    retryWatchEpisode: (id, guid, opts) => call(`/stack/v1/watches/${encodeURIComponent(id)}/episodes/retry`, jsonInit({ guid }), async () => undefined, opts),
+    retryWatchEpisode: (id, guid, opts) => call(`/stack/v1/watches/${encodeURIComponent(id)}/episodes/retry`, jsonInit({ guid, ...(opts?.enclosureUrl ? { enclosureUrl: opts.enclosureUrl } : {}), ...(opts?.title ? { title: opts.title } : {}) }), async () => undefined, { signal: opts?.signal }),
     fetchSegmentSource: (sha256, opts) => call(`/stack/v1/segments/${encodeURIComponent(sha256)}/source`, { method: "GET" }, async (res) => res, { signal: opts?.signal, timeoutMs: opts?.timeoutMs ?? 120_000 }),
     segmentRecord: async (sha256, opts) => {
       try { return (await call(`/stack/v1/segments/${encodeURIComponent(sha256)}`, { method: "GET" }, async (res) => json<{ record?: unknown }>(res), opts)).record ?? null; }

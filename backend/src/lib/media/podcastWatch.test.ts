@@ -25,6 +25,7 @@ import {
 } from "./podcastWatch";
 
 let sourceThrows = false;
+let lastRetryOpts: { enclosureUrl?: string; title?: string } | undefined;
 let sourceError = "the Stack no longer has the file";
 const FEED = "https://pod.example.com/feed.xml";
 const BYTES = new Uint8Array(2048).map((_, i) => (i * 13) % 251);
@@ -83,8 +84,9 @@ beforeEach(async () => {
     deleteWatch: async (id: string) => { calls.push(`delete ${id}`); if (!reachable) throw down(); for (const [url, watch] of watches) if (watch.id === id) watches.delete(url); },
     checkWatch: async (id: string) => { calls.push(`check ${id}`); },
     // As the real Stack answers: 404 for an episode it does not know, 409 for one that is already waiting, running or finished.
-    retryWatchEpisode: async (id: string, guid: string) => {
+    retryWatchEpisode: async (id: string, guid: string, opts?: { enclosureUrl?: string; title?: string }) => {
       calls.push(`retry ${id} ${guid}`);
+      lastRetryOpts = opts;
       if (!reachable) throw down();
       const hidden = unlisted.find((entry) => entry.guid === guid);
       const known = episodes.find((entry) => entry.guid === guid) ?? hidden;
@@ -386,6 +388,15 @@ describe("progress and adopting the Stack's copy", () => {
     for (let i = 0; i < 4; i += 1) await syncShowWatch(SOURCE);
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(calls.filter((call) => call.startsWith("retry")).length).toBe(1);
+  });
+
+  test("asking for one episode sends its own address and title, so the Stack can take one the feed no longer lists", async () => {
+    setShowMode(SOURCE, "on");
+    __resetPodcastWatchForTests();
+    episodes = [];
+    await requestEpisodeAnalysis(itemId);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(lastRetryOpts).toEqual({ enclosureUrl: "https://pod.example.com/ep1.mp3", title: "Episode 1" });
   });
 
   test("an episode Home does not have yet is adopted once its feed has been read", async () => {
