@@ -142,6 +142,23 @@
     },
     {
       "type": "media_shelf",
+      "heading": "Sheet",
+      "bind": {
+        "source": "package",
+        "path": "element-sheet-status",
+        "params": {
+          "id": "$state.id"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{subtitle}",
+      "item_media_field": "thumbnail",
+      "aspect": "wide",
+      "hide_when_empty": true
+    },
+    {
+      "type": "media_shelf",
       "heading": "Pick the best take",
       "bind": {
         "source": "package",

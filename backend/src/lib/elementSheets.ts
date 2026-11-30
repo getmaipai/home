@@ -15,16 +15,21 @@ function characterOf(person: PersonRow, id: string): { subjectId: string; name: 
   return entry && subject && subject.kind === "character" && subject.owner_person_id === person.id ? { subjectId: subject.id, name: entry.name } : null;
 }
 
-/** The takes waiting for the person to pick the golden one, plus a status row while one is being made or when it failed. */
+/** The takes waiting for the person to pick the golden one. */
 export function elementSheetTakes(person: PersonRow, id: string) {
   const who = characterOf(person, id);
   if (!who) return [];
-  const rows: Array<{ id: string; element_id: string; title: string; subtitle: string; thumbnail: string }> = [];
-  const job = sheetJobState(who.subjectId);
-  if (job?.state === "running") rows.push({ id: "making", element_id: id, title: "Making the sheet", subtitle: `${job.time}. The takes show here when they are ready.`, thumbnail: "" });
-  if (job?.state === "failed") rows.push({ id: "failed", element_id: id, title: "The sheet was not made", subtitle: job.line, thumbnail: "" });
-  for (const take of listSheetTakes(who.subjectId)) rows.push({ id: take.file_id, element_id: id, title: `${who.name} take ${take.take}`, subtitle: "Use this one", thumbnail: `/api/files/${take.file_id}/thumb?w=480` });
-  return rows;
+  return listSheetTakes(who.subjectId).map((take) => ({ id: take.file_id, element_id: id, title: `${who.name} take ${take.take}`, subtitle: "Use this one", thumbnail: `/api/files/${take.file_id}/thumb?w=480` }));
+}
+
+/** A status row while the takes are being made, or when they could not be (no action on it). */
+export function elementSheetStatus(person: PersonRow, id: string) {
+  const who = characterOf(person, id);
+  const job = who ? sheetJobState(who.subjectId) : undefined;
+  if (!job || job.state === "done") return [];
+  return [job.state === "running"
+    ? { id: "making", title: "Making the sheet", subtitle: `${job.time}. The takes show here when they are ready.`, thumbnail: "" }
+    : { id: "failed", title: "The sheet was not made", subtitle: job.line, thumbnail: "" }];
 }
 
 /** The button the page offers now. */

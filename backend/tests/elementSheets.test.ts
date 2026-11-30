@@ -4,7 +4,7 @@ import sharp from "sharp";
 import { storeFile } from "@/lib/attachments";
 import { createMediaSubject } from "@/lib/mediaSubjects";
 import { __setTakeToolsForTests, pickSheetTake, type TakeTools } from "@/lib/characterSheet";
-import { elementSheetMakers, elementSheetTakes, runSheetJob, sheetJobState, sheetTimeWords, __waitSheetJobsForTests } from "@/lib/elementSheets";
+import { elementSheetMakers, elementSheetStatus, elementSheetTakes, runSheetJob, sheetJobState, sheetTimeWords, __waitSheetJobsForTests } from "@/lib/elementSheets";
 import { elementsAppData } from "@/lib/elementsApp";
 import { resetDb } from "./reset-db";
 import { owner } from "./support/testAuth";
@@ -50,6 +50,7 @@ describe("the sheet section", () => {
     const who = createMediaSubject(sage, { name: "Rover", kind: "character", look: "a robot", referenceIds: [await photo(sage, 40)] });
     expect((await runSheetJob(sage, who.id, { takes: 2 })).ok).toBe(true);
     expect(sheetJobState(who.id)?.state).toBe("running");
+    expect(elementSheetStatus(sage, who.id)[0]!.title).toBe("Making the sheet");
     expect((await runSheetJob(sage, who.id, {})).ok).toBe(false);
     await __waitSheetJobsForTests();
     expect(sheetJobState(who.id)?.state).toBe("done");
@@ -64,5 +65,6 @@ describe("the sheet section", () => {
     await runSheetJob(sage, who.id, {});
     await __waitSheetJobsForTests();
     expect(sheetJobState(who.id)).toMatchObject({ state: "failed", line: "That picture was held back." });
+    expect(elementSheetStatus(sage, who.id)[0]!.subtitle).toBe("That picture was held back.");
   });
 });
