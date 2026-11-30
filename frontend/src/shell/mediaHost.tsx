@@ -29,6 +29,9 @@ import { createListenStatus, createStoryListener, type ListenStatus } from "@/sh
 import { watchLiveReconnect } from "@/lib/media/liveReconnect";
 import { fetchNowPlaying, liveStationIdOf, NOW_FIRST_MS, NOW_POLL_MS, rejoinLiveOnResume } from "@/shell/radioLive";
 import { MediaPickerBody, StudioPickerBody, type PickKind, type PickedMedia } from "@/shell/MediaPickerDialog";
+import { LibraryShareDialog } from "@/shell/library/LibraryShareDialog";
+import type { LibraryItem } from "@/lib/api";
+import type { Action } from "@maipai/ui/src/schema/types";
 import { makingAvailability } from "@/apps/chat/useMakingAvailability";
 import { useHealthQuery } from "@/apps/chat/useChatAvailability";
 import { comingSoonFor, composerHostFor, useComposerModes } from "@/shell/composer/composerModes";
@@ -219,6 +222,8 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
   // VIDEO-CREATE-02 (U3): one picker at a time; a second request while one is open resolves the first with null.
   const [pick, setPick] = useState<{ kind: PickKind | "audio" | "video"; start: "voice" | "music"; resolve: (picked: PickedMedia | null) => void } | null>(null);
   const [fresh, setFresh] = useState<{ id: string; title?: string; description?: string; actionLabel?: string; resolve: (value: { ticket: string } | null) => void } | null>(null);
+  const [shareFile, setShareFile] = useState<LibraryItem | null>(null);
+  const [choose, setChoose] = useState<{ config: Extract<Action, { choose: unknown }>["choose"]; rows: Record<string, unknown>[]; resolve: (value: string | null) => void } | null>(null);
   const freshRef = useRef(fresh); freshRef.current = fresh;
   // A dialog still open when the host goes away answers null, so no caller waits forever.
   useEffect(() => () => { freshRef.current?.resolve(null); }, []);
@@ -233,6 +238,16 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
     const label = typeof document !== "undefined" ? document.activeElement?.textContent ?? "" : "";
     setPick({ kind, start: /voice/i.test(label) ? "voice" : "music", resolve });
   }), []);
+  const chooseRef = useRef(choose); chooseRef.current = choose;
+  const chooseRow = useCallback((config: Extract<Action, { choose: unknown }>["choose"]) => new Promise<string | null>((resolve) => {
+    chooseRef.current?.resolve(null);
+    const packageId = location.pathname.split("/")[2] ?? "";
+    const params = Object.fromEntries(Object.entries(config.bind.params ?? {}).map(([key, value]) => [key, typeof value === "string" && value.startsWith("$state.") ? (location.state as Record<string, unknown> | null)?.[value.slice(7)] : value]));
+    void api.appData<unknown>(config.bind.source === "package" ? packageId : "", config.bind.path, params).then((value) => {
+      const rows = Array.isArray(value) ? value : value && typeof value === "object" && Array.isArray((value as { rows?: unknown }).rows) ? (value as { rows: unknown[] }).rows : [];
+      setChoose({ config, rows: rows.filter((row): row is Record<string, unknown> => !!row && typeof row === "object" && !Array.isArray(row)), resolve });
+    }).catch(() => setChoose({ config, rows: [], resolve }));
+  }), [location.pathname, location.state]);
   // VIDEO-UI-06 (K8): the one line a Start button shows while pictures or video are not ready. Same ["health"] query and same words as `useMakingAvailability`.
   const health = useHealthQuery().data;
   const composerModes = useComposerModes();
@@ -281,6 +296,22 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
         freshRef.current = pending;
         setFresh(pending);
       }),
+      shareWith: (item) => {
+        if (item.kind !== "file" || !person || !personId) return;
+        void api.library({ owner: "me", sort: "newest", limit: 60 }).then((result) => {
+          const file = result.items.find((candidate) => candidate.id === item.id && candidate.owner.id === personId);
+          if (file) setShareFile(file);
+        });
+      },
+          choose: async (config) => new Promise<Record<string, unknown> | null>((resolve) => {
+            chooseRef.current?.resolve(null);
+            const packageId = location.pathname.split("/")[2] ?? "";
+            const params = Object.fromEntries(Object.entries(config.bind.params ?? {}).map(([key, value]) => [key, typeof value === "string" && value.startsWith("$state.") ? (location.state as Record<string, unknown> | null)?.[value.slice(7)] : value]));
+            void api.appData<unknown>(packageId, config.bind.path, params).then((value) => {
+              const rows = Array.isArray(value) ? value : value && typeof value === "object" && Array.isArray((value as { rows?: unknown }).rows) ? (value as { rows: unknown[] }).rows : [];
+              setChoose({ config: config as Extract<Action, { choose: unknown }>["choose"], rows: rows.filter((row): row is Record<string, unknown> => !!row && typeof row === "object" && !Array.isArray(row)), resolve: (id) => resolve(id === null ? null : ({ [config.item_key_field]: id })) });
+            }).catch(() => setChoose({ config: config as Extract<Action, { choose: unknown }>["choose"], rows: [], resolve: (id) => resolve(id === null ? null : ({ [config.item_key_field]: id })) }));
+          }),
       async onPlay(playId, item, options) {
         // AD-STATS-01: a podcast row's "Play without ads" (`noads:<id>`) skips ads for this play only, and "Analyse and skip ads" (`analyse:<id>`)
         // asks for the episode to be analysed and starts it without ads when it is ready. Settings are never changed.
@@ -367,7 +398,7 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
       ...(composer ? { composer } : {}),
       mediaFor: (ref) => (!refuseAdultOnly(ref) && appRef.current && typeof document !== "undefined" ? store.elementFor(ref, appRef.current) : null),
     }),
-    [navigate, store, listener, personId, pickMedia, makingNotice, composer, location.search, location.state],
+    [navigate, store, listener, personId, pickMedia, makingNotice, composer, location.search, location.state, person, chooseRow],
   );
   const current = useSyncExternalStore(store.subscribe, store.get, store.get);
   // AD-STATS-01: "this play only" ends when the player closes or another episode starts.
@@ -621,6 +652,8 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
             </DialogContent>
           </Dialog>
         ) : null}
+        {shareFile && person ? <LibraryShareDialog items={[shareFile]} me={person as Roster} open onOpenChange={(open) => { if (!open) setShareFile(null); }} /> : null}
+        {choose ? <Dialog open onOpenChange={(open) => { if (!open) { choose.resolve(null); setChoose(null); } }}><DialogContent scroll="viewport"><DialogHeader><DialogTitle>{choose.config.title}</DialogTitle><DialogDescription>{choose.config.empty_state}</DialogDescription></DialogHeader>{choose.rows.length === 0 ? <p>{choose.config.empty_state}</p> : <ul>{choose.rows.map((row, index) => { const id = String(row[choose.config.item_key_field] ?? ""); const label = String(row[choose.config.item_label_field] ?? ""); const subtitle = choose.config.item_subtitle_field ? String(row[choose.config.item_subtitle_field] ?? "") : ""; return <li key={`${id}-${index}`}><Button type="button" variant="ghost" onClick={() => { choose.resolve(id); setChoose(null); }}><span>{label}</span>{subtitle ? <span>{subtitle}</span> : null}</Button></li>; })}</ul>}</DialogContent></Dialog> : null}
       {fresh ? <AdultLockDialog open onOpenChange={(open) => { if (!open && freshRef.current === fresh) { fresh.resolve(null); freshRef.current = null; setFresh(null); } }}
         {...adultCredential(person)} hasCredential={person?.hasSecret !== false}
         title={fresh.title} description={fresh.description} actionLabel={fresh.actionLabel}

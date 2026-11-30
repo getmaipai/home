@@ -78,24 +78,22 @@
               },
               "row_actions": [
                 {
-                  "icon": "pencil",
-                  "label": "Edit",
+                  "icon": "share-2",
+                  "label": "Share with",
                   "action": {
-                    "navigate": {
-                      "to": "/apps/image/studio",
-                      "state": {
-                        "file": "{id}"
-                      }
+                    "share_with": {
+                      "kind": "file",
+                      "id": "{id}"
                     }
                   }
                 },
                 {
-                  "icon": "share-2",
-                  "label": "Share",
+                  "icon": "download",
+                  "label": "Download",
                   "action": {
-                    "share": {
-                      "to": "/apps/image/studio?file={id}",
-                      "title": "A picture from home"
+                    "download": {
+                      "media_id": "{id}",
+                      "filename_field": "title"
                     }
                   }
                 },

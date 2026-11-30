@@ -233,6 +233,8 @@ registerAppPageFill("image", "create", (person, page) => {
       if (Array.isArray(chip.options)) for (const option of chip.options as Array<Record<string, unknown>>) option.icon = icons[String(option.value)];
     }
     if (chip.state === "count") { chip.group = "Pictures"; chip.icon = "layers"; chip.icon_only = true; }
+    // A short list of plain choices shows as tiles in the popover, so the options are visible at once (not a dropdown inside a popover).
+    if (chip.state === "shape" || chip.state === "count" || chip.state === "set") chip.variant = "tiles";
   }
   bar.chips = [...existing, templateChip, ...chips.map((chip) => ({ state: chip.id, label: chip.label, group: "Style", icon: chip.id.startsWith("look_") ? "palette" : "sparkles", icon_only: true, presentation: "popover", default: "none", quiet_value: "none", options: chip.options })), ...advancedPlaceholderChips()];
   if (call?.args) for (const chip of chips) call.args[chip.id] = `{${chip.id}}`;

@@ -33,6 +33,12 @@ async function open() {
 }
 
 describe("MediaHost.confirmFresh", () => {
+  test("exposes shareWith and choose host actions", () => {
+    mount(async () => Response.json({}));
+    expect(typeof host?.shareWith).toBe("function");
+    expect(typeof host?.choose).toBe("function");
+  });
+
   test("does not draw the dialog while idle, and opens it on request", async () => {
     const view = mount(async () => Response.json({ ticket: "ticket-7" }));
     expect(document.querySelector('[data-slot="adult-lock-dialog"]')).toBeNull();

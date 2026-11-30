@@ -47,3 +47,12 @@ test("image Create shows an Advanced group of placeholder chips that never chang
     expect(JSON.stringify(bar.submit)).not.toContain(chip.state);
   }
 });
+
+test("image Create's short lists (Shape, Pictures, Set) open as tiles, never as an empty dropdown", async () => {
+  const { row } = await owner();
+  const page = getAppPage(row, "image", "create");
+  expect(page.ok).toBe(true);
+  if (!page.ok) return;
+  const bar = find(page.value, (node) => node.type === "prompt_bar") as { chips: Array<{ state: string; variant?: string }> };
+  for (const state of ["shape", "count", "set"]) expect(bar.chips.find((chip) => chip.state === state)?.variant, state).toBe("tiles");
+});

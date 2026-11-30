@@ -50,7 +50,8 @@
                   "label": "Tall",
                   "icon": "smartphone"
                 }
-              ]
+              ],
+              "variant": "tiles"
             },
             {
               "state": "count",
@@ -63,37 +64,46 @@
               "options": [
                 {
                   "value": 1,
-                  "label": "1 picture"
+                  "label": "1 picture",
+                  "icon": "layers"
                 },
                 {
                   "value": 2,
-                  "label": "2 pictures"
+                  "label": "2 pictures",
+                  "icon": "layers"
                 },
                 {
                   "value": 3,
-                  "label": "3 pictures"
+                  "label": "3 pictures",
+                  "icon": "layers"
                 },
                 {
                   "value": 4,
-                  "label": "4 pictures"
+                  "label": "4 pictures",
+                  "icon": "layers"
                 },
                 {
                   "value": 5,
-                  "label": "5 pictures"
+                  "label": "5 pictures",
+                  "icon": "layers"
                 },
                 {
                   "value": 6,
-                  "label": "6 pictures"
+                  "label": "6 pictures",
+                  "icon": "layers"
                 },
                 {
                   "value": 7,
-                  "label": "7 pictures"
+                  "label": "7 pictures",
+                  "icon": "layers"
                 },
                 {
                   "value": 8,
-                  "label": "8 pictures"
+                  "label": "8 pictures",
+                  "icon": "layers"
                 }
-              ]
+              ],
+              "variant": "tiles"
             },
             {
               "state": "set",
@@ -106,17 +116,21 @@
               "options": [
                 {
                   "value": 0,
-                  "label": "1 picture"
+                  "label": "1 picture",
+                  "icon": "layers"
                 },
                 {
                   "value": 4,
-                  "label": "A set of 4"
+                  "label": "A set of 4",
+                  "icon": "layers"
                 },
                 {
                   "value": 6,
-                  "label": "A set of 6"
+                  "label": "A set of 6",
+                  "icon": "layers"
                 }
-              ]
+              ],
+              "variant": "tiles"
             }
           ],
           "tier": {
