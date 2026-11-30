@@ -25,7 +25,7 @@
       },
       "row_actions": [
         {
-          "icon": "folder-plus",
+          "icon": "folder",
           "label": "Add to collection",
           "action": {
             "call": {
