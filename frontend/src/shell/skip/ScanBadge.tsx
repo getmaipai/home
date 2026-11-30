@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { i18n } from "@lingui/core";
 import { Badge } from "@maipai/ui/src/ui/badge";
 import { skipWatchBusy } from "./skipPlan";
@@ -21,7 +22,17 @@ export function ScanBadge({ id }: { id: string }) {
     const timers = [2, 5, 10, 20].map((seconds) => setTimeout(() => window.dispatchEvent(new CustomEvent("podcast-skip-plan-updated")), seconds * 1000));
     return () => timers.forEach(clearTimeout);
   }, [id]);
-  const word = skipWatchBusy(watch) ? scanWord(watch?.phase, watch?.stage) : null;
+  // The broom in the tool row is drawn from the episode's page data: read it again while a scan runs (and once more when it ends) so its ring and words follow the scan.
+  const queryClient = useQueryClient();
+  const busy = skipWatchBusy(watch);
+  useEffect(() => {
+    if (!busy) return;
+    const refresh = () => void queryClient.invalidateQueries({ queryKey: ["schema-binding"] });
+    const timer = setInterval(refresh, 5000);
+    return () => { clearInterval(timer); refresh(); };
+  }, [busy, queryClient]);
+  const waitingOnFeed = watch?.phase === "waiting" && !!watch.reason;
+  const word = busy && !waitingOnFeed ? scanWord(watch?.phase, watch?.stage) : null;
   if (!word || !plan) return null;
   return (
     <span data-slot="scan-badge" className="inline-flex p-3">

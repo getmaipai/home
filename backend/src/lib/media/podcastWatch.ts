@@ -223,7 +223,7 @@ async function reconcileOnce(force: boolean): Promise<ReconcileResult> {
 }
 
 /** Test-only: forget the pauses between tries and the in-flight guards. */
-export function __resetPodcastWatchForTests(): void { nextTry.clear(); autoAsked.clear(); reconcileAgain = false; syncing.clear(); adopting.clear(); lastAsk.clear(); }
+export function __resetPodcastWatchForTests(): void { nextTry.clear(); autoAsked.clear(); adoptThrows.clear(); reconcileAgain = false; syncing.clear(); adopting.clear(); lastAsk.clear(); }
 
 // ---- sync: read what the Stack says about each watched episode ----------------------------------------------------------------------
 
@@ -346,6 +346,9 @@ export async function applyWatchEvent(event: StackWatchEvent): Promise<void> {
 // ---- adopt: the Stack's copy becomes the household's copy ---------------------------------------------------------------------------
 
 const adopting = new Set<string>();
+/** How many times in a row taking over a finished episode threw; after three the episode says so (Couldn't finish, Try again) instead of reading Cleaning for ever. */
+const adoptThrows = new Map<string, number>();
+const ADOPT_THROWS_BEFORE_FAILED = 3;
 
 async function adoptReadyEpisodes(sourceId: string): Promise<void> {
   const ready = db.select().from(podcastWatchEpisodes).where(and(eq(podcastWatchEpisodes.sourceId, sourceId), eq(podcastWatchEpisodes.state, "ready"), eq(podcastWatchEpisodes.adopted, false))).all();
@@ -398,10 +401,20 @@ export async function adoptEpisode(sourceId: string, guid: string): Promise<"ado
     if (!accepted.ok) { mark({ state: "failed", reason: accepted.error, fixAction: "retry" }); return "failed"; }
     await keepTranscript(item.id, sha, source.ownerPersonId);
     // The person's request is answered; with the show's skipping Off, the watch opened for it can now be closed.
+    adoptThrows.delete(key);
     mark({ adopted: true, requested: false });
     if (row.requested && watchModeFor(sourceId) !== "on") queueWatchReconcile();
     return "adopted";
-  } catch {
+  } catch (error) {
+    const count = (adoptThrows.get(key) ?? 0) + 1;
+    adoptThrows.set(key, count);
+    const detail = error instanceof Error ? error.message.slice(0, 120) : "unknown";
+    console.error(JSON.stringify({ component: "podcast-watch", event: "adopt_failed", source: sourceId, guid, attempt: count, message: detail }));
+    if (count >= ADOPT_THROWS_BEFORE_FAILED) {
+      adoptThrows.delete(key);
+      db.update(podcastWatchEpisodes).set({ state: "failed", reason: `Home could not take this episode's finished scan from the Stack (${detail}). Try again.`, fixAction: "retry", updatedAt: now() }).where(and(eq(podcastWatchEpisodes.sourceId, sourceId), eq(podcastWatchEpisodes.guid, guid))).run();
+      return "failed";
+    }
     return "waiting";
   } finally {
     adopting.delete(key);
