@@ -49,6 +49,8 @@ test("the feed rows carry words, status, picture address and the heart", async (
   expect(mine).toBeTruthy();
   expect(mine!.status).toBe("ready");
   expect(mine!.favorite).toBe(true);
-  expect(typeof mine!.src).toBe("string");
+  // A picture is a still, never a clip: the kit plays `src` as a video, so the full picture goes in `poster` and `src` stays empty.
+  expect(mine!.src).toBe("");
+  expect(String(mine!.poster)).toContain("/api/files/");
   expect(typeof mine!.words).toBe("string");
 });

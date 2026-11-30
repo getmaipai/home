@@ -58,7 +58,7 @@
       {
         "id": "index",
         "label": "Image",
-        "icon": "layout-grid",
+        "icon": "image",
         "nav": true,
         "kind": "schema",
         "module": "index"
