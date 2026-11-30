@@ -68,7 +68,7 @@ export function UpdateOverlay() {
         <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="mt-5 h-2.5 overflow-hidden rounded-full bg-muted">
           <div className="h-full rounded-full bg-primary transition-[width] duration-700" style={{ width: `${percent}%` }} />
         </div>
-        <p className="mt-1.5 text-xs text-muted-foreground">{percent}%</p>
+        <p className="mt-1.5 text-supporting text-muted-foreground">{percent}%</p>
       </div>
     </div>,
     document.body,
