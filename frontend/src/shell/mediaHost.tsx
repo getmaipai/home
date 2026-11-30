@@ -8,6 +8,7 @@ import { i18n } from "@lingui/core";
 // note section 6). The element is registered with the shell's one audio session for as long as it is loaded.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
+import { ScanBadge } from "@/shell/skip/ScanBadge";
 import { EpisodeActions } from "@/shell/pages/EpisodeActions";
 import { Button } from "@maipai/ui/src/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@maipai/ui/src/ui/dropdown-menu";
@@ -255,6 +256,8 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
         const id = item.id;
         if (item.kind !== "podcast_episode" || typeof id !== "string") return null;
         return (
+          <>
+          <ScanBadge id={id} />
           <EpisodeActions id={id}>
             {(row, run) => (
               <DropdownMenu>
@@ -268,6 +271,7 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
               </DropdownMenu>
             )}
           </EpisodeActions>
+          </>
         );
       },
       markTap: (markId, item) => { if (markId !== "ads" || typeof item.id !== "string") return false; openAdDetails(item.id); return true; },

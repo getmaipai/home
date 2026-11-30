@@ -1,0 +1,35 @@
+import { useEffect } from "react";
+import { i18n } from "@lingui/core";
+import { Badge } from "@maipai/ui/src/ui/badge";
+import { skipWatchBusy } from "./skipPlan";
+import { useSkipPlan } from "./useSkipPlan";
+
+/** One word for where the ad scan is: Downloading, Transcribing, Cleaning (finding the ads), Starting; null when nothing is running. */
+export function scanWord(phase: string | undefined, stage: string | undefined): string | null {
+  const step = (stage ?? "").toLowerCase();
+  if (step.startsWith("download") || phase === "downloading") return i18n._({ id: "Downloading", message: "Downloading" });
+  if (step.startsWith("transcrib") || step.startsWith("listen") || phase === "listening") return i18n._({ id: "Transcribing", message: "Transcribing" });
+  if (step.startsWith("finding") || step.startsWith("detect") || phase === "finding") return i18n._({ id: "Cleaning", message: "Cleaning" });
+  if (phase === "waiting") return i18n._({ id: "Starting", message: "Starting" });
+  return null;
+}
+
+/** The one-word status of the ad scan for the episode in the player (Downloading, Transcribing, Cleaning); nothing when no scan runs. */
+export function ScanBadge({ id }: { id: string }) {
+  const { plan, watch } = useSkipPlan(id);
+  // A scan that a view just started is not on the Stack's list for a moment: read the plan again a few times so the badge appears without a reload.
+  useEffect(() => {
+    const timers = [2, 5, 10, 20].map((seconds) => setTimeout(() => window.dispatchEvent(new CustomEvent("podcast-skip-plan-updated")), seconds * 1000));
+    return () => timers.forEach(clearTimeout);
+  }, [id]);
+  const word = skipWatchBusy(watch) ? scanWord(watch?.phase, watch?.stage) : null;
+  if (!word || !plan) return null;
+  return (
+    <span data-slot="scan-badge" className="inline-flex">
+      <Badge data-testid="scan-badge" role="status">
+        <span aria-hidden="true" className="size-1.5 rounded-full bg-primary-foreground motion-safe:animate-pulse" />
+        {word}
+      </Badge>
+    </span>
+  );
+}

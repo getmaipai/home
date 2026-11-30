@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { scanWord } from "./EpisodeHeaderBar";
+import { scanWord } from "./ScanBadge";
 
 test("the scan badge is one word for each step and nothing when no scan runs", () => {
   expect(scanWord("downloading", "Downloading 40%")).toBe("Downloading");
