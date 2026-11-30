@@ -123,3 +123,22 @@ describe("forwarding", () => {
     expect(calls).toHaveLength(0);
   });
 });
+
+describe("picture report (BROWSER-18)", () => {
+  const report = { mode: "video", fps: 24.5, arrived: 120, gapP95Ms: 60, gapMaxMs: 210, lateP95Ms: 30, lateMaxMs: 90, dropped: 3, lost: 1, keyAsks: 1, drawMeanMs: 6.2, decoderQueue: 2, codec: "avc1.64001e", hardwareHint: true, visible: true, devicePixelRatio: 2, canvasWidth: 2000, canvasHeight: 1250, paneWidth: 1000, paneHeight: 625, sound: "on", connection: "4g", downlinkMbps: 10, rttMs: 50 };
+  test("an adult admin's report is kept without any address, a stranger's and a bad one are refused, and nothing reaches the Stack", async () => {
+    const { browserTelemetry } = await import("@/routes/browserStack");
+    const { client, actor } = await admin();
+    const before = browserTelemetry.recent().length;
+    expect((await new TestClient().post("/api/browser/stack/telemetry", report)).status).toBe(401);
+    expect((await client.post("/api/browser/stack/telemetry", { ...report, mode: "x" })).status).toBe(400);
+    const res = await client.post("/api/browser/stack/telemetry", { ...report, url: "https://example.com/private" });
+    expect(res.status).toBe(200);
+    const kept = browserTelemetry.recent();
+    expect(kept.length).toBe(before + 1);
+    expect(JSON.stringify(kept[kept.length - 1])).not.toContain("example.com");
+    demote(actor.id, "adult");
+    expect((await client.post("/api/browser/stack/telemetry", report)).status).toBe(403);
+    expect(calls).toHaveLength(0);
+  });
+});

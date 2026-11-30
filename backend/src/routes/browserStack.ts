@@ -15,6 +15,9 @@ import { upgradeWebSocket } from "hono/bun";
 import { getStackUrl } from "@/lib/stackEngine";
 import { homeViewToken, HOME_TOKEN_HEADER } from "@/lib/stack/homeViewToken";
 import { MediaRelayGate, IDLE_MS, InputLimiter, inputAllowed, MAX_STATE_BYTES, OnePerPerson, sameHostOrigin, upstreamAddress } from "@/lib/browserRelay";
+import { BrowserTelemetryLog, RelayCounters, kindOfFrame, sanitizeTelemetry } from "@/lib/browserTelemetry";
+import { dataDir } from "@/lib/paths";
+import { join } from "node:path";
 import type { PersonRow } from "@/types";
 
 export const browserStackRoutes = apiRouter();
@@ -91,6 +94,25 @@ browserStackRoutes.openapi(createRoute({ method: "delete", path: "/sessions/{id}
 // Home opens the Stack's viewer socket with Home's own token and passes frames down and the small closed set of input messages up. The rules
 // (sizes, rate, backpressure, one socket per person, idle close) are in lib/browserRelay.ts. Nothing that crosses is stored or logged.
 const viewers = new OnePerPerson();
+
+// BROWSER-18: numbers about the picture, kept for diagnosis (lib/browserTelemetry.ts). The page posts one sample every 5 s while a session plays; the relay adds
+// its own counts for each open socket. The last 200 rows are in `<data>/logs/browser-telemetry.jsonl`. Numbers and short words only.
+export const browserTelemetry = new BrowserTelemetryLog(join(dataDir, "logs", "browser-telemetry.jsonl"), 200);
+browserTelemetry.load();
+browserStackRoutes.post("/telemetry",
+  requireRole("owner", "admin"),
+  async (c) => {
+    const denied = browserGate(c);
+    if (denied) return denied;
+    const text = await c.req.text();
+    if (text.length > 2048) return c.json({ error: "That report is too large.", code: "too_large" }, 413);
+    let parsed: unknown = null;
+    try { parsed = JSON.parse(text); } catch { /* falls through to the refusal */ }
+    const clean = sanitizeTelemetry(parsed);
+    if (clean === null) return c.json({ error: "That is not a picture report.", code: "bad_report" }, 400);
+    browserTelemetry.add({ kind: "page", at: Date.now(), data: clean });
+    return c.json({ ok: true });
+  });
 browserStackRoutes.get("/sessions/:id/stream",
   requireRole("owner", "admin"),
   async (c, next) => {
@@ -105,6 +127,9 @@ browserStackRoutes.get("/sessions/:id/stream",
     const personId = (c.get("person") as PersonRow).id;
     const limiter = new InputLimiter();
     const media = new MediaRelayGate();
+    const counters = new RelayCounters();
+    let reporter: ReturnType<typeof setInterval> | null = null;
+    let reportedAt = Date.now();
     let upstream: WebSocket | null = null;
     let page: { close(code?: number, reason?: string): void; send(data: string | ArrayBuffer | Uint8Array): void; raw?: { getBufferedAmount?: () => number } } | null = null;
     let ended = false;
@@ -114,6 +139,7 @@ browserStackRoutes.get("/sessions/:id/stream",
       if (ended) return;
       ended = true;
       if (idle) clearTimeout(idle);
+      if (reporter) clearInterval(reporter);
       release();
       try { upstream?.close(); } catch { /* already gone */ }
       try { page?.close(1000, reason); } catch { /* already gone */ }
@@ -130,6 +156,8 @@ browserStackRoutes.get("/sessions/:id/stream",
         try {
           upstream = new WebSocket(upstreamAddress(base, id), { headers: { [HOME_TOKEN_HEADER]: token } } as never);
         } catch { end("unreachable"); return; }
+        reportedAt = Date.now();
+        reporter = setInterval(() => { const now = Date.now(); const out = counters.report(now - reportedAt); reportedAt = now; if (out.passedFrames > 0 || out.droppedVideo + out.droppedJpeg + out.droppedAudio > 0) browserTelemetry.add({ kind: "relay", at: now, data: { session: id, ...out } }); }, 5000);
         upstream.binaryType = "arraybuffer";
         upstream.onmessage = (message) => {
           if (ended || page === null) return;
@@ -138,7 +166,9 @@ browserStackRoutes.get("/sessions/:id/stream",
           if (typeof data === "string") { if (data.length <= MAX_STATE_BYTES) page.send(data); return; }
           const bytes = data as ArrayBuffer;
           const behind = page.raw?.getBufferedAmount?.() ?? 0;
-          if (media.allow(bytes, behind)) page.send(bytes);
+          const kind = kindOfFrame(new Uint8Array(bytes, 0, Math.min(2, bytes.byteLength)));
+          counters.behind(behind);
+          if (media.allow(bytes, behind)) { counters.passed(bytes.byteLength, kind); page.send(bytes); } else counters.dropped(kind);
         };
         upstream.onclose = () => end("closed");
         upstream.onerror = () => end("unreachable");

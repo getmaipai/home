@@ -27,6 +27,8 @@ export function streamAddress(id: string, location: Pick<Location, "protocol" | 
 
 export function createHomeBrowserClient(): StackClient {
   const browser: StackBrowserClient = {
+    // The page's picture numbers (never an address or page content): kept by Home for diagnosis, see backend/src/lib/browserTelemetry.ts. A failure is ignored.
+    report: (sample) => { void call("/telemetry", send("POST", sample)).catch(() => undefined); },
     list: () => call("/sessions"),
     connections: () => call("/connections"),
     create: (body) => call<StackBrowserSession>("/sessions", send("POST", body)),
