@@ -28,14 +28,15 @@ import { AdDetailsHost, openAdDetails } from "./AdDetailsSheet";
 const realFetch = globalThis.fetch;
 afterEach(() => { cleanup(); globalThis.fetch = realFetch; });
 
-test("the broom opens a small menu with Clean ads and Play with ads, and no list of ads", async () => {
+test("the broom opens a small menu with Clean ads, no play entries and no list of ads", async () => {
   globalThis.fetch = mock(async () => new Response(JSON.stringify({ state: "not_processed", ranges: [], watch: null, ad: { found_seconds: 0, will_skip_seconds: 0, skipped_seconds: 0, can_play_clean: false, can_analyse: true, duration_s: 600 } }), { status: 200 })) as unknown as typeof fetch;
   const view = render(<QueryClientProvider client={new QueryClient()}><AdDetailsHost /></QueryClientProvider>);
   await act(async () => { openAdDetails("ep1"); await new Promise((resolve) => setTimeout(resolve, 20)); });
   const text = document.body.textContent ?? "";
   expect(text).toContain("Clean ads");
-  expect(text).toContain("Play with ads");
+  expect(text).not.toContain("Play with ads");
   expect(text).not.toContain("Play without ads");
+  expect(text).not.toContain("Skip ads");
   expect(text).not.toContain("Not an ad");
   view.unmount();
 });
@@ -45,6 +46,7 @@ test("the broom menu says the total ad time found", async () => {
   const view = render(<QueryClientProvider client={new QueryClient()}><AdDetailsHost /></QueryClientProvider>);
   await act(async () => { openAdDetails("ep2"); await new Promise((resolve) => setTimeout(resolve, 20)); });
   expect(document.body.textContent ?? "").toContain("2 ads found · 2:30");
+  expect(document.body.textContent ?? "").toContain("Skip ads");
   view.unmount();
 });
 

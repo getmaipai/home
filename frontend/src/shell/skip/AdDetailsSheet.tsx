@@ -1,15 +1,13 @@
 // AD-MENU-01: tapping the broom (an episode row, the player's tool row or the mini player) opens this small menu where the tap was: Clean ads (find the ads), Play with ads,
 // Play without ads. Where the ads are is on the timeline, colour coded; nothing here lists them. Opened by a window event so every place that draws the broom opens the same menu.
 import { useQueryClient } from "@tanstack/react-query";
-import { useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { i18n } from "@lingui/core";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@maipai/ui/src/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuTrigger } from "@maipai/ui/src/ui/dropdown-menu";
 import { EpisodeMarks, type EpisodeMark } from "@maipai/ui/src/primitives/EpisodeRow";
-import { MediaHostContext } from "@maipai/ui/src/schema/mediaHost";
 import { api } from "@/lib/api";
 import { useSkipPlan } from "./useSkipPlan";
 import { useSmoothProgress } from "./useSmoothProgress";
-import { PLAY_WITHOUT_ADS } from "./playSkip";
 import { skipWatchBusy, type SkipPlan, type SkipRange, type SkipWatch } from "./skipPlan";
 
 export const OPEN_AD_DETAILS = "podcast-ad-details";
@@ -43,7 +41,6 @@ export function AdDetailsHost() {
 
 function AdMenu({ episodeId, at, onClose }: { episodeId: string; at: Box; onClose: () => void }) {
   const { plan, watch } = useSkipPlan(episodeId);
-  const host = useContext(MediaHostContext);
   const queryClient = useQueryClient();
   // Clean ads and Try again close the menu at once; the request runs behind it, then the page data is read again a few times so the broom shows the scan.
   const startScan = (run: () => Promise<unknown>) => {
@@ -70,16 +67,25 @@ function AdMenu({ episodeId, at, onClose }: { episodeId: string; at: Box; onClos
     : plan.state === "ready" || plan.state === "nothing_found"
       ? i18n._({ id: "{count} ads found", message: "{count} ads found", values: { count: ads.length } }) + (ads.length > 0 ? ` · ${minutes(total)}` : "")
       : i18n._({ id: "Not scanned for ads", message: "Not scanned for ads" });
-  const play = (id: string) => { onClose(); void Promise.resolve(host?.onPlay(id, { kind: "podcast_episode" })).catch(() => undefined); };
+  const episodeOff = plan?.local?.off === true;
+  const hasAds = !!plan && (plan.state === "ready" || plan.state === "nothing_found") && ads.length > 0;
+  const setSkipping = async (off: boolean) => {
+    try { await api.setPodcastEpisodeSkip(episodeId, { off }); } catch { return; }
+    window.dispatchEvent(new CustomEvent("podcast-skip-plan-updated"));
+    void queryClient.invalidateQueries({ queryKey: ["schema-binding"] });
+  };
   return (
     <DropdownMenu open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DropdownMenuTrigger asChild><span aria-hidden="true" style={{ position: "fixed", left: at.x, top: at.y, width: at.w, height: at.h, pointerEvents: "none" }} /></DropdownMenuTrigger>
       <DropdownMenuContent align="end" data-testid="ad-menu">
-        <DropdownMenuGroup><DropdownMenuLabel>{summary ?? i18n._({ id: "Checking…", message: "Checking…" })}</DropdownMenuLabel></DropdownMenuGroup>
-        {plan?.ad?.can_analyse ? <DropdownMenuItem onSelect={() => startScan(() => api.analysePodcastEpisode(episodeId))}>{i18n._({ id: "Clean ads", message: "Clean ads" })}</DropdownMenuItem> : null}
-        {watch?.phase === "failed" ? <DropdownMenuItem onSelect={() => startScan(() => api.retryPodcastSkip(episodeId))}>{i18n._({ id: "Try again", message: "Try again" })}</DropdownMenuItem> : null}
-        {plan ? <DropdownMenuItem onSelect={() => play(episodeId)}>{i18n._({ id: "Play with ads", message: "Play with ads" })}</DropdownMenuItem> : null}
-        {plan?.ad?.can_play_clean ? <DropdownMenuItem onSelect={() => play(`${PLAY_WITHOUT_ADS}${episodeId}`)}>{i18n._({ id: "Play without ads", message: "Play without ads" })}</DropdownMenuItem> : null}
+        {/* A fixed width, so the menu keeps its size whatever the status line says. */}
+        <div className="w-44">
+          {hasAds ? <DropdownMenuCheckboxItem checked={!episodeOff} onCheckedChange={(on) => { onClose(); void setSkipping(!on); }}>{i18n._({ id: "Skip ads", message: "Skip ads" })}</DropdownMenuCheckboxItem> : null}
+          {plan?.ad?.can_analyse ? <DropdownMenuItem onSelect={() => startScan(() => api.analysePodcastEpisode(episodeId))}>{i18n._({ id: "Clean ads", message: "Clean ads" })}</DropdownMenuItem> : null}
+          {watch?.phase === "failed" ? <DropdownMenuItem onSelect={() => startScan(() => api.retryPodcastSkip(episodeId))}>{i18n._({ id: "Try again", message: "Try again" })}</DropdownMenuItem> : null}
+          {/* What is happening, small and italic at the bottom. */}
+          <p className="px-2 pt-1.5 pb-1 text-xs text-muted-foreground italic" data-testid="ad-menu-status">{summary ?? i18n._({ id: "Checking…", message: "Checking…" })}</p>
+        </div>
       </DropdownMenuContent>
     </DropdownMenu>
   );
