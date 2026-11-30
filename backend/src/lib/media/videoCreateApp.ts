@@ -45,6 +45,7 @@ import { captionEditRows, captionLineRows, captionMakeRows } from "@/lib/videos/
 import { MIX_LEVEL_IDS } from "@/lib/videos/editPlan";
 import { listClonedVoices } from "@/lib/clonedVoices";
 import { getOfferedVoices, peekOfferedVoices } from "@/lib/voiceResolve";
+import { EDIT_TOOL_ROWS } from "./editToolTiles";
 import { madeFiles, registerMadeFileView, registerMediaAppData } from "./appHost";
 
 /** LTX25-MAX-01: the Max entry of the level segment. Offered only when the Stack reports the Max model ready AND this person holds Max (an adult, by grant or role). A person who holds Max, on a Stack that has the Max engine but not its pack ready, sees it
@@ -596,6 +597,8 @@ registerMediaAppData("video", (person, dataId, params) => {
     case "clips": return clipRows(person, params.view, Math.min(params.limit ?? 200, 200));
     // VIDEO-STUDIO-07: the Studio page. `studio` is the opened clip as the TrackStudio's row, `studio-header` its header row, `studio-picker` the clips to
     // pick from while none is open (no rows once one is, so the shelf under the Studio is not drawn).
+    // The Edit page: one tile per tool page (design spec 1.3).
+    case "edit-tools": return EDIT_TOOL_ROWS.map((row) => ({ ...row }));
     case "studio": return studioRows(person, params.id);
     case "studio-header": return studioHeaderRows(person, params.id);
     case "studio-picker": return params.id && !params.id.startsWith("$") ? [] : clipRows(person, "all", 60);
