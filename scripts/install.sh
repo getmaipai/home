@@ -2016,6 +2016,7 @@ commons_archive_sha256() {
     ui-v0.5.851) printf '%s\n' "cfbf04139736aa3f12f892df069aa8865d011c0ad5b19cbb92a10161cf038123" ;;
     ui-v0.5.852) printf '%s\n' "c60e4e22752675eb1bdf3a8520154043ff15ce2ba235af39b277166557a67ff3" ;;
     spec-v0.1.519) printf '%s\n' "8ae8691156a48d5de7d8a334cb0395bb0d3ea57167533dcaeffa5658f86c5e12" ;;
+    ui-v0.5.853) printf '%s\n' "5ec7d29ec5a6d9c8df21a2c884eb033d9959842ebce4316ba3eff2d9b6f666bf" ;;
     *) return 1 ;;
   esac
 }
