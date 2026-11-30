@@ -462,7 +462,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/status/StatusComponents.tsx` | engineRows, engineState, formatUptime, StatusLegend, StatusPartsBody |
 | `frontend/src/shell/pages/status/StatusIncident.tsx` | statusIncidentFacts, StatusIncidentBody |
 | `frontend/src/shell/pages/useDataTableControls.tsx` | useDataTableControls |
-| `frontend/src/shell/phoneMenuLinks.tsx` | PhoneMenuLinks, coreAppsGroup, searchWithCoreApps |
+| `frontend/src/shell/phoneMenuLinks.tsx` | PhoneUpdatesLink, PhoneMenuLinks, coreAppsGroup, searchWithCoreApps |
 | `frontend/src/shell/reader/ArticleCard.tsx` | useSeen, useArticlePreview, ArticleCard |
 | `frontend/src/shell/reader/ReaderArticle.tsx` | discussMessage, ReaderArticle |
 | `frontend/src/shell/reader/SearchBox.tsx` | ReaderSearchBox |
@@ -1357,7 +1357,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/stackRequirement.ts` | STACK_REQUIREMENT_ISSUE, syncStackRequirementIssue |
 | `backend/src/lib/stackRestart.ts` | STACK_BACK_MAX_MS, isStackRestart, waitForStackBack |
 | `backend/src/lib/stackSelfHeal.ts` | UNREACHABLE_NOTICE_MS, UNREACHABLE_GAVE_UP_MS, HEAL_NOTICE_PER_ROLE_MS, PORT_PROBE_AFTER_MS, __setNotifierForTests, __setStackPortProbeForTests |
-| `backend/src/lib/stackSelfUpdate.ts` | readStackSelfUpdate, noticeStackUpdate, checkStackSelfUpdate |
+| `backend/src/lib/stackSelfUpdate.ts` | readStackSelfUpdate, noticeStackUpdate, checkStackSelfUpdate, stackReleaseNotes |
 | `backend/src/lib/stackUpdates.ts` | getStackUpdatesState, checkStackUpdates, applyStackEngineUpdate, rollbackStackEngine, sweepStackStorage, runStackReadinessCheck |
 | `backend/src/lib/stackWarmup.ts` | WARM_POLL_MS, WARM_MAX_MS, warmupInFlight, __resetWarmupForTests, warmStack |
 | `backend/src/lib/stackchanInstall.ts` | FLASH_BACKUP_BYTES, FLASH_BACKUP_MAX_BYTES, verifyStackChanManifest, verifiedStackChanManifest, verifiedFlashPart, saveEncryptedFlashBackup |
@@ -1486,7 +1486,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/uiFixtureBlocks.ts` | SHOWCASE_BLOCKS |
 | `backend/src/lib/uiFixtures.ts` | fixtureListing, DEFAULT_PACE, remaining, UI_FIXTURES, findFixture |
 | `backend/src/lib/unknownNames.ts` | pronounFamiliesIn, relationFramesIn, properNounsIn, resolveNames, framedName, looksLikeWhoAnswer |
-| `backend/src/lib/updates.ts` | isNewerVersion, checkForAppUpdate, checkForBotUpdate, checkForUpdates, cachedUpdateProjection, cachedRobotUpdates |
+| `backend/src/lib/updates.ts` | isNewerVersion, appUpdateAvailable, checkForAppUpdate, checkForBotUpdate, checkForUpdates, cachedUpdateProjection |
 | `backend/src/lib/uptime/ids.ts` | UPTIME_TOOL_ID |
 | `backend/src/lib/uptime/kuma.ts` | KUMA_SLUG, fetchKumaStatus |
 | `backend/src/lib/uptime/tool.ts` | UPTIME_ACTIONS, safeUptimeAction, visibleUptimeInstances, uptimeAllowed, uptimeToolSpec, runUptimeTool |

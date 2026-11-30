@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T08:25:29.013Z",
+  "generatedAt": "2026-11-30T15:18:01.879Z",
   "kitTag": "ui-v0.5.848",
   "items": [
     {
@@ -1304,7 +1304,7 @@
       "group": "light",
       "verdict": "support",
       "verdictReason": "The short-text formatter inside the creation header's collapsible description, which the Library viewer adopts through CreationHeader; no separate Home surface.",
-      "implemented": false
+      "implemented": true
     },
     {
       "file": "light-tile.tsx",

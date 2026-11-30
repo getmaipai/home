@@ -141258,6 +141258,10 @@
                       "type": "string",
                       "nullable": true
                     },
+                    "updateAvailable": {
+                      "type": "boolean",
+                      "description": "True only when the latest release is really newer than the running build (a shipped sha-label build compares by commit)."
+                    },
                     "stack": {
                       "type": "object",
                       "nullable": true,
@@ -141414,6 +141418,15 @@
                             "started_at",
                             "message"
                           ]
+                        },
+                        "notes": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The available release's notes from GitHub; null when there is no newer release or GitHub did not answer."
+                        },
+                        "notesUrl": {
+                          "type": "string",
+                          "nullable": true
                         }
                       },
                       "required": [
@@ -141425,7 +141438,9 @@
                         "available_since",
                         "last_checked",
                         "previous",
-                        "run"
+                        "run",
+                        "notes",
+                        "notesUrl"
                       ]
                     },
                     "stackError": {
@@ -141556,6 +141571,7 @@
                     "blockedBy",
                     "checkedAt",
                     "error",
+                    "updateAvailable",
                     "stack",
                     "stackSelf",
                     "stackError",
