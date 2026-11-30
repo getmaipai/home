@@ -27,7 +27,7 @@ const args = z.object({
 export function writePromptToolSpec(): ToolSpec {
   return {
     id: WRITE_PROMPT_TOOL_ID,
-    description: "Write the full prompt for a picture or a short video from the person's idea. Use it when they gave only an idea (a few words). Do NOT use it when they gave a finished prompt: pass that to the make tool exactly as typed. It makes nothing: show the written prompt, ask whether to make it or change it, and call the make tool only after they say yes, with the text they approved.",
+    description: "Write the full prompt for a picture or a short video from the person's idea. Use it when they gave only an idea (a few words). Do NOT use it when they gave a finished prompt: pass that to the make tool exactly as typed. It makes nothing: show the written prompt, ask whether to make it or change it, and call the make tool only after they say yes, with the text they approved (the make tool keeps its own draft and make-it-better options).",
     args: {
       type: "object", required: ["kind", "idea"],
       properties: {
