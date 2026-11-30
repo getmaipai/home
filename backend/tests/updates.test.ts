@@ -651,7 +651,7 @@ describe("appUpdateAvailable()", () => {
     const { appUpdateAvailable } = await import("@/lib/updates");
     const original = globalThis.fetch;
     const calls: string[] = [];
-    globalThis.fetch = mock((input: RequestInfo | URL) => { calls.push(String(input)); return Promise.resolve(Response.json({ status: "ahead" })); }) as unknown as typeof fetch;
+    globalThis.fetch = mock((input: string | URL | Request) => { calls.push(String(input)); return Promise.resolve(Response.json({ status: "ahead" })); }) as unknown as typeof fetch;
     try {
       expect(await appUpdateAvailable({ installed: "sha-3e0ed8b", latest: "v0.2.182" })).toBe(true);
       expect(await appUpdateAvailable({ installed: "sha-3e0ed8b", latest: "v0.2.182" })).toBe(true);
