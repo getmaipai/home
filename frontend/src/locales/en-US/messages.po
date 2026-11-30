@@ -18837,6 +18837,11 @@ msgid "Not in chat yet"
 msgstr "Not in chat yet"
 
 #. js-lingui-explicit-id
+#: src/shell/skip/ScanBadge.tsx:35
+msgid "Not in feed"
+msgstr "Not in feed"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/ReferenceLibrarySettings.tsx:261
 #: src/apps/setup/SetupWizard.tsx:476
 #: src/shell/pages/EnginesPage.tsx:31

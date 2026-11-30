@@ -32,7 +32,7 @@ export function ScanBadge({ id }: { id: string }) {
     return () => { clearInterval(timer); refresh(); };
   }, [busy, queryClient]);
   const waitingOnFeed = watch?.phase === "waiting" && !!watch.reason;
-  const word = busy && !waitingOnFeed ? scanWord(watch?.phase, watch?.stage) : null;
+  const word = waitingOnFeed ? i18n._({ id: "Not in feed", message: "Not in feed" }) : busy ? scanWord(watch?.phase, watch?.stage) : null;
   if (!word || !plan) return null;
   return (
     <span data-slot="scan-badge" className="inline-flex p-3">
