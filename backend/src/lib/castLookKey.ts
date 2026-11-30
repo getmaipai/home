@@ -11,7 +11,11 @@ export const LOOK_KEY_VERSION = "k1";
 /** The sheet file's provenance prefix and note: a kept sheet of a cast member (role "sheet" is how every reader finds it). */
 export const SHEET_PROVENANCE_PREFIX = "media-subject-reference:";
 
-export interface LookSheetNote { role: "sheet"; audience: "adult-only" | "all-ages"; key?: string; maker?: string; description?: string; locked?: string | null }
+export interface LookSheetNote {
+  role: "sheet"; audience: "adult-only" | "all-ages"; key?: string; maker?: string; description?: string; locked?: string | null;
+  /** FILM-SHEETS-02: a drawn candidate ("take") waits for a pick and is never in the subject's references; "ready" is the picked sheet. */
+  state?: "take" | "ready"; take?: number; prompt?: string; face_ref_id?: string | null; subject_id?: string;
+}
 export function sheetNote(provenance: string): LookSheetNote | null {
   if (!provenance.startsWith(SHEET_PROVENANCE_PREFIX)) return null;
   try { const note = JSON.parse(provenance.slice(SHEET_PROVENANCE_PREFIX.length)) as LookSheetNote; return note.role === "sheet" ? note : null; } catch { return null; }
