@@ -575,5 +575,5 @@ const nodes: Record<string, IconNode> = {
   ]
 };
 const attributes = (values: Record<string, string | number>) => Object.entries(values).map(([key,value]) => { const name = key.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`); const rendered = value === "currentColor" ? "white" : String(value); const safe = rendered.replaceAll("&", "&amp;").replaceAll("\"", "&quot;"); return ` ${name}="${safe}"`; }).join("");
-const dataUrl = (icon: IconNode) => { const body = icon.map(([tag,props]) => `<${tag}${attributes(props)} />`).join(""); const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`; return `data:image/svg+xml,${encodeURIComponent(svg)}`; };
+const dataUrl = (icon: IconNode) => { const body = icon.map(([tag,props]) => `<${tag}${attributes(props)} />`).join(""); const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`; return `data:image/svg+xml,${encodeURIComponent(svg)}`; };
 export const podcastGenreArt: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(nodes).map(([id, icon]) => [id, dataUrl(icon)]));

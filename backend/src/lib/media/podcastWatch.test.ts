@@ -20,7 +20,7 @@ import { adLineFor, episodeAdInfo, plainLength, clockLength, recordAdSkip } from
 import { podcastAdSkips } from "@/db/schema";
 import { withEpisodeFields } from "./podcastParity";
 import {
-  requestEpisodeAnalysis, adoptEpisode, applyFollowDefault, applyWatchEvent, episodeWatchStatus, episodesInProgress, reconcileWatches, retryWatchEpisode, setShowMode, showWatchState, statusOfRow,
+  requestEpisodeAnalysis, autoPrepareEpisode, adoptEpisode, applyFollowDefault, applyWatchEvent, episodeWatchStatus, episodesInProgress, reconcileWatches, retryWatchEpisode, setShowMode, showWatchState, statusOfRow,
   syncShowWatch, watchIntervalMin, watchModeFor, __resetPodcastWatchForTests, NOT_LISTED_WAIT, WAIT_QUIET_MS,
 } from "./podcastWatch";
 
@@ -341,6 +341,20 @@ describe("progress and adopting the Stack's copy", () => {
     expect(await requestEpisodeAnalysis(itemId)).toMatchObject({ ok: true });
     expect(db.select().from(mediaItems).where(eq(mediaItems.id, itemId)).get()?.locFileId).not.toBeNull();
     expect(episodeRow()).toMatchObject({ adopted: true, requested: false });
+  });
+
+  test("opening an episode of a show with ads skipping On starts its preparation; Off does nothing", async () => {
+    setShowMode(SOURCE, "off");
+    autoPrepareEpisode(itemId);
+    await __drainBackgroundWorkForTests();
+    expect(episodeRow()).toBeUndefined();
+    setShowMode(SOURCE, "on");
+    __resetPodcastWatchForTests();
+    episodes = [ready()];
+    autoPrepareEpisode(itemId);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await __drainBackgroundWorkForTests();
+    expect(episodeRow()).toMatchObject({ adopted: true });
   });
 
   test("an episode Home does not have yet is adopted once its feed has been read", async () => {

@@ -33,7 +33,7 @@ import { eq, inArray } from "drizzle-orm";
 import { isOwnerOrAdmin } from "@/lib/access";
 import { setShowAutoSave, setShowPlayed, showSaveRows, episodeFields, episodeSortOf, followPodcast, isFollowed, orderEpisodes, seasonsOf, setPlayed, unfollowPodcast, type SortableEpisode } from "@/lib/media/podcastParity";
 import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
-import { episodeWatchStatus, requestEpisodeAnalysis, retryWatchEpisode, showWatchState } from "@/lib/media/podcastWatch";
+import { autoPrepareEpisode, episodeWatchStatus, requestEpisodeAnalysis, retryWatchEpisode, showWatchState } from "@/lib/media/podcastWatch";
 import { episodeAdInfo, recordAdSkip } from "@/lib/media/podcastAdStats";
 import { localSkipChoice, setLocalSkip, skipPlanFor, playbackSkipPlanFor, segmentReviewFor, podcastSkipSummary, correctPodcastSegment, reportMissingPodcastAd, podcastSkipAction, canAnalyseEpisode, pollPodcastSegments, queuePodcastRows, cancelPodcastProcessing, backfillPodcastShow } from "@/lib/media/podcastSegments";
 import { isChildBand } from "@/lib/audience";
@@ -374,6 +374,7 @@ export function podcastRoutes() {
     const person = c.get("person");
     const item = readableIn(person, "podcasts", c.req.param("media_id"));
     if (!item) return c.json({ error: "That episode is not in your Podcasts list." }, 404);
+    if (mediaBandOf(person) === "adult") autoPrepareEpisode(item.id);
     await pollPodcastSegments(item.id);
     // AD-SKIP-WATCH-01: `watch` is where the Stack's preparation of this episode stands (null for a show with ad skipping Off).
     const plan = mediaBandOf(person) === "adult" ? segmentReviewFor(item.id, person) ?? skipPlanFor(item.id, person) : playbackSkipPlanFor(item.id, person);

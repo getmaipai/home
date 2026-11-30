@@ -223,7 +223,7 @@ async function reconcileOnce(force: boolean): Promise<ReconcileResult> {
 }
 
 /** Test-only: forget the pauses between tries and the in-flight guards. */
-export function __resetPodcastWatchForTests(): void { nextTry.clear(); reconcileAgain = false; syncing.clear(); adopting.clear(); lastAsk.clear(); }
+export function __resetPodcastWatchForTests(): void { nextTry.clear(); autoAsked.clear(); reconcileAgain = false; syncing.clear(); adopting.clear(); lastAsk.clear(); }
 
 // ---- sync: read what the Stack says about each watched episode ----------------------------------------------------------------------
 
@@ -578,6 +578,26 @@ export async function requestEpisodeAnalysis(mediaItemId: string): Promise<{ ok:
   if (listed && (listed.state === "skipped" || listed.state === "failed")) outcome = await askStackToStart(watch.stackWatchId, source.id, guid, { force: true });
   void syncShowWatch(source.id);
   return { ok: true, waiting: outcome === "away" || outcome === "not_listed" };
+}
+
+const autoAsked = new Map<string, number>();
+/** A person opens or plays an episode of a show whose ad skipping is On: start its preparation without a click. Only an episode nothing has started for (or whose copy is gone)
+ * is asked for, at most once in 15 minutes, and a failed one waits for the person's own "Try again". */
+export function autoPrepareEpisode(mediaItemId: string): void {
+  const last = autoAsked.get(mediaItemId);
+  if (last !== undefined && Date.now() - last < 15 * 60_000) return;
+  const item = db.select().from(mediaItems).where(and(eq(mediaItems.id, mediaItemId), isNull(mediaItems.deletedAt))).get();
+  if (!item || item.kind !== "podcast_episode" || !item.externalId) return;
+  const source = db.select().from(mediaSources).where(and(eq(mediaSources.id, item.sourceId), isNull(mediaSources.deletedAt))).get();
+  if (!source || source.kind !== "feed" || source.paused || !source.feedId || watchModeFor(source.id) !== "on") return;
+  const prior = db.select().from(podcastWatchEpisodes).where(and(eq(podcastWatchEpisodes.sourceId, source.id), eq(podcastWatchEpisodes.guid, item.externalId))).get();
+  if (prior && prior.state !== "skipped" && !(prior.state === "ready" && !prior.adopted)) {
+    if (prior.state !== "ready") return;
+    const held = item.locFileId ? db.select().from(attachments).where(eq(attachments.id, item.locFileId)).get() : undefined;
+    if (held && held.origin === "fetched" && held.sha256 === prior.fileSha256) return;
+  }
+  autoAsked.set(mediaItemId, Date.now());
+  void requestEpisodeAnalysis(mediaItemId).catch(() => undefined);
 }
 
 /** "Check now" for a show (the admin's backfill button): the watch looks for new episodes at once. */
