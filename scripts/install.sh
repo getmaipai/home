@@ -1994,6 +1994,7 @@ commons_archive_sha256() {
     ui-v0.5.829) printf '%s\n' "aedd88f99dfd3ab1f1ec7a2c1d48a5b554ba9d11c4f0d4f35a68e0815af401a1" ;;
     ui-v0.5.831) printf '%s\n' "bf357753cd40c21d1c8ee0d0f3efb555986b094fc523607a59bb421f5f10a573" ;;
     ui-v0.5.835) printf '%s\n' "c77d748a3405c94a3075d4c85be18e893c9e0d1790e7ad4fa1b6503916116821" ;;
+    spec-v0.1.511) printf '%s\n' "04aae51083fa0ad6b087ff26632c1ea8a6ac1142c4c439f82fe95bbc29d29783" ;;
     *) return 1 ;;
   esac
 }
