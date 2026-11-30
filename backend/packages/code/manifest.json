@@ -4,7 +4,7 @@
   "kind": "app",
   "category": "Utilities",
   "display": "Code",
-  "description": "Work with a coding agent on your own computer: start a session, watch it work, approve what it asks, and keep the changes.",
+  "description": "Start a coding agent session on your own computer and approve what it asks.",
   "routing": {
     "examples": [
       "open code",
