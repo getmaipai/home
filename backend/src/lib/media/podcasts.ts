@@ -37,7 +37,7 @@ import { archivePath, removeSource } from "./sources";
 import { completeBackground, type LlmMessage } from "@/lib/llm";
 import { evaluateReply } from "@/lib/safety";
 import { tryConsume } from "@/lib/rateLimiter";
-import { artProxyAddress, directoryShowForFeed } from "./podcastDirectory";
+import { PODCAST_GENRES, artProxyAddress, directoryShowForFeed } from "./podcastDirectory";
 import { parseTranscriptDocument as parseTimedTranscript } from "@/lib/transcripts/parse";
 import { insertTranscript, storedTranscriptForItem, type Segment } from "@/lib/transcripts/store";
 import { applyOps } from "@/lib/transcripts/revisions";
@@ -143,12 +143,32 @@ export interface ParsedEpisode {
   transcriptType: string | null;
 }
 
+/** The show's category from its feed: the first itunes:category (or a nested one) whose name is one of the directory's genres, spelled as the directory spells it. */
+export function genreOfCategories(categories: unknown): string | null {
+  const names: string[] = [];
+  const walk = (list: unknown): void => {
+    if (!Array.isArray(list)) return;
+    for (const entry of list as Array<{ text?: unknown; categories?: unknown }>) {
+      if (typeof entry?.text === "string") names.push(entry.text.trim());
+      walk(entry?.categories);
+    }
+  };
+  walk(categories);
+  for (const name of names) {
+    const match = PODCAST_GENRES.find((genre) => genre.name.toLocaleLowerCase() === name.toLocaleLowerCase());
+    if (match) return match.name;
+  }
+  return null;
+}
+
 export interface ParsedShow {
   title: string;
   author: string | null;
   description: string;
   imageUrl: string | null;
   explicit: boolean;
+  /** The show's own top category from the feed's itunes:category (one of the directory's genre names), or null. */
+  genre: string | null;
   episodes: ParsedEpisode[];
 }
 
@@ -252,12 +272,13 @@ export function parsePodcastFeed(body: string, nowMs: number): ParsedShow {
     rawItems = ((feed.items ?? []) as Json[]).map((item) => ({ ...item, enclosures: ((item.attachments ?? []) as Json[]).map((a) => ({ url: a.url, type: a.mime_type, length: a.size_in_bytes })), guid: item.id, link: item.url, pubDate: item.date_published, description: text(item.content_html) || text(item.content_text), itunes: { duration: (item.attachments as Json[] | undefined)?.[0]?.duration_in_seconds } }));
   }
   const showExplicit = explicitOf(feed.itunes?.explicit) === true;
+  const genre = genreOfCategories(feed.itunes?.categories);
   const episodes = rawItems.map((item) => episodeOf(item, nowMs, showExplicit)).filter((episode): episode is ParsedEpisode => episode !== null);
   episodes.sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
   const image = typeof feed.itunes?.image === "string" ? feed.itunes.image : typeof feed.image?.url === "string" ? feed.image.url : typeof feed.icon === "string" ? feed.icon : null;
   return {
     title: plainNotes(text(feed.title), 200).replace(/\n/g, " ") || "Podcast", author: typeof feed.itunes?.author === "string" ? feed.itunes.author : typeof feed.author?.name === "string" ? feed.author.name : null,
-    description: plainNotes(text(feed.description) || text(feed.itunes?.summary), 600), imageUrl: image && /^https:\/\//i.test(image) ? image : null, explicit: showExplicit, episodes: episodes.slice(0, MAX_EPISODES_PER_FEED),
+    description: plainNotes(text(feed.description) || text(feed.itunes?.summary), 600), imageUrl: image && /^https:\/\//i.test(image) ? image : null, explicit: showExplicit, genre, episodes: episodes.slice(0, MAX_EPISODES_PER_FEED),
   };
 }
 
@@ -422,7 +443,7 @@ function recordFor(source: MediaSource, feed: FeedRecord, show: ParsedShow, epis
     location: saved ? { file_id: saved } : { url: episode.enclosureUrl }, media_type: episode.mediaType, duration_s: episode.durationS, size: existing?.size ?? episode.size, width: null, height: null, video_codec: null, audio_codec: null,
     playable: episode.mediaType.startsWith("audio/") ? "original" : "unknown", artwork: existing?.artwork ? JSON.parse(existing.artwork) : artFileId ? { file_id: artFileId } : null, previews: null, chapters: episode.chapters, subtitles: [],
     series: null, season: episode.season, episode: episode.episode, artist: show.author, album: null, album_artist: null, track_no: null, disc_no: null, year: episode.publishedAt ? Number(episode.publishedAt.slice(0, 4)) : null,
-    genre: null, author: show.author, narrator: null, series_index: null, locator_kind: "none",
+    genre: show.genre, author: show.author, narrator: null, series_index: null, locator_kind: "none",
     external: { extractor: "rss", id: episode.guid, url: episode.link, channel_id: feed.id, channel_name: show.title, published_at: episode.publishedAt },
     advisory: { explicit: episode.explicit === true, source: verdict.advisorySource }, band_ok: band, verified_by_person_id: existing?.verifiedByPersonId ?? null, added_at: existing?.addedAt ?? nowIso,
     fingerprint: existing?.fingerprint ?? null, hidden: existing?.hidden ?? false, deleted_at: existing?.deletedAt ?? null, trash_until: existing?.trashUntil ?? null, created_at: existing?.createdAt ?? nowIso, hlc: nextHlc(), provenance: `feed:${feed.id}`,
