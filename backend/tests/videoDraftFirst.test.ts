@@ -70,4 +70,3 @@ describe("every entry point can ask for a draft and then make that take better",
     expect(FILM_PAGE_ACTIONS).not.toContain("film-better" as never);
   });
 });
-});
