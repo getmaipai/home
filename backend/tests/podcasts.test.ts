@@ -904,6 +904,10 @@ describe("smart filters", () => {
     const filter = ((await made.json()) as { filter: { id: string; rules: Record<string, unknown> } }).filter;
     expect(filter.rules).toEqual({ unplayed: true, max_minutes: 1, source_ids: [sourceId], released_within_days: 3650 });
     expect((await data<{ id: string; title: string; summary: string }[]>(adult.client, "filters")).map((r) => [r.id, r.title, r.summary])).toEqual([[filter.id, "Short and new", "Unplayed · Under 1 min · Sprout Science · Last 3650 days"]]);
+    // The Filters page previews what the chosen options keep before anything is saved: no filter id, the options themselves.
+    const preview = (await data(adult.client, "filter-episodes", { status: "unplayed", length: "u15", show: "any" })).map((r) => r.title);
+    expect(preview).toEqual(expect.arrayContaining(["Question 3", "Question 2", "Question 1"]));
+    expect(await data(adult.client, "filter-episodes", { status: "in_progress" })).toEqual([]);
     expect((await data(adult.client, "filter-episodes", { filter: filter.id })).map((r) => r.title)).toEqual(["Question 3", "Question 2", "Question 1"]);
     // Playing one finishes it: it leaves an unplayed filter.
     await adult.client.post("/api/plugins/podcasts/progress", { media_id: await idOf("Question 3"), position_s: "12", duration_s: "12", reason: "ended" });

@@ -15,7 +15,7 @@ import { getProgress, getProgressMany, percentOf, recentProgress } from "./progr
 import { showRateOf } from "./podcastRates";
 import { getPersonSettingValue } from "@/lib/settings";
 import type { MediaItem, MediaSource } from "./model";
-import { draftRows, filterEpisodes, personFilters, viewOf } from "./podcastFilters";
+import { draftEpisodes, draftRows, filterEpisodes, personFilters, viewOf } from "./podcastFilters";
 import { podcastStatsRows } from "./podcastStats";
 import { episodeFields, isFollowed, showFilterOf, showMatches, withEpisodeFields, type ShowFilter } from "./podcastParity";
 import { podcastSummaryFor, searchPodcastTranscripts } from "./podcasts";
@@ -209,7 +209,8 @@ registerMediaAppData(APP, (person, dataId, params) => {
       ? { as_of: new Date().toISOString(), rows: showRows(person, "all").map((row) => ({ id: row.id, label: row.title })) }
       : { as_of: new Date().toISOString(), rows: personFilters(person).map((collection) => ({ id: collection.id, label: collection.title })) };
     case "filter-draft": return draftRows(person, params);
-    case "filter-episodes": return episodeRows(person, filterEpisodes(person, params.filter ?? "", limit));
+    // The Filters page previews the options chosen so far; a saved filter id still shows what that filter keeps.
+    case "filter-episodes": return episodeRows(person, params.filter ? filterEpisodes(person, params.filter, limit) : draftEpisodes(person, params, limit));
     case "stats": return podcastStatsRows(person, params.year ?? new Date().getFullYear());
     default: return null;
   }

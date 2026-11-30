@@ -4,204 +4,261 @@
   "title": "Filters",
   "body": [
     {
-      "type": "picker",
-      "state": "filter",
-      "label": "Filter",
-      "placeholder": "Choose a filter",
-      "bind": {
-        "source": "package",
-        "path": "filter-options",
-        "params": { "scope": "filters" }
-      },
-      "item_key_field": "id",
-      "item_label_field": "label"
-    },
-    {
-      "type": "media_shelf",
-      "heading": "Matching episodes",
-      "bind": {
-        "source": "package",
-        "path": "filter-episodes",
-        "params": {
-          "filter": "$state.filter"
-        }
-      },
-      "item_key_field": "id",
-      "item_label_field": "title",
-      "item_subtitle_field": "{channel}",
-      "item_media_field": "thumbnail",
-      "item_progress_field": "progress",
-      "item_badge_field": "copy_label",
-      "item_meta_field": "duration_s",
-      "aspect": "square",
-      "variant": "plain",
-      "orientation": "vertical",
-      "on_select": {
-        "play": {
-          "media_id": "{id}"
-        }
-      },
-      "empty_state": {
-        "type": "empty_state",
-        "icon": "filter",
-        "text": "Choose a filter above, or make one below. Episodes that match it appear here."
-      }
-    },
-    {
-      "type": "list",
-      "bind": {
-        "source": "package",
-        "path": "filters"
-      },
-      "item_key_field": "id",
-      "item_label_field": "title",
-      "item_subtitle_field": "{summary}",
-      "row_action": {
-        "icon": "trash",
-        "label": "Delete {title}",
-        "action": {
-          "confirm": {
-            "prompt": "Delete the filter {title}? Your episodes are not touched.",
-            "on_confirm": {
+      "type": "section",
+      "heading": "Build a filter",
+      "children": [
+        {
+          "type": "section",
+          "heading": "Progress",
+          "children": [
+            {
+              "type": "picker",
+              "variant": "pill",
+              "state": "status",
+              "label": "Progress",
+              "leading": [
+                {
+                  "value": "any",
+                  "label": "Any"
+                },
+                {
+                  "value": "unplayed",
+                  "label": "Unplayed"
+                },
+                {
+                  "value": "in_progress",
+                  "label": "In progress"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "heading": "Copy",
+          "children": [
+            {
+              "type": "picker",
+              "variant": "pill",
+              "state": "copy",
+              "label": "Copy",
+              "leading": [
+                {
+                  "value": "any",
+                  "label": "Any"
+                },
+                {
+                  "value": "saved",
+                  "label": "Saved on the hub"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "heading": "Length",
+          "children": [
+            {
+              "type": "picker",
+              "variant": "pill",
+              "state": "length",
+              "label": "Length",
+              "leading": [
+                {
+                  "value": "any",
+                  "label": "Any"
+                },
+                {
+                  "value": "u15",
+                  "label": "Under 15 min"
+                },
+                {
+                  "value": "u30",
+                  "label": "Under 30 min"
+                },
+                {
+                  "value": "o60",
+                  "label": "Over 1 hour"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "heading": "Released",
+          "children": [
+            {
+              "type": "picker",
+              "variant": "pill",
+              "state": "within",
+              "label": "Released",
+              "leading": [
+                {
+                  "value": "any",
+                  "label": "Any"
+                },
+                {
+                  "value": "7",
+                  "label": "Last 7 days"
+                },
+                {
+                  "value": "30",
+                  "label": "Last 30 days"
+                },
+                {
+                  "value": "90",
+                  "label": "Last 90 days"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "heading": "Show",
+          "children": [
+            {
+              "type": "picker",
+              "variant": "select",
+              "state": "show",
+              "label": "Show",
+              "placeholder": "Any show",
+              "bind": {
+                "source": "package",
+                "path": "filter-options",
+                "params": {
+                  "scope": "shows"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "label",
+              "leading": [
+                {
+                  "value": "any",
+                  "label": "Any show"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "action_bar",
+          "bind": {
+            "source": "package",
+            "path": "filter-draft",
+            "params": {
+              "status": "$state.status",
+              "copy": "$state.copy",
+              "length": "$state.length",
+              "within": "$state.within",
+              "show": "$state.show"
+            }
+          },
+          "primary": {
+            "label": "Save this filter",
+            "action": {
               "call": {
-                "target": "/api/plugins/podcasts/filters/{id}",
-                "method": "DELETE"
+                "target": "/api/plugins/podcasts/filters",
+                "args": {
+                  "unplayed": "{unplayed}",
+                  "in_progress": "{in_progress}",
+                  "saved": "{saved}",
+                  "min_minutes": "{min_minutes}",
+                  "max_minutes": "{max_minutes}",
+                  "released_within_days": "{released_within_days}",
+                  "source_id": "{source_id}"
+                },
+                "success_label": "Filter saved"
               }
             }
+          },
+          "note": "summary"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "heading": "Matching episodes",
+      "children": [
+        {
+          "type": "episode_list",
+          "bind": {
+            "source": "package",
+            "path": "filter-episodes",
+            "params": {
+              "status": "$state.status",
+              "copy": "$state.copy",
+              "length": "$state.length",
+              "within": "$state.within",
+              "show": "$state.show"
+            }
+          },
+          "item_key_field": "id",
+          "item_title_field": "title",
+          "item_meta_field": "meta",
+          "item_summary_field": "summary",
+          "item_media_field": "thumbnail",
+          "item_duration_field": "duration_s",
+          "item_progress_field": "progress",
+          "on_select": {
+            "navigate": {
+              "to": "/apps/podcasts/episode",
+              "state": {
+                "id": "{id}"
+              }
+            }
+          },
+          "on_play": {
+            "play": {
+              "media_id": "{id}"
+            }
+          },
+          "density": "roomy",
+          "empty_state": {
+            "type": "empty_state",
+            "icon": "filter",
+            "text": "No episodes match these choices."
           }
         }
-      },
-      "empty_state": {
-        "type": "empty_state",
-        "icon": "filter",
-        "text": "No filters yet. Make one below."
-      }
-    },
-    {
-      "type": "picker",
-      "state": "status",
-      "label": "Progress",
-      "placeholder": "Any progress",
-      "leading": [
-        {
-          "value": "unplayed",
-          "label": "Unplayed"
-        },
-        {
-          "value": "in_progress",
-          "label": "In progress"
-        }
       ]
     },
     {
-      "type": "picker",
-      "state": "copy",
-      "label": "Copy",
-      "placeholder": "Streamed or saved",
-      "leading": [
+      "type": "section",
+      "heading": "Your filters",
+      "children": [
         {
-          "value": "saved",
-          "label": "Saved on the hub"
-        }
-      ]
-    },
-    {
-      "type": "picker",
-      "state": "length",
-      "label": "Length",
-      "placeholder": "Any length",
-      "leading": [
-        {
-          "value": "u15",
-          "label": "Under 15 minutes"
-        },
-        {
-          "value": "u30",
-          "label": "Under 30 minutes"
-        },
-        {
-          "value": "u60",
-          "label": "Under 1 hour"
-        },
-        {
-          "value": "o60",
-          "label": "Over 1 hour"
-        }
-      ]
-    },
-    {
-      "type": "picker",
-      "state": "within",
-      "label": "Released",
-      "placeholder": "Any time",
-      "leading": [
-        {
-          "value": "7",
-          "label": "Last 7 days"
-        },
-        {
-          "value": "30",
-          "label": "Last 30 days"
-        },
-        {
-          "value": "90",
-          "label": "Last 90 days"
-        }
-      ]
-    },
-    {
-      "type": "picker",
-      "state": "show",
-      "label": "Show",
-      "placeholder": "Any show",
-      "bind": {
-        "source": "package",
-        "path": "filter-options",
-        "params": { "scope": "shows" }
-      },
-      "item_key_field": "id",
-      "item_label_field": "label"
-    },
-    {
-      "type": "media_shelf",
-      "heading": "Save this filter",
-      "bind": {
-        "source": "package",
-        "path": "filter-draft",
-        "params": {
-          "status": "$state.status",
-          "copy": "$state.copy",
-          "length": "$state.length",
-          "within": "$state.within",
-          "show": "$state.show"
-        }
-      },
-      "item_key_field": "id",
-      "item_label_field": "title",
-      "item_subtitle_field": "{summary}",
-      "aspect": "square",
-      "variant": "plain",
-      "orientation": "vertical",
-      "on_select": {
-        "call": {
-          "target": "/api/plugins/podcasts/filters",
-          "args": {
-            "unplayed": "{unplayed}",
-            "in_progress": "{in_progress}",
-            "saved": "{saved}",
-            "min_minutes": "{min_minutes}",
-            "max_minutes": "{max_minutes}",
-            "released_within_days": "{released_within_days}",
-            "source_id": "{source_id}"
+          "type": "list",
+          "bind": {
+            "source": "package",
+            "path": "filters"
+          },
+          "item_key_field": "id",
+          "item_label_field": "title",
+          "item_subtitle_field": "{summary}",
+          "row_action": {
+            "icon": "trash",
+            "label": "Delete {title}",
+            "action": {
+              "confirm": {
+                "prompt": "Delete the filter {title}? Your episodes are not touched.",
+                "on_confirm": {
+                  "call": {
+                    "target": "/api/plugins/podcasts/filters/{id}",
+                    "method": "DELETE"
+                  }
+                }
+              }
+            }
+          },
+          "empty_state": {
+            "type": "empty_state",
+            "icon": "filter",
+            "text": "No saved filters yet."
           }
         }
-      },
-      "empty_state": {
-        "type": "empty_state",
-        "icon": "filter",
-        "text": "Choose what to keep above, then save it here."
-      },
-      "item_media_field": "thumbnail"
+      ]
     }
   ]
 }

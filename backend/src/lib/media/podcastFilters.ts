@@ -127,6 +127,19 @@ export function draftRows(person: PersonRow, params: { status?: string; copy?: s
   return [{ id: "draft", title: "Save this filter", summary, thumbnail: "", ...Object.fromEntries(Object.entries(body).map(([key, value]) => [key, String(value ?? "")])) }];
 }
 
+/** The episodes the options chosen on the Filters page match right now, before anything is saved (the page's live preview). No option chosen: the newest episodes. */
+export function draftEpisodes(person: PersonRow, params: { status?: string; copy?: string; length?: string; within?: string; show?: string }, limit: number, nowMs = Date.now()): MediaItem[] {
+  const body: Record<string, unknown> = {
+    unplayed: params.status === "unplayed" ? "true" : "", in_progress: params.status === "in_progress" ? "true" : "", saved: params.copy === "saved" ? "true" : "",
+    min_minutes: String(LENGTHS[params.length ?? ""]?.min_minutes ?? ""), max_minutes: String(LENGTHS[params.length ?? ""]?.max_minutes ?? ""),
+    released_within_days: WITHIN.has(params.within ?? "") ? params.within : "", source_id: params.show && params.show !== "any" ? params.show : "",
+  };
+  const parsed = parseRules(person, body);
+  const rules = parsed.ok ? parsed.rules : {};
+  const items = queryItems(person, "podcasts", { limit: 500 });
+  return evaluateFilter(rules, items, getProgressMany(person.id, items.map((item) => item.id)), nowMs).slice(0, limit);
+}
+
 export const personFilters = (person: PersonRow): MediaCollection[] => listCollections(person.id, "filter");
 
 export function showLabelsFor(person: PersonRow): Map<string, string> {
