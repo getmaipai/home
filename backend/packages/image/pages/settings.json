@@ -33,9 +33,20 @@
           "label": "Models",
           "body": [
             {
-              "type": "empty_state",
-              "icon": "layers",
-              "text": "Pictures are made with the picture maker your home chose. More makers can be added from the catalog."
+              "type": "list",
+              "bind": {
+                "source": "package",
+                "path": "settings-models"
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{subtitle}",
+              "item_badge_field": "badge",
+              "empty_state": {
+                "type": "empty_state",
+                "icon": "layers",
+                "text": "No picture makers reported yet. Check the Stack page, then come back."
+              }
             }
           ]
         },

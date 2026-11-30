@@ -108,6 +108,11 @@ export function imageAppData(person: PersonRow, dataId: string, body: unknown): 
     const hearted = favoriteFileIds(person, items.map((item) => item.id));
     return items.filter((item) => hearted.has(item.id)).map((item) => ({ ...item, favorite: true }));
   }
+  // Settings > Models: the makers the Stack lists (names come from the Stack, never from Home), with whether each is on this home computer.
+  if (dataId === "settings-models") {
+    const status = peekPictureEngineStatus();
+    return (status?.models ?? []).map((model) => ({ id: model.id, title: model.label ?? model.id, subtitle: model.installed ? "Ready on this home computer." : "Not on this home computer yet.", badge: model.default || model.id === status?.default_model ? "Default" : "" }));
+  }
   // Settings > Engine: the picture maker's state and each level with the time it usually takes on this home computer (this hub's own finished pictures).
   if (dataId === "settings-engine") {
     const ready = peekPictureEngineStatus() !== null;

@@ -604,7 +604,7 @@ registerMediaAppData("video", (person, dataId, params) => {
       const tiers = ((videoTierSegment(person)?.tiers as Array<{ id: string; label: string; hint?: string }> | undefined) ?? [{ id: "standard", label: "Standard", hint: "Fast." }]);
       return [
         { id: "maker", title: "Video maker", subtitle: peekVideoEngineStatus() !== null ? "Ready on this home computer." : "Not ready yet. Check the Stack page, then try again." },
-        ...tiers.map((tier) => ({ id: tier.id, title: tier.label, subtitle: (tier.hint ?? "").length > 8 ? tier.hint! : `${tier.hint ?? tier.label}. Pick it when you make a clip.` })),
+        ...tiers.map((tier) => ({ id: tier.id, title: tier.label, subtitle: (tier.hint ?? "").length > 8 ? tier.hint! : tier.id === "max" ? "Best quality. Pick it when you make a clip." : `${tier.label}. Pick it when you make a clip.` })),
       ];
     }
     case "studio": return studioRows(person, params.id);

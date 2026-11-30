@@ -212,6 +212,10 @@
       {
         "id": "settings-engine",
         "rows": "list"
+      },
+      {
+        "id": "settings-models",
+        "rows": "list"
       }
     ],
     "header": {
