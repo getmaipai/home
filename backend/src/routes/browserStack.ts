@@ -14,7 +14,7 @@ import { forwardToStack, refusalStatus, StackChoicesError, type Forwarded } from
 import { upgradeWebSocket } from "hono/bun";
 import { getStackUrl } from "@/lib/stackEngine";
 import { homeViewToken, HOME_TOKEN_HEADER } from "@/lib/stack/homeViewToken";
-import { MediaRelayGate, IDLE_MS, InputLimiter, inputAllowed, MAX_STATE_BYTES, OnePerPerson, sameHostOrigin, upstreamAddress } from "@/lib/browserRelay";
+import { MediaRelayGate, IDLE_MS, InputLimiter, inputAllowed, stateAllowed, OnePerPerson, sameHostOrigin, upstreamAddress } from "@/lib/browserRelay";
 import { BrowserTelemetryLog, RelayCounters, kindOfFrame, sanitizeTelemetry } from "@/lib/browserTelemetry";
 import { dataDir } from "@/lib/paths";
 import { join } from "node:path";
@@ -57,8 +57,8 @@ browserStackRoutes.openapi(createRoute({ method: "get", path: "/sessions", tags:
   (c) => pass(c, "read", () => forwardToStack("GET", BASE)));
 
 // The same before any session exists (a blank new tab): common sites only. Registered ahead of the `{id}` routes.
-browserStackRoutes.openapi(createRoute({ method: "get", path: "/sessions/suggest", tags: ["Browser"], summary: "Common sites that complete what is typed, with no session open (the Stack's GET .../sessions/suggest)", middleware: [requireRole("owner", "admin")] as const, request: { query: z.object({ q: z.string().max(200) }) }, responses: ok("The Stack's answer, unchanged.") }),
-  (c) => pass(c, "read", () => forwardToStack("GET", `${BASE}/suggest?q=${encodeURIComponent(c.req.valid("query").q)}`)));
+browserStackRoutes.openapi(createRoute({ method: "get", path: "/sessions/suggest", tags: ["Browser"], summary: "Common sites that complete what is typed, with no session open (the Stack's GET .../sessions/suggest)", middleware: [requireRole("owner", "admin")] as const, request: { query: z.object({ q: z.string().max(200), profile: z.string().max(40).optional() }) }, responses: ok("The Stack's answer, unchanged.") }),
+  (c) => pass(c, "read", () => { const { q, profile } = c.req.valid("query"); return forwardToStack("GET", `${BASE}/suggest?q=${encodeURIComponent(q)}${profile ? `&profile=${encodeURIComponent(profile)}` : ""}`); }));
 
 // Address suggestions while a person types (the Stack owns the visited list). A read: no audit line, and the typed text is never logged here.
 browserStackRoutes.openapi(createRoute({ method: "get", path: "/sessions/{id}/suggest", tags: ["Browser"], summary: "Addresses that complete what is typed (the Stack's GET .../suggest)", middleware: [requireRole("owner", "admin")] as const, request: { params: idParam, query: z.object({ q: z.string().max(200) }) }, responses: ok("The Stack's answer, unchanged.") }),
@@ -171,7 +171,7 @@ browserStackRoutes.get("/sessions/:id/stream",
           if (ended || page === null) return;
           touch();
           const data = message.data;
-          if (typeof data === "string") { if (data.length <= MAX_STATE_BYTES) page.send(data); return; }
+          if (typeof data === "string") { if (stateAllowed(data)) page.send(data); return; }
           const bytes = data as ArrayBuffer;
           const behind = page.raw?.getBufferedAmount?.() ?? 0;
           const kind = kindOfFrame(new Uint8Array(bytes, 0, Math.min(2, bytes.byteLength)));

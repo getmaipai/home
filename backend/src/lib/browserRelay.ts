@@ -8,7 +8,10 @@ export const MAX_INPUT_PER_SECOND = 240;         // input messages per socket pe
 export const BACKPRESSURE_BYTES = 6_000_000;     // the page's socket is this far behind: drop frames until it catches up
 export const IDLE_MS = 5 * 60_000;               // no traffic either way for this long closes both sides
 
-const INPUT_KINDS = new Set(["pointer", "key", "nav", "back", "forward", "reload", "stop", "resize", "audio", "video", "keyframe"]);
+export const MAX_CLIP_CHARS = 16_000;            // the most text one paste or one copy carries (the Stack enforces the same cap)
+const MAX_CLIP_MESSAGE = 120_000;                // a paste message's own size: escapes (newlines, quotes) can make JSON several times the text
+
+const INPUT_KINDS = new Set(["pointer", "key", "nav", "back", "forward", "reload", "stop", "resize", "audio", "video", "keyframe", "copy", "cut"]);
 
 /** The page's own host only: a request from another origin never gets the relay (the page that holds the session cookie is Home's). */
 export function sameHostOrigin(origin: string | undefined | null, host: string | undefined | null): boolean {
@@ -18,11 +21,24 @@ export function sameHostOrigin(origin: string | undefined | null, host: string |
 
 /** A message the Stack's input channel takes: small, JSON, one of its three kinds. The Stack parses it again and drops the rest. */
 export function inputAllowed(text: string): boolean {
-  if (text.length > MAX_INPUT_BYTES) return false;
+  // A paste is the one message allowed to be large: the person's clipboard text, capped. Checked on the text itself, never logged or kept.
+  if (text.length > MAX_INPUT_BYTES) return text.length <= MAX_CLIP_MESSAGE && text.startsWith('{"t":"paste"') && pasteAllowed(text);
   try {
-    const parsed = JSON.parse(text) as { t?: unknown };
-    return typeof parsed === "object" && parsed !== null && typeof parsed.t === "string" && INPUT_KINDS.has(parsed.t);
+    const parsed = JSON.parse(text) as { t?: unknown; text?: unknown };
+    if (typeof parsed !== "object" || parsed === null || typeof parsed.t !== "string") return false;
+    if (parsed.t === "paste") return typeof parsed.text === "string" && parsed.text.length > 0 && parsed.text.length <= MAX_CLIP_CHARS;
+    return INPUT_KINDS.has(parsed.t);
   } catch { return false; }
+}
+function pasteAllowed(text: string): boolean {
+  try { const parsed = JSON.parse(text) as { t?: unknown; text?: unknown }; return parsed.t === "paste" && typeof parsed.text === "string" && parsed.text.length > 0 && parsed.text.length <= MAX_CLIP_CHARS; } catch { return false; }
+}
+
+/** A text message from the Stack to the page: state stays small; a `clip` answer (the selection the person asked to copy) may carry up to the clip cap. Nothing else is large. */
+export function stateAllowed(text: string): boolean {
+  if (text.length <= MAX_STATE_BYTES) return true;
+  if (text.length > MAX_CLIP_MESSAGE || !text.startsWith('{"t":"clip"')) return false;
+  try { const parsed = JSON.parse(text) as { t?: unknown; text?: unknown }; return parsed.t === "clip" && typeof parsed.text === "string" && parsed.text.length <= MAX_CLIP_CHARS; } catch { return false; }
 }
 
 /** A token bucket: `perSecond` messages in any second, the extra refused (never queued). */

@@ -8,7 +8,7 @@ import { __setChoicesFetchForTests } from "@/lib/stackChoicesForward";
 import { TestClient } from "./client";
 import { resetDb } from "./reset-db";
 
-let calls: Array<{ method: string; path: string; body: unknown }> = [];
+let calls: Array<{ method: string; path: string; search?: string; body: unknown }> = [];
 let down = false;
 let refuse: { status: number; error: string; code: string } | null = null;
 
@@ -17,7 +17,7 @@ beforeEach(() => {
   __setChoicesFetchForTests((async (input: string | URL | Request, init?: RequestInit) => {
     if (down) throw new Error("refused");
     const url = new URL(String(input)); const method = init?.method ?? "GET";
-    calls.push({ method, path: url.pathname, body: typeof init?.body === "string" ? JSON.parse(init.body) : undefined });
+    calls.push({ method, path: url.pathname, search: url.search, body: typeof init?.body === "string" ? JSON.parse(init.body) : undefined });
     if (refuse) return Response.json({ error: refuse.error, code: refuse.code }, { status: refuse.status });
     if (method === "GET" && url.pathname === "/stack/v1/egress/routes") return Response.json({ routes: [{ id: "route_a1", name: "vpn-1", kind: "http", url: "http://192.0.2.1:8118", has_login: true, exit_hint: "Netherlands", paused: false, state: "up" }, { id: "route_b2", name: "vpn-3", kind: "http", url: "http://192.0.2.3:8118", has_login: false, exit_hint: "", paused: true, state: "unknown" }] });
     if (method === "GET" && url.pathname === "/stack/v1/egress/resolve") return Response.json({ route: "vpn-1", rule: "default", state: "up" });
@@ -72,6 +72,15 @@ describe("address suggestions", () => {
     const res = await client.get(`${BASE}/suggest?q=${encodeURIComponent("you")}`);
     expect(res.status).toBe(200);
     expect(calls.at(-1)).toMatchObject({ method: "GET", path: "/stack/v1/browser/sessions/suggest" });
+  });
+
+  test("with no session yet, the saved sign-in being set up is passed on so its visited pages can be listed", async () => {
+    const { client } = await admin();
+    const res = await client.get(`${BASE}/suggest?q=${encodeURIComponent("rec")}&profile=${encodeURIComponent("home accounts")}`);
+    expect(res.status).toBe(200);
+    expect(calls.at(-1)).toMatchObject({ path: "/stack/v1/browser/sessions/suggest" });
+    expect(new URLSearchParams(String(calls.at(-1)?.search)).get("profile")).toBe("home accounts");
+    expect(new URLSearchParams(String(calls.at(-1)?.search)).get("q")).toBe("rec");
   });
 });
 

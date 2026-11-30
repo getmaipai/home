@@ -1,6 +1,6 @@
 // HOME-BROWSER-02: the relay's rules, alone.
 import { describe, expect, test } from "bun:test";
-import { BACKPRESSURE_BYTES, frameAllowed, InputLimiter, inputAllowed, MAX_FRAME_BYTES, MAX_INPUT_BYTES, MAX_INPUT_PER_SECOND, OnePerPerson, sameHostOrigin, upstreamAddress } from "@/lib/browserRelay";
+import { stateAllowed, MAX_CLIP_CHARS, BACKPRESSURE_BYTES, frameAllowed, InputLimiter, inputAllowed, MAX_FRAME_BYTES, MAX_INPUT_BYTES, MAX_INPUT_PER_SECOND, OnePerPerson, sameHostOrigin, upstreamAddress } from "@/lib/browserRelay";
 
 describe("origin", () => {
   test("only the page's own host may open the relay", () => {
@@ -24,6 +24,23 @@ describe("input from the page", () => {
     expect(inputAllowed('{"t":"eval","code":"1"}')).toBe(false);
     expect(inputAllowed("not json")).toBe(false);
     expect(inputAllowed(`{"t":"nav","url":"${"x".repeat(MAX_INPUT_BYTES)}"}`)).toBe(false);
+  });
+  test("the clipboard bridge: paste carries up to the cap, copy and cut are small, and any other kind keeps the small limit", () => {
+    expect(inputAllowed(JSON.stringify({ t: "paste", text: "hello\nworld" }))).toBe(true);
+    expect(inputAllowed(JSON.stringify({ t: "paste", text: "x".repeat(MAX_CLIP_CHARS) }))).toBe(true);
+    expect(inputAllowed(JSON.stringify({ t: "paste", text: "x".repeat(MAX_CLIP_CHARS + 1) }))).toBe(false);
+    expect(inputAllowed(JSON.stringify({ t: "paste", text: 5 }))).toBe(false);
+    expect(inputAllowed(JSON.stringify({ t: "paste", text: "\n".repeat(MAX_CLIP_CHARS) }))).toBe(true); // escaped newlines double the message, not the text
+    expect(inputAllowed('{"t":"copy","id":1}')).toBe(true);
+    expect(inputAllowed('{"t":"cut","id":2}')).toBe(true);
+    expect(inputAllowed(`{"t":"key","type":"char","key":"a","pad":"${"x".repeat(MAX_INPUT_BYTES)}"}`)).toBe(false);
+  });
+  test("what comes down: state stays small, a clip answer may carry the selection, nothing else may", () => {
+    expect(stateAllowed('{"t":"state","controller":"person","address":"https://a/"}')).toBe(true);
+    expect(stateAllowed(`{"t":"state","address":"${"x".repeat(5000)}"}`)).toBe(false);
+    expect(stateAllowed(JSON.stringify({ t: "clip", id: 1, text: "x".repeat(MAX_CLIP_CHARS) }))).toBe(true);
+    expect(stateAllowed(JSON.stringify({ t: "clip", id: 1, text: "x".repeat(MAX_CLIP_CHARS + 1) }))).toBe(false);
+    expect(stateAllowed(JSON.stringify({ t: "video", state: "on", pad: "x".repeat(5000) }))).toBe(false);
   });
   test("a socket may send 120 messages in a second and the extra are dropped, then it recovers", () => {
     let now = 0; const limiter = new InputLimiter(MAX_INPUT_PER_SECOND, () => now);

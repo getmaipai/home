@@ -28,7 +28,7 @@ beforeEach(() => {
     fetch(request, server) { stackPaths.push(new URL(request.url).pathname); stackHeaders = Object.fromEntries(request.headers); return server.upgrade(request, { data: undefined } as never) ? undefined : new Response("no", { status: 400 }); },
     websocket: {
       open(socket) { stackSocketOpen++; socket.send(JSON.stringify({ t: "state", controller: "person", address: "about:blank" })); socket.send(new Uint8Array([0xff, 0xd8, 1, 2, 3])); socket.send(new Uint8Array(3_100_000)); },
-      message(_socket, message) { stackReceived.push(String(message)); },
+      message(socket, message) { stackReceived.push(String(message)); if (String(message).startsWith('{"t":"copy"')) socket.send(JSON.stringify({ t: "clip", id: 4, text: "s".repeat(9000) })); },
       close() { stackSocketOpen--; },
     },
   });
@@ -67,6 +67,26 @@ describe("the viewer relay", () => {
     expect(stackHeaders["x-maipai-home-token"]).toBe(TOKEN);
     expect(stackPaths[0]).toBe("/stack/v1/browser/sessions/person-abcd1234/stream");
     expect(stackHeaders["cookie"]).toBeUndefined(); // the person's cookie never goes to the Stack
+    ws.close();
+  });
+
+  test("the clipboard bridge crosses: a long paste goes up to the Stack, and the selection it answers a copy with comes back down whole", async () => {
+    const { cookie } = await admin();
+    const ws = open(cookie, `http://127.0.0.1:${home!.port}`);
+    const got: string[] = [];
+    ws.onmessage = (event) => { if (typeof event.data === "string") got.push(event.data); };
+    await opened(ws);
+    await wait(300); // the Stack side opens a moment after the page's
+    const big = JSON.stringify({ t: "paste", text: "line\n".repeat(3000) });
+    ws.send(big);
+    ws.send(JSON.stringify({ t: "paste", text: "x".repeat(16_001) })); // over the cap: dropped here, never reaches the Stack
+    ws.send('{"t":"copy","id":4}');
+    await wait(400);
+    expect(stackReceived).toContain(big);
+    expect(stackReceived.filter((m) => m.startsWith('{"t":"paste"'))).toHaveLength(1);
+    const clip = got.find((m) => m.startsWith('{"t":"clip"'));
+    expect(clip).toBeTruthy();
+    expect((JSON.parse(clip!) as { text: string }).text).toHaveLength(9000);
     ws.close();
   });
 

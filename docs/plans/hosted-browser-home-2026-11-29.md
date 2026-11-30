@@ -45,7 +45,9 @@ person at a Home screen is never the agent. Home stores nothing.
 - Down: binary JPEG frames and small JSON state messages, unchanged, at most 1 MB per frame (a larger one is dropped). Only the newest frame
   matters, so Home drops a frame when the browser's socket is backed up (more than one frame unsent) instead of queueing it.
 - Up: only the Stack's closed set of input messages (pointer, key, address), at most 2 KB each, at most 120 messages a second per socket; extra
-  messages are dropped, not queued. Anything else is dropped.
+  messages are dropped, not queued. Anything else is dropped. The clipboard bridge (2026-11-30) adds `paste` (the person's clipboard text, up to 16,000
+  characters, the one message allowed to exceed 2 KB), `copy` and `cut`; the Stack answers a copy with `{t:"clip",id,text}`, the one text message
+  from the Stack allowed to exceed the 4 KB state limit (same 16,000 character cap). Neither is kept or logged here.
 - At most one viewer socket per person at a time (a second replaces the first). A socket with no traffic either way for 5 minutes closes.
 - Either side closing closes the other. Home keeps no copy of a frame, a key or an address, and never logs them.
 
