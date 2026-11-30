@@ -16,7 +16,6 @@
       },
       "item_key_field": "id",
       "item_label_field": "title",
-      "item_subtitle_field": "{subtitle}",
       "item_media_field": "thumbnail",
       "aspect": "wide",
       "layout": "grid",
@@ -25,7 +24,9 @@
         "navigate": {
           "to": "/apps/video/{id}"
         }
-      }
+      },
+      "media_loop": true,
+      "item_loop_field": "loop"
     }
   ]
 }
