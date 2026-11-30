@@ -113,6 +113,13 @@ export function UpdatesPage({ person }: { person: Roster }) {
     });
   }
 
+  async function applyStackSelf(tag: string) {
+    await withBusy("stack:self", async () => {
+      await api.applyStackSelfUpdate(tag);
+      await queryClient.invalidateQueries({ queryKey: ["updates"] });
+    });
+  }
+
   async function rollbackEngineTo(name: string, tag: string) {
     await withBusy(`engine:${name}`, async () => {
       await api.rollbackStackEngine(name, tag);
@@ -152,6 +159,15 @@ export function UpdatesPage({ person }: { person: Roster }) {
               rowActionsLabel={i18n._({ id: "Update actions", message: "Update actions" })}
               rowActions={(row) => {
                 const update = query.data ? rowsFrom(query.data).find((candidate) => candidate.id === row.id) : undefined;
+                if (update?.kind === "stack") {
+                  if (!update.canApply || !update.available || !hasUpdate(update)) return null;
+                  const tag = update.available;
+                  return (
+                    <Button type="button" variant="outline" size="sm" disabled={busyIds.has("stack:self")} onClick={() => void applyStackSelf(tag)}>
+                      {i18n._({ id: "Update", message: "Update" })}
+                    </Button>
+                  );
+                }
                 if (!update || update.kind !== "engine") return null;
                 const isBusy = busyIds.has(`engine:${update.name}`);
                 const rollbackTag = rollbackTargets[update.name];

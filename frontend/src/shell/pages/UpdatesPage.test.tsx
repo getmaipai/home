@@ -112,6 +112,37 @@ describe("UpdatesPage", () => {
     }
   });
 
+  const selfProjection = (managed: boolean) => makeProjection({ stackSelf: { managed, managed_reason: managed ? null : "This Stack was installed by Home. Update it from Home's installer.", checks_enabled: true, installed: "v0.2.5", available: "v0.2.6", available_since: null, last_checked: null, previous: null } });
+
+  test("a managed Stack with a newer release offers Update, which calls apply with that tag only when pressed", async () => {
+    const { fetchMock, restore } = mockUpdatesFetch(selfProjection(true));
+    try {
+      renderWithQueryClient(<UpdatesPage person={makePerson()} />);
+      // the table draws each row action twice (wide and narrow layouts): either one is the same button
+      const buttons = await waitFor(() => { const found = within(document.body).getAllByRole("button", { name: "Update" }); expect(found.length).toBeGreaterThan(0); return found; });
+      const button = buttons[0]!;
+      const applied = () => fetchMock.mock.calls.filter(([input, init]) => String(input instanceof Request ? input.url : input).endsWith("/api/stack/self-update/apply") && init?.method === "POST");
+      expect(applied()).toHaveLength(0);
+      fireEvent.click(button);
+      await waitFor(() => expect(applied()).toHaveLength(1));
+      expect(JSON.parse(String(applied()[0]![1]!.body))).toEqual({ tag: "v0.2.6" });
+    } finally {
+      restore();
+    }
+  });
+
+  test("a Stack Home installed shows the reason and no Update button", async () => {
+    const { restore } = mockUpdatesFetch(selfProjection(false));
+    try {
+      renderWithQueryClient(<UpdatesPage person={makePerson()} />);
+      await waitFor(() => expect(document.body.textContent).toContain("MaiPai Stack"));
+      expect(document.body.textContent).toContain("Update it from Home's installer.");
+      expect(within(document.body).queryByRole("button", { name: "Update" })).toBeNull();
+    } finally {
+      restore();
+    }
+  });
+
   test("updates sorting is controlled by the page and does not fetch again", async () => {
     const { fetchMock, restore } = mockUpdatesFetch(stackUpdateProjection());
     try {

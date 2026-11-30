@@ -265,6 +265,7 @@ void reverifyStoredLists().then(() => warmHostIndex()).catch((err) => console.wa
 // job itself is a no-op when engines.stack.url is empty or the
 // household hasn't turned stack.updates.enabled on.
 ensureCoreJob("stack.updates.maintenance", "every:1d");
+ensureCoreJob("stack.self_update_notice", "every:15m");
 ensureCoreJob("stack.image_jobs", "every:1m");
 // WHISPER-01: makes any missing whisper sample once the recorded engine is installed; quiet when there is nothing to do.
 ensureCoreJob("voice.whisper_samples", "every:5m");

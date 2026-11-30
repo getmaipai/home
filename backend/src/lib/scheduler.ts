@@ -60,7 +60,7 @@ import { checkForUpdates } from "@/lib/updates";
 import { runListSync } from "@/lib/blocklists/listSync";
 import { isStackConfigured } from "@/lib/stackEngine";
 import { installPlannedToolParts } from "@/lib/toolPartsInstall";
-import { checkStackSelfUpdate } from "@/lib/stackSelfUpdate";
+import { checkStackSelfUpdate, noticeStackUpdate } from "@/lib/stackSelfUpdate";
 import { stackUpdatesEnabled, checkStackUpdates, runStackReadinessCheck, sweepStackStorage } from "@/lib/stackUpdates";
 import { raiseIssue, resolveIssue } from "@/lib/issues";
 import { sweepFavicons } from "@/lib/favicons";
@@ -443,6 +443,12 @@ const CORE_JOBS: Record<string, CoreJobHandler> = {
     console.log(readiness.ok ? `[stack-updates] readiness check ${readiness.value.ok ? "ok" : "failed"}: ${readiness.value.reason ?? "no reason given"}` : `[stack-updates] readiness check failed: ${readiness.error}`);
     const sweep = await sweepStackStorage();
     console.log(sweep.ok ? `[stack-updates] storage sweep removed ${sweep.value.removed.length} blob(s)` : `[stack-updates] storage sweep failed: ${sweep.error}`);
+  },
+  // STACK-SELFUPDATE-HOME-02: the Stack's own newer release, from its self-update read (no network leaves the home). The Stack's check is on by default
+  // and its own schedule finds the release; this only tells the household once per release and never updates anything.
+  "stack.self_update_notice": async () => {
+    if (!isStackConfigured()) return IDLE;
+    return (await noticeStackUpdate()) === "none" ? IDLE : undefined;
   },
   "stack.image_jobs": async () => {
     const polled = await pollActiveStackImageJobs();

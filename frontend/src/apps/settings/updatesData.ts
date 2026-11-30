@@ -12,6 +12,8 @@ export interface UpdateRow {
   /** Robot rows only: the hub's own verdict, since a robot with an unknown
    * installed version must never read as behind. */
   updateAvailable?: boolean;
+  /** Stack row only: the Stack can update itself (installed by its own installer), so the page offers Update. */
+  canApply?: boolean;
   /** Robot and Stack rows only: why no action is offered. */
   blockedBy?: string | null;
   /** Robot rows only: secondary detail (the body's software version). */
@@ -27,6 +29,7 @@ export function rowsFrom(projection: UpdateProjection): UpdateRow[] {
     rows.push({
       kind: "stack", id: "stack:self", name: i18n._({ id: "MaiPai Stack", message: "MaiPai Stack" }), installed: self.installed, available: self.available, lastChecked: self.last_checked, notes: null,
       // A Stack placed by Home's installer cannot update itself: the row says why instead of offering anything.
+      canApply: self.managed,
       blockedBy: self.available !== null && self.available !== self.installed && !self.managed ? self.managed_reason : null,
     });
   }
