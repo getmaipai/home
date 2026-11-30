@@ -17,6 +17,7 @@ beforeEach(() => {
     const url = new URL(typeof input === "string" ? input : input.toString(), "http://localhost");
     const method = init?.method ?? "GET"; const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
     wire.push({ method, path: url.pathname, body });
+    if (method === "GET" && url.pathname === "/api/browser/stack/sessions/suggest") return Response.json({ suggestions: [{ address: "https://www.youtube.com/", title: "YouTube", kind: "site" }] });
     if (method === "GET" && url.pathname === "/api/browser/stack/sessions") return Response.json({ sessions: [] });
     if (method === "POST" && url.pathname === "/api/browser/stack/sessions") return Response.json({ error: "The hosted browser is switched off. Turn it on in Settings, Browser.", code: "bad_request" }, { status: 503 });
     return Response.json({});
@@ -41,6 +42,16 @@ describe("Hosted browser screen and Browser app", () => {
     await waitFor(() => expect(wire.some((call) => call.method === "POST" && call.path === "/api/browser/stack/sessions")).toBe(true));
     const sent = wire.find((call) => call.method === "POST")!.body as { id: string };
     expect(sent.id).toMatch(/^person-[a-z0-9]{8}$/);
+  });
+
+  test("typing in the address bar on a blank new tab asks Home's session-less suggest route and lists the answer", async () => {
+    const view = renderWithQueryClient(<MemoryRouter><BrowserPage /></MemoryRouter>);
+    const screen = within(view.container);
+    const input = await screen.findByLabelText("Address");
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "you" } });
+    expect(await screen.findByRole("option", { name: /youtube\.com/ })).toBeTruthy();
+    expect(wire.some((call) => call.method === "GET" && call.path === "/api/browser/stack/sessions/suggest")).toBe(true);
   });
 
   test("the picture socket goes to Home's own relay on the page's own host", () => {

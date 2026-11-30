@@ -66,6 +66,13 @@ describe("address suggestions", () => {
     expect((await client.get(`${BASE}/person-abcd1234/suggest?q=a`)).status).toBe(403);
     expect(calls).toHaveLength(before);
   });
+
+  test("with no session yet (a blank new tab) the typed text still reaches the Stack's session-less suggest route", async () => {
+    const { client } = await admin();
+    const res = await client.get(`${BASE}/suggest?q=${encodeURIComponent("you")}`);
+    expect(res.status).toBe(200);
+    expect(calls.at(-1)).toMatchObject({ method: "GET", path: "/stack/v1/browser/sessions/suggest" });
+  });
 });
 
 describe("forwarding", () => {
