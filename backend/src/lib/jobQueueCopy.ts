@@ -104,7 +104,7 @@ export const JOB_QUEUE_COPY: Record<Exclude<JobQueueReason, { kind: "never_fit" 
   heavy_slot: { adult: "Another job is running; this one starts when it finishes.", child: "Another job is running. Yours starts when it finishes." },
   // TIER-LEASE-02: held behind a running Boost or Max coding turn; one short sentence, the number when the queue has one. No person, title or id (rule 6a).
   held_coding: { adult: "A coding job is running; this starts after it (about N minutes).", child: "A grown-up's job is running. Yours starts after." },
-  aged_guard: { adult: "Waiting for a big job that has been in line a while.", child: "Waiting for a big job that has been in line a while." },
+  aged_guard: { adult: "Waiting for its turn.", child: "Waiting for its turn." },
   fairness_wait: { adult: "Other people's jobs go first this round; this one is next.", child: "Other people's jobs go first this round. Yours is next." },
   picture_line: { adult: "Waiting in line, number N", child: "Waiting in line, number N" },
   picture_engine: { adult: "Waiting for its turn", child: "Waiting for its turn" },

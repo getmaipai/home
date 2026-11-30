@@ -40,7 +40,7 @@ describe("defaults equal today", () => {
     expect([...c.access].filter((a) => a.startsWith("tier."))).toEqual([]);
     const t = passFor(teen.id);
     expect(Object.values(t.ceiling)).toEqual([2, 2, 2, 2, 2]);
-    expect(["chat", "image", "video", "music", "voice"].every((w) => t.access.has(`tier.boost:${w}`))).toBe(true);
+    expect(["chat", "pictures", "video", "music", "voice"].every((w) => t.access.has(`tier.boost:${w}`))).toBe(true);
     expect([...t.access].some((a) => a.startsWith("tier.max"))).toBe(false);
     expect(t.access.has("thinking")).toBe(false);
     const a = passFor(adult.id);
@@ -125,12 +125,12 @@ describe("self rules", () => {
     ok(setValue(admin, `person:${teen.id}`, "content.own_ceiling", "G"));
   });
   test("an access list key is admin-only and follows the role default", () => {
-    refused(setValue(teen, `person:${teen.id}`, "access.tier.max", ["image"]));
-    ok(setValue(admin, `person:${teen.id}`, "access.tier.max", ["image", "video"]));
-    expect(passFor(teen.id).access.has("tier.max:image")).toBe(true);
+    refused(setValue(teen, `person:${teen.id}`, "access.tier.max", ["pictures"]));
+    ok(setValue(admin, `person:${teen.id}`, "access.tier.max", ["pictures", "video"]));
+    expect(passFor(teen.id).access.has("tier.max:pictures")).toBe(true);
     expect(passFor(teen.id).access.has("tier.max:video")).toBe(false); // rule 8: a teen's Max is pictures only
-    ok(setValue(admin, `person:${child.id}`, "access.tier.max", ["image"]));
-    expect(passFor(child.id).access.has("tier.max:image")).toBe(false); // rule 0
+    ok(setValue(admin, `person:${child.id}`, "access.tier.max", ["pictures"]));
+    expect(passFor(child.id).access.has("tier.max:pictures")).toBe(false); // rule 0
   });
 });
 

@@ -28,7 +28,7 @@ const withoutComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, "").
 
 describe("the words of Media", () => {
   test("the area has the four tabs and no Media library", () => {
-    expect(area.tabs?.map((tab) => tab.id)).toEqual(["pictures", "videos", "music", "styles"]);
+    expect(area.tabs?.map((tab) => tab.id)).toEqual(["pictures", "videos", "music"]);
   });
 
   test("the area's cards and keys use no retired level word and no resource word", () => {

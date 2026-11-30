@@ -14,7 +14,7 @@ describe("media role disk readiness", () => {
   });
   test("disk copy has four safe audience variants", () => {
     const lines = [FAILURE_COPY.disk.adult, FAILURE_COPY.disk.adultNoRepairs!, makingNotice("image", "unavailable", "disk")!.teen, makingNotice("image", "unavailable", "disk")!.child];
-    expect(lines[0]).toContain("Settings, Models and storage");
+    expect(lines[0]).toContain("Ask an admin for help");
     expect(lines[1]).toContain("whoever looks after this hub");
     expect(lines.slice(2)).toEqual(["That is paused for now.", "That is paused for now."]);
     for (const line of lines) expect(line).not.toMatch(/\d|\bGB\b|memory/i);

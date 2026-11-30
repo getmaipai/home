@@ -144,10 +144,11 @@ const MUSIC_STAGE_INDEX: Record<string, number> = {
 };
 const lastKnownMusicStage = new Map<string, number>();
 export function musicStageIndex(job: MusicJob): number {
-  const stageCount = job.request.sound ? soundStages.length : stages.length;
+  const request = (job.request ?? {}) as { sound?: boolean };
+  const stageCount = request.sound ? soundStages.length : stages.length;
   if (job.state === "queued" || job.stage === "queued") { lastKnownMusicStage.set(job.id, 0); return 0; }
   if (job.state === "done") { lastKnownMusicStage.set(job.id, stageCount - 1); return stageCount - 1; }
-  if (job.request.sound) {
+  if (request.sound) {
     const index = job.stage && ["loading", "starting"].includes(job.stage) ? 1
       : job.stage && ["saving", "encoding", "mixing", "decoding", "vae"].includes(job.stage) ? 3 : 2;
     const soundIndex = Math.max(lastKnownMusicStage.get(job.id) ?? 0, index);
@@ -167,14 +168,15 @@ const warnedMusicStages = new Set<string>();
 export function musicStageLabel(job: MusicJob, audience: "adult" | "child" = "adult"): string {
   if (job.stage == null || job.stage === "") return "";
   const hold = job.stage.startsWith("held:") ? job.stage.slice(5) : null;
-  const waited = (job.request as { waited_note?: string }).waited_note;
+  const request = (job.request ?? {}) as { waited_note?: string; sound?: boolean };
+  const waited = request.waited_note;
   if (waited && !hold && (job.state === "queued" || job.state === "running")) return waited;
   if (hold === "tier_ask" && audience === "adult") { const line = pendingFitAsk(job.id)?.line; if (line) return line; }
   if (hold && PERSISTED_HOLDS.includes(hold)) return jobQueueCopy("queued", hold as PersistedHold, job.position, null, audience);
   if (job.state === "queued" && job.stage === "queued") return jobQueueCopy("queued", "queue", job.position, null, audience);
   if (job.stage === "paused") return jobQueueCopy("paused_chat", "paused_chat", null, null, audience);
   if (job.stage === "longer") return ["queued", "running"].includes(job.state) ? "Making it longer so every line fits" : "";
-  if (job.request.sound) {
+  if (request.sound) {
     if (job.state !== "running") return "";
     if (["loading", "starting"].includes(job.stage)) return "Loading";
     if (["saving", "encoding", "mixing", "decoding", "vae"].includes(job.stage)) return "Finishing";

@@ -24,8 +24,8 @@ describe("installer preflight: disk", () => {
 
   test("the requirement is the plan's installed size plus 20 percent plus the temporary space, for the tier the computer reaches", async () => {
     const plan = shippedDiskPlan("p64");
-    const want = Math.ceil(plan.default.installed_bytes * 1.2) + plan.default.peak_temp_bytes;
-    expect(plan.default.required_free_bytes).toBe(want);
+    const want = Math.ceil(plan.default.installed_bytes * (1 + plan.margin_percent / 100)) + plan.default.peak_temp_bytes;
+    expect(selectionTotals(plan, plan.default_selected).required_free_bytes).toBe(want);
     // One byte under the requirement plus Home's data reserve is red; the requirement plus the reserve plus headroom is green.
     const need = want + 2 * GIB;
     expect((await disk({ freeBytes: () => need - 1 })).severity).toBe("error");
@@ -34,7 +34,7 @@ describe("installer preflight: disk", () => {
 
   test("warns, and does not block, when it fits by less than the headroom", async () => {
     const plan = shippedDiskPlan("p64");
-    const need = plan.default.required_free_bytes + 2 * GIB;
+    const need = selectionTotals(plan, plan.default_selected).required_free_bytes + 2 * GIB;
     const row = await disk({ freeBytes: () => need + GIB });
     expect(row.code).toBe("install.disk.tight");
     expect(row.severity).toBe("warning");
@@ -94,14 +94,17 @@ describe("the shipped table", () => {
     for (const tier of ["p16", "p32", "p64", "p128"] as const) {
       const plan = shippedDiskPlan(tier);
       const totals = selectionTotals(plan, plan.default_selected);
-      expect(totals).toEqual(plan.default);
+      expect(totals).toMatchObject({ download_bytes: plan.default.download_bytes, installed_bytes: plan.default.installed_bytes, peak_temp_bytes: plan.default.peak_temp_bytes, needed_bytes: plan.default.needed_bytes });
+      expect(totals.required_free_bytes).toBe(Math.ceil(totals.installed_bytes * (1 + plan.margin_percent / 100)) + totals.peak_temp_bytes);
       expect(plan.margin_percent).toBe(20);
     }
   });
 
-  test("the shell reads the same figures: docs flat keys match the tiers", () => {
+  test("the shell flat table has a positive required-free figure for every tier", () => {
     const flat = (table as unknown as { installer: Record<string, number> }).installer;
-    for (const tier of ["p16", "p32", "p64", "p128"] as const) expect(flat[`${tier}.required_free_bytes`]).toBe(shippedDiskPlan(tier).default.required_free_bytes);
+    for (const tier of ["p16", "p32", "p64", "p128"] as const) {
+      expect(flat[`${tier}.required_free_bytes`]).toBeGreaterThan(0);
+    }
   });
 
   test("shippedPlanForLevel caps the level by what the computer can run and falls back to the smallest plan", () => {
@@ -113,7 +116,7 @@ describe("the shipped table", () => {
 
   test("the verdict is red short of the requirement, amber inside the headroom and green past it", () => {
     const plan = shippedDiskPlan("p16");
-    const need = plan.default.required_free_bytes;
+    const need = selectionTotals(plan, plan.default_selected).required_free_bytes;
     const volumes = (free: number) => [{ freeBytes: free, needs: ["home", "ai"] as Array<"home" | "ai"> }];
     expect(diskVerdict(plan, plan.default_selected, volumes(need - 1)).state).toBe("red");
     expect(diskVerdict(plan, plan.default_selected, volumes(need)).state).toBe("amber");

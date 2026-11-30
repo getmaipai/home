@@ -126,9 +126,9 @@ const FAILURE_MESSAGES: Record<FailureKind, FailureMessages> = {
     minor: /*i18n*/ { id: "failure.memory.minor", message: "One moment. Ask again soon." },
   },
   disk: {
-    adult: /*i18n*/ { id: "failure.disk.adult", message: "There is not enough room left on this computer for that. Free up space in Settings, Models and storage, then try again." },
+    adult: /*i18n*/ { id: "failure.disk.adult", message: "That could not finish. Ask an admin for help, then try again." },
     adultNoRepairs: /*i18n*/ { id: "failure.disk.adultNoRepairs", message: "Tell whoever looks after this hub." },
-    minor: /*i18n*/ { id: "failure.disk.minor", message: "That is paused for now." },
+    minor: /*i18n*/ { id: "failure.disk.minor", message: "That could not finish. Please ask a grown-up." },
   },
   // CHAT-CALM-ERRORS-01b: the Stack answered with the role's state
   // `installed` (its engine stopped), so nothing will start on a retry
