@@ -388,9 +388,9 @@ msgid "{count, plural, one {Saving # face sample…} other {Saving # face sample
 msgstr "{count, plural, one {Saving # face sample…} other {Saving # face samples…}}"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:63
-msgid "{count} ads, {length} in all"
-msgstr "{count} ads, {length} in all"
+#: src/shell/skip/AdDetailsSheet.tsx:71
+msgid "{count} ads found"
+msgstr "{count} ads found"
 
 #. js-lingui-explicit-id
 #: src/shell/AlarmRinger.tsx:47
@@ -2522,7 +2522,7 @@ msgid "api.error.grant_backup_self"
 msgstr "Admins cannot grant themselves backup restore access. Ask the owner to grant it."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:89
+#: src/shell/skip/AdDetailsSheet.tsx:97
 msgid "Ads found, not skipped. Tap for details"
 msgstr "Ads found, not skipped. Tap for details"
 
@@ -2532,7 +2532,7 @@ msgid "Ads skipped"
 msgstr "Ads skipped"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:89
+#: src/shell/skip/AdDetailsSheet.tsx:97
 msgid "Ads skipped. Tap for details"
 msgstr "Ads skipped. Tap for details"
 
@@ -5389,11 +5389,6 @@ msgid "Checking the picture. This can take a minute."
 msgstr "Checking the picture. This can take a minute."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:70
-msgid "Checking this episode…"
-msgstr "Checking this episode…"
-
-#. js-lingui-explicit-id
 #: src/apps/setup/SetupWizard.tsx:60
 msgid "Checking your computer"
 msgstr "Checking your computer"
@@ -5407,6 +5402,11 @@ msgstr "Checking your computers"
 #: src/shell/pages/StatusPage.tsx:99
 msgid "Checking..."
 msgstr "Checking..."
+
+#. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:78
+msgid "Checking…"
+msgstr "Checking…"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2055
@@ -6074,7 +6074,7 @@ msgid "Claude Code · same key"
 msgstr "Claude Code · same key"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:71
+#: src/shell/skip/AdDetailsSheet.tsx:79
 msgid "Clean ads"
 msgstr "Clean ads"
 
@@ -9278,6 +9278,11 @@ msgid "Downloading and installing"
 msgstr "Downloading and installing"
 
 #. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:60
+msgid "Downloading episode"
+msgstr "Downloading episode"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/VoiceBrowserSection.tsx:102
 msgid "Downloading this voice, one moment."
 msgstr "Downloading this voice, one moment."
@@ -10456,6 +10461,7 @@ msgid "Find the failing test, work out why it fails, and fix it."
 msgstr "Find the failing test, work out why it fails, and fix it."
 
 #. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:62
 #: src/shell/skip/SkipPrepStatus.tsx:16
 msgid "Finding ads"
 msgstr "Finding ads"
@@ -18133,14 +18139,9 @@ msgid "No activity for {name} yet."
 msgstr "No activity for {name} yet."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:87
+#: src/shell/skip/AdDetailsSheet.tsx:95
 msgid "No ads found"
 msgstr "No ads found"
-
-#. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:62
-msgid "No ads found in this episode."
-msgstr "No ads found in this episode."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PodcastTimeSaved.tsx:23
@@ -18865,7 +18866,12 @@ msgid "Not running. Ready: {available}."
 msgstr "Not running. Ready: {available}."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:91
+#: src/shell/skip/AdDetailsSheet.tsx:72
+msgid "Not scanned for ads"
+msgstr "Not scanned for ads"
+
+#. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:99
 msgid "Not scanned for ads. Tap for details"
 msgstr "Not scanned for ads. Tap for details"
 
@@ -21313,12 +21319,12 @@ msgid "Play voice sample"
 msgstr "Play voice sample"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:73
+#: src/shell/skip/AdDetailsSheet.tsx:81
 msgid "Play with ads"
 msgstr "Play with ads"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:74
+#: src/shell/skip/AdDetailsSheet.tsx:82
 msgid "Play without ads"
 msgstr "Play without ads"
 
@@ -23851,6 +23857,11 @@ msgid "setting.search.blocklists.teen.option_label.blp-scam"
 msgstr "Scam sites"
 
 #. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:69
+msgid "Scan failed"
+msgstr "Scan failed"
+
+#. js-lingui-explicit-id
 #: src/apps/setup/AwayFromHome.tsx:15
 msgid "Scan the code"
 msgstr "Scan the code"
@@ -23866,8 +23877,7 @@ msgid "Scan this code with an authenticator app, then enter the 6-digit code it 
 msgstr "Scan this code with an authenticator app, then enter the 6-digit code it shows."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:58
-#: src/shell/skip/AdDetailsSheet.tsx:85
+#: src/shell/skip/AdDetailsSheet.tsx:93
 msgid "Scanning for ads"
 msgstr "Scanning for ads"
 
@@ -26557,6 +26567,11 @@ msgid "Starting chat…"
 msgstr "Starting chat…"
 
 #. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:63
+msgid "Starting scan"
+msgstr "Starting scan"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:161
 msgid "Starting score"
 msgstr "Starting score"
@@ -27967,11 +27982,6 @@ msgstr "That was too much for me at once. Please ask me again."
 #: src/shell/pages/HousePage.tsx:41
 msgid "The {name} did not respond. Try again."
 msgstr "The {name} did not respond. Try again."
-
-#. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:59
-msgid "The ad scan could not finish."
-msgstr "The ad scan could not finish."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:867
@@ -30004,6 +30014,11 @@ msgid "Tracks, waveforms, mute and solo for any song."
 msgstr "Tracks, waveforms, mute and solo for any song."
 
 #. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:61
+msgid "Transcribing episode"
+msgstr "Transcribing episode"
+
+#. js-lingui-explicit-id
 #: src/shell/library/LibraryViewer.tsx:208
 #: src/shell/library/LibraryViewer.tsx:208
 #: src/shell/library/TranscriptPanel.tsx:114
@@ -30140,7 +30155,7 @@ msgstr "Trigger phrase, e.g. \"movie night\""
 #: src/shell/pages/MusicLibrary.tsx:183
 #: src/shell/pages/musicSongStatus.tsx:37
 #: src/shell/pages/settings/WebSearchSettings.tsx:103
-#: src/shell/skip/AdDetailsSheet.tsx:72
+#: src/shell/skip/AdDetailsSheet.tsx:80
 #: src/shell/skip/SkipPrepStatus.tsx:33
 msgid "Try again"
 msgstr "Try again"

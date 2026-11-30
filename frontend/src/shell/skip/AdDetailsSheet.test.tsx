@@ -44,6 +44,17 @@ test("the broom menu says the total ad time found", async () => {
   globalThis.fetch = mock(async () => new Response(JSON.stringify({ state: "ready", ranges: [{ id: "a", startSec: 0, endSec: 60, kind: "ad", status: "auto" }, { id: "b", startSec: 100, endSec: 190, kind: "sponsor", status: "auto" }], watch: null, ad: { found_seconds: 150, will_skip_seconds: 0, skipped_seconds: 0, can_play_clean: true, can_analyse: false, duration_s: 600 } }), { status: 200 })) as unknown as typeof fetch;
   const view = render(<QueryClientProvider client={new QueryClient()}><AdDetailsHost /></QueryClientProvider>);
   await act(async () => { openAdDetails("ep2"); await new Promise((resolve) => setTimeout(resolve, 20)); });
-  expect(document.body.textContent ?? "").toContain("2 ads, 2 min 30 sec in all");
+  expect(document.body.textContent ?? "").toContain("2 ads found · 2:30");
+  view.unmount();
+});
+
+test("the broom menu shows short activity words, never a sentence of reasons", async () => {
+  const why = "The Stack has not found this episode in the show's feed yet. Home asks again every minute.";
+  globalThis.fetch = mock(async () => new Response(JSON.stringify({ state: "not_processed", ranges: [], watch: { phase: "waiting", label: "Starting", percent: null, can_retry: false, reason: why, stage: "Starting", progress: 0 }, ad: { found_seconds: 0, will_skip_seconds: 0, skipped_seconds: 0, can_play_clean: false, can_analyse: false, duration_s: 600 } }), { status: 200 })) as unknown as typeof fetch;
+  const view = render(<QueryClientProvider client={new QueryClient()}><AdDetailsHost /></QueryClientProvider>);
+  await act(async () => { openAdDetails("ep3"); await new Promise((resolve) => setTimeout(resolve, 20)); });
+  const text = document.body.textContent ?? "";
+  expect(text).toContain("Starting scan");
+  expect(text).not.toContain("Stack has not found");
   view.unmount();
 });

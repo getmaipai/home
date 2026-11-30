@@ -10,7 +10,7 @@ import { api } from "@/lib/api";
 import { useSkipPlan } from "./useSkipPlan";
 import { useSmoothProgress } from "./useSmoothProgress";
 import { PLAY_WITHOUT_ADS } from "./playSkip";
-import { formatSkipDuration, skipWatchBusy, type SkipPlan, type SkipRange, type SkipWatch } from "./skipPlan";
+import { skipWatchBusy, type SkipPlan, type SkipRange, type SkipWatch } from "./skipPlan";
 
 export const OPEN_AD_DETAILS = "podcast-ad-details";
 /** Opens the ad details sheet for an episode (the broom's tap). */
@@ -54,20 +54,28 @@ function AdMenu({ episodeId, at, onClose }: { episodeId: string; at: Box; onClos
   // The total ad time found, in one line at the top; where the ads are is on the timeline.
   const ads = plan ? adRangesOf(plan.ranges) : [];
   const total = ads.reduce((sum, range) => sum + Math.max(0, range.endSec - range.startSec), 0);
-  // What the scan is doing now (the step and how far it is), or why it stopped; otherwise the total ad time found.
-  const activity = skipWatchBusy(watch) ? [watch?.stage ? `${watch.stage}${typeof watch.progress === "number" && watch.progress > 0 ? ` ${watch.progress}%` : ""}` : watch?.label || i18n._({ id: "Scanning for ads", message: "Scanning for ads" }), watch?.phase === "waiting" ? watch.reason : null].filter(Boolean).join(". ")
-    : watch?.phase === "failed" ? (watch.reason || i18n._({ id: "The ad scan could not finish.", message: "The ad scan could not finish." })) : null;
-  const summary = activity ?? (!plan ? null
+  // One short line: what the scan is doing, or what it found. No reasons or sentences here; the broom's colour and the timeline say the rest.
+  const stepWords = (stage: string | undefined): string => {
+    const step = (stage ?? "").toLowerCase();
+    if (step.startsWith("download")) return i18n._({ id: "Downloading episode", message: "Downloading episode" });
+    if (step.startsWith("transcrib") || step.startsWith("listen")) return i18n._({ id: "Transcribing episode", message: "Transcribing episode" });
+    if (step.startsWith("finding") || step.startsWith("detect")) return i18n._({ id: "Finding ads", message: "Finding ads" });
+    return i18n._({ id: "Starting scan", message: "Starting scan" });
+  };
+  const percent = typeof watch?.progress === "number" && watch.progress > 0 ? ` ${watch.progress}%` : "";
+  const minutes = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`;
+  const summary = !plan ? null
+    : skipWatchBusy(watch) ? `${stepWords(watch?.stage)}${percent}`
+    : watch?.phase === "failed" ? i18n._({ id: "Scan failed", message: "Scan failed" })
     : plan.state === "ready" || plan.state === "nothing_found"
-      ? ads.length === 0 ? i18n._({ id: "No ads found in this episode.", message: "No ads found in this episode." })
-        : i18n._({ id: "{count} ads, {length} in all", message: "{count} ads, {length} in all", values: { count: ads.length, length: formatSkipDuration(total) } })
-      : null);
+      ? i18n._({ id: "{count} ads found", message: "{count} ads found", values: { count: ads.length } }) + (ads.length > 0 ? ` · ${minutes(total)}` : "")
+      : i18n._({ id: "Not scanned for ads", message: "Not scanned for ads" });
   const play = (id: string) => { onClose(); void Promise.resolve(host?.onPlay(id, { kind: "podcast_episode" })).catch(() => undefined); };
   return (
     <DropdownMenu open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DropdownMenuTrigger asChild><span aria-hidden="true" style={{ position: "fixed", left: at.x, top: at.y, width: at.w, height: at.h, pointerEvents: "none" }} /></DropdownMenuTrigger>
       <DropdownMenuContent align="end" data-testid="ad-menu">
-        {summary || !plan ? <DropdownMenuGroup><DropdownMenuLabel>{summary ?? i18n._({ id: "Checking this episode…", message: "Checking this episode…" })}</DropdownMenuLabel></DropdownMenuGroup> : null}
+        <DropdownMenuGroup><DropdownMenuLabel>{summary ?? i18n._({ id: "Checking…", message: "Checking…" })}</DropdownMenuLabel></DropdownMenuGroup>
         {plan?.ad?.can_analyse ? <DropdownMenuItem onSelect={() => startScan(() => api.analysePodcastEpisode(episodeId))}>{i18n._({ id: "Clean ads", message: "Clean ads" })}</DropdownMenuItem> : null}
         {watch?.phase === "failed" ? <DropdownMenuItem onSelect={() => startScan(() => api.retryPodcastSkip(episodeId))}>{i18n._({ id: "Try again", message: "Try again" })}</DropdownMenuItem> : null}
         {plan ? <DropdownMenuItem onSelect={() => play(episodeId)}>{i18n._({ id: "Play with ads", message: "Play with ads" })}</DropdownMenuItem> : null}
