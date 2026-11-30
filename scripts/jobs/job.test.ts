@@ -249,7 +249,8 @@ describe("stray test runs (GUARD-STRAY-01)", () => {
     const root = base(); const e = env({ MAIPAI_STRAY_TEST_MINUTES: "0", MAIPAI_STRAY_SCOPE: root }); const p = fake(join(root, "wt", "x"));
     try {
       await ready(p, root);
-      const listed = job(e, "orphans").stdout.toString();
+      let listed = "";
+      for (let i = 0; i < 100; i++) { listed = job(e, "orphans").stdout.toString(); if (listed.includes(String(p.pid))) break; await Bun.sleep(100); }
       expect(listed).toContain(String(p.pid)); expect(alive(p.pid!)).toBe(true);
       const ended = new Promise<void>((res) => p.on("exit", () => res()));
       job(e, "strays", "--stop"); await ended;

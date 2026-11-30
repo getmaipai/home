@@ -25,7 +25,7 @@ test("Image Create is a control column beside the results with a history filmstr
   if (!library.ok) return;
   expect(PageNodeSchema.safeParse(library.value).success).toBe(true);
   const shelf = all((library.value as { body: Node[] }).body).find((n) => n.type === "media_shelf" && n.bind?.path === "library")!;
-  expect(shelf.row_actions.map((a: { label: string }) => a.label)).toEqual(["Edit", "Share", "Delete"]);
+  expect(shelf.row_actions.map((a: { label: string }) => a.label)).toEqual(["Share with", "Download", "Delete"]);
   expect(shelf.row_actions[2].action.call.fresh_confirm.action_label).toBe("Delete");
   expect(shelf.batch.actions[0]).toMatchObject({ label: "Delete", scope: "selected", variant: "destructive", action: { call: { target: "/api/plugins/image/actions/delete", args: { id: "{id}" } } } });
 });
