@@ -892,6 +892,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/artistProfiles.ts` | ARTIST_WIKIMEDIA_KEY, artistWikimediaEnabled, wikimediaFetchPhoto, shortBio, lookupArtistProfile, mostCommon |
 | `backend/src/lib/media/band.ts` | trips, bandOkAtIngest, mediaBandOf, allowedBandsFor, bandAllows, wordsAllowFor |
 | `backend/src/lib/media/collections.ts` | SINGLETON_KINDS, MADE_KINDS, ensureStandingCollections, listCollections, resolveCollection, createFilterCollection |
+| `backend/src/lib/media/detailAuto.ts` | MAX_AUTO_DETAILS, inferScene, autoDetails |
 | `backend/src/lib/media/duplicates.ts` | findDuplicates |
 | `backend/src/lib/media/editToolTiles.ts` | EDIT_TOOL_ROWS |
 | `backend/src/lib/media/familyPicks.ts` | listPicks, addPick, togglePickVote |
