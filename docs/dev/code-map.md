@@ -269,6 +269,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/stack/StackConnectionsTab.tsx` | StackConnectionsTab |
 | `frontend/src/apps/settings/stack/StackDown.tsx` | STACK_GENERAL_KEY, readStackGeneral, stackDownProps, withStackDown |
 | `frontend/src/apps/settings/stack/StackGeneral.tsx` | StackGeneral |
+| `frontend/src/apps/settings/stack/StackHealthPanel.tsx` | StackHealthPanel |
 | `frontend/src/apps/settings/stack/StackScreenStubs.tsx` | StackScreenStubs |
 | `frontend/src/apps/settings/stack/StackTabs.tsx` | StackMonitor, StackMaintain |
 | `frontend/src/apps/settings/stack/StackUsage.tsx` | STACK_STATUS_KEY, STACK_RESOURCES_KEY, STACK_ENGINES_KEY, StackUsage |

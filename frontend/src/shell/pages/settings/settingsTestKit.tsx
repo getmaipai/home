@@ -100,6 +100,11 @@ export function mockHome({ robots = false, robotsEnabled = robots, wakeword = fa
     if (route.endsWith("/api/ai/stack/components")) return Promise.resolve(Response.json({ components: [{ id: "nova-8b", label: "Nova 8B", kind: "model" }] }));
     if (route.endsWith("/api/ai/stack/choices")) return Promise.resolve(Response.json({ categories: [{ role: "chat" }, { role: "image" }, { role: "tts" }] }));
     if (route.endsWith("/api/ai/stack/general")) return Promise.resolve(Response.json(stackGeneral));
+    if (route.endsWith("/api/stack/self-update")) return Promise.resolve(Response.json({ managed: true, managed_reason: null, checks_enabled: false, installed: "v0.3.1", available: null, available_since: null, last_checked: null, previous: null, run: { state: "idle", action: null, from: null, to: null, started_at: null, message: null } }));
+    if (route.endsWith("/api/connections/stack/egress/routes")) return Promise.resolve(Response.json({ routes: [] }));
+    if (route.endsWith("/api/connections/stack/egress/rules")) return Promise.resolve(Response.json({ rules: [] }));
+    if (route.endsWith("/api/connections/stack/egress/purposes")) return Promise.resolve(Response.json({ purposes: [] }));
+    if (route.endsWith("/api/connections/stack/connections")) return Promise.resolve(Response.json({ connections: [] }));
     if (route.endsWith("/api/stack/health")) return Promise.resolve(Response.json({ health: stackHealth }));
     if (route.endsWith("/api/ai/stack/migration")) return Promise.resolve(Response.json({ done: true, done_at: "2026-11-22T00:00:00.000Z", accepted: 0, refused: [], dismissed: true }));
     if (route.endsWith("/api/engine-link/credentials")) return Promise.resolve(Response.json({ paired: false }));

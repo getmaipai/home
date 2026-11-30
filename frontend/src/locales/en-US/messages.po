@@ -3249,7 +3249,7 @@ msgid "setting.engines.stack.where.option_label.another_computer"
 msgstr "Another Computer"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/stack/StackGeneral.tsx:29
+#: src/apps/settings/stack/StackGeneral.tsx:31
 msgid "Another computer, over your home network or tailnet"
 msgstr "Another computer, over your home network or tailnet"
 
@@ -5275,8 +5275,8 @@ msgid "Check my computers again"
 msgstr "Check my computers again"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/stack/StackDown.tsx:31
-#: src/apps/settings/stack/StackGeneral.tsx:56
+#: src/apps/settings/stack/StackDown.tsx:33
+#: src/apps/settings/stack/StackGeneral.tsx:59
 msgid "Check now"
 msgstr "Check now"
 
@@ -16646,7 +16646,7 @@ msgid "area.Manage"
 msgstr "Manage"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/stack/StackGeneral.tsx:52
+#: src/apps/settings/stack/StackGeneral.tsx:55
 msgid "Manage"
 msgstr "Manage"
 
@@ -18844,7 +18844,7 @@ msgid "Not installed"
 msgstr "Not installed"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/stack/StackGeneral.tsx:47
+#: src/apps/settings/stack/StackGeneral.tsx:50
 msgid "Not known while it is not answering"
 msgstr "Not known while it is not answering"
 
@@ -20144,11 +20144,6 @@ msgstr "Open the publisher's website."
 #: src/apps/settings/StackAdminLink.tsx:60
 msgid "Open the Stack admin sign-in page"
 msgstr "Open the Stack admin sign-in page"
-
-#. js-lingui-explicit-id
-#: src/apps/settings/stack/StackGeneral.tsx:35
-msgid "Open the Stack admin to see them."
-msgstr "Open the Stack admin to see them."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:423
@@ -26392,7 +26387,7 @@ msgid "area.Stack version"
 msgstr "Stack version"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/stack/StackGeneral.tsx:46
+#: src/apps/settings/stack/StackGeneral.tsx:49
 msgid "Stack version"
 msgstr "Stack version"
 
@@ -26526,7 +26521,7 @@ msgid "failure.advice.stopped.next_step"
 msgstr "Start the chat engine in Repairs."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/stack/StackDown.tsx:25
+#: src/apps/settings/stack/StackDown.tsx:27
 msgid "Start the Stack on its computer, then check again."
 msgstr "Start the Stack on its computer, then check again."
 
@@ -29005,19 +29000,19 @@ msgid "The sound is longer than asked: this computer has no audio tool to cut it
 msgstr "The sound is longer than asked: this computer has no audio tool to cut it. Install ffmpeg, then make it again."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/stack/StackDown.tsx:29
+#: src/apps/settings/stack/StackDown.tsx:31
 msgid "The Stack is not answering"
 msgstr "The Stack is not answering"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/stack/StackGeneral.tsx:36
+#: src/apps/settings/stack/StackGeneral.tsx:38
 msgid "The Stack is running"
 msgstr "The Stack is running"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/stack/StackGeneral.tsx:35
-msgid "The Stack is running and lists {count} to look at"
-msgstr "The Stack is running and lists {count} to look at"
+#: src/apps/settings/stack/StackGeneral.tsx:37
+msgid "The Stack is running: {line}"
+msgstr "The Stack is running: {line}"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/StackChanInstallDialog.tsx:98
@@ -29374,7 +29369,7 @@ msgstr "This child can make cartoon pictures and videos"
 #. js-lingui-explicit-id
 #: src/apps/settings/EngineLinkCredentialSection.tsx:234
 #: src/apps/settings/ReferenceLibrarySettings.tsx:194
-#: src/apps/settings/stack/StackGeneral.tsx:28
+#: src/apps/settings/stack/StackGeneral.tsx:30
 msgid "This computer"
 msgstr "This computer"
 
@@ -31962,6 +31957,11 @@ msgid "area.What connects to the internet"
 msgstr "What connects to the internet"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/stack/StackGeneral.tsx:37
+msgid "What each one is, and how to fix it, is listed below."
+msgstr "What each one is, and how to fix it, is listed below."
+
+#. js-lingui-explicit-id
 #: src/apps/setup/PlanStep.tsx:135
 msgid "What gets installed"
 msgstr "What gets installed"
@@ -32213,7 +32213,7 @@ msgid "Where a reply's time goes"
 msgstr "Where a reply's time goes"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/stack/StackGeneral.tsx:40
+#: src/apps/settings/stack/StackGeneral.tsx:43
 msgid "Where it runs"
 msgstr "Where it runs"
 

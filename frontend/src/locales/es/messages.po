@@ -3660,7 +3660,7 @@ msgid "setting.engines.stack.where.option_label.another_computer"
 msgstr "Otra computadora"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/stack/StackGeneral.tsx:29
+#: src/apps/settings/stack/StackGeneral.tsx:31
 #, needs-review
 msgid "Another computer, over your home network or tailnet"
 msgstr "Otro equipo, por tu red doméstica o tu tailnet"
@@ -5938,8 +5938,8 @@ msgid "Check my computers again"
 msgstr "Revisa mis computadoras de nuevo"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/stack/StackDown.tsx:31
-#: src/apps/settings/stack/StackGeneral.tsx:56
+#: src/apps/settings/stack/StackDown.tsx:33
+#: src/apps/settings/stack/StackGeneral.tsx:59
 #, needs-review
 msgid "Check now"
 msgstr "Revisar ahora"
@@ -18762,7 +18762,7 @@ msgid "area.Manage"
 msgstr "Gestionar"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/stack/StackGeneral.tsx:52
+#: src/apps/settings/stack/StackGeneral.tsx:55
 #, needs-review
 msgid "Manage"
 msgstr "Administrar"
@@ -21221,7 +21221,7 @@ msgid "Not installed"
 msgstr "No instalado"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/stack/StackGeneral.tsx:47
+#: src/apps/settings/stack/StackGeneral.tsx:50
 #, needs-review
 msgid "Not known while it is not answering"
 msgstr "Se desconoce mientras no responde"
@@ -22662,12 +22662,6 @@ msgstr "Abre el sitio web del editor."
 #: src/apps/settings/StackAdminLink.tsx:60
 msgid "Open the Stack admin sign-in page"
 msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/settings/stack/StackGeneral.tsx:35
-#, needs-review
-msgid "Open the Stack admin to see them."
-msgstr "Abre la administración del Stack para verlos."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:423
@@ -29642,7 +29636,7 @@ msgid "area.Stack version"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/stack/StackGeneral.tsx:46
+#: src/apps/settings/stack/StackGeneral.tsx:49
 #, needs-review
 msgid "Stack version"
 msgstr "Versión del Stack"
@@ -29797,7 +29791,7 @@ msgid "failure.advice.stopped.next_step"
 msgstr "Inicia el motor de chat en Reparaciones."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/stack/StackDown.tsx:25
+#: src/apps/settings/stack/StackDown.tsx:27
 #, needs-review
 msgid "Start the Stack on its computer, then check again."
 msgstr "Inicia el Stack en su equipo y vuelve a revisar."
@@ -32553,22 +32547,21 @@ msgid "The sound is longer than asked: this computer has no audio tool to cut it
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/stack/StackDown.tsx:29
+#: src/apps/settings/stack/StackDown.tsx:31
 #, needs-review
 msgid "The Stack is not answering"
 msgstr "El Stack no responde"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/stack/StackGeneral.tsx:36
+#: src/apps/settings/stack/StackGeneral.tsx:38
 #, needs-review
 msgid "The Stack is running"
 msgstr "El Stack está en marcha"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/stack/StackGeneral.tsx:35
-#, needs-review
-msgid "The Stack is running and lists {count} to look at"
-msgstr "El Stack está en marcha y muestra {count} por revisar"
+#: src/apps/settings/stack/StackGeneral.tsx:37
+msgid "The Stack is running: {line}"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/StackChanInstallDialog.tsx:98
@@ -32978,7 +32971,7 @@ msgstr "Este niño puede crear dibujos animados y videos"
 #. js-lingui-explicit-id
 #: src/apps/settings/EngineLinkCredentialSection.tsx:234
 #: src/apps/settings/ReferenceLibrarySettings.tsx:194
-#: src/apps/settings/stack/StackGeneral.tsx:28
+#: src/apps/settings/stack/StackGeneral.tsx:30
 #, needs-review
 msgid "This computer"
 msgstr "Este equipo"
@@ -35893,6 +35886,11 @@ msgid "area.What connects to the internet"
 msgstr "Lo que se conecta a internet"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/stack/StackGeneral.tsx:37
+msgid "What each one is, and how to fix it, is listed below."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/setup/PlanStep.tsx:135
 #, needs-review
 msgid "What gets installed"
@@ -36178,7 +36176,7 @@ msgid "Where a reply's time goes"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/stack/StackGeneral.tsx:40
+#: src/apps/settings/stack/StackGeneral.tsx:43
 #, needs-review
 msgid "Where it runs"
 msgstr "Dónde se ejecuta"
