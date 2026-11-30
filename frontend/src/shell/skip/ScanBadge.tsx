@@ -4,13 +4,12 @@ import { Badge } from "@maipai/ui/src/ui/badge";
 import { skipWatchBusy } from "./skipPlan";
 import { useSkipPlan } from "./useSkipPlan";
 
-/** One word for where the ad scan is: Downloading, Transcribing, Cleaning (finding the ads), Starting; null when nothing is running. */
+/** One word for where the ad scan is: Downloading (a scan still waiting for its turn reads the same, as downloading is its first step), Transcribing, Cleaning (finding the ads); null when nothing is running. */
 export function scanWord(phase: string | undefined, stage: string | undefined): string | null {
   const step = (stage ?? "").toLowerCase();
-  if (step.startsWith("download") || phase === "downloading") return i18n._({ id: "Downloading", message: "Downloading" });
+  if (step.startsWith("download") || phase === "downloading" || phase === "waiting") return i18n._({ id: "Downloading", message: "Downloading" });
   if (step.startsWith("transcrib") || step.startsWith("listen") || phase === "listening") return i18n._({ id: "Transcribing", message: "Transcribing" });
   if (step.startsWith("finding") || step.startsWith("detect") || phase === "finding") return i18n._({ id: "Cleaning", message: "Cleaning" });
-  if (phase === "waiting") return i18n._({ id: "Starting", message: "Starting" });
   return null;
 }
 

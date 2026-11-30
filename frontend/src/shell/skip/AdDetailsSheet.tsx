@@ -58,7 +58,7 @@ function AdMenu({ episodeId, at, onClose }: { episodeId: string; at: Box; onClos
     if (step.startsWith("download")) return i18n._({ id: "Downloading episode", message: "Downloading episode" });
     if (step.startsWith("transcrib") || step.startsWith("listen")) return i18n._({ id: "Transcribing episode", message: "Transcribing episode" });
     if (step.startsWith("finding") || step.startsWith("detect")) return i18n._({ id: "Finding ads", message: "Finding ads" });
-    return i18n._({ id: "Starting scan", message: "Starting scan" });
+    return i18n._({ id: "Downloading episode", message: "Downloading episode" });
   };
   const percent = typeof watch?.progress === "number" && watch.progress > 0 ? ` ${watch.progress}%` : "";
   const minutes = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`;
