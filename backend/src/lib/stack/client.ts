@@ -147,6 +147,8 @@ export interface StackClient {
   audioEvents?(pcm16: Uint8Array, sampleRate: number, opts?: { signal?: AbortSignal }): Promise<{ data: { events: Array<{ class: string; score: number }> }; identity: EngineIdentity }>;
   disk?(opts?: { signal?: AbortSignal }): Promise<StackDiskReading>;
   diskConfig?(body: { warn_free_gb: number; critical_free_gb: number }, opts?: { signal?: AbortSignal }): Promise<unknown>;
+  /** PUT /stack/v1/storage/declared-folders (STORAGE-DECLARED-01): Home's data and backup folders, replacing what it sent before. Absent on a Stack older than the route. */
+  declareFolders?(body: { owner: string; label: string; folders: { id: string; label: string; path: string; kind: "data" | "backups" }[] }, opts?: { signal?: AbortSignal }): Promise<unknown>;
   installPart?(id: string, opts?: { signal?: AbortSignal }): Promise<unknown>;
   tidyPlan?(opts?: { signal?: AbortSignal }): Promise<StackTidyPlan>;
   tidyRun?(dryRun: boolean, opts?: { signal?: AbortSignal }): Promise<{ dry_run: boolean; removed: StackTidyItem[]; skipped: StackTidyItem[] }>;
@@ -454,6 +456,7 @@ export function createStackClient(options: StackClientOptions = {}): StackClient
   return {
     audioEvents: (pcm16, sampleRate, opts) => call(`/v1/audio/events?sampleRate=${encodeURIComponent(sampleRate)}`, { method: "POST", headers: { "content-type": "audio/pcm;format=s16le;channels=1" }, body: pcm16 }, rawJson<{ events: Array<{ class: string; score: number }> }>, opts),
     disk: (opts) => call("/stack/v1/disk", { method: "GET" }, json<StackDiskReading>, opts),
+    declareFolders: (body, opts) => call("/stack/v1/storage/declared-folders", { ...jsonInit(body), method: "PUT" }, json<unknown>, opts),
     diskConfig: (body, opts) => call("/stack/v1/disk/config", { method: "POST", body: JSON.stringify(body) }, json<unknown>, opts),
     installPart: (id, opts) => call(`/stack/v1/components/${encodeURIComponent(id)}/install`, jsonInit({}), json<unknown>, opts),
     tidyPlan: (opts) => call("/stack/v1/components/tidy", { method: "GET" }, json<StackTidyPlan>, opts),

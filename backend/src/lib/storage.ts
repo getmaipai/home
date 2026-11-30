@@ -15,7 +15,8 @@ import { join } from "node:path";
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { clonedVoices } from "@/db/schema";
-import { dataDir, modelsDir, enginesDir, wakewordDir, visionDir, sttDir, cacheDir, clonedVoicesDir, backupDir, receivedBackupsDir } from "@/lib/paths";
+import { DATA_CLASSES } from "@/lib/dataClasses";
+import { classDir, dataDir, modelsDir, enginesDir, wakewordDir, visionDir, sttDir, cacheDir, clonedVoicesDir, backupDir, receivedBackupsDir } from "@/lib/paths";
 import { getCacheStats } from "@/lib/packageCache";
 import { getHouseholdSettingValue, getSettingValueForPerson } from "@/lib/settings";
 import { raiseIssue, resolveIssue, registerFixHandler } from "@/lib/issues";
@@ -228,8 +229,28 @@ export async function syncStackDiskConfig(): Promise<void> {
   } catch { /* A later hourly check retries this best-effort sync. */ }
 }
 
+/** STORAGE-DECLARED-02: the one list of Home's folders is the data classes; backup classes are kind "backups", everything else "data". */
+export function homeDeclaration() {
+  return {
+    owner: "home", label: "MaiPai Home",
+    folders: DATA_CLASSES.map((c) => ({ id: c.id, label: c.title, path: classDir(c.id), kind: (c.id === "backups" || c.id === "received-backups" ? "backups" : "data") as "data" | "backups" })),
+  };
+}
+
+/** Tells the Stack where Home's folders are so its Overview can show them. Best effort and quiet: a Stack that is down or too old for the route is retried by the next hourly check. */
+export async function syncStackDeclaredFolders(): Promise<boolean> {
+  if (!isStackConfigured()) return false;
+  try {
+    const client = getStackClient();
+    if (!client.declareFolders) return false;
+    await client.declareFolders(homeDeclaration());
+    return true;
+  } catch { return false; }
+}
+
 export async function checkDiskFull(read: () => DiskUsage = diskUsage): Promise<void> {
   await syncStackDiskConfig();
+  void syncStackDeclaredFolders();
   let disk = read();
   let level = levelOfDisk(disk, lastLevel);
   const stack = await stackDiskReading();
