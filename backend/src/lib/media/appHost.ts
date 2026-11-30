@@ -778,7 +778,7 @@ export function mediaAppData(person: PersonRow, appId: MediaAppId, dataId: strin
     // MEDIA-PARITY-02: the Library's sort is the person's saved one unless the page names one (and a new choice is saved).
     const ruled = id === "library" && params.query === undefined ? { ...params, sort: librarySortFor(person, params.sort) } : params;
     const asked = (over: DataParams) => mediaAppDataRaw(person, appId, id, over) as MediaRow[];
-    return safeTemplateFields(withChannelAvatars(person, withVideoByline(videoRules(person, id, ruled, asked, Math.min(Math.max(params.limit ?? (id === "library" ? 200 : 20), 1), 200)) as never)));
+    return safeTemplateFields(withChannelAvatars(person, withVideoByline(videoRules(person, id, ruled, asked, Math.min(Math.max(params.limit ?? (id === "library" ? 200 : 20), 1), 200)) as never, new Date(), id === "library" && ruled.sort !== "a-z")));
   }
   const raw = mediaAppDataRaw(person, appId, dataId, params);
   return safeTemplateFields(appId === "video" && dataId !== "recipes" ? withChannelAvatars(person, withVideoByline(raw)) : raw);

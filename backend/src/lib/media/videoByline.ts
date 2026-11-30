@@ -24,7 +24,8 @@ function published(external: string | null, addedAt: string): string {
 }
 
 /** Adds `byline` to every row of a list answer; any other answer is returned unchanged. */
-export function withVideoByline<T>(answer: T, now = new Date()): T {
+/** `dated` also adds `created_at` (the same date the age comes from) for a page that groups its tiles by day; leave it off when the list is not newest-first. */
+export function withVideoByline<T>(answer: T, now = new Date(), dated = false): T {
   if (!Array.isArray(answer) || answer.length === 0) return answer;
   const rows = answer as Array<Record<string, unknown>>;
   if (!rows.every((row) => row && typeof row === "object" && typeof row.id === "string" && "title" in row)) return answer;
@@ -34,6 +35,6 @@ export function withVideoByline<T>(answer: T, now = new Date()): T {
   return rows.map((row) => {
     const channel = typeof row.channel === "string" ? row.channel : "";
     const age = ageLabel(dates.get(row.id as string), now);
-    return { ...row, byline: [channel, age].filter(Boolean).join(", ") };
+    return { ...row, byline: [channel, age].filter(Boolean).join(", "), ...(dated && dates.get(row.id as string) ? { created_at: dates.get(row.id as string) } : {}) };
   }) as T;
 }
