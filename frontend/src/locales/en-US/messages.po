@@ -27619,6 +27619,16 @@ msgid "That could not be saved. Try again."
 msgstr "That could not be saved. Try again."
 
 #. js-lingui-explicit-id
+#: ../backend/src/lib/failureCopy.ts:129
+msgid "failure.disk.adult"
+msgstr "There is not enough room left on this computer for that. Free up space in Settings, Models and storage, then try again."
+
+#. js-lingui-explicit-id
+#: ../backend/src/lib/failureCopy.ts:131
+msgid "failure.disk.minor"
+msgstr "That is paused for now."
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:90
 msgid "That could not start. Try again."
 msgstr "That could not start. Try again."
@@ -27792,11 +27802,6 @@ msgstr "That file type is not supported. Use a picture, video, song or document.
 #: ../backend/src/lib/apiErrorCopy.ts:73
 msgid "api.error.grant_missing"
 msgstr "That grant is not there any more. Refresh the list and try again."
-
-#. js-lingui-explicit-id
-#: ../backend/src/lib/failureCopy.ts:131
-msgid "failure.disk.minor"
-msgstr "That is paused for now."
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:61
@@ -29263,11 +29268,6 @@ msgstr "There is no MaiPai account, and no MaiPai server between your hub and an
 #: src/apps/settings/ReferenceLibrarySettings.tsx:226
 msgid "There is not enough room"
 msgstr "There is not enough room"
-
-#. js-lingui-explicit-id
-#: ../backend/src/lib/failureCopy.ts:129
-msgid "failure.disk.adult"
-msgstr "There is not enough room left on this computer for that. Free up space in Settings, Models and storage, then try again."
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:82
