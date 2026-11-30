@@ -12,7 +12,7 @@ test("Video History and Family Picks empty states have complete page nodes", asy
     if (!page.ok) continue;
 
     expect(PageNodeSchema.safeParse(page.value).success).toBe(true);
-    const shelf = (page.value.body as Array<Record<string, unknown>>)[0] as Record<string, unknown>;
+    const shelf = (page.value as { body: Array<Record<string, unknown>> }).body[0] as Record<string, unknown>;
     const emptyState = shelf.empty_state as Record<string, unknown>;
     expect(emptyState.icon).toBeString();
     expect(emptyState.text).toBeString();
