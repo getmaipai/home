@@ -47,7 +47,7 @@ STACK_REPO="getmaipai/stack"
 # the Chatterbox Turbo voice engine (VOICE-STUDIO-01), voices made from a clip with their own temperature and pitch (VOICES-02) and, from 2026-10-21, the optional Qwen3.6-35B-A3B chat model and a chat-model choice that survives a restart (MODEL-SWITCH-01) and the media job that finishes a companion character's clip (CMEDIA-STACK-01). A bump to this line
 # must be checked against every one of those: an old value silently rebuilds
 # the Stack without them.
-STACK_TAG="0227c0b03cfb7b35edba8619a08023ab1b6f5a5b"
+STACK_TAG="ec46a5bcb946ebe1485b0bf4b710aaf019399115"
 # The Stack at STACK_TAG names its Commons packages in backend/package.json as
 # file:../../commons-tags/<package>-<tag>/<package> (core-v0.1.0 and spec-v0.1.136 today). Those
 # names are read from that file after the Stack is fetched (stack_commons_deps), so they cannot
@@ -1996,6 +1996,8 @@ commons_archive_sha256() {
     ui-v0.5.835) printf '%s\n' "c77d748a3405c94a3075d4c85be18e893c9e0d1790e7ad4fa1b6503916116821" ;;
     spec-v0.1.511) printf '%s\n' "04aae51083fa0ad6b087ff26632c1ea8a6ac1142c4c439f82fe95bbc29d29783" ;;
     ui-v0.5.836) printf '%s\n' "99e73a81c00d3a90baf3d55122180bcb44ca11c8f60ee308d4be64846d58781d" ;;
+    spec-v0.1.510) printf '%s\n' "8774c8ab1c48b0ba51a6eb1b9c3d1b3945fae47a651d04463c8e0f3560b03f2e" ;;
+    ui-v0.5.834) printf '%s\n' "1a0f0e1fc91b18fa2d64bc764e0c5351ca3d406cd756e941c2ce298085d06733" ;;
     *) return 1 ;;
   esac
 }
