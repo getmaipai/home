@@ -31,13 +31,15 @@ test("the Filters page draws one compact toolbar of five choices and the matchin
   expect(view.container.querySelectorAll('[data-slot="empty-state"]').length).toBe(0);
 });
 
-test("the Categories page is a plain list and shows a count only for a category with followed shows", async () => {
-  globalThis.fetch = answer({ directory: [{ id: "1", title: "Comedy", summary: "2" }, { id: "2", title: "Arts", summary: "0" }] });
+test("the Categories page is a grid of coloured tiles with the name and no follow counts", async () => {
+  globalThis.fetch = answer({ directory: [{ id: "1", title: "Comedy", color: "#B02A4C", thumbnail: "data:image/svg+xml,x", summary: "2" }, { id: "2", title: "Arts", color: "#185F90", summary: "0" }] });
   const view = render(wrap(<PodcastCategoriesPage />));
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 40)); });
   const text = view.container.textContent ?? "";
   expect(text).toContain("Comedy");
-  expect(text).toContain("2 shows");
-  expect(text).not.toContain("0 shows");
+  expect(text).toContain("Arts");
+  expect(text).not.toContain("shows");
   expect(text).not.toContain("Followed");
+  expect(view.container.querySelectorAll("button").length).toBe(2);
+  expect(view.container.querySelectorAll("img").length).toBe(1);
 });
