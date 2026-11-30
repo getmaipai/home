@@ -384,7 +384,7 @@ msgid "{count, plural, one {Saving # face sample…} other {Saving # face sample
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:53
+#: src/shell/skip/AdDetailsSheet.tsx:63
 msgid "{count} ads, {length} in all"
 msgstr ""
 
@@ -2518,7 +2518,7 @@ msgid "api.error.grant_backup_self"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:80
+#: src/shell/skip/AdDetailsSheet.tsx:89
 msgid "Ads found, not skipped. Tap for details"
 msgstr ""
 
@@ -2528,7 +2528,7 @@ msgid "Ads skipped"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:80
+#: src/shell/skip/AdDetailsSheet.tsx:89
 msgid "Ads skipped. Tap for details"
 msgstr ""
 
@@ -5386,7 +5386,7 @@ msgid "Checking the picture. This can take a minute."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:61
+#: src/shell/skip/AdDetailsSheet.tsx:70
 msgid "Checking this episode…"
 msgstr ""
 
@@ -6071,7 +6071,7 @@ msgid "Claude Code · same key"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:62
+#: src/shell/skip/AdDetailsSheet.tsx:71
 msgid "Clean ads"
 msgstr ""
 
@@ -18120,12 +18120,12 @@ msgid "No activity for {name} yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:78
+#: src/shell/skip/AdDetailsSheet.tsx:87
 msgid "No ads found"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:52
+#: src/shell/skip/AdDetailsSheet.tsx:62
 msgid "No ads found in this episode."
 msgstr ""
 
@@ -18852,7 +18852,7 @@ msgid "Not running. Ready: {available}."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:82
+#: src/shell/skip/AdDetailsSheet.tsx:91
 msgid "Not scanned for ads. Tap for details"
 msgstr ""
 
@@ -21300,12 +21300,12 @@ msgid "Play voice sample"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:64
+#: src/shell/skip/AdDetailsSheet.tsx:73
 msgid "Play with ads"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:65
+#: src/shell/skip/AdDetailsSheet.tsx:74
 msgid "Play without ads"
 msgstr ""
 
@@ -23853,7 +23853,8 @@ msgid "Scan this code with an authenticator app, then enter the 6-digit code it 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:76
+#: src/shell/skip/AdDetailsSheet.tsx:58
+#: src/shell/skip/AdDetailsSheet.tsx:85
 msgid "Scanning for ads"
 msgstr ""
 
@@ -27955,6 +27956,11 @@ msgid "The {name} did not respond. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:59
+msgid "The ad scan could not finish."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:867
 msgid "setting.home.base_url.help"
 msgstr ""
@@ -30121,7 +30127,7 @@ msgstr ""
 #: src/shell/pages/MusicLibrary.tsx:183
 #: src/shell/pages/musicSongStatus.tsx:37
 #: src/shell/pages/settings/WebSearchSettings.tsx:103
-#: src/shell/skip/AdDetailsSheet.tsx:63
+#: src/shell/skip/AdDetailsSheet.tsx:72
 #: src/shell/skip/SkipPrepStatus.tsx:33
 msgid "Try again"
 msgstr ""

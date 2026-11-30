@@ -435,7 +435,7 @@ msgid "{count, plural, one {Saving # face sample…} other {Saving # face sample
 msgstr "{count, plural, one {Guardando # muestra facial…} other {Guardando # muestras faciales…}}"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:53
+#: src/shell/skip/AdDetailsSheet.tsx:63
 msgid "{count} ads, {length} in all"
 msgstr ""
 
@@ -2852,7 +2852,7 @@ msgid "api.error.grant_backup_self"
 msgstr "Los administradores no pueden concederse acceso de restauración. Pide al propietario que lo conceda."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:80
+#: src/shell/skip/AdDetailsSheet.tsx:89
 msgid "Ads found, not skipped. Tap for details"
 msgstr ""
 
@@ -2862,7 +2862,7 @@ msgid "Ads skipped"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:80
+#: src/shell/skip/AdDetailsSheet.tsx:89
 msgid "Ads skipped. Tap for details"
 msgstr ""
 
@@ -6068,7 +6068,7 @@ msgid "Checking the picture. This can take a minute."
 msgstr "Revisando la imagen. Esto puede tardar un minuto."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:61
+#: src/shell/skip/AdDetailsSheet.tsx:70
 msgid "Checking this episode…"
 msgstr ""
 
@@ -6843,7 +6843,7 @@ msgid "Claude Code · same key"
 msgstr "Claude Code · misma clave"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:62
+#: src/shell/skip/AdDetailsSheet.tsx:71
 msgid "Clean ads"
 msgstr ""
 
@@ -20420,12 +20420,12 @@ msgid "No activity for {name} yet."
 msgstr "Aún no hay actividad para {name}."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:78
+#: src/shell/skip/AdDetailsSheet.tsx:87
 msgid "No ads found"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:52
+#: src/shell/skip/AdDetailsSheet.tsx:62
 msgid "No ads found in this episode."
 msgstr ""
 
@@ -21248,7 +21248,7 @@ msgid "Not running. Ready: {available}."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:82
+#: src/shell/skip/AdDetailsSheet.tsx:91
 msgid "Not scanned for ads. Tap for details"
 msgstr ""
 
@@ -23970,12 +23970,12 @@ msgid "Play voice sample"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:64
+#: src/shell/skip/AdDetailsSheet.tsx:73
 msgid "Play with ads"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:65
+#: src/shell/skip/AdDetailsSheet.tsx:74
 msgid "Play without ads"
 msgstr ""
 
@@ -26834,7 +26834,8 @@ msgid "Scan this code with an authenticator app, then enter the 6-digit code it 
 msgstr "Escanea este código con una app de autenticación y luego introduce el código de 6 dígitos que muestra."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:76
+#: src/shell/skip/AdDetailsSheet.tsx:58
+#: src/shell/skip/AdDetailsSheet.tsx:85
 msgid "Scanning for ads"
 msgstr ""
 
@@ -31419,6 +31420,11 @@ msgid "The {name} did not respond. Try again."
 msgstr "{name} no respondió. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:59
+msgid "The ad scan could not finish."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:867
 #, needs-review
 msgid "setting.home.base_url.help"
@@ -33835,7 +33841,7 @@ msgstr "Frase de activación, p. ej. \"noche de cine\""
 #: src/shell/pages/MusicLibrary.tsx:183
 #: src/shell/pages/musicSongStatus.tsx:37
 #: src/shell/pages/settings/WebSearchSettings.tsx:103
-#: src/shell/skip/AdDetailsSheet.tsx:63
+#: src/shell/skip/AdDetailsSheet.tsx:72
 #: src/shell/skip/SkipPrepStatus.tsx:33
 #, needs-review
 msgid "Try again"

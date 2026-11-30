@@ -388,7 +388,7 @@ msgid "{count, plural, one {Saving # face sample…} other {Saving # face sample
 msgstr "{count, plural, one {Saving # face sample…} other {Saving # face samples…}}"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:53
+#: src/shell/skip/AdDetailsSheet.tsx:63
 msgid "{count} ads, {length} in all"
 msgstr "{count} ads, {length} in all"
 
@@ -2522,7 +2522,7 @@ msgid "api.error.grant_backup_self"
 msgstr "Admins cannot grant themselves backup restore access. Ask the owner to grant it."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:80
+#: src/shell/skip/AdDetailsSheet.tsx:89
 msgid "Ads found, not skipped. Tap for details"
 msgstr "Ads found, not skipped. Tap for details"
 
@@ -2532,7 +2532,7 @@ msgid "Ads skipped"
 msgstr "Ads skipped"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:80
+#: src/shell/skip/AdDetailsSheet.tsx:89
 msgid "Ads skipped. Tap for details"
 msgstr "Ads skipped. Tap for details"
 
@@ -5389,7 +5389,7 @@ msgid "Checking the picture. This can take a minute."
 msgstr "Checking the picture. This can take a minute."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:61
+#: src/shell/skip/AdDetailsSheet.tsx:70
 msgid "Checking this episode…"
 msgstr "Checking this episode…"
 
@@ -6074,7 +6074,7 @@ msgid "Claude Code · same key"
 msgstr "Claude Code · same key"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:62
+#: src/shell/skip/AdDetailsSheet.tsx:71
 msgid "Clean ads"
 msgstr "Clean ads"
 
@@ -18133,12 +18133,12 @@ msgid "No activity for {name} yet."
 msgstr "No activity for {name} yet."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:78
+#: src/shell/skip/AdDetailsSheet.tsx:87
 msgid "No ads found"
 msgstr "No ads found"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:52
+#: src/shell/skip/AdDetailsSheet.tsx:62
 msgid "No ads found in this episode."
 msgstr "No ads found in this episode."
 
@@ -18865,7 +18865,7 @@ msgid "Not running. Ready: {available}."
 msgstr "Not running. Ready: {available}."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:82
+#: src/shell/skip/AdDetailsSheet.tsx:91
 msgid "Not scanned for ads. Tap for details"
 msgstr "Not scanned for ads. Tap for details"
 
@@ -21313,12 +21313,12 @@ msgid "Play voice sample"
 msgstr "Play voice sample"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:64
+#: src/shell/skip/AdDetailsSheet.tsx:73
 msgid "Play with ads"
 msgstr "Play with ads"
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:65
+#: src/shell/skip/AdDetailsSheet.tsx:74
 msgid "Play without ads"
 msgstr "Play without ads"
 
@@ -23866,7 +23866,8 @@ msgid "Scan this code with an authenticator app, then enter the 6-digit code it 
 msgstr "Scan this code with an authenticator app, then enter the 6-digit code it shows."
 
 #. js-lingui-explicit-id
-#: src/shell/skip/AdDetailsSheet.tsx:76
+#: src/shell/skip/AdDetailsSheet.tsx:58
+#: src/shell/skip/AdDetailsSheet.tsx:85
 msgid "Scanning for ads"
 msgstr "Scanning for ads"
 
@@ -27968,6 +27969,11 @@ msgid "The {name} did not respond. Try again."
 msgstr "The {name} did not respond. Try again."
 
 #. js-lingui-explicit-id
+#: src/shell/skip/AdDetailsSheet.tsx:59
+msgid "The ad scan could not finish."
+msgstr "The ad scan could not finish."
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:867
 msgid "setting.home.base_url.help"
 msgstr "The address of your Home Assistant instance, e.g. http://homeassistant.local:8123."
@@ -30134,7 +30140,7 @@ msgstr "Trigger phrase, e.g. \"movie night\""
 #: src/shell/pages/MusicLibrary.tsx:183
 #: src/shell/pages/musicSongStatus.tsx:37
 #: src/shell/pages/settings/WebSearchSettings.tsx:103
-#: src/shell/skip/AdDetailsSheet.tsx:63
+#: src/shell/skip/AdDetailsSheet.tsx:72
 #: src/shell/skip/SkipPrepStatus.tsx:33
 msgid "Try again"
 msgstr "Try again"
