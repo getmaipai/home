@@ -4,6 +4,7 @@ All notable changes to the Video package, in [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+- Removed the Quick and Better Make clearer buttons from the Studio page.
 - VF-UI-15 (first part): the Video settings area gains two links for admins, Video makers and quality (to AI and models, where makers are installed and chosen) and Family limits for making videos. The level help keeps the Standard and Boost wording. No new setting.
 - MAKE-CLEARER-01: Make clearer in the Studio, under Make more: Quick cleans up grain and sharpens at the same size in under a minute; Better doubles the size with AI. Best (the most careful repair) is in chat for now and says what it needs until the AI restore is installed. The first clip is kept.
 

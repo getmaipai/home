@@ -240,34 +240,6 @@
               }
             }
           }
-        },
-        {
-          "label": "Make clearer: Quick",
-          "starts": "video",
-          "action": {
-            "call": {
-              "target": "/api/plugins/video/actions/clearer",
-              "method": "POST",
-              "args": {
-                "id": "{clip}",
-                "level": "quick"
-              }
-            }
-          }
-        },
-        {
-          "label": "Make clearer: Better",
-          "starts": "video",
-          "action": {
-            "call": {
-              "target": "/api/plugins/video/actions/clearer",
-              "method": "POST",
-              "args": {
-                "id": "{clip}",
-                "level": "better"
-              }
-            }
-          }
         }
       ],
       "export_result": {

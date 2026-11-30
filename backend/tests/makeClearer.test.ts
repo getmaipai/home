@@ -242,11 +242,10 @@ describe("the pages that carry Make clearer still pass the UI schema", () => {
       expect(appPackageProblems(JSON.parse(readFileSync(`${dir}/manifest.json`, "utf8")), dir)).toEqual([]);
     });
   }
-  test("the video Studio lists Quick and Better in Make more, over the same route the registry operation starts", () => {
+  test("the video Studio keeps Another take and does not list Make clearer", () => {
     const text = readFileSync("packages/video/pages/studio.json", "utf8");
-    expect(text).toContain("/api/plugins/video/actions/clearer");
-    expect(text).toContain("Make clearer: Quick");
-    expect(text).toContain("Make clearer: Better");
+    expect(text).toContain('"label": "Another take"');
+    expect(text).not.toContain("Make clearer");
   });
 });
 
