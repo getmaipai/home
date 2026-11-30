@@ -4,6 +4,46 @@
   "title": "Studio",
   "body": [
     {
+      "type": "creation_header",
+      "variant": "byline",
+      "bind": {
+        "source": "package",
+        "path": "recipes",
+        "params": {
+          "scope": "studio-header",
+          "id": "$state.clip"
+        }
+      },
+      "share_change": {
+        "add": {
+          "call": {
+            "target": "/api/plugins/video/actions/share-add",
+            "args": {
+              "id": "{id}",
+              "person_id": "{person_id}"
+            }
+          }
+        },
+        "remove": {
+          "call": {
+            "target": "/api/plugins/video/actions/share-remove",
+            "args": {
+              "id": "{id}",
+              "person_id": "{person_id}"
+            }
+          }
+        },
+        "make_private": {
+          "call": {
+            "target": "/api/plugins/video/actions/share-private",
+            "args": {
+              "id": "{id}"
+            }
+          }
+        }
+      }
+    },
+    {
       "type": "media_shelf",
       "heading": "Pick a clip to edit",
       "heading_style": "eyebrow",

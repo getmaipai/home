@@ -10,7 +10,9 @@ test("the Video Studio page is one workspace and passes the schema", () => {
   const studio = page.body.find((n) => n.type === "studio");
   expect(studio?.layout).toBe("workspace");
   expect(studio?.on_back).toEqual({ navigate: { to: "/apps/video/clips" } });
-  expect(page.body.some((n) => n.type === "creation_header")).toBe(false);
+  const header = page.body.find((n) => n.type === "creation_header");
+  expect(header?.variant).toBe("byline");
+  expect(header?.share_change).toBeTruthy();
 });
 
 test("the Image Edit page uses the workspace layout and passes the schema", () => {
