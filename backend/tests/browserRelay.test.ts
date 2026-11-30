@@ -16,6 +16,8 @@ describe("input from the page", () => {
     expect(inputAllowed('{"t":"pointer","type":"down","x":1,"y":2}')).toBe(true);
     for (const kind of ["back", "forward", "reload", "stop"]) expect(inputAllowed(`{"t":"${kind}"}`)).toBe(true);
     expect(inputAllowed('{"t":"resize","width":900,"height":600}')).toBe(true);
+    expect(inputAllowed('{"t":"video","on":true}')).toBe(true); // H.264 video instead of JPEG (BROWSER-16); video frames are binary and pass down like pictures
+    expect(inputAllowed('{"t":"keyframe"}')).toBe(true); // the page lost frames and wants a new key frame
     expect(inputAllowed('{"t":"audio","on":true}')).toBe(true); // sound on or off (BROWSER-14); sound frames and the answer come down as ordinary frames and state
     expect(inputAllowed('{"t":"key","type":"char","key":"a","text":"a"}')).toBe(true);
     expect(inputAllowed('{"t":"nav","url":"https://example.com/"}')).toBe(true);

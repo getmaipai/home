@@ -7,6 +7,9 @@ checklist (`docs/dev.md`). The first release is 0.1.0.
 
 ## [Unreleased]
 
+### Changed
+- Hosted browser: the picture is H.264 video where the browser can decode it (kit ui 0.5.823) and the Stack can encode it, about a quarter of the data of the JPEG pictures at 30 frames a second; the relay passes the video frames and the page's two new messages (video on, new key frame). JPEG stays as the fallback. Needs a Stack with BROWSER-16.
+
 ### Fixed
 - A Stack update no longer makes macOS ask again whether the Stack may read the external model drive, and the installer waits up to 15 minutes for a slow Stack start, naming the prompt and a sleeping drive when it gives up.
 

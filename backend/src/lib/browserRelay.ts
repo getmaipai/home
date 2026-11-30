@@ -8,7 +8,7 @@ export const MAX_INPUT_PER_SECOND = 240;         // input messages per socket pe
 export const BACKPRESSURE_BYTES = 6_000_000;     // the page's socket is this far behind: drop frames until it catches up
 export const IDLE_MS = 5 * 60_000;               // no traffic either way for this long closes both sides
 
-const INPUT_KINDS = new Set(["pointer", "key", "nav", "back", "forward", "reload", "stop", "resize", "audio"]);
+const INPUT_KINDS = new Set(["pointer", "key", "nav", "back", "forward", "reload", "stop", "resize", "audio", "video", "keyframe"]);
 
 /** The page's own host only: a request from another origin never gets the relay (the page that holds the session cookie is Home's). */
 export function sameHostOrigin(origin: string | undefined | null, host: string | undefined | null): boolean {
