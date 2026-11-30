@@ -15507,10 +15507,10 @@ msgid "Loading library"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/App.tsx:75
-#: src/App.tsx:159
-#: src/App.tsx:173
-#: src/App.tsx:199
+#: src/App.tsx:76
+#: src/App.tsx:161
+#: src/App.tsx:175
+#: src/App.tsx:201
 msgid "Loading MaiPai Home"
 msgstr ""
 
@@ -29072,6 +29072,11 @@ msgid "The two passcodes are different. Type the same passcode in both boxes."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/UpdateOverlay.tsx:60
+msgid "The update did not finish"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:116
 msgid "api.error.upload_interrupted"
 msgstr ""
@@ -29734,6 +29739,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/PodcastTimeSaved.tsx:27
 msgid "This week"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/UpdateOverlay.tsx:62
+msgid "This window reloads by itself when the update is ready."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -30873,6 +30883,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:52
 msgid "Updating its software"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/UpdateOverlay.tsx:61
+msgid "Updating MaiPai Home"
 msgstr ""
 
 #. js-lingui-explicit-id

@@ -18,6 +18,7 @@ import { api } from "@/lib/api";
 import { nextMediaOwner, reconcileKept, setMediaOwner } from "@/lib/offlineMedia";
 import { SessionLockGate } from "@/shell/sessionLockContext";
 import { PreviewRuntime } from "@/apps/setup/preview/PreviewRuntime";
+import { UpdateOverlay } from "@/shell/UpdateOverlay";
 import { ThemeProvider } from "@maipai/ui/src/dashboard/context/shadcntheme/ThemeContext";
 
 // Setup remains a separate first-run route. The migrated application
@@ -136,6 +137,7 @@ export function App() {
   return (
     <ErrorBoundary>
       <I18nProvider i18n={i18n}>
+        {!__SETUP_PREVIEW__ && <UpdateOverlay />}
         <QueryClientProvider client={queryClient}>
           <PersonLocale person={person}>
           <ToastProvider>
