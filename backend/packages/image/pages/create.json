@@ -331,8 +331,8 @@
                   "item_media_field": "thumbnail",
                   "item_index_field": "step",
                   "aspect": "wide",
-                  "layout": "grid",
-                  "variant": "plain"
+                  "variant": "plain",
+                  "orientation": "vertical"
                 }
               ]
             }
