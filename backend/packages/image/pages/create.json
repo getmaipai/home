@@ -263,7 +263,7 @@
                   "empty_state": {
                     "type": "empty_state",
                     "icon": "image",
-                    "text": "Your pictures show here. Describe a picture above and press Make picture."
+                    "text": "Your pictures show here. Describe a picture and press Make picture."
                   }
                 },
                 {
