@@ -9,7 +9,7 @@ export interface UpdateRow {
   available: string | null;
   lastChecked: string | null;
   notes: string | null;
-  /** Robot rows only: the hub's own verdict, since a robot with an unknown
+  /** Robot rows, and the Home row on a hub that sends it: the hub's own verdict, since a robot with an unknown
    * installed version must never read as behind. */
   updateAvailable?: boolean;
   /** Stack row only: the Stack can update itself (installed by its own installer), so the page offers Update. */
@@ -18,16 +18,18 @@ export interface UpdateRow {
   blockedBy?: string | null;
   /** Robot rows only: secondary detail (the body's software version). */
   detail?: string | null;
+  /** The release page for this row's available version. */
+  notesUrl?: string | null;
 }
 
 export function rowsFrom(projection: UpdateProjection): UpdateRow[] {
   const rows: UpdateRow[] = [
-    { kind: "app", id: "app", name: "MaiPai Home", installed: projection.installed, available: projection.latest, lastChecked: projection.checkedAt, notes: projection.error ?? projection.summary },
+    { kind: "app", id: "app", name: "MaiPai Home", installed: projection.installed, available: projection.latest, lastChecked: projection.checkedAt, notes: projection.error ?? projection.summary, notesUrl: projection.url, updateAvailable: projection.updateAvailable },
   ];
   if (projection.stackSelf) {
     const self = projection.stackSelf;
     rows.push({
-      kind: "stack", id: "stack:self", name: i18n._({ id: "MaiPai Stack", message: "MaiPai Stack" }), installed: self.installed, available: self.available, lastChecked: self.last_checked, notes: null,
+      kind: "stack", id: "stack:self", name: i18n._({ id: "MaiPai Stack", message: "MaiPai Stack" }), installed: self.installed, available: self.available, lastChecked: self.last_checked, notes: self.notes ?? null, notesUrl: self.notesUrl ?? null,
       // A Stack placed by Home's installer cannot update itself: the row says why instead of offering anything.
       canApply: self.managed,
       blockedBy: self.available !== null && self.available !== self.installed && !self.managed ? self.managed_reason : null,
@@ -65,5 +67,11 @@ export function rowsFrom(projection: UpdateProjection): UpdateRow[] {
 
 export function hasUpdate(row: UpdateRow): boolean {
   if (row.kind === "robot") return row.updateAvailable === true;
+  if (row.kind === "app" && row.updateAvailable !== undefined) return row.updateAvailable;
   return row.available !== null && row.available !== row.installed;
+}
+
+/** The Home and Stack rows with a newer release waiting: what the rail's Updates entry and the page's "What's new" cards show. */
+export function pendingReleaseRows(projection: UpdateProjection): UpdateRow[] {
+  return rowsFrom(projection).filter((row) => (row.kind === "app" || row.kind === "stack") && hasUpdate(row));
 }

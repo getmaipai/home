@@ -21,6 +21,7 @@
 //
 // Updates are installed by the household owner from this computer with
 // the installer, or promoted through scripts/ship.sh.
+import { readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { appUpdateState } from "@/db/schema";
@@ -61,7 +62,14 @@ const FETCH_TIMEOUT_MS = 5_000;
 // every check rather than cached at module load, so a test (or a real
 // release process) that changes it takes effect without a restart.
 function installedVersion(): string {
-  return (globalThis as { __MAIPAI_INSTALLED_VERSION__?: string }).__MAIPAI_INSTALLED_VERSION__ ?? "0.1.0";
+  const override = (globalThis as { __MAIPAI_INSTALLED_VERSION__?: string }).__MAIPAI_INSTALLED_VERSION__;
+  if (override) return override;
+  // The installer records the running build in `.installed-tag` beside backend/ (a release tag or `sha-<7>`).
+  try {
+    const tag = readFileSync(new URL("../../../.installed-tag", import.meta.url), "utf8").trim();
+    if (tag) return tag;
+  } catch { /* a dev checkout has no install record */ }
+  return "0.1.0";
 }
 
 export interface UpdateAsset {
@@ -181,6 +189,30 @@ export function isNewerVersion(installed: string, latest: string): boolean {
     if (b[i]! < a[i]!) return false;
   }
   return false;
+}
+
+const compareVerdicts = new Map<string, boolean>();
+
+/** Whether the latest release is really newer than what runs. A release-tag install compares versions; a `sha-<7>` install
+ * (a shipped commit, not a tag) asks GitHub whether the latest release tag is ahead of that commit, once per pair and
+ * remembered, so a hub that runs a commit newer than the latest tag never nags. Never throws; an unknown answer is false. */
+export async function appUpdateAvailable(projection: Pick<UpdateProjection, "installed" | "latest">): Promise<boolean> {
+  const { installed, latest } = projection;
+  if (!latest || installed === latest) return false;
+  if (parseSemver(installed)) return isNewerVersion(installed, latest);
+  const sha = /^sha-([0-9a-f]{7,40})$/.exec(installed)?.[1];
+  if (!sha) return false;
+  const key = `${sha}...${latest}`;
+  const known = compareVerdicts.get(key);
+  if (known !== undefined) return known;
+  if (!tryConsume("updates:github-compare", GITHUB_RATE_LIMIT)) return false;
+  try {
+    const res = await fetch(`https://api.github.com/repos/${APP_TARGET.repo}/compare/${key}`, { headers: { Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    if (!res.ok) return false;
+    const verdict = ((await res.json()) as { status?: string }).status === "ahead";
+    compareVerdicts.set(key, verdict);
+    return verdict;
+  } catch { return false; }
 }
 
 /** The real check: one GET against GitHub's public release API,

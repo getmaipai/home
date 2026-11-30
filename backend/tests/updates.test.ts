@@ -637,3 +637,39 @@ describe("robot update rows", () => {
     expect((await readRobots(owner)).robots[0]!.latest).toBe("v0.2.0");
   });
 });
+
+describe("appUpdateAvailable()", () => {
+  test("a release-tag install compares versions, no network", async () => {
+    const { appUpdateAvailable } = await import("@/lib/updates");
+    expect(await appUpdateAvailable({ installed: "v0.2.1", latest: "v0.2.2" })).toBe(true);
+    expect(await appUpdateAvailable({ installed: "v0.2.2", latest: "v0.2.2" })).toBe(false);
+    expect(await appUpdateAvailable({ installed: "v0.2.3", latest: "v0.2.2" })).toBe(false);
+    expect(await appUpdateAvailable({ installed: "v0.2.3", latest: null })).toBe(false);
+  });
+
+  test("a sha-labeled install asks GitHub whether the release is ahead of the commit, once per pair", async () => {
+    const { appUpdateAvailable } = await import("@/lib/updates");
+    const original = globalThis.fetch;
+    const calls: string[] = [];
+    globalThis.fetch = mock((input: RequestInfo | URL) => { calls.push(String(input)); return Promise.resolve(Response.json({ status: "ahead" })); }) as unknown as typeof fetch;
+    try {
+      expect(await appUpdateAvailable({ installed: "sha-3e0ed8b", latest: "v0.2.182" })).toBe(true);
+      expect(await appUpdateAvailable({ installed: "sha-3e0ed8b", latest: "v0.2.182" })).toBe(true);
+      expect(calls).toEqual(["https://api.github.com/repos/getmaipai/home/compare/3e0ed8b...v0.2.182"]);
+      globalThis.fetch = mock(() => Promise.resolve(Response.json({ status: "behind" }))) as unknown as typeof fetch;
+      expect(await appUpdateAvailable({ installed: "sha-aaaaaaa", latest: "v0.2.181" })).toBe(false);
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  test("a failed compare is never an update", async () => {
+    const { appUpdateAvailable } = await import("@/lib/updates");
+    const restore = mockGitHubRelease({ status: 500, body: {} });
+    try {
+      expect(await appUpdateAvailable({ installed: "sha-bbbbbbb", latest: "v0.2.181" })).toBe(false);
+    } finally {
+      restore();
+    }
+  });
+});

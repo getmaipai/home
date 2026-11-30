@@ -572,15 +572,19 @@ export interface AppUpdateProjection {
   url: string | null;
   checkedAt: string | null;
   error: string | null;
+  blockedBy?: string | null;
 }
 
 /** The Stack program's own version (`GET /stack/v1/self-update` through Home): not an engine or a model. */
 export interface StackSelfUpdateProjection {
   managed: boolean; managed_reason: string | null; checks_enabled: boolean;
   installed: string; available: string | null; available_since: string | null; last_checked: string | null; previous: string | null;
+  notes?: string | null; notesUrl?: string | null;
 }
 
 export interface UpdateProjection extends AppUpdateProjection {
+  /** True only when the latest release is really newer than the running build; absent on older hubs. */
+  updateAvailable?: boolean;
   stack: StackUpdatesProjection | null;
   stackSelf?: StackSelfUpdateProjection | null;
   stackError: string | null;

@@ -1,6 +1,7 @@
 // STACK-SELFUPDATE-HOME-01: the Stack's own version, read and checked through the Stack API (`/stack/v1/self-update`) for Home's Updates notice.
 // Home keeps nothing: the answer is the Stack's, passed on. A Stack that is not configured, does not answer or predates the route reads as null.
 import { isStackConfigured } from "@/lib/stackEngine";
+import { tryConsume } from "@/lib/rateLimiter";
 import { forwardToStack } from "@/lib/stackChoicesForward";
 
 export interface StackSelfUpdateView {
@@ -28,4 +29,23 @@ export async function noticeStackUpdate(): Promise<"notified" | "none"> {
 export async function checkStackSelfUpdate(): Promise<StackSelfUpdateView | null> {
   if (!isStackConfigured()) return null;
   try { return (await forwardToStack("POST", "/stack/v1/self-update/check", {})).body as StackSelfUpdateView; } catch { return null; }
+}
+
+const STACK_REPO = "getmaipai/stack";
+const stackNotes = new Map<string, { notes: string | null; url: string | null }>();
+
+/** The release notes of one Stack release, read from GitHub's public release API once per tag and remembered. Null fields when
+ * GitHub does not answer; never throws. Shown on the Updates page next to the Update button. */
+export async function stackReleaseNotes(tag: string): Promise<{ notes: string | null; url: string | null }> {
+  const known = stackNotes.get(tag);
+  if (known) return known;
+  if (!tryConsume("updates:github-release-check:stack", { capacity: 5, refillPerSecond: 1 / 3600 })) return { notes: null, url: null };
+  try {
+    const res = await fetch(`https://api.github.com/repos/${STACK_REPO}/releases/tags/${encodeURIComponent(tag)}`, { headers: { Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(5_000) });
+    if (!res.ok) return { notes: null, url: null };
+    const body = (await res.json()) as { body?: string | null; html_url?: string };
+    const value = { notes: body.body?.trim() || null, url: body.html_url ?? null };
+    stackNotes.set(tag, value);
+    return value;
+  } catch { return { notes: null, url: null }; }
 }

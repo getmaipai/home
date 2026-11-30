@@ -75,6 +75,32 @@ function stackUpdateProjection(): UpdateProjection {
 }
 
 describe("UpdatesPage", () => {
+  test("a waiting Home and Stack release show their notes and the Stack Update button", async () => {
+    const { restore } = mockUpdatesFetch(makeProjection({
+      installed: "sha-3e0ed8b", latest: "v0.2.182", summary: "Fixed the rail", updateAvailable: true, url: "https://example.com/home",
+      stackSelf: { managed: true, managed_reason: null, checks_enabled: true, installed: "v0.3.1", available: "v0.3.2", available_since: null, last_checked: null, previous: null, notes: "Embed role fix", notesUrl: null },
+    }));
+    try {
+      const view = renderWithQueryClient(<UpdatesPage person={makePerson()} />);
+      await waitFor(() => expect(view.getByTestId("whats-new-app").textContent).toContain("Fixed the rail"));
+      expect(view.getByTestId("whats-new-stack").textContent).toContain("Embed role fix");
+      expect(within(view.getByTestId("whats-new-stack")).getByRole("button", { name: "Update" })).toBeTruthy();
+    } finally {
+      restore();
+    }
+  });
+
+  test("nothing waiting: no What's new cards", async () => {
+    const { restore } = mockUpdatesFetch(makeProjection({ installed: "0.2.0", latest: "0.2.0", updateAvailable: false }));
+    try {
+      const view = renderWithQueryClient(<UpdatesPage person={makePerson()} />);
+      await waitFor(() => expect(document.body.textContent).toContain("MaiPai Home"));
+      expect(view.queryByTestId("whats-new-app")).toBeNull();
+    } finally {
+      restore();
+    }
+  });
+
   test("a non-admin sees the denied message, never a fetch", async () => {
     const { restore } = mockUpdatesFetch(makeProjection());
     try {

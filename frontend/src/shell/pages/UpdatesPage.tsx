@@ -21,7 +21,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@maipai/ui/src/dashboard/components/ui/dropdown-menu";
-import { rowsFrom, hasUpdate, type UpdateRow } from "@/apps/settings/updatesData";
+import { LightMarkdown } from "@maipai/ui/src/elements/light-markdown";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@maipai/ui/src/dashboard/components/ui/card";
+import { rowsFrom, hasUpdate, pendingReleaseRows, type UpdateRow } from "@/apps/settings/updatesData";
 import { api, isOwnerOrAdminRole, type UpdateProjection, type Roster } from "@/lib/api";
 import { useTabItem } from "@/shell/tabIdentity";
 import { useDataTableControls } from "@/shell/pages/useDataTableControls";
@@ -132,8 +134,29 @@ export function UpdatesPage({ person }: { person: Roster }) {
     });
   }
 
+  const pending = query.data ? pendingReleaseRows(query.data) : [];
+
   return (
     <>
+      {canManage && pending.map((row) => (
+        <div key={row.id} className="mb-4" data-testid={`whats-new-${row.kind}`}>
+          <Card>
+            <CardHeader>
+              <CardTitle>{i18n._({ id: "{name} {version} is ready", message: "{name} {version} is ready", values: { name: row.name, version: row.available ?? "" } })}</CardTitle>
+              <CardDescription>{i18n._({ id: "Running {version}. What is new:", message: "Running {version}. What is new:", values: { version: row.installed ?? "-" } })}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {row.notes ? <LightMarkdown text={row.notes} /> : <p className="text-muted-foreground">{i18n._({ id: "No release notes were published for this version.", message: "No release notes were published for this version." })}</p>}
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                {row.kind === "stack" && row.canApply && row.available ? (
+                  <Button type="button" disabled={busyIds.has("stack:self")} onClick={() => void applyStackSelf(row.available!)}>{i18n._({ id: "Update", message: "Update" })}</Button>
+                ) : row.blockedBy ?? (row.kind === "app" ? query.data?.blockedBy : null) ? <p className="text-muted-foreground">{row.blockedBy ?? query.data?.blockedBy}</p> : null}
+                {row.notesUrl ? <a className="underline" href={row.notesUrl} target="_blank" rel="noreferrer">{i18n._({ id: "Full release page", message: "Full release page" })}</a> : null}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      ))}
       {problem ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={problem} /> : null}
       {!canManage ? (
         <p className="text-base text-muted-foreground">{i18n._({ id: "Only an owner or admin can manage updates.", message: "Only an owner or admin can manage updates." })}</p>

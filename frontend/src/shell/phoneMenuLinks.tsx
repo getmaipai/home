@@ -8,11 +8,19 @@ import { ALL_APPS_PATH } from "@/shell/allAppsPath";
 import { filterApps, type AppEntry } from "@/shell/appCatalog";
 import type { SearchGroup } from "@maipai/ui/src/dashboard/layouts/full/vertical/header/HeaderSearch";
 import { api } from "@/lib/api";
+import { STATUS_LEVEL_TONE, STATUS_TONE_BG } from "@maipai/ui/src/ui/status-colors";
+import { UPDATES_PATH } from "@/shell/usePendingUpdates";
 
 const entries = () => [
   { to: ALL_APPS_PATH, label: i18n._({ id: "All apps", message: "All apps" }), icon: "layout-grid" },
   { to: "/companions", label: i18n._({ id: "Synths", message: "Synths" }), icon: "bot" },
 ] as const;
+
+/** The phone drawer's "Update available" row, drawn first while a Home or Stack release waits (the desktop rail has the same entry). */
+export function PhoneUpdatesLink({ label, title }: { label: string; title: string }) {
+  const Icon = getIcon("refresh-cw");
+  return <Link to={UPDATES_PATH} title={title} className="relative mb-2 flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-foreground hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring"><Icon aria-hidden className="size-5" /><span>{label}</span><span aria-hidden data-slot="update-mark" className={`ml-auto size-2 rounded-full ${STATUS_TONE_BG[STATUS_LEVEL_TONE.degraded]}`} /></Link>;
+}
 
 export function PhoneMenuLinks() {
   return <nav aria-label={i18n._({ id: "More", message: "More" })} className="flex flex-col gap-1">

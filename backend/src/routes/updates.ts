@@ -3,10 +3,10 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses, respond } from "@/lib/openapi";
 import { requireAuth, requireRoleOrGrant } from "@/middleware/auth";
-import { cachedUpdateProjection, cachedRobotUpdates, checkForUpdates, type RobotUpdates } from "@/lib/updates";
+import { appUpdateAvailable, cachedUpdateProjection, cachedRobotUpdates, checkForUpdates, type RobotUpdates } from "@/lib/updates";
 import { isStackConfigured } from "@/lib/stackEngine";
 import { getStackUpdatesState, checkStackUpdates, applyStackEngineUpdate, rollbackStackEngine, sweepStackStorage, runStackReadinessCheck } from "@/lib/stackUpdates";
-import { readStackSelfUpdate, checkStackSelfUpdate } from "@/lib/stackSelfUpdate";
+import { readStackSelfUpdate, checkStackSelfUpdate, stackReleaseNotes } from "@/lib/stackSelfUpdate";
 import { getReferenceUpdates, type ReferenceUpdates } from "@/lib/referenceLibrary";
 
 export const updatesRoutes = apiRouter();
@@ -66,8 +66,11 @@ const StackSelfUpdateSchema = z.object({
   managed: z.boolean(), managed_reason: z.string().nullable(), checks_enabled: z.boolean(),
   installed: z.string(), available: z.string().nullable(), available_since: z.string().nullable(), last_checked: z.string().nullable(), previous: z.string().nullable(),
   run: z.object({ state: z.string(), action: z.string().nullable(), from: z.string().nullable(), to: z.string().nullable(), started_at: z.string().nullable(), message: z.string().nullable() }),
+  notes: z.string().nullable().openapi({ description: "The available release's notes from GitHub; null when there is no newer release or GitHub did not answer." }),
+  notesUrl: z.string().nullable(),
 });
 const UpdatesResponseSchema = UpdateProjectionSchema.extend({
+  updateAvailable: z.boolean().openapi({ description: "True only when the latest release is really newer than the running build (a shipped sha-label build compares by commit)." }),
   stack: StackUpdatesSchema.nullable(),
   stackSelf: StackSelfUpdateSchema.nullable(),
   stackError: z.string().nullable(),
@@ -91,7 +94,8 @@ const getRoute = createRoute({
   },
 });
 updatesRoutes.openapi(getRoute, async (c) => {
-  const app = cachedUpdateProjection();
+  const cached = cachedUpdateProjection();
+  const app = { ...cached, updateAvailable: await appUpdateAvailable(cached) };
   let reference: ReferenceUpdates | null = null;
   let referenceError: string | null = null;
   try {
@@ -107,7 +111,9 @@ updatesRoutes.openapi(getRoute, async (c) => {
   }
   const { robots, robotsError } = robotUpdates;
   if (!isStackConfigured()) return c.json({ ...app, stack: null, stackSelf: null, stackError: null, reference, referenceError, robots, robotsError }, 200);
-  const stackSelf = await readStackSelfUpdate();
+  const rawSelf = await readStackSelfUpdate();
+  const pending = rawSelf?.available && rawSelf.available !== rawSelf.installed ? await stackReleaseNotes(rawSelf.available) : null;
+  const stackSelf = rawSelf ? { ...rawSelf, notes: pending?.notes ?? null, notesUrl: pending?.url ?? null } : null;
   const stack = await getStackUpdatesState();
   if (!stack.ok) return c.json({ ...app, stack: null, stackSelf, stackError: stack.error, reference, referenceError, robots, robotsError }, 200);
   return c.json({ ...app, stack: { checksEnabled: stack.value.checksEnabled, engines: stack.value.engines, models: stack.value.models }, stackSelf, stackError: null, reference, referenceError, robots, robotsError }, 200);

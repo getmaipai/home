@@ -270,7 +270,7 @@ export function platformConnections(): PrivacyConnection[] {
     // MaiPai-operated server.
     row("platform:update-check", "api.github.com", {
       when: "automatically, at most once a day",
-      what: "a request for this project's latest release information, and, only when a MaiPai robot is paired, a second request for MaiPai Bot's latest release information, plus your home's internet address. No name or device ID goes with either. Nothing anyone in the house said, asked, or saved.",
+      what: "a request for this project's latest release information, and, only when a MaiPai robot is paired, a second request for MaiPai Bot's latest release information, plus your home's internet address. When an update is waiting, the Updates page also asks for that release's notes (and, for a build labeled by commit, whether the release is newer than your build). No name or device ID goes with any of these. Nothing anyone in the house said, asked, or saved.",
     }),
     // MINOR-SEARCH-01e-4: the blocked-site lists. Listed only while a list is in use (a home with no child, teen
     // or adult list on reaches nothing and the table says so by omission). Two public static files, no MaiPai server.

@@ -36,7 +36,7 @@ export function railGroupForApp(to: string): string {
 /** Audio, Video, Image and Elements (the app, not a kit part) are always in the menu: nobody has to pin them, and unpinning them changes nothing. */
 export const ALWAYS_IN_RAIL: ReadonlySet<string> = new Set(["/apps/audio", "/apps/video", "/apps/image", "/apps/elements", "/apps/code"]);
 
-export function railItemsForCatalog(apps: readonly AppEntry[], pinned: readonly string[] = []) {
+export function railItemsForCatalog(apps: readonly AppEntry[], pinned: readonly string[] = [], extra: ReadonlyArray<{ id: string; label: string; icon: string; href: string; group: string }> = []) {
   const core = [
     { id: "/chat", label: "Chat", icon: "message-circle", href: "/chat", group: "main" },
     { id: "/media", label: "Media", icon: "cast", href: "/media", group: "main" },
@@ -49,7 +49,7 @@ export function railItemsForCatalog(apps: readonly AppEntry[], pinned: readonly 
   // appear there when selected; defaults are supplied by usePinnedApps and
   // an explicitly saved empty list therefore remains empty. Audio, Video and Image
   // (ALWAYS_IN_RAIL) appear whatever the person pinned.
-  return [...core, ...apps.filter((app) => !coreRoutes.has(app.to) && (ALWAYS_IN_RAIL.has(app.to) || pinnedSet.has(app.to))).map((app) => ({ id: app.to, label: app.label, icon: app.icon, href: app.to, group: railGroupForApp(app.to) }))];
+  return [...extra, ...core, ...apps.filter((app) => !coreRoutes.has(app.to) && (ALWAYS_IN_RAIL.has(app.to) || pinnedSet.has(app.to))).map((app) => ({ id: app.to, label: app.label, icon: app.icon, href: app.to, group: railGroupForApp(app.to) }))];
 }
 
 export const AUTO_COLLAPSE_PREFIXES = ["/chat", "/settings", "/files", "/apps/audio", "/apps/video", "/apps/podcasts", "/apps/image", "/apps/elements", "/apps/code"] as const;
