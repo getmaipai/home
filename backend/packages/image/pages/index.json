@@ -16,7 +16,10 @@
               "heading": "All pictures",
               "bind": {
                 "source": "package",
-                "path": "library"
+                "path": "library",
+                "params": {
+                  "sort": "$state.sort"
+                }
               },
               "item_key_field": "id",
               "item_label_field": "title",
@@ -116,7 +119,25 @@
                     }
                   }
                 }
-              ]
+              ],
+              "sort": {
+                "state": "sort",
+                "label": "Sort by",
+                "options": [
+                  {
+                    "value": "newest",
+                    "label": "Newest"
+                  },
+                  {
+                    "value": "oldest",
+                    "label": "Oldest"
+                  },
+                  {
+                    "value": "name",
+                    "label": "A to Z"
+                  }
+                ]
+              }
             }
           ]
         },

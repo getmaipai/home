@@ -47,3 +47,15 @@ test("Image and Video Templates pages have a search box and still pass the kit s
     expect(PageNodeSchema.safeParse(JSON.parse(text)).success, app).toBe(true);
   }
 });
+
+test("Image Library All has a Sort control that reorders the pictures", async () => {
+  const { row } = await owner();
+  const names = (sort: string) => (imageAppData(row, "library", { sort }) as Array<{ title: string }>).map((item) => item.title);
+  expect(names("newest")).toEqual([...names("oldest")].reverse());
+  const a = names("name");
+  expect(a).toEqual([...a].sort((x, y) => x.localeCompare(y, undefined, { sensitivity: "base" })));
+  const { readFileSync } = await import("node:fs");
+  const page = JSON.parse(readFileSync(new URL("../packages/image/pages/index.json", import.meta.url), "utf8"));
+  expect(PageNodeSchema.safeParse(page).success).toBe(true);
+  expect(JSON.stringify(page)).toContain('"$state.sort"');
+});
