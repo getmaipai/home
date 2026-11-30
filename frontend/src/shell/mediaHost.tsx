@@ -297,8 +297,8 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
         setFresh(pending);
       }),
       shareWith: (item) => {
-        if (item.kind !== "file" || !person || !personId) return;
-        void api.library({ owner: "me", sort: "newest", limit: 60 }).then((result) => {
+        if (item.kind !== "file" || !personId) return;
+        void api.library({ owner: "me", sort: "newest", limit: 60, ...(/^\/apps\/image(\/|$)/.test(location.pathname) ? { type: "image" } : /^\/apps\/video(\/|$)/.test(location.pathname) ? { type: "video" } : {}) }).then((result) => {
           const file = result.items.find((candidate) => candidate.id === item.id && candidate.owner.id === personId);
           if (file) setShareFile(file);
         });
@@ -652,7 +652,7 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
             </DialogContent>
           </Dialog>
         ) : null}
-        {shareFile && person ? <LibraryShareDialog items={[shareFile]} me={person as Roster} open onOpenChange={(open) => { if (!open) setShareFile(null); }} /> : null}
+        {shareFile && personId ? <LibraryShareDialog items={[shareFile]} me={{ id: personId } as Roster} open onOpenChange={(open) => { if (!open) setShareFile(null); }} /> : null}
         {choose ? <Dialog open onOpenChange={(open) => { if (!open) { choose.resolve(null); setChoose(null); } }}><DialogContent scroll="viewport"><DialogHeader><DialogTitle>{choose.config.title}</DialogTitle><DialogDescription>{choose.config.empty_state}</DialogDescription></DialogHeader>{choose.rows.length === 0 ? <p>{choose.config.empty_state}</p> : <ul>{choose.rows.map((row, index) => { const id = String(row[choose.config.item_key_field] ?? ""); const label = String(row[choose.config.item_label_field] ?? ""); const subtitle = choose.config.item_subtitle_field ? String(row[choose.config.item_subtitle_field] ?? "") : ""; return <li key={`${id}-${index}`}><Button type="button" variant="ghost" onClick={() => { choose.resolve(id); setChoose(null); }}><span>{label}</span>{subtitle ? <span>{subtitle}</span> : null}</Button></li>; })}</ul>}</DialogContent></Dialog> : null}
       {fresh ? <AdultLockDialog open onOpenChange={(open) => { if (!open && freshRef.current === fresh) { fresh.resolve(null); freshRef.current = null; setFresh(null); } }}
         {...adultCredential(person)} hasCredential={person?.hasSecret !== false}
