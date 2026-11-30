@@ -68,7 +68,7 @@ import { runConfiguredInternetProbe } from "@/lib/internetProbe";
 import { warmStack } from "@/lib/stackWarmup";
 import { notifyHostGuardRestart } from "@/lib/hostGuardNotice";
 import { pushCodingSettings } from "@/lib/stackCodingSync";
-import { syncStackDiskConfig, syncStackDeclaredFolders } from "@/lib/storage";
+import { syncStackDiskConfig, startStackDeclaredFoldersSync } from "@/lib/storage";
 import { syncStackRequirementIssue } from "@/lib/stackRequirement";
 import { initSafetyAlarm } from "@/lib/safetyAlarm";
 import { migratePendingAsksThroughGate } from "@/lib/gate/pendingAskMigration";
@@ -365,7 +365,7 @@ startDdgsStackSync();
 // CODE-STACK-01 H2: Home's coding settings are the Stack's source; send them at start (never throws; the Stack may not be up yet and gets them on the next change).
 void pushCodingSettings().then(() => import("@/lib/codingMode")).then(({ reconcileCodingModeAtStartup }) => reconcileCodingModeAtStartup()).catch(() => {});
 void syncStackDiskConfig();
-void syncStackDeclaredFolders(); // STORAGE-DECLARED-02: Home's folders for the Stack Overview (never throws; hourly check retries)
+void startStackDeclaredFoldersSync(); // STORAGE-DECLARED-02: Home's folders for the Stack Overview (never throws; hourly check retries)
 // ROBOT-HOST-01: hosted StackChan Bot apps register here (never throws; one failing host raises its own Repairs item).
 void startRobotHosts();
 startRobotOfflineWatch();

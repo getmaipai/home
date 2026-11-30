@@ -248,6 +248,13 @@ export async function syncStackDeclaredFolders(): Promise<boolean> {
   } catch { return false; }
 }
 
+export const BOOT_RETRY_MS = [15_000, 60_000, 300_000];
+/** Boot send with short retries: the Stack is often still restarting when Home starts. Gives up after the last wait; the hourly disk check keeps trying. */
+export async function startStackDeclaredFoldersSync(wait: (ms: number) => Promise<void> = (ms) => new Promise((r) => { const t = setTimeout(r, ms); (t as { unref?: () => void }).unref?.(); })): Promise<void> {
+  if (await syncStackDeclaredFolders()) return;
+  for (const ms of BOOT_RETRY_MS) { await wait(ms); if (await syncStackDeclaredFolders()) return; }
+}
+
 export async function checkDiskFull(read: () => DiskUsage = diskUsage): Promise<void> {
   await syncStackDiskConfig();
   void syncStackDeclaredFolders();
