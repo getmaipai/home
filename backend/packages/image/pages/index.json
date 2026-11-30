@@ -75,7 +75,50 @@
                     }
                   }
                 ]
-              }
+              },
+              "row_actions": [
+                {
+                  "icon": "pencil",
+                  "label": "Edit",
+                  "action": {
+                    "navigate": {
+                      "to": "/apps/image/studio",
+                      "state": {
+                        "file": "{id}"
+                      }
+                    }
+                  }
+                },
+                {
+                  "icon": "share-2",
+                  "label": "Share",
+                  "action": {
+                    "share": {
+                      "to": "/apps/image/studio?file={id}",
+                      "title": "A picture from home"
+                    }
+                  }
+                },
+                {
+                  "icon": "trash",
+                  "label": "Delete",
+                  "action": {
+                    "call": {
+                      "target": "/api/plugins/image/actions/delete",
+                      "method": "POST",
+                      "args": {
+                        "id": "{id}"
+                      },
+                      "success_label": "Moved to Trash",
+                      "fresh_confirm": {
+                        "title": "Delete this picture?",
+                        "description": "It moves to the Trash. You can bring it back from there.",
+                        "action_label": "Delete"
+                      }
+                    }
+                  }
+                }
+              ]
             }
           ]
         },
