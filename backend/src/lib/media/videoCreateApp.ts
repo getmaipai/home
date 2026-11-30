@@ -250,11 +250,11 @@ registerAppPageFill("video", "create", (person, page) => {
     bar.tier = { ...tier, label: "Quality", presentation: "dropdown" };
     const labels: Record<string, string> = {};
     for (const entry of tier.tiers as Array<{ id: "standard" | "boost" | "max" }>) labels[entry.id] = videoTimeLine(entry.id, QUICK_MAX_SECONDS);
-    bar.submit_detail = { state: "tier", labels };
+    bar.submit_detail = { state: "tier", labels, placement: "in_button" };
   } else {
     const labels: Record<string, string> = {};
     for (const { value } of createLengthOptions()) labels[String(value)] = videoTimeLine("standard", value);
-    bar.submit_detail = { state: "seconds", labels };
+    bar.submit_detail = { state: "seconds", labels, placement: "in_button" };
   }
 });
 
