@@ -448,6 +448,21 @@
                           }
                         },
                         {
+                          "label": "Make this one better",
+                          "icon": "wand-sparkles",
+                          "starts": "video",
+                          "action": {
+                            "call": {
+                              "target": "/api/plugins/video/actions/better",
+                              "method": "POST",
+                              "args": {
+                                "id": "{id}"
+                              }
+                            }
+                          },
+                          "group": "Change this clip"
+                        },
+                        {
                           "label": "Make it Max",
                           "icon": "sparkles",
                           "starts": "video",

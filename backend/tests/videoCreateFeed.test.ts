@@ -557,3 +557,12 @@ describe("TEMPLATE-02 pages: the Templates page shelves over the saved templates
   });
 });
 
+
+describe("Make this one better on the served Create page (DRAFT-FIRST-01)", () => {
+  test("the menu entry says its own time, or that there is no estimate yet, and names no model", async () => {
+    const { adult } = await household();
+    const page = await (await adult.client.get("/api/plugins/video/pages/create")).json() as { body: Array<Row> };
+    const labels = (JSON.stringify(page).match(/"label":"Make this one better[^"]*"/g) ?? []);
+    expect(labels).toEqual(['"label":"Make this one better, no estimate yet"']);
+  });
+});

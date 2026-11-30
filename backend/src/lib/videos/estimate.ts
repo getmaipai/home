@@ -31,3 +31,18 @@ export function estimateVideoMinutes(input: { tier: "standard" | "boost" | "max"
   const minutes = medianMinutes(times);
   return { minutes, samples: times.length, note: minutes === null ? "No estimate yet. It appears after a few clips like this have been made here." : "From clips like this made here. It includes time waiting in line." };
 }
+
+/** DRAFT-FIRST-01: the time of "Make this one better" (the clearer step) from this home's own finished clearer copies; under three is no estimate. */
+export function estimateClearerMinutes(): number | null {
+  const rows = db.select().from(videoJobs).where(and(eq(videoJobs.state, "done"), eq(videoJobs.kind, "edit"))).orderBy(desc(videoJobs.updatedAt)).limit(200).all();
+  const times: number[] = [];
+  for (const row of rows) {
+    let request: { edit?: { change?: string } };
+    try { request = JSON.parse(row.request) as typeof request; } catch { continue; }
+    if (request.edit?.change !== "upscale") continue;
+    const spent = (Date.parse(row.updatedAt) - Date.parse(row.createdAt)) / 1000;
+    if (Number.isFinite(spent) && spent > 5 && spent < 3 * 3600) times.push(spent);
+    if (times.length >= 40) break;
+  }
+  return medianMinutes(times);
+}

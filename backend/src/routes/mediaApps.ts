@@ -44,6 +44,7 @@ import { trashFile } from "@/lib/libraryTrash";
 import { makeItMaxBody } from "@/lib/videos/editTool";
 import { startSpatialSound } from "@/lib/videos/spatialStart";
 import { addCredits, addTitle, burnCaptions, makeCaptions, saveCaptionText } from "@/lib/videos/captionsPage";
+import { makeThisOneBetter, defaultBetterDeps } from "@/lib/videos/draftFirst";
 import { isReshape, startReshape, startSharpen, startSplit, startClipCreation, startColorize, EXTEND_MAX_CHARS, NEXT_SHOTS } from "@/lib/videos/clipEditStart";
 import { ceilingFor, resumeLongTake, startLongTake, takeProgress } from "@/lib/videos/longTake";
 import { startVoiceover } from "@/lib/videos/voiceoverStart";
@@ -431,6 +432,22 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     if (!max.ok) return c.json({ error: max.line, code: max.why }, max.why === "max_not_ready" ? 503 : 422);
     const made = await makeVideoFor(person, make, { audience });
     return made.ok ? c.json({ ok: true as const, id: made.job.id, state: made.job.state, notice: made.notice }, 200) : c.json({ error: made.error, code: made.code }, made.status);
+  });
+
+  // DRAFT-FIRST-01: Make this one better on a finished Create take. Which way it went (a same-seed re-render at the next level, or the clearer step on that
+  // exact file) comes back as one plain line; the logic is in lib/videos/draftFirst.ts. The seed is never in the answer.
+  routes.post("/actions/better", requireAuth, async (c, next) => {
+    const person = c.get("person");
+    if (appId !== "video") return next();
+    if (!appRouteAllowed(person, appId, "actions", "better")) return next();
+    const body = await jsonBody(c);
+    const source = typeof body.id === "string" ? getVideoJobFor(person, body.id) ?? getVideoJobByFileFor(person, body.id) : null;
+    if (!source || source.conversationId || source.state !== "done") return c.json({ error: "That video isn't available any more. Make a new one from the words on the left.", code: "gone" }, 404);
+    if (source.kind === "edit") return c.json({ error: EDITED_CLIP_LINE, code: "edited" }, 422);
+    if (videoJobLockState(person, source) !== "open") return c.json({ error: LOCKED_START_LINE, code: "locked", locked: true }, 423 as never);
+    const made = await makeThisOneBetter(person, source, defaultBetterDeps(person));
+    if (!made.ok) return c.json({ error: made.error, code: made.code, ...(made.locked ? { locked: true } : {}) }, made.status as never);
+    return c.json({ ok: true as const, id: made.id, state: made.state, way: made.way, notice: made.line }, 200);
   });
 
   // SPATIAL-REACH: Spatial sound on a finished Create clip. The same start as the chat card's menu route (startSpatialSound): the edit gate (adults only), the

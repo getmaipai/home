@@ -17,12 +17,13 @@ import { DEFAULT_VIDEO_VOICES, VIDEO_LOOKS, VIDEO_RECIPES, VIDEO_VOICES, videoLo
 import { laneOfPerson } from "@/lib/pictures/laneGate";
 import { styleChips, type StyleTier } from "@/lib/videos/createStyles";
 import { refreshLoras } from "@/lib/loras/stackLibrary";
+import { betterLabel } from "@/lib/videos/draftFirst";
 import { allowedQuality, maxOffered } from "@/lib/tiers";
 import { QUICK_MAX_SECONDS, DETAILED_MAX_SECONDS, h3EndPictureReady, h3VideoReady, ltx25EndPictureReady, ltx25MaxReady, ltx25VideoReady, maxSecondsFor } from "@/lib/videos/quality";
 import { peekVideoEngineStatus, videoEngineStatus, videoMaxNotReadyReason, videoStatusReady } from "@/lib/videos/ready";
 import { MAX_TAKE_SECONDS, decodeParams, takeProgress } from "@/lib/videos/longTake";
 import { listMediaProductions } from "@/lib/mediaProductions";
-import { estimateVideoMinutes } from "@/lib/videos/estimate";
+import { estimateClearerMinutes, estimateVideoMinutes } from "@/lib/videos/estimate";
 import { householdActiveVideoJobs } from "@/lib/videos/jobs";
 import { registerAppPageFill, registerAppPageWarm } from "@/lib/apps";
 import { readCreationByFile } from "@/lib/creations/store";
@@ -121,7 +122,7 @@ function findNode(nodes: unknown, type: string): Record<string, unknown> | undef
   if (typeof nodes !== "object" || nodes === null) return undefined;
   const node = nodes as Record<string, unknown>;
   if (node.type === type) return node;
-  return findNode(node.main, type) ?? findNode(node.aside, type) ?? findNode(node.children, type);
+  return findNode(node.main, type) ?? findNode(node.aside, type) ?? findNode(node.children, type) ?? findNode(node.tabs, type) ?? findNode(node.body, type);
 }
 
 /** The Create page's lists, each from its one source: lengths from the engine ceilings (quality.ts), Look and Camera cards (with each card's loop)
@@ -245,6 +246,11 @@ registerAppPageFill("video", "create", (person, page) => {
   // action is not drawn, so nobody presses a button whose answer is a refusal.
   const feed = findNode(page.body, "result_feed");
   if (feed && Array.isArray(feed.actions) && !maxOfferedNow(person)) feed.actions = (feed.actions as Array<{ action?: { call?: { target?: string } } }>).filter((entry) => !entry.action?.call?.target?.endsWith("/actions/max"));
+  // DRAFT-FIRST-01: the time on Make this one better, from this home's own clearer copies ("no estimate yet" under three).
+  if (feed && Array.isArray(feed.actions)) {
+    const better = (feed.actions as Array<{ label?: string; action?: { call?: { target?: string } } }>).find((entry) => entry.action?.call?.target?.endsWith("/actions/better"));
+    if (better) better.label = betterLabel(estimateClearerMinutes());
+  }
   const tier = videoTierSegment(person);
   // TAKES-02: the time and the engine's state under Generate, per level (by length when Standard is the only level).
   if (tier) {
