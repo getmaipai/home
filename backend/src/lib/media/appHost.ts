@@ -663,6 +663,8 @@ export function mediaAppDataRaw(person: PersonRow, appId: MediaAppId, dataId: st
       // A billboard wants pictures: the newest items that have one, else the newest.
       const items = queryItems(person, appId, { limit: 12 });
       const pictured = items.filter((item) => item.artwork);
+      // Video: a home with no catalog items still has what it made; the billboard shows the newest made clips instead of vanishing.
+      if (items.length === 0 && appId === "video") return madeFiles(person, "video").slice(0, 3).map((file) => { const row = madeVideoRow(file) as Record<string, unknown>; return { ...row, backdrop: row.thumbnail, summary: row.subtitle ?? "", channel: "your home" }; }) as never;
       return rowsOf(person, (pictured.length > 0 ? pictured : items).slice(0, 5));
     }
     case "continue": {

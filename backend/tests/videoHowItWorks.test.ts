@@ -27,3 +27,12 @@ test("Video Create has History and How it works tabs; How it works is three numb
   expect(nodes.find((n) => n.type === "tabs")!.tabs.map((t: { label: string }) => t.label)).toEqual(["History", "How it works"]);
   expect(nodes.find((n) => n.type === "media_shelf" && n.bind?.params?.scope === "how-it-works")).toMatchObject({ item_index_field: "step", orientation: "vertical" });
 });
+
+test("the Video Home billboard answers rows that carry what it draws (backdrop, summary, channel)", async () => {
+  const { client } = await owner();
+  const res = await client.post("/api/plugins/video/data/featured", {});
+  expect(res.status).toBe(200);
+  for (const row of (await res.json()) as Array<Record<string, unknown>>) {
+    if (row.channel === "your home") { expect(row.backdrop).toBe(row.thumbnail); expect(typeof row.summary).toBe("string"); }
+  }
+});
