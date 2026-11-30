@@ -214,6 +214,10 @@ export function ChatThread({ temporary, onEditSend, thinkingModeVisible = false,
   // Plain chat keeps the Thread's own placeholder (or the project's), so the Ask mode carries none.
   const chatModes = useMemo(() => composer.kitModes.map((m) => (m.id === ASK_MODE ? { ...m, placeholder: undefined } : m)), [composer.kitModes]);
   const composerModes = useMemo(() => modeData.modes.length > 1 ? { modes: chatModes, mode: composer.mode, onModeChange: composer.setMode, quality: composer.quality } : undefined, [modeData.modes.length, chatModes, composer.mode, composer.setMode, composer.quality]);
+  // A mode with reference slots or presets (Picture, Video) needs the kit's unified panel: its own text line, the references above it, the options row below.
+  // The slim one-row composer has no room for them, so only those modes leave compact density; Ask and plain chat keep it.
+  const pickedKitMode = chatModes.find((m) => m.id === composer.mode);
+  const roomyComposer = composerModes !== undefined && ((pickedKitMode?.references?.length ?? 0) > 0 || Boolean(pickedKitMode?.presets));
   const extraContext = useMemo(() => ({ rootRef, canUseIncognito, focusChatSearch, toggleSidebar, openSettings: onOpenSettings }), [canUseIncognito, focusChatSearch, onOpenSettings, toggleSidebar]);
   return (
     <div
@@ -263,6 +267,7 @@ export function ChatThread({ temporary, onEditSend, thinkingModeVisible = false,
             ...(thinkingModeVisible ? { ComposerExtraEnd: MODEL_TRAILING_SLOT } : {}),
             ...(composerModes ? { composerModes } : {}),
             ...pageSlots,
+            ...(roomyComposer ? { composerDensity: undefined } : {}),
           }}
         />
       </ChatExtrasContext.Provider>
