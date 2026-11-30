@@ -599,6 +599,11 @@ registerMediaAppData("video", (person, dataId, params) => {
     // pick from while none is open (no rows once one is, so the shelf under the Studio is not drawn).
     // The Edit page: one tile per tool page (design spec 1.3).
     case "edit-tools": return EDIT_TOOL_ROWS.map((row) => ({ ...row }));
+    // Settings > Models: the maker the Stack reports (its name comes from the Stack, never from Home) and whether it is on this home computer.
+    case "settings-models": {
+      const model = peekVideoEngineStatus()?.model;
+      return model ? [{ id: model.id, title: model.id, subtitle: model.installed ? "Ready on this home computer." : "Not on this home computer yet.", badge: "Default" }] : [];
+    }
     // Settings > Engine: the video maker's state and the levels this person is offered, with the plain line each level carries on Create.
     case "settings-engine": {
       const tiers = ((videoTierSegment(person)?.tiers as Array<{ id: string; label: string; hint?: string }> | undefined) ?? [{ id: "standard", label: "Standard", hint: "Fast." }]);

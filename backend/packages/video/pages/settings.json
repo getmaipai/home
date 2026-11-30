@@ -36,9 +36,23 @@
           "label": "Models",
           "body": [
             {
-              "type": "empty_state",
-              "icon": "layers",
-              "text": "Clips are made with the video maker your home chose. More makers can be added from the catalog."
+              "type": "list",
+              "bind": {
+                "source": "package",
+                "path": "recipes",
+                "params": {
+                  "scope": "settings-models"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{subtitle}",
+              "item_badge_field": "badge",
+              "empty_state": {
+                "type": "empty_state",
+                "icon": "layers",
+                "text": "No video maker reported yet. Check the Stack page, then come back."
+              }
             }
           ]
         },
