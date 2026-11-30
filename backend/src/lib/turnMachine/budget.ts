@@ -182,7 +182,7 @@ function offerPassesGate(offer: { mode: string; gate?: string; bench_row?: strin
   if (offer.mode === "base") return true;
   if (offer.mode !== "conditional" || !offer.bench_row) return false;
   // IMGGEN-HOME-01: `picturesAllowed` is decided once per turn (pictures/policy.ts and the Stack's picture engine being up).
-  return (offer.gate === "answerImagesAllowed" && answerImagesOk) || (offer.gate === "picturesAllowed" && picturesOk) || (offer.gate === "pictureEditAllowed" && editPictureOk) || (offer.gate === "videosAllowed" && videosOk) || (offer.gate === "videoEditAllowed" && videosOk && videoEditOk) || (offer.gate === "filmAllowed" && filmOk) || (offer.gate === "referenceVideoAllowed" && referenceVideoOk) || (offer.gate === "musicAllowed" && musicOk) || (offer.gate === "musicEditAllowed" && musicOk && musicEditOk) || (offer.gate === "itemReferenceAllowed" && itemRefOk) || (offer.gate === "writingFormatAllowed" && writingFormatOk) || (offer.gate === "voiceoverAllowed" && voiceoverOk) || (offer.gate === "inspiredVoiceAllowed" && inspiredVoiceOk) || (offer.gate === "houseAllowed" && houseOk) || (offer.gate === "uptimeAllowed" && uptimeOk) || (offer.gate === "sceneAllowed" && sceneOk) || (offer.gate === "songNameAllowed" && songNameOk) || (offer.gate === "impressionAllowed" && impressionOk) || (offer.gate === "musicBandAllowed" && musicOk && musicBandOk && !itemRefOk) || musicObjectOffer(offer.gate, musicOk && !itemRefOk ? musicObject : null);
+  return (offer.gate === "answerImagesAllowed" && answerImagesOk) || (offer.gate === "picturesAllowed" && picturesOk) || (offer.gate === "pictureEditAllowed" && editPictureOk) || (offer.gate === "videosAllowed" && videosOk) || (offer.gate === "videoEditAllowed" && videosOk && videoEditOk) || (offer.gate === "filmAllowed" && filmOk) || (offer.gate === "referenceVideoAllowed" && referenceVideoOk) || (offer.gate === "musicAllowed" && musicOk) || (offer.gate === "musicEditAllowed" && musicOk && musicEditOk) || (offer.gate === "itemReferenceAllowed" && itemRefOk) || (offer.gate === "writingFormatAllowed" && writingFormatOk) || (offer.gate === "voiceoverAllowed" && voiceoverOk) || (offer.gate === "inspiredVoiceAllowed" && inspiredVoiceOk) || (offer.gate === "houseAllowed" && houseOk) || (offer.gate === "uptimeAllowed" && uptimeOk) || (offer.gate === "sceneAllowed" && sceneOk) || (offer.gate === "songNameAllowed" && songNameOk) || (offer.gate === "impressionAllowed" && impressionOk) || (offer.gate === "mediaWriterAllowed" && (picturesOk || videosOk)) || (offer.gate === "musicBandAllowed" && musicOk && musicBandOk && !itemRefOk) || musicObjectOffer(offer.gate, musicOk && !itemRefOk ? musicObject : null);
 }
 
 export function toolOfferLabel(manifest: { kind?: string; args?: unknown; offer?: { mode: string; reason?: string; gate?: string } }, status: "enabled" | "disabled", usedInChat = false): string | null {
@@ -195,6 +195,8 @@ export function toolOfferLabel(manifest: { kind?: string; args?: unknown; offer?
 }
 
 /** TOOL-OFFER-VOICEOVER-01: past the cap, after `change_voice` and the shrink orders below, these independent tools give way (in this order) so `voiceover` stays. */
+/** WRITE-PROMPT-CHAT-01: the only tools that give way, one at a time, so `write_prompt` fits on a full media turn. */
+const WRITE_PROMPT_SWAP_ORDER = ["make_speech", "change_voice"];
 const VOICEOVER_SWAP_ORDER = "make_speech make_sound show_images edit_picture".split(" ");
 
 /** Derives the one live offer set used by turns, token counting, warmup,
@@ -229,12 +231,17 @@ export function withTurnToolGates(budget: TurnBudget, answerImagesOk: boolean, p
     if (offerOverridesForTests.has(tool.id) || offerPassesGate(tool.offer, answerImagesOk, picturesOk, videosOk, musicOk, musicEditOk, itemRefOk, musicBandOk, videoEditOk, musicObject, writingFormatOk, editPictureOk, voiceoverOk, filmOk, houseOk, uptimeOk, inspiredVoiceOk, referenceVideoOk, sceneOk, songNameOk, impressionOk)) candidates.set(tool.id, { id: tool.id, priority: tool.offer.priority ?? 1000 });
   }
 
+  // WRITE-PROMPT-CHAT-01: `write_prompt` is set aside while every existing shrink runs, so no existing offer set changes because of it. It is added
+  // back after them: with room it simply joins; on a full media turn the two voice tools a media request never needs (`make_speech`, then `change_voice`) give way
+  // one at a time to make room for it, and if that is still not enough it is the one left out. No other tool is ever displaced.
+  const writerEntry = candidates.get("write_prompt");
+  candidates.delete("write_prompt");
+
   // SCENE-01c is newest and always gives way first; adding it must never
   // perturb which established conditional tool survives an overloaded set.
   if (candidates.size > cap) candidates.delete("song_name");
   if (candidates.size > cap) candidates.delete("scene");
   if (candidates.size > cap) candidates.delete("impression");
-
   // AUDIO-PARITY-01 V1/V2: `change_voice` is the newest tool and gives way first, before any other set. TOOL-OFFER-VOICEOVER-01: `voiceover` keeps its
   // place whenever the gate offered it; the tools in VOICEOVER_SWAP_ORDER (independent of the music and video sets) give way after the other shrinks
   // if the set is still over the cap. The person's wording never decides this (rule 1): the old VOICEOVER_INTENT swap kept `voiceover` only for a
@@ -254,6 +261,11 @@ export function withTurnToolGates(budget: TurnBudget, answerImagesOk: boolean, p
     for (const id of VOICEOVER_SWAP_ORDER) { if (candidates.size <= cap) break; candidates.delete(id); }
     // A model whose cap leaves no room even then (a small cap) gives up the newest tool rather than fail the turn: the old order, kept.
     if (candidates.size > cap) candidates.delete("voiceover");
+  }
+  if (writerEntry) {
+    candidates.set("write_prompt", writerEntry);
+    for (const id of WRITE_PROMPT_SWAP_ORDER) { if (candidates.size <= cap) break; candidates.delete(id); }
+    if (candidates.size > cap) candidates.delete("write_prompt");
   }
   const ordered = [...candidates.values()].sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id));
   if (ordered.length > cap) {

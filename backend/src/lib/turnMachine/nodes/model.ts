@@ -25,6 +25,7 @@ import type { LlmMessage, ToolSpec, ToolCall } from "@/lib/llm";
 import { missingRequired } from "@/lib/capabilities";
 import { loadManifestOnly } from "@/lib/plugins";
 import { VIRTUAL_TOOL_REGISTRY } from "@/lib/projects/tool";
+import { WRITE_PROMPT_TOOL_ID } from "@/lib/media/writePromptTool";
 import { VOICEOVER_TOOL_ID, CHANGE_VOICE_TOOL_ID, MAKE_INSPIRED_VOICE_TOOL_ID, MAKE_SPEECH_TOOL_ID } from "@/lib/voiceTools";
 import { HOUSE_TOOL_ID, houseToolSpec } from "@/lib/house/tool";
 import { UPTIME_TOOL_ID, uptimeToolSpec, visibleUptimeInstances } from "@/lib/uptime/tool";
@@ -185,6 +186,7 @@ export function toolSpecFor(id: string, lane: Lane = "adult", state?: TurnState)
   if ((id === VOICEOVER_TOOL_ID || id === CHANGE_VOICE_TOOL_ID) && !state?.voiceoverAllowed) return null;
   if (id === MAKE_SPEECH_TOOL_ID && !state?.voiceoverAllowed) return null;
   if (id === MAKE_INSPIRED_VOICE_TOOL_ID && !state?.inspiredVoiceAllowed) return null;
+  if (id === WRITE_PROMPT_TOOL_ID && !state?.writePromptAllowed) return null;
   if (id === HOUSE_TOOL_ID) return state?.houseAllowed && state.houseContext ? houseToolSpec({ ...state.houseContext, actor: { id: state.actor.id, role: state.actor.role as import("@/lib/house/access").HouseActor["role"], band: audienceBand(state.actor) } }) : null;
   if (id === UPTIME_TOOL_ID) return state?.uptimeAllowed ? uptimeToolSpec(visibleUptimeInstances()) : null;
   if (id === "edit_picture") return editPictureSpec(id, state);

@@ -284,6 +284,8 @@ export interface TurnState {
   impressionAllowed?: boolean;
   /** VOICE-INSPIRED-02: a non-guest member may make an inspired voice on written chat. */
   inspiredVoiceAllowed?: boolean;
+  /** WRITE-PROMPT-CHAT-01: the turn may make a picture or a clip, so the prompt writer is offered with it. */
+  writePromptAllowed?: boolean;
   houseAllowed?: boolean;
   /** AGENT-SVC-01: an adult speaker and at least one enabled Uptime Kuma instance. */
   uptimeAllowed?: boolean;

@@ -26,6 +26,7 @@ import { lookupFailureKind } from "./lookupFallback";
 import { pickStatusPhrase } from "@/lib/statusPhrases";
 import { READ_ITEM_TOOL_ID, runReadItemTool } from "@/lib/items/tool";
 import { WRITING_FORMAT_TOOL_ID, runWritingFormatTool } from "@/lib/writingFormats";
+import { WRITE_PROMPT_TOOL_ID, runWritePromptTool } from "@/lib/media/writePromptTool";
 import { VOICEOVER_TOOL_ID, CHANGE_VOICE_TOOL_ID, MAKE_INSPIRED_VOICE_TOOL_ID, MAKE_SPEECH_TOOL_ID, GET_SCORE_TOOL_ID, runVoiceoverTool, runChangeVoiceTool, runMakeInspiredVoiceTool, runMakeSpeechTool, runGetScoreTool } from "@/lib/voiceTools";
 import { START_PROJECT_TOOL_ID, runStartProjectTool, type StartProjectArgs } from "@/lib/projects/tool";
 import { SHOW_IMAGES_TOOL_ID, SHOW_IMAGES_UNAVAILABLE_LINE, answerImageFailureKind, showImagesEmptyResultLine, showImagesMultiResultLine, showImagesNames, showImagesPendingResultLine, showImagesResultLine, startAnswerImages } from "@/lib/answerImages/turn";
@@ -453,6 +454,14 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
         : tool === CHANGE_VOICE_TOOL_ID ? await runChangeVoiceTool(state.actor, voiceArgs, callId)
           : await runMakeInspiredVoiceTool(state.actor, voiceArgs, callId, state.conversationId, (state.audio ?? []).map(({ id }) => id));
       if (outcome.args && tool !== MAKE_INSPIRED_VOICE_TOOL_ID) outcome.args = { voice: voiceArgs.voice };
+      outcomes.push(outcome);
+      if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
+      else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
+      continue;
+    }
+
+    if (tool === WRITE_PROMPT_TOOL_ID) {
+      const outcome = await runWritePromptTool(state.actor, (proposal.request.args ?? {}) as Record<string, unknown>, callId);
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });

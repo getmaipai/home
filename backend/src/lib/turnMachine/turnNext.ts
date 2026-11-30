@@ -747,6 +747,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     ...(editPictureOk ? { editPictureOps } : {}),
     ...(editPictureOk ? { editPictureIds } : {}),
     ...(videosOk ? { videosAllowed: true } : {}),
+    ...(picturesOk || videosOk ? { writePromptAllowed: true } : {}),
     ...(musicOk ? { musicAllowed: true } : {}),
     ...(musicEditOk ? { musicEditAllowed: true } : {}),
     ...(videoEditOk ? { videoEditAllowed: true } : {}),
