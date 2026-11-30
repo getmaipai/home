@@ -12,14 +12,13 @@ import { refuseVideoPrompt, VIDEO_REFUSAL_LINE } from "@/lib/videos/policy";
 import { startClipEdit } from "@/lib/videos/clipEditStart";
 import { getVideoJobByFileFor } from "@/lib/videos/jobs";
 import { allowed, cancelFilm, draftFilmRun, editFilmShot, filmDraftedShots, finishKeptFilm, redoDraftShot, redoFilmRunShot, resumeFilmRun, reviewFilmShot, startFilm, useFilmTake } from "./background";
-import { defaultBetterDeps, latestShotTake, makeThisOneBetter } from "@/lib/videos/draftFirst";
 import { getReelFormat, listReelFormats } from "./reelFormats";
 import { castHintsFor } from "./tool";
 import { getFilmRun, listFilmRunsInStates, type FilmRun, type FilmRunState } from "./store";
 
 export type FilmPageResult = { ok: true; id: string; state: string } | { ok: false; status: 403 | 404 | 422 | 423; error: string; code: string };
 const fail = (status: 403 | 404 | 422 | 423, error: string, code: string): FilmPageResult => ({ ok: false, status, error, code });
-export const FILM_PAGE_ACTIONS = ["film-plan", "film-draft", "film-review", "film-shot", "film-again", "film-finish", "film-beat", "film-voiced-preview", "film-cancel", "film-resume", "film-use-take", "film-better"] as const;
+export const FILM_PAGE_ACTIONS = ["film-plan", "film-draft", "film-review", "film-shot", "film-again", "film-finish", "film-beat", "film-voiced-preview", "film-cancel", "film-resume", "film-use-take"] as const;
 export type FilmPageAction = (typeof FILM_PAGE_ACTIONS)[number];
 
 const GONE_LINE = "That film isn't available any more. Describe a new one and press Plan the film.";
@@ -109,13 +108,6 @@ export async function filmPageAction(person: PersonRow, action: FilmPageAction, 
   if (action === "film-cancel") return lineOr(cancelFilm(person, run.id));
   if (action === "film-resume") return lineOr(resumeFilmRun(person, run.id));
   if (!shotId) return fail(422, "Pick a shot first.", "bad_arguments");
-  // DRAFT-FIRST-01: Make this shot better acts on that shot's exact finished take (same-seed re-render when proven, else the clearer step) and says which.
-  if (action === "film-better") {
-    const take = run.production_id ? latestShotTake(person, run.production_id, shotId) : null;
-    if (!take) return fail(404, "That shot has no finished take yet. Make it first, then try again.", "gone");
-    const made = await makeThisOneBetter(person, take, defaultBetterDeps(person));
-    return made.ok ? { ok: true, id: made.id, state: made.state } : fail((made.status === 403 || made.status === 404 || made.status === 423 ? made.status : 422) as 403 | 404 | 422 | 423, made.error, made.code);
-  }
   if (action === "film-review") return lineOr(reviewFilmShot(person, run.id, shotId, body.keep === true || given(body.keep) === "true"));
   if (action === "film-again") return lineOr(run.state === "done" ? redoFilmRunShot(person, run.id, shotId) : redoDraftShot(person, run.id, shotId));
   // film-shot: new words, seconds or camera for one shot of a planned film.
@@ -193,7 +185,7 @@ export function filmShotRows(person: PersonRow, id?: string): Array<Record<strin
     return {
       id: shot.id, run_id: run.id, title: `Shot ${index + 1}, ${shot.seconds} s`, subtitle: `${status}. ${shot.still.slice(0, 110)}${shot.still.length > 110 ? "..." : ""} Camera: ${shot.motion.slice(0, 40)}`,
       thumbnail: thumb(own?.picture_file_id), status, making: run.state === "running" && !hasPicture ? "yes" : "no",
-      can_keep: waiting && hasPicture && shot.kept !== true, can_skip: waiting && hasPicture && shot.kept !== false, can_redo: waiting || run.state === "done", can_better: run.state === "done" && !!run.production_id && latestShotTake(person, run.production_id, shot.id) !== null,
+      can_keep: waiting && hasPicture && shot.kept !== true, can_skip: waiting && hasPicture && shot.kept !== false, can_redo: waiting || run.state === "done",
     };
   });
 }

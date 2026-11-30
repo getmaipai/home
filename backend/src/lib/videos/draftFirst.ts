@@ -6,10 +6,7 @@
 import type { PersonRow } from "@/types";
 import { bodyOfVideoJob, makeAudienceOf, makeVideoFor } from "./make";
 import { startSharpen } from "./clipEditStart";
-import { and, desc, eq } from "drizzle-orm";
-import { db } from "@/db";
-import { videoJobs } from "@/db/schema";
-import { getVideoJobFor, type VideoJob } from "./jobs";
+import type { VideoJob } from "./jobs";
 
 /** Flip to true once the Stack measures a matching take pair (same words and seed, a lower and a higher level) and says yes. */
 export const STACK_SAME_SEED_RERENDER = false;
@@ -27,7 +24,11 @@ export interface BetterDeps {
 }
 
 export const SAME_SEED_LINE = "Made it again at a higher level with the same take.";
-export const CLEARER_LINE = "Made a clearer copy of this exact clip. It is not a new take.";
+export const CLEARER_LINE = "Made a clearer, sharper copy of this exact clip. It adds no new detail, and it is not a new take.";
+export const HIGHER_LINE = "Making a new take of the same words at a higher level. It may look different from the quick test.";
+export const TOP_LEVEL_LINE = "This clip is already at the highest level.";
+
+export const higherLabel = (minutes: number | null): string => `Higher level, new take, ${minutes === null ? "no estimate yet" : `about ${minutes} min`}`;
 
 export const betterLabel = (minutes: number | null): string => `Make this one better, ${minutes === null ? "no estimate yet" : `about ${minutes} min`}`;
 
@@ -60,13 +61,11 @@ export function defaultBetterDeps(actor: PersonRow): BetterDeps {
   };
 }
 
-/** The newest finished take of one shot of a film (the film's own clip job), the one Make this shot better acts on. */
-export function latestShotTake(person: PersonRow, productionId: string, shotId: string): VideoJob | null {
-  const rows = db.select().from(videoJobs).where(and(eq(videoJobs.personId, person.id), eq(videoJobs.state, "done"))).orderBy(desc(videoJobs.updatedAt)).limit(300).all();
-  for (const row of rows) {
-    let request: { production_id?: string; shot_id?: string };
-    try { request = JSON.parse(row.request) as typeof request; } catch { continue; }
-    if (request.production_id === productionId && request.shot_id === shotId) return getVideoJobFor(person, row.id);
-  }
-  return null;
+/** "Make it again at a higher level": the same words at the next level with a NEW seed (the same seed at a larger size is a new take on these engines), said to be a new take. */
+export async function makeAgainHigher(actor: PersonRow, source: VideoJob): Promise<BetterResult> {
+  const level = (source.request.tier ?? (source.request.quality === "detailed" ? "boost" : "standard")) as Level;
+  const next = nextLevel(level);
+  if (!next) return { ok: false, status: 422, error: TOP_LEVEL_LINE, code: "already_max" };
+  const made = await makeVideoFor(actor, { ...bodyOfVideoJob(source), tier: next }, { audience: makeAudienceOf(actor) });
+  return made.ok ? { ok: true, id: made.job.id, state: made.job.state, way: "same_seed", line: HIGHER_LINE } : { ok: false, status: made.status, error: made.error, code: made.code };
 }

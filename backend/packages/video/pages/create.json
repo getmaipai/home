@@ -463,6 +463,21 @@
                           "group": "Change this clip"
                         },
                         {
+                          "label": "Higher level, new take",
+                          "icon": "arrow-up-right",
+                          "starts": "video",
+                          "action": {
+                            "call": {
+                              "target": "/api/plugins/video/actions/higher",
+                              "method": "POST",
+                              "args": {
+                                "id": "{id}"
+                              }
+                            }
+                          },
+                          "group": "Change this clip"
+                        },
+                        {
                           "label": "Make it Max",
                           "icon": "sparkles",
                           "starts": "video",

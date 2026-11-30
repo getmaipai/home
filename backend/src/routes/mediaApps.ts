@@ -44,7 +44,7 @@ import { trashFile } from "@/lib/libraryTrash";
 import { makeItMaxBody } from "@/lib/videos/editTool";
 import { startSpatialSound } from "@/lib/videos/spatialStart";
 import { addCredits, addTitle, burnCaptions, makeCaptions, saveCaptionText } from "@/lib/videos/captionsPage";
-import { makeThisOneBetter, defaultBetterDeps } from "@/lib/videos/draftFirst";
+import { makeThisOneBetter, makeAgainHigher, defaultBetterDeps } from "@/lib/videos/draftFirst";
 import { isReshape, startReshape, startSharpen, startSplit, startClipCreation, startColorize, EXTEND_MAX_CHARS, NEXT_SHOTS } from "@/lib/videos/clipEditStart";
 import { ceilingFor, resumeLongTake, startLongTake, takeProgress } from "@/lib/videos/longTake";
 import { startVoiceover } from "@/lib/videos/voiceoverStart";
@@ -448,6 +448,20 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     const made = await makeThisOneBetter(person, source, defaultBetterDeps(person));
     if (!made.ok) return c.json({ error: made.error, code: made.code, ...(made.locked ? { locked: true } : {}) }, made.status as never);
     return c.json({ ok: true as const, id: made.id, state: made.state, way: made.way, notice: made.line }, 200);
+  });
+
+  // DRAFT-FIRST-01: Make it again at a higher level: the same words at the next level, a NEW take (new seed), said so in the notice.
+  routes.post("/actions/higher", requireAuth, async (c, next) => {
+    const person = c.get("person");
+    if (appId !== "video") return next();
+    if (!appRouteAllowed(person, appId, "actions", "higher")) return next();
+    const body = await jsonBody(c);
+    const source = typeof body.id === "string" ? getVideoJobFor(person, body.id) ?? getVideoJobByFileFor(person, body.id) : null;
+    if (!source || source.conversationId || source.state !== "done") return c.json({ error: "That video isn't available any more. Make a new one from the words on the left.", code: "gone" }, 404);
+    if (source.kind === "edit") return c.json({ error: EDITED_CLIP_LINE, code: "edited" }, 422);
+    if (videoJobLockState(person, source) !== "open") return c.json({ error: LOCKED_START_LINE, code: "locked", locked: true }, 423 as never);
+    const made = await makeAgainHigher(person, source);
+    return made.ok ? c.json({ ok: true as const, id: made.id, state: made.state, notice: made.line }, 200) : c.json({ error: made.error, code: made.code }, made.status as never);
   });
 
   // SPATIAL-REACH: Spatial sound on a finished Create clip. The same start as the chat card's menu route (startSpatialSound): the edit gate (adults only), the

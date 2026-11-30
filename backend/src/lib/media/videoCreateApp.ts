@@ -17,7 +17,7 @@ import { DEFAULT_VIDEO_VOICES, VIDEO_LOOKS, VIDEO_RECIPES, VIDEO_VOICES, videoLo
 import { laneOfPerson } from "@/lib/pictures/laneGate";
 import { styleChips, type StyleTier } from "@/lib/videos/createStyles";
 import { refreshLoras } from "@/lib/loras/stackLibrary";
-import { betterLabel } from "@/lib/videos/draftFirst";
+import { betterLabel, higherLabel } from "@/lib/videos/draftFirst";
 import { allowedQuality, maxOffered } from "@/lib/tiers";
 import { QUICK_MAX_SECONDS, DETAILED_MAX_SECONDS, h3EndPictureReady, h3VideoReady, ltx25EndPictureReady, ltx25MaxReady, ltx25VideoReady, maxSecondsFor } from "@/lib/videos/quality";
 import { peekVideoEngineStatus, videoEngineStatus, videoMaxNotReadyReason, videoStatusReady } from "@/lib/videos/ready";
@@ -55,7 +55,7 @@ function maxTierEntry(person: PersonRow, engine: ReturnType<typeof peekVideoEngi
   // `maxOffered` reads the pass and the lane: a person outside the adult lane, or whose pass lacks Max, is not offered it.
   const holds = maxOffered(person, "video", undefined, true);
   if (!holds) return [];
-  if (ltx25MaxReady(engine)) return [{ id: "max", label: "Max", hint: "Sharpest picture, with sound" }];
+  if (ltx25MaxReady(engine)) return [{ id: "max", label: "Max", hint: "Sharpest picture, with sound. If this prompt is new, a quick test at Standard first saves time." }];
   if (engine?.qualities?.ltx25max) return [{ id: "max", label: "Max", disabled_reason: videoMaxNotReadyReason(engine) }];
   return [];
 }
@@ -250,6 +250,8 @@ registerAppPageFill("video", "create", (person, page) => {
   if (feed && Array.isArray(feed.actions)) {
     const better = (feed.actions as Array<{ label?: string; action?: { call?: { target?: string } } }>).find((entry) => entry.action?.call?.target?.endsWith("/actions/better"));
     if (better) better.label = betterLabel(estimateClearerMinutes());
+    const higher = (feed.actions as Array<{ label?: string; action?: { call?: { target?: string } } }>).find((entry) => entry.action?.call?.target?.endsWith("/actions/higher"));
+    if (higher) higher.label = higherLabel(estimateVideoMinutes({ tier: "boost", seconds: QUICK_MAX_SECONDS }).minutes);
   }
   const tier = videoTierSegment(person);
   // TAKES-02: the time and the engine's state under Generate, per level (by length when Standard is the only level).

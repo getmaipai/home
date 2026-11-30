@@ -4,7 +4,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PACKAGES_DIR } from "@/lib/paths";
-import { betterLabel, makeThisOneBetter, nextLevel, STACK_SAME_SEED_RERENDER, type BetterDeps } from "../src/lib/videos/draftFirst";
+import { higherLabel, betterLabel, makeThisOneBetter, nextLevel, STACK_SAME_SEED_RERENDER, type BetterDeps } from "../src/lib/videos/draftFirst";
 import { medianMinutes } from "../src/lib/videos/estimate";
 
 const source = (tier: "standard" | "boost" | "max", seed: number | null = 424242) => ({ id: "vj-1", kind: "generate", state: "done", prompt: "p", request: { tier, seed }, files: [{ id: "f1", seed }] }) as never;
@@ -26,7 +26,7 @@ describe("Make this one better", () => {
     const out = await makeThisOneBetter({} as never, source("standard"), d);
     expect(calls).toEqual(["clearer"]);
     expect(out).toMatchObject({ ok: true, way: "clearer" });
-    expect((out as { line: string }).line).toBe("Made a clearer copy of this exact clip. It is not a new take.");
+    expect((out as { line: string }).line).toBe("Made a clearer, sharper copy of this exact clip. It adds no new detail, and it is not a new take.");
   });
   test("with a same-seed re-render it goes to the next level with the saved seed and says so", async () => {
     const { d, calls } = deps({ sameSeed: true });
@@ -41,6 +41,10 @@ describe("Make this one better", () => {
       await makeThisOneBetter({} as never, s, d);
       expect(calls).toEqual(["clearer"]);
     }
+  });
+  test("Make it again at a higher level is labeled a new take and has a route", () => {
+    expect(higherLabel(null)).toBe("Higher level, new take, no estimate yet");
+    expect(readFileSync(join(PACKAGES_DIR, "video", "pages", "create.json"), "utf8")).toContain("/actions/higher");
   });
   test("the next level", () => { expect([nextLevel("standard"), nextLevel("boost"), nextLevel("max")]).toEqual(["boost", "max", null]); });
   test("the button says its own time in plain words, from this hub only", () => {
@@ -61,9 +65,9 @@ describe("every entry point can ask for a draft and then make that take better",
     expect(JSON.stringify(manifest("generate_video"))).toContain('"draft"');
     expect(JSON.stringify(manifest("edit_video"))).toContain('"make_it_better"');
   });
-  // The shot row already holds the kit's three-button maximum, so Film maker's button waits for a layout decision; the action and the row's can_better flag are in.
-  test("film maker: the film-better action exists (route registered from FILM_PAGE_ACTIONS)", async () => {
+  test("film shots are left to the Film maker: no film-better action", async () => {
     const { FILM_PAGE_ACTIONS } = await import("../src/lib/films/pageFilm");
-    expect(FILM_PAGE_ACTIONS).toContain("film-better");
+    expect(FILM_PAGE_ACTIONS).not.toContain("film-better" as never);
   });
+});
 });
