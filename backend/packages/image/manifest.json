@@ -216,6 +216,10 @@
       {
         "id": "settings-models",
         "rows": "list"
+      },
+      {
+        "id": "how-it-works",
+        "rows": "list"
       }
     ],
     "header": {

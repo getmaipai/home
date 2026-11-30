@@ -18,7 +18,7 @@ import { resetDb } from "./reset-db";
 type AnyChip = { state: string; label: string; group?: string; icon?: string; icon_only?: boolean; options?: Array<{ value: string | number; label: string; icon?: string }> };
 
 /** Create keeps its composer and its results side by side in one split; read the nodes by type at any depth. */
-const allNodes = (nodes: any[]): any[] => nodes.flatMap((n) => [n, ...(n?.main ? allNodes(n.main) : []), ...(n?.aside ? allNodes(n.aside) : [])]);
+const allNodes = (nodes: any[]): any[] => nodes.flatMap((n) => [n, ...(n?.main ? allNodes(n.main) : []), ...(n?.aside ? allNodes(n.aside) : []), ...(n?.tabs ? n.tabs.flatMap((t: { body: any[] }) => allNodes(t.body)) : [])]);
 const byType = (body: any[], type: string): any => allNodes(body).find((n) => n.type === type);
 
 

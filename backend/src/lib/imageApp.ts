@@ -108,6 +108,16 @@ export function imageAppData(person: PersonRow, dataId: string, body: unknown): 
     const hearted = favoriteFileIds(person, items.map((item) => item.id));
     return items.filter((item) => hearted.has(item.id)).map((item) => ({ ...item, favorite: true }));
   }
+  // Create > How it works: three numbered steps, each with a real template picture, so a new person sees what to do first.
+  if (dataId === "how-it-works") {
+    const covers = listTemplates({ actor: person, kind: "picture" }).map((template) => templateCoverUrl(template.id) ?? "");
+    const steps = [
+      { id: "describe", title: "Describe it", subtitle: "Say what you want to see. Put exact words in quotes." },
+      { id: "choose", title: "Pick a look", subtitle: "Choose a shape and a style, or start from a template." },
+      { id: "make", title: "Make it", subtitle: "Press Make picture. It shows up here when it is done." },
+    ];
+    return steps.map((step, index) => ({ ...step, step: String(index + 1), thumbnail: covers[index] ?? "" }));
+  }
   // Settings > Models: the makers the Stack lists (names come from the Stack, never from Home), with whether each is on this home computer.
   if (dataId === "settings-models") {
     const status = peekPictureEngineStatus();

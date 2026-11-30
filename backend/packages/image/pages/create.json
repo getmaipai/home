@@ -178,130 +178,165 @@
       ],
       "main": [
         {
-          "type": "result_feed",
-          "bind": {
-            "source": "package",
-            "path": "feed"
-          },
-          "fields": {
-            "key": "id",
-            "words": "words",
-            "status": "status",
-            "progress": "progress",
-            "error": "error",
-            "poster": "poster",
-            "src": "src",
-            "favorite": "favorite",
-            "created_at": "created_at",
-            "making": "making",
-            "locked": "locked"
-          },
-          "handlers": {
-            "stop": {
-              "call": {
-                "target": "/api/plugins/image/actions/cancel",
-                "method": "POST",
-                "args": {
-                  "id": "{id}"
-                }
-              }
-            },
-            "retry": {
-              "call": {
-                "target": "/api/plugins/image/actions/retry",
-                "method": "POST",
-                "args": {
-                  "id": "{id}"
-                }
-              }
-            },
-            "favorite": {
-              "call": {
-                "target": "/api/plugins/image/actions/favorite",
-                "method": "POST",
-                "args": {
-                  "id": "{id}"
-                }
-              }
-            }
-          },
-          "actions": [
+          "type": "tabs",
+          "state": "pane",
+          "tabs": [
             {
-              "label": "Delete",
-              "icon": "trash",
-              "action": {
-                "call": {
-                  "target": "/api/plugins/image/actions/delete",
-                  "method": "POST",
-                  "args": {
-                    "id": "{id}"
+              "id": "history",
+              "label": "History",
+              "body": [
+                {
+                  "type": "result_feed",
+                  "bind": {
+                    "source": "package",
+                    "path": "feed"
+                  },
+                  "fields": {
+                    "key": "id",
+                    "words": "words",
+                    "status": "status",
+                    "progress": "progress",
+                    "error": "error",
+                    "poster": "poster",
+                    "src": "src",
+                    "favorite": "favorite",
+                    "created_at": "created_at",
+                    "making": "making",
+                    "locked": "locked"
+                  },
+                  "handlers": {
+                    "stop": {
+                      "call": {
+                        "target": "/api/plugins/image/actions/cancel",
+                        "method": "POST",
+                        "args": {
+                          "id": "{id}"
+                        }
+                      }
+                    },
+                    "retry": {
+                      "call": {
+                        "target": "/api/plugins/image/actions/retry",
+                        "method": "POST",
+                        "args": {
+                          "id": "{id}"
+                        }
+                      }
+                    },
+                    "favorite": {
+                      "call": {
+                        "target": "/api/plugins/image/actions/favorite",
+                        "method": "POST",
+                        "args": {
+                          "id": "{id}"
+                        }
+                      }
+                    }
+                  },
+                  "actions": [
+                    {
+                      "label": "Delete",
+                      "icon": "trash",
+                      "action": {
+                        "call": {
+                          "target": "/api/plugins/image/actions/delete",
+                          "method": "POST",
+                          "args": {
+                            "id": "{id}"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "poll_while": {
+                    "statuses": [
+                      "queued",
+                      "generating"
+                    ],
+                    "record": {
+                      "path": "feed",
+                      "params": {
+                        "id": "{id}"
+                      }
+                    }
+                  },
+                  "empty_state": {
+                    "type": "empty_state",
+                    "icon": "image",
+                    "text": "Your pictures show here. Describe a picture above and press Make picture."
                   }
+                },
+                {
+                  "type": "media_shelf",
+                  "heading": "History",
+                  "variant": "filmstrip",
+                  "bind": {
+                    "source": "package",
+                    "path": "recent"
+                  },
+                  "item_key_field": "id",
+                  "item_label_field": "title",
+                  "item_media_field": "thumbnail",
+                  "aspect": "square",
+                  "layout": "rail",
+                  "hide_when_empty": true,
+                  "making_field": "making",
+                  "on_select": {
+                    "navigate": {
+                      "to": "/apps/image/studio",
+                      "state": {
+                        "file": "{id}"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "media_shelf",
+                  "heading": "Start with a template",
+                  "bind": {
+                    "source": "package",
+                    "path": "templates"
+                  },
+                  "item_key_field": "id",
+                  "item_label_field": "title",
+                  "item_media_field": "thumbnail",
+                  "aspect": "square",
+                  "on_select": {
+                    "navigate": {
+                      "to": "/apps/image/create",
+                      "state": {
+                        "template": "{id}"
+                      }
+                    }
+                  },
+                  "layout": "rail"
                 }
-              }
+              ]
+            },
+            {
+              "id": "how",
+              "label": "How it works",
+              "body": [
+                {
+                  "type": "media_shelf",
+                  "heading": "Make a picture in three steps",
+                  "heading_style": "eyebrow",
+                  "bind": {
+                    "source": "package",
+                    "path": "how-it-works"
+                  },
+                  "item_key_field": "id",
+                  "item_label_field": "title",
+                  "item_subtitle_field": "{subtitle}",
+                  "item_media_field": "thumbnail",
+                  "item_index_field": "step",
+                  "aspect": "wide",
+                  "layout": "grid",
+                  "variant": "plain"
+                }
+              ]
             }
-          ],
-          "poll_while": {
-            "statuses": [
-              "queued",
-              "generating"
-            ],
-            "record": {
-              "path": "feed",
-              "params": {
-                "id": "{id}"
-              }
-            }
-          },
-          "empty_state": {
-            "type": "empty_state",
-            "icon": "image",
-            "text": "Your pictures show here. Describe a picture above and press Make picture."
-          }
-        },
-        {
-          "type": "media_shelf",
-          "heading": "History",
-          "variant": "filmstrip",
-          "bind": {
-            "source": "package",
-            "path": "recent"
-          },
-          "item_key_field": "id",
-          "item_label_field": "title",
-          "item_media_field": "thumbnail",
-          "aspect": "square",
-          "layout": "rail",
-          "hide_when_empty": true,
-          "making_field": "making",
-          "on_select": {
-            "navigate": {
-              "to": "/apps/image/studio",
-              "state": {
-                "file": "{id}"
-              }
-            }
-          }
-        },
-        {
-          "type": "media_shelf",
-          "heading": "Start with a template",
-          "bind": {
-            "source": "package",
-            "path": "templates"
-          },
-          "item_key_field": "id",
-          "item_label_field": "title",
-          "item_media_field": "thumbnail",
-          "aspect": "square",
-          "on_select": {
-            "navigate": {
-              "to": "/apps/image/create",
-              "state": {
-                "template": "{id}"
-              }
-            }
-          },
-          "layout": "rail"
+          ]
         }
       ],
       "aside_side": "start",
