@@ -96,6 +96,14 @@
         "module": "collections"
       },
       {
+        "id": "collection",
+        "label": "Collection",
+        "icon": "folder",
+        "nav": false,
+        "kind": "schema",
+        "module": "collection"
+      },
+      {
         "id": "recent",
         "label": "Recently made",
         "icon": "clock",
