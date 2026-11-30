@@ -29,6 +29,7 @@ import { PACKAGES_DIR } from "@/lib/paths";
 import { people as peopleTable } from "@/db/schema";
 import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
 import { videoSizeFor } from "@/lib/videos/quality";
+import { flatBody } from "./support/createPage";
 // 534d4c229 (VIDEO-WAN-HIDE-01): an adult's Standard clip is made on the sound maker, so its size is the code's own Standard size for it, not the removed quick model's 832x480.
 const boostSize = (portrait: boolean): string => videoSizeFor("ltx25", "detailed", portrait, readyVideoStatusForTests({ ltx25: "ready" }));
 const standardSize = (portrait: boolean): string => videoSizeFor("ltx25", "quick", portrait, readyVideoStatusForTests({ ltx25: "ready" }));
@@ -95,7 +96,7 @@ describe("recipes: one list in one place", () => {
   test("STYLES-04: the Create page asks for style suggestions with the prompt", () => {
     const page = JSON.parse(readFileSync(join(PACKAGES_DIR, "video", "pages", "create.json"), "utf8"));
     const find = (n: any): any => (n && typeof n === "object" ? (n.type === "prompt_bar" ? n : Object.values(n).map(find).find(Boolean)) : undefined);
-    expect(find(page.body).style_suggest.rows.params).toEqual({ scope: "style-suggestions", q: "$state.prompt" });
+    expect(find(flatBody(page.body)).style_suggest.rows.params).toEqual({ scope: "style-suggestions", q: "$state.prompt" });
   });
 });
 
@@ -212,14 +213,14 @@ describe("the Create page and the make action", () => {
     const { adult } = await household();
     __setVideoStatusForTests(null);
     const page = await (await adult.client.get("/api/plugins/video/pages/create")).json() as { body: Array<Record<string, any>> };
-    expect(promptBarOf(page.body)!.chips.find((chip: { state: string }) => chip.state === "seconds")!.options.map((option: { value: number }) => option.value)).toEqual([QUICK_MAX_SECONDS, 10]);
+    expect(promptBarOf(flatBody(page.body))!.chips.find((chip: { state: string }) => chip.state === "seconds")!.options.map((option: { value: number }) => option.value)).toEqual([QUICK_MAX_SECONDS, 10]);
   });
 
   test("the served Create page leads with a compact prompt bar and offers the recipes, lengths and allowed levels", async () => {
     const { adult } = await household();
     __setVideoStatusForTests(readyVideoStatusForTests()); // this test was written for the status the fixture used before it reported the sound maker ready (534d4c229)
     const page = await (await adult.client.get("/api/plugins/video/pages/create")).json() as { body: Array<Record<string, any>> };
-    const bar = promptBarOf(page.body)!;
+    const bar = promptBarOf(flatBody(page.body))!;
     expect(bar.submit.call.target).toBe("/api/plugins/video/actions/make");
     const chip = (state: string) => bar.chips.find((c: { state: string }) => c.state === state);
     expect(chip("orientation").options.map((o: { value: string }) => o.value)).toEqual(["landscape", "portrait"]);
@@ -240,11 +241,11 @@ describe("the Create page and the make action", () => {
     expect(promptBarOf(again.body)!.chips).toHaveLength(16); // 14 plus the two Advanced placeholder chips (Resolution, Enhance)
     // VIDEO-UI-06: the compact Create page keeps the prompt first with no oversized studio heading.
     expect((page as Record<string, any>).surface).toBeUndefined(); // PRO-LOOK-STUDIOS-01: the studio surface is retired
-    expect(page.body[0]).toMatchObject({ type: "prompt_bar", placement: "inline", layout: "chat" });
+    expect(flatBody(page.body)[0]).toMatchObject({ type: "prompt_bar", layout: "panel" });
     expect(bar.field_size).toBeUndefined();
     expect(chip("look")).toMatchObject({ group: "Style", presentation: "popover" });
     if (bar.tier) expect(bar.tier.presentation).toBe("dropdown");
-    expect(bar.placement).toBe("inline");
+    expect(bar.layout).toBe("panel");
     expect(bar.starts).toBe("video");
     expect(bar.submit_label).toBe("Generate");
     expect(bar.references).toEqual([{ state: "start_frame", label: "Image", kind: "picture", placement: "in_field" }, { state: "cast", label: "Cast", kind: "character", placement: "row", max: 3 }]); // CAST-CREATE-01
@@ -256,18 +257,18 @@ describe("the Create page and the make action", () => {
     expect(chip("orientation").fold).toBeUndefined();
     // TAKES-02: the time and the engine's state sit under Generate, per level.
     expect(bar.submit_detail).toMatchObject({ state: expect.stringMatching(/^(tier|seconds)$/) });
-    expect(JSON.stringify(page.body)).not.toMatch(/\b(GB|RAM|memory|model|credits?|pack)\b/i);
+    expect(JSON.stringify(flatBody(page.body))).not.toMatch(/\b(GB|RAM|memory|model|credits?|pack)\b/i);
     // The feed sits in a "Your clips" section (the kit's feed has no heading of its own), in the media look with the filters behind one View button.
-    const section = page.body.find((node) => node.type === "section") as Record<string, any>;
+    const section = flatBody(page.body).find((node) => node.type === "section") as Record<string, any>;
     expect(section.heading).toBe("Your clips");
     const feedNode = section.children[0] as Record<string, any>;
     expect(feedNode.type).toBe("result_feed");
     expect(feedNode.heading_style).toBeUndefined(); // sentence-case headings, no all-caps eyebrow (pro look)
     // The composer still leads; the newest take's stage (VF-UI-03b) sits right under it, then Templates, then Inspiration (found by heading, not by index).
-    expect((page.body[0] as Record<string, any>).type).toBe("prompt_bar");
-    expect((page.body[1] as Record<string, any>).type).toBe("media_stage");
-    expect(page.body.find((node) => node.heading === "Inspiration")).toMatchObject({ type: "media_shelf", heading: "Inspiration", aspect: "wide", bind: { params: { limit: 4 } } });
-    expect((page.body.find((node) => node.heading === "Templates") as Record<string, any>).heading_style).toBeUndefined();
+    expect((flatBody(page.body)[0] as Record<string, any>).type).toBe("prompt_bar");
+    expect((flatBody(page.body)[1] as Record<string, any>).type).toBe("media_stage");
+    expect(flatBody(page.body).find((node) => node.heading === "Inspiration")).toMatchObject({ type: "media_shelf", heading: "Inspiration", aspect: "wide", bind: { params: { limit: 4 } } });
+    expect((flatBody(page.body).find((node) => node.heading === "Templates") as Record<string, any>).heading_style).toBeUndefined();
     expect(feedNode).toMatchObject({ look: "media", filters_presentation: "popover" });
     expect(feedNode.poll_while).toEqual({ statuses: ["queued", "generating"], record: { path: "recipes", params: { scope: "job", id: "{id}" } } });
     expect(feedNode.bind.params.scope).toBe("feed");
@@ -373,7 +374,7 @@ describe("V1b: look, length, voices, hint and Another take", () => {
   test("the chips come from the single lists", async () => {
     const { adult } = await household();
     const page = await (await adult.client.get("/api/plugins/video/pages/create")).json() as { body: Array<Record<string, any>> };
-    const bar = promptBarOf(page.body)!;
+    const bar = promptBarOf(flatBody(page.body))!;
     const chip = (state: string) => bar.chips.find((c: { state: string }) => c.state === state);
     expect(chip("look").options.map((o: { value: string }) => o.value)).toEqual(VIDEO_LOOKS.map((l) => l.id));
     expect(chip("look").default).toBe("natural");
@@ -605,7 +606,7 @@ describe("U3: Camera and Look cards from the one lists, with their loops", () =>
   test("the served page puts the cards' loop paths on the options, from VIDEO_LOOKS and VIDEO_RECIPES, and lists no loop in the page JSON", async () => {
     const { adult } = await household();
     const page = await (await adult.client.get("/api/plugins/video/pages/create")).json() as { body: Array<Record<string, any>> };
-    const bar = promptBarOf(page.body)!;
+    const bar = promptBarOf(flatBody(page.body))!;
     const chip = (state: string) => bar.chips.find((c: { state: string }) => c.state === state);
     expect(chip("look").variant).toBe("cards");
     const shipped = (loop: string) => existsSync(join(PACKAGES_DIR, "video", "assets", loop));

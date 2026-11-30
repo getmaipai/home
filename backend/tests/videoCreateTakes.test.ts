@@ -16,6 +16,7 @@ import { capChips, videoEngineLine, videoTimeLine, VIDEO_TIME_WORDS } from "@/li
 import { maxSecondsFor } from "@/lib/videos/quality";
 import { readMakeBody } from "@/lib/videos/make";
 import type { PersonRow } from "@/types";
+import { flatBody } from "./support/createPage";
 
 let fake: FakeVideoStack;
 beforeEach(() => { resetDb(); __resetVideoAdapterCacheForTests(); fake = installFakeVideoStack(); });
@@ -44,7 +45,7 @@ function barOf(body: Array<Record<string, any>>): Record<string, any> | undefine
 }
 async function pagebar(client: TestClient) {
   const page = await (await client.get("/api/plugins/video/pages/create")).json() as { body: Array<Record<string, any>> };
-  return barOf(page.body)!;
+  return barOf(flatBody(page.body))!;
 }
 async function picture(actor: PersonRow, color: string): Promise<string> {
   const png = new Uint8Array(await sharp({ create: { width: 64, height: 64, channels: 3, background: color } }).png().toBuffer());

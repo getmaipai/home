@@ -24,6 +24,7 @@ import { existsSync, statSync } from "node:fs";
 import { VIDEO_LOOKS, VIDEO_RECIPES } from "@/lib/videos/recipes";
 import sharp from "sharp";
 import type { PersonRow } from "@/types";
+import { flatBody } from "./support/createPage";
 
 let fake: FakeVideoStack;
 beforeEach(() => { resetDb(); __resetVideoAdapterCacheForTests(); fake = installFakeVideoStack(); });
@@ -403,13 +404,13 @@ describe("scope templates with filter inspiration: the Inspiration rail (TEMPLAT
     const page = await (await adult.client.get("/api/plugins/video/pages/create")).json() as { body: Array<Row> };
     expect(PageNodeSchema.safeParse(page).success).toBe(true); // the page the kit opens (a Template chip of more than 24 options made "Could not open this app")
     // The page is the prompt bar, the newest take on the stage, the Templates shelf, the Inspiration rail, then the feed.
-    expect(page.body.map((node) => node.type)).toEqual(["prompt_bar", "media_stage", "media_shelf", "media_shelf", "section"]);
-    expect(page.body[0]).toMatchObject({ type: "prompt_bar", placement: "inline", layout: "chat" });
-    const shelf = page.body.find((node) => node.heading === "Inspiration")!;
+    expect(flatBody(page.body).map((node) => node.type)).toEqual(["prompt_bar", "media_stage", "media_shelf", "media_shelf", "section"]);
+    expect(flatBody(page.body)[0]).toMatchObject({ type: "prompt_bar", layout: "panel" });
+    const shelf = flatBody(page.body).find((node) => node.heading === "Inspiration")!;
     expect(shelf).toMatchObject({ heading: "Inspiration", aspect: "wide", layout: "rail", variant: "plain", press_scale: true, item_media_field: "thumbnail", media_loop: true, item_loop_field: "loop", bind: { path: "recipes", params: { scope: "templates", filter: "inspiration", limit: 4 } } });
     expect(shelf.on_select).toEqual({ navigate: { to: "/apps/video/create", state: { prompt: "{prompt}", look: "{look}", camera: "{camera}" } } });
     expect(JSON.stringify(shelf)).not.toContain("call");
-    expect(page.body[4]!.children[0].empty_state.text).toBe("Your clips show here. Pick an idea below or describe a video above and press Generate.");
+    expect(flatBody(page.body)[4]!.children[0].empty_state.text).toBe("Your clips show here. Pick an idea below or describe a video above and press Generate.");
   });
 });
 
@@ -417,7 +418,7 @@ describe("the Template chip (TEMPLATE-01)", () => {
   test("it lists the starters, never the Inspiration ideas, and holds at most 24 options so the page the kit opens stays valid", async () => {
     const { adult } = await household();
     const page = await (await adult.client.get("/api/plugins/video/pages/create")).json() as { body: Array<Row> };
-    const chip = page.body[0]!.chips.find((c: { state: string }) => c.state === "template");
+    const chip = flatBody(page.body)[0]!.chips.find((c: { state: string }) => c.state === "template");
     expect(chip.options.length).toBeLessThanOrEqual(24);
     expect(chip.options[0]).toMatchObject({ value: "none" });
     expect(chip.options.some((o: { value: string }) => o.value.startsWith("mtpl-inspiration"))).toBe(false);
@@ -448,7 +449,7 @@ describe("the Create feed's clip menu (VF-EDIT-04)", () => {
   test("Lock (Remove lock on a locked clip) is first, then Another take, Edit and make again, Open in Studio and How it was made; every other item is still there", async () => {
     const { adult } = await household();
     const page = await (await adult.client.get("/api/plugins/video/pages/create")).json() as { body: Array<Row> };
-    const feed = page.body[page.body.length - 1]!.children[0];
+    const feed = flatBody(page.body)[flatBody(page.body).length - 1]!.children[0];
     const labels = feed.actions.map((action: { label: string }) => action.label);
     expect(labels.slice(0, 7)).toEqual(["Remove lock", "Lock", "Another take", "Edit and make again", "Open in Studio", "How it was made", "Save as a template"]);
     expect(labels).toEqual(expect.arrayContaining(["Make it vertical", "Sharpen 2x", "Spatial sound", "Next shot", "Extend", "Colorize", "Hide or show again"]));
@@ -485,7 +486,7 @@ describe("the manifest of three pages", () => {
   test("the served My clips page is three tabs of day-grouped grids with a size slider; only All and Favorites carry the heart; no page links to a removed page", async () => {
     const { adult, teen } = await household();
     const page = await (await adult.client.get("/api/plugins/video/pages/clips")).json() as { body: Array<Row> };
-    const tabs = page.body[0]!;
+    const tabs = flatBody(page.body)[0]!;
     expect(tabs.type).toBe("tabs");
     expect(tabs.tabs.map((tab: Row) => tab.id)).toEqual(["all", "favorites", "uploaded"]);
     for (const tab of tabs.tabs as Row[]) {
@@ -506,7 +507,7 @@ describe("the manifest of three pages", () => {
     for (const file of ["studio", "voiceover", "swap", "talking-avatar"]) {
       const page = await (await adult.client.get(`/api/plugins/video/pages/${file}`)).json() as { body: Array<Row> };
       expect(PageNodeSchema.safeParse(page).success).toBe(true);
-      const stage = page.body.find((node) => node.type === "media_stage") as Row | undefined;
+      const stage = flatBody(page.body).find((node) => node.type === "media_stage") as Row | undefined;
       expect(stage).toBeDefined();
       expect((stage as { bind: { params: { scope: string } } }).bind.params.scope).toBe("stage");
       expect(stage).toHaveProperty("poll_while");
@@ -549,7 +550,7 @@ describe("TEMPLATE-02 pages: the Templates page shelves over the saved templates
     const { adult } = await household();
     const page = await (await adult.client.get("/api/plugins/video/pages/templates")).json() as { body: Array<{ row_actions?: unknown[] }> };
     expect(PageNodeSchema.safeParse(page).success).toBe(true);
-    for (const node of page.body) expect((node.row_actions ?? []).length).toBeLessThanOrEqual(3);
+    for (const node of flatBody(page.body)) expect((node.row_actions ?? []).length).toBeLessThanOrEqual(3);
     const rename = await adult.client.get("/api/plugins/video/pages/template-rename");
     expect(rename.status).toBe(200);
     expect(PageNodeSchema.safeParse(await rename.json()).success).toBe(true);

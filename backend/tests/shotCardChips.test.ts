@@ -6,6 +6,7 @@ import { getAppPage } from "@/lib/apps";
 import { composeShotPrompt } from "@/lib/media/shotCard";
 import { listFragments } from "@/lib/media/templates";
 import type { PersonRow } from "@/types";
+import { flatBody } from "./support/createPage";
 
 beforeEach(() => resetDb());
 
@@ -15,7 +16,7 @@ describe("Video shot card chips", () => {
     const page = getAppPage(row, "video", "create");
     expect(page.ok).toBe(true);
     if (!page.ok) return;
-    const bar = ((page.value as { body: Array<{ type: string; chips?: Array<{ state: string; label: string; group: string; icon: string; options: Array<{ value: string; label: string }> }> }> }).body).find((item) => item.type === "prompt_bar")!;
+    const bar = ((page.value as { body: Array<{ type: string; chips?: Array<{ state: string; label: string; group: string; icon: string; options: Array<{ value: string; label: string }> }> }> }).body.flatMap((n: any) => n.type === "split_view" ? [...n.aside, ...n.main] : [n]) as any[]).find((item) => item.type === "prompt_bar")!;
     const expected = { framing: ["Framing", 9], camera: ["Camera", 7], lens: ["Lens", 4], light: ["Light", 9], film_stock: ["Film stock", 6], look: ["Look", 8], grade: ["Grade", 7] } as const;
     for (const [group, count] of Object.entries(expected)) {
       const chip = bar.chips!.find((item) => item.state === `card_${group}`)!;
@@ -34,12 +35,12 @@ describe("Video shot card chips", () => {
     const page = getAppPage(row, "video", "create");
     expect(page.ok).toBe(true);
     if (!page.ok) return;
-    const bar = ((page.value as { body: Array<{ type: string; chips?: Array<{ state: string; icon?: string; icon_only?: boolean; options: Array<{ value: string; icon?: string }> }> }> }).body).find((item) => item.type === "prompt_bar")!;
+    const bar = ((page.value as { body: Array<{ type: string; chips?: Array<{ state: string; icon?: string; icon_only?: boolean; options: Array<{ value: string; icon?: string }> }> }> }).body.flatMap((n: any) => n.type === "split_view" ? [...n.aside, ...n.main] : [n]) as any[]).find((item) => item.type === "prompt_bar")!;
     const { iconNames } = await import("../../frontend/node_modules/@maipai/ui/src/icons");
     const registry = new Set<string>(iconNames);
     expect(bar.chips!.length).toBeLessThanOrEqual(16);
     for (const chip of bar.chips!) {
-      expect(chip.icon_only, chip.state).toBe(true);
+      if ((chip as { group?: string }).group !== "Advanced") expect(chip.icon_only, chip.state).toBe(true); // Advanced rows keep their names visible inside the popover
       expect(registry.has(chip.icon ?? ""), `${chip.state} icon ${chip.icon}`).toBe(true);
       for (const option of chip.options) if (option.icon) expect(registry.has(option.icon), `${chip.state}/${option.value}`).toBe(true);
     }
