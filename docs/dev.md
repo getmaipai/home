@@ -37872,3 +37872,13 @@ Home sends `PUT /stack/v1/storage/declared-folders` (owner `home`) at boot (retr
 `classDir`): `backups` and `received-backups` are kind `backups`, every other class is kind `data`. A class folder inside another declared folder of the same kind is dropped (the Stack takes at most 20 folders, and the first release sent 23 and was refused). No second list exists. A Stack
 that is down or too old for the route is skipped quietly; the next hourly check retries. The Stack measures them in the
 background and shows Home data and Home backups on its Overview drive bars; a folder its user cannot read shows as size unknown.
+
+### STORAGE-DECLARED-03: the Stack can read the backup folders
+
+`backups/`, `received-backups/` and `upgrade-backups/` are root-only, so the Stack (it runs as the console user) could not size them
+for the Overview drive bar ("size unknown, not readable"). `install.sh` now runs `grant_stack_read_backups` while it installs the Stack:
+on macOS one inherited ACL entry for the console user (`list, search, read` and their attribute reads, never write or delete); on Linux
+`setfacl` read-and-traverse (`rX`) plus the default ACL for new files. It only touches folders that exist, skips a folder that already
+has the entry, and changes no mode (the folders stay 0700 for everyone else). Folders created later (a new upgrade copy) inherit it, and
+the next install covers a backup folder that did not exist yet. `maipai-promote` and the engine-computer script create no backup
+folders, so they need nothing. Test: `scripts/installBackupRead.test.ts`.

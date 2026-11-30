@@ -2325,6 +2325,25 @@ sign_stack_binary() {
   return 0
 }
 
+# STORAGE-DECLARED-03: the backup folders are root-only, so the Stack (which runs as the console user) could not size them for its Overview.
+# Give that one user read-only access (list, search, read; no write, no delete) to each backup folder that exists, inherited by what
+# lands in them later. Idempotent: macOS skips a folder that already has the user's entry; Linux setfacl replaces the same entry.
+# Nobody else gains access, and the folders keep mode 0700.
+grant_stack_read_backups() {
+  local root="$1" os="$2" user="$3" dir
+  [ -n "$user" ] || return 0
+  for dir in "${MAIPAI_BACKUP_DIR:-${root}/backups}" "${root}/received-backups" "${root}/upgrade-backups"; do
+    [ -d "$dir" ] || continue
+    if [ "$os" = "linux" ]; then
+      setfacl -R -m "u:${user}:rX" "$dir" 2>/dev/null || log "Could not let the Stack read ${dir}; its Overview will show that folder as size unknown."
+      setfacl -R -d -m "u:${user}:rX" "$dir" 2>/dev/null || true
+    else
+      if ls -led "$dir" 2>/dev/null | grep -q "user:${user} allow .*directory_inherit"; then continue; fi
+      chmod -R +a "${user} allow list,search,readattr,readextattr,readsecurity,read,file_inherit,directory_inherit" "$dir" 2>/dev/null || log "Could not let the Stack read ${dir}; its Overview will show that folder as size unknown."
+    fi
+  done
+}
+
 install_stack_service() {
   local install_root="$1" bun_bin="$2" os="$3" arch="$4" dry_run="$5"
   local stack_dir="${install_root}/stack"
@@ -2374,6 +2393,7 @@ install_stack_service() {
   mkdir -p "$stack_data_dir" || { log "Could not create ${stack_data_dir}. The MaiPai Stack is required; installation cannot continue."; return 1; }
   chmod 0700 "$stack_data_dir" || { log "Could not set ${stack_data_dir} owner-only. The MaiPai Stack is required; installation cannot continue."; return 1; }
   chown -R "$stack_user" "$stack_dir" || { log "Could not chown ${stack_dir} to ${stack_user}. The MaiPai Stack is required; installation cannot continue."; return 1; }
+  grant_stack_read_backups "$install_root" "$os" "$stack_user"
   echo "$stack_user" > "${stack_dir}/.user" || { log "Could not write ${stack_dir}/.user. The MaiPai Stack is required; installation cannot continue."; return 1; }
 
   local install_service_argv=() argv_line
