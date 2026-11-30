@@ -29,3 +29,14 @@ test("Image Create is a control column beside the results with a history filmstr
   expect(shelf.row_actions[2].action.call.fresh_confirm.action_label).toBe("Delete");
   expect(shelf.batch.actions[0]).toMatchObject({ label: "Delete", scope: "selected", variant: "destructive", action: { call: { target: "/api/plugins/image/actions/delete", args: { id: "{id}" } } } });
 });
+
+test("Create pages do not set aside_sheet: the panel composer docks itself on a phone (the kit refuses the pair)", async () => {
+  const { row } = await owner();
+  for (const app of ["image", "video"]) {
+    const page = getAppPage(row, app, "create");
+    expect(page.ok).toBe(true);
+    if (!page.ok) continue;
+    const split = all((page.value as { body: Node[] }).body).find((n) => n.type === "split_view")!;
+    expect(split.aside_sheet, app).toBeUndefined();
+  }
+});
