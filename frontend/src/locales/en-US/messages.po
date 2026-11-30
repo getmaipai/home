@@ -32045,6 +32045,11 @@ msgid "area.What is the hosted browser doing, and do you want to take over?"
 msgstr "What is the hosted browser doing, and do you want to take over?"
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2165
+msgid "area.What is using my disks?"
+msgstr "What is using my disks?"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/AssistantKeysSettings.tsx:85
 msgid "What it can do"
 msgstr "What it can do"
@@ -32293,7 +32298,7 @@ msgid "setting.reference.library_dir.help"
 msgstr "Where the household's offline knowledge archives live: a local folder, an external drive, or a NAS mount. Empty uses Home's own data folder. Moving this later moves the files and updates the library records."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2165
+#: src/lib/settingCopy.generated.ts:2166
 msgid "area.Where the Stack keeps its files, and how full each drive is."
 msgstr "Where the Stack keeps its files, and how full each drive is."
 
@@ -32353,12 +32358,12 @@ msgid "setting.robot.controls.help"
 msgstr "Which companions this robot may use: child controls allow child companions, teen controls child and teen, adult controls any. Only an admin sets it."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2167
+#: src/lib/settingCopy.generated.ts:2168
 msgid "area.Which features are on, and which model does each one use?"
 msgstr "Which features are on, and which model does each one use?"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2166
+#: src/lib/settingCopy.generated.ts:2167
 msgid "area.Which Homes and tools can use this Stack, and which proxy routes its web traffic can take?"
 msgstr "Which Homes and tools can use this Stack, and which proxy routes its web traffic can take?"
 
@@ -32403,7 +32408,7 @@ msgid "setting.generation.picture_quick_model.help"
 msgstr "Which model makes Quick pictures. ERNIE follows your words closely. FLUX.2 Klein also changes pictures and is the backup. If the one you pick is not on this computer, Quick uses the other."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2168
+#: src/lib/settingCopy.generated.ts:2169
 msgid "area.Which model terms have been accepted?"
 msgstr "Which model terms have been accepted?"
 
@@ -32443,7 +32448,7 @@ msgid "Who"
 msgstr "Who"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2169
+#: src/lib/settingCopy.generated.ts:2170
 msgid "area.Who can code"
 msgstr "Who can code"
 
@@ -33266,7 +33271,7 @@ msgid "Your current PIN or password is not right. Try again."
 msgstr "Your current PIN or password is not right. Try again."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2170
+#: src/lib/settingCopy.generated.ts:2171
 msgid "area.Your data"
 msgstr "Your data"
 
@@ -33592,7 +33597,7 @@ msgid "Yours"
 msgstr "Yours"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2171
+#: src/lib/settingCopy.generated.ts:2172
 msgid "area.Yours"
 msgstr "Yours"
 
