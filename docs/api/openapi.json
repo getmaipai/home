@@ -35108,6 +35108,15 @@
             "required": true,
             "name": "q",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "required": false,
+            "name": "profile",
+            "in": "query"
           }
         ],
         "responses": {
