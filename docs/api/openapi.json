@@ -118686,83 +118686,102 @@
                       "items": {
                         "type": "array",
                         "items": {
-                          "type": "object",
-                          "properties": {
-                            "media_id": {
-                              "type": "string",
-                              "pattern": "^media-[a-z0-9]{6,}$"
-                            },
-                            "added_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "position": {
-                              "type": "integer",
-                              "minimum": 0
-                            },
-                            "votes": {
-                              "type": "array",
-                              "items": {
-                                "type": "string",
-                                "pattern": "^person-[a-z0-9]{6,}$"
+                          "allOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "media_id": {
+                                  "type": "string",
+                                  "pattern": "^media-[a-z0-9]{6,}$"
+                                },
+                                "file_id": {
+                                  "type": "string",
+                                  "pattern": "^file-[a-z0-9]{6,}$",
+                                  "description": "IMAGE-COLLECTIONS-01. A household file (a Library picture) the entry points to instead of a media item. Image collections use it; every entry has a media_id or a file_id."
+                                },
+                                "added_at": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "position": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "votes": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "pattern": "^person-[a-z0-9]{6,}$"
+                                  },
+                                  "default": []
+                                },
+                                "added_by": {
+                                  "type": "string",
+                                  "pattern": "^person-[a-z0-9]{6,}$"
+                                },
+                                "status": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "want"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "watching"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "completed"
+                                      ]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "nullable": true,
+                                      "enum": [
+                                        null
+                                      ]
+                                    },
+                                    {
+                                      "nullable": true
+                                    }
+                                  ],
+                                  "default": null,
+                                  "description": "Watchlist only."
+                                }
                               },
-                              "default": []
+                              "required": [
+                                "added_at",
+                                "position"
+                              ],
+                              "additionalProperties": false
                             },
-                            "added_by": {
-                              "type": "string",
-                              "pattern": "^person-[a-z0-9]{6,}$"
-                            },
-                            "status": {
+                            {
                               "anyOf": [
                                 {
-                                  "type": "string",
-                                  "enum": [
-                                    "want"
-                                  ]
-                                },
-                                {
-                                  "type": "string",
-                                  "enum": [
-                                    "watching"
-                                  ]
-                                },
-                                {
-                                  "type": "string",
-                                  "enum": [
-                                    "completed"
-                                  ]
-                                },
-                                {
-                                  "type": "object",
-                                  "nullable": true,
-                                  "enum": [
-                                    null
-                                  ]
+                                  "nullable": true
                                 },
                                 {
                                   "nullable": true
                                 }
-                              ],
-                              "default": null,
-                              "description": "Watchlist only."
+                              ]
                             }
-                          },
-                          "required": [
-                            "media_id",
-                            "added_at",
-                            "position"
-                          ],
-                          "additionalProperties": false
+                          ]
                         }
                       },
                       "media_kind": {
                         "type": "string",
                         "enum": [
                           "music",
-                          "video"
+                          "video",
+                          "image"
                         ],
                         "default": "music",
-                        "description": "MEDIA-PARITY-02. What a playlist holds. A record without it is a music playlist."
+                        "description": "MEDIA-PARITY-02. What a playlist holds. A record without it is a music playlist. IMAGE-COLLECTIONS-01: image is a named collection of Library pictures, its entries carrying file_id."
                       },
                       "members": {
                         "type": "array",
@@ -118966,83 +118985,102 @@
                     "items": {
                       "type": "array",
                       "items": {
-                        "type": "object",
-                        "properties": {
-                          "media_id": {
-                            "type": "string",
-                            "pattern": "^media-[a-z0-9]{6,}$"
-                          },
-                          "added_at": {
-                            "type": "string",
-                            "format": "date-time"
-                          },
-                          "position": {
-                            "type": "integer",
-                            "minimum": 0
-                          },
-                          "votes": {
-                            "type": "array",
-                            "items": {
-                              "type": "string",
-                              "pattern": "^person-[a-z0-9]{6,}$"
+                        "allOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "media_id": {
+                                "type": "string",
+                                "pattern": "^media-[a-z0-9]{6,}$"
+                              },
+                              "file_id": {
+                                "type": "string",
+                                "pattern": "^file-[a-z0-9]{6,}$",
+                                "description": "IMAGE-COLLECTIONS-01. A household file (a Library picture) the entry points to instead of a media item. Image collections use it; every entry has a media_id or a file_id."
+                              },
+                              "added_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "position": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "votes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "^person-[a-z0-9]{6,}$"
+                                },
+                                "default": []
+                              },
+                              "added_by": {
+                                "type": "string",
+                                "pattern": "^person-[a-z0-9]{6,}$"
+                              },
+                              "status": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "want"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "watching"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "completed"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "nullable": true,
+                                    "enum": [
+                                      null
+                                    ]
+                                  },
+                                  {
+                                    "nullable": true
+                                  }
+                                ],
+                                "default": null,
+                                "description": "Watchlist only."
+                              }
                             },
-                            "default": []
+                            "required": [
+                              "added_at",
+                              "position"
+                            ],
+                            "additionalProperties": false
                           },
-                          "added_by": {
-                            "type": "string",
-                            "pattern": "^person-[a-z0-9]{6,}$"
-                          },
-                          "status": {
+                          {
                             "anyOf": [
                               {
-                                "type": "string",
-                                "enum": [
-                                  "want"
-                                ]
-                              },
-                              {
-                                "type": "string",
-                                "enum": [
-                                  "watching"
-                                ]
-                              },
-                              {
-                                "type": "string",
-                                "enum": [
-                                  "completed"
-                                ]
-                              },
-                              {
-                                "type": "object",
-                                "nullable": true,
-                                "enum": [
-                                  null
-                                ]
+                                "nullable": true
                               },
                               {
                                 "nullable": true
                               }
-                            ],
-                            "default": null,
-                            "description": "Watchlist only."
+                            ]
                           }
-                        },
-                        "required": [
-                          "media_id",
-                          "added_at",
-                          "position"
-                        ],
-                        "additionalProperties": false
+                        ]
                       }
                     },
                     "media_kind": {
                       "type": "string",
                       "enum": [
                         "music",
-                        "video"
+                        "video",
+                        "image"
                       ],
                       "default": "music",
-                      "description": "MEDIA-PARITY-02. What a playlist holds. A record without it is a music playlist."
+                      "description": "MEDIA-PARITY-02. What a playlist holds. A record without it is a music playlist. IMAGE-COLLECTIONS-01: image is a named collection of Library pictures, its entries carrying file_id."
                     },
                     "members": {
                       "type": "array",
@@ -119220,83 +119258,102 @@
                       "items": {
                         "type": "array",
                         "items": {
-                          "type": "object",
-                          "properties": {
-                            "media_id": {
-                              "type": "string",
-                              "pattern": "^media-[a-z0-9]{6,}$"
-                            },
-                            "added_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "position": {
-                              "type": "integer",
-                              "minimum": 0
-                            },
-                            "votes": {
-                              "type": "array",
-                              "items": {
-                                "type": "string",
-                                "pattern": "^person-[a-z0-9]{6,}$"
+                          "allOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "media_id": {
+                                  "type": "string",
+                                  "pattern": "^media-[a-z0-9]{6,}$"
+                                },
+                                "file_id": {
+                                  "type": "string",
+                                  "pattern": "^file-[a-z0-9]{6,}$",
+                                  "description": "IMAGE-COLLECTIONS-01. A household file (a Library picture) the entry points to instead of a media item. Image collections use it; every entry has a media_id or a file_id."
+                                },
+                                "added_at": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "position": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "votes": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "pattern": "^person-[a-z0-9]{6,}$"
+                                  },
+                                  "default": []
+                                },
+                                "added_by": {
+                                  "type": "string",
+                                  "pattern": "^person-[a-z0-9]{6,}$"
+                                },
+                                "status": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "want"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "watching"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "completed"
+                                      ]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "nullable": true,
+                                      "enum": [
+                                        null
+                                      ]
+                                    },
+                                    {
+                                      "nullable": true
+                                    }
+                                  ],
+                                  "default": null,
+                                  "description": "Watchlist only."
+                                }
                               },
-                              "default": []
+                              "required": [
+                                "added_at",
+                                "position"
+                              ],
+                              "additionalProperties": false
                             },
-                            "added_by": {
-                              "type": "string",
-                              "pattern": "^person-[a-z0-9]{6,}$"
-                            },
-                            "status": {
+                            {
                               "anyOf": [
                                 {
-                                  "type": "string",
-                                  "enum": [
-                                    "want"
-                                  ]
-                                },
-                                {
-                                  "type": "string",
-                                  "enum": [
-                                    "watching"
-                                  ]
-                                },
-                                {
-                                  "type": "string",
-                                  "enum": [
-                                    "completed"
-                                  ]
-                                },
-                                {
-                                  "type": "object",
-                                  "nullable": true,
-                                  "enum": [
-                                    null
-                                  ]
+                                  "nullable": true
                                 },
                                 {
                                   "nullable": true
                                 }
-                              ],
-                              "default": null,
-                              "description": "Watchlist only."
+                              ]
                             }
-                          },
-                          "required": [
-                            "media_id",
-                            "added_at",
-                            "position"
-                          ],
-                          "additionalProperties": false
+                          ]
                         }
                       },
                       "media_kind": {
                         "type": "string",
                         "enum": [
                           "music",
-                          "video"
+                          "video",
+                          "image"
                         ],
                         "default": "music",
-                        "description": "MEDIA-PARITY-02. What a playlist holds. A record without it is a music playlist."
+                        "description": "MEDIA-PARITY-02. What a playlist holds. A record without it is a music playlist. IMAGE-COLLECTIONS-01: image is a named collection of Library pictures, its entries carrying file_id."
                       },
                       "members": {
                         "type": "array",
@@ -119485,83 +119542,102 @@
                     "items": {
                       "type": "array",
                       "items": {
-                        "type": "object",
-                        "properties": {
-                          "media_id": {
-                            "type": "string",
-                            "pattern": "^media-[a-z0-9]{6,}$"
-                          },
-                          "added_at": {
-                            "type": "string",
-                            "format": "date-time"
-                          },
-                          "position": {
-                            "type": "integer",
-                            "minimum": 0
-                          },
-                          "votes": {
-                            "type": "array",
-                            "items": {
-                              "type": "string",
-                              "pattern": "^person-[a-z0-9]{6,}$"
+                        "allOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "media_id": {
+                                "type": "string",
+                                "pattern": "^media-[a-z0-9]{6,}$"
+                              },
+                              "file_id": {
+                                "type": "string",
+                                "pattern": "^file-[a-z0-9]{6,}$",
+                                "description": "IMAGE-COLLECTIONS-01. A household file (a Library picture) the entry points to instead of a media item. Image collections use it; every entry has a media_id or a file_id."
+                              },
+                              "added_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "position": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "votes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "^person-[a-z0-9]{6,}$"
+                                },
+                                "default": []
+                              },
+                              "added_by": {
+                                "type": "string",
+                                "pattern": "^person-[a-z0-9]{6,}$"
+                              },
+                              "status": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "want"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "watching"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "completed"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "nullable": true,
+                                    "enum": [
+                                      null
+                                    ]
+                                  },
+                                  {
+                                    "nullable": true
+                                  }
+                                ],
+                                "default": null,
+                                "description": "Watchlist only."
+                              }
                             },
-                            "default": []
+                            "required": [
+                              "added_at",
+                              "position"
+                            ],
+                            "additionalProperties": false
                           },
-                          "added_by": {
-                            "type": "string",
-                            "pattern": "^person-[a-z0-9]{6,}$"
-                          },
-                          "status": {
+                          {
                             "anyOf": [
                               {
-                                "type": "string",
-                                "enum": [
-                                  "want"
-                                ]
-                              },
-                              {
-                                "type": "string",
-                                "enum": [
-                                  "watching"
-                                ]
-                              },
-                              {
-                                "type": "string",
-                                "enum": [
-                                  "completed"
-                                ]
-                              },
-                              {
-                                "type": "object",
-                                "nullable": true,
-                                "enum": [
-                                  null
-                                ]
+                                "nullable": true
                               },
                               {
                                 "nullable": true
                               }
-                            ],
-                            "default": null,
-                            "description": "Watchlist only."
+                            ]
                           }
-                        },
-                        "required": [
-                          "media_id",
-                          "added_at",
-                          "position"
-                        ],
-                        "additionalProperties": false
+                        ]
                       }
                     },
                     "media_kind": {
                       "type": "string",
                       "enum": [
                         "music",
-                        "video"
+                        "video",
+                        "image"
                       ],
                       "default": "music",
-                      "description": "MEDIA-PARITY-02. What a playlist holds. A record without it is a music playlist."
+                      "description": "MEDIA-PARITY-02. What a playlist holds. A record without it is a music playlist. IMAGE-COLLECTIONS-01: image is a named collection of Library pictures, its entries carrying file_id."
                     },
                     "members": {
                       "type": "array",
@@ -119798,83 +119874,102 @@
                     "items": {
                       "type": "array",
                       "items": {
-                        "type": "object",
-                        "properties": {
-                          "media_id": {
-                            "type": "string",
-                            "pattern": "^media-[a-z0-9]{6,}$"
-                          },
-                          "added_at": {
-                            "type": "string",
-                            "format": "date-time"
-                          },
-                          "position": {
-                            "type": "integer",
-                            "minimum": 0
-                          },
-                          "votes": {
-                            "type": "array",
-                            "items": {
-                              "type": "string",
-                              "pattern": "^person-[a-z0-9]{6,}$"
+                        "allOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "media_id": {
+                                "type": "string",
+                                "pattern": "^media-[a-z0-9]{6,}$"
+                              },
+                              "file_id": {
+                                "type": "string",
+                                "pattern": "^file-[a-z0-9]{6,}$",
+                                "description": "IMAGE-COLLECTIONS-01. A household file (a Library picture) the entry points to instead of a media item. Image collections use it; every entry has a media_id or a file_id."
+                              },
+                              "added_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "position": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "votes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "^person-[a-z0-9]{6,}$"
+                                },
+                                "default": []
+                              },
+                              "added_by": {
+                                "type": "string",
+                                "pattern": "^person-[a-z0-9]{6,}$"
+                              },
+                              "status": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "want"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "watching"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "completed"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "nullable": true,
+                                    "enum": [
+                                      null
+                                    ]
+                                  },
+                                  {
+                                    "nullable": true
+                                  }
+                                ],
+                                "default": null,
+                                "description": "Watchlist only."
+                              }
                             },
-                            "default": []
+                            "required": [
+                              "added_at",
+                              "position"
+                            ],
+                            "additionalProperties": false
                           },
-                          "added_by": {
-                            "type": "string",
-                            "pattern": "^person-[a-z0-9]{6,}$"
-                          },
-                          "status": {
+                          {
                             "anyOf": [
                               {
-                                "type": "string",
-                                "enum": [
-                                  "want"
-                                ]
-                              },
-                              {
-                                "type": "string",
-                                "enum": [
-                                  "watching"
-                                ]
-                              },
-                              {
-                                "type": "string",
-                                "enum": [
-                                  "completed"
-                                ]
-                              },
-                              {
-                                "type": "object",
-                                "nullable": true,
-                                "enum": [
-                                  null
-                                ]
+                                "nullable": true
                               },
                               {
                                 "nullable": true
                               }
-                            ],
-                            "default": null,
-                            "description": "Watchlist only."
+                            ]
                           }
-                        },
-                        "required": [
-                          "media_id",
-                          "added_at",
-                          "position"
-                        ],
-                        "additionalProperties": false
+                        ]
                       }
                     },
                     "media_kind": {
                       "type": "string",
                       "enum": [
                         "music",
-                        "video"
+                        "video",
+                        "image"
                       ],
                       "default": "music",
-                      "description": "MEDIA-PARITY-02. What a playlist holds. A record without it is a music playlist."
+                      "description": "MEDIA-PARITY-02. What a playlist holds. A record without it is a music playlist. IMAGE-COLLECTIONS-01: image is a named collection of Library pictures, its entries carrying file_id."
                     },
                     "members": {
                       "type": "array",
@@ -120174,83 +120269,102 @@
                     "items": {
                       "type": "array",
                       "items": {
-                        "type": "object",
-                        "properties": {
-                          "media_id": {
-                            "type": "string",
-                            "pattern": "^media-[a-z0-9]{6,}$"
-                          },
-                          "added_at": {
-                            "type": "string",
-                            "format": "date-time"
-                          },
-                          "position": {
-                            "type": "integer",
-                            "minimum": 0
-                          },
-                          "votes": {
-                            "type": "array",
-                            "items": {
-                              "type": "string",
-                              "pattern": "^person-[a-z0-9]{6,}$"
+                        "allOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "media_id": {
+                                "type": "string",
+                                "pattern": "^media-[a-z0-9]{6,}$"
+                              },
+                              "file_id": {
+                                "type": "string",
+                                "pattern": "^file-[a-z0-9]{6,}$",
+                                "description": "IMAGE-COLLECTIONS-01. A household file (a Library picture) the entry points to instead of a media item. Image collections use it; every entry has a media_id or a file_id."
+                              },
+                              "added_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "position": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "votes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "^person-[a-z0-9]{6,}$"
+                                },
+                                "default": []
+                              },
+                              "added_by": {
+                                "type": "string",
+                                "pattern": "^person-[a-z0-9]{6,}$"
+                              },
+                              "status": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "want"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "watching"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "completed"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "nullable": true,
+                                    "enum": [
+                                      null
+                                    ]
+                                  },
+                                  {
+                                    "nullable": true
+                                  }
+                                ],
+                                "default": null,
+                                "description": "Watchlist only."
+                              }
                             },
-                            "default": []
+                            "required": [
+                              "added_at",
+                              "position"
+                            ],
+                            "additionalProperties": false
                           },
-                          "added_by": {
-                            "type": "string",
-                            "pattern": "^person-[a-z0-9]{6,}$"
-                          },
-                          "status": {
+                          {
                             "anyOf": [
                               {
-                                "type": "string",
-                                "enum": [
-                                  "want"
-                                ]
-                              },
-                              {
-                                "type": "string",
-                                "enum": [
-                                  "watching"
-                                ]
-                              },
-                              {
-                                "type": "string",
-                                "enum": [
-                                  "completed"
-                                ]
-                              },
-                              {
-                                "type": "object",
-                                "nullable": true,
-                                "enum": [
-                                  null
-                                ]
+                                "nullable": true
                               },
                               {
                                 "nullable": true
                               }
-                            ],
-                            "default": null,
-                            "description": "Watchlist only."
+                            ]
                           }
-                        },
-                        "required": [
-                          "media_id",
-                          "added_at",
-                          "position"
-                        ],
-                        "additionalProperties": false
+                        ]
                       }
                     },
                     "media_kind": {
                       "type": "string",
                       "enum": [
                         "music",
-                        "video"
+                        "video",
+                        "image"
                       ],
                       "default": "music",
-                      "description": "MEDIA-PARITY-02. What a playlist holds. A record without it is a music playlist."
+                      "description": "MEDIA-PARITY-02. What a playlist holds. A record without it is a music playlist. IMAGE-COLLECTIONS-01: image is a named collection of Library pictures, its entries carrying file_id."
                     },
                     "members": {
                       "type": "array",
@@ -120467,83 +120581,102 @@
                     "items": {
                       "type": "array",
                       "items": {
-                        "type": "object",
-                        "properties": {
-                          "media_id": {
-                            "type": "string",
-                            "pattern": "^media-[a-z0-9]{6,}$"
-                          },
-                          "added_at": {
-                            "type": "string",
-                            "format": "date-time"
-                          },
-                          "position": {
-                            "type": "integer",
-                            "minimum": 0
-                          },
-                          "votes": {
-                            "type": "array",
-                            "items": {
-                              "type": "string",
-                              "pattern": "^person-[a-z0-9]{6,}$"
+                        "allOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "media_id": {
+                                "type": "string",
+                                "pattern": "^media-[a-z0-9]{6,}$"
+                              },
+                              "file_id": {
+                                "type": "string",
+                                "pattern": "^file-[a-z0-9]{6,}$",
+                                "description": "IMAGE-COLLECTIONS-01. A household file (a Library picture) the entry points to instead of a media item. Image collections use it; every entry has a media_id or a file_id."
+                              },
+                              "added_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "position": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "votes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "^person-[a-z0-9]{6,}$"
+                                },
+                                "default": []
+                              },
+                              "added_by": {
+                                "type": "string",
+                                "pattern": "^person-[a-z0-9]{6,}$"
+                              },
+                              "status": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "want"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "watching"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "completed"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "nullable": true,
+                                    "enum": [
+                                      null
+                                    ]
+                                  },
+                                  {
+                                    "nullable": true
+                                  }
+                                ],
+                                "default": null,
+                                "description": "Watchlist only."
+                              }
                             },
-                            "default": []
+                            "required": [
+                              "added_at",
+                              "position"
+                            ],
+                            "additionalProperties": false
                           },
-                          "added_by": {
-                            "type": "string",
-                            "pattern": "^person-[a-z0-9]{6,}$"
-                          },
-                          "status": {
+                          {
                             "anyOf": [
                               {
-                                "type": "string",
-                                "enum": [
-                                  "want"
-                                ]
-                              },
-                              {
-                                "type": "string",
-                                "enum": [
-                                  "watching"
-                                ]
-                              },
-                              {
-                                "type": "string",
-                                "enum": [
-                                  "completed"
-                                ]
-                              },
-                              {
-                                "type": "object",
-                                "nullable": true,
-                                "enum": [
-                                  null
-                                ]
+                                "nullable": true
                               },
                               {
                                 "nullable": true
                               }
-                            ],
-                            "default": null,
-                            "description": "Watchlist only."
+                            ]
                           }
-                        },
-                        "required": [
-                          "media_id",
-                          "added_at",
-                          "position"
-                        ],
-                        "additionalProperties": false
+                        ]
                       }
                     },
                     "media_kind": {
                       "type": "string",
                       "enum": [
                         "music",
-                        "video"
+                        "video",
+                        "image"
                       ],
                       "default": "music",
-                      "description": "MEDIA-PARITY-02. What a playlist holds. A record without it is a music playlist."
+                      "description": "MEDIA-PARITY-02. What a playlist holds. A record without it is a music playlist. IMAGE-COLLECTIONS-01: image is a named collection of Library pictures, its entries carrying file_id."
                     },
                     "members": {
                       "type": "array",
@@ -120749,83 +120882,102 @@
                     "items": {
                       "type": "array",
                       "items": {
-                        "type": "object",
-                        "properties": {
-                          "media_id": {
-                            "type": "string",
-                            "pattern": "^media-[a-z0-9]{6,}$"
-                          },
-                          "added_at": {
-                            "type": "string",
-                            "format": "date-time"
-                          },
-                          "position": {
-                            "type": "integer",
-                            "minimum": 0
-                          },
-                          "votes": {
-                            "type": "array",
-                            "items": {
-                              "type": "string",
-                              "pattern": "^person-[a-z0-9]{6,}$"
+                        "allOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "media_id": {
+                                "type": "string",
+                                "pattern": "^media-[a-z0-9]{6,}$"
+                              },
+                              "file_id": {
+                                "type": "string",
+                                "pattern": "^file-[a-z0-9]{6,}$",
+                                "description": "IMAGE-COLLECTIONS-01. A household file (a Library picture) the entry points to instead of a media item. Image collections use it; every entry has a media_id or a file_id."
+                              },
+                              "added_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "position": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "votes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "^person-[a-z0-9]{6,}$"
+                                },
+                                "default": []
+                              },
+                              "added_by": {
+                                "type": "string",
+                                "pattern": "^person-[a-z0-9]{6,}$"
+                              },
+                              "status": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "want"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "watching"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "completed"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "nullable": true,
+                                    "enum": [
+                                      null
+                                    ]
+                                  },
+                                  {
+                                    "nullable": true
+                                  }
+                                ],
+                                "default": null,
+                                "description": "Watchlist only."
+                              }
                             },
-                            "default": []
+                            "required": [
+                              "added_at",
+                              "position"
+                            ],
+                            "additionalProperties": false
                           },
-                          "added_by": {
-                            "type": "string",
-                            "pattern": "^person-[a-z0-9]{6,}$"
-                          },
-                          "status": {
+                          {
                             "anyOf": [
                               {
-                                "type": "string",
-                                "enum": [
-                                  "want"
-                                ]
-                              },
-                              {
-                                "type": "string",
-                                "enum": [
-                                  "watching"
-                                ]
-                              },
-                              {
-                                "type": "string",
-                                "enum": [
-                                  "completed"
-                                ]
-                              },
-                              {
-                                "type": "object",
-                                "nullable": true,
-                                "enum": [
-                                  null
-                                ]
+                                "nullable": true
                               },
                               {
                                 "nullable": true
                               }
-                            ],
-                            "default": null,
-                            "description": "Watchlist only."
+                            ]
                           }
-                        },
-                        "required": [
-                          "media_id",
-                          "added_at",
-                          "position"
-                        ],
-                        "additionalProperties": false
+                        ]
                       }
                     },
                     "media_kind": {
                       "type": "string",
                       "enum": [
                         "music",
-                        "video"
+                        "video",
+                        "image"
                       ],
                       "default": "music",
-                      "description": "MEDIA-PARITY-02. What a playlist holds. A record without it is a music playlist."
+                      "description": "MEDIA-PARITY-02. What a playlist holds. A record without it is a music playlist. IMAGE-COLLECTIONS-01: image is a named collection of Library pictures, its entries carrying file_id."
                     },
                     "members": {
                       "type": "array",
