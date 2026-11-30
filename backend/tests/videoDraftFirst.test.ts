@@ -54,3 +54,16 @@ describe("Make this one better", () => {
     expect(page).not.toMatch(/\b(ltx|wan|credits?|dollars?)\b|\$\d/i);
   });
 });
+
+describe("every entry point can ask for a draft and then make that take better", () => {
+  const manifest = (name: string) => JSON.parse(readFileSync(join(PACKAGES_DIR, name, "manifest.json"), "utf8"));
+  test("chat: generate_video takes an optional draft flag, edit_video takes change make_it_better", () => {
+    expect(JSON.stringify(manifest("generate_video"))).toContain('"draft"');
+    expect(JSON.stringify(manifest("edit_video"))).toContain('"make_it_better"');
+  });
+  // The shot row already holds the kit's three-button maximum, so Film maker's button waits for a layout decision; the action and the row's can_better flag are in.
+  test("film maker: the film-better action exists (route registered from FILM_PAGE_ACTIONS)", async () => {
+    const { FILM_PAGE_ACTIONS } = await import("../src/lib/films/pageFilm");
+    expect(FILM_PAGE_ACTIONS).toContain("film-better");
+  });
+});

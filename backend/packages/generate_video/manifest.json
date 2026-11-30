@@ -106,6 +106,10 @@
           "max"
         ]
       },
+      "draft": {
+        "type": "boolean",
+        "description": "True when the person wants a quick draft first, to improve later with make_it_better. Ignored when they asked for a quality level."
+      },
       "styles": {
         "type": "array",
         "maxItems": 2,

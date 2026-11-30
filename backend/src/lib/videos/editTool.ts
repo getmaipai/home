@@ -11,6 +11,7 @@ import { z } from "zod";
 import type { PersonRow } from "@/types";
 import type { ToolExecutionOutcome } from "@/lib/turnMachine/contract";
 import { outcomeOf } from "@/lib/turnContext";
+import { makeThisOneBetter, defaultBetterDeps } from "./draftFirst";
 import { MAX_NEEDS_ADMIN_LINE, jobTier, tierArgument, holdsMax } from "@/lib/tiers";
 import { LTX25_MAX_MODEL, etaWords, ltx25MaxPictureReady, ltx25MaxReady, ltx25PictureReady, makerOfModel } from "./quality";
 import sharp from "sharp";
@@ -59,7 +60,7 @@ const ids = <T extends { id: string }>(list: readonly T[]) => list.map((item) =>
 
 export const editVideoArgs = z.object({
   clip: z.string().trim().min(1).max(80).optional(),
-  change: z.enum(["another_take", "remix", "make_it_max", "trim", "join", "film", "mix", "cut_to_beat", "reframe", "grade", "film_look", "letterbox", "speed", "captions", "title_card", "credits", "effect", "upscale", "remove_background", "spatial_sound", "restyle", "continue", "extend", "retake", "swap"]),
+  change: z.enum(["another_take", "remix", "make_it_max", "make_it_better", "trim", "join", "film", "mix", "cut_to_beat", "reframe", "grade", "film_look", "letterbox", "speed", "captions", "title_card", "credits", "effect", "upscale", "remove_background", "spatial_sound", "restyle", "continue", "extend", "retake", "swap"]),
   cast: z.array(z.string().trim().min(1).max(80)).max(6).optional(),
   restyle: z.enum(["colorize"]).optional(),
   words: z.string().trim().max(600).optional(),
@@ -303,6 +304,15 @@ export async function runEditVideo(input: RunEditVideoInput): Promise<ToolExecut
   if (!source) return refused(callId, args, NO_CLIP_LINE, "no_clip");
   // ADULT-LOCK-02 (design 3.7): a locked source needs an unlock first; nothing starts and nothing of it is named.
   if (videoJobLockState(actor, source) !== "open") return refused(callId, args, LOCKED_START_LINE, "locked");
+
+  // DRAFT-FIRST-01: "make this one better" on that exact take: a same-seed re-render when the Stack has proven one, else the clearer step on the file. One plain line says which.
+  if (value.change === "make_it_better") {
+    if (laneOf(audience) !== "adult") return refused(callId, args, MINOR_MAKE_LINE, "minor");
+    if (source.kind === "edit") return refused(callId, args, WHAT_TO_CHANGE_LINE, "nothing_to_change");
+    const made = await makeThisOneBetter(actor, source, defaultBetterDeps(actor));
+    if (!made.ok) return refused(callId, args, made.error, made.code);
+    return outcomeOf({ callId, packageId, status: "succeeded", via: "tool_call", args, durationMs: 0, result: { reply: { text: `${made.line} It is being made now and appears below your reply when it is ready. Tell the person in one short sentence: ${made.line}` }, data: { videoJobId: made.id }, actions: [] } });
+  }
 
   const body: MakeVideoBody = bodyOfVideoJob(source);
   // VIDEO-LORA-10: names the person said (never an id) become the records they may use; a locked or unknown style stops the edit with one plain line, and a clip
