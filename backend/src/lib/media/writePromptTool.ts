@@ -7,9 +7,6 @@ import { z } from "zod";
 import type { ToolSpec } from "@/lib/llm";
 import { outcomeOf, type ToolExecutionOutcome } from "@/lib/turnContext";
 import type { PersonRow } from "@/types";
-import { listCast } from "@/lib/cast";
-import { speakerAgeBand } from "@/lib/ageBand";
-import { writeFor } from "@/lib/media/writeFor";
 
 export const WRITE_PROMPT_TOOL_ID = "write_prompt";
 
@@ -55,6 +52,8 @@ export async function runWritePromptTool(actor: PersonRow, raw: Record<string, u
   if (!parsed.success) return failed(callId, safeArgs, "I could not write that prompt. Tell me again what to make.");
   const input = parsed.data;
   try {
+    // Loaded here, not at the top: this file is imported by the tool registry (projects/tool.ts), and the cast and picture-door modules would close an import cycle through plugins.ts.
+    const [{ listCast }, { speakerAgeBand }, { writeFor }] = await Promise.all([import("@/lib/cast"), import("@/lib/ageBand"), import("@/lib/media/writeFor")]);
     const entries = listCast(actor, speakerAgeBand(actor, new Date()));
     const byName = (name: string) => entries.find((e) => e.name.toLowerCase() === name.toLowerCase());
     const wanted = [...(input.cast ?? []), ...(input.place ? [input.place] : [])];
