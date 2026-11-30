@@ -23,7 +23,7 @@ test("each admin override write leaves exactly one row with a scope and no perso
     ["household", "content.ceiling", "PG", "household"],
     [`person:${teen.id}`, "content.unrated.news", "yes", "person"],
     [`person:${teen.id}`, "access.thinking", true, "person"],
-    [`person:${teen.id}`, "access.tier.max", ["image"], "person"],
+    [`person:${teen.id}`, "access.tier.max", ["pictures"], "person"],
   ];
   for (const [scope, key, value, expected] of writes) {
     const before = listSettingsChanges(1000).length;

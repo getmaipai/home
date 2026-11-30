@@ -4,9 +4,12 @@ import { eq } from "drizzle-orm";
 import { TestClient } from "./client";
 import { resetDb } from "./reset-db";
 import { db } from "@/db";
-import { people } from "@/db/schema";
+import { people, packageInstalls } from "@/db/schema";
+import { invalidatePass } from "@/lib/filter/pass";
 import { createHost, __setPackageFetchForTests } from "@/lib/packageHost";
 import { runPlugin } from "@/lib/plugins";
+import { invalidateManifestStats } from "@/lib/manifestStat";
+import { __resetPackageCachesForTests } from "@/lib/plugins";
 import { __resetDenoHostForTests } from "@/lib/denoHost";
 import { __resetRateLimiterForTests, __setRateLimiterClockForTests } from "@/lib/rateLimiter";
 import { __resetPackageCacheForTests, __clearPackageCacheDirForTests } from "@/lib/packageCache";
@@ -112,7 +115,7 @@ describe("minor search path", () => {
     try {
       const child = { ...actor, role: "child" as const };
       const input = id === "book-lookup" ? { query: "The Hobbit" } : { place: "Central Park" };
-      expect(await runPlugin(id, child, input)).toMatchObject({ ok: false, status: 403 });
+      expect(await runPlugin(id, child, input)).toMatchObject({ ok: false, status: 404 });
       expect(fetches).toBe(0);
     } finally { __setPackageFetchForTests(null); }
   });

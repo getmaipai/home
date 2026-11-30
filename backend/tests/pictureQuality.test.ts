@@ -25,6 +25,8 @@ import { TestClient } from "./client";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { people as peopleTable } from "@/db/schema";
+import { fakeLoraStack } from "./helpers/fakeLoraStack";
+import { loraRecord } from "./fixtures/lora";
 
 let people: BenchPeople;
 let fake: FakeImageStack;
@@ -48,6 +50,8 @@ beforeEach(() => {
   setHouseholdSettingValue("chat.model_id", "qwen3-8b-instruct-q4-k-m");
   fake = installFakeImageStack();
   fake.loras = [...TEST_LORAS, removedLora("lora-cccccccccccccccc", "Technicolor", "z-image-turbo")];
+  fakeLoraStack().put(loraRecord("person-adminaaa", { id: "lora-cccccccccccccccc", name: "Technicolor", media: "picture", base_model: "z-image-turbo" as never, availability: { who: "adults", people: [] } }));
+  fakeLoraStack().sync();
   engine();
 });
 afterEach(() => {
@@ -165,11 +169,14 @@ describe("the chat tool", () => {
     expect(fake.submitted).toHaveLength(0);
   });
 
-  test("a style made for Klein is refused the same way", async () => {
-    fake.loras = [...fake.loras, removedLora("lora-dddddddddddddddd", "Chunky", "flux2-klein-4b")];
+  test("a style whose old maker cannot be identified is used as an ordinary style", async () => {
+    fakeLoraStack().put(loraRecord("person-adminaaa", { id: "lora-dddddddddddddddd", name: "Chunky", media: "picture", base_model: "unknown", availability: { who: "adults", people: [] } }));
+    fakeLoraStack().sync();
     const told = await run({ style: "chunky" });
-    expect(told).toContain("no longer on this computer");
-    expect(fake.submitted).toHaveLength(0);
+    expect(told).not.toMatch(/klein|flux|ernie|z-image/i);
+    await until(() => fake.jobs.length > 0);
+    expect(fake.submitted).toHaveLength(1);
+    expect(fake.submitted[0]!.loras).toEqual([{ id: "lora-dddddddddddddddd", scale: 1 }]);
   });
 
 });
@@ -211,7 +218,9 @@ describe("the card and its switch", () => {
 });
 
 test("a style the person may use is listed with its maker (the adapters read stays as it was)", async () => {
-  expect((await adaptersFor(["all-ages"])).map((a) => a.base_model).sort()).toEqual(["minimax-h3-image", "z-image-turbo"]);
+  fakeLoraStack().put(loraRecord("person-adminaaa", { id: "lora-zzzzzzzzzzzzzzzz", name: "Legacy Z Style", media: "picture", availability: { who: "adults", people: [] } }));
+  fakeLoraStack().sync();
+  expect((await adaptersFor(["all-ages"])).map((a) => a.base_model).sort()).toEqual(["minimax-h3-image", "wan2.2-ti2v-5b", "z-image-turbo"]);
 });
 
 describe("typicalWait", () => {

@@ -47,7 +47,7 @@ describe("install with a choice of components", () => {
     await settle();
     expect(pulls).toContain(klein[0]!);
     expect(pulls).not.toContain(disk.rows.find((row) => row.id === "image-tools")!.model_ids[0]!);
-    expect(pulls).not.toContain(disk.rows.find((row) => row.id === "voice-better")!.model_ids[0]!);
+    for (const modelId of disk.rows.find((row) => row.feature === "voice")?.model_ids ?? []) expect(pulls).not.toContain(modelId);
     expect(pulls).toContain(disk.rows.find((row) => row.id === "chat")!.model_ids[0]!);
     const saved = getInstallSelection()!;
     expect(saved).toContain("pictures");

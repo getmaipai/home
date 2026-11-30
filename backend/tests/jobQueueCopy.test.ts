@@ -95,7 +95,7 @@ test("tier admission copy is exact for adults and children", () => {
 
 test("a video waiting for memory with nothing ahead says why, never \"You are next\"", async () => {
   const { phaseLabel } = await import("@/routes/videos");
-  const waiting = { state: "running", phase: "waiting for memory", position: 1, riseReason: undefined, estimateSeconds: 1 } as never;
+  const waiting = { state: "running", phase: "waiting for memory", request: {}, position: 1, riseReason: undefined, estimateSeconds: 1 } as never;
   const adult = phaseLabel(waiting, "adult");
   expect(adult).toBe(JOB_QUEUE_COPY.memory_elsewhere.adult);
   expect(adult).not.toContain("You are next");
@@ -125,8 +125,8 @@ plainTest("MAX-LIVE-02: the Stack's 'Paused while chat is working' reaches a per
 test("a Max clip the Stack holds says why, on the card and the Create stage, with no resource words", async () => {
   const { phaseLabel } = await import("@/routes/videos");
   const { videoWaitLine } = await import("@/lib/videos/waitLine");
-  const computer = { state: "running", phase: "waiting for the computer", position: null, riseReason: undefined, estimateSeconds: null } as never;
-  const running = { state: "running", phase: "waiting for running jobs", position: null, riseReason: undefined, estimateSeconds: null } as never;
+  const computer = { state: "running", phase: "waiting for the computer", request: {}, position: null, riseReason: undefined, estimateSeconds: null } as never;
+  const running = { state: "running", phase: "waiting for running jobs", request: {}, position: null, riseReason: undefined, estimateSeconds: null } as never;
   expect(phaseLabel(computer, "adult")).toBe(JOB_QUEUE_COPY.max_hold.adult);
   expect(phaseLabel(computer, "child")).toBe(JOB_QUEUE_COPY.max_hold.child);
   expect(phaseLabel(running, "adult")).toBe("Max starts when the jobs ahead finish. New jobs wait behind it.");

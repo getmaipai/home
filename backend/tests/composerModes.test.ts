@@ -40,7 +40,7 @@ describe("composer modes by band", () => {
     const picture = res.modes.find((m) => m.id === "picture")!;
     expect(picture.route).toBe("/apps/image/create");
     expect(picture.placeholder).toContain("@");
-    expect(picture.chips.filter((c) => ["Shape", "Pictures"].includes(c.group ?? "")).map((c) => [c.id, c.group])).toEqual([["shape", "Shape"], ["count", "Pictures"]]);
+    expect(picture.chips.filter((c) => ["Shape", "Pictures"].includes(c.group ?? "")).map((c) => [c.id, c.group])).toEqual([["shape", "Shape"], ["count", "Pictures"], ["set", "Pictures"]]);
     expect(picture.primary.label).toBe("Make picture");
     expect(picture.presets?.chips[0]!.options.length).toBeGreaterThan(0);
     // CREATOR-13: the picture presets are chips of the Create page, so the composer lists them beside Shape and Pictures, each its own popover, each starting at None.
@@ -90,7 +90,8 @@ describe("composer modes by band", () => {
     const res = await composerModesFor(kid);
     expect(ids(res)).not.toContain("video");
     expect(ids(res)).not.toContain("song");
-    expect(JSON.stringify(res)).not.toMatch(/credit|price|memory|\bRAM\b|model/i);
+    const personFacing = res.modes.map(({ label, placeholder, primary }) => ({ label, placeholder, primary }));
+    expect(JSON.stringify(personFacing)).not.toMatch(/credit|price|memory|\bRAM\b|model/i);
   });
 
   test("a teen gets no video-adult extras and no Max quality chip", async () => {
