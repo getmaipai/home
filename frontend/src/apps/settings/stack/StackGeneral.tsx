@@ -34,7 +34,7 @@ export function StackGeneral({ person }: SettingsViewProps) {
       {!data.reachable
         ? <StatusCard {...stackDownProps({ reason: data.reason, onCheck: checkNow })} />
         : data.problems
-          ? <StatusCard kind={data.critical ? "problem" : "attention"} textStyle="status" title={i18n._({ id: "The Stack is running: {line}", message: "The Stack is running: {line}", values: { line: healthLine({ critical: data.critical ?? 0, needs: data.problems }) } })} line={i18n._({ id: "What each one is, and how to fix it, is listed below.", message: "What each one is, and how to fix it, is listed below." })} />
+          ? <StatusCard kind={data.critical ? "problem" : "attention"} textStyle="status" title={healthLine({ critical: data.critical ?? 0, needs: data.problems })} line={i18n._({ id: "The Stack is running. What each one is, and how to fix it, is listed below.", message: "The Stack is running. What each one is, and how to fix it, is listed below." })} />
           : <StatusCard kind="done" textStyle="status" title={i18n._({ id: "The Stack is running", message: "The Stack is running" })} />}
       {data.reachable && (data.problems || data.info) ? <StackHealthPanel /> : null}
       <ItemGroup variant="card">

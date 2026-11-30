@@ -133,8 +133,8 @@ describe("General", () => {
       { code: "os-updates.available", severity: "info", title: "7 operating system updates are waiting", text: "None are security fixes.", cause: "Found by the update check.", since: "2026-11-29T09:00:00.000Z", snoozable: true },
     ];
     const view = open(makePerson("owner"), "/settings/stack", { stackGeneral: { where: "another_computer", reachable: true, version: "0.4.2", problems: 2, critical: 1, info: 1, reason: null }, stackHealth: health });
-    expect(await view.findByText("The Stack is running: 1 critical, 1 to look at")).toBeTruthy();
-    expect(view.getByText("The Stack is running: 1 critical, 1 to look at").closest("section")!.querySelector("svg")).not.toBeNull();
+    expect(await view.findByText("1 critical, 1 to look at")).toBeTruthy();
+    expect(view.getByText("1 critical, 1 to look at").closest("section")!.querySelector("svg")).not.toBeNull();
     const needs = await view.findByTestId("health-needs");
     expect(Array.from(needs.querySelectorAll("li")).map((li) => li.getAttribute("data-severity"))).toEqual(["critical", "warning"]);
     expect(within(needs).getByText("Critical")).toBeTruthy();
