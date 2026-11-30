@@ -25,6 +25,17 @@
       },
       "row_actions": [
         {
+          "icon": "folder-plus",
+          "label": "Add to collection",
+          "action": {
+            "call": {
+              "target": "/api/plugins/image/collections/add",
+              "args": { "file_id": "{id}" },
+              "success_label": "Added to your collection"
+            }
+          }
+        },
+        {
           "icon": "pencil",
           "label": "Edit",
           "action": {

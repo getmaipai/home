@@ -1,18 +1,37 @@
 {
   "type": "page",
-  "id": "image-collections",
+  "id": "collections",
   "title": "Collections",
   "body": [
     {
-      "type": "empty_state",
-      "icon": "folder",
-      "text": "Group pictures into named collections, like a trip or a project.",
-      "action": {
-        "navigate": {
-          "to": "/apps/image/create"
+      "type": "media_shelf",
+      "heading": "Start a collection",
+      "bind": { "source": "package", "path": "library", "params": { "scope": "new-collection" } },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{channel}",
+      "item_media_field": "thumbnail",
+      "aspect": "square",
+      "on_select": {
+        "call": {
+          "target": "/api/plugins/image/collections/new",
+          "args": {},
+          "then": { "navigate": { "to": "/apps/image/collection", "state": { "id": "{id}" } } }
         }
-      },
-      "action_label": "Make a picture"
+      }
+    },
+    {
+      "type": "media_shelf",
+      "heading": "Your collections",
+      "bind": { "source": "package", "path": "library", "params": { "scope": "collections" } },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{channel}",
+      "item_media_field": "thumbnail",
+      "aspect": "square",
+      "layout": "grid",
+      "on_select": { "navigate": { "to": "/apps/image/collection", "state": { "id": "{id}" } } },
+      "empty_state": { "type": "empty_state", "icon": "folder", "text": "Group pictures into named collections, like a trip or a project. Start with New collection above." }
     }
   ]
 }

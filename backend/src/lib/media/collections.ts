@@ -53,7 +53,7 @@ export function saveFilterRules(collection: MediaCollection, rules: object): Med
   return save(collection.id, { rules: JSON.stringify(rules) });
 }
 
-export function createCollection(personId: string, kind: (typeof MADE_KINDS)[number], title: string, mediaKind: "music" | "video" = "music"): MediaCollection {
+export function createCollection(personId: string, kind: (typeof MADE_KINDS)[number], title: string, mediaKind: "music" | "video" | "image" = "music"): MediaCollection {
   const id = newMediaCollectionId();
   db.insert(mediaCollections).values({ id, personId, kind, mediaKind, title: title.trim() || "Untitled", createdAt: new Date().toISOString(), hlc: nextHlc(), provenance: `person:${personId}` }).run();
   return collectionFromRow(db.select().from(mediaCollections).where(eq(mediaCollections.id, id)).get()!);

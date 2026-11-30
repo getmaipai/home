@@ -25,6 +25,7 @@ import "@/lib/media/radioRecordings"; // adds the Recordings scope to Music's ex
 import { showSaveRows } from "@/lib/media/podcastParity";
 import { getProgress, getProgressMany, percentOf } from "@/lib/media/progress";
 import { videoPlaylistRoutes } from "./videoPlaylists";
+import { imageCollections } from "@/lib/images/collections";
 import { changeVideoPlaylistMembers, videoPlaylistFor } from "@/lib/videos/playlists";
 import { podcastRoutes, podcastDirectoryRows, podcastDiscoveryRows, podcastShowRows, followedIdFor, podcastShowMakeRows, podcastShowEpisodeRows, podcastShowSeasonRows, podcastTranscriptRows } from "./podcastApp";
 import { radioRoutes, radioDirectoryRows, radioSavedRows, radioStationRow, radioCountryRows, radioGenreRows } from "./radioApp";
@@ -707,7 +708,26 @@ export const mediaAppRoutes: ReadonlyArray<{ id: MediaAppId; routes: ReturnType<
  */
 export function createImageAppRoutes() {
   const routes = apiRouter();
-  gateMediaApp(routes, "image", ["/actions/make", "/actions/op", "/actions/op-apply", "/actions/studio-run", "/actions/studio-comment", "/actions/studio-apply", "/actions/studio-markup", "/actions/studio-reference", "/actions/favorite", "/actions/save-to-cast", "/actions/cancel", "/actions/retry", "/actions/delete"]);
+  gateMediaApp(routes, "image", ["/data/*", "/actions/make", "/actions/op", "/actions/op-apply", "/actions/studio-run", "/actions/studio-comment", "/actions/studio-apply", "/actions/studio-markup", "/actions/studio-reference", "/actions/favorite", "/actions/save-to-cast", "/actions/cancel", "/actions/retry", "/actions/delete"]);
+  routes.post("/data/:dataId", requireAuth, async (c, next) => {
+    const person = c.get("person");
+    if (!appRouteAllowed(person, "image", "data", c.req.param("dataId"), undefined, "open")) return next();
+    if (c.req.param("dataId") !== "library") return next();
+    const body = await jsonBody(c); const scope = typeof body.scope === "string" ? body.scope : "";
+    const collections = imageCollections(person);
+    const tile = (collection: (typeof collections)[number]) => ({ id: collection.id, title: collection.title, channel: `${collection.items.length} ${collection.items.length === 1 ? "picture" : "pictures"}`, thumbnail: collection.cover_file_id ? `/api/files/${collection.cover_file_id}/thumb?w=320` : collection.items[0]?.file_id ? `/api/files/${collection.items[0].file_id}/thumb?w=320` : null });
+    if (scope === "new-collection") return c.json([{ id: "new", title: "New collection", channel: "Group pictures" }] as never, 200);
+    if (scope === "collections") return c.json(collections.map(tile) as never, 200);
+    if (scope === "collection" || scope === "collection-header") {
+      const collection = collections.find((item) => item.id === body.id);
+      if (!collection) return c.json([] as never, 200);
+      if (scope === "collection-header") return c.json([{ ...tile(collection), id: collection.id }] as never, 200);
+      const files = listLibrary(person, { type: "image", sort: "newest", limit: 500 }).items;
+      const rows = collection.items.flatMap((entry, index) => { const file = files.find((item) => item.id === entry.file_id); return file ? [{ id: file.id, title: file.name, subtitle: "", thumbnail: file.thumb_url, collection_id: collection.id, position: index }] : []; });
+      return c.json(rows as never, 200);
+    }
+    return next();
+  });
   routes.post("/actions/make", requireAuth, async (c, next) => {
     const person = c.get("person");
     if (!appRouteAllowed(person, "image", "actions", "make")) return next();

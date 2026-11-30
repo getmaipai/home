@@ -16,8 +16,9 @@ async function checkPage(pageId: string, scope: string, example: string): Promis
   const page = getAppPage(row, "video", pageId);
   expect(page.ok).toBe(true);
   if (!page.ok) return;
-  expect(PageNodeSchema.safeParse(page.value).success).toBe(true);
-  const how = (page.value.body as Array<Record<string, unknown>>)[0];
+  const pageValue = page.value as { body: unknown };
+  expect(PageNodeSchema.safeParse(pageValue).success).toBe(true);
+  const how = (pageValue.body as Array<Record<string, unknown>>)[0];
   const split = how as { aside: Array<Record<string, unknown>> };
   const tabs = split.aside.find((node) => node.type === "tabs") as { tabs: Array<{ id: string; body: unknown[] }> };
   const tab = tabs.tabs.find((item) => item.id === "how");

@@ -10,7 +10,7 @@ import type { MediaCollection } from "./model";
 import { readableIn, type ActionResult } from "./appHost";
 import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
 
-const isMusic = (collection: MediaCollection): boolean => collection.kind === "playlist" && collection.media_kind !== "video";
+const isMusic = (collection: MediaCollection): boolean => collection.kind === "playlist" && collection.media_kind !== "video" && collection.media_kind !== "image";
 const isAdult = (person: PersonRow): boolean => person.role !== "guest" && speakerAgeBand(person, new Date()) === "adult";
 
 /** The music playlists this person owns. */

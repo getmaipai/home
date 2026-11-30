@@ -72,7 +72,7 @@ export function togglePickVote(person: PersonRow, mediaId: string) {
   const collection = familyCollection(person);
   const item = collection.items.find((entry) => entry.media_id === mediaId) as Pick | undefined;
   if (!item || !viewable(person, mediaId)) return gone();
-  const votes = item.votes.includes(person.id) ? item.votes.filter((id) => id !== person.id) : [...item.votes, person.id];
+  const votes = item.votes.includes(person.id) ? item.votes.filter((id: string) => id !== person.id) : [...item.votes, person.id];
   setItems(collection, collection.items.map((entry) => entry.media_id === mediaId ? { ...item, votes } : entry) as Pick[]);
   return { ok: true as const, value: { media_id: mediaId, voted: votes.includes(person.id) } };
 }

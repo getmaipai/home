@@ -1,0 +1,51 @@
+{
+  "type": "page",
+  "id": "collection",
+  "title": "Collection",
+  "body": [
+    {
+      "type": "creation_header",
+      "variant": "collection",
+      "backdrop": "art_gradient",
+      "bind": { "source": "package", "path": "library", "params": { "id": "$state.id", "scope": "collection-header" } },
+      "more": [
+        {
+          "label": "Delete collection",
+          "icon": "trash",
+          "action": {
+            "confirm": {
+              "prompt": "Delete {title}? The pictures stay in your library.",
+              "on_confirm": {
+                "call": {
+                  "target": "/api/plugins/image/collections/delete",
+                  "args": { "collection_id": "{id}" },
+                  "then": { "navigate": { "to": "/apps/image/collections" } }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "media_shelf",
+      "heading": "Pictures",
+      "bind": { "source": "package", "path": "library", "params": { "id": "$state.id", "scope": "collection" } },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{subtitle}",
+      "item_media_field": "thumbnail",
+      "aspect": "square",
+      "layout": "grid",
+      "row_actions": [
+        {
+          "icon": "x",
+          "label": "Remove",
+          "action": { "call": { "target": "/api/plugins/image/collections/remove", "args": { "collection_id": "{collection_id}", "file_id": "{id}" } } }
+        }
+      ],
+      "on_select": { "navigate": { "to": "/apps/image/studio", "state": { "file": "{id}" } } },
+      "empty_state": { "type": "empty_state", "icon": "image", "text": "No pictures yet. Add pictures from your Library." }
+    }
+  ]
+}
