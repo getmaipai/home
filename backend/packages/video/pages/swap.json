@@ -137,6 +137,52 @@
       ],
       "aside": [
         {
+          "type": "tabs",
+          "state": "help_tab",
+          "tabs": [
+            {
+              "id": "tool",
+              "label": "Swap character",
+              "body": [
+                {
+                  "type": "section",
+                  "children": [
+                    {
+                      "type": "empty_state",
+                      "icon": "user-round",
+                      "text": "Pick a clip and one cast member. They replace the person in the clip for up to 10 seconds."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "how",
+              "label": "How it works",
+              "body": [
+                {
+                  "type": "list",
+                  "bind": {
+                    "source": "package",
+                    "path": "recipes",
+                    "params": {
+                      "scope": "swap-how-it-works"
+                    }
+                  },
+                  "item_key_field": "id",
+                  "item_label_field": "title",
+                  "item_subtitle_field": "{subtitle}"
+                },
+                {
+                  "type": "empty_state",
+                  "icon": "info",
+                  "text": "Example: Use the person in my cast in this clip."
+                }
+              ]
+            }
+          ]
+        },
+        {
           "type": "section",
           "heading": "Swap character",
           "children": [

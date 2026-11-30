@@ -125,6 +125,52 @@
       ],
       "aside": [
         {
+          "type": "tabs",
+          "state": "help_tab",
+          "tabs": [
+            {
+              "id": "tool",
+              "label": "Captions",
+              "body": [
+                {
+                  "type": "section",
+                  "children": [
+                    {
+                      "type": "empty_state",
+                      "icon": "captions",
+                      "text": "Pick a clip. Make captions from its speech, then fix any line."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "how",
+              "label": "How it works",
+              "body": [
+                {
+                  "type": "list",
+                  "bind": {
+                    "source": "package",
+                    "path": "recipes",
+                    "params": {
+                      "scope": "captions-how-it-works"
+                    }
+                  },
+                  "item_key_field": "id",
+                  "item_label_field": "title",
+                  "item_subtitle_field": "{subtitle}"
+                },
+                {
+                  "type": "empty_state",
+                  "icon": "info",
+                  "text": "Example: 0:03-0:06 Welcome home."
+                }
+              ]
+            }
+          ]
+        },
+        {
           "type": "section",
           "heading": "Captions",
           "children": [

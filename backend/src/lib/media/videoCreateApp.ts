@@ -288,6 +288,29 @@ registerAppPageFill("video", "voiceover", (_person, page) => {
   ];
 });
 
+const VIDEO_TOOL_HOWTO: Record<string, Array<{ id: string; title: string; subtitle: string }>> = {
+  "captions-how-it-works": [
+    { id: "pick", title: "Pick a clip", subtitle: "Choose the clip that needs words." },
+    { id: "make", title: "Make captions", subtitle: "Press Make captions to find the spoken words." },
+    { id: "fix", title: "Review the lines", subtitle: "Fix a line, add a title, or save the words." },
+  ],
+  "swap-how-it-works": [
+    { id: "clip", title: "Pick a clip", subtitle: "Choose a clip with one person in view." },
+    { id: "cast", title: "Choose a cast member", subtitle: "Pick who should appear in the clip." },
+    { id: "make", title: "Make the swap", subtitle: "Choose where to start, then press Swap character." },
+  ],
+  "voiceover-how-it-works": [
+    { id: "clip", title: "Pick a clip", subtitle: "Choose the clip that needs a voice." },
+    { id: "words", title: "Write the line", subtitle: "Type the words you want spoken." },
+    { id: "voice", title: "Choose a voice", subtitle: "Pick a voice and press Make voiceover." },
+  ],
+  "talking-avatar-how-it-works": [
+    { id: "cast", title: "Choose a cast member", subtitle: "Pick who will speak on screen." },
+    { id: "words", title: "Write what they say", subtitle: "Type a short line for them to say." },
+    { id: "make", title: "Make the clip", subtitle: "Choose a shape and press Generate." },
+  ],
+};
+
 // CREATOR-26: reuse Create's own Shape and Quality fill so the option lists and icons have one definition.
 // FILM-PAGE-01: the Film maker page's style and shot choices.
 registerAppPageFill("video", "film-maker", fillFilmMakerPage);
@@ -574,6 +597,10 @@ registerMediaAppData("video", (person, dataId, params) => {
     // TEMPLATE-01: one list. The Templates shelf and page read it as it is; the Inspiration rails ask for `filter: "inspiration"` (the ideas that have their own clip) and each row then also
     // carries its words, look and camera for the press, and its clip and poster from the package.
     case "templates": return templateRows(person, params.filter === "inspiration", params.limit, params.filter);
+    case "captions-how-it-works":
+    case "swap-how-it-works":
+    case "voiceover-how-it-works":
+    case "talking-avatar-how-it-works": return (VIDEO_TOOL_HOWTO[params.scope] ?? []).map((row, index) => ({ ...row, step: String(index + 1) }));
     case "short": return shortClipRows(person);
     // `filter: "edit"` (the edit tools' pages): the result of an edit of the chosen clip, so with no clip chosen there is nothing to show (never the newest unrelated take).
     case "stage": return params.filter === "edit" && !(typeof params.id === "string" && params.id) ? [] : stageRows(person, { ...(typeof params.id === "string" && params.id ? { from: params.id } : {}) });

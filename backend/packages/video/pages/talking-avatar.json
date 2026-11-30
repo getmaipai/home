@@ -97,6 +97,52 @@
       ],
       "aside": [
         {
+          "type": "tabs",
+          "state": "help_tab",
+          "tabs": [
+            {
+              "id": "tool",
+              "label": "Talking avatar",
+              "body": [
+                {
+                  "type": "section",
+                  "children": [
+                    {
+                      "type": "empty_state",
+                      "icon": "user-round",
+                      "text": "Pick a cast member and type what they should say."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "how",
+              "label": "How it works",
+              "body": [
+                {
+                  "type": "list",
+                  "bind": {
+                    "source": "package",
+                    "path": "recipes",
+                    "params": {
+                      "scope": "talking-avatar-how-it-works"
+                    }
+                  },
+                  "item_key_field": "id",
+                  "item_label_field": "title",
+                  "item_subtitle_field": "{subtitle}"
+                },
+                {
+                  "type": "empty_state",
+                  "icon": "info",
+                  "text": "Example: Thanks for coming by. I'll see you soon."
+                }
+              ]
+            }
+          ]
+        },
+        {
           "type": "section",
           "heading": "Talking avatar",
           "children": [

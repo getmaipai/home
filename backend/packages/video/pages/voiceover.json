@@ -137,6 +137,52 @@
       ],
       "aside": [
         {
+          "type": "tabs",
+          "state": "help_tab",
+          "tabs": [
+            {
+              "id": "tool",
+              "label": "Voiceover",
+              "body": [
+                {
+                  "type": "section",
+                  "children": [
+                    {
+                      "type": "empty_state",
+                      "icon": "mic",
+                      "text": "Pick a clip, type a line and choose a voice. The voice is added to the clip."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "how",
+              "label": "How it works",
+              "body": [
+                {
+                  "type": "list",
+                  "bind": {
+                    "source": "package",
+                    "path": "recipes",
+                    "params": {
+                      "scope": "voiceover-how-it-works"
+                    }
+                  },
+                  "item_key_field": "id",
+                  "item_label_field": "title",
+                  "item_subtitle_field": "{subtitle}"
+                },
+                {
+                  "type": "empty_state",
+                  "icon": "info",
+                  "text": "Example: The train leaves in five minutes."
+                }
+              ]
+            }
+          ]
+        },
+        {
           "type": "section",
           "heading": "Voiceover",
           "children": [
