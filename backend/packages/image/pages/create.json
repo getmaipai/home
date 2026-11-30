@@ -4,261 +4,286 @@
   "title": "Image",
   "body": [
     {
-      "type": "prompt_bar",
-      "placement": "inline",
-      "layout": "chat",
-      "chat_distribution": "start_end",
-      "label": "Describe a picture",
-      "placeholder": "Describe the picture you want. Type @ to add someone from your cast.",
-      "prompt_state": "prompt",
-      "max_length": 1200,
-      "submit_label": "Make picture",
-      "starts": "picture",
-      "chips": [
+      "type": "split_view",
+      "aside": [
         {
-          "state": "shape",
-          "label": "Shape",
-          "default": "square",
-          "group": "Settings",
-          "icon": "rectangle-horizontal",
-          "icon_only": true,
-          "presentation": "popover",
-          "options": [
+          "type": "prompt_bar",
+          "layout": "panel",
+          "label": "Describe a picture",
+          "placeholder": "Describe the picture you want. Type @ to add someone from your cast.",
+          "prompt_state": "prompt",
+          "max_length": 1200,
+          "submit_label": "Make picture",
+          "starts": "picture",
+          "chips": [
             {
-              "value": "square",
-              "label": "Square",
-              "icon": "square"
+              "state": "shape",
+              "label": "Shape",
+              "default": "square",
+              "group": "Settings",
+              "icon": "rectangle-horizontal",
+              "icon_only": true,
+              "presentation": "popover",
+              "options": [
+                {
+                  "value": "square",
+                  "label": "Square",
+                  "icon": "square"
+                },
+                {
+                  "value": "landscape",
+                  "label": "Landscape",
+                  "icon": "rectangle-horizontal"
+                },
+                {
+                  "value": "portrait",
+                  "label": "Portrait",
+                  "icon": "rectangle-vertical"
+                },
+                {
+                  "value": "wide",
+                  "label": "Wide",
+                  "icon": "monitor"
+                },
+                {
+                  "value": "tall",
+                  "label": "Tall",
+                  "icon": "smartphone"
+                }
+              ]
             },
             {
-              "value": "landscape",
-              "label": "Landscape",
-              "icon": "rectangle-horizontal"
+              "state": "count",
+              "label": "Pictures",
+              "default": 1,
+              "group": "Pictures",
+              "icon": "layers",
+              "icon_only": true,
+              "presentation": "popover",
+              "options": [
+                {
+                  "value": 1,
+                  "label": "1 picture"
+                },
+                {
+                  "value": 2,
+                  "label": "2 pictures"
+                },
+                {
+                  "value": 3,
+                  "label": "3 pictures"
+                },
+                {
+                  "value": 4,
+                  "label": "4 pictures"
+                },
+                {
+                  "value": 5,
+                  "label": "5 pictures"
+                },
+                {
+                  "value": 6,
+                  "label": "6 pictures"
+                },
+                {
+                  "value": 7,
+                  "label": "7 pictures"
+                },
+                {
+                  "value": 8,
+                  "label": "8 pictures"
+                }
+              ]
             },
             {
-              "value": "portrait",
-              "label": "Portrait",
-              "icon": "rectangle-vertical"
-            },
-            {
-              "value": "wide",
-              "label": "Wide",
-              "icon": "monitor"
-            },
-            {
-              "value": "tall",
-              "label": "Tall",
-              "icon": "smartphone"
+              "state": "set",
+              "label": "Set",
+              "default": 0,
+              "group": "Pictures",
+              "icon": "layers",
+              "icon_only": true,
+              "presentation": "popover",
+              "options": [
+                {
+                  "value": 0,
+                  "label": "1 picture"
+                },
+                {
+                  "value": 4,
+                  "label": "A set of 4"
+                },
+                {
+                  "value": 6,
+                  "label": "A set of 6"
+                }
+              ]
             }
-          ]
-        },
-        {
-          "state": "count",
-          "label": "Pictures",
-          "default": 1,
-          "group": "Pictures",
-          "icon": "layers",
-          "icon_only": true,
-          "presentation": "popover",
-          "options": [
-            {
-              "value": 1,
-              "label": "1 picture"
-            },
-            {
-              "value": 2,
-              "label": "2 pictures"
-            },
-            {
-              "value": 3,
-              "label": "3 pictures"
-            },
-            {
-              "value": 4,
-              "label": "4 pictures"
-            },
-            {
-              "value": 5,
-              "label": "5 pictures"
-            },
-            {
-              "value": 6,
-              "label": "6 pictures"
-            },
-            {
-              "value": 7,
-              "label": "7 pictures"
-            },
-            {
-              "value": 8,
-              "label": "8 pictures"
-            }
-          ]
-        },
-        {
-          "state": "set",
-          "label": "Set",
-          "default": 0,
-          "group": "Pictures",
-          "icon": "layers",
-          "icon_only": true,
-          "presentation": "popover",
-          "options": [
-            {
-              "value": 0,
-              "label": "1 picture"
-            },
-            {
-              "value": 4,
-              "label": "A set of 4"
-            },
-            {
-              "value": 6,
-              "label": "A set of 6"
-            }
-          ]
-        }
-      ],
-      "tier": {
-        "state": "tier",
-        "label": "Quality",
-        "default": "standard",
-        "tiers": [
-          {
-            "id": "standard",
-            "label": "Standard",
-            "hint": "Fast"
+          ],
+          "tier": {
+            "state": "tier",
+            "label": "Quality",
+            "default": "standard",
+            "tiers": [
+              {
+                "id": "standard",
+                "label": "Standard",
+                "hint": "Fast"
+              },
+              {
+                "id": "boost",
+                "label": "Boost",
+                "hint": "More detail"
+              },
+              {
+                "id": "max",
+                "label": "Max",
+                "hint": "Best quality"
+              }
+            ]
           },
-          {
-            "id": "boost",
-            "label": "Boost",
-            "hint": "More detail"
-          },
-          {
-            "id": "max",
-            "label": "Max",
-            "hint": "Best quality"
-          }
-        ]
-      },
-      "references": [
-        {
-          "state": "reference",
-          "label": "Image reference",
-          "kind": "picture",
-          "placement": "in_field",
-          "max": 3
-        },
-        {
-          "state": "cast",
-          "label": "Cast",
-          "kind": "character",
-          "placement": "row"
-        }
-      ],
-      "submit": {
-        "call": {
-          "target": "/api/plugins/image/actions/make",
-          "method": "POST",
-          "args": {
-            "prompt": "{prompt}",
-            "shape": "{shape}",
-            "count": "{count}",
-            "set": "{set}",
-            "tier": "{tier}",
-            "reference": "{reference}",
-            "cast": "{cast}",
-            "template": "{template}"
-          }
-        }
-      }
-    },
-    {
-      "type": "media_shelf",
-      "heading": "Templates",
-      "bind": {
-        "source": "package",
-        "path": "templates"
-      },
-      "item_key_field": "id",
-      "item_label_field": "title",
-      "item_media_field": "thumbnail",
-      "aspect": "square",
-      "on_select": {
-        "navigate": {
-          "to": "/apps/image/create",
-          "state": {
-            "template": "{id}"
-          }
-        }
-      }
-    },
-    {
-      "type": "result_feed",
-      "bind": {
-        "source": "package",
-        "path": "feed"
-      },
-      "fields": {
-        "key": "id",
-        "words": "words",
-        "status": "status",
-        "progress": "progress",
-        "error": "error",
-        "poster": "poster",
-        "src": "src",
-        "favorite": "favorite",
-        "created_at": "created_at",
-        "making": "making",
-        "locked": "locked"
-      },
-      "handlers": {
-        "stop": {
-          "call": {
-            "target": "/api/plugins/image/actions/cancel",
-            "method": "POST",
-            "args": { "id": "{id}" }
-          }
-        },
-        "retry": {
-          "call": {
-            "target": "/api/plugins/image/actions/retry",
-            "method": "POST",
-            "args": { "id": "{id}" }
-          }
-        },
-        "favorite": {
-          "call": {
-            "target": "/api/plugins/image/actions/favorite",
-            "method": "POST",
-            "args": { "id": "{id}" }
-          }
-        }
-      },
-      "actions": [
-        {
-          "label": "Delete",
-          "icon": "trash",
-          "action": {
+          "references": [
+            {
+              "state": "reference",
+              "label": "Image reference",
+              "kind": "picture",
+              "placement": "in_field",
+              "max": 3
+            },
+            {
+              "state": "cast",
+              "label": "Cast",
+              "kind": "character",
+              "placement": "row"
+            }
+          ],
+          "submit": {
             "call": {
-              "target": "/api/plugins/image/actions/delete",
+              "target": "/api/plugins/image/actions/make",
               "method": "POST",
-              "args": { "id": "{id}" }
+              "args": {
+                "prompt": "{prompt}",
+                "shape": "{shape}",
+                "count": "{count}",
+                "set": "{set}",
+                "tier": "{tier}",
+                "reference": "{reference}",
+                "cast": "{cast}",
+                "template": "{template}"
+              }
             }
-          }
+          },
+          "shortcut": "mod+enter",
+          "reset": true
         }
       ],
-      "poll_while": {
-        "statuses": ["queued", "generating"],
-        "record": {
-          "path": "feed",
-          "params": { "id": "{id}" }
+      "main": [
+        {
+          "type": "result_feed",
+          "bind": {
+            "source": "package",
+            "path": "feed"
+          },
+          "fields": {
+            "key": "id",
+            "words": "words",
+            "status": "status",
+            "progress": "progress",
+            "error": "error",
+            "poster": "poster",
+            "src": "src",
+            "favorite": "favorite",
+            "created_at": "created_at",
+            "making": "making",
+            "locked": "locked"
+          },
+          "handlers": {
+            "stop": {
+              "call": {
+                "target": "/api/plugins/image/actions/cancel",
+                "method": "POST",
+                "args": {
+                  "id": "{id}"
+                }
+              }
+            },
+            "retry": {
+              "call": {
+                "target": "/api/plugins/image/actions/retry",
+                "method": "POST",
+                "args": {
+                  "id": "{id}"
+                }
+              }
+            },
+            "favorite": {
+              "call": {
+                "target": "/api/plugins/image/actions/favorite",
+                "method": "POST",
+                "args": {
+                  "id": "{id}"
+                }
+              }
+            }
+          },
+          "actions": [
+            {
+              "label": "Delete",
+              "icon": "trash",
+              "action": {
+                "call": {
+                  "target": "/api/plugins/image/actions/delete",
+                  "method": "POST",
+                  "args": {
+                    "id": "{id}"
+                  }
+                }
+              }
+            }
+          ],
+          "poll_while": {
+            "statuses": [
+              "queued",
+              "generating"
+            ],
+            "record": {
+              "path": "feed",
+              "params": {
+                "id": "{id}"
+              }
+            }
+          },
+          "empty_state": {
+            "type": "empty_state",
+            "icon": "image",
+            "text": "Your pictures show here. Describe a picture above and press Make picture."
+          }
+        },
+        {
+          "type": "media_shelf",
+          "heading": "Start with a template",
+          "bind": {
+            "source": "package",
+            "path": "templates"
+          },
+          "item_key_field": "id",
+          "item_label_field": "title",
+          "item_media_field": "thumbnail",
+          "aspect": "square",
+          "on_select": {
+            "navigate": {
+              "to": "/apps/image/create",
+              "state": {
+                "template": "{id}"
+              }
+            }
+          },
+          "layout": "rail"
         }
-      },
-      "empty_state": {
-        "type": "empty_state",
-        "icon": "image",
-        "text": "Your pictures show here. Describe a picture above and press Make picture."
-      }
+      ],
+      "aside_side": "start",
+      "aside_width": "wide",
+      "aside_label": "Create",
+      "aside_sheet": "phone"
     }
   ]
 }

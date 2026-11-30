@@ -16,6 +16,11 @@ import { attachments, mediaSubjects, pictureJobs } from "@/db/schema";
 import { child, owner, teen } from "./support/testAuth";
 import { resetDb } from "./reset-db";
 
+/** Create keeps its composer and its results side by side in one split; read the nodes by type at any depth. */
+const allNodes = (nodes: any[]): any[] => nodes.flatMap((n) => [n, ...(n?.main ? allNodes(n.main) : []), ...(n?.aside ? allNodes(n.aside) : [])]);
+const byType = (body: any[], type: string): any => allNodes(body).find((n) => n.type === type);
+
+
 beforeEach(() => resetDb());
 afterEach(() => __resetPackageCachesForTests());
 
@@ -114,7 +119,7 @@ test("Image Create submits to make, fills presets, and shows what was made on a 
   expect(page.ok).toBe(true);
   if (!page.ok) return;
   const filledPage = page.value as { body: Array<{ type: string; chips?: Array<{ state: string; group?: string; icon?: string; icon_only?: boolean; options?: Array<{ value: string | number; icon?: string; label: string }> }>; styles?: Array<{ state: string; group?: string; icon?: string; icon_only?: boolean; options?: Array<{ value: string | number; icon?: string; label: string }> }>; submit?: unknown }> };
-  const bar = filledPage.body[0]!;
+  const bar = byType(filledPage.body, "prompt_bar")!;
   expect(bar.chips!.slice(0, 3).map((chip) => [chip.state, chip.group])).toEqual([["shape", "Shape"], ["count", "Pictures"], ["set", "Pictures"]]);
   expect(bar.chips![2]!.options!.map((option) => [option.value, option.label])).toEqual([[0, "1 picture"], [4, "A set of 4"], [6, "A set of 6"]]);
   expect(bar).toMatchObject({ placeholder: 'Describe the picture. Put exact words in quotes, like "Summer Fair". Type @ to add someone from your cast.' });
@@ -140,8 +145,8 @@ test("Image Create submits to make, fills presets, and shows what was made on a 
   expect(recipeFields.some((field) => field.label === "Subject")).toBe(true);
   expect(args.blanks).toMatchObject({ subject: "{blank_subject}" });
   expect(recipeFields.some((field) => field.state.includes("photo_") || field.state.includes("cast_"))).toBe(false);
-  expect(filledPage.body[1]).toMatchObject({ type: "media_shelf", heading: "Templates", bind: { source: "package", path: "templates" }, item_media_field: "thumbnail", item_label_field: "title", aspect: "square", on_select: { navigate: { to: "/apps/image/create", state: { template: "{id}" } } } });
-  expect(filledPage.body[2]).toMatchObject({ type: "result_feed", bind: { source: "package", path: "feed" }, poll_while: { field: "making", values: ["true"] } });
+  expect(byType(filledPage.body, "media_shelf")).toMatchObject({ type: "media_shelf", heading: "Start with a template", bind: { source: "package", path: "templates" }, item_media_field: "thumbnail", item_label_field: "title", aspect: "square", on_select: { navigate: { to: "/apps/image/create", state: { template: "{id}" } } } });
+  expect(byType(filledPage.body, "result_feed")).toMatchObject({ type: "result_feed", bind: { source: "package", path: "feed" }, poll_while: { statuses: ["queued", "generating"], record: { path: "feed", params: { id: "{id}" } } } });
   const manifest = loadManifestOnly("image");
   expect(manifest.ok && (manifest.value.contributes as { data: Array<{ id: string }> }).data.some((item) => item.id === "recent")).toBe(true);
   expect(appRouteAllowed(row, "image", "data", "recent")).toBe(true);
@@ -176,7 +181,7 @@ test("USE-AS-REFERENCE: the Studio top bar can send a picture to Create as its r
   const editor = (studio.value as { body: Array<{ type: string; actions?: Array<{ label: string; action?: unknown; hand_off?: string }> }> }).body.find((node) => node.type === "image_editor")!;
   expect(editor.actions).toContainEqual({ label: "Use as a reference", action: { navigate: { to: "/apps/image/create", state: { reference: "{file}" } } } });
   expect(editor.actions!.length).toBeLessThanOrEqual(3);
-  const bar = (create.value as { body: Array<{ references?: Array<{ state: string; max: number }>; submit?: { call: { args: Record<string, unknown> } } }> }).body[0]!;
+  const bar = byType((create.value as { body: unknown[] }).body as any[], "prompt_bar") as { references?: Array<{ state: string; max: number }>; submit?: { call: { args: Record<string, unknown> } } };
   expect(bar.references![0]).toMatchObject({ state: "reference", max: 3 });
   expect(bar.submit!.call.args.reference).toBe("{reference}");
 });
@@ -194,7 +199,7 @@ test("Image Create level hints add a measured wait only for a level with 3 finis
   const page = getAppPage(row, "image", "create");
   expect(page.ok).toBe(true);
   if (!page.ok) return;
-  const bar = (page.value as { body: Array<unknown> }).body[0] as { tier: { tiers: Array<{ id: string; hint: string }> } };
+  const bar = byType((page.value as { body: unknown[] }).body as any[], "prompt_bar") as { tier: { tiers: Array<{ id: string; hint: string }> } };
   expect(bar.tier.tiers.map(({ id, hint }) => [id, hint])).toEqual([["standard", "Fast. About 20 seconds."], ["boost", "More detail."], ["max", "More detail."]]);
 });
 

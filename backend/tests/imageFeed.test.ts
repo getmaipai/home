@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { db } from "@/db";
 import { attachments } from "@/db/schema";
+import { PageNodeSchema } from "@/kit/schema/types";
 import { appRouteAllowed, getAppPage } from "@/lib/apps";
 import { imageAppData } from "@/lib/imageApp";
 import { setFavoriteFile } from "@/lib/videos/favorites";
@@ -28,6 +29,8 @@ test("Image Create shows what was made as a result feed with Stop, Try again, Fa
   const page = getAppPage(row, "image", "create");
   expect(page.ok).toBe(true);
   if (!page.ok) return;
+  // The kit refuses an invalid page on the client ("Could not open this app"); the served page must pass its own schema.
+  expect(PageNodeSchema.safeParse(page.value).success).toBe(true);
   const feed = find(page.value, (node) => node.type === "result_feed") as { bind: { path: string }; handlers: Record<string, { call?: { target: string } }>; actions?: Array<{ label: string }> } | undefined;
   expect(feed).toBeTruthy();
   expect(feed!.bind.path).toBe("feed");

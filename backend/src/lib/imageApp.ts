@@ -190,7 +190,7 @@ registerAppPageFill("image", "create", (person, page) => {
   }
   // IMAGE-FEED: the results feed polls while a row is being made (the same stamp the shelves get above).
   const feed = findResultFeed(page.body);
-  if (feed) feed.poll_while = { field: "making", values: ["true"] };
+  if (feed) feed.poll_while = { statuses: ["queued", "generating"], record: { path: "feed", params: { id: "{id}" } } };
   if (call?.args) {
     call.args.template = "{template}";
     if (blankNames.size) call.args.blanks = Object.fromEntries([...blankNames].map((name) => [name, `{blank_${name}}`]));
