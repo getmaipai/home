@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { PageNodeSchema } from "@/kit/schema/types";
 import { getAppPage } from "@/lib/apps";
 import { __resetPackageCachesForTests } from "@/lib/plugins";
 import { owner } from "./support/testAuth";
@@ -36,4 +37,14 @@ test("video Create shows two quiet icon-only placeholder chips (Resolution, Enha
   }
   // the real controls are still there
   for (const state of ["seconds", "takes", "look", "camera", "template"]) expect(bar.chips.some((chip) => chip.state === state), state).toBe(true);
+});
+
+test("video Create's short popover lists open as tiles and the page still passes the kit schema", async () => {
+  const { row } = await owner();
+  const page = getAppPage(row, "video", "create");
+  expect(page.ok).toBe(true);
+  if (!page.ok) return;
+  const bar = find(page.value, (node) => node.type === "prompt_bar") as { chips: Array<{ state: string; presentation?: string; variant?: string; kind?: string; options?: unknown[] }> };
+  for (const chip of bar.chips) if (chip.presentation === "popover" && chip.kind !== "slider" && (chip.options?.length ?? 99) <= 12) expect(chip.variant, chip.state).toBeDefined();
+  expect(PageNodeSchema.safeParse(page.value).success).toBe(true);
 });

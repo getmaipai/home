@@ -229,7 +229,8 @@ registerAppPageFill("video", "create", (person, page) => {
     { state: "adv_resolution", label: "Resolution", group: "Advanced", icon: "monitor", presentation: "popover", default: "auto", quiet_value: "auto", options: [{ value: "auto", label: "Automatic", note: "Set by the quality level and the Shape chip." }] },
     { state: "adv_enhance", label: "Enhance", group: "Advanced", icon: "sparkles", presentation: "popover", default: "auto", quiet_value: "auto", options: [{ value: "auto", label: "Automatic", note: "Your words are used as written." }] },
   ];
-  bar.chips = capChips(allChips as Array<Record<string, unknown>>);
+  // A short list of plain choices opens as tiles inside the popover, so the choices are visible at once (a dropdown inside a popover looks empty).
+  bar.chips = capChips(allChips as Array<Record<string, unknown>>).map((chip) => chip.presentation === "popover" && chip.variant === undefined && chip.kind !== "slider" && Array.isArray(chip.options) && chip.options.length <= 12 ? { ...chip, variant: "tiles" } : chip);
   // VIDEO-SHOT-CARDS: each shot card chip that survived the cap rides in the submit arguments as `{card_<group>}` so the maker receives the chosen id.
   if (call?.args) for (const chip of bar.chips as Array<Record<string, unknown>>) {
     const state = chip.state;
