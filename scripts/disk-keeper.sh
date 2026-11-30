@@ -7,6 +7,10 @@
 #   disk-keeper.sh report                      sizes by category: worktrees, scratch experiments, weights, caches, build dirs, run dirs
 #   disk-keeper.sh worktrees [--apply] [--keep GLOB]... [--sizes]
 #                                              classify every worktree; with --apply remove only SAFE ones (clean, and merged or pushed)
+#   disk-keeper.sh worktrees --archived [--apply]
+#                                              only worktrees whose Claude sessions are all archived (the app's session files say so);
+#                                              the 2 hour "recently touched" wait is skipped, every other safety check stays. Run by
+#                                              launchd every 15 minutes (com.maipai.archived-cleanup) so an archived session leaves nothing behind
 #   disk-keeper.sh weights [--apply] [--min-mb N] [--older-days N]
 #                                              list model weights no profile or tier names; with --apply delete those in a finished
 #                                              experiment (its folder holds RESULTS.md, or it sits in the scratch root and is old)
@@ -89,11 +93,32 @@ classify() {
   printf 'UNPUSHED\t%s commit(s) not on origin/main or any remote branch\n' "$(git -C "$main" cherry origin/main "$tip" 2>/dev/null | grep -c '^+')"
 }
 
+# under <dir> <file>: true when a path in <file> is <dir> or inside it
+under() { WT_P="$1" awk '{p=ENVIRON["WT_P"]; if ($0==p || index($0, p "/")==1) f=1} END {exit !f}' "$2"; }
+
 cmd_worktrees() {
-  local apply=0 sizes=0
+  local apply=0 sizes=0 archived=0 arch_f="" live_f=""
   while (( $# )); do case "$1" in
-    --apply) apply=1;; --sizes) sizes=1;; --keep) KEEP_GLOBS="$KEEP_GLOBS ${2:-}"; shift;;
+    --apply) apply=1;; --sizes) sizes=1;; --archived) archived=1;; --keep) KEEP_GLOBS="$KEEP_GLOBS ${2:-}"; shift;;
     *) echo "worktrees: unknown option $1" >&2; return 2;; esac; shift; done
+  if (( archived )); then
+    # one path per line: folders of archived sessions, and folders of sessions still open (a folder both lists is never removed)
+    arch_f="$(mktemp)"; live_f="$(mktemp)"; trap 'rm -f "$other_f" "$arch_f" "$live_f"' RETURN
+    python3 - "$arch_f" "$live_f" <<'PY'
+import glob, json, os, sys
+arch, live = open(sys.argv[1], "w"), open(sys.argv[2], "w")
+root = os.path.expanduser("~/Library/Application Support/Claude/claude-code-sessions")
+for f in glob.glob(root + "/*/*/local_*.json"):
+    try: d = json.load(open(f))
+    except Exception: continue
+    out = arch if d.get("isArchived") else live
+    for k in ("cwd", "originCwd"): 
+        if isinstance(d.get(k), str): out.write(d[k] + "\n")
+    for v in d.get("shellFolders") or []:
+        if isinstance(v, str): out.write(v + "\n")
+PY
+    ACTIVE_SECS=0
+  fi
   LSOF_CWD="$(lsof -d cwd -Fn 2>/dev/null)" && LSOF_OK=1 || LSOF_OK=0   # computed here: classify runs in subshells and cannot cache
   local repo line path branch cls reason n_safe=0 n_other=0 safe_kb=0 kb
   local other_f; other_f="$(mktemp)"; trap 'rm -f "$other_f"' RETURN
@@ -105,7 +130,7 @@ cmd_worktrees() {
         "worktree "*) path="${line#worktree }"; branch="";;
         "branch "*) branch="${line#branch refs/heads/}";;
         "")
-          if [[ -n "$path" && "$path" != "$repo" ]]; then
+          if [[ -n "$path" && "$path" != "$repo" ]] && { (( ! archived )) || { under "$path" "$arch_f" && ! under "$path" "$live_f"; }; }; then
             IFS=$'\t' read -r cls reason < <(classify "$path" "$branch" "$repo")
             kb=0; if (( sizes || apply )); then kb="$(du -sk "$path" 2>/dev/null | awk '{print $1}')"; kb="${kb:-0}"; fi
             if [[ "$cls" == SAFE ]]; then
