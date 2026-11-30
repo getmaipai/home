@@ -2424,6 +2424,9 @@ describe("ChatPage (COLUMN-01: one hide/show control for the history column)", (
     }
   });
 
+  // The composer takes focus on arrival and again at 120 and 350 ms (useComposerFocus). A test that hides the column inside that window has the
+  // control's focus taken away mid-test, which closes the peek it just opened. A person never clicks that fast, so the tests wait it out.
+  const arrivalFocusSettled = () => new Promise<void>((resolve) => setTimeout(resolve, 450));
   const peekNode = () => document.querySelector('[data-slot="section-sidebar-box"][data-state="peek"]');
   const waitForPeek = () => waitFor(() => { if (!peekNode()) throw new Error("sidebar did not enter peek state"); });
 
@@ -2432,6 +2435,7 @@ describe("ChatPage (COLUMN-01: one hide/show control for the history column)", (
     try {
       const view = renderChat();
       await view.findByLabelText("Message input");
+      await arrivalFocusSettled();
       fireEvent.click(view.getByRole("button", { name: "Hide conversations" }));
       const show = view.getByRole("button", { name: "Show conversations" });
       fireEvent.pointerEnter(show, { pointerType: "mouse" });
@@ -2453,6 +2457,7 @@ describe("ChatPage (COLUMN-01: one hide/show control for the history column)", (
     try {
       const view = renderChat();
       await view.findByLabelText("Message input");
+      await arrivalFocusSettled();
       fireEvent.click(view.getByRole("button", { name: "Hide conversations" }));
       const show = view.getByRole("button", { name: "Show conversations" });
       fireEvent.pointerEnter(show, { pointerType: "touch" });
@@ -2477,6 +2482,7 @@ describe("ChatPage (COLUMN-01: one hide/show control for the history column)", (
     try {
       const view = renderChat();
       await view.findByLabelText("Message input");
+      await arrivalFocusSettled();
       fireEvent.click(view.getByRole("button", { name: "Hide conversations" }));
       const show = view.getByRole("button", { name: "Show conversations" });
       fireEvent.pointerEnter(show, { pointerType: "mouse" });
@@ -2495,6 +2501,7 @@ describe("ChatPage (COLUMN-01: one hide/show control for the history column)", (
     try {
       const view = renderChat();
       await view.findByLabelText("Message input");
+      await arrivalFocusSettled();
       fireEvent.click(view.getByRole("button", { name: "Hide conversations" }));
       const show = view.getByRole("button", { name: "Show conversations" });
       show.focus();
