@@ -94,7 +94,7 @@ const feedRows = (person: PersonRow, body: unknown) => {
 };
 
 export function imageAppData(person: PersonRow, dataId: string, body: unknown): unknown | null {
-  if (dataId === "templates") return listTemplates({ actor: person, kind: "picture" }).map((template) => ({ id: template.id, title: template.title, subtitle: template.summary, summary: template.summary, thumbnail: templateCoverUrl(template.id) }));
+  if (dataId === "templates") return listTemplates({ actor: person, kind: "picture" }).filter((template) => { const want = (body as { category?: unknown } | null)?.category; return typeof want !== "string" || want === "" || want === "all" || (template as { category?: string }).category === want; }).map((template) => ({ id: template.id, title: template.title, subtitle: template.summary, summary: template.summary, thumbnail: templateCoverUrl(template.id) }));
   if (dataId === "library") return rows(person, body);
   if (dataId === "recent") return rows(person, body, true);
   // IMAGE-FEED: the Create page's results feed: the newest 30 made rows in the kit `result_feed` shape. Finished pictures are ready rows

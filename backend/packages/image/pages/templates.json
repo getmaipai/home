@@ -4,26 +4,187 @@
   "title": "Templates",
   "body": [
     {
-      "type": "media_shelf",
-      "heading": "Start with a template",
-      "bind": {
-        "source": "package",
-        "path": "templates"
-      },
-      "item_key_field": "id",
-      "item_label_field": "title",
-      "item_subtitle_field": "{subtitle}",
-      "item_media_field": "thumbnail",
-      "aspect": "square",
-      "layout": "grid",
-      "on_select": {
-        "navigate": {
-          "to": "/apps/image/create",
-          "state": {
-            "template": "{id}"
-          }
+      "type": "tabs",
+      "state": "tab",
+      "tabs": [
+        {
+          "id": "all",
+          "label": "All",
+          "body": [
+            {
+              "type": "media_shelf",
+              "bind": {
+                "source": "package",
+                "path": "templates"
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{subtitle}",
+              "item_media_field": "thumbnail",
+              "aspect": "square",
+              "layout": "grid",
+              "on_select": {
+                "navigate": {
+                  "to": "/apps/image/create",
+                  "state": {
+                    "template": "{id}"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "art",
+          "label": "Art",
+          "body": [
+            {
+              "type": "media_shelf",
+              "bind": {
+                "source": "package",
+                "path": "templates",
+                "params": {
+                  "category": "art"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{subtitle}",
+              "item_media_field": "thumbnail",
+              "aspect": "square",
+              "layout": "grid",
+              "on_select": {
+                "navigate": {
+                  "to": "/apps/image/create",
+                  "state": {
+                    "template": "{id}"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "product",
+          "label": "Product",
+          "body": [
+            {
+              "type": "media_shelf",
+              "bind": {
+                "source": "package",
+                "path": "templates",
+                "params": {
+                  "category": "product"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{subtitle}",
+              "item_media_field": "thumbnail",
+              "aspect": "square",
+              "layout": "grid",
+              "on_select": {
+                "navigate": {
+                  "to": "/apps/image/create",
+                  "state": {
+                    "template": "{id}"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "social",
+          "label": "Social",
+          "body": [
+            {
+              "type": "media_shelf",
+              "bind": {
+                "source": "package",
+                "path": "templates",
+                "params": {
+                  "category": "social"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{subtitle}",
+              "item_media_field": "thumbnail",
+              "aspect": "square",
+              "layout": "grid",
+              "on_select": {
+                "navigate": {
+                  "to": "/apps/image/create",
+                  "state": {
+                    "template": "{id}"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "portrait",
+          "label": "Portrait",
+          "body": [
+            {
+              "type": "media_shelf",
+              "bind": {
+                "source": "package",
+                "path": "templates",
+                "params": {
+                  "category": "portrait"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{subtitle}",
+              "item_media_field": "thumbnail",
+              "aspect": "square",
+              "layout": "grid",
+              "on_select": {
+                "navigate": {
+                  "to": "/apps/image/create",
+                  "state": {
+                    "template": "{id}"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "place",
+          "label": "Place",
+          "body": [
+            {
+              "type": "media_shelf",
+              "bind": {
+                "source": "package",
+                "path": "templates",
+                "params": {
+                  "category": "place"
+                }
+              },
+              "item_key_field": "id",
+              "item_label_field": "title",
+              "item_subtitle_field": "{subtitle}",
+              "item_media_field": "thumbnail",
+              "aspect": "square",
+              "layout": "grid",
+              "on_select": {
+                "navigate": {
+                  "to": "/apps/image/create",
+                  "state": {
+                    "template": "{id}"
+                  }
+                }
+              }
+            }
+          ]
         }
-      }
+      ]
     }
   ]
 }

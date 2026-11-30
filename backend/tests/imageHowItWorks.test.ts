@@ -28,3 +28,13 @@ test("Image Create has History and How it works tabs; How it works is three numb
   expect(tabs.tabs.map((t: { label: string }) => t.label)).toEqual(["History", "How it works"]);
   expect(nodes.find((n) => n.type === "media_shelf" && n.bind?.path === "how-it-works")).toMatchObject({ item_index_field: "step" });
 });
+
+test("Image Templates filter by category through the templates data", async () => {
+  const { client } = await owner();
+  const post = async (body: object) => await (await client.post("/api/plugins/image/data/templates", body)).json() as Array<{ id: string }>;
+  const all = await post({});
+  const art = await post({ category: "art" });
+  expect(all.length).toBeGreaterThan(art.length);
+  expect(art.length).toBeGreaterThan(0);
+  expect((await post({ category: "all" })).length).toBe(all.length);
+});

@@ -1,8 +1,8 @@
 {
   "id": "mtpl-artwatercolor",
   "kind": "picture",
-  "title": "Watercolour",
-  "summary": "Make watercolour with a few details you choose.",
+  "title": "Watercolor",
+  "summary": "Make watercolor with a few details you choose.",
   "category": "art",
   "audience": "all-ages",
   "prompt": "A watercolour painting of {{subject|Subject|a red kite over a field}}, with loose brush marks and calm colors.",
