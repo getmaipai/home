@@ -1,5 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { PersonRow } from "@/types";
+import { isGuestRole } from "@/lib/audience";
 import { db } from "@/db";
 import { attachments } from "@/db/schema";
 import { createCollection, deleteCollection, listCollections, renameCollection, save } from "@/lib/media/collections";
@@ -15,7 +16,7 @@ export function imageCollections(person: PersonRow): MediaCollection[] {
   return listCollections(person.id, "playlist").filter((c) => c.media_kind === "image");
 }
 export function createImageCollection(person: PersonRow, title: unknown): ImageCollectionResult {
-  if (person.role === "guest") return fail(403, "Guests cannot make collections.");
+  if (isGuestRole(person.role)) return fail(403, "Guests cannot make collections.");
   const safeTitle = typeof title === "string" ? title.trim().slice(0, 100) : "";
   const collection = createCollection(person.id, "playlist", safeTitle || `Collection ${imageCollections(person).length + 1}`, "image");
   return result(collection);
