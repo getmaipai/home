@@ -10,9 +10,11 @@ import { canEditElement, entryFor } from "@/lib/elementsDetail";
 import { captureLook } from "@/lib/castLook";
 import { deleteMediaSubject, setSubjectVoice, updateMediaSubject } from "@/lib/mediaSubjects";
 import { elementVoices } from "@/lib/elementsDetail";
+import { runSheetJob } from "@/lib/elementSheets";
+import { pickSheetTake } from "@/lib/characterSheet";
 
 export const elementsAppRoutes = apiRouter();
-gateMediaApp(elementsAppRoutes, "elements", ["/actions/make", "/actions/capture-look", "/actions/delete", "/actions/voice", "/actions/rename"]);
+gateMediaApp(elementsAppRoutes, "elements", ["/actions/make", "/actions/capture-look", "/actions/delete", "/actions/voice", "/actions/rename", "/actions/sheet", "/actions/pick-sheet"]);
 elementsAppRoutes.post("/actions/make", requireAuth, async (c, next) => {
   const person = c.get("person");
   if (!appRouteAllowed(person, "elements", "actions", "make")) return next();
@@ -64,4 +66,23 @@ elementsAppRoutes.post("/actions/rename", requireAuth, async (c, next) => {
   const name = typeof body.name === "string" ? body.name.trim() : "";
   if (name.length < 1 || name.length > 80) return c.json({ error: "Give it a name of 1 to 80 letters, then try again.", code: "bad_arguments" }, 422);
   return updateMediaSubject(person, entry.subject_id, { name }) ? c.json({ ok: true as const, line: "Renamed." }, 200) : c.json({ error: "The name could not be saved. Try again.", code: "failed" }, 400);
+});
+
+// FILM-SHEETS-04: Make sheet starts four takes in the background; Use this one makes a take the element's sheet.
+elementsAppRoutes.post("/actions/sheet", requireAuth, async (c, next) => {
+  const person = c.get("person");
+  if (!appRouteAllowed(person, "elements", "actions", "sheet")) return next();
+  const body = await jsonBody(c);
+  const takes = Number.parseInt(String(body.takes ?? ""), 10);
+  const result = await runSheetJob(person, typeof body.id === "string" ? body.id : "", Number.isFinite(takes) && takes > 0 ? { takes } : {});
+  return result.ok ? c.json({ ok: true as const, line: result.line }, 200) : c.json({ error: result.line, code: "refused" }, 400);
+});
+elementsAppRoutes.post("/actions/pick-sheet", requireAuth, async (c, next) => {
+  const person = c.get("person");
+  if (!appRouteAllowed(person, "elements", "actions", "pick-sheet")) return next();
+  const body = await jsonBody(c);
+  const entry = typeof body.element_id === "string" ? entryFor(person, body.element_id) : null;
+  if (!entry?.subject_id || typeof body.id !== "string") return c.json({ error: "That element is not available. Open it from the list and try again.", code: "not_found" }, 404);
+  const picked = await pickSheetTake(person, entry.subject_id, body.id);
+  return picked.ok ? c.json({ ok: true as const, line: "That is now its sheet." }, 200) : c.json({ error: picked.line, code: "refused" }, 400);
 });

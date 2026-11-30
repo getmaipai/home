@@ -141,6 +141,74 @@
       "hide_when_empty": true
     },
     {
+      "type": "media_shelf",
+      "heading": "Pick the best take",
+      "bind": {
+        "source": "package",
+        "path": "element-sheet-takes",
+        "params": {
+          "id": "$state.id"
+        }
+      },
+      "item_key_field": "id",
+      "item_label_field": "title",
+      "item_subtitle_field": "{subtitle}",
+      "item_media_field": "thumbnail",
+      "aspect": "wide",
+      "hide_when_empty": true,
+      "row_actions": [
+        {
+          "icon": "check",
+          "label": "Use this one",
+          "action": {
+            "call": {
+              "target": "/api/plugins/elements/actions/pick-sheet",
+              "method": "POST",
+              "args": {
+                "id": "{id}",
+                "element_id": "{element_id}"
+              },
+              "success_label": "Sheet saved"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "media_shelf",
+      "heading": "Make a sheet",
+      "bind": {
+        "source": "package",
+        "path": "element-sheet-makers",
+        "params": {
+          "id": "$state.id"
+        }
+      },
+      "item_key_field": "title",
+      "item_label_field": "title",
+      "item_subtitle_field": "{subtitle}",
+      "item_media_field": "thumbnail",
+      "aspect": "wide",
+      "hide_when_empty": true,
+      "row_actions": [
+        {
+          "icon": "sparkles",
+          "label": "Start",
+          "action": {
+            "call": {
+              "target": "/api/plugins/elements/actions/sheet",
+              "method": "POST",
+              "args": {
+                "id": "{id}",
+                "takes": "{takes}"
+              },
+              "success_label": "Started"
+            }
+          }
+        }
+      ]
+    },
+    {
       "type": "action_bar",
       "bind": {
         "source": "package",
