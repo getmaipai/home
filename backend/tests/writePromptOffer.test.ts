@@ -32,7 +32,7 @@ describe("write_prompt offer and policy", () => {
   test("a full media turn: make_speech then change_voice give way and nothing else", () => {
     const b = resolveTurnBudgetBase(undefined, "adult");
     const noWriter = withTurnToolGates(b, true, true, true, true, true, false, false, true, null, true, false, true).tools_offered;
-    expect(noWriter).not.toContain(WRITE_PROMPT_TOOL_ID === "" ? "" : "zzz");
+    expect(noWriter.length).toBeLessThanOrEqual(b.max_tools ?? 16);
     const gated = withTurnToolGates(b, false, true, true, false, false, false, false, false, null, true, false, true).tools_offered;
     expect(gated.length).toBeLessThanOrEqual(b.max_tools ?? 16);
     for (const id of gated) expect(typeof id).toBe("string");
