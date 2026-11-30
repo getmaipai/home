@@ -599,6 +599,12 @@ registerMediaAppData("video", (person, dataId, params) => {
     // pick from while none is open (no rows once one is, so the shelf under the Studio is not drawn).
     // The Edit page: one tile per tool page (design spec 1.3).
     case "edit-tools": return EDIT_TOOL_ROWS.map((row) => ({ ...row }));
+    // Create > How it works: three numbered steps with a clip still each (the page may not say "model": levels and looks only).
+    case "how-it-works": return [
+      { id: "describe", step: "1", title: "Describe it", subtitle: "Say what should happen. Put each person's line in quotes.", thumbnail: "/api/plugins/video/assets/showcase/mtpl-inspirationvalleyaerial.jpg" },
+      { id: "choose", step: "2", title: "Pick a look", subtitle: "Choose a length, a shape and a look, or start from a template.", thumbnail: "/api/plugins/video/assets/loops/film.jpg" },
+      { id: "make", step: "3", title: "Make it", subtitle: "Press Generate. Your clip shows up under History when it is done.", thumbnail: "/api/plugins/video/assets/loops/aerial.jpg" },
+    ];
     // Settings > Models: the maker the Stack reports (its name comes from the Stack, never from Home) and whether it is on this home computer.
     case "settings-models": {
       const model = peekVideoEngineStatus()?.model;
