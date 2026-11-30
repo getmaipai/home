@@ -665,7 +665,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/documentExtraction.ts` | MAX_DOCUMENT_BYTES, MAX_EXTRACTED_TEXT_BYTES, LOCAL_PARSER_TIMEOUT_MS, __setTikaRunnerForTests, __setRapidOcrRunnerForTests, extractDocument |
 | `backend/src/lib/documentMediaTypes.ts` | DOCUMENT_MEDIA_TYPES, isDocumentMediaType |
 | `backend/src/lib/echo.ts` | ECHO_WINDOW_MS, subjectOf, fingerprintOf, repeatNotes, resetEchoRecords |
-| `backend/src/lib/elementSheets.ts` | sheetTimeWords, elementSheetTakes, elementSheetMakers, sheetJobState, __waitSheetJobsForTests, runSheetJob |
+| `backend/src/lib/elementSheets.ts` | sheetTimeWords, elementSheetTakes, elementSheetStatus, elementSheetMakers, sheetJobState, __waitSheetJobsForTests |
 | `backend/src/lib/elementsApp.ts` | elementRows, elementsAppData |
 | `backend/src/lib/elementsDetail.ts` | entryFor, elementFacts, elementPictures, elementFilms, elementActions, elementEditRows |
 | `backend/src/lib/elementsMake.ts` | ELEMENT_WORDS_MAX, elementPrompt, makeElementFromWords |
