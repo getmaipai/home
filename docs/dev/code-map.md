@@ -558,6 +558,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/certainty.ts` | WEB_AGREEMENT_MIN_HOSTS, PRECIP_LIKELY_MIN, PRECIP_MAYBE_MIN, MEMORY_LOW_CONFIDENCE, MEMORY_OLD_DAYS, webHostCount |
 | `backend/src/lib/changeVoice.ts` | changeVoice |
 | `backend/src/lib/characterFromPicture.ts` | CHARACTER_NAME_MAX, CHARACTER_LOCKED_LINE, CHARACTER_HIDDEN_LINE, CHARACTER_MISSING_LINE, CHARACTER_KEEP_LINE, CHARACTER_NAME_LINE |
+| `backend/src/lib/characterSheet.ts` | SHEET_TAKES_DEFAULT, SHEET_FAILED_LINE, TAKE_GONE_LINE, buildSheetPrompt, __setTakeToolsForTests, realTakeTools |
 | `backend/src/lib/chatFolders.ts` | ChatFolderView, MAX_SHARES, canManageFolders, folderAccess, visibleFolder, listChatFolders |
 | `backend/src/lib/chatImageNote.ts` | cleanPictureName, picturesAttachedNote, picturesDescribedNote, picturesNotReadNote, picturesWindowNote, audioAttachedNote |
 | `backend/src/lib/chatLease.ts` | LEASE_GRACE_MS, DEFAULT_LEASE, createChatLease, registerActiveChatLease, chatLeaseHeld, chatLeaseHeldBy |
@@ -663,6 +664,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/documentExtraction.ts` | MAX_DOCUMENT_BYTES, MAX_EXTRACTED_TEXT_BYTES, LOCAL_PARSER_TIMEOUT_MS, __setTikaRunnerForTests, __setRapidOcrRunnerForTests, extractDocument |
 | `backend/src/lib/documentMediaTypes.ts` | DOCUMENT_MEDIA_TYPES, isDocumentMediaType |
 | `backend/src/lib/echo.ts` | ECHO_WINDOW_MS, subjectOf, fingerprintOf, repeatNotes, resetEchoRecords |
+| `backend/src/lib/elementSheets.ts` | sheetTimeWords, elementSheetTakes, elementSheetMakers, sheetJobState, __waitSheetJobsForTests, runSheetJob |
 | `backend/src/lib/elementsApp.ts` | elementRows, elementsAppData |
 | `backend/src/lib/elementsDetail.ts` | entryFor, elementFacts, elementPictures, elementFilms, elementActions, elementEditRows |
 | `backend/src/lib/elementsMake.ts` | ELEMENT_WORDS_MAX, elementPrompt, makeElementFromWords |
