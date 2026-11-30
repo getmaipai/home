@@ -14,7 +14,7 @@ import { forwardToStack, refusalStatus, StackChoicesError, type Forwarded } from
 import { upgradeWebSocket } from "hono/bun";
 import { getStackUrl } from "@/lib/stackEngine";
 import { homeViewToken, HOME_TOKEN_HEADER } from "@/lib/stack/homeViewToken";
-import { frameKindAllowed, IDLE_MS, InputLimiter, inputAllowed, MAX_STATE_BYTES, OnePerPerson, sameHostOrigin, upstreamAddress } from "@/lib/browserRelay";
+import { MediaRelayGate, IDLE_MS, InputLimiter, inputAllowed, MAX_STATE_BYTES, OnePerPerson, sameHostOrigin, upstreamAddress } from "@/lib/browserRelay";
 import type { PersonRow } from "@/types";
 
 export const browserStackRoutes = apiRouter();
@@ -104,6 +104,7 @@ browserStackRoutes.get("/sessions/:id/stream",
     const id = c.req.param("id") ?? "";
     const personId = (c.get("person") as PersonRow).id;
     const limiter = new InputLimiter();
+    const media = new MediaRelayGate();
     let upstream: WebSocket | null = null;
     let page: { close(code?: number, reason?: string): void; send(data: string | ArrayBuffer | Uint8Array): void; raw?: { getBufferedAmount?: () => number } } | null = null;
     let ended = false;
@@ -137,7 +138,7 @@ browserStackRoutes.get("/sessions/:id/stream",
           if (typeof data === "string") { if (data.length <= MAX_STATE_BYTES) page.send(data); return; }
           const bytes = data as ArrayBuffer;
           const behind = page.raw?.getBufferedAmount?.() ?? 0;
-          if (frameKindAllowed(bytes, behind)) page.send(bytes);
+          if (media.allow(bytes, behind)) page.send(bytes);
         };
         upstream.onclose = () => end("closed");
         upstream.onerror = () => end("unreachable");

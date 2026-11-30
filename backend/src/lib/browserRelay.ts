@@ -61,6 +61,23 @@ export function frameKindAllowed(frame: Uint8Array | ArrayBuffer, pageBackedUpBy
   return pageBackedUpBytes < MEDIA_BEHIND_BYTES;
 }
 
+/**
+ * `frameKindAllowed` plus memory: a delta frame refers to the one before it, so once any video frame is dropped the deltas after it are dropped
+ * as well until a key frame gets through. The page, seeing the gap, has asked for that key frame; this saves it decoding a broken picture.
+ */
+export class MediaRelayGate {
+  private waitingForKey = false;
+  allow(frame: Uint8Array | ArrayBuffer, pageBackedUpBytes: number): boolean {
+    const head = frame instanceof Uint8Array ? frame : new Uint8Array(frame, 0, Math.min(2, frame.byteLength));
+    const video = head[0] === 0x56;
+    const key = video && (head[1]! & 1) === 1;
+    if (video && !key && this.waitingForKey) return false;
+    const allowed = frameKindAllowed(frame, pageBackedUpBytes);
+    if (video) { if (!allowed) this.waitingForKey = true; else if (key) this.waitingForKey = false; }
+    return allowed;
+  }
+}
+
 /** The Stack's viewer address for a session from its base address (`http` becomes `ws`). */
 export function upstreamAddress(stackBase: string, id: string): string {
   return `${stackBase.replace(/\/$/, "").replace(/^http/, "ws")}/stack/v1/browser/sessions/${encodeURIComponent(id)}/stream`;

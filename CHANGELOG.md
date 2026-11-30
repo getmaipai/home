@@ -8,6 +8,9 @@ checklist (`docs/dev.md`). The first release is 0.1.0.
 ## [Unreleased]
 
 ### Fixed
+- Hosted browser relay: once a video frame is dropped on a slow link, the delta frames after it are dropped too until the next key frame (they would only break the picture); the page asks for that key frame every 500 ms.
+
+### Fixed
 - Hosted browser: video no longer lags seconds behind on a slow link. The relay drops delta video and JPEG pictures once the page's socket is 750 KB behind (the page then waits for a new key frame), keeps key frames and sound longer, and sound and picture now play on one clock (kit ui 0.5.826).
 
 ### Changed

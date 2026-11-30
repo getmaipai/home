@@ -80,3 +80,25 @@ describe("relay backpressure by kind of frame (BROWSER-17)", () => {
     expect(mediaFrameAllowed(video(true, 3_000_001), 0)).toBe(false);
   });
 });
+
+import { MediaRelayGate } from "@/lib/browserRelay";
+describe("MediaRelayGate (BROWSER-18)", () => {
+  const frame = (kind: "key" | "delta" | "audio" | "jpeg"): Uint8Array => { const b = new Uint8Array(3000); if (kind === "audio") b[0] = 0x41; else if (kind === "jpeg") { b[0] = 0xff; b[1] = 0xd8; } else { b[0] = 0x56; b[1] = kind === "key" ? 1 : 0; } return b; };
+  test("after a delta frame is dropped, the deltas that follow are dropped too (they would only break the picture) until a key frame passes", () => {
+    const gate = new MediaRelayGate();
+    expect(gate.allow(frame("delta"), 0)).toBe(true);
+    expect(gate.allow(frame("delta"), MEDIA_BEHIND_BYTES + 1)).toBe(false);
+    expect(gate.allow(frame("delta"), 0)).toBe(false); // the socket has caught up, but this one refers to a frame that was dropped
+    expect(gate.allow(frame("delta"), 0)).toBe(false);
+    expect(gate.allow(frame("key"), 0)).toBe(true);
+    expect(gate.allow(frame("delta"), 0)).toBe(true);
+  });
+  test("a dropped key frame also holds the deltas back, sound and JPEG are not affected by it", () => {
+    const gate = new MediaRelayGate();
+    expect(gate.allow(frame("key"), MEDIA_BEHIND_BYTES * 3 + 1)).toBe(false);
+    expect(gate.allow(frame("delta"), 0)).toBe(false);
+    expect(gate.allow(frame("audio"), 0)).toBe(true);
+    expect(gate.allow(frame("jpeg"), 0)).toBe(true);
+    expect(gate.allow(frame("key"), 0)).toBe(true);
+  });
+});
