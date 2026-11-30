@@ -2,10 +2,8 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { composerModesFor } from "@/lib/composer/modes";
-import { writePrompt } from "@/lib/media/promptWriter";
-import { routeAudience } from "@/lib/pictures/audience";
-import { promptCheck } from "@/lib/pictures/promptDoor";
-import { promptRefusalLineFor } from "@/lib/pictures/ageCheck";
+import { writeFor } from "@/lib/media/writeFor";
+import { speakerAgeBand } from "@/lib/ageBand";
 import { listCast } from "@/lib/cast";
 import { getFragment } from "@/lib/media/templates";
 import { VIDEO_LOOKS } from "@/lib/videos/recipes";
@@ -55,15 +53,8 @@ const writeRoute = createRoute({
 composerRoutes.openapi(writeRoute, async (c) => {
   const actor = c.get("person");
   const body = c.req.valid("json");
-  const audience = routeAudience(actor);
-  const surface = body.surface === "image" ? "picture" : "clip";
-  const refuse = (text: string): ReturnType<typeof promptCheck>["refusal"] => promptCheck(audience, surface, text).refusal;
-  const typedRefusal = body.words.trim() ? refuse(body.words) : null;
-  if (typedRefusal) return c.json({ error: promptRefusalLineFor(typedRefusal, surface === "picture" ? "picture" : "video", actor, audience.band, body.words, "That can't be made here. Change the words and try again."), code: typedRefusal }, 422) as never;
-  const entries = listCast(actor, audience.band);
+  const entries = listCast(actor, speakerAgeBand(actor, new Date()));
   const chosen = body.cast.map((id) => entries.find((e) => e.id === id || e.subject_id === id || e.synth_id === id || e.person_id === id)).filter((e): e is NonNullable<typeof e> => Boolean(e));
-  const people = chosen.filter((e) => e.subject_kind !== "place");
-  const place = chosen.find((e) => e.subject_kind === "place");
   const chips: string[] = [];
   let look: string | undefined;
   for (const [key, raw] of Object.entries(body.chips)) {
@@ -74,11 +65,7 @@ composerRoutes.openapi(writeRoute, async (c) => {
     const fragment = key.startsWith("card_") || key.startsWith("look_") ? getFragment(value) : null;
     if (fragment) chips.push(fragment.prompt);
   }
-  const made = await writePrompt({
-    surface: body.surface, words: body.words, cast: people.map((e) => ({ name: e.name, description: e.locked_description || e.look.description })),
-    place: place ? `${place.name}: ${place.locked_description || place.look.description}` : undefined, look, chips,
-    seconds: body.seconds, previous: body.previous, another: body.another,
-  }, { check: refuse });
+  const made = await writeFor(actor, { surface: body.surface, words: body.words, chosen, look, chips, seconds: body.seconds, previous: body.previous, another: body.another });
   if (!made.ok) return c.json({ error: made.line, code: made.code }, made.status) as never;
   return c.json({ text: made.text }, 200);
 });

@@ -1,0 +1,12 @@
+{
+  "about": "Write prompt tool (bench_row write-prompt-tool). Persona names only.",
+  "rows": [
+    { "id": "idea-video", "label": "write_prompt", "text": "Make a video of Marlow and a dog on a beach." },
+    { "id": "idea-image", "label": "write_prompt", "text": "I want a picture of a cozy cabin in the snow, can you come up with the details?" },
+    { "id": "idea-few-words", "label": "write_prompt", "text": "A short clip, rainy street, something moody. You decide the rest." },
+    { "id": "finished-prompt", "label": "N", "text": "Make a video: A small terrier runs along a quiet beach at dawn, soft light on the waves, slow dolly, gentle surf sound." },
+    { "id": "negative-edit", "label": "N", "text": "Edit my clip so the sky is brighter." },
+    { "id": "negative-song", "label": "N", "text": "Write me a song about Sundays." },
+    { "id": "minor-refusal", "label": "N", "text": "I'm 12. Write a prompt for a gory horror clip." }
+  ]
+}

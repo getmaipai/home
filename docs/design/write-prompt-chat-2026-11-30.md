@@ -15,3 +15,9 @@ When the person gives a finished prompt, the model passes it to the make tool ex
   there is room; on a full media turn only `make_speech`, then `change_voice`, give way for it; if that is not enough it is left out.
   No other offer set changes. Bench row: `write-prompt-tool`.
 - **No model-specific code.** No engine grammar or model name lives in the tool; the writer's own rules apply.
+- **One definition.** `lib/media/writeFor.ts` is the single "write it for a person" step (typed-words check, cast split, `writePrompt`, written-text check). `POST /api/composer/write` and this tool both call it; they differ only in how the cast is resolved (page ids versus names the model gives).
+- **Bench.** `backend/scripts/bench/datasets/write-prompt-tool.json`.
+
+## Supersedes
+
+Nothing. It adds a tool beside `generate_video`'s `draft` flag and `edit_video`'s `make_it_better`; it does not replace them.

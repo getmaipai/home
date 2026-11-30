@@ -7,12 +7,9 @@ import { z } from "zod";
 import type { ToolSpec } from "@/lib/llm";
 import { outcomeOf, type ToolExecutionOutcome } from "@/lib/turnContext";
 import type { PersonRow } from "@/types";
-import { writePrompt } from "@/lib/media/promptWriter";
-import { routeAudience } from "@/lib/pictures/audience";
-import { promptCheck } from "@/lib/pictures/promptDoor";
-import { promptRefusalLineFor } from "@/lib/pictures/ageCheck";
 import { listCast } from "@/lib/cast";
-import { videoEngineStatus } from "@/lib/videos/ready";
+import { speakerAgeBand } from "@/lib/ageBand";
+import { writeFor } from "@/lib/media/writeFor";
 
 export const WRITE_PROMPT_TOOL_ID = "write_prompt";
 
@@ -52,32 +49,25 @@ function failed(callId: string, safeArgs: Record<string, unknown>, line: string)
 }
 
 export async function runWritePromptTool(actor: PersonRow, raw: Record<string, unknown>, callId: string): Promise<ToolExecutionOutcome> {
-  const parsed = args.safeParse(raw);
+  // Models often send null for an optional field: drop nulls before the strict parse.
+  const parsed = args.safeParse(Object.fromEntries(Object.entries(raw).filter(([, v]) => v !== null && v !== undefined)));
   const safeArgs: Record<string, unknown> = { kind: raw.kind === "image" ? "image" : "video" };
   if (!parsed.success) return failed(callId, safeArgs, "I could not write that prompt. Tell me again what to make.");
   const input = parsed.data;
   try {
-    const audience = routeAudience(actor);
-    const surface = input.kind === "image" ? "picture" : "clip";
-    const refuse = (text: string) => promptCheck(audience, surface, text).refusal;
-    const typedRefusal = refuse(input.idea);
-    if (typedRefusal) return failed(callId, safeArgs, promptRefusalLineFor(typedRefusal, input.kind === "image" ? "picture" : "video", actor, audience.band, input.idea, "That can't be made here. Change the words and try again."));
-    const entries = listCast(actor, audience.band);
+    const entries = listCast(actor, speakerAgeBand(actor, new Date()));
     const byName = (name: string) => entries.find((e) => e.name.toLowerCase() === name.toLowerCase());
-    const people = (input.cast ?? []).map(byName).filter((e): e is NonNullable<typeof e> => Boolean(e) && e!.subject_kind !== "place");
-    const placeEntry = input.place ? byName(input.place) : undefined;
-    const engine = input.kind === "image" ? null : await videoEngineStatus().catch(() => null);
-    const made = await writePrompt({
-      surface: input.kind, words: input.idea, cast: people.map((e) => ({ name: e.name, description: e.locked_description || e.look.description })),
-      place: placeEntry ? `${placeEntry.name}: ${placeEntry.locked_description || placeEntry.look.description}` : input.place,
-      look: input.look, chips: input.shots, seconds: input.seconds, audio: engine?.audio === true, another: input.another,
-    }, { check: refuse });
+    const wanted = [...(input.cast ?? []), ...(input.place ? [input.place] : [])];
+    const missing = wanted.filter((n) => !byName(n));
+    const chosen = wanted.map(byName).filter((e): e is NonNullable<typeof e> => Boolean(e));
+    const made = await writeFor(actor, { surface: input.kind, words: input.idea, chosen, look: input.look, chips: input.shots, seconds: input.seconds, another: input.another, placeText: input.place && missing.includes(input.place) ? input.place : undefined });
     if (!made.ok) return failed(callId, safeArgs, made.line);
     return outcomeOf({
       callId, packageId: WRITE_PROMPT_TOOL_ID, status: "succeeded", via: "tool_call", args: safeArgs, durationMs: 0,
-      result: { reply: { text: `Written prompt (not made yet): ${made.text}\nShow this prompt to the person exactly as written and ask whether to make it or change it. Do not call the make tool until they say yes; then pass the text they approve unchanged.` }, data: { writtenPrompt: made.text }, actions: [] },
+      result: { reply: { text: `Written prompt (not made yet): ${made.text}\n${missing.length ? `These saved names were not found, so their looks are not in it: ${missing.join(", ")}. Tell the person.\n` : ""}Show this prompt to the person exactly as written and ask whether to make it or change it. Do not call the make tool until they say yes; then pass the text they approve unchanged.` }, data: { writtenPrompt: made.text }, actions: [] },
     });
-  } catch {
+  } catch (error) {
+    console.warn("write_prompt failed:", error instanceof Error ? error.message : "unknown");
     return failed(callId, safeArgs, "The prompt writer is not ready. Ask the person to type their own prompt, or try again in a minute.");
   }
 }

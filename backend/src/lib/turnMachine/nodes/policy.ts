@@ -461,7 +461,8 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
     if (call.tool === WRITE_PROMPT_TOOL_ID) {
       const args = (call.args ?? {}) as Record<string, unknown>;
       const proposal: ActionProposal = { kind: "read_only", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
-      if (!state.writePromptAllowed) {
+      const taintedRun = state.context.some((item) => item.source === "search_result" || item.source === "page");
+      if (!state.writePromptAllowed || taintedRun) {
         noteRefusal("format_not_here");
         entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
       } else entries.push({ proposal, decision: { allow: true } });

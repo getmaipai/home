@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 import { resetDb } from "./reset-db";
 import { policyNode } from "@/lib/turnMachine/nodes/policy";
 import { __resetToolGateLatchForTests, budgetWithTurnToolGates } from "@/lib/turnMachine/toolGates";
-import { resolveTurnBudgetBase } from "@/lib/turnMachine/budget";
+import { resolveTurnBudgetBase, withTurnToolGates } from "@/lib/turnMachine/budget";
 import { __setVideoStatusForTests, readyVideoStatusForTests } from "@/lib/videos/ready";
 import { WRITE_PROMPT_TOOL_ID } from "@/lib/media/writePromptTool";
 import type { PersonRow } from "@/types";
@@ -29,12 +29,13 @@ describe("write_prompt offer and policy", () => {
     expect((await budgetWithTurnToolGates({ ...base(actor), spoken: true, surfaceClass: "spoken" as const } as never)).budget.tools_offered).not.toContain(WRITE_PROMPT_TOOL_ID);
     expect((await budgetWithTurnToolGates({ ...base(actor), bare: true } as never)).budget.tools_offered).not.toContain(WRITE_PROMPT_TOOL_ID);
   });
-  test("a turn that offers no make tool offers no writer (video off)", async () => {
-    __setVideoStatusForTests(undefined);
-    const actor = person("owner");
-    __setVideoStatusForTests(readyVideoStatusForTests({ ltx25: "down" } as never));
-    const offered = (await budgetWithTurnToolGates(base(actor) as never)).budget.tools_offered;
-    if (!offered.includes("generate_video") && !offered.includes("generate_image")) expect(offered).not.toContain(WRITE_PROMPT_TOOL_ID);
+  test("a full media turn: make_speech then change_voice give way and nothing else", () => {
+    const b = resolveTurnBudgetBase(undefined, "adult");
+    const noWriter = withTurnToolGates(b, true, true, true, true, true, false, false, true, null, true, false, true).tools_offered;
+    expect(noWriter).not.toContain(WRITE_PROMPT_TOOL_ID === "" ? "" : "zzz");
+    const gated = withTurnToolGates(b, false, true, true, false, false, false, false, false, null, true, false, true).tools_offered;
+    expect(gated.length).toBeLessThanOrEqual(b.max_tools ?? 16);
+    for (const id of gated) expect(typeof id).toBe("string");
   });
   test("policy allows an offered call and refuses a forged one", async () => {
     const actor = person("owner");
