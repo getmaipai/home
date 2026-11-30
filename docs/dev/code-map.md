@@ -535,6 +535,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/botRelease.ts` | __setBotReleaseForTests, hasBotReleaseAssets, botReleaseVersion, botReleaseSigningKeys, ensureBotRelease, ensureStackChanFirmware |
 | `backend/src/lib/boundedMap.ts` | MAX_REMEMBERED_KEYS, setBounded |
 | `backend/src/lib/browserRelay.ts` | MAX_FRAME_BYTES, MAX_STATE_BYTES, MAX_INPUT_BYTES, MAX_INPUT_PER_SECOND, BACKPRESSURE_BYTES, IDLE_MS |
+| `backend/src/lib/browserTelemetry.ts` | sanitizeTelemetry, BrowserTelemetryLog, RelayCounters, kindOfFrame |
 | `backend/src/lib/bundledPackages.ts` | hashPackageDir, isDirectory |
 | `backend/src/lib/calendar/ics.ts` | CALENDAR_READ_DEFAULT_ENABLED, CALENDAR_TAINT_MARKER, parseIcs, eventsInRange, readCalendar |
 | `backend/src/lib/canary/checks.ts` | SEARCH_PHRASES, LOOPBACK_PHRASE, WEATHER_PHRASE, GPU_CAUSE, GPU_FIX, wordMatch |
