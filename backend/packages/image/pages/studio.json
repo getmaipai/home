@@ -173,7 +173,8 @@
             }
           }
         }
-      ]
+      ],
+      "layout": "workspace"
     }
   ]
 }

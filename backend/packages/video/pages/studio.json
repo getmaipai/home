@@ -4,58 +4,6 @@
   "title": "Studio",
   "body": [
     {
-      "type": "creation_header",
-      "variant": "studio",
-      "eyebrow": "Studio",
-      "bind": {
-        "source": "package",
-        "path": "recipes",
-        "params": {
-          "scope": "studio-header",
-          "id": "$state.clip"
-        }
-      },
-      "fields": {
-        "art": "thumbnail"
-      },
-      "secondary": {
-        "label": "Back to My clips",
-        "action": {
-          "navigate": {
-            "to": "/apps/video/clips"
-          }
-        }
-      },
-      "share_change": {
-        "add": {
-          "call": {
-            "target": "/api/plugins/video/actions/share-add",
-            "args": {
-              "id": "{id}",
-              "person_id": "{person_id}"
-            }
-          }
-        },
-        "remove": {
-          "call": {
-            "target": "/api/plugins/video/actions/share-remove",
-            "args": {
-              "id": "{id}",
-              "person_id": "{person_id}"
-            }
-          }
-        },
-        "make_private": {
-          "call": {
-            "target": "/api/plugins/video/actions/share-private",
-            "args": {
-              "id": "{id}"
-            }
-          }
-        }
-      }
-    },
-    {
       "type": "media_shelf",
       "heading": "Pick a clip to edit",
       "heading_style": "eyebrow",
@@ -375,7 +323,13 @@
           }
         }
       },
-      "export_placement": "auto"
+      "export_placement": "auto",
+      "layout": "workspace",
+      "on_back": {
+        "navigate": {
+          "to": "/apps/video/clips"
+        }
+      }
     },
     {
       "type": "section",
