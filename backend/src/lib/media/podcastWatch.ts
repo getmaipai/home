@@ -583,7 +583,7 @@ export async function requestEpisodeAnalysis(mediaItemId: string): Promise<{ ok:
 const autoAsked = new Map<string, number>();
 /** A person opens or plays an episode of a show whose ad skipping is On: start its preparation without a click. Only an episode nothing has started for (or whose copy is gone)
  * is asked for, at most once in 15 minutes, and a failed one waits for the person's own "Try again". */
-export function autoPrepareEpisode(mediaItemId: string): void {
+export function autoPrepareEpisode(mediaItemId: string, opts: { list?: boolean } = {}): void {
   const last = autoAsked.get(mediaItemId);
   if (last !== undefined && Date.now() - last < 15 * 60_000) return;
   const item = db.select().from(mediaItems).where(and(eq(mediaItems.id, mediaItemId), isNull(mediaItems.deletedAt))).get();
@@ -591,10 +591,17 @@ export function autoPrepareEpisode(mediaItemId: string): void {
   const source = db.select().from(mediaSources).where(and(eq(mediaSources.id, item.sourceId), isNull(mediaSources.deletedAt))).get();
   if (!source || source.kind !== "feed" || source.paused || !source.feedId || watchModeFor(source.id) !== "on") return;
   const prior = db.select().from(podcastWatchEpisodes).where(and(eq(podcastWatchEpisodes.sourceId, source.id), eq(podcastWatchEpisodes.guid, item.externalId))).get();
+  // Someone already asked for it (a person's click or an earlier view): the Stack has it, and asking again would restart its waiting clock.
+  if (prior?.requested) return;
   if (prior && prior.state !== "skipped" && !(prior.state === "ready" && !prior.adopted)) {
     if (prior.state !== "ready") return;
     const held = item.locFileId ? db.select().from(attachments).where(eq(attachments.id, item.locFileId)).get() : undefined;
     if (held && held.origin === "fetched" && held.sha256 === prior.fileSha256) return;
+  }
+  // Rows in a list: a show's page can list hundreds of episodes, so only a few are prepared at a time (the next ones start on a later view).
+  if (opts.list) {
+    const open = db.select().from(podcastWatchEpisodes).where(and(eq(podcastWatchEpisodes.sourceId, source.id), eq(podcastWatchEpisodes.requested, true))).all().filter((row) => !["ready", "failed"].includes(row.state));
+    if (open.length >= 3) return;
   }
   autoAsked.set(mediaItemId, Date.now());
   void requestEpisodeAnalysis(mediaItemId).catch(() => undefined);

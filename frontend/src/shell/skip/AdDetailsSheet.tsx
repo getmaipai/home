@@ -108,7 +108,7 @@ export function adMarkOf(plan: SkipPlan | null, watch: SkipWatch | null): Episod
   if (!plan) return null;
   const ads = adRangesOf(plan.ranges);
   const found = ads.length;
-  if (skipWatchBusy(watch)) return { id: "ads", icon: "broom", label: watch?.stage ? `${watch.stage}${typeof watch.progress === "number" && watch.progress > 0 ? ` ${watch.progress}%` : ""}` : i18n._({ id: "Scanning for ads", message: "Scanning for ads" }), tone: "muted", busy: true, ...(typeof watch?.progress === "number" ? { progress: watch.progress } : {}) };
+  if (skipWatchBusy(watch)) return { id: "ads", icon: "broom", label: watch?.stage ? `${watch.stage}${typeof watch.progress === "number" && watch.progress > 0 ? ` ${watch.progress}%` : ""}` : i18n._({ id: "Scanning for ads", message: "Scanning for ads" }), tone: "accent", busy: true, ...(typeof watch?.progress === "number" ? { progress: watch.progress } : {}) };
   if (plan.state === "ready" || plan.state === "nothing_found") {
     if (found === 0) return { id: "ads", icon: "broom", label: i18n._({ id: "No ads found", message: "No ads found" }), tone: "muted" };
     const stripped = (plan.ad?.will_skip_seconds ?? 0) > 0;

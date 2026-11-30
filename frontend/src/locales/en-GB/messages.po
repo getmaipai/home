@@ -6086,6 +6086,11 @@ msgid "setting.search.page_text_cleaning.label"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/EpisodeHeaderBar.tsx:21
+msgid "Cleaning"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/AddVoiceForm.tsx:107
 msgid "Cleans every recording above before the voice is made. When you edit a voice and add no new recording, it cleans the one it has. If the echo remover is not installed, a lighter fix is used. A recording made in a quiet, soft room still works best."
 msgstr ""
@@ -9275,6 +9280,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ReferenceLibrarySettings.tsx:90
+#: src/shell/pages/EpisodeHeaderBar.tsx:19
 #: src/shell/skip/SkipPrepStatus.tsx:14
 msgid "Downloading"
 msgstr ""
@@ -24983,7 +24989,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:265
-#: src/shell/pages/EpisodeHeaderBar.tsx:23
+#: src/shell/pages/EpisodeHeaderBar.tsx:45
 #: src/shell/pages/MusicLibrary.tsx:195
 msgid "Show"
 msgstr ""
@@ -26561,6 +26567,7 @@ msgstr ""
 #: src/apps/code/codeTranscript.ts:57
 #: src/apps/setup/SetupWizard.tsx:478
 #: src/apps/setup/SetupWizard.tsx:478
+#: src/shell/pages/EpisodeHeaderBar.tsx:22
 #: src/shell/pages/MusicRemix.tsx:41
 #: src/shell/pages/status/StatusComponents.tsx:44
 #: src/shell/pages/status/StatusComponents.tsx:46
@@ -30029,6 +30036,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicWorkspacePage.tsx:84
 msgid "Tracks, waveforms, mute and solo for any song."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/EpisodeHeaderBar.tsx:20
+msgid "Transcribing"
 msgstr ""
 
 #. js-lingui-explicit-id

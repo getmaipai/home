@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { attachments, conversationTurns, fileReferences, mediaCollections, mediaItems, mediaSources, podcastTranscripts, shares, people, transcripts, transcriptRevisions, podcastSegmentRecords, podcastWatchEpisodes, podcastWatches } from "@/db/schema";
 import { evaluateFilter, filterSummary } from "@/lib/media/podcastFilters";
@@ -1028,6 +1028,8 @@ describe("ad skipping preparation with the Stack watch (AD-SKIP-WATCH-01)", () =
     const id = await idOf("Question 3");
     const stamp = new Date().toISOString();
     db.update(podcastWatches).set({ stackWatchId: "watch-9" }).where(eq(podcastWatches.sourceId, sourceId)).run();
+    // Listing the show already asked for this episode (its ad skipping is On): the test sets the row it wants.
+    db.delete(podcastWatchEpisodes).where(and(eq(podcastWatchEpisodes.sourceId, sourceId), eq(podcastWatchEpisodes.guid, "urn:sprout:ep3"))).run();
     db.insert(podcastWatchEpisodes).values({ sourceId, guid: "urn:sprout:ep3", mediaItemId: id, enclosureUrl: null, state: "transcribing", percent: 63, fileSha256: null, reason: null, fixAction: null, adopted: false, updatedAt: stamp }).run();
     expect((await (await owner.get(`/api/plugins/podcasts/segments/${id}`)).json() as { watch: Record<string, unknown> }).watch).toMatchObject({ phase: "listening", label: "Listening for ads 63%", can_retry: false });
     expect((await owner.post(`/api/plugins/podcasts/processing/${id}/retry`, {})).status).toBe(409);

@@ -357,6 +357,15 @@ describe("progress and adopting the Stack's copy", () => {
     expect(episodeRow()).toMatchObject({ adopted: true });
   });
 
+  test("rows in a list start at most three preparations at a time", async () => {
+    setShowMode(SOURCE, "on");
+    const stamp = new Date().toISOString();
+    for (const guid of ["o1", "o2", "o3"]) db.insert(podcastWatchEpisodes).values({ sourceId: SOURCE, guid, mediaItemId: null, enclosureUrl: null, state: "queued", percent: null, adopted: false, requested: true, updatedAt: stamp }).run();
+    autoPrepareEpisode(itemId, { list: true });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(episodeRow("ep1")).toBeUndefined();
+  });
+
   test("an episode Home does not have yet is adopted once its feed has been read", async () => {
     db.update(mediaItems).set({ deletedAt: new Date().toISOString() }).where(eq(mediaItems.id, itemId)).run();
     episodes = [ready()];

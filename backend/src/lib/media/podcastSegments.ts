@@ -4,7 +4,7 @@ import { MediaSegmentsSchema, skipPlan, type MediaSegmentsRecord, type MediaSegm
 import { db } from "@/db";
 import { podcastSegmentLinks, podcastSegmentRecords, attachments, mediaItems, mediaSources } from "@/db/schema";
 import { getStackClient } from "@/lib/stackEngine";
-import { checkShowNow, episodeWatchStatus, syncShowWatch, watchModeFor } from "./podcastWatch";
+import { autoPrepareEpisode, checkShowNow, episodeWatchStatus, syncShowWatch, watchModeFor } from "./podcastWatch";
 import { getHouseholdSettingValue, getSettingValueForPerson, setValue } from "@/lib/settings";
 import { mediaBandOf } from "@/lib/media/band";
 import { allowedSources } from "./appHost";
@@ -190,6 +190,7 @@ export function podcastSkipRowFields(mediaItemId: string, person: PersonRow, dur
   const source = item ? db.select({ kind: mediaSources.kind, paused: mediaSources.paused }).from(mediaSources).where(eq(mediaSources.id, item.sourceId)).get() : null;
   if (source?.kind !== "feed") return {};
   // AD-STATS-01: how much of the episode is ads (or how much was skipped), and the two buttons the rows' menus offer. Both answer from the saved plan, never the Stack.
+  if (mediaBandOf(person) === "adult") autoPrepareEpisode(mediaItemId, { list: true });
   const fullPlan = skipPlanFor(mediaItemId, person) as { state: string; ranges?: Array<{ kind: string; startSec: number; endSec: number; status?: string; mode?: string }> };
   const info = episodeAdInfo(fullPlan, person.id, mediaItemId);
   const watch = episodeWatchStatus(mediaItemId);

@@ -142,7 +142,7 @@ export function episodeMarks(person: PersonRow, flags: { played: boolean; saved:
     };
     marks.push({
       id: "ads", icon: "broom", label: ad.state === "scanning" && ad.stage ? `${ad.stage}${typeof ad.progress === "number" && ad.progress > 0 ? ` ${ad.progress}%` : ""}` : words[ad.state][es ? 1 : 0],
-      tone: ad.state === "found" ? "warn" : ad.state === "stripped" ? "ok" : "muted",
+      tone: ad.state === "found" ? "warn" : ad.state === "stripped" ? "ok" : ad.state === "scanning" ? "accent" : "muted",
       ...(ad.count > 0 && (ad.state === "found" || ad.state === "stripped") ? { badge: ad.count } : {}),
       ...(ad.state === "not_scanned" ? { badge: "?" } : {}),
       ...(ad.state === "scanning" ? { busy: true, ...(typeof ad.progress === "number" ? { progress: ad.progress } : {}) } : {}),
