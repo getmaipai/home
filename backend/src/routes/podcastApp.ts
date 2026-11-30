@@ -321,7 +321,7 @@ export async function podcastShowSeasonRows(person: PersonRow, id: string): Prom
 
 export function podcastRoutes() {
   const routes = apiRouter();
-  gateMediaApp(routes, "podcasts", ["/data/directory", "/preview/*", "/stream/*", "/transcript/*", "/save", "/bookmark", "/snips", "/subscribe", "/source", "/filters", "/filters/*", "/directory/*", "/played", "/played-all", "/show-auto", "/shows", "/shows/*", "/segments/*", "/segments-summary", "/skip-played", "/processing/*"]);
+  gateMediaApp(routes, "podcasts", ["/data/directory", "/preview/*", "/stream/*", "/transcript/*", "/save", "/bookmark", "/snips", "/subscribe", "/source", "/filters", "/filters/*", "/directory/*", "/played", "/played-all", "/skip-episode", "/skip-action", "/show-auto", "/shows", "/shows/*", "/segments/*", "/segments-summary", "/skip-played", "/processing/*"]);
 
   routes.get("/processing", requireAuth, async (c) => {
     const person = c.get("person");

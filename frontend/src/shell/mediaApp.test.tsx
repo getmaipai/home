@@ -236,7 +236,7 @@ describe("a media app in the shell", () => {
     const client = createQueryClient();
     render(
       <QueryClientProvider client={client}>
-        <MediaPlayerRegistration appId="video" mediaId="media-aaaaaa" element={video} />
+        <ToastProvider><MediaPlayerRegistration appId="video" mediaId="media-aaaaaa" element={video} /></ToastProvider>
       </QueryClientProvider>,
     );
     await waitFor(() => expect(itemBodies.length).toBeGreaterThan(0));
