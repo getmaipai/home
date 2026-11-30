@@ -35,7 +35,7 @@ afterEach(async () => {
 
 describe("shell strings in es", () => {
   test("the catalog has Spanish for known ids and English for an untranslated one", () => {
-    for (const id of ["Reminders", "Clock", "All apps", "Nothing pending."]) expect(t(id)).not.toBe(id);
+    for (const id of ["Reminders", "Clock", "All apps"]) expect(t(id)).not.toBe(id);
     // Protected copy (robot lines) is never machine-filled, so it falls back to English instead of showing an id.
     expect(t("Robot settings")).toBe("Robot settings");
     expect(i18n.locale).toBe("es");

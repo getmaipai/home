@@ -297,6 +297,11 @@ Route manifest used by the scripted capture. `auth: none` means the signed-out s
     "auth": "sage"
   },
   {
+    "slug": "browser",
+    "path": "/browser",
+    "auth": "sage"
+  },
+  {
     "slug": "apps-books-audiobooks",
     "path": "/apps/books/audiobooks",
     "auth": "sage"
