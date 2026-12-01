@@ -61,7 +61,7 @@
           },
           "item_key_field": "id",
           "item_label_field": "title",
-          "item_subtitle_field": "subtitle",
+          "item_subtitle_field": "{subtitle}",
           "hide_when_empty": true,
           "row_action": {
             "icon": "captions",
@@ -90,7 +90,7 @@
           },
           "item_key_field": "id",
           "item_label_field": "title",
-          "item_subtitle_field": "subtitle",
+          "item_subtitle_field": "{subtitle}",
           "hide_when_empty": true,
           "row_action": {
             "icon": "pencil",
@@ -119,7 +119,7 @@
           },
           "item_key_field": "id",
           "item_label_field": "text",
-          "item_subtitle_field": "times",
+          "item_subtitle_field": "{times}",
           "hide_when_empty": true
         }
       ],

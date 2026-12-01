@@ -65,3 +65,10 @@ test("video edit pages show each empty state once without a repeated stage title
     expect(split.aside.some((node) => node.type === "section" && node.heading === page.title)).toBe(false);
   }
 });
+
+test("captions page interpolates subtitle and timing row fields", () => {
+  const page = JSON.parse(readFileSync(new URL("../packages/video/pages/captions.json", import.meta.url), "utf8")) as { body: Array<Record<string, any>> };
+  const split = page.body[0] as { main: Array<Record<string, any>> };
+  const captionsLists = split.main.filter((node) => node.type === "list");
+  expect(captionsLists.map((node) => node.item_subtitle_field)).toEqual(["{subtitle}", "{subtitle}", "{times}"]);
+});
