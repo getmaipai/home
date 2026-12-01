@@ -101,7 +101,8 @@ describe("(a) one cause, one visual", () => {
       expect(repairs.getAttribute("data-slot")).toBe("button");
       expect(repairs.getAttribute("data-size")).toBe("xs");
       expect(repairs.getAttribute("data-variant")).toBe("quiet-link");
-      expect(repairs.className).toContain("before:-inset-3");
+      expect(repairs.className).toContain("before:absolute");
+      expect(repairs.className).toContain("before:inset-[min(0px");
       expect(repairs.className).toContain("focus-visible:ring-[3px]");
       repairs.focus();
       expect(document.activeElement).toBe(repairs);
