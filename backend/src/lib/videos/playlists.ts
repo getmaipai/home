@@ -10,10 +10,11 @@ import { mediaBandOf, trips } from "@/lib/media/band";
 import { addItem, createCollection, deleteCollection, listCollections, playlistsWithMember, removeItemFrom, renameCollection, reorderItems, resolveCollection, setPlaylistMembers } from "@/lib/media/collections";
 import type { MediaCollection, MediaItem } from "@/lib/media/model";
 import { stampsForPage } from "@/lib/media/access";
-import { madeFiles, madeVideoRow, readableIn, rowOf, contextFor, type ActionResult, type MediaRow } from "@/lib/media/appHost";
+import { madeFileFor, madeFiles, madeVideoRow, readableIn, rowOf, contextFor, type ActionResult, type MediaRow } from "@/lib/media/appHost";
 import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
 
 export type PlaylistResult = ActionResult<{ id: string; title: string; added?: boolean }>;
+const entryId = (entry: MediaCollection["items"][number]) => entry.file_id ?? entry.media_id!;
 
 const isVideo = (collection: MediaCollection): boolean => collection.kind === "playlist" && collection.media_kind === "video";
 const isAdult = (person: PersonRow): boolean => person.role !== "guest" && speakerAgeBand(person, new Date()) === "adult";
@@ -64,7 +65,7 @@ export function resolveEntries(person: PersonRow, ids: readonly string[]): Resol
   const out: Resolved[] = [];
   for (const slot of slots) {
     if (slot.item) { out.push({ id: slot.id, row: rowOf(slot.item, context) as Resolved["row"], adult: slot.item.band_ok === "adult" }); continue; }
-    const file = madeMap().get(slot.id);
+    const file = madeFileFor(person, "video", slot.id) ?? madeMap().get(slot.id);
     if (!file) continue;
     const adult = file.audience === "adult-only";
     if (adult && !isAdult(person)) continue;
@@ -75,7 +76,7 @@ export function resolveEntries(person: PersonRow, ids: readonly string[]): Resol
 
 /** The entries of a playlist this person may open. */
 export function playlistEntryRows(person: PersonRow, collection: MediaCollection): Array<MediaRow & Record<string, unknown>> {
-  return resolveEntries(person, collection.items.map((entry) => entry.media_id)).map((entry, index) => ({ ...entry.row, playlist_id: collection.id, position: index + 1 }));
+  return resolveEntries(person, collection.items.map(entryId)).map((entry, index) => ({ ...entry.row, playlist_id: collection.id, position: index + 1 }));
 }
 
 /** The people who can read a playlist: its owner and its members. */
@@ -88,7 +89,7 @@ const hasMinorReader = (collection: MediaCollection): boolean => readersOf(colle
 
 /** Whether any entry is adult-only, judged by the owner (who made the list). */
 function holdsAdultOnly(owner: PersonRow, collection: MediaCollection): boolean {
-  const asked = collection.items.map((entry) => entry.media_id);
+  const asked = collection.items.map(entryId);
   const open = new Set(resolveEntries(owner, asked).map((entry) => entry.id));
   // An entry the owner cannot open (a locked clip) cannot be judged here, so it counts as adult-only: the safe reading.
   return asked.some((id) => !open.has(id)) || resolveEntries(owner, asked).some((entry) => entry.adult);
@@ -127,8 +128,8 @@ export function saveToVideoPlaylist(person: PersonRow, args: Record<string, unkn
   const collection = found?.collection ?? defaultTarget(person);
   if (!collection) return GONE;
   if (entry.adult && hasMinorReader(collection)) return ADULT_ONLY_LINE;
-  const already = collection.items.some((item) => item.media_id === entry.id);
-  if (!already) addItem(collection, entry.id);
+  const already = collection.items.some((item) => entryId(item) === entry.id);
+  if (!already) addItem(collection, entry.id, { file: entry.id.startsWith("file-") });
   return { ok: true, value: { id: collection.id, title: collection.title, added: !already } };
 }
 
@@ -150,15 +151,15 @@ export function reorderVideoPlaylist(person: PersonRow, args: Record<string, unk
   const named = typeof args.playlist_id === "string" ? args.playlist_id : "";
   let found = named ? videoPlaylistFor(person, named) : null;
   if (!found && !named) {
-    const own = ownVideoPlaylists(person).filter((c) => ids.every((id) => c.items.some((entry) => entry.media_id === id)));
+    const own = ownVideoPlaylists(person).filter((c) => ids.every((id) => c.items.some((entry) => entryId(entry) === id)));
     const exact = own.find((c) => c.items.length === ids.length) ?? own[0];
     found = exact ? { collection: exact, owner: true } : null;
   }
   if (!found) return GONE;
   if (!found.owner) return OWNER_ONLY;
-  const open = new Set(resolveEntries(person, found.collection.items.map((entry) => entry.media_id)).map((entry) => entry.id));
+  const open = new Set(resolveEntries(person, found.collection.items.map(entryId)).map((entry) => entry.id));
   const asked = ids.filter((id) => open.has(id));
-  const current = found.collection.items.map((entry) => entry.media_id);
+  const current = found.collection.items.map(entryId);
   const order = [...asked, ...current.filter((id) => open.has(id) && !asked.includes(id))];
   let next = 0;
   reorderItems(found.collection, current.map((id) => (open.has(id) ? order[next++]! : id)));

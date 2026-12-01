@@ -73,15 +73,16 @@ export function setItems(collection: MediaCollection, items: Entry[], pointer?: 
 }
 
 /** Adds a title (or, if it is there already, updates its status). `at` places it; the default is the end. */
-export function addItem(collection: MediaCollection, mediaId: string, options: { at?: number; status?: Entry["status"] } = {}): MediaCollection {
+export function addItem(collection: MediaCollection, mediaId: string, options: { at?: number; status?: Entry["status"]; file?: boolean } = {}): MediaCollection {
   const items = [...collection.items];
-  const existing = items.findIndex((entry) => entry.media_id === mediaId);
+  const key = (entry: Entry) => entry.file_id ?? entry.media_id;
+  const existing = items.findIndex((entry) => key(entry) === mediaId);
   const status = options.status ?? (collection.kind === "watchlist" ? "want" : null);
   if (existing >= 0) {
     items[existing] = { ...items[existing]!, status: options.status ?? items[existing]!.status };
     return setItems(collection, items);
   }
-  const entry: Entry = { media_id: mediaId, added_at: new Date().toISOString(), position: 0, status, votes: [] };
+  const entry: Entry = { ...(options.file ? { file_id: mediaId } : { media_id: mediaId }), added_at: new Date().toISOString(), position: 0, status, votes: [] };
   items.splice(Math.min(Math.max(options.at ?? items.length, 0), items.length), 0, entry);
   // The queue's pointer keeps pointing at the same title when something is inserted before it.
   const pointer = collection.pointer !== null && options.at !== undefined && options.at <= collection.pointer ? collection.pointer + 1 : collection.pointer;
@@ -89,9 +90,9 @@ export function addItem(collection: MediaCollection, mediaId: string, options: {
 }
 
 export function removeItemFrom(collection: MediaCollection, mediaId: string): MediaCollection {
-  const index = collection.items.findIndex((entry) => entry.media_id === mediaId);
+  const index = collection.items.findIndex((entry) => (entry.file_id ?? entry.media_id) === mediaId);
   if (index < 0) return collection;
-  const items = collection.items.filter((entry) => entry.media_id !== mediaId);
+  const items = collection.items.filter((entry) => (entry.file_id ?? entry.media_id) !== mediaId);
   let pointer = collection.pointer;
   if (pointer !== null && index < pointer) pointer -= 1;
   return setItems(collection, items, pointer);
@@ -99,12 +100,13 @@ export function removeItemFrom(collection: MediaCollection, mediaId: string): Me
 
 /** Puts the entries in the given order; titles not named keep their relative order at the end. */
 export function reorderItems(collection: MediaCollection, mediaIds: readonly string[]): MediaCollection {
-  const byId = new Map(collection.items.map((entry) => [entry.media_id, entry]));
+  const idOf = (entry: Entry) => entry.file_id ?? entry.media_id!;
+  const byId = new Map(collection.items.map((entry) => [idOf(entry), entry]));
   const named = mediaIds.map((id) => byId.get(id)).filter((entry): entry is Entry => entry !== undefined);
-  const rest = collection.items.filter((entry) => !mediaIds.includes(entry.media_id));
+  const rest = collection.items.filter((entry) => !mediaIds.includes(idOf(entry)));
   const items = [...named, ...rest];
-  const current = collection.pointer !== null ? collection.items[collection.pointer]?.media_id : undefined;
-  const pointer = current ? items.findIndex((entry) => entry.media_id === current) : collection.pointer;
+  const current = collection.pointer !== null ? collection.items[collection.pointer] && idOf(collection.items[collection.pointer]!) : undefined;
+  const pointer = current ? items.findIndex((entry) => idOf(entry) === current) : collection.pointer;
   return setItems(collection, items, pointer === -1 ? null : pointer);
 }
 

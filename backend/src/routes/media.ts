@@ -555,7 +555,14 @@ mediaRoutes.openapi(sharedCollectionsRoute, (c) => c.json(sharedVisibleTo(c.get(
 
 /** A collection as this person may see it: titles they may not read (the band, a removed folder) are left out. */
 function visibleView(actor: Parameters<typeof readableItem>[0], collection: ReturnType<typeof listCollections>[number]) {
-  const items = collection.items.filter((entry) => readableItem(actor, entry.media_id) !== null);
+  const items = collection.items.flatMap((entry) => {
+    if (!entry.media_id && !entry.file_id) {
+      console.warn("[media] skipped collection entry without a media or file id", collection.id);
+      return [];
+    }
+    if (entry.file_id) return madeFileFor(actor, "video", entry.file_id) || madeFileFor(actor, "audio", entry.file_id) ? [entry] : [];
+    return readableItem(actor, entry.media_id!) ? [entry] : [];
+  });
   return items.length === collection.items.length ? collection : { ...collection, items };
 }
 

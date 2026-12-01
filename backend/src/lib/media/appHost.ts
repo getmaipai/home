@@ -244,7 +244,7 @@ export function madeFileItemView(person: PersonRow, file: MadeLibraryFile, appId
   return {
     id: file.id, title, channel: file.owner.display_name || "Made at home", summary: "", kind, thumbnail: poster, backdrop: poster,
     duration_s: file.duration_seconds, copy_label: "Saved", src: `/api/files/${encodeURIComponent(file.id)}/content`,
-    subtitle: null, description: null, poster, chapters: [], captions: appId === "video" ? captionsForItem(person, file.id) : [], liked: false, watch_later: false,
+    subtitle: null, description: null, poster, chapters: [], captions: appId === "video" ? captionsForItem(person, file.id) : [], liked: appId === "video" && collectionIds(person, "liked").includes(file.id), watch_later: appId === "video" && collectionIds(person, "watch_later").includes(file.id),
     // ADULT-LOCK-05: an adult-only item plays only in its own page's player: the kit keeps it out of the host's element and the mini bar.
     ...(file.audience === "adult-only" ? { adult_only: true } : {}),
   };
@@ -366,7 +366,25 @@ export function itemsInOrder(person: PersonRow, appId: MediaAppId, ids: readonly
   return items;
 }
 
-export const collectionIds = (person: PersonRow, kind: "liked" | "watch_later" | "queue"): string[] => (resolveCollection(person.id, kind)?.items ?? []).map((entry) => entry.media_id);
+/** Standing video lists can contain catalog items and generated Library files; every candidate still passes its normal viewer gate. */
+function listedRows(person: PersonRow, appId: MediaAppId, ids: readonly string[], limit: number): MediaRow[] {
+  const seen = new Set<string>();
+  const out: MediaRow[] = [];
+  for (const id of ids) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const item = readableIn(person, appId, id);
+    if (item) out.push(...rowsOf(person, [item]));
+    else if (appId === "video") {
+      const file = madeFileFor(person, "video", id);
+      if (file) out.push(madeVideoRow(file) as unknown as MediaRow);
+    }
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+export const collectionIds = (person: PersonRow, kind: "liked" | "watch_later" | "queue"): string[] => (resolveCollection(person.id, kind)?.items ?? []).map((entry) => entry.file_id ?? entry.media_id!);
 
 // ---- the data ids ---------------------------------------------------------------------------------------------------------------
 
@@ -695,15 +713,15 @@ export function mediaAppDataRaw(person: PersonRow, appId: MediaAppId, dataId: st
       return items.filter((item) => !context.progressById.get(item.id)?.completed).slice(0, limit).map((item) => rowOf(item, context));
     }
     case "liked":
-      return rowsOf(person, itemsInOrder(person, appId, [...collectionIds(person, "liked")].reverse(), limit));
+      return listedRows(person, appId, [...collectionIds(person, "liked")].reverse(), limit);
     case "again": {
       const ids = recentProgress(person.id, 120).filter((progress) => progress.completed).map((progress) => progress.media_id);
       return rowsOf(person, itemsInOrder(person, appId, ids, limit));
     }
     case "watch-later":
-      return rowsOf(person, itemsInOrder(person, appId, collectionIds(person, "watch_later"), 200));
+      return listedRows(person, appId, collectionIds(person, "watch_later"), 200);
     case "queue":
-      return rowsOf(person, itemsInOrder(person, appId, collectionIds(person, "queue"), 200));
+      return listedRows(person, appId, collectionIds(person, "queue"), 200);
     case "history":
       return rowsOf(person, itemsInOrder(person, appId, recentProgress(person.id, 120).map((progress) => progress.media_id), 60));
     case "library": {
@@ -923,6 +941,9 @@ export interface ProgressArgs {
 
 /** The one progress path for an app page: coerce, check the title is readable here, then `writeProgress` (mergeProgress inside). */
 export function saveProgress(person: PersonRow, appId: MediaAppId, args: ProgressArgs, now = new Date(), meterKey?: string): ActionResult<{ applied: boolean; completed: boolean; budget?: MediaBudget }> {
+  if (appId === "video" && typeof args.media_id === "string" && args.media_id.startsWith("file-")) {
+    return madeFileFor(person, "video", args.media_id) ? { ok: true, value: { applied: false, completed: false } } : { ok: false, status: 404, error: `That ${MEDIA_APPS[appId].noun} is not in the library.` };
+  }
   const item = typeof args.media_id === "string" ? readableIn(person, appId, args.media_id) : null;
   if (!item) return { ok: false, status: 404, error: `That ${MEDIA_APPS[appId].noun} is not in the library.` };
   // ADULT-LOCK-05: no resume position, history or continue-watching mark is kept for an adult-only item (an unlocked one always restarts at 0). Checked after the
@@ -1030,13 +1051,15 @@ export function setWatchlist(person: PersonRow, args: Record<string, unknown>): 
  * absent the title is toggled (a page button that carries only the id). */
 export function setListed(person: PersonRow, appId: MediaAppId, kind: "liked" | "watch_later" | "queue", mediaId: unknown, on: unknown): ActionResult<{ on: boolean; label: "Saved" | "Not saved" | "Liked" | "Not liked" | "Queued" | "Not queued" }> {
   const item = typeof mediaId === "string" ? readableIn(person, appId, mediaId) : null;
-  if (!item) return { ok: false, status: 404, error: `That ${MEDIA_APPS[appId].noun} is not in the library.` };
+  const made = !item && appId === "video" && typeof mediaId === "string" ? madeFileFor(person, "video", mediaId) : null;
+  if (!item && !made) return { ok: false, status: 404, error: `That ${MEDIA_APPS[appId].noun} is not in the library.` };
   const collection = resolveCollection(person.id, kind);
   if (!collection) return { ok: false, status: 404, error: "Your list is not available right now. Try again." };
-  const listed = collection.items.some((entry) => entry.media_id === item.id);
+  const id = item?.id ?? made!.id;
+  const listed = collection.items.some((entry) => (entry.file_id ?? entry.media_id) === id);
   const want = on === undefined || on === null ? !listed : !(on === false || on === "false");
-  if (want) addItem(collection, item.id);
-  else removeItemFrom(collection, item.id);
+  if (want) addItem(collection, id, { file: !!made });
+  else removeItemFrom(collection, id);
   return { ok: true, value: { on: want, label: kind === "liked" ? (want ? "Liked" : "Not liked") : kind === "queue" ? (want ? "Queued" : "Not queued") : want ? "Saved" : "Not saved" } };
 }
 

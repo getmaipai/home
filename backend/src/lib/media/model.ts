@@ -117,8 +117,15 @@ export function progressFromRow(row: MediaProgressRow): MediaProgress {
 }
 
 export function collectionFromRow(row: MediaCollectionRow): MediaCollection {
+  const rawItems = json<unknown[]>(row.items, []);
+  const items = rawItems.flatMap((entry, index) => {
+    const parsed = MediaCollection.shape.items.element.safeParse(entry);
+    if (parsed.success) return [parsed.data];
+    console.warn("[media] skipped an invalid collection entry", row.id, index);
+    return [];
+  });
   return MediaCollection.parse({
-    id: row.id, person_id: row.personId, kind: row.kind, title: row.title, items: json(row.items, []), pointer: row.pointer, shared_to: json(row.sharedTo, null),
+    id: row.id, person_id: row.personId, kind: row.kind, title: row.title, items, pointer: row.pointer, shared_to: json(row.sharedTo, null),
     rules: json(row.rules, null), media_kind: row.mediaKind, members: json(row.members, []), cover_file_id: row.coverFileId, deleted_at: row.deletedAt, trash_until: row.trashUntil, created_at: row.createdAt, hlc: row.hlc, provenance: row.provenance,
   });
 }
