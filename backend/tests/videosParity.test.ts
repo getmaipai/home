@@ -95,7 +95,8 @@ describe("the package documents", () => {
   const pageOf = (id: string) => JSON.parse(readFileSync(join(pkg, "pages", `${id}.json`), "utf8"));
   test("Liked videos is a page, a sidebar entry and a data id, within the 16-id cap", () => {
     expect(manifest.contributes.pages.map((p: { id: string }) => p.id)).toContain("liked");
-    // Liked is a tab of the Library page (design spec 1.3); its own page stays as a hidden link.
+    // Liked videos also has a direct entry in the Video sidebar.
+    expect(manifest.contributes.sidebar.groups.find((g: { id: string }) => g.id === "you")?.pages).toContain("liked");
     expect(JSON.stringify(manifest.contributes.pages)).toContain('"liked"');
     expect(manifest.contributes.data.map((d: { id: string }) => d.id)).toContain("liked");
     expect(manifest.contributes.data.length).toBeLessThanOrEqual(16);

@@ -343,21 +343,23 @@ describe("Create is adult-only; Browse is unchanged", () => {
   test("the create group, the Create header mode and the three pages are gone below adult", async () => {
     const { adult, teen, child } = await household();
     const adultApp = await appRow(adult.client);
-    expect(adultApp.sidebar.groups.map((g: { id: string }) => g.id)).toEqual(["play", "create-make"]);
+    expect(adultApp.sidebar.groups.map((g: { id: string }) => g.id)).toEqual(["play", "you", "create-make"]);
     const adultCreatePages = adultApp.sidebar.groups.filter((g: { id: string }) => g.id.startsWith("create")).flatMap((g: { pages: Array<{ page: string }> }) => g.pages.map((p) => p.page));
     for (const page of ["create", "edit"]) expect(adultCreatePages).toContain(page);
     // VF-IA-03: the top group is Home, Clips, All videos, then (adults) My clips and Unfinished; one "Watch" heading holds the five watching pages; the "coming soon" Discover group is gone (VF-STUBS-01).
     const adultGroups = adultApp.sidebar.groups as Array<{ id: string; title?: string; pages: Array<{ page: string }> }>;
-    expect(adultGroups.find((g) => g.id === "play")!.pages.map((p) => p.page)).toEqual(["index", "clips-feed", "library"]);
+    expect(adultGroups.find((g) => g.id === "play")!.pages.map((p) => p.page)).toEqual(["index", "clips-feed", "family-picks"]);
+    expect(adultGroups.find((g) => g.id === "you")!.pages.map((p) => p.page)).toEqual(["library", "playlists", "watch-later", "liked", "history"]);
     // The five watching pages are tabs of Library now (design spec 1.3); no "Watch" heading.
+    expect(adultGroups.find((g) => g.id === "you")!.title).toBe("You");
     expect(adultGroups.find((g) => g.id === "play-watch")).toBeUndefined();
     expect(adultGroups.find((g) => g.id === "play-discover")).toBeUndefined();
     expect(adultApp.header.modes.map((m: { id: string }) => m.id)).toEqual(["play", "create"]);
     for (const other of [teen, child]) {
       const row = await appRow(other.client);
-      expect(row.sidebar.groups.map((g: { id: string }) => g.id)).toEqual(["play"]);
+      expect(row.sidebar.groups.map((g: { id: string }) => g.id)).toEqual(["play", "you"]);
       // A child sees Home, Clips and Library (tabs hold the watching lists); no Create pages. The list is exact on purpose.
-      expect(row.sidebar.groups.flatMap((g: { pages: Array<{ page: string }> }) => g.pages.map((p) => p.page))).toEqual(["index", "clips-feed", "library"]);
+      expect(row.sidebar.groups.flatMap((g: { pages: Array<{ page: string }> }) => g.pages.map((p) => p.page))).toEqual(["index", "clips-feed", "family-picks", "library", "playlists", "watch-later", "liked", "history"]);
       expect(row.header.modes.map((m: { id: string }) => m.id)).toEqual(["play"]);
       // Every Create page, including the coming-soon rows, is adult-only: a teen and a child get 404.
       for (const page of [...PAGES, "from-picture", "talking-avatar", "animate", "film-maker", "templates", "trim", "captions", "voiceover", "drafts", "make-video", "creations"]) expect((await other.client.get(`/api/plugins/video/pages/${page}`)).status).toBe(404);
