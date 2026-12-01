@@ -1269,6 +1269,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/searchAssist/counters.ts` | SEARCH_ASSIST_COUNTER_NAMES, bumpSearchAssistCounter, searchAssistCounters, __resetSearchAssistCountersForTests |
 | `backend/src/lib/searchAssist/eligible.ts` | MINOR_RESCUE_ENABLED, cappedSearchAssistMode, searchAssistEligibility |
 | `backend/src/lib/searchAssist/embedIdentity.ts` | embedModelFromFile, stackEmbedModel, __setStackEmbedModelReaderForTests |
+| `backend/src/lib/searchAssist/history.ts` | searchAssistPairText, previousSearchAssistExchange |
 | `backend/src/lib/searchAssist/minorGate.ts` | websearchGateAllows, minorSearchGate |
 | `backend/src/lib/searchAssist/score.ts` | buildFeatures, scoreHead |
 | `backend/src/lib/searchAssist/shadow.ts` | __setSearchAssistLoaderForTests, readSearchAssistMode, runSearchAssistShadow |
