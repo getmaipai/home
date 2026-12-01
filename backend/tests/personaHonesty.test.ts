@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { INFORMATION_HANDLING_POLICY } from "../src/lib/persona";
 
-const joined = INFORMATION_HANDLING_POLICY.join("\n");
+const joined = INFORMATION_HANDLING_POLICY;
 
 describe("persona honesty lines (2026-12-01 die-hard-dracula incident)", () => {
   test("never claims a lookup without a result in the conversation", () => {
