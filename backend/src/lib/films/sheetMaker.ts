@@ -16,7 +16,7 @@ async function faceModelsInstalled(): Promise<boolean> {
   try { return (await import("@/lib/visionAssets")).areVisionAssetsInstalled(); } catch { return false; }
 }
 
-export interface SheetPicture { bytes: Uint8Array; mediaType: string; name: string; role: PictureRole; look: string }
+export interface SheetPicture { bytes: Uint8Array; mediaType: string; name: string; role: PictureRole; look: string; /** A made-up character's picture: one figure by construction, so views are drawn from it even when the face finder finds no face (an illustrated or unusual face), and a drawn front is kept without a face match. Never set for a real person. */ madeUp?: boolean }
 export interface SheetTools {
   /** The picture with its background removed: a PNG with transparency. */
   removeBackground(bytes: Uint8Array, mediaType: string): Promise<Uint8Array>;
@@ -61,7 +61,7 @@ const realTools: SheetTools = {
   },
 };
 
-type Panel = { kind: "subject" | "place"; /** Known to hold exactly one person (found by the face finder and cut to that face's share): the only kind of person panel a view is ever drawn from. */ single?: boolean; name: string; view: string; role: PictureRole; look: string; image: Buffer; onWhite: boolean };
+type Panel = { madeUp?: boolean; kind: "subject" | "place"; /** Known to hold exactly one person (found by the face finder and cut to that face's share): the only kind of person panel a view is ever drawn from. */ single?: boolean; name: string; view: string; role: PictureRole; look: string; image: Buffer; onWhite: boolean };
 const white = (w: number, h: number) => sharp({ create: { width: w, height: h, channels: 3, background: "white" } });
 
 /** Cuts the subject out of its photo and trims the empty margin; the photo itself comes back when no cut-out can be made. */
@@ -132,7 +132,7 @@ export async function splitCutOutByMask(cut: Buffer): Promise<Buffer[] | null> {
 }
 
 async function panelsFor(picture: SheetPicture, tools: SheetTools, closeUps = true): Promise<Panel[]> {
-  const base = { name: picture.name, role: picture.role, look: picture.look };
+  const base = { name: picture.name, role: picture.role, look: picture.look, ...(picture.madeUp ? { madeUp: true } : {}) };
   if (picture.role === "set" || picture.role === "end_shot" || picture.role === "other") return [{ ...base, kind: "place", view: "Setting", image: Buffer.from(picture.bytes), onWhite: false }];
   if (picture.role === "actor") {
     const meta = await sharp(Buffer.from(picture.bytes)).metadata();
@@ -142,7 +142,7 @@ async function panelsFor(picture: SheetPicture, tools: SheetTools, closeUps = tr
       // No face finder (its models are not installed): the cut-out itself is split when it holds two people side by side. These panels are not known to be one person each, so nothing is drawn from them.
       const whole = await cutOut(picture, tools);
       const halves = await splitCutOutByMask(whole).catch(() => null);
-      return halves ? halves.map((image, index) => ({ ...base, name: `${picture.name} ${index + 1}`, kind: "subject" as const, view: "Front View", image, onWhite: true })) : [{ ...base, kind: "subject", view: "Front View", image: whole, onWhite: true }];
+      return halves ? halves.map((image, index) => ({ ...base, name: `${picture.name} ${index + 1}`, kind: "subject" as const, view: "Front View", image, onWhite: true })) : [{ ...base, ...(picture.madeUp ? { single: true } : {}), kind: "subject", view: "Front View", image: whole, onWhite: true }];
     }
     const panels: Panel[] = [];
     for (const [index, face] of faces.entries()) {
@@ -209,7 +209,7 @@ export async function makeSheetFromPictures(pictures: ReadonlyArray<SheetPicture
     const sources = all.filter((panel) => panel.kind === "subject" && panel.view === "Front View" && (panel.role !== "actor" || panel.single === true));
     for (const [index, original] of sources.entries()) {
       options.onStep?.({ phase: "draw", done: index, total: sources.length });
-      const drawn = await drawViews(original.role, { bytes: new Uint8Array(original.image), mediaType: "image/png" }, options.viewTools).catch(() => []);
+      const drawn = await drawViews(original.role, { bytes: new Uint8Array(original.image), mediaType: "image/png" }, options.viewTools, original.madeUp === true).catch(() => []);
       for (const view of drawn) all.push({ kind: "subject", single: original.single, name: original.name, view: view.view, role: original.role, look: original.look, image: Buffer.from(view.image), onWhite: true });
     }
   }

@@ -56,14 +56,15 @@ export function viewPlan(role: PictureRole): Array<{ view: string; instruction: 
 }
 
 /** Draws the missing views of one cut-out picture. A view that cannot be made, or whose face fails the check, is left out. */
-export async function drawViews(role: PictureRole, original: { bytes: Uint8Array; mediaType: string }, tools: ViewTools = realViewTools): Promise<DrawnView[]> {
+export async function drawViews(role: PictureRole, original: { bytes: Uint8Array; mediaType: string }, tools: ViewTools = realViewTools, madeUp = false): Promise<DrawnView[]> {
   const drawn: DrawnView[] = [];
   for (const plan of viewPlan(role)) {
     const image = await tools.editView(original, plan.instruction).catch(() => null);
     if (!image) continue;
     if (plan.faceCheck) {
       const match = await tools.faceMatch(original.bytes, image).catch(() => null);
-      if (match === null || match < FACE_MATCH_MIN) continue;
+      // A made-up character may have no face the finder can read: no match is no evidence against it. A readable face that does not match is still dropped.
+      if ((match === null && !madeUp) || (match !== null && match < FACE_MATCH_MIN)) continue;
     }
     drawn.push({ view: plan.view, image, verified: plan.faceCheck });
   }

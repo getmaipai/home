@@ -50,6 +50,15 @@ describe("sheet views the photos do not show", () => {
     expect(sheet.panels.map((panel) => panel.view)).toEqual(["Front View", "Face Close-up", "Front View", "Clean Front View", "Three-Quarter View", "Side View", "Angled View"]);
     expect(calls).toHaveLength(4);
   });
+  test("a made-up character with no readable face still gets a front, three-quarter and side view; a real photo with no face does not", async () => {
+    const viewTools = { editView: async () => solid(120, 120, 120, 200, 300), faceMatch: async () => null };
+    const noFaces: SheetTools = { findFaces: async () => [], removeBackground: async (bytes: Uint8Array) => bytes };
+    const portrait = { ...(await photo()), name: "Marlo", role: "actor" as const };
+    const made = await makeSheetFromPictures([{ ...portrait, madeUp: true }], noFaces, { drawViews: true, viewTools });
+    expect(made.panels.map((panel) => panel.view)).toEqual(["Front View", "Clean Front View", "Three-Quarter View", "Side View"]);
+    const real = await makeSheetFromPictures([portrait], noFaces, { drawViews: true, viewTools });
+    expect(real.panels.map((panel) => panel.view)).toEqual(["Front View"]);
+  });
   test("a clean front whose face does not match is dropped and a view that cannot be made is left out", async () => {
     const viewTools = { editView: async (_ref: unknown, instruction: string) => (instruction.includes("profile") ? null : solid(9, 9, 9, 200, 300)), faceMatch: async () => 0.1 };
     const sheet = await makeSheetFromPictures([{ ...(await photo()), name: "woman", role: "actor" }], tools, { drawViews: true, viewTools });

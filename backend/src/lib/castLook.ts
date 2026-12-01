@@ -168,7 +168,7 @@ async function doCapture(actor: PersonRow, ref: string, options: CaptureOptions)
   }
 
   // 5. Build it with the one sheet builder and store it as the subject's sheet reference.
-  const pictures: SheetPicture[] = sources.map((s, index) => ({ bytes: s.bytes, mediaType: s.mediaType, name: sources.length > 1 ? `${member.name} ${index + 1}` : member.name, role: roleOf(member.subject_kind), look: row.look }));
+  const pictures: SheetPicture[] = sources.map((s, index) => ({ bytes: s.bytes, mediaType: s.mediaType, name: sources.length > 1 ? `${member.name} ${index + 1}` : member.name, role: roleOf(member.subject_kind), look: row.look, ...(!member.real && member.subject_kind === "character" ? { madeUp: true } : {}) }));
   let made: MadeSheet;
   const injected = options.sheetMaker ?? sheetMakerOverride;
   // PLACE-SHEET-01e: a place or a prop is made by the Stack (several views, one composed sheet) when the flag is on and the Stack offers it. The age check and the finished-picture gate
