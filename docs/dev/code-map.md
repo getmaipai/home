@@ -1196,6 +1196,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/reminderParsing.ts` | parseReminder, parseQuickAddReminder, parseAlarmRequest, parseTimerDuration |
 | `backend/src/lib/remoteStackSettings.ts` | REMOTE_ENGINE_HOST_KEY, REMOTE_ALLOW_TAILNET_KEY, ENGINE_WHERE_KEY, REMOTE_ENGINE_ADDRESS_ERROR, REMOTE_ENGINE_TAILNET_ERROR, REMOTE_ENGINE_TAILNET_DISABLE_ERROR |
 | `backend/src/lib/replyConstraints.ts` | parseReplyConstraint, setReplyConstraint, constraintsFor, bannedPhrasesFor, clearReplyConstraints |
+| `backend/src/lib/replyFenceSyntax.ts` | newDataContextHeaderRegex, PROMPT_DELIMITER_TOKENS, INCOMPLETE_DATA_HEADER_RE |
 | `backend/src/lib/replyParityJudge.ts` | judgeReplyParity |
 | `backend/src/lib/replyVariation.ts` | pickVariant, REFUSAL_FIRST, REFUSAL_REPEAT, pickRefusalVariant, PLUGIN_ERROR_VARIANTS, PLUGIN_DONE_VARIANTS |
 | `backend/src/lib/researchBudget.ts` | RESEARCH_PAGES_MAX, RESEARCH_HOST_PAGES_MAX, RESEARCH_HOST_PACE_MS, RESEARCH_SEARCHES_MAX, newResearchBudget, runWithResearchBudget |
@@ -1252,6 +1253,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/sayEvidence.ts` | sayFields |
 | `backend/src/lib/scene.ts` | SCENE_TTL, weatherCacheLease, getWeatherCue, setWeatherCue, setWeatherFailure, dropWeatherCue |
 | `backend/src/lib/sceneAutoStates.ts` | mediaPlaying, setCallInProgress, callInProgress, soundThresholdFor, offersAllowed, notableToNotificationOnly |
+| `backend/src/lib/scenePromptParsing.ts` | SCENE_OPTIONAL_LINES, hasWeatherAlertLine, removeFirstWeatherAlertLine, findPeopleHereLine, isHomeAssistantEntityId, replaceSpeakerLine |
 | `backend/src/lib/sceneSuppression.ts` | dismiss, isSuppressed, shouldReAlert, resume, listActive, weatherAlertDismissal |
 | `backend/src/lib/sceneTool.ts` | SCENE_TOOL_ID, sceneToolStreamArgs, cleanSceneLabel, sceneObservations, runSceneTool |
 | `backend/src/lib/sceneWeather.ts` | fetchSceneWeatherForContext, fetchSceneWeatherAlertsForContext, fetchSceneWeather |
@@ -1317,6 +1319,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/skills.ts` | listSkillIds, __resetSkillCacheForTests, loadSkill, loadAllSkills |
 | `backend/src/lib/smoke.ts` | setDenoLookupForTest, runDenoTestSmoke, runSmoke, runAllSmokeTests, getPackageStatus, allPackageStatuses |
 | `backend/src/lib/songNameTool.ts` | SONG_NAME_TOOL_ID, shownTitle, sendSongTitle, songNameText, runSongNameTool |
+| `backend/src/lib/sourceLabelSyntax.ts` | escapeSourceLabel |
 | `backend/src/lib/speakerLine.ts` | speakerLine |
 | `backend/src/lib/specDir.ts` | SPEC_DIR |
 | `backend/src/lib/specificsCheck/check.ts` | __specificsCheckInstructionForTests, runSpecificsCheck |
