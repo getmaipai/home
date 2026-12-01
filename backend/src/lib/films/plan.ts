@@ -122,7 +122,10 @@ function responseFormat(schema: z.ZodType, name: string) { return {
   },
 } as const; }
 // The model must answer reveal_last for every cast entry (a required field in the shape it is held to), so "keep it hidden until the end" is decided every time.
-const filmPlanForModel = z.object({ ...filmPlanShape, cast: z.array(z.object({ name: z.string().min(1).max(80), kind: z.enum(["character", "place", "prop"]), locked: z.string().min(1).max(400), reveal_last: z.boolean() })).min(1).max(6) });
+const filmPlanForModel = z.object({ ...filmPlanShape,
+  // FILM-CRAFT items 4 and 5: the scene sound and the place reach the Stack and the sound beds only if every shot has them, so the model's format requires both.
+  shots: z.array(productionShotSchema.extend({ ...filmPlanShotShape, sound: z.string().min(1).max(240), location: z.string().min(1).max(80) })).min(2).max(12),
+  cast: z.array(z.object({ name: z.string().min(1).max(80), kind: z.enum(["character", "place", "prop"]), locked: z.string().min(1).max(400), reveal_last: z.boolean() })).min(1).max(6) });
 function plannerResponseFormat(schema: z.ZodType, name: string) {
   const modelSchema = z.toJSONSchema(schema, { unrepresentable: "any" }) as { properties: Record<string, Record<string, unknown>> };
   modelSchema.properties.format = { type: "string", enum: listReelFormats().map((format) => format.id) };
@@ -178,6 +181,22 @@ let testCompleter: PlannerCompleter | null = null;
 let planRetryDelay = 3000;
 export function __setFilmPlanRetryDelayForTests(ms: number): void { planRetryDelay = ms; }
 export function __setFilmPlanCompleterForTests(fn: PlannerCompleter | null): void { testCompleter = fn; }
+
+/** FILM-CRAFT items 4 and 5: a shot the model left without a location or a sound sentence gets them in code, so the Stack's scene sound and the location beds are always fed. The location is the place
+ *  cast entry the picture names, else the shot before's, else the first place (a film with no place entry shares one location); the sound is one positive sentence of that place. Written fields stay. */
+export function fillSceneFields(plan: FilmPlan): FilmPlan {
+  const places = plan.cast.filter((member) => member.kind === "place").map((member) => member.name);
+  let last = plan.shots.find((shot) => shot.location)?.location ?? places[0] ?? "the scene";
+  return {
+    ...plan,
+    shots: plan.shots.map((shot) => {
+      const named = places.find((name) => shot.still.toLocaleLowerCase().includes(name.toLocaleLowerCase()));
+      const location = shot.location?.trim() || named || last;
+      last = location;
+      return { ...shot, location, sound: shot.sound?.trim() || `Natural ambient sound of the ${location.toLocaleLowerCase().replace(/^the\s+/, "")}, steady and quiet.` };
+    }),
+  };
+}
 
 /** FILM-CRAFT B1.1: a brief that names its video type gets that type in code; a small planner model leans on drama. First match wins, most specific first. */
 const NAMED_TYPES: ReadonlyArray<readonly [string, RegExp]> = [
@@ -294,7 +313,7 @@ async function planFilmUnheld(input: PlanFilmInput, complete: PlannerCompleter):
         plan = withHeroScene(plan, hero);
       }
       plan = bindSuppliedPictures(plan, input.castHints);
-      if (!input.faceless) plan = applyAssemblyPolicy(plan);
+      if (!input.faceless) plan = fillSceneFields(applyAssemblyPolicy(plan));
       if (fits) return { ok: true, plan: fitPlanToLength(plan, input.targetSeconds!) };
       const tooLong = durationError(plan, input);
       if (tooLong && attempt < 1) { errors = tooLong; continue; }

@@ -140,3 +140,35 @@ describe("a named talking head is told, next to the data, what its shots must ca
     expect(result.ok).toBe(true);
   });
 });
+
+import { FILM_PLAN_RESPONSE_FORMAT, fillSceneFields } from "@/lib/films/plan";
+describe("every shot carries a sound sentence and a location (items 4 and 5 are fed)", () => {
+  const withPlaces = (shots: Array<Record<string, unknown>>, places: string[]): FilmPlan => ({
+    ...plan("drama", shots), cast: [{ name: "Willow", kind: "character", locked: "Blue coat, silver braid." }, ...places.map((name) => ({ name, kind: "place", locked: `The ${name}, lit by a window.` }))],
+  } as unknown as FilmPlan);
+  test("the model's response format requires sound and location on each shot", () => {
+    const shots = (FILM_PLAN_RESPONSE_FORMAT.json_schema.schema as { properties: { shots: { items: { required: string[] } } } }).properties.shots.items;
+    expect(shots.required).toEqual(expect.arrayContaining(["sound", "location"]));
+  });
+  test("a shot with neither gets the one place's name and a positive sound sentence", () => {
+    const filled = fillSceneFields(withPlaces([{}, {}], ["Kitchen"]));
+    expect(filled.shots.map((s) => s.location)).toEqual(["Kitchen", "Kitchen"]);
+    expect(filled.shots[0]!.sound).toMatch(/kitchen/i);
+    expect(filled.shots[0]!.sound).not.toMatch(/\b(no|not|without)\b/i);
+  });
+  test("with several places the one the picture names wins, else the shot before, else the first", () => {
+    const filled = fillSceneFields(withPlaces([{ still: "Willow stands on the Porch in a blue coat." }, {}, { still: "Willow in the Kitchen." }], ["Kitchen", "Porch"]));
+    expect(filled.shots.map((s) => s.location)).toEqual(["Porch", "Porch", "Kitchen"]);
+  });
+  test("a film with no place entry still groups its shots under one location; written fields stay", () => {
+    const filled = fillSceneFields(withPlaces([{ location: "Hall", sound: "Echoing footsteps." }, {}], []));
+    expect(filled.shots[0]).toMatchObject({ location: "Hall", sound: "Echoing footsteps." });
+    expect(filled.shots[1]!.location).toBeTruthy();
+    expect(filled.shots[1]!.sound).toBeTruthy();
+  });
+  test("a plan from the model with neither field comes out filled", async () => {
+    __setFilmPlanCompleterForTests(async () => ({ ok: true, text: JSON.stringify(withPlaces([{}, {}], ["Kitchen"])) }));
+    const result = await planFilm({ idea: "A key is handed over in a kitchen" });
+    expect(result.ok && result.plan.shots.every((s) => s.location === "Kitchen" && !!s.sound)).toBe(true);
+  });
+});
