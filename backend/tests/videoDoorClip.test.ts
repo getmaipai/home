@@ -211,3 +211,13 @@ test("a restyle goes to the old route unless the Stack lists every key it needs;
   expect(sent).not.toHaveProperty("model");
   expect(sent).not.toHaveProperty("lora");
 });
+
+test("a film shot's sound sentence rides along; a Stack that does not list `sound` still gets the shot, without it", () => {
+  const body = shotBody({ film_shot: { look: "x", sound: "Steady surf and gulls." } });
+  expect(clipRequestFor(body)).toMatchObject({ operation: "clip_film_shot", sound: "Steady surf and gulls." });
+  const older = new Set([...ALL_FIELDS, "operation", "look", "take_of", "style_strength", "conditioning", "loop"].filter((key) => key !== "sound"));
+  const sent = clipRequestFor(body, older) as Record<string, unknown> | null;
+  expect(sent).not.toBeNull();
+  expect(sent!.look).toBe("x");
+  expect("sound" in sent!).toBe(false);
+});

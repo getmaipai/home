@@ -22,7 +22,7 @@ export const OLD_CLIP_FIELDS: ReadonlySet<string> = new Set(["job", "audience", 
  * The generic clip request for a body, or null when the body is not a plain clip (it then stays on the old door). `fields` is the Stack's own list of the keys
  * its strict door accepts (undefined: not asked, every key is built; null: the Stack lists none, so it keeps its old contract). A key the clip needs to mean
  * what it says (the identity input, the derived-start intent, the quiet window) that the Stack does not list sends the clip to the old door instead of
- * dropping it; `wait` is only a convenience and is left out.
+ * dropping it; `wait` and `sound` are only conveniences (a Stack that does not list `sound` keeps its own sound line) and are left out.
  */
 export function clipRequestFor(body: VideoBody, fields?: ReadonlySet<string> | null): StackMakeClipRequest | null {
   const request = buildClipRequest(body);
@@ -31,7 +31,7 @@ export function clipRequestFor(body: VideoBody, fields?: ReadonlySet<string> | n
   const sent: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(request)) {
     if (known.has(key)) sent[key] = value;
-    else if (key !== "wait") return null;
+    else if (key !== "wait" && key !== "sound") return null;
   }
   return sent as unknown as StackMakeClipRequest;
 }
