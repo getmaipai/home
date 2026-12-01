@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { Hono } from "hono";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { createHash } from "node:crypto";
@@ -8,6 +8,7 @@ import { resetDb } from "./reset-db";
 import { __resetPerfWatchForTests, getPerfSnapshot, slowRequestMiddleware } from "@/lib/perfWatch";
 import { performanceRoutes } from "@/routes/performance";
 
+beforeEach(() => { __resetPerfWatchForTests(); });
 afterEach(() => { resetDb(); __resetPerfWatchForTests(); });
 
 test("slow middleware records only slow requests and uses a route template", async () => {
