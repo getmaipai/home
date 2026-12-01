@@ -180,3 +180,11 @@ test("ELEMENTS-HOME-02: the Rename page is reached by navigate state {id} and po
   const manage = element.body.find((block: { heading?: string }) => block.heading === "Manage");
   expect(manage.row_actions[0].action.navigate).toEqual({ to: "/apps/elements/rename", state: { id: "{id}" } });
 });
+
+test("a voice is shown by its own name and note, not the model's name or 'unknown'", async () => {
+  const { voiceTitle, voiceNote } = await import("@/lib/elementsDetail");
+  expect(voiceTitle({ id: "voxcpm2-default", name: "VoxCPM2 default" })).toBe("Default");
+  expect(voiceTitle({ id: "pocket-alba", name: "alba" })).toBe("Alba");
+  expect(voiceNote("unknown")).toBe("");
+  expect(voiceNote("A calm voice")).toBe("A calm voice");
+});

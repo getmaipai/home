@@ -74,13 +74,25 @@ export function elementEditRows(person: PersonRow, id: string) {
 }
 export const canEditElement = (person: PersonRow, id: string): boolean => { const entry = entryFor(person, id); return !!entry && editable(person, entry); };
 
+/** A voice's title for a person: the voice's own name, never the model's ("VoxCPM2 default" reads "Default"). */
+export function voiceTitle(voice: { id: string; name: string }): string {
+  const preset = voicePresetName(voice.id);
+  const plain = voice.name.replace(/^\s*[A-Za-z]*\d[\w.-]*\s+/, "").trim();
+  const title = plain || voice.name.trim() || preset || voice.id;
+  return title.charAt(0).toLocaleUpperCase() + title.slice(1);
+}
+/** The line under a voice: its description, or nothing when the engine reports none ("unknown"). */
+export function voiceNote(description: string | undefined): string {
+  const text = (description ?? "").trim();
+  return !text || /^(unknown|none|n\/a)$/i.test(text) ? "" : text;
+}
+
 /** ELEMENTS-HOME-05: the voices the engine in use offers, for the owner's own saved element. Only offered preset voices are listed: a voice that is a recording or a clone is never picked here, and a child's voice is never cloned. */
 export function elementVoices(person: PersonRow, id: string) {
   const entry = entryFor(person, id);
   if (!entry || !editable(person, entry)) return [];
   return (peekOfferedVoices() ?? []).filter((voice) => voice.source === "preset" || voice.source === "community").map((voice) => {
-    const name = voicePresetName(voice.id) ?? voice.name;
-    return { id: voice.id, element_id: id, title: voice.name || name, thumbnail: "", subtitle: entry.voice && (voice.id === entry.voice || voice.id.endsWith(`-${entry.voice}`)) ? "Its voice now" : voice.description };
+    return { id: voice.id, element_id: id, title: voiceTitle(voice), thumbnail: "", subtitle: entry.voice && (voice.id === entry.voice || voice.id.endsWith(`-${entry.voice}`)) ? "Its voice now" : voiceNote(voice.description) };
   });
 }
 
