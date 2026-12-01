@@ -106,9 +106,10 @@ describe("film engine entry", () => {
     expect(image.submitted.filter((body) => body.size === "1024x1024" && String(body.prompt).startsWith("A clean picture of"))).toHaveLength(1); // the new character's portrait, which the one sheet builder (CREATOR-06) makes the look sheet from
     expect(video.submitted).toHaveLength(3);
     expect(music.submitted).toHaveLength(1);
-    expect(edit.jobs).toHaveLength(2);
+    expect(edit.jobs).toHaveLength(3); // the join, the type's device finish (drama: cinema film) on the clean join, then the music mix
     expect(edit.jobs[0]?.input.ops.some((op) => op.op === "concat" || op.op === "transition")).toBe(true);
-    expect(edit.jobs[1]?.input.ops.some((op) => op.op === "audio_overlay")).toBe(true);
+    expect(edit.jobs[1]?.input.ops).toEqual([{ op: "capture_look", preset: "cinema_film" }]);
+    expect(edit.jobs[2]?.input.ops.some((op) => op.op === "audio_overlay")).toBe(true);
     expect(production.episodes[0]?.scenes[0]?.shots.every((shot) => shot.picture_file_id && shot.clip_file_id)).toBe(true);
     expect(production.music_line_ids).toHaveLength(1);
     expect(production.finished_cut_file_ids.at(-1)).toBe(result.filmFileId);
