@@ -7,6 +7,10 @@ const { scratch, origin, main, env, git, setup, cleanup } = fixtures.createLande
 // STABLE-01: `stable` is the last version to pass the required checks. It moves only on a full pass of one fixed commit, never on a failure or
 // an unfinished (time-capped) run; landings go on during the run; the commits a run passes over are recorded as "untested (superseded)".
 const nightlyData = () => join(scratch, "nightly-data");
+// The script dates its run directory with the host's `date +%F`; use the same
+// source and timezone so a UTC boundary cannot make the test read tomorrow's log.
+const hostTimeZone = "/etc/localtime";
+const day = () => Bun.spawnSync(["date", "+%F"], { env: { ...process.env, TZ: hostTimeZone } }).stdout.toString().trim();
 const pipelineMain = () => git(main, "rev-parse", "refs/pipeline/main");
 const stable = () => { try { return git(main, "rev-parse", "refs/heads/stable"); } catch { return ""; } };
 const gitEnv = { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.test", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.test" };
@@ -17,7 +21,7 @@ function integrate(message: string) {
   return next;
 }
 function nightly(suite: string, extra: Record<string, string> = {}) {
-  const r = Bun.spawnSync(["bash", join(main, "scripts", "nightly-stable.sh"), "run"], { cwd: main, env: { ...env, MAIPAI_NIGHTLY_SUITE_CMD: suite, ...extra } as Record<string, string>, stdout: "pipe", stderr: "pipe" });
+  const r = Bun.spawnSync(["bash", join(main, "scripts", "nightly-stable.sh"), "run"], { cwd: main, env: { ...env, TZ: hostTimeZone, MAIPAI_NIGHTLY_SUITE_CMD: suite, ...extra } as Record<string, string>, stdout: "pipe", stderr: "pipe" });
   return { status: r.exitCode, out: r.stdout.toString() + r.stderr.toString() };
 }
 const latest = () => JSON.parse(readFileSync(join(nightlyData(), "latest.json"), "utf8"));
@@ -100,16 +104,16 @@ describe("nightly stable", () => {
   }, 60_000);
 
   test("a second run on the same day starts a fresh suite.log; the earlier run's log is kept beside it", () => {
-    const day = new Date().toISOString().slice(0, 10);
+    const runDay = day();
     rmSync(join(nightlyData(), "OFF"), { force: true });
     integrate("first run of the day");
     expect(nightly("echo FIRST-RUN-MARK; false").status).not.toBe(0);
     integrate("second run of the day");
     nightly("echo SECOND-RUN-MARK");
-    const log = readFileSync(join(nightlyData(), day, "suite.log"), "utf8");
+    const log = readFileSync(join(nightlyData(), runDay, "suite.log"), "utf8");
     expect(log).toContain("SECOND-RUN-MARK");
     expect(log).not.toContain("FIRST-RUN-MARK");
-    const kept = Bun.spawnSync(["bash", "-c", `cat "${join(nightlyData(), day)}"/suite-*.log`]).stdout.toString();
+    const kept = Bun.spawnSync(["bash", "-c", `cat "${join(nightlyData(), runDay)}"/suite-*.log`]).stdout.toString();
     expect(kept).toContain("FIRST-RUN-MARK");
   }, 60_000);
 
