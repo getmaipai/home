@@ -13,8 +13,9 @@ import { getStackClient, isRemoteStackSelected } from "@/lib/stackEngine";
 import { stageClipForStack } from "@/lib/videos/stackEdit";
 import type { FilmPlan } from "@/lib/films/plan";
 import { shotText } from "./lines";
+import { musicProblem, realismFor } from "./realismRules";
 
-export interface VerifyShot { id: string; start_s: number; end_s: number; kind: "moving"; line?: string }
+export interface VerifyShot { id: string; start_s: number; end_s: number; kind: "moving"; line?: string; /** How the picture joins the shot before it; absent is a hard cut (the first shot has none). */ join?: "blend" }
 export interface FilmShotList { shots: VerifyShot[]; /** Where the plan says the picture ends, before the credits. */ picture_end_s: number; total_s: number }
 
 /** The shot windows of an exported film, from the plan: the title card first, then each kept shot, each seam but a cut overlapping by the blend length. */
@@ -24,14 +25,15 @@ export function filmShotList(plan: Pick<FilmPlan, "shots" | "cast" | "title" | "
   const shots: VerifyShot[] = [];
   kept.forEach((shot, i) => {
     if (i > 0 && (shot.transition ?? "cut") !== "cut") at -= SEAM_SECONDS;
-    shots.push({ id: shot.id, start_s: Math.round(at * 100) / 100, end_s: Math.round((at + shot.seconds) * 100) / 100, kind: "moving", ...(shotText(plan, shot) ? { line: shotText(plan, shot) } : {}) });
+    const blended = i > 0 && (shot.transition ?? "cut") !== "cut";
+    shots.push({ id: shot.id, start_s: Math.round(at * 100) / 100, end_s: Math.round((at + shot.seconds) * 100) / 100, kind: "moving", ...(shotText(plan, shot) ? { line: shotText(plan, shot) } : {}), ...(blended ? { join: "blend" as const } : {}) });
     at += shot.seconds;
   });
   const credits = plan.credits_card === false ? 0 : creditsSecondsFor(plan.credits?.length ?? 1);
   return { shots, picture_end_s: Math.round(at * 100) / 100, total_s: Math.round((at + credits) * 100) / 100 };
 }
 
-interface Check { check: string; status: string; shot_id?: string; other_shot_id?: string; value?: number | string }
+interface Check { check: string; status: string; shot_id?: string; other_shot_id?: string; value?: number | string; at_s?: number; end_s?: number }
 export interface VerifyReply { verdict: "pass" | "fail" | "incomplete"; checks: Check[]; file: { duration_s: number | null } }
 /** VF-REPAIR-01 slice 1: the faults the repair rule acts on, by shot id. `no_speech`: no speech or no sound where a line is expected; `copied_sound`: the shot carries another shot's sound (or its line is heard in another shot); `frozen`, `black`: the picture. Everything else stays a plain line only. */
 export type FilmFaultKind = "no_speech" | "copied_sound" | "frozen" | "black";
@@ -54,12 +56,13 @@ export function faultsOf(reply: VerifyReply, shotIds: string[]): FilmFault[] {
   return out.sort((a, b) => shotIds.indexOf(a.shot_id) - shotIds.indexOf(b.shot_id));
 }
 const AGAIN = "Render that shot again.";
+const sec = (value?: number): string => `${Math.round((value ?? 0) * 10) / 10} seconds`;
 
 /** One card line and the shots (by id) it is about, so a repair that settles those shots can drop exactly that line and keep the rest. */
 export interface VerdictEntry { line: string; shots: string[] }
 
 /** The film's card lines for a verdict, by shot number in the film, each with the shots it is about. Plain words, what is wrong and what to do. */
-export function verdictEntries(reply: VerifyReply, shotIds: string[]): VerdictEntry[] {
+export function verdictEntries(reply: VerifyReply, shotIds: string[], plan?: Pick<FilmPlan, "preset">): VerdictEntry[] {
   const n = (id?: string): number => shotIds.indexOf(id ?? "") + 1;
   const out: VerdictEntry[] = [];
   const push = (line: string, ...shots: Array<string | undefined>) => { if (!out.some((entry) => entry.line === line)) out.push({ line, shots: shots.filter((id): id is string => !!id) }); };
@@ -82,13 +85,23 @@ export function verdictEntries(reply: VerifyReply, shotIds: string[]): VerdictEn
     else if (c.check === "sound.quiet") push(`Shot ${a} is much quieter than the others. ${AGAIN}`, c.shot_id);
     else if (c.check === "picture.black") push(a ? `Shot ${a}: the picture goes black. ${AGAIN}` : "Part of the film is black. Render the film again.", c.shot_id);
     else if (c.check === "picture.frozen") push(a ? `Shot ${a}: the picture stops moving. ${AGAIN}` : "Part of the film stops moving. Render the film again.", c.shot_id);
+    else if (c.check === "shape.fps") push(`The frame rate is ${c.value}, not the ${realismFor(plan ?? {}).fps ?? "expected"} this kind of film uses. Make the film again.`);
     else if (c.check.startsWith("shape.")) push("The finished film is not the size or length that was asked for. Make it again.");
+    else if (c.check === "sound.digital_silence") push(`The sound is dead silent from ${sec(c.at_s)} to ${sec(c.end_s)}; a real room is never that quiet. Add room sound or make the film again.`);
+    else if (c.check === "sound.cut_step") push(`The sound level jumps ${c.value} dB at the cut at ${sec(c.at_s)}. Even out the sound or make that shot again.`);
+    else if (c.check === "sound.loudness_target") push(`The whole film is at ${c.value} LUFS, which is off for this kind of film. Make it louder or quieter to suit.`);
+    else if (c.check === "sound.true_peak") push(`The sound peaks too high (${c.value} dBFS) and may clip. Turn the sound down.`);
+    else if (c.check === "picture.cut_times") push(`The plan has a hard cut at ${sec(c.at_s)}, but the picture blends or holds there. Make the film again with a straight cut.`);
+    else if (c.check === "picture.motion") push(a ? `Shot ${a}: the camera moves in a way this kind of film should not. ${AGAIN}` : "The camera moves in a way this kind of film should not.", c.shot_id);
   }
+  // Information, never a fault: shots of one length feel mechanical, said only when the type declares a minimum spread.
+  const minSpread = realismFor(plan ?? {}).realism.rhythm?.min_spread;
+  for (const c of reply.checks) if (c.check === "rhythm.lengths" && c.status === "info" && minSpread !== undefined && typeof c.value === "number" && c.value < minSpread) push("Every shot is about the same length, which can feel mechanical. Vary the shot lengths if you can.");
   return out;
 }
 
 /** The card lines alone (see `verdictEntries`). */
-export function verdictLines(reply: VerifyReply, shotIds: string[]): string[] { return verdictEntries(reply, shotIds).map((entry) => entry.line); }
+export function verdictLines(reply: VerifyReply, shotIds: string[], plan?: Pick<FilmPlan, "preset">): string[] { return verdictEntries(reply, shotIds, plan).map((entry) => entry.line); }
 
 export interface VerifyDeps {
   submit(input: Record<string, unknown>): Promise<{ id: string; state: string; result?: unknown }>;
@@ -105,13 +118,14 @@ const realDeps = (): VerifyDeps => ({
 const DEADLINE_MS = 10 * 60_000, POLL_MS = 1000, DURATION_SLACK_S = 2;
 
 /** The one verify call: submit, poll with a deadline, read the reply, and turn it into plain lines. `total_s` is where the shot windows say the file ends; a file of another length is "not checked". Never throws. */
-async function verifyAtPath(input: { path: string; shots: Array<{ id: string; start_s: number; end_s: number; kind: "moving" | "held_still"; line?: string }>; total_s: number; has_audio: boolean; signal?: AbortSignal }, deps: VerifyDeps): Promise<FilmVerdict> {
+async function verifyAtPath(input: { path: string; shots: Array<{ id: string; start_s: number; end_s: number; kind: "moving" | "held_still"; line?: string; join?: "blend" }>; total_s: number; has_audio: boolean; signal?: AbortSignal; /** The finished film only: what its type declares (item 8) and whether the pipeline mixed music in. */ plan?: Pick<FilmPlan, "preset">; musicMixed?: boolean }, deps: VerifyDeps): Promise<FilmVerdict> {
   const unchecked: FilmVerdict = { checked: false, lines: [] };
   try {
     if (deps.remote()) return unchecked;
-    const expectShots = input.shots.map(({ id, start_s, end_s, kind, line }) => ({ id, start_s, end_s, kind, ...(line ? { line } : {}) }));
+    const declared = input.plan ? realismFor(input.plan) : null;
+    const expectShots = input.shots.map(({ id, start_s, end_s, kind, line, join }) => ({ id, start_s, end_s, kind, ...(line ? { line } : {}), ...(join ? { join } : {}), ...(declared?.camera ? { camera: declared.camera } : {}) }));
     const rules = { blackLuma: CLIP_RULES.blackLuma, blackSeconds: CLIP_RULES.blackSeconds, frozenDiff: CLIP_RULES.frozenDiff, frozenSeconds: CLIP_RULES.frozenSeconds };
-    let job = await deps.submit({ path: input.path, expect: { shots: expectShots, has_audio: input.has_audio }, rules });
+    let job = await deps.submit({ path: input.path, expect: { shots: expectShots, has_audio: input.has_audio, ...(declared ? { realism: declared.realism, ...(declared.fps ? { fps: declared.fps } : {}) } : {}) }, rules });
     const deadline = Date.now() + DEADLINE_MS;
     while (["queued", "running", "paused", "stalled"].includes(job.state)) {
       if (Date.now() > deadline || input.signal?.aborted) return unchecked;
@@ -125,7 +139,9 @@ async function verifyAtPath(input: { path: string; shots: Array<{ id: string; st
     const actual = reply.file?.duration_s;
     if (typeof actual !== "number" || Math.abs(actual - input.total_s) > DURATION_SLACK_S) return unchecked;
     const ids = input.shots.map((s) => s.id);
-    const entries = verdictEntries(reply, ids);
+    const entries = verdictEntries(reply, ids, input.plan);
+    const music = input.plan ? musicProblem(input.plan, input.musicMixed === true) : null;
+    if (music) entries.push({ line: music, shots: [] });
     return { checked: true, lines: entries.map((entry) => entry.line), entries, faults: faultsOf(reply, ids) };
   } catch {
     return unchecked;
@@ -133,9 +149,9 @@ async function verifyAtPath(input: { path: string; shots: Array<{ id: string; st
 }
 
 /** Asks the Stack to verify a finished film file at `path` (a path the Stack may read). Never throws. */
-export async function verifyFinishedFilm(input: { path: string; plan: Parameters<typeof filmShotList>[0]; signal?: AbortSignal }, deps: VerifyDeps = realDeps()): Promise<FilmVerdict> {
+export async function verifyFinishedFilm(input: { path: string; plan: Parameters<typeof filmShotList>[0] & Pick<FilmPlan, "preset">; signal?: AbortSignal; musicMixed?: boolean }, deps: VerifyDeps = realDeps()): Promise<FilmVerdict> {
   const list = filmShotList(input.plan);
-  return verifyAtPath({ path: input.path, shots: list.shots, total_s: list.total_s, has_audio: true, signal: input.signal }, deps);
+  return verifyAtPath({ path: input.path, shots: list.shots, total_s: list.total_s, has_audio: true, signal: input.signal, plan: input.plan, ...(input.musicMixed !== undefined ? { musicMixed: input.musicMixed } : {}) }, deps);
 }
 
 /** A rough cut's own check (the voiced storyboard): its shot windows and lines come from the Stack's result, not the plan. A shot with no motion holds still, so it is exempt from the frozen check. */
@@ -166,6 +182,6 @@ async function withStagedFile(bytes: Uint8Array, use: (path: string) => Promise<
 }
 
 /** Stages the finished film's bytes where the Stack can read them, verifies, cleans up. */
-export async function verifyFinishedFilmBytes(bytes: Uint8Array, plan: Parameters<typeof filmShotList>[0], signal?: AbortSignal, deps?: VerifyDeps): Promise<FilmVerdict> {
-  return withStagedFile(bytes, (path) => verifyFinishedFilm({ path, plan, signal }, deps));
+export async function verifyFinishedFilmBytes(bytes: Uint8Array, plan: Parameters<typeof filmShotList>[0] & Pick<FilmPlan, "preset">, signal?: AbortSignal, deps?: VerifyDeps, musicMixed?: boolean): Promise<FilmVerdict> {
+  return withStagedFile(bytes, (path) => verifyFinishedFilm({ path, plan, signal, ...(musicMixed !== undefined ? { musicMixed } : {}) }, deps));
 }

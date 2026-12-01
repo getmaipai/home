@@ -27,7 +27,7 @@ export interface FilmEngines {
   /** VF-CHECK-01: check the finished file against the plan (shots, lines, sound, picture). Lines are plain sentences for the film's card; `checked: false` means it could not be checked. */
   /** FILM-KEEP-01: false when the film's saved song is gone (so Resume makes it again instead of failing at the join). Absent means present. */
   songExists?(fileId: string): boolean;
-  verifyCut?(input: { plan: FilmPlan; cutFileId: string }, options: { signal: AbortSignal }): Promise<{ checked: boolean; lines: string[]; entries?: import("./verifyFinished").VerdictEntry[]; faults?: import("./verifyFinished").FilmFault[] }>;
+  verifyCut?(input: { plan: FilmPlan; cutFileId: string; /** Whether music was mixed into the cut (checked against the type's music policy). */ musicMixed?: boolean }, options: { signal: AbortSignal }): Promise<{ checked: boolean; lines: string[]; entries?: import("./verifyFinished").VerdictEntry[]; faults?: import("./verifyFinished").FilmFault[] }>;
   /** VF-REPAIR-01 slice 1: one shot's stored clip checked alone (told apart from a fault in the cut). */
   verifyClip?(input: { shot: FilmPlan["shots"][number]; clipFileId: string; /** What the shot says, as one passage. */ text: string }, options: { signal: AbortSignal }): Promise<{ checked: boolean; faults?: import("./verifyFinished").FilmFault[] }>;
   /** Whether another take of this clip already exists, so the shot's one retry is spent (VF-REPAIR-01 slice 1; shared with the clip check's own retake). */
@@ -191,7 +191,7 @@ export async function runFilm(input: { actor: PersonRow; productionId: string; p
     // VF-CHECK-01: the finished file is checked against the plan; what is wrong goes on the film's own card (the note), and the film stays usable.
     if (!faceless && engines.verifyCut) {
       engines.say?.("Checking the finished film.");
-      const verdict = await engines.verifyCut({ plan, cutFileId: cutId }, { signal }).catch(() => ({ checked: false, lines: [] as string[], faults: undefined }));
+      const verdict = await engines.verifyCut({ plan, cutFileId: cutId, musicMixed: !!musicFileId }, { signal }).catch(() => ({ checked: false, lines: [] as string[], faults: undefined }));
       // FILM-CHECKSILENT-01: a film the check could not read is not a film that passed; say so in one plain line (the film stays usable).
       if (!verdict.checked) verdict.lines = [...verdict.lines, UNCHECKED_LINE];
       if (verdict.lines.length) engines.note = [engines.note, ...verdict.lines].filter(Boolean).join(" ");
