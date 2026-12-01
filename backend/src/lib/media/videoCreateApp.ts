@@ -152,9 +152,11 @@ export function videoEngineLine(): string | null {
 }
 export function videoTimeLine(tier: "standard" | "boost" | "max", seconds: number): string {
   const { minutes } = estimateVideoMinutes({ tier, seconds });
-  const time = minutes === null ? VIDEO_TIME_WORDS[tier] : `About ${minutes} ${minutes === 1 ? "minute" : "minutes"} on this computer`;
+  const time = minutes === null ? VIDEO_TIME_WORDS[tier] : `About ${minutes} min`;
+  // Only a problem rides with the time ("Ready" and the count ahead say nothing the person can act on); one short line under Generate, never inside it.
   const engine = videoEngineLine();
-  return (engine ? `${time} · ${engine}` : time).slice(0, 80);
+  const problem = engine !== null && engine !== "Ready" && !engine.startsWith("Busy: ") ? engine : null;
+  return (problem ? `${time} · ${problem}` : time).slice(0, 80);
 }
 
 /** The kit page schema allows at most 16 chips on a prompt bar. When styles, characters and strength all show beside the seven shot cards the set is over, so the shot cards give way first (Grade, then Film stock, then the two Details chips, then Light, then any other card). The quiet "Advanced" placeholder chips are kept: only if the rest still does not fit does the tail of the non-Advanced chips get dropped. */
@@ -361,6 +363,8 @@ registerAppPageFill("video", "clips-feed", (person, page) => {
 });
 
 /** Words for a clip's frame shape; pixel dimensions stay internal. */
+/** The words the Create page's own Shape setting uses, so a card never says "Tall" for what the setting calls Portrait. */
+export const VIDEO_SHAPE_WORDS = { wide: "Landscape", tall: "Portrait", square: "Square" } as const;
 export function videoShape(width: number, height: number): "wide" | "tall" | "square" {
   return width > height ? "wide" : height > width ? "tall" : "square";
 }
@@ -378,7 +382,7 @@ export function creationDetailsFor(person: PersonRow, fileId: string): Array<{ l
   add("Prompt", creation.words?.written ?? creation.words?.composed);
   add("Length", creation.generation?.duration_s ? `${creation.generation.duration_s} seconds` : creation.settings?.seconds ? `${creation.settings.seconds} seconds` : null);
   const { width, height } = creation.settings ?? {};
-  add("Shape", width && height ? videoShape(width, height) : null);
+  add("Shape", width && height ? VIDEO_SHAPE_WORDS[videoShape(width, height)] : null);
   // VF-EDIT-04: no seed in the person's view (a number they cannot use; the owner's record keeps it).
   const styles = (creation.settings?.styles ?? []).map((style) => getLoraRecord(style.style_id)?.name).filter((name): name is string => Boolean(name));
   if (styles.length) add("Styles", styles.join(", "));
@@ -562,7 +566,7 @@ export function stageRows(person: PersonRow, filter: { from?: string } = {}): Ar
   const [width, height] = (job?.request.size ?? "").split("x").map(Number);
   const seconds = job?.files[0]?.seconds ?? job?.request.seconds ?? null;
   const shape = width && height ? videoShape(width, height) : null;
-  const facts = [shape ? `${shape[0]!.toUpperCase()}${shape.slice(1)}` : null, seconds ? `${seconds} seconds` : null].filter(Boolean).join(" · ");
+  const facts = [shape ? VIDEO_SHAPE_WORDS[shape] : null, seconds ? `${seconds} seconds` : null].filter(Boolean).join(" · ");
   const made = row.state === "done";
   const waiting = row.state === "queued" || row.state === "running";
   const failed = row.state === "failed";

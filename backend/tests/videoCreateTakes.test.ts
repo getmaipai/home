@@ -160,7 +160,7 @@ describe("the time and engine line under Generate", () => {
       const updated = new Date(Date.parse(created) + 120_000).toISOString();
       db.insert(videoJobs).values({ id: `vjob-test-${i}`, personId: actor.id, conversationId: null, turnId: null, kind: "generate", state: "done", prompt: BOAT, request: JSON.stringify({ size: "832x480", seconds: 5, seed: i + 1, loras: [], source_file_id: null, audience: "all-ages" }), files: "[]", createdAt: created, updatedAt: updated, hlc: nextHlc() } as never).run();
     }
-    expect(videoTimeLine("standard", 5).startsWith("About 2 minutes on this computer")).toBe(true);
+    expect(videoTimeLine("standard", 5).startsWith("About 2 min")).toBe(true);
   });
 
   test("a busy home says how many are ahead", async () => {
