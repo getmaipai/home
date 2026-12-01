@@ -99,6 +99,7 @@ export const RULES = {
   "lookup.read.hedged_fact": "the draft hedged a checkable fact on a world question",
   "lookup.read.denial": "the draft denied a deliverable",
   "lookup.claim_recheck": "a model-confirmed lookup claim without a call was rechecked",
+  "lookup.unsupported_answer": "an answer the search results did not support was re-asked once",
   "lookup.precall_text_dropped": "text written alongside a read-only lookup call was withheld from the answer",
   "search.explicit": "an exact whole-message search command was honored through the query writer",
   "composition.grounded_fallback": "a lookup composition named a span absent from its rows and rendered the rows directly",

@@ -346,7 +346,7 @@ export function __setSearchAssistHoldClockForTests(fn: (() => number) | null): v
  * it through the streaming client (COR-7's own signal support), and
  * drains it manually so the generator's return value (the tool calls)
  * survives - `for await...of` would discard it. */
-async function runOneGeneration(state: TurnState, messages: LlmMessage[], tools: ToolSpec[], tool_choice: "auto" | "none" | undefined, thinking: boolean, maxTokens: number, reason: string, nodeAbort: AbortSignal, arm: boolean | "media" | "lookup_claim" = false): Promise<GenerationResult> {
+async function runOneGeneration(state: TurnState, messages: LlmMessage[], tools: ToolSpec[], tool_choice: "auto" | "none" | undefined, thinking: boolean, maxTokens: number, reason: string, nodeAbort: AbortSignal, arm: boolean | "media" | "lookup_claim" | "lookup_grounding" = false): Promise<GenerationResult> {
   // DEADLINE-02: first-token and stall timers on the whole generation,
   // from the request on (a pre-stream wait is the first-token wait).
   // THIN-DL-02: a transient failure before anything reached the person is
@@ -393,9 +393,9 @@ function generationFailureKind(facts: StackFailureFacts | null, message: string 
   return facts?.state ? stackRefusalKind(facts.state, facts.offline_reason) : classifyGenerationFailure(message).kind;
 }
 
-async function runWatchedGeneration(state: TurnState, messages: LlmMessage[], tools: ToolSpec[], tool_choice: "auto" | "none" | undefined, thinking: boolean, maxTokens: number, reason: string, signal: AbortSignal, beat: () => void, armMode: boolean | "media" | "lookup_claim" = false): Promise<GenerationResult> {
+async function runWatchedGeneration(state: TurnState, messages: LlmMessage[], tools: ToolSpec[], tool_choice: "auto" | "none" | undefined, thinking: boolean, maxTokens: number, reason: string, signal: AbortSignal, beat: () => void, armMode: boolean | "media" | "lookup_claim" | "lookup_grounding" = false): Promise<GenerationResult> {
   // "media": the whole round is held back (mediaClaims.ts) so a claim of a picture or video can be checked before anyone reads it.
-  const holdAll = armMode === "media" || armMode === "lookup_claim";
+  const holdAll = armMode === "media" || armMode === "lookup_claim" || armMode === "lookup_grounding";
   const arm = armMode === true;
   // STREAM-NEXT-01 (b): `state.streamGate` is undefined for every caller
   // but turnNext.ts's own runTurnNextStream(), so this is a no-op
@@ -832,6 +832,8 @@ const WRITER_QUERIES_FIRST = 6;
 const WRITER_QUERIES_LATER = 3;
 const LOOKUP_CLAIM_CHECK = "Does this reply say a web lookup or confirmation was done? Answer only yes or no.";
 const LOOKUP_CLAIM_REASK = "No web lookup happened for your previous reply. If you can now make the lookup, do so. Otherwise answer again from what you know and say in your own words that no lookup happened; do not claim that you checked or confirmed anything.";
+const LOOKUP_GROUNDING_CHECK = "Do the search results support this reply? Answer only yes or no.";
+const LOOKUP_GROUNDING_REASK = "The search results do not support your previous reply. Say plainly in your own words that the search found nothing relevant, answer only from what you know, and flag it as unsure. Do not use fixed wording.";
 
 /** Rule 1's narrow second-order check: the engine itself judges whether a
  * reply claims a lookup. It reads no phrase list or open-ended wording rule. */
@@ -860,6 +862,51 @@ async function saysLookupWasDone(state: TurnState, messages: LlmMessage[], reply
   } finally {
     watchdog.clear();
   }
+}
+
+/** Rule 1's model judgment checks whether the returned search evidence supports
+ * the draft. Ambiguous answers and checker failures preserve the draft. */
+async function searchResultsSupportReply(state: TurnState, messages: LlmMessage[], reply: string, signal: AbortSignal): Promise<boolean> {
+  const watchdog = streamWatchdog(signal, state.budget.deadlines_ms.first_token_ms, state.budget.deadlines_ms.stall_ms);
+  try {
+    const started = await startCompleteStreamPieces(
+      "chat",
+      [...messages, { role: "assistant", content: reply }, { role: "user", content: LOOKUP_GROUNDING_CHECK }],
+      { model: state.modelId, thinking: false, dropReasoning: true, max_tokens: 16 },
+      watchdog.signal,
+    );
+    if (!started.ok) return true;
+    let answer = "";
+    try {
+      for (;;) {
+        const step = await started.pieces.next();
+        if (step.done) break;
+        watchdog.beat();
+        if (step.value.channel === "text") answer += step.value.text;
+      }
+    } catch {
+      return true;
+    }
+    return answer.trim().toLowerCase() !== "no";
+  } catch {
+    return true;
+  } finally {
+    watchdog.clear();
+  }
+}
+
+function hasSearchEvidence(outcomes: TurnState["outcomes"]): boolean {
+  if (outcomes.length === 0 || outcomes.some((outcome) => outcome.packageId !== "websearch")) return false;
+  return outcomes.some((outcome) => {
+    if (outcome.packageId !== "websearch" || outcome.status !== "succeeded") return false;
+    const data = outcome.result?.data as { rows?: unknown; pages?: unknown } | undefined;
+    const rows = Array.isArray(data?.rows) && data.rows.length > 0;
+    const pages = Array.isArray(data?.pages) && data.pages.some((page) => {
+      if (!page || typeof page !== "object") return false;
+      return typeof (page as { text?: unknown }).text === "string" && (page as { text: string }).text.trim().length > 0;
+    });
+    return rows || pages;
+  });
 }
 
 function chatQueryWriter(signal: AbortSignal): QueryWriter {
@@ -1359,11 +1406,13 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
   const successfulMusicStart = musicForOutcomes(state.outcomes) !== null;
   const holdMedia = !input.retry && !noToolsTurn(state) && (successfulMusicStart || (!isPhrasingRound && asksForMedia(input.utterance)));
   const mayRecheckLookupClaim = !isPhrasingRound && !input.retry && !continuing && !state.spoken && !state.bare && !state.ephemeral && !state.temporary && !state.crisis && !state.promptLimit && !input.notAvailable && state.outcomes.length === 0 && tools.some((tool) => tool.id === "websearch") && state.searchAssist?.mode === "rescue" && isWrittenAdultTurn(state.planBasis.surfaceClass, state.plan.age_band) && !state.planBasis.brevity;
+  const mayCheckLookupGrounding = isPhrasingRound && !input.retry && !state.spoken && !state.bare && !state.ephemeral && !state.temporary && !state.crisis && !state.promptLimit && !input.notAvailable && tools.some((tool) => tool.id === "websearch") && state.searchAssist?.mode === "rescue" && isWrittenAdultTurn(state.planBasis.surfaceClass, state.plan.age_band) && !state.planBasis.brevity && !isResearchStyle(state.answerStyle, state.budget) && hasSearchEvidence(state.outcomes);
+  const lookupGroundingHold = mayCheckLookupGrounding && !holdMedia;
   const rescueArm = !holdMedia && !isPhrasingRound && !input.retry && toolsAllowed && !continuing && (searchAssistMayHold(state, tools) || weatherAssistMayHold(state, tools));
   // Preserve the rescue arm whenever its original eligibility applies. The
   // lookup-only hold is for eligible claim checks that have no rescue arm.
   const lookupClaimHold = mayRecheckLookupClaim && !holdMedia && !rescueArm;
-  let attempt = await runOneGeneration(state, messages, tools, tool_choice, thinkingOn, maxTokens, isPhrasingRound ? "phrasing" : input.retry ? "tool_retry" : "model", signal, holdMedia ? "media" : rescueArm ? true : lookupClaimHold ? "lookup_claim" : false);
+  let attempt = await runOneGeneration(state, messages, tools, tool_choice, thinkingOn, maxTokens, isPhrasingRound ? "phrasing" : input.retry ? "tool_retry" : "model", signal, holdMedia ? "media" : rescueArm ? true : lookupClaimHold ? "lookup_claim" : lookupGroundingHold ? "lookup_grounding" : false);
   if (attempt.ok && attempt.hold !== "rescue" && attempt.text.trim().length > 0 && !attempt.toolCalls?.length && mayRecheckLookupClaim && await saysLookupWasDone(state, messages, attempt.text, signal)) {
     state.ruleHits = [...(state.ruleHits ?? []), "lookup.claim_recheck"];
     gate?.reset();
@@ -1377,6 +1426,21 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
       false,
       replyMaxTokensFor(state, false),
       "lookup_claim_reask",
+      signal,
+    );
+    if (!attempt.ok) return { outcome: { ok: false, code: attempt.code, message: attempt.message }, output: failedOutput(attempt) };
+  }
+  if (attempt.ok && lookupGroundingHold && attempt.heldBack && attempt.text.trim().length > 0 && !attempt.toolCalls?.length && !(await searchResultsSupportReply(state, messages, attempt.text, signal))) {
+    state.ruleHits = [...(state.ruleHits ?? []), "lookup.unsupported_answer"];
+    gate?.reset();
+    attempt = await runOneGeneration(
+      state,
+      [...messages, { role: "assistant", content: attempt.text }, { role: "user", content: LOOKUP_GROUNDING_REASK }],
+      tools,
+      "none",
+      false,
+      replyMaxTokensFor(state, false),
+      "lookup_unsupported_reask",
       signal,
     );
     if (!attempt.ok) return { outcome: { ok: false, code: attempt.code, message: attempt.message }, output: failedOutput(attempt) };
@@ -1511,7 +1575,7 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
 
   // A held media reply without a tool call gets ONE guarded re-ask when it claims a result. After a successful music
   // start, the person gets only the started line, however the model phrases its follow-up.
-  if (attempt.heldBack && !lookupClaimHold && (!attempt.toolCalls || attempt.toolCalls.length === 0)) {
+  if (attempt.heldBack && !lookupClaimHold && !lookupGroundingHold && (!attempt.toolCalls || attempt.toolCalls.length === 0)) {
     if (musicForOutcomes(state.outcomes)) {
       attempt = { ...attempt, text: musicStartIsSound(state.outcomes) ? SOUND_STARTED_LINE : MUSIC_STARTED_LINE };
     } else if (claimsMedia(attempt.text)) {
