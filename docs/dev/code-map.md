@@ -670,7 +670,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/elementSheets.ts` | sheetTimeWords, elementSheetTakes, elementSheetStatus, elementSheetMakers, sheetJobState, __waitSheetJobsForTests |
 | `backend/src/lib/elementsApp.ts` | elementRows, elementsAppData |
 | `backend/src/lib/elementsDetail.ts` | entryFor, elementFacts, elementPictures, elementFilms, elementActions, elementEditRows |
-| `backend/src/lib/elementsMake.ts` | ELEMENT_WORDS_MAX, elementPrompt, makeElementFromWords |
+| `backend/src/lib/elementsMake.ts` | ELEMENT_WORDS_MAX, elementPrompt, elementWordsOf, makeElementFromWords |
 | `backend/src/lib/emergencyKit.ts` | generateEmergencyKit |
 | `backend/src/lib/engineAutotune.ts` | autotuneContextSize, resolveLaunchFlags, launchFlagsToArgs |
 | `backend/src/lib/engineBoot.ts` | engineWarmupsForStackRoles |
