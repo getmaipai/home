@@ -13,6 +13,7 @@ import { turnAgeBand } from "@/lib/turnMachine/speaker";
 import { searchAssistEligibility, cappedSearchAssistMode, type MinorEligibility, type EligibilityState, type SearchAssistMode } from "./eligible";
 import { loadSearchAssistWeights, type LoadedWeights, type WeightsResult } from "./weights";
 import { buildFeatures, scoreHead } from "./score";
+import { searchAssistPairText, type SearchAssistExchange } from "./history";
 import { bumpSearchAssistCounter } from "./counters";
 import { stackEmbedModel, __setStackEmbedModelReaderForTests } from "./embedIdentity";
 
@@ -51,7 +52,7 @@ function sameSpace(manifest: LoadedWeights, stackModel: string, v: { dims: numbe
 }
 
 /** `recallVector` is the raw recall embedding when the turn made one. */
-export async function runSearchAssistShadow(state: EligibilityState & Pick<TurnState, "surface" | "actor" | "speakerEvidence" | "deviceId">, utterance: string, recallVector: QueryVector | undefined, minorGate?: Omit<MinorEligibility, "recallVector">): Promise<SearchAssistStats> {
+export async function runSearchAssistShadow(state: EligibilityState & Pick<TurnState, "surface" | "actor" | "speakerEvidence" | "deviceId">, utterance: string, recallVector: QueryVector | undefined, minorGate?: Omit<MinorEligibility, "recallVector">, previousExchange?: SearchAssistExchange): Promise<SearchAssistStats> {
   let mode: SearchAssistMode = "shadow";
   let eligible = false;
   try {
@@ -107,9 +108,24 @@ export async function runSearchAssistShadow(state: EligibilityState & Pick<TurnS
       bumpSearchAssistCounter("embed_mismatch");
       return record(mode, { eligible: true, off_reason: "embed_mismatch" });
     }
-    // A pair or concat head takes the previous exchange too; until that text
-    // shape is fixed (RAW-01) the shadow step scores the standalone message.
-    const features = buildFeatures({ alone: Array.from(vector.vector) }, weights);
+    const alone = Array.from(vector.vector);
+    let pair = alone;
+    if (weights.features !== "alone" && previousExchange) {
+      const pairResult = await Promise.race([
+        embed([`${weights.embed.prefix}${searchAssistPairText(previousExchange, utterance)}`]),
+        new Promise<{ ok: false }>((resolve) => setTimeout(() => resolve({ ok: false }), EXTRA_EMBED_TIMEOUT_MS).unref?.()),
+      ]);
+      if (!pairResult.ok) {
+        bumpSearchAssistCounter("error");
+        return record(mode, { eligible: true, off_reason: "error" });
+      }
+      pair = pairResult.value.vectors[0]!;
+      if (!sameSpace(weights, stackModel, { dims: pair.length, preprocess: pairResult.value.preprocess }) || pair.some((x) => !Number.isFinite(x))) {
+        bumpSearchAssistCounter("embed_mismatch");
+        return record(mode, { eligible: true, off_reason: "embed_mismatch" });
+      }
+    }
+    const features = buildFeatures({ alone, pair }, weights);
     if (!features) {
       bumpSearchAssistCounter("embed_mismatch");
       return record(mode, { eligible: true, off_reason: "embed_mismatch" });

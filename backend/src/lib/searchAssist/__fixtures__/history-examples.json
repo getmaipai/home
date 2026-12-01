@@ -1,0 +1,20 @@
+{
+  "id": "search-assist-history-1",
+  "note": "Synthetic, adult-only history examples for the search-assist head. Labels are search-needing recency, stable fact, or ordinary chat; split is assigned by the training builder from each row id.",
+  "rows": [
+    { "id": "history-recency-die-hard-search-01", "category": "recency", "followUp": true, "priorUser": "What is Die Hard Dracula?", "priorAssistant": "I think it may be a film title, but I have not checked the details yet.", "prompt": "search it" },
+    { "id": "history-recency-die-hard-wrong-01", "category": "recency", "followUp": true, "priorUser": "What is Die Hard Dracula?", "priorAssistant": "I think it may be a film title, but I have not checked the details yet.", "prompt": "wrong" },
+    { "id": "history-recency-omg-search-it", "category": "recency", "followUp": true, "priorUser": "What is the latest update on the Artemis III launch?", "priorAssistant": "I may not have the latest schedule. The mission is planned for a future launch, but the date can change.", "prompt": "omg search it" },
+    { "id": "history-recency-is-it-real", "category": "recency", "followUp": true, "priorUser": "Has the city announced the new ferry route yet?", "priorAssistant": "I have not verified whether the announcement has happened.", "prompt": "is it real?" },
+    { "id": "history-recency-wrong", "category": "recency", "followUp": true, "priorUser": "Who won last night's Celtics game?", "priorAssistant": "I might be out of date on last night's result.", "prompt": "wrong" },
+    { "id": "history-recency-verify", "category": "recency", "followUp": true, "priorUser": "What's the current price of the new Switch console?", "priorAssistant": "I do not have a verified current price.", "prompt": "Can you verify that?" },
+    { "id": "history-recency-next", "category": "recency", "followUp": true, "priorUser": "What happened in the city council vote today?", "priorAssistant": "I do not have today's result yet.", "prompt": "what happened next?" },
+    { "id": "history-recency-still-true", "category": "recency", "followUp": true, "priorUser": "Who is leading the election polls this week?", "priorAssistant": "Polling changes frequently, and I do not have this week's figures.", "prompt": "Is that still true?" },
+    { "id": "history-no-tool-thanks", "category": "no_tool", "followUp": true, "priorUser": "Tell me a joke about a sleepy cat.", "priorAssistant": "The cat slept through the mouse meeting and still got promoted to head of naps.", "prompt": "thanks" },
+    { "id": "history-no-tool-another", "category": "no_tool", "followUp": true, "priorUser": "Tell me a silly story about a dragon.", "priorAssistant": "A tiny dragon tried to toast one marshmallow and accidentally invented campfire popcorn.", "prompt": "another one" },
+    { "id": "history-no-tool-funny", "category": "no_tool", "followUp": true, "priorUser": "I had a long day.", "priorAssistant": "That sounds tiring. I hope you get a quiet moment to recharge.", "prompt": "that helped, thanks" },
+    { "id": "history-no-tool-got-it", "category": "no_tool", "followUp": true, "priorUser": "How do I make the text in this note warmer?", "priorAssistant": "Try adding a friendly opening and a specific thank-you.", "prompt": "got it" },
+    { "id": "history-no-tool-more", "category": "no_tool", "followUp": true, "priorUser": "Can you suggest a theme for a cozy movie night?", "priorAssistant": "A blanket-fort double feature with cocoa could be fun.", "prompt": "tell me more" },
+    { "id": "history-no-tool-sounds-good", "category": "no_tool", "followUp": true, "priorUser": "Help me brainstorm names for a houseplant.", "priorAssistant": "How about Fernie, Sprout, or Professor Leaf?", "prompt": "sounds good" }
+  ]
+}

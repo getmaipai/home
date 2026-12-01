@@ -22,6 +22,7 @@ import { toolSpecFor, replyMaxTokensFor } from "./model";
 import { laneOfPerson } from "@/lib/pictures/laneGate";
 import { passForSurface } from "@/lib/filter/pass";
 import { runSearchAssistShadow } from "@/lib/searchAssist/shadow";
+import { previousSearchAssistExchange } from "@/lib/searchAssist/history";
 import { runWeatherAssistShadow } from "@/lib/searchAssist/weatherAssist";
 import { recall, embedQueryForRecall, bumpUsage, list as listMemory } from "@/lib/memory";
 import { getSynth } from "@/lib/synths";
@@ -857,6 +858,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     input.utterance,
     recallVector,
     minorSearchGate(state, temporary),
+    previousSearchAssistExchange(window.messages),
   );
   // RECENCY-02: the weather detector's record, the same way: fails open, never changes what the model is sent.
   const weatherAssist = await runWeatherAssistShadow(
