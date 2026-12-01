@@ -344,7 +344,8 @@ function logResult(state: TurnState, actor: PersonRow, surface: Surface, text: s
   // used because it also carries the earlier turns' state, which would
   // keep the window open forever.
   const crisisSignal = carriesCrisisSignal(state.safety) || carriesCrisisSignal(value.safety);
-  const opts = { ...(state.searchAssist?.eligible && state.searchAssist.p_rounded !== null ? { rules: ["search_assist.scored"] } : {}), signal: state.signal, plan: state.plan, outcomes: state.outcomes, temporary: state.temporary, crisisSignal, ...(state.images?.length ? { images: state.images } : {}), ...(state.audio?.length ? { audio: state.audio } : {}), ...(state.subjects && state.subjects.length > 0 ? { subjects: state.subjects } : {}), ...(state.bare ? { bare: true } : {}), ...(state.supersedes ? { supersedes: state.supersedes } : {}), ...(state.continuation?.fromTurnId ? { branchFrom: state.continuation.fromTurnId } : {}) };
+  const rules = [...(state.searchAssist?.eligible && state.searchAssist.p_rounded !== null ? ["search_assist.scored"] : []), ...(state.ruleHits ?? [])];
+  const opts = { ...(rules.length ? { rules } : {}), signal: state.signal, plan: state.plan, outcomes: state.outcomes, temporary: state.temporary, crisisSignal, ...(state.images?.length ? { images: state.images } : {}), ...(state.audio?.length ? { audio: state.audio } : {}), ...(state.subjects && state.subjects.length > 0 ? { subjects: state.subjects } : {}), ...(state.bare ? { bare: true } : {}), ...(state.supersedes ? { supersedes: state.supersedes } : {}), ...(state.continuation?.fromTurnId ? { branchFrom: state.continuation.fromTurnId } : {}) };
   const speakerBand = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
   if (!mayRetain("transcript", { temporary: state.temporary, band: speakerBand })) {
     // THIN-0C: the old path's own status for a temporary turn (never a

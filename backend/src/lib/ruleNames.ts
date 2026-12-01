@@ -98,6 +98,7 @@ export const RULES = {
   "lookup.read.offer": "the draft offered a lookup",
   "lookup.read.hedged_fact": "the draft hedged a checkable fact on a world question",
   "lookup.read.denial": "the draft denied a deliverable",
+  "lookup.claim_recheck": "a model-confirmed lookup claim without a call was rechecked",
   "composition.grounded_fallback": "a lookup composition named a span absent from its rows and rendered the rows directly",
   "composition.empty_rows": "a lookup returned no rows and used the fixed empty-result line",
   "media.image_filtered": "image rows were filtered before inline media delivery",

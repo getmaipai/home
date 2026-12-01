@@ -294,7 +294,7 @@ interface GenerationAttempt {
   hold?: "rescue" | "tool_call" | "text_kept";
   /** The rescue came from the budget running out, not from the round ending. */
   holdAtBudget?: boolean;
-  /** The round's text was held back, not released (mediaClaims.ts); the model node releases what stands. */
+  /** The round's text was held back for the media or lookup-claim check; the model node releases what stands. */
   heldBack?: boolean;
 }
 // GENFAIL-01: `message` is the engine's own diagnostic text (llm.ts's
@@ -345,7 +345,7 @@ export function __setSearchAssistHoldClockForTests(fn: (() => number) | null): v
  * it through the streaming client (COR-7's own signal support), and
  * drains it manually so the generator's return value (the tool calls)
  * survives - `for await...of` would discard it. */
-async function runOneGeneration(state: TurnState, messages: LlmMessage[], tools: ToolSpec[], tool_choice: "auto" | "none" | undefined, thinking: boolean, maxTokens: number, reason: string, nodeAbort: AbortSignal, arm: boolean | "media" = false): Promise<GenerationResult> {
+async function runOneGeneration(state: TurnState, messages: LlmMessage[], tools: ToolSpec[], tool_choice: "auto" | "none" | undefined, thinking: boolean, maxTokens: number, reason: string, nodeAbort: AbortSignal, arm: boolean | "media" | "lookup_claim" = false): Promise<GenerationResult> {
   // DEADLINE-02: first-token and stall timers on the whole generation,
   // from the request on (a pre-stream wait is the first-token wait).
   // THIN-DL-02: a transient failure before anything reached the person is
@@ -392,9 +392,9 @@ function generationFailureKind(facts: StackFailureFacts | null, message: string 
   return facts?.state ? stackRefusalKind(facts.state, facts.offline_reason) : classifyGenerationFailure(message).kind;
 }
 
-async function runWatchedGeneration(state: TurnState, messages: LlmMessage[], tools: ToolSpec[], tool_choice: "auto" | "none" | undefined, thinking: boolean, maxTokens: number, reason: string, signal: AbortSignal, beat: () => void, armMode: boolean | "media" = false): Promise<GenerationResult> {
+async function runWatchedGeneration(state: TurnState, messages: LlmMessage[], tools: ToolSpec[], tool_choice: "auto" | "none" | undefined, thinking: boolean, maxTokens: number, reason: string, signal: AbortSignal, beat: () => void, armMode: boolean | "media" | "lookup_claim" = false): Promise<GenerationResult> {
   // "media": the whole round is held back (mediaClaims.ts) so a claim of a picture or video can be checked before anyone reads it.
-  const holdAll = armMode === "media";
+  const holdAll = armMode === "media" || armMode === "lookup_claim";
   const arm = armMode === true;
   // STREAM-NEXT-01 (b): `state.streamGate` is undefined for every caller
   // but turnNext.ts's own runTurnNextStream(), so this is a no-op
@@ -824,6 +824,38 @@ const BACKBONE_WAIT_MS = 4_000;
 const ANALYSIS_GRACE_MS = 15_000;
 const WRITER_QUERIES_FIRST = 6;
 const WRITER_QUERIES_LATER = 3;
+const LOOKUP_CLAIM_CHECK = "Does this reply say a web lookup or confirmation was done? Answer only yes or no.";
+const LOOKUP_CLAIM_REASK = "No web lookup happened for your previous reply. If you can now make the lookup, do so. Otherwise answer again from what you know and say in your own words that no lookup happened; do not claim that you checked or confirmed anything.";
+
+/** Rule 1's narrow second-order check: the engine itself judges whether a
+ * reply claims a lookup. It reads no phrase list or open-ended wording rule. */
+async function saysLookupWasDone(state: TurnState, messages: LlmMessage[], reply: string, signal: AbortSignal): Promise<boolean> {
+  const watchdog = streamWatchdog(signal, state.budget.deadlines_ms.first_token_ms, state.budget.deadlines_ms.stall_ms);
+  try {
+    const started = await startCompleteStreamPieces(
+      "chat",
+      [...messages, { role: "assistant", content: reply }, { role: "user", content: LOOKUP_CLAIM_CHECK }],
+      { model: state.modelId, thinking: false, dropReasoning: true, max_tokens: 16 },
+      watchdog.signal,
+    );
+    if (!started.ok) return false;
+    let answer = "";
+    try {
+      for (;;) {
+        const step = await started.pieces.next();
+        if (step.done) break;
+        watchdog.beat();
+        if (step.value.channel === "text") answer += step.value.text;
+      }
+    } catch {
+      return false;
+    }
+    return answer.trim().toLowerCase() === "yes";
+  } finally {
+    watchdog.clear();
+  }
+}
+
 function chatQueryWriter(signal: AbortSignal): QueryWriter {
   return async (prompt) => {
     const result = await complete("chat", [{ role: "user", content: prompt }], { max_tokens: 320, temperature: 0.3, thinking: false, timeoutMs: stageTimeoutMs(320), signal });
@@ -1295,7 +1327,26 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
   const mediaOffered = tools.some((t) => t.id === "generate_image" || t.id === "generate_video" || t.id === "edit_video" || t.id === "make_film" || t.id === "make_reference_video" || t.id === "generate_music" || t.id === "make_sound" || t.id === "edit_music" || t.id === "make_band" || t.id === "make_album");
   const successfulMusicStart = musicForOutcomes(state.outcomes) !== null;
   const holdMedia = !input.retry && !noToolsTurn(state) && (successfulMusicStart || (!isPhrasingRound && asksForMedia(input.utterance)));
-  let attempt = await runOneGeneration(state, messages, tools, tool_choice, thinkingOn, maxTokens, isPhrasingRound ? "phrasing" : input.retry ? "tool_retry" : "model", signal, holdMedia ? "media" : !isPhrasingRound && !input.retry && toolsAllowed && !continuing && (searchAssistMayHold(state, tools) || weatherAssistMayHold(state, tools)));
+  const mayRecheckLookupClaim = !isPhrasingRound && !input.retry && !continuing && !state.spoken && !state.bare && !state.ephemeral && !state.temporary && !state.crisis && !state.promptLimit && !input.notAvailable && state.outcomes.length === 0 && tools.some((tool) => tool.id === "websearch") && state.searchAssist?.mode === "rescue" && isWrittenAdultTurn(state.planBasis.surfaceClass, state.plan.age_band) && !state.planBasis.brevity;
+  const lookupClaimHold = mayRecheckLookupClaim && !holdMedia;
+  let attempt = await runOneGeneration(state, messages, tools, tool_choice, thinkingOn, maxTokens, isPhrasingRound ? "phrasing" : input.retry ? "tool_retry" : "model", signal, holdMedia ? "media" : lookupClaimHold ? "lookup_claim" : !isPhrasingRound && !input.retry && toolsAllowed && !continuing && (searchAssistMayHold(state, tools) || weatherAssistMayHold(state, tools)));
+  if (attempt.ok && attempt.text.trim().length > 0 && !attempt.toolCalls?.length && mayRecheckLookupClaim && await saysLookupWasDone(state, messages, attempt.text, signal)) {
+    state.ruleHits = [...(state.ruleHits ?? []), "lookup.claim_recheck"];
+    gate?.reset();
+    const recovered = await recoveredMissingCall(state, messages, input.utterance, [], state.reasoning.emit ? attempt.reasoning : undefined, signal);
+    if (recovered.output.kind === "tool_calls" && recovered.output.queryWriterUsed) return recovered;
+    attempt = await runOneGeneration(
+      state,
+      [...messages, { role: "assistant", content: attempt.text }, { role: "user", content: LOOKUP_CLAIM_REASK }],
+      tools,
+      "auto",
+      false,
+      replyMaxTokensFor(state, false),
+      "lookup_claim_reask",
+      signal,
+    );
+    if (!attempt.ok) return { outcome: { ok: false, code: attempt.code, message: attempt.message }, output: failedOutput(attempt) };
+  }
   const promiseWeather = !isPhrasingRound && state.outcomes.length === 0 && attempt.ok && !attempt.toolCalls?.length && lookupPromiseOnly(attempt.text) && // rule: lookup.forced (docs/plans/turn-machine-state-record-2026-09-22.md, lookup rules, 09e25a9cc3)
     /\b(?:weather|forecast|rain|snow|temperature)\b/i.test(input.utterance) && tools.some((tool) => tool.id === WEATHER_TOOL);
   if (promiseWeather) {
@@ -1426,7 +1477,7 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
 
   // A held media reply without a tool call gets ONE guarded re-ask when it claims a result. After a successful music
   // start, the person gets only the started line, however the model phrases its follow-up.
-  if (attempt.heldBack && (!attempt.toolCalls || attempt.toolCalls.length === 0)) {
+  if (attempt.heldBack && !lookupClaimHold && (!attempt.toolCalls || attempt.toolCalls.length === 0)) {
     if (musicForOutcomes(state.outcomes)) {
       attempt = { ...attempt, text: musicStartIsSound(state.outcomes) ? SOUND_STARTED_LINE : MUSIC_STARTED_LINE };
     } else if (claimsMedia(attempt.text)) {

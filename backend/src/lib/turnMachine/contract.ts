@@ -226,6 +226,8 @@ export interface TurnState {
   /** ROUTER-BUILD-01d: the search assist's shadow record (set by applyContext). */
   searchAssist?: import("@/wire").SearchAssistStats;
   searchAssistPromise?: Promise<import("@/wire").SearchAssistStats>;
+  /** Deterministic rule markers fired by the model node and retained with the turn. */
+  ruleHits?: string[];
   /** RECENCY-02: the weather detector's record. */
   weatherAssist?: import("@/wire").SearchAssistStats;
   weatherAssistPromise?: Promise<import("@/wire").SearchAssistStats>;
