@@ -9,11 +9,14 @@ const reelFormatSchema = z.object({
   arc: z.array(z.string().min(1)).min(5).max(8), rules: z.array(z.string().min(1)).min(2).max(4), audience: z.literal("all-ages"),
 });
 const reelPresetSchema = z.object({ id: z.string().min(1), title: z.string().min(1), summary: z.string().min(1), look: z.string().min(1), pace: z.string().min(1), music_hint: z.string().min(1), caption_style: z.string().min(1) });
+export const filmTypeProfileSchema = z.object({ id: z.string().min(1), title: z.string().min(1), summary: z.string().min(1), planner_text: z.string().min(1), air_and_background: z.boolean() });
 export type ReelFormat = z.infer<typeof reelFormatSchema>;
 export type ReelPreset = z.infer<typeof reelPresetSchema>;
+export type FilmTypeProfile = z.infer<typeof filmTypeProfileSchema>;
 
 let formats: ReelFormat[] | undefined;
 let presets: ReelPreset[] | undefined;
+let filmTypeProfiles: FilmTypeProfile[] | undefined;
 function load<T>(file: string, schema: z.ZodType<T>): T[] {
   const parsed = z.array(schema).parse(JSON.parse(readFileSync(join(import.meta.dir, `../../../packages/make_film/film/${file}`), "utf8")));
   const ids = new Set<string>();
@@ -28,3 +31,5 @@ export function listReelFormats(): ReelFormat[] { return formats ??= load("forma
 export function getReelFormat(id: string): ReelFormat | undefined { return listReelFormats().find((item) => item.id === id); }
 export function listReelPresets(): ReelPreset[] { return presets ??= load("presets.json", reelPresetSchema); }
 export function getReelPreset(id: string): ReelPreset | undefined { return listReelPresets().find((item) => item.id === id); }
+export function listFilmTypeProfiles(): FilmTypeProfile[] { return filmTypeProfiles ??= load("typeProfiles.json", filmTypeProfileSchema); }
+export function getFilmTypeProfile(id: string): FilmTypeProfile | undefined { return listFilmTypeProfiles().find((item) => item.id === id); }
