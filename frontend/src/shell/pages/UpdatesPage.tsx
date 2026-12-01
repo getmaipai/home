@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
 import { getIcon } from "@maipai/ui/src/icons";
 import { Button } from "@maipai/ui/src/dashboard/components/ui/button";
+import { Progress } from "@maipai/ui/src/dashboard/components/ui/progress";
 import { Badge } from "@maipai/ui/src/dashboard/components/ui/badge";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
 import {
@@ -91,17 +92,20 @@ export function UpdatesPage({ person }: { person: Roster }) {
   const [pendingRollback, setPendingRollback] = useState<{ name: string; tag: string } | null>(null);
   const [detail, setDetail] = useState<UpdateRow | null>(null);
   const [showCurrent, setShowCurrent] = useState(false);
+  const [bulk, setBulk] = useState<{ total: number; done: number; failed: number; current: string | null } | null>(null);
   const allRows = query.data ? rowsFrom(query.data) : [];
   const waitingRows = allRows.filter(hasUpdate);
   const currentRows = allRows.filter((row) => !hasUpdate(row));
 
-  async function withBusy(id: string, run: () => Promise<void>) {
+  async function withBusy(id: string, run: () => Promise<void>): Promise<boolean> {
     setBusyIds((previous) => new Set(previous).add(id));
     setProblem("");
     try {
       await run();
+      return true;
     } catch (error) {
       setProblem(errorLine(error, i18n._({ id: "That didn't work. Try again.", message: "That didn't work. Try again." })));
+      return false;
     } finally {
       setBusyIds((previous) => {
         const next = new Set(previous);
@@ -112,7 +116,7 @@ export function UpdatesPage({ person }: { person: Roster }) {
   }
 
   async function applyEngine(name: string) {
-    await withBusy(`engine:${name}`, async () => {
+    return withBusy(`engine:${name}`, async () => {
       const result = await api.applyStackEngineUpdate(name);
       if (result.applied && result.tag && result.previous) {
         setRollbackTargets((previous) => ({ ...previous, [name]: result.previous! }));
@@ -122,7 +126,7 @@ export function UpdatesPage({ person }: { person: Roster }) {
   }
 
   async function applyStackSelf(tag: string) {
-    await withBusy("stack:self", async () => {
+    return withBusy("stack:self", async () => {
       await api.applyStackSelfUpdate(tag);
       await queryClient.invalidateQueries({ queryKey: ["updates"] });
     });
@@ -138,6 +142,25 @@ export function UpdatesPage({ person }: { person: Roster }) {
       });
       await queryClient.invalidateQueries({ queryKey: ["updates"] });
     });
+  }
+
+  /** What "Update all" can do from here: engines, then the Stack last (it may restart). Home, robots and blocked rows
+   * update elsewhere, so they are not counted. */
+  const runnable = [
+    ...waitingRows.filter((row) => row.kind === "engine"),
+    ...waitingRows.filter((row) => row.kind === "stack" && row.canApply && row.available),
+  ];
+
+  async function updateAll() {
+    const queue = runnable;
+    setBulk({ total: queue.length, done: 0, failed: 0, current: queue[0]?.name ?? null });
+    let failed = 0;
+    for (const [index, row] of queue.entries()) {
+      setBulk({ total: queue.length, done: index, failed, current: row.name });
+      const ok = row.kind === "stack" ? await applyStackSelf(row.available!) : await applyEngine(row.name);
+      if (!ok) failed += 1;
+    }
+    setBulk({ total: queue.length, done: queue.length, failed, current: null });
   }
 
   /** One row: icon, name, version, status badge and the row's own buttons. */
@@ -173,10 +196,10 @@ export function UpdatesPage({ person }: { person: Roster }) {
         <ItemActions>
           {hasDetail ? <Button type="button" variant="outline" onClick={() => setDetail(row)}>{i18n._({ id: "Details", message: "Details" })}</Button> : null}
           {row.kind === "stack" && waiting && row.canApply && row.available ? (
-            <Button type="button" disabled={isBusy} onClick={() => void applyStackSelf(row.available!)}>{i18n._({ id: "Update", message: "Update" })}</Button>
+            <Button type="button" disabled={isBusy} onClick={() => void applyStackSelf(row.available!)}>{isBusy ? i18n._({ id: "Updating...", message: "Updating..." }) : i18n._({ id: "Update", message: "Update" })}</Button>
           ) : null}
           {row.kind === "engine" && waiting ? (
-            <Button type="button" disabled={isBusy} onClick={() => void applyEngine(row.name)}>{i18n._({ id: "Apply", message: "Apply" })}</Button>
+            <Button type="button" disabled={isBusy} onClick={() => void applyEngine(row.name)}>{isBusy ? i18n._({ id: "Updating...", message: "Updating..." }) : i18n._({ id: "Apply", message: "Apply" })}</Button>
           ) : null}
           {rollbackTag ? (
             <Button type="button" variant="outline" disabled={isBusy} onClick={() => setPendingRollback({ name: row.name, tag: rollbackTag })}>{i18n._({ id: "Go back", message: "Go back" })}</Button>
@@ -198,15 +221,32 @@ export function UpdatesPage({ person }: { person: Roster }) {
     const line = count === 0
       ? i18n._({ id: "You are on the latest version of everything. We check again every day.", message: "You are on the latest version of everything. We check again every day." })
       : i18n._({ id: "Update when you are ready. Nothing changes until you press the button.", message: "Update when you are ready. Nothing changes until you press the button." });
+    const running = bulk !== null && bulk.current !== null;
+    const progressLine = bulk === null ? null : running
+      ? i18n._({ id: "Updating {name} ({done} of {total})", message: "Updating {name} ({done} of {total})", values: { name: bulk.current ?? "", done: bulk.done + 1, total: bulk.total } })
+      : bulk.failed > 0
+        ? i18n._({ id: "{ok} of {total} updated. {failed} did not work.", message: "{ok} of {total} updated. {failed} did not work.", values: { ok: bulk.total - bulk.failed, total: bulk.total, failed: bulk.failed } })
+        : i18n._({ id: "All {total} updated.", message: "All {total} updated.", values: { total: bulk.total } });
     return (
-      <section className="flex items-center gap-4 rounded-xl border border-border bg-gradient-to-r from-primary/20 via-card to-card px-6 py-5" data-testid="updates-summary">
-        <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary">
-          <Icon aria-hidden="true" className="size-6" />
+      <section className="flex flex-col gap-4 rounded-xl border border-border bg-gradient-to-r from-primary/20 via-card to-card px-6 py-5" data-testid="updates-summary">
+        <div className="flex items-center gap-4">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary">
+            <Icon aria-hidden="true" className="size-6" />
+          </div>
+          <div className="flex flex-1 flex-col gap-1">
+            <h2 className="text-title font-semibold">{title}</h2>
+            <p className="text-body text-muted-foreground">{line}</p>
+          </div>
+          {runnable.length > 1 && !running ? (
+            <Button type="button" size="lg" onClick={() => void updateAll()}>{i18n._({ id: "Update all ({count})", message: "Update all ({count})", values: { count: runnable.length } })}</Button>
+          ) : null}
         </div>
-        <div className="flex flex-col gap-1">
-          <h2 className="text-title font-semibold">{title}</h2>
-          <p className="text-body text-muted-foreground">{line}</p>
-        </div>
+        {bulk !== null ? (
+          <div role="status" className="flex flex-col gap-2">
+            <p className="text-body">{progressLine}</p>
+            <Progress value={Math.round((bulk.done / Math.max(bulk.total, 1)) * 100)} aria-label={i18n._({ id: "Update progress", message: "Update progress" })} />
+          </div>
+        ) : null}
       </section>
     );
   }
@@ -257,7 +297,7 @@ export function UpdatesPage({ person }: { person: Roster }) {
                 <DialogTitle>{i18n._({ id: "{name} {version} is ready", message: "{name} {version} is ready", values: { name: detail.name, version: detail.available ?? "" } })}</DialogTitle>
                 <DialogDescription>{i18n._({ id: "Running {version}. What is new:", message: "Running {version}. What is new:", values: { version: detail.installed ?? "-" } })}</DialogDescription>
               </DialogHeader>
-              <div className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto">
+              <div className="flex max-h-96 flex-col gap-4 overflow-y-auto">
                 {detail.notes ? <LightMarkdown text={detail.notes} /> : <p className="text-muted-foreground">{i18n._({ id: "No release notes were published for this version.", message: "No release notes were published for this version." })}</p>}
                 {detail.blockedBy ?? (detail.kind === "app" ? query.data?.blockedBy : null) ? <p className="text-muted-foreground">{detail.blockedBy ?? query.data?.blockedBy}</p> : null}
                 {detail.notesUrl ? <a className="underline" href={detail.notesUrl} target="_blank" rel="noreferrer">{i18n._({ id: "Full release page", message: "Full release page" })}</a> : null}

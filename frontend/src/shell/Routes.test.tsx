@@ -674,7 +674,7 @@ describe("next Manage routes", () => {
   test.each([
     ["/updates", UpdatesPage],
     ["/repairs", RepairsPage],
-  ])("%s renders the shared tables view", async (route, Page) => {
+  ])("%s renders its page (Updates: the summary banner and rows, Repairs: the shared table)", async (route, Page) => {
     const originalFetch = globalThis.fetch;
     const endpoint = routeToApi[route]!;
     const body = routeToBody[route]!;
@@ -700,7 +700,8 @@ describe("next Manage routes", () => {
           <Page person={makePerson()} />
         </MemoryRouter>,
       );
-      await view.findByRole("table");
+      if (route === "/updates") await view.findByTestId("updates-summary");
+      else await view.findByRole("table");
     } finally {
       globalThis.fetch = originalFetch;
     }

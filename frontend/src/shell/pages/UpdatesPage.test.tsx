@@ -293,4 +293,38 @@ describe("UpdatesPage", () => {
       restore();
     }
   });
+
+  test("Update all applies every engine update in turn, then shows the finished line", async () => {
+    const { fetchMock, restore } = mockUpdatesFetch(makeProjection({
+      stack: {
+        checksEnabled: true,
+        engines: [
+          { name: "llama-server", installed: "b1", available: "b2", availableKnown: true, lastChecked: "2026-09-21T00:00:00.000Z", notes: null },
+          { name: "comfy", installed: "c1", available: "c2", availableKnown: true, lastChecked: "2026-09-21T00:00:00.000Z", notes: null },
+        ],
+        models: { lastChecked: null, entries: [] },
+      },
+    }));
+    try {
+      const view = renderWithQueryClient(<UpdatesPage person={makePerson()} />);
+      fireEvent.click(await view.findByRole("button", { name: "Update all (2)" }));
+      await waitFor(() => expect(view.getByRole("status").textContent).toContain("All 2 updated."));
+      const applied = fetchMock.mock.calls.map(([input]) => String(input instanceof Request ? input.url : input)).filter((url) => url.endsWith("/apply"));
+      expect(applied.some((url) => url.includes("llama-server"))).toBe(true);
+      expect(applied.some((url) => url.includes("comfy"))).toBe(true);
+    } finally {
+      restore();
+    }
+  });
+
+  test("a single updatable item gets no Update all button", async () => {
+    const { restore } = mockUpdatesFetch(stackUpdateProjection());
+    try {
+      const view = renderWithQueryClient(<UpdatesPage person={makePerson()} />);
+      await view.findByTestId("update-row-engine:llama-server");
+      expect(view.queryByRole("button", { name: /Update all/ })).toBeNull();
+    } finally {
+      restore();
+    }
+  });
 });
