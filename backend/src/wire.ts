@@ -994,6 +994,7 @@ export interface NotificationDeliveryView {
   subjectTurnId: string | null;
   subjectJobId?: string | null;
   memoryIds: string[] | null;
+  action?: { kind: "open_screen"; screen: string } | null;
   toast: boolean;
 }
 

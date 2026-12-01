@@ -16,6 +16,7 @@ export const NOTIFICATION_ES: Readonly<Record<string, string>> = {
   "engines.update_applied": "{name} se actualizó a {tag}.",
   "engines.update_failed": "{name} no se pudo actualizar: {reason}.",
   "engines.problem": "Problema: {title}. {fix}",
+  "browser.needs_you": "{site} te necesita en el navegador: {reason}.",
   "project.done": "Terminado: {title}.",
   "project.failed": "{title} no terminó: {reason}",
   "alarm.due": "{labelled, select, no {Alarma} other {Alarma: {task}}}",

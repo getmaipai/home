@@ -20,6 +20,7 @@ export const NOTIFICATION_COPY: Readonly<Record<string, NotificationLine>> = {
   "engines.update_applied": /*i18n*/ { id: "notification.engines.update_applied", message: "{name} updated to {tag}." },
   "engines.update_failed": /*i18n*/ { id: "notification.engines.update_failed", message: "{name} could not update: {reason}." },
   "engines.problem": /*i18n*/ { id: "notification.engines.problem", message: "Problem: {title}. {fix}" },
+  "browser.needs_you": /*i18n*/ { id: "notification.browser.needs_you", message: "{site} needs you in the browser: {reason}." },
   "project.done": /*i18n*/ { id: "notification.project.done", message: "{title} is ready." },
   "project.failed": /*i18n*/ { id: "notification.project.failed", message: "{title} didn't finish: {reason}" },
   "alarm.due": /*i18n*/ { id: "notification.alarm.due", message: "{labelled, select, no {Alarm} other {Alarm: {task}}}" },

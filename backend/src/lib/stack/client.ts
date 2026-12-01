@@ -15,6 +15,7 @@ import { StackError, type StackErrorKind } from "./errors";
 import { defaultStackBaseUrl } from "../ports";
 import { StackVoiceSchema, type StackSelfHeal } from "./types";
 import { StackWatchStatusSchema, StackWatchSchema, parseSseChunk, watchEventFrom, type StackWatch, type StackWatchEvent, type StackWatchRegistration, type StackWatchStatus } from "./watch";
+import { browserEventFrom, type BrowserNeedsPersonEvent } from "./browserEvents";
 import { StackCodingModeSchema } from "./contract";
 import type { DiskPlan } from "../../../../shared/diskPlanMath";
 import type { TokenCountRequest, TokenCountResponse } from "@maipai/spec/stack/ts/token-count.js";
@@ -222,6 +223,7 @@ export interface StackClient {
   segmentTranscript?(sha256: string, opts?: { signal?: AbortSignal }): Promise<Array<{ start: number; end: number; text: string }> | null>;
   /** GET /stack/v1/events: holds the feed open and calls `onEvent` for each `watch.*` frame until the signal aborts or the connection ends (then it resolves; the caller reconnects). */
   watchEvents?(onEvent: (event: StackWatchEvent) => void, opts: { signal: AbortSignal }): Promise<void>;
+  browserEvents?(onEvent: (event: BrowserNeedsPersonEvent) => void, opts: { signal: AbortSignal }): Promise<void>;
   job(id: string, opts?: { signal?: AbortSignal }): Promise<StackJob>;
   jobs(opts?: { signal?: AbortSignal }): Promise<StackJob[]>;
   cancelJob(id: string, opts?: { signal?: AbortSignal }): Promise<StackJob>;
@@ -630,6 +632,26 @@ export function createStackClient(options: StackClientOptions = {}): StackClient
           const parsed = parseSseChunk(buffer);
           buffer = parsed.rest;
           for (const frame of parsed.frames) { const event = watchEventFrom(frame); if (event) onEvent(event); }
+        }
+      } catch (err) { if (!opts.signal.aborted) wrapError(err); }
+      finally { await reader.cancel().catch(() => undefined); }
+    },
+    browserEvents: async (onEvent, opts) => {
+      let res: Response;
+      try { res = await doFetch(base + "/stack/v1/events", { method: "GET", headers: { accept: "text/event-stream" }, signal: opts.signal }); }
+      catch (err) { if (opts.signal.aborted) return; wrapError(err); }
+      if (!res.ok || !res.body) { if (!res.ok) await fail(res); return; }
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      try {
+        while (!opts.signal.aborted) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const parsed = parseSseChunk(buffer);
+          buffer = parsed.rest;
+          for (const frame of parsed.frames) { const event = browserEventFrom(frame); if (event) onEvent(event); }
         }
       } catch (err) { if (!opts.signal.aborted) wrapError(err); }
       finally { await reader.cancel().catch(() => undefined); }

@@ -438,6 +438,15 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
     defaultChannels: ["in_app"],
     toast: true,
   },
+  {
+    id: "browser.needs_you",
+    level: "time_sensitive",
+    audience: "admins",
+    template: "{site} needs you in the browser: {reason}.",
+    configurable: true,
+    defaultChannels: ["in_app"],
+    toast: true,
+  },
   // PROJECT-START-01 (docs/plans/harness-turns-and-projects-2026-09-26.md,
   // "What the person sees": "Completion posts the artifact into the
   // thread and sends a notification"). `person` audience, not `household`

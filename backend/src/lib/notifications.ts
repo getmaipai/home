@@ -113,6 +113,8 @@ export interface TriggerOptions {
   repeatKey?: string;
   /** Required when `type.audience === "person"`, ignored otherwise. */
   personId?: string;
+  /** Explicit recipient for producers that route one declared event to a known person or admins. */
+  recipientId?: string;
   /** Which OTHER person this notification is about, when it's about one -
    * stored on every delivery row this call creates regardless of
    * audience, so a caller that fires the same notification repeatedly
@@ -182,7 +184,9 @@ export async function trigger(typeId: string, vars: Record<string, string> = {},
   // Scoped to `household`/`adults` (the only audiences it's meant for,
   // per this option's own doc comment) so a `person`-audience type's one
   // named recipient is never touched by it.
-  const resolved = resolveRecipients(type, opts.personId);
+  const resolved = opts.recipientId
+    ? db.select().from(people).where(and(eq(people.id, opts.recipientId), isNull(people.deletedAt))).all()
+    : resolveRecipients(type, opts.personId);
   const afterExclude = type.audience === "person" ? resolved : resolved.filter((r) => r.id !== opts.excludePersonId);
   const recipients = opts.mutedSenderId ? afterExclude.filter((r) => !hasMutedSender(r.id, opts.mutedSenderId!)) : afterExclude;
   // The English text kept on the row comes from the same typed line the channels render (so "Alarm" alone for an unlabelled alarm);
@@ -343,6 +347,7 @@ export interface NotificationDeliveryView {
   subjectTurnId: string | null;
   subjectJobId?: string | null;
   memoryIds: string[] | null;
+  action?: { kind: "open_screen"; screen: string } | null;
   /** Whether the shell's NotificationBell fires a Toast for this delivery,
    * declared once on NotificationType (lib/notificationTypes.ts) and
    * carried here so the frontend reads one field instead of string-matching
@@ -366,6 +371,7 @@ function toView(row: typeof notificationDeliveries.$inferSelect): NotificationDe
     subjectTurnId: row.subjectTurnId,
     ...(row.subjectJobId ? { subjectJobId: row.subjectJobId } : {}),
     memoryIds: row.memoryIds ? (JSON.parse(row.memoryIds) as string[]) : null,
+    ...(row.typeId === "browser.needs_you" ? { action: { kind: "open_screen" as const, screen: "browser" } } : {}),
     toast: getNotificationType(row.typeId)?.toast ?? true,
   };
 }

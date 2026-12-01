@@ -228,6 +228,7 @@ export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
     lives_in: "person.telegram",
     honoured_by: ["home"],
   }),
+  SettingsKey.parse({ key: "notifications.browser.needs_you.telegram", scope: "person", selector: "boolean", default: false, label: "Telegram me when someone needs me in the browser", level: "basic", lives_in: "person.telegram", honoured_by: ["home"] }),
   // Memory outcomes: `memory.updated` (lib/notificationTypes.ts) has
   // been `configurable: true` and triggered since getmaipai/home#64,
   // but never got a real toggle key here - the exact gap this pass
