@@ -19,6 +19,8 @@ export function makingSignature(rows: readonly HomeJobView[]): string {
 }
 const signatureOf = (rows: HomeJobView[]): string => makingSignature(rows);
 
+export const ACTIVE_ACTIVITY_POLL_MS = 3_000;
+
 export function useActivity(enabled = true, readOwn?: () => Promise<ActivityListView>) {
   return useQuery<ActivityListView>({
     queryKey: readOwn ? [...ACTIVITY_KEY, "own-read"] : ACTIVITY_KEY,
@@ -31,7 +33,8 @@ export function useActivity(enabled = true, readOwn?: () => Promise<ActivityList
     enabled,
     retry: false,
     staleTime: 10_000,
-    refetchInterval: 60_000,
+    // STATUS-CARD-ONE-01: while something is being made the toast, bell and Activity page read the same fresh percent as the Create page (a few seconds), otherwise once a minute.
+    refetchInterval: (query) => (query.state.data?.items.some((item) => item.state === "making" || item.state === "waiting") ? ACTIVE_ACTIVITY_POLL_MS : 60_000),
   });
 }
 
