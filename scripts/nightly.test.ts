@@ -8,7 +8,9 @@ const { scratch, origin, main, env, git, setup, cleanup } = fixtures.createLande
 // run-now for testing, a schedule that is written but never loaded without --load.
 const nightlyData = () => join(scratch, "nightly-data");
 const reports = () => join(scratch, "reports");
-const day = () => new Date().toLocaleDateString("sv");
+// The script dates reports with the host's `date +%F`; use the same source
+// so a timezone boundary cannot make the test read tomorrow's report.
+const day = () => Bun.spawnSync(["date", "+%F"]).stdout.toString().trim();
 const report = () => readFileSync(join(reports(), `nightly-${day()}.md`), "utf8");
 const pipelineMain = () => git(main, "rev-parse", "refs/pipeline/main");
 const stable = () => { try { return git(main, "rev-parse", "refs/heads/stable"); } catch { return ""; } };

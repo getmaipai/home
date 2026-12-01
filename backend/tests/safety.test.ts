@@ -49,6 +49,8 @@ function extremeValueFor(key: SettingsKey, places: { household: string; person: 
       if ((key.range as { multiple?: boolean } | undefined)?.multiple) return [...(key.range?.options ?? [])];
       return key.range?.options?.at(-1) ?? key.default;
     case "text":
+      // Engine part order is a list of ids, like the Stack choices API returns.
+      if ((key.range as { value_schema?: string } | undefined)?.value_schema === "part-order") return ["stress-test-part"];
       // companions.enabled takes a list of companion ids.
       if (key.key === "companions.enabled") return ["stress-test-value"];
       // KS-05: a news feed box holds https feed addresses, one per line; free text is refused with a fix.
