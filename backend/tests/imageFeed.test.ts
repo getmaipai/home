@@ -73,6 +73,6 @@ test("polling an existing job tile returns its own row", async () => {
   db.insert(pictureJobs).values({ id: "still-running", personId: row.id, kind: "generate", state: "running", prompt: "a fox", request: JSON.stringify({ size: "square", n: 1 }), files: "[]", createdAt: now, updatedAt: now, hlc: "1:0:test" }).run();
   const result = imageAppData(row, "feed", { id: "picture-job:still-running" }) as Array<Record<string, unknown>>;
   expect(result).toHaveLength(1);
-  expect(result[0].id).toBe("picture-job:still-running");
-  expect(result[0].status).toBe("generating");
+  expect(result[0]?.id).toBe("picture-job:still-running");
+  expect(result[0]?.status).toBe("generating");
 });
