@@ -30,6 +30,7 @@ import { people as peopleTable } from "@/db/schema";
 import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
 import { videoSizeFor } from "@/lib/videos/quality";
 import { flatBody } from "./support/createPage";
+import { PageNodeSchema } from "@/kit/schema/types";
 // 534d4c229 (VIDEO-WAN-HIDE-01): an adult's Standard clip is made on the sound maker, so its size is the code's own Standard size for it, not the removed quick model's 832x480.
 const boostSize = (portrait: boolean): string => videoSizeFor("ltx25", "detailed", portrait, readyVideoStatusForTests({ ltx25: "ready" }));
 const standardSize = (portrait: boolean): string => videoSizeFor("ltx25", "quick", portrait, readyVideoStatusForTests({ ltx25: "ready" }));
@@ -67,6 +68,13 @@ function promptBarOf(body: Array<Record<string, any>>): Record<string, any> | un
 const BOAT = "A paper boat floats down a rainy street, soft evening light";
 
 describe("recipes: one list in one place", () => {
+  test("Create's media stage polls while waiting and the page passes the kit schema", () => {
+    const page = JSON.parse(readFileSync(join(PACKAGES_DIR, "video", "pages", "create.json"), "utf8"));
+    const stage = flatBody(page.body).find((node) => node.type === "media_stage");
+    expect(stage?.poll_while).toEqual({ field: "stage_state", values: ["waiting"] });
+    expect(PageNodeSchema.safeParse(page).success).toBe(true);
+  });
+
   test("about eight, each with an id, a label and wording; found by id or label; appended after the words", () => {
     expect(VIDEO_RECIPES.length).toBe(8);
     expect(new Set(VIDEO_RECIPES.map((r) => r.id)).size).toBe(8);

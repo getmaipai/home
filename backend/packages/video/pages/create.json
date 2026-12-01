@@ -116,6 +116,12 @@
                   "description": "description",
                   "scrim": "strong",
                   "state": "stage_state",
+                  "poll_while": {
+                    "field": "stage_state",
+                    "values": [
+                      "waiting"
+                    ]
+                  },
                   "eyebrow": "eyebrow",
                   "title": "title",
                   "subtitle": "subtitle",
