@@ -46,5 +46,6 @@
   "tools.timer.mode",
   "ui.rail_expanded",
   "video.end_anchor",
-  "podcasts.skip.local"
+  "podcasts.skip.local",
+  "notifications.browser.needs_you.telegram"
 ]
