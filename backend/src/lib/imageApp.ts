@@ -63,7 +63,7 @@ const rows = (person: PersonRow, body: unknown, madeOnly = false) => {
 };
 
 /** IMAGE-FEED: one `rows` tile as a `result_feed` row. A job tile (`picture-job:` id) has no Library file behind it, so its src is empty;
- * a finished row's src is the full-size content address the Studio link uses. A failed tile keeps its plain failure line. */
+ * a finished row's poster is the full-size content address the Studio link uses. A failed tile keeps its plain failure line. */
 function feedRow(item: Record<string, unknown>, hearted: ReadonlySet<string>) {
   const id = String(item.id ?? "");
   const jobTile = id.startsWith("picture-job:");
@@ -91,7 +91,10 @@ const feedRows = (person: PersonRow, body: unknown) => {
   const items = rows(person, { ...input, limit: Number.isInteger(input.limit) ? Number(input.limit) : 30 }, true);
   const hearted = favoriteFileIds(person, items.map((item) => item.id));
   const feed = items.map((item) => feedRow(item as unknown as Record<string, unknown>, hearted));
-  return typeof input.id === "string" && input.id !== "" ? feed.filter((row) => row.id === input.id) : feed;
+  if (typeof input.id !== "string" || input.id === "") return feed;
+  const matching = feed.filter((row) => row.id === input.id);
+  if (matching.length > 0 || !input.id.startsWith("picture-job:")) return matching;
+  return [{ id: input.id, words: "", status: "ready", progress: null, making: false, locked: false, poster: "", src: "", favorite: false, created_at: "" }];
 };
 
 export function imageAppData(person: PersonRow, dataId: string, body: unknown): unknown | null {

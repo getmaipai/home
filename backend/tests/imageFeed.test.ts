@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { db } from "@/db";
-import { attachments } from "@/db/schema";
+import { attachments, pictureJobs } from "@/db/schema";
 import { PageNodeSchema } from "@/kit/schema/types";
 import { appRouteAllowed, getAppPage } from "@/lib/apps";
 import { imageAppData } from "@/lib/imageApp";
@@ -53,4 +53,26 @@ test("the feed rows carry words, status, picture address and the heart", async (
   expect(mine!.src).toBe("");
   expect(String(mine!.poster)).toContain("/api/files/");
   expect(typeof mine!.words).toBe("string");
+});
+
+test("polling a finished picture job settles the missing job row", async () => {
+  const { row } = await owner();
+  const result = imageAppData(row, "feed", { id: "picture-job:finished" }) as Array<Record<string, unknown>>;
+  expect(result).toHaveLength(1);
+  expect(result[0]).toMatchObject({ id: "picture-job:finished", status: "ready" });
+});
+
+test("polling a missing file id returns no rows", async () => {
+  const { row } = await owner();
+  expect(imageAppData(row, "feed", { id: "missing-file" })).toEqual([]);
+});
+
+test("polling an existing job tile returns its own row", async () => {
+  const { row } = await owner();
+  const now = new Date().toISOString();
+  db.insert(pictureJobs).values({ id: "still-running", personId: row.id, kind: "generate", state: "running", prompt: "a fox", request: JSON.stringify({ size: "square", n: 1 }), files: "[]", createdAt: now, updatedAt: now, hlc: "1:0:test" }).run();
+  const result = imageAppData(row, "feed", { id: "picture-job:still-running" }) as Array<Record<string, unknown>>;
+  expect(result).toHaveLength(1);
+  expect(result[0].id).toBe("picture-job:still-running");
+  expect(result[0].status).toBe("generating");
 });
