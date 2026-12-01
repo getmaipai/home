@@ -32,7 +32,7 @@ import { EDIT_FAILED_PREFIX, activeVideoJobsFor, getVideoJobByFileFor, sourceVid
 import { fetchClip, getVideoJob as getStackVideoJob, StackVideoError, submitVideo, submitVideoRestyle } from "./stack";
 import { submitEditViaDoor, submitRestyleViaDoor } from "./doorClip";
 import { storedFilmCredits } from "@/lib/creations/credits";
-import { CAPTION_POSITIONS, filmOverhead, titleCardText, titleSubtitle, CROSSFADE_IN_STACK, DEFAULT_CROSSFADE_S, DEFAULT_MUSIC_LEVEL, DEFAULT_VOICE_LEVEL, FILM_LOOK_PRESETS, JOIN_TRANSITIONS, seamJoinOps, maxEffectAmount, LETTERBOX_RATIOS, MAX_CROSSFADE_S, MAX_EDIT_OPS, MAX_EDIT_SECONDS, MAX_JOIN_CLIPS, MIN_CROSSFADE_S, MIN_JOIN_CLIPS, MIX_LEVEL_IDS, VIDEO_ASPECTS, TRANSITION_KINDS, captionsOps, creditsOp, crossfadeProblem, cutoutOps, effectOps, filmLookOps, filmOps, frameOps, gradeOps, joinOps, lastFrameAt, letterboxOps, mixOps, reframeOps, speedOps, titleCardOp, spatialNote, spatialOps, trimOps, trimRange, upscaleOps, quickClearerOps, VIDEO_RESTYLES, restyleBody } from "./editPlan";
+import { BED_FADE_S, BED_GAIN_DB, overlayOp, CAPTION_POSITIONS, filmOverhead, titleCardText, titleSubtitle, CROSSFADE_IN_STACK, DEFAULT_CROSSFADE_S, DEFAULT_MUSIC_LEVEL, DEFAULT_VOICE_LEVEL, FILM_LOOK_PRESETS, JOIN_TRANSITIONS, seamJoinOps, maxEffectAmount, LETTERBOX_RATIOS, MAX_CROSSFADE_S, MAX_EDIT_OPS, MAX_EDIT_SECONDS, MAX_JOIN_CLIPS, MIN_CROSSFADE_S, MIN_JOIN_CLIPS, MIX_LEVEL_IDS, VIDEO_ASPECTS, TRANSITION_KINDS, captionsOps, creditsOp, crossfadeProblem, cutoutOps, effectOps, filmLookOps, filmOps, frameOps, gradeOps, joinOps, lastFrameAt, letterboxOps, mixOps, reframeOps, speedOps, titleCardOp, spatialNote, spatialOps, trimOps, trimRange, upscaleOps, quickClearerOps, VIDEO_RESTYLES, restyleBody } from "./editPlan";
 import { runStackEdit, stageClipForStack, type EditFile } from "./stackEdit";
 import { RESTYLE_FAILURE_COPY, SPATIAL_FAILURE_COPY } from "@/lib/failureCopy";
 import { newItemMark, type MarkSource } from "@/lib/adultLock";
@@ -111,6 +111,10 @@ export const editVideoArgs = z.object({
   line: z.string().trim().min(1).max(600).optional(),
   voice: z.string().trim().min(1).max(80).optional(),
   track: z.string().trim().min(1).max(80).optional(),
+  /** FILM-CRAFT item 5: with a music mix, the song ducks under the clip's own speech. */
+  duck: z.boolean().optional(),
+  /** FILM-CRAFT item 5: ambient sound files laid under the clip, each from `start_s` for `seconds` at a fixed quiet level (a film's location beds). */
+  beds: z.array(z.object({ track: z.string().trim().min(1).max(80), start_s: z.number().min(0).max(600), seconds: z.number().min(0.5).max(600) })).max(6).optional(),
   /** AUDIO-PARITY-01 P2: for mix with music, instead of a track: describe the music to make; Home makes an instrumental the length of the video and lays it under it. */
   make_music: z.string().trim().min(3).max(600).optional(),
   level: z.enum(MIX_LEVEL_IDS).optional(),
@@ -799,14 +803,24 @@ async function editFinishedClips(input: RunEditVideoInput, value: EditArgs, acto
       mixWhenSongDone(actor, musicId, state, again, `${callId}-bed`);
       return outcomeOf({ callId, packageId, status: "succeeded", via: "tool_call", args, durationMs: 0, result: { reply: { text: "The music is being made first, then it goes under the video as a new version and the first one is kept. Tell the person it is on its way; do not say it is ready." }, data: { musicJobId: musicId }, actions: [] } });
     } else if (value.sound === "music") {
-      if (!value.track) return refused(callId, args, MIX_SOUND_LINE, "nothing_to_mix");
-      const checked = checkTrack(actor, value.track, temporary, state.conversationId);
-      if (!checked.ok) return refused(callId, args, checked.line, checked.why);
-      const track = checked.found;
-      if (track.mark.madeAudience === "adult-only") marks.push(track.mark);
-      inputs = [clipFiles[0]!, track.file];
-      ops = mixOps(value.level ?? DEFAULT_MUSIC_LEVEL, start, false);
-      describe = "your song laid under it";
+      if (!value.track && !value.beds?.length) return refused(callId, args, MIX_SOUND_LINE, "nothing_to_mix");
+      inputs = [clipFiles[0]!]; ops = [];
+      if (value.track) {
+        const checked = checkTrack(actor, value.track, temporary, state.conversationId);
+        if (!checked.ok) return refused(callId, args, checked.line, checked.why);
+        const track = checked.found;
+        if (track.mark.madeAudience === "adult-only") marks.push(track.mark);
+        inputs.push(track.file);
+        ops.push(...mixOps(value.level ?? DEFAULT_MUSIC_LEVEL, start, value.duck === true));
+      }
+      for (const bed of value.beds ?? []) {
+        const checked = checkTrack(actor, bed.track, temporary, state.conversationId);
+        if (!checked.ok) return refused(callId, args, checked.line, checked.why);
+        if (checked.found.mark.madeAudience === "adult-only") marks.push(checked.found.mark);
+        inputs.push(checked.found.file);
+        ops.push(overlayOp(inputs.length - 1, { gain_db: BED_GAIN_DB, clip_gain_db: 0, fade_in_s: BED_FADE_S, fade_out_s: BED_FADE_S, end_s: Math.round((bed.start_s + bed.seconds) * 100) / 100 }, bed.start_s, false));
+      }
+      describe = value.track ? "your song laid under it" : "the place's sound laid under it";
     } else return refused(callId, args, MIX_SOUND_LINE, "nothing_to_mix");
   }
 

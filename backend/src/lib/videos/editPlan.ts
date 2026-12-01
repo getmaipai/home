@@ -25,6 +25,9 @@ export const MIX_LEVELS: ReadonlyArray<{ id: MixLevel; gain_db: number; clip_gai
 /** A voice line sits over the clip at a balanced level, a song under it at a soft one, unless the person asks for another. */
 export const DEFAULT_VOICE_LEVEL: MixLevel = "balanced";
 export const DEFAULT_MUSIC_LEVEL: MixLevel = "soft";
+/** FILM-CRAFT item 5: a location bed sits far under the speech (the generated sound is about as loud as the score); it fades over half a second where the place changes. */
+export const BED_GAIN_DB = -22;
+export const BED_FADE_S = 0.5;
 
 export const MIN_JOIN_CLIPS = 2;
 export const MAX_JOIN_CLIPS = 6;

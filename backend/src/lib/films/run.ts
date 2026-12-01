@@ -4,6 +4,7 @@ import type { PersonRow } from "@/types";
 import { shotLines, shotText } from "./lines";
 import type { FilmPlan } from "@/lib/films/plan";
 import { assemblyFor } from "@/lib/films/assemblyPolicy";
+import { bedPlan } from "@/lib/films/soundBeds";
 
 export type FilmStage = "cast" | "stills" | "clips" | "music" | "assemble" | "keep";
 export class FilmStepError extends Error {
@@ -20,7 +21,9 @@ export interface FilmEngines {
   readNarration?(input: { fileId: string }, options: { signal: AbortSignal }): Promise<{ fileId: string; seconds: number }>;
   makeMotionClip?(input: { shot: FilmPlan["shots"][number]; stillFileId: string; narrationFileId: string; seconds: number }, options: { signal: AbortSignal }): Promise<string>;
   makeMusic(input: { brief: string; seconds: number; faceless?: boolean }, options: { signal: AbortSignal }): Promise<string>;
-  assemble(input: { plan: FilmPlan; clipFileIds: string[]; /** Null when the song could not be made: a film still ends with its picture and sound. */ musicFileId: string | null }, options: { signal: AbortSignal }): Promise<string>;
+  /** FILM-CRAFT item 5: one ambient bed (a sound file) for a place; absent on an engine set that has no sound engine. */
+  makeBed?(input: { description: string; seconds: number }, options: { signal: AbortSignal }): Promise<string>;
+  assemble(input: { plan: FilmPlan; clipFileIds: string[]; /** Null when the song could not be made: a film still ends with its picture and sound. */ musicFileId: string | null; /** FILM-CRAFT item 5: ambient beds made per location run, with where each starts in the finished film. */ beds?: Array<{ fileId: string; start_s: number; seconds: number }> }, options: { signal: AbortSignal }): Promise<string>;
   /** VF-CHECK-01: check the finished file against the plan (shots, lines, sound, picture). Lines are plain sentences for the film's card; `checked: false` means it could not be checked. */
   /** FILM-KEEP-01: false when the film's saved song is gone (so Resume makes it again instead of failing at the join). Absent means present. */
   songExists?(fileId: string): boolean;
@@ -174,7 +177,15 @@ export async function runFilm(input: { actor: PersonRow; productionId: string; p
   engines.onProgress?.({ stage: "music", done: 1, total: 1 });
   if (current.finished_cut_file_ids.length === 0) {
     const clips = productionShots(current).filter((shot) => plan.shots.some((p) => p.id === shot.id)).map((shot) => shot.clip_file_id).filter((id): id is string => !!id);
-    const cutId = await callEngine("assemble", undefined, engines, signal, () => engines.assemble({ plan, clipFileIds: clips, musicFileId: musicFileId ?? null }, { signal }));
+    // FILM-CRAFT item 5: a sound bed per location run. A failed bed never fails the film: that place keeps the clips' own sound.
+    const beds: Array<{ fileId: string; start_s: number; seconds: number }> = [];
+    if (!faceless && engines.makeBed) {
+      for (const bed of bedPlan(plan)) {
+        try { beds.push({ fileId: await engines.makeBed({ description: bed.description, seconds: bed.make_seconds }, { signal }), start_s: bed.start_s, seconds: bed.seconds }); }
+        catch (error) { if (signal.aborted) throw error; console.error(`[film] sound bed for ${bed.location || "the film"} failed`, error instanceof Error ? error.message : error); }
+      }
+    }
+    const cutId = await callEngine("assemble", undefined, engines, signal, () => engines.assemble({ plan, clipFileIds: clips, musicFileId: musicFileId ?? null, ...(beds.length ? { beds } : {}) }, { signal }));
     engines.onProgress?.({ stage: "assemble", done: 1, total: 1 });
     current = updateMediaProduction(actor, productionId, { finished_cut_file_ids: [...current.finished_cut_file_ids, cutId] })!;
     // VF-CHECK-01: the finished file is checked against the plan; what is wrong goes on the film's own card (the note), and the film stays usable.

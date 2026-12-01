@@ -15,6 +15,8 @@ import { filmCreditLines, storedFilmCredits } from "@/lib/creations/credits";
 import { resolveOrCreateConversation, logTurn } from "@/lib/conversationHistory";
 import { newConversationTurnId } from "@/lib/id";
 import { runGenerateMusic } from "@/lib/music/tool";
+import { shotLines } from "@/lib/films/lines";
+import { runMakeSound } from "@/lib/music/soundMaker";
 import { getMusicJobFor } from "@/lib/music/jobs";
 import { musicJobLockState, LOCKED_MUSIC_START_LINE } from "@/lib/music/lock";
 import { fileLockState } from "@/lib/adultLock";
@@ -252,7 +254,17 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
       pinFilmSong(actor.id, job.fileId, "Film song");
       return job.fileId;
     },
-    async assemble({ plan: planned, clipFileIds, musicFileId }) {
+    async makeBed({ description, seconds }) {
+      turn ??= backgroundTurn(actor);
+      const result = await runMakeSound({ state: { actor, surface: "chat", conversationId: turn.conversationId, turnId: turn.turnId, temporary: false, planBasis: { surfaceClass: "written" }, context: [], utterance: description, musicAllowed: true, musicEditAllowed: true, crisis: false } as never, args: { description, seconds, loop: true }, callId: "film-bed", spoken: false });
+      const jobId = (result.result?.data as { musicJobId?: string } | undefined)?.musicJobId;
+      if (!jobId) throw new Error("The sound could not be started.");
+      const job = await poll(() => getMusicJobFor(actor, jobId), signal, 10 * 60_000, (value) => value.state === "failed" || value.state === "cancelled" ? value.errorLine ?? "The sound did not finish." : null);
+      if (!job.fileId) throw new Error("The finished sound is unavailable.");
+      pinFilmSong(actor.id, job.fileId, "Film sound bed");
+      return job.fileId;
+    },
+    async assemble({ plan: planned, clipFileIds, musicFileId, beds }) {
       // FILM-CRAFT item 2: the type decides the cards, the bars, the look and the seams (idempotent; a faceless film keeps its own rules).
       const plan = faceless ? planned : applyAssemblyPolicy(planned);
       if (musicFileId && fileLockState(actor, musicFileId) !== "open") throw new Error(LOCKED_MUSIC_START_LINE);
@@ -314,8 +326,10 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
       if (!cut) throw new Error("The assembled film is unavailable.");
       const made = job.files[0]?.seconds;
       if (plan.target_seconds && typeof made === "number" && Math.abs(made - plan.target_seconds) > 1.5) engines.note = `It came out about ${Math.round(made)} seconds; you asked for ${plan.target_seconds}.`;
-      if (!musicFileId) return cut;
-      const mixed = await runEditVideo({ state, args: { change: "mix", clip: job.id, sound: "music", track: musicFileId }, callId: "film-mix", spoken: false });
+      if (!musicFileId && !beds?.length) return cut;
+      // FILM-CRAFT item 5 / B2.4: the score ducks under speech (only a film with spoken lines has anything to duck for); each location's bed goes under its run at a fixed quiet level.
+      const speech = plan.shots.some((shot) => shotLines(plan, shot).length > 0);
+      const mixed = await runEditVideo({ state, args: { change: "mix", clip: job.id, sound: "music", ...(musicFileId ? { track: musicFileId, ...(speech ? { duck: true } : {}) } : {}), ...(beds?.length ? { beds: beds.map((bed) => ({ track: bed.fileId, start_s: bed.start_s, seconds: bed.seconds })) } : {}) }, callId: "film-mix", spoken: false });
       id = (mixed.result?.data as { videoJobId?: string } | undefined)?.videoJobId;
       if (!id) { engines.note = "The film is ready, but I couldn't add its music."; return cut; }
       recordRunJob(productionId, "edit", id);

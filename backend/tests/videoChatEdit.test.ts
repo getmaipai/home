@@ -225,11 +225,21 @@ describe("mix", () => {
     const sent = stack.jobs[0]!;
     expect(sent.input.inputs.map((path) => path.split("/").pop())).toEqual(["in-1.mp4", "in-2.mp3"]);
     expect(sent.input.ops).toEqual([{ op: "audio_overlay", input: 1, gain_db: -8, clip_gain_db: 0, start_s: 0, duck: false }]);
+    const beds = await finished(owner, await edit(state, { clip: "latest", change: "mix", sound: "music", track: mine, duck: true, beds: [{ track: library(owner), start_s: 0, seconds: 4 }, { track: library(owner), start_s: 4, seconds: 6 }] }));
+    expect(beds.state).toBe("done");
+    expect(stack.jobs.at(-1)!.input.ops).toEqual([
+      { op: "audio_overlay", input: 1, gain_db: -8, clip_gain_db: 0, start_s: 0, duck: true },
+      { op: "audio_overlay", input: 2, gain_db: -22, clip_gain_db: 0, start_s: 0, duck: false, fade_in_s: 0.5, fade_out_s: 0.5, end_s: 4 },
+      { op: "audio_overlay", input: 3, gain_db: -22, clip_gain_db: 0, start_s: 4, duck: false, fade_in_s: 0.5, fade_out_s: 0.5, end_s: 10 },
+    ]);
+    const onlyBeds = await finished(owner, await edit(state, { clip: "latest", change: "mix", sound: "music", beds: [{ track: library(owner), start_s: 0, seconds: 4 }] }));
+    expect(onlyBeds.state).toBe("done");
+    expect(stack.jobs.some((job) => job.input.ops.length === 1 && (job.input.ops[0] as { end_s?: number }).end_s === 4)).toBe(true);
     const theirs = library(other);
     expect((await edit(state, { clip: "latest", change: "mix", sound: "music", track: theirs })).result?.reply?.text).toContain(NO_TRACK_LINE);
     expect((await edit(state, { clip: "latest", change: "mix", sound: "music", track: "file-missing" })).result?.data).toEqual({ refused: "no_track" });
     expect((await edit(state, { clip: "latest", change: "mix", sound: "music" })).result?.data).toEqual({ refused: "nothing_to_mix" });
-    expect(stack.jobs).toHaveLength(1);
+    expect(stack.jobs).toHaveLength(3); // the song, the song with two beds, the beds alone: every refusal above started nothing
   });
 
   test("a Library picture is not a song and is refused as a track", async () => {
