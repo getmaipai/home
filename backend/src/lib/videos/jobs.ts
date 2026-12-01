@@ -330,7 +330,8 @@ async function releaseVideo(job: VideoJob): Promise<void> {
     // A Stop can land while submitVideo is in flight. Do not let a late
     // refusal overwrite the cancelled state or schedule another queue pass.
     if (explicitlyStopped.has(job.id) || (job.state as string) === "cancelled") return;
-    if (error instanceof StackVideoError && error.code === "queue_full") {
+    // A Stack that is restarting (or not answering for a moment) is a wait, not a failure: the clip stays queued and starts by itself when the Stack is back (the same bound as a full line, about five minutes).
+    if (error instanceof StackVideoError && (error.code === "queue_full" || error.code === "stack_restarting" || error.code === "unreachable")) {
       const request = job.request as VideoRequest & { submitQueueFullHolds?: number };
       request.submitQueueFullHolds = (request.submitQueueFullHolds ?? 0) + 1;
       // A full Stack line is a wait, not a failure: the job stays queued ("Waiting for its turn") and the queue's own timer looks again every few seconds (never at once: a refusal that repeats must not spin the runner).

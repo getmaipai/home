@@ -230,3 +230,16 @@ describe("a Stack that restarted under a running clip", () => {
     expect(error).not.toMatch(/\bjobs?\b/i);
   });
 });
+
+describe("a Stack that is restarting when Generate is pressed", () => {
+  test("the clip waits (queued, never failed) and starts by itself when the Stack is back", async () => {
+    fake.refuseSubmit = { status: 503, code: "stack_restarting", error: "restarting" };
+    const who = await owner();
+    const job = await start(who);
+    await until(() => (fake.refused ?? 0) >= 0 && fake.submitted.length === 0 && getVideoJobFor(who.actor, job.id)?.state === "queued", 5_000);
+    expect(getVideoJobFor(who.actor, job.id)!.state).toBe("queued");
+    fake.refuseSubmit = null;
+    await until(() => getVideoJobFor(who.actor, job.id)?.state === "done", 15_000);
+    expect(fake.submitted).toHaveLength(1);
+  });
+});
