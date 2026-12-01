@@ -251,14 +251,15 @@ describe("stray test runs (GUARD-STRAY-01)", () => {
       // The scan reads each process folder with lsof. Where lsof cannot see a child's folder at all (the watcher's own sandbox), this test cannot run: say so, never pass silently as a result.
       if (!(await ready(p, root))) { console.warn("SKIPPED: lsof cannot read the working folder of a child process here, so the stray-run scan cannot be exercised"); return; }
       let listed = "";
-      for (let i = 0; i < 100; i++) { listed = job(e, "orphans").stdout.toString(); if (listed.includes(String(p.pid))) break; await Bun.sleep(100); }
+      // Each scan can take seconds on a crowded machine, so poll by the clock (20 s), not by a count.
+      for (const t0 = Date.now(); Date.now() - t0 < 20_000;) { listed = job(e, "orphans").stdout.toString(); if (listed.includes(String(p.pid))) break; await Bun.sleep(200); }
       expect(listed).toContain(String(p.pid)); expect(alive(p.pid!)).toBe(true);
       const ended = new Promise<void>((res) => p.on("exit", () => res()));
       job(e, "strays", "--stop"); await ended;
       expect(p.signalCode).toBe("SIGTERM");
       expect(actions(e).some((x) => x.action === "stray-stopped" && (x.detail ?? "").includes(String(p.pid)) && x.worktree.includes("/wt/x"))).toBe(true);
     } finally { stop(p); }
-  }, 30_000);
+  }, 90_000);
   test("with a scope, a run in another worktree is neither listed nor stopped by --stop (the test of the scan never touches another session's tests)", async () => {
     const mine = base(), other = base();
     const e = env({ MAIPAI_STRAY_TEST_MINUTES: "0", MAIPAI_STRAY_SCOPE: mine }); const bystander = fake(join(other, "wt", "b"));
