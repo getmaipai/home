@@ -189,7 +189,7 @@ describe("film planner", () => {
       { name: "Brick factory", kind: "place" as const, locked: "a red brick factory building", reveal_last: false },
       { name: "White mug", kind: "prop" as const, locked: "a white ceramic mug", reveal_last: true },
     ];
-    const without = { ...goodPlan, cast, shots: ["A wide shot of the factory floor, photorealistic.", "Close on the machines, photorealistic.", "The man in an outside setting, photorealistic.", "The white mug on a table, photorealistic."].map((still, i) => ({ ...goodPlan.shots[0]!, id: `h${i}`, still, seconds: 6 })) };
+    const without = { ...goodPlan, cast, shots: ["A wide shot of the Brick factory floor, photorealistic.", "Close on the machines in the Brick factory, photorealistic.", "The Man in apron in an outside setting, photorealistic.", "The White mug on a table, photorealistic."].map((still, i) => ({ ...goodPlan.shots[0]!, id: `h${i}`, still, seconds: 6 })) };
     const idea = "A short film about a mug that shows the man holding the mug outside the brick factory.";
     expect(missingHeroScene(without, idea)).not.toBeNull();
     expect(missingHeroScene(without, "A short film about a mug.")).toBeNull();

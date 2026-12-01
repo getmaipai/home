@@ -89,3 +89,41 @@ describe("the video type follows what the brief names (B1.1)", () => {
     expect(calls).toBe(2);
   });
 });
+
+import { clearUnaskedReveals } from "@/lib/films/plan";
+describe("a plan that is empty of a film is refused before any picture (the talking-head with no speech)", () => {
+  const talk = (shots: Array<Record<string, unknown>>) => plan("talking-head", shots.map((s) => ({ still: "Willow looks into the lens, medium close-up, soft side key.", ...s })));
+  test("a talking head with no on-camera line is blocked; with lines in most shots it passes", () => {
+    expect(planLint(talk([{}, {}, {}])).blocking.join(" ")).toMatch(/talking-head.*on-camera lines/i);
+    expect(planLint(talk([{ line: "This grinder is loud." }, { line: "But the coffee is great." }, {}])).blocking).toEqual([]);
+  });
+  test("a brief that quotes or says speech needs a line; says nothing does not", () => {
+    const quiet = plan("drama", [{}, {}]);
+    expect(planLint(quiet, 'Two people talk and she says "come in"').blocking.join(" ")).toMatch(/spoken/i);
+    expect(planLint(quiet, "One hands the other an old key and says nothing for a while").blocking).toEqual([]);
+    expect(planLint(plan("doorbell-camera", [{ line: "Hi there." }, {}]), 'A courier calls out "package!"').blocking).toEqual([]);
+  });
+  test("a shot whose picture names nobody in the cast is blocked", () => {
+    expect(planLint(plan("drama", [{}, { still: "A plain empty room with a window and soft morning light." }])).blocking.join(" ")).toMatch(/shot 2.*names no one/i);
+  });
+  test("a creature the brief and the cast never mention is blocked", () => {
+    const lint = planLint(plan("drama", [{ framing: "medium with the character facing the camera and the creature behind the shoulder" }, {}]), "A creator reviews a coffee grinder");
+    expect(lint.blocking.join(" ")).toMatch(/shot 1.*creature/i);
+    expect(planLint(plan("drama", [{ framing: "the creature behind the shoulder" }, {}]), "A sailor meets a sea creature").blocking).toEqual([]);
+  });
+  test("the prompt no longer hands the planner a creature to copy", () => {
+    expect(FILM_PLAN_PROMPT).not.toContain("creature behind");
+    expect(FILM_PLAN_PROMPT).toMatch(/talking-head.*8 words/s);
+  });
+});
+describe("a hidden reveal is kept only when the brief asks for one", () => {
+  const withReveal = (): FilmPlan => ({ ...plan("talking-head", [{ still: "Willow holds the coffee grinder and talks.", line: "This grinder is loud." }, { still: "Willow smiles at the camera." }]), cast: [{ name: "Willow", kind: "character", locked: "Blue coat." }, { name: "Coffee Grinder", kind: "prop", locked: "A black metal grinder.", reveal_last: true }] } as unknown as FilmPlan);
+  test("a review of a product is not a reveal: the flag is cleared and the shots keep their words", () => {
+    const cleared = clearUnaskedReveals(withReveal(), "A creator reviews a coffee grinder to the camera");
+    expect(cleared.cast.every((m) => m.reveal_last !== true)).toBe(true);
+    expect(cleared.shots[0]!.line).toBe("This grinder is loud.");
+  });
+  test("a brief that asks for a reveal keeps it", () => {
+    expect(clearUnaskedReveals(withReveal(), "A mug ad. Reveal the writing only at the end.").cast.some((m) => m.reveal_last === true)).toBe(true);
+  });
+});

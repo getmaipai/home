@@ -13,9 +13,9 @@ const shot = (id: string, over: Record<string, unknown> = {}) => ({ id, subject_
 const base = (shots: Array<Record<string, unknown>>, preset = "drama"): FilmPlan => ({ title: "Crossing", summary: "A crossing.", preset, cast: [{ name: "Willow", kind: "character", locked: "Blue coat and silver braid." }], shots: shots.map((o, i) => shot(`s${i + 1}`, o)), music: "Soft piano.", credits: [] } as unknown as FilmPlan);
 
 describe("sound bed plan", () => {
-  test("one bed per run of one location, timed from the cut list, from the run's first sound sentence", () => {
+  test("one bed per run of one location, timed from the cut list with a quarter second of overlap at each change of place, from the run's first sound sentence", () => {
     const beds = bedPlan(base([{ location: "Kitchen", sound: "A fridge hums." }, { location: "Kitchen", sound: "A tap drips." }, { location: "Porch", sound: "Crickets chirp." }, { location: "Kitchen", sound: "A fridge hums." }], "doorbell-camera"));
-    expect(beds.map((b) => [b.location, b.description, b.start_s, b.seconds])).toEqual([["Kitchen", "A fridge hums.", 0, 10], ["Porch", "Crickets chirp.", 10, 5], ["Kitchen", "A fridge hums.", 15, 5]]);
+    expect(beds.map((b) => [b.location, b.description, b.start_s, b.seconds])).toEqual([["Kitchen", "A fridge hums.", 0, 10.25], ["Porch", "Crickets chirp.", 9.75, 5.5], ["Kitchen", "A fridge hums.", 14.75, 5.25]]);
   });
   test("no sound sentence means no bed; the bed count is capped; the engine length is capped", () => {
     expect(bedPlan(base([{}, {}]))).toEqual([]);
@@ -52,7 +52,7 @@ describe("film run: sound beds", () => {
     const result = await runFilm({ actor, productionId: createMediaProduction(actor, { title: "Draft" }).id, plan, engines, signal: new AbortController().signal });
     expect(result.finished_cut_file_ids).toEqual(["cut-1"]);
     const sent = engines.assembled[0] as { beds?: Array<{ fileId: string; start_s: number; seconds: number }> };
-    expect(sent.beds).toEqual([{ fileId: "bed:A fridge hums.", start_s: 0, seconds: 5 }]);
+    expect(sent.beds).toEqual([{ fileId: "bed:A fridge hums.", start_s: 0, seconds: 5.25 }]);
   });
   test("a type with no score still gets its bed, and an engine with no makeBed makes none", async () => {
     actor = person("bed-owner2");
