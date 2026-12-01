@@ -1358,9 +1358,12 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
   const successfulMusicStart = musicForOutcomes(state.outcomes) !== null;
   const holdMedia = !input.retry && !noToolsTurn(state) && (successfulMusicStart || (!isPhrasingRound && asksForMedia(input.utterance)));
   const mayRecheckLookupClaim = !isPhrasingRound && !input.retry && !continuing && !state.spoken && !state.bare && !state.ephemeral && !state.temporary && !state.crisis && !state.promptLimit && !input.notAvailable && state.outcomes.length === 0 && tools.some((tool) => tool.id === "websearch") && state.searchAssist?.mode === "rescue" && isWrittenAdultTurn(state.planBasis.surfaceClass, state.plan.age_band) && !state.planBasis.brevity;
-  const lookupClaimHold = mayRecheckLookupClaim && !holdMedia;
-  let attempt = await runOneGeneration(state, messages, tools, tool_choice, thinkingOn, maxTokens, isPhrasingRound ? "phrasing" : input.retry ? "tool_retry" : "model", signal, holdMedia ? "media" : lookupClaimHold ? "lookup_claim" : !isPhrasingRound && !input.retry && toolsAllowed && !continuing && (searchAssistMayHold(state, tools) || weatherAssistMayHold(state, tools)));
-  if (attempt.ok && attempt.text.trim().length > 0 && !attempt.toolCalls?.length && mayRecheckLookupClaim && await saysLookupWasDone(state, messages, attempt.text, signal)) {
+  const rescueArm = !holdMedia && !isPhrasingRound && !input.retry && toolsAllowed && !continuing && (searchAssistMayHold(state, tools) || weatherAssistMayHold(state, tools));
+  // Preserve the rescue arm whenever its original eligibility applies. The
+  // lookup-only hold is for eligible claim checks that have no rescue arm.
+  const lookupClaimHold = mayRecheckLookupClaim && !holdMedia && !rescueArm;
+  let attempt = await runOneGeneration(state, messages, tools, tool_choice, thinkingOn, maxTokens, isPhrasingRound ? "phrasing" : input.retry ? "tool_retry" : "model", signal, holdMedia ? "media" : rescueArm ? true : lookupClaimHold ? "lookup_claim" : false);
+  if (attempt.ok && attempt.hold !== "rescue" && attempt.text.trim().length > 0 && !attempt.toolCalls?.length && mayRecheckLookupClaim && await saysLookupWasDone(state, messages, attempt.text, signal)) {
     state.ruleHits = [...(state.ruleHits ?? []), "lookup.claim_recheck"];
     gate?.reset();
     const recovered = await recoveredMissingCall(state, messages, input.utterance, [], state.reasoning.emit ? attempt.reasoning : undefined, signal);
