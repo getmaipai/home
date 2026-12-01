@@ -3,8 +3,9 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
 import { getIcon } from "@maipai/ui/src/icons";
-import { DataTable, type DataTableColumn } from "@maipai/ui/src/elements/data-table";
 import { Button } from "@maipai/ui/src/dashboard/components/ui/button";
+import { Badge } from "@maipai/ui/src/dashboard/components/ui/badge";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,89 +16,68 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@maipai/ui/src/dashboard/components/ui/alert-dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@maipai/ui/src/dashboard/components/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@maipai/ui/src/dashboard/components/ui/dialog";
 import { LightMarkdown } from "@maipai/ui/src/elements/light-markdown";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@maipai/ui/src/dashboard/components/ui/card";
-import { rowsFrom, hasUpdate, pendingReleaseRows, type UpdateRow } from "@/apps/settings/updatesData";
+import { rowsFrom, hasUpdate, type UpdateRow } from "@/apps/settings/updatesData";
 import { api, isOwnerOrAdminRole, type UpdateProjection, type Roster } from "@/lib/api";
 import { useTabItem } from "@/shell/tabIdentity";
-import { useDataTableControls } from "@/shell/pages/useDataTableControls";
 import { errorLine } from "@/lib/hubReachability";
 import { formatDateTime } from "@/lib/format";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 
-const NOTES_PREVIEW_LINES = 3;
-
-/** The release notes can run to a dozen long bullets; the card shows the first few and folds the rest behind a button. */
-function splitNotes(notes: string): { preview: string; hidden: number } {
-  const lines = notes.trim().split("\n").filter((line) => line.trim() !== "");
-  if (lines.length <= NOTES_PREVIEW_LINES) return { preview: lines.join("\n"), hidden: 0 };
-  return { preview: lines.slice(0, NOTES_PREVIEW_LINES).join("\n"), hidden: lines.length - NOTES_PREVIEW_LINES };
-}
-
-function ReleaseNotes({ notes }: { notes: string }) {
-  const [open, setOpen] = useState(false);
-  const { preview, hidden } = splitNotes(notes);
-  return (
-    <>
-      <LightMarkdown text={open ? notes : preview} />
-      {hidden > 0 ? (
-        <Button type="button" variant="link" size="sm" onClick={() => setOpen((value) => !value)}>
-          {open ? i18n._({ id: "Show less", message: "Show less" }) : i18n._({ id: "Show {count} more changes", message: "Show {count} more changes", values: { count: hidden } })}
-        </Button>
-      ) : null}
-    </>
-  );
-}
-
-/** /updates: SHELL-07's own row (docs/plans/shell-on-shadcndashboard-
- * 2026-09-21.md's plan row) - `GET /api/updates` through the kit's
- * DataTable, reusing `updatesData.ts`'s own `rowsFrom()`/`hasUpdate()`
+/** /updates: what needs updating comes first, one row each with its own action and a Details dialog for the release
+ * notes; everything already current folds into one list below. Uses `updatesData.ts`'s `rowsFrom()`/`hasUpdate()`
  * rather than a second definition of update availability. */
 export const UpdatesIcon = getIcon("refresh-cw");
-const MoreHorizontal = getIcon("more-horizontal");
+const KIND_ICONS = {
+  app: getIcon("house"),
+  stack: getIcon("server"),
+  engine: getIcon("cpu"),
+  model: getIcon("brain"),
+  reference: getIcon("database"),
+  robot: getIcon("bot"),
+} as const;
+const CheckIcon = getIcon("check");
 
-interface Row extends Record<string, unknown> {
-  id: string;
-  name: string;
-  installed: string;
-  available: string;
-  lastChecked: string;
-  status: string;
+/** The short version label: a 40-character git hash reads as its first 7. */
+function shortVersion(version: string | null): string {
+  if (!version) return "-";
+  return version.length > 7 && /^[0-9a-f]+$/.test(version) ? version.slice(0, 7) : version;
 }
 
-const updateColumns = (): readonly DataTableColumn<Row>[] => [
-  { id: "name", header: i18n._({ id: "Name", message: "Name" }) },
-  { id: "installed", header: i18n._({ id: "Installed", message: "Installed" }), minWidth: 112, cell: (row) => row.installed.length > 7 ? <span title={row.installed}>{row.installed.slice(0, 7)}</span> : row.installed },
-  { id: "available", header: i18n._({ id: "Available", message: "Available" }), minWidth: 112 },
-  { id: "lastChecked", header: i18n._({ id: "Last checked", message: "Last checked" }), minWidth: 176 },
-  { id: "status", header: i18n._({ id: "Status", message: "Status" }), minWidth: 176 },
-];
-
-function statusFor(row: UpdateRow): string {
-  if (row.kind === "robot") {
-    if (hasUpdate(row)) return row.blockedBy ? i18n._({ id: "Update available. {reason}", message: "Update available. {reason}", values: { reason: row.blockedBy } }) : i18n._({ id: "Update available", message: "Update available" });
-    if (row.installed === null) return i18n._({ id: "Version unknown", message: "Version unknown" });
-    if (row.available === null) return row.lastChecked ? i18n._({ id: "No release published yet", message: "No release published yet" }) : i18n._({ id: "Not checked yet", message: "Not checked yet" });
-    return i18n._({ id: "Up to date", message: "Up to date" });
+/** Release notes are written for developers. Each bullet's short lead-in ("Fit solver", "Storage") shows as a chip, so a
+ * person sees which areas changed without reading the full text. */
+function highlights(notes: string | null): string[] {
+  if (!notes) return [];
+  const seen = new Set<string>();
+  for (const line of notes.split("\n")) {
+    const text = line.replace(/^\s*[-*]\s*/, "").replace(/[*_`]/g, "").trim();
+    if (!text) continue;
+    const colon = text.indexOf(":");
+    seen.add(colon > 0 && colon <= 40 ? text.slice(0, colon) : text.split(/\s+/).slice(0, 4).join(" "));
   }
-  return hasUpdate(row) ? i18n._({ id: "Update available", message: "Update available" }) : i18n._({ id: "Up to date", message: "Up to date" });
+  return [...seen].slice(0, 5);
 }
 
-function toRow(row: UpdateRow): Row {
-  return {
-    id: row.id,
-    name: row.detail ? `${row.name} (${row.detail.charAt(0).toLowerCase()}${row.detail.slice(1)})` : row.name,
-    installed: row.installed ?? (row.kind === "robot" ? i18n._({ id: "Unknown", message: "Unknown" }) : "-"),
-    available: row.available ?? (row.kind === "engine" ? i18n._({ id: "Unknown", message: "Unknown" }) : "-"),
-    lastChecked: row.lastChecked ? formatDateTime(row.lastChecked) : i18n._({ id: "Never", message: "Never" }),
-    status: statusFor(row),
-  };
+/** One line saying what changed: the release's first note, cut at its first sentence and trimmed to fit a row. The full
+ * notes stay one click away in Details. */
+function summaryLine(notes: string | null): string | null {
+  if (!notes) return null;
+  const first = notes.split("\n").map((line) => line.replace(/^\s*[-*]\s*/, "").replace(/[*_`]/g, "").trim()).find((line) => line !== "");
+  if (!first) return null;
+  const sentence = first.split(/(?<=[.!?])\s/)[0] ?? first;
+  return sentence.length > 110 ? `${sentence.slice(0, 107).trimEnd()}...` : sentence;
+}
+
+function versionLine(row: UpdateRow): string {
+  if (hasUpdate(row)) return `${shortVersion(row.installed)} \u2192 ${shortVersion(row.available)}`;
+  return row.installed ? shortVersion(row.installed) : i18n._({ id: "Unknown", message: "Unknown" });
+}
+
+function checkedLine(row: UpdateRow): string {
+  return row.lastChecked
+    ? i18n._({ id: "Checked {when}", message: "Checked {when}", values: { when: formatDateTime(row.lastChecked) } })
+    : i18n._({ id: "Not checked yet", message: "Not checked yet" });
 }
 
 export function UpdatesPage({ person }: { person: Roster }) {
@@ -109,14 +89,11 @@ export function UpdatesPage({ person }: { person: Roster }) {
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
   const [rollbackTargets, setRollbackTargets] = useState<Record<string, string>>({});
   const [pendingRollback, setPendingRollback] = useState<{ name: string; tag: string } | null>(null);
-  const [showAll, setShowAll] = useState(false);
-  const sourceRows = query.data ? rowsFrom(query.data) : [];
-  const waitingRows = sourceRows.filter(hasUpdate);
-  // Lead with what needs doing; the long list of things already current stays one click away.
-  const foldCurrent = waitingRows.length > 0 && !showAll;
-  const updateRows = (foldCurrent ? waitingRows : sourceRows).map(toRow);
-  const currentCount = sourceRows.length - waitingRows.length;
-  const table = useDataTableControls(updateRows, updateColumns(), i18n._({ id: "No updates available.", message: "No updates available." }));
+  const [detail, setDetail] = useState<UpdateRow | null>(null);
+  const [showCurrent, setShowCurrent] = useState(false);
+  const allRows = query.data ? rowsFrom(query.data) : [];
+  const waitingRows = allRows.filter(hasUpdate);
+  const currentRows = allRows.filter((row) => !hasUpdate(row));
 
   async function withBusy(id: string, run: () => Promise<void>) {
     setBusyIds((previous) => new Set(previous).add(id));
@@ -163,30 +140,79 @@ export function UpdatesPage({ person }: { person: Roster }) {
     });
   }
 
-  const pending = query.data ? pendingReleaseRows(query.data) : [];
+  /** One row: icon, name, version, status badge and the row's own buttons. */
+  function updateRow(row: UpdateRow) {
+    const waiting = hasUpdate(row);
+    const Icon = KIND_ICONS[row.kind];
+    const reason = row.blockedBy ?? (row.kind === "app" ? query.data?.blockedBy : null) ?? null;
+    const summary = summaryLine(row.notes);
+    const chips = highlights(row.notes);
+    const hasDetail = waiting && Boolean(row.notes || row.notesUrl || reason);
+    const isBusy = busyIds.has(row.kind === "stack" ? "stack:self" : `engine:${row.name}`);
+    const rollbackTag = row.kind === "engine" ? rollbackTargets[row.name] : undefined;
+    return (
+      <Item key={row.id} variant="outline" data-testid={`update-row-${row.id}`}>
+        <ItemMedia variant="icon"><Icon aria-hidden="true" /></ItemMedia>
+        <ItemContent>
+          <ItemTitle>
+            {row.name}
+            {waiting ? <Badge tone="warning">{i18n._({ id: "Update ready", message: "Update ready" })}</Badge> : null}
+          </ItemTitle>
+          <ItemDescription>
+            {versionLine(row)}
+            {row.detail ? ` \u00b7 ${row.detail}` : ""}
+            {!waiting ? ` \u00b7 ${checkedLine(row)}` : ""}
+          </ItemDescription>
+          {waiting && summary ? <p className="text-body text-muted-foreground">{summary}</p> : null}
+          {waiting && chips.length > 0 ? (
+            <div className="flex flex-wrap gap-2" aria-label={i18n._({ id: "What is new", message: "What is new" })}>
+              {chips.map((chip) => <Badge key={chip} variant="secondary">{chip}</Badge>)}
+            </div>
+          ) : null}
+        </ItemContent>
+        <ItemActions>
+          {hasDetail ? <Button type="button" variant="outline" onClick={() => setDetail(row)}>{i18n._({ id: "Details", message: "Details" })}</Button> : null}
+          {row.kind === "stack" && waiting && row.canApply && row.available ? (
+            <Button type="button" disabled={isBusy} onClick={() => void applyStackSelf(row.available!)}>{i18n._({ id: "Update", message: "Update" })}</Button>
+          ) : null}
+          {row.kind === "engine" && waiting ? (
+            <Button type="button" disabled={isBusy} onClick={() => void applyEngine(row.name)}>{i18n._({ id: "Apply", message: "Apply" })}</Button>
+          ) : null}
+          {rollbackTag ? (
+            <Button type="button" variant="outline" disabled={isBusy} onClick={() => setPendingRollback({ name: row.name, tag: rollbackTag })}>{i18n._({ id: "Go back", message: "Go back" })}</Button>
+          ) : null}
+        </ItemActions>
+      </Item>
+    );
+  }
+
+  /** One tinted line that answers "do I need to do anything?" before any row is read. */
+  function summaryBanner() {
+    const count = waitingRows.length;
+    const Icon = count > 0 ? UpdatesIcon : CheckIcon;
+    const title = count === 0
+      ? i18n._({ id: "Everything is up to date", message: "Everything is up to date" })
+      : count === 1
+        ? i18n._({ id: "1 update ready", message: "1 update ready" })
+        : i18n._({ id: "{count} updates ready", message: "{count} updates ready", values: { count } });
+    const line = count === 0
+      ? i18n._({ id: "You are on the latest version of everything. We check again every day.", message: "You are on the latest version of everything. We check again every day." })
+      : i18n._({ id: "Update when you are ready. Nothing changes until you press the button.", message: "Update when you are ready. Nothing changes until you press the button." });
+    return (
+      <section className="flex items-center gap-4 rounded-xl border border-border bg-gradient-to-r from-primary/20 via-card to-card px-6 py-5" data-testid="updates-summary">
+        <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary">
+          <Icon aria-hidden="true" className="size-6" />
+        </div>
+        <div className="flex flex-col gap-1">
+          <h2 className="text-title font-semibold">{title}</h2>
+          <p className="text-body text-muted-foreground">{line}</p>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <>
-      {canManage && pending.map((row) => (
-        <div key={row.id} className="mb-6" data-testid={`whats-new-${row.kind}`}>
-          <Card>
-            <CardHeader>
-              <CardTitle>{i18n._({ id: "{name} {version} is ready", message: "{name} {version} is ready", values: { name: row.name, version: row.available ?? "" } })}</CardTitle>
-              <CardDescription>{i18n._({ id: "Running {version}. What is new:", message: "Running {version}. What is new:", values: { version: row.installed ?? "-" } })}</CardDescription>
-              {row.kind === "stack" && row.canApply && row.available ? (
-                <CardAction>
-                  <Button type="button" disabled={busyIds.has("stack:self")} onClick={() => void applyStackSelf(row.available!)}>{i18n._({ id: "Update", message: "Update" })}</Button>
-                </CardAction>
-              ) : null}
-            </CardHeader>
-            <CardContent>
-              {row.notes ? <ReleaseNotes notes={row.notes} /> : <p className="text-muted-foreground">{i18n._({ id: "No release notes were published for this version.", message: "No release notes were published for this version." })}</p>}
-              {!(row.kind === "stack" && row.canApply) && (row.blockedBy ?? (row.kind === "app" ? query.data?.blockedBy : null)) ? <p className="text-muted-foreground">{row.blockedBy ?? query.data?.blockedBy}</p> : null}
-              {row.notesUrl ? <a className="underline" href={row.notesUrl} target="_blank" rel="noreferrer">{i18n._({ id: "Full release page", message: "Full release page" })}</a> : null}
-            </CardContent>
-          </Card>
-        </div>
-      ))}
       {problem ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={problem} /> : null}
       {!canManage ? (
         <p className="text-base text-muted-foreground">{i18n._({ id: "Only an owner or admin can manage updates.", message: "Only an owner or admin can manage updates." })}</p>
@@ -200,59 +226,19 @@ export function UpdatesPage({ person }: { person: Roster }) {
           loadingLabel={i18n._({ id: "Loading updates", message: "Loading updates" })}
         >
           {() => (
-            <div className="flex flex-col gap-3">
-            <DataTable
-              rows={table.rows}
-              columns={table.columns}
-              getRowId={(row) => row.id}
-              caption={i18n._({ id: "Available updates", message: "Available updates" })}
-              sort={table.sort}
-              onSortChange={table.onSortChange}
-              toolbar={updateRows.length >= 10 ? table.toolbar : undefined}
-              emptyLabel={table.emptyLabel}
-              rowActionsLabel={i18n._({ id: "Update actions", message: "Update actions" })}
-              rowActions={(row) => {
-                const update = query.data ? rowsFrom(query.data).find((candidate) => candidate.id === row.id) : undefined;
-                if (update?.kind === "stack") {
-                  if (!update.canApply || !update.available || !hasUpdate(update)) return null;
-                  const tag = update.available;
-                  return (
-                    <Button type="button" variant="outline" size="sm" disabled={busyIds.has("stack:self")} onClick={() => void applyStackSelf(tag)}>
-                      {i18n._({ id: "Update", message: "Update" })}
-                    </Button>
-                  );
-                }
-                if (!update || update.kind !== "engine") return null;
-                const isBusy = busyIds.has(`engine:${update.name}`);
-                const rollbackTag = rollbackTargets[update.name];
-                const actions = [
-                  ...(hasUpdate(update) ? [{ label: i18n._({ id: "Apply", message: "Apply" }), onSelect: () => void applyEngine(update.name) }] : []),
-                  ...(rollbackTag ? [{ label: i18n._({ id: "Go back", message: "Go back" }), onSelect: () => setPendingRollback({ name: update.name, tag: rollbackTag }) }] : []),
-                ];
-                if (!actions.length) return null;
-                return (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger render={
-                      <Button type="button" variant="ghost" size="icon-lg" aria-label={i18n._({ id: "More actions", message: "More actions" })}>
-                        <MoreHorizontal aria-hidden="true" size={16} />
-                      </Button>
-                    } />
-                    <DropdownMenuContent align="end">
-                      {actions.map((action) => (
-                        <DropdownMenuItem key={action.label} disabled={isBusy} onClick={action.onSelect}>
-                          {action.label}
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                );
-              }}
-            />
-            {waitingRows.length > 0 && currentCount > 0 ? (
-              <Button type="button" variant="ghost" onClick={() => setShowAll((value) => !value)}>
-                {showAll ? i18n._({ id: "Hide up-to-date items", message: "Hide up-to-date items" }) : i18n._({ id: "Show {count} up-to-date items", message: "Show {count} up-to-date items", values: { count: currentCount } })}
-              </Button>
-            ) : null}
+            <div className="flex flex-col gap-8">
+              {summaryBanner()}
+              {waitingRows.length > 0 ? <ItemGroup aria-label={i18n._({ id: "Updates ready", message: "Updates ready" })}>{waitingRows.map(updateRow)}</ItemGroup> : null}
+              {currentRows.length > 0 ? (
+                <div className="flex flex-col gap-3">
+                  <Button type="button" variant="ghost" aria-expanded={showCurrent} onClick={() => setShowCurrent((value) => !value)}>
+                    {showCurrent
+                      ? i18n._({ id: "Hide up-to-date items", message: "Hide up-to-date items" })
+                      : i18n._({ id: "Show {count} up-to-date items", message: "Show {count} up-to-date items", values: { count: currentRows.length } })}
+                  </Button>
+                  {showCurrent ? <ItemGroup aria-label={i18n._({ id: "Up to date", message: "Up to date" })}>{currentRows.map(updateRow)}</ItemGroup> : null}
+                </div>
+              ) : null}
             </div>
           )}
         </AsyncState>
@@ -263,6 +249,23 @@ export function UpdatesPage({ person }: { person: Roster }) {
       {canManage && query.data?.referenceError && (
         <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={i18n._({ id: "Couldn't read installed reference sets for updates: {referenceError}", message: "Couldn't read installed reference sets for updates: {referenceError}", values: { referenceError: query.data.referenceError } })} />
       )}
+      <Dialog open={detail !== null} onOpenChange={(open) => { if (!open) setDetail(null); }}>
+        <DialogContent data-testid="update-details">
+          {detail ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>{i18n._({ id: "{name} {version} is ready", message: "{name} {version} is ready", values: { name: detail.name, version: detail.available ?? "" } })}</DialogTitle>
+                <DialogDescription>{i18n._({ id: "Running {version}. What is new:", message: "Running {version}. What is new:", values: { version: detail.installed ?? "-" } })}</DialogDescription>
+              </DialogHeader>
+              <div className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto">
+                {detail.notes ? <LightMarkdown text={detail.notes} /> : <p className="text-muted-foreground">{i18n._({ id: "No release notes were published for this version.", message: "No release notes were published for this version." })}</p>}
+                {detail.blockedBy ?? (detail.kind === "app" ? query.data?.blockedBy : null) ? <p className="text-muted-foreground">{detail.blockedBy ?? query.data?.blockedBy}</p> : null}
+                {detail.notesUrl ? <a className="underline" href={detail.notesUrl} target="_blank" rel="noreferrer">{i18n._({ id: "Full release page", message: "Full release page" })}</a> : null}
+              </div>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
       <AlertDialog open={pendingRollback !== null} onOpenChange={(open) => { if (!open) setPendingRollback(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>

@@ -75,27 +75,29 @@ function stackUpdateProjection(): UpdateProjection {
 }
 
 describe("UpdatesPage", () => {
-  test("a waiting Home and Stack release show their notes and the Stack Update button", async () => {
+  test("a waiting Home and Stack release each get a row with a one-line summary, and the Stack row has Update", async () => {
     const { restore } = mockUpdatesFetch(makeProjection({
       installed: "sha-3e0ed8b", latest: "v0.2.182", summary: "Fixed the rail", updateAvailable: true, url: "https://example.com/home",
       stackSelf: { managed: true, managed_reason: null, checks_enabled: true, installed: "v0.3.1", available: "v0.3.2", available_since: null, last_checked: null, previous: null, notes: "Embed role fix", notesUrl: null },
     }));
     try {
       const view = renderWithQueryClient(<UpdatesPage person={makePerson()} />);
-      await waitFor(() => expect(view.getByTestId("whats-new-app").textContent).toContain("Fixed the rail"));
-      expect(view.getByTestId("whats-new-stack").textContent).toContain("Embed role fix");
-      expect(within(view.getByTestId("whats-new-stack")).getByRole("button", { name: "Update" })).toBeTruthy();
+      await waitFor(() => expect(view.getByTestId("update-row-app").textContent).toContain("Fixed the rail"));
+      expect(view.getByTestId("updates-summary").textContent).toContain("2 updates ready");
+      expect(view.getByTestId("update-row-stack:self").textContent).toContain("Embed role fix");
+      expect(view.getByTestId("update-row-stack:self").textContent).toContain("v0.3.1 \u2192 v0.3.2");
+      expect(within(view.getByTestId("update-row-stack:self")).getByRole("button", { name: "Update" })).toBeTruthy();
     } finally {
       restore();
     }
   });
 
-  test("nothing waiting: no What's new cards", async () => {
+  test("nothing waiting: the banner says so and the rows stay folded", async () => {
     const { restore } = mockUpdatesFetch(makeProjection({ installed: "0.2.0", latest: "0.2.0", updateAvailable: false }));
     try {
       const view = renderWithQueryClient(<UpdatesPage person={makePerson()} />);
-      await waitFor(() => expect(document.body.textContent).toContain("MaiPai Home"));
-      expect(view.queryByTestId("whats-new-app")).toBeNull();
+      await waitFor(() => expect(view.getByTestId("updates-summary").textContent).toContain("Everything is up to date"));
+      expect(view.queryByTestId("update-row-app")).toBeNull();
     } finally {
       restore();
     }
@@ -111,28 +113,28 @@ describe("UpdatesPage", () => {
     }
   });
 
-  test("Home up to date, no Stack: one real row, no demo data", async () => {
+  test("Home up to date, no Stack: one real row behind the fold, no demo data", async () => {
     const { restore } = mockUpdatesFetch(makeProjection({ installed: "0.2.0", latest: "0.2.0" }));
     try {
-      renderWithQueryClient(<UpdatesPage person={makePerson()} />);
-      await waitFor(() => expect(document.body.textContent).toContain("MaiPai Home"));
-      expect(document.body.textContent).toContain("0.2.0");
-      expect(document.body.textContent).toContain("Up to date");
-      const homeRow = Array.from(document.querySelectorAll('[data-slot="data-table-row"]')).find((row) => row.textContent?.includes("MaiPai Home"))!;
-      expect(within(homeRow as HTMLElement).queryByRole("button", { name: "More actions" })).toBeNull();
+      const view = renderWithQueryClient(<UpdatesPage person={makePerson()} />);
+      fireEvent.click(await view.findByRole("button", { name: "Show 1 up-to-date items" }));
+      const homeRow = view.getByTestId("update-row-app");
+      expect(homeRow.textContent).toContain("MaiPai Home");
+      expect(homeRow.textContent).toContain("0.2.0");
+      expect(within(homeRow).queryByRole("button")).toBeNull();
     } finally {
       restore();
     }
   });
 
-  test("a real Stack engine with an available update reads 'Update available'", async () => {
+  test("a real Stack engine with an available update shows its version change and an Apply button", async () => {
     const { restore } = mockUpdatesFetch(stackUpdateProjection());
     try {
-      renderWithQueryClient(<UpdatesPage person={makePerson()} />);
-      await waitFor(() => expect(document.body.textContent).toContain("llama-server"));
-      expect(document.body.textContent).toContain("Update available");
-      const engineRow = Array.from(document.querySelectorAll('[data-slot="data-table-row"]')).find((row) => row.textContent?.includes("llama-server"))!;
-      expect(within(engineRow as HTMLElement).getByRole("button", { name: "More actions" })).toBeTruthy();
+      const view = renderWithQueryClient(<UpdatesPage person={makePerson()} />);
+      const engineRow = await view.findByTestId("update-row-engine:llama-server");
+      expect(engineRow.textContent).toContain("Update ready");
+      expect(engineRow.textContent).toContain("b1 \u2192 b2");
+      expect(within(engineRow).getByRole("button", { name: "Apply" })).toBeTruthy();
     } finally {
       restore();
     }
@@ -144,9 +146,7 @@ describe("UpdatesPage", () => {
     const { fetchMock, restore } = mockUpdatesFetch(selfProjection(true));
     try {
       renderWithQueryClient(<UpdatesPage person={makePerson()} />);
-      // the table draws each row action twice (wide and narrow layouts): either one is the same button
-      const buttons = await waitFor(() => { const found = within(document.body).getAllByRole("button", { name: "Update" }); expect(found.length).toBeGreaterThan(0); return found; });
-      const button = buttons[0]!;
+      const button = await within(document.body).findByRole("button", { name: "Update" });
       const applied = () => fetchMock.mock.calls.filter(([input, init]) => String(input instanceof Request ? input.url : input).endsWith("/api/stack/self-update/apply") && init?.method === "POST");
       expect(applied()).toHaveLength(0);
       fireEvent.click(button);
@@ -157,37 +157,15 @@ describe("UpdatesPage", () => {
     }
   });
 
-  test("a Stack Home installed shows the reason and no Update button", async () => {
+  test("a Stack Home installed shows the reason in Details and no Update button", async () => {
     const { restore } = mockUpdatesFetch(selfProjection(false));
     try {
-      renderWithQueryClient(<UpdatesPage person={makePerson()} />);
-      await waitFor(() => expect(document.body.textContent).toContain("MaiPai Stack"));
+      const view = renderWithQueryClient(<UpdatesPage person={makePerson()} />);
+      const stackRow = await view.findByTestId("update-row-stack:self");
+      fireEvent.click(within(stackRow).getByRole("button", { name: "Details" }));
+      expect(await within(document.body).findByRole("dialog")).toBeTruthy();
       expect(document.body.textContent).toContain("Update it from Home's installer.");
       expect(within(document.body).queryByRole("button", { name: "Update" })).toBeNull();
-    } finally {
-      restore();
-    }
-  });
-
-  test("updates sorting is controlled by the page and does not fetch again", async () => {
-    const { fetchMock, restore } = mockUpdatesFetch(stackUpdateProjection());
-    try {
-      const view = renderWithQueryClient(<UpdatesPage person={makePerson()} />);
-      await waitFor(() => expect(document.body.textContent).toContain("llama-server"));
-      const headerRow = view.container.querySelector<HTMLElement>("[data-slot='data-table-header-row']")!;
-      const nameHeader = within(headerRow).getByRole("columnheader", { name: "Name" });
-      expect(nameHeader.getAttribute("aria-sort")).toBe("none");
-      fireEvent.click(within(nameHeader).getByRole("button", { name: "Sort by Name" }));
-      expect(nameHeader.getAttribute("aria-sort")).toBe("ascending");
-      const bodyRows = Array.from(view.container.querySelectorAll("[data-slot='data-table-body'] [data-slot='data-table-row']"));
-      expect(bodyRows[0]?.textContent).toContain("llama-server");
-      expect(fetchMock.mock.calls.filter(([input]) => {
-        const url = typeof input === "string" ? input : input instanceof Request ? input.url : input.toString();
-        return url.endsWith("/api/updates");
-      })).toHaveLength(1);
-      // AUDIT-FE-POLISH-01: the search, CSV and paging toolbar appears only from ten rows; this fixture has fewer.
-      expect(view.queryByRole("searchbox", { name: "Search table rows" })).toBeNull();
-      expect(view.queryByRole("button", { name: "Download table as CSV" })).toBeNull();
     } finally {
       restore();
     }
@@ -208,15 +186,17 @@ describe("UpdatesPage", () => {
   test("a paired robot behind the latest Bot release gets its own row with the honest block and no action", async () => {
     const { restore } = mockUpdatesFetch(makeProjection({ robots: [robotRow()] }));
     try {
-      renderWithQueryClient(<UpdatesPage person={makePerson()} />);
-      await waitFor(() => expect(document.body.textContent).toContain("Riff"));
-      const row = Array.from(document.querySelectorAll('[data-slot="data-table-row"]')).find((candidate) => candidate.textContent?.includes("Riff"))! as HTMLElement;
-      expect(row.textContent).toContain("0.1.0");
-      expect(row.textContent).toContain("v0.2.0");
-      expect(row.textContent).toContain("body software 1.4.2");
-      expect(row.textContent).toContain("Update available");
-      expect(row.textContent).toContain("Installing robot updates from Home isn't built yet.");
-      expect(within(row).queryByRole("button", { name: "More actions" })).toBeNull();
+      const view = renderWithQueryClient(<UpdatesPage person={makePerson()} />);
+      const row = await view.findByTestId("update-row-robot:device-1");
+      expect(row.textContent).toContain("Riff");
+      expect(row.textContent).toContain("0.1.0 \u2192 v0.2.0");
+      expect(row.textContent).toContain("Body software 1.4.2");
+      expect(row.textContent).toContain("Update ready");
+      expect(within(row).queryByRole("button", { name: "Apply" })).toBeNull();
+      expect(within(row).queryByRole("button", { name: "Update" })).toBeNull();
+      fireEvent.click(within(row).getByRole("button", { name: "Details" }));
+      expect(await within(document.body).findByRole("dialog")).toBeTruthy();
+      expect(document.body.textContent).toContain("Installing robot updates from Home isn't built yet.");
     } finally {
       restore();
     }
@@ -225,11 +205,11 @@ describe("UpdatesPage", () => {
   test("a robot that never reported its MaiPai version reads unknown, never an update", async () => {
     const { restore } = mockUpdatesFetch(makeProjection({ robots: [robotRow({ installed: null, updateAvailable: false, blockedBy: null })] }));
     try {
-      renderWithQueryClient(<UpdatesPage person={makePerson()} />);
-      await waitFor(() => expect(document.body.textContent).toContain("Riff"));
-      const row = Array.from(document.querySelectorAll('[data-slot="data-table-row"]')).find((candidate) => candidate.textContent?.includes("Riff"))! as HTMLElement;
+      const view = renderWithQueryClient(<UpdatesPage person={makePerson()} />);
+      fireEvent.click(await view.findByRole("button", { name: "Show 2 up-to-date items" }));
+      const row = view.getByTestId("update-row-robot:device-1");
       expect(row.textContent).toContain("Unknown");
-      expect(row.textContent).not.toContain("Update available");
+      expect(row.textContent).not.toContain("Update ready");
     } finally {
       restore();
     }
@@ -268,7 +248,7 @@ describe("UpdatesPage", () => {
       const view = renderWithQueryClient(<UpdatesPage person={makePerson()} />);
       await waitFor(() => expect(document.body.textContent).toContain("Something broke"));
       fireEvent.click(view.getByRole("button", { name: "Try again" }));
-      await waitFor(() => expect(document.body.textContent).toContain("MaiPai Home"));
+      await waitFor(() => expect(document.body.textContent).toContain("Everything is up to date"));
       expect(updatesCalls).toBe(2);
     } finally {
       globalThis.fetch = originalFetch;
@@ -279,10 +259,8 @@ describe("UpdatesPage", () => {
     const { fetchMock, restore } = mockUpdatesFetch(stackUpdateProjection());
     try {
       const view = renderWithQueryClient(<UpdatesPage person={makePerson()} />);
-      await waitFor(() => expect(document.body.textContent).toContain("llama-server"));
-      const engineRow = Array.from(document.querySelectorAll('[data-slot="data-table-row"]')).find((row) => row.textContent?.includes("llama-server"))!;
-      fireEvent.click(within(engineRow as HTMLElement).getByRole("button", { name: "More actions" }));
-      fireEvent.click(await within(document.body).findByRole("menuitem", { name: "Apply" }));
+      const engineRow = await view.findByTestId("update-row-engine:llama-server");
+      fireEvent.click(within(engineRow).getByRole("button", { name: "Apply" }));
 
       await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
         expect.stringContaining("/api/updates/stack/engines/llama-server/apply"),
@@ -301,16 +279,10 @@ describe("UpdatesPage", () => {
   test("Go back rolls an engine to its previous tag after confirmation", async () => {
     const { fetchMock, restore } = mockUpdatesFetch(stackUpdateProjection());
     try {
-      renderWithQueryClient(<UpdatesPage person={makePerson()} />);
-      await waitFor(() => expect(document.body.textContent).toContain("llama-server"));
-      let engineRow = Array.from(document.querySelectorAll('[data-slot="data-table-row"]')).find((row) => row.textContent?.includes("llama-server"))!;
-      fireEvent.click(within(engineRow as HTMLElement).getByRole("button", { name: "More actions" }));
-      fireEvent.click(await within(document.body).findByRole("menuitem", { name: "Apply" }));
-      await waitFor(() => expect(document.body.textContent).toContain("Go back"));
-
-      engineRow = Array.from(document.querySelectorAll('[data-slot="data-table-row"]')).find((row) => row.textContent?.includes("llama-server"))!;
-      fireEvent.click(within(engineRow as HTMLElement).getByRole("button", { name: "More actions" }));
-      fireEvent.click(await within(document.body).findByRole("menuitem", { name: "Go back" }));
+      const view = renderWithQueryClient(<UpdatesPage person={makePerson()} />);
+      const engineRow = await view.findByTestId("update-row-engine:llama-server");
+      fireEvent.click(within(engineRow).getByRole("button", { name: "Apply" }));
+      fireEvent.click(await within(engineRow).findByRole("button", { name: "Go back" }));
       expect(await within(document.body).findByRole("alertdialog")).toBeTruthy();
       fireEvent.click(within(document.body).getByRole("button", { name: "Confirm" }));
       await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
