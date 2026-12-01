@@ -8,12 +8,14 @@ import { HuggingFaceTokenSection } from "@/apps/settings/HuggingFaceTokenSection
 import { StackConnectionsTab } from "@/apps/settings/stack/StackConnectionsTab";
 import { StackVersionTab } from "@/apps/settings/stack/StackVersionTab";
 import { StackHealthPanel } from "@/apps/settings/stack/StackHealthPanel";
+import { StackActivityPanel } from "@/apps/settings/stack/StackActivityPanel";
 import { PerformanceSettings } from "@/apps/settings/PerformanceSettings";
 
 export function StackMonitor(props: SettingsViewProps) {
   return (
     <div className="flex min-w-0 flex-col gap-14">
       <StackScreenStubs tab="monitor" />
+      <StackActivityPanel />
       <StackHealthPanel />
       <PerformanceSettings {...props} />
     </div>
