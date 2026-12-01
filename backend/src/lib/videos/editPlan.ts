@@ -58,6 +58,9 @@ export type CaptionLine = { from_s: number; to_s: number; text: string };
 export type GradeValues = { brightness?: number; contrast?: number; saturation?: number; warmth?: number; grain?: number; vignette?: number };
 export const FILM_LOOK_PRESETS = ["70s_color", "noir", "teal_orange", "bleach_bypass", "technicolor", "faded_vintage", "cool_thriller", "night"] as const;
 export type FilmLookPreset = (typeof FILM_LOOK_PRESETS)[number];
+/** The Stack's `capture_look` devices (the device finish over a joined film: a phone, a security camera, tape, broadcast, cinema film, drawn on twos). */
+export const CAPTURE_LOOK_PRESETS = ["phone", "security_cam", "camcorder_tape", "broadcast", "cinema_film", "drawn_on_twos"] as const;
+export type CaptureLookPreset = (typeof CAPTURE_LOOK_PRESETS)[number];
 export const LETTERBOX_RATIOS = ["2.39:1", "2:1", "1.85:1", "1.33:1"] as const;
 export type LetterboxRatio = (typeof LETTERBOX_RATIOS)[number];
 export const MAX_EDIT_OPS = 12;
@@ -71,6 +74,9 @@ export type CutoutBackground = "black" | "white" | "green" | "blur" | "transpare
 export function cutoutOps(background: CutoutBackground): EditOp[] { return [{ op: "cutout", background }]; }
 export function gradeOps(values: GradeValues): EditOp[] { return [{ op: "grade", ...values }]; }
 export function filmLookOps(preset: FilmLookPreset, strength?: number): EditOp[] { return [{ op: "film_look", preset, ...(strength === undefined ? {} : { strength }) }]; }
+export function captureLookOps(preset: CaptureLookPreset, text: { label?: string; clockStartS?: number } = {}): EditOp[] {
+  return [{ op: "capture_look", preset, ...(text.label ? { label: text.label } : {}), ...(text.clockStartS === undefined ? {} : { clock_start_s: text.clockStartS }) }];
+}
 export function letterboxOps(ratio: LetterboxRatio): EditOp[] { return [{ op: "letterbox", ratio }]; }
 export function speedOps(factor: number): EditOp[] { return [{ op: "speed", factor }]; }
 export type VideoEffect = "speed_ramp" | "reverse" | "freeze" | "loop" | "fps_boost" | "flip" | "rotate" | "sharpen" | "denoise" | "pip" | "kenburns" | "ripple";

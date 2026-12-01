@@ -34,6 +34,7 @@ import { measureClipDrift } from "./fidelity";
 import { runStackEdit } from "@/lib/videos/stackEdit";
 import { applyAssemblyPolicy, assemblyFor } from "@/lib/films/assemblyPolicy";
 import { DEFAULT_CROSSFADE_S, filmOps, filmOverhead, titleCardText, MAX_EDIT_OPS, MAX_EDIT_SECONDS, overlayOp, seamJoinOps, type JoinTransition } from "@/lib/videos/editPlan";
+import { captureLookCall } from "./captureLook";
 import { planFilm, type FilmPlan, type PlanFilmInput } from "./plan";
 import { verifyFinishedFilmBytes, verifyShotClipBytes } from "./verifyFinished";
 import { changeMusic, isTransientStackError, redoShot, runFilm, type FilmEngines, type FilmStage } from "./run";
@@ -322,10 +323,25 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
       if (!id) { console.error("[film] assemble refused", JSON.stringify(film.result?.reply ?? film).slice(0, 600)); throw new Error("The film could not be assembled."); }
       recordRunJob(productionId, "edit", id);
       let job = await poll(() => getVideoJobFor(actor, id!), signal, 25 * 60_000, (value) => value.state === "failed" || value.state === "cancelled" ? (/isn.t ready/i.test(value.error ?? "") ? "The video editor is restarting." : "The film could not be assembled.") : null);
-      const cut = job.files[0]?.id;
+      let cut = job.files[0]?.id;
       if (!cut) throw new Error("The assembled film is unavailable.");
       const made = job.files[0]?.seconds;
       if (plan.target_seconds && typeof made === "number" && Math.abs(made - plan.target_seconds) > 1.5) engines.note = `It came out about ${Math.round(made)} seconds; you asked for ${plan.target_seconds}.`;
+      // FILM-CRAFT item 7 (capture look): a separate edit of the CLEAN join. The join's own job was already checked clean; the look's job is checked again as the final file. A failure keeps the clean film.
+      const lookCall = captureLookCall(plan, job.id, Date.now() / 1000);
+      if (lookCall) {
+        try {
+          const look = await runEditVideo({ state, args: lookCall, callId: "film-capture-look", spoken: false });
+          const lookId = (look.result?.data as { videoJobId?: string } | undefined)?.videoJobId;
+          if (!lookId) throw new Error("capture look refused");
+          recordRunJob(productionId, "edit", lookId);
+          const looked = await poll(() => getVideoJobFor(actor, lookId), signal, 25 * 60_000, (value) => value.state === "failed" || value.state === "cancelled" ? "The camera look failed." : null);
+          if (looked.files[0]?.id) { job = looked; cut = looked.files[0].id; }
+        } catch (error) {
+          if (signal.aborted) throw error;
+          engines.note = "The film is ready, but I couldn't give it its camera look.";
+        }
+      }
       if (!musicFileId && !beds?.length) return cut;
       // FILM-CRAFT item 5 / B2.4: the score ducks under speech (only a film with spoken lines has anything to duck for); each location's bed goes under its run at a fixed quiet level.
       const speech = plan.shots.some((shot) => shotLines(plan, shot).length > 0);
@@ -354,10 +370,10 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
     },
     /** VF-CHECK-01: the Stack checks the finished file against the plan's shot list and lines. Advisory; never throws. */
     songExists: (fileId) => getAttachment(actor, fileId).ok,
-    async verifyCut({ plan, cutFileId }, options) {
+    async verifyCut({ plan, cutFileId, musicMixed }, options) {
       const cut = readAttachment(actor, cutFileId);
       if (!cut.ok) return { checked: false, lines: [] };
-      return verifyFinishedFilmBytes(cut.value.bytes, plan, options.signal);
+      return verifyFinishedFilmBytes(cut.value.bytes, plan, options.signal, undefined, musicMixed);
     },
   };
   return engines;

@@ -32,7 +32,7 @@ import { EDIT_FAILED_PREFIX, activeVideoJobsFor, getVideoJobByFileFor, sourceVid
 import { fetchClip, getVideoJob as getStackVideoJob, StackVideoError, submitVideo, submitVideoRestyle } from "./stack";
 import { submitEditViaDoor, submitRestyleViaDoor } from "./doorClip";
 import { storedFilmCredits } from "@/lib/creations/credits";
-import { BED_FADE_S, BED_GAIN_DB, overlayOp, CAPTION_POSITIONS, filmOverhead, titleCardText, titleSubtitle, CROSSFADE_IN_STACK, DEFAULT_CROSSFADE_S, DEFAULT_MUSIC_LEVEL, DEFAULT_VOICE_LEVEL, FILM_LOOK_PRESETS, JOIN_TRANSITIONS, seamJoinOps, maxEffectAmount, LETTERBOX_RATIOS, MAX_CROSSFADE_S, MAX_EDIT_OPS, MAX_EDIT_SECONDS, MAX_JOIN_CLIPS, MIN_CROSSFADE_S, MIN_JOIN_CLIPS, MIX_LEVEL_IDS, VIDEO_ASPECTS, TRANSITION_KINDS, captionsOps, creditsOp, crossfadeProblem, cutoutOps, effectOps, filmLookOps, filmOps, frameOps, gradeOps, joinOps, lastFrameAt, letterboxOps, mixOps, reframeOps, speedOps, titleCardOp, spatialNote, spatialOps, trimOps, trimRange, upscaleOps, quickClearerOps, VIDEO_RESTYLES, restyleBody } from "./editPlan";
+import { BED_FADE_S, BED_GAIN_DB, overlayOp, CAPTION_POSITIONS, filmOverhead, titleCardText, titleSubtitle, CROSSFADE_IN_STACK, DEFAULT_CROSSFADE_S, DEFAULT_MUSIC_LEVEL, DEFAULT_VOICE_LEVEL, FILM_LOOK_PRESETS, CAPTURE_LOOK_PRESETS, captureLookOps, JOIN_TRANSITIONS, seamJoinOps, maxEffectAmount, LETTERBOX_RATIOS, MAX_CROSSFADE_S, MAX_EDIT_OPS, MAX_EDIT_SECONDS, MAX_JOIN_CLIPS, MIN_CROSSFADE_S, MIN_JOIN_CLIPS, MIX_LEVEL_IDS, VIDEO_ASPECTS, TRANSITION_KINDS, captionsOps, creditsOp, crossfadeProblem, cutoutOps, effectOps, filmLookOps, filmOps, frameOps, gradeOps, joinOps, lastFrameAt, letterboxOps, mixOps, reframeOps, speedOps, titleCardOp, spatialNote, spatialOps, trimOps, trimRange, upscaleOps, quickClearerOps, VIDEO_RESTYLES, restyleBody } from "./editPlan";
 import { runStackEdit, stageClipForStack, type EditFile } from "./stackEdit";
 import { RESTYLE_FAILURE_COPY, SPATIAL_FAILURE_COPY } from "@/lib/failureCopy";
 import { newItemMark, type MarkSource } from "@/lib/adultLock";
@@ -60,7 +60,7 @@ const ids = <T extends { id: string }>(list: readonly T[]) => list.map((item) =>
 
 export const editVideoArgs = z.object({
   clip: z.string().trim().min(1).max(80).optional(),
-  change: z.enum(["another_take", "remix", "make_it_max", "make_it_better", "trim", "join", "film", "mix", "cut_to_beat", "reframe", "grade", "film_look", "letterbox", "speed", "captions", "title_card", "credits", "effect", "upscale", "remove_background", "spatial_sound", "restyle", "continue", "extend", "retake", "swap"]),
+  change: z.enum(["another_take", "remix", "make_it_max", "make_it_better", "trim", "join", "film", "mix", "cut_to_beat", "reframe", "grade", "film_look", "capture_look", "letterbox", "speed", "captions", "title_card", "credits", "effect", "upscale", "remove_background", "spatial_sound", "restyle", "continue", "extend", "retake", "swap"]),
   cast: z.array(z.string().trim().min(1).max(80)).max(6).optional(),
   restyle: z.enum(["colorize"]).optional(),
   words: z.string().trim().max(600).optional(),
@@ -107,6 +107,10 @@ export const editVideoArgs = z.object({
   preset: z.enum(FILM_LOOK_PRESETS).optional(),
   ratio: z.enum(LETTERBOX_RATIOS).optional(),
   letterbox: z.enum(LETTERBOX_RATIOS).optional(),
+  /** capture_look: the device finish, the burned camera name (security camera) and the Unix time the burned clock starts at. */
+  capture: z.enum(CAPTURE_LOOK_PRESETS).optional(),
+  capture_label: z.string().trim().max(40).optional(),
+  capture_clock_s: z.number().min(0).max(4_102_444_800).optional(),
   sound: z.enum(["voice", "music"]).optional(),
   line: z.string().trim().min(1).max(600).optional(),
   voice: z.string().trim().min(1).max(80).optional(),
@@ -226,6 +230,7 @@ export async function runEditVideo(input: RunEditVideoInput): Promise<ToolExecut
     if (effect === "kenburns" && ((args.from_factor !== undefined && (typeof args.from_factor !== "number" || args.from_factor < 1 || args.from_factor > 2)) || (args.to_factor !== undefined && (typeof args.to_factor !== "number" || args.to_factor < 1 || args.to_factor > 2)))) return refused(callId, args, "Ken Burns zoom values must be from 1 to 2.", "bad_kenburns");
   }
   if (args.preset !== undefined && !(FILM_LOOK_PRESETS as readonly unknown[]).includes(args.preset)) return refused(callId, args, `Choose a film look: ${FILM_LOOK_PRESETS.join(", ")}.`, "bad_film_look");
+  if (args.capture !== undefined && !(CAPTURE_LOOK_PRESETS as readonly unknown[]).includes(args.capture)) return refused(callId, args, `Choose a capture look: ${CAPTURE_LOOK_PRESETS.join(", ")}.`, "bad_capture_look");
   if (args.ratio !== undefined && !(LETTERBOX_RATIOS as readonly unknown[]).includes(args.ratio)) return refused(callId, args, `Choose a letterbox ratio: ${LETTERBOX_RATIOS.join(", ")}.`, "bad_letterbox_ratio");
   if ((args.change === "join" || args.change === "film") && args.look !== undefined && !(FILM_LOOK_PRESETS as readonly unknown[]).includes(args.look)) return refused(callId, args, `Choose a film look: ${FILM_LOOK_PRESETS.join(", ")}.`, "bad_film_look");
   if ((args.change === "join" || args.change === "film") && args.letterbox !== undefined && !(LETTERBOX_RATIOS as readonly unknown[]).includes(args.letterbox)) return refused(callId, args, `Choose a letterbox ratio: ${LETTERBOX_RATIOS.join(", ")}.`, "bad_letterbox_ratio");
@@ -245,7 +250,7 @@ export async function runEditVideo(input: RunEditVideoInput): Promise<ToolExecut
   const actor = state.actor as PersonRow;
   const audience = videoAudienceOf(state as Parameters<typeof videoAudienceOf>[0], input.spoken);
   if (value.change === "swap") { const editGate = editRefusal(audience, ""); if (editGate) return refused(callId, args, editGate.line, editGate.kind === "denied" ? editGate.why : "minor"); }
-  if (["extend", "retake", "trim", "join", "film", "mix", "cut_to_beat", "reframe", "grade", "film_look", "letterbox", "speed", "captions", "title_card", "credits", "upscale", "remove_background", "spatial_sound", "restyle"].includes(value.change)) {
+  if (["extend", "retake", "trim", "join", "film", "mix", "cut_to_beat", "reframe", "grade", "film_look", "capture_look", "letterbox", "speed", "captions", "title_card", "credits", "upscale", "remove_background", "spatial_sound", "restyle"].includes(value.change)) {
     const editGate = editRefusal(audience, "");
     if (editGate) return refused(callId, args, editGate.line, editGate.kind === "denied" ? editGate.why : "minor");
   }
@@ -294,7 +299,7 @@ export async function runEditVideo(input: RunEditVideoInput): Promise<ToolExecut
     return outcomeOf({ callId, packageId, status: "succeeded", via: "tool_call", args, durationMs: 0, result: { reply: { text: "A new version with the cast member is being made; the first video is kept. The video card shows progress." }, data: { videoJobId: started.job.id }, actions: [] } });
   }
   if (value.change === "cut_to_beat" && (!value.track || (!value.clip && !value.clips))) return refused(callId, args, value.track ? NO_CLIP_LINE : MIX_SOUND_LINE, "missing_argument");
-  if (["extend", "retake", "trim", "join", "film", "mix", "cut_to_beat", "reframe", "grade", "film_look", "letterbox", "speed", "captions", "title_card", "credits", "effect", "upscale", "remove_background", "spatial_sound", "restyle"].includes(value.change)) {
+  if (["extend", "retake", "trim", "join", "film", "mix", "cut_to_beat", "reframe", "grade", "film_look", "capture_look", "letterbox", "speed", "captions", "title_card", "credits", "effect", "upscale", "remove_background", "spatial_sound", "restyle"].includes(value.change)) {
     // Cutting, joining and mixing are for adults on their own screen, like making one: a child's turn passes the screen above but never reaches the editor.
     if (laneOf(audience) !== "adult") return refused(callId, args, MINOR_MAKE_LINE, "minor");
     // A crossfade needs a Stack step that does not exist yet; say so before any clip is read or any job starts.
@@ -754,6 +759,9 @@ async function editFinishedClips(input: RunEditVideoInput, value: EditArgs, acto
   } else if (value.change === "film_look") {
     if (!value.preset) return refused(callId, args, `Choose a film look: ${FILM_LOOK_PRESETS.join(", ")}.`, "missing_film_look");
     inputs = [clipFiles[0]!]; ops = filmLookOps(value.preset, typeof value.strength === "number" ? value.strength : undefined); describe = "film look applied";
+  } else if (value.change === "capture_look") {
+    if (!value.capture) return refused(callId, args, `Choose a capture look: ${CAPTURE_LOOK_PRESETS.join(", ")}.`, "missing_capture_look");
+    inputs = [clipFiles[0]!]; ops = captureLookOps(value.capture, { label: value.capture_label, clockStartS: value.capture_clock_s }); describe = "capture look applied";
   } else if (value.change === "letterbox") {
     if (!value.ratio) return refused(callId, args, `Choose a letterbox ratio: ${LETTERBOX_RATIOS.join(", ")}.`, "missing_letterbox_ratio");
     inputs = [clipFiles[0]!]; ops = letterboxOps(value.ratio); describe = "letterbox added";
