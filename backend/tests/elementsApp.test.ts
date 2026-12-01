@@ -31,7 +31,7 @@ test("Elements is a valid bundled app: its pages exist, validate against the pag
   expect(appPackageProblems(loaded.value, join(PACKAGES_DIR, "elements"))).toEqual([]);
   expect((loaded.value.routing?.examples ?? []).length).toBeGreaterThanOrEqual(5);
   expect(loaded.value.min_role).toBe("child");
-  expect(contributes.data.map((item) => item.id)).toEqual(["elements", "element", "element-pictures", "element-films", "element-actions", "element-edit", "element-voices", "element-sheet-status", "element-sheet-takes", "element-sheet-makers", "looks"]);
+  expect(contributes.data.map((item) => item.id)).toEqual(["elements", "element", "element-pictures", "element-films", "feed", "element-actions", "element-edit", "element-voices", "element-sheet-status", "element-sheet-takes", "element-sheet-makers", "looks"]);
   const ajv = new Ajv2020({ strict: false });
   for (const page of contributes.pages) expect(ajv.validate(UI_SCHEMA as object, JSON.parse(readFileSync(join(PACKAGES_DIR, "elements", "pages", `${page.module}.json`), "utf8")))).toBe(true);
 });

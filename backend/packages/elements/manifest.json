@@ -162,6 +162,10 @@
         "rows": "list"
       },
       {
+        "id": "feed",
+        "rows": "list"
+      },
+      {
         "id": "element-actions",
         "rows": "list"
       },

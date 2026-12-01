@@ -53,9 +53,41 @@
       }
     },
     {
-      "type": "empty_state",
-      "icon": "sparkles",
-      "text": "Pick the kind, describe it, and four pictures are made. Open one in your Library and choose Save as an element."
+      "type": "result_feed",
+      "bind": {
+        "source": "package",
+        "path": "feed"
+      },
+      "fields": {
+        "key": "id",
+        "words": "words",
+        "status": "status",
+        "progress": "progress",
+        "error": "error",
+        "poster": "poster",
+        "src": "src",
+        "favorite": "favorite",
+        "created_at": "created_at",
+        "making": "making",
+        "locked": "locked"
+      },
+      "poll_while": {
+        "statuses": [
+          "queued",
+          "generating"
+        ],
+        "record": {
+          "path": "feed",
+          "params": {
+            "id": "{id}"
+          }
+        }
+      },
+      "empty_state": {
+        "type": "empty_state",
+        "icon": "sparkles",
+        "text": "Pick the kind, describe it, and four pictures are made here. Open one and choose Save as an element."
+      }
     }
   ]
 }

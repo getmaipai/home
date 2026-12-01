@@ -5,6 +5,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { attachments } from "@/db/schema";
 import { registerAppData } from "@/lib/apps";
+import { imageAppData } from "@/lib/imageApp";
 import { listCast, type CastEntry } from "@/lib/cast";
 import { getMediaSubject, isSheetReference, type SubjectKind } from "@/lib/mediaSubjects";
 import { elementLooks, elementVoices, elementActions, elementEditRows, elementFacts, elementFilms, elementPictures } from "@/lib/elementsDetail";
@@ -41,6 +42,8 @@ export function elementsAppData(person: PersonRow, dataId: string, body: unknown
   const input = body && typeof body === "object" ? body as Record<string, unknown> : {};
   const pick = (value: unknown) => typeof value === "string" ? value : undefined;
   const id = pick(input.id) ?? "";
+  // The Make page shows the pictures it makes as they finish: the same results feed as Image Create.
+  if (dataId === "feed") return imageAppData(person, "feed", body);
   if (dataId === "element") return elementFacts(person, id);
   if (dataId === "element-pictures") return elementPictures(person, id);
   if (dataId === "element-films") return elementFilms(person, id);
