@@ -294,6 +294,10 @@
                     "type": "empty_state",
                     "icon": "image",
                     "text": "Your pictures show here. Describe a picture and press Make picture."
+                  },
+                  "group_noun": {
+                    "one": "picture",
+                    "other": "pictures"
                   }
                 },
                 {

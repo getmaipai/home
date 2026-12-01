@@ -87,6 +87,10 @@
         "type": "empty_state",
         "icon": "sparkles",
         "text": "Pick the kind, describe it, and four pictures are made here. Open one and choose Save as an element."
+      },
+      "group_noun": {
+        "one": "picture",
+        "other": "pictures"
       }
     }
   ]

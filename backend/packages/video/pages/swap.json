@@ -278,7 +278,8 @@
                 }
               ]
             }
-          ]
+          ],
+          "allow_empty": true
         }
       ],
       "aside_side": "end",

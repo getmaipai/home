@@ -331,6 +331,12 @@
         "type": "empty_state",
         "icon": "clapperboard",
         "text": "No shots yet. Describe a film above and press Plan the film."
+      },
+      "poll_while": {
+        "field": "making",
+        "values": [
+          "yes"
+        ]
       }
     },
     {
@@ -371,7 +377,13 @@
         },
         "disabled_when": "ready"
       },
-      "estimate": "total"
+      "estimate": "total",
+      "poll_while": {
+        "field": "making",
+        "values": [
+          "yes"
+        ]
+      }
     },
     {
       "type": "action_bar",
@@ -420,7 +432,13 @@
         }
       },
       "sticky": true,
-      "note": "reason"
+      "note": "reason",
+      "poll_while": {
+        "field": "making",
+        "values": [
+          "yes"
+        ]
+      }
     },
     {
       "type": "action_bar",
@@ -508,7 +526,8 @@
           }
         }
       ],
-      "orientation": "vertical"
+      "orientation": "vertical",
+      "select_when_field": "film_file_id"
     },
     {
       "type": "media_shelf",
