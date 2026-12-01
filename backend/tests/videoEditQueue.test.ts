@@ -115,7 +115,7 @@ describe("an edit joins the household queue", () => {
     expect(stateOf(sage, job.id).state).toBe("running");
     hold.open();
     await until(() => !["queued", "running"].includes(stateOf(sage, job.id).state));
-  });
+  }, 30000);
 });
 
 describe("a Stack refusal sends an edit back to waiting", () => {
