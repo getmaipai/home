@@ -695,6 +695,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/films/arc.ts` | ARC_QUESTIONS, arcFromBody, arcPlannerData, arcAskedLine, ARC_PLANNER_RULES |
 | `backend/src/lib/films/assemblyPolicy.ts` | assemblyFor, allowedTransition, transitionAllowed, applyAssemblyPolicy, blendedSeams, overlapSeconds |
 | `backend/src/lib/films/background.ts` | __setFilmEnginesForTests, allowed, startPlannedFilm, startFilm, getFilmProgress, goFilm |
+| `backend/src/lib/films/captureLook.ts` | captureLookFor, captureLookCall |
 | `backend/src/lib/films/cutRhythm.ts` | RHYTHM_MIN, cutRhythm |
 | `backend/src/lib/films/engines.ts` | stillSeed, backgroundTurn, submitComposition, realFilmEngines, makeFilm, resumeFilm |
 | `backend/src/lib/films/fidelity.ts` | measureClipDrift |
@@ -707,6 +708,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/films/pinSong.ts` | pinFilmSong |
 | `backend/src/lib/films/plan.ts` | FILM_CRAFT_RULES, FILM_MOTION_RULES, filmShotLineSchema, MAX_LINES_PER_SHOT, filmPlanShotSchema, NARRATION |
 | `backend/src/lib/films/progressStore.ts` | parseProgress, readProgress, recordShotNote, recordShotJob, recordShotFailure, filmShotJobIds |
+| `backend/src/lib/films/realismRules.ts` | REALISM_RULES, realismFor, musicProblem |
 | `backend/src/lib/films/reelFormats.ts` | filmTypeProfileSchema, listReelFormats, getReelFormat, listReelPresets, getReelPreset, listFilmTypeProfiles |
 | `backend/src/lib/films/referenceSheet.ts` | SHEET_WIDTH, SHEET_HEIGHT, SHEET_MAX_PANELS, sheetGrid, buildReferenceSheet |
 | `backend/src/lib/films/repair.ts` | repairLine, CHECKING_LINE, REBUILDING_LINE, noteAfterRepair, repairFinishedFilm |
