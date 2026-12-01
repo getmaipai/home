@@ -191,11 +191,42 @@ describe("a refusal at submit is held in the household queue", () => {
     expect(videoCardView(who.actor, getVideoJobFor(who.actor, job.id)!, true).items[0]!.state).toBe("failed");
   });
   test("a clip that failed after it started with a known code ends plainly and is not held", async () => {
-    fake.failWith = { error: "raw failure text", code: "no_memory" } as never;
+    fake.failWith = { error: "raw failure text", code: "timeout" } as never;
     const who = await owner();
     const job = await start(who);
     await until(() => getVideoJobFor(who.actor, job.id)?.state === "failed");
     expect(getVideoJobFor(who.actor, job.id)!.error).not.toContain("raw failure text");
     expect(fake.submitted).toHaveLength(1);
+  });
+});
+
+describe("a Stack that restarted under a running clip", () => {
+  test("a clip the Stack forgot (404) is sent again by itself once and finishes, never shown as failed", async () => {
+    fake.lostJobs = 1;
+    const who = await owner();
+    const job = await start(who);
+    const seen = new Set<string>();
+    await until(() => { const c = getVideoJobFor(who.actor, job.id)!; seen.add(c.state); return c.state === "done"; }, 15_000);
+    expect(seen.has("failed")).toBe(false);
+    expect(fake.submitted).toHaveLength(2);
+  });
+  test("a clip that fails with no_memory after it started is sent again by itself, and the end words never say job", async () => {
+    fake.failWith = { error: "raw", code: "no_memory" } as never;
+    const who = await owner();
+    const job = await start(who);
+    await until(() => getVideoJobFor(who.actor, job.id)?.state === "failed", 15_000);
+    expect(fake.submitted.length).toBeGreaterThan(1);
+    const error = getVideoJobFor(who.actor, job.id)!.error!;
+    expect(error).toContain("stopped before it finished");
+    expect(error).not.toMatch(/\bjobs?\b/i);
+  });
+  test("a clip lost again after its one resend ends with a plain restart line", async () => {
+    fake.lostJobs = 99;
+    const who = await owner();
+    const job = await start(who);
+    await until(() => getVideoJobFor(who.actor, job.id)?.state === "failed", 15_000);
+    const error = getVideoJobFor(who.actor, job.id)!.error!;
+    expect(error).toContain("restarted");
+    expect(error).not.toMatch(/\bjobs?\b/i);
   });
 });

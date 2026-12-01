@@ -674,6 +674,16 @@ function sleep(ms: number, signal: AbortSignal): Promise<void> {
 /** ADULT-LOCK-03: an adult job is read from the Stack with the full view (Home is its trusted caller; what it reads reaches a response only through the lock). Any other job is read the plain way. */
 const viewOfJob = (job: VideoJob, actor: PersonRow): FullView | undefined => fullViewForJob((job.request as { audience?: unknown }).audience, actor);
 
+/** A clip the Stack lost (it restarted, or its worker died for memory) goes back to the line once, at the head, and starts again by itself. Returns false when it already was. */
+export function resubmitAfterStackRestart(job: VideoJob): boolean {
+  const request = job.request as VideoRequest & { memoryRequeues?: number };
+  const retries = request.memoryRequeues ?? 0;
+  if (requeueAfterCritical({ requeues: retries }) !== "requeue_head") return false;
+  request.memoryRequeues = retries + 1; job.state = "queued"; job.stackJob = null; job.phase = "requeued_memory"; job.percent = 0; job.error = null;
+  liveJobs.set(job.id, job); saveVideoJob(job);
+  return true;
+}
+
 async function watch(job: VideoJob, actor: PersonRow, early: StackClip[] | null = null): Promise<void> {
   if (!job.stackJob || watching.has(job.id)) return;
   const view = viewOfJob(job, actor);
@@ -690,7 +700,11 @@ async function watch(job: VideoJob, actor: PersonRow, early: StackClip[] | null 
       try {
         status = await getVideoJob(job.stackJob, view);
       } catch (error) {
-        if (error instanceof StackVideoError && error.status === 404) { job.state = "failed"; job.error = `${VIDEO_FAILED_PREFIX} It did not finish. Try again.`; saveVideoJob(job); return; }
+        if (error instanceof StackVideoError && error.status === 404) {
+          // The Stack restarted and forgot this clip: Home sends it again by itself once, then says so plainly.
+          if (resubmitAfterStackRestart(job)) return;
+          job.state = "failed"; job.error = `${VIDEO_FAILED_PREFIX} The video engine restarted while it was working. Try again.`; saveVideoJob(job); return;
+        }
         // A single missed poll is not a failure; the next one decides.
         await sleep(POLL_MS * 2, controller.signal);
         continue;
@@ -708,6 +722,7 @@ async function watch(job: VideoJob, actor: PersonRow, early: StackClip[] | null 
         if (requeueAfterCritical({ requeues: retries }) === "requeue_head") { request.memoryRequeues = retries + 1; job.state = "queued"; job.stackJob = null; job.phase = "requeued_memory"; job.percent = 0; liveJobs.set(job.id, job); saveVideoJob(job); return; }
         job.state = "failed"; job.error = `${VIDEO_FAILED_PREFIX} ${jobQueueCopy("failed_memory", "memory_stopped_failure", null, null, laneOfPerson(actor) === "child" ? "child" : "adult")}`; saveVideoJob(job); return;
       }
+      if (status.state === "failed" && (status.code === "no_memory" || status.code === "out_of_memory" || status.code === "worker_stopped") && resubmitAfterStackRestart(job)) return;
       if (status.state === "failed") { job.state = "failed"; job.error = plainVideoFailure(new StackVideoError(500, status.code ?? "failed", status.error ?? "")); saveVideoJob(job); explicitlyStopped.delete(job.id); return; }
       if (status.state === "cancelled") { job.state = "cancelled"; job.error = null; saveVideoJob(job); return; }
       job.state = status.state === "queued" ? "queued" : "running";

@@ -170,6 +170,17 @@ describe("the time and engine line under Generate", () => {
     expect(videoEngineLine()).toMatch(/^Busy: [12] ahead of you$/);
   });
 
+  test("memory that does not fit right now is a wait that still lets Generate be pressed, never 'too big'", async () => {
+    const { client } = await adultClient();
+    __setVideoStatusForTests(readyVideoStatusForTests({ ltx25: "ready", memory: { fits: false, reason: "another job holds the room", peak_gb: 44 } }));
+    expect(videoEngineLine()).toBe("Waiting for room, it starts by itself");
+    expect(videoEngineLine()).not.toMatch(/too big/i);
+    const bar = await pagebar(client);
+    expect(bar.submit_label).toBe("Generate");
+    expect(bar.submit_detail.placement).toBe("below");
+    expect(bar.submit_detail.labels[Object.keys(bar.submit_detail.labels)[0]!]).toContain("Waiting for room");
+  });
+
   test("a Stack with no video engine says it is not set up, plainly", () => {
     __setVideoStatusForTests(readyVideoStatusForTests({ available: false }));
     expect(videoEngineLine()).toBe("Video is not set up on this computer yet");

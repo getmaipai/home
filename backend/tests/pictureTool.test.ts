@@ -274,7 +274,7 @@ describe("IMGGEN-HOME-01: the call, the job and the stored picture", () => {
     await until(() => getPictureJob(people.owner, job.id)?.state === "failed");
     expect(fake.jobs).toHaveLength(3);
     expect(getPictureJob(people.owner, job.id)?.createdAt).toBe(createdAt);
-    expect(getPictureJob(people.owner, job.id)?.error).toContain("The job stopped before it finished");
+    expect(getPictureJob(people.owner, job.id)?.error).toContain("It stopped before it finished");
   });
 
   test("a Stack refusal is stored on the queued card after Home submits it (rule 6)", async () => {

@@ -21,6 +21,8 @@ export interface FakeVideoStack {
   pausedForMemory: boolean;
   /** MEM-RETRY-01: the next N polls of a running job report the Stack's distinct stop (code memory_cancelled, state `memoryStopState`). */
   memoryCancels: number;
+  /** The next N status polls answer 404 as a restarted Stack that forgot the job does. */
+  lostJobs: number;
   memoryStopState: "cancelled" | "failed";
   /** After each such stop the Stack keeps refusing new clips with 503 no_memory this many times (its watchdog level needs a while to clear). */
   refusalsAfterCancel: number;
@@ -95,7 +97,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 export function installFakeVideoStack(options: { pollsToFinish?: number } = {}): FakeVideoStack {
   const fake: FakeVideoStack = {
-    jobs: [], submitted: [], receipt: null, door: process.env.MAIPAI_TEST_DOOR === "1", keepsTakeRecords: true, takeRecords: new Set<string>(), makeRequests: [], converted: [], pollsToFinish: options.pollsToFinish ?? 3, queuedPolls: 1, failWith: null, pausedForMemory: false, memoryCancels: 0, memoryStopState: "cancelled", refusalsAfterCancel: 0, memoryRefusals: 0, refuseSubmit: null, live: null, previewFetches: 0, loras: TEST_VIDEO_LORAS.map((lora) => ({ ...lora })), quickMissing: false, ltx25: undefined, ltx25max: undefined, ltx25maxSeconds: undefined, ltx25Picture: false, silent: false, ltx25maxPicture: false,
+    jobs: [], submitted: [], receipt: null, door: process.env.MAIPAI_TEST_DOOR === "1", keepsTakeRecords: true, takeRecords: new Set<string>(), makeRequests: [], converted: [], pollsToFinish: options.pollsToFinish ?? 3, queuedPolls: 1, failWith: null, pausedForMemory: false, memoryCancels: 0, lostJobs: 0, memoryStopState: "cancelled", refusalsAfterCancel: 0, memoryRefusals: 0, refuseSubmit: null, live: null, previewFetches: 0, loras: TEST_VIDEO_LORAS.map((lora) => ({ ...lora })), quickMissing: false, ltx25: undefined, ltx25max: undefined, ltx25maxSeconds: undefined, ltx25Picture: false, silent: false, ltx25maxPicture: false,
     handler: (async () => new Response(null, { status: 500 })) as unknown as typeof fetch,
     restore() { registerLegacyLoras("video", null); __setVideoPollMsForTests(null); __setVideosFetchForTests(null); __setVideoStatusForTests(undefined); __resetVideoAdapterCacheForTests(); __resetVideoJobsForTests(); },
   };
@@ -142,6 +144,7 @@ export function installFakeVideoStack(options: { pollsToFinish?: number } = {}):
     if (jobMatch) {
       const job = fake.jobs.find((j) => j.id === jobMatch[1]);
       if (!job) return json({ error: "No such job.", code: "unknown_job" }, 404);
+      if (method === "GET" && !jobMatch[2] && fake.lostJobs > 0) { fake.lostJobs -= 1; return json({ error: "No such job.", code: "unknown_job" }, 404); }
       if (method === "DELETE") { if (job.state === "queued" || job.state === "running") job.state = "cancelled"; job.deleted = true; if (fake.keepsTakeRecords) fake.takeRecords.add(job.id); return json({ ok: true }); }
       if (jobMatch[2] === "video.mp4") return new Response(testMp4(), { status: 200, headers: { "content-type": "video/mp4" } });
       if (jobMatch[2] === "preview.jpg") { fake.previewFetches += 1; return new Response(testJpeg(), { status: 200, headers: { "content-type": "image/jpeg" } }); }

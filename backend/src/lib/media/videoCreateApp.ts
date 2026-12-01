@@ -144,7 +144,9 @@ export function videoEngineLine(): string | null {
   const engine = peekVideoEngineStatus();
   if (engine === null) return null;
   if (!videoStatusReady(engine, true)) return "Video is not set up on this computer yet";
-  if (engine.memory?.fits === false) return "Too big for this computer right now";
+  // The Stack's `memory.fits` only says whether a clip could be admitted next to what is resident now (another job holds the room): a wait, never "too big".
+  // A clip that can never fit is refused at submit with `never_fits` and said plainly then. Generate stays pressable; the job queues.
+  if (engine.memory?.fits === false) return "Waiting for room, it starts by itself";
   const ahead = householdActiveVideoJobs();
   return ahead === 0 ? "Ready" : `Busy: ${ahead} ahead of you`;
 }
@@ -256,11 +258,11 @@ registerAppPageFill("video", "create", (person, page) => {
     bar.tier = { ...tier, label: "Quality", presentation: "dropdown" };
     const labels: Record<string, string> = {};
     for (const entry of tier.tiers as Array<{ id: "standard" | "boost" | "max" }>) labels[entry.id] = videoTimeLine(entry.id, QUICK_MAX_SECONDS);
-    bar.submit_detail = { state: "tier", labels, placement: "in_button" };
+    bar.submit_detail = { state: "tier", labels, placement: "below" };
   } else {
     const labels: Record<string, string> = {};
     for (const { value } of createLengthOptions()) labels[String(value)] = videoTimeLine("standard", value);
-    bar.submit_detail = { state: "seconds", labels, placement: "in_button" };
+    bar.submit_detail = { state: "seconds", labels, placement: "below" };
   }
 });
 

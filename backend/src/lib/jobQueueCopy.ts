@@ -52,8 +52,8 @@ export const JOB_QUEUE_COPY: Record<Exclude<JobQueueReason, { kind: "never_fit" 
     child: "Your video will start again by itself.",
   },
   low_memory_failure: {
-    adult: "The job stopped before it finished. Try again in a few minutes.",
-    child: "The job stopped. Try again later.",
+    adult: "It stopped before it finished. Try again in a few minutes.",
+    child: "It stopped. Try again later.",
   },
   memory_stopped_failure: {
     adult: "Your video could not finish. Try again in a few minutes.",
