@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { dataDir } from "@/lib/paths";
 import { newFileId } from "@/lib/id";
 import { CLIP_RULES } from "@/lib/videos/frameCheck";
-import { creditsSecondsFor, SEAM_SECONDS, TITLE_CARD_SECONDS } from "@/lib/videos/editPlan";
+import { creditsSecondsFor, SEAM_SECONDS, titleCardText, titleSecondsFor } from "@/lib/videos/editPlan";
 import { getStackClient, isRemoteStackSelected } from "@/lib/stackEngine";
 import { stageClipForStack } from "@/lib/videos/stackEdit";
 import type { FilmPlan } from "@/lib/films/plan";
@@ -18,12 +18,12 @@ export interface VerifyShot { id: string; start_s: number; end_s: number; kind: 
 export interface FilmShotList { shots: VerifyShot[]; /** Where the plan says the picture ends, before the credits. */ picture_end_s: number; total_s: number }
 
 /** The shot windows of an exported film, from the plan: the title card first, then each kept shot, each seam but a cut overlapping by the blend length. */
-export function filmShotList(plan: Pick<FilmPlan, "shots" | "cast" | "title_card" | "credits_card" | "credits">): FilmShotList {
+export function filmShotList(plan: Pick<FilmPlan, "shots" | "cast" | "title" | "summary" | "title_card" | "credits_card" | "credits">): FilmShotList {
   const kept = plan.shots.filter((shot) => (shot as { kept?: boolean }).kept !== false);
-  let at = plan.title_card === false ? 0 : TITLE_CARD_SECONDS;
+  let at = plan.title_card === false ? 0 : titleSecondsFor(titleCardText(plan.title, plan.summary));
   const shots: VerifyShot[] = [];
   kept.forEach((shot, i) => {
-    if (i > 0 && (shot.transition ?? "fade") !== "cut") at -= SEAM_SECONDS;
+    if (i > 0 && (shot.transition ?? "cut") !== "cut") at -= SEAM_SECONDS;
     shots.push({ id: shot.id, start_s: Math.round(at * 100) / 100, end_s: Math.round((at + shot.seconds) * 100) / 100, kind: "moving", ...(shotText(plan, shot) ? { line: shotText(plan, shot) } : {}) });
     at += shot.seconds;
   });

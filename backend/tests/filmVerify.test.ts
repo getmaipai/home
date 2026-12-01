@@ -30,7 +30,7 @@ const fakeDeps = (result: unknown, sent: Record<string, unknown>[] = [], remote 
 describe("film shot list", () => {
   test("starts after the title card, overlaps a blended seam, not a cut", () => {
     const list = filmShotList(plan);
-    expect(list.shots.map((s) => [s.id, s.start_s, s.end_s])).toEqual([["a", 3, 8], ["b", 7.5, 12.5], ["c", 12.5, 17.5]]);
+    expect(list.shots.map((s) => [s.id, s.start_s, s.end_s])).toEqual([["a", 2, 7], ["b", 6.5, 11.5], ["c", 11.5, 16.5]]); // the title card is 2 seconds: its reading time, at least 2
     expect(list.shots[1]!.line).toBe("Please put the blue mug back."); expect(list.shots[0]!.line).toBeUndefined();
     expect(filmShotList({ ...plan, title_card: false, credits_card: false }).shots[0]!.start_s).toBe(0);
   });

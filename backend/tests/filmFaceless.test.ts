@@ -105,7 +105,7 @@ describe("FILM-05 faceless films", () => {
     expect(creditNames).toEqual(["Willow Lane", "MaiPai"]); // a first real run drew "Unnamed" credits: placeholder names are dropped
     expect(edit.jobs[0]!.input.ops).toContainEqual({ op: "film_look", preset: "noir" });
     expect(edit.jobs[0]!.input.ops).toContainEqual({ op: "letterbox", ratio: "2.39:1" });
-    expect(edit.jobs[0]!.input.ops).toContainEqual({ op: "audio_overlay", input: 2, gain_db: -12, clip_gain_db: 0, start_s: 0, duck: false, fade_out_s: 1.5, end_s: 16.5 });
+    expect(edit.jobs[0]!.input.ops).toContainEqual({ op: "audio_overlay", input: 2, gain_db: -12, clip_gain_db: 0, start_s: 0, duck: false, fade_out_s: 1.5, end_s: 16.9 });
     expect(id).toBeTruthy();
   });
 
@@ -142,7 +142,7 @@ describe("FILM-05 faceless films", () => {
       const overlay = ops.find((op) => op.op === "audio_overlay")!;
       const joinOps = ops.filter((op) => op.op === "transition" || op.op === "concat");
       const blended = joinOps.reduce((sum, op) => op.op === "concat" ? sum : sum + ((op.with as number[] | undefined)?.length ?? count - 1), 0);
-      expect(overlay.end_s).toBeCloseTo(count * 5 - blended * 0.5 + 3 + 4, 2); // shots, minus each overlap, plus the title card and the credits
+      expect(overlay.end_s).toBeCloseTo(count * 5 - blended * 0.5 + 3.4 + 4, 2); // shots, minus each overlap, plus the title card and the credits
       expect(overlay.fade_out_s).toBe(1.5);
     });
   }

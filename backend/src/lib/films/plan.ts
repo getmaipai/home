@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { completeBackground, type LlmCompleteOptions, type LlmMessage } from "@/lib/llm";
-import { FILM_LOOK_PRESETS, filmOverhead, LETTERBOX_RATIOS, SEAM_SECONDS, shotSecondsFor } from "@/lib/videos/editPlan";
+import { FILM_LOOK_PRESETS, filmOverhead, LETTERBOX_RATIOS, SEAM_SECONDS, shotSecondsFor, titleCardText } from "@/lib/videos/editPlan";
+import { applyAssemblyPolicy, blendedSeams } from "@/lib/films/assemblyPolicy";
 import { ARC_PLANNER_RULES, arcPlannerData, type ArcAnswers } from "@/lib/films/arc";
 import { templatePlannerData } from "@/lib/films/templates";
 import { getFilmTypeProfile, getReelFormat, listFilmTypeProfiles, listReelFormats } from "@/lib/films/reelFormats";
@@ -247,6 +248,7 @@ async function planFilmUnheld(input: PlanFilmInput, complete: PlannerCompleter):
         plan = withHeroScene(plan, hero);
       }
       plan = bindSuppliedPictures(plan, input.castHints);
+      if (!input.faceless) plan = applyAssemblyPolicy(plan);
       if (fits) return { ok: true, plan: fitPlanToLength(plan, input.targetSeconds!) };
       const tooLong = durationError(plan, input);
       if (tooLong && attempt < 1) { errors = tooLong; continue; }
@@ -305,12 +307,14 @@ export function bindSuppliedPictures(plan: FilmPlan, castHints: string[] | undef
 /** LENGTH-01: a film with a length asked fits it in code, not by the model's arithmetic: the shots (their count when it cannot fit, then their seconds) add up to
  *  the asked length minus the title card and credits, with every seam's overlap counted. The first and last shots are kept when shots must go. */
 export function fitPlanToLength(plan: FilmPlan, targetSeconds: number): FilmPlan {
-  const budget = Math.max(2 * (SHOT_FLOOR - SEAM_SECONDS), targetSeconds - filmOverhead(true, true, plan.cast.length + 1));
+  // The title card and the credits are counted only when the plan shows them, with the title's own reading time; a cut overlaps nothing, a blend overlaps SEAM_SECONDS.
+  const overhead = filmOverhead(plan.title_card === false ? false : titleCardText(plan.title, plan.summary), plan.credits_card !== false, plan.cast.length + 1);
+  const budget = Math.max(2 * (SHOT_FLOOR - SEAM_SECONDS), targetSeconds - overhead);
   const most = Math.max(2, Math.floor((budget - SEAM_SECONDS) / (SHOT_FLOOR - SEAM_SECONDS)));
   const fewest = Math.max(2, Math.ceil((budget - SEAM_SECONDS) / (SHOT_CEILING - SEAM_SECONDS)));
   const count = Math.min(Math.max(plan.shots.length, fewest), most);
   const kept = plan.shots.length > count ? [...plan.shots.slice(0, count - 1), plan.shots[plan.shots.length - 1]!] : plan.shots;
-  const seconds = shotSecondsFor(budget, kept.length);
+  const seconds = shotSecondsFor(budget, kept.length, blendedSeams(kept));
   return { ...plan, target_seconds: Math.round(targetSeconds), shots: kept.map((shot, i) => ({ ...shot, seconds: Math.min(SHOT_CEILING, Math.max(SHOT_FLOOR, seconds[i]!)) })) };
 }
 

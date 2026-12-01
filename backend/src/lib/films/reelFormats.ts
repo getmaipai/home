@@ -9,7 +9,9 @@ const reelFormatSchema = z.object({
   arc: z.array(z.string().min(1)).min(5).max(8), rules: z.array(z.string().min(1)).min(2).max(4), audience: z.literal("all-ages"),
 });
 const reelPresetSchema = z.object({ id: z.string().min(1), title: z.string().min(1), summary: z.string().min(1), look: z.string().min(1), pace: z.string().min(1), music_hint: z.string().min(1), caption_style: z.string().min(1) });
-export const filmTypeProfileSchema = z.object({ id: z.string().min(1), title: z.string().min(1), summary: z.string().min(1), planner_text: z.string().min(1), air_and_background: z.boolean() });
+export const filmTypeProfileSchema = z.object({ id: z.string().min(1), title: z.string().min(1), summary: z.string().min(1), planner_text: z.string().min(1), air_and_background: z.boolean(),
+  /** FILM-CRAFT item 2 and 3: what assembly does for this type, applied in code (films/assemblyPolicy.ts). `avg_shot_s` is the average shot length the cut rhythm aims for. */
+  assembly: z.object({ title: z.boolean(), credits: z.boolean(), bars: z.boolean(), look: z.boolean(), fades: z.boolean(), dissolve: z.boolean(), music: z.enum(["none", "scene", "under", "leading"]), avg_shot_s: z.number().min(1).max(10) }) });
 export type ReelFormat = z.infer<typeof reelFormatSchema>;
 export type ReelPreset = z.infer<typeof reelPresetSchema>;
 export type FilmTypeProfile = z.infer<typeof filmTypeProfileSchema>;

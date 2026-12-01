@@ -147,17 +147,21 @@ export const SEAM_SECONDS = DEFAULT_CROSSFADE_S;
 /** How long the credits roll: four seconds, and one second per line past three so a long list stays readable. */
 export function creditsSecondsFor(lines: number): number { return Math.min(120, Math.max(CREDITS_SECONDS, Math.ceil(lines) + 1)); }
 /** Seconds a film adds around its shots: the title card and the credits (a middle run of a long production has neither). */
-export function filmOverhead(title = true, credits = true, creditLines = 1): number { return (title ? TITLE_CARD_SECONDS : 0) + (credits ? creditsSecondsFor(creditLines) : 0); }
+export function filmOverhead(title: boolean | string = true, credits = true, creditLines = 1): number { return (title ? (typeof title === "string" ? titleSecondsFor(title) : TITLE_CARD_SECONDS) : 0) + (credits ? creditsSecondsFor(creditLines) : 0); }
+/** FILM-CRAFT item 2: a title card stays up for reading speed, 17 characters a second, at least 2 seconds (the fades are inside that time). */
+export function titleSecondsFor(text: string): number { return Math.max(2, Math.round(text.length / 17 * 10) / 10); }
+/** What the title card shows (the title, and its subtitle when there is one): one definition for the card and for the length math that counts it. */
+export function titleCardText(title: string, summary?: string): string { return [title, titleSubtitle(summary)].filter(Boolean).join(" "); }
 /** Whole-second lengths for `shots` clips whose joined length is `content` seconds: the clips add up to content plus the overlap of every seam. */
-export function shotSecondsFor(content: number, shots: number): number[] {
+export function shotSecondsFor(content: number, shots: number, blended?: number): number[] {
   const n = Math.max(1, Math.floor(shots));
-  const total = Math.max(n, Math.round(content + SEAM_SECONDS * (n - 1)));
+  const total = Math.max(n, Math.round(content + SEAM_SECONDS * (blended ?? n - 1)));
   const base = Math.floor(total / n), extra = total % n;
   return Array.from({ length: n }, (_, i) => base + (i < extra ? 1 : 0));
 }
 
-export function titleCardOp(text: string, subtitle?: string, place: "start" | "end" = "start"): EditOp {
-  return { op: "title_card", text, ...(subtitle ? { subtitle } : {}), duration_s: TITLE_CARD_SECONDS, position: "center", background: "black", text_color: "white", fade_in_s: 0.5, fade_out_s: 0.5, place };
+export function titleCardOp(text: string, subtitle?: string, place: "start" | "end" = "start", fades = true): EditOp {
+  return { op: "title_card", text, ...(subtitle ? { subtitle } : {}), duration_s: titleSecondsFor(subtitle ? `${text} ${subtitle}` : text), position: "center", background: "black", text_color: "white", fade_in_s: fades ? 0.5 : 0, fade_out_s: fades ? 0.5 : 0, place };
 }
 export function creditsOp(lines: Array<{ role?: string; name: string }>, title?: string): EditOp {
   return { op: "credits", lines, duration_s: creditsSecondsFor(lines.length + (title ? 1 : 0)), background: "black", text_color: "white", ...(title ? { title } : {}) };
@@ -174,13 +178,13 @@ export function titleSubtitle(summary: string | undefined): string | undefined {
   return phrase || undefined;
 }
 
-export function filmOps(input: { title?: string; summary?: string; credits?: Array<{ role?: string; name: string }>; creditsTitle?: string; look?: FilmLookPreset; letterbox?: LetterboxRatio; transition?: JoinTransition; duration?: number; includeJoin?: boolean }): EditOp[] {
+export function filmOps(input: { title?: string; summary?: string; credits?: Array<{ role?: string; name: string }>; creditsTitle?: string; look?: FilmLookPreset; letterbox?: LetterboxRatio; transition?: JoinTransition; duration?: number; includeJoin?: boolean; fades?: boolean }): EditOp[] {
   const ops: EditOp[] = input.includeJoin === false ? [] : input.transition === undefined ? [] : joinOps(input.transition, input.duration ?? DEFAULT_CROSSFADE_S);
   if (input.look) ops.push(...filmLookOps(input.look));
   if (input.letterbox) ops.push(...letterboxOps(input.letterbox));
   if (input.title) {
     const subtitle = titleSubtitle(input.summary);
-    ops.push(titleCardOp(input.title, subtitle, "start"));
+    ops.push(titleCardOp(input.title, subtitle, "start", input.fades));
   }
   if (input.credits) ops.push(creditsOp(input.credits, input.creditsTitle));
   return ops;

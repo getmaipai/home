@@ -3,6 +3,7 @@ import { synthIdOfSubject } from "@/lib/mediaSubjects";
 import type { PersonRow } from "@/types";
 import { shotLines, shotText } from "./lines";
 import type { FilmPlan } from "@/lib/films/plan";
+import { assemblyFor } from "@/lib/films/assemblyPolicy";
 
 export type FilmStage = "cast" | "stills" | "clips" | "music" | "assemble" | "keep";
 export class FilmStepError extends Error {
@@ -157,7 +158,10 @@ export async function runFilm(input: { actor: PersonRow; productionId: string; p
     musicFileId = null;
     engines.say?.("The film's song was removed, so I am making it again.");
   }
-  if (!musicFileId) {
+  // FILM-CRAFT item 2: a captured or home-video type has no score (its profile says music none); the film is cut without a song and no stage is spent on one.
+  const scoreWanted = faceless || assemblyFor(plan).music !== "none";
+  if (!scoreWanted) musicFileId = null;
+  if (!musicFileId && scoreWanted) {
     try {
       musicFileId = await callEngine("music", undefined, engines, signal, () => engines.makeMusic({ brief: faceless ? `${plan.music}, soft and underscoring a narrator` : plan.music, seconds: plan.shots.reduce((sum, shot) => sum + shot.seconds, 0), faceless }, { signal }));
       current = updateMediaProduction(actor, productionId, { music_line_ids: [...current.music_line_ids, musicFileId] })!;

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
-import { filmOverhead, SEAM_SECONDS } from "@/lib/videos/editPlan";
+import { filmOverhead, SEAM_SECONDS, titleCardText } from "@/lib/videos/editPlan";
+import { overlapSeconds } from "@/lib/films/assemblyPolicy";
 import { z } from "zod";
 import { __setFilmPlanCompleterForTests, FILM_PLAN_PROMPT, FACELESS_FILM_PLAN_PROMPT, FILM_CRAFT_RULES, FILM_PLAN_RESPONSE_FORMAT, filmPlanSchema, bindSuppliedPictures, fitPlanToLength, holdBackReveals, missingHeroScene, planFilm, shotsFor, type FilmPlan } from "@/lib/films/plan";
 import { listFilmTypeProfiles } from "@/lib/films/reelFormats";
@@ -137,7 +138,7 @@ describe("film planner", () => {
   test("a plan is fitted to the asked length in code: shots plus overlaps plus the title and credits", async () => {
     for (const target of [13, 20, 30, 60, 120]) {
       const fitted = fitPlanToLength({ ...goodPlan, shots: Array.from({ length: shotsFor(target) }, (_, i) => ({ ...goodPlan.shots[i % 2]!, id: `s-${i}`, seconds: 7 })) }, target);
-      const total = fitted.shots.reduce((n, s) => n + s.seconds, 0) - SEAM_SECONDS * (fitted.shots.length - 1) + filmOverhead(true, true, fitted.cast.length + 1);
+      const total = fitted.shots.reduce((n, s) => n + s.seconds, 0) - overlapSeconds(fitted.shots) + filmOverhead(titleCardText(fitted.title, fitted.summary), true, fitted.cast.length + 1);
       expect(Math.abs(total - target), `${target} s asked, ${total} s planned`).toBeLessThanOrEqual(1.5);
       expect(fitted.shots.every((s) => s.seconds >= 3 && s.seconds <= 10)).toBe(true);
       expect(fitted.shots[0]!.id).toBe("s-0"); expect(fitted.shots.at(-1)!.id).toBe(`s-${shotsFor(target) - 1}`);

@@ -1,11 +1,12 @@
-import { filmOverhead, SEAM_SECONDS } from "@/lib/videos/editPlan";
+import { filmOverhead, titleCardText } from "@/lib/videos/editPlan";
+import { overlapSeconds } from "@/lib/films/assemblyPolicy";
 import type { FilmPlan } from "@/lib/films/plan";
 
 /** The film's whole running time in seconds: the kept shots joined (less each seam's overlap) plus the title card and credits. */
 export function filmTotalSeconds(plan: FilmPlan): number {
   const kept = plan.shots.filter((s) => s.kept !== false);
-  const joined = kept.reduce((sum, s) => sum + s.seconds, 0) - SEAM_SECONDS * Math.max(0, kept.length - 1);
-  return Math.round(joined + filmOverhead(plan.title_card !== false, plan.credits_card !== false, plan.cast.length + 1));
+  const joined = kept.reduce((sum, s) => sum + s.seconds, 0) - overlapSeconds(kept);
+  return Math.round(joined + filmOverhead(plan.title_card === false ? false : titleCardText(plan.title, plan.summary), plan.credits_card !== false, plan.cast.length + 1));
 }
 /** The same in plain words, for the approval before Render. */
 export function filmTotalLine(plan: FilmPlan): string {

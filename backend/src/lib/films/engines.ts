@@ -30,7 +30,8 @@ import { audioSeconds } from "@/lib/videos/audioLength";
 import { extractKeyframes } from "@/lib/pictures/keyframes";
 import { measureClipDrift } from "./fidelity";
 import { runStackEdit } from "@/lib/videos/stackEdit";
-import { DEFAULT_CROSSFADE_S, filmOps, filmOverhead, MAX_EDIT_OPS, MAX_EDIT_SECONDS, overlayOp, seamJoinOps, type JoinTransition } from "@/lib/videos/editPlan";
+import { applyAssemblyPolicy, assemblyFor } from "@/lib/films/assemblyPolicy";
+import { DEFAULT_CROSSFADE_S, filmOps, filmOverhead, titleCardText, MAX_EDIT_OPS, MAX_EDIT_SECONDS, overlayOp, seamJoinOps, type JoinTransition } from "@/lib/videos/editPlan";
 import { planFilm, type FilmPlan, type PlanFilmInput } from "./plan";
 import { verifyFinishedFilmBytes, verifyShotClipBytes } from "./verifyFinished";
 import { changeMusic, isTransientStackError, redoShot, runFilm, type FilmEngines, type FilmStage } from "./run";
@@ -251,7 +252,9 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
       pinFilmSong(actor.id, job.fileId, "Film song");
       return job.fileId;
     },
-    async assemble({ plan, clipFileIds, musicFileId }) {
+    async assemble({ plan: planned, clipFileIds, musicFileId }) {
+      // FILM-CRAFT item 2: the type decides the cards, the bars, the look and the seams (idempotent; a faceless film keeps its own rules).
+      const plan = faceless ? planned : applyAssemblyPolicy(planned);
       if (musicFileId && fileLockState(actor, musicFileId) !== "open") throw new Error(LOCKED_MUSIC_START_LINE);
       if (faceless) {
         if (!musicFileId) throw new Error("The film needs its music.");
@@ -275,7 +278,7 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
         const baseLength = lengthsKnown
           ? videoSeconds.reduce<number>((sum, seconds) => sum + seconds, 0) - blended * DEFAULT_CROSSFADE_S
           : videoSeconds.reduce<number>((sum, seconds) => sum + (seconds ?? 0), 0);
-        const added = filmOverhead(showTitle, showCredits, creditLines.length);
+        const added = filmOverhead(showTitle ? titleCardText(plan.title, plan.summary) : false, showCredits, creditLines.length);
         const totalSeconds = baseLength + added;
         if (totalSeconds > MAX_EDIT_SECONDS) throw new Error("That film would be longer than 10 minutes. Use shorter videos or fewer title and credit lines.");
         const clips = clipIds.map((id) => readAttachment(actor, id));
@@ -302,7 +305,7 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
         if (!saved.ok) throw new Error(saved.error);
         return saved.value.id;
       }
-      const film = await runEditVideo({ state, args: { change: "film", production: productionId, seam_transitions: plan.shots.slice(1).map((shot) => shot.transition ?? "fade"), ...(plan.title_card === false ? { no_title: true } : {}), ...(plan.credits_card === false ? { no_credits: true } : {}), ...(plan.look ? { look: plan.look } : {}), ...(plan.letterbox ? { letterbox: plan.letterbox } : {}) }, callId: "film-assemble", spoken: false });
+      const film = await runEditVideo({ state, args: { change: "film", production: productionId, seam_transitions: plan.shots.slice(1).map((shot) => shot.transition ?? "cut"), ...(assemblyFor(plan).fades ? {} : { title_fades: false }), ...(plan.title_card === false ? { no_title: true } : {}), ...(plan.credits_card === false ? { no_credits: true } : {}), ...(plan.look ? { look: plan.look } : {}), ...(plan.letterbox ? { letterbox: plan.letterbox } : {}) }, callId: "film-assemble", spoken: false });
       let id = (film.result?.data as { videoJobId?: string } | undefined)?.videoJobId;
       if (!id) { console.error("[film] assemble refused", JSON.stringify(film.result?.reply ?? film).slice(0, 600)); throw new Error("The film could not be assembled."); }
       recordRunJob(productionId, "edit", id);

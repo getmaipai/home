@@ -32,7 +32,7 @@ import { EDIT_FAILED_PREFIX, activeVideoJobsFor, getVideoJobByFileFor, sourceVid
 import { fetchClip, getVideoJob as getStackVideoJob, StackVideoError, submitVideo, submitVideoRestyle } from "./stack";
 import { submitEditViaDoor, submitRestyleViaDoor } from "./doorClip";
 import { storedFilmCredits } from "@/lib/creations/credits";
-import { CAPTION_POSITIONS, filmOverhead, titleSubtitle, CROSSFADE_IN_STACK, DEFAULT_CROSSFADE_S, DEFAULT_MUSIC_LEVEL, DEFAULT_VOICE_LEVEL, FILM_LOOK_PRESETS, JOIN_TRANSITIONS, seamJoinOps, maxEffectAmount, LETTERBOX_RATIOS, MAX_CROSSFADE_S, MAX_EDIT_OPS, MAX_EDIT_SECONDS, MAX_JOIN_CLIPS, MIN_CROSSFADE_S, MIN_JOIN_CLIPS, MIX_LEVEL_IDS, VIDEO_ASPECTS, TRANSITION_KINDS, captionsOps, creditsOp, crossfadeProblem, cutoutOps, effectOps, filmLookOps, filmOps, frameOps, gradeOps, joinOps, lastFrameAt, letterboxOps, mixOps, reframeOps, speedOps, titleCardOp, spatialNote, spatialOps, trimOps, trimRange, upscaleOps, quickClearerOps, VIDEO_RESTYLES, restyleBody } from "./editPlan";
+import { CAPTION_POSITIONS, filmOverhead, titleCardText, titleSubtitle, CROSSFADE_IN_STACK, DEFAULT_CROSSFADE_S, DEFAULT_MUSIC_LEVEL, DEFAULT_VOICE_LEVEL, FILM_LOOK_PRESETS, JOIN_TRANSITIONS, seamJoinOps, maxEffectAmount, LETTERBOX_RATIOS, MAX_CROSSFADE_S, MAX_EDIT_OPS, MAX_EDIT_SECONDS, MAX_JOIN_CLIPS, MIN_CROSSFADE_S, MIN_JOIN_CLIPS, MIX_LEVEL_IDS, VIDEO_ASPECTS, TRANSITION_KINDS, captionsOps, creditsOp, crossfadeProblem, cutoutOps, effectOps, filmLookOps, filmOps, frameOps, gradeOps, joinOps, lastFrameAt, letterboxOps, mixOps, reframeOps, speedOps, titleCardOp, spatialNote, spatialOps, trimOps, trimRange, upscaleOps, quickClearerOps, VIDEO_RESTYLES, restyleBody } from "./editPlan";
 import { runStackEdit, stageClipForStack, type EditFile } from "./stackEdit";
 import { RESTYLE_FAILURE_COPY, SPATIAL_FAILURE_COPY } from "@/lib/failureCopy";
 import { newItemMark, type MarkSource } from "@/lib/adultLock";
@@ -101,6 +101,8 @@ export const editVideoArgs = z.object({
   credits_title: z.string().trim().max(120).optional(),
   /** LONGFORM: the runs inside a long production leave out the title card and the credits; only the first run has the title and the last the credits. */
   no_title: z.boolean().optional(),
+  /** FILM-CRAFT item 2: false leaves the fades off the title card (a type that is not cinema). */
+  title_fades: z.boolean().optional(),
   no_credits: z.boolean().optional(),
   preset: z.enum(FILM_LOOK_PRESETS).optional(),
   ratio: z.enum(LETTERBOX_RATIOS).optional(),
@@ -662,7 +664,7 @@ async function editFinishedClips(input: RunEditVideoInput, value: EditArgs, acto
     describe = `cut to ${range.from} to ${range.to} seconds`;
   } else if (value.change === "join" || value.change === "film") {
     const crossfade = value.transition === "crossfade";
-    const transition = (value.transition ?? (film ? "fade" : "cut")) as (typeof JOIN_TRANSITIONS)[number];
+    const transition = (value.transition ?? "cut") as (typeof JOIN_TRANSITIONS)[number];
     const duration = value.transition_s ?? DEFAULT_CROSSFADE_S;
     if (crossfade) {
       const tooShort = crossfadeProblem(sources.map((job) => job.files[0]?.seconds ?? null), duration);
@@ -674,11 +676,11 @@ async function editFinishedClips(input: RunEditVideoInput, value: EditArgs, acto
     const title = value.no_title ? undefined : film?.production.title ?? value.title;
     const subtitle = value.no_title ? undefined : film ? titleSubtitle(film.production.summary) : value.subtitle;
     const creditLines = value.no_credits ? undefined : film?.credits ?? value.credits;
-    const rest = filmOps({ title, summary: subtitle, credits: creditLines, creditsTitle: value.credits_title, look: value.look as (typeof FILM_LOOK_PRESETS)[number] | undefined, letterbox: value.letterbox, includeJoin: false });
+    const rest = filmOps({ title, summary: subtitle, credits: creditLines, creditsTitle: value.credits_title, look: value.look as (typeof FILM_LOOK_PRESETS)[number] | undefined, letterbox: value.letterbox, includeJoin: false, fades: value.title_fades });
     const join = seams ? seamJoinOps(seams, duration, MAX_EDIT_OPS - rest.length) : filmOps({ transition, duration, includeJoin: true });
     const blended = seams ? join.reduce((sum, op) => op.op === "concat" ? sum : sum + ((op as { with?: number[] }).with?.length ?? seams.length), 0) : transition === "cut" ? 0 : sources.length - 1;
     const baseLength = videoSeconds.every((n) => n !== null) ? videoSeconds.reduce((sum, n) => sum + (n ?? 0), 0) - blended * duration : videoSeconds.reduce<number>((sum, n) => sum + (n ?? 0), 0);
-    const added = filmOverhead(!!title, !!creditLines, (creditLines?.length ?? 0) + (value.credits_title ? 1 : 0));
+    const added = filmOverhead(title ? titleCardText(title, subtitle) : false, !!creditLines, (creditLines?.length ?? 0) + (value.credits_title ? 1 : 0));
     if (baseLength + added > MAX_EDIT_SECONDS) return refused(callId, args, "That film would be longer than 10 minutes. Use shorter videos or fewer title and credit lines.", "film_too_long");
     inputs = clipFiles; ops = [...join, ...rest];
     if (ops.length > MAX_EDIT_OPS) return refused(callId, args, `That edit needs ${ops.length} steps, but the video editor allows up to ${MAX_EDIT_OPS}. Remove a title, credits, look, or letterbox option.`, "too_many_edit_ops");
