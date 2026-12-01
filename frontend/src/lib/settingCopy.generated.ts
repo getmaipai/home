@@ -2087,6 +2087,7 @@ export const AREA_COPY: Record<string, () => string> = {
   "Household": () => i18n._({ id: "area.Household", message: "Household" }),
   "Household sounds": () => i18n._({ id: "area.Household sounds", message: "Household sounds" }),
   "How do you change the admin password?": () => i18n._({ id: "area.How do you change the admin password?", message: "How do you change the admin password?" }),
+  "How does this Stack tell you when something needs you, and which events does it tell you about?": () => i18n._({ id: "area.How does this Stack tell you when something needs you, and which events does it tell you about?", message: "How does this Stack tell you when something needs you, and which events does it tell you about?" }),
   "Internet check": () => i18n._({ id: "area.Internet check", message: "Internet check" }),
   "Is anything out of date?": () => i18n._({ id: "area.Is anything out of date?", message: "Is anything out of date?" }),
   "Is everything working?": () => i18n._({ id: "area.Is everything working?", message: "Is everything working?" }),
