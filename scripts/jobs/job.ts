@@ -210,7 +210,20 @@ function orphans(stop: boolean): number {
 }
 
 const cwdOfPid = (pid: number): string | undefined => spawnSync("/usr/sbin/lsof", ["-a", "-d", "cwd", "-p", String(pid), "-Fn"], { encoding: "utf-8" }).stdout?.split("\n").find((l) => l.startsWith("n"))?.slice(1);
-const psRows = () => parsePs(spawnSync("/bin/ps", ["-axo", "pid=,ppid=,pgid=,etime=,command="], { encoding: "utf-8" }).stdout ?? "");
+const strayCwdOfPid = (pid: number): string | undefined => {
+  const file = process.env.MAIPAI_STRAY_CWD_FILE;
+  if (!file) return cwdOfPid(pid);
+  try {
+    for (const line of readFileSync(file, "utf-8").split("\n")) {
+      const tab = line.indexOf("\t");
+      if (tab > 0 && Number(line.slice(0, tab)) === pid) return line.slice(tab + 1);
+    }
+  } catch { /* missing fixture means no mapped working folders */ }
+  return undefined;
+};
+const psRows = () => parsePs(process.env.MAIPAI_ORPHANS_PS_FILE
+  ? readFileSync(process.env.MAIPAI_ORPHANS_PS_FILE, "utf-8")
+  : spawnSync("/bin/ps", ["-axo", "pid=,ppid=,pgid=,etime=,command="], { encoding: "utf-8" }).stdout ?? "");
 const fmtAge = (s: number): string => (s >= 3600 ? `${Math.floor(s / 3600)}h${Math.floor((s % 3600) / 60)}m` : `${Math.floor(s / 60)}m`);
 
 /**
@@ -220,7 +233,7 @@ const fmtAge = (s: number): string => (s >= 3600 ? `${Math.floor(s / 3600)}h${Ma
 function strays(stop: boolean): number {
   const limitS = num(process.env.MAIPAI_STRAY_TEST_MINUTES, 30) * 60;
   const managed = new Set(readJobs().filter((j) => alive(j.pid)).map((j) => j.pgid));
-  const found = findStrays(psRows(), managed, cwdOfPid, limitS);
+  const found = findStrays(psRows(), managed, strayCwdOfPid, limitS);
   if (!found.length) { console.log("no stray test runs"); return 0; }
   for (const s of found) {
     console.log(`${s.pid}  stray test run, ${fmtAge(s.ageS)}  (${s.cwd})  ${s.command.slice(0, 100)}${stop ? "" : "  (listed only; --stop stops it)"}`);

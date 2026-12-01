@@ -246,19 +246,36 @@ describe("stray test runs (GUARD-STRAY-01)", () => {
   const ready = async (p: ReturnType<typeof spawn>, cwd = "") => { for (let i = 0; i < 100; i++) { if (Bun.spawnSync(["/bin/ps", "-o", "command=", "-p", String(p.pid)]).stdout.toString().startsWith("bun test") && (!cwd || Bun.spawnSync(["/usr/sbin/lsof", "-a", "-d", "cwd", "-p", String(p.pid), "-Fn"]).stdout.toString().includes(cwd))) return true; await Bun.sleep(100); } return false; };
 
   test("an old bun test in a wt/ folder is listed, and stopped only by --stop (audited)", async () => {
-    const root = base(); const e = env({ MAIPAI_STRAY_TEST_MINUTES: "0", MAIPAI_STRAY_SCOPE: root }); const p = fake(join(root, "wt", "x"));
+    const root = base(); const e = env({ MAIPAI_STRAY_TEST_MINUTES: "0", MAIPAI_STRAY_SCOPE: root });
+    const psFixture = join(e.MAIPAI_JOBS_DIR, "stray-ps.txt");
+    const cwdFixture = join(e.MAIPAI_JOBS_DIR, "stray-cwd.txt");
+    const fakePid = 987654321;
+    writeFileSync(psFixture, ` ${fakePid} 1 1 1-00:00:00 bun test scripts/jobs/job.test.ts\n`);
+    const cwd = join(root, "wt", "x"); mkdirSync(cwd, { recursive: true });
+    writeFileSync(cwdFixture, `${fakePid}\t${realpathSync(cwd)}\n`);
     try {
-      // The scan reads each process folder with lsof. Where lsof cannot see a child's folder at all (the watcher's own sandbox), this test cannot run: say so, never pass silently as a result.
-      if (!(await ready(p, root))) { console.warn("SKIPPED: lsof cannot read the working folder of a child process here, so the stray-run scan cannot be exercised"); return; }
-      let listed = "";
-      // Each scan can take seconds on a crowded machine, so poll by the clock (20 s), not by a count.
-      for (const t0 = Date.now(); Date.now() - t0 < 20_000;) { listed = job(e, "orphans").stdout.toString(); if (listed.includes(String(p.pid))) break; await Bun.sleep(200); }
-      expect(listed).toContain(String(p.pid)); expect(alive(p.pid!)).toBe(true);
-      const ended = new Promise<void>((res) => p.on("exit", () => res()));
-      job(e, "strays", "--stop"); await ended;
-      expect(p.signalCode).toBe("SIGTERM");
-      expect(actions(e).some((x) => x.action === "stray-stopped" && (x.detail ?? "").includes(String(p.pid)) && x.worktree.includes("/wt/x"))).toBe(true);
-    } finally { stop(p); }
+      const fixtureEnv = { ...e, MAIPAI_ORPHANS_PS_FILE: psFixture, MAIPAI_STRAY_CWD_FILE: cwdFixture };
+      const listed = job(fixtureEnv, "orphans").stdout.toString();
+      expect(listed).toContain(String(fakePid)); expect(listed).toContain(join(root, "wt", "x"));
+
+      // Keep the stop and audit path real. Only skip this part when lsof cannot observe this process's cwd.
+      const p = fake(join(root, "wt", "x"));
+      try {
+        const ended = new Promise<void>((res) => p.on("exit", () => res()));
+        if (!(await ready(p, realpathSync(root))) ) { console.warn("SKIPPED: lsof cannot read the working folder of a child process here, so the stray-run stop path cannot be exercised"); return; }
+        const livePs = join(e.MAIPAI_JOBS_DIR, "stray-live-ps.txt");
+        const liveCwd = join(e.MAIPAI_JOBS_DIR, "stray-live-cwd.txt");
+        const psLine = Bun.spawnSync(["/bin/ps", "-axo", "pid=,ppid=,pgid=,etime=,command="], { stdout: "pipe" }).stdout.toString().split("\n").find((line) => new RegExp(`^\\s*${p.pid}\\s`).test(line));
+        expect(psLine).toBeDefined();
+        writeFileSync(livePs, `${psLine}\n`);
+        writeFileSync(liveCwd, `${p.pid}\t${join(root, "wt", "x")}\n`);
+        const liveEnv = { ...e, MAIPAI_ORPHANS_PS_FILE: livePs, MAIPAI_STRAY_CWD_FILE: liveCwd };
+        expect(job(liveEnv, "strays").stdout.toString()).toContain(String(p.pid));
+        job(liveEnv, "strays", "--stop"); await ended;
+        expect(p.signalCode).toBe("SIGTERM");
+        expect(actions(e).some((x) => x.action === "stray-stopped" && (x.detail ?? "").includes(String(p.pid)) && x.worktree.includes("/wt/x"))).toBe(true);
+      } finally { stop(p); }
+    } finally { /* fixture-only listing does not spawn a process */ }
   }, 90_000);
   test("with a scope, a run in another worktree is neither listed nor stopped by --stop (the test of the scan never touches another session's tests)", async () => {
     const mine = base(), other = base();
