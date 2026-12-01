@@ -375,7 +375,8 @@
       ],
       "aside_side": "start",
       "aside_width": "control",
-      "aside_label": "Create"
+      "aside_label": "Create",
+      "scroll": "panes"
     }
   ]
 }

@@ -233,6 +233,7 @@
       "aside_side": "end",
       "aside_width": "wide",
       "aside_label": "Voiceover",
+      "scroll": "panes",
       "aside_sheet": "phone"
     }
   ]

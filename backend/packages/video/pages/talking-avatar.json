@@ -198,6 +198,7 @@
       "aside_side": "end",
       "aside_width": "wide",
       "aside_label": "Talking avatar",
+      "scroll": "panes",
       "aside_sheet": "phone"
     }
   ]

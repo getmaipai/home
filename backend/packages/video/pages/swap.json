@@ -285,6 +285,7 @@
       "aside_side": "end",
       "aside_width": "wide",
       "aside_label": "Swap character",
+      "scroll": "panes",
       "aside_sheet": "phone"
     }
   ]

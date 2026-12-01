@@ -318,6 +318,7 @@
       "aside_side": "end",
       "aside_width": "wide",
       "aside_label": "Captions",
+      "scroll": "panes",
       "aside_sheet": "phone"
     }
   ]
