@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { filmOverhead, SEAM_SECONDS } from "@/lib/videos/editPlan";
 import { z } from "zod";
-import { __setFilmPlanCompleterForTests, FILM_PLAN_PROMPT, FILM_PLAN_RESPONSE_FORMAT, filmPlanSchema, bindSuppliedPictures, fitPlanToLength, holdBackReveals, missingHeroScene, planFilm, shotsFor, type FilmPlan } from "@/lib/films/plan";
+import { __setFilmPlanCompleterForTests, FILM_PLAN_PROMPT, FACELESS_FILM_PLAN_PROMPT, FILM_CRAFT_RULES, FILM_PLAN_RESPONSE_FORMAT, filmPlanSchema, bindSuppliedPictures, fitPlanToLength, holdBackReveals, missingHeroScene, planFilm, shotsFor, type FilmPlan } from "@/lib/films/plan";
 
 const productionShot = z.object({ id: z.string().min(1).max(80), subject_ids: z.array(z.string()), clip_file_id: z.string().nullable().optional(), picture_file_id: z.string().nullable().optional(), music_line_id: z.string().nullable().optional(), voice_line_id: z.string().nullable().optional() });
 const goodPlan: FilmPlan = {
@@ -94,6 +94,15 @@ describe("film planner", () => {
 
   test("prompt carries the film planning rules", () => {
     for (const phrase of ["never what is absent", "flat horizon", "Repeat the locked description", "shot on 35mm", "wide establishing", "facing the camera", "extreme close-up", "dolly zoom", "wide retreat", "reaction shot", "calm closing wide", "real person's name", "under 12 words", "at most that character speaks", "Never name a cast entry Narration", "5 to 7 seconds", "4 to 8 shots"]) expect(FILM_PLAN_PROMPT).toContain(phrase);
+  });
+
+  test("character film prompt includes the craft block and faceless prompt stays separate", () => {
+    expect(FILM_PLAN_PROMPT).toContain(FILM_CRAFT_RULES);
+    expect(FILM_PLAN_PROMPT).toContain("wind");
+    expect(FILM_PLAN_PROMPT).toContain("exactly one camera move");
+    expect(FILM_PLAN_PROMPT).toContain("lens");
+    expect(FACELESS_FILM_PLAN_PROMPT).not.toContain(FILM_CRAFT_RULES);
+    expect(FILM_CRAFT_RULES.length).toBeLessThan(1600);
   });
 
   test("plan shots reduce to the production shot shape and JSON schema matches zod properties", () => {

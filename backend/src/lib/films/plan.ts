@@ -20,6 +20,14 @@ const transitionKinds = ["cut", "fade", "dissolve", "speckle", "wipeleft", "wipe
 /** The planner writes a few thousand tokens on the same model the household is using; the Stack client's 30 s default is too short when that model is busy. */
 const PLAN_TIMEOUT_MS = 240_000;
 const SHOT_FLOOR = 3, SHOT_CEILING = 10;
+export const FILM_CRAFT_RULES = `For every shot, write the still text in this order: shot size and lens, subject and action, then light. Name the lens and focus, such as “35mm lens, shallow depth of field” or “wide lens, deep focus”; a rack focus is a camera move.
+Each shot's motion text describes exactly one camera move, with speed and duration, such as “slow push in over 4 seconds”.
+Describe light with its source, side, color temperature and contrast, such as “low sun from camera left, warm 3200K, soft shadows”.
+Every shot has movement. For a still subject, create a living still: name what moves in the scene and what stays steady. For outdoor shots, name wind and weather in the still or motion text, such as “a steady sea breeze lifts her scarf” or “still air, thin mist”.
+Match pace to tone: calm or premium films hold shots for 6 to 7 seconds with slow moves; urgent films use 3 to 4 second shots with faster moves.
+Build a reveal by hiding then showing: open tight on a detail or with the subject partly hidden, then widen.
+Make the first shot work as a single picture, with a strong composition and one clear subject.
+For a calm or premium tone, use one clear subject, a limited palette and plenty of empty space in the frame.`;
 const filmPlanShotBase = {
   framing: z.string().min(1),
   still: z.string().min(1).max(600),
@@ -118,6 +126,7 @@ Name what is in the picture and never what is absent; describe an empty horizon 
 Repeat the locked description of every character in every shot's still text, including colours, markings and clothing. Write each locked description as positive facts only; never write the words no, not, without or other in it. Use kind character for people and animals, place for a setting and prop for an object (a lighthouse is a place).
 Name the art style the person asked for (for example cartoon, photoreal, claymation) in every shot's still text and motion text, and repeat it in each locked description.
 Name the film stock look in words, such as “shot on 35mm, overcast, muted colours, heavy grain”, not a colour grade.
+${FILM_CRAFT_RULES}
 When target_seconds is present, choose the shot count and every shot's seconds to fit it. Title and credits take about 7 seconds together and are not counted in the shots; Home sets each shot's final seconds to fit. When no length was asked, make 4 to 8 shots of 5 to 7 seconds.
 Use these named shot types and describe them: wide establishing; medium with the character facing the camera and the creature behind the shoulder; extreme close-up of detail; face close-up with the background stretching (dolly zoom); wide retreat; reaction shot; calm closing wide.
 Every cast entry has exactly four fields: name, kind, locked and reveal_last (true or false, false when nothing is hidden). If the person wants something kept hidden until the end (for example writing, a logo or the front of a product), set reveal_last true on that cast entry, build the earlier shots around the process, the place and the people, and do not name it, describe it or show it until the last shot. Never put its name or its writing in the title, the summary or the credits.
