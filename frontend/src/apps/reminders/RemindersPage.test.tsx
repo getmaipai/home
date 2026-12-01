@@ -251,7 +251,7 @@ describe("RemindersPage", () => {
       expect(buttons.map((button) => button.textContent?.replace(/\s+/g, " ").trim())).toEqual(["", "Today", "Scheduled", "Shopping1", "To-do", "Personal"]);
       expect(await view.findByText("YOUR LIST")).toBeInTheDocument();
       expect(view.getByText("A few things to pick up")).toBeInTheDocument();
-      expect(view.getByText(/2026|October|November/)).toBeInTheDocument();
+      expect(view.getByText(/January|February|March|April|May|June|July|August|September|October|November|December/)).toBeInTheDocument();
       fireEvent.click(view.getByRole("button", { name: /Personal/ }));
       expect(await view.findByRole("heading", { name: "Personal" })).toBeInTheDocument();
       expect(view.getByText("Your own list")).toBeInTheDocument();

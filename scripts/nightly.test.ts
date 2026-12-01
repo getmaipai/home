@@ -8,7 +8,7 @@ const { scratch, origin, main, env, git, setup, cleanup } = fixtures.createLande
 // run-now for testing, a schedule that is written but never loaded without --load.
 const nightlyData = () => join(scratch, "nightly-data");
 const reports = () => join(scratch, "reports");
-const day = () => new Date().toLocaleDateString("sv");
+const day = () => new Date().toLocaleDateString("sv", { timeZone: "UTC" });
 const report = () => readFileSync(join(reports(), `nightly-${day()}.md`), "utf8");
 const pipelineMain = () => git(main, "rev-parse", "refs/pipeline/main");
 const stable = () => { try { return git(main, "rev-parse", "refs/heads/stable"); } catch { return ""; } };
@@ -20,7 +20,7 @@ function integrate(message: string) {
   return next;
 }
 function nightly(sub: string, suite: string, extra: Record<string, string> = {}) {
-  const r = Bun.spawnSync(["bash", join(main, "scripts", "nightly.sh"), sub], { cwd: main, env: { ...env, MAIPAI_NIGHTLY_SUITE_CMD: suite, ...extra } as Record<string, string>, stdout: "pipe", stderr: "pipe" });
+  const r = Bun.spawnSync(["bash", join(main, "scripts", "nightly.sh"), sub], { cwd: main, env: { ...env, MAIPAI_NIGHTLY_DATA: nightlyData(), MAIPAI_REPORTS_DIR: reports(), MAIPAI_NIGHTLY_STABLE_SH: join(main, "scripts", "nightly-stable.sh"), MAIPAI_NIGHTLY_CHECKOUT: join(scratch, "nightly-checkout"), MAIPAI_WATCH_DATA: join(scratch, "watch-data"), MAIPAI_NIGHTLY_SUITE_CMD: suite, ...extra } as Record<string, string>, stdout: "pipe", stderr: "pipe" });
   return { status: r.exitCode, out: r.stdout.toString() + r.stderr.toString() };
 }
 
@@ -28,7 +28,9 @@ beforeAll(() => {
   setup();
   for (const f of ["nightly.sh", "nightly-stable.sh", "pipeline.sh"]) copyFileSync(join(import.meta.dir, f), join(main, "scripts", f));
   for (const f of ["hostmem.sh", "mode.sh"]) copyFileSync(join(import.meta.dir, "lib", f), join(main, "scripts", "lib", f));
-  Object.assign(env, { MAIPAI_NIGHTLY_DATA: nightlyData(), MAIPAI_REPORTS_DIR: reports(), MAIPAI_NIGHTLY_CHECKOUT: join(scratch, "nightly-checkout"), MAIPAI_NIGHTLY_SKIP_INSTALL: "1", MAIPAI_HOSTMEM_PRESSURE: "1", MAIPAI_HOST_GUARD_STATE_DIR: join(scratch, "guard"), GITNET_TIMEOUT: "10", GITNET_TRIES: "1" });
+  mkdirSync(join(main, "scripts", "gate"), { recursive: true });
+  for (const f of ["gitnet.sh", "deps.sh"]) copyFileSync(join(import.meta.dir, "lib", f), join(main, "scripts", "lib", f));
+  Object.assign(env, { TZ: "UTC", MAIPAI_NIGHTLY_DATA: nightlyData(), MAIPAI_REPORTS_DIR: reports(), MAIPAI_NIGHTLY_CHECKOUT: join(scratch, "nightly-checkout"), MAIPAI_NIGHTLY_SKIP_INSTALL: "1", MAIPAI_HOSTMEM_PRESSURE: "1", MAIPAI_HOST_GUARD_STATE_DIR: join(scratch, "guard"), MAIPAI_HOSTMEM_SH: join(main, "scripts", "lib", "hostmem.sh"), GITNET_TIMEOUT: "10", GITNET_TRIES: "1" });
   git(main, "update-ref", "refs/pipeline/main", git(main, "rev-parse", "origin/main"));
 }, 60_000);
 afterAll(() => cleanup());

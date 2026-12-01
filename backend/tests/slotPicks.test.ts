@@ -28,6 +28,9 @@ import { until } from "./pictureFixture";
 import vocab from "@maipai/spec/vocab/resource-tiers.json";
 import { SLOT_LEVELS_READ, SLOT_OPTIONS_READ } from "../../shared/tierSlotOptions";
 
+// coding (the Code app's tier control, CODE-TIER-04) exists in Home before the spec vocabulary lists it; add it to commons spec, then remove this exception
+const HOME_ONLY_CATEGORIES = ["coding"];
+
 const LTX = "ltx25-q8";
 const WAN = "fastwan2-2-ti2v-5b-mlx-bf16";
 let people: BenchPeople;
@@ -147,7 +150,12 @@ describe("what the dialog offers is what is read", () => {
       const known = (vocab.categories.find((c) => c.id === category)?.options ?? []).map((o) => o.id);
       for (const name of names) expect(known).toContain(name);
     }
-    for (const category of Object.keys(SLOT_LEVELS_READ)) expect(vocab.categories.some((c) => c.id === category)).toBe(true);
+    for (const slotCategory of Object.keys(SLOT_LEVELS_READ)) {
+      if (HOME_ONLY_CATEGORIES.includes(slotCategory)) continue;
+      const category = slotCategory === "image" ? "pictures" : slotCategory;
+      expect(vocab.categories.some((c) => c.id === category)).toBe(true);
+    }
+    expect(SLOT_LEVELS_READ.coding).toEqual(["standard", "boost", "max"]);
     expect(SLOT_OPTIONS_READ.video).toEqual(["length_seconds", "resolution"]);
   });
 });
