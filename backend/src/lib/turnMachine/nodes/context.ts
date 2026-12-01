@@ -74,6 +74,7 @@ import { listActivePeople } from "@/lib/access";
 import { homeAssistantEventsHealth, readHomeAssistantEntityState, subscribeHomeAssistantEntities } from "@/lib/integrations/homeAssistant";
 import type { Surface, SpeakerEvidence } from "@/lib/turnShared";
 import { speakerLine } from "@/lib/speakerLine";
+import { SCENE_OPTIONAL_LINES, hasWeatherAlertLine, removeFirstWeatherAlertLine, findPeopleHereLine, isHomeAssistantEntityId, replaceSpeakerLine, findRobotMotionLine, countSceneWords, countWeatherSceneWords } from "@/lib/scenePromptParsing";
 
 /** MEMORY-FLOOR-01: the floor on recall()'s own composite `score`
  * below which a match never becomes a context item, a pinned record
@@ -99,24 +100,24 @@ export async function fitSceneBlock(text: string, required: string, count: (valu
 }
 async function fitSceneBlockMeasured(text: string, required: string, count: (value: string) => Promise<number | null>, limit = SCENE_RENDER_TOKEN_LIMIT): Promise<{ text: string; tokens: number }> {
   let candidate = text;
-  const optional = [/ Ambient events:[^.]*\./, / Weather alert:.*?\./, / Weather change:[^.]*\./, / Weather here:[^.]*\./, / Light:[^.]*\./, / Temperature:[^.]*\./, / Place:[^.]*\./];
+  const optional = SCENE_OPTIONAL_LINES;
   for (const pattern of optional) {
     const measured = await count(candidate);
     if (measured === null) return { text: required, tokens: 0 };
     if (measured <= limit) return { text: candidate, tokens: measured };
     candidate = candidate.replace(pattern, "");
   }
-  while (candidate.match(/ Weather alert:.*?\./g)?.length) {
+  while (hasWeatherAlertLine(candidate)) {
     const measured = await count(candidate);
     if (measured === null) return { text: required, tokens: 0 };
     if (measured <= limit) return { text: candidate, tokens: measured };
-    candidate = candidate.replace(/ Weather alert:.*?\./, "");
+    candidate = removeFirstWeatherAlertLine(candidate);
   }
   while (true) {
     const measured = await count(candidate);
     if (measured === null) return { text: required, tokens: 0 };
     if (measured <= limit) return { text: candidate, tokens: measured };
-    const roster = candidate.match(/People here: ([^.]+)\./);
+    const roster = findPeopleHereLine(candidate);
     if (!roster) break;
     const people = roster[1]!.split(", ");
     const oldestTyped = people.findIndex((person) => person.includes("said so"));
@@ -169,14 +170,14 @@ export function renderScene(scene: FusedScene, now: number, actor: PersonRow, ho
   for (const alert of alerts.filter((item) => Date.parse(item.ends) > now).sort((a, b) => severityRank(b.severity) - severityRank(a.severity))) {
     if (isSuppressed({ kind: "weather_alert", personId: actor.id, refId: alert.id, now })) continue;
     const line = `Weather alert: ${alert.event}, until ${new Date(alert.ends).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} (${alert.severity}).`;
-    if (weatherTokenShare(lines) + line.split(/\s+/).length <= 60) lines.push(line);
+    if (weatherTokenShare(lines) + countSceneWords(line) <= 60) lines.push(line);
   }
   const place = scene.place;
   if (place && (place.where !== "unknown" || place.area)) lines.push(`Place: ${place.where === "home" ? "at home" : place.where === "away" ? "away" : ""}${place.setting !== "unknown" ? `${place.where !== "unknown" ? ", " : ""}${place.setting === "indoor" ? "indoors" : place.setting}` : ""}${place.area ? `${place.where !== "unknown" || place.setting !== "unknown" ? ", " : ""}${place.area}` : ""}.`);
   return lines.join(" ");
 }
 function severityRank(value: string): number { return ({ extreme: 4, severe: 3, moderate: 2, minor: 1 } as Record<string, number>)[value.toLowerCase()] ?? 0; }
-function weatherTokenShare(lines: string[]): number { return lines.filter((line) => line.startsWith("Weather ")).join(" ").split(/\s+/).filter(Boolean).length; }
+function weatherTokenShare(lines: string[]): number { return countWeatherSceneWords(lines); }
 
 /** "Reasoning is a second output" (the owner's ruling): decided once,
  * here, from the surface and the pass - "the typed chat screen is the
@@ -307,7 +308,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
   const sceneNow = Date.now();
   const ownHaEntityId = getPersonSettingValue(state.actor, "scene.ha_person_entity");
   let ownHaState: Awaited<ReturnType<typeof readHomeAssistantEntityState>> = null;
-  if (typeof ownHaEntityId === "string" && /^[a-z0-9_]+\.[a-z0-9_]+$/.test(ownHaEntityId)) {
+  if (typeof ownHaEntityId === "string" && isHomeAssistantEntityId(ownHaEntityId)) {
     const unsubscribe = subscribeHomeAssistantEntities(`scene-person-${state.actor.id}`, [ownHaEntityId], () => {});
     try {
       if (homeAssistantEventsHealth().state === "connected") ownHaState = await readHomeAssistantEntityState(ownHaEntityId);
@@ -650,14 +651,14 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     ? `Speaker: signed in as ${state.actor.displayName}, but the voice does not sound like ${state.actor.displayName}.`
     : state.voiceMatchAgreed ? `Speaker: ${state.actor.displayName} (signed in and confirmed by voice).` : "";
   const renderedScene = renderScene(currentScene, now.getTime(), state.actor, listActivePeople(), state.surface, state.deviceId);
-  const sceneWithVoice = voiceMatchLine ? renderedScene.replace(/^Speaker:.*$/m, voiceMatchLine) : renderedScene;
+  const sceneWithVoice = voiceMatchLine ? replaceSpeakerLine(renderedScene, voiceMatchLine) : renderedScene;
   const sceneText = `${sceneWithVoice} Whoever this scene lists is in the room; engage them when they speak to you, and decide whether a line is aimed at you.`;
   const sceneItem: ContextItem = { id: "scene", text: sceneText, source: "scene", subjects: [], disclosure: "child_ok" };
   const sceneTokenCount = async (text: string) => countTokens([{ role: "system", content: text }]);
   const aloneLine = currentScene.alone_observed && currentScene.alone ? "Alone: positively observed." : currentScene.alone ? "Alone: not confirmed." : "Other people are present.";
   const childLine = currentScene.child_present ? "A child is in the room." : "No child is known to be in the room.";
   const requiredSpeakerLine = voiceMatchLine || speakerLine(currentScene.speaker, state.surface, state.actor, listActivePeople(), getPersonSettingValue(state.actor, "person.robot.greet_by_name"), currentScene.people.filter((person) => !person.person_id || !listActivePeople().some((member) => member.id === person.person_id)).length);
-  const motionLine = renderedScene.match(/The robot is (?:being carried|falling)\./)?.[0] ?? "";
+  const motionLine = findRobotMotionLine(renderedScene);
   const fittedScene = await fitSceneBlockMeasured(sceneItem.text, `${SCENE_PROLOGUE} ${motionLine} ${requiredSpeakerLine} ${aloneLine} ${childLine} Whoever this scene lists is in the room; engage them when they speak to you, and decide whether a line is aimed at you.`, sceneTokenCount);
   sceneItem.text = fittedScene.text;
   const sceneCounts = sceneCountsForTrace(currentScene, fittedScene.tokens);
