@@ -17,7 +17,7 @@ async function checkPage(pageId: string, scope: string, example: string): Promis
   const page = getAppPage(row, "video", pageId);
   expect(page.ok).toBe(true);
   if (!page.ok) return;
-  const pageValue = page.value as { body: unknown };
+  const pageValue = page.value as { title: string; body: unknown };
   expect(PageNodeSchema.safeParse(pageValue).success).toBe(true);
   const how = (pageValue.body as Array<Record<string, unknown>>)[0];
   const split = how as { aside: Array<Record<string, unknown>> };
@@ -42,7 +42,7 @@ test("Talking avatar How it works has three plain steps and a usable example", a
 
 test("video edit pages show each empty state once without a repeated stage title", () => {
   for (const pageId of ["swap", "voiceover", "captions", "talking-avatar"]) {
-    const page = JSON.parse(readFileSync(new URL(`../packages/video/pages/${pageId}.json`, import.meta.url), "utf8")) as { body: Array<Record<string, any>> };
+    const page = JSON.parse(readFileSync(new URL(`../packages/video/pages/${pageId}.json`, import.meta.url), "utf8")) as { title: string; body: Array<Record<string, any>> };
     const emptyTexts = (value: unknown): string[] => {
       if (Array.isArray(value)) return value.flatMap(emptyTexts);
       if (!value || typeof value !== "object") return [];
