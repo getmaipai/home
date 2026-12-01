@@ -1,0 +1,44 @@
+{
+ "label": "judge-chat-slot2",
+ "chat": "http://127.0.0.1:9815",
+ "judge": "http://127.0.0.1:9815",
+ "kind": "extract",
+ "runs": [
+  {
+   "ttft": 55,
+   "tps": 78.7,
+   "tokens": 700,
+   "totalMs": 8932,
+   "judgeCalls": 3,
+   "judgeMs": [
+    1610,
+    3635,
+    3693
+   ]
+  },
+  {
+   "ttft": 57,
+   "tps": 86.4,
+   "tokens": 700,
+   "totalMs": 8146,
+   "judgeCalls": 3,
+   "judgeMs": [
+    1591,
+    2395,
+    3268
+   ]
+  },
+  {
+   "ttft": 32,
+   "tps": 92.4,
+   "tokens": 700,
+   "totalMs": 7594,
+   "judgeCalls": 3,
+   "judgeMs": [
+    1655,
+    2403,
+    3090
+   ]
+  }
+ ]
+}

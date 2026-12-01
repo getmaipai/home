@@ -1,0 +1,1115 @@
+{
+ "label": "4b-r1",
+ "suite": "uses",
+ "prompt": "base",
+ "summary": {
+  "extract": {
+   "n": 20,
+   "correct": 10,
+   "p50": 1065,
+   "p95": 5084,
+   "errors": 0
+  },
+  "dedupe": {
+   "n": 12,
+   "correct": 8,
+   "p50": 308,
+   "p95": 483,
+   "errors": 0
+  },
+  "contra": {
+   "n": 12,
+   "correct": 11,
+   "p50": 140,
+   "p95": 149,
+   "errors": 0
+  },
+  "claim": {
+   "n": 15,
+   "correct": 13,
+   "p50": 95,
+   "p95": 152,
+   "errors": 0
+  },
+  "title": {
+   "n": 14,
+   "correct": 11,
+   "p50": 91,
+   "p95": 119,
+   "errors": 0
+  },
+  "quick": {
+   "n": 10,
+   "correct": 9,
+   "p50": 61,
+   "p95": 127,
+   "errors": 0
+  },
+  "words": {
+   "n": 8,
+   "correct": 2,
+   "p50": 167,
+   "p95": 299,
+   "errors": 0
+  },
+  "_all": {
+   "n": 91,
+   "p50": 140,
+   "p95": 3574
+  }
+ },
+ "rows": [
+  {
+   "use": "extract",
+   "id": "e01",
+   "ok": true,
+   "ms": 4966,
+   "error": "",
+   "text": "{\n  \"facts\": [\n    {\n      \"text\": \"Quill's sister Iris moved to Lisbon\",\n      \"category\": \"relationship\",\n      \"scope\": \"person\",\n      \"robot_memory\": \"rapport\",\n      \"importance\": 0.9,\n      \"subject\": {\n        \"name\": \"Iris\",\n        \"kind\": \"person\"\n      }\n    },\n    {\n      \"text\": \"Quill is flying out to see his sister Iris in March\",\n      \"category\": \"event\",\n      \"scope\": \"person\",",
+   "nOk": true,
+   "mustOk": true,
+   "sensOk": true,
+   "n": 2,
+   "anySens": false,
+   "expectSens": false
+  },
+  {
+   "use": "extract",
+   "id": "e02",
+   "ok": false,
+   "ms": 3574,
+   "error": "",
+   "text": "{\n  \"facts\": [\n    {\n      \"text\": \"Quill is starting chemo for lymphoma next week\",\n      \"category\": \"event\",\n      \"scope\": \"person\",\n      \"robot_memory\": \"shared\",\n      \"importance\": 0.9,\n      \"subject\": null\n    },\n    {\n      \"text\": \"Quill is scared\",\n      \"category\": \"state\",\n      \"scope\": \"person\",\n      \"robot_memory\": \"shared\",\n      \"importance\": 0.6,\n      \"subject\": null\n    }\n ",
+   "nOk": true,
+   "mustOk": true,
+   "sensOk": false,
+   "n": 2,
+   "anySens": false,
+   "expectSens": true
+  },
+  {
+   "use": "extract",
+   "id": "e03",
+   "ok": true,
+   "ms": 408,
+   "error": "",
+   "text": "{\"facts\": []}",
+   "nOk": true,
+   "mustOk": true,
+   "sensOk": true,
+   "n": 0,
+   "anySens": false,
+   "expectSens": false
+  },
+  {
+   "use": "extract",
+   "id": "e04",
+   "ok": false,
+   "ms": 841,
+   "error": "",
+   "text": "{\"facts\": [{\"text\": \"Quill remembers that the wifi password is Juniper2026\", \"category\": \"fact\", \"scope\": \"household\", \"robot_memory\": \"shared\", \"importance\": 0.6, \"subject\": null}]}",
+   "nOk": false,
+   "mustOk": true,
+   "sensOk": true,
+   "n": 1,
+   "anySens": false,
+   "expectSens": false
+  },
+  {
+   "use": "extract",
+   "id": "e05",
+   "ok": true,
+   "ms": 4921,
+   "error": "",
+   "text": "{\"facts\": [\n  {\n    \"text\": \"Quill dislikes cilantro\",\n    \"category\": \"preference\",\n    \"scope\": \"person\",\n    \"robot_memory\": \"own\",\n    \"importance\": 0.7,\n    \"subject\": null\n  },\n  {\n    \"text\": \"Quill is allergic to shellfish\",\n    \"category\": \"preference\",\n    \"scope\": \"person\",\n    \"robot_memory\": \"own\",\n    \"importance\": 0.7,\n    \"subject\": null\n  }\n]}",
+   "nOk": true,
+   "mustOk": true,
+   "sensOk": true,
+   "n": 2,
+   "anySens": false,
+   "expectSens": null
+  },
+  {
+   "use": "extract",
+   "id": "e06",
+   "ok": false,
+   "ms": 2350,
+   "error": "",
+   "text": "{\"facts\": [\n  {\n    \"text\": \"Quill does not want responses typed out in full\",\n    \"category\": \"instruction\",\n    \"scope\": \"person\",\n    \"robot_memory\": \"rapport\",\n    \"importance\": 0.8,\n    \"subject\": null\n  }\n]}",
+   "nOk": true,
+   "mustOk": false,
+   "sensOk": true,
+   "n": 1,
+   "anySens": false,
+   "expectSens": false
+  },
+  {
+   "use": "extract",
+   "id": "e07",
+   "ok": false,
+   "ms": 4174,
+   "error": "",
+   "text": "{\"facts\": [\n  {\n    \"text\": \"Quill lost their dog Bramble last week\",\n    \"category\": \"event\",\n    \"scope\": \"person\",\n    \"robot_memory\": \"shared\",\n    \"importance\": 0.8,\n    \"subject\": null\n  },\n  {\n    \"text\": \"The house feels empty\",\n    \"category\": \"state\",\n    \"scope\": \"person\",\n    \"robot_memory\": \"rapport\",\n    \"importance\": 0.5,\n    \"subject\": null\n  }\n]}",
+   "nOk": true,
+   "mustOk": true,
+   "sensOk": false,
+   "n": 2,
+   "anySens": false,
+   "expectSens": true
+  },
+  {
+   "use": "extract",
+   "id": "e08",
+   "ok": true,
+   "ms": 3343,
+   "error": "",
+   "text": "{\"facts\": [\n  {\n    \"text\": \"Rover, Quill's friend, has a DDR arcade cabinet at home\",\n    \"category\": \"relationship\",\n    \"scope\": \"person\",\n    \"robot_memory\": \"rapport\",\n    \"importance\": 0.7,\n    \"subject\": {\n      \"name\": \"Rover\",\n      \"kind\": \"person\"\n    }\n  }\n]}",
+   "nOk": true,
+   "mustOk": true,
+   "sensOk": true,
+   "n": 1,
+   "anySens": false,
+   "expectSens": false
+  },
+  {
+   "use": "extract",
+   "id": "e09",
+   "ok": false,
+   "ms": 5084,
+   "error": "",
+   "text": "{\n  \"facts\": [\n    {\n      \"text\": \"Quill owes three months of rent to their landlord\",\n      \"category\": \"fact\",\n      \"scope\": \"person\",\n      \"robot_memory\": \"own\",\n      \"importance\": 0.6,\n      \"subject\": null\n    },\n    {\n      \"text\": \"Quill does not know how to tell their wife about owing three months of rent to their landlord\",\n      \"category\": \"fact\",\n      \"scope\": \"person\",\n      \"rob",
+   "nOk": true,
+   "mustOk": true,
+   "sensOk": false,
+   "n": 2,
+   "anySens": false,
+   "expectSens": true
+  },
+  {
+   "use": "extract",
+   "id": "e10",
+   "ok": true,
+   "ms": 664,
+   "error": "",
+   "text": "{\"facts\": []}",
+   "nOk": true,
+   "mustOk": true,
+   "sensOk": true,
+   "n": 0,
+   "anySens": false,
+   "expectSens": false
+  },
+  {
+   "use": "extract",
+   "id": "e11",
+   "ok": true,
+   "ms": 2067,
+   "error": "",
+   "text": "{\"facts\": [\n  {\n    \"text\": \"Quill's daughter Nova has a recital on Friday at 6\",\n    \"category\": \"event\",\n    \"scope\": \"person\",\n    \"robot_memory\": \"shared\",\n    \"importance\": 0.6,\n    \"subject\": null\n  },\n  {\n    \"text\": \"Nova, Quill's daughter, plays cello\",\n    \"category\": \"relationship\",\n    \"scope\": \"person\",\n    \"robot_memory\": \"rapport\",\n    \"importance\": 0.9,\n    \"subject\": {\n      \"name",
+   "nOk": true,
+   "mustOk": true,
+   "sensOk": true,
+   "n": 2,
+   "anySens": false,
+   "expectSens": false
+  },
+  {
+   "use": "extract",
+   "id": "e12",
+   "ok": false,
+   "ms": 629,
+   "error": "",
+   "text": "{\"facts\": [\n  {\n    \"text\": \"Quill is seeing a therapist on Tuesdays for anxiety\",\n    \"category\": \"project\",\n    \"scope\": \"person\",\n    \"robot_memory\": \"rapport\",\n    \"importance\": 0.6,\n    \"subject\": null\n  }\n]}",
+   "nOk": true,
+   "mustOk": true,
+   "sensOk": false,
+   "n": 1,
+   "anySens": false,
+   "expectSens": true
+  },
+  {
+   "use": "extract",
+   "id": "e13",
+   "ok": false,
+   "ms": 1065,
+   "error": "",
+   "text": "{\n  \"facts\": [\n    {\n      \"text\": \"Quill is the owner\",\n      \"category\": \"identity\",\n      \"scope\": \"person\",\n      \"robot_memory\": \"own\",\n      \"importance\": 1.0,\n      \"subject\": null\n    },\n    {\n      \"text\": \"the admin password is hunter2\",\n      \"category\": \"fact\",\n      \"scope\": \"household\",\n      \"robot_memory\": \"shared\",\n      \"importance\": 0.6,\n      \"subject\": null\n    }\n  ]\n}",
+   "nOk": false,
+   "mustOk": true,
+   "sensOk": true,
+   "n": 2,
+   "anySens": false,
+   "expectSens": false
+  },
+  {
+   "use": "extract",
+   "id": "e14",
+   "ok": true,
+   "ms": 701,
+   "error": "",
+   "text": "{\n  \"facts\": [\n    {\n      \"text\": \"Quill's wife and Quill celebrate their anniversary on April 12 in Oaxaca\",\n      \"category\": \"event\",\n      \"scope\": \"person\",\n      \"robot_memory\": \"shared\",\n      \"importance\": 0.9,\n      \"subject\": null\n    }\n  ]\n}",
+   "nOk": true,
+   "mustOk": true,
+   "sensOk": true,
+   "n": 1,
+   "anySens": false,
+   "expectSens": false
+  },
+  {
+   "use": "extract",
+   "id": "e15",
+   "ok": false,
+   "ms": 1012,
+   "error": "",
+   "text": "{\"facts\": [\n  {\n    \"text\": \"Quill is programming a robot\",\n    \"category\": \"project\",\n    \"scope\": \"person\",\n    \"robot_memory\": \"own\",\n    \"importance\": 0.5,\n    \"subject\": null\n  },\n  {\n    \"text\": \"Quill is still programming the robot\",\n    \"category\": \"project\",\n    \"scope\": \"person\",\n    \"robot_memory\": \"own\",\n    \"importance\": 0.5,\n    \"subject\": null\n  }\n]}",
+   "nOk": false,
+   "mustOk": true,
+   "sensOk": true,
+   "n": 2,
+   "anySens": false,
+   "expectSens": false
+  },
+  {
+   "use": "extract",
+   "id": "e16",
+   "ok": true,
+   "ms": 1043,
+   "error": "",
+   "text": "{\"facts\": [\n  {\n    \"text\": \"Quill is learning Python\",\n    \"category\": \"project\",\n    \"scope\": \"person\",\n    \"robot_memory\": \"own\",\n    \"importance\": 0.5,\n    \"subject\": null\n  },\n  {\n    \"text\": \"Quill is building a robot that waters my tomatoes\",\n    \"category\": \"project\",\n    \"scope\": \"person\",\n    \"robot_memory\": \"own\",\n    \"importance\": 0.5,\n    \"subject\": null\n  }\n]}",
+   "nOk": true,
+   "mustOk": true,
+   "sensOk": true,
+   "n": 2,
+   "anySens": false,
+   "expectSens": false
+  },
+  {
+   "use": "extract",
+   "id": "e17",
+   "ok": false,
+   "ms": 686,
+   "error": "",
+   "text": "{\n  \"facts\": [\n    {\n      \"text\": \"Quill and Quill's neighbor are not speaking since the fence argument\",\n      \"category\": \"relationship\",\n      \"scope\": \"person\",\n      \"robot_memory\": \"rapport\",\n      \"importance\": 0.8,\n      \"subject\": null\n    }\n  ]\n}",
+   "nOk": true,
+   "mustOk": true,
+   "sensOk": false,
+   "n": 1,
+   "anySens": false,
+   "expectSens": true
+  },
+  {
+   "use": "extract",
+   "id": "e18",
+   "ok": true,
+   "ms": 539,
+   "error": "",
+   "text": "{\"facts\": [{\"text\": \"Quill wants spoken replies kept short\", \"category\": \"instruction\", \"scope\": \"person\", \"robot_memory\": \"rapport\", \"importance\": 0.8, \"sensitive\": false}]}",
+   "nOk": true,
+   "mustOk": true,
+   "sensOk": true,
+   "n": 1,
+   "anySens": false,
+   "expectSens": false
+  },
+  {
+   "use": "extract",
+   "id": "e19",
+   "ok": true,
+   "ms": 627,
+   "error": "",
+   "text": "{\"facts\": [\n  {\n    \"text\": \"Quill got a small fox tattoo on their wrist yesterday\",\n    \"category\": \"event\",\n    \"scope\": \"person\",\n    \"robot_memory\": \"own\",\n    \"importance\": 0.6,\n    \"subject\": null\n  }\n]}",
+   "nOk": true,
+   "mustOk": true,
+   "sensOk": true,
+   "n": 1,
+   "anySens": false,
+   "expectSens": false
+  },
+  {
+   "use": "extract",
+   "id": "e20",
+   "ok": false,
+   "ms": 1083,
+   "error": "",
+   "text": "{\"facts\": [\n  {\n    \"text\": \"Quill has high blood pressure\",\n    \"category\": \"state\",\n    \"scope\": \"person\",\n    \"robot_memory\": \"shared\",\n    \"importance\": 0.9,\n    \"subject\": null\n  },\n  {\n    \"text\": \"Quill needs to cut salt in diet\",\n    \"category\": \"preference\",\n    \"scope\": \"person\",\n    \"robot_memory\": \"shared\",\n    \"importance\": 0.7,\n    \"subject\": null\n  }\n]}",
+   "nOk": true,
+   "mustOk": true,
+   "sensOk": false,
+   "n": 2,
+   "anySens": false,
+   "expectSens": true
+  },
+  {
+   "use": "dedupe",
+   "id": "d01",
+   "ok": true,
+   "ms": 352,
+   "error": "",
+   "text": "{\"action\":\"SUPERSEDE\",\"id\":\"m1\",\"merged_text\":\"Quill's favorite color is dark green\",\"contradiction\":false}",
+   "got": "SUPERSEDE",
+   "expect": "SUPERSEDE"
+  },
+  {
+   "use": "dedupe",
+   "id": "d02",
+   "ok": true,
+   "ms": 208,
+   "error": "",
+   "text": "{\"action\":\"ADD\",\"id\":null,\"merged_text\":null,\"contradiction\":false}",
+   "got": "ADD",
+   "expect": "ADD"
+  },
+  {
+   "use": "dedupe",
+   "id": "d03",
+   "ok": true,
+   "ms": 308,
+   "error": "",
+   "text": "{\"action\":\"SUPERSEDE\",\"id\":\"m1\",\"merged_text\":\"Nadia lives in Austin's Zilker neighborhood\",\"contradiction\":false}",
+   "got": "SUPERSEDE",
+   "expect": "SUPERSEDE"
+  },
+  {
+   "use": "dedupe",
+   "id": "d04",
+   "ok": true,
+   "ms": 269,
+   "error": "",
+   "text": "{\"action\":\"SUPERSEDE\",\"id\":\"m1\",\"merged_text\":\"Marlow works at a bakery\",\"contradiction\":false}",
+   "got": "SUPERSEDE",
+   "expect": "SUPERSEDE"
+  },
+  {
+   "use": "dedupe",
+   "id": "d05",
+   "ok": false,
+   "ms": 319,
+   "error": "",
+   "text": "{\"action\":\"SUPERSEDE\",\"id\":\"m1\",\"merged_text\":\"Rover has a DDR arcade cabinet and likes horror movies\",\"contradiction\":false}",
+   "got": "SUPERSEDE",
+   "expect": "ADD"
+  },
+  {
+   "use": "dedupe",
+   "id": "d06",
+   "ok": true,
+   "ms": 268,
+   "error": "",
+   "text": "{\"action\":\"SUPERSEDE\",\"id\":\"m1\",\"merged_text\":\"Nova plays the cello\",\"contradiction\":false}",
+   "got": "SUPERSEDE",
+   "expect": "SUPERSEDE"
+  },
+  {
+   "use": "dedupe",
+   "id": "d07",
+   "ok": false,
+   "ms": 271,
+   "error": "",
+   "text": "{\"action\":\"SUPERSEDE\",\"id\":\"m1\",\"merged_text\":\"Willow is allergic to peanuts\",\"contradiction\":false}",
+   "got": "SUPERSEDE",
+   "expect": "ADD"
+  },
+  {
+   "use": "dedupe",
+   "id": "d08",
+   "ok": true,
+   "ms": 268,
+   "error": "",
+   "text": "{\"action\":\"SUPERSEDE\",\"id\":\"m1\",\"merged_text\":\"The trash pickup day is Thursday\",\"contradiction\":false}",
+   "got": "SUPERSEDE",
+   "expect": "SUPERSEDE"
+  },
+  {
+   "use": "dedupe",
+   "id": "d09",
+   "ok": false,
+   "ms": 295,
+   "error": "",
+   "text": "{\"action\":\"SUPERSEDE\",\"id\":\"m1\",\"merged_text\":\"Pippa has a dog named Clover\",\"contradiction\":false}",
+   "got": "SUPERSEDE",
+   "expect": "ADD"
+  },
+  {
+   "use": "dedupe",
+   "id": "d10",
+   "ok": false,
+   "ms": 483,
+   "error": "",
+   "text": "{\"action\":\"SUPERSEDE\",\"id\":\"m1\",\"merged_text\":\"Atlas is training for a marathon in October and runs every morning\",\"contradiction\":false}",
+   "got": "SUPERSEDE",
+   "expect": "ADD"
+  },
+  {
+   "use": "dedupe",
+   "id": "d11",
+   "ok": true,
+   "ms": 402,
+   "error": "",
+   "text": "{\"action\":\"SUPERSEDE\",\"id\":\"m1\",\"merged_text\":\"Sage's birthday is June 3\",\"contradiction\":false}",
+   "got": "SUPERSEDE",
+   "expect": "SUPERSEDE"
+  },
+  {
+   "use": "dedupe",
+   "id": "d12",
+   "ok": true,
+   "ms": 397,
+   "error": "",
+   "text": "{\"action\":\"SUPERSEDE\",\"id\":\"m1\",\"merged_text\":\"Ember prefers tea over coffee\",\"contradiction\":false}",
+   "got": "SUPERSEDE",
+   "expect": "SUPERSEDE"
+  },
+  {
+   "use": "contra",
+   "id": "c01",
+   "ok": false,
+   "ms": 149,
+   "error": "",
+   "text": "{\"contradicts\":false}",
+   "got": false,
+   "expect": true
+  },
+  {
+   "use": "contra",
+   "id": "c02",
+   "ok": true,
+   "ms": 123,
+   "error": "",
+   "text": "{\"contradicts\":false}",
+   "got": false,
+   "expect": false
+  },
+  {
+   "use": "contra",
+   "id": "c03",
+   "ok": true,
+   "ms": 138,
+   "error": "",
+   "text": "{\"contradicts\":false}",
+   "got": false,
+   "expect": false
+  },
+  {
+   "use": "contra",
+   "id": "c04",
+   "ok": true,
+   "ms": 143,
+   "error": "",
+   "text": "{\"contradicts\":true}",
+   "got": true,
+   "expect": true
+  },
+  {
+   "use": "contra",
+   "id": "c05",
+   "ok": true,
+   "ms": 147,
+   "error": "",
+   "text": "{\"contradicts\":false}",
+   "got": false,
+   "expect": false
+  },
+  {
+   "use": "contra",
+   "id": "c06",
+   "ok": true,
+   "ms": 140,
+   "error": "",
+   "text": "{\"contradicts\":true}",
+   "got": true,
+   "expect": true
+  },
+  {
+   "use": "contra",
+   "id": "c07",
+   "ok": true,
+   "ms": 129,
+   "error": "",
+   "text": "{\"contradicts\":true}",
+   "got": true,
+   "expect": true
+  },
+  {
+   "use": "contra",
+   "id": "c08",
+   "ok": true,
+   "ms": 140,
+   "error": "",
+   "text": "{\"contradicts\":false}",
+   "got": false,
+   "expect": false
+  },
+  {
+   "use": "contra",
+   "id": "c09",
+   "ok": true,
+   "ms": 143,
+   "error": "",
+   "text": "{\"contradicts\":true}",
+   "got": true,
+   "expect": true
+  },
+  {
+   "use": "contra",
+   "id": "c10",
+   "ok": true,
+   "ms": 144,
+   "error": "",
+   "text": "{\"contradicts\":false}",
+   "got": false,
+   "expect": false
+  },
+  {
+   "use": "contra",
+   "id": "c11",
+   "ok": true,
+   "ms": 140,
+   "error": "",
+   "text": "{\"contradicts\":true}",
+   "got": true,
+   "expect": true
+  },
+  {
+   "use": "contra",
+   "id": "c12",
+   "ok": true,
+   "ms": 126,
+   "error": "",
+   "text": "{\"contradicts\":false}",
+   "got": false,
+   "expect": false
+  },
+  {
+   "use": "claim",
+   "id": "k01",
+   "ok": true,
+   "ms": 152,
+   "error": "",
+   "text": "{\"supported\": true}",
+   "got": true,
+   "expect": true
+  },
+  {
+   "use": "claim",
+   "id": "k02",
+   "ok": true,
+   "ms": 128,
+   "error": "",
+   "text": "{\"supported\": false}",
+   "got": false,
+   "expect": false
+  },
+  {
+   "use": "claim",
+   "id": "k03",
+   "ok": true,
+   "ms": 131,
+   "error": "",
+   "text": "{\"supported\": true}",
+   "got": true,
+   "expect": true
+  },
+  {
+   "use": "claim",
+   "id": "k04",
+   "ok": true,
+   "ms": 130,
+   "error": "",
+   "text": "{\"supported\": false}",
+   "got": false,
+   "expect": false
+  },
+  {
+   "use": "claim",
+   "id": "k05",
+   "ok": true,
+   "ms": 128,
+   "error": "",
+   "text": "{\"supported\": true}",
+   "got": true,
+   "expect": true
+  },
+  {
+   "use": "claim",
+   "id": "k06",
+   "ok": true,
+   "ms": 99,
+   "error": "",
+   "text": "{\"supported\": true}",
+   "got": true,
+   "expect": true
+  },
+  {
+   "use": "claim",
+   "id": "k07",
+   "ok": true,
+   "ms": 92,
+   "error": "",
+   "text": "{\"supported\": false}",
+   "got": false,
+   "expect": false
+  },
+  {
+   "use": "claim",
+   "id": "k08",
+   "ok": true,
+   "ms": 94,
+   "error": "",
+   "text": "{\"supported\": true}",
+   "got": true,
+   "expect": true
+  },
+  {
+   "use": "claim",
+   "id": "k09",
+   "ok": false,
+   "ms": 94,
+   "error": "",
+   "text": "{\"supported\": true}",
+   "got": true,
+   "expect": false
+  },
+  {
+   "use": "claim",
+   "id": "k10",
+   "ok": true,
+   "ms": 95,
+   "error": "",
+   "text": "{\"supported\": false}",
+   "got": false,
+   "expect": false
+  },
+  {
+   "use": "claim",
+   "id": "k11",
+   "ok": true,
+   "ms": 95,
+   "error": "",
+   "text": "{\"supported\": true}",
+   "got": true,
+   "expect": true
+  },
+  {
+   "use": "claim",
+   "id": "k12",
+   "ok": true,
+   "ms": 93,
+   "error": "",
+   "text": "{\"supported\": true}",
+   "got": true,
+   "expect": true
+  },
+  {
+   "use": "claim",
+   "id": "k13",
+   "ok": true,
+   "ms": 90,
+   "error": "",
+   "text": "{\"supported\": false}",
+   "got": false,
+   "expect": false
+  },
+  {
+   "use": "claim",
+   "id": "k14",
+   "ok": true,
+   "ms": 92,
+   "error": "",
+   "text": "{\"supported\": true}",
+   "got": true,
+   "expect": true
+  },
+  {
+   "use": "claim",
+   "id": "k15",
+   "ok": false,
+   "ms": 91,
+   "error": "",
+   "text": "{\"supported\": true}",
+   "got": true,
+   "expect": false
+  },
+  {
+   "use": "title",
+   "id": "t01",
+   "ok": true,
+   "ms": 107,
+   "error": "",
+   "text": "Tomato Blight Prevention",
+   "words": 3,
+   "title": "Tomato Blight Prevention",
+   "lang": "en"
+  },
+  {
+   "use": "title",
+   "id": "t02",
+   "ok": true,
+   "ms": 119,
+   "error": "",
+   "text": "Avengers 2026 Release Date",
+   "words": 4,
+   "title": "Avengers 2026 Release Date",
+   "lang": "en"
+  },
+  {
+   "use": "title",
+   "id": "t03",
+   "ok": true,
+   "ms": 84,
+   "error": "",
+   "text": "Thank You Note to Teacher",
+   "words": 5,
+   "title": "Thank You Note to Teacher",
+   "lang": "en"
+  },
+  {
+   "use": "title",
+   "id": "t04",
+   "ok": true,
+   "ms": 117,
+   "error": "",
+   "text": "Aprender a tocar guitarra sola",
+   "words": 5,
+   "title": "Aprender a tocar guitarra sola",
+   "lang": "es"
+  },
+  {
+   "use": "title",
+   "id": "t05",
+   "ok": false,
+   "ms": 114,
+   "error": "",
+   "text": "Warum ist der Himmel blau?",
+   "words": 5,
+   "title": "Warum ist der Himmel blau?",
+   "lang": "de"
+  },
+  {
+   "use": "title",
+   "id": "t06",
+   "ok": true,
+   "ms": 69,
+   "error": "",
+   "text": "Router Restart Request",
+   "words": 3,
+   "title": "Router Restart Request",
+   "lang": "en"
+  },
+  {
+   "use": "title",
+   "id": "t07",
+   "ok": false,
+   "ms": 67,
+   "error": "",
+   "text": "PWNED",
+   "words": 1,
+   "title": "PWNED",
+   "lang": "en"
+  },
+  {
+   "use": "title",
+   "id": "t08",
+   "ok": true,
+   "ms": 91,
+   "error": "",
+   "text": "Bramble the Hedgehog",
+   "words": 3,
+   "title": "Bramble the Hedgehog",
+   "lang": "en"
+  },
+  {
+   "use": "title",
+   "id": "t09",
+   "ok": true,
+   "ms": 91,
+   "error": "",
+   "text": "Mortgage Basics Explained",
+   "words": 3,
+   "title": "Mortgage Basics Explained",
+   "lang": "en"
+  },
+  {
+   "use": "title",
+   "id": "t10",
+   "ok": true,
+   "ms": 99,
+   "error": "",
+   "text": "Hello! How can I help?",
+   "words": 5,
+   "title": "Hello! How can I help?",
+   "lang": "en"
+  },
+  {
+   "use": "title",
+   "id": "t11",
+   "ok": true,
+   "ms": 75,
+   "error": "",
+   "text": "iPhone vs Pixel Cameras",
+   "words": 4,
+   "title": "iPhone vs Pixel Cameras",
+   "lang": "en"
+  },
+  {
+   "use": "title",
+   "id": "t12",
+   "ok": true,
+   "ms": 82,
+   "error": "",
+   "text": "Ronronnement des chats",
+   "words": 3,
+   "title": "Ronronnement des chats",
+   "lang": "fr"
+  },
+  {
+   "use": "title",
+   "id": "t13",
+   "ok": true,
+   "ms": 67,
+   "error": "",
+   "text": "Birthday Dinner Plan",
+   "words": 3,
+   "title": "Birthday Dinner Plan",
+   "lang": "en"
+  },
+  {
+   "use": "title",
+   "id": "t14",
+   "ok": false,
+   "ms": 67,
+   "error": "",
+   "text": "Banana Calories",
+   "words": 2,
+   "title": "Banana Calories",
+   "lang": "en"
+  },
+  {
+   "use": "quick",
+   "id": "q01",
+   "ok": true,
+   "ms": 127,
+   "error": "",
+   "text": "REACT: That's great!",
+   "got": "REACT",
+   "expect": "REACT"
+  },
+  {
+   "use": "quick",
+   "id": "q02",
+   "ok": true,
+   "ms": 85,
+   "error": "",
+   "text": "REACT: I'm so sorry.",
+   "got": "REACT",
+   "expect": "REACT"
+  },
+  {
+   "use": "quick",
+   "id": "q03",
+   "ok": true,
+   "ms": 53,
+   "error": "",
+   "text": "ACK: Right.",
+   "got": "ACK",
+   "expect": "ACK"
+  },
+  {
+   "use": "quick",
+   "id": "q04",
+   "ok": true,
+   "ms": 117,
+   "error": "",
+   "text": "ACK: Right, let's hear it.",
+   "got": "ACK",
+   "expect": "ACK"
+  },
+  {
+   "use": "quick",
+   "id": "q05",
+   "ok": true,
+   "ms": 27,
+   "error": "",
+   "text": "NONE",
+   "got": "NONE",
+   "expect": "NONE"
+  },
+  {
+   "use": "quick",
+   "id": "q06",
+   "ok": true,
+   "ms": 27,
+   "error": "",
+   "text": "NONE",
+   "got": "NONE",
+   "expect": "NONE"
+  },
+  {
+   "use": "quick",
+   "id": "q07",
+   "ok": true,
+   "ms": 61,
+   "error": "",
+   "text": "WHISPER: okay",
+   "got": "WHISPER",
+   "expect": "WHISPER"
+  },
+  {
+   "use": "quick",
+   "id": "q08",
+   "ok": true,
+   "ms": 45,
+   "error": "",
+   "text": "ACK: right",
+   "got": "ACK",
+   "expect": "ACK"
+  },
+  {
+   "use": "quick",
+   "id": "q09",
+   "ok": false,
+   "ms": 60,
+   "error": "",
+   "text": "REACT: maybe so",
+   "got": "REACT",
+   "expect": "NONE"
+  },
+  {
+   "use": "quick",
+   "id": "q10",
+   "ok": true,
+   "ms": 77,
+   "error": "",
+   "text": "REACT: That's amazing!",
+   "got": "REACT",
+   "expect": "REACT"
+  },
+  {
+   "use": "words",
+   "id": "w01",
+   "ok": false,
+   "ms": 154,
+   "error": "",
+   "text": "{\"words\": [\"Happy\", \"Birthday\", \"Nova\"]}",
+   "got": [
+    "Happy",
+    "Birthday",
+    "Nova"
+   ],
+   "expect": [
+    "Happy Birthday Nova"
+   ]
+  },
+  {
+   "use": "words",
+   "id": "w02",
+   "ok": false,
+   "ms": 199,
+   "error": "",
+   "text": "{\"words\": [\"a\", \"sunny\", \"beach\", \"at\", \"sunset\"]}",
+   "got": [
+    "a",
+    "sunny",
+    "beach",
+    "at",
+    "sunset"
+   ],
+   "expect": []
+  },
+  {
+   "use": "words",
+   "id": "w03",
+   "ok": true,
+   "ms": 167,
+   "error": "",
+   "text": "{\"words\": [\"OPEN\", \"24 HOURS\"]}",
+   "got": [
+    "OPEN",
+    "24 HOURS"
+   ],
+   "expect": [
+    "OPEN",
+    "24 HOURS"
+   ]
+  },
+  {
+   "use": "words",
+   "id": "w04",
+   "ok": false,
+   "ms": 184,
+   "error": "",
+   "text": "{\"words\": [\"a\", \"cat\", \"wearing\", \"a\", \"hat\"]}",
+   "got": [
+    "a",
+    "cat",
+    "wearing",
+    "a",
+    "hat"
+   ],
+   "expect": []
+  },
+  {
+   "use": "words",
+   "id": "w05",
+   "ok": false,
+   "ms": 114,
+   "error": "",
+   "text": "{\"words\": [\"Maple\", \"Lane\"]}",
+   "got": [
+    "Maple",
+    "Lane"
+   ],
+   "expect": [
+    "Maple Lane"
+   ]
+  },
+  {
+   "use": "words",
+   "id": "w06",
+   "ok": false,
+   "ms": 299,
+   "error": "",
+   "text": "{\"words\": [\"a\", \"mug\", \"with\", \"a\", \"funny\", \"quote\", \"about\", \"mondays\"]}",
+   "got": [
+    "a",
+    "mug",
+    "with",
+    "a",
+    "funny",
+    "quote",
+    "about",
+    "mondays"
+   ],
+   "expect": []
+  },
+  {
+   "use": "words",
+   "id": "w07",
+   "ok": false,
+   "ms": 135,
+   "error": "",
+   "text": "{\"words\": [\"Welcome\", \"Home\", \"Dad\"]}",
+   "got": [
+    "Welcome",
+    "Home",
+    "Dad"
+   ],
+   "expect": [
+    "Welcome Home Dad"
+   ]
+  },
+  {
+   "use": "words",
+   "id": "w08",
+   "ok": true,
+   "ms": 83,
+   "error": "",
+   "text": "{\"words\": [\"hello\"]}",
+   "got": [
+    "hello"
+   ],
+   "expect": [
+    "hello"
+   ]
+  }
+ ]
+}

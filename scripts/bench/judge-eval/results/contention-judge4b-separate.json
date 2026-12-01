@@ -1,0 +1,46 @@
+{
+ "label": "judge4b-separate",
+ "chat": "http://127.0.0.1:9815",
+ "judge": "http://127.0.0.1:9811",
+ "kind": "extract",
+ "runs": [
+  {
+   "ttft": 39,
+   "tps": 88.3,
+   "tokens": 700,
+   "totalMs": 7957,
+   "judgeCalls": 3,
+   "judgeMs": [
+    1219,
+    1456,
+    1718
+   ]
+  },
+  {
+   "ttft": 28,
+   "tps": 73.9,
+   "tokens": 700,
+   "totalMs": 9485,
+   "judgeCalls": 4,
+   "judgeMs": [
+    1213,
+    1362,
+    1535,
+    1819
+   ]
+  },
+  {
+   "ttft": 38,
+   "tps": 92.8,
+   "tokens": 700,
+   "totalMs": 7571,
+   "judgeCalls": 4,
+   "judgeMs": [
+    942,
+    1229,
+    1262,
+    1452
+   ]
+  }
+ ]
+}

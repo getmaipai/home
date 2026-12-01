@@ -1,0 +1,56 @@
+{
+ "label": "guard4b-separate",
+ "chat": "http://127.0.0.1:9815",
+ "judge": "http://127.0.0.1:9813",
+ "kind": "guard",
+ "runs": [
+  {
+   "ttft": 36,
+   "tps": 104.5,
+   "tokens": 700,
+   "totalMs": 6723,
+   "judgeCalls": 6,
+   "judgeMs": [
+    165,
+    166,
+    168,
+    169,
+    170,
+    231
+   ]
+  },
+  {
+   "ttft": 60,
+   "tps": 80.5,
+   "tokens": 700,
+   "totalMs": 8745,
+   "judgeCalls": 9,
+   "judgeMs": [
+    140,
+    171,
+    173,
+    175,
+    202,
+    203,
+    207,
+    219,
+    236
+   ]
+  },
+  {
+   "ttft": 31,
+   "tps": 104.4,
+   "tokens": 700,
+   "totalMs": 6727,
+   "judgeCalls": 6,
+   "judgeMs": [
+    170,
+    172,
+    174,
+    174,
+    174,
+    177
+   ]
+  }
+ ]
+}

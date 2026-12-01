@@ -1,0 +1,32 @@
+{
+ "label": "baseline-again",
+ "chat": "http://127.0.0.1:9815",
+ "judge": null,
+ "kind": "extract",
+ "runs": [
+  {
+   "ttft": 31,
+   "tps": 107.9,
+   "tokens": 700,
+   "totalMs": 6507,
+   "judgeCalls": 0,
+   "judgeMs": []
+  },
+  {
+   "ttft": 24,
+   "tps": 97.9,
+   "tokens": 700,
+   "totalMs": 7163,
+   "judgeCalls": 0,
+   "judgeMs": []
+  },
+  {
+   "ttft": 26,
+   "tps": 96.1,
+   "tokens": 700,
+   "totalMs": 7300,
+   "judgeCalls": 0,
+   "judgeMs": []
+  }
+ ]
+}
