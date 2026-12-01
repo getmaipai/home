@@ -34,7 +34,9 @@ beforeEach(() => {
   __resetRateLimiterForTests();
   __resetSearchCacheForTests();
   __resetDdgsForTests();
-  __setChatWindowContextForTests(4608);
+  // Leave enough room for the minor turn's full tool block so context's core-only
+  // fallback does not silently remove the search tools before the model call.
+  __setChatWindowContextForTests(8192);
   people = createBenchPeople();
   addBenchTeen(people);
   setHouseholdSettingValue("chat.model_id", "qwen3-8b-instruct-q4-k-m");
