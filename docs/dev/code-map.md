@@ -705,7 +705,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/films/pageFilm.ts` | FILM_PAGE_ACTIONS, FILM_CAMERAS, pageFilmRun, filmPageAction, filmRows, filmRepairRows |
 | `backend/src/lib/films/pictures.ts` | prepareFilmPictures, pickStarter |
 | `backend/src/lib/films/pinSong.ts` | pinFilmSong |
-| `backend/src/lib/films/plan.ts` | FILM_CRAFT_RULES, filmShotLineSchema, MAX_LINES_PER_SHOT, filmPlanShotSchema, NARRATION, filmShotRepairSchema |
+| `backend/src/lib/films/plan.ts` | FILM_CRAFT_RULES, FILM_MOTION_RULES, filmShotLineSchema, MAX_LINES_PER_SHOT, filmPlanShotSchema, NARRATION |
 | `backend/src/lib/films/progressStore.ts` | parseProgress, readProgress, recordShotNote, recordShotJob, recordShotFailure, filmShotJobIds |
 | `backend/src/lib/films/reelFormats.ts` | filmTypeProfileSchema, listReelFormats, getReelFormat, listReelPresets, getReelPreset, listFilmTypeProfiles |
 | `backend/src/lib/films/referenceSheet.ts` | SHEET_WIDTH, SHEET_HEIGHT, SHEET_MAX_PANELS, sheetGrid, buildReferenceSheet |
