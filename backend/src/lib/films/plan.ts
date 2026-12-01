@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { completeBackground, type LlmCompleteOptions, type LlmMessage } from "@/lib/llm";
-import { FILM_LOOK_PRESETS, filmOverhead, LETTERBOX_RATIOS, SEAM_SECONDS, shotSecondsFor, titleCardText } from "@/lib/videos/editPlan";
+import { FILM_LOOK_PRESETS, filmOverhead, LETTERBOX_RATIOS, SEAM_SECONDS, titleCardText } from "@/lib/videos/editPlan";
 import { applyAssemblyPolicy, blendedSeams } from "@/lib/films/assemblyPolicy";
+import { cutRhythm } from "@/lib/films/cutRhythm";
+import { shotText } from "@/lib/films/lines";
 import { ARC_PLANNER_RULES, arcPlannerData, type ArcAnswers } from "@/lib/films/arc";
 import { templatePlannerData } from "@/lib/films/templates";
 import { getFilmTypeProfile, getReelFormat, listFilmTypeProfiles, listReelFormats } from "@/lib/films/reelFormats";
@@ -314,7 +316,7 @@ export function fitPlanToLength(plan: FilmPlan, targetSeconds: number): FilmPlan
   const fewest = Math.max(2, Math.ceil((budget - SEAM_SECONDS) / (SHOT_CEILING - SEAM_SECONDS)));
   const count = Math.min(Math.max(plan.shots.length, fewest), most);
   const kept = plan.shots.length > count ? [...plan.shots.slice(0, count - 1), plan.shots[plan.shots.length - 1]!] : plan.shots;
-  const seconds = shotSecondsFor(budget, kept.length, blendedSeams(kept));
+  const seconds = cutRhythm({ content: budget, blended: blendedSeams(kept), shots: kept.map((shot) => ({ words: shotText(plan, shot).split(/\s+/).filter(Boolean).length })) });
   return { ...plan, target_seconds: Math.round(targetSeconds), shots: kept.map((shot, i) => ({ ...shot, seconds: Math.min(SHOT_CEILING, Math.max(SHOT_FLOOR, seconds[i]!)) })) };
 }
 
