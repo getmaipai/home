@@ -2022,6 +2022,7 @@ commons_archive_sha256() {
     ui-v0.5.857) printf '%s\n' "dc0395997edb3144e3fbdd9e37746755f9b3aed5aab6dee467a6955bd7464a06" ;;
     spec-v0.1.521) printf '%s\n' "e5a07aa6cfec7e44e4b656b23eb24c02077ce554159066cc5f66af6fc02bf11b" ;;
     ui-v0.5.859) printf '%s\n' "b0b953d9d0908381482c5614f43ba0ae4b9e8b8e896ecce9adb7e1b6cec485d9" ;;
+    ui-v0.5.864) printf '%s\n' "b4e5bebf49f60b5675e49eeb5f584227b0779d34165ff575c207c56f3e6b2819" ;;
     *) return 1 ;;
   esac
 }
