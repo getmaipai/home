@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test";
-import { __setFilmPlanCompleterForTests, FILM_MOTION_RULES, FILM_PLAN_PROMPT, planFilm, planLint, type FilmPlan } from "@/lib/films/plan";
+import { __setFilmPlanCompleterForTests, __setFilmPlanRetryDelayForTests, FILM_MOTION_RULES, FILM_PLAN_PROMPT, planFilm, planLint, type FilmPlan } from "@/lib/films/plan";
 
 const shot = (id: string, over: Record<string, unknown> = {}) => ({ id, subject_ids: [], framing: "medium close-up", still: "Willow in a blue coat stands by the door in soft light.", motion: "she turns the key over", seconds: 5, ...over });
 const plan = (preset: string, shots: Array<Record<string, unknown>>): FilmPlan => ({
@@ -8,7 +8,7 @@ const plan = (preset: string, shots: Array<Record<string, unknown>>): FilmPlan =
 } as unknown as FilmPlan);
 const words = (n: number) => Array.from({ length: n }, (_, i) => `w${i}`).join(" ");
 
-beforeEach(() => __setFilmPlanCompleterForTests(null));
+beforeEach(() => { __setFilmPlanCompleterForTests(null); __setFilmPlanRetryDelayForTests(1); });
 
 describe("plan lint", () => {
   test("blocks a line that cannot fit its shot (0.4 s a word)", () => {
@@ -52,5 +52,40 @@ describe("planner motion, air and performance rules", () => {
     for (const phrase of ["only what changes", "one air element", "one background element", "8 words or fewer", "settled frame", "listener"]) expect(FILM_MOTION_RULES).toContain(phrase);
     expect(FILM_PLAN_PROMPT).not.toContain("with speed and duration");
     expect(FILM_PLAN_PROMPT).toContain("air_and_background");
+  });
+});
+
+import { explicitFilmType } from "@/lib/films/plan";
+describe("the video type follows what the brief names (B1.1)", () => {
+  test("a brief that names a type gets that type, whatever the planner model chose", () => {
+    const cases: Array<[string, string | null]> = [
+      ["A creator looks into the camera and reviews a coffee grinder", "talking-head"],
+      ["a talking head video about sourdough", "talking-head"],
+      ["A delivery person leaves a parcel, seen from the doorbell camera", "doorbell-camera"],
+      ["Shot on a phone: kids at the beach, handheld", "phone-capture"],
+      ["A nature documentary about herons with a narrator", "nature-film"],
+      ["A TV commercial for a toaster", "tv-commercial"],
+      ["A TV cartoon about a dog", "tv-cartoon"],
+      ["A vertical TikTok about a latte", "short-form-social"],
+      ["Two people in a kitchen, one hands the other an old key", null],
+    ];
+    for (const [idea, id] of cases) expect(explicitFilmType(idea), idea).toBe(id);
+  });
+  test("a talking-head brief comes out as talking-head even when the model says drama, and the planner is told the type", async () => {
+    const sent: string[] = [];
+    __setFilmPlanCompleterForTests(async (messages) => { sent.push(messages[1]!.content); return { ok: true, text: JSON.stringify(plan("drama", [{}, {}])) }; });
+    const result = await planFilm({ idea: "A creator looks into the camera and reviews a coffee grinder in three sentences" });
+    expect(result).toMatchObject({ ok: true, plan: { preset: "talking-head", title_card: false, credits_card: false } });
+    expect(sent[0]).toContain('"film_type":"talking-head"');
+  });
+  test("a brief with no named type keeps the model's pick", async () => {
+    __setFilmPlanCompleterForTests(async () => ({ ok: true, text: JSON.stringify(plan("phone-capture", [{}, {}])) }));
+    expect(await planFilm({ idea: "Two people in a kitchen" })).toMatchObject({ ok: true, plan: { preset: "phone-capture" } });
+  });
+  test("a planner call that gets no answer is asked once more before it says the model was busy", async () => {
+    let calls = 0;
+    __setFilmPlanCompleterForTests(async () => { calls++; return calls === 1 ? { ok: false, unavailable: true } : { ok: true, text: JSON.stringify(plan("drama", [{}, {}])) }; });
+    expect((await planFilm({ idea: "A porch" })).ok).toBe(true);
+    expect(calls).toBe(2);
   });
 });

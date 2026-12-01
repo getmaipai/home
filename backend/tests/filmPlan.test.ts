@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { filmOverhead, SEAM_SECONDS, titleCardText } from "@/lib/videos/editPlan";
 import { overlapSeconds } from "@/lib/films/assemblyPolicy";
 import { z } from "zod";
-import { __setFilmPlanCompleterForTests, FILM_PLAN_PROMPT, FACELESS_FILM_PLAN_PROMPT, FILM_CRAFT_RULES, FILM_PLAN_RESPONSE_FORMAT, filmPlanSchema, bindSuppliedPictures, fitPlanToLength, holdBackReveals, missingHeroScene, planFilm, shotsFor, type FilmPlan } from "@/lib/films/plan";
+import { __setFilmPlanCompleterForTests, __setFilmPlanRetryDelayForTests, FILM_PLAN_PROMPT, FACELESS_FILM_PLAN_PROMPT, FILM_CRAFT_RULES, FILM_PLAN_RESPONSE_FORMAT, filmPlanSchema, bindSuppliedPictures, fitPlanToLength, holdBackReveals, missingHeroScene, planFilm, shotsFor, type FilmPlan } from "@/lib/films/plan";
 import { listFilmTypeProfiles } from "@/lib/films/reelFormats";
 
 const productionShot = z.object({ id: z.string().min(1).max(80), subject_ids: z.array(z.string()), clip_file_id: z.string().nullable().optional(), picture_file_id: z.string().nullable().optional(), music_line_id: z.string().nullable().optional(), voice_line_id: z.string().nullable().optional() });
@@ -16,7 +16,7 @@ const goodPlan: FilmPlan = {
   music: "A quiet instrumental piano and strings score.", credits: [],
 };
 
-beforeEach(() => __setFilmPlanCompleterForTests(null));
+beforeEach(() => { __setFilmPlanCompleterForTests(null); __setFilmPlanRetryDelayForTests(1); });
 
 describe("film planner", () => {
   test("all film type profiles validate, are listed in planner catalog, and unknown ids default to drama", async () => {
@@ -190,9 +190,9 @@ describe("film planner", () => {
       { name: "White mug", kind: "prop" as const, locked: "a white ceramic mug", reveal_last: true },
     ];
     const without = { ...goodPlan, cast, shots: ["A wide shot of the factory floor, photorealistic.", "Close on the machines, photorealistic.", "The man in an outside setting, photorealistic.", "The white mug on a table, photorealistic."].map((still, i) => ({ ...goodPlan.shots[0]!, id: `h${i}`, still, seconds: 6 })) };
-    const idea = "A commercial for a mug that shows the man holding the mug outside the brick factory.";
+    const idea = "A short film about a mug that shows the man holding the mug outside the brick factory.";
     expect(missingHeroScene(without, idea)).not.toBeNull();
-    expect(missingHeroScene(without, "A commercial for a mug.")).toBeNull();
+    expect(missingHeroScene(without, "A short film about a mug.")).toBeNull();
     let calls = 0; const messages: string[] = [];
     __setFilmPlanCompleterForTests(async (request) => { calls++; messages.push(request[0]?.content ?? ""); return { ok: true, text: JSON.stringify(without) }; });
     const planned = await planFilm({ idea });
