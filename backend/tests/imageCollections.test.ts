@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { mediaCollections, people } from "@/db/schema";
+import { attachments, mediaCollections, people } from "@/db/schema";
 import { storeFile } from "@/lib/attachments";
 import type { PersonRow } from "@/types";
 import { TestClient } from "./client";
@@ -56,5 +56,21 @@ describe("Image collections", () => {
     const rows = await (await owner.post("/api/plugins/image/data/library", { scope: "collections" })).json() as Row[];
     expect(rows.length).toBe(1);
     expect(rows[0]?.channel).toBe("2 pictures");
+  });
+  test("delete removes only the owner's collection and keeps its pictures", async () => {
+    const { owner, foreign, ownFile, actor } = await setup();
+    const created = await (await owner.post("/api/plugins/image/collections/new", { title: "To delete" })).json() as Row;
+    expect((await owner.post("/api/plugins/image/collections/add", { collection_id: created.id, file_id: ownFile })).status).toBe(200);
+
+    expect((await owner.post("/api/plugins/image/collections/delete", { collection_id: created.id })).status).toBe(200);
+    const list = await (await owner.post("/api/plugins/image/data/library", { scope: "collections" })).json() as Row[];
+    expect(list.map((row) => row.id)).not.toContain(created.id);
+    // A foreign actor cannot delete the collection; it remains visible to its owner.
+    expect((await foreign.post("/api/plugins/image/collections/delete", { collection_id: created.id })).status).toBe(404);
+    expect(await (await owner.post("/api/plugins/image/data/library", { scope: "collections" })).json()).toEqual([]);
+    // Collection deletion is a soft delete; the underlying image remains in the owner's library.
+    const file = db.select().from(attachments).where(eq(attachments.id, ownFile)).get();
+    expect(file).toBeDefined();
+    expect(file?.ownerPersonId).toBe(actor.id);
   });
 });

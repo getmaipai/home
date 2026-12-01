@@ -1,6 +1,7 @@
 // VIDEO-STUDIO-07 (docs/design/video-studio-2026-11-02.md): the Studio page's plan, its export through the shared edit gate and the add action.
 // Part one is the plan to Stack steps table (pure). Part two runs real finished clips through the fake video Stack and the fake media.edit Stack.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { TestClient } from "./client";
 import { eq, like } from "drizzle-orm";
 import { resetDb } from "./reset-db";
 import { db } from "@/db";
@@ -397,6 +398,33 @@ describe("export", () => {
     expect(next.state).toBe("failed");
     expect(next.error).toContain("I couldn't change that video.");
     expect(getVideoJobFor(owner, a.id)?.state).toBe("done");
+  });
+});
+
+describe("Studio add route", () => {
+  test("adds a clip through the route and refuses a child at the app-route gate", async () => {
+    const owner = new TestClient();
+    await owner.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+    const made = await owner.post("/api/people", { displayName: "Marlow", role: "adult", secret: "0000" });
+    const personId = ((await made.json()) as { id: string }).id;
+    const adult = new TestClient();
+    await adult.post("/api/auth/verify-secret", { personId, secret: "0000" });
+    const row = db.select().from(people).where(eq(people.id, personId)).get() as PersonRow;
+    const clip = await makeClip(row);
+
+    const added = await adult.post("/api/plugins/video/actions/add", { kind: "clip", ref: refOf(clip) });
+    expect(added.status).toBe(200);
+    const piece = await added.json() as Record<string, unknown>;
+    expect(piece).toMatchObject({ ref: refOf(clip), label: expect.stringContaining("paper boat") });
+    expect(piece.src).toBe(`/api/videos/jobs/${clip.id}/files/${refOf(clip)}`);
+
+    const childMade = await owner.post("/api/people", { displayName: "Sprout", role: "child", birthdate: "2018-03-01", secret: "0000" });
+    const childId = ((await childMade.json()) as { id: string }).id;
+    const child = new TestClient();
+    await child.post("/api/auth/verify-secret", { personId: childId, secret: "0000" });
+    const refused = await child.post("/api/plugins/video/actions/add", { kind: "clip", ref: refOf(clip) });
+    expect(refused.status).toBe(404);
+    expect(await refused.text()).toBe("404 Not Found"); // the closed app action falls through to the app's 404.
   });
 });
 

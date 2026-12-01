@@ -546,6 +546,24 @@ describe("TEMPLATE-02 pages: the Templates page shelves over the saved templates
     expect(await shelf(adult.client, "private")).toEqual([]);
   });
 
+  test("Save as a template acts on the finished clip through its route and stays private", async () => {
+    const { adult, other, row } = await household();
+    const clip = await makeClip(adult.client, row("Marlow"));
+    const savedResponse = await action(adult.client, "template-save", { id: clip.jobId });
+    expect(savedResponse.status).toBe(200);
+    const saved = await savedResponse.json() as { id: string; line: string };
+    expect(saved.id).toBeTruthy();
+    expect(saved.line).toContain("Saved as");
+    expect((await shelf(adult.client, "private")).map((item) => item.id)).toContain(saved.id);
+    expect((await shelf(other.client, "private")).map((item) => item.id)).not.toContain(saved.id);
+
+    // This action takes a clip id; a missing id is the route's own not-available response.
+    const missing = await action(adult.client, "template-save", {});
+    expect(missing.status).toBe(404);
+    expect(await missing.json()).toEqual({ error: "That template isn't available any more.", code: "gone" });
+    expect((await shelf(adult.client, "private")).map((item) => item.id)).toContain(saved.id);
+  });
+
   test("the Templates and Rename pages are valid for the kit and every shelf carries at most three row actions", async () => {
     const { adult } = await household();
     const page = await (await adult.client.get("/api/plugins/video/pages/templates")).json() as { body: Array<{ row_actions?: unknown[] }> };
