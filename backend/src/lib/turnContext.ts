@@ -442,7 +442,8 @@ export function intentFor(utterance: string, signal: TurnSignal): TurnIntent {
     kind: shape === "question" ? "lookup" : shape === "command" ? "action" : "chat",
     query: utterance,
     subjectEntityIds: [],
-    explicitDetailedAnswer: [/\bin detail\b/i, /\bdetailed explanation\b/i, /\bstep by step\b/i].some((re) => re.test(utterance)),
+    explicitDetailedAnswer: [// rule: constraint.length (docs/plans/turn-machine-state-record-2026-09-22.md, lookup rules, cd851a1d06)
+      /\bin detail\b/i, /\bdetailed explanation\b/i, /\bstep by step\b/i].some((re) => re.test(utterance)),
   };
 }
 
@@ -499,6 +500,7 @@ export function guardContextFrom(ctx: TurnContext): Omit<GuardContext, "personId
   };
 }
 
+// rule: lookup.decided (docs/plans/turn-machine-state-record-2026-09-22.md, lookup rules, 2c3eaeec41)
 const LOOKUP_REQUEST_RE = /\b(?:find|look up|look for|search|show me|pull up|get me|fetch|link|what(?:'s| is| are| was| were)|who(?:'s| is| was)|where(?:'s| is)|when(?:'s| is| does| did)|how (?:much|many|long|old|far)|which)\b/i;
 const ACTION_REQUEST_RE = /\b(?:text|message|call|email|send|remind|add|set|turn (?:on|off)|lock|unlock|play|order|book|schedule|cancel|delete|remove)\b/i;
 function lookupRequest(ctx: TurnContext): boolean {
@@ -512,5 +514,6 @@ function lookupRequest(ctx: TurnContext): boolean {
  * paths; a world question is anything else. */
 function householdFrame(ctx: TurnContext): boolean {
   const roster = ctx.roster.filter((n) => n.length > 1);
+  // rule: lookup.household_subject (docs/plans/turn-machine-state-record-2026-09-22.md, lookup rules, 2c3eaeec41)
   return roster.some((name) => new RegExp(`(?<![\\p{L}\\p{N}])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "iu").test(ctx.utterance)) || ctx.subjects.some((s) => s.type === "household");
 }

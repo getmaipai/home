@@ -1296,7 +1296,8 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
   const successfulMusicStart = musicForOutcomes(state.outcomes) !== null;
   const holdMedia = !input.retry && !noToolsTurn(state) && (successfulMusicStart || (!isPhrasingRound && asksForMedia(input.utterance)));
   let attempt = await runOneGeneration(state, messages, tools, tool_choice, thinkingOn, maxTokens, isPhrasingRound ? "phrasing" : input.retry ? "tool_retry" : "model", signal, holdMedia ? "media" : !isPhrasingRound && !input.retry && toolsAllowed && !continuing && (searchAssistMayHold(state, tools) || weatherAssistMayHold(state, tools)));
-  const promiseWeather = !isPhrasingRound && state.outcomes.length === 0 && attempt.ok && !attempt.toolCalls?.length && lookupPromiseOnly(attempt.text) && /\b(?:weather|forecast|rain|snow|temperature)\b/i.test(input.utterance) && tools.some((tool) => tool.id === WEATHER_TOOL);
+  const promiseWeather = !isPhrasingRound && state.outcomes.length === 0 && attempt.ok && !attempt.toolCalls?.length && lookupPromiseOnly(attempt.text) && // rule: lookup.forced (docs/plans/turn-machine-state-record-2026-09-22.md, lookup rules, 09e25a9cc3)
+    /\b(?:weather|forecast|rain|snow|temperature)\b/i.test(input.utterance) && tools.some((tool) => tool.id === WEATHER_TOOL);
   if (promiseWeather) {
     gate?.reset();
     const place = weatherPlaceFromUtterance(input.utterance);
@@ -1515,7 +1516,8 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
 
   // RULES.md rule 6: a lookup promise with no call and no result is not an answer.
   if (!isPhrasingRound && state.outcomes.length === 0 && lookupPromiseOnly(attempt.text)) {
-    if (/\b(?:weather|forecast|rain|snow|temperature)\b/i.test(input.utterance) && tools.some((tool) => tool.id === WEATHER_TOOL)) {
+    if (// rule: lookup.forced (docs/plans/turn-machine-state-record-2026-09-22.md, lookup rules, 09e25a9cc3)
+      /\b(?:weather|forecast|rain|snow|temperature)\b/i.test(input.utterance) && tools.some((tool) => tool.id === WEATHER_TOOL)) {
       gate?.reset();
       const place = weatherPlaceFromUtterance(input.utterance);
       const recovered: ModelOutput = { kind: "tool_calls", calls: [{ tool: WEATHER_TOOL, args: place ? { place } : {}, id: "promise-weather" }], reasoning };
@@ -1606,12 +1608,14 @@ const PLACE_WRITER_MAX_TOKENS = 32;
 
 /** A spoken reply that only announces a lookup leaves the question unanswered. */
 export function lookupPromiseOnly(text: string): boolean {
-  const normalized = text.trim().replace(/[.!?]+$/, "");
-  return normalized.length > 0 && normalized.length <= 180 && /^(?:okay[, ]+)?(?:one moment|just a moment|let me (?:check|look|find|see)|i(?:'| a)m (?:checking|looking|going to check|going to look)|i(?:'| a)ll (?:check|look|find)|checking (?:the|that|for)|looking (?:up|at|for))(?:\b|$)/i.test(normalized);
+  const normalized = text.trim().replace(/[.!?]+$/, ""); // rule: lookup.read.promise (docs/plans/turn-machine-state-record-2026-09-22.md, lookup rules, 09e25a9cc3)
+  return normalized.length > 0 && normalized.length <= 180 && // rule: lookup.read.promise (docs/plans/turn-machine-state-record-2026-09-22.md, lookup rules, 09e25a9cc3)
+    /^(?:okay[, ]+)?(?:one moment|just a moment|let me (?:check|look|find|see)|i(?:'| a)m (?:checking|looking|going to check|going to look)|i(?:'| a)ll (?:check|look|find)|checking (?:the|that|for)|looking (?:up|at|for))(?:\b|$)/i.test(normalized);
 }
 
 function weatherPlaceFromUtterance(utterance: string): string | null {
-  const match = utterance.match(/\b(?:in|for)\s+([\p{L}][\p{L} .,'’-]{1,60}?)(?:\s+(?:tonight|today|tomorrow|this evening|next week)|[?.!]|$)/iu);
+  const match = utterance.match(// rule: lookup.forced (docs/plans/turn-machine-state-record-2026-09-22.md, lookup rules, 09e25a9cc3)
+    /\b(?:in|for)\s+([\p{L}][\p{L} .,'’-]{1,60}?)(?:\s+(?:tonight|today|tomorrow|this evening|next week)|[?.!]|$)/iu);
   return match?.[1]?.trim() || null;
 }
 

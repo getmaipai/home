@@ -146,8 +146,9 @@ export const answerNode: Node<AnswerInput, AnswerOutput> = async (state, input) 
       return { outcome: { ok: true }, output: { text: input.text, speech: input.speech, language: input.language, sources: input.outcome.sources ?? [], provenance } };
     }
     case "model_text": {
-      const promiseOnly = input.text.trim().replace(/[.!?]+$/, "");
-      if (state.outcomes.length === 0 && /^(?:one moment|just a moment|let me (?:check|look|find|see)|i(?:'| a)m (?:checking|looking)|i(?:'| a)ll (?:check|look|find))\b/i.test(promiseOnly)) {
+      const promiseOnly = input.text.trim().replace(/[.!?]+$/, ""); // rule: lookup.read.promise (docs/plans/turn-machine-state-record-2026-09-22.md, lookup rules, 09e25a9cc3)
+      if (state.outcomes.length === 0 && // rule: lookup.read.promise (docs/plans/turn-machine-state-record-2026-09-22.md, lookup rules, 09e25a9cc3)
+        /^(?:one moment|just a moment|let me (?:check|look|find|see)|i(?:'| a)m (?:checking|looking)|i(?:'| a)ll (?:check|look|find))\b/i.test(promiseOnly)) {
         return { outcome: { ok: true }, output: { text: "I couldn't look that up just now.", sources: [] } };
       }
       // CHAT-AUTO-LEAD-IMAGE-01: only start after the model has chosen a
