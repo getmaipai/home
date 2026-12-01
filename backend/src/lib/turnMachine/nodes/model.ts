@@ -558,7 +558,8 @@ async function runWatchedGeneration(state: TurnState, messages: LlmMessage[], to
 
   if (!rescued && gate && thinkSplit) {
     // The round ended: whatever is still held goes to the gate unless it is a rescue (below).
-    if (hold && hold.held && !(hold.phase === "text" && !toolCalls?.length)) feed(hold.held);
+    const readOnlyLookupCall = toolCalls?.some((call) => call.tool === "websearch" || call.tool === WEATHER_TOOL) === true;
+    if (hold && hold.held && !readOnlyLookupCall && !(hold.phase === "text" && !toolCalls?.length)) feed(hold.held);
     for (const span of flushThinkSplit(thinkSplit)) if (!span.reasoning) gate.push(span.text);
   }
   gate?.endReasoning();
@@ -1591,9 +1592,17 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
   }
 
   if (attempt.toolCalls && attempt.toolCalls.length > 0) {
-    gate?.reset();
-    // SEARCH-ANSWER-06: a draft written beside the calls is kept on the output (and flagged in
-    // stats), so a turn whose every call policy refuses can still answer with it.
+    const lookupCall = attempt.toolCalls.some((call) => call.tool === "websearch" || call.tool === WEATHER_TOOL);
+    if (lookupCall) {
+      // Keep this text only as a fallback if policy refuses or the lookup fails;
+      // a successful read-only lookup must be phrased from its rows alone.
+      gate?.reset();
+      state.ruleHits = [...(state.ruleHits ?? []), "lookup.precall_text_dropped"];
+    } else if (attempt.heldBack && attempt.text) {
+      // Buffered action-tool text remains visible because it may be the answer.
+      gate?.push(attempt.text);
+    }
+    // SEARCH-ANSWER-06: a draft written beside calls is retained for an all-refused or failed lookup.
     const draft = attempt.text.trim().length > 0 ? attempt.text : undefined;
     return { outcome: draft ? { ok: true, draft_discarded: true } : { ok: true }, output: { kind: "tool_calls", calls: attempt.toolCalls, reasoning, ...(draft ? { draft } : {}) } };
   }

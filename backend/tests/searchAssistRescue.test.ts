@@ -149,6 +149,12 @@ describe("search assist rescue hold", () => {
     expect(searchAssistCounters()["search_assist.rescued"] ?? 0).toBe(0);
   });
 
+  test("a failed websearch keeps the model's own words", async () => {
+    const r = await run(people.owner, { reply: "Invented premise before lookup.", call: { name: "websearch", args: JSON.stringify({ expression: "quokka marathon" }) } });
+    expect(r.reply).toContain("Invented premise before lookup.");
+    expect(r.deltaText).toContain("Invented premise before lookup.");
+  });
+
   test("an other-tool call also wins and is not rescued", async () => {
     const r = await run(people.owner, { call: { name: "get_time", args: "{}" } });
     expect(r.action).toBe("declined_tool_call");
