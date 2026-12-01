@@ -13,6 +13,7 @@ import { lockItemOfProvenance, lockState } from "@/lib/adultLock";
 import { getPictureJob } from "@/lib/pictures/jobStore";
 import { pictureJobLockState } from "@/lib/pictures/lock";
 import { getVideoJobFor } from "@/lib/videos/jobs";
+import { liveCardFields } from "@/lib/genLive";
 import { phaseLabel } from "@/lib/videos/phaseLabel";
 import { videoJobLockState } from "@/lib/videos/lock";
 import { musicJobLockState } from "@/lib/music/lock";
@@ -93,6 +94,10 @@ function fileIsLive(actor: PersonRow, fileId: string): boolean {
   return !!row && row.deletedAt === null && row.owner === actor.id;
 }
 
+/** STATUS-CARD-ONE-01: the live preview of a clip or picture being made, for the one status card's picture (an adult's own screen only, like the Create page). */
+const livePreview = (audience: JobQueueAudience, kind: "videos" | "pictures", id: string): string | null =>
+  audience === "child" ? null : liveCardFields(id, (version) => `/api/${kind}/jobs/${encodeURIComponent(id)}/preview?v=${version}`).preview_url;
+
 function fileIsOpenFor(actor: PersonRow, fileId: string): boolean {
   const row = db.select({ owner: attachments.ownerPersonId, provenance: attachments.provenance }).from(attachments).where(eq(attachments.id, fileId)).get();
   const item = row ? lockItemOfProvenance(row.owner, row.provenance) : null;
@@ -106,7 +111,7 @@ export function pictureActivityItem(actor: PersonRow, job: NonNullable<ReturnTyp
   const title = titleFor(actor, "picture", plainPrompt(job.prompt), "A picture");
   const base = { id: `picture:${job.id}`, source: "picture" as const, title, at: job.updatedAt, href };
   if (job.state === "queued") return { ...base, state: "waiting", line: jobQueueCopy("queued", "queue", job.position, null, audience), percent: null, typicalMinutes: null };
-  if (job.state === "running") return { ...base, state: "making", line: plainStageLabel(job.phase, audience) ?? "Making your picture.", percent: percentOf(job.percent), typicalMinutes: TYPICAL_MINUTES.picture };
+  if (job.state === "running") return { ...base, state: "making", line: plainStageLabel(job.phase, audience) ?? "Making your picture.", percent: percentOf(job.percent), typicalMinutes: TYPICAL_MINUTES.picture, thumbnailUrl: livePreview(audience, "pictures", job.id) };
   if (job.state === "failed") return { ...base, state: "failed", line: audience === "child" ? CHILD_FAILED_LINE : job.error ?? "The picture did not finish. Try again.", percent: null, typicalMinutes: null };
   return { ...base, state: "done", line: audience === "child" ? null : job.request.wordsNote ?? null, percent: null, typicalMinutes: null, thumbnailUrl: job.files[0] ? `/api/files/${job.files[0].id}/thumb?w=320` : null };
 }
@@ -141,7 +146,7 @@ function videoItems(actor: PersonRow): ActivityItem[] {
     const title = job.request.refProgress ? "Video from your pictures" : titleFor(actor, "video", job.prompt, "A video");
     const base = { id: `video:${job.id}`, source: "video" as const, title, at: job.updatedAt, href };
     if (job.state === "queued") out.push({ ...base, state: "waiting", line: phaseLabel(job, audience), percent: null, typicalMinutes: null });
-    else if (job.state === "running") out.push({ ...base, state: "making", line: phaseLabel(job, audience), percent: percentOf(job.percent), typicalMinutes: TYPICAL_MINUTES.video });
+    else if (job.state === "running") out.push({ ...base, state: "making", line: phaseLabel(job, audience), percent: percentOf(job.percent), typicalMinutes: TYPICAL_MINUTES.video, thumbnailUrl: livePreview(audience, "videos", job.id) });
     else if (job.state === "failed") out.push({ ...base, state: "failed", line: audience === "child" ? CHILD_FAILED_LINE : job.error ?? "The video did not finish. Try again.", percent: null, typicalMinutes: null });
     else out.push({ ...base, state: "done", line: null, percent: null, typicalMinutes: null, thumbnailUrl: job.files[0]?.poster_id ? `/api/files/${job.files[0].poster_id}/thumb?w=320` : null });
   }

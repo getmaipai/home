@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, mock, test } from "bun:test";
 import { cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { renderWithQueryClient } from "../../tests/renderWithQueryClient";
@@ -209,6 +209,21 @@ describe("InstallDock making jobs end", () => {
     const view = mount(() => [running], () => []);
     const link = await view.findByTestId("install-dock-activity");
     expect(link.getAttribute("href")).toBe("/activity");
+  });
+
+  test("STATUS-CARD-ONE-01: a make in progress is the one status card with its preview, percent, Open and Stop", async () => {
+    const stop = mock(async () => ({}));
+    const view = renderWithQueryClient(
+      <MemoryRouter><InstallDock admin={false} stop={stop} read={async () => status({ state: "none", items: [] })} readJobs={async () => [{ ...running, actions: ["stop"] }]} readActivity={async () => ({ items: [entry({ state: "making", percent: 40, line: "Making your video.", thumbnailUrl: "/api/videos/jobs/v1/preview?v=1" })], seenAt: null, dot: "none" })} /></MemoryRouter>,
+    );
+    const card = await view.findByTestId("install-dock-card");
+    await waitFor(() => expect(card.querySelector("[data-status-kind=progress]")).toBeTruthy());
+    expect(card.textContent).toContain("Making now");
+    expect(card.textContent).toContain("A dog on a beach");
+    expect(card.textContent).toContain("40%");
+    expect(card.querySelector("[data-slot=status-card-preview]")).toBeTruthy();
+    fireEvent.click(view.getByRole("button", { name: "Stop" }));
+    expect(stop).toHaveBeenCalledWith("video:v1");
   });
 
   test("a job that finishes while the person is here shows its DONE card with Open and Activity, and nothing before it started", async () => {

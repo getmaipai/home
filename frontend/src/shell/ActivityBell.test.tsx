@@ -22,10 +22,10 @@ describe("activityPopoverItems", () => {
     const [item] = activityPopoverItems([row({ line: null, percent: null, href: null })]);
     expect(item).toMatchObject({ line: "", progress: undefined, href: undefined });
   });
-  test("a finished row carries its thumbnail, a running one does not, and a notice row is a plain done row with no kind", () => {
+  test("a finished or running row carries its thumbnail (the live preview while making), and a notice row is a plain done row with no kind", () => {
     const out = activityPopoverItems([row({ state: "done", thumbnailUrl: "/api/files/f1/thumb?w=320" }), row({ id: "m", thumbnailUrl: "/t" }), row({ id: "notice:n1", source: "notice", state: "done", thumbnailUrl: undefined })]);
     expect(out[0]!.thumbnailUrl).toBe("/api/files/f1/thumb?w=320");
-    expect(out[1]!.thumbnailUrl).toBeUndefined();
+    expect(out[1]!.thumbnailUrl).toBe("/t");
     expect(out[2]).toMatchObject({ state: "done", kind: undefined });
   });
   test("only a finished row can be cleared, and clearing calls the handler with that row", () => {

@@ -21,7 +21,7 @@ export function activityPopoverItems(rows: readonly FeedItem[], clear?: (row: Fe
     // A notice row has no making kind (source "notice" is not in KIND): undefined renders the plain done row.
     kind: KIND[row.source as keyof typeof KIND],
     progress: row.percent ?? undefined,
-    thumbnailUrl: isFinished(row) ? row.thumbnailUrl ?? undefined : undefined,
+    thumbnailUrl: row.thumbnailUrl ?? undefined,
     at: row.at,
     href: row.href ?? undefined,
     line: lineOf(row),
@@ -57,6 +57,8 @@ export function useActivityPopoverProps(enabled: boolean) {
   const items = activityPopoverItems(feed.items, clear);
   return {
     items,
+    // STATUS-CARD-ONE-01: Stop on a clip, picture or song being made, the same call the toast uses (a row the hub cannot stop is refused with its own plain line).
+    onStop: (id: string) => { void api.stopJob(id).then(() => client.invalidateQueries({ queryKey: ACTIVITY_KEY })).catch(() => undefined); },
     onOpen: (id: string) => navigate(items.find((item) => item.id === id)?.href ?? ACTIVITY_PATH),
     emptyLabel: i18n._({ id: "Nothing new right now.", message: "Nothing new right now." }),
     limit: 5,

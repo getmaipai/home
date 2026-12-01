@@ -6,6 +6,7 @@ import { Button } from "@maipai/ui/src/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@maipai/ui/src/ui/collapsible";
 import { getIcon } from "@maipai/ui/src/icons";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
+import { ACTIVITY_CARD_KIND, actionLabel, feedIcon, lineOf, stateWord } from "@/shell/activityRows";
 import { api, ApiError, type ActivityItemView, type ActivityListView, type HomeJobView, type InstallStatusView } from "@/lib/api";
 import { ACTIVITY_PATH, useActivity } from "@/shell/activity";
 import { InstallDockRow } from "@/shell/InstallDockRow";
@@ -270,6 +271,35 @@ export function InstallDock({ admin, read: readProp, readJobs: readJobsProp, rea
     );
   }
   if (!primary) return announcer;
+
+  // STATUS-CARD-ONE-01: a make in progress is the same status card the Create page, bell and Activity page draw (preview, status word, title, line, strip, Open and Stop).
+  const makingId = makingNow !== null && primary.key.startsWith("make:") ? primary.key.slice(5) : null;
+  const makingItemView = makingId ? activity?.items.find((entry) => entry.id === makingId) : undefined;
+  if (makingId && makingItemView && (makingItemView.state === "making" || makingItemView.state === "waiting")) {
+    const stopJobId = jobs.find((row) => row.id === makingId && row.actions?.includes("stop"))?.id;
+    const more = model.active.length - 1;
+    const sideMaking = { ...(box ? { left: box.left, right: box.right } : { left: 0, right: 0 }), ...(navTop > 0 ? { bottom: navTop } : {}) };
+    return (
+      <>
+        {announcer}
+        <section aria-label={i18n._({ id: "Making now", message: "Making now" })} data-testid="install-dock" data-making-card="" style={sideMaking} className="pointer-events-none fixed bottom-0 z-40 flex justify-center px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div data-testid="install-dock-card" className="pointer-events-auto w-full max-w-md">
+            <StatusCard
+              kind={ACTIVITY_CARD_KIND[makingItemView.state]}
+              stateWord={more > 0 ? `${stateWord(makingItemView.state)} · ${i18n._({ id: "+{count} more", message: "+{count} more", values: { count: more } })}` : stateWord(makingItemView.state)}
+              title={makingItemView.title}
+              line={lineOf(makingItemView)}
+              icon={feedIcon(makingItemView)}
+              thumb={makingItemView.thumbnailUrl ?? undefined}
+              progress={makingItemView.state === "making" && makingItemView.percent !== null ? makingItemView.percent : undefined}
+              action={makingItemView.href ? { label: actionLabel(makingItemView), tone: "quiet", onSelect: () => navigate(makingItemView.href!) } : undefined}
+              secondary={stopJobId ? { label: i18n._({ id: "Stop", message: "Stop" }), onSelect: () => { void stop(stopJobId); } } : onActivityPage ? undefined : { label: i18n._({ id: "Activity", message: "Activity" }), onSelect: () => navigate(ACTIVITY_PATH) }}
+            />
+          </div>
+        </section>
+      </>
+    );
+  }
 
   const extra = model.active.length + model.failed.length - 1;
   const onlyFailed = model.active.length === 0;

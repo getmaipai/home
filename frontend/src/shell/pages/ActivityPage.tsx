@@ -101,7 +101,7 @@ export function ActivityPage() {
                         stateWord={stateWord(item.state)}
                         title={item.title}
                         line={lineOf(item)}
-                        thumb={isFinished(item) && item.thumbnailUrl ? item.thumbnailUrl : undefined}
+                        thumb={item.thumbnailUrl ?? undefined}
                         icon={feedIcon(item)}
                         progress={item.state === "making" && item.percent !== null ? item.percent : undefined}
                         secondary={isFinished(item) ? { label: i18n._({ id: "Clear this", message: "Clear this" }), onSelect: () => { void (item.source === "notice" && item.notificationId ? clear(null, [item.notificationId]) : clear({ keys: [item.id] })); } } : undefined}
