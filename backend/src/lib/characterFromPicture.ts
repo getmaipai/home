@@ -3,7 +3,7 @@
 // subject helpers read it from the reference's provenance), the lock and the age ceiling are checked on the picture first, and a minor only ever saves their own pictures.
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { attachments } from "@/db/schema";
+import { attachments, pictureJobs } from "@/db/schema";
 import { fileAudience } from "@/lib/access";
 import { lockItemOfProvenance, lockState } from "@/lib/adultLock";
 import { speakerAgeBand } from "@/lib/ageBand";
@@ -38,6 +38,17 @@ const realStarter: Starter = (actor, subjectId) => {
 const wording = (line: string, kind: SubjectKind) => kind === "character" ? line : line.replace(/\bcharacter\b/g, kind);
 export const ELEMENT_SAVED_LINE = "Saved.";
 
+function pictureLook(provenance: string, ownerPersonId: string, name: string): string {
+  if (!provenance.startsWith("picture-gen:")) return name;
+  try {
+    const data = JSON.parse(provenance.slice("picture-gen:".length)) as { job?: unknown };
+    const jobId = typeof data.job === "string" ? data.job.trim() : "";
+    if (!jobId) return name;
+    const prompt = db.select({ prompt: pictureJobs.prompt }).from(pictureJobs).where(and(eq(pictureJobs.id, jobId), eq(pictureJobs.personId, ownerPersonId))).get()?.prompt.trim() ?? "";
+    return prompt ? prompt.slice(0, 300).trim() : name;
+  } catch { return name; }
+}
+
 export async function saveCharacterFromPicture(actor: PersonRow, input: { fileId: string; name: string; kind?: SubjectKind }): Promise<CharacterSave> {
   const kind: SubjectKind = input.kind ?? "character";
   const result = await saveElement(actor, input, kind);
@@ -57,7 +68,7 @@ async function saveElement(actor: PersonRow, input: { fileId: string; name: stri
   if (lock === "locked") return { ok: false, status: 403, line: CHARACTER_LOCKED_LINE };
   if (file.retention !== "kept" && !file.provenance.startsWith("picture-gen:") && file.provenance !== "media-subject-reference") return { ok: false, status: 400, line: CHARACTER_KEEP_LINE };
   let subject: MediaSubject;
-  try { subject = createMediaSubject(actor, { name, kind, look: name, referenceIds: [file.id], real: false }, "library:save-as-character"); }
+  try { subject = createMediaSubject(actor, { name, kind, look: pictureLook(file.provenance, file.ownerPersonId, name), referenceIds: [file.id], real: false }, "library:save-as-character"); }
   catch (error) { return { ok: false, status: 400, line: error instanceof Error ? error.message : "The character could not be saved. Try again." }; }
   // The look capture builds a character sheet; a place or a prop is saved as it is.
   if (kind !== "character") return { ok: true, subject, capture: "waiting", line: ELEMENT_SAVED_LINE };

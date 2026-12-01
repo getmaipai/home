@@ -180,8 +180,12 @@ async function doCapture(actor: PersonRow, ref: string, options: CaptureOptions)
     try { made = await (injected ?? realSheetMaker)(pictures, options.onStep); }
     catch (error) { console.error("[cast-look] sheet failed:", error instanceof Error ? error.message : error); return { ok: false, line: LOOK_FAILED_LINE }; }
   }
-  // The locked sentence: written from the look words, and rewritten on a rebuild only when the person has not edited it by hand.
-  const auto = row.look.trim().slice(0, 400) || null;
+  // A sheet can supply the first usable look for subjects saved with only their name.
+  // Once a person has supplied a look, keep it; once they edit the locked sentence, keep that too.
+  const generatedDescription = made.description.trim().slice(0, 400);
+  const lookIsPlaceholder = !row.look.trim() || row.look.trim().toLocaleLowerCase() === row.name.trim().toLocaleLowerCase();
+  const look = lookIsPlaceholder && generatedDescription ? generatedDescription : row.look.trim();
+  const auto = look.slice(0, 400) || null;
   const locked = row.lockedDescription && row.lockedDescription !== currentNote?.locked ? row.lockedDescription : auto;
   const note = { role: "sheet" as const, audience: adultOnly ? "adult-only" as const : "all-ages" as const, key: sourceKey, maker: "films/sheetMaker", description: made.description, locked: auto };
   const stored = storeFile(storer, { conversationId: null, turnId: null, mediaType: "image/png", bytes: made.png, provenance: `${SHEET_PROVENANCE_PREFIX}${JSON.stringify(note)}`, retention: "kept", name: `${member.name} look sheet` });
@@ -189,7 +193,7 @@ async function doCapture(actor: PersonRow, ref: string, options: CaptureOptions)
   const latest = db.select().from(mediaSubjects).where(eq(mediaSubjects.id, row.id)).get()!;
   // The replaced sheet is left unreferenced in the Library; no file is deleted here.
   const kept = (JSON.parse(latest.referenceIds) as string[]).filter((id) => { const file = db.select({ provenance: attachments.provenance }).from(attachments).where(eq(attachments.id, id)).get(); return !(file && sheetNote(file.provenance)); });
-  db.update(mediaSubjects).set({ referenceIds: JSON.stringify([...kept, stored.value.id]), lockedDescription: locked, updatedAt: new Date().toISOString(), hlc: nextHlc() }).where(eq(mediaSubjects.id, row.id)).run();
+  db.update(mediaSubjects).set({ look, referenceIds: JSON.stringify([...kept, stored.value.id]), lockedDescription: locked, updatedAt: new Date().toISOString(), hlc: nextHlc() }).where(eq(mediaSubjects.id, row.id)).run();
   const fresh = (await resolveCast(actor, [ref])).members[0] ?? member;
   return { ok: true, member: fresh, sheet_file_id: stored.value.id, reused: false, description: made.description, locked_description: locked, notes: member.real ? made.notes : [] };
 }

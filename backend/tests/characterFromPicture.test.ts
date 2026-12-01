@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import sharp from "sharp";
 import { db } from "@/db";
-import { attachments } from "@/db/schema";
+import { attachments, pictureJobs } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { storeFile } from "@/lib/attachments";
 import { listCast } from "@/lib/cast";
@@ -18,8 +18,8 @@ const started: string[] = [];
 beforeEach(() => { resetDb(); started.length = 0; __setCharacterCaptureForTests((_actor, id) => { started.push(id); }); __setPictureStatusForTests({ ready: true } as unknown as StackImageStatus); });
 afterEach(() => { __setCharacterCaptureForTests(null); __setPictureStatusForTests(undefined); });
 
-async function picture(actor: PersonRow, provenance = 'picture-gen:{"audience":"all-ages"}', retention: "kept" | "conversation" = "kept"): Promise<string> {
-  const bytes = new Uint8Array(await sharp({ create: { width: 64, height: 64, channels: 3, background: { r: 200, g: 90, b: 30 } } }).png().toBuffer());
+async function picture(actor: PersonRow, provenance = 'picture-gen:{"audience":"all-ages"}', retention: "kept" | "conversation" = "kept", shade = 200): Promise<string> {
+  const bytes = new Uint8Array(await sharp({ create: { width: 64, height: 64, channels: 3, background: { r: shade, g: 90, b: 30 } } }).png().toBuffer());
   const stored = storeFile(actor, { conversationId: null, turnId: null, mediaType: "image/png", bytes, provenance, retention, name: "fox.png" });
   if (!stored.ok) throw new Error(stored.error);
   return stored.value.id;
@@ -60,6 +60,20 @@ describe("save a picture as a character", () => {
     const mine = rows.find((item) => item.title === "Juniper");
     expect(mine?.thumbnail).toBe(`/api/files/${file}/thumb?w=320`);
     expect((await (await adult.client.get("/api/media-subjects")).json() as { subjects: Array<{ id: string }> }).subjects.map((s) => s.id)).toContain(body.subject.id);
+  });
+
+  test("a generated picture prompt becomes the saved look, while pictures without a prompt keep the name", async () => {
+    const { adult, row } = await household();
+    const me = row("Marlow");
+    const now = new Date().toISOString();
+    db.insert(pictureJobs).values({ id: "pic-e95cusdm87", personId: me.id, kind: "generate", state: "done", percent: 100, prompt: "An old lighthouse keeper with a gray beard and a yellow raincoat", request: "{}", files: "[]", createdAt: now, updatedAt: now, hlc: "h" }).run();
+    const described = await save(adult.client, await picture(me, 'picture-gen:{"v":1,"creation":"crt-2wbk7kbgnu","job":"pic-e95cusdm87","index":3,"seed":12,"audience":"all-ages"}'), "Skipper");
+    const describedBody = await described.json() as { subject: { look: string } };
+    expect(describedBody.subject.look).toBe("An old lighthouse keeper with a gray beard and a yellow raincoat");
+    const plain = await save(adult.client, await picture(me, undefined, "kept", 201), "Harbor");
+    expect((await plain.json() as { subject: { look: string } }).subject.look).toBe("Harbor");
+    const idOnly = await save(adult.client, await picture(me, 'picture-gen:{"v":1,"creation":"crt-2wbk7kbgnu","job":"missing-job","index":3,"seed":12}', "kept", 202), "Beacon");
+    expect((await idOnly.json() as { subject: { look: string } }).subject.look).toBe("Beacon");
   });
 
   test("with the picture engine down the character is still saved, no capture starts, and the line says the sheet waits", async () => {

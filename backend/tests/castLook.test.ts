@@ -49,6 +49,22 @@ async function makeSynth(actor: PersonRow, name: string): Promise<SynthRecord> {
 beforeEach(() => { resetDb(); calls.length = 0; created.clear(); });
 
 describe("one sheet per cast member, reused", () => {
+  test("a sheet description fills a name-only look and locked sentence, preserving a hand-edited locked sentence", async () => {
+    const { sage } = await world();
+    const photoId = await photo(sage, 40);
+    const subject = createMediaSubject(sage, { name: "Skipper", kind: "character", look: "Skipper", referenceIds: [photoId] });
+    const descriptiveMaker: LookSheetMaker = async (pictures) => ({ ...(await makeSheetFromPictures(pictures, tools)), description: "A gray-bearded lighthouse keeper in a yellow raincoat." });
+    const made = await captureLook(sage, subject.id, { sheetMaker: descriptiveMaker });
+    expect(made.ok).toBe(true);
+    expect(getMediaSubject(sage, subject.id)).toMatchObject({ look: "A gray-bearded lighthouse keeper in a yellow raincoat.", locked_description: "A gray-bearded lighthouse keeper in a yellow raincoat." });
+
+    const edited = createMediaSubject(sage, { name: "Harbor", kind: "character", look: "Harbor", referenceIds: [await photo(sage, 41)] });
+    await captureLook(sage, edited.id, { sheetMaker: descriptiveMaker });
+    db.update(mediaSubjects).set({ lockedDescription: "Keep the original blue coat." }).where(eq(mediaSubjects.id, edited.id)).run();
+    await captureLook(sage, edited.id, { sheetMaker: descriptiveMaker, force: true });
+    expect(getMediaSubject(sage, edited.id)).toMatchObject({ look: "A gray-bearded lighthouse keeper in a yellow raincoat.", locked_description: "Keep the original blue coat." });
+  });
+
   test("a saved subject is captured once; the second capture and a feature read reuse the same stored sheet", async () => {
     const { sage } = await world();
     const subject = createMediaSubject(sage, { name: "Moss", kind: "character", look: "A green fox in a red scarf", referenceIds: [await photo(sage, 40)] });
