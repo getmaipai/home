@@ -183,17 +183,6 @@
           ]
         },
         {
-          "type": "section",
-          "heading": "Voiceover",
-          "children": [
-            {
-              "type": "empty_state",
-              "icon": "mic",
-              "text": "Pick a clip, type a line and choose a voice. The voice is added to the clip."
-            }
-          ]
-        },
-        {
           "type": "prompt_bar",
           "placement": "inline",
           "layout": "chat",

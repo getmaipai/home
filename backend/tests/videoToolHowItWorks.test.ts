@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { PageNodeSchema } from "@/kit/schema/types";
 import { getAppPage } from "@/lib/apps";
 import { mediaAppDataRaw } from "@/lib/media/appHost";
@@ -38,3 +39,29 @@ test("Captions How it works has three plain steps and a usable example", async (
 test("Swap How it works has three plain steps and a usable example", async () => checkPage("swap", "swap-how-it-works", "Use the person in my cast in this clip."));
 test("Voiceover How it works has three plain steps and a usable example", async () => checkPage("voiceover", "voiceover-how-it-works", "The train leaves in five minutes."));
 test("Talking avatar How it works has three plain steps and a usable example", async () => checkPage("talking-avatar", "talking-avatar-how-it-works", "Thanks for coming by. I'll see you soon."));
+
+test("video edit pages show each empty state once without a repeated stage title", () => {
+  for (const pageId of ["swap", "voiceover", "captions", "talking-avatar"]) {
+    const page = JSON.parse(readFileSync(new URL(`../packages/video/pages/${pageId}.json`, import.meta.url), "utf8")) as { body: Array<Record<string, any>> };
+    const emptyTexts = (value: unknown): string[] => {
+      if (Array.isArray(value)) return value.flatMap(emptyTexts);
+      if (!value || typeof value !== "object") return [];
+      const node = value as Record<string, any>;
+      return [
+        ...(node.type === "empty_state" && typeof node.text === "string" ? [node.text] : []),
+        ...Object.entries(node).filter(([key]) => key !== "text").flatMap(([, child]) => emptyTexts(child)),
+      ];
+    };
+    const counts = new Map<string, number>();
+    for (const text of emptyTexts(page.body)) counts.set(text, (counts.get(text) ?? 0) + 1);
+    expect([...counts.values()].every((count) => count === 1), pageId).toBe(true);
+
+    const split = page.body[0] as { aside: Array<Record<string, any>> };
+    const tabs = split.aside.find((node) => node.type === "tabs") as { tabs: Array<{ id: string; body: unknown[] }> };
+    const howTab = tabs.tabs.find((tab) => tab.id === "how")!;
+    expect(emptyTexts(howTab.body).length).toBeGreaterThan(0);
+    const promptBar = split.aside.find((node) => node.type === "prompt_bar");
+    expect(promptBar).toBeDefined();
+    expect(split.aside.some((node) => node.type === "section" && node.heading === page.title)).toBe(false);
+  }
+});

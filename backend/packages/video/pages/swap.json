@@ -183,17 +183,6 @@
           ]
         },
         {
-          "type": "section",
-          "heading": "Swap character",
-          "children": [
-            {
-              "type": "empty_state",
-              "icon": "user-round",
-              "text": "Pick a clip and one cast member. They replace the person in the clip for up to 10 seconds."
-            }
-          ]
-        },
-        {
           "type": "prompt_bar",
           "placement": "inline",
           "layout": "chat",

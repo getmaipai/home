@@ -143,17 +143,6 @@
           ]
         },
         {
-          "type": "section",
-          "heading": "Talking avatar",
-          "children": [
-            {
-              "type": "empty_state",
-              "icon": "user-round",
-              "text": "Pick a cast member and type what they should say."
-            }
-          ]
-        },
-        {
           "type": "prompt_bar",
           "placement": "inline",
           "layout": "chat",

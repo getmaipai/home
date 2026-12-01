@@ -171,17 +171,6 @@
           ]
         },
         {
-          "type": "section",
-          "heading": "Captions",
-          "children": [
-            {
-              "type": "empty_state",
-              "icon": "captions",
-              "text": "Pick a clip. Make captions from its speech, then fix any line."
-            }
-          ]
-        },
-        {
           "type": "prompt_bar",
           "placement": "inline",
           "layout": "chat",
