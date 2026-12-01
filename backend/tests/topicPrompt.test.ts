@@ -216,6 +216,8 @@ const EXEMPT: Record<string, string> = {
   "lib/talent/life.ts":"writes a synth's origin and daily life beats as JSON memory records; each beat passes evaluateReply at the synth's floor before it is stored, and it is never a chat reply (the chat turn carries the topic block when a beat is recalled)",
   "lib/personaJudge.ts": "admin evaluation judge; no person-facing text",
   "lib/replyParityJudge.ts": "admin evaluation judge; no person-facing text",
+  "lib/media/promptWriter.ts": "Write it for me: turns a person's few words, cast descriptions and chips into one plain description that appears in their own prompt box (or is handed to the make tool) for them to edit; it is not a chat reply and gives no advice; the typed words and the written text both pass promptCheck at the person's own age band and surface (lib/media/writeFor.ts, lib/media/writePromptTool.ts) before anything is made",
+  "lib/specificsCheck/check.ts": "a shadow-only JSON judge (specifics_without_basis true or false) over an adult reply the person already received; no text reaches the person",
 };
 
 function sourceFiles(dir: string, out: string[] = []): string[] {
@@ -231,6 +233,7 @@ describe("model call site inventory", () => {
   const root = join(import.meta.dir, "..", "src");
   const callers = sourceFiles(root)
     .filter((path) => {
+      if (path.endsWith(".test.ts") || path.endsWith(".test.tsx")) return false;
       if (path.endsWith("lib/llm.ts")) return false;
       const text = readFileSync(path, "utf-8").replace(/import\s+type\s[^;]*?from\s*"[^"]+";?/g, "");
       // Any other way to reach lib/llm (a namespace, a dynamic import, a relative path) counts too.
