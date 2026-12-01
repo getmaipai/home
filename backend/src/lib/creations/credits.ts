@@ -98,6 +98,15 @@ export function storedFilmCredits(productionId: string, productionCast: Readonly
  * (at the end when the plan had none). With nothing stored (a film made before the store) the plan's lines are used as they are.
  */
 export function filmCreditLines(stored: readonly FilmCreditLine[], planCredits: readonly FilmCreditLine[], planCastNames: readonly string[] = []): FilmCreditLine[] {
+  return withoutRepeatedNames(joinCreditLines(stored, planCredits, planCastNames));
+}
+
+/** A credit whose role is just the name again ("Marlo", "Marlo") would print the name twice: its role becomes "Cast". */
+function withoutRepeatedNames(lines: readonly FilmCreditLine[]): FilmCreditLine[] {
+  return lines.map((line) => line.role.trim().toLocaleLowerCase() === line.name.trim().toLocaleLowerCase() ? { ...line, role: "Cast" } : line);
+}
+
+function joinCreditLines(stored: readonly FilmCreditLine[], planCredits: readonly FilmCreditLine[], planCastNames: readonly string[]): FilmCreditLine[] {
   if (stored.length === 0) return [...planCredits];
   const castNames = new Set([...stored.map((line) => line.name), ...planCastNames].map((name) => name.trim().toLocaleLowerCase()));
   const out: FilmCreditLine[] = [];

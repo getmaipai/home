@@ -138,3 +138,8 @@ describe("CREATOR-03 a film's rolling credits", () => {
     expect(filmCreditLines(stored, planned)).toEqual(planned);
   });
 });
+
+test("a credit whose role repeats the name prints Cast, not the name twice", () => {
+  expect(filmCreditLines([{ role: "Marlo", name: "Marlo" }, { role: "Lead", name: "Moss" }], [])).toEqual([{ role: "Cast", name: "Marlo" }, { role: "Lead", name: "Moss" }]);
+  expect(filmCreditLines([], [{ role: "Sunnyside", name: "sunnyside" }])).toEqual([{ role: "Cast", name: "sunnyside" }]);
+});
