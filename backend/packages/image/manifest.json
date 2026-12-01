@@ -39,7 +39,10 @@
           "id": "browse-home",
           "mode": "browse",
           "pages": [
-            "index"
+            "index",
+            "favorites",
+            "collections",
+            "shared"
           ]
         },
         {
@@ -75,7 +78,7 @@
         "id": "favorites",
         "label": "Favorites",
         "icon": "heart",
-        "nav": false,
+        "nav": true,
         "kind": "schema",
         "module": "favorites"
       },
@@ -91,7 +94,7 @@
         "id": "collections",
         "label": "Collections",
         "icon": "folder",
-        "nav": false,
+        "nav": true,
         "kind": "schema",
         "module": "collections"
       },
@@ -113,9 +116,9 @@
       },
       {
         "id": "shared",
-        "label": "Shared with home",
+        "label": "Shared",
         "icon": "users",
-        "nav": false,
+        "nav": true,
         "kind": "schema",
         "module": "shared"
       },

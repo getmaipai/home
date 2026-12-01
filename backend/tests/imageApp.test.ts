@@ -70,7 +70,8 @@ test("Image menu exposes working Create rows and keeps placeholders out of navig
   expect(loaded.ok).toBe(true);
   if (!loaded.ok) return;
   const contributes = loaded.value.contributes as { sidebar: { groups: Array<{ id: string; pages: string[] }> }; pages: Array<{ id: string; label: string; nav: boolean }> };
-  expect(contributes.sidebar.groups.find((group) => group.id === "browse-home")?.pages).toEqual(["index"]);
+  expect(contributes.sidebar.groups.find((group) => group.id === "browse-home")?.pages).toEqual(["index", "favorites", "collections", "shared"]);
+  for (const id of ["index", "favorites", "collections", "shared"]) expect(contributes.pages.find((page) => page.id === id)?.nav).toBe(true);
   expect(contributes.sidebar.groups.find((group) => group.id === "create-make")?.pages).toEqual(["create", "templates", "studio", "settings"]);
   expect(contributes.sidebar.groups.every((group) => group.pages.every((id) => contributes.pages.some((page) => page.id === id)))).toBe(true);
   expect(contributes.pages.find((page) => page.id === "creations")?.nav).toBe(false);
@@ -205,17 +206,23 @@ test("Image Create level hints add a measured wait only for a level with 3 finis
   expect(bar.tier.tiers.map(({ id, hint }) => [id, hint])).toEqual([["standard", "Fast. About 20 seconds."], ["boost", "More detail."], ["max", "More detail."]]);
 });
 
-test("The Library page has tabs All, Favorites, Collections and Shared, each with a picture grid or an empty state with a start action", async () => {
+test("Image Browse pages expose the all pictures grid, favorites, collections and shared content", async () => {
   const { row } = await owner();
   const page = getAppPage(row, "image", "index");
   expect(page.ok).toBe(true);
   if (!page.ok) return;
   const body = (page.value as { body: Array<Record<string, unknown>> }).body;
   expect(body).toHaveLength(1);
-  const tabs = body[0] as { type: string; state: string; tabs: Array<{ id: string; label: string; body: Array<Record<string, unknown>> }> };
-  expect(tabs.type).toBe("tabs");
-  expect(tabs.tabs.map((tab) => tab.label)).toEqual(["All", "Favorites", "Collections", "Shared"]);
-  expect(tabs.tabs[0]!.body[0]).toMatchObject({ type: "media_shelf", bind: { source: "package", path: "library" }, layout: "grid", on_select: { navigate: { to: "/apps/image/studio", state: { file: "{id}" } } } });
-  expect(tabs.tabs[1]!.body[0]).toMatchObject({ type: "media_shelf", bind: { source: "package", path: "favorites" } });
-  for (const tab of tabs.tabs.slice(2)) expect(tab.body[0]).toMatchObject({ type: "empty_state", action: { navigate: { to: "/apps/image/create" } } });
+  expect(body[0]).toMatchObject({ type: "media_shelf", bind: { source: "package", path: "library" }, layout: "grid", on_select: { navigate: { to: "/apps/image/studio", state: { file: "{id}" } } }, batch: { select_label: "Select pictures" } });
+  expect(body[0]).not.toHaveProperty("heading");
+  expect(body[0]).toHaveProperty("sort.options.0.label", "Newest");
+  const favorites = getAppPage(row, "image", "favorites");
+  expect(favorites.ok).toBe(true);
+  if (favorites.ok) expect(JSON.stringify((favorites.value as { body: unknown[] }).body)).toContain('"path":"favorites"');
+  const collections = getAppPage(row, "image", "collections");
+  expect(collections.ok).toBe(true);
+  if (collections.ok) expect(JSON.stringify((collections.value as { body: unknown[] }).body)).toContain('"path":"library"');
+  const shared = getAppPage(row, "image", "shared");
+  expect(shared.ok).toBe(true);
+  if (shared.ok) expect((shared.value as { body: Array<Record<string, unknown>> }).body[0]).toMatchObject({ type: "empty_state", icon: "users" });
 });
