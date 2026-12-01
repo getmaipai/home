@@ -93,7 +93,7 @@ export const JOB_QUEUE_COPY: Record<Exclude<JobQueueReason, { kind: "never_fit" 
     child: "Waiting for its turn. Yours starts after.",
   },
   max_drain: {
-    adult: "Max starts when the jobs ahead finish (about N minutes). New jobs wait behind it.",
+    adult: "Max starts when the ones ahead finish (about N minutes). New ones wait behind it.",
     child: "Waiting for its turn. Yours starts after.",
   },
   // MAX-WAIT-REASON-01: the Max job's own wait when nothing is running ahead of it and the computer is still busy. No resource words for people.
@@ -170,7 +170,7 @@ export function jobQueueCopy(
     return line.replace("N", String(Math.max(1, Math.round(estimateSeconds / 60))));
   }
   if (state === "queued" && reason === "queue") {
-    if (position === 1) return audience === "adult" && Number.isFinite(estimateSeconds) ? `${line} It starts when the job ahead finishes (${estimateText(estimateSeconds!)}).` : line;
+    if (position === 1) return audience === "adult" && Number.isFinite(estimateSeconds) ? `${line} It starts when the one ahead finishes (${estimateText(estimateSeconds!)}).` : line;
     if (position !== null && position > 1) {
       if (audience === "child") return `You are number ${position}. ${position - 1} more, then yours.`;
       const estimate = typeof estimateSeconds === "number" && Number.isFinite(estimateSeconds) ? ` (${estimateText(estimateSeconds)})` : "";

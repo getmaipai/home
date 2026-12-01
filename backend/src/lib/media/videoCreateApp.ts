@@ -540,6 +540,16 @@ function newestMadeFrom(person: PersonRow, from: string): Record<string, unknown
   return undefined;
 }
 
+/** Elapsed time, and the time left once the clip is past a few percent (from the pace so far), in plain words. Never the word job. */
+export function waitingTimes(startedAt: unknown, percent: unknown, now = Date.now()): string | null {
+  if (typeof startedAt !== "number" || !Number.isFinite(startedAt)) return null;
+  const elapsed = Math.max(0, Math.round((now - startedAt) / 1000));
+  const span = (seconds: number): string => seconds < 60 ? `${Math.max(1, seconds)} s` : `${Math.floor(seconds / 60)} min ${String(seconds % 60).padStart(2, "0")} s`;
+  const pct = typeof percent === "number" ? percent : 0;
+  const left = pct >= 5 && pct < 100 ? Math.round(elapsed * (100 - pct) / pct) : null;
+  return `${span(elapsed)} so far${left !== null ? `, ${left < 60 ? "under a minute left" : `about ${Math.round(left / 60)} min left`}` : ""}`;
+}
+
 export function stageRows(person: PersonRow, filter: { from?: string } = {}): Array<Record<string, unknown>> {
   const row = filter.from ? newestMadeFrom(person, filter.from) : feedRows(person, { limit: 1 })[0];
   const take = filter.from ? [] : longTakeStage(person, row && typeof row.created_at === "string" ? row.created_at : "");
@@ -563,8 +573,10 @@ export function stageRows(person: PersonRow, filter: { from?: string } = {}): Ar
     description: title ? `The clip: ${title}` : "Your latest clip",
     stage_state: failed ? "error" : waiting ? "waiting" : made ? (typeof row.src === "string" ? "looping" : "idle") : "paused",
     eyebrow: failed ? "Did not finish" : waiting ? (editChange && EDIT_DOING[editChange] && (!row.phase || row.phase === "Making your video") ? EDIT_DOING[editChange]! : typeof row.phase === "string" && row.phase ? row.phase : "Waiting for its turn") : editChange && EDIT_TITLES[editChange] ? "Ready" : "Latest take",
-    title, subtitle: facts || null,
-    progress: waiting && typeof row.percent === "number" ? row.percent : null,
+    title,
+    // The page's own status (no second mechanism): the kit's progress strip, a plain stage line in the eyebrow, elapsed and time left under the title, and Stop under the strip.
+    progress: waiting ? (typeof row.percent === "number" ? row.percent : 0) : null,
+    subtitle: [facts, waiting ? waitingTimes(row.started_at, row.percent) : null].filter(Boolean).join(" · ") || null,
     error_message: failed ? String(row.error ?? "It did not finish. Try again.") : null,
   }];
 }

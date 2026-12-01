@@ -77,8 +77,8 @@ describe("job queue copy", () => {
     expect(jobQueueCopy("queued", "max_window", 1, 720, "adult")).toBe("Home is running a Max job and will be back to normal in about 12 minutes. Yours starts after it.");
     expect(jobQueueCopy("queued", "max_window", 1, null, "adult")).toBe("Home is running a Max job and will be back to normal. Yours starts after it.");
     expect(jobQueueCopy("queued", "max_window", 1, 720, "child")).toBe("Waiting for its turn. Yours starts after.");
-    expect(jobQueueCopy("queued", "max_drain", 1, 60, "adult")).toBe("Max starts when the jobs ahead finish (about 1 minutes). New jobs wait behind it.");
-    expect(jobQueueCopy("queued", "max_drain", 1, null, "adult")).toBe("Max starts when the jobs ahead finish. New jobs wait behind it.");
+    expect(jobQueueCopy("queued", "max_drain", 1, 60, "adult")).toBe("Max starts when the ones ahead finish (about 1 minutes). New ones wait behind it.");
+    expect(jobQueueCopy("queued", "max_drain", 1, null, "adult")).toBe("Max starts when the ones ahead finish. New ones wait behind it.");
     expect(jobQueueCopy("queued", "max_drain", 1, null, "child")).toBe("Waiting for its turn. Yours starts after.");
     expect(jobQueueCopy("started", "still_running", null, 120, "adult")).toBe("Still running, about 2 minutes more.");
     expect(jobQueueCopy("started", "still_running", null, null, "adult")).toBe("Still running.");
@@ -129,7 +129,7 @@ test("a Max clip the Stack holds says why, on the card and the Create stage, wit
   const running = { state: "running", phase: "waiting for running jobs", request: {}, position: null, riseReason: undefined, estimateSeconds: null } as never;
   expect(phaseLabel(computer, "adult")).toBe(JOB_QUEUE_COPY.max_hold.adult);
   expect(phaseLabel(computer, "child")).toBe(JOB_QUEUE_COPY.max_hold.child);
-  expect(phaseLabel(running, "adult")).toBe("Max starts when the jobs ahead finish. New jobs wait behind it.");
+  expect(phaseLabel(running, "adult")).toBe("Max starts when the ones ahead finish. New ones wait behind it.");
   expect(videoWaitLine("waiting for the computer", "adult")).toBe(JOB_QUEUE_COPY.max_hold.adult);
   expect(videoWaitLine("rendering", "adult")).toBeNull();
   for (const line of [JOB_QUEUE_COPY.max_hold.adult, JOB_QUEUE_COPY.max_hold.child, phaseLabel(running, "adult")]) expect(line).not.toMatch(/\b(RAM|memory|room|GB|gigabyte)/i);

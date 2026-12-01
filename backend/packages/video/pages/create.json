@@ -173,6 +173,21 @@
                       }
                     }
                   ],
+                  "waiting_actions": [
+                    {
+                      "label": "Stop",
+                      "icon": "square",
+                      "action": {
+                        "call": {
+                          "target": "/api/plugins/video/actions/cancel",
+                          "method": "POST",
+                          "args": {
+                            "id": "{id}"
+                          }
+                        }
+                      }
+                    }
+                  ],
                   "error_message": "error_message",
                   "error_actions": [
                     {

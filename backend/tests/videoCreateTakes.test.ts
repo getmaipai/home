@@ -12,7 +12,7 @@ import { __setAgeCheckRunnerForTests } from "@/lib/pictures/ageCheck";
 import { __resetVideoAdapterCacheForTests } from "@/lib/videos/adapters";
 import { installFakeVideoStack, type FakeVideoStack } from "./videoFixture";
 import { __setVideoStatusForTests, readyVideoStatusForTests } from "@/lib/videos/ready";
-import { capChips, videoEngineLine, videoTimeLine, VIDEO_TIME_WORDS } from "@/lib/media/videoCreateApp";
+import { capChips, waitingTimes, videoEngineLine, videoTimeLine, VIDEO_TIME_WORDS } from "@/lib/media/videoCreateApp";
 import { maxSecondsFor } from "@/lib/videos/quality";
 import { readMakeBody } from "@/lib/videos/make";
 import type { PersonRow } from "@/types";
@@ -247,5 +247,16 @@ describe("Length", () => {
     expect(Math.max(...values)).toBe(longest);
     expect(values[0]).toBe(5);
     for (const o of options.filter((o) => o.label.endsWith("made in parts"))) expect(o.value % longest).toBe(0);
+  });
+});
+
+describe("the on-page status in the hero", () => {
+  test("elapsed time always, time left only once past a few percent, and never the word job", () => {
+    const t0 = 1_000_000;
+    expect(waitingTimes(t0, 0, t0 + 20_000)).toBe("20 s so far");
+    expect(waitingTimes(t0, 3, t0 + 20_000)).toBe("20 s so far");
+    expect(waitingTimes(t0, 25, t0 + 60_000)).toBe("1 min 00 s so far, about 3 min left");
+    expect(waitingTimes(t0, 75, t0 + 90_000)).toBe("1 min 30 s so far, under a minute left");
+    expect(waitingTimes(undefined, 50)).toBeNull();
   });
 });
