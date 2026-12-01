@@ -140,7 +140,7 @@ Name the film stock look in words, such as “shot on 35mm, overcast, muted colo
 ${FILM_CRAFT_RULES}
 ${FILM_MOTION_RULES}
 Set transition only on a shot that follows a jump in time (dissolve, or fade in a cinema type); leave it out for a straight cut.
-For every shot, include sound as one positive sentence describing the place's ambient bed and at most two distinct sound events. Include location as the exact name of a place cast entry. Keep the light sentence for a location word for word across its shots. For dialogue scenes, keep camera_side on A or B consistently and use screen_dir as left, right or facing; a reverse shot swaps facing.
+For every shot, include sound as one positive sentence describing the place's ambient bed and at most two distinct sound events, in positive words only: never write no, not, without, never or avoid in it (the video maker removes any sentence with those words). Include location as the exact name of a place cast entry. Keep the light sentence for a location word for word across its shots. For dialogue scenes, keep camera_side on A or B consistently and use screen_dir as left, right or facing; a reverse shot swaps facing.
 When target_seconds is present, choose the shot count and every shot's seconds to fit it. Title and credits take about 7 seconds together and are not counted in the shots; Home sets each shot's final seconds to fit. When no length was asked, make 4 to 8 shots of 5 to 7 seconds.
 Use these named shot types and describe them: wide establishing; medium with the character facing the camera and the creature behind the shoulder; extreme close-up of detail; face close-up with the background stretching (dolly zoom); wide retreat; reaction shot; calm closing wide.
 Every cast entry has exactly four fields: name, kind, locked and reveal_last (true or false, false when nothing is hidden). If the person wants something kept hidden until the end (for example writing, a logo or the front of a product), set reveal_last true on that cast entry, build the earlier shots around the process, the place and the people, and do not name it, describe it or show it until the last shot. Never put its name or its writing in the title, the summary or the credits.
@@ -233,7 +233,7 @@ export async function planFilm(input: PlanFilmInput, complete: PlannerCompleter 
 
 async function planFilmUnheld(input: PlanFilmInput, complete: PlannerCompleter): Promise<PlanFilmResult> {
   const schema = input.faceless ? facelessFilmPlanSchema : filmPlanSchema;
-  const options: LlmCompleteOptions = { temperature: 0.4, max_tokens: 2400, timeoutMs: PLAN_TIMEOUT_MS, dropReasoning: true, response_format: input.faceless ? FACELESS_FILM_PLAN_RESPONSE_FORMAT : FILM_PLAN_RESPONSE_FORMAT };
+  const options: LlmCompleteOptions = { temperature: 0.4, max_tokens: 4096, timeoutMs: PLAN_TIMEOUT_MS, dropReasoning: true, response_format: input.faceless ? FACELESS_FILM_PLAN_RESPONSE_FORMAT : FILM_PLAN_RESPONSE_FORMAT };
   try {
     const fits = input.targetSeconds !== undefined && !input.faceless;
     let errors: string | undefined;

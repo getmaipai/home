@@ -109,7 +109,7 @@ export interface RunGenerateVideoInput {
   /** This clip is another take of that video job (the film repair): it is marked as a retake, so the clip check neither retakes it again nor loses the first. */
   retakeOf?: string;
   /** A film shot (films/engines.ts): the shot's look paragraph and spoken line, sent to the generic door as `operation: clip_film_shot` (VF-ROUTE-01 follow-up). */
-  filmShot?: { look?: string; dialogue?: Array<{ speaker: string; text: string }> };
+  filmShot?: { look?: string; sound?: string; dialogue?: Array<{ speaker: string; text: string }> };
 }
 
 function failed(callId: string, args: Record<string, unknown>, code: string, kind: "unavailable" | "errored" | "bad_arguments", detail?: string): ToolExecutionOutcome {

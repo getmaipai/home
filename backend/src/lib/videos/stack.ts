@@ -155,7 +155,7 @@ export interface VideoBody {
   /** Whether the old door may start from the identity picture as a plain start picture (the Stack reported it can), for a clip the generic door cannot take. */
   identity_legacy_start?: boolean;
   /** VF-ROUTE-01 follow-up: this clip is a film shot. The generic door sends `operation: clip_film_shot` with the shot's look paragraph and spoken line; the Stack, never Home, picks the recipe (full HD at Max when this computer can hold it, else the next one down), so there is no size. `take_of` is the Stack job id of the first take when this is another take of the shot. The old door never sees any of it. */
-  film_shot?: { look?: string; dialogue?: Array<{ speaker: string; text: string }>; take_of?: string };
+  film_shot?: { look?: string; sound?: string; dialogue?: Array<{ speaker: string; text: string }>; take_of?: string };
   /** VF-ROUTE-DERIVE-01: `image` is the first picture Home derived after the Stack's `needs_start_picture`; the resend says so (intent `derived_start`). */
   derived_start?: boolean;
   /** VF-TAKES-01: this clip is another take of the first take's Stack job (same route and recipe, a new seed). Sent only to the generic door, never the old one. */

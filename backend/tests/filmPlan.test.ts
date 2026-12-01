@@ -238,3 +238,13 @@ describe("FILM-REAL-06 a place photo serves every shot of that place", () => {
     expect(bound.shots.map((shot) => shot.still.startsWith("Factory floor: "))).toEqual([true, true, true, false]);
   });
 });
+
+describe("scene sound reaches the engine (film craft item 4)", () => {
+  test("the planner is told to word sound positively, and gets room for it", async () => {
+    expect(FILM_PLAN_PROMPT).toMatch(/sound as one positive sentence[^\n]*never write no, not, without, never or avoid in it/);
+    let seen: number | undefined;
+    __setFilmPlanCompleterForTests(async (_messages, options) => { seen = options?.max_tokens; return { ok: true, text: JSON.stringify(goodPlan) }; });
+    await planFilm({ idea: "A crossing" });
+    expect(seen).toBeGreaterThanOrEqual(4000);
+  });
+});

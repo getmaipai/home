@@ -54,7 +54,7 @@ describe("film engine entry", () => {
       image = installFakeImageStack(); video = installFakeVideoStack(); __setVideoStatusForTests(readyVideoStatusForTests({ ltx25: "ready", ltx25Picture: true })); music = installFakeMusicStack(); edit = installFakeEditStack();
       __setAgeCheckRunnerForTests(async (images) => images.map(() => ({ ok: true as const, verdict: { people_count: 0, apparent_min_age_estimate: null, label: "none" as const, is_nude_or_sexual: false, confidence: 1 } })));
       __setKeyframesForTests(async () => [new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), new Uint8Array([0xff, 0xd8, 0xff, 0xe0])]);
-      const shots = [1, 2, 3].map((n) => ({ id: `shot-${n}`, subject_ids: [], framing: "wide", still: `Willow in a blue coat, shot ${n}.`, motion: "The tide rolls gently.", seconds: 5, ...(n === 2 ? { line: "Please put the blue mug back." } : {}) }));
+      const shots = [1, 2, 3].map((n) => ({ id: `shot-${n}`, subject_ids: [], framing: "wide", still: `Willow in a blue coat, shot ${n}.`, motion: "The tide rolls gently.", seconds: 5, ...(n === 2 ? { line: "Please put the blue mug back." } : {}), ...(n !== 3 ? { sound: `Steady surf and gulls, a screen door bangs once, shot ${n}.` } : {}) }));
       __setFilmPlanCompleterForTests(async () => ({ ok: true, text: JSON.stringify({ ...plan, shots }) }));
       const actor = person("person-filmowner");
       const result = await makeFilm({ actor, idea: "A quiet crossing", signal: new AbortController().signal });
@@ -64,6 +64,9 @@ describe("film engine entry", () => {
       expect(filmShots.map((request) => request.look)).toEqual([1, 2, 3].map((n) => `Willow in a blue coat, shot ${n}.`));
       expect(filmShots[1]!.dialogue).toEqual([{ speaker: "Willow", text: "Please put the blue mug back." }]);
       expect("dialogue" in filmShots[0]!).toBe(false);
+      // Item 4: a shot's sound sentence rides to the Stack as `sound`; a shot without one sends none (the pack's line stays).
+      expect(filmShots.map((request) => request.sound)).toEqual([1, 2].map((n) => `Steady surf and gulls, a screen door bangs once, shot ${n}.`).concat([undefined as unknown as string]));
+      expect("sound" in filmShots[2]!).toBe(false);
       for (const request of filmShots) { expect("size" in request).toBe(false); expect(String(request.start_picture)).toMatch(/^data:image\/png;base64,/); expect(request.level).toBe("standard"); }
     } finally { delete process.env.MAIPAI_TEST_DOOR; }
   });
