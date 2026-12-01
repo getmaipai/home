@@ -1,4 +1,4 @@
-// ROUTER-SHIP-01: arm C (ROUTER-BUILD-02) is the shipped search head. These tests pin what was shipped:
+// ROUTER-SHIP-01: the history head (v3) (ROUTER-BUILD-02) is the shipped search head. These tests pin what was shipped:
 // the pin names the C bytes, the manifest carries C's tuned threshold, the shipped scorer applies it, and
 // the guards that decide who may be scored or rescued are untouched by the swap.
 import { describe, expect, test } from "bun:test";
@@ -11,13 +11,13 @@ import { searchAssistEligibility, cappedSearchAssistMode, MINOR_RESCUE_ENABLED, 
 const path = new URL("../src/lib/searchAssist/__fixtures__/weights-shipped.json", import.meta.url).pathname;
 const bytes = readFileSync(path);
 const manifest = parseSearchAssistManifest(JSON.parse(bytes.toString("utf8")));
-const C_SHA = "e97cb1e97d2f9b200ad033749fdcf2d47d148b0408d4ab5f1a4d89854b213468";
+const C_SHA = "0692de894af9090f0f1313298ded02d11536efc0a591e0b8c83d490779e1390b";
 
-describe("shipped search head is arm C", () => {
-  test("the pin and the shipped weights bytes are arm C's frozen sha256", () => {
+describe("shipped search head is the history head (v3)", () => {
+  test("the pin and the shipped weights bytes are the history head (v3)'s frozen sha256", () => {
     expect(SEARCH_ASSIST_PIN?.sha256).toBe(C_SHA);
     expect(createHash("sha256").update(bytes).digest("hex")).toBe(C_SHA);
-    expect(SEARCH_ASSIST_PIN?.url).toContain("search-assist-weights-v2");
+    expect(SEARCH_ASSIST_PIN?.url).toContain("search-assist-weights-v3");
   });
 
   test("C's weights load: 768-dim nomic concat head over three classes", () => {
