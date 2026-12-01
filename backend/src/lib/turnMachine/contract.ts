@@ -228,6 +228,8 @@ export interface TurnState {
   searchAssistPromise?: Promise<import("@/wire").SearchAssistStats>;
   /** Deterministic rule markers fired by the model node and retained with the turn. */
   ruleHits?: string[];
+  /** Rule 1: the commands node matched one of the closed whole-message search commands. */
+  explicitSearch?: boolean;
   /** RECENCY-02: the weather detector's record. */
   weatherAssist?: import("@/wire").SearchAssistStats;
   weatherAssistPromise?: Promise<import("@/wire").SearchAssistStats>;

@@ -56,6 +56,7 @@ import type { StreamGate } from "./outputGate";
 import { pictureFailureWords, picturesNotReadNote } from "@/lib/chatImageNote";
 import type { ChatImagePart } from "@/wire";
 import { turnAgeBand } from "../speaker";
+import { webSideOff } from "@/lib/retrieval/sourceMode";
 import { searchAssistEligibility, MINOR_RESCUE_ENABLED } from "@/lib/searchAssist/eligible";
 import { bumpSearchAssistCounter } from "@/lib/searchAssist/counters";
 import { minorSearchGate } from "@/lib/searchAssist/minorGate";
@@ -787,10 +788,14 @@ async function runWatchedQueryWriter(messages: LlmMessage[], signal: AbortSignal
  * false`) carries its own code/message into the builder row exactly
  * like every other generation failure in this file does - never
  * silently folded into an ordinary required_miss. */
-async function recoveredMissingCall(state: TurnState, messages: LlmMessage[], utterance: string, otherCalls: readonly ToolCall[], reasoning: string | undefined, signal: AbortSignal): Promise<{ outcome: NodeOutcome; output: ModelOutput }> {
+async function recoveredMissingCall(state: TurnState, messages: LlmMessage[], utterance: string, otherCalls: readonly ToolCall[], reasoning: string | undefined, signal: AbortSignal, rawFallback = true): Promise<{ outcome: NodeOutcome; output: ModelOutput }> {
   const written = await runQueryWriter(messages, signal, state.modelId, state.budget.deadlines_ms);
-  if (!written.ok) return builderFallbackOutput(utterance, otherCalls, reasoning, written.code, written.message);
-  if (written.expression === null) return builderFallbackOutput(utterance, otherCalls, reasoning);
+  if (!written.ok) return rawFallback
+    ? builderFallbackOutput(utterance, otherCalls, reasoning, written.code, written.message)
+    : { outcome: { ok: false, code: written.code, message: written.message }, output: { kind: "text", text: "", thinking: false, reasoning } };
+  if (written.expression === null) return rawFallback
+    ? builderFallbackOutput(utterance, otherCalls, reasoning)
+    : { outcome: { ok: true, required_miss: true }, output: { kind: "text", text: "", thinking: false, reasoning } };
   const queryWriterCall: ToolCall = { tool: "websearch", args: { expression: written.expression }, id: "query-writer" };
   return { outcome: { ok: true, required_miss: true }, output: { kind: "tool_calls", calls: [...otherCalls, queryWriterCall], reasoning, queryWriterUsed: true } };
 }
@@ -985,7 +990,7 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
   // THIN-7C: a bare turn and a continuation offer no tool, ever.
   const toolsAllowed = input.toolsAllowed && !noToolsTurn(state);
   // RESEARCH-TIER-01: a Thinking or Max turn that may take more than one tool round.
-  const researching = isResearchStyle(state.answerStyle, state.budget);
+  const researching = !state.explicitSearch && isResearchStyle(state.answerStyle, state.budget);
   // RESEARCH-PIPELINE-01: the question the stages work on (an answer to our clarifying question reads as the original question).
   const rq = researching ? researchQuestion(state.messages, input.utterance) : input.utterance;
   const continuing = researching && state.outcomes.length > 0 && toolsAllowed && !input.retry;
@@ -1295,6 +1300,31 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
   if (firstRoundMessages) messages = firstRoundMessages;
   if (input.notAvailable && !isPhrasingRound) messages = withResearchNote(messages, NOT_AVAILABLE_NOTE);
   if (!isPhrasingRound) state.lastTools = tools;
+
+  // RULES.md rule 1: an exact whole-message command goes through the
+  // query writer and then the ordinary policy node, just like a model
+  // proposal. The query writer sees the same window, so it can resolve
+  // "it" from the preceding exchange. A turn that cannot search goes
+  // to the model with websearch withheld and an honesty instruction.
+  if (state.explicitSearch && !isPhrasingRound && !input.retry && !continuing && state.outcomes.length === 0) {
+    const band = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
+    const mayExplicitlySearch = !state.bare && !state.ephemeral && !state.temporary && !state.crisis && !state.safety.flagged && !state.promptLimit && !webSideOff(band, false) && tools.some((tool) => tool.id === "websearch");
+    if (mayExplicitlySearch) {
+      const recovered = await recoveredMissingCall(state, messages, input.utterance, [], undefined, signal, false);
+      if (recovered.output.kind === "tool_calls" && recovered.output.queryWriterUsed) {
+        state.streamGate?.reset();
+        return recovered;
+      }
+    }
+    const noLookupInstruction: LlmMessage = {
+      role: "user",
+      content: "You were asked to search, but no web lookup happened. Answer from what you know if useful, and say in your own words that you could not look it up. Do not claim you searched or confirmed anything.",
+    };
+    messages = [...messages, noLookupInstruction];
+    tools = tools.filter((tool) => tool.id !== "websearch");
+    tool_choice = tools.length > 0 ? "auto" : undefined;
+    state.lastTools = tools;
+  }
 
   // STREAM-NEXT-01 (b): the gate settles at exactly one of this
   // function's own exit points, decided by THAT exit's own final

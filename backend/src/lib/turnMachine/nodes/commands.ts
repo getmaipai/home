@@ -44,6 +44,16 @@ export type CommandsOutput =
 const ALARM_UNKNOWN_SPEAKER = "I can't set an alarm because I can't tell who is asking. Ask me in the app, where you're signed in.";
 const ALARM_FAILED = "I couldn't set that alarm. Please try again.";
 
+// rule: search.explicit (docs/design/RULES.md rule 1)
+const EXPLICIT_SEARCH_COMMANDS = ["search it", "search that", "search for it", "look it up", "look that up", "google it"] as const;
+
+/** Rule 1's exact command set: case, outside whitespace and trailing punctuation only. */
+function isExplicitSearchCommand(text: string): boolean {
+  // rule: search.explicit (docs/design/RULES.md rule 1)
+  const normalized = text.trim().toLowerCase().replace(/[.!?,;:]+$/g, "").trim();
+  return (EXPLICIT_SEARCH_COMMANDS as readonly string[]).includes(normalized);
+}
+
 /** The structured action for one of timer's alarm patterns, or for remind's two reminder patterns; null for a plain timer or reminder. */
 function alarmPatternAction(id: string, pattern: string): string | null {
   if (id === "timer") {
@@ -134,6 +144,13 @@ export const commandsNode: Node<CommandsInput, CommandsOutput> = async (state, i
   // opener, as on the old path (`inCrisis` skips the route). The
   // conversation is never blocked: the model still answers.
   if (state.crisis) return { outcome: { ok: true }, output: { matched: false } };
+
+  // RULES.md rule 1: only this closed, whole-message set opts in to a
+  // deterministic search request. Open wording stays with the model.
+  if (isExplicitSearchCommand(input.utterance)) {
+    state.explicitSearch = true;
+    state.ruleHits = [...(state.ruleHits ?? []), "search.explicit"];
+  }
 
   for (const { id, manifest } of loadAllManifests()) {
     if (manifest.routing?.always_offer) continue;
