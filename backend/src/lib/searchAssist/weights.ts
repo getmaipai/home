@@ -56,13 +56,13 @@ export interface WeightsPin {
   sha256: string;
 }
 
-/** The released asset (search-assist-weights-v2, arm C of ROUTER-BUILD-02,
+/** The released asset (search-assist-weights-v3, history head; v2 was arm C of ROUTER-BUILD-02,
  * shipped by ROUTER-SHIP-01; v1 was arm A). Jesse publishes the release. Without a
  * pin the loader reports weights_missing and the shadow log carries off_reason. */
 export const SEARCH_ASSIST_PIN: WeightsPin | null = {
-  file: "search-assist-weights-v2.json",
-  url: "https://github.com/getmaipai/home/releases/download/search-assist-weights-v2/search-assist-weights-v2.json",
-  sha256: "e97cb1e97d2f9b200ad033749fdcf2d47d148b0408d4ab5f1a4d89854b213468",
+  file: "search-assist-weights-v3.json",
+  url: "https://github.com/getmaipai/home/releases/download/search-assist-weights-v3/search-assist-weights-v3.json",
+  sha256: "0692de894af9090f0f1313298ded02d11536efc0a591e0b8c83d490779e1390b",
 };
 
 export interface ExpectedEmbed {
