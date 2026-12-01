@@ -13,6 +13,8 @@ export const stackLookSheetEnabled = (): boolean => process.env.MAIPAI_LOOK_SHEE
 export const LOOK_SHEET_BLOCKED_LINE = "The look sheet could not be made. Try again in a moment.";
 /** The most reference pictures sent to the Stack for one sheet. */
 export const STACK_SHEET_MAX_REFERENCES = 4;
+/** How many more times a sheet that failed on the Stack is asked for. */
+export const SHEET_RETRIES = 2;
 
 export interface StackLookTools {
   /** The catalog lists `character_sheet` as available for this list and its request fields include `compose`. */
@@ -59,7 +61,9 @@ export async function makeStackLookSheet(pictures: ReadonlyArray<{ bytes: Uint8A
   if (!references.length) throw new Error(LOOK_SHEET_BLOCKED_LINE);
   const description = ctx.look.trim().slice(0, 400);
   const body: StackMakeSheetRequest = { job: "character_sheet", audience: ctx.adultOnly ? "adult" : "minor", references, kind: ctx.kind === "place" ? "place" : "object", level: "standard", compose: true, ...(description ? { description } : {}) };
-  const made = await t.make(body);  // the Stack makes the views in the background; this returns when the sheet is done (it can take minutes on a shared GPU)
+  // The Stack makes the views in the background; this returns when the sheet is done (minutes on a shared GPU). A panel the computer was too busy for fails the sheet: ask again, twice at most.
+  let made = await t.make(body);
+  for (let again = 0; again < SHEET_RETRIES && !made.ok && (made as { retryable?: boolean }).retryable; again++) made = await t.make(body);
   if (!made.ok) throw new Error(made.refusal.line || LOOK_SHEET_BLOCKED_LINE);
   if (!made.done || !made.composed) throw new Error(LOOK_SHEET_BLOCKED_LINE);
   const png = await t.fetch(made.composed);

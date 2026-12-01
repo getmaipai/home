@@ -129,6 +129,17 @@ describe("makeStackLookSheet", () => {
     expect(bodies[0]).toMatchObject({ audience: "minor", description: "A hall" });
     expect(sheet.description).toBe("A hall");
   });
+
+  test("a sheet the Stack failed on (the computer was too busy) is asked for again, at most twice more", async () => {
+    const { row: sage } = await owner();
+    let calls = 0;
+    __setStackLookToolsForTests(fake({ make: async () => { calls += 1; return calls < 3 ? { ok: false, retryable: true, refusal: { code: "not_available", line: "busy" } } as never : { ok: true, done: true, composed: "/v1/images/edits/abc", files: [], notes: [] }; } }));
+    const pictures = [{ bytes: await solid(10, 20, 30), mediaType: "image/png" }];
+    await makeStackLookSheet(pictures, { actor: sage, adultOnly: false, kind: "place", look: "A hall", subjectId: "s2" });
+    expect(calls).toBe(3);
+    calls = -10;
+    await expect(makeStackLookSheet(pictures, { actor: sage, adultOnly: false, kind: "place", look: "A hall", subjectId: "s3" })).rejects.toThrow("busy");
+  });
 });
 
 describe("the Stack's background sheet job (SHEET-ASYNC-01)", () => {
