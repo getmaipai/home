@@ -1,3 +1,4 @@
+import { stackFeatureContext } from "@/lib/stack/feature";
 import "@/lib/addedModels";
 import { libraryRoutes } from "@/routes/library";
 import { transcriptRoutes } from "@/routes/transcripts";
@@ -167,6 +168,7 @@ app.use("*", hostCheck);
 app.use("*", slowRequestMiddleware);
 // ADULT-LOCK-02: the unlock proof header and session key of this request, for every producer of an adult-only item (lib/adultLock.ts).
 app.use("/api/*", adultLockContext);
+app.use("/api/*", stackFeatureContext);
 
 // Session F, step 2: real sidecar reporting, per the wave-2 contract
 // ("F to E: health, repairs, updates..."). gpu/disk/last_backup/
