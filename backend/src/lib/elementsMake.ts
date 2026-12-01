@@ -13,8 +13,17 @@ export const ELEMENT_WORDS_MAX = 600;
 export function elementPrompt(kind: SubjectKind, words: string, band: "adult" | "teen" | "child"): string {
   const text = words.trim();
   if (kind === "character") return characterFacesForBand(text, band);
-  if (kind === "place") return `An establishing view of ${text}, no people in the picture, the same place across four takes.`;
-  return `${text}, shown alone and centered on a plain simple background, the same object across four takes.`;
+  if (kind === "place") return `An establishing view of ${text}, no people in the picture, one single photograph.`;
+  return `${text}, shown alone and centered on a plain simple background, one single picture.`;
+}
+
+/** The person's own words back out of a prompt `elementPrompt` wrote, so a saved element's look is those words and not the scaffolding around them. Any other prompt is returned as it is. */
+export function elementWordsOf(prompt: string): string {
+  const text = prompt.trim();
+  const found = /^Create a head-and-shoulders portrait of (.+?), centered, facing forward, on a plain simple background\./s.exec(text)
+    ?? /^An establishing view of (.+?), no people in the picture, one single photograph\./s.exec(text)
+    ?? /^(.+?), shown alone and centered on a plain simple background, one single picture\./s.exec(text);
+  return found?.[1]?.trim() || text;
 }
 
 export type MakeElementResult = { ok: true; ids: string[]; notice: string | null } | { ok: false; status: number; error: string; code?: string };

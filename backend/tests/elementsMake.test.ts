@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from "bun:test";
-import { elementPrompt, makeElementFromWords } from "@/lib/elementsMake";
+import { elementPrompt, elementWordsOf, makeElementFromWords } from "@/lib/elementsMake";
 import { owner } from "./support/testAuth";
 import { resetDb } from "./reset-db";
 
@@ -24,4 +24,13 @@ test("words that are too short or too long are refused in plain words before any
     expect(made).toMatchObject({ ok: false, status: 422, code: "bad_arguments" });
     if (!made.ok) expect(made.error).toBe("Describe it in 3 to 600 characters, then try again.");
   }
+});
+
+test("the words come back out of every element prompt, and no prompt asks for four takes in one picture", () => {
+  for (const kind of ["character", "place", "prop"] as const) {
+    const prompt = elementPrompt(kind, "a blue fox, round glasses", "adult");
+    expect(prompt).not.toContain("four");
+    expect(elementWordsOf(prompt)).toBe("a blue fox, round glasses");
+  }
+  expect(elementWordsOf("a plain prompt")).toBe("a plain prompt");
 });

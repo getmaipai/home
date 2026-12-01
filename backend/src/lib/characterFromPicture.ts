@@ -1,6 +1,7 @@
 // SAVE-CHARACTER-01: "Save as a character" for a finished picture in the Library. One subject of kind character, the picture is its first reference, and the look capture
 // (castLook.ts, the one sheet builder) starts in the background. Nothing here widens access: the subject's own audience mark comes from the picture it holds (the
 // subject helpers read it from the reference's provenance), the lock and the age ceiling are checked on the picture first, and a minor only ever saves their own pictures.
+import { elementWordsOf } from "@/lib/elementsMake";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { attachments, pictureJobs } from "@/db/schema";
@@ -45,7 +46,7 @@ function pictureLook(provenance: string, ownerPersonId: string, name: string): s
     const jobId = typeof data.job === "string" ? data.job.trim() : "";
     if (!jobId) return name;
     const prompt = db.select({ prompt: pictureJobs.prompt }).from(pictureJobs).where(and(eq(pictureJobs.id, jobId), eq(pictureJobs.personId, ownerPersonId))).get()?.prompt.trim() ?? "";
-    return prompt ? prompt.slice(0, 300).trim() : name;
+    return prompt ? elementWordsOf(prompt).slice(0, 300).trim() : name;
   } catch { return name; }
 }
 

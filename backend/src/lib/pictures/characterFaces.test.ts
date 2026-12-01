@@ -6,7 +6,7 @@ describe("character face words", () => {
     const prompt = characterFacesPrompt("a blue fox with round glasses");
     expect(prompt).toContain("head-and-shoulders portrait");
     expect(prompt).toContain("plain simple background");
-    expect(prompt).toContain("four portrait takes");
+    expect(prompt).not.toContain("four");
     expect(prompt).toContain("a blue fox with round glasses");
   });
 
