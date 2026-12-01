@@ -189,6 +189,10 @@ const NAMED_TYPES: ReadonlyArray<readonly [string, RegExp]> = [
   ["tv-cartoon", /\b(tv cartoon|cartoon (episode|short|show|series)|saturday[- ]morning cartoon|animated (series|episode))\b/i],
   ["nature-film", /\b(nature (film|documentary|doc)|wildlife (film|documentary)|documentary about (animals|wildlife|birds))\b/i],
 ];
+/** What a named type's shots must carry, said next to the data where a small model reads it (the system prompt alone left a talking head with no speech). */
+const TYPE_REQUIRED: Record<string, string> = {
+  "talking-head": "Every shot has a line: the creator's spoken sentence, 8 words or fewer, in the line field. Every shot's still begins with the creator's exact cast name. One person only.",
+};
 export function explicitFilmType(idea: string): string | null {
   for (const [id, pattern] of NAMED_TYPES) if (pattern.test(idea) && getFilmTypeProfile(id)) return id;
   return null;
@@ -197,7 +201,7 @@ export function explicitFilmType(idea: string): string | null {
 function planMessages(input: PlanFilmInput, errors?: string): LlmMessage[] {
   return [
     { role: "system", content: (input.faceless ? FACELESS_FILM_PLAN_PROMPT : FILM_PLAN_PROMPT) + (errors ? `\nRepair the plan to satisfy these validation errors: ${errors}` : "") },
-    { role: "user", content: JSON.stringify({ idea: input.idea, ...(!input.faceless && explicitFilmType(input.idea) ? { film_type: explicitFilmType(input.idea) } : {}), requested_shots: input.shots ?? (input.targetSeconds !== undefined && !input.faceless ? shotsFor(input.targetSeconds) : undefined), target_seconds: input.targetSeconds, look: input.look, cast_hints: input.castHints, ...(input.arc && arcPlannerData(input.arc) ? { story_arc: arcPlannerData(input.arc) } : {}), ...(templatePlannerData(input.template) ? { template: templatePlannerData(input.template) } : {}) }) },
+    { role: "user", content: JSON.stringify({ idea: input.idea, ...(!input.faceless && explicitFilmType(input.idea) ? { film_type: explicitFilmType(input.idea), ...(TYPE_REQUIRED[explicitFilmType(input.idea)!] ? { required_for_this_type: TYPE_REQUIRED[explicitFilmType(input.idea)!] } : {}) } : {}), requested_shots: input.shots ?? (input.targetSeconds !== undefined && !input.faceless ? shotsFor(input.targetSeconds) : undefined), target_seconds: input.targetSeconds, look: input.look, cast_hints: input.castHints, ...(input.arc && arcPlannerData(input.arc) ? { story_arc: arcPlannerData(input.arc) } : {}), ...(templatePlannerData(input.template) ? { template: templatePlannerData(input.template) } : {}) }) },
   ];
 }
 
@@ -278,7 +282,7 @@ async function planFilmUnheld(input: PlanFilmInput, complete: PlannerCompleter):
       if (!input.faceless) {
         const named = explicitFilmType(input.idea);
         const lint = planLint(named ? { ...parsed.data, preset: named } : parsed.data, input.idea);
-        if (lint.blocking.length && attempt < limit - 1) { errors = lint.blocking.join('; '); continue; }
+        if (lint.blocking.length && attempt < Math.max(limit, 3) - 1) { errors = lint.blocking.join('; '); limit = Math.max(limit, 3); continue; }
         if (lint.notes.length) console.log(`[film] plan notes: ${lint.notes.join(' | ')}`);
       }
       let plan = parsed.data;

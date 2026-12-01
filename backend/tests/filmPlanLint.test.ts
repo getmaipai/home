@@ -127,3 +127,16 @@ describe("a hidden reveal is kept only when the brief asks for one", () => {
     expect(clearUnaskedReveals(withReveal(), "A mug ad. Reveal the writing only at the end.").cast.some((m) => m.reveal_last === true)).toBe(true);
   });
 });
+
+describe("a named talking head is told, next to the data, what its shots must carry", () => {
+  test("the planner request carries the type's required fields, and a blocking lint gets a third try", async () => {
+    const sent: string[] = [];
+    let calls = 0;
+    __setFilmPlanCompleterForTests(async (messages) => { calls++; sent.push(messages[1]!.content); return { ok: true, text: JSON.stringify(calls < 3 ? plan("talking-head", [{}, {}, {}]) : plan("talking-head", [{ line: "It grinds fast." }, { line: "It is loud." }, { line: "Buy it." }])) }; });
+    const result = await planFilm({ idea: "A creator looks into the camera and reviews a coffee grinder in three short sentences" });
+    expect(sent[0]).toContain("required_for_this_type");
+    expect(sent[0]).toMatch(/every shot has a line/i);
+    expect(calls).toBe(3);
+    expect(result.ok).toBe(true);
+  });
+});
