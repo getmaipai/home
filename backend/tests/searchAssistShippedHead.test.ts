@@ -27,8 +27,8 @@ describe("shipped search head is the history head (v3)", () => {
     expect(manifest.coef[0]).toHaveLength(1536);
   });
 
-  test("C's tuned threshold 0.604421 is the one recorded and applied", () => {
-    expect(manifest.thresholds.websearch).toEqual({ class: "recency", value: 0.604421 });
+  test("the history head's held-out threshold 0.484403 is the one recorded and applied", () => {
+    expect(manifest.thresholds.websearch).toEqual({ class: "recency", value: 0.484403 });
     const width = manifest.coef[0]!.length;
     const dir = manifest.coef[manifest.classes.indexOf("recency")]!.map((v) => (v >= 0 ? 1 : -1));
     // Scale the input until the recency probability sits between C's bar and A's old bar.
