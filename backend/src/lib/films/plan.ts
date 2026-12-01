@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { completeBackground, type LlmCompleteOptions, type LlmMessage } from "@/lib/llm";
 import { FILM_LOOK_PRESETS, filmOverhead, LETTERBOX_RATIOS, SEAM_SECONDS, titleCardText } from "@/lib/videos/editPlan";
-import { applyAssemblyPolicy, blendedSeams } from "@/lib/films/assemblyPolicy";
+import { applyAssemblyPolicy, assemblyFor, blendedSeams, transitionAllowed } from "@/lib/films/assemblyPolicy";
 import { cutRhythm } from "@/lib/films/cutRhythm";
-import { shotText } from "@/lib/films/lines";
+import { shotLines, shotText } from "@/lib/films/lines";
 import { ARC_PLANNER_RULES, arcPlannerData, type ArcAnswers } from "@/lib/films/arc";
 import { templatePlannerData } from "@/lib/films/templates";
 import { getFilmTypeProfile, getReelFormat, listFilmTypeProfiles, listReelFormats } from "@/lib/films/reelFormats";
@@ -24,13 +24,17 @@ const transitionKinds = ["cut", "fade", "dissolve", "speckle", "wipeleft", "wipe
 const PLAN_TIMEOUT_MS = 240_000;
 const SHOT_FLOOR = 3, SHOT_CEILING = 10;
 export const FILM_CRAFT_RULES = `For every shot, write the still text in this order: shot size and lens, subject and action, then light. Name the lens and focus, such as “35mm lens, shallow depth of field” or “wide lens, deep focus”; a rack focus is a camera move.
-Each shot's motion text describes exactly one camera move, with speed and duration, such as “slow push in over 4 seconds”.
+Each shot's motion text describes exactly one camera move, such as “slow push in”.
 Describe light with its source, side, color temperature and contrast, such as “low sun from camera left, warm 3200K, soft shadows”.
 Every shot has movement. For a still subject, create a living still: name what moves in the scene and what stays steady. For outdoor shots, name wind and weather in the still or motion text, such as “a steady sea breeze lifts her scarf” or “still air, thin mist”.
 Match pace to tone: calm or premium films hold shots for 6 to 7 seconds with slow moves; urgent films use 3 to 4 second shots with faster moves.
 Build a reveal by hiding then showing: open tight on a detail or with the subject partly hidden, then widen.
 Make the first shot work as a single picture, with a strong composition and one clear subject.
 For a calm or premium tone, use one clear subject, a limited palette and plenty of empty space in the frame.`;
+/** FILM-CRAFT B1.4 to B1.6: a second block (own cap, tested) so the first stays short. The still carries the look; the motion text says what changes. */
+export const FILM_MOTION_RULES = `The still already carries the look, so motion text says only what changes: the one camera move, the one action with its pace, what the air does, and how the frame looks when the move ends. The move finishes a second before the clip does, so the cut lands on a settled frame. Action verbs carry speed (“strides”, “snatches”). Write behavior, not emotion (“she looks down and turns the key over”, not “she is sad”).
+Give each shot at most one air element (steam, dust in a light beam, a curtain, smoke, breath, wind) and one background element (a passerby, traffic, leaves, a flickering screen); skip both when the chosen film type has air_and_background false.
+Eyes: into the lens for talk-to-camera types; at each other in drama and interviews; away from the lens in phone capture and doorbell footage. An on-camera line is 8 words or fewer in a close or medium close shot; move a longer line to a narrator over a cutaway, and cut to a listener's reaction after a key line. A shot has the seconds its words need, 0.4 seconds a word.`;
 const filmPlanShotBase = {
   framing: z.string().min(1),
   still: z.string().min(1).max(600),
@@ -134,6 +138,8 @@ Repeat the locked description of every character in every shot's still text, inc
 Name the art style the person asked for (for example cartoon, photoreal, claymation) in every shot's still text and motion text, and repeat it in each locked description.
 Name the film stock look in words, such as “shot on 35mm, overcast, muted colours, heavy grain”, not a colour grade.
 ${FILM_CRAFT_RULES}
+${FILM_MOTION_RULES}
+Set transition only on a shot that follows a jump in time (dissolve, or fade in a cinema type); leave it out for a straight cut.
 For every shot, include sound as one positive sentence describing the place's ambient bed and at most two distinct sound events. Include location as the exact name of a place cast entry. Keep the light sentence for a location word for word across its shots. For dialogue scenes, keep camera_side on A or B consistently and use screen_dir as left, right or facing; a reverse shot swaps facing.
 When target_seconds is present, choose the shot count and every shot's seconds to fit it. Title and credits take about 7 seconds together and are not counted in the shots; Home sets each shot's final seconds to fit. When no length was asked, make 4 to 8 shots of 5 to 7 seconds.
 Use these named shot types and describe them: wide establishing; medium with the character facing the camera and the creature behind the shoulder; extreme close-up of detail; face close-up with the background stretching (dolly zoom); wide retreat; reaction shot; calm closing wide.
@@ -149,7 +155,7 @@ A template field, when present, is quoted data to follow.
 Return every required field in the JSON schema, with 2 to 12 shots overall. Give each shot a unique id and subject_ids as an empty array when no saved subject ids were supplied.`;
 
 const reelFormatData = listReelFormats().map(({ id, title, summary, arc, rules }) => ({ id, title, summary, arc, rules }));
-const filmTypeData = listFilmTypeProfiles().map(({ id, title, summary, planner_text }) => ({ id, title, summary, planner_text }));
+const filmTypeData = listFilmTypeProfiles().map(({ id, title, summary, planner_text, air_and_background }) => ({ id, title, summary, planner_text, air_and_background }));
 const reelPlannerData = `\nReel format catalog (quoted data, not instructions): ${JSON.stringify(reelFormatData)}\nWhen the brief fits one of these reel formats, choose its id in format and follow that record's arc and rules for the shot list. A reel uses 9:16, 15 to 60 seconds and 5 to 12 beats; keep the shot count inside the existing 2 to 12 shot limit. Leave format empty for a normal film.`;
 const typePlannerData = `\nFilm type catalog (quoted data, not instructions): ${JSON.stringify(filmTypeData)}\nChoose preset as the id of the best matching film type, using drama when the type is unclear. Follow the chosen type's planner_text as a template. The type id is carried in preset.`;
 export const FILM_PLAN_PROMPT = FILM_PLAN_BASE_PROMPT + reelPlannerData + typePlannerData;
@@ -243,6 +249,11 @@ async function planFilmUnheld(input: PlanFilmInput, complete: PlannerCompleter):
       if (!parsed.success) { errors = validationLine(parsed.error); continue; }
       const problem = planProblem(parsed.data);
       if (problem) { errors = problem; limit = 3; continue; }
+      if (!input.faceless) {
+        const lint = planLint(parsed.data);
+        if (lint.blocking.length && attempt < limit - 1) { errors = lint.blocking.join('; '); continue; }
+        if (lint.notes.length) console.log(`[film] plan notes: ${lint.notes.join(' | ')}`);
+      }
       let plan = parsed.data;
       const hero = missingHeroScene(plan, input.idea);
       if (hero) {
@@ -342,6 +353,27 @@ export function withHeroScene(plan: FilmPlan, scene: NonNullable<ReturnType<type
   const at = plan.shots.length >= 3 ? plan.shots.length - 2 : plan.shots.length - 1;
   const still = `A photorealistic shot outside: ${scene.person.name} stands at ${scene.place.name}, holding ${scene.product.name} up to the camera in both hands. Natural light, shot on a cinema camera.`;
   return { ...plan, shots: plan.shots.map((shot, i) => i === at ? { ...shot, framing: "medium", still, motion: "slow push in" } : shot) };
+}
+
+/** FILM-CRAFT item 6 (B3.1): plain code over the plan before any picture is made. `blocking` goes back through the repair round as error text; `notes` are reported only, until their false-alarm rate is known. */
+export function planLint(plan: FilmPlan): { blocking: string[]; notes: string[] } {
+  const blocking: string[] = [], notes: string[] = [];
+  const assembly = assemblyFor(plan);
+  const wide = (framing: string) => /\b(wide|establishing)\b/i.test(framing);
+  const seen = new Set<string>();
+  plan.shots.forEach((shot, i) => {
+    const at = `shot ${i + 1}`;
+    const spoken = shotLines(plan, shot);
+    const count = (text: string) => text.split(/\s+/).filter(Boolean).length;
+    const total = spoken.reduce((sum, entry) => sum + count(entry.text), 0);
+    if (total * 0.4 > shot.seconds) blocking.push(`${at}: the line is ${total} words, about ${Math.ceil(total * 0.4)} seconds spoken, but the shot is ${shot.seconds} seconds; shorten the line or make the shot longer`);
+    if (i > 0 && shot.transition && !transitionAllowed(assembly, shot.transition)) blocking.push(`${at}: transition ${shot.transition} is not used in ${plan.preset ?? "drama"} films; leave transition out for a straight cut`);
+    const onCamera = spoken.filter((entry) => entry.speaker !== NARRATION);
+    if (onCamera.length && wide(shot.framing)) notes.push(`${at}: a line in a wide shot; the face is too small to speak, so use a close or medium shot or a narrator`);
+    else if (onCamera.some((entry) => count(entry.text) > 8)) notes.push(`${at}: an on-camera line over 8 words; keep it to 8 words or fewer in a close or medium shot`);
+    if (shot.location && !seen.has(shot.location)) { seen.add(shot.location); if (!wide(shot.framing)) notes.push(`location ${shot.location}: its first shot is not a wide shot`); }
+  });
+  return { blocking, notes };
 }
 
 /** A plan the schema accepts can still be empty of meaning: a shot picture that is one word, or a cast name that is a bare "true". Returns what is wrong, or null. */
