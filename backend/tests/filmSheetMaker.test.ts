@@ -47,13 +47,13 @@ describe("sheet views the photos do not show", () => {
       { ...(await photo()), name: "woman", role: "actor" },
       { bytes: await solid(2, 2, 2), mediaType: "image/png", name: "card", role: "product", look: "a black graphics card" },
     ], tools, { drawViews: true, viewTools });
-    expect(sheet.panels.map((panel) => panel.view)).toEqual(["Front View", "Face Close-up", "Front View", "Clean Front View", "Side View", "Angled View"]);
-    expect(calls).toHaveLength(3);
+    expect(sheet.panels.map((panel) => panel.view)).toEqual(["Front View", "Face Close-up", "Front View", "Clean Front View", "Three-Quarter View", "Side View", "Angled View"]);
+    expect(calls).toHaveLength(4);
   });
   test("a clean front whose face does not match is dropped and a view that cannot be made is left out", async () => {
     const viewTools = { editView: async (_ref: unknown, instruction: string) => (instruction.includes("profile") ? null : solid(9, 9, 9, 200, 300)), faceMatch: async () => 0.1 };
     const sheet = await makeSheetFromPictures([{ ...(await photo()), name: "woman", role: "actor" }], tools, { drawViews: true, viewTools });
-    expect(sheet.panels.map((panel) => panel.view)).toEqual(["Front View", "Face Close-up"]);
+    expect(sheet.panels.map((panel) => panel.view)).toEqual(["Front View", "Face Close-up", "Three-Quarter View"]);
   });
   test("a photo of two people is split first: each person is described alone and drawn from their own cut-out, never from the merged photo", async () => {
     const twoFaces: SheetTools = { ...tools, findFaces: async () => [{ x: 60, y: 30, w: 40, h: 50 }, { x: 300, y: 30, w: 40, h: 50 }], describe: (() => { let n = 0; return async () => (n++ === 0 ? { name: "woman in a cream coat", look: "a woman with long dark hair in a cream coat" } : { name: "man in a black jacket", look: "a man with short gray hair in a black jacket" }); })() };
@@ -63,7 +63,7 @@ describe("sheet views the photos do not show", () => {
     expect(sheet.description).toContain("a woman with long dark hair in a cream coat");
     expect(sheet.description).toContain("a man with short gray hair in a black jacket");
     expect(sheet.description).not.toContain("a man and a woman side by side");
-    expect(references).toHaveLength(4); // two persons x (clean front, side view), each from that person's own cut-out
+    expect(references).toHaveLength(6); // two persons x (clean front, three-quarter, side view), each from that person's own cut-out
     expect(sheet.panels.filter((panel) => panel.name === "woman in a cream coat").length).toBeGreaterThan(1);
     expect(sheet.panels.filter((panel) => panel.name === "man in a black jacket").length).toBeGreaterThan(1);
   });

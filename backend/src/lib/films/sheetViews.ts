@@ -46,6 +46,7 @@ export const realViewTools: ViewTools = {
 export function viewPlan(role: PictureRole): Array<{ view: string; instruction: string; faceCheck: boolean }> {
   if (role === "actor") return [
     { view: "Clean Front View", faceCheck: true, instruction: `The same person facing the camera straight on with a relaxed neutral expression, same face, hair, glasses and clothing as the reference, head and shoulders, ${WHITE}.` },
+    { view: "Three-Quarter View", faceCheck: false, instruction: `The same person turned three quarters to the left, face and body angled halfway between the front and the side, same face, hair, glasses and clothing as the reference, head and shoulders, ${WHITE}.` },
     { view: "Side View", faceCheck: false, instruction: `The same person seen in profile from the left, same face, hair, glasses and clothing as the reference, head and shoulders, ${WHITE}.` },
   ];
   if (role === "product" || role === "prop") return [

@@ -8,6 +8,7 @@ import { storeFile } from "@/lib/attachments";
 import { createMediaSubject } from "@/lib/mediaSubjects";
 import { captureLook } from "@/lib/castLook";
 import { __setStackLookToolsForTests, makeStackLookSheet, stackLookSheetEnabled, type StackLookTools } from "@/lib/stackLookSheet";
+import { __setPicturesFetchForTests, __setSheetPollMsForTests, makeSheetJob, StackSheetUnsupported } from "@/lib/pictures/stack";
 import { resetDb } from "./reset-db";
 import { owner } from "./support/testAuth";
 import type { PersonRow } from "@/types";
@@ -95,9 +96,9 @@ describe("a place's look through the Stack", () => {
 
 describe("dark by default: the old builder keeps every case the Stack path does not take", () => {
   const oldMaker = async () => ({ png: await sheetPng(), description: "Reference sheet: old", panels: [], notes: [] });
-  test("with the flag off the Stack is never asked", async () => {
+  test("with the flag set to 0 the Stack is never asked", async () => {
     const { row: sage } = await owner();
-    delete process.env.MAIPAI_LOOK_SHEET_VIA_STACK;
+    process.env.MAIPAI_LOOK_SHEET_VIA_STACK = "0";
     __setStackLookToolsForTests(fake());
     expect(stackLookSheetEnabled()).toBe(false);
     const subject = createMediaSubject(sage, { name: "Harbor", kind: "place", look: "A quiet harbor", referenceIds: [await photo(sage, 40)] });
@@ -127,5 +128,37 @@ describe("makeStackLookSheet", () => {
     expect((bodies[0]!.references as string[])).toHaveLength(4);
     expect(bodies[0]).toMatchObject({ audience: "minor", description: "A hall" });
     expect(sheet.description).toBe("A hall");
+  });
+});
+
+describe("the Stack's background sheet job (SHEET-ASYNC-01)", () => {
+  const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+  const sheetBody = { job: "character_sheet", audience: "minor", references: ["data:image/png;base64,AAAA"], kind: "place", level: "standard", compose: true } as never;
+  afterEach(() => { __setPicturesFetchForTests(null); __setSheetPollMsForTests(null); });
+
+  test("it asks with wait 0, then polls the sheet id until done and returns the composed file", async () => {
+    __setSheetPollMsForTests(1);
+    const seen: string[] = []; let polls = 0; let sent: Record<string, unknown> = {};
+    __setPicturesFetchForTests((async (url: string, init?: RequestInit) => {
+      seen.push(`${init?.method ?? "GET"} ${String(url).replace(/^https?:\/\/[^/]+/, "")}`);
+      if (init?.method === "POST") { sent = JSON.parse(String(init.body)); return reply({ id: "sheet-1", state: "queued", percent: 0, status: "Making", files: [] }, 202); }
+      polls += 1;
+      return polls < 3 ? reply({ id: "sheet-1", state: "running", percent: 40, status: "Made panel 2", files: [] }) : reply({ id: "sheet-1", state: "done", percent: 100, status: "Done", files: ["/v1/images/edits/a"], composed: "/v1/images/edits/c" });
+    }) as never);
+    const made = await makeSheetJob(sheetBody);
+    expect(sent.wait).toBe(0);
+    expect(made).toMatchObject({ ok: true, done: true, composed: "/v1/images/edits/c" });
+    expect(seen.filter((line) => line.startsWith("GET")).every((line) => line.includes("/jobs/make/sheet-1"))).toBe(true);
+    expect(polls).toBe(3);
+  });
+
+  test("a failed sheet returns the Stack's plain line, a lost one says to try again, an older Stack is unsupported", async () => {
+    __setSheetPollMsForTests(1);
+    __setPicturesFetchForTests((async (_url: string, init?: RequestInit) => init?.method === "POST" ? reply({ id: "sheet-2", state: "queued", percent: 0, status: "Making", files: [] }, 202) : reply({ id: "sheet-2", state: "failed", percent: 10, status: "The picture engine is busy.", files: [] })) as never);
+    expect(await makeSheetJob(sheetBody)).toMatchObject({ ok: false, refusal: { line: "The picture engine is busy." } });
+    __setPicturesFetchForTests((async (_url: string, init?: RequestInit) => init?.method === "POST" ? reply({ id: "sheet-3", state: "queued", percent: 0, status: "Making", files: [] }, 202) : reply({ code: "not_available", line: "gone" }, 404)) as never);
+    expect(await makeSheetJob(sheetBody)).toMatchObject({ ok: false });
+    __setPicturesFetchForTests((async () => reply({ id: "abc", state: "running", percent: 0, status: "x", files: [] }, 202)) as never);
+    await expect(makeSheetJob(sheetBody)).rejects.toBeInstanceOf(StackSheetUnsupported);
   });
 });

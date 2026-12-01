@@ -2,13 +2,14 @@
 // multi-angle reference sheet. The Stack makes the views and composes the sheet; Home keeps everything that is Home's: who may capture (castLook), the age check and the finished-picture
 // gate on the composed sheet before it is stored or shown (checkImages + gateFinished, fail closed: any error withholds), and every plain line.
 //
-// Dark by default: it runs only when MAIPAI_LOOK_SHEET_VIA_STACK=1 AND the Stack's catalog says the job is available and lists `compose` among its request fields. Otherwise castLook keeps
-// building the sheet with films/sheetMaker as before. No real run has been done (the GPU is parked), so the flag stays off until one is.
+// On by default (SHEET-ASYNC-01): it runs unless MAIPAI_LOOK_SHEET_VIA_STACK=0, and only when the Stack's catalog says the job is available and lists `compose` among its request fields.
+// An older Stack without the background sheet job throws StackSheetUnsupported and castLook builds the sheet with films/sheetMaker as before.
 import type { MadeSheet } from "@/lib/films/sheetMaker";
 import type { PersonRow } from "@/types";
 import type { StackMakeSheetRequest } from "@/lib/stack/makeShape";
 
-export const stackLookSheetEnabled = (): boolean => process.env.MAIPAI_LOOK_SHEET_VIA_STACK === "1";
+/** On by default (the Stack makes the sheet in the background and Home polls it); MAIPAI_LOOK_SHEET_VIA_STACK=0 turns it off. */
+export const stackLookSheetEnabled = (): boolean => process.env.MAIPAI_LOOK_SHEET_VIA_STACK !== "0";
 export const LOOK_SHEET_BLOCKED_LINE = "The look sheet could not be made. Try again in a moment.";
 /** The most reference pictures sent to the Stack for one sheet. */
 export const STACK_SHEET_MAX_REFERENCES = 4;
@@ -57,8 +58,8 @@ export async function makeStackLookSheet(pictures: ReadonlyArray<{ bytes: Uint8A
   const references = pictures.slice(0, STACK_SHEET_MAX_REFERENCES).map((picture) => toDataUrl(picture.bytes, picture.mediaType));
   if (!references.length) throw new Error(LOOK_SHEET_BLOCKED_LINE);
   const description = ctx.look.trim().slice(0, 400);
-  const body: StackMakeSheetRequest = { job: "character_sheet", audience: ctx.adultOnly ? "adult" : "minor", references, kind: ctx.kind === "place" ? "place" : "object", level: "standard", compose: true, ...(description ? { description } : {}), wait: 120 };
-  const made = await t.make(body);
+  const body: StackMakeSheetRequest = { job: "character_sheet", audience: ctx.adultOnly ? "adult" : "minor", references, kind: ctx.kind === "place" ? "place" : "object", level: "standard", compose: true, ...(description ? { description } : {}) };
+  const made = await t.make(body);  // the Stack makes the views in the background; this returns when the sheet is done (it can take minutes on a shared GPU)
   if (!made.ok) throw new Error(made.refusal.line || LOOK_SHEET_BLOCKED_LINE);
   if (!made.done || !made.composed) throw new Error(LOOK_SHEET_BLOCKED_LINE);
   const png = await t.fetch(made.composed);

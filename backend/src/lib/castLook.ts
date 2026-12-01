@@ -175,7 +175,12 @@ async function doCapture(actor: PersonRow, ref: string, options: CaptureOptions)
   // run here on the composed sheet, and a refusal or an error ends the capture: nothing is stored (fail closed). Everything else keeps the one sheet builder.
   if (!injected && await useStackLookSheet(member.subject_kind, adultOnly)) {
     try { made = await makeStackLookSheet(sources, { actor, adultOnly, kind: member.subject_kind as "place" | "prop", look: row.look, subjectId: row.id }); }
-    catch (error) { console.error("[cast-look] stack sheet failed:", error instanceof Error ? error.message : error); return { ok: false, line: error instanceof Error && error.message ? error.message : LOOK_FAILED_LINE }; }
+    catch (error) {
+      if (!(error instanceof Error && error.name === "StackSheetUnsupported")) { console.error("[cast-look] stack sheet failed:", error instanceof Error ? error.message : error); return { ok: false, line: error instanceof Error && error.message ? error.message : LOOK_FAILED_LINE }; }
+      // An older Stack has no background sheet job: build it here as before.
+      try { made = await realSheetMaker(pictures, options.onStep); }
+      catch (inner) { console.error("[cast-look] sheet failed:", inner instanceof Error ? inner.message : inner); return { ok: false, line: LOOK_FAILED_LINE }; }
+    }
   } else {
     try { made = await (injected ?? realSheetMaker)(pictures, options.onStep); }
     catch (error) { console.error("[cast-look] sheet failed:", error instanceof Error ? error.message : error); return { ok: false, line: LOOK_FAILED_LINE }; }

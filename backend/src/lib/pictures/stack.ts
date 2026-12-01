@@ -299,16 +299,43 @@ export async function makePicture(body: StackMakePictureRequest): Promise<{ ok: 
   return failure(res);
 }
 
+/** Thrown when the Stack answers a sheet asked with `wait` 0 without a background sheet job (an older Stack): the caller falls back to the one sheet builder. */
+export class StackSheetUnsupported extends Error { constructor() { super("The Stack has no background sheet job."); this.name = "StackSheetUnsupported"; } }
+const SHEET_POLL_MS = 3_000;
+const SHEET_GIVE_UP_MS = 60 * 60_000;
+/** Test seam: the pause between polls. */
+let sheetPollMs = SHEET_POLL_MS;
+export function __setSheetPollMsForTests(ms: number | null): void { sheetPollMs = ms ?? SHEET_POLL_MS; }
+
 /**
- * POST /stack/v1/jobs/make for a `character_sheet` (SHEET-01, PLACE-SHEET-01): the Stack makes each view one after another and, with `compose`, one composed sheet picture. The call
- * holds until the last panel is made (minutes), so its timeout is long; a refusal is returned, not thrown. A 202 means a panel was still running: the Stack cannot resume a sheet, so
- * the caller treats it as not made.
+ * POST /stack/v1/jobs/make for a `character_sheet` (SHEET-01, PLACE-SHEET-01, SHEET-ASYNC-01): asked with `wait` 0, the Stack answers at once with a sheet job id and makes the views one
+ * after another in the background (minutes on a shared GPU); this polls GET /stack/v1/jobs/make/{id} until the sheet is `done` (with `composed` when asked) or `failed`. A refusal is
+ * returned, not thrown. An older Stack that answers without a sheet id throws StackSheetUnsupported; a sheet the Stack lost (it restarted) reads as not made.
  */
-export async function makeSheetJob(body: StackMakeSheetRequest): Promise<{ ok: true; done: boolean; composed: string | null; files: string[]; notes: string[] } | { ok: false; refusal: StackMakeRefusalRead }> {
-  const res = await request("/stack/v1/jobs/make", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), timeoutMs: 20 * 60_000 });
+export async function makeSheetJob(body: StackMakeSheetRequest, onProgress?: (percent: number, status: string) => void): Promise<{ ok: true; done: boolean; composed: string | null; files: string[]; notes: string[] } | { ok: false; refusal: StackMakeRefusalRead }> {
+  const read = async (res: Response) => {
+    const result = await res.json() as { id?: string; state?: string; percent?: number; status?: string; files?: string[]; composed?: string; made_with?: { notes?: string[] } | null };
+    return { result, done: result.state === "done", composed: typeof result.composed === "string" ? result.composed : null, files: Array.isArray(result.files) ? result.files : [], notes: result.made_with?.notes ?? [] };
+  };
+  const res = await request("/stack/v1/jobs/make", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...body, wait: 0 }), timeoutMs: 60_000 });
   if (res.status === 200 || res.status === 202) {
-    const result = await res.json() as { state?: string; files?: string[]; composed?: string; made_with?: { notes?: string[] } | null };
-    return { ok: true, done: res.status === 200 && result.state === "done", composed: typeof result.composed === "string" ? result.composed : null, files: Array.isArray(result.files) ? result.files : [], notes: result.made_with?.notes ?? [] };
+    let seen = await read(res);
+    const id = seen.result.id ?? "";
+    if (!seen.done) {
+      if (!id.startsWith("sheet-")) throw new StackSheetUnsupported();
+      const until = Date.now() + SHEET_GIVE_UP_MS;
+      while (seen.result.state !== "done" && seen.result.state !== "failed") {
+        if (Date.now() > until) return { ok: false, refusal: { code: "not_available", line: "The sheet is taking too long. Try again later." } };
+        await new Promise((resolve) => setTimeout(resolve, sheetPollMs));
+        const poll = await request(`/stack/v1/jobs/make/${encodeURIComponent(id)}`, { method: "GET", timeoutMs: 15_000 });
+        if (poll.status === 404) return { ok: false, refusal: { code: "not_available", line: "The picture engine restarted while the sheet was being made. Try again." } };
+        if (!poll.ok) return failure(poll);
+        seen = await read(poll);
+        onProgress?.(seen.result.percent ?? 0, seen.result.status ?? "");
+      }
+      if (seen.result.state === "failed") return { ok: false, refusal: { code: "not_available", line: seen.result.status || "The sheet could not be made. Try again." } };
+    }
+    return { ok: true, done: seen.done, composed: seen.composed, files: seen.files, notes: seen.notes };
   }
   if (res.status === 409 || res.status === 422) {
     const refusal = await res.json().catch(() => null) as StackMakeRefusalRead | null;
