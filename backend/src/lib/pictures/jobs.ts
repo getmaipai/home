@@ -27,6 +27,7 @@ import { fullViewForJob, type FullView } from "@/lib/stack/fullView";
 import { lockItemOfProvenance, markFields, newItemMark, unlabeledSourceMark, type MarkSource } from "@/lib/adultLock";
 import { logAutoMark } from "@/lib/adultMarks";
 import { isAdultPictureStyle } from "@/lib/pictures/lock";
+import { pictureName } from "@/lib/pictures/pictureName";
 
 export { getPictureJob, pictureJobsForTurn, pictureJobIdsByTurn, plainFailure, PICTURE_FAILED_PREFIX, __clearPictureStoreForTests } from "./jobStore";
 export type { PictureFile, PictureJob, PictureJobKind, PictureJobState, PictureRequest } from "./jobStore";
@@ -470,7 +471,7 @@ async function finish(job: PictureJob, actor: PersonRow, pics: StackPic[]): Prom
       }
       if (job.temporary && conversationId) {
         const id = newFileId();
-        storeTemporaryChatImage({ id, turnId: job.turnId ?? `gen-${job.id}`, conversationId, ownerPersonId: actor.id, name: "Generated picture", mediaType: "image/png", width, height, bytes: raw, audience: mark.madeAudience, generated: true });
+        storeTemporaryChatImage({ id, turnId: job.turnId ?? `gen-${job.id}`, conversationId, ownerPersonId: actor.id, name: pictureName(job.prompt, index, job.request.n), mediaType: "image/png", width, height, bytes: raw, audience: mark.madeAudience, generated: true });
         files.push({ id, width, height, ...meta });
         continue;
       }
@@ -478,7 +479,7 @@ async function finish(job: PictureJob, actor: PersonRow, pics: StackPic[]): Prom
       if (stopped(job)) { discardStored(storedIds); return; }
       const creationId = newCreationId();
       const provenance = `picture-gen:${JSON.stringify({ v: 1, ...markFields(mark), creation: creationId, job: job.id, index, ...meta, width, height, ...(!turnExists && job.turnId ? { pendingTurnId: job.turnId } : {}), ...(job.request.subject_ids?.length ? { subjects: job.request.subject_ids } : {}) })}`;
-      const created = turnExists && conversationId ? createAttachment(actor, { conversationId, turnId: job.turnId!, mediaType: "image/png", bytes: raw, provenance, deduplicate: false, retention: "conversation" }) : storeFile(actor, { conversationId: null, turnId: null, mediaType: "image/png", bytes: raw, provenance, deduplicate: false, retention: "kept", name: "Generated picture" });
+      const created = turnExists && conversationId ? createAttachment(actor, { conversationId, turnId: job.turnId!, mediaType: "image/png", bytes: raw, provenance, deduplicate: false, retention: "conversation" }) : storeFile(actor, { conversationId: null, turnId: null, mediaType: "image/png", bytes: raw, provenance, deduplicate: false, retention: "kept", name: pictureName(job.prompt, index, job.request.n) });
       if (!created.ok) {
         fail(created.status === 403 ? `${PICTURE_FAILED_PREFIX} Your storage is full. Delete some files in Settings, Storage, then try again.` : `${PICTURE_FAILED_PREFIX} The picture couldn't be saved. Try again.`);
         return;
