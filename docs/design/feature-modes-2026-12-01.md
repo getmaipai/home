@@ -14,7 +14,7 @@ without going through Home. Two places held the answer and they disagreed.
 ## Decisions (Jesse, 2026-12-01)
 
 1. **The Stack owns every feature's mode.** One record per feature, kept by the Stack. Home never keeps its own copy.
-2. **Max can be set for any feature** (chat, coding, picture, video, voice), not only chat and coding. Each feature declares which modes it has.
+2. **Max can be set for any feature** (chat, coding, picture, image, music), not only chat and coding. Each feature declares which modes it has.
 3. **The Stack has its own controls**: an operator page and a command line, both using an operator credential, not Home's token.
 4. **Home shows and edits the same records**, the way Models works: Settings, Stack, Modes. Home reads the Stack's rows and sends changes through its existing token.
 5. **Each feature has its own idle timer**, and a manual release always wins.
@@ -26,7 +26,7 @@ One row per feature at the Stack, in the shared spec shape (id, provenance, cloc
 
 | Field | Meaning |
 |---|---|
-| `feature` | `chat`, `coding`, `picture`, `video`, `voice` |
+| `feature` | `chat`, `coding`, `picture`, `image`, `music` (decided 2026-12-01; more are added by adding a row) |
 | `modes` | The modes this feature offers, for example `normal`, `max` |
 | `mode` | Where it is now |
 | `target` | Where it is going (differs from `mode` while switching) |
@@ -72,11 +72,11 @@ puts the residents back; a watchdog eviction drops it.
 3. **MODES-HOME-01** (home): the Stack client methods and the admin routes, with tests.
 4. **MODES-HOME-02** (home): `chatLease.ts` becomes a client of the chat record; admin-only release; startup reconcile removed.
 5. **MODES-HOME-03** (home): Settings, Stack, Modes page, catalogs, a preview at desktop and phone width.
-6. **MODES-NEXT-01**: add `picture` as the first new Max feature once 1 to 5 are proven.
+6. **MODES-NEXT-01 to -03**: give `picture`, `image` and `music` a real Max switch, one slice each. Until a feature has one, its record lists `max` as unavailable with the reason "No Max switch is built for this feature yet." The Stack today has one real switch (coding mode, which chat Max also uses), so slice 1 backs `chat` and `coding` with it.
 
 Each slice is one to six files and a test that can fail, which fits the local coder (Max).
 
 ## Open
 
-- Which features ship with a Max mode first. Proposed: chat and coding now, picture next.
+- Whether `picture` (generated pictures) and `image` (the Image editor: remove background, erase, upscale) are two features or one. Written as two, following Jesse's list.
 - Whether the operator key is one key in the Keychain (proposed) or tied to a Home admin sign-in.
