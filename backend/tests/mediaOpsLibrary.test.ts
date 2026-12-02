@@ -414,4 +414,13 @@ describe("the Library and the Studio agree", () => {
       expect(rows[0]).toMatchObject({ id: item.id });
     }
   });
+
+  test("a fetched picture in Trash is not listed by the Library and is refused by the Studio", async () => {
+    const file = await libraryPicture(sageActor);
+    db.update(attachments).set({ origin: "fetched" }).where(eq(attachments.id, file.id)).run();
+    db.update(attachments).set({ deletedAt: new Date().toISOString(), trashUntil: new Date(Date.now() + 86_400_000).toISOString() }).where(eq(attachments.id, file.id)).run();
+    const listed = listLibrary(sageActor, { type: "image", owner: "me", limit: 200 }).items;
+    expect(listed.map((item) => item.id)).not.toContain(file.id);
+    await expect(studioRows(sageActor, { id: file.id })).rejects.toBeDefined();
+  });
 });
