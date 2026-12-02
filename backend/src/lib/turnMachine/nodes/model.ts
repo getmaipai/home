@@ -1,4 +1,5 @@
 import { RESEARCH_SEARCHES_MAX } from "@/lib/researchBudget";
+import { rememberSentUserMessage } from "../../sentUserMessages";
 import { editPictureSpec, generateImageSchema } from "@/lib/mediaOps/chatSchema";
 import { warmStyleList, withStyleList } from "@/lib/videos/styleToolSpec";
 import { LEDGER_INSTRUCTION, NOTES_WAIT_MS, settledNotes } from "../pageNotes";
@@ -1043,6 +1044,8 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
   const rq = researching ? researchQuestion(state.messages, input.utterance) : input.utterance;
   const continuing = researching && state.outcomes.length > 0 && toolsAllowed && !input.retry;
   let messages: LlmMessage[] = state.bare ? bareMessages(state.context, input.utterance) : contextToMessages(state.context, input.utterance, state.persona, state.plan, state.signal, state.planBasis.surfaceClass ?? "spoken", state.pictureParts ?? [], false, state.topicBlock, state.robotName, state.languageLine);
+  // REPLAY-CACHE-01: keep the exact final user message so this turn replays as sent.
+  if (!state.bare && state.turnId && !state.pictureParts?.length) { const last = messages[messages.length - 1]; if (last?.role === "user" && typeof last.content === "string") rememberSentUserMessage(state.turnId, last.content); }
   if (state.continuation) messages = [...messages, ...continuationMessages(state.continuation.assistantText)];
   let tools: ToolSpec[];
   let tool_choice: "auto" | "none" | undefined;

@@ -1,4 +1,5 @@
 import { trackBackgroundWork } from "@/lib/backgroundWork";
+import { sentUserMessageFor } from "./sentUserMessages";
 import { setBounded } from "@/lib/boundedMap";
 import { runLibraryRetention } from "@/lib/libraryRetention";
 import { deleteMusicJobsForConversation, musicJobStateByTurnId } from "@/lib/music/store";
@@ -2530,7 +2531,9 @@ function turnTextMessages(t: WindowTurnRow): LlmMessage[] {
   // "it is on its way, it appears below" and the model, several picture turns in, wrote that line again on a turn
   // where it never called the tool (found by the generation QA, 2026-10-17: a reply claimed a picture and no job existed).
   const mediaNote = modelTurn && !t.guardReason && t.source === "plugin" ? mediaToolNote(t.pluginId, t.id) : null;
-  if (modelTurn && !t.guardReason) return [{ role: "user", content: mediaNote ? `${userText}\n\n${foldedBlock(mediaNote)}` : userText }, { role: "assistant", content: redactCredentials(t.replyText) }];
+  // REPLAY-CACHE-01: a plain model turn replays exactly as it was sent (context block included), so the engine's prompt cache keeps matching.
+  const sentAsIs = modelTurn && !t.guardReason && !mediaNote && t.source === "model" ? sentUserMessageFor(t.id) : undefined;
+  if (modelTurn && !t.guardReason) return [{ role: "user", content: (sentAsIs !== undefined ? redactCredentials(sentAsIs) : undefined) ?? (mediaNote ? `${userText}\n\n${foldedBlock(mediaNote)}` : userText) }, { role: "assistant", content: redactCredentials(t.replyText) }];
   const note = modelTurn ? guardedTurnNote(t) : nonModelWindowNote(t);
   return [{ role: "user", content: `${userText}\n\n${foldedBlock(note)}` }];
 }

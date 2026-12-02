@@ -1885,10 +1885,11 @@ describe("RECALL-02b: the prompt the model sees", () => {
     expect(byFloors.context).toContain(EARLIER_HEADER);
     expect(byFloors.context).toContain("midnight on Friday");
     const unrelated = await captureContext(actor, "is a standing desk worth it", conversationId, "Only if you switch often.");
-    expect(unrelated.context).not.toContain(EARLIER_HEADER);
+    // REPLAY-CACHE-01: an earlier turn replays as it was sent, so only the final message is judged here.
+    expect(unrelated.context.slice(unrelated.context.lastIndexOf("Context for this turn"))).not.toContain(EARLIER_HEADER);
     // A start phrase about something else does not inject the first turn (a review).
     const league = await captureContext(actor, "who's at the top of the league table", conversationId, "I don't know that one.");
-    expect(league.context).not.toContain(EARLIER_HEADER);
+    expect(league.context.slice(league.context.lastIndexOf("Context for this turn"))).not.toContain(EARLIER_HEADER);
   });
 
 });
