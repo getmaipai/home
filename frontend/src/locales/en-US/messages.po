@@ -2251,7 +2251,7 @@ msgstr "Add a place"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:86
-#: src/shell/pages/settings/settingsViews.tsx:122
+#: src/shell/pages/settings/settingsViews.tsx:117
 msgid "Add a robot"
 msgstr "Add a robot"
 
@@ -2502,7 +2502,7 @@ msgid "Adding…"
 msgstr "Adding…"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:49
+#: src/shell/pages/EnginesPage.tsx:47
 msgid "Address"
 msgstr "Address"
 
@@ -4006,7 +4006,7 @@ msgid "setting.backup.max_total_gb.label"
 msgstr "Backup storage limit (GB)"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiModelsPage.tsx:28
+#: src/apps/settings/AiModelsPage.tsx:33
 #: src/apps/settings/BackupsSection.tsx:204
 #: src/shell/pageHeaderTitle.tsx:104
 #: src/shell/Routes.tsx:251
@@ -5229,6 +5229,11 @@ msgid "failure.composer.gpu.teen"
 msgstr "Chat needs a reboot. Ask a grown-up."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiModelsPage.tsx:37
+msgid "Chat pause"
+msgstr "Chat pause"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2058
 msgid "area.Chat pause"
 msgstr "Chat pause"
@@ -5349,7 +5354,7 @@ msgid "Check that this computer is online, then try again."
 msgstr "Check that this computer is online, then try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:156
+#: src/shell/pages/EnginesPage.tsx:132
 msgid "Check the connection"
 msgstr "Check the connection"
 
@@ -5397,7 +5402,7 @@ msgid "Checking"
 msgstr "Checking"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:156
+#: src/shell/pages/EnginesPage.tsx:132
 msgid "Checking connection…"
 msgstr "Checking connection…"
 
@@ -7110,7 +7115,7 @@ msgid "Could not check or update Tailscale"
 msgstr "Could not check or update Tailscale"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:169
+#: src/shell/pages/EnginesPage.tsx:145
 msgid "Could not check the connection."
 msgstr "Could not check the connection."
 
@@ -7304,7 +7309,7 @@ msgid "Could not load effective access. Check your connection and try again."
 msgstr "Could not load effective access. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:178
+#: src/shell/pages/EnginesPage.tsx:153
 msgid "Could not load engines."
 msgstr "Could not load engines."
 
@@ -8287,7 +8292,7 @@ msgid "setting.music.crossfade_s.label"
 msgstr "Crossfade between songs (seconds)"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:78
+#: src/shell/pages/EnginesPage.tsx:76
 #: src/shell/pages/MusicSongDetails.tsx:187
 msgid "Current"
 msgstr "Current"
@@ -9674,13 +9679,13 @@ msgid "Engagement"
 msgstr "Engagement"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:69
+#: src/shell/pages/EnginesPage.tsx:67
 #: src/shell/pages/performance/TurnsByEngineBody.tsx:34
 msgid "Engine"
 msgstr "Engine"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:232
+#: src/shell/pages/EnginesPage.tsx:189
 msgid "Engine actions"
 msgstr "Engine actions"
 
@@ -9726,12 +9731,7 @@ msgid "Engine default"
 msgstr "Engine default"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:273
-msgid "Engine health"
-msgstr "Engine health"
-
-#. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:208
+#: src/shell/pages/EnginesPage.tsx:234
 msgid "Engine roles"
 msgstr "Engine roles"
 
@@ -10297,12 +10297,12 @@ msgid "FAIL"
 msgstr "FAIL"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:164
+#: src/shell/pages/EnginesPage.tsx:140
 msgid "FAIL hop {id} — Fix: {fix}"
 msgstr "FAIL hop {id} — Fix: {fix}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:164
+#: src/shell/pages/EnginesPage.tsx:140
 msgid "FAIL hop {id}: {detail} — Fix: {fix}"
 msgstr "FAIL hop {id}: {detail} — Fix: {fix}"
 
@@ -10873,6 +10873,11 @@ msgstr "Follows your words closely."
 #: src/apps/settings/ReferenceLibrarySettings.tsx:268
 msgid "For children"
 msgstr "For children"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/EnginesPage.tsx:221
+msgid "For developers: API addresses"
+msgstr "For developers: API addresses"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/KeyframeEditor.tsx:85
@@ -11780,11 +11785,6 @@ msgid "setting.news.lists.teen.option.feeds-household"
 msgstr "Headlines from public news sites."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:267
-msgid "Health"
-msgstr "Health"
-
-#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1001
 msgid "setting.news.default_topics.adult.option_label.health"
 msgstr "Health"
@@ -11858,6 +11858,11 @@ msgstr "Helper"
 #: src/apps/settings/HelperStatusRow.tsx:27
 msgid "Helper not installed"
 msgstr "Helper not installed"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/AiToolParts.tsx:78
+msgid "Helpers this feature uses. Put them on this computer here."
+msgstr "Helpers this feature uses. Put them on this computer here."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1155
@@ -13578,7 +13583,7 @@ msgid "Incognito can't turn on partway through a chat. Start a new chat to go in
 msgstr "Incognito can't turn on partway through a chat. Start a new chat to go incognito."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsSectionContent.tsx:162
+#: src/shell/pages/settings/SettingsSectionContent.tsx:164
 msgid "Incognito is on, so places cannot be added or renamed until you turn it off."
 msgstr "Incognito is on, so places cannot be added or renamed until you turn it off."
 
@@ -13703,9 +13708,9 @@ msgid "Inspired voice ({level})"
 msgstr "Inspired voice ({level})"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiToolParts.tsx:55
+#: src/apps/settings/AiToolParts.tsx:54
 #: src/apps/settings/CodingSettings.tsx:101
-#: src/shell/pages/EnginesPage.tsx:242
+#: src/shell/pages/EnginesPage.tsx:199
 msgid "Install"
 msgstr "Install"
 
@@ -13764,7 +13769,7 @@ msgstr "Install without a backup."
 #: src/apps/settings/ReferenceLibrarySettings.tsx:261
 #: src/apps/setup/PlanStep.tsx:158
 #: src/apps/setup/SetupWizard.tsx:476
-#: src/shell/pages/EnginesPage.tsx:32
+#: src/shell/pages/EnginesPage.tsx:30
 msgid "Installed"
 msgstr "Installed"
 
@@ -13774,8 +13779,8 @@ msgid "Installed {version}, recorded {date}. Ready to install: {available}."
 msgstr "Installed {version}, recorded {date}. Ready to install: {available}."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:220
-#: src/shell/pages/EnginesPage.tsx:227
+#: src/shell/pages/EnginesPage.tsx:177
+#: src/shell/pages/EnginesPage.tsx:184
 msgid "Installed engines"
 msgstr "Installed engines"
 
@@ -13930,7 +13935,6 @@ msgid "Isolate the voice (remove music and other sounds)"
 msgstr "Isolate the voice (remove music and other sounds)"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:91
 #: src/shell/pages/performance/EnginesHealthBody.tsx:37
 msgid "Issue"
 msgstr "Issue"
@@ -14249,7 +14253,7 @@ msgid "Keep things as they are"
 msgstr "Keep things as they are"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:164
+#: src/shell/pages/settings/settingsViews.tsx:159
 msgid "Keep this app in the sidebar so it is one tap away."
 msgstr "Keep this app in the sidebar so it is one tap away."
 
@@ -14537,7 +14541,7 @@ msgstr "Lan"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:106
-#: src/shell/pages/settings/settingsViews.tsx:70
+#: src/shell/pages/settings/settingsViews.tsx:67
 msgid "Language"
 msgstr "Language"
 
@@ -15470,7 +15474,7 @@ msgid "setting.news.full_text_prefetch.label"
 msgstr "Load News stories ahead of time"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:33
+#: src/shell/pages/EnginesPage.tsx:31
 msgid "Loaded"
 msgstr "Loaded"
 
@@ -15547,7 +15551,7 @@ msgid "Loading devices"
 msgstr "Loading devices"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:179
+#: src/shell/pages/EnginesPage.tsx:154
 msgid "Loading engines"
 msgstr "Loading engines"
 
@@ -17304,7 +17308,7 @@ msgstr "Mixes the new voice with a voice already made at home."
 
 #. js-lingui-explicit-id
 #: src/shell/library/LibraryViewer.tsx:160
-#: src/shell/pages/EnginesPage.tsx:48
+#: src/shell/pages/EnginesPage.tsx:46
 msgid "Model"
 msgstr "Model"
 
@@ -17382,7 +17386,7 @@ msgstr "More about {title}"
 
 #. js-lingui-explicit-id
 #: src/shell/components/DataTableRowActions.tsx:26
-#: src/shell/pages/EnginesPage.tsx:246
+#: src/shell/pages/EnginesPage.tsx:203
 msgid "More actions"
 msgstr "More actions"
 
@@ -17877,7 +17881,7 @@ msgid "Needs refreshing"
 msgstr "Needs refreshing"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:78
+#: src/shell/pages/EnginesPage.tsx:76
 msgid "Needs restart"
 msgstr "Needs restart"
 
@@ -18107,7 +18111,7 @@ msgid "new version ready"
 msgstr "new version ready"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:78
+#: src/shell/pages/EnginesPage.tsx:76
 msgid "Newer release {newest} found"
 msgstr "Newer release {newest} found"
 
@@ -18699,7 +18703,7 @@ msgid "no Stack configured"
 msgstr "no Stack configured"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:190
+#: src/shell/pages/EnginesPage.tsx:165
 #: src/shell/pages/performance/EnginesHealthBody.tsx:44
 msgid "No Stack configured"
 msgstr "No Stack configured"
@@ -18941,7 +18945,7 @@ msgstr "Not in feed"
 #: src/apps/settings/AiToolParts.tsx:21
 #: src/apps/settings/ReferenceLibrarySettings.tsx:261
 #: src/apps/setup/SetupWizard.tsx:476
-#: src/shell/pages/EnginesPage.tsx:31
+#: src/shell/pages/EnginesPage.tsx:29
 msgid "Not installed"
 msgstr "Not installed"
 
@@ -19596,7 +19600,7 @@ msgstr "Offer acceptance phrases"
 #: src/apps/settings/HouseholdRobotsSection.tsx:172
 #: src/apps/settings/HouseholdRobotsSection.tsx:188
 #: src/apps/settings/robotLink.ts:18
-#: src/shell/pages/EnginesPage.tsx:35
+#: src/shell/pages/EnginesPage.tsx:33
 #: src/shell/pages/FamilyPage.tsx:77
 msgid "Offline"
 msgstr "Offline"
@@ -19982,7 +19986,7 @@ msgid "Only an owner or admin can enroll {display_name} for face recognition."
 msgstr "Only an owner or admin can enroll {display_name} for face recognition."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:151
+#: src/shell/pages/EnginesPage.tsx:127
 msgid "Only an owner or admin can manage engines."
 msgstr "Only an owner or admin can manage engines."
 
@@ -20385,6 +20389,12 @@ msgid "Other running timers"
 msgstr "Other running timers"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiModelsPage.tsx:32
+#: src/apps/settings/AiToolParts.tsx:84
+msgid "Other tools"
+msgstr "Other tools"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:1975
 msgid "Our reply beside the same model with no routing, packages, persona or guards"
 msgstr "Our reply beside the same model with no routing, packages, persona or guards"
@@ -20474,7 +20484,7 @@ msgid "Pair"
 msgstr "Pair"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:122
+#: src/shell/pages/settings/settingsViews.tsx:117
 msgid "Pair a robot with this home."
 msgstr "Pair a robot with this home."
 
@@ -20563,12 +20573,12 @@ msgid "PASS"
 msgstr "PASS"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:163
+#: src/shell/pages/EnginesPage.tsx:139
 msgid "PASS hop {id}"
 msgstr "PASS hop {id}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:163
+#: src/shell/pages/EnginesPage.tsx:139
 msgid "PASS hop {id}: {detail}"
 msgstr "PASS hop {id}: {detail}"
 
@@ -21189,12 +21199,6 @@ msgid "setting.generation.picture_quality.label"
 msgstr "Picture quality"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiToolParts.tsx:38
-#: src/apps/settings/AiToolParts.tsx:41
-msgid "Picture tools"
-msgstr "Picture tools"
-
-#. js-lingui-explicit-id
 #: src/apps/settings/AutoLocksSection.tsx:13
 #: src/shell/pages/PersonProfilePage.tsx:220
 msgid "pictures"
@@ -21316,7 +21320,7 @@ msgstr "Pin example: {phrase}"
 
 #. js-lingui-explicit-id
 #: src/apps/people/NewPersonForm.tsx:134
-#: src/shell/pages/settings/settingsViews.tsx:74
+#: src/shell/pages/settings/settingsViews.tsx:71
 #: src/shell/sessionLockContext.tsx:99
 msgid "PIN or password"
 msgstr "PIN or password"
@@ -21807,7 +21811,7 @@ msgstr "Professional"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PersonProfilePage.tsx:223
-#: src/shell/pages/settings/settingsViews.tsx:64
+#: src/shell/pages/settings/settingsViews.tsx:61
 msgid "Profile"
 msgstr "Profile"
 
@@ -22202,7 +22206,7 @@ msgstr "Ready"
 #: src/apps/setup/SetupWizard.tsx:476
 #: src/shell/pages/companionFlow/AnimateStep.tsx:31
 #: src/shell/pages/CompanionsPage.tsx:247
-#: src/shell/pages/EnginesPage.tsx:34
+#: src/shell/pages/EnginesPage.tsx:32
 #: src/shell/skip/SkipPrepStatus.tsx:17
 msgid "Ready"
 msgstr "Ready"
@@ -22479,7 +22483,7 @@ msgstr "Remix this song"
 
 #. js-lingui-explicit-id
 #: src/apps/clock/WorldClocksTab.tsx:154
-#: src/apps/settings/AiToolParts.tsx:54
+#: src/apps/settings/AiToolParts.tsx:53
 #: src/apps/settings/CloseAppsSettings.tsx:65
 #: src/apps/settings/DevicesSection.tsx:151
 #: src/apps/settings/HouseholdRobotsSection.tsx:217
@@ -22539,11 +22543,6 @@ msgstr "Remove {title} from Saved"
 #: src/apps/settings/ReferenceLibrarySettings.tsx:237
 msgid "Remove {title}?"
 msgstr "Remove {title}?"
-
-#. js-lingui-explicit-id
-#: src/apps/settings/AiToolParts.tsx:39
-msgid "Remove a background, erase an object, upscale and more in the Picture Studio."
-msgstr "Remove a background, erase an object, upscale and more in the Picture Studio."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/DevicesSection.tsx:172
@@ -22929,7 +22928,7 @@ msgstr "Resources"
 
 #. js-lingui-explicit-id
 #: src/apps/setup/preview/SetupPreviewBar.tsx:43
-#: src/shell/pages/EnginesPage.tsx:240
+#: src/shell/pages/EnginesPage.tsx:197
 #: src/shell/pages/status/StatusComponents.tsx:136
 #: src/shell/pages/status/StatusComponents.tsx:161
 msgid "Restart"
@@ -23475,7 +23474,7 @@ msgstr "Rock"
 #: src/apps/people/NewPersonForm.tsx:108
 #: src/apps/people/NewPersonForm.tsx:109
 #: src/apps/settings/PersonAccessEditor.tsx:59
-#: src/shell/pages/EnginesPage.tsx:46
+#: src/shell/pages/EnginesPage.tsx:44
 #: src/shell/pages/StoragePage.tsx:191
 msgid "Role"
 msgstr "Role"
@@ -23497,7 +23496,7 @@ msgid "Role: {role}"
 msgstr "Role: {role}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:202
+#: src/shell/pages/EnginesPage.tsx:228
 msgid "Roles"
 msgstr "Roles"
 
@@ -24765,7 +24764,7 @@ msgid "Set up coding"
 msgstr "Set up coding"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:191
+#: src/shell/pages/EnginesPage.tsx:166
 msgid "Set up MaiPai Stack in Settings to run your own engines and see their roles, versions and health here."
 msgstr "Set up MaiPai Stack in Settings to run your own engines and see their roles, versions and health here."
 
@@ -25009,7 +25008,6 @@ msgid "Setup review"
 msgstr "Setup review"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:92
 #: src/shell/pages/performance/EnginesHealthBody.tsx:37
 msgid "Severity"
 msgstr "Severity"
@@ -25211,8 +25209,8 @@ msgid "Show in Library"
 msgstr "Show in Library"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:163
-#: src/shell/pages/settings/settingsViews.tsx:166
+#: src/shell/pages/settings/settingsViews.tsx:158
+#: src/shell/pages/settings/settingsViews.tsx:161
 msgid "Show in the sidebar"
 msgstr "Show in the sidebar"
 
@@ -25439,7 +25437,7 @@ msgstr "Side chat"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/packageAreas.ts:17
-#: src/shell/pages/settings/settingsViews.tsx:159
+#: src/shell/pages/settings/settingsViews.tsx:154
 msgid "Sidebar"
 msgstr "Sidebar"
 
@@ -25516,7 +25514,6 @@ msgid "setting.ease.simple_mode.label"
 msgstr "Simple mode"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:93
 #: src/shell/pages/performance/EnginesHealthBody.tsx:37
 msgid "Since"
 msgstr "Since"
@@ -26611,7 +26608,7 @@ msgstr "Star an app to keep it here."
 #. js-lingui-explicit-id
 #: src/apps/clock/StopwatchTab.tsx:68
 #: src/apps/clock/TimersTab.tsx:124
-#: src/shell/pages/EnginesPage.tsx:239
+#: src/shell/pages/EnginesPage.tsx:196
 #: src/shell/pages/status/StatusComponents.tsx:136
 msgid "Start"
 msgstr "Start"
@@ -26797,8 +26794,8 @@ msgstr "Starts at (seconds)"
 #. js-lingui-explicit-id
 #: src/apps/settings/CodingSettings.tsx:160
 #: src/shell/pageHeaderTitle.tsx:100
-#: src/shell/pages/EnginesPage.tsx:47
-#: src/shell/pages/EnginesPage.tsx:71
+#: src/shell/pages/EnginesPage.tsx:45
+#: src/shell/pages/EnginesPage.tsx:69
 #: src/shell/pages/performance/EnginesHealthBody.tsx:37
 #: src/shell/pages/RepairsPage.tsx:67
 #: src/shell/pages/StatusPage.tsx:37
@@ -26887,7 +26884,7 @@ msgstr "Stone"
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:144
 #: src/shell/pages/companionFlow/PackSection.tsx:80
 #: src/shell/pages/CompanionsPage.tsx:407
-#: src/shell/pages/EnginesPage.tsx:239
+#: src/shell/pages/EnginesPage.tsx:196
 #: src/shell/pages/musicSongStatus.tsx:36
 #: src/shell/pages/status/StatusComponents.tsx:136
 #: src/shell/pages/UiShowcasePage.tsx:96
@@ -27008,7 +27005,7 @@ msgid "Stopwatch running"
 msgstr "Stopwatch running"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiModelsPage.tsx:28
+#: src/apps/settings/AiModelsPage.tsx:33
 #: src/shell/library/LibraryStorage.tsx:24
 #: src/shell/pageHeaderTitle.tsx:99
 #: src/shell/pages/StoragePage.tsx:118
@@ -27035,7 +27032,7 @@ msgid "area.Storage and backups"
 msgstr "Storage and backups"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiModelsPage.tsx:28
+#: src/apps/settings/AiModelsPage.tsx:33
 msgid "Storage and backups"
 msgstr "Storage and backups"
 
@@ -27827,7 +27824,7 @@ msgstr "That did not send. Try again."
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:194
 #: src/shell/pages/companionFlow/KeyframeEditor.tsx:95
 #: src/shell/pages/companionFlow/PackSection.tsx:70
-#: src/shell/pages/EnginesPage.tsx:147
+#: src/shell/pages/EnginesPage.tsx:123
 #: src/shell/pages/FamilyPage.tsx:49
 #: src/shell/pages/FamilyPage.tsx:50
 #: src/shell/pages/FilesPage.tsx:417
@@ -27869,8 +27866,8 @@ msgstr "That didn't work"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AiFeatureModes.tsx:52
-#: src/apps/settings/AiToolParts.tsx:33
-#: src/shell/pages/EnginesPage.tsx:131
+#: src/apps/settings/AiToolParts.tsx:69
+#: src/shell/pages/EnginesPage.tsx:107
 #: src/shell/pages/UpdatesPage.tsx:107
 msgid "That didn't work. Try again."
 msgstr "That didn't work. Try again."
@@ -28810,7 +28807,7 @@ msgid "setting.chat.search_assist.help"
 msgstr "\"Off\" is the kill switch: nothing is scored. \"Shadow\" (the default) only counts, as a number, how often a web search looked needed, and changes no reply. \"Rescue\" is not active yet; for now it behaves like shadow. Children and teens are never scored."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiModelsPage.tsx:27
+#: src/apps/settings/AiModelsPage.tsx:31
 msgid "The model for each level is chosen above. Here you choose which people may use Boost and Max."
 msgstr "The model for each level is chosen above. Here you choose which people may use Boost and Max."
 
@@ -30112,6 +30109,7 @@ msgid "Too many tries. Wait a minute, then try again."
 msgstr "Too many tries. Wait a minute, then try again."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiToolParts.tsx:80
 #: src/shell/pages/MusicWorkspacePage.tsx:140
 #: src/shell/pages/MusicWorkspacePage.tsx:140
 msgid "Tools"
@@ -30635,7 +30633,7 @@ msgid "Two computers"
 msgstr "Two computers"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:77
+#: src/shell/pages/settings/settingsViews.tsx:74
 msgid "Two-step sign-in"
 msgstr "Two-step sign-in"
 
@@ -30986,7 +30984,7 @@ msgstr "Update all ({count})"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:198
-#: src/shell/pages/EnginesPage.tsx:78
+#: src/shell/pages/EnginesPage.tsx:76
 #: src/shell/Routes.tsx:617
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
@@ -31444,7 +31442,7 @@ msgid "setting.tts.voice_id.option_label.vera"
 msgstr "Vera"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:70
+#: src/shell/pages/EnginesPage.tsx:68
 msgid "Version"
 msgstr "Version"
 
@@ -31657,7 +31655,7 @@ msgstr "Vocals, drums, bass and the rest. This takes a minute or two. The rows a
 #: src/shell/pages/CompanionsPage.tsx:371
 #: src/shell/pages/musicComposerMode.ts:136
 #: src/shell/pages/MusicSpeechPage.tsx:56
-#: src/shell/pages/settings/settingsViews.tsx:180
+#: src/shell/pages/settings/settingsViews.tsx:175
 #: src/shell/pages/status/StatusComponents.tsx:30
 msgid "Voice"
 msgstr "Voice"
@@ -31786,7 +31784,7 @@ msgstr "Voiceover"
 
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:105
-#: src/shell/pages/settings/settingsViews.tsx:98
+#: src/shell/pages/settings/settingsViews.tsx:95
 #: src/shell/pages/VoicesPage.tsx:14
 #: src/shell/pages/VoicesPage.tsx:18
 msgid "Voices"
@@ -32637,7 +32635,7 @@ msgstr "Who can use each {feature} level"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AiLevelAccess.tsx:51
-#: src/apps/settings/AiModelsPage.tsx:27
+#: src/apps/settings/AiModelsPage.tsx:31
 msgid "Who can use each level"
 msgstr "Who can use each level"
 
