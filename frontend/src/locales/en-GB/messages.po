@@ -4003,7 +4003,7 @@ msgid "setting.backup.max_total_gb.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiModelsPage.tsx:26
+#: src/apps/settings/AiModelsPage.tsx:27
 #: src/apps/settings/BackupsSection.tsx:204
 #: src/shell/pageHeaderTitle.tsx:104
 #: src/shell/Routes.tsx:251
@@ -10302,6 +10302,7 @@ msgid "failure.tool.errored.verb"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiToolParts.tsx:20
 #: src/apps/settings/RobotSelfTests.tsx:40
 #: src/shell/pages/status/statusChecksFormat.ts:13
 msgid "Failed"
@@ -13685,6 +13686,7 @@ msgid "Inspired voice ({level})"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiToolParts.tsx:55
 #: src/apps/settings/CodingSettings.tsx:101
 #: src/shell/pages/EnginesPage.tsx:242
 msgid "Install"
@@ -13741,6 +13743,7 @@ msgid "Install without a backup."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiToolParts.tsx:18
 #: src/apps/settings/ReferenceLibrarySettings.tsx:261
 #: src/apps/setup/PlanStep.tsx:158
 #: src/apps/setup/SetupWizard.tsx:476
@@ -13765,6 +13768,7 @@ msgid "setting.robot.firmware.installed.label"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiToolParts.tsx:19
 #: src/apps/settings/CodingSettings.tsx:94
 #: src/apps/settings/CodingSettings.tsx:101
 #: src/apps/setup/SetupWizard.tsx:476
@@ -13773,6 +13777,11 @@ msgstr ""
 #: src/apps/setup/SetupWizard.tsx:478
 #: src/shell/pages/companionFlow/PackSection.tsx:24
 msgid "Installing"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/AiToolParts.tsx:19
+msgid "Installing {percent}%"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -18889,6 +18898,7 @@ msgid "Not in feed"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiToolParts.tsx:21
 #: src/apps/settings/ReferenceLibrarySettings.tsx:261
 #: src/apps/setup/SetupWizard.tsx:476
 #: src/shell/pages/EnginesPage.tsx:31
@@ -20103,7 +20113,7 @@ msgid "Open in Library"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/stack/StackScreenStubs.tsx:13
+#: src/apps/settings/stack/StackScreenStubs.tsx:14
 msgid "Open in Stack admin"
 msgstr ""
 
@@ -21136,6 +21146,12 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:803
 msgid "setting.generation.picture_quality.label"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/AiToolParts.tsx:38
+#: src/apps/settings/AiToolParts.tsx:41
+msgid "Picture tools"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -22417,6 +22433,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/clock/WorldClocksTab.tsx:154
+#: src/apps/settings/AiToolParts.tsx:54
 #: src/apps/settings/CloseAppsSettings.tsx:65
 #: src/apps/settings/DevicesSection.tsx:151
 #: src/apps/settings/HouseholdRobotsSection.tsx:217
@@ -22475,6 +22492,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/ReferenceLibrarySettings.tsx:237
 msgid "Remove {title}?"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/AiToolParts.tsx:39
+msgid "Remove a background, erase an object, upscale and more in the Picture Studio."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -26930,7 +26952,7 @@ msgid "Stopwatch running"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiModelsPage.tsx:26
+#: src/apps/settings/AiModelsPage.tsx:27
 #: src/shell/library/LibraryStorage.tsx:24
 #: src/shell/pageHeaderTitle.tsx:99
 #: src/shell/pages/StoragePage.tsx:118
@@ -26957,7 +26979,7 @@ msgid "area.Storage and backups"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiModelsPage.tsx:26
+#: src/apps/settings/AiModelsPage.tsx:27
 msgid "Storage and backups"
 msgstr ""
 
@@ -27785,6 +27807,7 @@ msgid "That didn't work"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiToolParts.tsx:33
 #: src/shell/pages/EnginesPage.tsx:131
 #: src/shell/pages/UpdatesPage.tsx:107
 msgid "That didn't work. Try again."
@@ -28725,7 +28748,7 @@ msgid "setting.chat.search_assist.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiModelsPage.tsx:25
+#: src/apps/settings/AiModelsPage.tsx:26
 msgid "The model for each level is chosen above. Here you choose which people may use Boost and Max."
 msgstr ""
 
@@ -32547,7 +32570,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AiLevelAccess.tsx:51
-#: src/apps/settings/AiModelsPage.tsx:25
+#: src/apps/settings/AiModelsPage.tsx:26
 msgid "Who can use each level"
 msgstr ""
 

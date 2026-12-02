@@ -4503,7 +4503,7 @@ msgid "setting.backup.max_total_gb.label"
 msgstr "Límite de almacenamiento de copias de seguridad (GB)"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiModelsPage.tsx:26
+#: src/apps/settings/AiModelsPage.tsx:27
 #: src/apps/settings/BackupsSection.tsx:204
 #: src/shell/pageHeaderTitle.tsx:104
 #: src/shell/Routes.tsx:251
@@ -11603,6 +11603,7 @@ msgid "failure.tool.errored.verb"
 msgstr "falló"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiToolParts.tsx:20
 #: src/apps/settings/RobotSelfTests.tsx:40
 #: src/shell/pages/status/statusChecksFormat.ts:13
 msgid "Failed"
@@ -15411,6 +15412,7 @@ msgid "Inspired voice ({level})"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiToolParts.tsx:55
 #: src/apps/settings/CodingSettings.tsx:101
 #: src/shell/pages/EnginesPage.tsx:242
 #, needs-review
@@ -15478,6 +15480,7 @@ msgid "Install without a backup."
 msgstr "Instalar sin copia de seguridad."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiToolParts.tsx:18
 #: src/apps/settings/ReferenceLibrarySettings.tsx:261
 #: src/apps/setup/PlanStep.tsx:158
 #: src/apps/setup/SetupWizard.tsx:476
@@ -15504,6 +15507,7 @@ msgid "setting.robot.firmware.installed.label"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiToolParts.tsx:19
 #: src/apps/settings/CodingSettings.tsx:94
 #: src/apps/settings/CodingSettings.tsx:101
 #: src/apps/setup/SetupWizard.tsx:476
@@ -15514,6 +15518,11 @@ msgstr ""
 #, needs-review
 msgid "Installing"
 msgstr "Instalando"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/AiToolParts.tsx:19
+msgid "Installing {percent}%"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/StackChanInstallDialog.tsx:13
@@ -21273,6 +21282,7 @@ msgid "Not in feed"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiToolParts.tsx:21
 #: src/apps/settings/ReferenceLibrarySettings.tsx:261
 #: src/apps/setup/SetupWizard.tsx:476
 #: src/shell/pages/EnginesPage.tsx:31
@@ -22616,7 +22626,7 @@ msgid "Open in Library"
 msgstr "Abrir en Biblioteca"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/stack/StackScreenStubs.tsx:13
+#: src/apps/settings/stack/StackScreenStubs.tsx:14
 #, needs-review
 msgid "Open in Stack admin"
 msgstr "Abrir en la administración del Stack"
@@ -23773,6 +23783,12 @@ msgstr "Imagen en imagen"
 #, needs-review
 msgid "setting.generation.picture_quality.label"
 msgstr "Calidad de imagen"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/AiToolParts.tsx:38
+#: src/apps/settings/AiToolParts.tsx:41
+msgid "Picture tools"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AutoLocksSection.tsx:13
@@ -25207,6 +25223,7 @@ msgstr "Remixa esta canción"
 
 #. js-lingui-explicit-id
 #: src/apps/clock/WorldClocksTab.tsx:154
+#: src/apps/settings/AiToolParts.tsx:54
 #: src/apps/settings/CloseAppsSettings.tsx:65
 #: src/apps/settings/DevicesSection.tsx:151
 #: src/apps/settings/HouseholdRobotsSection.tsx:217
@@ -25273,6 +25290,11 @@ msgstr "Quitar {title} de Guardados"
 #, needs-review
 msgid "Remove {title}?"
 msgstr "¿Eliminar {title}?"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/AiToolParts.tsx:39
+msgid "Remove a background, erase an object, upscale and more in the Picture Studio."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/DevicesSection.tsx:172
@@ -30255,7 +30277,7 @@ msgid "Stopwatch running"
 msgstr "Cronómetro en marcha"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiModelsPage.tsx:26
+#: src/apps/settings/AiModelsPage.tsx:27
 #: src/shell/library/LibraryStorage.tsx:24
 #: src/shell/pageHeaderTitle.tsx:99
 #: src/shell/pages/StoragePage.tsx:118
@@ -30286,7 +30308,7 @@ msgid "area.Storage and backups"
 msgstr "Almacenamiento y copias de seguridad"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiModelsPage.tsx:26
+#: src/apps/settings/AiModelsPage.tsx:27
 msgid "Storage and backups"
 msgstr ""
 
@@ -31201,6 +31223,7 @@ msgid "That didn't work"
 msgstr "Eso no funcionó"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiToolParts.tsx:33
 #: src/shell/pages/EnginesPage.tsx:131
 #: src/shell/pages/UpdatesPage.tsx:107
 msgid "That didn't work. Try again."
@@ -32255,7 +32278,7 @@ msgid "setting.chat.search_assist.help"
 msgstr "El modelo decide cuándo buscar en la web; este ajuste solo elige si Home además cuenta las búsquedas omitidas que parecían necesarias (Shadow, el predeterminado), las compensa (Rescue) o no hace ninguna de las dos cosas (Off)."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiModelsPage.tsx:25
+#: src/apps/settings/AiModelsPage.tsx:26
 msgid "The model for each level is chosen above. Here you choose which people may use Boost and Max."
 msgstr ""
 
@@ -36537,7 +36560,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AiLevelAccess.tsx:51
-#: src/apps/settings/AiModelsPage.tsx:25
+#: src/apps/settings/AiModelsPage.tsx:26
 msgid "Who can use each level"
 msgstr ""
 
