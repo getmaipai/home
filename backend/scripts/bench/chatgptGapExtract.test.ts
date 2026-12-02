@@ -116,7 +116,7 @@ describe("fair test filter", () => {
     ["voice", () => one({ user: "How do I sort a list of cards?", userContentType: "multimodal_text", userParts: ["How do I sort a list of cards?", { content_type: "audio_transcription", text: "hi" }] })],
     ["code_interpreter", () => one({ user: "How do I sort a list of cards?", tools: [{ recipient: "python" }] })],
     ["file_attachment", () => one({ user: "How do I sort a list of cards?", userMeta: { attachments: [{ id: "file-1", name: "cards.csv" }] } })],
-    ["citation", () => one({ user: "How do I sort a list of cards?", answerMeta: { content_references: [{ type: "grouped_webpages" }] } })],
+    ["citation", () => one({ user: "How do I sort a list of cards?", answerMeta: { content_references: [{ type: "image_group" }] } })],
     ["memory_cited", () => one({ user: "How do I sort a list of cards?", answer: "As you know, you prefer to sort cards by suit, so start there and then rank them." })],
     ["image_generation", () => one({ user: "Draw a card deck", tools: [{ name: "dalle.text2im", recipient: "dalle.text2im" }] })],
     ["widget_answer", () => one({ user: "How do I sort a list of cards?", tools: [{ name: "canmore.create_textdoc" }] })],
@@ -150,6 +150,17 @@ describe("fair test filter", () => {
     ]);
     const [, second] = buildTurns(conv as never);
     expect(second!.reasons).toContain("earlier_context_missing");
+  });
+
+  test("earlier context we lack taints only the next three turns", () => {
+    const plain = (i: number) => ({ user: `Question ${i} about sorting a list of cards by suit?` });
+    const conv = makeConv({ id: "iris" }, [
+      { user: "Look at this file", userMeta: { attachments: [{ id: "file-1", name: "cards.csv" }] } },
+      plain(1), plain(2), plain(3), plain(4), plain(5),
+    ]);
+    const turns = buildTurns(conv as never);
+    const flagged = turns.map((t) => t.reasons.includes("earlier_context_missing"));
+    expect(flagged).toEqual([false, true, true, true, false, false]);
   });
 
   test("near misses stay", () => {
@@ -219,7 +230,7 @@ describe("sample", () => {
     const c = extract(() => build(), { seed: 8 });
     expect(a.candidates).toEqual(b.candidates);
     expect(a.turns).toEqual(b.turns);
-    expect(a.candidates.length).toBeGreaterThan(20);
+    expect(a.candidates.length).toBeGreaterThan(10);
     expect(c.candidates.map((x) => x.id)).not.toEqual(a.candidates.map((x) => x.id));
   });
 
@@ -261,12 +272,12 @@ describe("quotas", () => {
     }
     const { candidates, turns, stats } = extract(() => [convs], { seed: 9 });
     const quick = turns.filter((t) => t.stratum === "quick_question");
-    expect(stats.perStratum.quick_question!.sampled).toBe(20);
-    expect(quick.filter((t) => t.year === 2026)).toHaveLength(12);
+    expect(stats.perStratum.quick_question!.sampled).toBe(10);
+    expect(quick.filter((t) => t.year === 2026)).toHaveLength(6);
     const bucket = (p: number): string => (p === 0 ? "first" : p <= 2 ? "mid" : "late");
     const mix = (list: typeof quick, b: string): number => list.filter((t) => bucket(t.position) === b).length;
-    expect([mix(quick, "first"), mix(quick, "mid"), mix(quick, "late")]).toEqual([10, 6, 4]);
-    expect(candidates.filter((c) => c.stratum === "quick_question")).toHaveLength(20);
+    expect([mix(quick, "first"), mix(quick, "mid"), mix(quick, "late")]).toEqual([5, 3, 2]);
+    expect(candidates.filter((c) => c.stratum === "quick_question")).toHaveLength(10);
   });
 });
 

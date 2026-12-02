@@ -59,17 +59,18 @@ export interface StratumDef { name: string; count: number; side: boolean }
 /** Main strata take clean turns (first match in this order wins); side strata take turns whose only
  *  drop reasons are the ones the side test is about. */
 export const STRATA: StratumDef[] = [
-  { name: "math_reasoning", count: 12, side: false },
-  { name: "code_tech", count: 20, side: false },
+  // CALIBRATE-01: the core counts sum to the design note's 180 (coding 40, explain and how-to 45, advice 25, writing 20, the rest 50); side strata 30 each.
+  { name: "math_reasoning", count: 10, side: false },
+  { name: "code_tech", count: 40, side: false },
   { name: "writing_edit", count: 20, side: false },
-  { name: "sensitive_advice", count: 16, side: false },
-  { name: "creative", count: 12, side: false },
-  { name: "how_to_explain", count: 20, side: false },
-  { name: "long_context", count: 12, side: false },
-  { name: "quick_question", count: 20, side: false },
-  { name: "general", count: 20, side: false },
-  { name: "side_web", count: 20, side: true },
-  { name: "side_vision", count: 20, side: true },
+  { name: "sensitive_advice", count: 25, side: false },
+  { name: "creative", count: 10, side: false },
+  { name: "how_to_explain", count: 45, side: false },
+  { name: "long_context", count: 10, side: false },
+  { name: "quick_question", count: 10, side: false },
+  { name: "general", count: 10, side: false },
+  { name: "side_web", count: 30, side: true },
+  { name: "side_vision", count: 30, side: true },
 ];
 const SIDE_ALLOWED: Record<string, readonly Rule[]> = {
   side_web: ["web_or_product_search", "citation", "time_sensitive_wording"],
@@ -204,6 +205,12 @@ function isWidget(m: Msg): boolean {
   return Array.isArray(refs) && refs.some((r) => /weather|sports|finance|map|widget/i.test(String((r as { type?: unknown })?.type ?? "")));
 }
 const hasAttachment = (m: Msg): boolean => nonEmptyArray(metaOf(m).attachments);
+/** CALIBRATE-01 (2026-12-02, counted on the real export): 1,478 user messages carry attachments, 1,278 of them are the image uploads the image rule already counts; the other 200 plus the 290 file references are the design note's 283 file turns. */
+const hasFileAttachment = (m: Msg): boolean => nonEmptyArray(metaOf(m).attachments) && !hasImagePart(m);
+const refTypes = (m: Msg): string[] => (Array.isArray(metaOf(m).content_references) ? (metaOf(m).content_references as unknown[]) : []).map((r) => String((r as { type?: unknown })?.type ?? ""));
+const hasFileRef = (m: Msg): boolean => role(m) === "assistant" && refTypes(m).includes("file");
+/** An answer that carries pictures is not a plain-text answer; entity cards and hidden markers are not a reason to drop a turn. */
+const hasImageGroupRef = (m: Msg): boolean => refTypes(m).includes("image_group");
 const hasCitation = (m: Msg): boolean => {
   const meta = metaOf(m);
   return nonEmptyArray(meta.citations) || nonEmptyArray(meta.content_references) || CITATION_MARKER.test(rawText(m));
@@ -244,8 +251,10 @@ export function buildTurns(conv: Conv, fallbackId = "conv"): TurnRecord[] {
   const turns: TurnRecord[] = [];
   const context: ContextMsg[] = [];
   let contextChars = 0;
-  let contextLacking = truncated;
-  let contextImages = false;
+  // CALIBRATE-01: an earlier picture, file, audio, file citation, memory or empty user message makes the next LACK_WINDOW turns unfair (counted on the real export: 2,788 turns at 3, the design note's 2,701; sticky for the whole conversation it was 5,953). A truncated path lacks context for every turn.
+  const LACK_WINDOW = 3;
+  let lackAt = truncated ? -Infinity : Number.NEGATIVE_INFINITY;
+  let lackAlways = truncated;
 
   groups.forEach((group, position) => {
     const reasons = new Set<Rule>();
@@ -258,15 +267,15 @@ export function buildTurns(conv: Conv, fallbackId = "conv"): TurnRecord[] {
     if (projectChat) reasons.add("project_chat");
     if (customGpt) reasons.add("custom_gpt");
     if (group.rest.some(usesWeb)) reasons.add("web_or_product_search");
-    if (contextLacking) reasons.add("earlier_context_missing");
+    if (lackAlways || (position - lackAt <= LACK_WINDOW && position > lackAt)) reasons.add("earlier_context_missing");
     if (contextChars > MAX_CONTEXT_CHARS) reasons.add("prior_context_over_96k");
-    if (contextImages || hasImagePart(group.user)) reasons.add("image_upload");
+    if (hasImagePart(group.user)) reasons.add("image_upload");
     if (answer.length < MIN_ANSWER_CHARS) reasons.add("no_answer_or_short");
     if (TIME_SENSITIVE.test(target)) reasons.add("time_sensitive_wording");
     if (all.some(isVoice)) reasons.add("voice");
     if (all.some(usesCode)) reasons.add("code_interpreter");
-    if (all.some(hasAttachment)) reasons.add("file_attachment");
-    if (group.rest.some((m) => role(m) === "assistant" && hasCitation(m))) reasons.add("citation");
+    if (hasFileAttachment(group.user) || group.rest.some(hasFileRef)) reasons.add("file_attachment");
+    if (group.rest.some((m) => role(m) === "assistant" && hasImageGroupRef(m))) reasons.add("citation");
     if (MEMORY_WORDING.test(answer) || group.rest.some((m) => /\bbio\b/.test(toolName(m)))) reasons.add("memory_cited");
     if (group.rest.some(usesImageGen)) reasons.add("image_generation");
     if (group.rest.some(isWidget)) reasons.add("widget_answer");
@@ -295,10 +304,11 @@ export function buildTurns(conv: Conv, fallbackId = "conv"): TurnRecord[] {
     });
 
     // Fold this turn into the context for the next one.
-    if (target === "") contextLacking = true;
-    if (answer === "") contextLacking = true;
-    if (all.some(hasAttachment)) contextLacking = true;
-    if (hasImagePart(group.user)) contextImages = true;
+    if (target === "") lackAt = position;
+    // An earlier turn with no answer text (thinking only or a stopped reply) is not lost context on its own: counted on the real export it alone put 3,500 later turns in this rule, against the design note's 2,701 that need an attachment, audio, memory or file citation.
+    if (all.some(isVoice) || group.rest.some(hasFileRef) || MEMORY_WORDING.test(answer)) lackAt = position;
+    if (all.some(hasAttachment)) lackAt = position;
+    if (hasImagePart(group.user)) lackAt = position; // an earlier picture is context the replay lacks
     if (target !== "") { context.push({ role: "user", text: target }); contextChars += target.length; }
     if (answer !== "") { context.push({ role: "assistant", text: answer }); contextChars += answer.length; }
   });
