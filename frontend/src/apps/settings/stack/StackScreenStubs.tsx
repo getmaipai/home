@@ -4,12 +4,13 @@
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
 import { stackAdminButton, stackAdminHelp, useStackAdminLink } from "@/apps/settings/StackAdminLink";
 import { screenLabel, screenQuestion, stubScreensOf } from "@/apps/settings/stack/stackScreens";
+import { StackRelayScreens } from "@/apps/settings/stack/stackRelayScreens";
 import { i18n } from "@lingui/core";
 
 export function StackScreenStubs({ tab }: { tab: string }) {
   const link = useStackAdminLink();
   const screens = stubScreensOf(tab);
-  if (screens.length === 0) return null;
+  if (screens.length === 0) return <StackRelayScreens tab={tab} />;
   const label = i18n._({ id: "Open in Stack admin", message: "Open in Stack admin" });
   return (
     <section className="flex flex-col gap-3" data-testid={`stack-stubs-${tab}`}>
@@ -25,6 +26,7 @@ export function StackScreenStubs({ tab }: { tab: string }) {
           </Item>
         ))}
       </ItemGroup>
+      <StackRelayScreens tab={tab} />
     </section>
   );
 }

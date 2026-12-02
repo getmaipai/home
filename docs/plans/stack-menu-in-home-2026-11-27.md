@@ -108,3 +108,13 @@ now returns `problems` (everything that is not good-to-know), `critical` and `in
 its one fix; good-to-know items sit in a quiet list with Remind me tomorrow. A fix that opens a screen goes to the tab here when Home draws that
 screen (models, styles, drives, browser, licences, engines, connections, stack version, health) and to that screen in the Stack admin otherwise
 (Hardware and Computer updates are not drawn in Home yet). The Updates notice for a new Stack release is unchanged.
+
+## Generic relay mount (2026-12-02, STACK-RELAY-01)
+
+Jesse chose a generic mount: Home draws any screen in `spec/stack/screens.json` with no per-feature panel, client or forwarder.
+The mount copies how Models mounts `StackModelsPage` over a `StackClient`, but its relay is one route, `/api/stack/relay/*`
+(`backend/src/routes/stackRelay.ts`), that passes any call to the Stack's `/stack/v1/*` for an adult owner or admin on their own screen
+and never relays `admin`, `admin-access`, `app-keys`, `helper`, `downloads` or `events`. `StackScreenStubs` also draws
+`StackRelayScreens` (`stackRelayScreens.tsx`): each screen with a kit page registered in `KIT_PAGES` and its client part in
+`lib/stackRelayClient.ts`. Notifications is the first. Open: the client part per page is still one mapping in Home; lifting the Stack
+admin's `stackClient.ts` into `commons/ui` as a shared factory would make a new page need no Home code at all.

@@ -14,6 +14,7 @@ import type { Roster } from "@/lib/api";
 let fixture: HomeFixture | null = null;
 const realFetch = globalThis.fetch;
 let adminLink: Record<string, unknown> | null = null;
+let relayPaths: string[] = [];
 let loras: unknown = { loras: [], trash_days: 30 };
 
 function Where() { const { pathname, search } = useLocation(); return <output data-testid="where">{pathname}{search}</output>; }
@@ -26,6 +27,9 @@ function open(person: Roster, url: string, home: Parameters<typeof mockHome>[0] 
     const json = (body: unknown) => Promise.resolve(Response.json(body));
     if (path.endsWith("/api/engine-link/credentials")) return json({ paired: false });
     if (adminLink && path.endsWith("/api/ai/stack/admin-link")) return json(adminLink);
+    if (path.startsWith("/api/stack/relay/")) relayPaths.push(path);
+    if (path === "/api/stack/relay/notify/notifiers") return json({ notifiers: [] });
+    if (path === "/api/stack/relay/notify/catalog") return json({ events: [] });
     if (path === "/api/loras/stack") return json(loras);
     if (path === "/api/loras/stack/sources") return json({ sources: [] });
     if (path.endsWith("/api/plugins/stats")) return json({ total: 0, fallthroughRate: null, byCommand: [] });
@@ -44,7 +48,7 @@ function open(person: Roster, url: string, home: Parameters<typeof mockHome>[0] 
 const where = (view: ReturnType<typeof open>) => view.getByTestId("where").textContent;
 const stack = () => SETTINGS_AREAS.find((area) => area.id === "settings")!.sections.find((section) => section.id === "stack")!;
 
-afterEach(() => { cleanup(); fixture?.restore(); fixture = null; loras = { loras: [], trash_days: 30 }; adminLink = null; });
+afterEach(() => { relayPaths = []; cleanup(); fixture?.restore(); fixture = null; loras = { loras: [], trash_days: 30 }; adminLink = null; });
 
 describe("the menu mirrors the one definition in the spec", () => {
   test("General first, then one tab for each tab the screens name, in the order the file lists them", () => {
@@ -102,6 +106,15 @@ describe("the stubs", () => {
     const view = open(makePerson("owner"), "/settings/stack?tab=models");
     expect(await view.findByTestId("stack-screen-modes")).toBeTruthy();
     expect(view.queryByTestId("stack-screen-engines")).toBeNull();
+  });
+});
+
+describe("screens drawn through the generic relay", () => {
+  test("Maintain draws the Notifications page over /api/stack/relay, and a stub is not drawn for it", async () => {
+    const view = open(makePerson("owner"), "/settings/stack?tab=maintain");
+    expect(await view.findByTestId("stack-screen-notifications")).toBeTruthy();
+    await waitFor(() => expect(relayPaths).toContain("/api/stack/relay/notify/notifiers"));
+    expect(relayPaths.some((path) => /\/notify\/(log|inbox)/.test(path))).toBe(false);
   });
 });
 

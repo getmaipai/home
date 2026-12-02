@@ -18,6 +18,9 @@ export function stubScreensOf(tab: string): StackScreen[] {
 export const screenLabel = (screen: StackScreen): string => areaText(screen.label);
 export const screenQuestion = (screen: StackScreen): string => areaText(screen.question);
 
-/** Screens whose page Home draws in its own Settings, Stack tabs (a kit page over a forwarder, or the engines console). Any other screen is opened in the Stack admin. */
-const HOME_DRAWS: ReadonlySet<string> = new Set(["models", "styles", "drives", "browser", "licences", "engines", "connections", "stack-version", "health", "activity"]);
-export const homeDrawsScreen = (id: string): boolean => HOME_DRAWS.has(id);
+/** Screens Home draws with a panel of its own (a kit page over its own forwarder, or the engines console). Every other screen with a kit page is drawn through the generic relay (`stackRelayScreens.tsx`) when its page is registered there; the rest open in the Stack admin. */
+export const PANEL_SCREENS: ReadonlySet<string> = new Set(["models", "styles", "drives", "browser", "licences", "engines", "connections", "stack-version", "health", "activity"]);
+export const homeDrawsScreen = (id: string): boolean => PANEL_SCREENS.has(id) || relayDraws(id);
+// Set by `stackRelayScreens` (it imports this file); kept as a function slot so the two files do not import each other at load.
+let relayDraws: (id: string) => boolean = () => false;
+export const __registerRelayDraws = (fn: (id: string) => boolean): void => { relayDraws = fn; };
