@@ -17,4 +17,7 @@ export function sentUserMessageFor(turnId: string): string | undefined {
   return sent.get(turnId);
 }
 
+/** Drops every stored block: a forgotten or edited memory, or a role, age band or gate change, must not survive in a replayed turn (costs one cache miss). */
+export function invalidateSentUserMessages(): void { sent.clear(); }
+
 export function __clearSentUserMessagesForTests(): void { sent.clear(); }

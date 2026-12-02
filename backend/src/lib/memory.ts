@@ -8,6 +8,7 @@
 // What's built here and what's deferred is documented in
 // docs/dev.md and repeated at the point it matters below; read that
 // before extending this file.
+import { invalidateSentUserMessages } from "./sentUserMessages";
 import { eq, and, or, ne, lt, isNull, isNotNull, inArray, notInArray } from "drizzle-orm";
 import { detectCredential, CREDENTIAL_SAFE_MESSAGE } from "@/lib/memoryContentPolicy";
 import { db, sqlite } from "@/db";
@@ -1090,6 +1091,7 @@ function getWritable(actor: PersonRow, id: string): MemoryOpResult<MemoryRecordR
  * exists to prevent, just via deletion instead of rewriting. archive()
  * has exactly one caller (the HTTP route), so this is unconditional. */
 export function archive(actor: PersonRow, id: string): MemoryOpResult<MemoryRecord> {
+  invalidateSentUserMessages(); // REPLAY-CACHE-01: a stored replay block may carry what was just changed or forgotten
   const found = getWritable(actor, id);
   if (!found.ok) return found;
   if (found.value.status !== "active") {
@@ -1106,6 +1108,7 @@ export function archive(actor: PersonRow, id: string): MemoryOpResult<MemoryReco
 }
 
 export function restore(actor: PersonRow, id: string): MemoryOpResult<MemoryRecord> {
+  invalidateSentUserMessages(); // REPLAY-CACHE-01: a stored replay block may carry what was just changed or forgotten
   const row = db.select().from(memoryRecords).where(eq(memoryRecords.id, id)).get();
   if (!row) return { ok: false, status: 404, error: "Memory not found. Check the memory id and try again." };
   if (row.deletedAt !== null || row.text === "[forgotten]") return { ok: false, status: 400, error: "This memory was forgotten and cannot be restored. Add it again if you still want it saved." };
@@ -1126,6 +1129,7 @@ export function setChildDisclosure(
   id: string,
   value: "child_ok" | "teen_ok" | "adult_only",
 ): MemoryOpResult<MemoryRecord> {
+  invalidateSentUserMessages(); // REPLAY-CACHE-01: a stored replay block may carry what was just changed or forgotten
   const row = db.select().from(memoryRecords).where(eq(memoryRecords.id, id)).get();
   if (!row) return { ok: false, status: 404, error: "memory record not found" };
   if (row.scope !== "household") return { ok: false, status: 400, error: "Audience changes apply to household records only. Choose a household record." };
@@ -1155,6 +1159,7 @@ export function setChildDisclosure(
  * Memory page. No actor check: the write is the judge's own, and the
  * edit that retires it belongs to the same person's conversation. */
 export function archiveByProvenance(turnId: string): number {
+  invalidateSentUserMessages(); // REPLAY-CACHE-01: a stored replay block may carry what was just changed or forgotten
   // A pinned record is the household's own deliberate keep, not the
   // judge's guess; an edit to the turn it came from does not retire it
   // (a review: a typo fix would otherwise silently unpin a kept fact).
@@ -1264,6 +1269,7 @@ export function supersede(
   input: SupersedeInput,
   opts: SupersedeOptions = {},
 ): MemoryOpResult<{ old: MemoryRecord; created: MemoryRecord }> {
+  invalidateSentUserMessages(); // REPLAY-CACHE-01: a stored replay block may carry what was just changed or forgotten
   const found = getWritable(actor, oldId);
   if (!found.ok) return found;
   const old = found.value;
@@ -1352,12 +1358,14 @@ const tombstoneMemoryRecordTransaction = sqlite.transaction((id: string, at: str
  * larger SQLite transaction; related work queues and vectors are cleared
  * with the row so no retry can rehydrate erased content. */
 export function tombstoneMemoryRecord(id: string, at = new Date().toISOString()): void {
+  invalidateSentUserMessages(); // REPLAY-CACHE-01: a stored replay block may carry what was just changed or forgotten
   tombstoneMemoryRecordTransaction(id, at);
 }
 
 /** Tombstone a set selected by a trusted lifecycle predicate. Caller owns
  * the surrounding transaction when this is part of a larger deletion. */
 export function tombstoneMemoryRecords(ids: string[], at = new Date().toISOString()): void {
+  invalidateSentUserMessages(); // REPLAY-CACHE-01: a stored replay block may carry what was just changed or forgotten
   for (const id of ids) tombstoneMemoryRecordInTransaction(id, at);
 }
 
@@ -1372,6 +1380,7 @@ export function tombstoneMemoryRecords(ids: string[], at = new Date().toISOStrin
  * touched; household memories that happen to mention them are out of
  * scope (a much harder redaction problem, not attempted here). */
 export function forget(actor: PersonRow, personId: string): MemoryOpResult<{ deleted: number }> {
+  invalidateSentUserMessages(); // REPLAY-CACHE-01: a stored replay block may carry what was just changed or forgotten
   const auth = assertCanForgetOrExport(actor, personId);
   if (!auth.ok) return auth;
   const forgotten = forgetTransaction(personId);
@@ -1453,6 +1462,7 @@ function tombstone(id: string): void {
  * refused because one is pinned helps nobody - each is attempted under
  * its own rules and the caller is told, per id, what happened. */
 export function forgetByIds(actor: PersonRow, ids: string[]): BatchForgetOutcome[] {
+  invalidateSentUserMessages(); // REPLAY-CACHE-01: a stored replay block may carry what was just changed or forgotten
   const outcomes: BatchForgetOutcome[] = [];
   for (const id of ids) {
     const found = getWritable(actor, id);
@@ -1718,6 +1728,7 @@ export { cosineSimilarity, vectorToBuffer, bufferToVector };
  * (lib/memoryJudge.ts's runConsolidation) can tell a real retirement
  * from a no-op and stop scanning that record's pairs either way. */
 export function supersedeInFavorOfExisting(oldId: string, existingId: string, closeValidTo?: string): boolean {
+  invalidateSentUserMessages(); // REPLAY-CACHE-01: a stored replay block may carry what was just changed or forgotten
   const now = new Date().toISOString();
   const result = closeValidTo
     ? sqlite

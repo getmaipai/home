@@ -10,3 +10,15 @@ test("a remembered final user message comes back by turn id and the store is bou
   expect(sentUserMessageFor("t1")).toBeUndefined();
   expect(sentUserMessageFor("x499")).toBe("m");
 });
+
+test("invalidateSentUserMessages drops every stored block, and a pass invalidation or memory removal calls it", async () => {
+  const { invalidateSentUserMessages } = await import("./sentUserMessages");
+  const { invalidatePass, invalidatePassForSetting } = await import("./filter/passCache");
+  rememberSentUserMessage("a", "Context\nmemory: favorite color teal");
+  invalidateSentUserMessages();
+  expect(sentUserMessageFor("a")).toBeUndefined();
+  rememberSentUserMessage("b", "x"); invalidatePass("p1");
+  expect(sentUserMessageFor("b")).toBeUndefined();
+  rememberSentUserMessage("c", "x"); invalidatePassForSetting("household", "access.age");
+  expect(sentUserMessageFor("c")).toBeUndefined();
+});
