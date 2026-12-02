@@ -13,7 +13,7 @@ let denied = false;
 
 const mode = (over: Record<string, unknown> & { feature: string }) => ({
   modes: ["normal", "max"], mode: "normal", target: "normal", state: "stable", held_by: "none", since: 0, grace_ms: 180000, releases_at: null,
-  pinned: false, pin: null, level: "standard", levels: ["reduced", "standard", "boost", "max"], enforced: true, enforced_note: null,
+  pinned: false, pin: null, level: "standard", levels: ["standard", "max"], enforced: true, enforced_note: null,
   reason: null, max_available: true, max_unavailable_reason: null, ...over,
 });
 
@@ -47,22 +47,29 @@ describe("the feature modes section", () => {
 
   test("each row says Pinned or Automatic and shows its level", async () => {
     rows = [
-      mode({ feature: "chat", level: "reduced", pinned: true, pin: { level: "reduced", set_by: "p1", since: 0 }, enforced: false, enforced_note: "Saved. Nothing applies the reduced level to chat yet, so it runs as it did before." }),
+      mode({ feature: "chat", level: "max", mode: "max", target: "max", pinned: true, pin: { level: "max", set_by: "p1", since: 0 } }),
       mode({ feature: "coding" }),
     ];
     const view = await loaded(open());
     const chat = await view.findByTestId("feature-mode-chat");
-    expect(chat.textContent).toContain("Reduced"); expect(chat.textContent).toContain("Pinned"); expect(chat.textContent).toContain("Stays until released");
-    expect(chat.textContent).toContain("Nothing applies the reduced level");
+    expect(chat.textContent).toContain("Max"); expect(chat.textContent).toContain("Pinned"); expect(chat.textContent).toContain("Stays until released");
     const coding = await view.findByTestId("feature-mode-coding");
     expect(coding.textContent).toContain("Automatic"); expect(coding.textContent).toContain("Standard");
   });
 
   test("a pinned feature offers Release, which asks the Stack to release it", async () => {
-    rows = [mode({ feature: "picture", level: "boost", pinned: true, pin: { level: "boost", set_by: "p1", since: 0 } })];
+    rows = [mode({ feature: "chat", level: "max", mode: "max", target: "max", pinned: true, pin: { level: "max", set_by: "p1", since: 0 } })];
     const view = await loaded(open());
     fireEvent.click(await view.findByRole("button", { name: "Release" }));
-    await waitFor(() => expect(calls.some((c) => c.key === "DELETE /api/ai/stack/modes/picture")).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.key === "DELETE /api/ai/stack/modes/chat")).toBe(true));
+  });
+
+  test("a feature with only Standard shows no level menu and says so", async () => {
+    rows = [mode({ feature: "music", levels: ["standard"] })];
+    const view = await loaded(open());
+    const row = await view.findByTestId("feature-mode-music");
+    expect(row.textContent).toContain("Standard only");
+    expect(view.queryByRole("combobox")).toBeNull();
   });
 
   test("Release is off for an automatic feature at Standard", async () => {

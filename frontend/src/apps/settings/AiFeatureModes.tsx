@@ -59,7 +59,7 @@ export function AiFeatureModes() {
   const rows = modes.data.modes;
   return <section className="flex flex-col gap-2" data-testid="extra-feature-modes">
     <h3 className="font-semibold">{i18n._({ id: "Modes", message: "Modes" })}</h3>
-    <p className="text-supporting">{i18n._({ id: "Pin a feature to Reduced, Standard, Boost or Max and it stays there until you release it. A feature without a pin is automatic.", message: "Pin a feature to Reduced, Standard, Boost or Max and it stays there until you release it. A feature without a pin is automatic." })}</p>
+    <p className="text-supporting">{i18n._({ id: "Pin a feature to a level and it stays there until you release it. A feature offers only the levels it really has. A feature without a pin is automatic.", message: "Pin a feature to a level and it stays there until you release it. A feature offers only the levels it really has. A feature without a pin is automatic." })}</p>
     {problem ? <Alert variant="destructive" role="alert"><AlertDescription>{problem}</AlertDescription></Alert> : null}
     <ItemGroup variant="card" aria-label={i18n._({ id: "Modes", message: "Modes" })}>
       {rows.map((row) => {
@@ -69,6 +69,7 @@ export function AiFeatureModes() {
           <ItemContent>
             <ItemTitle>{featureName(row.feature)}</ItemTitle>
             {hold ? <ItemDescription>{hold}</ItemDescription> : null}
+            {row.levels.length === 1 ? <ItemDescription>{i18n._({ id: "Standard only. This feature has no other level to pin yet.", message: "Standard only. This feature has no other level to pin yet." })}</ItemDescription> : null}
             {row.pinned && row.enforced_note ? <ItemDescription>{row.enforced_note}</ItemDescription> : null}
             {row.state === "failed" && row.reason ? <ItemDescription>{row.reason}</ItemDescription> : null}
             {!row.max_available && row.levels.includes("max") && row.max_unavailable_reason ? <ItemDescription>{row.max_unavailable_reason}</ItemDescription> : null}
@@ -76,10 +77,10 @@ export function AiFeatureModes() {
           <ItemActions>
             <Badge variant={row.level === "standard" ? "outline" : "secondary"}>{levelName(row.level)}</Badge>
             <Badge variant={row.pinned ? "secondary" : "outline"}>{row.pinned ? i18n._({ id: "Pinned", message: "Pinned" }) : i18n._({ id: "Automatic", message: "Automatic" })}</Badge>
-            <Select value={row.level} disabled={busy} onValueChange={(level) => run.mutate({ feature: row.feature, level: level as FeatureLevel })}>
+            {row.levels.length > 1 ? <Select value={row.level} disabled={busy} onValueChange={(level) => run.mutate({ feature: row.feature, level: level as FeatureLevel })}>
               <SelectTrigger aria-label={i18n._({ id: "{feature} level", message: "{feature} level", values: { feature: featureName(row.feature) } })}><SelectValue /></SelectTrigger>
               <SelectContent>{row.levels.map((level) => <SelectItem key={level} value={level} disabled={level === "max" && !row.max_available}>{levelName(level)}</SelectItem>)}</SelectContent>
-            </Select>
+            </Select> : null}
             <Button type="button" variant="outline" size="sm" disabled={busy || (!row.pinned && row.mode !== "max")} onClick={() => run.mutate({ feature: row.feature, level: "release" })}>{i18n._({ id: "Release", message: "Release" })}</Button>
           </ItemActions>
         </Item>;

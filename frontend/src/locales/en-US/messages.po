@@ -535,7 +535,7 @@ msgid "{feature} for {name}"
 msgstr "{feature} for {name}"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:80
+#: src/apps/settings/AiFeatureModes.tsx:81
 msgid "{feature} level"
 msgstr "{feature} level"
 
@@ -3831,7 +3831,7 @@ msgid "Auto, for example C major"
 msgstr "Auto, for example C major"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:78
+#: src/apps/settings/AiFeatureModes.tsx:79
 #: src/apps/settings/CloseAppsSettings.tsx:96
 #: src/apps/settings/CloseAppsSettings.tsx:97
 #: src/apps/setup/CloseAppsStep.tsx:74
@@ -21307,8 +21307,8 @@ msgstr "PIN"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AiFeatureModes.tsx:62
-msgid "Pin a feature to Reduced, Standard, Boost or Max and it stays there until you release it. A feature without a pin is automatic."
-msgstr "Pin a feature to Reduced, Standard, Boost or Max and it stays there until you release it. A feature without a pin is automatic."
+msgid "Pin a feature to a level and it stays there until you release it. A feature offers only the levels it really has. A feature without a pin is automatic."
+msgstr "Pin a feature to a level and it stays there until you release it. A feature offers only the levels it really has. A feature without a pin is automatic."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:170
@@ -21344,7 +21344,7 @@ msgstr "Pink"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeList.ts:34
-#: src/apps/settings/AiFeatureModes.tsx:78
+#: src/apps/settings/AiFeatureModes.tsx:79
 msgid "Pinned"
 msgstr "Pinned"
 
@@ -22404,7 +22404,7 @@ msgid "Related searches"
 msgstr "Related searches"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:83
+#: src/apps/settings/AiFeatureModes.tsx:84
 msgid "Release"
 msgstr "Release"
 
@@ -26604,6 +26604,11 @@ msgstr "Standard is fast and has sound. Boost has a sharper picture and takes a 
 #: src/lib/settingCopy.generated.ts:818
 msgid "setting.generation.picture_tier.help"
 msgstr "Standard is fast. Boost has finer detail and takes longer. Anyone can pick a level for one picture."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/AiFeatureModes.tsx:72
+msgid "Standard only. This feature has no other level to pin yet."
+msgstr "Standard only. This feature has no other level to pin yet."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/AllAppsPage.tsx:119
