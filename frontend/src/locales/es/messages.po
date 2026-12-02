@@ -4503,7 +4503,7 @@ msgid "setting.backup.max_total_gb.label"
 msgstr "Límite de almacenamiento de copias de seguridad (GB)"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiModelsPage.tsx:27
+#: src/apps/settings/AiModelsPage.tsx:28
 #: src/apps/settings/BackupsSection.tsx:204
 #: src/shell/pageHeaderTitle.tsx:104
 #: src/shell/Routes.tsx:251
@@ -5688,6 +5688,7 @@ msgid "setting.tts.voice_id.option_label.charles"
 msgstr "Charles"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiFeatureModes.tsx:17
 #: src/apps/settings/performanceModel.ts:9
 #: src/shell/AmbientCompanionPane.tsx:329
 #: src/shell/coreLabels.ts:8
@@ -7165,6 +7166,7 @@ msgid "area.Coding"
 msgstr "Código"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiFeatureModes.tsx:18
 #: src/apps/settings/AiLevelAccess.tsx:40
 #: src/apps/settings/CodingSettings.tsx:89
 #: src/apps/settings/CodingSettings.tsx:160
@@ -10876,6 +10878,11 @@ msgid "Ends"
 msgstr "Termina"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiFeatureModes.tsx:41
+msgid "Ends in {minutes} min"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:87
 msgid "Engagement"
 msgstr ""
@@ -11603,6 +11610,7 @@ msgid "failure.tool.errored.verb"
 msgstr "falló"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiFeatureModes.tsx:30
 #: src/apps/settings/AiToolParts.tsx:20
 #: src/apps/settings/RobotSelfTests.tsx:40
 #: src/shell/pages/status/statusChecksFormat.ts:13
@@ -15202,6 +15210,11 @@ msgid "setting.engines.image.choice.label"
 msgstr "Elección de modelo de imagen"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiFeatureModes.tsx:20
+msgid "Image tools"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/chat/composerAddMenu.tsx:118
 #, needs-review
 msgid "Images, text, PDF, Office"
@@ -15250,6 +15263,7 @@ msgid "setting.music.musicbrainz_match.help"
 msgstr "En segundo plano, Home envía el título, artista, álbum y número de pista de cada canción de la biblioteca a MusicBrainz, unas una por segundo, para encontrar su id público de MusicBrainz. Nada más sale de tu hogar. Desactivado lo detiene; los ids ya encontrados permanecen."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiFeatureModes.tsx:39
 #: src/apps/settings/MicrophoneSection.tsx:82
 #, needs-review
 msgid "In use"
@@ -19019,6 +19033,7 @@ msgstr "Malva"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:83
+#: src/apps/settings/AiFeatureModes.tsx:31
 #: src/apps/settings/AiLevelAccess.tsx:22
 #: src/apps/settings/CapabilityTable.tsx:12
 #: src/apps/settings/PerformanceCustomize.tsx:15
@@ -19503,6 +19518,12 @@ msgid "area.Modes"
 msgstr "Modos"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiFeatureModes.tsx:58
+#: src/apps/settings/AiFeatureModes.tsx:61
+msgid "Modes"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/status/StatusBoard.tsx:28
 #, needs-review
 msgid "Mon"
@@ -19741,6 +19762,7 @@ msgid "Much lower"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiFeatureModes.tsx:21
 #: src/apps/settings/performanceModel.ts:9
 #: src/shell/activityRows.tsx:34
 #: src/shell/library/LibraryViewer.tsx:131
@@ -21208,6 +21230,11 @@ msgstr "Ninguno aún"
 #, needs-review
 msgid "setting.coding.home_mode.option_label.normal"
 msgstr "Normal"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/AiFeatureModes.tsx:31
+msgid "Normal"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/setup/SetupWizard.tsx:474
@@ -23797,6 +23824,7 @@ msgid "pictures"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiFeatureModes.tsx:19
 #: src/apps/settings/performanceModel.ts:9
 #: src/shell/activityRows.tsx:32
 #: src/shell/pages/settings/MediaCardViews.tsx:60
@@ -25128,6 +25156,11 @@ msgstr ""
 #, needs-review
 msgid "Related searches"
 msgstr "Búsquedas relacionadas"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/AiFeatureModes.tsx:75
+msgid "Release"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/status/StatusComponents.tsx:29
@@ -29128,6 +29161,11 @@ msgid "Some earlier choices were not moved"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiFeatureModes.tsx:59
+msgid "Some features can take over the computer for a while so they run at their best. Turn one on here, or release it when you are done."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:247
 msgid "setting.content.ceiling.option.PG-13"
 msgstr ""
@@ -30065,6 +30103,11 @@ msgid "Status page"
 msgstr "Página de estado"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiFeatureModes.tsx:38
+msgid "Stays on until released"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicStudioPages.tsx:207
 #: src/shell/pages/MusicWorkspacePage.tsx:61
 #: src/shell/pages/MusicWorkspacePage.tsx:85
@@ -30277,7 +30320,7 @@ msgid "Stopwatch running"
 msgstr "Cronómetro en marcha"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiModelsPage.tsx:27
+#: src/apps/settings/AiModelsPage.tsx:28
 #: src/shell/library/LibraryStorage.tsx:24
 #: src/shell/pageHeaderTitle.tsx:99
 #: src/shell/pages/StoragePage.tsx:118
@@ -30308,7 +30351,7 @@ msgid "area.Storage and backups"
 msgstr "Almacenamiento y copias de seguridad"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiModelsPage.tsx:27
+#: src/apps/settings/AiModelsPage.tsx:28
 msgid "Storage and backups"
 msgstr ""
 
@@ -30522,6 +30565,11 @@ msgstr ""
 #, needs-review
 msgid "setting.generation.video.enabled.does"
 msgstr "Activa o desactiva la creación de clips para todo el hogar."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/AiFeatureModes.tsx:29
+msgid "Switching"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:205
@@ -31223,6 +31271,7 @@ msgid "That didn't work"
 msgstr "Eso no funcionó"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiFeatureModes.tsx:52
 #: src/apps/settings/AiToolParts.tsx:33
 #: src/shell/pages/EnginesPage.tsx:131
 #: src/shell/pages/UpdatesPage.tsx:107
@@ -32278,7 +32327,7 @@ msgid "setting.chat.search_assist.help"
 msgstr "El modelo decide cuándo buscar en la web; este ajuste solo elige si Home además cuenta las búsquedas omitidas que parecían necesarias (Shadow, el predeterminado), las compensa (Rescue) o no hace ninguna de las dos cosas (Off)."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiModelsPage.tsx:26
+#: src/apps/settings/AiModelsPage.tsx:27
 msgid "The model for each level is chosen above. Here you choose which people may use Boost and Max."
 msgstr ""
 
@@ -34126,6 +34175,11 @@ msgstr "Activar el acceso fuera de casa"
 #, needs-review
 msgid "Turn on HTTPS certificates in Tailscale's DNS settings."
 msgstr "Activa los certificados HTTPS en la configuración de DNS de Tailscale."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/AiFeatureModes.tsx:76
+msgid "Turn on Max"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/setup/AwayFromHome.tsx:14
@@ -36560,7 +36614,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AiLevelAccess.tsx:51
-#: src/apps/settings/AiModelsPage.tsx:26
+#: src/apps/settings/AiModelsPage.tsx:27
 msgid "Who can use each level"
 msgstr ""
 

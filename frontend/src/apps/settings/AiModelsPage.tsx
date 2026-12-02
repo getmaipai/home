@@ -11,6 +11,7 @@ import { createHomeStackClient } from "@/lib/stackModelsClient";
 import { AiLevelAccess } from "@/apps/settings/AiLevelAccess";
 import { AiMigrationNotice } from "@/apps/settings/AiMigrationNotice";
 import { AiToolParts } from "@/apps/settings/AiToolParts";
+import { AiFeatureModes } from "@/apps/settings/AiFeatureModes";
 import type { SettingsViewProps } from "@/shell/pages/settings/settingsViews";
 
 const ROUTES: Record<StackNavTarget, string> = { resources: "/performance", disk: "/storage", updates: "/updates", health: "/repairs" };
@@ -31,5 +32,6 @@ export function AiModelsPage({ person }: SettingsViewProps) {
     <StackModelsPage client={client} lockedItems={lockedItems} extraSections={extraSections} onNavigate={(target) => navigate(ROUTES[target])} />
     {/* The kit folds extraSections behind "More", so the picture tools are drawn open here. */}
     <AiToolParts />
+    <AiFeatureModes />
   </div>;
 }
