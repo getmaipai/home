@@ -214,7 +214,7 @@ const RELATION_PHRASE_GUIDE: string = RELATION_TYPE_IDS.filter((id) => saidAs(id
   .map((id) => `"${saidAs(id)[0]}" is ${id}`)
   .join(", ");
 
-const EXTRACTION_SCHEMA = {
+export const EXTRACTION_SCHEMA = {
   name: "memory_extraction",
   schema: {
     type: "object",
@@ -229,6 +229,8 @@ const EXTRACTION_SCHEMA = {
             category: { type: "string", enum: CATEGORY_VALUES as unknown as string[] },
             scope: { type: "string", enum: ["person", "household"] },
             sensitive: { type: "boolean" },
+            // The prompt asks for this flag and normalizeFact reads it; a property the schema does not list cannot be produced under the grammar (judge evaluation 2026-12-02: 0 of 6 flagged without it, 4 of 6 with it).
+            offer_withheld: { type: "boolean" },
             robot_memory: { type: "string", enum: ["shared", "rapport", "own"] },
             importance: { type: "number" },
             valid_from: { type: ["string", "null"] },
@@ -255,7 +257,7 @@ const EXTRACTION_SCHEMA = {
               required: ["type", "name", "stated"],
             },
           },
-          required: ["text", "category", "scope", "importance", "robot_memory"],
+          required: ["text", "category", "scope", "importance", "robot_memory", "sensitive", "offer_withheld"],
         },
       },
     },
