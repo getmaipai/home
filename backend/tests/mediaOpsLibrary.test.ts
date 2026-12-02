@@ -147,6 +147,14 @@ describe("an edit by Library file id", () => {
     expect((await sage.get(`/api/media-ops/files/${source.id}/content`)).status).toBe(404);
   });
 
+  test("a fetched picture the person owns (podcast art) opens and edits like any Library picture", async () => {
+    const source = await libraryPicture(sageActor);
+    db.update(attachments).set({ origin: "fetched" }).where(eq(attachments.id, source.id)).run();
+    expect((await sage.get(`/api/media-ops/files/${source.id}/content`)).status).toBe(200);
+    const res = await run(sage, "picture.rotate", { file_id: source.id, args: { degrees: 90 } });
+    expect(res.status).toBe(200);
+  });
+
   test("a locked adult-only picture is refused with the locked line until it is unlocked, and nothing starts", async () => {
     const source = await libraryPicture(sageActor, ADULT_LOCKED);
     const before = db.select().from(attachments).all().length;

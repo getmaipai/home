@@ -239,8 +239,8 @@ export function loadSource(actor: PersonRow, conversationId: string, id: string,
 function loadLibrarySource(actor: PersonRow, id: string): SourcePicture {
   const gone = new ImageEditError(404, LIBRARY_PICTURE_GONE, "not_found");
   const row = db.select().from(attachments).where(eq(attachments.id, id)).get();
-  // Only the owner edits a file (a shared picture is never changed by the person it was shared with); Trash and chat-only copies are out of the Library.
-  if (!row || row.ownerPersonId !== actor.id || row.deletedAt !== null || row.origin === "fetched" || !row.mediaType.startsWith("image/")) throw gone;
+  // Only the owner edits a file (a shared picture is never changed by the person it was shared with); Trash is out of the Library. Fetched copies the person owns stay in the Library and open like any other picture.
+  if (!row || row.ownerPersonId !== actor.id || row.deletedAt !== null || !row.mediaType.startsWith("image/")) throw gone;
   const item = lockItemOfProvenance(row.ownerPersonId, row.provenance);
   const locked = lockState(item, actor);
   if (locked === "hidden") throw gone;
