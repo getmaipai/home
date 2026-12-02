@@ -34331,7 +34331,7 @@
         "tags": [
           "AI"
         ],
-        "summary": "Set a feature's mode (the Stack's PUT /stack/v1/modes/{feature})",
+        "summary": "Pin a feature to a level (the Stack's PUT /stack/v1/modes/{feature})",
         "parameters": [
           {
             "schema": {
