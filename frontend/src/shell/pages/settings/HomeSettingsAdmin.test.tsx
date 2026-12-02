@@ -113,7 +113,7 @@ describe("the sections that had no entry draw inside Home settings", () => {
   });
 
   test("engine computer pairing is on Engines", async () => {
-    const view = open(makePerson("owner"), "/settings/stack?tab=models");
+    const view = open(makePerson("owner"), "/settings/stack?tab=maintain");
     expect(await view.findByText("Engine computer link")).toBeTruthy();
   });
 
@@ -130,7 +130,7 @@ describe("the sections that had no entry draw inside Home settings", () => {
   });
 
   test("an admin sees them too", async () => {
-    const view = open(makePerson("admin"), "/settings/stack?tab=models");
+    const view = open(makePerson("admin"), "/settings/stack?tab=maintain");
     expect(await view.findByText("Engine computer link")).toBeTruthy();
   });
 });

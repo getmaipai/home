@@ -107,7 +107,7 @@ describe("scope short: the clips feed rows", () => {
     expect(stage[0]).toMatchObject({ id: made.jobId, stage_state: "looping", eyebrow: "Latest take" });
     expect(String(stage[0]!.loop)).toMatch(/^\/api\//);
     expect(String(stage[0]!.description).length).toBeGreaterThan(0);
-    expect(String(stage[0]!.subtitle)).toMatch(/^(Wide|Tall|Square) · \d+ seconds$/);
+    expect(String(stage[0]!.subtitle)).toMatch(/^(Landscape|Portrait|Square) · \d+ seconds$/);
     expect(JSON.stringify(stage[0])).not.toMatch(/ltx|wan|h3|minimax|\d{3,4}\s*[x×]\s*\d{3,4}/i);
     expect((await teen.client.post("/api/plugins/video/data/recipes", { scope: "stage" })).status).toBe(404);
   });

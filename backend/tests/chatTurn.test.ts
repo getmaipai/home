@@ -1233,7 +1233,7 @@ describe("buildSystemPrompt() stable-first order and budgets (step 4)", () => {
       const fragment = composePersonaPrompt(resolvePersona(id));
       expect(fragment.length).toBeLessThanOrEqual(1700); // MAX_COMPANION_SECTION_CHARS (step 8: raised for each companion's own examples block)
     }
-    expect(INFORMATION_HANDLING_POLICY.length).toBeLessThanOrEqual(950); // MAX_RULES_SECTION_CHARS
+    expect(INFORMATION_HANDLING_POLICY.length).toBeLessThanOrEqual(1350); // MAX_RULES_SECTION_CHARS
     expect(NATURALNESS_POLICY.length).toBeLessThanOrEqual(500); // MAX_NATURALNESS_SECTION_CHARS
   });
 });

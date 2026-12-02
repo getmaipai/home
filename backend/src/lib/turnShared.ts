@@ -244,7 +244,8 @@ export const MAX_MEMORY_SNIPPETS = 5;
 // genuinely varies per persona) each get their own cap too - the bot's
 // test_prompt_budget.py precedent this step copies found rules alone
 // once hit 68% of a prompt with no independent section cap to stop it.
-export const MAX_RULES_SECTION_CHARS = 950;
+// 950 until 2026-12-02: the four honesty lines took the policy to 1307 chars and capSection was cutting its tail.
+export const MAX_RULES_SECTION_CHARS = 1350;
 // Session C step 4: NATURALNESS_POLICY's own budget, separate from
 // MAX_RULES_SECTION_CHARS above - a distinct concern (how something
 // sounds spoken aloud, not what information handling is allowed) added
