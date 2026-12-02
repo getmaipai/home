@@ -35,7 +35,7 @@ export interface FilmEngines {
   /** A plain progress line for the film's own card while the run works (S6: the run's note). */
   say?: (line: string) => void;
   /** What the finished-film check found on the cut just made, for the repair step after the run. */
-  lastCheck?: { cutId: string; musicFileId: string | null; faults: import("./verifyFinished").FilmFault[]; lines: string[]; entries: import("./verifyFinished").VerdictEntry[] };
+  lastCheck?: { cutId: string; musicFileId: string | null; beds?: Array<{ fileId: string; start_s: number; seconds: number }>; faults: import("./verifyFinished").FilmFault[]; lines: string[]; entries: import("./verifyFinished").VerdictEntry[] };
   waitForIdle(): Promise<void>;
   note?: string;
   onProgress?: (progress: { stage: FilmStage; done: number; total: number; shotId?: string }) => void;
@@ -195,7 +195,7 @@ export async function runFilm(input: { actor: PersonRow; productionId: string; p
       // FILM-CHECKSILENT-01: a film the check could not read is not a film that passed; say so in one plain line (the film stays usable).
       if (!verdict.checked) verdict.lines = [...verdict.lines, UNCHECKED_LINE];
       if (verdict.lines.length) engines.note = [engines.note, ...verdict.lines].filter(Boolean).join(" ");
-      if (verdict.checked && verdict.faults?.length) engines.lastCheck = { cutId, musicFileId: musicFileId ?? null, faults: verdict.faults, lines: verdict.lines, entries: verdict.entries ?? verdict.lines.map((line) => ({ line, shots: [] })) };
+      if (verdict.checked && verdict.faults?.length) engines.lastCheck = { cutId, musicFileId: musicFileId ?? null, ...(beds.length ? { beds } : {}), faults: verdict.faults, lines: verdict.lines, entries: verdict.entries ?? verdict.lines.map((line) => ({ line, shots: [] })) };
     }
     engines.onProgress?.({ stage: "keep", done: 1, total: 1 });
   }

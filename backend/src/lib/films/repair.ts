@@ -33,7 +33,7 @@ export const CHECKING_LINE = "Checking the finished film.";
 export const REBUILDING_LINE = "Putting the film back together.";
 
 export interface RepairInput {
-  actor: PersonRow; productionId: string; plan: FilmPlan; cutId: string; musicFileId: string | null; faults: FilmFault[];
+  actor: PersonRow; productionId: string; plan: FilmPlan; cutId: string; musicFileId: string | null; /** The location sound beds the cut was first made with; a rebuild lays them under the film again. */ beds?: Array<{ fileId: string; start_s: number; seconds: number }>; faults: FilmFault[];
   engines: Pick<FilmEngines, "assemble" | "makeClip" | "verifyCut" | "verifyClip" | "say" | "retakeSpent">; signal: AbortSignal;
 }
 export interface RepairResult { cutId: string; plan: FilmPlan; lines: string[]; /** Whether anything was done (a rebuild or a new take). */ acted: boolean; /** The shots the repair dealt with (flagged, rebuilt for, or made again): the check's own lines about them are replaced by the repair's lines. */ handled: string[] }
@@ -60,7 +60,7 @@ export async function repairFinishedFilm(input: RepairInput): Promise<RepairResu
   const setRepair = (id: string, repair: FilmShotRepair) => { plan = { ...plan, shots: plan.shots.map((shot) => (shot.id === id ? { ...shot, repair } : shot)) }; };
   const clips = (): string[] => { const stored = shotsOf(getMediaProduction(actor, productionId)!); return kept.map((shot) => stored.find((item) => item.id === shot.id)?.clip_file_id).filter((id): id is string => !!id); };
   const assembleAndCheck = async (): Promise<{ cutId: string; faults: FilmFault[] | null }> => {
-    const made = await engines.assemble({ plan, clipFileIds: clips(), musicFileId: input.musicFileId }, { signal });
+    const made = await engines.assemble({ plan, clipFileIds: clips(), musicFileId: input.musicFileId, ...(input.beds?.length ? { beds: input.beds } : {}) }, { signal });
     const verdict = engines.verifyCut ? await engines.verifyCut({ plan, cutFileId: made }, { signal }).catch(() => ({ checked: false, lines: [] as string[], faults: undefined })) : { checked: false, lines: [] as string[], faults: undefined };
     return { cutId: made, faults: verdict.checked ? verdict.faults ?? [] : null };
   };

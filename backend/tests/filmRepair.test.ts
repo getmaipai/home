@@ -46,6 +46,17 @@ function engines(over: { cutFaults?: FilmFault[][]; clipFaults?: Record<string, 
 const run = (faults: FilmFault[], plan: FilmPlan, e: RepairInput["engines"]) => repairFinishedFilm({ actor, productionId, plan, cutId: "cut-1", musicFileId: "music-1", faults, engines: e, signal: new AbortController().signal });
 const clipOf = (n: number) => getMediaProduction(actor, productionId)!.episodes[0]!.scenes[0]!.shots.find((shot) => shot.id === `shot-${n}`)!.clip_file_id;
 
+describe("the rebuilt cut keeps the sound beds and the song", () => {
+  test("a repair rebuild hands the beds and the music to assemble again (they were lost, and the film came back unmixed)", async () => {
+    const seen: unknown[] = [];
+    const e = engines({ cutFaults: [[]] });
+    e.assemble = async (input) => { seen.push({ music: input.musicFileId, beds: input.beds }); return "cut-2"; };
+    const beds = [{ fileId: "bed-1", start_s: 0, seconds: 12 }];
+    await repairFinishedFilm({ actor, productionId, plan: basePlan(), cutId: "cut-1", musicFileId: "music-1", beds, faults: [{ shot_id: "shot-2", kind: "no_speech" }], engines: e, signal: new AbortController().signal });
+    expect(seen).toEqual([{ music: "music-1", beds }]);
+  });
+});
+
 describe("faults the cut has but the clip does not: rebuilt from the stored clips, no new take", () => {
   test("no sound where a line is expected, the clip alone is fine: the cut is put back together once and nothing is made again", async () => {
     const result = await run([{ shot_id: "shot-2", kind: "no_speech" }], basePlan(), engines({ cutFaults: [[]] }));

@@ -69,7 +69,7 @@ function launch(actor: PersonRow, run: FilmRun, mode: "plan" | "run" | "redo" | 
       // VF-REPAIR-01 slice 1: what the finished-film check found is repaired once (a rebuild of the cut, or one new take per faulty shot the person has not marked), never in a loop.
       const found=engines.lastCheck;
       if(!current.faceless && found?.faults.length && engines.verifyCut) {
-        const repaired=await repairFinishedFilm({actor,productionId:current.production_id,plan,cutId:found.cutId,musicFileId:found.musicFileId,faults:found.faults,engines,signal:controller.signal});
+        const repaired=await repairFinishedFilm({actor,productionId:current.production_id,plan,cutId:found.cutId,musicFileId:found.musicFileId,...(found.beds?.length?{beds:found.beds}:{}),faults:found.faults,engines,signal:controller.signal});
         if(controller.signal.aborted) return;
         plan=repaired.plan; updateFilmRun(actor,run.id,{plan});
         if(repaired.acted || repaired.lines.length) engines.note=noteAfterRepair({note:engines.note,check:{lines:found.lines,entries:found.entries},repaired});
