@@ -363,7 +363,7 @@ describe("refusals and access", () => {
       const id = await planned(owner, row);
       addJob(row.id, "done-job", "done"); addJob(row.id, "live-job", "running");
       db.update(filmRuns).set({ state: "running", progressJson: JSON.stringify({ shots: { one: { job_id: "done-job" }, two: { job_id: "live-job" } } }) }).where(eq(filmRuns.id, id)).run();
-      expect((await rows(owner, "film-stop"))).toEqual([{ run_id: id, reason: expect.stringMatching(/stop it and carry on later/) }]);
+      expect((await rows(owner, "film-stop"))).toEqual([{ run_id: id, reason: expect.stringMatching(/stop it and carry on later/), making: "yes" }]);
       expect((await owner.post(`${T}/actions/film-cancel`, { run: id })).status).toBe(200);
       await until(() => jobState("live-job") === "cancelled");
       expect(jobState("done-job")).toBe("done");
