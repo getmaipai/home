@@ -54,8 +54,10 @@ try {
   let writerTexts: string[] = [];
   __setResearchTextSinkForTests((_turnId, _label, text) => { writerTexts.push(text); });
   // The credit judge is one plain, non-thinking call to the Stack's chat model per sentence that names a watched person.
+  // The Stack answers only callers that hold its home token (2026-12-02: the judge call without it got a 401 and every run failed "not about the work").
+  const stackToken = process.env.MAIPAI_STACK_HOME_TOKEN ?? (() => { try { return readFileSync(process.env.MAIPAI_STACK_HOME_TOKEN_FILE ?? "/usr/local/maipai-home/stack/data/keys/home-view-token", "utf8").trim(); } catch { return ""; } })();
   const judge = async (prompt: string): Promise<string> => {
-    const response = await fetch(`${process.env.MAIPAI_STACK_URL}/v1/chat/completions`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ model: "chat", messages: [{ role: "user", content: prompt }], max_tokens: 120, temperature: 0 }) });
+    const response = await fetch(`${process.env.MAIPAI_STACK_URL}/v1/chat/completions`, { method: "POST", headers: { "content-type": "application/json", ...(stackToken ? { "x-maipai-home-token": stackToken } : {}) }, body: JSON.stringify({ model: "chat", messages: [{ role: "user", content: prompt }], max_tokens: 120, temperature: 0 }) });
     const body = (await response.json()) as { choices?: { message?: { content?: string } }[] };
     return body.choices?.[0]?.message?.content ?? "";
   };
