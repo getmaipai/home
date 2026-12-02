@@ -23,7 +23,9 @@ describe("the turn routes", () => {
       const response = await client.post("/api/turn/stream", { surface: "chat", text: "Hello", composer: { mode: "picture", route: "generate_video", extra: true } });
       expect(response.status).toBe(200);
       expect((await response.text()).includes('"type":"done"')).toBe(true);
-      expect(JSON.stringify(seen.map((r) => r.messages))).not.toContain("The person chose");
+      // The first turn is replayed exactly as it was sent (66fe8a8bb), so its hint stays in history; only this turn's own message must lack it.
+      const last = seen[seen.length - 1]!.messages;
+      expect(JSON.stringify(last[last.length - 1])).not.toContain("The person chose");
     });
   }, 30000);
 });
