@@ -139,16 +139,16 @@ aiStackRoutes.openapi(createRoute({ method: "get", path: "/resources/engines", t
 aiStackRoutes.openapi(createRoute({ method: "get", path: "/components", tags: ["AI"], summary: "The Stack's parts with plain names (the Stack's GET /stack/v1/components)", middleware: [requireRole("owner", "admin")] as const, responses: ok("Each component with its label.") }),
   (c) => pass(c, "read", () => forwardToStack("GET", "/stack/v1/components")));
 
-// Per-feature modes (MODES-HOME-01): the Stack's mode records (normal or Max, pinned, grace) for the Settings page. Home stores nothing; it only
+// Per-feature modes (MODES-HOME-01): the Stack's level records (reduced, standard, boost or max; a pin holds one until released) for the Settings page. Home stores nothing; it only
 // names who asked when setting one, whatever the page sent.
 aiStackRoutes.openapi(createRoute({ method: "get", path: "/modes", tags: ["AI"], summary: "The Stack's per-feature mode records (the Stack's GET /stack/v1/modes)", middleware: [requireRole("owner", "admin")] as const, responses: ok("The Stack's answer, unchanged.") }),
   (c) => pass(c, "read", () => forwardToStack("GET", "/stack/v1/modes")));
-aiStackRoutes.openapi(createRoute({ method: "put", path: "/modes/{feature}", tags: ["AI"], summary: "Set a feature's mode (the Stack's PUT /stack/v1/modes/{feature})", middleware: [requireRole("owner", "admin")] as const, request: { params: featureParam, body: body() }, responses: ok("The Stack's answer, unchanged.") }),
+aiStackRoutes.openapi(createRoute({ method: "put", path: "/modes/{feature}", tags: ["AI"], summary: "Pin a feature to a level (the Stack's PUT /stack/v1/modes/{feature})", middleware: [requireRole("owner", "admin")] as const, request: { params: featureParam, body: body() }, responses: ok("The Stack's answer, unchanged.") }),
   async (c) => {
     const { feature } = c.req.valid("param");
-    const sent = (await readBody(c)) as { mode?: unknown; pinned?: unknown; grace_ms?: unknown };
+    const sent = (await readBody(c)) as { mode?: unknown; level?: unknown; pinned?: unknown; grace_ms?: unknown };
     const heldBy = (c.get("person") as PersonRow).id;
-    return pass(c, `modes.set ${feature}`, () => forwardToStack("PUT", `/stack/v1/modes/${encodeURIComponent(feature)}`, { mode: sent.mode, pinned: sent.pinned, grace_ms: sent.grace_ms, held_by: heldBy }));
+    return pass(c, `modes.set ${feature}`, () => forwardToStack("PUT", `/stack/v1/modes/${encodeURIComponent(feature)}`, { level: sent.level, mode: sent.mode, pinned: sent.pinned, grace_ms: sent.grace_ms, held_by: heldBy }));
   });
 aiStackRoutes.openapi(createRoute({ method: "delete", path: "/modes/{feature}", tags: ["AI"], summary: "Release a feature's mode back to normal (the Stack's DELETE /stack/v1/modes/{feature})", middleware: [requireRole("owner", "admin")] as const, request: { params: featureParam }, responses: ok("The Stack's answer, unchanged.") }),
   (c) => { const { feature } = c.req.valid("param"); return pass(c, `modes.release ${feature}`, () => forwardToStack("DELETE", `/stack/v1/modes/${encodeURIComponent(feature)}`)); });

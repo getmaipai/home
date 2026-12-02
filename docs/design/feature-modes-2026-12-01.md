@@ -1,4 +1,4 @@
-# Feature modes: the Stack owns them, Home shows and edits them (MODES-01)
+# Feature modes and pins: the Stack owns them, Home shows and edits them (MODES-01)
 
 Status: proposed 2026-12-01, decided by Jesse in conversation the same day, not built. Extends
 [resource-tiers-2026-10-27.md](resource-tiers-2026-10-27.md) and [max-chat-lease-2026-10-31.md](max-chat-lease-2026-10-31.md).
@@ -19,6 +19,19 @@ without going through Home. Two places held the answer and they disagreed.
 4. **Home shows and edits the same records**, the way Models works: Settings, Stack, Modes. Home reads the Stack's rows and sends changes through its existing token.
 5. **Each feature has its own idle timer**, and a manual release always wins.
 6. **Only an admin changes a mode.** The person holding Max can no longer release it themselves; they stop using it and the timer ends it. This replaces today's "holder or admin" rule on `DELETE /api/ai/chat-lease`.
+
+## Levels and pins (Jesse, 2026-12-02)
+
+The first build knew only Normal and Max. Jesse's correction: this is pinning in general. Chat pinned to Reduced, pictures pinned to Boost,
+coding pinned to Max, any combination, with a plain view of what is pinned and a way to change it.
+
+- **Levels are the resource-tier ladder:** Reduced, Standard, Boost, Max ([resource-tiers-2026-10-27.md](resource-tiers-2026-10-27.md)). Each feature
+  offers only the levels it has (chat: Reduced, Standard, Max; coding: Standard, Max; pictures, image tools and music: Standard, Boost, Max). Standard is the default and means no change.
+- **A pin holds a level until it is released.** Nothing ends it by itself (the old 4-hour cap is gone). A feature without a pin is **automatic**: Standard, or Max until its idle timer ends it.
+- **The record gains** `level`, `levels`, `pin` (`level`, `set_by`, `since`, or null), `enforced` and `enforced_note`. `pinned` stays and means a pin exists. `mode` and `modes` stay for older callers (additive).
+- **`PUT /stack/v1/modes/:feature` takes `level`** (or the older `mode`) and `pinned`. Reduced and Boost are always pins. Max is automatic unless pinned. Standard clears a pin unless `pinned` asks to hold it.
+- **Honest about effect:** only Standard and Max (where a switch exists) are applied today. Pinning another level is saved, shown as Pinned, and marked "Nothing applies the <level> level to <feature> yet". Each feature's applier is the next slice (MODES-NEXT): chat Reduced, picture, image and music Boost and Max.
+- **Where it shows:** Settings, Stack, Models, Modes and the Stack admin page (Modes screen). Both list one row per feature with level, Pinned or Automatic, a level menu and Release. Open: a Pinned badge on each tool (chat model chip, picture, video and song cards).
 
 ## The record
 

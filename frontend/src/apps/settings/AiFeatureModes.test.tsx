@@ -13,7 +13,8 @@ let denied = false;
 
 const mode = (over: Record<string, unknown> & { feature: string }) => ({
   modes: ["normal", "max"], mode: "normal", target: "normal", state: "stable", held_by: "none", since: 0, grace_ms: 180000, releases_at: null,
-  pinned: false, reason: null, max_available: true, max_unavailable_reason: null, ...over,
+  pinned: false, pin: null, level: "standard", levels: ["reduced", "standard", "boost", "max"], enforced: true, enforced_note: null,
+  reason: null, max_available: true, max_unavailable_reason: null, ...over,
 });
 
 beforeEach(() => {
@@ -36,43 +37,54 @@ const loaded = async (view: ReturnType<typeof open>) => { await waitFor(() => ex
 
 describe("the feature modes section", () => {
   test("lists each feature in plain words with where it stands", async () => {
-    rows = [mode({ feature: "chat", mode: "max", releases_at: Date.now() + 2 * 60_000 }), mode({ feature: "coding" }), mode({ feature: "picture", max_available: false, max_unavailable_reason: "No Max switch is built for this feature yet." })];
+    rows = [mode({ feature: "chat", mode: "max", level: "max", releases_at: Date.now() + 2 * 60_000 }), mode({ feature: "coding" }), mode({ feature: "picture", max_available: false, max_unavailable_reason: "No Max switch is built for this feature yet." })];
     const view = await loaded(open());
     const chat = await view.findByTestId("feature-mode-chat");
     expect(chat.textContent).toContain("Chat"); expect(chat.textContent).toContain("Max"); expect(chat.textContent).toContain("Ends in");
-    expect((await view.findByTestId("feature-mode-coding")).textContent).toContain("Normal");
+    expect((await view.findByTestId("feature-mode-coding")).textContent).toContain("Standard");
     expect((await view.findByTestId("feature-mode-picture")).textContent).toContain("Pictures");
   });
 
-  test("a feature in normal offers Turn on Max, which asks the Stack for Max", async () => {
-    rows = [mode({ feature: "coding" })];
+  test("each row says Pinned or Automatic and shows its level", async () => {
+    rows = [
+      mode({ feature: "chat", level: "reduced", pinned: true, pin: { level: "reduced", set_by: "p1", since: 0 }, enforced: false, enforced_note: "Saved. Nothing applies the reduced level to chat yet, so it runs as it did before." }),
+      mode({ feature: "coding" }),
+    ];
     const view = await loaded(open());
-    fireEvent.click(await view.findByRole("button", { name: "Turn on Max" }));
-    await waitFor(() => expect(calls.some((c) => c.key === "PUT /api/ai/stack/modes/coding")).toBe(true));
-    expect(calls.find((c) => c.key === "PUT /api/ai/stack/modes/coding")!.body).toEqual({ mode: "max" });
+    const chat = await view.findByTestId("feature-mode-chat");
+    expect(chat.textContent).toContain("Reduced"); expect(chat.textContent).toContain("Pinned"); expect(chat.textContent).toContain("Stays until released");
+    expect(chat.textContent).toContain("Nothing applies the reduced level");
+    const coding = await view.findByTestId("feature-mode-coding");
+    expect(coding.textContent).toContain("Automatic"); expect(coding.textContent).toContain("Standard");
   });
 
-  test("a feature in Max offers Release, which asks the Stack to release it", async () => {
-    rows = [mode({ feature: "chat", mode: "max", target: "max", held_by: "person_1", releases_at: Date.now() + 60_000 })];
+  test("a pinned feature offers Release, which asks the Stack to release it", async () => {
+    rows = [mode({ feature: "picture", level: "boost", pinned: true, pin: { level: "boost", set_by: "p1", since: 0 } })];
     const view = await loaded(open());
     fireEvent.click(await view.findByRole("button", { name: "Release" }));
+    await waitFor(() => expect(calls.some((c) => c.key === "DELETE /api/ai/stack/modes/picture")).toBe(true));
+  });
+
+  test("Release is off for an automatic feature at Standard", async () => {
+    rows = [mode({ feature: "coding" })];
+    const view = await loaded(open());
+    expect((await view.findByRole("button", { name: "Release" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  test("a feature in automatic Max shows when it ends and can be released", async () => {
+    rows = [mode({ feature: "chat", mode: "max", target: "max", level: "max", held_by: "person_1", releases_at: Date.now() + 60_000 })];
+    const view = await loaded(open());
+    expect((await view.findByTestId("feature-mode-chat")).textContent).toContain("Ends in");
+    fireEvent.click(view.getByRole("button", { name: "Release" }));
     await waitFor(() => expect(calls.some((c) => c.key === "DELETE /api/ai/stack/modes/chat")).toBe(true));
   });
 
-  test("a feature with no Max switch shows the Stack's reason and a disabled button", async () => {
-    rows = [mode({ feature: "music", max_available: false, max_unavailable_reason: "No Max switch is built for this feature yet." })];
-    const view = await loaded(open());
-    const row = await view.findByTestId("feature-mode-music");
-    expect(row.textContent).toContain("No Max switch is built for this feature yet.");
-    expect((view.getByRole("button", { name: "Turn on Max" }) as HTMLButtonElement).disabled).toBe(true);
-  });
-
   test("a failed switch shows the Stack's sentence, and a refusal shows in an alert", async () => {
-    rows = [mode({ feature: "chat", state: "failed", reason: "The big model did not answer." })];
+    rows = [mode({ feature: "chat", state: "failed", mode: "max", reason: "The big model did not answer." })];
     refusal = "Coding already holds Max. Release it first.";
     const view = await loaded(open());
     expect((await view.findByTestId("feature-mode-chat")).textContent).toContain("The big model did not answer.");
-    fireEvent.click(view.getByRole("button", { name: "Turn on Max" }));
+    fireEvent.click(view.getByRole("button", { name: "Release" }));
     expect((await view.findByRole("alert")).textContent).toContain("Coding already holds Max. Release it first.");
   });
 
