@@ -11,6 +11,7 @@ import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 import { AiModelsPage } from "@/apps/settings/AiModelsPage";
 import { StackAdminLink } from "@/apps/settings/StackAdminLink";
 import { createHomeStackClient } from "@/lib/stackModelsClient";
+import { componentsApi, type ComponentRow } from "@/lib/componentsApi";
 import { makePerson } from "@/shell/pages/settings/settingsTestKit";
 
 afterEach(cleanup);
@@ -20,10 +21,18 @@ let wire: Array<{ method: string; path: string; body: unknown }> = [];
 let stored: Record<string, unknown> = {};
 let adminLink: Record<string, unknown> = { local_url: "http://127.0.0.1:8770/admin/", remote_url: null, reason: "Turn on \"Admin page over Tailscale\" to open the admin page from another computer.", remote_state: "off", can_turn_on: true };
 let migration: Record<string, unknown> = { done: true, refused: [], dismissed: true };
+let componentRows: ComponentRow[] = [];
+const realList = componentsApi.list;
+
+/** One tool row as `/api/components` answers it, with only what a test cares about changed. */
+const toolRow = (over: Partial<ComponentRow> & { id: string }): ComponentRow => ({ label: "Remove background", summary: "Takes the background out of a picture.", group: "tools", kind: "model", state: "notInstalled", size_bytes: 1_000_000, download_bytes: 0, full_bytes: 1_000_000, required_free_bytes: 2_000_000, plan_need: "optional", requirement: "optional", requirement_reason: null, last_used_at: null, used_by: [], depends_on: [], job: null, percent: null, failure: null, can_install: true, install_block: null, can_uninstall: false, uninstall_block: null, ...over });
 
 beforeEach(() => {
   adminLink = { local_url: "http://127.0.0.1:8770/admin/", remote_url: null, reason: "Turn on \"Admin page over Tailscale\" to open the admin page from another computer.", remote_state: "off", can_turn_on: true };
   fake = createFakeStackClient(); wire = []; stored = {}; migration = { done: true, refused: [], dismissed: true };
+  // The page draws AiToolParts, which asks `/api/components`; answer it here so no test reaches the unscripted fetch fallback.
+  componentRows = [];
+  componentsApi.list = async () => ({ stack: "ok", message: null, tier: null, free_disk_bytes: null, disk_margin_bytes: 0, installed_bytes: 0, components: componentRows });
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === "string" ? input : input.toString(), "http://localhost");
     const method = init?.method ?? "GET"; const path = url.pathname; const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
@@ -50,7 +59,7 @@ beforeEach(() => {
     return Response.json({ error: `unscripted ${method} ${path}`, code: "unscripted" }, { status: 500 });
   }) as typeof fetch;
 });
-afterEach(() => { globalThis.fetch = realFetch; });
+afterEach(() => { globalThis.fetch = realFetch; componentsApi.list = realList; });
 
 const open = () => renderWithQueryClient(<MemoryRouter><AiModelsPage person={makePerson("owner")} onPersonChange={() => {}} /></MemoryRouter>);
 
@@ -129,6 +138,8 @@ describe("the page", () => {
 
   test("Home's own sections sit under the page: who may use each level, and the storage and backup links", async () => {
     const view = open();
+    // The kit folds a host's sections behind "More", so they only appear once it is opened.
+    fireEvent.click(await view.findByRole("button", { name: "More" }));
     expect(await view.findByTestId("extra-level-access")).toBeTruthy();
     expect(await view.findByTestId("extra-storage-backups")).toBeTruthy();
     expect(view.getByRole("button", { name: "Backups" })).toBeTruthy();
@@ -137,11 +148,20 @@ describe("the page", () => {
   test("saving who may use a level writes Home's slot setting and keeps its stored model", async () => {
     stored["engines.pictures.tier.boost"] = { model: "old-pick", options: {} };
     const view = open();
+    fireEvent.click(await view.findByRole("button", { name: "More" }));
     fireEvent.click(await view.findByRole("button", { name: "Who can use each Pictures level" }));
     const boost = await view.findByTestId("ai-access-boost");
     fireEvent.click(within(boost).getByRole("radio", { name: "Admins and assigned people" }));
     fireEvent.click(view.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(stored["engines.pictures.tier.boost"]).toEqual({ model: "old-pick", options: {}, who: "admins" }));
+  });
+
+  test("a picture tool is offered open under the page, without opening More", async () => {
+    componentRows = [toolRow({ id: "remove-background" })];
+    const view = open();
+    expect(await view.findByTestId("extra-picture-tools")).toBeTruthy();
+    expect(view.getByText("Picture tools")).toBeTruthy();
+    expect(view.getByRole("button", { name: "Install" })).toBeTruthy();
   });
 
   test("a value the Stack refused when Home moved its choices shows as a plain notice until it is read", async () => {

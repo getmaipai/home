@@ -10,6 +10,7 @@ import { Button } from "@maipai/ui/src/ui/button";
 import { createHomeStackClient } from "@/lib/stackModelsClient";
 import { AiLevelAccess } from "@/apps/settings/AiLevelAccess";
 import { AiMigrationNotice } from "@/apps/settings/AiMigrationNotice";
+import { AiToolParts } from "@/apps/settings/AiToolParts";
 import type { SettingsViewProps } from "@/shell/pages/settings/settingsViews";
 
 const ROUTES: Record<StackNavTarget, string> = { resources: "/performance", disk: "/storage", updates: "/updates", health: "/repairs" };
@@ -28,5 +29,7 @@ export function AiModelsPage({ person }: SettingsViewProps) {
   return <div className="flex min-w-0 flex-col gap-4" data-testid="ai-features">
     <AiMigrationNotice />
     <StackModelsPage client={client} lockedItems={lockedItems} extraSections={extraSections} onNavigate={(target) => navigate(ROUTES[target])} />
+    {/* The kit folds extraSections behind "More", so the picture tools are drawn open here. */}
+    <AiToolParts />
   </div>;
 }
