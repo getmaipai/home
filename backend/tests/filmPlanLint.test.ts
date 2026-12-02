@@ -101,7 +101,7 @@ describe("a plan that is empty of a film is refused before any picture (the talk
     const quiet = plan("drama", [{}, {}]);
     expect(planLint(quiet, 'Two people talk and she says "come in"').blocking.join(" ")).toMatch(/spoken/i);
     expect(planLint(quiet, "One hands the other an old key and says nothing for a while").blocking).toEqual([]);
-    expect(planLint(plan("doorbell-camera", [{ line: "Hi there." }, {}]), 'A courier calls out "package!"').blocking).toEqual([]);
+    expect(planLint(plan("doorbell-camera", [{ line: "Hi there.", framing: "wide fisheye view", motion: "static frame" }, { framing: "wide fisheye view", motion: "static frame" }]), 'A courier calls out "package!"').blocking).toEqual([]);
   });
   test("a shot whose picture names nobody in the cast is blocked", () => {
     expect(planLint(plan("drama", [{}, { still: "A plain empty room with a window and soft morning light." }])).blocking.join(" ")).toMatch(/shot 2.*names no one/i);
@@ -170,5 +170,37 @@ describe("every shot carries a sound sentence and a location (items 4 and 5 are 
     __setFilmPlanCompleterForTests(async () => ({ ok: true, text: JSON.stringify(withPlaces([{}, {}], ["Kitchen"])) }));
     const result = await planFilm({ idea: "A key is handed over in a kitchen" });
     expect(result.ok && result.plan.shots.every((s) => s.location === "Kitchen" && !!s.sound)).toBe(true);
+  });
+});
+
+import { applyAssemblyPolicy, assemblyFor } from "@/lib/films/assemblyPolicy";
+import { listFilmTypeProfiles } from "@/lib/films/reelFormats";
+describe("a fixed-camera type (doorbell) is one stationary frame", () => {
+  const door = (shots: Array<Record<string, unknown>>) => plan("doorbell-camera", shots.map((s) => ({ framing: "wide fisheye door-height view", motion: "static frame", ...s })));
+  test("only the doorbell profile is fixed, and the profile says so as data", () => {
+    expect(listFilmTypeProfiles().filter((p) => p.camera === "fixed").map((p) => p.id)).toEqual(["doorbell-camera"]);
+    expect(assemblyFor({ preset: "doorbell-camera" }).camera).toBe("fixed");
+  });
+  test("lint blocks a camera move, a close-up and a change of frame", () => {
+    expect(planLint(door([{}, {}])).blocking).toEqual([]);
+    expect(planLint(door([{ motion: "slow push in" }, {}])).blocking.join(" ")).toMatch(/shot 1.*camera does not move/i);
+    expect(planLint(door([{}, { framing: "extreme close-up of her face" }])).blocking.join(" ")).toMatch(/shot 2.*close/i);
+    expect(planLint(door([{}, { framing: "medium shot from the side" }])).blocking.join(" ")).toMatch(/shot 2.*same frame/i);
+  });
+  test("other types may move the camera", () => {
+    expect(planLint(plan("drama", [{ motion: "slow push in" }, { framing: "close-up" }])).blocking).toEqual([]);
+  });
+  test("the policy locks the frame in code whatever the model wrote, with straight cuts", () => {
+    const locked = applyAssemblyPolicy(door([{ motion: "slow push in" }, { framing: "close-up", motion: "pan left", transition: "dissolve" }]));
+    expect(locked.shots.map((s) => s.framing)).toEqual(["wide fisheye door-height view", "wide fisheye door-height view"]);
+    expect(locked.shots.every((s) => /static frame/i.test(s.motion))).toBe(true);
+    expect(locked.shots[1]!.transition).toBeUndefined();
+  });
+  test("the planner is told the setup in one sentence, with the action in order inside the frame", async () => {
+    const sent: string[] = [];
+    __setFilmPlanCompleterForTests(async (m) => { sent.push(m[1]!.content); return { ok: true, text: JSON.stringify(door([{}, {}])) }; });
+    await planFilm({ idea: "A delivery person leaves a parcel at the front door and waves at the doorbell camera" });
+    expect(sent[0]).toMatch(/one stationary wide-angle frame/i);
+    expect(sent[0]).toMatch(/static frame/i);
   });
 });

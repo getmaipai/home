@@ -4,12 +4,14 @@ import { SEAM_SECONDS } from "@/lib/videos/editPlan";
 
 /** FILM-CRAFT item 2: how a film is put together follows its video type, in code and never by the model. Cuts are the default; a dissolve or a fade only where the planner
  *  marked time passing and the type allows it; the title card, credits, bars, film look and music are on or off per type (typeProfiles.json `assembly`). */
-export type FilmAssembly = FilmTypeProfile["assembly"];
+export type FilmAssembly = FilmTypeProfile["assembly"] & { camera: FilmTypeProfile["camera"] };
+export const FIXED_MOTION = "static frame: the camera is locked off and does not move; only the subject moves";
 const FADE_KINDS = new Set(["fade", "fadeblack", "fadewhite", "crossfade", "dissolve"]);
 
 /** A plan with no (or an unknown) type is a drama, the planner's own default. */
 export function assemblyFor(plan: Pick<FilmPlan, "preset">): FilmAssembly {
-  return (getFilmTypeProfile(plan.preset ?? "drama") ?? getFilmTypeProfile("drama")!).assembly;
+  const profile = getFilmTypeProfile(plan.preset ?? "drama") ?? getFilmTypeProfile("drama")!;
+  return { ...profile.assembly, camera: profile.camera };
 }
 
 /** The seam kind a type allows for what the planner wrote: a cut unless the planner marked time passing; then a fade for a cinema type, else a dissolve when the type has any blend; anything else is a cut. */
@@ -32,10 +34,12 @@ export function applyAssemblyPolicy(plan: FilmPlan): FilmPlan {
     ...(assembly.bars && plan.letterbox ? { letterbox: plan.letterbox } : {}),
     ...(assembly.title ? {} : { title_card: false }),
     ...(assembly.credits ? {} : { credits_card: false }),
-    shots: plan.shots.map((shot, i) => {
+    shots: plan.shots.map((given, i) => {
+      // A fixed camera (a doorbell) is one stationary frame: every shot has the first shot's frame, a locked-off camera and no blend.
+      const shot = assembly.camera === "fixed" ? { ...given, framing: plan.shots[0]!.framing, motion: FIXED_MOTION } : given;
       if (i === 0) return shot; // the first shot has no seam before it
       const { transition: _t, ...bare } = shot;
-      const kind = allowedTransition(assembly, shot.transition);
+      const kind = assembly.camera === "fixed" ? "cut" : allowedTransition(assembly, shot.transition);
       return (kind && kind !== "cut" ? { ...bare, transition: kind } : bare) as FilmPlan["shots"][number];
     }),
   };

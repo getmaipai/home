@@ -210,6 +210,7 @@ const NAMED_TYPES: ReadonlyArray<readonly [string, RegExp]> = [
 ];
 /** What a named type's shots must carry, said next to the data where a small model reads it (the system prompt alone left a talking head with no speech). */
 const TYPE_REQUIRED: Record<string, string> = {
+  "doorbell-camera": "One stationary wide-angle frame at door height looking out at the porch, the same framing in every shot, motion exactly \"static frame\": no pan, tilt, push in, close-up or change of angle. All the action happens inside that frame, in the order of the request, and the subject walks up to the lens.",
   "talking-head": "Every shot has a line: the creator's spoken sentence, 8 words or fewer, in the line field. Every shot's still begins with the creator's exact cast name. One person only.",
 };
 export function explicitFilmType(idea: string): string | null {
@@ -418,6 +419,14 @@ export function planLint(plan: FilmPlan, idea = ""): { blocking: string[]; notes
   else if (spokenIn === 0 && SPEECH_ASKED.test(idea) && !SPEECH_DENIED.test(idea)) blocking.push("the request has someone speaking, but no shot has a spoken line; give the speaking shots a line");
   const castText = `${idea} ${plan.title} ${plan.summary} ${plan.cast.map((member) => `${member.name} ${member.locked}`).join(" ")}`;
   const assembly = assemblyFor(plan);
+  if (assembly.camera === "fixed") {
+    const first = plan.shots[0]?.framing.trim().toLocaleLowerCase();
+    plan.shots.forEach((shot, i) => {
+      if (!/static/i.test(shot.motion)) blocking.push(`shot ${i + 1}: the camera does not move in a ${plan.preset} film; write the motion as "static frame"`);
+      if (/\bclose|extreme|insert|detail\b/i.test(shot.framing) && !/\bwide\b/i.test(shot.framing)) blocking.push(`shot ${i + 1}: no close-ups in a ${plan.preset} film; keep the one wide frame and let the subject walk up to the lens`);
+      else if (i > 0 && shot.framing.trim().toLocaleLowerCase() !== first) blocking.push(`shot ${i + 1}: every shot is the same frame as shot 1 in a ${plan.preset} film; use shot 1's framing`);
+    });
+  }
   const wide = (framing: string) => /\b(wide|establishing)\b/i.test(framing);
   const seen = new Set<string>();
   plan.shots.forEach((shot, i) => {
