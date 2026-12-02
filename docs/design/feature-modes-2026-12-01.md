@@ -55,7 +55,13 @@ puts the residents back; a watchdog eviction drops it.
 
 - **Settings, Stack, Modes** (admin only): the Stack's rows as a table, each with mode, who holds it, time until release, and its idle time. Buttons: Set Max, Set Normal, Release, Pin. A switching row shows progress; a failed row shows its `reason` and a retry.
 - **Chat's Max pick** stays. It becomes a request to the Stack's `chat` record. The chat picker and Settings read one source and cannot disagree. Everyone who is allowed Max can start it; only an admin can release it early.
-- `chatLease.ts` loses its timer and state and becomes a thin client of the Stack's record. The household queue still reads the signals it reads today. Home restarts no longer strand or reset a mode, because the state is not in Home (see the Stack outlives Home restarts rule).
+- **Built 2026-12-02: the lease keeps the decisions, the Stack keeps the record.** Who may take Max, waiting jobs, requests in flight and handing over depend on
+  Home's people and job queue, which the Stack cannot see, so `chatLease.ts` keeps them. After a take it tells the Stack's `chat` record who holds Max, and each
+  chat turn touches the record (`POST /stack/v1/modes/chat/touch`) so the Stack's idle timer waits for an answer to finish. Both calls are best effort: an older
+  Stack without the record changes nothing. The Stack's timer is the backstop: a Home restart or crash can no longer strand Max, because the Stack ends it by its own
+  clock, and the Stack's records follow the engine's real mode, so a Max started any other way still shows up (held by `unknown`).
+- **Release rule, open:** the chat picker's "give it back" (`DELETE /api/ai/chat-lease`) stays holder or admin so a non-admin adult can undo their own pick. The
+  Modes page and its routes are admin-only. Jesse decides whether the picker's release becomes admin-only too.
 - Routes: `GET /api/ai/stack/modes`, `PUT` and `DELETE /api/ai/stack/modes/:feature`, mirroring the Stack's paths (`aiStack.ts` pattern). Admin only; the refusal line says what went wrong and who to ask.
 - Copy for each feature's Max, in plain words ("Chat uses the big model while this is on; picture jobs wait.").
 

@@ -25,8 +25,9 @@ export const DEFAULT_LEASE: LeaseConfig = { idleMs: LEASE_GRACE_MS, pinCapMs: 4 
 
 export interface LeaseDeps {
   now: () => number;
-  /** The coding-mode swap transaction toward the big model. Throws when the post-load check fails; the Stack has already put the residents back. */
-  swapToBig: () => Promise<void>;
+  /** The coding-mode swap transaction toward the big model. Throws when the post-load check fails; the Stack has already put the residents back.
+   * MODES-HOME-02: `holderId` is the person taking the lease, so the driver can name them in the Stack's chat mode record. */
+  swapToBig: (holderId?: string) => Promise<void>;
   /** The swap back to the standard model between requests. */
   swapToStandard: () => Promise<void>;
   /** The readiness record gate (coding mode's eight items): false means Max chat is not offered on this machine. */
@@ -105,7 +106,7 @@ export function createChatLease(deps: LeaseDeps) {
       if (up) { lastActivityAt = deps.now(); return { ok: true, state: "held" }; }
       if (transition) return { ok: false, refusal: "stack_busy" };
       state = "starting";
-      const run = deps.swapToBig();
+      const run = deps.swapToBig(person.id);
       transition = run;
       try { await run; } catch { state = "off"; holderId = null; transition = null; return { ok: false, refusal: "swap_failed" }; }
       transition = null;
@@ -120,7 +121,7 @@ export function createChatLease(deps: LeaseDeps) {
     if (!mayTake(queueSignals(person.id))) return { ok: false, refusal: "stack_busy" };
     if (!(await deps.ready())) return { ok: false, refusal: "not_ready" };
     state = "starting";
-    const run = deps.swapToBig();
+    const run = deps.swapToBig(person.id);
     transition = run;
     try {
       await run;

@@ -9,6 +9,11 @@ import { leaseQueueSignals, openMaxWindow, setChatLeaseSource, setChatTurnObserv
 
 let lease: ChatLease | null = null;
 let clock: () => number = Date.now;
+/** MODES-HOME-02: everything Home tells the Stack's feature-mode record is a copy of what the lease already decided, so it is best effort.
+ * A failing call or a 404 (an older Stack has no record) is swallowed here and never reaches the take or the release. */
+async function mirror(run: () => Promise<unknown>): Promise<void> {
+  try { await run(); } catch { /* the Stack keeps its own decision; the lease does not wait for the copy */ }
+}
 /** Tests only: drop the running lease and use this clock for the next one. */
 export function __resetChatLeaseForTests(now: () => number = Date.now): void { lease = null; clock = now; registerActiveChatLease(null); }
 export function getChatLease(): ChatLease {
@@ -21,11 +26,13 @@ export function getChatLease(): ChatLease {
       const m = await getStackClient().getCodingMode();
       return m.state === "switching" || (m.mode === "coding" && m.target !== "normal");
     },
-    swapToBig: async () => {
+    swapToBig: async (holderId) => {
       const started = Date.now();
       // The Stack answers 202 and loads the big model in the background; wait for coding/stable before Home sends coding requests.
       await swapToCodingMode(getStackClient());
       recordTransition("max_load", Date.now() - started);
+      // MODES-HOME-02: the Stack is already in Max, so this only stamps who holds it and restarts its idle timer.
+      await mirror(() => getStackClient().setFeatureMode("chat", { mode: "max", held_by: holderId ?? "unknown" }));
     },
     swapToStandard: () => getStackClient().setCodingMode("normal"),
   });
@@ -40,8 +47,20 @@ export function startChatLease(): void {
   // While the lease is up every chat turn answers on the big model: a turn in flight keeps the lease, and its end restarts the idle timer.
   setChatTurnObserver({
     // Only the holder's turns renew the grace; another person's turn on the big model still counts as in flight and is never cut off.
-    started: (personId) => { if (getChatLease().snapshot().state === "held") getChatLease().requestStarted(personId); },
-    ended: (personId) => { if (getChatLease().snapshot().state === "held") getChatLease().requestEnded(personId); },
+    started: (personId) => {
+      if (getChatLease().snapshot().state === "held") {
+        getChatLease().requestStarted(personId);
+        // MODES-HOME-02: the Stack's record learns a turn is running, so its idle timer waits for the answer to finish.
+        void mirror(() => getStackClient().touchFeatureMode("chat", { in_flight: getChatLease().snapshot().inFlight }));
+      }
+    },
+    ended: (personId) => {
+      if (getChatLease().snapshot().state === "held") {
+        getChatLease().requestEnded(personId);
+        // The last turn ending restarts the Stack's idle timer, which ends a Max Home forgot (a restart, a crash).
+        void mirror(() => getStackClient().touchFeatureMode("chat", { in_flight: getChatLease().snapshot().inFlight }));
+      }
+    },
   });
   let lastNote = 0;
   setInterval(() => {
