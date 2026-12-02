@@ -224,6 +224,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/AiLevelAccess.tsx` | AiLevelAccess |
 | `frontend/src/apps/settings/AiMigrationNotice.tsx` | AiMigrationNotice |
 | `frontend/src/apps/settings/AiModelsPage.tsx` | AiModelsPage |
+| `frontend/src/apps/settings/AiToolParts.tsx` | AiToolParts |
 | `frontend/src/apps/settings/AssistantKeysSettings.tsx` | AssistantKeysSettings |
 | `frontend/src/apps/settings/AutoLocksSection.tsx` | AutoLocksSection |
 | `frontend/src/apps/settings/AwaySessionsSection.tsx` | AwaySessionsSection |
