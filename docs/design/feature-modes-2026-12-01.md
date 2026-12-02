@@ -1,0 +1,82 @@
+# Feature modes: the Stack owns them, Home shows and edits them (MODES-01)
+
+Status: proposed 2026-12-01, decided by Jesse in conversation the same day, not built. Extends
+[resource-tiers-2026-10-27.md](resource-tiers-2026-10-27.md) and [max-chat-lease-2026-10-31.md](max-chat-lease-2026-10-31.md).
+Stack work lives in `getmaipai/stack`; Home work lives here.
+
+## The problem
+
+On 2026-12-01 the Stack sat in coding mode after a coding session ended. The Max lease is held in Home's memory
+(`backend/src/lib/chatLease.ts`), the Stack only accepts a mode change that carries Home's token, and the Stack mode
+(`/stack/v1/coding/mode`) is one switch for one feature. Nobody could see why it stayed up, and nobody could end it
+without going through Home. Two places held the answer and they disagreed.
+
+## Decisions (Jesse, 2026-12-01)
+
+1. **The Stack owns every feature's mode.** One record per feature, kept by the Stack. Home never keeps its own copy.
+2. **Max can be set for any feature** (chat, coding, picture, video, voice), not only chat and coding. Each feature declares which modes it has.
+3. **The Stack has its own controls**: an operator page and a command line, both using an operator credential, not Home's token.
+4. **Home shows and edits the same records**, the way Models works: Settings, Stack, Modes. Home reads the Stack's rows and sends changes through its existing token.
+5. **Each feature has its own idle timer**, and a manual release always wins.
+6. **Only an admin changes a mode.** The person holding Max can no longer release it themselves; they stop using it and the timer ends it. This replaces today's "holder or admin" rule on `DELETE /api/ai/chat-lease`.
+
+## The record
+
+One row per feature at the Stack, in the shared spec shape (id, provenance, clock stamp; principle 3):
+
+| Field | Meaning |
+|---|---|
+| `feature` | `chat`, `coding`, `picture`, `video`, `voice` |
+| `modes` | The modes this feature offers, for example `normal`, `max` |
+| `mode` | Where it is now |
+| `target` | Where it is going (differs from `mode` while switching) |
+| `state` | `stable`, `switching`, `failed` |
+| `held_by` | Who asked: a Home person id, `operator`, or `none` |
+| `since` | When the current mode began |
+| `grace_ms` | This feature's idle time before it returns to normal |
+| `releases_at` | When the timer ends it, or null while a request is in flight or it is pinned |
+| `pinned` | An admin kept it up; still ends after the pin cap of quiet |
+| `reason` | Plain sentence when `state` is `failed` |
+
+Rules carried over: a request in flight keeps the mode; a failed switch leaves the feature in `normal` and the Stack
+puts the residents back; a watchdog eviction drops it.
+
+## Stack side (`getmaipai/stack`)
+
+- `GET /stack/v1/modes` lists every record. `GET /stack/v1/modes/:feature` returns one.
+- `PUT /stack/v1/modes/:feature` sets `mode` (and optional `pinned`, `grace_ms`). `DELETE` releases it.
+- The Stack runs the idle timer. It no longer needs Home to call `tick()` for it to end.
+- `/stack/v1/coding/mode` stays as an alias for the `coding` row for one release (API changes are additive).
+- Two credentials: Home's token (Home's calls) and an operator key kept in the Keychain (CLI and operator page). Both are logged by caller.
+- CLI: `stack modes` lists, `stack modes set <feature> <mode>`, `stack modes release <feature>`.
+- Operator page: one table of the records with Release and Set buttons, shown on the Stack's own port.
+
+## Home side
+
+- **Settings, Stack, Modes** (admin only): the Stack's rows as a table, each with mode, who holds it, time until release, and its idle time. Buttons: Set Max, Set Normal, Release, Pin. A switching row shows progress; a failed row shows its `reason` and a retry.
+- **Chat's Max pick** stays. It becomes a request to the Stack's `chat` record. The chat picker and Settings read one source and cannot disagree. Everyone who is allowed Max can start it; only an admin can release it early.
+- `chatLease.ts` loses its timer and state and becomes a thin client of the Stack's record. The household queue still reads the signals it reads today. Home restarts no longer strand or reset a mode, because the state is not in Home (see the Stack outlives Home restarts rule).
+- Routes: `GET /api/ai/stack/modes`, `PUT` and `DELETE /api/ai/stack/modes/:feature`, mirroring the Stack's paths (`aiStack.ts` pattern). Admin only; the refusal line says what went wrong and who to ask.
+- Copy for each feature's Max, in plain words ("Chat uses the big model while this is on; picture jobs wait.").
+
+## Rules this must keep
+
+- Age and surface gates still outrank Max: a teen, child or guest never holds it (RULES.md rules 0 and 8). The Stack record carries `held_by`; Home does the gating before asking.
+- Nothing about a person's text goes in the record (rule 6a): ids, times, states only.
+- No household details in Stack code; settings-driven, for all users.
+
+## Build order
+
+1. **MODES-STACK-01** (stack): the records, the idle timer, `GET` and `PUT` and `DELETE`, the alias for the coding route, tests.
+2. **MODES-STACK-02** (stack): the operator credential, the CLI, the operator page.
+3. **MODES-HOME-01** (home): the Stack client methods and the admin routes, with tests.
+4. **MODES-HOME-02** (home): `chatLease.ts` becomes a client of the chat record; admin-only release; startup reconcile removed.
+5. **MODES-HOME-03** (home): Settings, Stack, Modes page, catalogs, a preview at desktop and phone width.
+6. **MODES-NEXT-01**: add `picture` as the first new Max feature once 1 to 5 are proven.
+
+Each slice is one to six files and a test that can fail, which fits the local coder (Max).
+
+## Open
+
+- Which features ship with a Max mode first. Proposed: chat and coding now, picture next.
+- Whether the operator key is one key in the Keychain (proposed) or tied to a Home admin sign-in.
