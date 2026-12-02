@@ -1,3 +1,4 @@
+import { __resetFeatureLevelsForTests } from "@/lib/featureLevels";
 import { beforeEach, describe, expect, test } from "bun:test";
 import { db } from "@/db";
 import { people, settingsValues } from "@/db/schema";
@@ -22,10 +23,9 @@ describe("the migration table (each old combination)", () => {
     });
   }
   for (const quality of ["quick", "detailed", undefined, "garbage"] as const) {
-    test(`quality ${quality ?? "unset"} maps to ${quality === "detailed" ? "boost" : "the default (standard)"}`, () => {
+    test(`quality ${quality ?? "unset"} writes no tier setting (a Boost becomes a Stack pin, lib/featureLevels.ts)`, () => {
       const out = mappedMediaSettings({ pictureAdult: undefined, videoAdult: undefined, pictureQuality: quality, videoQuality: quality });
-      expect(out.find((entry) => entry.key === "generation.picture_tier")?.value).toBe(quality === "detailed" ? "boost" : undefined);
-      expect(out.find((entry) => entry.key === "generation.video_tier")?.value).toBe(quality === "detailed" ? "boost" : undefined);
+      expect(out).toEqual([]);
     });
   }
 });
@@ -41,21 +41,18 @@ describe("migrateMediaSettings on stored data", () => {
     expect(adultStylesAllowed()).toBe(true);
     expect(migrateMediaSettings()).toBe("migrated");
     expect(getHouseholdSettingValue("generation.styles.adult_only")).toBe("restricted");
-    expect(getHouseholdSettingValue("generation.picture_tier")).toBe("boost");
-    expect(getHouseholdSettingSource("generation.video_tier")).toBeUndefined();
     expect(adultStylesAllowed()).toBe(false);
-    expect(householdPictureQuality()).toBe("detailed");
+    // The old detailed picture quality is no setting now: it moves to a Stack pin (lib/featureLevels.ts), and until that pin is read both stay Standard.
+    expect(householdPictureQuality()).toBe("quick");
     expect(householdVideoQuality()).toBe("quick");
     // Nothing lost: every old value is still stored and readable.
     expect(OLD.map((key) => getHouseholdSettingValue(key))).toEqual(["allowed", "restricted", "detailed", "quick"]);
     expect(migrateMediaSettings()).toBe("already_ran");
   });
 
-  test("a second run changes nothing and a value already set under a new key wins", () => {
-    writeStored("generation.video_quality", "detailed");
-    setHouseholdSettingValue("generation.video_tier", "standard");
+  test("a second run changes nothing", () => {
+    writeStored("generation.adult_adapters", "restricted");
     expect(migrateMediaSettings()).toBe("migrated");
-    expect(getHouseholdSettingValue("generation.video_tier")).toBe("standard");
     const before = db.select().from(settingsValues).all().length;
     expect(migrateMediaSettings()).toBe("already_ran");
     expect(db.select().from(settingsValues).all().length).toBe(before);
@@ -63,7 +60,7 @@ describe("migrateMediaSettings on stored data", () => {
 
   test("a home that never set the old keys gets nothing written and the defaults", () => {
     expect(migrateMediaSettings()).toBe("migrated");
-    for (const key of ["generation.styles.adult_only", "generation.picture_tier", "generation.video_tier"]) expect(getHouseholdSettingSource(key)).toBeUndefined();
+    for (const key of ["generation.styles.adult_only"]) expect(getHouseholdSettingSource(key)).toBeUndefined();
     expect(adultStylesAllowed()).toBe(true);
     expect(householdPictureQuality()).toBe("quick");
     expect(householdVideoQuality()).toBe("quick");
@@ -72,7 +69,6 @@ describe("migrateMediaSettings on stored data", () => {
   test("an old value that is not a known choice is carried as nothing and reads as the default", () => {
     writeStored("generation.picture_quality", "garbage");
     migrateMediaSettings();
-    expect(getHouseholdSettingSource("generation.picture_tier")).toBeUndefined();
     expect(householdPictureQuality()).toBe("quick");
   });
 });
@@ -94,13 +90,15 @@ describe("one reader per setting", () => {
     expect(adultStylesAllowed()).toBe(true);
   });
 
-  test("the picture and video levels read their tier keys", () => {
-    setHouseholdSettingValue("generation.picture_tier", "boost");
-    setHouseholdSettingValue("generation.video_tier", "boost");
+  test("the picture and video levels read the Stack's feature level and no setting", () => {
+    __resetFeatureLevelsForTests({ pictures: "boost", video: "boost" });
     expect(householdPictureQuality()).toBe("detailed");
     expect(householdVideoQuality()).toBe("detailed");
     setHouseholdSettingValue("generation.picture_quality", "quick");
     expect(householdPictureQuality()).toBe("detailed");
+    __resetFeatureLevelsForTests();
+    expect(householdPictureQuality()).toBe("quick");
+    expect(householdVideoQuality()).toBe("quick");
   });
 });
 
@@ -125,9 +123,4 @@ describe("writeChoiceSetting on the picture slots", () => {
     expect(getHouseholdSettingValue("engines.pictures.tier.standard")).toMatchObject({ model: "flux2-klein-4b" });
   });
 
-  test("a video level and the music switch are ordinary writes", () => {
-    expect(writeChoiceSetting("generation.video_tier", "boost")).toEqual({ ok: true });
-    expect(getHouseholdSettingValue("generation.video_tier")).toBe("boost");
-    expect(writeChoiceSetting("generation.video_tier", "detailed")).toMatchObject({ ok: false });
-  });
 });

@@ -1,3 +1,4 @@
+import { __resetFeatureLevelsForTests } from "@/lib/featureLevels";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -43,9 +44,9 @@ describe("companion art model resolution", () => {
   });
 
   test("clip selects only picture-capable models and edit stays on Klein", () => {
-    setHouseholdSettingValue("generation.video_tier", "standard");
+    __resetFeatureLevelsForTests();
     expect(resolveCompanionClipFromStatus(readyVideoStatusForTests())).toEqual({ model: "wan2.2-ti2v-5b-fastwan-mlx", quality: "quick" });
-    setHouseholdSettingValue("generation.video_tier", "boost");
+    __resetFeatureLevelsForTests({ video: "boost" });
     expect(resolveCompanionClipFromStatus(readyVideoStatusForTests({ ltx25: "ready", ltx25Picture: true }), "detailed")).toEqual({ model: "ltx25-q8", quality: "detailed" });
     // Teens and children are never sent to Detailed, even when the household default is Detailed. Since c4491124f (2026-11-06, the
     // LTX-2.3 Detailed maker retired, Wan rejected) the quick clip on a Boost household is LTX-2.5 at quick quality.
@@ -81,7 +82,7 @@ describe("companion art model resolution", () => {
     if (!result.ok) throw new Error(result.error);
     const id = result.value.id, image = new Uint8Array(await sharp({ create: { width: 16, height: 16, channels: 4, background: "red" } }).png().toBuffer());
     const v = addVersion(id, image, { source: "upload", label: "Source", width: 16, height: 16, from: null });
-    setHouseholdSettingValue("generation.picture_tier", "standard"); writeChoiceSetting("engines.pictures.tier.standard", "ernie");
+    __resetFeatureLevelsForTests(); writeChoiceSetting("engines.pictures.tier.standard", "ernie");
     const imageStatus = readyStatusForTests({ models: [{ id: "flux2-klein-4b", installed: true, available: true }, { id: "ernie-image-turbo", installed: true, available: true }] as never });
     __setPictureStatusForTests(imageStatus); __setCompanionArtStatusReadersForTests({ picture: async () => imageStatus, video: async () => readyVideoStatusForTests() }); __setPictureStatusForTests(imageStatus);
     const calls: Array<{ kind: string; model?: string }> = [];
@@ -110,7 +111,7 @@ describe("companion art model resolution", () => {
     }) as typeof fetch);
     const videoStatus = readyVideoStatusForTests();
     __setCompanionArtStatusReadersForTests({ picture: async () => imageStatus, video: async () => videoStatus });
-    setHouseholdSettingValue("generation.video_tier", "standard");
+    __resetFeatureLevelsForTests();
     const runId = await startStateTakes({ actor, companionId: id, states: ["idle"], count: 1 });
     expect(runId).toBeTruthy();
     await new Promise((resolve) => setTimeout(resolve, 30));
@@ -128,7 +129,7 @@ describe("companion art model resolution", () => {
     const home = join(dataRoot, "companions");
     __setStackClientForTests({ mediaRoots: async () => ({ read: [home], write: [home] }), setMediaRoots: async () => ({ read: [home], write: [home] }), submitJob: async () => { throw new Error("unexpected finish should not run"); } } as never);
     __setVideosFetchForTests((async (_input, init) => init?.method === "POST" ? Response.json({ job: "mismatch-job", data: [] }, { status: 202 }) : Response.json({ job: "mismatch-job", state: "done", data: [{ model: "wrong-model" }] })) as typeof fetch);
-    setHouseholdSettingValue("generation.video_tier", "standard");
+    __resetFeatureLevelsForTests();
     await startStateTakes({ actor: { id: "art-test", role: "admin" } as never, companionId: id, states: ["idle"], count: 1 });
     await new Promise((resolve) => setTimeout(resolve, 30));
     const take = readStates(id).states.idle?.takes[0];

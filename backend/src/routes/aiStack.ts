@@ -3,6 +3,7 @@
 // forwards the call to the matching `/stack/v1/*` route unchanged, passes the Stack's sentence and status back as they are, and writes one audit
 // line for a change. What stays Home's: the per-person "who may use each level" (settings `engines.<role>.tier.<tier>`, no model in it that matters),
 // the chat lease and the disk and backup links. The paths mirror the Stack's: `/api/ai/stack/choices...` is `/stack/v1/choices...`.
+import { refreshFeatureLevels } from "@/lib/featureLevels";
 import { createRoute, z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { apiRouter, errorResponses } from "@/lib/openapi";
@@ -148,10 +149,12 @@ aiStackRoutes.openapi(createRoute({ method: "put", path: "/modes/{feature}", tag
     const { feature } = c.req.valid("param");
     const sent = (await readBody(c)) as { mode?: unknown; level?: unknown; pinned?: unknown; grace_ms?: unknown };
     const heldBy = (c.get("person") as PersonRow).id;
-    return pass(c, `modes.set ${feature}`, () => forwardToStack("PUT", `/stack/v1/modes/${encodeURIComponent(feature)}`, { level: sent.level, mode: sent.mode, pinned: sent.pinned, grace_ms: sent.grace_ms, held_by: heldBy }));
+    const answered = await pass(c, `modes.set ${feature}`, () => forwardToStack("PUT", `/stack/v1/modes/${encodeURIComponent(feature)}`, { level: sent.level, mode: sent.mode, pinned: sent.pinned, grace_ms: sent.grace_ms, held_by: heldBy }));
+    void refreshFeatureLevels().catch(() => undefined);
+    return answered;
   });
 aiStackRoutes.openapi(createRoute({ method: "delete", path: "/modes/{feature}", tags: ["AI"], summary: "Release a feature's mode back to normal (the Stack's DELETE /stack/v1/modes/{feature})", middleware: [requireRole("owner", "admin")] as const, request: { params: featureParam }, responses: ok("The Stack's answer, unchanged.") }),
-  (c) => { const { feature } = c.req.valid("param"); return pass(c, `modes.release ${feature}`, () => forwardToStack("DELETE", `/stack/v1/modes/${encodeURIComponent(feature)}`)); });
+  async (c) => { const { feature } = c.req.valid("param"); const answered = await pass(c, `modes.release ${feature}`, () => forwardToStack("DELETE", `/stack/v1/modes/${encodeURIComponent(feature)}`)); void refreshFeatureLevels().catch(() => undefined); return answered; });
 
 // Drives (multi-disk, 2026-11-25): which drives hold the models, where each feature's files are, and the Move button. The Stack does the work;
 // these pass the calls through unchanged (`/api/ai/stack/disks...` is `/stack/v1/disks...`).

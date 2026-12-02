@@ -39,24 +39,4 @@ export const VIDEO_SETTINGS_KEYS: SettingsKey[] = [
     lives_in: "household.ai_videos",
     honoured_by: ["home"],
   }),
-  // TIER-HOME-01: the household default level for a video (Standard or Boost); the old Quick and Detailed key stays readable until VIDEO-SETTINGS-09.
-  SettingsKey.parse({
-    key: "generation.video_tier",
-    scope: "household",
-    selector: "select",
-    range: {"options": ["standard", "boost"]},
-    default: "standard",
-    label: "Level when nobody says",
-    help: "Standard is fast and has sound. Boost has a sharper picture and takes a little longer. Anyone can pick a level for one video.",
-    copy: {
-      does: "Picks how chat makes a video if no level is named.",
-      options: {
-        standard: "Fast, with sound.",
-        boost: "A sharper picture, a little slower.",
-      },
-    },
-    level: "basic",
-    lives_in: "household.media_videos",
-    honoured_by: ["home"],
-  }),
 ];

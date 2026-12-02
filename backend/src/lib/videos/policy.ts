@@ -11,11 +11,11 @@
 //     them and every route refuses them;
 //   - never a guest, a spoken turn, a glance or shared screen (a TV), a robot or a pod.
 import { getHouseholdSettingValue } from "@/lib/settings";
+import { featureLevel, qualityOfLevel } from "@/lib/featureLevels";
 import { adultStylesAllowed, pictureDenial, promptViolatesMinorLine, refusePrompt, type PictureAudience, type PromptRefusal } from "@/lib/pictures/policy";
 import { CHILD_CONTENT_LINE, TEEN_CONTENT_LINE, laneOf, type Lane } from "@/lib/pictures/lane";
 
 export const VIDEO_ENABLED_KEY = "generation.video.enabled";
-export const VIDEO_TIER_KEY = "generation.video_tier";
 export const VIDEO_END_ANCHOR_KEY = "video.end_anchor";
 
 export function endAnchorEnabled(): boolean {
@@ -45,13 +45,9 @@ export function householdAllowsVideo(): boolean {
   }
 }
 
-/** `generation.video_tier`: "standard" (default) or "boost". The saved quality values still say quick and detailed, so Standard maps to quick and Boost to detailed. */
+/** The level video runs at when nobody says: the Stack's video record (Standard unless an admin pinned Boost). Standard maps to quick and Boost to detailed. */
 export function householdVideoQuality(): "quick" | "detailed" {
-  try {
-    return getHouseholdSettingValue(VIDEO_TIER_KEY) === "boost" ? "detailed" : "quick";
-  } catch {
-    return "quick";
-  }
+  return qualityOfLevel(featureLevel("video"));
 }
 
 /** Why this person may not make a video here, or null when they may. The age and surface gate is the picture policy's, so the two can never drift apart. */

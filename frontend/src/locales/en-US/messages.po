@@ -535,7 +535,7 @@ msgid "{feature} for {name}"
 msgstr "{feature} for {name}"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:81
+#: src/apps/settings/AiFeatureModes.tsx:82
 msgid "{feature} level"
 msgstr "{feature} level"
 
@@ -3831,7 +3831,7 @@ msgid "Auto, for example C major"
 msgstr "Auto, for example C major"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:79
+#: src/apps/settings/AiFeatureModes.tsx:80
 #: src/apps/settings/CloseAppsSettings.tsx:96
 #: src/apps/settings/CloseAppsSettings.tsx:97
 #: src/apps/setup/CloseAppsStep.tsx:74
@@ -3851,7 +3851,7 @@ msgid "setting.podcasts.auto_download.label"
 msgstr "Automatic podcast saving"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:44
+#: src/apps/settings/AiFeatureModes.tsx:45
 msgid "Automatic. Ends in {minutes} min"
 msgstr "Automatic. Ends in {minutes} min"
 
@@ -4449,7 +4449,7 @@ msgstr "Books that live on this Home, like Wikipedia and health information. Eac
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:83
-#: src/apps/settings/AiFeatureModes.tsx:32
+#: src/apps/settings/AiFeatureModes.tsx:33
 #: src/apps/settings/AiLevelAccess.tsx:22
 #: src/apps/settings/CapabilityTable.tsx:12
 #: src/apps/settings/PerformanceCustomize.tsx:15
@@ -13514,7 +13514,7 @@ msgid "setting.engines.image.choice.label"
 msgstr "Image model choice"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:21
+#: src/apps/settings/AiFeatureModes.tsx:22
 msgid "Image tools"
 msgstr "Image tools"
 
@@ -13559,7 +13559,7 @@ msgid "setting.music.musicbrainz_match.help"
 msgstr "In the background, Home sends each library song's title, artist, album and track number to MusicBrainz, about one song a second, to find its public MusicBrainz id. Nothing else leaves your home. Off stops it; ids already found stay."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:42
+#: src/apps/settings/AiFeatureModes.tsx:43
 #: src/apps/settings/MicrophoneSection.tsx:82
 msgid "In use"
 msgstr "In use"
@@ -16910,7 +16910,7 @@ msgstr "Mauve"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:83
-#: src/apps/settings/AiFeatureModes.tsx:33
+#: src/apps/settings/AiFeatureModes.tsx:34
 #: src/apps/settings/AiLevelAccess.tsx:22
 #: src/apps/settings/CapabilityTable.tsx:12
 #: src/apps/settings/PerformanceCustomize.tsx:15
@@ -17340,8 +17340,8 @@ msgid "area.Modes"
 msgstr "Modes"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:61
-#: src/apps/settings/AiFeatureModes.tsx:64
+#: src/apps/settings/AiFeatureModes.tsx:62
+#: src/apps/settings/AiFeatureModes.tsx:65
 msgid "Modes"
 msgstr "Modes"
 
@@ -17562,7 +17562,7 @@ msgid "Much lower"
 msgstr "Much lower"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:22
+#: src/apps/settings/AiFeatureModes.tsx:23
 #: src/apps/settings/performanceModel.ts:9
 #: src/shell/activityRows.tsx:34
 #: src/shell/library/LibraryViewer.tsx:131
@@ -21306,7 +21306,7 @@ msgid "PIN"
 msgstr "PIN"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:62
+#: src/apps/settings/AiFeatureModes.tsx:63
 msgid "Pin a feature to a level and it stays there until you release it. A feature offers only the levels it really has. A feature without a pin is automatic."
 msgstr "Pin a feature to a level and it stays there until you release it. A feature offers only the levels it really has. A feature without a pin is automatic."
 
@@ -21344,7 +21344,7 @@ msgstr "Pink"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeList.ts:34
-#: src/apps/settings/AiFeatureModes.tsx:79
+#: src/apps/settings/AiFeatureModes.tsx:80
 msgid "Pinned"
 msgstr "Pinned"
 
@@ -21354,7 +21354,7 @@ msgid "setting.ui.pinned_apps.label"
 msgstr "Pinned apps (advanced)"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:40
+#: src/apps/settings/AiFeatureModes.tsx:41
 msgid "Pinned. Stays until released."
 msgstr "Pinned. Stays until released."
 
@@ -22339,7 +22339,7 @@ msgid "Reduce noise"
 msgstr "Reduce noise"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:30
+#: src/apps/settings/AiFeatureModes.tsx:31
 #: src/apps/settings/AiLevelAccess.tsx:22
 #: src/apps/settings/PerformanceCustomize.tsx:15
 #: src/apps/settings/performanceModel.ts:53
@@ -22404,7 +22404,7 @@ msgid "Related searches"
 msgstr "Related searches"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:84
+#: src/apps/settings/AiFeatureModes.tsx:85
 msgid "Release"
 msgstr "Release"
 
@@ -26539,7 +26539,7 @@ msgstr "Staged"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:83
-#: src/apps/settings/AiFeatureModes.tsx:31
+#: src/apps/settings/AiFeatureModes.tsx:32
 #: src/apps/settings/AiLevelAccess.tsx:22
 #: src/apps/settings/CapabilityTable.tsx:12
 #: src/apps/settings/PerformanceCustomize.tsx:15
@@ -26606,7 +26606,7 @@ msgid "setting.generation.picture_tier.help"
 msgstr "Standard is fast. Boost has finer detail and takes longer. Anyone can pick a level for one picture."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:72
+#: src/apps/settings/AiFeatureModes.tsx:73
 msgid "Standard only. This feature has no other level to pin yet."
 msgstr "Standard only. This feature has no other level to pin yet."
 
@@ -27233,7 +27233,7 @@ msgid "setting.generation.video.enabled.does"
 msgstr "Switches making clips on or off for the whole home."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:39
+#: src/apps/settings/AiFeatureModes.tsx:40
 msgid "Switching. This takes a few minutes."
 msgstr "Switching. This takes a few minutes."
 
@@ -27870,7 +27870,7 @@ msgid "That didn't work"
 msgstr "That didn't work"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:55
+#: src/apps/settings/AiFeatureModes.tsx:56
 #: src/apps/settings/AiToolParts.tsx:69
 #: src/shell/pages/EnginesPage.tsx:107
 #: src/shell/pages/UpdatesPage.tsx:107
@@ -31474,6 +31474,7 @@ msgid "setting.ease.reading_level.option_label.very_simple"
 msgstr "Very Simple"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiFeatureModes.tsx:21
 #: src/apps/settings/performanceModel.ts:9
 #: src/shell/pages/CompanionsPage.tsx:264
 #: src/shell/pages/FilesPage.tsx:166

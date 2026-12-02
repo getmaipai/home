@@ -57,26 +57,6 @@ export const PICTURE_SETTINGS_KEYS: SettingsKey[] = [
     lives_in: "household.ai_pictures",
     honoured_by: ["home"],
   }),
-  // IMGGEN-QUALITY-01 and TIER-HOME-01: the household default level for a picture (Standard or Boost); the old Quick and Detailed key stays readable until VIDEO-SETTINGS-09.
-  SettingsKey.parse({
-    key: "generation.picture_tier",
-    scope: "household",
-    selector: "select",
-    range: {"options": ["standard", "boost"]},
-    default: "standard",
-    label: "Level when nobody says",
-    help: "Standard is fast. Boost has finer detail and takes longer. Anyone can pick a level for one picture.",
-    copy: {
-      does: "Picks how chat makes a picture if no level is named.",
-      options: {
-        standard: "Fast, best for most requests.",
-        boost: "Finer detail, and it takes longer.",
-      },
-    },
-    level: "basic",
-    lives_in: "household.media_pictures",
-    honoured_by: ["home"],
-  }),
   // KIDS-CREATE-01 (owner ruling 2026-10-17: "Kids can make cartoon images and videos of safe content"): a strict child lane, on by
   // default, with a switch for the home, a switch for one child and two daily limits. Everything a child makes is cartoon-only and passes
   // the child-safety check; real people, photos and adult content are never part of it (lib/pictures/lane.ts).

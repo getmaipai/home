@@ -2,6 +2,7 @@
 // cartoon pictures and videos of safe things, Quick only, with the cartoon look forced, a child-safe topic gate in ONE friendly line, no photos,
 // no references, edits only of their own cartoons, a daily limit, a switch for the home and one per child, a child-safety check on
 // every finished item that fails closed, and an admin log. A teen and an adult are unaffected.
+import { __resetFeatureLevelsForTests } from "@/lib/featureLevels";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { resetDb } from "./reset-db";
@@ -371,12 +372,12 @@ describe("VIDEO-LTX-01: Detailed (LTX, sound and speech) is unreachable for a te
   const sentModel = (i = -1) => (video.submitted.at(i) as { model?: string; size?: string; seconds?: number });
   test("the tool: asking for Detailed, a long clip or the household's Detailed default still sends a child the Quick model at the Quick size and the child's length", async () => {
     video.ltx25 = "ready";
-    setHouseholdSettingValue("generation.video_tier", "boost");
+    __resetFeatureLevelsForTests({ video: "boost" });
     const o = await vid(kid, { prompt: "a friendly dragon waving", quality: "detailed", seconds: 10 });
     expect(o.status).toBe("succeeded");
     expect(sentModel()).toMatchObject({ model: WAN_QUICK_VIDEO_MODEL, size: "832x480", seconds: 3 });
     expect(text(o)).not.toContain("Detailed video");
-    setHouseholdSettingValue("generation.video_tier", "standard");
+    __resetFeatureLevelsForTests();
   });
   test("the job starter: a teen or a child asking for detailed (or the model's own id) is sent the Quick model; an adult's choice stands", async () => {
     video.ltx25 = "ready";

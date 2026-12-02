@@ -20,6 +20,7 @@ import type { Surface } from "@/lib/turnShared";
 import type { PersonRow } from "@/types";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { readSlot, slotIsOff } from "@/lib/tiers";
+import { featureLevel, qualityOfLevel } from "@/lib/featureLevels";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { mentionsSexualWord, minorSexualMatch, mixedScriptMinorCue, normalise } from "@/lib/pictures/minorLine";
 import { CHILD_CONTENT_LINE, TEEN_CONTENT_LINE, childPromptUnsafe, kidLaneOn, laneOf, teenPromptUnsafe, type Lane } from "@/lib/pictures/lane";
@@ -30,7 +31,6 @@ export const GENERATION_ADULT_STYLES_KEY = "generation.styles.adult_only";
 /** REALPEOPLE-MODEL-2026-10-25: ends the tool result of a started picture job. The job is already running, so the answering round must confirm it and not refuse in prose after the fact (measured: the tool was called, then the reply said it could not). */
 export const PICTURE_STARTED_CONFIRM_NOTE = "The request is allowed and the picture is already being made: confirm that and do not refuse, warn or suggest something else.";
 
-export const GENERATION_PICTURE_TIER_KEY = "generation.picture_tier";
 
 export type PictureDenial = "guest" | "minor" | "spoken" | "shared_screen" | "household_off" | "temporary_unsupported";
 
@@ -90,13 +90,9 @@ export function adultStylesAllowed(): boolean {
   }
 }
 
-/** `generation.picture_tier`: "standard" (default) or "boost". The makers still say quick and detailed inside, so Standard reads as "quick" and Boost as "detailed". An unreadable value reads as Standard, the fast one. */
+/** The level pictures run at when nobody says: the Stack's pictures record (Standard unless an admin pinned Boost). The makers still say quick and detailed inside, so Standard reads as "quick" and Boost as "detailed". */
 export function householdPictureQuality(): "quick" | "detailed" {
-  try {
-    return getHouseholdSettingValue(GENERATION_PICTURE_TIER_KEY) === "boost" ? "detailed" : "quick";
-  } catch {
-    return "quick";
-  }
+  return qualityOfLevel(featureLevel("pictures"));
 }
 
 /** The value the AI card still reads for the Standard picture slot. Every pick now means the one picture model (quality.ts PICTURE_MODEL), so this no longer chooses a model; the card is replaced in the settings follow-up. */

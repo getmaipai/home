@@ -81,6 +81,7 @@ import { backfillSoundOnlyClips } from "@/lib/videos/soundStampBackfill";
 import { migrateTierSlots } from "@/lib/tierSlotMigration";
 import { migrateTierKeysToFeatureIds } from "@/lib/tierKeyMigration";
 import { startStackChoiceSync } from "@/lib/stackChoiceSnapshot";
+import { startFeatureLevelSync } from "@/lib/featureLevels";
 import { migrateMediaSettings } from "@/lib/settingsMediaMigration";
 import { purgeLegacyHubLogs } from "@/lib/legacyHubLogPurge";
 import { startConfiguredEngineLinkIfSelected, stopConfiguredEngineLink } from "@/lib/remoteStackSettings";
@@ -310,6 +311,8 @@ migrateTierSlots();
 migrateMediaSettings();
 // STACK-MODELS-HOME-01: Home's old model values move to the Stack once (retried until it answers); the pipeline reads the Stack's answer from a cache.
 startStackChoiceSync();
+// MODES-DEFAULTS-01: the level a feature runs at when nobody says comes from the Stack's feature record; an old household Boost becomes a pin once.
+startFeatureLevelSync();
 void noticeGuestsWithoutControls().catch((err: unknown) => console.error(`[boot] guest controls notice failed: ${(err as Error).message}`));
 void runAllSmokeTests().then(({ ran, failed }) => {
   if (failed > 0) console.error(`[smoke] ${failed}/${ran} bundled package(s) failed their smoke test at boot`);

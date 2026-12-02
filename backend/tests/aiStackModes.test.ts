@@ -41,7 +41,8 @@ describe("modes forwarding", () => {
     const { client, actor } = await admin();
     const res = await client.put("/api/ai/stack/modes/chat", { level: "boost", held_by: "someone_else", pinned: true, grace_ms: 600000 });
     expect(res.status).toBe(200);
-    expect(calls).toEqual([{ method: "PUT", path: "/stack/v1/modes/chat", body: { level: "boost", held_by: actor.id, pinned: true, grace_ms: 600000 } }]);
+    // After a change Home reads the Stack's records again, so the cache follows; only the write is the page's own call.
+    expect(calls.filter((call) => call.method !== "GET")).toEqual([{ method: "PUT", path: "/stack/v1/modes/chat", body: { level: "boost", held_by: actor.id, pinned: true, grace_ms: 600000 } }]);
   });
 
   test("release is forwarded, and the Stack's refusal sentence and status come back as they are", async () => {

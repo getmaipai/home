@@ -2,6 +2,7 @@
 // second clip and the default; Detailed makes the sound track with spoken words in the same pass, up to ten seconds. The choice
 // is the household setting, the chat tool's `quality` argument, a length past five seconds, a style's own model, and the card's
 // switch. No model name reaches the model's tool result or the card.
+import { __resetFeatureLevelsForTests } from "@/lib/featureLevels";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { resetDb } from "./reset-db";
 import { __resetThrottleForTests } from "@/lib/secretThrottle";
@@ -39,6 +40,7 @@ const engineWith = (ltx25: "ready" | "missing" | undefined) => readyVideoStatusF
 const newStack = () => readyVideoStatusForTests({ ltx25: "ready", ltx25Picture: true });
 
 beforeEach(() => {
+  __resetFeatureLevelsForTests();
   resetDb();
   useDefaultScriptedStack();
   __resetThrottleForTests();
@@ -162,7 +164,7 @@ describe("the tool", () => {
     });
   });
   test("the household setting makes Boost the default, and a request can still ask for Standard", async () => {
-    setHouseholdSettingValue("generation.video_tier", "boost");
+    __resetFeatureLevelsForTests({ video: "boost" });
     await withStub(script({}), async () => {
       await streamValue(people.owner, "make a video of a hero");
       expect(fake.submitted[0]!.model).toBe("ltx25-q8");

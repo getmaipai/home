@@ -17,7 +17,8 @@ function featureName(feature: string): string {
   switch (feature) {
     case "chat": return i18n._({ id: "Chat", message: "Chat" });
     case "coding": return i18n._({ id: "Coding", message: "Coding" });
-    case "picture": return i18n._({ id: "Pictures", message: "Pictures" });
+    case "pictures": return i18n._({ id: "Pictures", message: "Pictures" });
+    case "video": return i18n._({ id: "Video", message: "Video" });
     case "image": return i18n._({ id: "Image tools", message: "Image tools" });
     case "music": return i18n._({ id: "Music", message: "Music" });
     default: return feature;

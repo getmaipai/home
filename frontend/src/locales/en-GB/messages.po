@@ -531,7 +531,7 @@ msgid "{feature} for {name}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:81
+#: src/apps/settings/AiFeatureModes.tsx:82
 msgid "{feature} level"
 msgstr ""
 
@@ -3828,7 +3828,7 @@ msgid "Auto, for example C major"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:79
+#: src/apps/settings/AiFeatureModes.tsx:80
 #: src/apps/settings/CloseAppsSettings.tsx:96
 #: src/apps/settings/CloseAppsSettings.tsx:97
 #: src/apps/setup/CloseAppsStep.tsx:74
@@ -3848,7 +3848,7 @@ msgid "setting.podcasts.auto_download.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:44
+#: src/apps/settings/AiFeatureModes.tsx:45
 msgid "Automatic. Ends in {minutes} min"
 msgstr ""
 
@@ -4446,7 +4446,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:83
-#: src/apps/settings/AiFeatureModes.tsx:32
+#: src/apps/settings/AiFeatureModes.tsx:33
 #: src/apps/settings/AiLevelAccess.tsx:22
 #: src/apps/settings/CapabilityTable.tsx:12
 #: src/apps/settings/PerformanceCustomize.tsx:15
@@ -13511,7 +13511,7 @@ msgid "setting.engines.image.choice.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:21
+#: src/apps/settings/AiFeatureModes.tsx:22
 msgid "Image tools"
 msgstr ""
 
@@ -13556,7 +13556,7 @@ msgid "setting.music.musicbrainz_match.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:42
+#: src/apps/settings/AiFeatureModes.tsx:43
 #: src/apps/settings/MicrophoneSection.tsx:82
 msgid "In use"
 msgstr ""
@@ -16897,7 +16897,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:83
-#: src/apps/settings/AiFeatureModes.tsx:33
+#: src/apps/settings/AiFeatureModes.tsx:34
 #: src/apps/settings/AiLevelAccess.tsx:22
 #: src/apps/settings/CapabilityTable.tsx:12
 #: src/apps/settings/PerformanceCustomize.tsx:15
@@ -17327,8 +17327,8 @@ msgid "area.Modes"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:61
-#: src/apps/settings/AiFeatureModes.tsx:64
+#: src/apps/settings/AiFeatureModes.tsx:62
+#: src/apps/settings/AiFeatureModes.tsx:65
 msgid "Modes"
 msgstr ""
 
@@ -17549,7 +17549,7 @@ msgid "Much lower"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:22
+#: src/apps/settings/AiFeatureModes.tsx:23
 #: src/apps/settings/performanceModel.ts:9
 #: src/shell/activityRows.tsx:34
 #: src/shell/library/LibraryViewer.tsx:131
@@ -21293,7 +21293,7 @@ msgid "PIN"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:62
+#: src/apps/settings/AiFeatureModes.tsx:63
 msgid "Pin a feature to a level and it stays there until you release it. A feature offers only the levels it really has. A feature without a pin is automatic."
 msgstr ""
 
@@ -21331,7 +21331,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeList.ts:34
-#: src/apps/settings/AiFeatureModes.tsx:79
+#: src/apps/settings/AiFeatureModes.tsx:80
 msgid "Pinned"
 msgstr ""
 
@@ -21341,7 +21341,7 @@ msgid "setting.ui.pinned_apps.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:40
+#: src/apps/settings/AiFeatureModes.tsx:41
 msgid "Pinned. Stays until released."
 msgstr ""
 
@@ -22326,7 +22326,7 @@ msgid "Reduce noise"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:30
+#: src/apps/settings/AiFeatureModes.tsx:31
 #: src/apps/settings/AiLevelAccess.tsx:22
 #: src/apps/settings/PerformanceCustomize.tsx:15
 #: src/apps/settings/performanceModel.ts:53
@@ -22391,7 +22391,7 @@ msgid "Related searches"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:84
+#: src/apps/settings/AiFeatureModes.tsx:85
 msgid "Release"
 msgstr ""
 
@@ -26526,7 +26526,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:83
-#: src/apps/settings/AiFeatureModes.tsx:31
+#: src/apps/settings/AiFeatureModes.tsx:32
 #: src/apps/settings/AiLevelAccess.tsx:22
 #: src/apps/settings/CapabilityTable.tsx:12
 #: src/apps/settings/PerformanceCustomize.tsx:15
@@ -26593,7 +26593,7 @@ msgid "setting.generation.picture_tier.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:72
+#: src/apps/settings/AiFeatureModes.tsx:73
 msgid "Standard only. This feature has no other level to pin yet."
 msgstr ""
 
@@ -27220,7 +27220,7 @@ msgid "setting.generation.video.enabled.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:39
+#: src/apps/settings/AiFeatureModes.tsx:40
 msgid "Switching. This takes a few minutes."
 msgstr ""
 
@@ -27857,7 +27857,7 @@ msgid "That didn't work"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiFeatureModes.tsx:55
+#: src/apps/settings/AiFeatureModes.tsx:56
 #: src/apps/settings/AiToolParts.tsx:69
 #: src/shell/pages/EnginesPage.tsx:107
 #: src/shell/pages/UpdatesPage.tsx:107
@@ -31461,6 +31461,7 @@ msgid "setting.ease.reading_level.option_label.very_simple"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiFeatureModes.tsx:21
 #: src/apps/settings/performanceModel.ts:9
 #: src/shell/pages/CompanionsPage.tsx:264
 #: src/shell/pages/FilesPage.tsx:166

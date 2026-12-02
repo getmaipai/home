@@ -150,7 +150,7 @@ Home blocks CSAM. The model decides whether to make other adult content, includi
 Open **Settings**, **Pictures, videos and music**.
 
 - **Video making.** Turn it off to stop all video making, for children too.
-- **Level when nobody says.** The level chat uses when nobody asks for one: **Standard** or **Boost**. Adults can ask chat for another level for one video. Teens and children always get Standard.
+- **Level when nobody says.** This is no longer its own setting. Open **Settings, Stack, Models, Modes** and pin **Video** to **Boost** to make Boost the level when nobody asks for one. Release the pin to go back to Standard. Adults can ask chat for another level for one video. Teens and children always get Standard.
 - **Video models.** Press **Choose models** to open **Stack**, **Models**, where you pick the models for Standard, Boost and Max videos and download them. Max is for the people you allow.
 - **Styles.** Press **Open Styles** to go to **Settings**, **Stack**, **Styles**, the one place to add, share and remove styles for pictures and videos.
 

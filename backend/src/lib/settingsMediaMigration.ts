@@ -1,7 +1,7 @@
 // VIDEO-SETTINGS-04 (docs/design/settings-media-2026-11-02.md section 8): the revamped Pictures, videos and music keys are written from the
 // old ones, once, at boot. Nothing is lost and nothing is deleted:
 //   generation.adult_adapters, generation.video.adult_adapters  ->  generation.styles.adult_only   restricted if EITHER old value is restricted
-//   generation.picture_quality, generation.video_quality        ->  generation.picture_tier, generation.video_tier   quick = standard, detailed = boost
+//   generation.picture_quality, generation.video_quality        ->  no longer a setting: a Boost becomes a Stack pin (lib/featureLevels.ts)
 // The old keys stay stored and readable until VIDEO-SETTINGS-09 drops them from the spec. Safe to run twice: a value a person already set under
 // a new key always wins, the marker records that the step ran, and a failed write leaves the marker unset so the next boot tries again.
 import { and, eq } from "drizzle-orm";
@@ -17,8 +17,6 @@ export const OLD_VIDEO_ADULT_KEY = "generation.video.adult_adapters";
 export const NEW_ADULT_STYLES_KEY = "generation.styles.adult_only";
 export const OLD_PICTURE_QUALITY_KEY = "generation.picture_quality";
 export const OLD_VIDEO_QUALITY_KEY = "generation.video_quality";
-export const NEW_PICTURE_TIER_KEY = "generation.picture_tier";
-export const NEW_VIDEO_TIER_KEY = "generation.video_tier";
 
 const isSet = (key: string) => getHouseholdSettingSource(key) !== undefined;
 
@@ -26,8 +24,6 @@ const isSet = (key: string) => getHouseholdSettingSource(key) !== undefined;
 export function mappedMediaSettings(old: { pictureAdult: unknown; videoAdult: unknown; pictureQuality: unknown; videoQuality: unknown }): Array<{ key: string; value: string }> {
   const out: Array<{ key: string; value: string }> = [];
   if (old.pictureAdult === "restricted" || old.videoAdult === "restricted") out.push({ key: NEW_ADULT_STYLES_KEY, value: "restricted" });
-  if (old.pictureQuality === "detailed") out.push({ key: NEW_PICTURE_TIER_KEY, value: "boost" });
-  if (old.videoQuality === "detailed") out.push({ key: NEW_VIDEO_TIER_KEY, value: "boost" });
   return out;
 }
 
