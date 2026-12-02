@@ -28,6 +28,7 @@ const ok = (description: string) => ({ 200: { content: { "application/json": { s
 const categoryParam = z.object({ category: z.string().min(1).max(40) });
 const pickParams = z.object({ category: z.string().min(1).max(40), tier: z.string().min(1).max(20) });
 const idParam = z.object({ id: z.string().min(1).max(200) });
+const featureParam = z.object({ feature: z.string().min(1).max(40) });
 const body = (required = true) => ({ required, content: { "application/json": { schema: z.unknown() } } });
 
 const NOT_ADULT = "Only an adult admin can change the AI and models.";
@@ -137,6 +138,20 @@ aiStackRoutes.openapi(createRoute({ method: "get", path: "/resources/engines", t
   (c) => pass(c, "read", () => forwardToStack("GET", "/stack/v1/resources/engines")));
 aiStackRoutes.openapi(createRoute({ method: "get", path: "/components", tags: ["AI"], summary: "The Stack's parts with plain names (the Stack's GET /stack/v1/components)", middleware: [requireRole("owner", "admin")] as const, responses: ok("Each component with its label.") }),
   (c) => pass(c, "read", () => forwardToStack("GET", "/stack/v1/components")));
+
+// Per-feature modes (MODES-HOME-01): the Stack's mode records (normal or Max, pinned, grace) for the Settings page. Home stores nothing; it only
+// names who asked when setting one, whatever the page sent.
+aiStackRoutes.openapi(createRoute({ method: "get", path: "/modes", tags: ["AI"], summary: "The Stack's per-feature mode records (the Stack's GET /stack/v1/modes)", middleware: [requireRole("owner", "admin")] as const, responses: ok("The Stack's answer, unchanged.") }),
+  (c) => pass(c, "read", () => forwardToStack("GET", "/stack/v1/modes")));
+aiStackRoutes.openapi(createRoute({ method: "put", path: "/modes/{feature}", tags: ["AI"], summary: "Set a feature's mode (the Stack's PUT /stack/v1/modes/{feature})", middleware: [requireRole("owner", "admin")] as const, request: { params: featureParam, body: body() }, responses: ok("The Stack's answer, unchanged.") }),
+  async (c) => {
+    const { feature } = c.req.valid("param");
+    const sent = (await readBody(c)) as { mode?: unknown; pinned?: unknown; grace_ms?: unknown };
+    const heldBy = (c.get("person") as PersonRow).id;
+    return pass(c, `modes.set ${feature}`, () => forwardToStack("PUT", `/stack/v1/modes/${encodeURIComponent(feature)}`, { mode: sent.mode, pinned: sent.pinned, grace_ms: sent.grace_ms, held_by: heldBy }));
+  });
+aiStackRoutes.openapi(createRoute({ method: "delete", path: "/modes/{feature}", tags: ["AI"], summary: "Release a feature's mode back to normal (the Stack's DELETE /stack/v1/modes/{feature})", middleware: [requireRole("owner", "admin")] as const, request: { params: featureParam }, responses: ok("The Stack's answer, unchanged.") }),
+  (c) => { const { feature } = c.req.valid("param"); return pass(c, `modes.release ${feature}`, () => forwardToStack("DELETE", `/stack/v1/modes/${encodeURIComponent(feature)}`)); });
 
 // Drives (multi-disk, 2026-11-25): which drives hold the models, where each feature's files are, and the Move button. The Stack does the work;
 // these pass the calls through unchanged (`/api/ai/stack/disks...` is `/stack/v1/disks...`).
