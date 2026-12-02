@@ -220,6 +220,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/AddVoiceBox.tsx` | AddVoiceBox |
 | `frontend/src/apps/settings/AddVoiceForm.tsx` | AddVoiceForm |
 | `frontend/src/apps/settings/AdminGatedContent.tsx` | AdminGatedContent |
+| `frontend/src/apps/settings/AiFeatureModes.tsx` | AiFeatureModes |
 | `frontend/src/apps/settings/AiJobCardView.tsx` | AiAlwaysOnView |
 | `frontend/src/apps/settings/AiLevelAccess.tsx` | AiLevelAccess |
 | `frontend/src/apps/settings/AiMigrationNotice.tsx` | AiMigrationNotice |
