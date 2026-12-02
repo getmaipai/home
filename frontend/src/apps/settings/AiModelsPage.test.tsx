@@ -30,7 +30,7 @@ const toolRow = (over: Partial<ComponentRow> & { id: string }): ComponentRow => 
 beforeEach(() => {
   adminLink = { local_url: "http://127.0.0.1:8770/admin/", remote_url: null, reason: "Turn on \"Admin page over Tailscale\" to open the admin page from another computer.", remote_state: "off", can_turn_on: true };
   fake = createFakeStackClient(); wire = []; stored = {}; migration = { done: true, refused: [], dismissed: true };
-  // The page draws AiToolParts, which asks `/api/components`; answer it here so no test reaches the unscripted fetch fallback.
+  // The page draws the tool parts (useAiToolParts), which asks `/api/components`; answer it here so no test reaches the unscripted fetch fallback.
   componentRows = [];
   componentsApi.list = async () => ({ stack: "ok", message: null, tier: null, free_disk_bytes: null, disk_margin_bytes: 0, installed_bytes: 0, components: componentRows });
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -156,12 +156,22 @@ describe("the page", () => {
     await waitFor(() => expect(stored["engines.pictures.tier.boost"]).toEqual({ model: "old-pick", options: {}, who: "admins" }));
   });
 
-  test("a picture tool is offered open under the page, without opening More", async () => {
-    componentRows = [toolRow({ id: "remove-background" })];
+  test("a picture tool is offered in the Tools tab of Pictures, and a feature that uses no tool has no Tools tab", async () => {
+    componentRows = [toolRow({ id: "image-tools" })];
     const view = open();
-    expect(await view.findByTestId("extra-picture-tools")).toBeTruthy();
-    expect(view.getByText("Picture tools")).toBeTruthy();
-    expect(view.getByRole("button", { name: "Install" })).toBeTruthy();
+    fireEvent.click(await within(await view.findByTestId("feature-pictures")).findByRole("button", { name: /Pictures/ }));
+    const sheet = await view.findByRole("dialog");
+    const tools = await within(sheet).findByRole("tab", { name: "Tools" });
+    fireEvent.mouseDown(tools); fireEvent.click(tools);
+    expect(await within(sheet).findByTestId("feature-tools-pictures")).toBeTruthy();
+    expect(within(sheet).getByRole("button", { name: "Install" })).toBeTruthy();
+    expect(view.queryByText("Picture tools")).toBeNull();
+    cleanup();
+    const again = open();
+    fireEvent.click(await within(await again.findByTestId("feature-chat")).findByRole("button", { name: /Chat/ }));
+    const chat = await again.findByRole("dialog");
+    expect(within(chat).queryByRole("tab", { name: "Tools" })).toBeNull();
+    expect(within(chat).getByRole("tab", { name: "Settings" })).toBeTruthy();
   });
 
   test("a value the Stack refused when Home moved its choices shows as a plain notice until it is read", async () => {

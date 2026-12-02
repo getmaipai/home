@@ -84,6 +84,9 @@ function makeHealthItem(overrides: Partial<StackHealthItem> = {}): StackHealthIt
   } as StackHealthItem;
 }
 
+/** The roles' API addresses sit behind a developer fold (2026-12-02); tests that read them open it first. */
+const openAddresses = () => fireEvent.click(within(document.body).getByRole("button", { name: "For developers: API addresses" }));
+
 function mockEnginesFetch(overview: EnginesOverview, health: EnginesHealth) {
   const originalFetch = globalThis.fetch;
   const fetchMock = mock((input: RequestInfo | URL, _init?: RequestInit) => {
@@ -122,7 +125,7 @@ describe("EnginesConsole (the engines section of Home settings, ENGINES-AI-01)",
       expect(document.body.textContent).not.toContain("Current");
     } finally { restore(); }
   });
-  test("a configured Stack: real roles, engines and health rows", async () => {
+  test("a configured Stack: engines in view, the roles' API addresses behind a fold, and no health table", async () => {
     const { restore } = mockEnginesFetch(
       {
         configured: true,
@@ -134,17 +137,18 @@ describe("EnginesConsole (the engines section of Home settings, ENGINES-AI-01)",
     );
     try {
       renderWithQueryClient(<EnginesConsole person={makePerson()} />);
-      await waitFor(() => expect(document.body.textContent).toContain("Chat"));
-      expect(document.body.textContent).toContain("Ready");
-      expect(document.body.textContent).toContain("qwen3-8b-instruct");
-      expect(document.body.textContent).toContain("llama.cpp server");
+      await waitFor(() => expect(document.body.textContent).toContain("llama.cpp server"));
       expect(document.body.textContent).toContain("b10797");
       expect(document.body.textContent).toContain("Current");
-      expect(document.body.textContent).toContain("The chat engine crashed");
-      expect(document.body.textContent).toContain("Critical");
+      expect(document.body.textContent).not.toContain("qwen3-8b-instruct");
+      expect(document.body.textContent).not.toContain("The chat engine crashed");
       expect(document.body.textContent).not.toContain("No Stack configured");
       expect(document.body.textContent).not.toContain("Employee Data Table");
-      expect(document.querySelectorAll('[data-slot="data-table"]').length).toBe(3);
+      expect(document.querySelectorAll('[data-slot="data-table"]').length).toBe(1);
+      openAddresses();
+      await waitFor(() => expect(document.body.textContent).toContain("qwen3-8b-instruct"));
+      expect(document.body.textContent).toContain("Ready");
+      expect(document.querySelectorAll('[data-slot="data-table"]').length).toBe(2);
       const engineRow = Array.from(document.querySelectorAll('[data-slot="data-table-row"]')).find((row) => row.textContent?.includes("llama.cpp server"))!;
       expect(within(engineRow as HTMLElement).getByRole("button", { name: "More actions" })).toBeTruthy();
     } finally {
@@ -164,6 +168,8 @@ describe("EnginesConsole (the engines section of Home settings, ENGINES-AI-01)",
     );
     try {
       const view = renderWithQueryClient(<EnginesConsole person={makePerson()} />);
+      await waitFor(() => expect(document.body.textContent).toContain("For developers: API addresses"));
+      openAddresses();
       await waitFor(() => expect(document.body.textContent).toContain("Embedding"));
       const roleTable = view.container.querySelector<HTMLElement>("[aria-label='Engine roles']")!;
       const headerRow = roleTable.querySelector<HTMLElement>("[data-slot='data-table-header-row']")!;
@@ -183,15 +189,16 @@ describe("EnginesConsole (the engines section of Home settings, ENGINES-AI-01)",
     }
   });
 
-  test("a configured Stack with no health issues: the shared table's empty message", async () => {
-    const { restore } = mockEnginesFetch(
+  test("the engines console reads only the engines overview, never the health list", async () => {
+    const { fetchMock, restore } = mockEnginesFetch(
       { configured: true, roles: [makeRole()], engines: [makeEngine()], budget: { totalMemoryBytes: 1, capBytes: 1, freeMemoryBytes: 1, availablePercent: 90, pressure: "normal", memoryReadingDegraded: false, loaded: [], queue: [] } },
-      { configured: true, health: [] },
+      { configured: true, health: [makeHealthItem({ title: "The chat engine crashed" })] },
     );
     try {
       renderWithQueryClient(<EnginesConsole person={makePerson()} />);
-      await waitFor(() => expect(document.body.textContent).toContain("Chat"));
-      expect(document.body.textContent).toContain("No data available.");
+      await waitFor(() => expect(document.body.textContent).toContain("For developers: API addresses"));
+      const urls = fetchMock.mock.calls.map(([input]) => (typeof input === "string" ? input : input instanceof Request ? input.url : input.toString()));
+      expect(urls.some((url) => url.includes("/api/engines/health"))).toBe(false);
     } finally {
       restore();
     }
@@ -252,7 +259,7 @@ describe("EnginesConsole (the engines section of Home settings, ENGINES-AI-01)",
   // The generic remote-engine settings (where, name, ports, away) are the section's own card now; the section test
   // (EnginesAiSection.test.tsx) checks them in place, with the console beneath them.
 
-  test("engine action options follow installed and running state, call the real name and refresh both queries", async () => {
+  test("engine action options follow installed and running state, call the real name and refresh the overview", async () => {
     const engines = [
       makeEngine({ id: "engine-to-install", name: "real-install-name", label: "Install display label", installed: false, running: null, currentTag: null }),
       makeEngine({ id: "engine-stopped", name: "real-stopped-name", label: "Stopped display label", installed: true, running: null }),
@@ -275,10 +282,6 @@ describe("EnginesConsole (the engines section of Home settings, ENGINES-AI-01)",
           const url = typeof input === "string" ? input : input instanceof Request ? input.url : input.toString();
           return url.includes("/api/engines") && !url.includes("/health") && !/\/api\/engines\/[^/]+\/(install|start|stop|restart)/.test(url);
         }).length;
-        const beforeHealth = fetchMock.mock.calls.filter(([input]) => {
-          const url = typeof input === "string" ? input : input instanceof Request ? input.url : input.toString();
-          return url.includes("/api/engines/health");
-        }).length;
         await openActions(label);
         fireEvent.click(await within(document.body).findByRole("menuitem", { name: actionLabel }));
         await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
@@ -290,12 +293,7 @@ describe("EnginesConsole (the engines section of Home settings, ENGINES-AI-01)",
             const url = typeof input === "string" ? input : input instanceof Request ? input.url : input.toString();
             return url.includes("/api/engines") && !url.includes("/health") && !/\/api\/engines\/[^/]+\/(install|start|stop|restart)/.test(url);
           }).length;
-          const healthReads = fetchMock.mock.calls.filter(([input]) => {
-            const url = typeof input === "string" ? input : input instanceof Request ? input.url : input.toString();
-            return url.includes("/api/engines/health");
-          }).length;
           expect(overviewReads).toBeGreaterThan(beforeOverview);
-          expect(healthReads).toBeGreaterThan(beforeHealth);
         });
         expect(within(document.body).queryByRole("alertdialog")).toBeNull();
       }

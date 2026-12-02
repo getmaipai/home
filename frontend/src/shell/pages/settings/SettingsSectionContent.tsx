@@ -149,6 +149,8 @@ export function SettingsSectionContent(props: SectionContentProps) {
       {cardsInTab(visibleCards(section, viewer, registry, "home"), props.tab).map((card) => {
         // The face card inside `account.data` already draws this group's one
         // key (the enrollment sounds switch); a second card would repeat it.
+        // Chat's own Settings tab on the Models page draws the chat pause (AiModelsPage `featureSettings`), so the Models tab does not repeat it.
+        if (section.id === "stack" && card.group === "household.chat_pause") return null;
         if (section.id === "profile" && card.group === "person.profile") return null;
         // Same for the voice page: its lead view (account.voice) is the one dropdown bound to tts.voice_id, so the
         // registry row for that key is not drawn here (the key stays in the registry for other surfaces).

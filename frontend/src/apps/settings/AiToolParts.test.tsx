@@ -1,10 +1,10 @@
-// PICTURE-TOOLS-HOME: the picture tools section under Settings > Stack > Models. The Stack answers `/api/components`; this draws only its "tools" group,
+// PICTURE-TOOLS-HOME, FEATURE-TOOLS-TAB-01: the tool parts under Settings > Stack > Models, drawn in the Tools tab of the feature that uses each one. The Stack answers `/api/components`; this draws only its "tools" group,
 // one row each with what it is for, where it stands and the one action that fits (install it, or remove it), and asks again every few seconds while one is
-// downloading. A part that cannot be installed says why in the Stack's own sentence beside a disabled button; no tools at all means no section.
+// downloading. A part that cannot be installed says why in the Stack's own sentence beside a disabled button; no tools for a feature means no Tools tab for it, and a tool no feature claims is drawn once as "Other tools".
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
-import { AiToolParts } from "@/apps/settings/AiToolParts";
+import { toolFeaturesOf, useAiToolParts } from "@/apps/settings/AiToolParts";
 import type { ComponentRow } from "@/lib/componentsApi";
 
 const realFetch = globalThis.fetch;
@@ -33,10 +33,12 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); globalThis.fetch = realFetch; });
 
-const open = () => renderWithQueryClient(<AiToolParts />);
+/** Draws what the Models page would hand its feature sheets: the Pictures tab's tools, then the parts nobody claims. */
+function Harness({ feature = "pictures" }: { feature?: string }) { const parts = useAiToolParts(); return <>{parts.forFeature(feature)}{parts.other}</>; }
+const open = (feature?: string) => renderWithQueryClient(<Harness feature={feature} />);
 const loaded = async (view: ReturnType<typeof open>) => { await waitFor(() => expect(calls).toContain("GET /api/components")); return view; };
 
-describe("the picture tools", () => {
+describe("the tool parts", () => {
   test("a tool that is not installed offers Install, and pressing it asks the Stack to install that part", async () => {
     rows = [tool({ id: "remove-background" })];
     const view = await loaded(open());
@@ -76,14 +78,36 @@ describe("the picture tools", () => {
     expect((view.getByRole("button", { name: "Install" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  test("only the tools group is drawn, and no tools at all means no section", async () => {
+  test("only the tools group is drawn, and no tools at all means nothing is drawn", async () => {
     rows = [tool({ id: "chat-model", group: "chat", label: "Chat model" })];
     const withOtherGroup = await loaded(open());
-    expect(withOtherGroup.queryByTestId("extra-picture-tools")).toBeNull();
+    expect(withOtherGroup.queryByTestId("feature-tools-pictures")).toBeNull();
+    expect(withOtherGroup.queryByTestId("other-tools")).toBeNull();
     cleanup();
-    rows = [tool({ id: "remove-background" }), tool({ id: "chat-model", group: "chat", label: "Chat model" })];
+    rows = [tool({ id: "image-tools", label: "Image editor" }), tool({ id: "chat-model", group: "chat", label: "Chat model" })];
     const withTools = await loaded(open());
-    expect(await withTools.findByTestId("extra-picture-tools")).toBeTruthy();
+    expect(await withTools.findByTestId("feature-tools-pictures")).toBeTruthy();
     expect(withTools.queryByText("Chat model")).toBeNull();
+  });
+
+  test("each tool is drawn under the features that use it, and a tool no feature claims is drawn once as other tools", async () => {
+    rows = [tool({ id: "image-tools", label: "Image editor" }), tool({ id: "fpcalc", label: "Chromaprint" }), tool({ id: "mystery", label: "Mystery part" })];
+    const pictures = await loaded(open("pictures"));
+    const mine = await pictures.findByTestId("feature-tools-pictures");
+    expect(mine.textContent).toContain("Image editor");
+    expect(mine.textContent).not.toContain("Chromaprint");
+    expect((await pictures.findByTestId("other-tools")).textContent).toContain("Mystery part");
+    cleanup();
+    const music = await loaded(open("music"));
+    expect((await music.findByTestId("feature-tools-music")).textContent).toContain("Chromaprint");
+    expect(music.queryByTestId("feature-tools-pictures")).toBeNull();
+  });
+
+  test("a part is mapped to features by its Stack id", () => {
+    const row = (id: string) => tool({ id });
+    expect(toolFeaturesOf(row("ffmpeg"))).toEqual(["video", "music", "voice"]);
+    expect(toolFeaturesOf(row("seedvr2-3b"))).toEqual(["pictures", "video"]);
+    expect(toolFeaturesOf(row("tool-look"))).toEqual(["vision"]);
+    expect(toolFeaturesOf(row("unknown-part"))).toEqual([]);
   });
 });

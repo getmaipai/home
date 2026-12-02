@@ -14,7 +14,7 @@ The hosted browser is a web browser that the engine runs in its own locked box. 
 
 ## Watch it, take over, hand it back
 
-1. Open **Browser** from the app menu. (**Settings**, **Stack**, **Models**, **Hosted browser** has a button that opens the same app.)
+1. Open **Browser** from the app menu. (**Settings**, **Stack**, **Monitor**, **Hosted browser** has a button that opens the same app.)
 2. Select **Start a browser session**. The page shows **Connecting to the browser...**, then a search page. If the live picture stops, the page says why and offers **Reconnect**.
 3. Select **Take over**. You can type an address in the box and select **Go**, click on the page, and type. You'll know it worked when **You are in control** shows.
 4. When you are done, select **Give back to the agent**. An assistant cannot see the page while you hold it, so it cannot read a password you type.

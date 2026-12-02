@@ -17,18 +17,15 @@ import { ChatShortcutsView } from "@/shell/pages/settings/ChatShortcutsView";
 import { DeviceAppearanceControl } from "@/shell/pages/settings/DeviceAppearanceControl";
 import { VoiceBrowserSection } from "@/apps/settings/VoiceBrowserSection";
 import { VoiceManagerSection } from "@/apps/settings/VoiceManagerSection";
-import { EngineLinkCredentialSection } from "@/apps/settings/EngineLinkCredentialSection";
 import { AiModelsPage } from "@/apps/settings/AiModelsPage";
 import { AiAlwaysOnView } from "@/apps/settings/AiJobCardView";
 import { withStackDown } from "@/apps/settings/stack/StackDown";
 import { StackGeneral } from "@/apps/settings/stack/StackGeneral";
-import { StackBrowserTab } from "@/apps/settings/stack/StackBrowserTab";
 import { StackScreenStubs } from "@/apps/settings/stack/StackScreenStubs";
 import { StackMaintain, StackMonitor } from "@/apps/settings/stack/StackTabs";
 import type { Card as SpecCard } from "@maipai/ui/src/settings/settingsAudience";
 import { PeopleAccess } from "@/apps/settings/PeopleAccess";
 import { OwnMemories } from "@/apps/memory/PersonMemories";
-import { EnginesConsole } from "@/shell/pages/EnginesPage";
 import { HouseholdRobotsSection } from "@/apps/settings/HouseholdRobotsSection";
 import { AddRobotSection } from "@/apps/settings/AddRobotSection";
 import { StackChanInstallDialog } from "@/apps/settings/StackChanInstallDialog";
@@ -101,14 +98,12 @@ function HomeVoiceCatalogSettings() { useTabItem(i18n._({ id: "Voices", message:
 // Each is a trail view of its Home settings section (spec/settings/areas.json),
 // so the area's min_role gate (admin) is the only one this layer needs; the
 // hub still gates every call these make.
-// STACK-MENU-SYNC-01: Settings, Stack, Models: the AI and models page (the Stack's shared Models page, Drives and Licences inside it), the engine link and
-// the engines console, then a stub for each Models screen the Stack has and Home has no page for yet (Modes).
+// STACK-MENU-SYNC-01: Settings, Stack, Models: the AI and models page (the Stack's shared Models page; each feature's drives, tools and settings are tabs of its
+// own sheet), then a stub for each Models screen the Stack has and Home has no page for yet (Modes). The engine link and the engines console moved to Maintain,
+// and the hosted browser to Monitor (2026-12-02).
 function HomeEngineAdminSettings({ person, tab }: SettingsViewProps) {
   return <>
     <AiModelsPage person={person} onPersonChange={() => undefined} tab={tab} />
-    <EngineLinkCredentialSection />
-    <EnginesConsole person={person} />
-    <StackBrowserTab />
     <StackScreenStubs tab="models" />
   </>;
 }

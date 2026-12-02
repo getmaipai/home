@@ -6,6 +6,7 @@ import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
 import { getIcon } from "@maipai/ui/src/icons";
 import { DataTable, type DataTableColumn } from "@maipai/ui/src/elements/data-table";
 import { Button } from "@maipai/ui/src/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@maipai/ui/src/ui/collapsible";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,18 +14,15 @@ import {
   DropdownMenuTrigger,
 } from "@maipai/ui/src/dashboard/components/ui/dropdown-menu";
 import { Card, CardContent, CardHeader, CardTitle } from "@maipai/ui/src/dashboard/components/ui/card";
-import { api, isOwnerOrAdminRole, type EnginesOverview, type EnginesHealth, type StackRoleInfo, type StackEngineInfo, type StackHealthItem, type Roster } from "@/lib/api";
+import { api, isOwnerOrAdminRole, type EnginesOverview, type StackRoleInfo, type StackEngineInfo, type Roster } from "@/lib/api";
 import { useDataTableControls } from "@/shell/pages/useDataTableControls";
 import { useMutation } from "@tanstack/react-query";
-import { severityLabel } from "@/shell/pages/severityLabel";
 import { errorLine } from "@/lib/hubReachability";
-import { formatDateTime } from "@/lib/format";
 
 /** /engines: SHELL-06's own row - `GET /api/engines` and
  * `GET /api/engines/health`, through the kit DataTable and its slots. */
 export const EnginesIcon = getIcon("cpu");
 const RolesIcon = getIcon("server");
-const HealthIcon = getIcon("activity");
 const MoreHorizontal = getIcon("more-horizontal");
 
 const roleStateLabel = (state: StackRoleInfo["state"]["state"]): string => ({
@@ -81,31 +79,14 @@ function toEngineRow(engine: StackEngineInfo): EngineRow {
   return row as EngineRow;
 }
 
-interface HealthRow extends Record<string, unknown> {
-  item: string;
-  status: string;
-  since: string;
-}
-
-const HEALTH_COLUMNS = (): readonly DataTableColumn<HealthRow>[] => [
-  { id: "item", header: i18n._({ id: "Issue", message: "Issue" }) },
-  { id: "status", header: i18n._({ id: "Severity", message: "Severity" }), minWidth: 128 },
-  { id: "since", header: i18n._({ id: "Since", message: "Since" }), minWidth: 176 },
-];
-
-function toHealthRow(item: StackHealthItem): HealthRow {
-  return { item: item.title, status: severityLabel(item.severity), since: formatDateTime(item.since) };
-}
-
-/** ENGINES-AI-01: the engines console (roles, installed engines, health, the connection check), drawn inside Home
+/** ENGINES-AI-01: the engines console (installed engines, the connection check, and the roles' API addresses behind a developer fold), drawn inside Home
  * settings > Engines and AI as that section's trail view (`home.engine_admin`). It is no longer a page of its own:
  * /engines redirects to that section, so the person never leaves the settings shell. The "Where the engine runs"
  * keys are the section's own card above it. */
 export function EnginesConsole({ person }: { person: Roster }) {
   const canManage = isOwnerOrAdminRole(person.role);
   const overviewQuery = useQuery<EnginesOverview>({ queryKey: ["engines"], queryFn: () => api.engines(), enabled: canManage });
-  const healthQuery = useQuery<EnginesHealth>({ queryKey: ["engines-health"], queryFn: () => api.enginesHealth(), enabled: canManage });
-  const queryClient = useQueryClient();
+    const queryClient = useQueryClient();
   const [problem, setProblem] = useState("");
   const [busyNames, setBusyNames] = useState<ReadonlySet<string>>(new Set());
   const doctor = useMutation({ mutationFn: api.engineConnectionCheck });
@@ -113,20 +94,15 @@ export function EnginesConsole({ person }: { person: Roster }) {
   // the engines routes answer (an unconfigured Stack, or an answer that has none of these fields).
   const roles = useMemo(() => overviewQuery.data?.roles?.map(toRoleRow) ?? [], [overviewQuery.data]);
   const engines = useMemo(() => overviewQuery.data?.engines?.map(toEngineRow) ?? [], [overviewQuery.data]);
-  const health = useMemo(() => healthQuery.data?.health?.map(toHealthRow) ?? [], [healthQuery.data]);
   const rolesTable = useDataTableControls(roles, ROLE_COLUMNS());
   const enginesTable = useDataTableControls(engines, ENGINE_COLUMNS());
-  const healthTable = useDataTableControls(health, HEALTH_COLUMNS());
 
   async function runAction(name: string, action: "start" | "stop" | "restart" | "install") {
     setBusyNames((previous) => new Set(previous).add(name));
     setProblem("");
     try {
       await api.engineAction(name, action);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["engines"] }),
-        queryClient.invalidateQueries({ queryKey: ["engines-health"] }),
-      ]);
+      await queryClient.invalidateQueries({ queryKey: ["engines"] });
     } catch (error) {
       setProblem(errorLine(error, i18n._({ id: "That didn't work. Try again.", message: "That didn't work. Try again." })));
     } finally {
@@ -138,9 +114,9 @@ export function EnginesConsole({ person }: { person: Roster }) {
     }
   }
 
-  const error = overviewQuery.isError || healthQuery.isError;
-  const data = overviewQuery.data && healthQuery.data ? { overview: overviewQuery.data, health: healthQuery.data } : undefined;
-  const firstError = overviewQuery.error ?? healthQuery.error;
+  const error = overviewQuery.isError;
+  const data = overviewQuery.data ? { overview: overviewQuery.data } : undefined;
+  const firstError = overviewQuery.error;
 
   return (
     <>
@@ -170,15 +146,14 @@ export function EnginesConsole({ person }: { person: Roster }) {
       <AsyncState
         data={data}
         error={error}
-        isFetching={overviewQuery.isFetching || healthQuery.isFetching}
+        isFetching={overviewQuery.isFetching}
         onRetry={() => {
           if (overviewQuery.isError) overviewQuery.refetch();
-          if (healthQuery.isError) healthQuery.refetch();
         }}
         errorMessage={errorLine(firstError, i18n._({ id: "Could not load engines.", message: "Could not load engines." }))}
         loadingLabel={i18n._({ id: "Loading engines", message: "Loading engines" })}
       >
-        {({ overview }: { overview: EnginesOverview; health: EnginesHealth }) =>
+        {({ overview }: { overview: EnginesOverview }) =>
           !overview.configured ? (
             <Card>
               <CardContent>
@@ -195,24 +170,6 @@ export function EnginesConsole({ person }: { person: Roster }) {
             </Card>
           ) : (
             <>
-              <section className="mb-4 flex flex-col gap-4" aria-labelledby="engine-roles-heading">
-                <CardHeader>
-                  <CardTitle id="engine-roles-heading"><span className="flex items-center gap-2">
-                    <RolesIcon size={16} className="text-muted-foreground" />
-                    {i18n._({ id: "Roles", message: "Roles" })}
-                  </span></CardTitle>
-                </CardHeader>
-                <DataTable
-                  rows={rolesTable.rows}
-                  columns={rolesTable.columns}
-                  caption={i18n._({ id: "Engine roles", message: "Engine roles" })}
-                  sort={rolesTable.sort}
-                  onSortChange={rolesTable.onSortChange}
-                  toolbar={rolesTable.toolbar}
-                  emptyLabel={rolesTable.emptyLabel}
-                />
-              </section>
-
               <section className="mb-4 flex flex-col gap-4" aria-labelledby="installed-engines-heading">
                 <CardHeader>
                   <CardTitle id="installed-engines-heading"><span className="flex items-center gap-2">
@@ -259,24 +216,30 @@ export function EnginesConsole({ person }: { person: Roster }) {
                   }}
                 />
               </section>
-
-              <section className="flex flex-col gap-4" aria-labelledby="engine-health-heading">
-                <CardHeader>
-                  <CardTitle id="engine-health-heading"><span className="flex items-center gap-2">
-                    <HealthIcon size={16} className="text-muted-foreground" />
-                    {i18n._({ id: "Health", message: "Health" })}
-                  </span></CardTitle>
-                </CardHeader>
-                <DataTable
-                  rows={healthTable.rows}
-                  columns={healthTable.columns}
-                  caption={i18n._({ id: "Engine health", message: "Engine health" })}
-                  sort={healthTable.sort}
-                  onSortChange={healthTable.onSortChange}
-                  toolbar={healthTable.toolbar}
-                  emptyLabel={healthTable.emptyLabel}
-                />
-              </section>
+              <Collapsible>
+                <CollapsibleTrigger asChild>
+                  <Button type="button" variant="ghost" size="sm">{i18n._({ id: "For developers: API addresses", message: "For developers: API addresses" })}</Button>
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <section className="flex flex-col gap-4 pt-2" aria-labelledby="engine-roles-heading">
+                    <CardHeader>
+                      <CardTitle id="engine-roles-heading"><span className="flex items-center gap-2">
+                        <RolesIcon size={16} className="text-muted-foreground" />
+                        {i18n._({ id: "Roles", message: "Roles" })}
+                      </span></CardTitle>
+                    </CardHeader>
+                    <DataTable
+                      rows={rolesTable.rows}
+                      columns={rolesTable.columns}
+                      caption={i18n._({ id: "Engine roles", message: "Engine roles" })}
+                      sort={rolesTable.sort}
+                      onSortChange={rolesTable.onSortChange}
+                      toolbar={rolesTable.toolbar}
+                      emptyLabel={rolesTable.emptyLabel}
+                    />
+                  </section>
+                </CollapsibleContent>
+              </Collapsible>
             </>
           )
         }

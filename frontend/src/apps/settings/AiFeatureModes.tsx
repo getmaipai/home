@@ -45,14 +45,14 @@ export function AiFeatureModes() {
   const queryClient = useQueryClient();
   const [problem, setProblem] = useState("");
   // Asked again every 3 s while any feature is switching, so the row settles on its own and stops as soon as none is.
-  const modes = useQuery<{ modes: FeatureModeRow[] }>({ queryKey: ["feature-modes"], queryFn: () => featureModesApi.list(), refetchInterval: (query) => (query.state.data?.modes.some((row) => row.state === "switching") ? 3_000 : false) });
+  const modes = useQuery<{ modes: FeatureModeRow[] }>({ queryKey: ["feature-modes"], queryFn: () => featureModesApi.list(), refetchInterval: (query) => (query.state.data?.modes?.some((row) => row.state === "switching") ? 3_000 : false) });
   const run = useMutation({
     mutationFn: async ({ feature, action }: { feature: string; action: "max" | "release" }) => (action === "max" ? featureModesApi.setMax(feature) : featureModesApi.release(feature)),
     onSuccess: () => { setProblem(""); void queryClient.invalidateQueries({ queryKey: ["feature-modes"] }); },
     onError: (error) => setProblem(errorLine(error, i18n._({ id: "That didn't work. Try again.", message: "That didn't work. Try again." }))),
   });
   // Nothing to draw before the first answer, and nothing at all for someone the routes refuse or when the Stack is down.
-  if (modes.isError || !modes.data) return null;
+  if (modes.isError || !modes.data || !Array.isArray(modes.data.modes)) return null;
   const rows = modes.data.modes;
   return <section className="flex flex-col gap-2" data-testid="extra-feature-modes">
     <h3 className="font-semibold">{i18n._({ id: "Modes", message: "Modes" })}</h3>
