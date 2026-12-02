@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # Intent: ONE command that proves a change before landing. Prints one result line; the exit code is the verdict (0 pass, 1 fail). Full output goes to data-scratch/runs/verify-<mode>.log.
-# Usage: bash scripts/verify.sh <code|ui|docs>
+# Usage: bash scripts/verify.sh <code|ui|docs|canary>
 #   code  typecheck of each workspace the change touches (backend tsc; frontend tsc and eslint), tests that cover the changed files (scripts/test-changed.sh), then check.sh --pre (secrets, PII, drift)
 #   ui    frontend tsc and eslint, the UI rule lints (bun run lint:ui-rules), then the changed-file tests. Still open the change in bun run dev yourself.
 #   docs  bash scripts/check.sh --docs
+#   canary  live settings canary on the Stack chat path (client sampling must be dropped, the pin runs); run after any ship that touches the Stack, the gateway or an engine pin (S1)
 # A step that fails only on a problem listed in scripts/verify-known.txt is skipped loudly, never silently.
 # Name the mode in the commit message (`Test: bash scripts/verify.sh code`). Landing (scripts/land.sh) still runs the static check, the watcher runs the suites.
 # Placement: repo gate. Upstream: none.
 set -u
 MODE="${1:-}"
 cd "$(dirname "$0")/.."
-case "$MODE" in code|ui|docs) ;; *) echo "verify: pass one mode: code, ui or docs. Example: bash scripts/verify.sh code"; exit 2 ;; esac
+case "$MODE" in code|ui|docs|canary) ;; *) echo "verify: pass one mode: code, ui, docs or canary. Example: bash scripts/verify.sh code"; exit 2 ;; esac
 mkdir -p data-scratch/runs
 LOG="data-scratch/runs/verify-$MODE.log"; : > "$LOG"
 ref=origin/main; git rev-parse -q --verify 'refs/pipeline/main^{commit}' >/dev/null && git merge-base --is-ancestor origin/main refs/pipeline/main 2>/dev/null && ref=refs/pipeline/main
@@ -45,6 +46,9 @@ case "$MODE" in
     [ $FRONT = 1 ] && step frontend-lint bash -c "cd frontend && bunx tsc --noEmit && bunx eslint ."
     step tests bash scripts/test-changed.sh
     step pre bash scripts/check.sh --pre
+    ;;
+  canary)
+    step settings-canary bash -c "cd backend && bun scripts/settingsCanary.ts --url ${MAIPAI_STACK_URL:-http://127.0.0.1:8770}/v1 --model chat --expect pinned --token-file ${MAIPAI_STACK_TOKEN_FILE:-/usr/local/maipai-home/stack/data/keys/home-view-token}"
     ;;
   ui)
     step frontend-lint bash -c "cd frontend && bunx tsc --noEmit && bunx eslint ."
