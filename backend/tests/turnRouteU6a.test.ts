@@ -243,7 +243,21 @@ describe("POST /api/turn - U6a's non-stream twin", () => {
       const res = await client.post("/api/turn", { surface: "chat", text: "hi", thinking: true });
       expect(res.status).toBe(200);
       // The pipeline's understand and query-writer requests come first; the answer is the streamed one.
-      expect((seen.requests.find((r) => r.stream === true) ?? seen.requests.at(-1))?.chat_template_kwargs?.enable_thinking).toBe(true);
+      const answer = (seen.requests.find((r) => r.stream === true) ?? seen.requests.at(-1)) as unknown as Record<string, unknown> & { chat_template_kwargs?: { enable_thinking?: boolean } };
+      expect(answer?.chat_template_kwargs?.enable_thinking).toBe(true);
+      // THINK-BUDGET-01: the thinking allowance the reply ceiling reserved room for travels with the request, so the engine cannot think past it.
+      expect(typeof answer.thinking_budget_tokens).toBe("number");
+      expect(answer.thinking_budget_tokens as number).toBeGreaterThan(0);
+    });
+  });
+
+  test("with thinking off no thinking budget is sent", async () => {
+    setHouseholdSettingValue("chat.model_id", "qwen3-8b-instruct-q4-k-m");
+    const { client } = await owner();
+    await withStubReply("Hello! How can I help?", async (seen) => {
+      const res = await client.post("/api/turn", { surface: "chat", text: "hi" });
+      expect(res.status).toBe(200);
+      expect(seen.requests.some((r) => (r as unknown as Record<string, unknown>).thinking_budget_tokens !== undefined)).toBe(false);
     });
   });
 });
