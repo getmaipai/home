@@ -10,8 +10,7 @@ import { attachments, videoJobs } from "@/db/schema";
 import { nextHlc } from "@/lib/hlc";
 import { getVideoJobFor } from "@/lib/videos/jobs";
 import { VIDEO_LOOKS, VIDEO_VOICES, VIDEO_RECIPES, videoLookFor, videoRecipeFor, withVideoLook, withVideoRecipe, withVideoVoices, videoVoicesFor } from "@/lib/videos/recipes";
-import { MAX_NEEDS_ADMIN_LINE, allowedQuality, maxOffered } from "@/lib/tiers";
-import { speakerAgeBand } from "@/lib/ageBand";
+import { MAX_NEEDS_ADMIN_LINE } from "@/lib/tiers";
 import { QUICK_MAX_SECONDS, DETAILED_MAX_SECONDS } from "@/lib/videos/quality";
 import { videoTierSegment } from "@/lib/media/videoCreateApp";
 import { __resetVideoAdapterCacheForTests } from "@/lib/videos/adapters";
@@ -234,15 +233,18 @@ describe("the Create page and the make action", () => {
     expect(chip("orientation").options.map((o: { value: string }) => o.value)).toEqual(["landscape", "portrait"]);
     expect(chip("seconds").options.map((o: { value: number }) => o.value)).toEqual([QUICK_MAX_SECONDS]);
     expect(chip("camera").options.map((o: { value: string }) => o.value)).toEqual(["none", ...VIDEO_RECIPES.map((r) => r.id)]);
-    // Levels: Standard first; Max only when the person is offered it, Boost only when they may use it; one level alone shows no segment.
+    // Levels (VIDEO-TIERS-02): all three always show, Standard first and enabled; Boost and Max stay listed with a reason when this person cannot pick them.
     const adultRow = db.select().from(peopleTable).where(eq(peopleTable.displayName, "Marlow")).get()! as PersonRow;
-    const expected = ["standard", ...(allowedQuality(adultRow, "video", "detailed", speakerAgeBand(adultRow, new Date())) === "detailed" ? ["boost"] : []), ...(maxOffered(adultRow, "video", speakerAgeBand(adultRow, new Date())) ? ["max"] : [])];
-    if (expected.length === 1) expect(bar.tier).toBeUndefined();
-    else expect(bar.tier.tiers.map((t: { id: string }) => t.id)).toEqual(expected);
-    expect(bar.tier?.tiers.map((t: { id: string }) => t.id) ?? []).not.toContain("max");
+    const tiers = (videoTierSegment(adultRow).tiers ?? []) as Array<{ id: string; hint?: string; disabled_reason?: string }>;
+    expect(tiers.map((t) => t.id)).toEqual(["standard", "boost", "max"]);
+    expect(tiers[0]!.disabled_reason).toBeUndefined();
+    for (const tier of tiers.slice(1)) if (tier.hint === undefined) expect((tier.disabled_reason ?? "").length).toBeGreaterThan(10);
+    // A level the person may not use is never silently submittable: it carries its reason instead of an enabled hint alone.
+    expect(tiers.find((t) => t.id === "max")!.hint).toBeUndefined();
+    expect(JSON.stringify(bar.tier)).toContain("max");
     // VIDEO-COMPOSER-03: the quality dropdown reuses the one per-person tier list.
     const segment = videoTierSegment({ ...adultRow, role: "adult" });
-    expect(segment ? { ...segment, label: "Quality", presentation: "dropdown" } : null).toEqual(bar.tier ?? null);
+    expect({ ...segment, label: "Quality", presentation: "dropdown" }).toEqual(bar.tier);
     // The page document itself is not changed by serving it: a second request gets one set of chips, not two.
     const again = await (await adult.client.get("/api/plugins/video/pages/create")).json() as { body: Array<Record<string, any>> };
     // six page chips (with Takes) plus the seven shot-card chips (CREATOR-20b): a second request gets the same set, not a doubled one
@@ -282,6 +284,25 @@ describe("the Create page and the make action", () => {
     expect(feedNode.bind.params.scope).toBe("feed");
   });
 
+  // VIDEO-TIERS-02: the level choice never disappears; a person with only Standard pickable still sees Boost and Max, each with its reason.
+  test("a Standard-only person is shown all three levels: Standard enabled and default, Boost and Max disabled with a plain reason", async () => {
+    const { teen } = await household();
+    const row = db.select().from(peopleTable).where(eq(peopleTable.id, teen.id)).get()! as PersonRow;
+    const segment = videoTierSegment(row) as { state: string; label: string; default: string; tiers: Array<{ id: string; label: string; hint?: string; disabled_reason?: string }> };
+    expect(segment.state).toBe("tier");
+    expect(segment.label).toBe("Level");
+    expect(segment.default).toBe("standard");
+    expect(segment.tiers.map((t) => t.id)).toEqual(["standard", "boost", "max"]);
+    expect(segment.tiers[0]!.hint).toBeTruthy();
+    expect(segment.tiers[0]!.disabled_reason).toBeUndefined();
+    for (const id of ["boost", "max"]) {
+      const tier = segment.tiers.find((t) => t.id === id)!;
+      expect(tier.hint).toBeUndefined();
+      expect((tier.disabled_reason ?? "").length).toBeGreaterThan(10);
+      expect(tier.disabled_reason).toMatch(/Settings|admin/);
+    }
+  });
+
   // MAX-FIRST-LOAD-01: the segment read the Stack's status without waiting, so the first page after Home started (cold cache) had no Max.
   test("the first Make page after a cold start already offers Max to a person who holds it", async () => {
     const { owner } = await household();
@@ -292,11 +313,13 @@ describe("the Create page and the make action", () => {
     dropVideoStatusCache();
     const first = await (await owner.get("/api/plugins/video/pages/create")).json() as { body: Array<Record<string, any>> };
     expect(promptBarOf(first.body)!.tier.tiers.map((t: { id: string }) => t.id)).toContain("max");
-    // Not ready on the Stack: a cold first page shows nothing for Max rather than a stale yes.
+    // Not ready on the Stack: a cold first page lists Max disabled with its reason, never a stale yes.
     fake.ltx25max = undefined;
     dropVideoStatusCache();
     const cold = await (await owner.get("/api/plugins/video/pages/create")).json() as { body: Array<Record<string, any>> };
-    expect((promptBarOf(cold.body)!.tier?.tiers ?? []).map((t: { id: string }) => t.id)).not.toContain("max");
+    const coldMax = (promptBarOf(cold.body)!.tier.tiers as Array<{ id: string; hint?: string; disabled_reason?: string }>).find((t) => t.id === "max")!;
+    expect(coldMax.hint).toBeUndefined();
+    expect((coldMax.disabled_reason ?? "").length).toBeGreaterThan(10);
     __setStackClientForTests(null);
   });
 

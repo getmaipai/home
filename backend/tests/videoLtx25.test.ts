@@ -1,6 +1,6 @@
 // VIDEO-TIERS-01 (docs/design/video-tiers-2026-11-02.md), Home side: for adults, Standard video is LTX-2.5 (512x256, up to 10 s, with sound) and
 // Boost is LTX-2.5 (768x448, up to 5 s) when the Stack reports `qualities.ltx25.ready`; otherwise today's models, exactly. A teen or a child stays
-// on the silent Wan lane (rules 0, 8, 10). Adults without LTX-2.5 have no choice. Max is not offered.
+// on the silent Wan lane (rules 0, 8, 10). Adults without LTX-2.5 have no pickable level; every level still shows, each unavailable one with its reason.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { resetDb } from "./reset-db";
@@ -214,16 +214,19 @@ describe("minors and Max", () => {
     expect(teen.quality).toBe("quick");
   });
 
-  test("Max is not offered: the segment has Standard and Boost only, the status says Max is not ready", async () => {
+  test("Max is not pickable: the segment lists all three levels with Boost enabled and Max disabled", async () => {
     __setVideoStatusForTests(READY());
     const { ownerRow } = await household();
-    const segment = videoTierSegment(ownerRow) as { tiers: Array<{ id: string; hint: string }> };
-    expect(segment.tiers.map((t) => t.id)).toEqual(["standard", "boost"]);
+    const segment = videoTierSegment(ownerRow) as { tiers: Array<{ id: string; hint?: string; disabled_reason?: string }> };
+    expect(segment.tiers.map((t) => t.id)).toEqual(["standard", "boost", "max"]);
     expect(segment.tiers[0]!.hint).toBe("Fast · sound · up to 10 seconds");
     expect(segment.tiers[1]!.hint).toBe("Sharper picture · sound · up to 5 seconds");
+    // The Stack has no Max engine here, so Max is listed with the reason and nothing to do but ask an admin.
+    expect(segment.tiers[2]!.hint).toBeUndefined();
+    expect((segment.tiers[2]!.disabled_reason ?? "").length).toBeGreaterThan(10);
     __setVideoStatusForTests(NOT_READY());
-    const old = videoTierSegment(ownerRow) as { tiers: Array<{ id: string; hint: string }> };
-    expect(old.tiers.map((t) => t.hint)).toEqual(["Silent · up to 5 seconds · fastest", "Needs a video engine for sharper picture and sound"]);
+    const old = videoTierSegment(ownerRow) as { tiers: Array<{ id: string; hint?: string }> };
+    expect(old.tiers.map((t) => t.hint)).toEqual(["Silent · up to 5 seconds · fastest", "Needs a video engine for sharper picture and sound", undefined]);
   });
 
   test("/api/videos/status reports each level", async () => {
@@ -382,28 +385,31 @@ describe("LTX-2.5 Max: who is offered it, and the request on the wire", () => {
   }
   const ids = (segment: unknown) => ((segment as { tiers: Array<{ id: string }> } | null)?.tiers ?? []).map((t) => t.id);
 
-  test("Max is offered iff the Stack says ready AND the person holds Max (owner by role, an adult only with the grant); never a teen or a child", async () => {
+  test("every level always shows: enabled when held and ready, disabled with a plain reason otherwise (an owner, an adult, a teen, a child)", async () => {
     const { ownerRow, adultRow, teen, child } = await people();
     __setVideoStatusForTests(readyVideoStatusForTests({ ltx25: "ready", ltx25max: "ready" }));
     const segment = videoTierSegment(ownerRow) as { tiers: Array<{ id: string; label?: string; hint?: string; disabled_reason?: string }> };
     expect(ids(segment)).toEqual(["standard", "boost", "max"]);
     expect(segment.tiers[2]).toEqual({ id: "max", label: "Max", hint: "Sharpest picture, with sound" });
     expect(JSON.stringify(segment)).not.toMatch(/\b(GB|RAM|memory|LTX|ltx)\b/);
-    expect(ids(videoTierSegment(adultRow))).not.toContain("max");
-    expect(ids(videoTierSegment(teen))).not.toContain("max");
-    expect(ids(videoTierSegment(child))).not.toContain("max");
+    // A person who does not hold Max, and a minor, still see the level; it carries the reason instead of vanishing.
+    for (const row of [adultRow, teen, child]) {
+      const max = (videoTierSegment(row) as { tiers: Array<{ id: string; hint?: string; disabled_reason?: string }> }).tiers.find((t) => t.id === "max")!;
+      expect(max.hint).toBeUndefined();
+      expect((max.disabled_reason ?? "").length).toBeGreaterThan(10);
+    }
     // An adult with the grant for video is offered it too.
     const { createGrant, personIsGranted } = await import("@/lib/grants");
     expect(personIsGranted(adultRow.id, "tier.max:video")).toBe(false);
     const granted = createGrant({ id: ownerRow.id, role: "owner" }, { person: adultRow.id, action: "tier.max:video", effect: "allow", acknowledged_at: new Date().toISOString(), acknowledged_by_person_id: ownerRow.id });
     expect(granted.ok).toBe(true);
-    expect(ids(videoTierSegment(adultRow))).toContain("max");
+    expect((videoTierSegment(adultRow) as { tiers: Array<{ id: string; hint?: string }> }).tiers.find((t) => t.id === "max")!.hint).toBe("Sharpest picture, with sound");
   });
 
-  test("Max is hidden when the Stack lacks the engine; with the engine but not the pack it is shown disabled with one plain status line (an owner only)", async () => {
+  test("Max is listed disabled when the Stack lacks the engine; with the engine but not the pack it carries one plain status line (an owner only)", async () => {
     const { ownerRow, adultRow } = await people();
     __setVideoStatusForTests(readyVideoStatusForTests({ ltx25: "ready" }));
-    expect(ids(videoTierSegment(ownerRow))).toEqual(["standard", "boost"]);
+    expect(ids(videoTierSegment(ownerRow))).toEqual(["standard", "boost", "max"]);
     for (const status of ["not-installed", "missing"] as const) {
       __setVideoStatusForTests(readyVideoStatusForTests({ ltx25: "ready", ltx25max: status }));
       const max = (videoTierSegment(ownerRow) as { tiers: Array<{ id: string; hint?: string; disabled_reason?: string }> }).tiers.find((t) => t.id === "max")!;
@@ -411,7 +417,8 @@ describe("LTX-2.5 Max: who is offered it, and the request on the wire", () => {
       expect(max.disabled_reason).toContain("Settings, Models and storage");
       expect(max.disabled_reason!.length).toBeLessThanOrEqual(120);
       expect(max.disabled_reason).not.toMatch(/\b(GB|RAM|memory|LTX|ltx)\b/);
-      expect(ids(videoTierSegment(adultRow))).not.toContain("max");
+      const adultMax = (videoTierSegment(adultRow) as { tiers: Array<{ id: string; hint?: string }> }).tiers.find((t) => t.id === "max")!;
+      expect(adultMax.hint).toBeUndefined();
     }
   });
 

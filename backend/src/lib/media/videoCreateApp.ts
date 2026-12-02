@@ -18,7 +18,7 @@ import { laneOfPerson } from "@/lib/pictures/laneGate";
 import { styleChips, type StyleTier } from "@/lib/videos/createStyles";
 import { refreshLoras } from "@/lib/loras/stackLibrary";
 import { betterLabel, higherLabel } from "@/lib/videos/draftFirst";
-import { allowedQuality, maxOffered } from "@/lib/tiers";
+import { MAX_NEEDS_ADMIN_LINE, allowedQuality, maxOffered } from "@/lib/tiers";
 import { QUICK_MAX_SECONDS, DETAILED_MAX_SECONDS, h3EndPictureReady, h3VideoReady, ltx25EndPictureReady, ltx25MaxReady, ltx25VideoReady, maxSecondsFor } from "@/lib/videos/quality";
 import { peekVideoEngineStatus, videoEngineStatus, videoMaxNotReadyReason, videoStatusReady } from "@/lib/videos/ready";
 import { MAX_TAKE_SECONDS, decodeParams, takeProgress } from "@/lib/videos/longTake";
@@ -49,15 +49,23 @@ import { getOfferedVoices, peekOfferedVoices } from "@/lib/voiceResolve";
 import { EDIT_TOOL_ROWS } from "./editToolTiles";
 import { madeFiles, registerMadeFileView, registerMediaAppData } from "./appHost";
 
-/** LTX25-MAX-01: the Max entry of the level segment. Offered only when the Stack reports the Max model ready AND this person holds Max (an adult, by grant or role). A person who holds Max, on a Stack that has the Max engine but not its pack ready, sees it
- * disabled with the one status line (`videoMaxNotReadyReason`; the pack installs from Settings, Models and storage, which carries the size and the licence prompt). A Stack without the engine, or a person who does not hold Max, sees nothing. */
-function maxTierEntry(person: PersonRow, engine: ReturnType<typeof peekVideoEngineStatus>): Array<Record<string, unknown>> {
-  // `maxOffered` reads the pass and the lane: a person outside the adult lane, or whose pass lacks Max, is not offered it.
+/** Why Boost sits disabled when this person's pass or lane does not allow it (the make action refuses it the same way). */
+const BOOST_NOT_ALLOWED_REASON = "Boost needs the optional video engine. Ask an admin to enable it in Settings.";
+/** Why Max sits disabled for an adult whose pass lacks Max (an admin turns the grant on). */
+const MAX_NOT_FOR_THIS_ACCOUNT_REASON = "Max needs an admin's OK for your account. Ask an admin to turn it on in Settings.";
+/** Why Max sits disabled when this computer's video maker has no Max engine at all. */
+const MAX_ENGINE_MISSING_REASON = "Max needs the optional Max video engine. Ask an admin to enable it in Settings.";
+
+/** VIDEO-TIERS-02: the Max entry of the level segment. The level is always listed; what changes is whether it can be picked. It is enabled only when the Stack reports the Max model ready AND this person holds Max (an adult, by grant or role).
+ * A person who holds Max, on a Stack that has the Max engine but not its pack ready, gets the one status line (`videoMaxNotReadyReason`; the pack installs from Settings, Models and storage, which carries the size and the licence prompt).
+ * A Stack without the Max engine, or a person whose pass or lane lacks Max, gets it disabled with the plain reason instead of the level vanishing. */
+function maxTierEntry(person: PersonRow, engine: ReturnType<typeof peekVideoEngineStatus>): Record<string, unknown> {
+  // `maxOffered` reads the pass and the lane: a person outside the adult lane, or whose pass lacks Max, does not hold it.
   const holds = maxOffered(person, "video", undefined, true);
-  if (!holds) return [];
-  if (ltx25MaxReady(engine)) return [{ id: "max", label: "Max", hint: "Sharpest picture, with sound" }];
-  if (engine?.qualities?.ltx25max) return [{ id: "max", label: "Max", disabled_reason: videoMaxNotReadyReason(engine) }];
-  return [];
+  if (!holds) return { id: "max", label: "Max", disabled_reason: audienceBand(person) === "adult" ? MAX_NOT_FOR_THIS_ACCOUNT_REASON : MAX_NEEDS_ADMIN_LINE };
+  if (ltx25MaxReady(engine)) return { id: "max", label: "Max", hint: "Sharpest picture, with sound" };
+  if (engine?.qualities?.ltx25max) return { id: "max", label: "Max", disabled_reason: videoMaxNotReadyReason(engine) };
+  return { id: "max", label: "Max", disabled_reason: MAX_ENGINE_MISSING_REASON };
 }
 
 /** Whether Make it Max can be offered to this person now: an adult who holds Max, on a Stack that reports the Max model ready. */
@@ -65,8 +73,9 @@ function maxOfferedNow(person: PersonRow): boolean {
   return maxOffered(person, "video", undefined, true) && ltx25MaxReady(peekVideoEngineStatus());
 }
 
-/** The levels this person may use (Boost needs the Boost model and their say; Max needs the Max slot and their say). Standard alone is no choice, so no segment. */
-export function videoTierSegment(person: PersonRow): Record<string, unknown> | null {
+/** Every level, always (VIDEO-TIERS-02): the choice stays visible whenever media is made or edited. Standard is always enabled and the default; Boost and Max stay
+ * listed when this person cannot use them right now, each carrying a plain `disabled_reason` saying why and what to do. A disabled level is never submittable: the make action still refuses it. */
+export function videoTierSegment(person: PersonRow): Record<string, unknown> {
   // VIDEO-TIERS-01: with LTX-2.5 serving an adult (the page is adult-only), Standard is up to 10 seconds with sound and Boost up to 5 seconds with sound;
   // otherwise today's words. The ceilings come from `maxSecondsFor` (quality.ts), the one definition.
   const engine = peekVideoEngineStatus();
@@ -74,10 +83,18 @@ export function videoTierSegment(person: PersonRow): Record<string, unknown> | n
   const boostOffered = allowedQuality(person, "video", "detailed") === "detailed";
   const tiers = [
     { id: "standard", label: "Standard", hint: ltx25 ? `Fast · sound · up to ${maxSecondsFor("quick", "ltx25", engine)} seconds` : engine === null ? "Fast · sound · up to 10 seconds when available" : `Silent · up to ${QUICK_MAX_SECONDS} seconds · fastest` },
-    ...(boostOffered ? [{ id: "boost", label: "Boost", hint: ltx25 ? `Sharper picture · sound · up to ${maxSecondsFor("detailed", "ltx25", engine)} seconds` : "Needs a video engine for sharper picture and sound", ...(!ltx25 ? { disabled_reason: "Boost's sharper picture and sound require an optional video engine. Ask an admin to enable it in Settings." } : {}) }] : []),
-    ...maxTierEntry(person, engine),
+    ...(boostOffered
+      ? [{ id: "boost", label: "Boost", hint: ltx25 ? `Sharper picture · sound · up to ${maxSecondsFor("detailed", "ltx25", engine)} seconds` : "Needs a video engine for sharper picture and sound", ...(!ltx25 ? { disabled_reason: "Boost's sharper picture and sound require an optional video engine. Ask an admin to enable it in Settings." } : {}) }]
+      : [{ id: "boost", label: "Boost", disabled_reason: BOOST_NOT_ALLOWED_REASON }]),
+    maxTierEntry(person, engine),
   ];
-  return tiers.length > 1 ? { state: "tier", label: "Level", default: "standard", tiers } : null;
+  return { state: "tier", label: "Level", default: "standard", tiers };
+}
+
+/** The levels this person can actually pick right now (a `disabled_reason` means the level shows but cannot be submitted). Callers that list what is offered,
+ * the time labels and the Style gate, use this so a listed-but-disabled level never counts as available. */
+function enabledTierIds(segment: { tiers?: unknown } | null | undefined): string[] {
+  return ((segment?.tiers ?? []) as Array<{ id: string; disabled_reason?: string }>).filter((entry) => !entry.disabled_reason).map((entry) => entry.id);
 }
 
 /** VIDEO-COMPOSER-04: the levels that make sound. Where the engine makes sound at every level the Sound chip is always open; where Standard is silent the chip is
@@ -228,7 +245,7 @@ registerAppPageFill("video", "create", (person, page) => {
     { state: "camera", label: "Camera", icon: "clapperboard", icon_only: true, variant: "cards", presentation: "popover", group: "Style", default: "none", quiet_value: "none", options: [{ value: "none", label: "Auto" }, ...VIDEO_RECIPES.map(({ id, label, loop }) => ({ value: id, label, ...media(loop) }))] },
     { state: "voices", label: "Sound", align: "end", icon: "volume-2", icon_only: true, default: DEFAULT_VIDEO_VOICES, quiet_value: DEFAULT_VIDEO_VOICES, ...soundTiers(), options: VIDEO_VOICES.map(({ id }) => id === "clean" ? ({ value: id, label: "No music or effects", icon: "volume-x" }) : ({ value: id, label: "Music and effects", icon: "volume-2" })) },
     // VIDEO-LORA-09: Styles, Characters and Strength join the Style popover; the person's own access and the Stack's LoRA report decide what shows and when it is disabled.
-    ...styleChips({ person, engine: peekVideoEngineStatus(), offered: ((videoTierSegment(person)?.tiers as Array<{ id: StyleTier }> | undefined)?.map((t) => t.id)) ?? ["standard"] }),
+    ...styleChips({ person, engine: peekVideoEngineStatus(), offered: enabledTierIds(videoTierSegment(person)) as StyleTier[] }),
     ...shotCardChips(person),
   ];
   // A short list of plain choices opens as tiles inside the popover, so the choices are visible at once (a dropdown inside a popover looks empty).
@@ -255,17 +272,11 @@ registerAppPageFill("video", "create", (person, page) => {
     if (higher) higher.label = higherLabel(estimateVideoMinutes({ tier: "boost", seconds: QUICK_MAX_SECONDS }).minutes);
   }
   const tier = videoTierSegment(person);
-  // TAKES-02: the time and the engine's state under Generate, per level (by length when Standard is the only level).
-  if (tier) {
-    bar.tier = { ...tier, label: "Quality", presentation: "dropdown" };
-    const labels: Record<string, string> = {};
-    for (const entry of tier.tiers as Array<{ id: "standard" | "boost" | "max" }>) labels[entry.id] = videoTimeLine(entry.id, QUICK_MAX_SECONDS);
-    bar.submit_detail = { state: "tier", labels, placement: "below" };
-  } else {
-    const labels: Record<string, string> = {};
-    for (const { value } of createLengthOptions()) labels[String(value)] = videoTimeLine("standard", value);
-    bar.submit_detail = { state: "seconds", labels, placement: "below" };
-  }
+  // TAKES-02: the time and the engine's state under Generate, per level. Only a level this person can pick gets a time; a listed-but-disabled level has none.
+  bar.tier = { ...tier, label: "Quality", presentation: "dropdown" };
+  const labels: Record<string, string> = {};
+  for (const id of enabledTierIds(tier) as Array<"standard" | "boost" | "max">) labels[id] = videoTimeLine(id, QUICK_MAX_SECONDS);
+  bar.submit_detail = { state: "tier", labels, placement: "below" };
 });
 
 // VOICEOVER-PAGE: the voices the Voiceover page offers are the ones the edit tool accepts (voiceChoice): the person's usual voice, the household's own voices, then the
@@ -335,7 +346,7 @@ registerAppPageFill("video", "talking-avatar", (person, page) => {
   // The Length chip's value rides in the Make call (it was shown but never sent).
   const submitArgs = (bar.submit as { call?: { args?: Record<string, unknown> } } | undefined)?.call?.args;
   if (submitArgs) submitArgs.seconds = "{seconds}";
-  bar.chips = [...chips, { state: "seconds", label: "Length", group: "Settings", icon: "clock", icon_only: true, presentation: "popover", default: QUICK_MAX_SECONDS, options: lengthOptions().map((value) => ({ value, label: `${value} seconds` })) }, ...(tier ? [{ state: "tier", label: "Quality", icon: "sparkles", icon_only: true, presentation: "popover", default: tier.default, options: (tier.tiers as Array<{ id: string; label: string }>).map((entry) => ({ value: entry.id, label: entry.label })) }] : [])];
+  bar.chips = [...chips, { state: "seconds", label: "Length", group: "Settings", icon: "clock", icon_only: true, presentation: "popover", default: QUICK_MAX_SECONDS, options: lengthOptions().map((value) => ({ value, label: `${value} seconds` })) }, { state: "tier", label: "Quality", icon: "sparkles", icon_only: true, presentation: "popover", default: tier.default, options: (tier.tiers as Array<{ id: string; label: string }>).map((entry) => ({ value: entry.id, label: entry.label })) }];
 });
 
 /** CREATOR-20b: the Video composer reads the all-ages shot-card vocabulary from the fragment catalog. */
@@ -670,10 +681,10 @@ registerMediaAppData("video", (person, dataId, params) => {
     }
     // Settings > Engine: the video maker's state and the levels this person is offered, with the plain line each level carries on Create.
     case "settings-engine": {
-      const tiers = ((videoTierSegment(person)?.tiers as Array<{ id: string; label: string; hint?: string }> | undefined) ?? [{ id: "standard", label: "Standard", hint: "Fast." }]);
+      const tiers = videoTierSegment(person).tiers as Array<{ id: string; label: string; hint?: string; disabled_reason?: string }>;
       return [
         { id: "maker", title: "Video maker", subtitle: peekVideoEngineStatus() !== null ? "Ready on this home computer." : "Not ready yet. Check the Stack page, then try again." },
-        ...tiers.map((tier) => ({ id: tier.id, title: tier.label, subtitle: (tier.hint ?? "").length > 8 ? tier.hint! : tier.id === "max" ? "Best quality. Pick it when you make a clip." : `${tier.label}. Pick it when you make a clip.` })),
+        ...tiers.map((tier) => ({ id: tier.id, title: tier.label, subtitle: (tier.hint ?? "").length > 8 ? tier.hint! : (tier.disabled_reason ?? "").length > 8 ? tier.disabled_reason! : tier.id === "max" ? "Best quality. Pick it when you make a clip." : `${tier.label}. Pick it when you make a clip.` })),
       ];
     }
     // Settings > Defaults / Limits / About: plain rows built from the same values Create uses.
