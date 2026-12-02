@@ -34,7 +34,7 @@ export function AiModelsPage({ person }: SettingsViewProps) {
   ], [client, navigate, toolParts.other]);
   // FEATURE-SETTINGS-TAB-01: the chat pause (an admin's switch for the whole household) lives in Chat's own Settings tab, not at the foot of the page.
   const featureSettings = (feature: string) => feature === "chat"
-    ? <SettingsRenderer scope="household" scopeValue={scopeValueFor("household", person.id)} honouredBy="home" only={["household.chat_pause"]} titleOverrides={{ "household.chat_pause": i18n._({ id: "Chat pause", message: "Chat pause" }) }} beforeChange={beforeSettingChange} />
+    ? <SettingsRenderer scope="household" scopeValue={scopeValueFor("household", person.id)} honouredBy="home" only={["household.chat_pause"]} titleOverrides={{ "household.chat_pause": i18n._({ id: "area.Chat pause", message: "Chat pause" }) }} beforeChange={beforeSettingChange} />
     : null;
   return <div className="flex min-w-0 flex-col gap-4" data-testid="ai-features">
     <AiMigrationNotice />

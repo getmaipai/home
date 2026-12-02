@@ -5230,10 +5230,6 @@ msgstr "Chat needs a reboot. Ask a grown-up."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AiModelsPage.tsx:37
-msgid "Chat pause"
-msgstr "Chat pause"
-
-#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2058
 msgid "area.Chat pause"
 msgstr "Chat pause"

@@ -5880,10 +5880,6 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AiModelsPage.tsx:37
-msgid "Chat pause"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2058
 #, needs-review
 msgid "area.Chat pause"
