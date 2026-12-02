@@ -22,7 +22,7 @@ import { AiAlwaysOnView } from "@/apps/settings/AiJobCardView";
 import { withStackDown } from "@/apps/settings/stack/StackDown";
 import { StackGeneral } from "@/apps/settings/stack/StackGeneral";
 import { StackScreenStubs } from "@/apps/settings/stack/StackScreenStubs";
-import { StackMaintain, StackMonitor } from "@/apps/settings/stack/StackTabs";
+import { StackEngines, StackMaintain, StackMonitor } from "@/apps/settings/stack/StackTabs";
 import type { Card as SpecCard } from "@maipai/ui/src/settings/settingsAudience";
 import { PeopleAccess } from "@/apps/settings/PeopleAccess";
 import { OwnMemories } from "@/apps/memory/PersonMemories";
@@ -129,6 +129,7 @@ export const SETTINGS_VIEWS: Record<string, ComponentType<SettingsViewProps>> = 
   "home.engine_admin": withStackDown(HomeEngineAdminSettings),
   "stack.general": StackGeneral,
   "stack.monitor": withStackDown(StackMonitor),
+  "stack.engines": withStackDown(StackEngines),
   "stack.maintain": withStackDown(StackMaintain),
   "ai.glance": AiModelsPage,
   "ai.always_on": AiAlwaysOnView,

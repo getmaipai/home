@@ -80,7 +80,7 @@ describe("who may open Home settings", () => {
 describe("the sections that had no entry draw inside Home settings", () => {
   test("tab views retain the old household page content", () => {
     const tabViews = Object.fromEntries(homeArea().sections.map((section) => [section.id, Object.fromEntries((section.tabs ?? []).filter((tab) => tab.view).map((tab) => [tab.id, tab.view]))]));
-    expect(tabViews.stack).toMatchObject({ general: "stack.general", models: "home.engine_admin", monitor: "stack.monitor", maintain: "stack.maintain" });
+    expect(tabViews.stack).toMatchObject({ general: "stack.general", models: "home.engine_admin", engines: "stack.engines", monitor: "stack.monitor", maintain: "stack.maintain" });
     // VIDEO-SETTINGS-04: the four tabs of Media have no tab view; their cards carry the views (see the next test).
     expect(Object.keys(tabViews.media ?? {})).toEqual([]);
     expect(homeArea().sections.find((section) => section.id === "media")?.tabs?.map((tab) => tab.id)).toEqual(["pictures", "videos", "music"]);
@@ -113,7 +113,7 @@ describe("the sections that had no entry draw inside Home settings", () => {
   });
 
   test("engine computer pairing is on Engines", async () => {
-    const view = open(makePerson("owner"), "/settings/stack?tab=maintain");
+    const view = open(makePerson("owner"), "/settings/stack?tab=engines");
     expect(await view.findByText("Engine computer link")).toBeTruthy();
   });
 
@@ -130,7 +130,7 @@ describe("the sections that had no entry draw inside Home settings", () => {
   });
 
   test("an admin sees them too", async () => {
-    const view = open(makePerson("admin"), "/settings/stack?tab=maintain");
+    const view = open(makePerson("admin"), "/settings/stack?tab=engines");
     expect(await view.findByText("Engine computer link")).toBeTruthy();
   });
 });

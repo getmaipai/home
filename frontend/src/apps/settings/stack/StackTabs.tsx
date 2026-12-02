@@ -1,6 +1,6 @@
 // STACK-MENU-SYNC-01: the Monitor and Maintain tabs of Settings, Stack. Each lists the screens `spec/stack/screens.json` assigns to the tab, as stubs that
 // open the Stack admin (no kit page exists for them yet). Monitor also keeps the hosted browser entry and Home's Performance page (it was a tab of AI and models; it answers
-// "is there enough memory"), and Maintain keeps the engine link and the engines console (installed engines, with the roles' API addresses behind a developer fold) and the Hugging Face token (it was under AI and models, Advanced); the coding admin and the assistant
+// "is there enough memory"), and the Engines tab holds the engine link and the engines console (installed engines, with the roles' API addresses behind a developer fold), and Maintain keeps the Hugging Face token (it was under AI and models, Advanced); the coding admin and the assistant
 // keys follow Maintain from the settings page.
 import type { SettingsViewProps } from "@/shell/pages/settings/settingsViews";
 import { StackScreenStubs } from "@/apps/settings/stack/StackScreenStubs";
@@ -26,14 +26,21 @@ export function StackMonitor(props: SettingsViewProps) {
   );
 }
 
-export function StackMaintain({ person }: SettingsViewProps) {
+export function StackEngines({ person }: SettingsViewProps) {
+  return (
+    <div className="flex min-w-0 flex-col gap-14">
+      <EngineLinkCredentialSection />
+      <EnginesConsole person={person} />
+    </div>
+  );
+}
+
+export function StackMaintain() {
   return (
     <div className="flex min-w-0 flex-col gap-14">
       <StackScreenStubs tab="maintain" />
       <StackVersionTab />
       <StackConnectionsTab />
-      <EngineLinkCredentialSection />
-      <EnginesConsole person={person} />
       <HuggingFaceTokenSection />
     </div>
   );

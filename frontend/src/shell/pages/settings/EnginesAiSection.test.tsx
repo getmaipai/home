@@ -48,14 +48,14 @@ afterEach(() => {
 });
 
 describe("Stack, Models: the AI and models page and the engines console in the settings shell", () => {
-  test("Models shows the feature cards, and the Stack tabs are General, Models, Styles, Monitor, Maintain; the engine link is not on Models", async () => {
+  test("Models shows the feature cards, and the Stack tabs are General, Models, Engines, Styles, Monitor, Maintain; the engine link is not on Models", async () => {
     const view = open(makePerson("owner"), "/settings/stack?tab=models");
     // STACK-MODELS-HOME-01: the shared page draws one card per feature from the Stack's choices (the kit's seeded Stack stands in here).
     expect(await view.findByTestId("feature-chat")).toBeTruthy();
     expect(view.queryByRole("heading", { name: "Needs attention" })).toBeNull();
     expect(view.queryByText("Engine computer link")).toBeNull();
     expect(view.queryByText("Installed engines")).toBeNull();
-    for (const name of ["General", "Models", "Styles", "Monitor", "Maintain"]) expect(view.getByRole("tab", { name })).toBeTruthy();
+    for (const name of ["General", "Models", "Engines", "Styles", "Monitor", "Maintain"]) expect(view.getByRole("tab", { name })).toBeTruthy();
     // Still the settings shell: the area's own section list is on the page.
     expect(view.getAllByRole("link", { name: "Stack" }).some((link) => link.closest('[data-slot="settings-column"]'))).toBe(true);
   });
@@ -85,20 +85,20 @@ describe("Stack, Models: the AI and models page and the engines console in the s
 
   test("the spec declares the tab strip and the views behind it", () => {
     const stack = SETTINGS_AREAS.find((area) => area.id === "settings")!.sections.find((section) => section.id === "stack")!;
-    expect(stack.tabs?.map((tab) => tab.id)).toEqual(["general", "models", "styles", "monitor", "maintain"]);
-    expect(stack.tabs?.filter((tab) => tab.view).map((tab) => tab.view)).toEqual(["stack.general", "home.engine_admin", "stack.monitor", "stack.maintain"]);
-    for (const view of ["stack.general", "home.engine_admin", "stack.monitor", "stack.maintain"]) expect(SETTINGS_VIEWS[view]).toBeDefined();
+    expect(stack.tabs?.map((tab) => tab.id)).toEqual(["general", "models", "engines", "styles", "monitor", "maintain"]);
+    expect(stack.tabs?.filter((tab) => tab.view).map((tab) => tab.view)).toEqual(["stack.general", "home.engine_admin", "stack.engines", "stack.monitor", "stack.maintain"]);
+    for (const view of ["stack.general", "home.engine_admin", "stack.engines", "stack.monitor", "stack.maintain"]) expect(SETTINGS_VIEWS[view]).toBeDefined();
   });
 
-  test("Maintain keeps the engine location setting available, with the engine link and the installed engines", async () => {
-    const view = open(makePerson("owner"), "/settings/stack?tab=maintain");
+  test("Engines keeps the engine location setting available, with the engine link and the installed engines", async () => {
+    const view = open(makePerson("owner"), "/settings/stack?tab=engines");
     expect(await view.findByText("Engine computer link")).toBeTruthy();
     const where = await view.findByRole("combobox", { name: "Where the engine runs" });
     expect((where as HTMLButtonElement).disabled).toBe(false);
   });
 
-  test("the pairing wizard opens from the Maintain tab without a selection first, on step 1 of 5", async () => {
-    const view = open(makePerson("admin"), "/settings/stack?tab=maintain");
+  test("the pairing wizard opens from the Engines tab without a selection first, on step 1 of 5", async () => {
+    const view = open(makePerson("admin"), "/settings/stack?tab=engines");
     fireEvent.click(await view.findByRole("button", { name: "Pair engine computer" }));
     expect(await view.findByText("Step 1 of 5: Where the engine runs")).toBeTruthy();
   });

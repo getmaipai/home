@@ -51,11 +51,11 @@ const stack = () => SETTINGS_AREAS.find((area) => area.id === "settings")!.secti
 afterEach(() => { relayPaths = []; cleanup(); fixture?.restore(); fixture = null; loras = { loras: [], trash_days: 30 }; adminLink = null; });
 
 describe("the menu mirrors the one definition in the spec", () => {
-  test("General first, then one tab for each tab the screens name, in the order the file lists them", () => {
+  test("General first, then one tab for each tab the screens name, plus Engines, which Home draws itself", () => {
     const fromScreens = [...new Set(STACK_SCREENS.map((screen) => screen.tab))];
     const tabs = stack().tabs!.map((tab) => tab.id);
     expect(tabs[0]).toBe("general");
-    expect(new Set(tabs.slice(1))).toEqual(new Set(fromScreens));
+    expect(new Set(tabs.slice(1).filter((id) => id !== "engines"))).toEqual(new Set(fromScreens));
   });
 
   test("every screen is drawn: by its kit page, by a Home page, or as a stub in its own tab", () => {
@@ -76,7 +76,7 @@ describe("every Stack tab is for an adult owner or admin only", () => {
       const view = open(makePerson(role), `/settings/stack?tab=${tab}`);
       // A child, teen or guest is sent to their own settings without a word; a non-admin adult sees the one plain sentence.
       await waitFor(() => expect(!where(view)!.startsWith("/settings/stack") || view.queryByText("An owner or admin sets this.") !== null).toBe(true));
-      for (const name of ["General", "Models", "Styles", "Monitor", "Maintain"]) expect(view.queryByRole("tab", { name })).toBeNull();
+      for (const name of ["General", "Models", "Engines", "Styles", "Monitor", "Maintain"]) expect(view.queryByRole("tab", { name })).toBeNull();
       for (const screen of STACK_SCREENS) expect(view.queryByTestId(`stack-screen-${screen.id}`)).toBeNull();
       expect(view.queryByTestId("stack-general")).toBeNull();
       expect(fixture!.requests.filter((request) => /\/api\/(ai\/stack|loras\/stack)/.test(request))).toEqual([]);
@@ -87,7 +87,7 @@ describe("every Stack tab is for an adult owner or admin only", () => {
   test("an owner and an admin see every tab", async () => {
     for (const role of ["owner", "admin"] as const) {
       const view = open(makePerson(role), "/settings/stack");
-      for (const name of ["General", "Models", "Styles", "Monitor", "Maintain"]) expect(await view.findByRole("tab", { name })).toBeTruthy();
+      for (const name of ["General", "Models", "Engines", "Styles", "Monitor", "Maintain"]) expect(await view.findByRole("tab", { name })).toBeTruthy();
       cleanup(); fixture!.restore(); fixture = null;
     }
   });

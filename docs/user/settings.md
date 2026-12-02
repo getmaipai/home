@@ -18,7 +18,7 @@ Settings has one column of pages. The top group is **Yours**, for your own choic
 
 - **Household and people**: the household's name and home place, the home's **Language and region**, and links to users and the Family page. See [People and parental controls](people.md).
 - **Privacy and safety**: sensitive subjects with teen controls, and a link to what connects to the internet. See [Privacy](privacy.md).
-- **Stack**: the engine behind Home. Tabs: **General** (where it runs, whether it answers, its version, a button to open its admin page), **Models** (what runs on this computer, the models for each job, drives and engines), **Styles**, **Monitor** (including **Performance**) and **Maintain** (including **Coding**). Only an owner or admin sees it, and it mirrors the Stack admin page.
+- **Stack**: the engine behind Home. Tabs: **General** (where it runs, whether it answers, its version, a button to open its admin page), **Models** (what runs on this computer and the models for each job), **Engines** (where the engine runs and the installed engines), **Styles**, **Monitor** (including **Performance**) and **Maintain** (including **Coding**). Only an owner or admin sees it, and it mirrors the Stack admin page.
 - **Pictures, videos and music**: who can make them and at what level.
 - **Voice**: the voices Home can speak with, and the household's commands.
 - **Search and web**: web search, blocked sites and offline books. See [Set up web search](web-search.md).
