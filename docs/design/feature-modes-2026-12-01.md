@@ -33,6 +33,21 @@ coding pinned to Max, any combination, with a plain view of what is pinned and a
 - **Next levels, one slice each (MODES-NEXT):** chat Reduced, picture Boost, music Boost and Max, image Boost. Pictures and video already have a household default quality (Standard or Boost, `allowedQuality`); the picture Boost pin must be that one setting, not a second copy, so its owner (Stack record or Home setting) is decided when that slice starts.
 - **Where it shows:** Settings, Stack, Models, Modes and the Stack admin page (Modes screen). Both list one row per feature with level, Pinned or Automatic, a level menu and Release. Open: a Pinned badge on each tool (chat model chip, picture, video and song cards).
 
+## Pins are hard holds, checked by the tiering system (Jesse, 2026-12-02)
+
+Two systems, two jobs. **Queuing** keeps requests fair. **Tiering** shares the machine out, dynamically. A pin never touches the queue; it is an input to tiering.
+
+- **A pin keeps a feature at its level until it is undone.** Any level the feature has, Reduced included (this reverses the 2026-10-27 note, where Reduced was only ever applied by the system). Pinning every feature to Reduced to leave the Studio free for something else is allowed.
+- **Tiering is never overridden by a pin, and never overrides one.** It recalculates every unpinned feature around the pins. A request cannot go above or below its feature's pin (Home: `authorizeTier`, `allowedQuality`); age and permission gates run first and still outrank a pin.
+- **A pin is checked before it is saved** (Stack, `featurePinPlan.ts` fed by `featurePinCheck.ts` from the governor's caps, the tier candidates' peaks and the Max swap's memory plan). It is refused with a sentence, never saved and silently lowered later:
+  - a level this computer can never hold, or has no model for;
+  - a level that cannot run beside a pin that holds the machine (chat or coding in Max), and a Max pin that would leave another pinned level without room;
+  - two holders of the machine (chat and coding share one swap).
+  Standard and Reduced always fit. Two job features both pinned to Max are allowed: the queue runs their jobs one after another.
+- **Chat Reduced is built:** the pin is one more holder of the Stack's Reduced state (`pin`, beside `home`, `max-window`, `watchdog`), kept until released and never dropped by the lease timer. Home's Max chat lease refuses while chat is pinned at another level ("An admin pinned this at a lower level").
+- **Pins survive a restart:** saved in the Stack's data directory (`feature-pins.json`) and put back at boot; a pin that cannot be re-applied (chat still starting) stays on its record as failed with the reason and is retried each tick.
+- **Still unbuilt, by design:** Reduced for the features that have no Reduced model applier (pictures, video, music, image tools), and Boost for music. A feature offers only levels something applies.
+
 ## The record
 
 One row per feature at the Stack, in the shared spec shape (id, provenance, clock stamp; principle 3):

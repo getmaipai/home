@@ -15,6 +15,7 @@ import type { PersonRow } from "@/types";
 import { isOwnerOrAdmin } from "@/lib/access";
 import { peekPictureEngineStatus } from "@/lib/pictures/ready";
 import { stackSlotModel } from "@/lib/stackChoiceSnapshot";
+import { featurePin } from "@/lib/featureLevels";
 
 export type Tier = "standard" | "boost" | "max";
 /** The Stack's feature id (`GET /choices`), which is also the spec category id and the middle of the slot key: no map between them. */
@@ -113,11 +114,20 @@ export function clampTier(input: { person: Pick<PersonRow, "id" | "role">; band:
   return { tier, note };
 }
 
+/** The request level an admin's pin fixes for a generating category (pictures, video, music), or null. Chat and coding pins act on the Stack's models, not on a request. */
+export function pinnedRequestTier(category: TierCategory): Tier | null {
+  if (category !== "pictures" && category !== "video" && category !== "music") return null;
+  const pin = featurePin(category);
+  return pin === "standard" || pin === "boost" || pin === "max" ? pin : null;
+}
+
 /** `clampTier` against the pass of the surface the request came from (`band`, the turn's band; the person's own pass when a caller has none) and the household's slot records. */
 export function authorizeTier(input: { person: PersonRow; category: TierCategory; requested: Tier; band?: AgeBand }): TierChoice {
   const band = input.band ?? passForPerson(input.person).band;
   const access = accessOf(input.person, band);
-  return clampTier({ person: input.person, band, category: input.category, requested: input.requested }, {
+  // PIN-SAFETY-01: a pinned feature stays at its pinned level whatever is asked; the clamp below still lowers it for a person the gates do not allow.
+  const requested = pinnedRequestTier(input.category) ?? input.requested;
+  return clampTier({ person: input.person, band, category: input.category, requested }, {
     holdsMax: (category) => input.person.role !== "guest" && accessHoldsMax(access, category),
     holdsBoost: (category) => access.has(boostItem(category)),
     slotOff: slotIsOff,
@@ -164,6 +174,8 @@ export function slotRun(category: TierCategory, requested: Tier, reader: SlotRea
 
 /** Quick is Standard and Detailed is Boost. A person who may not use Boost here gets Quick, whatever was asked or the household default says. */
 export function allowedQuality(person: PersonRow, category: TierCategory, quality: "quick" | "detailed", band?: AgeBand): "quick" | "detailed" {
+  const pinned = pinnedRequestTier(category);
+  if (pinned) quality = pinned === "standard" ? "quick" : "detailed";
   if (quality === "quick") return quality;
   return authorizeTier({ person, category, requested: "boost", ...(band ? { band } : {}) }).tier === "standard" ? "quick" : "detailed";
 }

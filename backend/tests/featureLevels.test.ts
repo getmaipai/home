@@ -2,7 +2,9 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { db } from "@/db";
 import { settingsValues } from "@/db/schema";
-import { __resetFeatureLevelsForTests, ensureFeatureLevelsMigrated, featureLevel, oldBoostFeatures, qualityOfLevel, refreshFeatureLevels } from "@/lib/featureLevels";
+import { __resetFeatureLevelsForTests, ensureFeatureLevelsMigrated, featureLevel, featurePin, oldBoostFeatures, qualityOfLevel, refreshFeatureLevels } from "@/lib/featureLevels";
+import { allowedQuality, authorizeTier, pinnedRequestTier } from "@/lib/tiers";
+import type { PersonRow } from "@/types";
 import { householdPictureQuality } from "@/lib/pictures/policy";
 import { householdVideoQuality } from "@/lib/videos/policy";
 import { __setChoicesFetchForTests } from "@/lib/stackChoicesForward";
@@ -60,5 +62,40 @@ describe("an old household Boost becomes a Stack pin once", () => {
     calls = [];
     expect(await ensureFeatureLevelsMigrated()).toBe(true);
     expect(calls).toEqual([]);
+  });
+});
+
+describe("a pin keeps a feature at its level (PIN-SAFETY-01)", () => {
+  const owner = { id: "p-owner", role: "owner" } as PersonRow;
+  const adult = { id: "p-adult", role: "adult" } as PersonRow;
+
+  test("featurePin is the pinned level and null for an automatic feature", async () => {
+    records = [{ feature: "pictures", level: "boost", pinned: true }, { feature: "video", level: "standard", pinned: false }];
+    await refreshFeatureLevels();
+    expect(featurePin("pictures")).toBe("boost");
+    expect(featurePin("video")).toBeNull();
+    expect(pinnedRequestTier("pictures")).toBe("boost");
+    expect(pinnedRequestTier("video")).toBeNull();
+    expect(pinnedRequestTier("chat")).toBeNull();
+  });
+
+  test("a request cannot go below or above the pin, for a person who may use that level", () => {
+    __resetFeatureLevelsForTests({ pictures: "boost" });
+    expect(authorizeTier({ person: owner, category: "pictures", requested: "standard" }).tier).toBe("boost");
+    expect(allowedQuality(owner, "pictures", "quick")).toBe("detailed");
+    __resetFeatureLevelsForTests({ pictures: "standard" });
+    expect(authorizeTier({ person: owner, category: "pictures", requested: "boost" }).tier).toBe("standard");
+    expect(allowedQuality(owner, "pictures", "detailed")).toBe("quick");
+    __resetFeatureLevelsForTests();
+    expect(authorizeTier({ person: owner, category: "pictures", requested: "boost" }).tier).toBe("boost");
+  });
+
+  test("the age and permission gates still outrank a pin", () => {
+    __resetFeatureLevelsForTests({ video: "max" });
+    const child = { id: "p-kid", role: "child" } as PersonRow;
+    expect(authorizeTier({ person: child, category: "video", requested: "standard" }).tier).toBe("standard");
+    const guest = { id: "p-guest", role: "guest" } as PersonRow;
+    expect(authorizeTier({ person: guest, category: "video", requested: "standard" }).tier).toBe("standard");
+    expect(authorizeTier({ person: adult, category: "video", requested: "standard" }).tier).not.toBe("max");
   });
 });

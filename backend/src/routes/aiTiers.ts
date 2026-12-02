@@ -74,6 +74,7 @@ const LEASE_REFUSAL: Record<string, { status: 403 | 409 | 503; line: string }> =
   swap_failed: { status: 503, line: "Max did not load. Try again in a minute." },
   stack_busy: { status: 409, line: "Someone else is using Max. Try later." },
   max_window: { status: 409, line: "A Max job is running. Try when it ends." },
+  pinned: { status: 409, line: "An admin pinned this at a lower level. They can release it in Settings, Stack, Models, Modes." },
 };
 aiTiersRoutes.openapi(leaseTakeRoute, async (c) => {
   const person = c.get("person");

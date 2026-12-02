@@ -13,22 +13,28 @@ import { isStackConfigured } from "@/lib/stackEngine";
 
 export type FeatureLevel = "reduced" | "standard" | "boost" | "max";
 const known = new Map<string, FeatureLevel>();
+const pinnedFeatures = new Set<string>();
 
 /** The level a feature runs at when nobody says: its pin, else Standard. Synchronous, so the turn pipeline can ask. */
 export function featureLevel(feature: string): FeatureLevel {
   return known.get(feature) ?? "standard";
 }
+/** The level an admin pinned a feature to, or null when it is automatic. A pin keeps the feature at that level until it is undone: a request cannot go above or below it. */
+export function featurePin(feature: string): FeatureLevel | null {
+  return pinnedFeatures.has(feature) ? (known.get(feature) ?? null) : null;
+}
 /** The old "quick or detailed" word for the makers that still say it: Standard is quick, Boost is detailed. */
 export const qualityOfLevel = (level: FeatureLevel): "quick" | "detailed" => (level === "boost" ? "detailed" : "quick");
 
-export function setFeatureLevelSnapshot(view: { modes?: Array<{ feature: string; level?: FeatureLevel }> } | null): void {
+export function setFeatureLevelSnapshot(view: { modes?: Array<{ feature: string; level?: FeatureLevel; pinned?: boolean }> } | null): void {
   if (!view?.modes) return;
-  known.clear();
-  for (const row of view.modes) if (row.level) known.set(row.feature, row.level);
+  known.clear(); pinnedFeatures.clear();
+  for (const row of view.modes) if (row.level) { known.set(row.feature, row.level); if (row.pinned) pinnedFeatures.add(row.feature); }
 }
-export function __resetFeatureLevelsForTests(levels: Record<string, FeatureLevel> = {}): void {
-  known.clear();
-  for (const [feature, level] of Object.entries(levels)) known.set(feature, level);
+/** Tests: `levels` are the levels in force; a level listed in `pinned` is a pin (or leave `pinned` out to pin every listed level, which is what a Boost default means). */
+export function __resetFeatureLevelsForTests(levels: Record<string, FeatureLevel> = {}, pinned: string[] = Object.keys(levels)): void {
+  known.clear(); pinnedFeatures.clear();
+  for (const [feature, level] of Object.entries(levels)) { known.set(feature, level); if (pinned.includes(feature)) pinnedFeatures.add(feature); }
 }
 
 const MARKER_KEY = "__migration.feature_levels_01";

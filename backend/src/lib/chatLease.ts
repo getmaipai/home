@@ -5,6 +5,7 @@
 // no person text: the record holds a person id, times and a state.
 // TIER-LEASE-01: this file is the engine-swap driver. When to hold and when to release is decided by lib/tierLease/policy.ts (one policy for every
 // degrading tier); this file reads the household queue's signals, asks the policy, and does the swap.
+import { featurePin } from "@/lib/featureLevels";
 import { holdsMax, type TierCategory } from "@/lib/tiers";
 import type { PersonRow } from "@/types";
 import { isOwnerOrAdmin } from "@/lib/access";
@@ -14,7 +15,7 @@ import {
 } from "@/lib/tierLease/policy";
 
 export type LeaseState = "off" | "starting" | "held" | "releasing";
-export type LeaseRefusal = "not_a_holder" | "not_ready" | "swap_failed" | "stack_busy" | "max_window";
+export type LeaseRefusal = "not_a_holder" | "not_ready" | "swap_failed" | "stack_busy" | "max_window" | "pinned";
 
 export interface LeaseConfig { idleMs: number; pinCapMs: number }
 /** Max is one message at a time: the lease is handed back this long after the last answer finishes (owner, 2026-11-01), short enough that
@@ -97,6 +98,9 @@ export function createChatLease(deps: LeaseDeps) {
     // A minor never holds Max chat (RULES.md rules 0 and 8): holdsMax already refuses child, guest and a teen's chat.
     // CODE-TIER-03: a Max Code turn takes this same lease and is checked against its own category's grant (`tier.max:coding`).
     if (person.role === "teen" || !holdsMax(person, opts.category ?? "chat")) return { ok: false, refusal: "not_a_holder" };
+    // PIN-SAFETY-01: an admin pinned this feature at another level (Reduced, or Standard). A pin stays until it is undone, so Max waits for the admin.
+    const pin = featurePin(opts.category ?? "chat");
+    if (pin && pin !== "max") return { ok: false, refusal: "pinned" };
     if (state === "held" && holderId === person.id) {
       key = leaseKeyForCategory(opts.category);
       if (opts.pinned && isOwnerOrAdmin(person)) pinned = true;

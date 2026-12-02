@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
+import { __resetFeatureLevelsForTests } from "../src/lib/featureLevels";
 import { createChatLease, DEFAULT_LEASE, LEASE_GRACE_MS } from "../src/lib/chatLease";
 import { setChatTurnObserver, trackChatLease, admit, type QueueJob, type TierState } from "../src/lib/jobs/householdQueue";
 
@@ -20,6 +21,20 @@ function rig(over: { ready?: boolean; failBig?: boolean; window?: boolean; failR
   });
   return { lease, calls, advance: (ms: number) => { clock += ms; } };
 }
+
+describe("a pin on chat (PIN-SAFETY-01)", () => {
+  afterEach(() => __resetFeatureLevelsForTests());
+  test("Max waits for an admin while chat is pinned at another level, and swaps nothing", async () => {
+    __resetFeatureLevelsForTests({ chat: "reduced" });
+    const { lease, calls } = rig();
+    expect(await lease.acquire(owner)).toEqual({ ok: false, refusal: "pinned" });
+    expect(calls).toEqual([]);
+    __resetFeatureLevelsForTests({ chat: "standard" });
+    expect(await lease.acquire(owner)).toEqual({ ok: false, refusal: "pinned" });
+    __resetFeatureLevelsForTests();
+    expect(await lease.acquire(owner)).toEqual({ ok: true, state: "held" });
+  });
+});
 
 describe("Max chat lease", () => {
   test("an admin takes it, the swap runs once, and generators are held", async () => {
