@@ -693,7 +693,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/fileThumbnails.ts` | thumbnailsDir, previewStats, clearPreviews, fileThumbnail, trashedFileThumbnail |
 | `backend/src/lib/films/animatic.ts` | makeFilmAnimatic |
 | `backend/src/lib/films/arc.ts` | ARC_QUESTIONS, arcFromBody, arcPlannerData, arcAskedLine, ARC_PLANNER_RULES |
-| `backend/src/lib/films/assemblyPolicy.ts` | assemblyFor, allowedTransition, transitionAllowed, applyAssemblyPolicy, blendedSeams, overlapSeconds |
+| `backend/src/lib/films/assemblyPolicy.ts` | FIXED_MOTION, assemblyFor, allowedTransition, transitionAllowed, applyAssemblyPolicy, blendedSeams |
 | `backend/src/lib/films/background.ts` | __setFilmEnginesForTests, allowed, startPlannedFilm, startFilm, getFilmProgress, goFilm |
 | `backend/src/lib/films/captureLook.ts` | captureLookFor, captureLookCall |
 | `backend/src/lib/films/cutRhythm.ts` | RHYTHM_MIN, cutRhythm |
