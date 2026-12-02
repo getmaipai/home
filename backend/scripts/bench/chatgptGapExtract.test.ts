@@ -281,6 +281,18 @@ describe("quotas", () => {
   });
 });
 
+describe("vision side stratum", () => {
+  test("only pictures present on disk make the pool", () => {
+    const parts = (id: string) => [{ content_type: "image_asset_pointer", asset_pointer: `file-service://${id}` }, "What breed is the dog in this picture?"];
+    const convs = [
+      makeConv({ id: "ember" }, [{ user: "What breed is the dog in this picture?", userParts: parts("file-HAVE") as never }]),
+      makeConv({ id: "nova" }, [{ user: "What breed is the dog in this picture?", userParts: parts("file-MISSING") as never }]),
+    ];
+    const result = extract(() => [convs], { seed: 3, hasImageFile: (p) => p === "file-HAVE" });
+    expect(result.stats.perStratum.side_vision!.pool).toBe(1);
+  });
+});
+
 describe("outputs", () => {
   test("stats.json and the candidate list hold no message text; turns.jsonl does", () => {
     const dir = mkdtempSync(join(tmpdir(), "gap-extract-"));

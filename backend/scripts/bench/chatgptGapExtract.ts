@@ -120,6 +120,8 @@ export interface TurnRecord {
   createTime: number | null;
   year: number | null;
   reasons: Rule[];
+  /** The user message's uploaded picture pointers (file-service ids), for the vision side stratum. */
+  imageFiles: string[];
 }
 
 // ---------------------------------------------------------------- active path
@@ -169,6 +171,17 @@ function hasPart(m: Msg, test: (part: Record<string, unknown>) => boolean): bool
 }
 const partType = (p: Record<string, unknown>): string => String(p.content_type ?? "");
 const hasImagePart = (m: Msg): boolean => hasPart(m, (p) => partType(p).includes("image"));
+/** The ids of the pictures a message uploaded (`file-service://file-ABC` becomes `file-ABC`). */
+function imagePointers(m: Msg): string[] {
+  const out: string[] = [];
+  for (const p of m.content?.parts ?? []) {
+    if (p && typeof p === "object" && partType(p as Record<string, unknown>) === "image_asset_pointer") {
+      const ptr = String((p as Record<string, unknown>).asset_pointer ?? "").replace(/^file-service:\/\//, "");
+      if (ptr) out.push(ptr);
+    }
+  }
+  return out;
+}
 const toolName = (m: Msg): string => `${m.author?.name ?? ""} ${m.recipient ?? ""}`.toLowerCase();
 
 const isHidden = (m: Msg): boolean =>
@@ -301,6 +314,7 @@ export function buildTurns(conv: Conv, fallbackId = "conv"): TurnRecord[] {
       createTime: time,
       year: time === null ? null : new Date(time * 1000).getUTCFullYear(),
       reasons: RULES.filter((r) => reasons.has(r)),
+      imageFiles: imagePointers(group.user),
     });
 
     // Fold this turn into the context for the next one.
@@ -351,6 +365,7 @@ interface Meta {
   key: string;
   main: string;
   batch: number;
+  imageFiles: string[];
 }
 
 const normalizeKey = (text: string): string =>
@@ -429,7 +444,7 @@ function drawStratum(def: StratumDef, pool: Meta[], used: Set<string>, rand: () 
 
 /** Runs both passes. `readBatches` yields one array of conversations per export file and is called
  *  twice (pass 1 reads every turn's flags, pass 2 rebuilds the full text of the sampled turns). */
-export function extract(readBatches: () => Iterable<unknown[]>, opts: { seed?: number } = {}): ExtractResult {
+export function extract(readBatches: () => Iterable<unknown[]>, opts: { seed?: number; hasImageFile?: (pointer: string) => boolean } = {}): ExtractResult {
   const seed = opts.seed ?? DEFAULT_SEED;
   const metas: Meta[] = [];
   let conversations = 0;
@@ -441,7 +456,7 @@ export function extract(readBatches: () => Iterable<unknown[]>, opts: { seed?: n
       for (const turn of buildTurns(conv, `b${batchIndex}-c${i}`)) {
         metas.push({
           id: turn.id, conversationId: turn.conversationId, position: turn.position, year: turn.year,
-          reasons: turn.reasons, key: normalizeKey(turn.target), main: classify(turn), batch: batchIndex,
+          reasons: turn.reasons, key: normalizeKey(turn.target), main: classify(turn), batch: batchIndex, imageFiles: turn.imageFiles,
         });
       }
     });
@@ -481,6 +496,7 @@ export function extract(readBatches: () => Iterable<unknown[]>, opts: { seed?: n
     if (m.reasons.length === 0) pools.get(m.main)?.push(m);
     for (const [side, allowed] of Object.entries(SIDE_ALLOWED)) {
       const required = SIDE_REQUIRED[side]!;
+      if (side === "side_vision" && opts.hasImageFile && !(m.imageFiles.length > 0 && m.imageFiles.every((f) => opts.hasImageFile!(f)))) continue; // the vision test needs the picture on disk
       if (required.every((r) => m.reasons.includes(r)) && m.reasons.every((r) => allowed.includes(r))) pools.get(side)?.push(m);
     }
   }
@@ -583,7 +599,9 @@ function main(): void {
     process.exit(2);
   }
   const outDir = resolve(arg("--out") ?? join(import.meta.dir, "..", "..", "..", "data-scratch", "chatgpt-gap"));
-  const result = extract(() => readExportDir(exportDir), { seed });
+  const present = new Set(readdirSync(exportDir));
+  const names = [...present];
+  const result = extract(() => readExportDir(exportDir), { seed, hasImageFile: (ptr) => present.has(ptr) || names.some((n) => n.startsWith(ptr)) });
   writeOutputs(result, outDir);
   console.log(formatStats(result.stats));
   console.log(`\nwrote ${outDir}`);
