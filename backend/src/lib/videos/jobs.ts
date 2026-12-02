@@ -719,7 +719,7 @@ async function watch(job: VideoJob, actor: PersonRow, early: StackClip[] | null 
         if (error instanceof StackVideoError && error.status === 404) {
           // The Stack restarted and forgot this clip: Home sends it again by itself once, then says so plainly.
           if (resubmitAfterStackRestart(job)) return;
-          job.state = "failed"; job.error = `${VIDEO_FAILED_PREFIX} The video engine restarted while it was working. Try again.`; saveVideoJob(job); return;
+          job.state = "failed"; job.error = `${VIDEO_FAILED_PREFIX} Video making restarted while it was working. Try again.`; saveVideoJob(job); return;
         }
         // A single missed poll is not a failure; the next one decides.
         await sleep(POLL_MS * 2, controller.signal);

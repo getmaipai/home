@@ -328,7 +328,7 @@ export async function makeSheetJob(body: StackMakeSheetRequest, onProgress?: (pe
         if (Date.now() > until) return { ok: false, refusal: { code: "not_available", line: "The sheet is taking too long. Try again later." } };
         await new Promise((resolve) => setTimeout(resolve, sheetPollMs));
         const poll = await request(`/stack/v1/jobs/make/${encodeURIComponent(id)}`, { method: "GET", timeoutMs: 15_000 });
-        if (poll.status === 404) return { ok: false, refusal: { code: "not_available", line: "The picture engine restarted while the sheet was being made. Try again." } };
+        if (poll.status === 404) return { ok: false, refusal: { code: "not_available", line: "Picture making restarted while the sheet was being made. Try again." } };
         if (!poll.ok) return failure(poll);
         seen = await read(poll);
         onProgress?.(seen.result.percent ?? 0, seen.result.status ?? "");
