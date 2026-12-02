@@ -8,6 +8,8 @@ import { db } from "@/db";
 import { attachments, people, settingsValues } from "@/db/schema";
 import { storeFile } from "@/lib/attachments";
 import { createShare } from "@/lib/shares";
+import { listLibrary } from "@/lib/library";
+import { studioRows } from "@/lib/mediaOps/studio";
 import { __resetImageEditForTests, __setImageToolsForTests, LIBRARY_PICTURE_LOCKED } from "@/lib/imageEdit";
 import { getMediaOp, runMediaOp } from "@/lib/mediaOps/registry";
 import { withAttachments } from "@/lib/mediaOps/http";
@@ -389,5 +391,27 @@ describe("a painted area and second pictures reach the change", () => {
     expect(await res.json()).toMatchObject({ state: "done" });
     const other = await lucia.post("/api/media-ops/words", { file_id: base.id, prompt: "remove that" });
     expect(other.status).toBe(404);
+  });
+});
+
+// The Library's Edit button and the Studio's open are one rule: a picture the Library lists for its owner must open in the Studio
+// ("Could not open this picture." was a fetched file the Library listed and the Studio refused). Loops over everything listed, so a new origin fails here.
+describe("the Library and the Studio agree", () => {
+  test("every image the Library lists for its owner opens in the Studio, whatever its origin or audience", async () => {
+    const made: string[] = [];
+    for (const origin of ["sent", "fetched"] as const) {
+      for (const provenance of [ALL_AGES, ADULT_OPEN]) {
+        const file = await libraryPicture(sageActor, provenance);
+        db.update(attachments).set({ origin }).where(eq(attachments.id, file.id)).run();
+        made.push(file.id);
+      }
+    }
+    const listed = listLibrary(sageActor, { type: "image", owner: "me", limit: 200 }).items;
+    for (const id of made) expect(listed.map((item) => item.id)).toContain(id);
+    for (const item of listed.filter((entry) => entry.kind === "image" && entry.owner.id === sageActor.id)) {
+      const rows = await studioRows(sageActor, { id: item.id });
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ id: item.id });
+    }
   });
 });
