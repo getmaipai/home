@@ -5,7 +5,7 @@
  *
  * Part 1 runs `understand(utterance)` N times (default 10) and prints the distribution of subjects and titles the brief writer produced.
  * Part 2 runs `pinEntity` N times with `__setEntityPinForTests({ finder })` serving stored candidate fixtures (the fixture file maps a search
- * query to [{ title, snippet }]; without one, each brief title returns itself), using the real pick writer against the real Stack
+ * query, or "*" for any query, to [{ title, snippet }]; without one, each brief title returns itself), using the real pick writer against the real Stack
  * (default http://127.0.0.1:8770), paced and one at a time, and prints the pick / settled / also distribution.
  * It talks to the live Stack: keep N small and do not run it while the household is chatting. Run with a fresh data dir, like the other benches:
  *   MAIPAI_DATA_DIR=<fresh dir under the OS temp root> bun run scripts/bench/pinStability.ts "<utterance>"
@@ -51,7 +51,7 @@ for (let i = 0; i < n; i++) {
 console.log(`understand x${n}: ${briefs.length} briefs\nsubjects:`); tally(subjects); console.log("titles:"); tally(titleSets);
 
 __setEntityPinForTests({
-  finder: async (query) => (fixtures[query] ?? (Object.keys(fixtures).length === 0 ? [{ title: query, snippet: "" }] : [])).map(asCandidate),
+  finder: async (query) => (fixtures[query] ?? fixtures["*"] ?? (Object.keys(fixtures).length === 0 ? [{ title: query, snippet: "" }] : [])).map(asCandidate),
 });
 const picks = new Map<string, number>();
 for (let i = 0; i < n; i++) {
