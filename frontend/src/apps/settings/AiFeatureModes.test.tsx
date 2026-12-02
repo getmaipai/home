@@ -37,12 +37,12 @@ const loaded = async (view: ReturnType<typeof open>) => { await waitFor(() => ex
 
 describe("the feature modes section", () => {
   test("lists each feature in plain words with where it stands", async () => {
-    rows = [mode({ feature: "chat", mode: "max", level: "max", releases_at: Date.now() + 2 * 60_000 }), mode({ feature: "coding" }), mode({ feature: "picture", max_available: false, max_unavailable_reason: "No Max switch is built for this feature yet." })];
+    rows = [mode({ feature: "chat", mode: "max", level: "max", releases_at: Date.now() + 2 * 60_000 }), mode({ feature: "coding" }), mode({ feature: "pictures", levels: ["standard", "boost"], max_available: false, max_unavailable_reason: "No Max switch is built for this feature yet." })];
     const view = await loaded(open());
     const chat = await view.findByTestId("feature-mode-chat");
     expect(chat.textContent).toContain("Chat"); expect(chat.textContent).toContain("Max"); expect(chat.textContent).toContain("Ends in");
     expect((await view.findByTestId("feature-mode-coding")).textContent).toContain("Standard");
-    expect((await view.findByTestId("feature-mode-picture")).textContent).toContain("Pictures");
+    expect((await view.findByTestId("feature-mode-pictures")).textContent).toContain("Pictures");
   });
 
   test("each row says Pinned or Automatic and shows its level", async () => {
