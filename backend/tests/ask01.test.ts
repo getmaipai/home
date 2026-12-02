@@ -180,7 +180,9 @@ describe("the answer to the ask", () => {
       expect(subjectsOfTurn(third.value.turn_id)).toEqual([{ type: "household", entity_id: clover.id, carried_question: null }]);
       const context = contextOf(seen.requests[1]!);
       expect(context).toContain("Clover (your relative), she: cousin, she teaches piano");
-      expect(context).not.toContain("never heard before");
+      // The first turn is replayed exactly as sent (66fe8a8bb), so its own note stays in history; this turn's message must not carry it.
+      const lastMessage = seen.requests[1]!.messages[seen.requests[1]!.messages.length - 1]!;
+      expect(typeof lastMessage.content === "string" ? lastMessage.content : JSON.stringify(lastMessage.content)).not.toContain("never heard before");
       expect(third.value.reply.text).toBe("That's a new one on me, tell me more.");
       expect(getPendingAsk(conversationId)).toBeNull();
     });
