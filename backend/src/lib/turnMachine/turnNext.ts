@@ -1,4 +1,5 @@
 import { getHouseholdSettingValue } from "@/lib/settings";
+import { invalidateSentUserMessages } from "../sentUserMessages";
 import { db } from "@/db";
 import { conversationTurns } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -547,6 +548,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   // as the turn machine derives it.
   const turnId = opts.turnId ?? newConversationTurnId();
   const supersedes = resolveSupersedes(opts.supersedes, conversation.id) ?? undefined;
+  if (supersedes) invalidateSentUserMessages(); // REPLAY-CACHE-01: an edit drops stored blocks, so a memory recalled for another turn and taken from the replaced one is not replayed
   // Old path: a continued turn that does not resolve keeps the id the client
   // sent (it only ever excludes a row from the window); the stored row's own
   // resolveSupersedes() in logTurn() is what drops it from the record.
