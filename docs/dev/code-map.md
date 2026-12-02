@@ -1345,6 +1345,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/stack/client.ts` | identityFromHeaders, createStackClient |
 | `backend/src/lib/stack/contract.ts` | STACK_CONTRACT_MIN, STACK_CONTRACT_MAX, StackCodingModeSchema |
 | `backend/src/lib/stack/errors.ts` | StackError |
+| `backend/src/lib/stack/feature.ts` | STACK_FEATURE_HEADER, featureOfPath, currentStackFeature, withStackFeature, stackFeatureContext |
 | `backend/src/lib/stack/fullView.ts` | fullViewForJob, StackViewError, VIEW_KEY_LINE, sendWithView |
 | `backend/src/lib/stack/homeViewToken.ts` | MIN_TOKEN_CHARS, VIEW_HEADER, HOME_TOKEN_HEADER, __setHomeViewTokenForTests, readRemoteViewToken, storeRemoteViewToken |
 | `backend/src/lib/stack/http.ts` | STACK_TEST_BASE, createStackHttp |
