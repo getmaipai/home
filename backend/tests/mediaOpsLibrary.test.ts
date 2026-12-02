@@ -9,6 +9,8 @@ import { attachments, people, settingsValues } from "@/db/schema";
 import { storeFile } from "@/lib/attachments";
 import { createShare } from "@/lib/shares";
 import { listLibrary } from "@/lib/library";
+import { imageAppData } from "@/lib/imageApp";
+import { setFavoriteFile } from "@/lib/videos/favorites";
 import { studioRows } from "@/lib/mediaOps/studio";
 import { __resetImageEditForTests, __setImageToolsForTests, LIBRARY_PICTURE_LOCKED } from "@/lib/imageEdit";
 import { getMediaOp, runMediaOp } from "@/lib/mediaOps/registry";
@@ -412,6 +414,32 @@ describe("the Library and the Studio agree", () => {
       const rows = await studioRows(sageActor, { id: item.id });
       expect(rows).toHaveLength(1);
       expect(rows[0]).toMatchObject({ id: item.id });
+    }
+  });
+
+  test("every picture any Image page lists opens in the Studio", async () => {
+    // One matrix: every origin and audience, plus a picture in Trash, a hearted favorite, and another person's picture shared with sage.
+    for (const origin of ["sent", "fetched"] as const) {
+      for (const provenance of [ALL_AGES, ADULT_OPEN, ADULT_LOCKED] as const) {
+        const file = await libraryPicture(sageActor, provenance);
+        db.update(attachments).set({ origin }).where(eq(attachments.id, file.id)).run();
+      }
+    }
+    const favorite = await libraryPicture(sageActor);
+    setFavoriteFile(sageActor, favorite.id, true);
+    const trashed = await libraryPicture(sageActor);
+    db.update(attachments).set({ deletedAt: new Date().toISOString(), trashUntil: new Date(Date.now() + 86_400_000).toISOString() }).where(eq(attachments.id, trashed.id)).run();
+    const luciaActor = db.select().from(people).where(eq(people.id, luciaId)).get()!;
+    const shared = await libraryPicture(luciaActor);
+    createShare(luciaActor, { fileId: shared.id, to: sageActor.id });
+    for (const dataId of ["library", "recent", "favorites", "studio-picker"]) {
+      const listed = imageAppData(sageActor, dataId, {}) as Array<Record<string, unknown>>;
+      for (const row of listed) {
+        const id = String(row.id);
+        if (id.startsWith("picture-job:") || row.locked === true || row.making === true) continue;
+        const opened = await studioRows(sageActor, { id });
+        expect([dataId, opened.length, opened[0]?.id]).toEqual([dataId, 1, id]);
+      }
     }
   });
 

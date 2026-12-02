@@ -21,7 +21,8 @@ const rows = (person: PersonRow, body: unknown, madeOnly = false) => {
   const input = body && typeof body === "object" ? body as Record<string, unknown> : {};
   const limit = Math.min(60, Math.max(1, Number.isInteger(input.limit) ? Number(input.limit) : 20));
   const sort = input.sort === "oldest" || input.sort === "name" ? input.sort : "newest";
-  const page = listLibrary(person, { type: "image", ...(madeOnly ? { origin: "made" as const } : {}), sort, limit });
+  // Only the person's own pictures: the Studio opens a file for its owner alone, so a picture merely shared with the person must not be offered here (the Studio would answer "Could not open this picture.").
+  const page = listLibrary(person, { type: "image", owner: "me", ...(madeOnly ? { origin: "made" as const } : {}), sort, limit });
   const finished = page.items.map((file) => ({ id: file.id, title: file.name, subtitle: file.owner.display_name, thumbnail: file.thumb_url, kind: "image", created_at: file.created_at, progress: null, badge: "", meta: "" }));
   if (!madeOnly) return finished;
   const jobs = db.select({ id: pictureJobs.id, state: pictureJobs.state, files: pictureJobs.files }).from(pictureJobs).where(and(eq(pictureJobs.personId, person.id), isNull(pictureJobs.purpose), isNull(pictureJobs.conversationId))).orderBy(desc(pictureJobs.updatedAt)).limit(60).all();
