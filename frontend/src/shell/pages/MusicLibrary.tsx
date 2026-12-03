@@ -223,7 +223,7 @@ export function MusicLibrary({ selected, remix, onSelect, onAddSound, firstSteps
     </aside>} asideWidth="wide" /> : mainColumn}
     {wide ? null : <Drawer open={!!selected} onOpenChange={(open) => { if (!open) onSelect(null); }}>
       <DrawerContent data-testid="music-details-sheet">
-        <DrawerHeader><DrawerTitle>{i18n._({ id: "Song details", message: "Song details" })}</DrawerTitle><DrawerDescription>{i18n._({ id: "The song, its words and what you can do with it.", message: "The song, its words and what you can do with it." })}</DrawerDescription></DrawerHeader>
+        <DrawerHeader><DrawerTitle>{i18n._({ id: "Song details", message: "Song details" })}</DrawerTitle><span className="sr-only"><DrawerDescription>{i18n._({ id: "The song, its words and what you can do with it.", message: "The song, its words and what you can do with it." })}</DrawerDescription></span></DrawerHeader>
         <div className="overflow-y-auto">{details}</div>
       </DrawerContent>
     </Drawer>}

@@ -1,0 +1,67 @@
+// MP-U4: the details pane keeps four primary actions, the rest in a menu, the lyrics in a framed block, and asks for nothing it does not need.
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { ToastProvider } from "@maipai/ui/src/primitives/Toast";
+import { cleanup, fireEvent } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
+import type { MusicCard } from "@/lib/musicApi";
+import type { MusicPlayer } from "@/shell/music/musicPlayer";
+import { SongDetails } from "./MusicSongDetails";
+
+let baseFetch: typeof fetch;
+let calls: string[];
+const song = {
+  id: "mus-1", title: "Neon Rain", state: "done", progress: 1, current_id: "v1", length: "short",
+  versions: [{ id: "v1", label: "Version 1", url: "/f/1", has_file: true, media_type: "audio/mp4" }],
+  timed_lyrics: [{ t: 0, line: "First line", section: null }, { t: 4, line: "Second line", section: null }],
+} as unknown as MusicCard;
+let seeks: number[];
+const player = { track: null, queue: [], playing: false, toggle: () => {}, seek: (seconds: number) => { seeks.push(seconds); }, play: () => {} } as unknown as MusicPlayer;
+
+beforeEach(() => {
+  calls = []; seeks = []; baseFetch = globalThis.fetch;
+  globalThis.fetch = ((input: RequestInfo | URL) => {
+    const url = typeof input === "string" ? input : input.toString();
+    calls.push(url);
+    if (url.startsWith("/api/music/jobs/mus-1")) return Promise.resolve(Response.json(song));
+    if (url === "/api/music/score/status") return Promise.resolve(Response.json({ installed: true }));
+    return Promise.resolve(Response.json({}));
+  }) as typeof fetch;
+});
+afterEach(() => { cleanup(); globalThis.fetch = baseFetch; });
+
+const openMenu = (trigger: HTMLElement) => { fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: "mouse" }); };
+const show = () => renderWithQueryClient(<ToastProvider><MemoryRouter><SongDetails id="mus-1" player={player} remix={false} onDelete={() => {}} onLikeThis={() => {}} onVideo={() => {}} /></MemoryRouter></ToastProvider>);
+
+describe("song details", () => {
+  test("shows four primary actions and the rest in the menu", async () => {
+    const view = show();
+    const actions = await view.findByTestId("music-song-actions");
+    const names = Array.from(actions.querySelectorAll("a, button")).map((one) => one.textContent?.trim());
+    expect(names).toEqual(["Open in Studio", "Remix", "Download", "Share", "More ways to use this song"]);
+    expect(view.queryByText("Extract stems")).toBeNull();
+    openMenu(await view.findByRole("button", { name: "More ways to use this song" }));
+    expect(await view.findByText("Extract stems")).toBeTruthy();
+    expect(view.getByText("Get the score")).toBeTruthy();
+    expect(view.getByText("Use in a video")).toBeTruthy();
+  });
+
+  test("lyrics sit in a bordered block", async () => {
+    const view = show();
+    await view.findByTestId("music-song-actions");
+    const list = await view.findByRole("list", { name: "Lyrics" });
+    expect(list.parentElement!.classList.contains("border")).toBe(true);
+  });
+
+  test("clicking a timed line seeks to its time", async () => {
+    const view = show();
+    fireEvent.click(await view.findByText("Second line"));
+    expect(seeks).toEqual([4]);
+  });
+
+  test("no request to /api/files/mus-1 on open", async () => {
+    const view = show();
+    await view.findByTestId("music-song-actions");
+    expect(calls.some((url) => url.startsWith("/api/files/mus-1"))).toBe(false);
+  });
+});

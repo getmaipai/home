@@ -89,6 +89,9 @@ export function SongDetails({ id, player, remix, onClose, onDelete, onLikeThis, 
   const getScore = () => { if (!version || scoring) return; setScoring(true); void musicApi.score(id, version.id).then(() => { push(i18n._({ id: "Getting the score. It will appear in Activity.", message: "Getting the score. It will appear in Activity." })); refresh(); }).catch((error: unknown) => fail(error, i18n._({ id: "The score could not start. Add Score transcription under Settings, AI and models, then try again.", message: "The score could not start. Add Score transcription under Settings, AI and models, then try again." }))).finally(() => setScoring(false)); };
   const extend = () => { void musicApi.setLength(id, "full", version?.id).then(() => { push(i18n._({ id: "Making the full version. It appears on this song.", message: "Making the full version. It appears on this song." })); refresh(); }).catch((error: unknown) => fail(error, i18n._({ id: "That could not start. Try again.", message: "That could not start. Try again." }))); };
   const newCover = () => { void musicApi.newCover(id, `Album cover art for the song "${song?.title ?? "Untitled song"}"`).then(() => { push(i18n._({ id: "Making a new cover.", message: "Making a new cover." })); refresh(); }).catch((error: unknown) => fail(error, i18n._({ id: "A new cover could not start. Try again.", message: "A new cover could not start. Try again." }))); };
+  const timed = song?.timed_lyrics?.length ? song.timed_lyrics : null;
+  const liveTime = version && player.track?.key === version.id ? clockNow.time : 0;
+  // Follow-the-line is not wired: useLyricsFollow needs a data-slot="lyrics-list" on the kit LyricsList (kit item for commons).
   const chooseVersion = (fileId: string) => { void musicApi.useVersion(id, fileId).then(refresh).catch((error: unknown) => fail(error, i18n._({ id: "That version could not be chosen. Try again.", message: "That version could not be chosen. Try again." }))); };
 
   if (locked) return <div className="flex flex-col gap-3 p-4" data-testid="music-song-details"><EmptyState icon="lock" text={i18n._({ id: "This song is locked. Unlock it from the Library to open it.", message: "This song is locked. Unlock it from the Library to open it." })} /></div>;
@@ -104,8 +107,6 @@ export function SongDetails({ id, player, remix, onClose, onDelete, onLikeThis, 
   const Play = getIcon(playingThis ? "pause" : "play");
   const playCurrent = () => { const one = trackOf(song, version?.id ?? null, i18n._({ id: "Untitled song", message: "Untitled song" })); if (one) player.toggle(one, player.queue); };
   const lyricsText = song.lyrics?.trim() && song.lyrics.trim() !== "[Instrumental]" ? song.lyrics : "";
-  const timed = song.timed_lyrics?.length ? song.timed_lyrics : null;
-  const liveTime = version && player.track?.key === version.id ? clockNow.time : 0;
   // The kit's lyrics list, placed in the panel's Lyrics section: the section is page layout, not a frame drawn around the Element.
   const lyricsNode = timed
     ? <LyricsList lines={timed} currentTime={liveTime} onSeek={(seconds) => { if (version && player.track?.key !== version.id) playCurrent(); player.seek(seconds); }} labels={{ label: i18n._({ id: "Lyrics", message: "Lyrics" }), empty: i18n._({ id: "Instrumental. No lyrics were written.", message: "Instrumental. No lyrics were written." }) }} />
@@ -114,7 +115,7 @@ export function SongDetails({ id, player, remix, onClose, onDelete, onLikeThis, 
   const Heart = getIcon("heart");
 
   return <div className="flex flex-col gap-5 p-4 pb-8" data-testid="music-song-details">
-    <div className="group relative aspect-square w-full shrink-0 overflow-hidden rounded-2xl">
+    <div className={`group relative aspect-square w-full shrink-0 overflow-hidden rounded-2xl${onClose ? " max-w-80 self-center" : ""}`}>
       <Cover id={song.id} title={title} url={song.cover_url} big />
       {version ? <button type="button" onClick={playCurrent} aria-label={playingThis ? i18n._({ id: "Pause {title}", message: "Pause {title}", values: { title } }) : i18n._({ id: "Play {title}", message: "Play {title}", values: { title } })} disabled={!ready}
         className="bg-background/30 absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
@@ -157,11 +158,16 @@ export function SongDetails({ id, player, remix, onClose, onDelete, onLikeThis, 
       <div className="flex flex-wrap gap-2">
         <Button asChild disabled={!ready}><Link to={studioAddress(id)} aria-disabled={!ready} onClick={(event) => { if (!ready) event.preventDefault(); }}>{Icon("sliders-horizontal")}{i18n._({ id: "Open in Studio", message: "Open in Studio" })}</Link></Button>
         <Button type="button" variant="secondary" disabled={!ready} onClick={() => setRemixing(true)}>{Icon("shuffle")}{i18n._({ id: "Remix", message: "Remix" })}</Button>
-        <Button asChild variant="secondary" disabled={!ready}><Link to={stemsAddress(id)} aria-disabled={!ready} onClick={(event) => { if (!ready) event.preventDefault(); }}>{Icon("layers")}{i18n._({ id: "Extract stems", message: "Extract stems" })}</Link></Button>
-        <Button type="button" variant="secondary" disabled={!ready || !version || scoring || scoreStatus.isLoading || scoreStatus.data?.installed === false} onClick={getScore}>{Icon("music")}{scoreStatus.data?.installed === false ? i18n._({ id: "Add Score transcription under Settings, AI and models", message: "Add Score transcription under Settings, AI and models" }) : scoring ? i18n._({ id: "Starting score", message: "Starting score" }) : i18n._({ id: "Get the score", message: "Get the score" })}</Button>
-        <Button type="button" variant="secondary" disabled={!ready || !version} onClick={() => { if (version) onVideo(version); }}>{Icon("film")}{i18n._({ id: "Use in a video", message: "Use in a video" })}</Button>
         {version && ready ? <Button asChild variant="secondary"><a href={version.url} download>{Icon("download")}{i18n._({ id: "Download", message: "Download" })}</a></Button> : <Button type="button" variant="secondary" disabled>{Icon("download")}{i18n._({ id: "Download", message: "Download" })}</Button>}
         <Button type="button" variant="secondary" disabled={!ready || !version} onClick={() => { if (version) navigate(`/files?file=${encodeURIComponent(version.id)}`); }}>{Icon("share")}{i18n._({ id: "Share", message: "Share" })}</Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild><Button type="button" variant="secondary">{Icon("more-horizontal")}{i18n._({ id: "More ways to use this song", message: "More ways to use this song" })}</Button></DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem asChild disabled={!ready}><Link to={stemsAddress(id)} aria-disabled={!ready} onClick={(event) => { if (!ready) event.preventDefault(); }}>{Icon("layers")}{i18n._({ id: "Extract stems", message: "Extract stems" })}</Link></DropdownMenuItem>
+            <DropdownMenuItem disabled={!ready || !version || scoring || scoreStatus.isLoading || scoreStatus.data?.installed === false} onSelect={getScore}>{Icon("music")}{scoreStatus.data?.installed === false ? i18n._({ id: "Add Score transcription under Settings, AI and models", message: "Add Score transcription under Settings, AI and models" }) : scoring ? i18n._({ id: "Starting score", message: "Starting score" }) : i18n._({ id: "Get the score", message: "Get the score" })}</DropdownMenuItem>
+            <DropdownMenuItem disabled={!ready || !version} onSelect={() => { if (version) onVideo(version); }}>{Icon("film")}{i18n._({ id: "Use in a video", message: "Use in a video" })}</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
       {reason ? <p className="text-muted-foreground text-badge" data-testid="music-song-reason">{reason}</p> : null}
     </div>
@@ -173,7 +179,7 @@ export function SongDetails({ id, player, remix, onClose, onDelete, onLikeThis, 
 
     <section className="flex flex-col gap-2" aria-label={i18n._({ id: "Lyrics", message: "Lyrics" })}>
       <h3 className="text-muted-foreground text-badge font-semibold tracking-wide uppercase">{i18n._({ id: "Lyrics", message: "Lyrics" })}</h3>
-      {lyricsNode}
+      <div className="border-border rounded-xl border p-3">{lyricsNode}</div>
     </section>
 
     {song.versions.length > 0 ? <section className="flex flex-col gap-2" aria-label={song.takes ? i18n._({ id: "Takes", message: "Takes" }) : i18n._({ id: "Versions", message: "Versions" })} data-testid="music-versions">
@@ -200,6 +206,8 @@ export function SongDetails({ id, player, remix, onClose, onDelete, onLikeThis, 
       <DialogHeader><DialogTitle>{song.title ? i18n._({ id: "Remix ‘{title}’", message: "Remix ‘{title}’", values: { title: song.title } }) : i18n._({ id: "Remix this song", message: "Remix this song" })}</DialogTitle><DialogDescription>{i18n._({ id: "Say what to change. You see the request before anything is made, and the earlier version is kept.", message: "Say what to change. You see the request before anything is made, and the earlier version is kept." })}</DialogDescription></DialogHeader>
       <RemixSong card={song} onClose={() => setRemixing(false)} onSent={refresh} />
     </DialogContent></Dialog> : null}
+    {/* Room for the floating player bar: its height (--music-bar-h, set by the bar) below the last section, cancelling the flex gap when there is none. */}
+    <div aria-hidden="true" className="-mt-5 h-(--music-bar-h)" />
   </div>;
 }
 
