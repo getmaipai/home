@@ -327,6 +327,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/library/LibraryItems.tsx` | itemMenu, tileOf, NameCell, LibraryItems |
 | `frontend/src/shell/library/LibraryShareDialog.tsx` | LibraryShareDialog |
 | `frontend/src/shell/library/LibraryStorage.tsx` | LibraryStorage |
+| `frontend/src/shell/library/LibraryStorageRegion.tsx` | LibraryStorageRegion |
 | `frontend/src/shell/library/LibraryTrash.tsx` | LibraryTrash |
 | `frontend/src/shell/library/LibraryUploads.tsx` | useLibraryUploads, UploadTray |
 | `frontend/src/shell/library/LibraryViewer.tsx` | viewerItemOf, LibraryViewer |
