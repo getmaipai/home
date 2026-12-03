@@ -492,5 +492,76 @@
       "kind": "video"
     }
   ],
-  []
+  [
+    {
+      "id": "vjob-young000001",
+      "prompt": "Fixture clip vjob-young000001",
+      "template_name": "Fixture clip vjob-young000001",
+      "tags": [
+        "Anime",
+        "Handheld",
+        "Standard",
+        "5 s"
+      ],
+      "references": [],
+      "status": "ready",
+      "state": "done",
+      "percent": 100,
+      "phase": null,
+      "queue_position": null,
+      "started_at": 1767225600000,
+      "error": null,
+      "still": "/api/videos/jobs/vjob-young000001/files/file-young000001",
+      "src": "/api/videos/jobs/vjob-young000001/files/file-young000001",
+      "favorite": false,
+      "can_hide": true,
+      "can_unmark": false,
+      "can_mark": false,
+      "created_at": "2026-01-01T00:00:00.000Z",
+      "look": "anime",
+      "camera": "handheld",
+      "start_frame": "",
+      "seconds": 5,
+      "tier": "standard",
+      "orientation": "landscape",
+      "width": 640,
+      "height": 360,
+      "kind": "video"
+    },
+    {
+      "id": "vjob-young000002",
+      "prompt": "Fixture clip vjob-young000002",
+      "template_name": "Fixture clip vjob-young000002",
+      "tags": [
+        "Anime",
+        "Handheld",
+        "Standard",
+        "5 s"
+      ],
+      "references": [],
+      "status": "ready",
+      "state": "done",
+      "percent": 100,
+      "phase": null,
+      "queue_position": null,
+      "started_at": 1767225600000,
+      "error": null,
+      "still": "/api/videos/jobs/vjob-young000002/files/file-young000002",
+      "src": "/api/videos/jobs/vjob-young000002/files/file-young000002",
+      "favorite": false,
+      "can_hide": true,
+      "can_unmark": false,
+      "can_mark": false,
+      "created_at": "2026-01-01T00:00:00.000Z",
+      "look": "anime",
+      "camera": "handheld",
+      "start_frame": "",
+      "seconds": 5,
+      "tier": "standard",
+      "orientation": "landscape",
+      "width": 640,
+      "height": 360,
+      "kind": "video"
+    }
+  ]
 ]

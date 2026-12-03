@@ -13,10 +13,10 @@ import { phaseLabel } from "@/lib/videos/phaseLabel";
 import { videoLookFor, videoRecipeFor } from "@/lib/videos/recipes";
 import { videoJobLockItem, videoJobLockState, lockedJobView } from "@/lib/videos/lock";
 import { adultStateOf } from "@/lib/adultMarks";
-import { creationOfFile } from "@/lib/creations/store";
+import { creationOfFile, creationsOfFiles, type Creation } from "@/lib/creations/store";
 import { audienceBand } from "@/lib/audience";
 import { ceilingFor } from "@/lib/filter/ceiling";
-import { getStamp, stampAllowed } from "@/lib/filter/stamps";
+import { getStamp, getStamps, stampAllowed, type StoredStamp } from "@/lib/filter/stamps";
 import { clipFindingLine, type ClipFinding } from "@/lib/videos/frameCheck";
 import { templateNameFromWords } from "@/lib/media/templateName";
 import type { PersonRow } from "@/types";
@@ -48,19 +48,42 @@ function fileIsLive(person: PersonRow, fileId: string): boolean {
   return !!row && row.deletedAt === null && row.owner === person.id;
 }
 
+interface FeedLookups {
+  live: ReadonlyMap<string, boolean>;
+  creations: ReadonlyMap<string, Creation>;
+  stamps: ReadonlyMap<string, StoredStamp>;
+}
+
+function lookupsFor(person: PersonRow, jobs: readonly VideoJob[]): FeedLookups {
+  const fileIds = [...new Set(jobs.flatMap((job) => job.state === "done" && job.files[0] ? [job.files[0].id] : []))];
+  const live = new Map<string, boolean>();
+  for (let i = 0; i < fileIds.length; i += 500) {
+    const chunk = fileIds.slice(i, i + 500);
+    if (!chunk.length) continue;
+    const rows = db.select({ id: attachments.id, deletedAt: attachments.deletedAt, owner: attachments.ownerPersonId })
+      .from(attachments).where(inArray(attachments.id, chunk)).all();
+    for (const row of rows) live.set(row.id, row.deletedAt === null && row.owner === person.id);
+  }
+  const creations = creationsOfFiles(person.id, fileIds);
+  const ceiling = ceilingFor(audienceBand(person));
+  const stamps = ceiling < 4 ? getStamps("creation", [...new Set([...creations.values()].map((creation) => creation.id))]) : new Map<string, StoredStamp>();
+  return { live, creations, stamps };
+}
+
 /** One job as a feed row, or null when it should not show (an edit, a chat clip, a finished clip whose file is gone). */
-export function feedRowOf(person: PersonRow, job: VideoJob, favorites: ReadonlySet<string>, takes = 1): Record<string, unknown> | null {
+export function feedRowOf(person: PersonRow, job: VideoJob, favorites: ReadonlySet<string>, takes = 1, lookups?: FeedLookups): Record<string, unknown> | null {
   // A chat's clips are not on this page; a clip made by the Studio's Export (an edit with no chat behind it) is an entry like any other.
   if (job.personId !== person.id || job.conversationId !== null) return null;
   // ADULT-LOCK-02: a locked job is the lock tile, built from nothing of the job (no prompt, tags, poster, clip, seed, size, level or favorite).
   if (videoJobLockState(person, job) !== "open") return lockedJobView(job);
   const file = job.state === "done" ? job.files[0] : undefined;
-  if (job.state === "done" && (!file || !fileIsLive(person, file.id))) return null;
+  if (job.state === "done" && (!file || !(lookups ? lookups.live.get(file.id) === true : fileIsLive(person, file.id)))) return null;
   // FILTER-MEDIA-01 (C5, C9): a viewer below X sees a finished clip only when its creation's stored stamp is within the ceiling; no stamp is Unrated.
   const ceiling = ceilingFor(audienceBand(person));
   if (file && ceiling < 4) {
-    const creation = creationOfFile(person.id, file.id);
-    if (!creation || !stampAllowed(getStamp("creation", creation.id), ceiling)) return null;
+    const creation = lookups ? lookups.creations.get(file.id) : creationOfFile(person.id, file.id);
+    const stamp = creation ? (lookups ? lookups.stamps.get(creation.id) ?? null : getStamp("creation", creation.id)) : null;
+    if (!creation || !stampAllowed(stamp, ceiling)) return null;
   }
   const [w, h] = (job.request.size ?? "").split("x").map(Number);
   const create = job.request.create ?? {};
@@ -69,7 +92,8 @@ export function feedRowOf(person: PersonRow, job: VideoJob, favorites: ReadonlyS
   const camera = create.recipe ? videoRecipeFor(create.recipe) : null;
   const edited = job.kind === "edit";
   // FEED-HIDE-01: the clip check's finding as one plain line (its words are the table beside CLIP_RULES); a clip that passed or was never checked has none.
-  const findings = file ? (creationOfFile(person.id, file.id)?.checks as { clip?: { findings?: ClipFinding[] } } | null | undefined)?.clip?.findings : undefined;
+  const creation = file ? (lookups ? lookups.creations.get(file.id) : creationOfFile(person.id, file.id)) : undefined;
+  const findings = (creation?.checks as { clip?: { findings?: ClipFinding[] } } | null | undefined)?.clip?.findings;
   const checkNote = clipFindingLine(findings);
   const tags = [edited ? "Edited" : look?.label, edited ? undefined : camera?.label, edited ? undefined : LEVEL_LABEL[level], `${file?.seconds ?? job.request.seconds ?? 0} s`, file?.audio === true ? "With sound" : undefined, job.state === "done" && (job.request.madeSeconds ?? 0) >= 1 ? `Made in ${job.request.madeSeconds} s` : undefined, takes >= 2 ? `${takes} takes` : undefined, checkNote ?? undefined].filter((tag): tag is string => !!tag);
   const live = job.state === "running" ? liveCardFields(job.id, (version) => `/api/videos/jobs/${encodeURIComponent(job.id)}/preview?v=${version}`) : null;
@@ -137,11 +161,12 @@ export function feedRows(person: PersonRow, params: FeedParams): Array<Record<st
   // Reading more than the page shows lets a Favorites or Hidden filter still fill the feed, and lets a chain count its takes.
   const jobs = createJobsOf(person, params.favorites || params.hidden ? 200 : Math.min(limit * 3, 200));
   const favorites = favoriteFileIds(person, jobs.flatMap((job) => (job.state === "done" && job.files[0] ? [job.files[0].id] : [])));
+  const lookups = lookupsFor(person, jobs);
   const takes = takeCounts(jobs);
   const rows: Array<Record<string, unknown>> = [];
   let lock = null as { locked: true; making: boolean } | null;
   for (const job of jobs) {
-    const row = feedRowOf(person, job, favorites, takes.get(job.id) ?? 1);
+    const row = feedRowOf(person, job, favorites, takes.get(job.id) ?? 1, lookups);
     if (!row) continue;
     if (row.locked === true) {
       if (params.favorites || params.hidden) continue;

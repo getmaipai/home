@@ -199,6 +199,24 @@ export function creationOfFile(personId: string, fileId: string): Creation | nul
   return row ? (JSON.parse(row.body) as Creation) : null;
 }
 
+/** The maker's creations for a page of files, in one query per 500 file ids. The first creation row wins when a file is listed more than once. */
+export function creationsOfFiles(personId: string, fileIds: readonly string[]): Map<string, Creation> {
+  const out = new Map<string, Creation>();
+  for (let i = 0; i < fileIds.length; i += 500) {
+    const chunk = [...new Set(fileIds.slice(i, i + 500))];
+    if (!chunk.length) continue;
+    const rows = db.select().from(creations).where(and(
+      eq(creations.personId, personId),
+      sql`EXISTS (SELECT 1 FROM json_each(${creations.fileIds}) WHERE value IN (${sql.join(chunk.map((id) => sql`${id}`), sql`, `)}))`,
+    )).all();
+    for (const row of rows) {
+      const body = JSON.parse(row.body) as Creation;
+      for (const fileId of body.file_ids) if (chunk.includes(fileId) && !out.has(fileId)) out.set(fileId, body);
+    }
+  }
+  return out;
+}
+
 /** Read the review mark without exposing or parsing the rest of a creation record. */
 export function reviewOfFile(personId: string, fileId: string): Creation["review"] | null {
   const review = rowOfFile(personId, fileId)?.review;
