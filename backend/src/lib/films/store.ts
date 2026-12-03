@@ -39,3 +39,7 @@ export function listFilmRunsInStates(states: FilmRunState[]): FilmRun[] { return
 export function failInterruptedFilmRuns(): void { db.update(filmRuns).set({ state:"failed", errorLine:"The hub restarted while this film was being made. Press Resume to continue.", updatedAt:new Date().toISOString() }).where(inArray(filmRuns.state,["planning","running"])).run(); }
 /** LONGFORM-03: the film runs of one long-form production, oldest first. */
 export function listFilmRunsByParent(actor: PersonRow, parentId: string): FilmRun[] { return db.select().from(filmRuns).where(and(eq(filmRuns.parentId, parentId), eq(filmRuns.personId, actor.id))).all().map(decode); }
+/** LONGFORM-04: the newest unfinished part for this parent production and exact planned idea. */
+export function findResumableFilmRun(actor: PersonRow, parentId: string, idea: string): FilmRun | null {
+  return listFilmRunsByParent(actor, parentId).filter((run) => run.idea === idea && run.state !== "done").sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null;
+}

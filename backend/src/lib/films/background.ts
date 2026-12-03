@@ -12,7 +12,7 @@ import { getVideoJobFor, cancelVideoJob } from "@/lib/videos/jobs";
 import { filmRunJobs } from "./progressStore";
 import { cancelMusicJob, getMusicJobFor } from "@/lib/music/jobs";
 import { cancelOrDelete } from "@/lib/pictures/stack";
-import { createFilmRun, failInterruptedFilmRuns, getFilmRun, listFilmRunsInStates, updateFilmRun, type FilmRun } from "./store";
+import { createFilmRun, failInterruptedFilmRuns, findResumableFilmRun, getFilmRun, listFilmRunsInStates, updateFilmRun, type FilmRun } from "./store";
 
 const active = new Map<string, AbortController>();
 type EngineFactory = typeof realFilmEngines;
@@ -88,9 +88,14 @@ function launch(actor: PersonRow, run: FilmRun, mode: "plan" | "run" | "redo" | 
 export function startPlannedFilm(input: {actor:PersonRow;idea:string;plan:FilmPlan;parentId:string;sceneKey:string}): {id:string;done:Promise<FilmRun|null>} | {line:string} {
   const {actor}=input;
   if(!allowed(actor)) return {line:"Making a film is for adults on their own written screen."};
-  const run=createFilmRun(actor,{idea:input.idea,goAhead:true,parentId:input.parentId,sceneKey:input.sceneKey});
-  const production=createMediaProduction(actor,{title:input.plan.title,summary:input.plan.summary},"film");
-  updateFilmRun(actor,run.id,{plan:input.plan,production_id:production.id,total_steps:total(input.plan),stage:"Plan",done_steps:1});
+  let run=findResumableFilmRun(actor,input.parentId,input.idea);
+  if(run && (run.state==="planning" || run.state==="running")) return {line:"This part of the production is already being made. Wait for it to finish, then press Resume."};
+  if(!run) run=createFilmRun(actor,{idea:input.idea,goAhead:true,parentId:input.parentId,sceneKey:input.sceneKey});
+  if(!run.plan || !run.production_id) {
+    const production=createMediaProduction(actor,{title:input.plan.title,summary:input.plan.summary},"film");
+    updateFilmRun(actor,run.id,{plan:input.plan,production_id:production.id,total_steps:total(input.plan),stage:"Plan",done_steps:1});
+  }
+  updateFilmRun(actor,run.id,{state:"running",error_line:null,note:null});
   const done=launch(actor,getFilmRun(actor,run.id)!,"run").then(()=>getFilmRun(actor,run.id));
   return {id:run.id,done};
 }
