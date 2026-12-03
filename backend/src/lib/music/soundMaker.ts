@@ -8,6 +8,7 @@ import { musicEngineStatus, musicStatusReady, soundEngineStatus, soundStatusRead
 import { plainMusicFailure, startMusicJob } from "./jobs";
 import { StackMusicError, musicBody } from "./stack";
 import type { MusicRequest } from "./types";
+import { expandSoundPrompt, type SoundPromptResult } from "./soundPrompt";
 
 export const MAKE_SOUND_TOOL_ID = "make_sound";
 export const makeSoundArgs = z.object({
@@ -19,12 +20,13 @@ export const makeSoundArgs = z.object({
 });
 
 type SfxLimits = { min_seconds: number; max_seconds: number };
-async function startSfx(input: MusicToolInput, data: z.infer<typeof makeSoundArgs>, limits: SfxLimits): Promise<ToolExecutionOutcome> {
+const askedOf = (expansion: SoundPromptResult) => (expansion.expanded ? { asked: expansion.asked } : {});
+async function startSfx(input: MusicToolInput, data: z.infer<typeof makeSoundArgs>, limits: SfxLimits & { max_prompt_chars?: number }, expansion: SoundPromptResult): Promise<ToolExecutionOutcome> {
   const { state, args, callId } = input;
-  const seconds = Math.min(limits.max_seconds, Math.max(limits.min_seconds, data.seconds ?? 5));
+  const seconds = Math.min(limits.max_seconds, Math.max(limits.min_seconds, data.seconds ?? expansion.seconds));
   const takes = data.takes ?? 1;
-  const request: MusicRequest = { description: data.description, instrumental: true, lyrics: "[Instrumental]", seconds, quality: "quick",
-    sound: { loop: data.loop ?? false, surprise: data.stick_to_words === false, engine: "sfx" } };
+  const request: MusicRequest = { description: expansion.prompt, instrumental: true, lyrics: "[Instrumental]", seconds, quality: "quick",
+    sound: { loop: data.loop ?? false, surprise: data.stick_to_words === false, engine: "sfx", ...askedOf(expansion) } };
   if (takes > 1) request.sound!.takes = { group: `snd-${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`, index: 0, total: takes };
   const body = musicBody(request, "text2music"); body.quality = "quick";
   try {
@@ -54,14 +56,16 @@ export async function runMakeSound(input: MusicToolInput): Promise<ToolExecution
   const engine = await musicEngineStatus();
   const aceReady = musicStatusReady(engine);
   if (!sfxReady && !aceReady) return failed("no_engine", "unavailable");
-  const useSfx = sfxReady && (!aceReady || (parsed.data.seconds ?? 5) <= sfxStatus!.limits.max_seconds);
-  if (useSfx) return startSfx(input, parsed.data, sfxStatus!.limits);
+  // SOUND-PROMPT-01: a thin request is expanded before it reaches either engine; the length defaults follow the kind of sound.
+  const expansion = await expandSoundPrompt(parsed.data.description, { maxChars: sfxStatus?.limits.max_prompt_chars ?? 600, seconds: parsed.data.seconds, loop: parsed.data.loop });
+  const useSfx = sfxReady && (!aceReady || (parsed.data.seconds ?? expansion.seconds) <= sfxStatus!.limits.max_seconds);
+  if (useSfx) return startSfx(input, parsed.data, sfxStatus!.limits, expansion);
   const minimum = engine!.limits.min_seconds;
   const asked = parsed.data.seconds;
-  const seconds = Math.min(60, engine!.limits.max_seconds, Math.max(minimum, asked ?? 10));
-  const description = `sound effect, no melody, no singing: ${parsed.data.description}${parsed.data.loop ? ", seamless loop" : ""}`;
+  const seconds = Math.min(60, engine!.limits.max_seconds, Math.max(minimum, asked ?? expansion.seconds));
+  const description = `sound effect, no melody, no singing: ${expansion.prompt}${parsed.data.loop ? (expansion.expanded ? " Seamless loop." : ", seamless loop") : ""}`;
   const request: MusicRequest = { description, instrumental: true, lyrics: "[Instrumental]", seconds, quality: "quick",
-    sound: { loop: parsed.data.loop ?? false, surprise: parsed.data.stick_to_words === false } };
+    sound: { loop: parsed.data.loop ?? false, surprise: parsed.data.stick_to_words === false, ...askedOf(expansion) } };
   if (asked !== undefined && asked < minimum) request.sound!.trimTo = asked;
   const takes = parsed.data.takes ?? 1;
   if (takes > 1) request.sound!.takes = { group: `snd-${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`, index: 0, total: takes };

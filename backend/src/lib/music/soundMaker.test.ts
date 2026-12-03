@@ -43,7 +43,9 @@ describe("make_sound", () => {
     const jobId = musicForOutcomes([out])!.id;
     const job = getMusicJobFor(people.owner, jobId)!;
     expect(job.request).toMatchObject({ instrumental: true, lyrics: "[Instrumental]", seconds: 10, quality: "quick", sound: { loop: true, surprise: true } });
-    expect(job.request.description).toBe("sound effect, no melody, no singing: rain on a window, seamless loop");
+    expect(job.request.description).toStartWith("sound effect, no melody, no singing: steady rain falling, ");
+    expect(job.request.description).toEndWith("No music, no voice. Seamless loop.");
+    expect(job.request.sound?.asked).toBe("rain on a window");
     expect(out.result?.reply?.text).toStartWith("I've started your sound. It will show below when it's finished.");
     expect(out.result?.reply?.text).not.toContain("your song");
     expect(out.result?.reply?.text).toContain("minimum length");
@@ -250,7 +252,11 @@ describe("the sound-effects model (MP-07)", () => {
     expect(job.request.sound).toMatchObject({ engine: "sfx", loop: false });
     expect(job.request.sound?.trimTo).toBeUndefined();
     await waitForMusic(() => getMusicJobFor(people.owner, id)?.state === "done");
-    expect(fake.sound.submitted).toEqual([{ prompt: "a heavy wooden door slamming shut", seconds: 3, timeout_ms: 1 }]);
+    expect(fake.sound.submitted).toHaveLength(1);
+    expect(fake.sound.submitted[0]).toMatchObject({ seconds: 3, timeout_ms: 1 });
+    expect(fake.sound.submitted[0]!.prompt).toStartWith("one door slam, ");
+    expect(fake.sound.submitted[0]!.prompt).toEndWith("No music, no voice.");
+    expect(job.request.sound?.asked).toBe("a heavy wooden door slamming shut");
     expect(fake.submitted).toHaveLength(0);
     expect(fake.sound.deleted).toContain("sjob-1");
     const done = getMusicJobFor(people.owner, id)!;
@@ -259,6 +265,29 @@ describe("the sound-effects model (MP-07)", () => {
     expect(generationOf(file?.provenance ?? null)).toMatchObject({ kind: "sound", task: "sfx", model: { id: "stable-audio-3-small-sfx", licence: "Stability AI Community Licence; Gemma Terms of Use" }, commercial_use: "personal_only" });
     expect(file?.provenance).not.toContain("door slamming");
     expect(done.coverJobId).toBeNull(); expect(fake.align.submitted).toHaveLength(0);
+  });
+  test("a detailed description goes to the engine unchanged and carries no asked text", async () => {
+    useSfx();
+    const text = "a heavy wooden door slamming shut in a stone hallway with a long echo";
+    const out = await input(people.owner, { description: text, seconds: 3 });
+    const job = getMusicJobFor(people.owner, musicForOutcomes([out])!.id)!;
+    expect(job.request.description).toBe(text);
+    expect(job.request.sound?.asked).toBeUndefined();
+  });
+  test("with no seconds the kind of sound sets the length, and a loop gets 15 s", async () => {
+    useSfx();
+    const bark = await input(people.owner, { description: "dog barking" });
+    expect(getMusicJobFor(people.owner, musicForOutcomes([bark])!.id)!.request.seconds).toBe(4);
+    await waitForMusic(() => getMusicJobFor(people.owner, musicForOutcomes([bark])!.id)?.state === "done");
+    const looped = await input(people.owner, { description: "rain", loop: true });
+    expect(getMusicJobFor(people.owner, musicForOutcomes([looped])!.id)!.request.seconds).toBe(15);
+  });
+  test("the Stack's prompt limit caps the expanded prompt", async () => {
+    useSfx({ limits: { ...readySoundStatusForTests().limits, max_prompt_chars: 40 } });
+    const out = await input(people.owner, { description: "dog barking" });
+    const job = getMusicJobFor(people.owner, musicForOutcomes([out])!.id)!;
+    expect(job.request.description.length).toBeLessThanOrEqual(40);
+    expect(job.request.description).toEndWith("No music, no voice.");
   });
   test("a long sound goes to ACE-Step when it is ready, and is cut to 47 s when it is not", async () => {
     useSfx();

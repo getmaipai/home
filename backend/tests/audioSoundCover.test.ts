@@ -43,7 +43,7 @@ describe("a made sound effect", () => {
     await waitForMusic(() => getMusicJobFor(actor, id)?.state === "done");
     await until(() => Boolean(getMusicJobFor(actor, id)?.coverFileId));
     expect(pictures.submitted).toHaveLength(1);
-    expect(String(pictures.submitted[0]!.prompt)).toContain("rain on a window");
+    expect(String(pictures.submitted[0]!.prompt)).toContain("steady rain falling");
     expect(String(pictures.submitted[0]!.prompt)).toContain("sound effect");
   });
 });
