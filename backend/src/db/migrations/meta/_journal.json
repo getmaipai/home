@@ -1555,6 +1555,13 @@
       "when": 1796284261748,
       "tag": "0222_music_job_source_strip",
       "breakpoints": true
+    },
+    {
+      "idx": 223,
+      "version": "6",
+      "when": 1796286083453,
+      "tag": "0223_chunky_gideon",
+      "breakpoints": true
     }
   ]
 }
