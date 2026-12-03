@@ -15,8 +15,8 @@ import { cancelOrDelete } from "@/lib/pictures/stack";
 import { createFilmRun, failInterruptedFilmRuns, getFilmRun, listFilmRunsInStates, updateFilmRun, type FilmRun } from "./store";
 
 const active = new Map<string, AbortController>();
-/** FILM-ANIMATIC-01: runs that stop once their stills are made (kept in memory; a restart just means the person presses Resume). */
-const previewFirst = new Set<string>();
+/** MP-06: a song the person chose as the film's music (file id), by run; it becomes the production's first music line so the film does not make its own. */
+const ownMusic=new Map<string,string>();
 type EngineFactory = typeof realFilmEngines;
 let engineFactory: EngineFactory = realFilmEngines;
 export function __setFilmEnginesForTests(factory: EngineFactory | null): void { engineFactory = factory ?? realFilmEngines; }
@@ -29,8 +29,6 @@ function onProgress(actor: PersonRow, id: string) { return (p: {stage:FilmStage;
   const cast=row.plan?.cast.length ?? 0, shots=row.plan?.shots.length ?? 0, clipSteps=shots*(row.faceless?2:1); const stage=stageName[p.stage]; const prior={Cast:0,Stills:cast,Clips:cast+shots,Music:cast+shots+clipSteps,Assemble:cast+shots+clipSteps+1} as Record<string,number>;
   updateFilmRun(actor,id,{stage,done_steps:Math.min(row.total_steps,prior[stage ?? ""] ?? 0)+p.done,total_steps:row.total_steps});
 }; }
-/** MP-06: a song the person chose as the film's music (file id), by run; it becomes the production's first music line so the film does not make its own. */
-const ownMusic=new Map<string,string>();
 function launch(actor: PersonRow, run: FilmRun, mode: "plan" | "run" | "redo" | "music" | "stills", shotId?: string, planInput?: PlanFilmInput, castSubjectIds?: string[]): Promise<void> {
   const controller=new AbortController(); active.set(run.id,controller);
   return (async()=>{
@@ -55,10 +53,10 @@ function launch(actor: PersonRow, run: FilmRun, mode: "plan" | "run" | "redo" | 
       updateFilmRun(actor,run.id,{state:"running",error_line:null});
       const engines=engineFactory({actor,signal:controller.signal,productionId:current.production_id,faceless:current.faceless}); engines.onProgress=onProgress(actor,run.id); engines.say=(line)=>{ updateFilmRun(actor,run.id,{note:line}); };
       const input={actor,productionId:current.production_id,plan,faceless:current.faceless,engines,signal:controller.signal};
-      if((mode==="plan" || mode==="stills") && previewFirst.delete(run.id)) {
+      if((mode==="plan" || mode==="stills") && current.stills_first) {
         await runFilm({...input,stopAfterStills:true});
         if(controller.signal.aborted) return;
-        updateFilmRun(actor,run.id,{state:"waiting_for_go",stage:"Stills",error_line:null,note:"The pictures are ready. Play the animatic, then press Go to make the clips."});
+        updateFilmRun(actor,run.id,{state:"waiting_for_go",stage:"Stills",error_line:null,note:"The pictures are ready. Play the animatic, then press Go to make the clips.",stills_first:false});
         return;
       }
       if(mode==="redo" && shotId) await redoFilmShot({...input,shotId});
@@ -78,7 +76,7 @@ function launch(actor: PersonRow, run: FilmRun, mode: "plan" | "run" | "redo" | 
       const prod=(await import("@/lib/mediaProductions")).getMediaProduction(actor,latest.production_id!);
       const fileId=prod?.finished_cut_file_ids.at(-1) ?? null;
       if(!fileId) throw new Error("The finished film is unavailable. Press Resume to try again.");
-      updateFilmRun(actor,run.id,{state:"done",stage:"Assemble",done_steps:latest.total_steps,film_file_id:fileId,note:engines.note ?? null,error_line:null});
+      updateFilmRun(actor,run.id,{state:"done",stage:"Assemble",done_steps:latest.total_steps,film_file_id:fileId,note:engines.note ?? null,error_line:null,stills_first:false});
       // CREATOR-02: the record of how this film was made (its plan, its cast, the clips it was cut from); the cut may already hold the record of the edit job that assembled it, which becomes the film.
       if(prod) safely(()=>recordFilmCreation(actor,{cutFileId:fileId,productionId:prod.id,runId:run.id,plan:{shots:plan.shots as unknown as Array<Record<string,unknown>>,title:plan.title},castSubjects:prod.cast.map(m=>({subject_id:m.subject_id,role:m.role})),clipFileIds:prod.episodes.flatMap(e=>e.scenes.flatMap(sc=>sc.shots)).map(s=>s.clip_file_id).filter((id):id is string=>!!id),faceless:current.faceless}));
     } catch(error) {
@@ -103,8 +101,7 @@ export function startFilm(input: {actor:PersonRow;idea:string;shots?:number;seco
   const {actor}=input;
   if(!allowed(actor)) return {line:"Making a film is for adults on their own written screen."};
   if(listFilmRunsInStates(["planning","running"]).some((r)=>r.person_id===actor.id)) return {line:"A film is already running. Wait for it to finish or cancel it first."};
-  const run=createFilmRun(actor,{idea:input.idea,goAhead:input.goAhead,faceless:input.faceless});
-  if(input.stillsFirst) previewFirst.add(run.id);
+  const run=createFilmRun(actor,{idea:input.idea,goAhead:input.goAhead,faceless:input.faceless,stillsFirst:input.stillsFirst});
   if(input.musicFileId) ownMusic.set(run.id,input.musicFileId);
   launch(actor,run,"plan",undefined,{idea:input.idea,shots:input.shots,targetSeconds:input.seconds,look:input.look,castHints:input.castHints,faceless:input.faceless,arc:input.arc,template:input.template},input.castSubjectIds); return {id:run.id};
 }
@@ -114,7 +111,7 @@ function anotherActiveRun(actor:PersonRow,id:string): boolean { return listFilmR
 export function goFilm(actor:PersonRow,id:string): FilmRun | {line:string} | null {
   const run=ownedAdult(actor,id); if(!run)return null;
   if(run.state!=="waiting_for_go")return {line:"This film is not waiting for approval."};
-  updateFilmRun(actor,id,{go_ahead:true,state:"running"}); launch(actor,getFilmRun(actor,id)!,previewFirst.has(id)?"stills":"run"); return getFilmRun(actor,id);
+  updateFilmRun(actor,id,{go_ahead:true,state:"running"}); launch(actor,getFilmRun(actor,id)!,run.stills_first?"stills":"run"); return getFilmRun(actor,id);
 }
 export function cancelFilm(actor:PersonRow,id:string): FilmRun | null {
   const run=ownedAdult(actor,id); if(!run)return null;
@@ -158,7 +155,7 @@ export function resumeFilmRun(actor:PersonRow,id:string): FilmRun | {line:string
   if(!["failed","cancelled"].includes(run.state))return {line:"This film cannot be resumed right now."};
   if(anotherActiveRun(actor,id)) return {line:"A film is already running. Wait for it to finish or cancel it first."};
   if(!run.plan || !run.production_id) { updateFilmRun(actor,id,{state:"planning",error_line:null}); launch(actor,getFilmRun(actor,id)!,"plan"); return getFilmRun(actor,id); }
-  updateFilmRun(actor,id,{state:"running"}); launch(actor,getFilmRun(actor,id)!,"run"); return getFilmRun(actor,id);
+  updateFilmRun(actor,id,{state:"running"}); launch(actor,getFilmRun(actor,id)!,run.stills_first?"stills":"run"); return getFilmRun(actor,id);
 }
 export function redoFilmRunShot(actor:PersonRow,id:string,shotId:string): FilmRun | {line:string} | null { const run=ownedAdult(actor,id); if(!run)return null; if(anotherActiveRun(actor,id))return {line:"A film is already running. Wait for it to finish or cancel it first."}; if(!run.plan||!run.production_id||run.state!=="done")return {line:"Finish the film before redoing a shot."}; if(!run.plan.shots.some(s=>s.id===shotId))return {line:"That shot is not in the film plan."}; updateFilmRun(actor,id,{state:"running",plan:{...run.plan,shots:run.plan.shots.map(s=>{if(s.id!==shotId)return s; const {kept:_kept,...rest}=s as typeof s&{kept?:boolean}; return {...rest,redos:((s as {redos?:number}).redos??0)+1};})}}); launch(actor,getFilmRun(actor,id)!,"redo",shotId); return getFilmRun(actor,id); }
 export function changeFilmRunMusic(actor:PersonRow,id:string): FilmRun | {line:string} | null { const run=ownedAdult(actor,id); if(!run)return null; if(anotherActiveRun(actor,id))return {line:"A film is already running. Wait for it to finish or cancel it first."}; if(!run.plan||!run.production_id||run.state!=="done")return {line:"Finish the film before changing its music."}; updateFilmRun(actor,id,{state:"running"}); launch(actor,getFilmRun(actor,id)!,"music"); return getFilmRun(actor,id); }
@@ -183,7 +180,7 @@ export function draftFilmRun(actor:PersonRow,id:string): FilmRun | {line:string}
   const run=ownedAdult(actor,id); if(!run)return null;
   if(run.state!=="waiting_for_go"||!run.plan||!run.production_id)return {line:"Plan the film first, then draft it."};
   if(anotherActiveRun(actor,id))return {line:BUSY_LINE};
-  previewFirst.add(id); updateFilmRun(actor,id,{go_ahead:true,state:"running",note:null,error_line:null}); launch(actor,getFilmRun(actor,id)!,"stills"); return getFilmRun(actor,id);
+  updateFilmRun(actor,id,{go_ahead:true,state:"running",note:null,error_line:null,stills_first:true}); launch(actor,getFilmRun(actor,id)!,"stills"); return getFilmRun(actor,id);
 }
 /** "Make this shot again" on a draft: its picture alone is made again; the other pictures stay. */
 export function redoDraftShot(actor:PersonRow,id:string,shotId:string): FilmRun | {line:string} | null {
@@ -191,9 +188,9 @@ export function redoDraftShot(actor:PersonRow,id:string,shotId:string): FilmRun 
   if(run.state!=="waiting_for_go"||!run.plan||!run.production_id)return {line:"Plan the film first, then draft it."};
   if(!run.plan.shots.some(s=>s.id===shotId))return {line:"That shot is not in the film plan."};
   if(anotherActiveRun(actor,id))return {line:BUSY_LINE};
-  clearShotArtifacts(actor.id,run.production_id,shotId); previewFirst.add(id); // FILM-REDO-01: a redo is a new picture (the attempt count changes the seed) and the old Kept mark no longer describes it.
+  clearShotArtifacts(actor.id,run.production_id,shotId); // FILM-REDO-01: a redo is a new picture (the attempt count changes the seed) and the old Kept mark no longer describes it.
   const shots=run.plan.shots.map(s=>{if(s.id!==shotId)return s; const {kept:_kept,...rest}=s as typeof s&{kept?:boolean}; return {...rest,redos:((s as {redos?:number}).redos??0)+1};});
-  updateFilmRun(actor,id,{plan:{...run.plan,shots},go_ahead:true,state:"running",note:null,error_line:null}); launch(actor,getFilmRun(actor,id)!,"stills"); return getFilmRun(actor,id);
+  updateFilmRun(actor,id,{plan:{...run.plan,shots},go_ahead:true,state:"running",note:null,error_line:null,stills_first:true}); launch(actor,getFilmRun(actor,id)!,"stills"); return getFilmRun(actor,id);
 }
 /** Keep or skip one drafted shot (the mark rides in the stored plan; a skipped shot is left out when the film is finished). */
 export function reviewFilmShot(actor:PersonRow,id:string,shotId:string,keep:boolean): FilmRun | {line:string} | null {
