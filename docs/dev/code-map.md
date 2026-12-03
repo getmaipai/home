@@ -879,7 +879,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/log.ts` | appendLogLine, installConsoleFileMirror, installFatalErrorHandlers |
 | `backend/src/lib/longform/characters.ts` | MAX_CHARACTER_PICTURES, prepareCharacters, savedCharacters |
 | `backend/src/lib/longform/documents.ts` | DOCUMENT_KINDS, MAX_DOCUMENT_CHARS, saveDocument, getDocument, listDocuments, approveDocument |
-| `backend/src/lib/longform/runner.ts` | isProducing, stopProducing, renderScene, produce, progressOf |
+| `backend/src/lib/longform/runner.ts` | isProducing, stopProducing, planFor, renderScene, produce, progressOf |
 | `backend/src/lib/longform/scripts.ts` | scriptSchema, SHOT_MIN_SECONDS, buildShotList, writeScene |
 | `backend/src/lib/longform/stages.ts` | treatmentSchema, bibleSchema, outlineSchema, __setStageCompleterForTests, spoiledReply, askStage |
 | `backend/src/lib/longform/structure.ts` | SCENE_TARGET_SECONDS, SCENE_MIN_SECONDS, SCENE_MAX_SECONDS, AVG_SHOT_SECONDS, MAX_SHOTS_PER_RUN, MIN_PRODUCTION_SECONDS |
