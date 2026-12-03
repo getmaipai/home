@@ -19,7 +19,7 @@ import { allowedQuality, jobTier, maxOffered, tierArgument } from "@/lib/tiers";
 import { chooseQuality, detailedReady, isPictureQuality, plainPrompt, REMOVED_MODEL_LINE } from "@/lib/pictures/quality";
 import { StackPicturesError } from "@/lib/pictures/stack";
 import { laneOfPerson } from "@/lib/pictures/laneGate";
-import { CHILD_LIMIT_LINE, CHILD_NEGATIVE_PROMPT, forceCartoon, kidsDailyPictures, laneOf, picturesMadeToday, releaseKid, reserveKid } from "@/lib/pictures/lane";
+import { CHILD_LIMIT_LINE, CHILD_NEGATIVE_PROMPT, attachKid, forceCartoon, kidsDailyPictures, laneOf, picturesMadeToday, releaseKid, reserveKid } from "@/lib/pictures/lane";
 import { getLive, liveCardFields } from "@/lib/genLive";
 import type { PersonRow } from "@/types";
 import { JOB_QUEUE_COPY, jobQueueCopy, plainStageLabel } from "@/lib/jobQueueCopy";
@@ -106,7 +106,6 @@ export function phaseLabel(job: PictureJob, audience: "adult" | "child" = "adult
   if (job.phase === "enlarging") return "Making the picture bigger";
   if (job.phase === SPELLING_PHASE) return SPELLING_PHASE;
   if (job.phase === "removing background") return "Removing the background";
-  if (job.phase === "starting") return "Getting ready";
   if (job.kind === "edit") return "Changing the picture";
   return "Drawing";
 }
@@ -271,7 +270,7 @@ picturesRoutes.openapi(variationRoute, async (c) => {
       tier: jobTier("pictures", tierArgument({ person: actor, category: "pictures", arg: asked.tier, band: routeAudience(actor).band }).tier, choice.quality),
       body: { prompt: kid ? forceCartoon(prompt) : prompt, size: source.request.size, n: 1, audience: lane === "adult" && adultStylesAllowed() ? "adult" : "all-ages", ...(kid ? { negative_prompt: CHILD_NEGATIVE_PROMPT } : {}), ...(loras.length ? { loras } : {}) }, sourceFileId: source.files[0]?.id ?? null,
     });
-    void job;
+    attachKid(slot, job.id);
     return c.json(cardView(actor, source, true, detailedReady(await pictureEngineStatus())), 200);
   } catch (error) {
     releaseKid(slot);
