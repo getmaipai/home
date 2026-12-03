@@ -919,6 +919,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/brief/parse.ts` | EDIT_TARGETS, extractQuotes, detectLanguage, parseWords |
 | `backend/src/lib/media/brief/schema.ts` | BRIEF_VERSION, BRIEF_SURFACES, FIELD_SOURCES, BriefLane, Pace, Field |
 | `backend/src/lib/media/brief/thinness.ts` | ASPECTS, scoreThinness |
+| `backend/src/lib/media/brief/verify.ts` | verifyBrief, retryNote, isIdempotent |
 | `backend/src/lib/media/collections.ts` | SINGLETON_KINDS, MADE_KINDS, ensureStandingCollections, listCollections, resolveCollection, createFilterCollection |
 | `backend/src/lib/media/detailAuto.ts` | MAX_AUTO_DETAILS, inferScene, autoDetails |
 | `backend/src/lib/media/duplicates.ts` | findDuplicates |
@@ -1563,7 +1564,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/videos/playlistData.ts` | SUGGEST_MAX, SUGGEST_MIN_CHARS, videoSuggestions, channelStrip, withChannelAvatars, videoScopedData |
 | `backend/src/lib/videos/playlists.ts` | GONE, VIDEO_GONE, ownVideoPlaylists, memberVideoPlaylists, videoPlaylistFor, resolveEntries |
 | `backend/src/lib/videos/policy.ts` | VIDEO_ENABLED_KEY, VIDEO_END_ANCHOR_KEY, endAnchorEnabled, VIDEO_DENIAL_LINE, VIDEO_NOT_HERE_LINE, householdAllowsVideo |
-| `backend/src/lib/videos/promptCheck.ts` | checkVideoPrompt |
+| `backend/src/lib/videos/promptCheck.ts` | SPEECH_WORDS_PER_SECOND, FILLER, cameraMovesIn, checkVideoPrompt |
 | `backend/src/lib/videos/quality.ts` | QUICK_BASE, DETAILED_BASE, QUICK_MAX_SECONDS, DETAILED_MAX_SECONDS, LTX25_MODEL, LTX25_MAX_MODEL |
 | `backend/src/lib/videos/ready.ts` | WAN_VIDEO_PART_ID, LTX_VIDEO_PART_ID, ADULT_VIDEO_LICENCE_LINE, ADULT_VIDEO_INSTALL_LINE, __setVideoStatusForTests, __setVideoStatusReaderForTests |
 | `backend/src/lib/videos/recipes.ts` | VIDEO_RECIPES, videoRecipeFor, withVideoRecipe, VIDEO_STARTERS, VIDEO_LOOKS, videoLookFor |
