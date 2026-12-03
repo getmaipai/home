@@ -382,6 +382,25 @@ export function getVideoJobFor(actor: PersonRow, id: string): VideoJob | null {
   return row && row.personId === actor.id ? fromRow(row) : null;
 }
 
+/** Read a set of jobs with one stored-row query per 500 ids, preserving the caller's order. */
+export function getVideoJobsFor(actor: PersonRow, ids: readonly string[]): VideoJob[] {
+  const found = new Map<string, VideoJob>();
+  const storedIds: string[] = [];
+  for (const id of ids) {
+    const live = memory.get(id) ?? liveJobs.get(id);
+    if (live) { if (live.personId === actor.id) found.set(id, live); }
+    else storedIds.push(id);
+  }
+  for (let i = 0; i < storedIds.length; i += 500) {
+    const chunk = storedIds.slice(i, i + 500);
+    if (!chunk.length) continue;
+    for (const row of db.select().from(videoJobs).where(inArray(videoJobs.id, chunk)).all()) {
+      if (row.personId === actor.id) found.set(row.id, fromRow(row));
+    }
+  }
+  return ids.flatMap((id) => { const job = found.get(id); return job ? [job] : []; });
+}
+
 /** VIDEO-CHAT-01: the finished clips of one person, newest first: this conversation's when given (a temporary chat keeps its own in memory), else every clip the person made (the Videos pane). */
 export function doneVideoJobsFor(actor: PersonRow, conversationId: string | null, temporary: boolean): VideoJob[] {
   const jobs = new Map<string, VideoJob>();

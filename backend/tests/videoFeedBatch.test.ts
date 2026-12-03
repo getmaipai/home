@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { db, sqlite } from "@/db";
 import { attachments, contentRatings, creations, people, videoFavorites, videoJobs } from "@/db/schema";
 import { feedRowOf, feedRows } from "@/lib/videos/feed";
-import { getVideoJobFor } from "@/lib/videos/jobs";
+import { getVideoJobFor, getVideoJobsFor, __setVideoJobForTests, type VideoJob } from "@/lib/videos/jobs";
 import { updateCreationReview } from "@/lib/creations/store";
 import { recordClipCreation } from "@/lib/creations/writers";
 import { putStamp } from "@/lib/filter/stamps";
@@ -82,12 +82,14 @@ describe("video feed batching", () => {
 
   test("query count does not grow with the number of returned rows", async () => {
     const actors = await setup();
-    const count = (extra: number) => {
+    const add = (extra: number) => {
       for (let i = 0; i < extra; i++) {
         const id = `file-bulk${String(i).padStart(6, "0")}`;
         db.insert(attachments).values({ id, ownerPersonId: actors.owner.id, conversationId: null, turnId: null, mediaType: "video/mp4", size: 1, sha256: id.padEnd(64, "0").slice(0, 64), storagePath: id, retention: "kept", provenance: "generated", origin: "sent", mediaSourceId: null, deletedAt: null, trashUntil: null, name: null, createdAt: at, hlc: "1:0:abcdef" }).run();
         db.insert(videoJobs).values({ id: `vjob-bulk${String(i).padStart(6, "0")}`, personId: actors.owner.id, conversationId: null, turnId: null, companionId: null, kind: "generate", state: "done", stackJob: null, percent: 100, phase: null, position: null, prompt: `Bulk ${i}`, request: JSON.stringify({ size: "640x360", seconds: 5, seed: null, loras: [], source_file_id: null, audience: "all-ages" }), error: null, files: JSON.stringify([{ id, poster_id: id, width: 640, height: 360, seconds: 5, seed: null, model: null, ms: null, bytes: 1 }]), createdAt: `2026-02-${String(Math.floor(i / 24) + 1).padStart(2, "0")}T${String(i % 24).padStart(2, "0")}:00:00.000Z`, updatedAt: at, hlc: "1:0:abcdef" }).run();
       }
+    };
+    const count = () => {
       const statements: string[] = [];
       const query = sqlite.query.bind(sqlite);
       const prepare = sqlite.prepare.bind(sqlite);
@@ -99,10 +101,31 @@ describe("video feed batching", () => {
       }
       return statements.length;
     };
-    const six = count(0);
-    const twentyFour = count(12);
-    // 3a batches liveness, creation and stamp reads; the lock check and adult mark stay per row (4 per row, was 6). 3b (jobs batch) tightens this to 1.
-    expect(twentyFour - six).toBeLessThanOrEqual(48);
+    add(12);
+    const six = count();
+    const twentyFour = count();
+    // All per-job reads are batched; the one incremental statement is the stored job rows query.
+    expect(twentyFour - six).toBeLessThanOrEqual(1);
+  });
+
+  test("getVideoJobsFor preserves order, skips other owners, and prefers live jobs", async () => {
+    const actors = await setup();
+    const ids = ["vjob-feed000002", "vjob-feed000003", "vjob-feed000001"];
+    const row = db.select().from(videoJobs).where(eq(videoJobs.id, ids[0]!)).get()!;
+    const live = { ...getVideoJobFor(actors.owner.row, ids[0]!)!, prompt: "Live copy" } as VideoJob;
+    __setVideoJobForTests(live);
+    try {
+      expect(getVideoJobsFor(actors.owner.row, ids)).toEqual([
+        live,
+        getVideoJobFor(actors.owner.row, ids[1]!)!,
+        getVideoJobFor(actors.owner.row, ids[2]!)!,
+      ]);
+      expect(getVideoJobsFor(actors.other.row, [ids[0]!])).toEqual([]);
+      expect(row.id).toBe(ids[0]!);
+    } finally {
+      const { __resetVideoJobsForTests } = await import("@/lib/videos/jobs");
+      __resetVideoJobsForTests();
+    }
   });
 
   test("feedRowOf without lookups still renders the same row as feedRows", async () => {

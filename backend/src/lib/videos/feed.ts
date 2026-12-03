@@ -4,15 +4,16 @@
 // progress lives on that job's card). A finished clip whose Library file is gone or in Trash is not a row, so a withheld clip never shows here.
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { attachments, videoJobs } from "@/db/schema";
+import { adultMarkLog, attachments, shares, videoJobs } from "@/db/schema";
 import { getLive, liveCardFields } from "@/lib/genLive";
 import { plainStageLabel } from "@/lib/jobQueueCopy";
-import { clipUrl, getVideoJobFor, posterUrl, type VideoJob } from "@/lib/videos/jobs";
+import { clipUrl, getVideoJobFor, getVideoJobsFor, posterUrl, type VideoJob } from "@/lib/videos/jobs";
 import { favoriteFileIds } from "@/lib/videos/favorites";
 import { phaseLabel } from "@/lib/videos/phaseLabel";
 import { videoLookFor, videoRecipeFor } from "@/lib/videos/recipes";
 import { videoJobLockItem, videoJobLockState, lockedJobView } from "@/lib/videos/lock";
-import { adultStateOf } from "@/lib/adultMarks";
+import { adultStateOf, type AdultStateView } from "@/lib/adultMarks";
+import { lockItemOfProvenance, lockState } from "@/lib/adultLock";
 import { creationOfFile, creationsOfFiles, type Creation } from "@/lib/creations/store";
 import { audienceBand } from "@/lib/audience";
 import { ceilingFor } from "@/lib/filter/ceiling";
@@ -52,22 +53,54 @@ interface FeedLookups {
   live: ReadonlyMap<string, boolean>;
   creations: ReadonlyMap<string, Creation>;
   stamps: ReadonlyMap<string, StoredStamp>;
+  locks: ReadonlyMap<string, ReturnType<typeof lockState>>;
+  adult: ReadonlyMap<string, AdultStateView | null>;
+  provenance: ReadonlyMap<string, { owner: string; provenance: string }>;
 }
 
 function lookupsFor(person: PersonRow, jobs: readonly VideoJob[]): FeedLookups {
   const fileIds = [...new Set(jobs.flatMap((job) => job.state === "done" && job.files[0] ? [job.files[0].id] : []))];
   const live = new Map<string, boolean>();
+  const locks = new Map<string, ReturnType<typeof lockState>>();
+  const adult = new Map<string, AdultStateView | null>();
+  const provenance = new Map<string, { owner: string; provenance: string }>();
   for (let i = 0; i < fileIds.length; i += 500) {
     const chunk = fileIds.slice(i, i + 500);
     if (!chunk.length) continue;
-    const rows = db.select({ id: attachments.id, deletedAt: attachments.deletedAt, owner: attachments.ownerPersonId })
+    const rows = db.select({ id: attachments.id, deletedAt: attachments.deletedAt, owner: attachments.ownerPersonId, provenance: attachments.provenance })
       .from(attachments).where(inArray(attachments.id, chunk)).all();
-    for (const row of rows) live.set(row.id, row.deletedAt === null && row.owner === person.id);
+    for (const row of rows) { live.set(row.id, row.deletedAt === null && row.owner === person.id); provenance.set(row.id, { owner: row.owner, provenance: row.provenance }); }
+  }
+  const items = new Map<string, { owner: string; madeAudience: "all-ages" | "adult-only"; lock: "on" | "off" }>();
+  for (const [id, row] of provenance) {
+    const item = lockItemOfProvenance(row.owner, row.provenance);
+    if (item) locks.set(id, lockState(item, person));
+    if (item?.madeAudience) items.set(id, { owner: row.owner, madeAudience: item.madeAudience, lock: item.lock });
+  }
+  const idsToMark = [...items.keys()];
+  const shared = new Set<string>();
+  for (let i = 0; i < idsToMark.length; i += 500) {
+    const chunk = idsToMark.slice(i, i + 500);
+    for (const row of db.select({ fileId: shares.fileId }).from(shares).where(inArray(shares.fileId, chunk)).all()) shared.add(row.fileId);
+  }
+  const histories = new Map<string, Array<{ action: "mark" | "clear"; via: string; at: string }>>();
+  for (let i = 0; i < idsToMark.length; i += 500) {
+    const chunk = idsToMark.slice(i, i + 500);
+    for (const row of db.select({ itemId: adultMarkLog.itemId, action: adultMarkLog.action, via: adultMarkLog.via, at: adultMarkLog.at }).from(adultMarkLog).where(inArray(adultMarkLog.itemId, chunk)).orderBy(desc(adultMarkLog.at)).all()) {
+      const list = histories.get(row.itemId) ?? [];
+      if (list.length < 20) list.push(row);
+      histories.set(row.itemId, list);
+    }
+  }
+  for (const [id, item] of items) {
+    if (audienceBand(person) !== "adult") { adult.set(id, null); continue; }
+    const adultOnly = item.madeAudience === "adult-only";
+    adult.set(id, { made_audience: item.madeAudience, lock: adultOnly ? item.lock : "off", can_clear: adultOnly && item.lock === "on", can_mark: (!adultOnly || item.lock === "off") && !shared.has(id), line: adultOnly ? (item.lock === "on" ? "Locked" : "Cleared") : null, history: adultOnly && item.owner === person.id ? (histories.get(id) ?? []) as AdultStateView["history"] : [] });
   }
   const creations = creationsOfFiles(person.id, fileIds);
   const ceiling = ceilingFor(audienceBand(person));
   const stamps = ceiling < 4 ? getStamps("creation", [...new Set([...creations.values()].map((creation) => creation.id))]) : new Map<string, StoredStamp>();
-  return { live, creations, stamps };
+  return { live, creations, stamps, locks, adult, provenance };
 }
 
 /** One job as a feed row, or null when it should not show (an edit, a chat clip, a finished clip whose file is gone). */
@@ -75,7 +108,7 @@ export function feedRowOf(person: PersonRow, job: VideoJob, favorites: ReadonlyS
   // A chat's clips are not on this page; a clip made by the Studio's Export (an edit with no chat behind it) is an entry like any other.
   if (job.personId !== person.id || job.conversationId !== null) return null;
   // ADULT-LOCK-02: a locked job is the lock tile, built from nothing of the job (no prompt, tags, poster, clip, seed, size, level or favorite).
-  if (videoJobLockState(person, job) !== "open") return lockedJobView(job);
+  if ((lookups ? (lookups.locks.get(job.files[0]?.id ?? "") ?? lockState(videoJobLockItem(job), person)) : videoJobLockState(person, job)) !== "open") return lockedJobView(job);
   const file = job.state === "done" ? job.files[0] : undefined;
   if (job.state === "done" && (!file || !(lookups ? lookups.live.get(file.id) === true : fileIsLive(person, file.id)))) return null;
   // FILTER-MEDIA-01 (C5, C9): a viewer below X sees a finished clip only when its creation's stored stamp is within the ceiling; no stamp is Unrated.
@@ -97,7 +130,7 @@ export function feedRowOf(person: PersonRow, job: VideoJob, favorites: ReadonlyS
   const checkNote = clipFindingLine(findings);
   const tags = [edited ? "Edited" : look?.label, edited ? undefined : camera?.label, edited ? undefined : LEVEL_LABEL[level], `${file?.seconds ?? job.request.seconds ?? 0} s`, file?.audio === true ? "With sound" : undefined, job.state === "done" && (job.request.madeSeconds ?? 0) >= 1 ? `Made in ${job.request.madeSeconds} s` : undefined, takes >= 2 ? `${takes} takes` : undefined, checkNote ?? undefined].filter((tag): tag is string => !!tag);
   const live = job.state === "running" ? liveCardFields(job.id, (version) => `/api/videos/jobs/${encodeURIComponent(job.id)}/preview?v=${version}`) : null;
-  const adult = file && !job.temporary ? adultStateOf(person, file.id) : null;
+  const adult = file && !job.temporary ? (lookups ? lookups.adult.get(file.id) ?? null : adultStateOf(person, file.id)) : null;
   const hidden = job.request.hidden === true;
   return {
     id: job.id,
@@ -133,14 +166,14 @@ export function feedRowOf(person: PersonRow, job: VideoJob, favorites: ReadonlyS
     height: file?.height ?? h ?? null,
     kind: "video",
     // ADULT-LOCK-05: an open adult-only clip (unlocked, or the creator cleared the lock) plays only in its own page's player.
-    ...(videoJobLockItem(job)?.madeAudience === "adult-only" ? { adult_only: true } : {}),
+    ...((lookups ? lockItemOfProvenance(lookups.provenance.get(file?.id ?? "")?.owner ?? "", lookups.provenance.get(file?.id ?? "")?.provenance ?? "") : videoJobLockItem(job))?.madeAudience === "adult-only" ? { adult_only: true } : {}),
   };
 }
 
 /** The person's Create jobs, newest first (jobs made on this page: no chat behind them). */
 function createJobsOf(person: PersonRow, limit: number): VideoJob[] {
   const ids = db.select({ id: videoJobs.id }).from(videoJobs).where(and(eq(videoJobs.personId, person.id), isNull(videoJobs.conversationId), inArray(videoJobs.kind, ["generate", "animate", "edit"]))).orderBy(desc(videoJobs.createdAt)).limit(limit).all();
-  return ids.flatMap(({ id }) => { const job = getVideoJobFor(person, id); return job ? [job] : []; });
+  return getVideoJobsFor(person, ids.map(({ id }) => id));
 }
 
 /** FEED-HIDE-01: the take count of each chain, keyed by the newest ready clip of the chain (jobs are newest first). A take's parent is the job named in `anotherOf` (Another take, Re-shoot, Next shot, an automatic retake); a chain is every ready, shown clip that reaches the same first clip. A chain of one has no entry. */
