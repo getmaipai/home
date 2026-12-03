@@ -309,6 +309,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/NotificationBell.tsx` | NOTIFICATION_RESULT_LINKS, notificationLine, POLL_MS, NOTIFICATIONS_QUERY_KEY, NOTIFICATIONS_HISTORY_QUERY_KEY, useNotificationsQuery |
 | `frontend/src/shell/RailProfile.tsx` | RailProfile |
 | `frontend/src/shell/Routes.tsx` | Routes |
+| `frontend/src/shell/ShellSkeleton.tsx` | ShellSkeleton |
 | `frontend/src/shell/StatusIndicator.tsx` | useStatusSummary, StatusIndicator |
 | `frontend/src/shell/ThemeToggle.tsx` | useIsDark, ThemeToggle |
 | `frontend/src/shell/UpdateOverlay.tsx` | parseUpdateStatus, UpdateOverlay |
@@ -373,6 +374,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/MediaSearchPage.tsx` | MediaSearchPage |
 | `frontend/src/shell/pages/MicTestPage.tsx` | MicTestPage |
 | `frontend/src/shell/pages/MusicComposer.tsx` | BRING_LINE, MusicComposer |
+| `frontend/src/shell/pages/MusicEngineCard.tsx` | MUSIC_POLL_MS, MUSIC_SLOW_START_MS, musicEngineStateOf, useMusicStatus, useMusicEngineCard |
 | `frontend/src/shell/pages/MusicLibrary.tsx` | useWide, MusicLibrary |
 | `frontend/src/shell/pages/MusicLikeThisPage.tsx` | BAND_PROMPT, SONG_PROMPT, likeThisMessage, MusicLikeThisPage |
 | `frontend/src/shell/pages/MusicRemix.tsx` | remixRequest, RemixSong |

@@ -128565,6 +128565,16 @@
                     "engine_ready": {
                       "type": "boolean"
                     },
+                    "engine_state": {
+                      "type": "string",
+                      "enum": [
+                        "ready",
+                        "starting",
+                        "not_installed",
+                        "unreachable"
+                      ],
+                      "description": "Why songs can or cannot be made: ready, the engine is loading (starting), no music model is installed (not_installed), or the engine does not answer (unreachable)."
+                    },
                     "sound_model": {
                       "type": "boolean",
                       "description": "The sound-effects model (Powered by Stability AI) is installed and ready, so sounds up to 47 seconds are made with it."
@@ -128609,6 +128619,7 @@
                   "required": [
                     "can_make",
                     "engine_ready",
+                    "engine_state",
                     "sound_model",
                     "can_make_sound",
                     "limits",
