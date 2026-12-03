@@ -50,6 +50,36 @@ describe("POST /api/music/identify", () => {
     expect(long.status).toBe(413);
     expect(lastIdentifyOutcome()).toMatchObject({ status: "failed", reason: "too_long", source: "person" });
   });
+  /** A body of 64 KB chunks that counts how many were pulled; it ends after `limit` chunks or when the reader cancels. */
+  function chunkedBody(limit: number) {
+    const state = { pulled: 0, cancelled: false };
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (state.pulled >= limit) { controller.close(); return; }
+        state.pulled += 1;
+        controller.enqueue(new Uint8Array(64 * 1024));
+      },
+      cancel() { state.cancelled = true; },
+    });
+    return { state, stream };
+  }
+  test("a chunked upload with no Content-Length is cut off at 2 MB with a plain 413", async () => {
+    const client = await owner();
+    const { state, stream } = chunkedBody(200);
+    const res = await client.postStream("/api/music/identify", stream, "application/octet-stream");
+    expect(res.status).toBe(413);
+    expect(((await res.json()) as { error: string }).error).toContain("20 seconds");
+    expect(state.pulled).toBeLessThan(200);
+  });
+  test("exactly MAX_CLIP_BYTES sent as chunks is not refused by the stream limit", async () => {
+    const client = await owner();
+    const { stream } = chunkedBody(MAX_CLIP_BYTES / (64 * 1024));
+    await withPath(true, async () => {
+      setHouseholdSettingValue("music.identify.online", "off");
+      const res = await client.postStream("/api/music/identify", stream, "application/octet-stream");
+      expect(res.status).not.toBe(413);
+    });
+  });
   test("no fpcalc on this computer: Shazam can still answer", async () => {
     const client = await owner();
     await withPath(false, async () => {

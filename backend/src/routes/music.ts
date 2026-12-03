@@ -18,6 +18,7 @@ import { dropMusicJob, memory, pruneMusicJobs } from "@/lib/music/store";
 // MUSIC-GEN-03: private chat cards and exports, every entrance behind the same age and surface gate.
 import { createRoute, z } from "@hono/zod-openapi";
 import { createMiddleware } from "hono/factory";
+import { bodyLimit } from "hono/body-limit";
 import { apiRouter, errorResponses, refuseWith } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { speakerAgeBand } from "@/lib/ageBand";
@@ -788,7 +789,7 @@ const identifyOutcomeSchema = z.object({
 const IDENTIFY_REFUSAL_LINE = `That clip is too long or too big. Send up to ${MAX_CLIP_SECONDS} seconds and ${MAX_CLIP_BYTES / 1024 / 1024} MB.`;
 const identifyRoute = createRoute({ method: "post", path: "/identify", tags: ["Music"], summary: "Name the song in a short clip",
   description: "Body: the clip bytes. Send `?kind=pcm16&rate=16000` for raw 16-bit mono PCM, otherwise any audio container ffmpeg reads. Up to 20 seconds and 2 MB. The clip is never stored; only its fingerprint can leave the home, and only when Name songs online allows it. Add `confirmed=1` after the person said yes to an Ask each time question.",
-  middleware: viewMiddleware,
+  middleware: [requireAuth, viewGate, bodyLimit({ maxSize: MAX_CLIP_BYTES, onError: (c) => c.json({ error: IDENTIFY_REFUSAL_LINE }, 413, NO_STORE) })] as const,
   request: { query: z.object({ kind: z.enum(["pcm16", "container"]).optional(), rate: z.coerce.number().int().min(4000).max(48000).optional(), confirmed: z.enum(["0", "1"]).optional(), request: z.string().optional() }),
     body: { required: true, content: { "application/octet-stream": { schema: z.string().openapi({ format: "binary" }) } } } },
   responses: { 200: { content: { "application/json": { schema: identifyOutcomeSchema } }, description: "A typed result: matched, no_match, needs_confirm, not_ready, failed or rate_limited." }, 413: { description: "The clip is over 20 seconds or 2 MB." }, ...errorResponses({ 400: "No clip or a bad query", 401: "Not signed in", 403: "Not available" }) } });

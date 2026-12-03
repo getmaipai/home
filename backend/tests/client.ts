@@ -80,6 +80,16 @@ export class TestClient {
     return res;
   }
 
+  // For a streamed body with no Content-Length (identifyRoute.test.ts): the request is chunked, so only a streaming limit can stop it.
+  async postStream(path: string, stream: ReadableStream<Uint8Array>, contentType: string): Promise<Response> {
+    const headers: Record<string, string> = { host: "localhost", "content-type": contentType };
+    if (this.cookie) headers["cookie"] = this.cookie;
+    const res = await app.request(path, { method: "POST", headers, body: stream, duplex: "half" } as RequestInit, { server: this.server });
+    const setCookie = res.headers.get("set-cookie");
+    if (setCookie) this.cookie = setCookie.split(";")[0]!;
+    return res;
+  }
+
   clearCookie(): void {
     this.cookie = null;
   }
