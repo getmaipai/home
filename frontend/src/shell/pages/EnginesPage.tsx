@@ -7,12 +7,6 @@ import { getIcon } from "@maipai/ui/src/icons";
 import { DataTable, type DataTableColumn } from "@maipai/ui/src/elements/data-table";
 import { Button } from "@maipai/ui/src/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@maipai/ui/src/ui/collapsible";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@maipai/ui/src/dashboard/components/ui/dropdown-menu";
 import { Card, CardContent, CardHeader, CardTitle } from "@maipai/ui/src/dashboard/components/ui/card";
 import { api, isOwnerOrAdminRole, type EnginesOverview, type StackRoleInfo, type StackEngineInfo, type Roster } from "@/lib/api";
 import { useDataTableControls } from "@/shell/pages/useDataTableControls";
@@ -23,7 +17,6 @@ import { errorLine } from "@/lib/hubReachability";
  * `GET /api/engines/health`, through the kit DataTable and its slots. */
 export const EnginesIcon = getIcon("cpu");
 const RolesIcon = getIcon("server");
-const MoreHorizontal = getIcon("more-horizontal");
 
 const roleStateLabel = (state: StackRoleInfo["state"]["state"]): string => ({
   notInstalled: i18n._({ id: "Not installed", message: "Not installed" }),
@@ -56,28 +49,24 @@ function toRoleRow(role: StackRoleInfo): RoleRow {
   };
 }
 
-interface EngineRow extends Record<string, unknown> {
-  engine: string;
-  version: string;
-  status: string;
-  name: string;
+type EngineWord = "running" | "stopped" | "notInstalled" | "needsRestart";
+/** The one word an engine card leads with, and the one next step it offers (none while it is running and current). */
+function engineWord(engine: StackEngineInfo): EngineWord {
+  if (!engine.installed) return "notInstalled";
+  if (engine.needsRestart) return "needsRestart";
+  return engine.running === null ? "stopped" : "running";
 }
-
-const ENGINE_COLUMNS = (): readonly DataTableColumn<EngineRow>[] => [
-  { id: "engine", header: i18n._({ id: "Engine", message: "Engine" }) },
-  { id: "version", header: i18n._({ id: "Version", message: "Version" }), minWidth: 120 },
-  { id: "status", header: i18n._({ id: "Status", message: "Status" }), minWidth: 160 },
-];
-
-function toEngineRow(engine: StackEngineInfo): EngineRow {
-  const row = {
-    engine: engine.label,
-    version: engine.currentTag ?? "-",
-    status: engine.needsRestart ? i18n._({ id: "Needs restart", message: "Needs restart" }) : engine.state === "current" ? (engine.update ? i18n._({ id: "Newer release {newest} found", message: "Newer release {newest} found", values: { newest: engine.update.newest } }) : i18n._({ id: "Current", message: "Current" })) : i18n._({ id: "Update available", message: "Update available" }),
-  };
-  Object.defineProperty(row, "name", { value: engine.name });
-  return row as EngineRow;
+const engineWordLabel = (word: EngineWord): string => ({
+  running: i18n._({ id: "Running", message: "Running" }), stopped: i18n._({ id: "Stopped", message: "Stopped" }),
+  notInstalled: i18n._({ id: "Not installed", message: "Not installed" }), needsRestart: i18n._({ id: "Needs restart", message: "Needs restart" }),
+})[word];
+/** "Newer release {newest} found" when the Stack knows of one, else the version in use. */
+function engineLine(engine: StackEngineInfo): string | undefined {
+  const newest = engine.update?.newest ?? (engine.installed && engine.state !== "current" && engine.newestTag && engine.newestTag !== engine.currentTag ? engine.newestTag : null);
+  if (newest) return i18n._({ id: "Newer release {newest} found", message: "Newer release {newest} found", values: { newest } });
+  return engine.currentTag ? i18n._({ id: "Version {tag}", message: "Version {tag}", values: { tag: engine.currentTag } }) : undefined;
 }
+const sentence = (words: string): string => words.trim().replace(/[.\s]+$/, "");
 
 /** ENGINES-AI-01: the engines console (installed engines, the connection check, and the roles' API addresses behind a developer fold), drawn inside Home
  * settings > Engines and AI as that section's trail view (`home.engine_admin`). It is no longer a page of its own:
@@ -93,11 +82,10 @@ export function EnginesConsole({ person }: { person: Roster }) {
   // Tolerant of an answer with no lists: this console now draws inside the settings page, which must open whatever
   // the engines routes answer (an unconfigured Stack, or an answer that has none of these fields).
   const roles = useMemo(() => overviewQuery.data?.roles?.map(toRoleRow) ?? [], [overviewQuery.data]);
-  const engines = useMemo(() => overviewQuery.data?.engines?.map(toEngineRow) ?? [], [overviewQuery.data]);
   const rolesTable = useDataTableControls(roles, ROLE_COLUMNS());
-  const enginesTable = useDataTableControls(engines, ENGINE_COLUMNS());
 
   async function runAction(name: string, action: "start" | "stop" | "restart" | "install") {
+    if (busyNames.has(name)) return;
     setBusyNames((previous) => new Set(previous).add(name));
     setProblem("");
     try {
@@ -128,21 +116,25 @@ export function EnginesConsole({ person }: { person: Roster }) {
           </CardContent>
         </Card>
       ) : <>
-      <Button type="button" disabled={doctor.isPending} onClick={() => doctor.mutate()}>
-        {doctor.isPending ? i18n._({ id: "Checking connection…", message: "Checking connection…" }) : i18n._({ id: "Check the connection", message: "Check the connection" })}
-      </Button>
+      <div className="flex">
+        <Button type="button" variant="outline" disabled={doctor.isPending} onClick={() => doctor.mutate()}>
+          {doctor.isPending ? i18n._({ id: "Checking connection…", message: "Checking connection…" }) : i18n._({ id: "Check the connection", message: "Check the connection" })}
+        </Button>
+      </div>
       {doctor.data && (
-        <Card>
-          <CardContent>
-            {doctor.data.hops.map((hop) => (
-              <p key={hop.id}>{hop.pass
-                ? (hop.detail ? i18n._({ id: "PASS hop {id}: {detail}", message: "PASS hop {id}: {detail}", values: { id: hop.id, detail: hop.detail } }) : i18n._({ id: "PASS hop {id}", message: "PASS hop {id}", values: { id: hop.id } }))
-                : (hop.detail ? i18n._({ id: "FAIL hop {id}: {detail} — Fix: {fix}", message: "FAIL hop {id}: {detail} — Fix: {fix}", values: { id: hop.id, detail: hop.detail, fix: hop.fix } }) : i18n._({ id: "FAIL hop {id} — Fix: {fix}", message: "FAIL hop {id} — Fix: {fix}", values: { id: hop.id, fix: hop.fix } }))}</p>
-            ))}
-          </CardContent>
-        </Card>
+        <div className="flex flex-col gap-3">
+          {doctor.data.hops.map((hop) => hop.pass
+            ? <StatusCard key={hop.id} kind="done" title={i18n._({ id: "Step {n} worked.", message: "Step {n} worked.", values: { n: hop.id } })} line={hop.detail || undefined} />
+            : <StatusCard key={hop.id} kind="problem" stateWord={i18n._({ id: "Did not work", message: "Did not work" })} title={i18n._({ id: "Step {n}", message: "Step {n}", values: { n: hop.id } })}
+              line={hop.detail ? i18n._({ id: "Step {n} did not work: {detail}. To fix it: {fix}.", message: "Step {n} did not work: {detail}. To fix it: {fix}.", values: { n: hop.id, detail: sentence(hop.detail), fix: sentence(hop.fix) } })
+                : i18n._({ id: "Step {n} did not work. To fix it: {fix}.", message: "Step {n} did not work. To fix it: {fix}.", values: { n: hop.id, fix: sentence(hop.fix) } })} />)}
+          <Collapsible>
+            <CollapsibleTrigger asChild><Button type="button" variant="ghost" size="sm">{i18n._({ id: "Details", message: "Details" })}</Button></CollapsibleTrigger>
+            <CollapsibleContent><ul className="text-muted-foreground text-supporting">{doctor.data.hops.map((hop) => <li key={hop.id}>{i18n._({ id: "Step {n} is check {id}", message: "Step {n} is check {id}", values: { n: hop.id, id: hop.id } })}</li>)}</ul></CollapsibleContent>
+          </Collapsible>
+        </div>
       )}
-      {doctor.isError && <p role="alert">{errorLine(doctor.error, i18n._({ id: "Could not check the connection.", message: "Could not check the connection." }))}</p>}
+      {doctor.isError && <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={errorLine(doctor.error, i18n._({ id: "Could not check the connection.", message: "Could not check the connection." }))} action={{ label: i18n._({ id: "Try again", message: "Try again" }), onSelect: () => doctor.mutate() }} />}
       <AsyncState
         data={data}
         error={error}
@@ -177,50 +169,29 @@ export function EnginesConsole({ person }: { person: Roster }) {
                     {i18n._({ id: "Installed engines", message: "Installed engines" })}
                   </span></CardTitle>
                 </CardHeader>
-                <DataTable
-                  rows={enginesTable.rows}
-                  columns={enginesTable.columns}
-                  getRowId={(row) => row.name}
-                  caption={i18n._({ id: "Installed engines", message: "Installed engines" })}
-                  sort={enginesTable.sort}
-                  onSortChange={enginesTable.onSortChange}
-                  toolbar={enginesTable.toolbar}
-                  emptyLabel={enginesTable.emptyLabel}
-                  rowActionsLabel={i18n._({ id: "Engine actions", message: "Engine actions" })}
-                  rowActions={(row) => {
-                    const engine = overview.engines.find((candidate) => candidate.name === row.name);
-                    if (!engine) return null;
-                    const busy = busyNames.has(engine.name);
-                    const actions = engine.installed
-                      ? [
-                          ...(engine.running === null ? [{ label: i18n._({ id: "Start", message: "Start" }), action: "start" as const }] : [{ label: i18n._({ id: "Stop", message: "Stop" }), action: "stop" as const }]),
-                          { label: i18n._({ id: "Restart", message: "Restart" }), action: "restart" as const },
-                        ]
-                      : [{ label: i18n._({ id: "Install", message: "Install" }), action: "install" as const }];
-                    return (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger render={
-                          <Button type="button" variant="ghost" size="icon-lg" aria-label={i18n._({ id: "More actions", message: "More actions" })}>
-                            <MoreHorizontal aria-hidden="true" size={16} />
-                          </Button>
-                        } />
-                        <DropdownMenuContent align="end">
-                          {actions.map(({ label, action }) => (
-                            <DropdownMenuItem key={label} disabled={busy} onClick={() => void runAction(engine.name, action)}>
-                              {label}
-                            </DropdownMenuItem>
-                          ))}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    );
-                  }}
-                />
+                {overview.engines.length === 0 ? <p className="text-muted-foreground text-supporting">{i18n._({ id: "No engines are installed yet.", message: "No engines are installed yet." })}</p> : <div className="flex flex-col gap-3">
+                  {overview.engines.map((engine) => {
+                    const word = engineWord(engine);
+                    const step = word === "stopped" ? { label: i18n._({ id: "Start", message: "Start" }), action: "start" as const }
+                      : word === "notInstalled" ? { label: i18n._({ id: "Install", message: "Install" }), action: "install" as const }
+                        : word === "needsRestart" ? { label: i18n._({ id: "Restart", message: "Restart" }), action: "restart" as const } : null;
+                    return <StatusCard key={engine.name} kind={word === "running" ? "done" : word === "needsRestart" ? "attention" : "waiting"} stateWord={engineWordLabel(word)} title={engine.label} line={engineLine(engine)}
+                      action={step ? { label: step.label, onSelect: () => void runAction(engine.name, step.action) } : undefined} />;
+                  })}
+                </div>}
               </section>
               <Collapsible>
                 <CollapsibleTrigger asChild>
-                  <Button type="button" variant="ghost" size="sm">{i18n._({ id: "For developers: API addresses", message: "For developers: API addresses" })}</Button>
+                  <Button type="button" variant="ghost" size="sm">{i18n._({ id: "Details", message: "Details" })}</Button>
                 </CollapsibleTrigger>
                 <CollapsibleContent>
+                  <div className="flex flex-col gap-3 pt-2">
+                    {overview.engines.filter((engine) => engine.installed).map((engine) => <div key={engine.name} className="flex flex-wrap items-center gap-2">
+                      <span className="min-w-40 text-supporting">{engine.label}</span>
+                      {engine.running !== null ? <Button type="button" variant="outline" disabled={busyNames.has(engine.name)} aria-label={i18n._({ id: "Stop {name}", message: "Stop {name}", values: { name: engine.label } })} onClick={() => void runAction(engine.name, "stop")}>{i18n._({ id: "Stop", message: "Stop" })}</Button> : null}
+                      <Button type="button" variant="outline" disabled={busyNames.has(engine.name)} aria-label={i18n._({ id: "Restart {name}", message: "Restart {name}", values: { name: engine.label } })} onClick={() => void runAction(engine.name, "restart")}>{i18n._({ id: "Restart", message: "Restart" })}</Button>
+                    </div>)}
+                  </div>
                   <section className="flex flex-col gap-4 pt-2" aria-labelledby="engine-roles-heading">
                     <CardHeader>
                       <CardTitle id="engine-roles-heading"><span className="flex items-center gap-2">

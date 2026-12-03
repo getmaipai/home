@@ -39,6 +39,27 @@ function mockStatus(includeNeeds: boolean, history: StatusHistory = { generated_
 }
 
 describe("StatusPage health checks (CANARY-01)", () => {
+  test("never says fully operational while a health check failed (UI-U6)", async () => {
+    const original = globalThis.fetch;
+    const working = apps.map((app) => ({ ...app, state: "operational" as const, reason: null }));
+    globalThis.fetch = mock((input: RequestInfo | URL) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.includes("/api/status/apps")) return Promise.resolve(Response.json(working));
+      if (url.includes("/api/health-checks")) return Promise.resolve(Response.json({ running: false, last_checked_at: new Date().toISOString(), groups: [{ group: "chat", label: "chat", state: "pass" }, { group: "search", label: "search", state: "fail" }], checks: [] }));
+      if (url.includes("/api/health")) return Promise.resolve(Response.json({ engines: { chat: { kind: "selection", pid: null, alive: true }, embed: { kind: "spawned", pid: null, alive: true }, background: { kind: "spawned", pid: null, alive: true }, voice: { kind: "spawned", pid: null, alive: true } }, brain: "selection", voice: "spawned", ok: true, uptimeSeconds: 60, sidecars: [] }));
+      if (url.includes("/api/status/engine-computer")) return Promise.resolve(Response.json({ configured: false, state: "not_reachable", reason: null }));
+      if (url.includes("/api/status/board")) return Promise.resolve(Response.json({ note: null, maintenance: [] }));
+      if (url.includes("/api/status/history")) return Promise.resolve(Response.json({ generated_at: new Date().toISOString(), days: 90, components: [], incidents: [] }));
+      return Promise.resolve(Response.json({}));
+    }) as unknown as typeof fetch;
+    try {
+      const view = renderWithQueryClient(<StatusPage person={makePerson("admin")} />);
+      expect(await view.findByText("Some parts need attention")).toBeTruthy();
+      expect(view.getByText("Search failed a check. Open Health checks below.")).toBeTruthy();
+      expect(view.queryByText("We're fully operational")).toBeNull();
+    } finally { globalThis.fetch = original; }
+  });
+
   test("shows the fixed sentence when running checks fails", async () => {
     const original = globalThis.fetch;
     globalThis.fetch = mock((input: RequestInfo | URL) => {

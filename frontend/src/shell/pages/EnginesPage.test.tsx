@@ -84,8 +84,8 @@ function makeHealthItem(overrides: Partial<StackHealthItem> = {}): StackHealthIt
   } as StackHealthItem;
 }
 
-/** The roles' API addresses sit behind a developer fold (2026-12-02); tests that read them open it first. */
-const openAddresses = () => fireEvent.click(within(document.body).getByRole("button", { name: "For developers: API addresses" }));
+/** The roles' API addresses and the Stop and Restart buttons sit behind one "Details" fold (UI-U6); tests that read them open it first. */
+const openAddresses = () => fireEvent.click(within(document.body).getByRole("button", { name: "Details" }));
 
 function mockEnginesFetch(overview: EnginesOverview, health: EnginesHealth) {
   const originalFetch = globalThis.fetch;
@@ -138,19 +138,19 @@ describe("EnginesConsole (the engines section of Home settings, ENGINES-AI-01)",
     try {
       renderWithQueryClient(<EnginesConsole person={makePerson()} />);
       await waitFor(() => expect(document.body.textContent).toContain("llama.cpp server"));
-      expect(document.body.textContent).toContain("b10797");
-      expect(document.body.textContent).toContain("Current");
+      expect(document.body.textContent).toContain("Version b10797");
+      expect(document.body.textContent).toContain("Running");
       expect(document.body.textContent).not.toContain("qwen3-8b-instruct");
       expect(document.body.textContent).not.toContain("The chat engine crashed");
       expect(document.body.textContent).not.toContain("No Stack configured");
       expect(document.body.textContent).not.toContain("Employee Data Table");
-      expect(document.querySelectorAll('[data-slot="data-table"]').length).toBe(1);
+      expect(document.querySelectorAll('[data-slot="data-table"]').length).toBe(0);
       openAddresses();
       await waitFor(() => expect(document.body.textContent).toContain("qwen3-8b-instruct"));
       expect(document.body.textContent).toContain("Ready");
-      expect(document.querySelectorAll('[data-slot="data-table"]').length).toBe(2);
-      const engineRow = Array.from(document.querySelectorAll('[data-slot="data-table-row"]')).find((row) => row.textContent?.includes("llama.cpp server"))!;
-      expect(within(engineRow as HTMLElement).getByRole("button", { name: "More actions" })).toBeTruthy();
+      expect(document.querySelectorAll('[data-slot="data-table"]').length).toBe(1);
+      expect(within(document.body).getByRole("button", { name: "Stop llama.cpp server" })).toBeTruthy();
+      expect(within(document.body).getByRole("button", { name: "Restart llama.cpp server" })).toBeTruthy();
     } finally {
       restore();
     }
@@ -168,7 +168,7 @@ describe("EnginesConsole (the engines section of Home settings, ENGINES-AI-01)",
     );
     try {
       const view = renderWithQueryClient(<EnginesConsole person={makePerson()} />);
-      await waitFor(() => expect(document.body.textContent).toContain("For developers: API addresses"));
+      await waitFor(() => expect(within(document.body).getByRole("button", { name: "Details" })).toBeTruthy());
       openAddresses();
       await waitFor(() => expect(document.body.textContent).toContain("Embedding"));
       const roleTable = view.container.querySelector<HTMLElement>("[aria-label='Engine roles']")!;
@@ -196,7 +196,7 @@ describe("EnginesConsole (the engines section of Home settings, ENGINES-AI-01)",
     );
     try {
       renderWithQueryClient(<EnginesConsole person={makePerson()} />);
-      await waitFor(() => expect(document.body.textContent).toContain("For developers: API addresses"));
+      await waitFor(() => expect(within(document.body).getByRole("button", { name: "Details" })).toBeTruthy());
       const urls = fetchMock.mock.calls.map(([input]) => (typeof input === "string" ? input : input instanceof Request ? input.url : input.toString()));
       expect(urls.some((url) => url.includes("/api/engines/health"))).toBe(false);
     } finally {
@@ -259,70 +259,84 @@ describe("EnginesConsole (the engines section of Home settings, ENGINES-AI-01)",
   // The generic remote-engine settings (where, name, ports, away) are the section's own card now; the section test
   // (EnginesAiSection.test.tsx) checks them in place, with the console beneath them.
 
-  test("engine action options follow installed and running state, call the real name and refresh the overview", async () => {
+  test("engine cards say Running, Stopped, Not installed or Needs restart and offer the one next step (UI-U6)", async () => {
     const engines = [
       makeEngine({ id: "engine-to-install", name: "real-install-name", label: "Install display label", installed: false, running: null, currentTag: null }),
       makeEngine({ id: "engine-stopped", name: "real-stopped-name", label: "Stopped display label", installed: true, running: null }),
       makeEngine({ id: "engine-running", name: "real-running-name", label: "Running display label", installed: true, running: "pid-123" }),
+      makeEngine({ id: "engine-restart", name: "real-restart-name", label: "Restart display label", installed: true, running: "pid-9", needsRestart: true }),
     ];
-    const { fetchMock, restore } = mockEnginesFetch(
-      { configured: true, roles: [], engines, budget: null },
-      { configured: true, health: [] },
-    );
+    const { fetchMock, restore } = mockEnginesFetch({ configured: true, roles: [], engines, budget: null }, { configured: true, health: [] });
+    const overviewReads = () => fetchMock.mock.calls.filter(([input]) => {
+      const url = typeof input === "string" ? input : input instanceof Request ? input.url : input.toString();
+      return url.includes("/api/engines") && !url.includes("/health") && !/\/api\/engines\/[^/]+\/(install|start|stop|restart)/.test(url);
+    }).length;
     try {
       renderWithQueryClient(<EnginesConsole person={makePerson()} />);
+      const card = (label: string) => Array.from(document.querySelectorAll<HTMLElement>("section[data-status-kind]")).find((one) => one.textContent?.includes(label))!;
       await waitFor(() => expect(document.body.textContent).toContain("Install display label"));
+      expect(card("Install display label").textContent).toContain("Not installed");
+      expect(card("Stopped display label").textContent).toContain("Stopped");
+      expect(card("Running display label").textContent).toContain("Running");
+      expect(card("Restart display label").textContent).toContain("Needs restart");
+      expect(within(card("Running display label")).queryByRole("button")).toBeNull();
 
-      async function openActions(label: string) {
-        const row = Array.from(document.querySelectorAll('[data-slot="data-table-row"]')).find((candidate) => candidate.textContent?.includes(label))!;
-        fireEvent.click(within(row as HTMLElement).getByRole("button", { name: "More actions" }));
-      }
-      async function performAction(label: string, actionLabel: string, name: string, action: string) {
-        const beforeOverview = fetchMock.mock.calls.filter(([input]) => {
-          const url = typeof input === "string" ? input : input instanceof Request ? input.url : input.toString();
-          return url.includes("/api/engines") && !url.includes("/health") && !/\/api\/engines\/[^/]+\/(install|start|stop|restart)/.test(url);
-        }).length;
-        await openActions(label);
-        fireEvent.click(await within(document.body).findByRole("menuitem", { name: actionLabel }));
-        await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
-          expect.stringContaining(`/api/engines/${name}/${action}`),
-          expect.objectContaining({ method: "POST" }),
-        ));
-        await waitFor(() => {
-          const overviewReads = fetchMock.mock.calls.filter(([input]) => {
-            const url = typeof input === "string" ? input : input instanceof Request ? input.url : input.toString();
-            return url.includes("/api/engines") && !url.includes("/health") && !/\/api\/engines\/[^/]+\/(install|start|stop|restart)/.test(url);
-          }).length;
-          expect(overviewReads).toBeGreaterThan(beforeOverview);
-        });
-        expect(within(document.body).queryByRole("alertdialog")).toBeNull();
-      }
+      const perform = async (label: string, button: string, name: string, action: string) => {
+        const before = overviewReads();
+        fireEvent.click(within(card(label)).getByRole("button", { name: button }));
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining(`/api/engines/${name}/${action}`), expect.objectContaining({ method: "POST" })));
+        await waitFor(() => expect(overviewReads()).toBeGreaterThan(before));
+      };
+      await perform("Install display label", "Install", "real-install-name", "install");
+      await perform("Stopped display label", "Start", "real-stopped-name", "start");
+      await perform("Restart display label", "Restart", "real-restart-name", "restart");
 
-      await openActions("Install display label");
-      expect(await within(document.body).findByRole("menuitem", { name: "Install" })).toBeTruthy();
-      expect(within(document.body).queryByRole("menuitem", { name: "Start" })).toBeNull();
-      expect(within(document.body).queryByRole("menuitem", { name: "Stop" })).toBeNull();
-      expect(within(document.body).queryByRole("menuitem", { name: "Restart" })).toBeNull();
-      fireEvent.keyDown(document, { key: "Escape" });
-
-      await openActions("Stopped display label");
-      expect(await within(document.body).findByRole("menuitem", { name: "Start" })).toBeTruthy();
-      expect(within(document.body).getByRole("menuitem", { name: "Restart" })).toBeTruthy();
-      expect(within(document.body).queryByRole("menuitem", { name: "Stop" })).toBeNull();
-      fireEvent.keyDown(document, { key: "Escape" });
-
-      await openActions("Running display label");
-      expect(await within(document.body).findByRole("menuitem", { name: "Stop" })).toBeTruthy();
-      expect(within(document.body).getByRole("menuitem", { name: "Restart" })).toBeTruthy();
-      expect(within(document.body).queryByRole("menuitem", { name: "Start" })).toBeNull();
-      fireEvent.keyDown(document, { key: "Escape" });
-
-      await performAction("Install display label", "Install", "real-install-name", "install");
-      await performAction("Stopped display label", "Start", "real-stopped-name", "start");
-      await performAction("Running display label", "Stop", "real-running-name", "stop");
-      await performAction("Running display label", "Restart", "real-running-name", "restart");
+      openAddresses();
+      fireEvent.click(await within(document.body).findByRole("button", { name: "Stop Running display label" }));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/api/engines/real-running-name/stop"), expect.objectContaining({ method: "POST" })));
+      fireEvent.click(within(document.body).getByRole("button", { name: "Restart Running display label" }));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/api/engines/real-running-name/restart"), expect.objectContaining({ method: "POST" })));
     } finally {
       restore();
     }
+  });
+
+  describe("Check the connection (UI-U6)", () => {
+    const check = (hops: Array<{ id: number; pass: boolean; detail?: string; fix: string }> | "fail") => {
+      const mocked = mockEnginesFetch({ configured: true, roles: [], engines: [], budget: null }, { configured: true, health: [] });
+      const inner = globalThis.fetch;
+      globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
+        const url = typeof input === "string" ? input : input instanceof Request ? input.url : input.toString();
+        if (url.includes("/api/engines/connection-check")) return Promise.resolve(hops === "fail" ? Response.json({ error: "The engine computer did not answer." }, { status: 502 }) : Response.json({ hops }));
+        return (inner as typeof fetch)(input, init);
+      }) as unknown as typeof fetch;
+      return mocked;
+    };
+
+    test("each step reads as a sentence, a failure names the fix, and no PASS, FAIL or dash shows", async () => {
+      const { restore } = check([{ id: 1, pass: true, fix: "none" }, { id: 2, pass: false, detail: "x", fix: "y" }, { id: 3, pass: false, fix: "z" }]);
+      try {
+        const view = renderWithQueryClient(<EnginesConsole person={makePerson()} />);
+        fireEvent.click(await view.findByRole("button", { name: "Check the connection" }));
+        expect(await view.findByText("Step 1 worked.")).toBeTruthy();
+        expect(view.getByText("Step 2 did not work: x. To fix it: y.")).toBeTruthy();
+        expect(view.getByText("Step 3 did not work. To fix it: z.")).toBeTruthy();
+        expect(view.container.textContent).not.toMatch(/PASS|FAIL|\u2014/);
+      } finally { restore(); }
+    });
+
+    test("the button keeps its normal width and a failed check is a problem card with Try again", async () => {
+      const { restore } = check("fail");
+      try {
+        const view = renderWithQueryClient(<EnginesConsole person={makePerson()} />);
+        const button = await view.findByRole("button", { name: "Check the connection" });
+        expect(button.parentElement?.className).toContain("flex");
+        fireEvent.click(button);
+        expect(await view.findByText("That did not work")).toBeTruthy();
+        expect(view.container.querySelector('[data-status-kind="problem"]')).toBeTruthy();
+        expect(view.container.querySelector("p[role=alert]")).toBeNull();
+        expect(view.getByRole("button", { name: "Try again" })).toBeTruthy();
+      } finally { restore(); }
+    });
   });
 });

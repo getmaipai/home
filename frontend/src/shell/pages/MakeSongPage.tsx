@@ -22,6 +22,8 @@ import { useToast } from "@maipai/ui/src/primitives/Toast";
 import { api, request } from "@/lib/api";
 import { musicApi, type MakeSongBody, type MusicCard } from "@/lib/musicApi";
 import { useMusicTrackProps } from "@/apps/chat/MusicCardView";
+import { StatusCard } from "@maipai/ui/src/elements/status-card";
+import { musicEngineStateOf, useMusicEngineCard, useMusicStatus } from "./MusicEngineCard";
 
 export const MAKE_SONG_ADULT_LINE = NOT_AVAILABLE_HERE;
 /** Shown when the computer has no music model (or cannot run it): what is wrong and the one next step. */
@@ -105,11 +107,11 @@ export function SongResult({ id, onAnother, inWorkspace = false }: { id: string;
 }
 
 /** The song form. `simple` is the Suno-style short form (the idea and Create); the full form adds words, a title, tempo and the saved sounds. */
-export function Maker({ search, simple = false, onMade }: { search: string; simple?: boolean; onMade?: (id: string) => void }) {
+export function Maker({ search, simple = false, admin = false, onMade }: { search: string; simple?: boolean; admin?: boolean; onMade?: (id: string) => void }) {
   const navigate = useNavigate();
   const { push } = useToast();
   const prefill = useMemo(() => new URLSearchParams(search), [search]);
-  const status = useQuery({ queryKey: ["music-status"], queryFn: () => musicApi.status(), staleTime: 10_000, retry: false });
+  const status = useMusicStatus();
   const styles = useQuery({ queryKey: ["music-made", "song_style"], queryFn: () => request<StyleRow[]>("/api/music/styles?scope=all"), staleTime: 15_000 });
   const bands = useQuery({ queryKey: ["music-made", "band"], queryFn: () => request<BandRow[]>("/api/music/bands"), staleTime: 15_000 });
   const [idea, setIdea] = useState(""); const [lyrics, setLyrics] = useState(""); const [title, setTitle] = useState("");
@@ -121,7 +123,8 @@ export function Maker({ search, simple = false, onMade }: { search: string; simp
 
   const stylePicks: Pick[] = (styles.data ?? []).map((row) => ({ id: row.id, name: row.title ?? i18n._({ id: "Untitled style", message: "Untitled style" }), line: row.style?.description ?? "" }));
   const bandPicks: Pick[] = (bands.data ?? []).map((row) => ({ id: row.id, name: row.name ?? i18n._({ id: "Untitled band", message: "Untitled band" }), line: "" }));
-  const engineMissing = status.data ? !status.data.can_make : false;
+  const engineMissing = status.data ? musicEngineStateOf(status.data) !== "ready" : false;
+  const engineCard = useMusicEngineCard({ status: status.data ?? { can_make: true, engine_ready: true, limits: null }, admin, onRetry: () => void status.refetch() });
   const blocked = status.isError ? (status.error instanceof Error ? status.error.message : "") : "";
   const ready = idea.trim().length >= 3 && !making && !engineMissing && !status.isPending;
   const limits = status.data?.limits ?? null;
@@ -137,7 +140,7 @@ export function Maker({ search, simple = false, onMade }: { search: string; simp
 
   const addTag = () => { const next = tag.trim().replace(/,$/, "").slice(0, 40); if (next && !tags.includes(next) && tags.length < 8) setTags([...tags, next]); setTag(""); };
   return <div className={`flex flex-col gap-5 ${onMade ? "" : "px-4 lg:px-0"}`} data-testid="music-make-song-form">
-    {engineMissing ? <Alert role="alert" data-testid="music-no-engine"><AlertDescription>{NO_MUSIC_ENGINE_LINE()}</AlertDescription></Alert> : null}
+    {engineCard ? <div data-testid="music-no-engine"><StatusCard {...engineCard} /></div> : null}
     {blocked ? <Alert role="alert" variant="destructive"><AlertDescription>{blocked}</AlertDescription></Alert> : null}
     <Field id="song-idea" label={i18n._({ id: "Describe your song", message: "Describe your song" })} hint={`${idea.length} / 1200`}>
       <Textarea id="song-idea" rows={simple ? 5 : 3} maxLength={1200} value={idea} onChange={(event) => setIdea(event.currentTarget.value)} placeholder={i18n._({ id: "A dreamy indie pop song about new beginnings, with warm guitar and an upbeat tempo", message: "A dreamy indie pop song about new beginnings, with warm guitar and an upbeat tempo" })} />
@@ -180,7 +183,7 @@ export function Maker({ search, simple = false, onMade }: { search: string; simp
 }
 
 /** The Make a song page. `search` is the address's query string: `song` opens a made song; `style` and `band` preselect a sound. */
-export function MakeSongPage({ adult, search }: { adult: boolean; search: string }) {
+export function MakeSongPage({ adult, admin = false, search }: { adult: boolean; admin?: boolean; search: string }) {
   if (!adult) return <Navigate to="/" replace />;
   const song = new URLSearchParams(search).get("song");
   return <section className="flex flex-col gap-5" data-testid="music-make-song">
@@ -189,6 +192,6 @@ export function MakeSongPage({ adult, search }: { adult: boolean; search: string
       <p className="text-muted-foreground max-w-xl text-sm">{song ? i18n._({ id: "Your song. Press play, or open Edit to change it.", message: "Your song. Press play, or open Edit to change it." }) : i18n._({ id: "Tell Home what you want to hear. Add your own words, a saved style or a band's sound if you like.", message: "Tell Home what you want to hear. Add your own words, a saved style or a band's sound if you like." })}</p>
     </header>
     {song ? <div className="flex max-w-2xl flex-col gap-4 px-4 lg:px-0" data-testid="music-song-result"><SongResult key={song} id={song} /></div> : null}
-    {song ? null : <div className="max-w-2xl"><Maker search={search} /></div>}
+    {song ? null : <div className="max-w-2xl"><Maker search={search} admin={admin} /></div>}
   </section>;
 }

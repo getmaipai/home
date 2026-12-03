@@ -51,4 +51,37 @@ describe("StatusIndicator", () => {
       expect(link.querySelector('[data-status="maintenance"]')).toBeTruthy();
     } finally { globalThis.fetch = originalFetch; }
   });
+  const checks = (state: "pass" | "fail") => ({ running: false, last_checked_at: new Date().toISOString(), groups: [{ group: "chat", label: "chat", state: "pass" }, { group: "pictures", label: "pictures", state }], checks: [] });
+
+  test("a failed health check turns an otherwise working status amber (UI-U6)", async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = mock((input: RequestInfo | URL) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.includes("/api/status/apps")) return Promise.resolve(Response.json(appStatus("operational")));
+      if (url.includes("/api/health-checks")) return Promise.resolve(Response.json(checks("fail")));
+      return Promise.resolve(Response.json({ note: null, maintenance: [] }));
+    }) as unknown as typeof fetch;
+    try {
+      const view = renderWithQueryClient(<MemoryRouter><StatusIndicator /></MemoryRouter>);
+      await waitFor(() => expect(view.container.querySelector('[data-status="degraded"]')).toBeTruthy());
+      expect(view.container.querySelector('[data-status="online"]')).toBeNull();
+    } finally { globalThis.fetch = originalFetch; }
+  });
+
+  test("a member whose health-checks read is refused sees the apps level only (UI-U6)", async () => {
+    const originalFetch = globalThis.fetch;
+    let asked = 0;
+    globalThis.fetch = mock((input: RequestInfo | URL) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.includes("/api/status/apps")) return Promise.resolve(Response.json(appStatus("operational")));
+      if (url.includes("/api/health-checks")) { asked += 1; return Promise.resolve(Response.json({ error: "Only an owner or admin can see this." }, { status: 403 })); }
+      return Promise.resolve(Response.json({ note: null, maintenance: [] }));
+    }) as unknown as typeof fetch;
+    try {
+      const view = renderWithQueryClient(<MemoryRouter><StatusIndicator /></MemoryRouter>);
+      await waitFor(() => expect(asked).toBe(1));
+      await view.findByRole("link", { name: "All good" });
+      expect(view.container.querySelector('[data-status="online"]')).toBeTruthy();
+    } finally { globalThis.fetch = originalFetch; }
+  });
 });

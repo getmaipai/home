@@ -280,8 +280,14 @@ export async function musicCardView(actor: PersonRow, input: Omit<MusicJob, "cov
 async function musicCardOrLocked(actor: PersonRow, job: MusicJob) {
   return lockedJob(actor, job) ? lockedMusicTile(job) : musicCardView(actor, job);
 }
+/** UI-U6: no answer is unreachable; not installed, off or unsupported is not_installed; an installed engine that cannot take a job yet is starting. */
+function musicEngineState(engine: Awaited<ReturnType<typeof musicEngineStatus>>, ready: boolean): "ready" | "starting" | "not_installed" | "unreachable" {
+  if (ready) return "ready";
+  if (!engine) return "unreachable";
+  return engine.state === "not-installed" || engine.state === "off" || engine.state === "unsupported" ? "not_installed" : "starting";
+}
 const statusRoute = createRoute({ method: "get", path: "/status", tags: ["Music"], summary: "Whether this person can make songs now", middleware,
-  responses: { 200: { content: { "application/json": { schema: z.object({ can_make: z.boolean(), engine_ready: z.boolean(), sound_model: z.boolean().describe("The sound-effects model (Powered by Stability AI) is installed and ready, so sounds up to 47 seconds are made with it."), can_make_sound: z.boolean().describe("A sound can be made now, with the sound-effects model or the music model."), limits: z.object({ min_seconds: z.number(), max_seconds: z.number() }).nullable(), file_effects: z.boolean().describe("Whether this computer has the audio tool (ffmpeg) the Studio effects and wav/flac downloads need."), tiers: z.array(z.enum(["standard", "boost", "max"])).describe("The quality levels this person can ask for now (Standard always; Boost and Max follow the song card's gates).") }) } }, description: "Music capability." }, ...refusals } });
+  responses: { 200: { content: { "application/json": { schema: z.object({ can_make: z.boolean(), engine_ready: z.boolean(), engine_state: z.enum(["ready", "starting", "not_installed", "unreachable"]).describe("Why songs can or cannot be made: ready, the engine is loading (starting), no music model is installed (not_installed), or the engine does not answer (unreachable)."), sound_model: z.boolean().describe("The sound-effects model (Powered by Stability AI) is installed and ready, so sounds up to 47 seconds are made with it."), can_make_sound: z.boolean().describe("A sound can be made now, with the sound-effects model or the music model."), limits: z.object({ min_seconds: z.number(), max_seconds: z.number() }).nullable(), file_effects: z.boolean().describe("Whether this computer has the audio tool (ffmpeg) the Studio effects and wav/flac downloads need."), tiers: z.array(z.enum(["standard", "boost", "max"])).describe("The quality levels this person can ask for now (Standard always; Boost and Max follow the song card's gates).") }) } }, description: "Music capability." }, ...refusals } });
 musicRoutes.openapi(statusRoute, async (c) => {
   const actor = c.get("person");
   const engine = await musicEngineStatus(); const ready = musicStatusReady(engine);
@@ -290,7 +296,7 @@ musicRoutes.openapi(statusRoute, async (c) => {
   const max = maxOffered(actor, "music", undefined, musicMaxOffered(engine));
   const tiers: Array<"standard" | "boost" | "max"> = ["standard", ...(boost ? ["boost" as const] : []), ...(max ? ["max" as const] : [])];
   const soundModel = soundStatusReady(await soundEngineStatus());
-  return c.json({ can_make: ready, engine_ready: ready, sound_model: soundModel, can_make_sound: ready || soundModel, limits: engine?.limits ?? null, file_effects: musicAudioTools().ffmpeg !== null, tiers }, 200);
+  return c.json({ can_make: ready, engine_ready: ready, engine_state: musicEngineState(engine, ready), sound_model: soundModel, can_make_sound: ready || soundModel, limits: engine?.limits ?? null, file_effects: musicAudioTools().ffmpeg !== null, tiers }, 200);
 });
 const listRoute = createRoute({ method: "get", path: "/jobs", tags: ["Music"], summary: "The owner's songs, newest first", middleware: viewMiddleware,
   responses: { 200: { content: { "application/json": { schema: z.array(cardSchema) } }, description: "Up to 40 song cards." }, ...refusals } });

@@ -17,7 +17,7 @@ import { MUSIC_NOTE, generationOf } from "@/lib/music/types";
 import { COMMERCIAL_REFUSAL_LINE } from "@/lib/music/commercial";
 import { invalidateSessionCacheForPerson } from "@/middleware/auth";
 import { setHouseholdSettingValue } from "@/lib/settings";
-import { __setMusicStatusForTests, __setSoundStatusForTests, readySoundStatusForTests } from "@/lib/music/ready";
+import { __setMusicStatusForTests, __setSoundStatusForTests, readyMusicStatusForTests, readySoundStatusForTests } from "@/lib/music/ready";
 import { attachmentFilePath } from "@/lib/attachments";
 import { existsSync, readFileSync, truncateSync, unlinkSync, writeFileSync } from "node:fs";
 import { __setMusicFetchForTests, stemsAvailable } from "@/lib/music/stack";
@@ -69,6 +69,16 @@ describe("music routes", () => {
     expect((await client.post("/api/music/sounds", { description: "a door knock" })).status).toBe(201);
     __setSoundStatusForTests(null);
     expect(await (await client.get("/api/music/status")).json()).toMatchObject({ sound_model: false, can_make_sound: false });
+  });
+  test("the music status names the engine state: ready, starting, not_installed or unreachable (UI-U6)", async () => {
+    const { client } = await owner();
+    const read = async () => await (await client.get("/api/music/status")).json() as { engine_state: string; can_make: boolean };
+    __setMusicStatusForTests(readyMusicStatusForTests()); expect((await read()).engine_state).toBe("ready");
+    __setMusicStatusForTests(null); expect((await read()).engine_state).toBe("unreachable");
+    for (const state of ["not-installed", "off", "unsupported"]) { __setMusicStatusForTests(readyMusicStatusForTests({ state, available: false })); expect((await read()).engine_state).toBe("not_installed"); }
+    __setMusicStatusForTests(readyMusicStatusForTests({ state: "loading", available: false }));
+    expect(await read()).toMatchObject({ engine_state: "starting", can_make: false });
+    __setMusicStatusForTests(undefined);
   });
   test("creates, saves idempotently, lists sounds, and keeps them out of song cards", async () => {
     const { actor, client } = await owner();

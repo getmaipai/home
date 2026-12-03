@@ -6,7 +6,7 @@ import { StatusLegend, StatusPartsBody } from "@/shell/pages/status/StatusCompon
 import { statusBannerCard } from "@/shell/pages/status/StatusBanner";
 import { StatusIncidentBody, statusIncidentFacts } from "@/shell/pages/status/StatusIncident";
 import { api, isOwnerOrAdminRole, type HealthStatus, type Roster, type StatusHistory } from "@/lib/api";
-import { statusSummary } from "@/shell/statusSummary";
+import { statusSummary, withMaintenance, worstSummary } from "@/shell/statusSummary";
 import { useTabItem } from "@/shell/tabIdentity";
 import { getIcon } from "@maipai/ui/src/icons";
 import { MaintenanceDialog, StatusBoardNotes, StatusMaintenanceBody, STATUS_BOARD_QUERY_KEY } from "@/shell/pages/status/StatusBoard";
@@ -58,15 +58,17 @@ export function StatusPage({ person }: { person: Roster }) {
   const apps = appsQuery.data ?? [];
   const incidentEvents = statusTimelineEvents(historyQuery.data);
   const appSummary = statusAppsSummary(apps);
-  const summary = appSummary.level === "online" && maintenance.length > 0
-    ? { ...appSummary, level: "maintenance" as const, text: i18n._({ id: "Maintenance", message: "Maintenance" }), message: i18n._({ id: "Scheduled work is underway.", message: "Scheduled work is underway." }) }
-    : appSummary;
-  const appReason = appSummary.level === "online" ? undefined : appSummary.message;
-  const incident = statusIncidentFacts({ level: summary.level, problems: summary.problems, history: historyQuery.data, appReason });
+  const worst = worstSummary(appSummary, checks);
+  const summary = withMaintenance(worst, maintenance, i18n._({ id: "Scheduled work is underway.", message: "Scheduled work is underway." }));
+  const appReason = worst.level === "online" ? undefined : worst.message;
+  // A failed check is already named in the banner above and the Health checks card below, so it gets no second card.
+  const incident = summary.failedChecks?.length ? null : statusIncidentFacts({ level: summary.level, problems: summary.problems, history: historyQuery.data, appReason });
   const AlertIcon = getIcon("alert-triangle");
   const admin = isOwnerOrAdminRole(person.role);
 
-  const overallStatus = <StatusCard {...statusBannerCard({ summary, message: summary.message, maintenanceEndsAt: boardData?.maintenance.find((window) => window.status === "in_progress" && window.components.some((part) => maintenance.includes(part)))?.ends_at })} />;
+  const banner = statusBannerCard({ summary, message: summary.message, maintenanceEndsAt: boardData?.maintenance.find((window) => window.status === "in_progress" && window.components.some((part) => maintenance.includes(part)))?.ends_at });
+  // A failed health check is its own sentence: the parts answer, but a check does not pass (UI-U6).
+  const overallStatus = <StatusCard {...(summary.failedChecks?.length ? { ...banner, kind: "attention" as const, title: i18n._({ id: "Some parts need attention", message: "Some parts need attention" }), line: summary.message } : banner)} />;
 
   return (
     <>

@@ -214,7 +214,7 @@ export function EngineLinkCredentialSection() {
   return (
     <Section heading={i18n._({ id: "Engine computer link", message: "Engine computer link" })}>
       <p className="text-base text-muted-foreground">{i18n._({ id: "Key: {value}", message: "Key: {value}", values: { value: status.data.paired ? i18n._({ id: "Present", message: "Present" }) : i18n._({ id: "Not paired", message: "Not paired" }) } })}</p>
-      <Button variant="outline" onClick={begin}>{i18n._({ id: "Pair engine computer", message: "Pair engine computer" })}</Button>
+      <div className="flex"><Button variant="outline" onClick={begin}>{i18n._({ id: "Pair engine computer", message: "Pair engine computer" })}</Button></div>
       {status.data.paired ? <div className="flex flex-col items-start gap-2"><p className="text-sm text-muted-foreground">{i18n._({ id: "Before revoking, run maipai-engine unpair on the engine computer.", message: "Before revoking, run maipai-engine unpair on the engine computer." })}</p><Button variant="destructive" disabled={busy} onClick={() => setConfirmRevoke(true)}>{i18n._({ id: "Revoke link key", message: "Revoke link key" })}</Button></div> : null}
       {confirmRevoke ? <DestructiveConfirm message={i18n._({ id: "Revoke this engine link key?", message: "Revoke this engine link key?" })} detail={i18n._({ id: "The engine computer will need to be paired again.", message: "The engine computer will need to be paired again." })} confirmLabel={i18n._({ id: "Revoke key", message: "Revoke key" })} busyLabel={i18n._({ id: "Revoking", message: "Revoking" })} busy={revokeAction.busy} onConfirm={() => void revokeAction.run()} onCancel={() => setConfirmRevoke(false)} /> : null}
       <Dialog open={open} onOpenChange={setOpen}>

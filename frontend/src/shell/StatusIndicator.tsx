@@ -1,13 +1,13 @@
-import { i18n } from "@lingui/core";
 import { useQuery } from "@tanstack/react-query";
 import { Status, StatusIndicator as StatusDot } from "@maipai/ui/src/ui/status";
 import { Link } from "react-router-dom";
-import { api } from "@/lib/api";
+import { api, type HealthChecks } from "@/lib/api";
 import { STATUS_BOARD_QUERY_KEY } from "@/shell/pages/status/StatusBoard";
 import { activeMaintenanceParts } from "@/shell/pages/status/statusBoardFormat";
 import type { StatusBoard } from "@/lib/api";
 import { useStatusApps } from "@/shell/useStatusApps";
 import { statusAppsSummary } from "@/shell/statusApps";
+import { withMaintenance, worstSummary } from "@/shell/statusSummary";
 
 // Reduced motion: the healthy dot's ping is decoration, so it stops too.
 function prefersReducedMotion(): boolean {
@@ -24,11 +24,12 @@ export function useStatusSummary() {
   const board = useQuery<StatusBoard>({ queryKey: STATUS_BOARD_QUERY_KEY, queryFn: () => api.statusBoard(), refetchInterval: 30_000 });
   const underMaintenance = activeMaintenanceParts(Array.isArray(board.data?.maintenance) ? board.data.maintenance : undefined);
   const appsQuery = useStatusApps();
+  // The health checks are owner and admin only: a member's 403 is not asked again, and they see the apps level only (UI-U6).
+  const checksQuery = useQuery<HealthChecks>({ queryKey: ["health-checks"], queryFn: () => api.healthChecks(), retry: false, refetchInterval: (query) => query.state.status === "error" ? false : 30_000 });
   const appsSummary = statusAppsSummary(Array.isArray(appsQuery.data) ? appsQuery.data : []);
-  const summary = appsSummary.level === "online" && underMaintenance.length > 0
-    ? { ...appsSummary, level: "maintenance" as const, text: i18n._({ id: "Maintenance", message: "Maintenance" }) }
-    : appsSummary;
-  const title = appsSummary.level === "online" ? summary.text : appsSummary.message;
+  const worst = worstSummary(appsSummary, checksQuery.data);
+  const summary = withMaintenance(worst, underMaintenance);
+  const title = worst.level === "online" ? summary.text : worst.message;
   return { summary, title };
 }
 

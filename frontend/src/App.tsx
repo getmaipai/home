@@ -8,7 +8,7 @@ import { installQueryCacheSaver, restoreQueryCache } from "@/lib/queryPersist";
 import { aliasTarget } from "@/shell/pages/settings/settingsRedirects";
 import type { SignedInPerson } from "@/lib/api";
 import { usePersonLocale } from "@/shell/usePersonLocale";
-import { Progress } from "@maipai/ui/src/primitives/Progress";
+import { ShellSkeleton } from "@/shell/ShellSkeleton";
 import { lazyNamed } from "@/shell/lazyNamed";
 import { RouteSkeleton } from "@maipai/ui/src/primitives/RouteSkeleton";
 import { ErrorBoundary } from "@maipai/ui/src/primitives/ErrorBoundary";
@@ -73,7 +73,7 @@ export function PersonLocale({ person, children }: { person: SignedInPerson | nu
   // household's or the person's language, not in English that flips a moment later (and remounts the page).
   const ready = usePersonLocale(person, !__SETUP_PREVIEW__);
   if (ready) return <>{children}</>;
-  return <div className="flex h-screen items-center justify-center"><Progress mode="spinner" label={i18n._({ id: "Loading MaiPai Home", message: "Loading MaiPai Home" })} /></div>;
+  return <ShellSkeleton />;
 }
 
 export function LocaleKey({ children }: { children: ReactNode }) {
@@ -157,9 +157,7 @@ export function App() {
                       path="/setup/away"
                       element={
                         person === undefined ? (
-                          <div className="flex h-screen items-center justify-center">
-                            <Progress mode="spinner" label={i18n._({ id: "Loading MaiPai Home", message: "Loading MaiPai Home" })} />
-                          </div>
+                          <ShellSkeleton />
                         ) : (
                           <Suspense fallback={<RouteSkeleton />}>
                             <AwayFromHome operator={person} />
@@ -171,9 +169,7 @@ export function App() {
                       path="/people/:id/enroll-face"
                       element={
                         person === undefined ? (
-                          <div className="flex h-screen items-center justify-center">
-                            <Progress mode="spinner" label={i18n._({ id: "Loading MaiPai Home", message: "Loading MaiPai Home" })} />
-                          </div>
+                          <ShellSkeleton />
                         ) : person === null ? (
                           <Navigate to="/sign-in" replace />
                         ) : (
@@ -197,9 +193,7 @@ export function App() {
                       path="/*"
                       element={
                         person === undefined ? (
-                          <div className="flex h-screen items-center justify-center">
-                            <Progress mode="spinner" label={i18n._({ id: "Loading MaiPai Home", message: "Loading MaiPai Home" })} />
-                          </div>
+                          <ShellSkeleton />
                         ) : (
                           <Suspense fallback={<RouteSkeleton />}>
                             <Routes person={person} onSignedIn={loadPerson} onPersonChange={revalidatePerson} />
