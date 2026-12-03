@@ -166,7 +166,7 @@ export function TodaySection({ home, heroOnly = false, chips = false, role }: { 
       <section aria-label={i18n._({ id: "Today", message: "Today" })} className="md:col-span-2 lg:col-span-12">
         <Section variant="flat" heading={i18n._({ id: "Today", message: "Today" })}>
         {home ? <div className="flex justify-end"><ArrangeHome /></div> : null}
-        <div className="flex flex-nowrap gap-2 overflow-x-auto [&>*]:shrink-0 [&>*]:whitespace-nowrap [&::-webkit-scrollbar]:hidden">
+        <div className="flex flex-nowrap gap-2 overflow-x-auto overflow-y-hidden [&>*]:shrink-0 [&>*]:whitespace-nowrap [&::-webkit-scrollbar]:hidden">
           {visibleSlots.map((slot) => (
             <Chip key={key(slot)} tone="surface" size="strip" selected={open === key(slot)} selectedTone="inverse" aria-expanded={open === key(slot)} onClick={() => setOpen(open === key(slot) ? null : key(slot))}>{displayTitle(slot.widget)}</Chip>
           ))}

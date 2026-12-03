@@ -210,7 +210,7 @@ export function MusicLibrary({ selected, remix, onSelect, onAddSound, firstSteps
           <Select aria-label={i18n._({ id: "Sort songs", message: "Sort songs" })} value={sort} onValueChange={(next) => setSort(next as LibrarySort)} options={SORTS} getLabel={sortLabel} />
         </div>
         <p className="text-muted-foreground text-supporting" data-testid="music-song-count">{i18n._({ id: "{count, plural, one {# song} other {# songs}}", message: "{count, plural, one {# song} other {# songs}}", values: { count: songCount } })}</p>
-        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto" role="group" aria-label={i18n._({ id: "Show", message: "Show" })}>
+        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto overflow-y-hidden" role="group" aria-label={i18n._({ id: "Show", message: "Show" })}>
           {FILTERS(counts).map((one) => <Chip key={one.id} selected={filter === one.id} onClick={() => setFilter(one.id)}>{one.label}</Chip>)}
         </div>
       </div>

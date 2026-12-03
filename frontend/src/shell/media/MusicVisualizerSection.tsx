@@ -61,7 +61,7 @@ export function MusicVisualizerSection({ id }: { id: string }) {
       <div aria-hidden="true" data-testid="music-page-backdrop" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
         {vizOn ? <AudioVisualizer variant={variant} mode="full" getAnalyser={getAnalyser} palette={palette} active={playing} progress={progress} opacity={0.25} className="absolute inset-0 size-full grayscale" /> : null}
       </div>
-      <section aria-label={i18n._({ id: "Player options", message: "Player options" })} data-testid="music-visualizer-section" className="relative z-10 flex w-full shrink-0 items-center gap-1 overflow-x-auto py-2 [scrollbar-width:none] [&>*]:shrink-0">
+      <section aria-label={i18n._({ id: "Player options", message: "Player options" })} data-testid="music-visualizer-section" className="relative z-10 flex w-full shrink-0 items-center gap-1 overflow-x-auto overflow-y-hidden py-2 [scrollbar-width:none] [&>*]:shrink-0">
         <MinimizeButton appHome="/apps/audio" />
         <VisualizerMenu withLabel />
         <SleepMenu withLabel />

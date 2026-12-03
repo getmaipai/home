@@ -153,7 +153,7 @@ export function ProjectsPage({ person }: { person: Roster }) {
             {projects.length === 0 ? <p className="text-muted-foreground text-center">{i18n._({ id: "Projects keep related chats together.", message: "Projects keep related chats together." })}</p> : null}
           </EmptyState>
         ) : (
-          <div className="min-w-0 flex-1 overflow-x-auto">
+          <div className="min-w-0 flex-1 overflow-x-auto overflow-y-hidden">
           <Table>
             <TableHeader>
               <TableRow>

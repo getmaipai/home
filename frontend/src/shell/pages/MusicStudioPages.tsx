@@ -130,7 +130,7 @@ function Shelf({ kind, title, makeTo, adult }: { kind: Kind; title: string; make
     </div>
     <AsyncState data={list.data} error={list.isError} isFetching={list.isFetching} onRetry={() => void list.refetch()} errorMessage={i18n._({ id: "{kind, select, band {Bands could not be loaded. Check your connection and open this page again.} album {Albums could not be loaded. Check your connection and open this page again.} other {Styles could not be loaded. Check your connection and open this page again.}}", message: "{kind, select, band {Bands could not be loaded. Check your connection and open this page again.} album {Albums could not be loaded. Check your connection and open this page again.} other {Styles could not be loaded. Check your connection and open this page again.}}", values: { kind } })} loadingLabel={i18n._({ id: "{kind, select, band {Loading bands} album {Loading albums} other {Loading styles}}", message: "{kind, select, band {Loading bands} album {Loading albums} other {Loading styles}}", values: { kind } })}>
       {() => items.length === 0 ? <p className="text-muted-foreground px-4 text-sm lg:px-0">{i18n._({ id: "{kind, select, band {No bands yet.} album {No albums yet.} other {No styles yet.}}", message: "{kind, select, band {No bands yet.} album {No albums yet.} other {No styles yet.}}", values: { kind } })}</p>
-        : <div className="flex gap-3 overflow-x-auto px-4 pb-2 lg:px-0">{items.map((item) => <Tile key={item.id} kind={kind} item={item} />)}</div>}
+        : <div className="flex gap-3 overflow-x-auto overflow-y-hidden px-4 pb-2 lg:px-0">{items.map((item) => <Tile key={item.id} kind={kind} item={item} />)}</div>}
     </AsyncState>
   </section>;
 }
