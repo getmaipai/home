@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-03T16:28:54.024Z",
-  "kitTag": "ui-v0.5.884",
+  "generatedAt": "2026-12-03T16:55:33.795Z",
+  "kitTag": "ui-v0.5.885",
   "items": [
     {
       "file": "ActionBarShowcase.tsx",
@@ -2264,6 +2264,14 @@
       "implemented": false
     },
     {
+      "file": "track-studio-lane-controls.tsx",
+      "name": "track-studio-lane-controls",
+      "group": "track",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.885; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
+      "implemented": false
+    },
+    {
       "file": "track-studio-media.ts",
       "name": "track-studio-media",
       "group": "track",
@@ -2277,6 +2285,14 @@
       "group": "track",
       "verdict": "support",
       "verdictReason": "Internal part of the kit's TrackStudio (VIDEO-STUDIO-04): timeline model, engine and media loading; not a Home adoption target on its own.",
+      "implemented": false
+    },
+    {
+      "file": "track-studio-selection-bar.tsx",
+      "name": "track-studio-selection-bar",
+      "group": "track",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.885; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
       "implemented": false
     },
     {
