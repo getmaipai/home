@@ -82625,6 +82625,13 @@
                   "answer": {
                     "type": "string",
                     "maxLength": 4000
+                  },
+                  "media": {
+                    "type": "string",
+                    "enum": [
+                      "picture",
+                      "video"
+                    ]
                   }
                 },
                 "required": [

@@ -66,6 +66,7 @@ const briefBody = z.object({
   chips: z.record(z.string().max(40), z.union([z.string().max(200), z.number()])).default({}),
   seconds: z.number().min(1).max(120).optional(), previous: z.string().max(4000).optional(), another: z.boolean().optional(),
   use_my_words_exactly: z.boolean().optional(), answer: z.string().max(4000).optional(),
+  media: z.enum(["picture", "video"]).optional(),
 });
 const briefRoute = createRoute({
   method: "post", path: "/brief", tags: ["Media"], summary: "Compose a structured media brief from the person's words, cast and choices", middleware: [requireAuth] as const,
@@ -79,7 +80,7 @@ composerRoutes.openapi(briefRoute, async (c) => {
   const actor = c.get("person"), body = c.req.valid("json");
   const entries = listCast(actor, speakerAgeBand(actor, new Date()));
   const chosen = body.cast.map((id) => entries.find((e) => e.id === id || e.subject_id === id || e.synth_id === id || e.person_id === id)).filter((e): e is NonNullable<typeof e> => Boolean(e));
-  const result = await briefFor(actor, { surface: body.surface, words: body.words, chosen, chips: body.chips, seconds: body.seconds, previous: body.previous, another: body.another, useMyWordsExactly: body.use_my_words_exactly, answer: body.answer });
+  const result = await briefFor(actor, { surface: body.surface, words: body.words, chosen, chips: body.chips, seconds: body.seconds, previous: body.previous, another: body.another, useMyWordsExactly: body.use_my_words_exactly, answer: body.answer, media: body.media });
   if (!result.ok) return c.json({ error: result.line, code: result.code }, 422);
   return c.json({ brief: result.brief, note: result.note, passthrough: result.passthrough }, 200);
 });

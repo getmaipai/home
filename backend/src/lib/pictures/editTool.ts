@@ -23,6 +23,7 @@ import { startPictureJob, plainFailure } from "./jobs";
 import { pictureEngineEdits, pictureEngineReferences, pictureEngineStatus, pictureReferenceLimit } from "./ready";
 import { StackPicturesError, submitEdit, waitPicture, cancelOrDelete } from "./stack";
 import { asStackPic, hasProtectableFace, runLikenessEdit, type LikenessScope } from "./likeness/edit";
+import { argsWithEditBrief } from "@/lib/media/brief/edit";
 
 export const GENERATE_IMAGE_TOOL_ID = "generate_image";
 
@@ -85,6 +86,7 @@ function load(input: RunEditInput, word: unknown): SourcePicture | null {
 
 /** A child's edit of their own cartoon takes one of the day's pictures (taken in one step with the check, given back if nothing started). */
 export async function runEditPicture(input: RunEditInput): Promise<ToolExecutionOutcome> {
+  input = { ...input, args: argsWithEditBrief(input.args, "picture") };
   if (laneOf(input.audience) !== "child") return runEditPictureUnmetered(input);
   const actor = input.state.actor as PersonRow;
   const instruction = typeof input.args.prompt === "string" ? input.args.prompt : "";

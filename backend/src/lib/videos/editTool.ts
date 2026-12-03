@@ -43,6 +43,7 @@ import { resolveStyles } from "./styleChoice";
 import { runStackSwap } from "./stackSwap";
 import { swapReferencePhotos } from "./swapReferences";
 import { ltx25LorasSupported } from "./loraWire";
+import { argsWithEditBrief } from "@/lib/media/brief/edit";
 import { videoAudienceOf, videoRefusalFor, type GenerateVideoState, type RunGenerateVideoInput } from "./tool";
 import { getMediaProduction, listMediaProductions, updateMediaProduction } from "@/lib/mediaProductions";
 import { getMediaSubject } from "@/lib/mediaSubjects";
@@ -214,6 +215,7 @@ export async function makeItMaxBody(actor: PersonRow, band: Parameters<typeof ti
 }
 
 export async function runEditVideo(input: RunEditVideoInput): Promise<ToolExecutionOutcome> {
+  input = { ...input, args: argsWithEditBrief(input.args, "video") };
   const { state, args, callId } = input;
   if (args.change === "effect") {
     const effect = args.effect;

@@ -15,17 +15,22 @@ import { verifyBrief } from "./verify";
 import { askFor } from "./ask";
 import { resolveChips } from "./chips";
 import { applyAudioDefaults } from "./audio";
+import { buildEditBrief } from "./edit";
 
-export interface BriefForInput { surface: BriefSurface | "film"; words: string; chosen: CastEntry[]; chips?: Record<string, string | number>; seconds?: number; previous?: string; another?: boolean; useMyWordsExactly?: boolean; answer?: string }
+export interface BriefForInput { surface: BriefSurface | "film"; words: string; chosen: CastEntry[]; chips?: Record<string, string | number>; seconds?: number; previous?: string; another?: boolean; useMyWordsExactly?: boolean; answer?: string; media?: "picture" | "video" }
 export interface BriefForDeps { run?: FillDeps["run"] }
 export type BriefForResult = { ok: true; brief: MediaBriefType; note: string | null; passthrough: boolean } | { ok: false; status: 422; code: string; line: string };
 
 export async function briefFor(actor: PersonRow, input: BriefForInput, deps: BriefForDeps = {}): Promise<BriefForResult> {
-  const audience = routeAudience(actor), gateSurface = input.surface === "image" ? "picture" : "clip";
+  const audience = routeAudience(actor), gateSurface = input.surface === "image" || (input.surface === "edit" && input.media !== "video") ? "picture" : "clip";
   const door = (text: string) => promptCheck(audience, gateSurface, text).refusal;
   const refusal = input.words.trim() ? door(input.words) : null;
   if (refusal) return { ok: false, status: 422, code: refusal, line: promptRefusalLineFor(refusal, gateSurface === "picture" ? "picture" : "video", actor, audience.band, input.words, "That can't be made here. Change the words and try again.") };
   const cast = input.chosen.filter((entry) => entry.subject_kind !== "place").map((entry) => ({ id: entry.id, name: entry.name }));
+  if (input.surface === "edit") {
+    const edit = buildEditBrief({ words: input.words, media: input.media ?? "picture", chosen: cast, answer: input.answer, lane: laneOf({ actor, band: audience.band }) === "adult" ? "general" : laneOf({ actor, band: audience.band }) });
+    return { ok: true, brief: edit.brief, note: edit.reading, passthrough: true };
+  }
   const effectiveSurface = input.surface === "film" ? "film_shot" : input.surface;
   const parsed = parseWords({ words: input.words, surface: effectiveSurface, cast });
   const lane = laneOf({ actor, band: audience.band });
@@ -47,8 +52,7 @@ export async function briefFor(actor: PersonRow, input: BriefForInput, deps: Bri
     }
     return { ok: true, brief: MediaBrief.parse(audio), note: null, passthrough: false };
   }
-  const passthrough = input.surface === "edit";
-  if (passthrough) return { ok: true, brief, note: null, passthrough: true };
+  const passthrough = false;
   const chips = resolveChips(input.chips ?? {});
   const thin = scoreThinness({ words: input.words, chips: chips.words, hasCast: brief.subject.people.length > 0 });
   brief.mode.richness = thin.level === "thin" ? "light" : thin.level === "middle" ? "normal" : "rich";
