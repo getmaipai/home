@@ -16,6 +16,7 @@ import { askFor } from "./ask";
 import { resolveChips } from "./chips";
 import { applyAudioDefaults } from "./audio";
 import { buildEditBrief } from "./edit";
+import { effectivePrefs, personPrefsStore, toDefaultPrefs } from "./prefs";
 
 export interface BriefForInput { surface: BriefSurface | "film"; words: string; chosen: CastEntry[]; chips?: Record<string, string | number>; seconds?: number; previous?: string; another?: boolean; useMyWordsExactly?: boolean; answer?: string; media?: "picture" | "video" }
 export interface BriefForDeps { run?: FillDeps["run"] }
@@ -34,13 +35,15 @@ export async function briefFor(actor: PersonRow, input: BriefForInput, deps: Bri
   const effectiveSurface = input.surface === "film" ? "film_shot" : input.surface;
   const parsed = parseWords({ words: input.words, surface: effectiveSurface, cast });
   const lane = laneOf({ actor, band: audience.band });
+  const prefs = effectivePrefs(personPrefsStore.read(actor), lane);
   const brief = emptyBrief({ surface: effectiveSurface, words: input.words, lane: lane === "adult" ? "general" : lane, language: parsed.verbatim.language });
   brief.verbatim = parsed.verbatim;
   brief.sound.speech = parsed.speech;
   brief.format.aspect = parsed.aspect;
   brief.format.seconds = input.seconds === undefined ? parsed.seconds : Math.min(120, input.seconds);
   brief.constraints.avoid = parsed.verbatim.exclusions;
-  brief.mode.useMyWordsExactly = input.useMyWordsExactly === true;
+  brief.mode.useMyWordsExactly = input.useMyWordsExactly ?? prefs.useMyWordsExactly;
+  brief.mode.richness = prefs.richness;
   brief.subject.people = input.chosen.filter((entry) => entry.subject_kind !== "place").map((entry) => ({ name: entry.name, cast_id: entry.id, look: entry.locked_description || entry.look.description, age_band: entry.minor ? "child" : entry.kind === "member" ? "adult" : "unknown" }));
   const place = input.chosen.find((entry) => entry.subject_kind === "place");
   if (place) brief.setting.place = { value: `${place.name}: ${place.locked_description || place.look.description}`, source: "typed", locked: true };
@@ -55,21 +58,21 @@ export async function briefFor(actor: PersonRow, input: BriefForInput, deps: Bri
   const passthrough = false;
   const chips = resolveChips(input.chips ?? {});
   const thin = scoreThinness({ words: input.words, chips: chips.words, hasCast: brief.subject.people.length > 0 });
-  brief.mode.richness = thin.level === "thin" ? "light" : thin.level === "middle" ? "normal" : "rich";
-  if (thin.level === "rich") {
-    brief.mode.richness = "rich";
+  brief.mode.richness = prefs.richness;
+  if (thin.level === "rich" && prefs.richness !== "rich") {
     return { ok: true, brief: MediaBrief.parse({ ...brief, readable: { ...brief.readable, text: input.words } }), note: null, passthrough: true };
   }
   if (!input.words.trim()) return { ok: true, brief, note: null, passthrough: true };
   const details = autoDetails({ actor, words: input.words, chosen: chips.fragmentIds }).map(({ group, label, prompt }) => ({ group, label, prompt }));
-  const withDefaults = applyDefaults(brief, { thin, chips: chips.words, cast: brief.subject.people.map((person) => ({ id: person.cast_id ?? "", name: person.name, look: person.look ?? "", age_band: person.age_band })), details });
+  const withDefaults = applyDefaults(brief, { thin, chips: chips.words, cast: brief.subject.people.map((person) => ({ id: person.cast_id ?? "", name: person.name, look: person.look ?? "", age_band: person.age_band })), details, prefs: toDefaultPrefs(prefs) });
   const attributed = attributeDialogue(withDefaults);
   const pendingQuestion = askFor(parsed, effectiveSurface, brief.format.seconds ?? undefined, input.chosen.length);
   const question = input.answer && pendingQuestion ? { ...pendingQuestion, asked: false as const, answer: input.answer } : input.answer ? null : pendingQuestion;
   if (question) attributed.question = question;
-  const ctx = { verbatim: attributed.verbatim, castLooks: Object.fromEntries(attributed.subject.people.filter((person) => person.look).map((person) => [person.name, person.look!])), missing: thin.missing, level: thin.level, seconds: attributed.format.seconds, speechAsked: parsed.speech !== "none", musicAsked: /\b(?:music|song|track)\b/i.test(input.words), door };
+  const ctx = { verbatim: attributed.verbatim, castLooks: Object.fromEntries(attributed.subject.people.filter((person) => person.look).map((person) => [person.name, person.look!])), missing: thin.missing, level: thin.level === "rich" && prefs.richness === "rich" ? "middle" as const : thin.level, seconds: attributed.format.seconds, speechAsked: parsed.speech !== "none", musicAsked: /\b(?:music|song|track)\b/i.test(input.words), door };
   if (pendingQuestion && !input.answer) return { ok: true, brief: attributed, note: null, passthrough: false };
   if (attributed.surface === "song" || attributed.surface === "edit" || attributed.surface === "voiceover") return { ok: true, brief: attributed, note: null, passthrough: true };
+  if (prefs.richness === "light" && thin.level === "middle") return { ok: true, brief: attributed, note: null, passthrough: false };
   const filled = await fillBrief({ brief: attributed, ctx, deadlineMs: 8000, another: input.another }, { run: deps.run });
   const checked = parseMediaBrief(filled.brief);
   const finalBrief = checked.ok ? checked.brief : attributed;
