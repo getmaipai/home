@@ -128785,6 +128785,10 @@
                             "properties": {
                               "voice_name": {
                                 "type": "string"
+                              },
+                              "note": {
+                                "type": "string",
+                                "description": "One line naming the delivery words the voice cannot do, which were read plainly. Absent when every word was used."
                               }
                             },
                             "required": [
@@ -129389,6 +129393,10 @@
                           "properties": {
                             "voice_name": {
                               "type": "string"
+                            },
+                            "note": {
+                              "type": "string",
+                              "description": "One line naming the delivery words the voice cannot do, which were read plainly. Absent when every word was used."
                             }
                           },
                           "required": [
@@ -129990,6 +129998,10 @@
                           "properties": {
                             "voice_name": {
                               "type": "string"
+                            },
+                            "note": {
+                              "type": "string",
+                              "description": "One line naming the delivery words the voice cannot do, which were read plainly. Absent when every word was used."
                             }
                           },
                           "required": [
@@ -130612,6 +130624,10 @@
                           "properties": {
                             "voice_name": {
                               "type": "string"
+                            },
+                            "note": {
+                              "type": "string",
+                              "description": "One line naming the delivery words the voice cannot do, which were read plainly. Absent when every word was used."
                             }
                           },
                           "required": [
@@ -131309,6 +131325,10 @@
                           "properties": {
                             "voice_name": {
                               "type": "string"
+                            },
+                            "note": {
+                              "type": "string",
+                              "description": "One line naming the delivery words the voice cannot do, which were read plainly. Absent when every word was used."
                             }
                           },
                           "required": [
@@ -131936,6 +131956,10 @@
                           "properties": {
                             "voice_name": {
                               "type": "string"
+                            },
+                            "note": {
+                              "type": "string",
+                              "description": "One line naming the delivery words the voice cannot do, which were read plainly. Absent when every word was used."
                             }
                           },
                           "required": [
@@ -132613,6 +132637,10 @@
                           "properties": {
                             "voice_name": {
                               "type": "string"
+                            },
+                            "note": {
+                              "type": "string",
+                              "description": "One line naming the delivery words the voice cannot do, which were read plainly. Absent when every word was used."
                             }
                           },
                           "required": [
@@ -133253,6 +133281,10 @@
                           "properties": {
                             "voice_name": {
                               "type": "string"
+                            },
+                            "note": {
+                              "type": "string",
+                              "description": "One line naming the delivery words the voice cannot do, which were read plainly. Absent when every word was used."
                             }
                           },
                           "required": [
@@ -134061,6 +134093,10 @@
                           "properties": {
                             "voice_name": {
                               "type": "string"
+                            },
+                            "note": {
+                              "type": "string",
+                              "description": "One line naming the delivery words the voice cannot do, which were read plainly. Absent when every word was used."
                             }
                           },
                           "required": [
@@ -134672,6 +134708,10 @@
                             "properties": {
                               "voice_name": {
                                 "type": "string"
+                              },
+                              "note": {
+                                "type": "string",
+                                "description": "One line naming the delivery words the voice cannot do, which were read plainly. Absent when every word was used."
                               }
                             },
                             "required": [
@@ -135510,6 +135550,10 @@
                           "properties": {
                             "voice_name": {
                               "type": "string"
+                            },
+                            "note": {
+                              "type": "string",
+                              "description": "One line naming the delivery words the voice cannot do, which were read plainly. Absent when every word was used."
                             }
                           },
                           "required": [
@@ -136166,6 +136210,10 @@
                           "properties": {
                             "voice_name": {
                               "type": "string"
+                            },
+                            "note": {
+                              "type": "string",
+                              "description": "One line naming the delivery words the voice cannot do, which were read plainly. Absent when every word was used."
                             }
                           },
                           "required": [
@@ -136788,6 +136836,10 @@
                           "properties": {
                             "voice_name": {
                               "type": "string"
+                            },
+                            "note": {
+                              "type": "string",
+                              "description": "One line naming the delivery words the voice cannot do, which were read plainly. Absent when every word was used."
                             }
                           },
                           "required": [
@@ -137414,6 +137466,10 @@
                           "properties": {
                             "voice_name": {
                               "type": "string"
+                            },
+                            "note": {
+                              "type": "string",
+                              "description": "One line naming the delivery words the voice cannot do, which were read plainly. Absent when every word was used."
                             }
                           },
                           "required": [
@@ -138078,6 +138134,10 @@
                           "properties": {
                             "voice_name": {
                               "type": "string"
+                            },
+                            "note": {
+                              "type": "string",
+                              "description": "One line naming the delivery words the voice cannot do, which were read plainly. Absent when every word was used."
                             }
                           },
                           "required": [
@@ -138877,6 +138937,10 @@
                           "properties": {
                             "voice_name": {
                               "type": "string"
+                            },
+                            "note": {
+                              "type": "string",
+                              "description": "One line naming the delivery words the voice cannot do, which were read plainly. Absent when every word was used."
                             }
                           },
                           "required": [
@@ -139506,6 +139570,10 @@
                           "properties": {
                             "voice_name": {
                               "type": "string"
+                            },
+                            "note": {
+                              "type": "string",
+                              "description": "One line naming the delivery words the voice cannot do, which were read plainly. Absent when every word was used."
                             }
                           },
                           "required": [
@@ -140139,6 +140207,10 @@
                           "properties": {
                             "voice_name": {
                               "type": "string"
+                            },
+                            "note": {
+                              "type": "string",
+                              "description": "One line naming the delivery words the voice cannot do, which were read plainly. Absent when every word was used."
                             }
                           },
                           "required": [
@@ -140825,6 +140897,10 @@
                           "properties": {
                             "voice_name": {
                               "type": "string"
+                            },
+                            "note": {
+                              "type": "string",
+                              "description": "One line naming the delivery words the voice cannot do, which were read plainly. Absent when every word was used."
                             }
                           },
                           "required": [

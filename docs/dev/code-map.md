@@ -662,6 +662,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/dashboard.ts` | getDashboard |
 | `backend/src/lib/dataClasses.ts` | DATA_CLASSES, dataClassById |
 | `backend/src/lib/deliveryChoice.ts` | DELIVERY_DEADLINE_MS, parseDelivery, chooseDelivery, __setDeliveryRunnerForTests |
+| `backend/src/lib/deliveryTags.ts` | planDelivery, deliveryNote |
 | `backend/src/lib/denoHost.ts` | buildDenoRunArgs, denoEnv, killLiveProcessForInstallChange, callTier1Handle, startIdleSweep, registerDenoHostGracefulExit |
 | `backend/src/lib/deviceCommands.ts` | DEVICE_COMMAND_RETENTION_MS, DEVICE_HEARTBEAT_MS, registerDeviceAlarmActionHandler, isDeviceConnected, issueDeviceCommand, sendEphemeralDeviceCommand |
 | `backend/src/lib/deviceId.ts` | getDeviceId6 |
@@ -1346,7 +1347,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/specificsCheck/hook.ts` | __setSpecificsCheckRunnerForTests, checkReleasedSpecifics |
 | `backend/src/lib/speculation.ts` | SPECULATIVE_START_KEY, SPECULATION_HOLD_MS, SPECULATION_MAX_WORDS, speculationRefusalCode, newSpeculationHold, speculationCounters |
 | `backend/src/lib/speechDictionary.ts` | speechDictionary |
-| `backend/src/lib/speechJobs.ts` | tagsForDelivery, startSpeechJob, resumeSpeechJob |
+| `backend/src/lib/speechJobs.ts` | startSpeechJob, resumeSpeechJob |
 | `backend/src/lib/spokenArg.ts` | wantsSpoken |
 | `backend/src/lib/spokenText.ts` | toSpokenText |
 | `backend/src/lib/spokenTextEs.ts` | spanishNumber, spanishSpoken, SPOKEN_LINES_ES |
