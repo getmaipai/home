@@ -1139,7 +1139,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/pictures/editTool.ts` | GENERATE_IMAGE_TOOL_ID, latestPictureId, pictureIdsInConversation, runEditPicture |
 | `backend/src/lib/pictures/expand.ts` | EXPAND_SHAPES, EXPAND_BASE_PROMPT, EXPAND_NEEDS_ENGINE, EXPAND_SAME_SHAPE, isExpandShape, expandGeometry |
 | `backend/src/lib/pictures/finishedCheck.ts` | stricterLane, sha256Of, checkFinishedAssets |
-| `backend/src/lib/pictures/jobStore.ts` | SPELLING_PHASE, PICTURE_FAILED_PREFIX, plainFailure, saveJob, markLive, markSettled |
+| `backend/src/lib/pictures/jobStore.ts` | SPELLING_PHASE, PICTURE_FAILED_PREFIX, PICTURE_RESTART_LINE, plainFailure, saveJob, markLive |
 | `backend/src/lib/pictures/jobs.ts` | __resetPictureJobsForTests, startPictureJob, __setPicturePollMsForTests, __setPictureTurnWaitForTests, misspelledNote, cancelPictureJob |
 | `backend/src/lib/pictures/keyframes.ts` | ensureKeyframeHelper, __setKeyframesForTests, keyframeCount, extractKeyframes |
 | `backend/src/lib/pictures/lane.ts` | laneOf, KIDS_KEY, KID_ENABLED_KEY, KIDS_DAILY_PICTURES_KEY, KIDS_DAILY_VIDEOS_KEY, DEFAULT_KIDS_DAILY_PICTURES |
