@@ -1049,6 +1049,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/music/sound.ts` | SOUND_NOT_FOUND_LINE, resolveSound |
 | `backend/src/lib/music/soundAudio.ts` | LOOP_FADE_SECONDS, wavOfPcm, crossfadeLoopWav, mixSoundAtWav, m4aToWav, wavToM4a |
 | `backend/src/lib/music/soundMaker.ts` | MAKE_SOUND_TOOL_ID, makeSoundArgs, runMakeSound |
+| `backend/src/lib/music/soundPrompt.ts` | SOUND_CLOSING, expandSoundPrompt |
 | `backend/src/lib/music/soundTakes.ts` | soundTakesOf, addSoundToSong |
 | `backend/src/lib/music/stack.ts` | musicBody, StackMusicError, musicStackConfigured, __setMusicFetchForTests, submitMusic, getMusicJob |
 | `backend/src/lib/music/store.ts` | TEMP_MS, memory, liveJobs, watching, temporarySongs, storedMusicState |
