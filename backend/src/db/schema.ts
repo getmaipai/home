@@ -2392,6 +2392,18 @@ export const podcastShowKeys = sqliteTable("podcast_show_keys", {
   sourceId: text("source_id").primaryKey().references(() => mediaSources.id, { onDelete: "cascade" }),
   showKey: text("show_key").notNull().unique(),
 });
+// RADIO-05: a recording in progress, kept so a hub restart can re-arm its stop time or finish it. The row goes when the file is imported or the job ends.
+export const radioRecordings = sqliteTable("radio_recordings", {
+  jobId: text("job_id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  stationId: text("station_id").notNull(),
+  stationName: text("station_name").notNull(),
+  stationUrl: text("station_url").notNull(),
+  outputDir: text("output_dir").notNull(),
+  startedAt: text("started_at").notNull(),
+  stopAt: text("stop_at").notNull(),
+  state: text("state").notNull().default("active"),
+});
 export const podcastSegmentRecords = sqliteTable("podcast_segment_records", {
   sha256: text("sha256").notNull(), pipelineVersion: text("pipeline_version").notNull(),
   state: text("state").notNull(), recordId: text("record_id"), jobId: text("job_id"), record: text("record"), reason: text("reason"), updatedAt: text("updated_at").notNull(),

@@ -298,6 +298,7 @@ try { resumePictureJobs(); } catch (error) { console.error("[boot] picture resum
 try { resumeVideoJobs(); } catch (error) { console.error("[boot] video resume failed:", error instanceof Error ? error.name : "error"); }
 try { (await import("@/lib/videos/stackEdit")).sweepStaleEditFolders(); } catch { /* maintenance sweep is disposable */ }
 try { resumeMusicJobs(); } catch (error) { console.error("[boot] music resume failed:", error instanceof Error ? error.name : "error"); }
+void import("@/lib/media/radioRecordings").then((m) => m.resumeRadioRecordings()).catch(() => { /* a recording the restart cut off is retried by its watcher */ });
 // MUSIC-ADDMUSIC-RESTART-01: an Add music mix that was waiting on a song when Home went down.
 void import("@/lib/videos/editTool").then((m) => m.resumePendingMixes());
 migratePendingAsksThroughGate();

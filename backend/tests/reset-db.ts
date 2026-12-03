@@ -68,6 +68,7 @@ import {
   pictureJobs,
   kidUsage,
   videoJobs,
+  radioRecordings,
   videoFavorites,
   podcastShowRates,
   creations,
@@ -255,6 +256,7 @@ export function resetDb(): void {
   db.delete(creations).run(); // CREATOR-02: references people (creation_cast goes with it)
   db.delete(adultMarkLog).run(); // ADULT-LOCK-06
   db.delete(videoJobs).run(); // VIDEO-GEN-05: references people
+  db.delete(radioRecordings).run(); // RADIO-05: references people
   db.delete(loraPeople).run(); // STACK-LORAS-01: the named adults of a style
   installFakeLoraStack(); // STACK-LORAS-01: the Stack holds the library; every test starts with an empty fake one
   db.delete(podcastSegmentLinks).run();
