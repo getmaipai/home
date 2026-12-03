@@ -4,7 +4,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import sharp from "sharp";
 import { db } from "@/db";
-import { attachments, conversationTurns, people } from "@/db/schema";
+import { attachments, conversationTurns, conversations, people } from "@/db/schema";
 import { createAttachment, purgeFileRecord, removeFileBlobs, storeFile, storeTemporaryChatImage } from "@/lib/attachments";
 import { newCreationId, newFileId, newPictureJobId } from "@/lib/id";
 import { recordPictureCreation, safely } from "@/lib/creations/writers";
@@ -35,6 +35,9 @@ export type { PictureFile, PictureJob, PictureJobKind, PictureJobState, PictureR
 type QueuedPictureJob = PictureJob & { estimateSeconds?: number | null; riseReason?: QueueJob["riseReason"] };
 const queuedPictureSubmits = new Map<string, () => Promise<{ job: string; done: StackPic[] | null }>>();
 const generatedPictureCallbacks = new Map<string, (fileId: string) => Promise<void>>();
+function logPictureFailure(what: string, jobId: string, error: unknown): void {
+  console.error("[pictures]", what, jobId, error instanceof Error ? error.name : "error");
+}
 registerQueueProvider(() => unfinishedJobs().map((job) => {
   const queuedJob = job as QueuedPictureJob;
   const phaseHold = PERSISTED_HOLDS.find((reason) => job.phase === `held:${reason}`) as QueueJob["riseReason"] | undefined;
@@ -172,7 +175,7 @@ export async function startPictureJob(input: StartPictureInput): Promise<Picture
     const job: PictureJob = {
       id: newPictureJobId(), personId: input.actor.id, conversationId: input.conversationId, turnId: input.turnId, companionId: input.companionId ?? null, purpose: input.purpose ?? null, kind: input.kind, state: input.local ? "running" : "queued", stackJob: null,
       percent: 0, phase: input.local ? "starting" : "queued", position: null, prompt: input.prompt,
-      request: ({ size: input.body.size ?? "1024x1024", n: input.body.n ?? 1, seed: input.body.seed ?? null, loras: (input.body.loras ?? []).map((l) => l.id), source_file_id: input.sourceFileId ?? input.edit?.sourceId ?? null, audience: input.body.audience, ...(mark.madeAudience === "adult-only" ? { adultLock: mark.lock } : {}), quality: "quick", ...(input.subjectIds?.length ? { subject_ids: input.subjectIds } : {}), ...(input.words?.length ? { words: input.words } : {}), ...(input.tier === "boost" || input.tier === "max" ? { tier: input.tier } : {}), ...(input.lowPriority ? { lowPriority: true } : {}), stackBody: Object.fromEntries(Object.entries(input.body).filter(([key]) => key !== "timeout_ms")) as Omit<GenerationBody, "timeout_ms">, ...(input.edit ? { edit: { source_id: input.edit.sourceId, label: input.edit.label, method: "instruct" } } : {}) } as PictureJob["request"]),
+      request: ({ size: input.body.size ?? "1024x1024", n: input.body.n ?? 1, seed: input.body.seed ?? null, loras: (input.body.loras ?? []).map((l) => l.id), source_file_id: input.sourceFileId ?? input.edit?.sourceId ?? null, audience: input.body.audience, ...(mark.madeAudience === "adult-only" ? { adultLock: mark.lock } : {}), quality: "quick", ...(input.subjectIds?.length ? { subject_ids: input.subjectIds } : {}), ...(input.words?.length ? { words: input.words } : {}), ...(input.tier === "boost" || input.tier === "max" ? { tier: input.tier } : {}), ...(input.lowPriority ? { lowPriority: true } : {}), stackBody: Object.fromEntries(Object.entries(input.body).filter(([key]) => key !== "timeout_ms")) as Omit<GenerationBody, "timeout_ms">, ...(input.edit ? { edit: { source_id: input.edit.sourceId, label: input.edit.label, method: input.edit.method } } : {}) } as PictureJob["request"]),
       error: null, files: [], temporary: input.temporary, createdAt: now, updatedAt: now,
     };
     markLive(job);
@@ -296,6 +299,12 @@ async function waitForTurnRow(turnId: string, job: PictureJob): Promise<boolean>
   const deadline = Date.now() + TURN_END_WAIT_MS;
   while (Date.now() < deadline && !stopped(job)) {
     if (db.select({ id: conversationTurns.id }).from(conversationTurns).where(and(eq(conversationTurns.id, turnId), eq(conversationTurns.status, "done"))).get()) return true;
+    const turn = db.select({ status: conversationTurns.status }).from(conversationTurns).where(eq(conversationTurns.id, turnId)).get();
+    if (turn?.status === "failed") return false;
+    if (job.conversationId) {
+      const conversation = db.select({ status: conversations.status }).from(conversations).where(eq(conversations.id, job.conversationId)).get();
+      if (!conversation || conversation.status === "deleted") return false;
+    }
     await new Promise((resolve) => setTimeout(resolve, Math.min(500, Math.max(1, deadline - Date.now()))));
   }
   return false;
@@ -373,7 +382,8 @@ async function remakeWithNewSeed(job: PictureJob, view: FullView | undefined, ra
     }
     const made = await fetchMade(again, pics, view);
     return { made, ran: made[0]?.meta.model ?? submitted.part };
-  } catch {
+  } catch (error) {
+    logPictureFailure("spelling retry stopped", job.id, error);
     return null;
   } finally {
     if (again) void cancelOrDelete(again);
@@ -432,6 +442,7 @@ async function finish(job: PictureJob, actor: PersonRow, pics: StackPic[]): Prom
   const storedIds: string[] = [];
   /** CREATOR-02: the creation id each stored picture's note points to; the records are written once the whole job has finished. */
   const creationIds = new Map<string, string>();
+  let turnWaitResult: boolean | undefined;
   const fail = (message: string) => { discardStored(storedIds); job.state = "failed"; job.error = message; job.files = []; generatedPictureCallbacks.delete(job.id); savePictureJob(job); if (stackJob) void cancelOrDelete(stackJob); };
   try {
     // Fetch and prove every picture first; nothing is stored until the safety check has seen all of them.
@@ -482,7 +493,8 @@ async function finish(job: PictureJob, actor: PersonRow, pics: StackPic[]): Prom
         files.push({ id, width, height, ...meta });
         continue;
       }
-      const turnExists = !!conversationId && !!job.turnId && await waitForTurnRow(job.turnId, job);
+      if (turnWaitResult === undefined && conversationId && job.turnId) turnWaitResult = await waitForTurnRow(job.turnId, job);
+      const turnExists = turnWaitResult ?? false;
       if (stopped(job)) { discardStored(storedIds); return; }
       const creationId = newCreationId();
       const provenance = `picture-gen:${JSON.stringify({ v: 1, ...markFields(mark), creation: creationId, job: job.id, index, ...meta, width, height, ...(!turnExists && job.turnId ? { pendingTurnId: job.turnId } : {}), ...(job.request.subject_ids?.length ? { subjects: job.request.subject_ids } : {}) })}`;
@@ -512,11 +524,14 @@ async function finish(job: PictureJob, actor: PersonRow, pics: StackPic[]): Prom
   for (const file of files) { const creationId = creationIds.get(file.id); if (creationId) safely(() => recordPictureCreation(actor, job, file, creationId)); }
   const callback = generatedPictureCallbacks.get(job.id);
   generatedPictureCallbacks.delete(job.id);
-  if (callback) for (const file of files) void callback(file.id).catch(() => undefined);
+  if (callback) for (const file of files) void callback(file.id).catch((error) => logPictureFailure("follow-on work failed", job.id, error));
   // A stored cover may update its song, but never changes this picture's outcome.
-  try { const { finishSongCover } = await import("@/lib/music/cover"); finishSongCover(job); } catch { /* optional cover linkage */ }
-  try { const { finishBandPicture } = await import("@/lib/music/band"); finishBandPicture(job); } catch { /* optional band linkage */ }
-  try { const { finishAlbumPicture } = await import("@/lib/music/album"); finishAlbumPicture(job); } catch { /* optional album linkage */ }
+  const cover = await import("@/lib/music/cover").catch(() => null);
+  if (cover) try { cover.finishSongCover(job); } catch (error) { logPictureFailure("cover linkage failed", job.id, error); }
+  const band = await import("@/lib/music/band").catch(() => null);
+  if (band) try { band.finishBandPicture(job); } catch (error) { logPictureFailure("band linkage failed", job.id, error); }
+  const album = await import("@/lib/music/album").catch(() => null);
+  if (album) try { album.finishAlbumPicture(job); } catch (error) { logPictureFailure("album linkage failed", job.id, error); }
   if (stackJob) void cancelOrDelete(stackJob);
 }
 
