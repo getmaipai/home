@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { attachments, people, settingsValues } from "@/db/schema";
 import { resolveOrCreateConversation } from "@/lib/conversationHistory";
 import { newConversationTurnId } from "@/lib/id";
-import { __resetImageEditForTests, __setImageToolsForTests, regionForStack, saveVersion, type SourcePicture } from "@/lib/imageEdit";
+import { __resetImageEditForTests, __setImageToolsForTests, __setPreviewByteCapForTests, regionForStack, saveVersion, type SourcePicture } from "@/lib/imageEdit";
 import { getTemporaryChatImageForReader } from "@/lib/attachments";
 import { __resetStackEngineForTests, __setStackClientForTests } from "@/lib/stackEngine";
 import type { StackClient, StackImageToolsStatus } from "@/lib/stack/client";
@@ -85,6 +85,45 @@ describe("regionForStack", () => {
     expect(regionForStack({ x: 0.9, y: 0.9, width: 5, height: 5 })).toBe("0,0,1,1");
     expect(regionForStack({ x: Number.NaN, y: 0, width: 1, height: 1 })).toBeNull();
     expect(regionForStack(null)).toBeNull();
+  });
+});
+
+describe("edit preview byte cap and expiry", () => {
+  async function startRunningEdit(client: TestClient, actor: Awaited<ReturnType<typeof owner>>["actor"], jobId: string) {
+    const stub = stubStack();
+    stub.script.reply = async () => ({ kind: "running", job: jobId });
+    __setStackClientForTests(stub.client);
+    const conversation = resolveOrCreateConversation(actor, "chat");
+    if (!conversation.ok) throw new Error("no conversation");
+    const picture = await upload(client, conversation.value.id);
+    const started = (await (await client.postForm(`/api/image-edit/pictures/${picture.id}/edit`, editForm(conversation.value.id, { operation: "remove_background" }))).json()) as { state: string; job: string };
+    expect(started).toMatchObject({ state: "running", job: jobId });
+    stub.script.job = () => ({ id: jobId, state: "done", percent: 100, position: null, result: { images: [{ width: 40, height: 30 }] } });
+    const done = (await (await client.get(`/api/image-edit/jobs/${jobId}`)).json()) as { state: string; preview: { token: string; url: string } };
+    expect(done.state).toBe("done");
+    return { client, done };
+  }
+
+  test("a total byte cap evicts the least recently used preview and its finished job answers expired", async () => {
+    const { client, actor } = await owner();
+    db.insert(settingsValues).values({ scope: `person:${actor.id}`, key: "chat.photo_uploads", value: "true", hlc: "1:0:test", source: "self", setBy: actor.id, updatedAt: new Date().toISOString() }).run();
+    const size = Buffer.from(await pngBase64(), "base64").length;
+    __setPreviewByteCapForTests(Math.floor(size * 1.5));
+    const { done: doneA } = await startRunningEdit(client, actor, "job-a");
+    const { done: doneB } = await startRunningEdit(client, actor, "job-b");
+    expect((await client.get(doneB.preview.url)).status).toBe(200);
+    expect((await client.get(doneA.preview.url)).status).toBe(404);
+    expect(await (await client.get("/api/image-edit/jobs/job-a")).json()).toMatchObject({ state: "failed", code: "expired" });
+    expect((await client.get("/api/image-edit/jobs/job-a")).status).toBe(404);
+    expect(await (await client.get("/api/image-edit/jobs/job-b")).json()).toMatchObject({ state: "done" });
+  });
+
+  test("applying a preview ends its job honestly", async () => {
+    const { client, actor } = await owner();
+    db.insert(settingsValues).values({ scope: `person:${actor.id}`, key: "chat.photo_uploads", value: "true", hlc: "1:0:test", source: "self", setBy: actor.id, updatedAt: new Date().toISOString() }).run();
+    const { done } = await startRunningEdit(client, actor, "job-apply");
+    expect((await client.post(`/api/image-edit/previews/${done.preview.token}/apply`, {})).status).toBe(200);
+    expect(await (await client.get("/api/image-edit/jobs/job-apply")).json()).toMatchObject({ state: "failed", code: "expired" });
   });
 });
 

@@ -301,7 +301,8 @@ describe("Make clearer, Best level", () => {
     expect(done).toMatchObject({ preview: { operation: "clearer", width: W, height: H } });
     if (done.state === "done") { const saved = await applyPreview(sageActor, done.preview.token); expect(note(saved.id).lock).toBe("off"); }
     expect(row()).toMatchObject({ state: "done" });
-    expect((await pollEdit(sageActor, "best-1")).state).toBe("done");
+    // Applying the preview ends its job: a later poll says so plainly instead of answering a dead done.
+    expect(await pollEdit(sageActor, "best-1")).toMatchObject({ state: "failed", code: "expired" });
     restore(null);
   });
 

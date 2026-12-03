@@ -71,6 +71,9 @@ const MAX_SAVED_PIXELS = 36_000_000;
 const PREVIEW_TTL_MS = 10 * 60_000;
 const PREVIEWS_PER_PERSON = 6;
 const JOB_TTL_MS = 60 * 60_000;
+const PREVIEW_BYTES_CAP_DEFAULT = 256 * 1024 * 1024;
+let previewBytesCap = PREVIEW_BYTES_CAP_DEFAULT;
+export function __setPreviewByteCapForTests(bytes: number | null): void { previewBytesCap = bytes ?? PREVIEW_BYTES_CAP_DEFAULT; }
 /** How long the first answer waits before the edit continues as a job the browser polls (fast tools finish inside it). */
 export const EDIT_WAIT_MS = 2500;
 
@@ -364,10 +367,11 @@ export async function saveVersion(actor: PersonRow, source: SourcePicture, png: 
 
 // ---------------------------------------------------------------- running a Stack edit
 
-interface Preview { level?: ClearerLevel; token: string; personId: string; png: Uint8Array; width: number; height: number; op: AnyEditOp; audience?: "all-ages" | "adult-only"; engine?: string; model?: string; ms?: number; sourceId: string; conversationId: string; createdAt: number }
+interface Preview { level?: ClearerLevel; token: string; personId: string; png: Uint8Array; width: number; height: number; op: AnyEditOp; audience?: "all-ages" | "adult-only"; engine?: string; model?: string; ms?: number; sourceId: string; conversationId: string; createdAt: number; lastUsed: number }
 const previews = new Map<string, Preview>();
-interface EditJob { personId: string; sourceId: string; conversationId: string; op: AnyEditOp; createdAt: number; /** Make clearer: the level, so the Best result is face-checked before it is kept. */ level?: ClearerLevel; finalising?: Promise<PreviewInfo>; /** A Comment: the job lives on the picture engine (/v1/images/generations/{job}), not the editing tools. */ generative?: boolean; /** The words carry a sexual or nudity word: the finished picture is checked as an adult-only one. */ adultOnly?: boolean; audience?: "all-ages" | "adult-only"; /** A hash of the words, for the safety log; never the words. */ promptHash?: string; }
+interface EditJob { personId: string; sourceId: string; conversationId: string; op: AnyEditOp; createdAt: number; previewToken?: string; /** Make clearer: the level, so the Best result is face-checked before it is kept. */ level?: ClearerLevel; finalising?: Promise<PreviewInfo>; /** A Comment: the job lives on the picture engine (/v1/images/generations/{job}), not the editing tools. */ generative?: boolean; /** The words carry a sexual or nudity word: the finished picture is checked as an adult-only one. */ adultOnly?: boolean; audience?: "all-ages" | "adult-only"; /** A hash of the words, for the safety log; never the words. */ promptHash?: string; }
 const jobs = new Map<string, EditJob>();
+const expiredJobs = new Set<string>();
 
 /**
  * The existing activity status (RULES.md S6): a slow engine edit is one row of the unified jobs table, so the Activity page and the progress strip show it
@@ -401,6 +405,7 @@ export type EditProgress =
 
 function sweep(now = Date.now()): void {
   for (const [token, value] of previews) if (now - value.createdAt > PREVIEW_TTL_MS) previews.delete(token);
+  for (const [id, value] of jobs) if (value.previewToken && !previews.has(value.previewToken)) { jobs.delete(id); expiredJobs.add(id); }
   for (const [id, value] of jobs) if (now - value.createdAt > JOB_TTL_MS) { jobs.delete(id); trackEdit(id, { state: "failed", errorKind: "expired", waitingReason: "This edit stopped waiting. Start it again." }); }
 }
 
@@ -416,7 +421,12 @@ function keepPreview(actor: PersonRow, source: SourcePicture, op: AnyEditOp, png
   const mine = [...previews.values()].filter((value) => value.personId === actor.id).sort((a, b) => a.createdAt - b.createdAt);
   for (const old of mine.slice(0, Math.max(0, mine.length - (PREVIEWS_PER_PERSON - 1)))) previews.delete(old.token);
   const token = `prev-${randomBytes(12).toString("hex")}`;
-  previews.set(token, { token, ...(item.level ? { level: item.level } : {}), personId: actor.id, png, width: item.width, height: item.height, op, audience: item.audience, engine: item.engine, model: item.model, ms: item.ms, sourceId: source.id, conversationId: source.conversationId, createdAt: Date.now(),  });
+  previews.set(token, { token, ...(item.level ? { level: item.level } : {}), personId: actor.id, png, width: item.width, height: item.height, op, audience: item.audience, engine: item.engine, model: item.model, ms: item.ms, sourceId: source.id, conversationId: source.conversationId, createdAt: Date.now(), lastUsed: Date.now() });
+  while (previews.size > 1 && [...previews.values()].reduce((total, preview) => total + preview.png.byteLength, 0) > previewBytesCap) {
+    const oldest = [...previews.values()].filter((preview) => preview.token !== token).sort((a, b) => a.lastUsed - b.lastUsed)[0];
+    if (!oldest) break;
+    previews.delete(oldest.token);
+  }
   return { token, url: `/api/${source.conversationId === LIBRARY_SOURCE ? "media-ops" : "image-edit"}/previews/${token}`, width: item.width, height: item.height, operation: op, engine: item.engine ?? null, model: item.model ?? null, ms: item.ms ?? null, transparent: op === "remove_background" };
 }
 
@@ -629,8 +639,14 @@ const OP_LABEL: Record<AnyEditOp, string> = { remove_background: "Removing the b
 
 /** The state of a running edit; the first poll that sees it finished takes the PNG from the Stack and keeps it as a preview. */
 export async function pollEdit(actor: PersonRow, jobId: string): Promise<EditProgress> {
+  sweep();
   const job = jobs.get(jobId);
-  if (!job || job.personId !== actor.id) throw new ImageEditError(404, "That edit isn't running any more. Start it again.", "not_found");
+  if (!job) {
+    if (expiredJobs.delete(jobId)) return { state: "failed", error: "That preview expired. Run the edit again.", code: "expired" };
+    throw new ImageEditError(404, "That edit isn't running any more. Start it again.", "not_found");
+  }
+  if (job.personId !== actor.id) throw new ImageEditError(404, "That edit isn't running any more. Start it again.", "not_found");
+  if (job.previewToken && !previews.has(job.previewToken)) { jobs.delete(jobId); return { state: "failed", error: "That preview expired. Run the edit again.", code: "expired" }; }
   try {
     if (job.finalising) return { state: "done", preview: await job.finalising };
     if (job.generative) return await pollGenerativeEdit(actor, jobId, job);
@@ -655,7 +671,9 @@ export async function pollEdit(actor: PersonRow, jobId: string): Promise<EditPro
       const meta = await sharp(png).metadata();
       const made = outcome?.images?.[0];
       stoppedGuard(jobId);
-      return keepPreview(actor, source, job.op, png, { width: meta.width ?? made?.width ?? 0, height: meta.height ?? made?.height ?? 0, engine: made?.engine, model: made?.model, ms: made?.ms, audience: job.audience });
+      const kept = keepPreview(actor, source, job.op, png, { width: meta.width ?? made?.width ?? 0, height: meta.height ?? made?.height ?? 0, engine: made?.engine, model: made?.model, ms: made?.ms, audience: job.audience });
+      job.previewToken = kept.token;
+      return kept;
     })();
     job.finalising.catch(() => { job.finalising = undefined; });
     const preview = await job.finalising;
@@ -708,6 +726,7 @@ export function readPreview(actor: PersonRow, token: string): Preview {
   sweep();
   const value = previews.get(token);
   if (!value || value.personId !== actor.id) throw new ImageEditError(404, "That preview expired. Run the edit again.", "expired");
+  value.lastUsed = Date.now();
   return value;
 }
 
@@ -905,6 +924,7 @@ async function pollGenerativeEdit(actor: PersonRow, jobId: string, job: EditJob)
     if (job.level === "best") await guardBest(actor, source, png);
     stoppedGuard(jobId);
     const kept = keepPreview(actor, source, job.op, png, { width: meta.width ?? made?.width ?? 0, height: meta.height ?? made?.height ?? 0, model: made?.model, ms: made?.ms, audience: job.audience, ...(job.level ? { level: job.level } : {}) });
+    job.previewToken = kept.token;
     if (job.op === "comment") await cancelOrDelete(jobId);
     return kept;
   })();
@@ -924,4 +944,4 @@ async function pollGenerativeEdit(actor: PersonRow, jobId: string, job: EditJob)
   }
 }
 
-export function __resetImageEditForTests(): void { previews.clear(); jobs.clear(); homeRows.clear(); toolsStatusForTests = undefined; imageEngineForTests = undefined; }
+export function __resetImageEditForTests(): void { previews.clear(); jobs.clear(); expiredJobs.clear(); homeRows.clear(); toolsStatusForTests = undefined; imageEngineForTests = undefined; previewBytesCap = PREVIEW_BYTES_CAP_DEFAULT; }
