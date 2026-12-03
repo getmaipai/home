@@ -146,15 +146,18 @@ export function allowedSources(person: PersonRow): MediaSource[] {
 }
 
 /** The person may read this item in this app (band, source, kind, allowlist). */
-export function readableIn(person: PersonRow, appId: MediaAppId, id: string, stamps?: ReadonlyMap<string, StoredStamp>): MediaItem | null {
+export function readableIn(person: PersonRow, appId: MediaAppId, id: string, stamps?: ReadonlyMap<string, StoredStamp>, sources?: readonly MediaSource[]): MediaItem | null {
+  // `sources` is `allowedSources(person)` read once by a caller that checks many ids; without it, it is read at most once here.
+  let allowed = sources;
+  const allow = (): readonly MediaSource[] => (allowed ??= allowedSources(person));
   const item = readableItem(person, id, stamps);
-  if (item && appId === "audio" && !allowedSources(person).some((source) => source.id === item.source_id && source.kind === "root")) return null;
+  if (item && appId === "audio" && !allow().some((source) => source.id === item.source_id && source.kind === "root")) return null;
   if (!item || !(MEDIA_APPS[appId].kinds as readonly string[]).includes(item.kind) && !(appId === "audio" && item.kind === "sound")) return null;
   if (item.kind === "chapter") {
     const parent = item.parent_id ? readableItem(person, item.parent_id, stamps) : null;
     if (!parent || parent.kind !== "audiobook") return null;
   }
-  if (allowlistOnly(person) && !allowedSources(person).some((source) => source.id === item.source_id)) return null;
+  if (allowlistOnly(person) && !allow().some((source) => source.id === item.source_id)) return null;
   return item;
 }
 
@@ -358,8 +361,9 @@ export function rowsOf(person: PersonRow, items: readonly MediaItem[]): MediaRow
 export function itemsInOrder(person: PersonRow, appId: MediaAppId, ids: readonly string[], limit: number): MediaItem[] {
   const items: MediaItem[] = [];
   const stamps = stampsForPage(person, ids);
+  const sources = allowedSources(person);
   for (const id of ids) {
-    const item = readableIn(person, appId, id, stamps);
+    const item = readableIn(person, appId, id, stamps, sources);
     if (item) items.push(item);
     if (items.length >= limit) break;
   }
@@ -1278,8 +1282,8 @@ export const tileOfArtist = (person: PersonRow, tracks: readonly MediaItem[]): M
 export const LIKED_TILE_ID = "liked-songs";
 /** This person's readable liked songs, newest like first. */
 function likedTracks(person: PersonRow): MediaItem[] {
-  const readable = new Set(musicLibrary(person).map((item) => item.id));
-  return itemsInOrder(person, "audio", [...collectionIds(person, "liked")].reverse(), ALL_TRACKS).filter((item) => readable.has(item.id));
+  // `readableIn` re-applies hidden, deleted, band, rating and source; it also returns sounds for audio, which the music library never lists.
+  return itemsInOrder(person, "audio", [...collectionIds(person, "liked")].reverse(), ALL_TRACKS).filter((item) => item.kind === "track");
 }
 /** An album's songs by its id; the Liked songs tile id answers with the liked songs, in the order they were liked. */
 function albumTracksFor(person: PersonRow, id: string): MediaItem[] {
@@ -1398,11 +1402,14 @@ function musicData(person: PersonRow, dataId: string, params: DataParams): unkno
     return params.scope === "creation-people" ? musicCreationPeople(person, params.id) : musicCreation(person, params.id);
   }
   if (dataId === "songs" && params.scope === "made") return madeFiles(person, "audio").slice(0, 16).map((file) => ({ id: file.id, title: file.name, channel: null, summary: "", kind: "track", thumbnail: file.thumb_url, backdrop: file.thumb_url, duration_s: file.duration_seconds, copy_label: "Saved", playing: false, like_label: "Like" }));
-  if (dataId === "sounds" && params.scope === "library") return savedMadeSounds(person).map((sound) => {
-    const loop = sound.loop;
-    const thumb = sound.cover ? `/api/files/${sound.file_id}/thumb?w=320` : null;
-    return { id: sound.id, title: sound.title, channel: loop ? "Loop" : "Sound effect", summary: "", kind: "sound", thumbnail: thumb, backdrop: thumb, duration_s: sound.duration_s, copy_label: "Saved", playing: sound.id === queueCurrent(person) };
-  }).filter((row) => readableIn(person, "audio", row.id) !== null);
+  if (dataId === "sounds" && params.scope === "library") {
+    const sources = allowedSources(person);
+    return savedMadeSounds(person).map((sound) => {
+      const loop = sound.loop;
+      const thumb = sound.cover ? `/api/files/${sound.file_id}/thumb?w=320` : null;
+      return { id: sound.id, title: sound.title, channel: loop ? "Loop" : "Sound effect", summary: "", kind: "sound", thumbnail: thumb, backdrop: thumb, duration_s: sound.duration_s, copy_label: "Saved", playing: sound.id === queueCurrent(person) };
+    }).filter((row) => readableIn(person, "audio", row.id, undefined, sources) !== null);
+  }
   if (dataId === "songs" && params.scope === "top") return topResult(person, params.query);
   if (dataId === "songs" && params.scope === "categories") return categoryRows(person);
   if (dataId === "history" && params.scope === "quick") return quickAlbums(person, 6);

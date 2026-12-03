@@ -7,7 +7,7 @@ import type { PersonRow } from "@/types";
 import { mediaBandOf, trips } from "./band";
 import { addItem, listCollections, playlistsWithMember, removeItemFrom, resolveCollection, setItems, setPlaylistMembers } from "./collections";
 import type { MediaCollection } from "./model";
-import { readableIn, type ActionResult } from "./appHost";
+import { allowedSources, readableIn, type ActionResult } from "./appHost";
 import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
 
 const isMusic = (collection: MediaCollection): boolean => collection.kind === "playlist" && collection.media_kind !== "video" && collection.media_kind !== "image";
@@ -75,7 +75,8 @@ export function changePlaylistMembers(person: PersonRow, op: "add" | "remove" | 
 /** Puts the songs this person can see in the order given, leaving songs they cannot see where they are. */
 function visibleReorder(person: PersonRow, collection: MediaCollection, named: readonly string[]): string[] {
   const current = collection.items.map((entry) => entry.media_id);
-  const seen = new Set(current.filter((mediaId) => readableIn(person, "audio", mediaId)));
+  const sources = allowedSources(person);
+  const seen = new Set(current.filter((mediaId) => readableIn(person, "audio", mediaId, undefined, sources)));
   const asked = [...new Set(named)].filter((mediaId) => seen.has(mediaId));
   const order = [...asked, ...current.filter((mediaId) => seen.has(mediaId) && !asked.includes(mediaId))];
   let next = 0;
