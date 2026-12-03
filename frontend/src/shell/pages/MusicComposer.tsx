@@ -21,6 +21,8 @@ import { Chip } from "@maipai/ui/src/primitives/Chip";
 import { useToast } from "@maipai/ui/src/primitives/Toast";
 import { getIcon } from "@maipai/ui/src/icons";
 import { api, request } from "@/lib/api";
+import { DraftControls } from "@/lib/draft/DraftControls";
+import { useDraftFill } from "@/lib/draft/useDraftFill";
 import { useComposerModes } from "@/shell/composer/composerModes";
 import { musicApi, type MusicCard, type SongPlan } from "@/lib/musicApi";
 import { MAKE_SONG_ADULT_LINE, NO_MUSIC_ENGINE_LINE } from "./MakeSongPage";
@@ -31,8 +33,8 @@ import { RECORD_MAKES, fieldOf, isMake, musicModes, musicQuality, type Make } fr
 import { householdVoicesApi } from "@/lib/householdVoicesApi";
 import {
   BPM_MAX, BPM_MIN, EMPTY_FORM, EMPTY_SOUND, KEYS, STARTER_STYLE_CHIPS, STRUCTURE_TAGS, setStarter,
-  applyDraft, createBlocker, createBody, editBlocker, editBody, formatFit, formLikeSong, insertStructureTag, lintStyle, recordBlocker, soundBody, surpriseSeed, toggleTag, undoDraft,
-  type CreateForm, type DraftState, type EditChange, type RecordKind, type SoundForm, type Takes, type Tier,
+  applyDraft, undoDraft, createBlocker, createBody, editBlocker, editBody, formatFit, formLikeSong, insertStructureTag, lintStyle, recordBlocker, soundBody, surpriseSeed, toggleTag,
+  type CreateForm, type DraftState, type DraftSheet, type EditChange, type RecordKind, type SoundForm, type Takes, type Tier,
 } from "./musicCreateForm";
 
 type StyleRow = { id: string; title?: string };
@@ -89,9 +91,7 @@ export function MusicComposer({ search = "", tags, onTags, onMade, adult = true,
   const [uploading, setUploading] = useState(false);
   const [making, setMaking] = useState(false);
   const [problem, setProblem] = useState("");
-  // MUSIC-CREATE-PREVIEW: Home writes the song sheet into the fields and waits; `written` keeps what Undo puts back, `fit` is how the words fit the song.
-  const [drafting, setDrafting] = useState(false);
-  const [written, setWritten] = useState<{ next: DraftState; previous: DraftState } | null>(null);
+  // MUSIC-CREATE-PREVIEW: the shared draft flow fills these fields and waits; the fit line remains audio-specific.
   const [fit, setFit] = useState<SongPlan | null>(null);
   const [tipsOpen, setTipsOpen] = useState(false);
   const lyricsRef = useRef<HTMLTextAreaElement>(null);
@@ -161,7 +161,23 @@ export function MusicComposer({ search = "", tags, onTags, onMade, adult = true,
           : createBlocker(withTags, { engineMissing, statusPending: status.isPending, making: making || uploading, adult, blocked }, { adult: MAKE_SONG_ADULT_LINE(), engine: NO_MUSIC_ENGINE_LINE() }, noun);
   const limits = status.data?.limits ?? null;
   const tips = lintStyle(tags, form.language, form.bpm);
-  const draftOff = !adult || engineMissing || drafting || making || uploading;
+  const draftFields: DraftState = { form, tags };
+  const setDraftFields = (next: DraftState) => { setFormState(next.form); onTags(next.tags); setCustom(true); };
+  const draft = useDraftFill<DraftState, DraftSheet>({
+    fields: draftFields,
+    setFields: setDraftFields,
+    request: (kind) => {
+      const current = latest.current;
+      return musicApi.draftSong({
+        idea: kind === "surprise" ? "" : current.form.idea.trim(), ...(kind === "surprise" ? { theme_seed: surpriseSeed() } : {}), ...(current.form.language ? { language: current.form.language } : {}), ...(current.form.length ? { length: current.form.length } : {}),
+        ...(current.tags.length ? { tags: current.tags } : {}), ...(current.form.instrumental ? { instrumental: true } : {}),
+      });
+    },
+    apply: (current, sheet) => applyDraft(current.form, current.tags, sheet),
+    undoFields: (current, applied) => undoDraft(current, applied),
+    errorLine: (cause) => text(cause, i18n._({ id: "Home could not write that. Try again or write your own.", message: "Home could not write that. Try again or write your own." })),
+  });
+  const draftOff = !adult || engineMissing || draft.busy || making || uploading;
 
   // The words fit line: how long a song these words make and how many lines would be cut. Advice only; it never changes the blocker.
   const lyricsText = form.lyrics, lengthAsked = form.length;
@@ -175,29 +191,12 @@ export function MusicComposer({ search = "", tags, onTags, onMade, adult = true,
     return () => { clearTimeout(timer); controller.abort(); };
   }, [make, reference, form.instrumental, adult, lyricsText, lengthAsked]);
 
-  /** Write the title, words, style, tempo and key into the fields. Nothing is made: that waits for Make. */
-  const writeSheet = (surprise: boolean) => {
-    if (draftOff) return;
-    const idea = form.idea.trim();
-    if (!surprise && idea.length < 3) { push(i18n._({ id: "Say what the song is about first, or press Surprise me.", message: "Say what the song is about first, or press Surprise me." })); return; }
-    setDrafting(true); setProblem("");
-    const now = latest.current;
-    musicApi.draftSong({
-      idea: surprise ? "" : idea, ...(surprise ? { theme_seed: surpriseSeed() } : {}), ...(now.form.language ? { language: now.form.language } : {}), ...(now.form.length ? { length: now.form.length } : {}),
-      ...(now.tags.length ? { tags: now.tags } : {}), ...(now.form.instrumental ? { instrumental: true } : {}),
-    }).then((sheet) => {
-      const applied = applyDraft(latest.current.form, latest.current.tags, sheet);
-      setWritten(applied); setFormState(applied.next.form); onTags(applied.next.tags); setCustom(true);
-    }).catch((error: unknown) => { console.error(error); setProblem(text(error, i18n._({ id: "Home could not write that. Try again or write your own.", message: "Home could not write that. Try again or write your own." }))); })
-      .finally(() => setDrafting(false));
+  /** Any manual field change ends the "written for you" note. */
+  const setLyrics = (lyrics: string) => { draft.noteEdit(); set({ lyrics }); };
+  const writeDraft = () => {
+    if (form.idea.trim().length < 3) { push(i18n._({ id: "Say what the song is about first, or press Surprise me.", message: "Say what the song is about first, or press Surprise me." })); return; }
+    void draft.write();
   };
-  const undoSheet = () => {
-    if (!written) return;
-    const back = undoDraft(latest.current, written);
-    setFormState(back.form); onTags(back.tags); setWritten(null);
-  };
-  /** Any change the person makes to the words ends the "written for you" note. */
-  const setLyrics = (lyrics: string) => { set({ lyrics }); setWritten(null); };
 
   const upload = async (picked: File) => {
     setProblem("");
@@ -274,7 +273,7 @@ export function MusicComposer({ search = "", tags, onTags, onMade, adult = true,
       label={make === "sound" ? i18n._({ id: "Describe the sound", message: "Describe the sound" }) : make === "voice" ? i18n._({ id: "Script", message: "Script" }) : recordKind ? i18n._({ id: "Name", message: "Name" }) : i18n._({ id: "Describe your song", message: "Describe your song" })}
       value={shown.value} onValueChange={setField} maxLength={make === "voice" ? 2000 : recordKind ? 200 : make === "sound" ? 600 : 1200}
       layout="chat" modes={modes} mode={make} onModeChange={(next) => { if (isMake(next)) { setMake(next); setProblem(""); } }} quality={make === "song" && !reference && composerRecords.find((record) => record.id === "song")?.quality ? musicQuality(input) : undefined}
-      onSubmit={create} busy={making || voice.making} disabledReason={blocker} error={(make === "voice" ? voice.problem : problem) || null} submitLabel={mode.primaryLabel}
+      onSubmit={create} busy={making || voice.making} disabledReason={blocker} error={(make === "voice" ? voice.problem : problem || draft.error) || null} submitLabel={mode.primaryLabel}
     />
     <input ref={sourcePicker} type="file" hidden accept="audio/*,video/*" data-testid="voice-source-input" onChange={(event) => { const picked = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (picked) void voice.addSource(picked); }} />
     <input ref={picker} type="file" hidden accept=".mp3,.m4a,.wav,.aac,.ogg,.flac,audio/*" data-testid="music-reference-input" onChange={(event) => { const picked = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (picked) void upload(picked); }} />
@@ -293,15 +292,11 @@ export function MusicComposer({ search = "", tags, onTags, onMade, adult = true,
       <CollapsibleContent>
         <div className="mt-3 grid items-start gap-3 lg:grid-cols-2">
           <Block title={i18n._({ id: "Lyrics", message: "Lyrics" })} hint={form.instrumental ? i18n._({ id: "No lyrics. Home composes and plays without a voice.", message: "No lyrics. Home composes and plays without a voice." }) : form.lyrics.trim() ? i18n._({ id: "Put each section tag on its own line.", message: "Put each section tag on its own line." }) : i18n._({ id: "Put each section tag on its own line. Leave it empty and Home writes the words when you press Make, or press Write it for me to see them first.", message: "Put each section tag on its own line. Leave it empty and Home writes the words when you press Make, or press Write it for me to see them first." })} testId="music-lyrics-block"
-            actions={<>
-              <Button type="button" variant="outline" size="sm" disabled={draftOff} onClick={() => writeSheet(false)}>{drafting ? i18n._({ id: "Writing…", message: "Writing…" }) : i18n._({ id: "Write it for me", message: "Write it for me" })}</Button>
-              <Button type="button" variant="outline" size="sm" disabled={draftOff} onClick={() => writeSheet(true)}>{i18n._({ id: "Surprise me", message: "Surprise me" })}</Button>
+            actions={<DraftControls busy={draft.busy} undoAvailable={false} disabled={draftOff} onWrite={writeDraft} onSurprise={() => void draft.surprise()} onUndo={draft.undo} noteTestId="music-draft-note">
               {fieldActions("lyrics", form.lyrics, form.instrumental, () => setLyrics(""))}
-            </>}>
-            {written ? <p className="text-muted-foreground text-supporting flex flex-wrap items-center gap-2" role="status" data-testid="music-draft-note">
-              {i18n._({ id: "Written for you. Edit anything, then press Make.", message: "Written for you. Edit anything, then press Make." })}
-              <Button type="button" variant="ghost" size="sm" onClick={undoSheet}>{i18n._({ id: "Undo", message: "Undo" })}</Button>
-            </p> : null}
+            </DraftControls>}>
+            <DraftControls busy={draft.busy} undoAvailable={draft.undoAvailable} disabled={draftOff} buttons={false} noteTestId="music-draft-note" onWrite={writeDraft} onSurprise={() => void draft.surprise()} onUndo={draft.undo}>
+            </DraftControls>
             <div className="flex flex-wrap gap-2" role="group" aria-label={i18n._({ id: "Add a part", message: "Add a part" })}>
               {STRUCTURE_TAGS.map((tag) => <Chip key={tag} tone="quiet" onClick={() => addStructure(tag)}>{`[${tag}]`}</Chip>)}
             </div>
@@ -311,7 +306,7 @@ export function MusicComposer({ search = "", tags, onTags, onMade, adult = true,
           </Block>
           <div className="flex flex-col gap-3">
             <Block title={i18n._({ id: "Title", message: "Title" })}>
-              <Input aria-label={i18n._({ id: "Title", message: "Title" })} maxLength={200} value={form.title} onChange={(event) => set({ title: event.currentTarget.value })} placeholder={i18n._({ id: "Home picks one if you leave this empty", message: "Home picks one if you leave this empty" })} />
+              <Input aria-label={i18n._({ id: "Title", message: "Title" })} maxLength={200} value={form.title} onChange={(event) => { draft.noteEdit(); set({ title: event.currentTarget.value }); }} placeholder={i18n._({ id: "Home picks one if you leave this empty", message: "Home picks one if you leave this empty" })} />
             </Block>
             <Block title={i18n._({ id: "Styles", message: "Styles" })} hint={i18n._({ id: "Genre, mood, the voice, instruments and tempo. Home reads it word for word.", message: "Genre, mood, the voice, instruments and tempo. Home reads it word for word." })} testId="music-styles-panel"
               actions={fieldActions("styles", tags.join(", "), false, () => onTags([]))}>
@@ -348,7 +343,7 @@ export function MusicComposer({ search = "", tags, onTags, onMade, adult = true,
               </div>
               <div className="flex flex-col gap-2">
                 <Label htmlFor="song-key">{i18n._({ id: "Key", message: "Key" })}</Label>
-                <Select value={form.key || AUTO} onValueChange={(next) => set({ key: !next || next === AUTO ? "" : next })}>
+                <Select value={form.key || AUTO} onValueChange={(next) => { draft.noteEdit(); set({ key: !next || next === AUTO ? "" : next }); }}>
                   <SelectTrigger id="song-key" width="full"><SelectValue /></SelectTrigger>
                   <SelectContent><SelectItem value={AUTO}>{i18n._({ id: "Auto", message: "Auto" })}</SelectItem>{KEYS.map((one) => <SelectItem key={one} value={one}>{one}</SelectItem>)}</SelectContent>
                 </Select>
@@ -356,8 +351,8 @@ export function MusicComposer({ search = "", tags, onTags, onMade, adult = true,
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-2"><Label id="song-bpm-label">{i18n._({ id: "Tempo (BPM)", message: "Tempo (BPM)" })}</Label><span className="text-supporting tabular-nums" data-testid="song-bpm-value">{form.bpm > 0 ? form.bpm : i18n._({ id: "Auto", message: "Auto" })}</span></div>
                 <div className="flex items-center gap-3">
-                  <div className="min-w-0 flex-1"><Slider aria-labelledby="song-bpm-label" min={BPM_MIN - 1} max={BPM_MAX} step={1} value={[form.bpm > 0 ? form.bpm : BPM_MIN - 1]} onValueChange={(next) => set({ bpm: (next[0] ?? 0) < BPM_MIN ? 0 : next[0]! })} /></div>
-                  <Button type="button" variant="outline" size="sm" disabled={form.bpm === 0} onClick={() => set({ bpm: 0 })}>{i18n._({ id: "Auto", message: "Auto" })}</Button>
+                  <div className="min-w-0 flex-1"><Slider aria-labelledby="song-bpm-label" min={BPM_MIN - 1} max={BPM_MAX} step={1} value={[form.bpm > 0 ? form.bpm : BPM_MIN - 1]} onValueChange={(next) => { draft.noteEdit(); set({ bpm: (next[0] ?? 0) < BPM_MIN ? 0 : next[0]! }); }} /></div>
+                  <Button type="button" variant="outline" size="sm" disabled={form.bpm === 0} onClick={() => { draft.noteEdit(); set({ bpm: 0 }); }}>{i18n._({ id: "Auto", message: "Auto" })}</Button>
                 </div>
               </div>
             </div>
