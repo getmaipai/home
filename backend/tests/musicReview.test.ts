@@ -73,7 +73,7 @@ describe("a stop during the submit sticks", () => {
   test("a full Stack line leaves the song queued", async () => {
     fake.refuse = { status: 429, code: "queue_full", error: "The queue is full." };
     const state = musicState(owner.owner);
-    const outcome = await runGenerateMusic({ state, args: { description: "an original folk song" }, callId: "full", spoken: false });
+    const outcome = await runGenerateMusic({ state, args: { description: "an original folk song", lyrics: LYRICS }, callId: "full", spoken: false });
     const id = musicForOutcomes([outcome])!.id;
     const job = getMusicJobFor(owner.owner, id)!;
     expect(job.state).toBe("queued");
@@ -85,7 +85,7 @@ describe("a stop during the submit sticks", () => {
     const state = musicState(owner.owner, true);
     let release!: () => void;
     fake.beforeSubmit = () => new Promise<void>((resolve) => { release = resolve; });
-    const promise = runGenerateMusic({ state, args: { description: "an original folk song" }, callId: "c", spoken: false });
+    const promise = runGenerateMusic({ state, args: { description: "an original folk song", lyrics: LYRICS }, callId: "c", spoken: false });
     await releaseHouseholdQueue();
     await waitForMusic(() => !!release);
     const live = [...liveJobs.values()][0]!;
@@ -101,7 +101,7 @@ describe("a stop during the submit sticks", () => {
   test("a stored cancel is not overwritten by a later write from a watcher", async () => {
     fake.pollsToFinish = 1000;
     const state = musicState(owner.owner);
-    const out = await runGenerateMusic({ state, args: { description: "an original folk song" }, callId: "c", spoken: false });
+    const out = await runGenerateMusic({ state, args: { description: "an original folk song", lyrics: LYRICS }, callId: "c", spoken: false });
     const id = musicForOutcomes([out])!.id;
     db.update(musicJobs).set({ state: "cancelled" }).where(eq(musicJobs.id, id)).run();
     await new Promise((r) => setTimeout(r, 40));
@@ -111,7 +111,7 @@ describe("a stop during the submit sticks", () => {
   test("ids leave the removed set once their watcher finishes", async () => {
     fake.pollsToFinish = 1000;
     const state = musicState(owner.owner, true);
-    const out = await runGenerateMusic({ state, args: { description: "an original folk song" }, callId: "c", spoken: false });
+    const out = await runGenerateMusic({ state, args: { description: "an original folk song", lyrics: LYRICS }, callId: "c", spoken: false });
     const id = musicForOutcomes([out])!.id;
     await releaseHouseholdQueue();
     await waitForMusic(() => (fake.polls.get("mjob-1") ?? 0) > 0);

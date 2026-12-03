@@ -9,7 +9,7 @@ import { musicAudienceOf, musicRefusalFor, runGenerateMusic, runEditMusic } from
 import { __setMusicStatusForTests } from "@/lib/music/ready";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { policyNode } from "@/lib/turnMachine/nodes/policy";
-import { installFakeMusicStack, musicState } from "./musicFixture";
+import { installFakeMusicStack, musicState, LYRICS } from "./musicFixture";
 let people: ReturnType<typeof createBenchPeople>;
 let fake: ReturnType<typeof installFakeMusicStack>;
 beforeEach(() => { resetDb(); people = createBenchPeople(); fake = installFakeMusicStack(); });
@@ -67,7 +67,7 @@ describe("the absolute lines before a job exists", () => {
   });
   test("voice imitation is left to the model for generation and edits", async () => {
     expect(refuseMusicPrompt("an original folk voice")).toBeNull();
-    const result = await runGenerateMusic({ state: musicState(people.owner, true), args: { description: "a jazz song in a famous singer's voice" }, callId: "v", spoken: false });
+    const result = await runGenerateMusic({ state: musicState(people.owner, true), args: { description: "a jazz song in a famous singer's voice", lyrics: LYRICS }, callId: "v", spoken: false });
     expect(result.result?.reply?.text).toContain("started");
     expect(fake.submitted).toHaveLength(1);
   });
@@ -100,14 +100,14 @@ describe("free-text fields the music model reads (safety review finding 1)", () 
   test("key and language carry no free text past the minor line", async () => {
     const state = musicState(people.owner, true);
     for (const extra of [{ key: "nude girl age 9" }, { language: "naked child" }]) {
-      const out = await runGenerateMusic({ state, args: { description: "a folk song", ...extra }, callId: "k", spoken: false });
+      const out = await runGenerateMusic({ state, args: { description: "a folk song", lyrics: LYRICS, ...extra }, callId: "k", spoken: false });
       expect(out.status === "failed" || JSON.stringify(out.result).includes("minor_sexual")).toBe(true);
     }
     expect(fake.submitted).toHaveLength(0);
   });
   test("an ordinary key and language still reach the Stack", async () => {
     const state = musicState(people.owner, true);
-    const out = await runGenerateMusic({ state, args: { description: "a folk song", key: "F# minor", language: "en" }, callId: "k2", spoken: false });
+    const out = await runGenerateMusic({ state, args: { description: "a folk song", lyrics: LYRICS, key: "F# minor", language: "en" }, callId: "k2", spoken: false });
     expect(out.status).toBe("succeeded");
     expect(fake.submitted.at(-1)).toMatchObject({ key: "F# minor", language: "en" });
   });

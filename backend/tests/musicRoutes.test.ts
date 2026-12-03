@@ -564,7 +564,7 @@ describe("music routes", () => {
   });
   test("a running card carries the stage, progress, ETA and queue position", async () => {
     const { client, actor } = await owner(); fake.pollsToFinish = 1000; fake.queued = true;
-    const out = await runGenerateMusic({ state: musicState(actor, true), args: { description: "a folk tune" }, callId: "g", spoken: false });
+    const out = await runGenerateMusic({ state: musicState(actor, true), args: { description: "a folk tune", lyrics: LYRICS }, callId: "g", spoken: false });
     const id = musicForOutcomes([out])!.id;
     const queued = await (await client.get(`/api/music/jobs/${id}`)).json() as { stage_label: string; stages: Array<{ id: string; label: string }> };
     expect(queued.stage_label).toBe("You are next.");
@@ -582,7 +582,7 @@ describe("music routes", () => {
     expect((await client.request(`/api/music/jobs/${job.id}`, { method: "DELETE" })).status).toBe(200);
     expect(getMusicJobFor(actor, job.id)?.state).toBe("done");
     fake.pollsToFinish = 1000;
-    const out = await runGenerateMusic({ state: musicState(actor, true), args: { description: "a jazz tune" }, callId: "g", spoken: false });
+    const out = await runGenerateMusic({ state: musicState(actor, true), args: { description: "a jazz tune", lyrics: LYRICS }, callId: "g", spoken: false });
     const id = musicForOutcomes([out])!.id;
     const res = await client.request(`/api/music/jobs/${id}`, { method: "DELETE" });
     expect(res.status).toBe(200); expect(getMusicJobFor(actor, id)?.state).toBe("cancelled");
@@ -590,7 +590,7 @@ describe("music routes", () => {
   test("the owner can still stop, read, play and download when the switch is off and the Stack is not ready", async () => {
     const { client, actor } = await owner(); const { job } = await song(actor);
     fake.pollsToFinish = 1000;
-    const running = await runGenerateMusic({ state: musicState(actor), args: { description: "a second tune" }, callId: "g", spoken: false });
+    const running = await runGenerateMusic({ state: musicState(actor), args: { description: "a second tune", lyrics: LYRICS }, callId: "g", spoken: false });
     const runningId = musicForOutcomes([running])!.id;
     setHouseholdSettingValue("generation.music.enabled", false); __setMusicStatusForTests(null);
     expect((await client.get(`/api/music/jobs/${job.id}`)).status).toBe(200);
@@ -695,7 +695,7 @@ describe("Make a song page routes", () => {
     const { actor } = await owner();
     __setMusicPollMsForTests(10);
     fake.pollsToFinish = 100_000;
-    const out = await runGenerateMusic({ state: musicState(actor), args: { description: "a slow tune" }, callId: "g", spoken: false });
+    const out = await runGenerateMusic({ state: musicState(actor), args: { description: "a slow tune", lyrics: LYRICS }, callId: "g", spoken: false });
     const id = musicForOutcomes([out])!.id;
     await waitForMusic(() => getMusicJobFor(actor, id)?.state === "running");
     const stackId = getMusicJobFor(actor, id)!.stackJob!;
