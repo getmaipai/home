@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-02T07:19:44.602Z",
-  "kitTag": "ui-v0.5.883",
+  "generatedAt": "2026-12-03T15:03:59.886Z",
+  "kitTag": "ui-v0.5.884",
   "items": [
     {
       "file": "ActionBarShowcase.tsx",
@@ -24,6 +24,14 @@
       "group": "answers/showcase",
       "verdict": "support",
       "verdictReason": "Developer-only fixture for the kit dispatcher; it is not a standalone Home product surface.",
+      "implemented": false
+    },
+    {
+      "file": "AudioCompareShowcase.tsx",
+      "name": "AudioCompareShowcase",
+      "group": "AudioCompareShowcase",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.884; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
       "implemented": false
     },
     {
@@ -97,6 +105,14 @@
       "group": "DraftRestoreComposerShowcase",
       "verdict": "support",
       "verdictReason": "Developer-only story fixture for the draft card above the composer (ui-v0.5.302), covered by the Commons showcase tests; not a standalone Home product surface.",
+      "implemented": false
+    },
+    {
+      "file": "EqualizerShowcase.tsx",
+      "name": "EqualizerShowcase",
+      "group": "EqualizerShowcase",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.884; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
       "implemented": false
     },
     {
@@ -414,6 +430,14 @@
       "verdictReason": "UPLOAD-IMG-02: in use through the shipped thread.aui.tsx, which renders ComposerAttachments (tiles, remove, running and error states, preview dialog) inside the composer and UserMessageAttachments (image thumbnails above the bubble, preview dialog on click); Home feeds it through its attachment adapter and the history adapter, never imports it directly, so the scan reads it as not implemented.",
       "implemented": true,
       "reading": "UPLOAD-IMG-02: in use through the shipped thread.aui.tsx, which renders ComposerAttachments (tiles, remove, running and error states, preview dialog) inside the composer and UserMessageAttachments (image thumbnails above the bubble, preview dialog on click); Home feeds it through its attachment adapter and the history adapter, never imports it directly, so the scan reads it as not implemented."
+    },
+    {
+      "file": "audio-compare.tsx",
+      "name": "audio-compare",
+      "group": "audio",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.884; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
+      "implemented": false
     },
     {
       "file": "background-inbox.tsx",
@@ -1072,6 +1096,14 @@
       "verdict": "wire-now",
       "verdictReason": "Selected for current Home UI adoption because the shipped Element fits a current or accepted Home feature.",
       "implemented": true
+    },
+    {
+      "file": "equalizer.tsx",
+      "name": "equalizer",
+      "group": "equalizer",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.884; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
+      "implemented": false
     },
     {
       "file": "error-state.tsx",
@@ -1916,6 +1948,14 @@
       "verdict": "wire-after",
       "verdictReason": "The shared job and problem card (PRO-LOOK-01 section 20); wired by the JOB-01 and ERRORS-01 slices, after the front page.",
       "implemented": true
+    },
+    {
+      "file": "step-list.tsx",
+      "name": "step-list",
+      "group": "step",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.884; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
+      "implemented": false
     },
     {
       "file": "stopped-run.tsx",
