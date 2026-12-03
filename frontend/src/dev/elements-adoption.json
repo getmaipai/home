@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T15:03:59.886Z",
+  "generatedAt": "2026-12-03T16:28:54.024Z",
   "kitTag": "ui-v0.5.884",
   "items": [
     {
@@ -1955,7 +1955,7 @@
       "group": "step",
       "verdict": "later",
       "verdictReason": "New in ui-v0.5.884; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
-      "implemented": false
+      "implemented": true
     },
     {
       "file": "stopped-run.tsx",
