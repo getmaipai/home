@@ -128972,6 +128972,32 @@
                             ],
                             "description": "Set when this song was asked for as several takes: the card's versions are the takes."
                           },
+                          "takes_stopped": {
+                            "type": "object",
+                            "nullable": true,
+                            "properties": {
+                              "code": {
+                                "type": "string"
+                              },
+                              "took": {
+                                "type": "integer"
+                              },
+                              "wanted": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "took",
+                              "wanted"
+                            ],
+                            "description": "Set when a request for several takes ended early: the next take could not start."
+                          },
+                          "takes_stopped_line": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The plain sentence the card shows for takes_stopped."
+                          },
                           "cover_pending": {
                             "type": "boolean"
                           },
@@ -129546,6 +129572,32 @@
                           ],
                           "description": "Set when this song was asked for as several takes: the card's versions are the takes."
                         },
+                        "takes_stopped": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "took": {
+                              "type": "integer"
+                            },
+                            "wanted": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "took",
+                            "wanted"
+                          ],
+                          "description": "Set when a request for several takes ended early: the next take could not start."
+                        },
+                        "takes_stopped_line": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The plain sentence the card shows for takes_stopped."
+                        },
                         "cover_pending": {
                           "type": "boolean"
                         },
@@ -130116,6 +130168,32 @@
                             "total"
                           ],
                           "description": "Set when this song was asked for as several takes: the card's versions are the takes."
+                        },
+                        "takes_stopped": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "took": {
+                              "type": "integer"
+                            },
+                            "wanted": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "took",
+                            "wanted"
+                          ],
+                          "description": "Set when a request for several takes ended early: the next take could not start."
+                        },
+                        "takes_stopped_line": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The plain sentence the card shows for takes_stopped."
                         },
                         "cover_pending": {
                           "type": "boolean"
@@ -130708,6 +130786,32 @@
                             "total"
                           ],
                           "description": "Set when this song was asked for as several takes: the card's versions are the takes."
+                        },
+                        "takes_stopped": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "took": {
+                              "type": "integer"
+                            },
+                            "wanted": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "took",
+                            "wanted"
+                          ],
+                          "description": "Set when a request for several takes ended early: the next take could not start."
+                        },
+                        "takes_stopped_line": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The plain sentence the card shows for takes_stopped."
                         },
                         "cover_pending": {
                           "type": "boolean"
@@ -131376,6 +131480,32 @@
                           ],
                           "description": "Set when this song was asked for as several takes: the card's versions are the takes."
                         },
+                        "takes_stopped": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "took": {
+                              "type": "integer"
+                            },
+                            "wanted": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "took",
+                            "wanted"
+                          ],
+                          "description": "Set when a request for several takes ended early: the next take could not start."
+                        },
+                        "takes_stopped_line": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The plain sentence the card shows for takes_stopped."
+                        },
                         "cover_pending": {
                           "type": "boolean"
                         },
@@ -131972,6 +132102,32 @@
                             "total"
                           ],
                           "description": "Set when this song was asked for as several takes: the card's versions are the takes."
+                        },
+                        "takes_stopped": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "took": {
+                              "type": "integer"
+                            },
+                            "wanted": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "took",
+                            "wanted"
+                          ],
+                          "description": "Set when a request for several takes ended early: the next take could not start."
+                        },
+                        "takes_stopped_line": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The plain sentence the card shows for takes_stopped."
                         },
                         "cover_pending": {
                           "type": "boolean"
@@ -132620,6 +132776,32 @@
                           ],
                           "description": "Set when this song was asked for as several takes: the card's versions are the takes."
                         },
+                        "takes_stopped": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "took": {
+                              "type": "integer"
+                            },
+                            "wanted": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "took",
+                            "wanted"
+                          ],
+                          "description": "Set when a request for several takes ended early: the next take could not start."
+                        },
+                        "takes_stopped_line": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The plain sentence the card shows for takes_stopped."
+                        },
                         "cover_pending": {
                           "type": "boolean"
                         },
@@ -133229,6 +133411,32 @@
                             "total"
                           ],
                           "description": "Set when this song was asked for as several takes: the card's versions are the takes."
+                        },
+                        "takes_stopped": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "took": {
+                              "type": "integer"
+                            },
+                            "wanted": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "took",
+                            "wanted"
+                          ],
+                          "description": "Set when a request for several takes ended early: the next take could not start."
+                        },
+                        "takes_stopped_line": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The plain sentence the card shows for takes_stopped."
                         },
                         "cover_pending": {
                           "type": "boolean"
@@ -134008,6 +134216,32 @@
                           ],
                           "description": "Set when this song was asked for as several takes: the card's versions are the takes."
                         },
+                        "takes_stopped": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "took": {
+                              "type": "integer"
+                            },
+                            "wanted": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "took",
+                            "wanted"
+                          ],
+                          "description": "Set when a request for several takes ended early: the next take could not start."
+                        },
+                        "takes_stopped_line": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The plain sentence the card shows for takes_stopped."
+                        },
                         "cover_pending": {
                           "type": "boolean"
                         },
@@ -134588,6 +134822,32 @@
                               "total"
                             ],
                             "description": "Set when this song was asked for as several takes: the card's versions are the takes."
+                          },
+                          "takes_stopped": {
+                            "type": "object",
+                            "nullable": true,
+                            "properties": {
+                              "code": {
+                                "type": "string"
+                              },
+                              "took": {
+                                "type": "integer"
+                              },
+                              "wanted": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "took",
+                              "wanted"
+                            ],
+                            "description": "Set when a request for several takes ended early: the next take could not start."
+                          },
+                          "takes_stopped_line": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The plain sentence the card shows for takes_stopped."
                           },
                           "cover_pending": {
                             "type": "boolean"
@@ -135397,6 +135657,32 @@
                           ],
                           "description": "Set when this song was asked for as several takes: the card's versions are the takes."
                         },
+                        "takes_stopped": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "took": {
+                              "type": "integer"
+                            },
+                            "wanted": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "took",
+                            "wanted"
+                          ],
+                          "description": "Set when a request for several takes ended early: the next take could not start."
+                        },
+                        "takes_stopped_line": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The plain sentence the card shows for takes_stopped."
+                        },
                         "cover_pending": {
                           "type": "boolean"
                         },
@@ -136023,6 +136309,32 @@
                           ],
                           "description": "Set when this song was asked for as several takes: the card's versions are the takes."
                         },
+                        "takes_stopped": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "took": {
+                              "type": "integer"
+                            },
+                            "wanted": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "took",
+                            "wanted"
+                          ],
+                          "description": "Set when a request for several takes ended early: the next take could not start."
+                        },
+                        "takes_stopped_line": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The plain sentence the card shows for takes_stopped."
+                        },
                         "cover_pending": {
                           "type": "boolean"
                         },
@@ -136614,6 +136926,32 @@
                             "total"
                           ],
                           "description": "Set when this song was asked for as several takes: the card's versions are the takes."
+                        },
+                        "takes_stopped": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "took": {
+                              "type": "integer"
+                            },
+                            "wanted": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "took",
+                            "wanted"
+                          ],
+                          "description": "Set when a request for several takes ended early: the next take could not start."
+                        },
+                        "takes_stopped_line": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The plain sentence the card shows for takes_stopped."
                         },
                         "cover_pending": {
                           "type": "boolean"
@@ -137210,6 +137548,32 @@
                             "total"
                           ],
                           "description": "Set when this song was asked for as several takes: the card's versions are the takes."
+                        },
+                        "takes_stopped": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "took": {
+                              "type": "integer"
+                            },
+                            "wanted": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "took",
+                            "wanted"
+                          ],
+                          "description": "Set when a request for several takes ended early: the next take could not start."
+                        },
+                        "takes_stopped_line": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The plain sentence the card shows for takes_stopped."
                         },
                         "cover_pending": {
                           "type": "boolean"
@@ -137844,6 +138208,32 @@
                             "total"
                           ],
                           "description": "Set when this song was asked for as several takes: the card's versions are the takes."
+                        },
+                        "takes_stopped": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "took": {
+                              "type": "integer"
+                            },
+                            "wanted": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "took",
+                            "wanted"
+                          ],
+                          "description": "Set when a request for several takes ended early: the next take could not start."
+                        },
+                        "takes_stopped_line": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The plain sentence the card shows for takes_stopped."
                         },
                         "cover_pending": {
                           "type": "boolean"
@@ -138614,6 +139004,32 @@
                           ],
                           "description": "Set when this song was asked for as several takes: the card's versions are the takes."
                         },
+                        "takes_stopped": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "took": {
+                              "type": "integer"
+                            },
+                            "wanted": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "took",
+                            "wanted"
+                          ],
+                          "description": "Set when a request for several takes ended early: the next take could not start."
+                        },
+                        "takes_stopped_line": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The plain sentence the card shows for takes_stopped."
+                        },
                         "cover_pending": {
                           "type": "boolean"
                         },
@@ -139212,6 +139628,32 @@
                             "total"
                           ],
                           "description": "Set when this song was asked for as several takes: the card's versions are the takes."
+                        },
+                        "takes_stopped": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "took": {
+                              "type": "integer"
+                            },
+                            "wanted": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "took",
+                            "wanted"
+                          ],
+                          "description": "Set when a request for several takes ended early: the next take could not start."
+                        },
+                        "takes_stopped_line": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The plain sentence the card shows for takes_stopped."
                         },
                         "cover_pending": {
                           "type": "boolean"
@@ -139815,6 +140257,32 @@
                             "total"
                           ],
                           "description": "Set when this song was asked for as several takes: the card's versions are the takes."
+                        },
+                        "takes_stopped": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "took": {
+                              "type": "integer"
+                            },
+                            "wanted": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "took",
+                            "wanted"
+                          ],
+                          "description": "Set when a request for several takes ended early: the next take could not start."
+                        },
+                        "takes_stopped_line": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The plain sentence the card shows for takes_stopped."
                         },
                         "cover_pending": {
                           "type": "boolean"
@@ -140471,6 +140939,32 @@
                             "total"
                           ],
                           "description": "Set when this song was asked for as several takes: the card's versions are the takes."
+                        },
+                        "takes_stopped": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "took": {
+                              "type": "integer"
+                            },
+                            "wanted": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "took",
+                            "wanted"
+                          ],
+                          "description": "Set when a request for several takes ended early: the next take could not start."
+                        },
+                        "takes_stopped_line": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The plain sentence the card shows for takes_stopped."
                         },
                         "cover_pending": {
                           "type": "boolean"
