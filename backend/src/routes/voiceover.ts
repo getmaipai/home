@@ -5,7 +5,7 @@ import { makeVoiceover, voicesFor } from "@/lib/voiceover";
 import { changeVoice } from "@/lib/changeVoice";
 
 export const voiceoverRoutes = apiRouter();
-const voice = z.object({ id: z.string(), label: z.string(), kind: z.enum(["preset", "clip"]), engine: z.enum(["fish-audio-drama-3", "chatterbox-turbo"]), tags: z.array(z.string()) });
+const voice = z.object({ id: z.string(), label: z.string(), kind: z.enum(["preset", "clip"]), engine: z.enum(["fish-audio-drama-3", "chatterbox-turbo"]), tags: z.array(z.string()), description: z.string().optional(), gender: z.enum(["female", "male", "neutral"]).optional(), language: z.string().optional() });
 const result = z.object({ file_id: z.string(), seconds: z.number().nullable(), engine: z.enum(["fish-audio-drama-3", "chatterbox-turbo"]), revision: z.string().optional(), voice: z.string(), kind: z.enum(["preset", "clip"]) });
 
 voiceoverRoutes.openapi(createRoute({ method: "get", path: "/options", tags: ["Voice"], summary: "Voiceover voices available to the signed-in person", middleware: [requireAuth] as const,

@@ -37,6 +37,12 @@ describe("recorded voiceover", () => {
     expect(FISH_DRAMA_TAGS.every((tag) => !tag.includes("["))).toBe(true);
   });
 
+  test("options include description and gender when the Stack gives them", async () => {
+    const { row } = await owner();
+    const list = await voicesFor(row);
+    expect(list.find((v) => v.id === "preset-default")).toMatchObject({ description: "Preset", gender: "neutral", language: "en" });
+  });
+
   test("plans Fish only for a ready transcript-backed clip", async () => {
     expect(await plannedRecordedEngine(ref)).toBe("fish-audio-drama-3");
     ready = false;
