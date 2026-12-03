@@ -14,6 +14,7 @@ import { attributeDialogue } from "./defaults";
 import { verifyBrief } from "./verify";
 import { askFor } from "./ask";
 import { resolveChips } from "./chips";
+import { applyAudioDefaults } from "./audio";
 
 export interface BriefForInput { surface: BriefSurface | "film"; words: string; chosen: CastEntry[]; chips?: Record<string, string | number>; seconds?: number; previous?: string; another?: boolean; useMyWordsExactly?: boolean; answer?: string }
 export interface BriefForDeps { run?: FillDeps["run"] }
@@ -38,7 +39,15 @@ export async function briefFor(actor: PersonRow, input: BriefForInput, deps: Bri
   brief.subject.people = input.chosen.filter((entry) => entry.subject_kind !== "place").map((entry) => ({ name: entry.name, cast_id: entry.id, look: entry.locked_description || entry.look.description, age_band: entry.minor ? "child" : entry.kind === "member" ? "adult" : "unknown" }));
   const place = input.chosen.find((entry) => entry.subject_kind === "place");
   if (place) brief.setting.place = { value: `${place.name}: ${place.locked_description || place.look.description}`, source: "typed", locked: true };
-  const passthrough = ["edit", "song", "sound", "voiceover"].includes(input.surface);
+  if (["song", "sound", "voiceover"].includes(effectiveSurface)) {
+    const audio = applyAudioDefaults(brief, { seconds: brief.format.seconds, parse: parsed, lane: brief.constraints.lane });
+    if (effectiveSurface === "song") {
+      const pendingQuestion = askFor(parsed, "song", brief.format.seconds ?? undefined, input.chosen.length);
+      audio.question = pendingQuestion ? { ...pendingQuestion, answer: input.answer ?? null } : null;
+    }
+    return { ok: true, brief: MediaBrief.parse(audio), note: null, passthrough: false };
+  }
+  const passthrough = input.surface === "edit";
   if (passthrough) return { ok: true, brief, note: null, passthrough: true };
   const chips = resolveChips(input.chips ?? {});
   const thin = scoreThinness({ words: input.words, chips: chips.words, hasCast: brief.subject.people.length > 0 });
