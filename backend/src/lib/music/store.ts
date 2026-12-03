@@ -20,10 +20,20 @@ export function storedMusicState(job: MusicJob): string | null {
   if (job.temporary) return memory.get(job.id)?.state ?? null;
   return db.select({ state: musicJobs.state }).from(musicJobs).where(eq(musicJobs.id, job.id)).get()?.state ?? null;
 }
+/** A stopped song stays stopped: true (and the job now cancelled) when the stored state is a cancel this copy has not seen. */
+export function adoptStoredCancel(job: MusicJob): boolean {
+  if (job.state === "cancelled" || storedMusicState(job) !== "cancelled") return false;
+  job.state = "cancelled"; return true;
+}
+/** A watcher poll that changed nothing visible: no write and no queue refresh, only the stop guard. A removed job is left alone. */
+export function skipUnchangedSave(job: MusicJob): void {
+  if (removed.has(job.id)) return;
+  adoptStoredCancel(job);
+}
 /** A stopped song stays stopped: a later write from a watcher or a finishing submit adopts the stored cancel instead of overwriting it. */
 export function saveMusicJob(job: MusicJob): void {
   if (removed.has(job.id)) return;
-  if (job.state !== "cancelled" && storedMusicState(job) === "cancelled") { job.state = "cancelled"; return; }
+  if (adoptStoredCancel(job)) return;
   job.updatedAt = new Date().toISOString();
   if (job.temporary) { memory.set(job.id, job); return; }
   // A stale copy of a job never wipes word timing the aligner stored after it was read (MUSIC-GEN-20b): the column is written only when this copy has one.
@@ -56,6 +66,17 @@ export function jobsForConversation(actor: { id: string }, conversationId: strin
   pruneMusicJobs();
   if (temporary) return [...memory.values()].filter((j) => j.personId === actor.id && j.conversationId === conversationId);
   return db.select().from(musicJobs).where(and(eq(musicJobs.personId, actor.id), eq(musicJobs.conversationId, conversationId))).all().map((r) => liveJobs.get(r.id) ?? fromRow(r));
+}
+/** The jobs of many conversations of one person in one SELECT, grouped by conversation id (the song list's card previews). */
+export function jobsForConversations(actor: { id: string }, conversationIds: string[], temporary = false): Map<string, MusicJob[]> {
+  pruneMusicJobs();
+  const grouped = new Map<string, MusicJob[]>();
+  const ids = new Set(conversationIds);
+  if (!ids.size) return grouped;
+  const add = (job: MusicJob) => { if (!job.conversationId) return; const list = grouped.get(job.conversationId); if (list) list.push(job); else grouped.set(job.conversationId, [job]); };
+  if (temporary) { for (const j of memory.values()) if (j.personId === actor.id && j.conversationId && ids.has(j.conversationId)) add(j); return grouped; }
+  for (const r of db.select().from(musicJobs).where(and(eq(musicJobs.personId, actor.id), inArray(musicJobs.conversationId, [...ids]))).all()) add(liveJobs.get(r.id) ?? fromRow(r));
+  return grouped;
 }
 /** The person's own songs, newest first (the Create workspace's list). Stem splits and temporary chat songs are not songs of the list. */
 export type PersonJobKind = "any" | "song" | "speech";

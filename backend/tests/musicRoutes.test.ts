@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
-import { db } from "@/db";
+import { db, sqlite } from "@/db";
 import { attachments, musicJobs, people } from "@/db/schema";
 import { createHash } from "node:crypto";
 import { nextHlc } from "@/lib/hlc";
@@ -9,7 +9,7 @@ import { TestClient } from "./client";
 import { installFakeMusicStack, musicState, waitForMusic, LYRICS, testM4a } from "./musicFixture";
 import { runGenerateMusic, runEditMusic, prepareMusicEdit } from "@/lib/music/tool";
 import { musicForOutcomes } from "@/lib/composer";
-import { getMusicJobFor, musicVersions, plainMusicFailure, resolveSongSource, resumeMusicJobs, startMusicJob, type MusicJob } from "@/lib/music/jobs";
+import { __setMusicPollMsForTests, getMusicJobFor, musicVersions, plainMusicFailure, resolveSongSource, resumeMusicJobs, startMusicJob, type MusicJob } from "@/lib/music/jobs";
 import { sourceMusicJob } from "@/lib/music/jobs";
 import { listConversationTurns } from "@/lib/conversationHistory";
 import { commercialUseOf } from "@/lib/music/commercial";
@@ -21,6 +21,7 @@ import { __setMusicStatusForTests, __setSoundStatusForTests, readyMusicStatusFor
 import { attachmentFilePath } from "@/lib/attachments";
 import { existsSync, readFileSync, truncateSync, unlinkSync, writeFileSync } from "node:fs";
 import { __setMusicFetchForTests, stemsAvailable } from "@/lib/music/stack";
+import { liveJobs } from "@/lib/music/store";
 import { __setMusicMixToolsForTests, __setMusicMixRunnerForTests } from "@/lib/music/mixParts";
 import { __resetThrottleForTests } from "@/lib/secretThrottle";
 import { saveClonedVoice } from "@/lib/clonedVoices";
@@ -606,5 +607,62 @@ describe("Make a song page routes", () => {
     const { actor } = await owner(); const { job } = await song(actor);
     const plan = prepareMusicEdit(job, { track: job.fileId!, change: "remake", title: "Waffles" });
     expect(plan.ok && plan.request.title).toBe("Waffles");
+  });
+  test("song list reads music_jobs and ownership in constant queries", async () => {
+    const { client, actor } = await owner();
+    type Card = { id: string };
+    // The per-version lookups by file_id (the card's play and Library handles, in appHost) are outside this change and are not counted.
+    const listCounting = async () => {
+      const seen: string[] = [];
+      const realQuery = sqlite.query.bind(sqlite); const realPrepare = sqlite.prepare.bind(sqlite);
+      (sqlite as unknown as { query: unknown }).query = (sql: string) => { seen.push(sql); return realQuery(sql); };
+      (sqlite as unknown as { prepare: unknown }).prepare = (sql: string) => { seen.push(sql); return realPrepare(sql); };
+      try {
+        const cards = await (await client.get("/api/music/jobs")).json() as Card[];
+        return { cards, jobs: seen.filter((sql) => /from\s+"music_jobs"/i.test(sql) && !/"file_id" = \?/.test(sql)).length, own: seen.filter((sql) => /select\s+"id",\s*"provenance"/i.test(sql)).length };
+      } finally {
+        (sqlite as unknown as { query: unknown }).query = realQuery;
+        (sqlite as unknown as { prepare: unknown }).prepare = realPrepare;
+      }
+    };
+    for (let i = 0; i < 3; i++) await song(actor);
+    const three = await listCounting();
+    expect(three.cards).toHaveLength(3);
+    for (let i = 0; i < 12; i++) await song(actor);
+    const fifteen = await listCounting();
+    expect(fifteen.cards).toHaveLength(15);
+    expect(fifteen.jobs).toBeLessThanOrEqual(three.jobs); expect(fifteen.own).toBe(three.own);
+    expect(fifteen.jobs).toBeLessThanOrEqual(3); expect(fifteen.own).toBe(1);
+    const first = fifteen.cards[0]!;
+    const baseline = await (await client.get(`/api/music/jobs/${first.id}`)).json() as Record<string, unknown>;
+    expect(Object.keys(first)).toEqual(Object.keys(baseline));
+  }, 60_000);
+  test("an unchanged poll does not save or refresh the queue", async () => {
+    const { actor } = await owner();
+    __setMusicPollMsForTests(10);
+    fake.pollsToFinish = 100_000;
+    const out = await runGenerateMusic({ state: musicState(actor), args: { description: "a slow tune" }, callId: "g", spoken: false });
+    const id = musicForOutcomes([out])!.id;
+    await waitForMusic(() => getMusicJobFor(actor, id)?.state === "running");
+    const stackId = getMusicJobFor(actor, id)!.stackJob!;
+    const upserts: string[] = [];
+    const realPrepare = sqlite.prepare.bind(sqlite); const realQuery = sqlite.query.bind(sqlite);
+    const spy = (sql: string) => { if (/insert\s+into\s+"music_jobs"/i.test(sql)) upserts.push(sql); };
+    (sqlite as unknown as { prepare: unknown }).prepare = (sql: string) => { spy(sql); return realPrepare(sql); };
+    (sqlite as unknown as { query: unknown }).query = (sql: string) => { spy(sql); return realQuery(sql); };
+    try {
+      const start = fake.polls.get(stackId)!;
+      await waitForMusic(() => fake.polls.get(stackId)! >= start + 5);
+      expect(upserts.length).toBeLessThanOrEqual(2);
+      // A stop written to the database elsewhere is adopted on the next unchanged poll, without a save.
+      const before = upserts.length;
+      const live = liveJobs.get(id)!;
+      db.update(musicJobs).set({ state: "cancelled" }).where(eq(musicJobs.id, id)).run();
+      await waitForMusic(() => live.state === "cancelled");
+      expect(upserts.length).toBe(before);
+    } finally {
+      (sqlite as unknown as { prepare: unknown }).prepare = realPrepare;
+      (sqlite as unknown as { query: unknown }).query = realQuery;
+    }
   });
 });

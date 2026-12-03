@@ -28,7 +28,7 @@ import { musicDenial, musicViewDenial, MUSIC_DENIAL_LINE } from "@/lib/music/pol
 import { jobQueueCopy } from "@/lib/jobQueueCopy";
 import { laneOf } from "@/lib/pictures/lane";
 import { soundEngineStatus, soundStatusReady, musicEngineStatus, musicStatusReady, musicMaxOffered, musicMaxInstalled, musicQualityFor, musicTierOf, MUSIC_MAX_NOT_INSTALLED_LINE } from "@/lib/music/ready";
-import { cancelMusicJob, getMusicJobFor, jobsForConversation, jobsForPerson, musicVersions, openMusicFile, plainMusicFailure, prepareOwnedStemsJob, prepareStemsJob, readMusicFile, resolveSongSource, soundWording, startMusicJob, useMusicVersion, type MusicFileHandle, type MusicJob, type QueuedMusicBody } from "@/lib/music/jobs";
+import { cancelMusicJob, getMusicJobFor, jobsForConversation, jobsForPerson, musicVersions, openMusicFile, plainMusicFailure, preloadMusicCards, prepareOwnedStemsJob, prepareStemsJob, readMusicFile, resolveSongSource, soundWording, startMusicJob, useMusicVersion, type MusicCardPreload, type MusicFileHandle, type MusicJob, type QueuedMusicBody } from "@/lib/music/jobs";
 import { authorizeTier, maxOffered } from "@/lib/tiers";
 import { REFUSED_PREFIX, generateMusicArgs, lengthOf, musicRefusalFor, prepareOwnedMusicEdit, runGenerateMusic, startOwnedMusicPartsJob, type MusicToolInput } from "@/lib/music/tool";
 import { resolveSound } from "@/lib/music/sound";
@@ -201,7 +201,7 @@ function cardLyricsOf(job: MusicJob): string | null {
   const timed = sungLyricsFromLrc(job.lrc, null, { keepSqueezed: true });
   return sung.length && sung.length < timed.length ? withoutLastLines(words, timed.length - sung.length) : words;
 }
-export async function musicCardView(actor: PersonRow, input: Omit<MusicJob, "coverJobId" | "coverFileId"> & Partial<Pick<MusicJob, "coverJobId" | "coverFileId">>) {
+export async function musicCardView(actor: PersonRow, input: Omit<MusicJob, "coverJobId" | "coverFileId"> & Partial<Pick<MusicJob, "coverJobId" | "coverFileId">>, pre?: MusicCardPreload & { pictureReady?: boolean }) {
   const root: MusicJob = { coverJobId: null, coverFileId: null, ...input };
   if (root.request.score) {
     const score = root.request.score; const open = !!root.fileId && !!db.select({ id: attachments.id }).from(attachments).where(and(eq(attachments.id, root.fileId), eq(attachments.ownerPersonId, actor.id), isNull(attachments.deletedAt))).get();
@@ -217,11 +217,11 @@ export async function musicCardView(actor: PersonRow, input: Omit<MusicJob, "cov
   const stemOrder: Record<string, number> = { vocals: 0, drums: 1, bass: 2, other: 3 };
   const stemName = (job: MusicJob) => (job.request.title?.match(/\(([^)]+)\)$/)?.[1] ?? "").toLowerCase();
   const stemSet = root.task === "stems" && root.conversationId && root.parentFileId
-    ? jobsForConversation(actor, root.conversationId, root.temporary)
+    ? (pre ? pre.jobs(root.conversationId, root.temporary) : jobsForConversation(actor, root.conversationId, root.temporary))
       .filter((job) => job.task === "stems" && job.state === "done" && job.parentFileId === root.parentFileId && job.request.stemsOf === root.request.stemsOf && !!job.fileId)
       .sort((a, b) => (stemOrder[stemName(a)] ?? 9) - (stemOrder[stemName(b)] ?? 9))
     : [];
-  const versions = stemSet.length ? stemSet : musicVersions(actor, root);
+  const versions = stemSet.length ? stemSet : musicVersions(actor, root, pre);
   const current = stemSet.length ? stemSet[0] : [...versions].sort((a, b) => (b.chosenAt ?? b.createdAt).localeCompare(a.chosenAt ?? a.createdAt) || b.id.localeCompare(a.id))[0];
   const shown = current ?? root;
   const versionLabel = (job: MusicJob, index: number) => stemSet.length ? stemName(job).replace(/^./, (c) => c.toUpperCase()) : job.request.takes && !job.request.effect ? `Take ${job.request.takes.index + 1}` : `Version ${index + 1}${job.request.effect && isEffectChange(job.request.effect.change) ? ` (${EFFECT_LABELS[job.request.effect.change]})` : ""}`;
@@ -230,7 +230,7 @@ export async function musicCardView(actor: PersonRow, input: Omit<MusicJob, "cov
     try { covers = listVersions(actor, shown.conversationId, shown.coverFileId).map(({ id, url }) => ({ id, url })); } catch { /* A deleted cover leaves the song playable. */ }
   }
   let coverPending = false;
-  if (root.state === "done" && shown.state === "done" && !shown.coverFileId && !shown.temporary && shown.conversationId && shown.turnId && !pictureDenial(musicRouteAudience(actor)) && await pictureEngineReady()) {
+  if (root.state === "done" && shown.state === "done" && !shown.coverFileId && !shown.temporary && shown.conversationId && shown.turnId && !pictureDenial(musicRouteAudience(actor)) && (pre?.pictureReady ?? await pictureEngineReady())) {
     const picture = shown.coverJobId ? getPictureJob(actor, shown.coverJobId) : null;
     coverPending = shown.coverJobId
       ? picture?.state === "queued" || picture?.state === "running"
@@ -239,7 +239,7 @@ export async function musicCardView(actor: PersonRow, input: Omit<MusicJob, "cov
   // A remix, extension or new length that is still being made is a job without a file yet, so it is in no version list: say so on the card.
   const familyFiles = new Set(versions.map((job) => job.fileId).filter((id): id is string => !!id));
   const pending = root.task === "stems" || !root.conversationId ? null
-    : jobsForConversation(actor, root.conversationId, root.temporary).find((job) => (job.state === "queued" || job.state === "running") && job.task !== "stems" && job.id !== root.id && ((!!job.parentFileId && familyFiles.has(job.parentFileId)) || (!!root.request.takes && job.request.takes?.group === root.request.takes.group)));
+    : (pre ? pre.jobs(root.conversationId, root.temporary) : jobsForConversation(actor, root.conversationId, root.temporary)).find((job) => (job.state === "queued" || job.state === "running") && job.task !== "stems" && job.id !== root.id && ((!!job.parentFileId && familyFiles.has(job.parentFileId)) || (!!root.request.takes && job.request.takes?.group === root.request.takes.group)));
   const makingVersion = pending ? { stage_label: musicStageLabel(pending, laneOf(musicRouteAudience(actor)) === "child" ? "child" : "adult"), progress: pending.progress, eta_seconds: pending.etaSeconds, position: pending.position } : null;
   // TIER-HOME-03: the song card offers Boost when the engine has a Detailed maker and this person may use Boost (music has no Max maker yet).
   const engine = await musicEngineStatus();
@@ -320,9 +320,11 @@ musicRoutes.openapi(listRoute, async (c) => {
   maybeBackfillCovers(actor, "songs");
   const trashed = new Set(db.select({ id: attachments.id }).from(attachments).where(and(eq(attachments.ownerPersonId, actor.id), isNotNull(attachments.deletedAt))).all().map((r) => r.id));
   const jobs = jobsForPerson(actor, 40, "song").filter((job) => !job.request.sound && !job.request.speech && !(job.request.takes && job.request.takes.index > 0) && (!job.fileId || !trashed.has(job.fileId)));
-  const visible = jobs.filter((job) => !lockedJob(actor, job));
-  const locked = jobs.filter((job) => lockedJob(actor, job));
-  return c.json([...(locked.length ? [lockedMusicTile(locked[0]!)] : []), ...await Promise.all(visible.map((job) => musicCardView(actor, job)))], 200);
+  const locks = new Map(jobs.map((job) => [job.id, lockedJob(actor, job)] as const));
+  const visible = jobs.filter((job) => !locks.get(job.id));
+  const locked = jobs.filter((job) => locks.get(job.id));
+  const pre = { ...preloadMusicCards(actor, visible), pictureReady: visible.length ? await pictureEngineReady() : false };
+  return c.json([...(locked.length ? [lockedMusicTile(locked[0]!)] : []), ...await Promise.all(visible.map((job) => musicCardView(actor, job, pre)))], 200);
 });
 const getRoute = createRoute({ method: "get", path: "/jobs/{id}", tags: ["Music"], summary: "The owner's song card", middleware: viewMiddleware, request: { params },
   responses: { 200: { content: { "application/json": { schema: cardSchema } }, description: "Progress and versions." }, ...refusals } });

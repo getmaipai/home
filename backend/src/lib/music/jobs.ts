@@ -1,5 +1,5 @@
 // Home owns the card and the files; the Stack owns generation. Temporary requests and audio never touch disk.
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { closeSync, fstatSync, openSync, readSync, statSync } from "node:fs";
 import { db } from "@/db";
@@ -28,7 +28,7 @@ import { jobQueueCopy } from "@/lib/jobQueueCopy";
 import { passForPerson } from "@/lib/filter/pass";
 import { slotRun } from "@/lib/tiers";
 import { requestTier, refreshHouseholdQueue, registerQueueProvider, releaseHouseholdQueue, requeueAfterCritical, holdMaxAfterMemoryRefusal, type QueueJob, PERSISTED_HOLDS, type PersistedHold } from "@/lib/jobs/householdQueue";
-import { activeMusicJobsFor, dropMusicJob, dropTemporaryMusicConversation, getMusicJobFor, jobsForConversation, jobsForPerson, forgetRemovedMusicJob, liveJobs, memory, pendingMusicJobs, pruneMusicJobs, saveMusicJob as persistMusicJob, temporarySongs, watching } from "./store";
+import { activeMusicJobsFor, dropMusicJob, dropTemporaryMusicConversation, getMusicJobFor, jobsForConversation, jobsForConversations, jobsForPerson, forgetRemovedMusicJob, liveJobs, memory, pendingMusicJobs, pruneMusicJobs, saveMusicJob as persistMusicJob, skipUnchangedSave, temporarySongs, watching } from "./store";
 import { resumeSpeechJob } from "@/lib/speechJobs";
 import { resumeScoreJob } from "@/lib/scoreJobs";
 export { getMusicJobFor, jobsForConversation, jobsForPerson, musicJobIdsByTurn, __resetMusicJobsForTests } from "./store";
@@ -298,12 +298,14 @@ async function watch(job: MusicJob, actor: PersonRow, early: StackSong[] | null 
       }
       if (status.state === "failed") { fail(job, status.code ?? "failed"); return; }
       if (status.state === "cancelled") { job.state = "cancelled"; saveMusicJob(job); return; }
+      const before = [job.state, job.stage, job.progress];
       job.state = status.state === "queued" ? "queued" : "running";
       // Stage labels come from a closed map at the card boundary, never from arbitrary Stack text.
       job.stage = job.request.retried && status.state === "queued" ? "longer" : status.stage ?? null; job.progress = Math.max(0, Math.min(0.99, status.progress_fraction ?? 0));
       job.etaSeconds = status.eta_seconds ?? null;
-      saveMusicJob(job);
-      if (stopped(job)) return; // a stop stored by another writer is adopted by saveMusicJob
+      // A poll that changed nothing visible writes nothing and refreshes no queue; the ETA stays current on the live object. The stop guard still runs.
+      if (job.state === before[0] && job.stage === before[1] && job.progress === before[2]) skipUnchangedSave(job); else saveMusicJob(job);
+      if (stopped(job)) return; // a stop stored by another writer is adopted by the save or the guard
       await sleep(POLL_MS, controller.signal);
     }
     if (!controller.signal.aborted) fail(job, "timeout");
@@ -643,12 +645,41 @@ export function sourceMusicJob(actor: PersonRow, conversationId: string, track: 
   return songs.sort((a, b) => (b.chosenAt ?? b.createdAt).localeCompare(a.chosenAt ?? a.createdAt) || b.id.localeCompare(a.id)).find((j) => ownsMusicAttachment(actor, j)) ?? null;
 }
 export function conversationHasMusic(actor: PersonRow, conversationId: string, temporary: boolean): boolean { return sourceMusicJob(actor, conversationId, "latest", temporary) !== null; }
+/** The song list's card preview: the jobs of every card's conversation and the ownership of every file, read once instead of once per card. */
+export type MusicCardPreload = { jobs: (conversationId: string, temporary: boolean) => MusicJob[]; owns: (job: MusicJob) => boolean };
+export function preloadMusicCards(actor: PersonRow, roots: MusicJob[]): MusicCardPreload {
+  const byConversation = new Map<string, MusicJob[]>();
+  const load = (temporary: boolean) => {
+    const ids = [...new Set(roots.filter((r) => r.temporary === temporary && r.conversationId).map((r) => r.conversationId!))];
+    for (const [id, list] of jobsForConversations(actor, ids, temporary)) byConversation.set(`${temporary ? "t" : "p"}:${id}`, list);
+  };
+  load(false);
+  if (roots.some((r) => r.temporary)) load(true);
+  const jobs = (conversationId: string, temporary: boolean): MusicJob[] => byConversation.get(`${temporary ? "t" : "p"}:${conversationId}`) ?? [];
+  const fileIds = new Set<string>();
+  for (const r of roots) if (r.fileId) fileIds.add(r.fileId);
+  for (const list of byConversation.values()) for (const j of list) if (j.fileId) fileIds.add(j.fileId);
+  const qualified = new Set<string>();
+  const ids = [...fileIds];
+  for (let i = 0; i < ids.length; i += 500) {
+    const rows = db.select({ id: attachments.id, provenance: attachments.provenance, mediaType: attachments.mediaType, conversationId: attachments.conversationId }).from(attachments)
+      .where(and(inArray(attachments.id, ids.slice(i, i + 500)), eq(attachments.ownerPersonId, actor.id), isNull(attachments.deletedAt))).all();
+    for (const row of rows) if (row.mediaType === "audio/mp4" && generationOf(row.provenance) !== null && row.conversationId) qualified.add(`${row.id}:${row.conversationId}`);
+  }
+  const owns = (job: MusicJob): boolean => {
+    if (job.personId !== actor.id || !job.fileId || !job.conversationId) return false;
+    if (job.temporary) return ownsMusicAttachment(actor, job);
+    return qualified.has(`${job.fileId}:${job.conversationId}`);
+  };
+  return { jobs, owns };
+}
 /** The connected version tree, scoped to the owner and this conversation. */
-export function musicVersions(actor: PersonRow, root: MusicJob): MusicJob[] {
+export function musicVersions(actor: PersonRow, root: MusicJob, pre?: MusicCardPreload): MusicJob[] {
   if (root.personId !== actor.id || !root.conversationId) return [];
+  const owns = (job: MusicJob) => pre ? pre.owns(job) : ownsMusicAttachment(actor, job);
   // A stem is its own track, never a version of the song it was split from: it stays out of the song's family and has none of its own.
-  if (root.task === "stems") return root.fileId && ownsMusicAttachment(actor, root) ? [root] : [];
-  const songs = jobsForConversation(actor, root.conversationId, root.temporary).filter((j) => j.fileId && j.task !== "stems" && !j.request.score && ownsMusicAttachment(actor, j));
+  if (root.task === "stems") return root.fileId && owns(root) ? [root] : [];
+  const songs = (pre ? pre.jobs(root.conversationId, root.temporary) : jobsForConversation(actor, root.conversationId, root.temporary)).filter((j) => j.fileId && j.task !== "stems" && !j.request.score && owns(j));
   const ids = new Set([root.fileId, root.parentFileId].filter((id): id is string => !!id));
   // MP-05: the takes of one request are versions of one card, so the card's version stepper switches between them.
   const group = root.request.takes?.group;
