@@ -17,7 +17,7 @@ export function songLine(card: MusicCard): string {
 
 /** The stages of a song being made as kit StepList rows: those before the current one are done, the current one is active, the rest wait. */
 export function songSteps(card: MusicCard): StepListStep[] {
-  return card.stages.map((stage, index) => ({ id: stage.id, label: stage.label, state: index < card.stage_index ? "done" : index === card.stage_index ? "active" : "pending" }));
+  return (card.stages ?? []).map((stage, index) => ({ id: stage.id, label: stage.label, state: index < card.stage_index ? "done" : index === card.stage_index ? "active" : "pending" }));
 }
 
 /** ACTIVITY-PAGE-01: the status card uses one short line; a failed song does not expose engine details. */

@@ -1,6 +1,8 @@
 // UI brief U5: the Music bar shows the song's real cover, a speed control, Download and Shortcuts; the bar clears the right pane; the
 // expanded player has like, queue and a phone Close; the EQ rows stay one line; the queue offers something to do.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -161,6 +163,38 @@ describe("expanded player", () => {
     const close = drawer.querySelector<HTMLElement>('[data-slot="drawer-close"][aria-label="Close"]');
     expect(close).not.toBeNull();
     fireEvent.click(close!);
+  });
+
+  // UF1: the phone sheet is one theme. The kit Player is dark on a phone, so the sheet (header, body and the fade at the bottom) carries the same
+  // token scope; a light sheet around a dark body looked half-themed.
+  test("the phone sheet is one dark token scope from header to body", () => {
+    stubMedia(true);
+    const view = mount();
+    expand(view);
+    const drawer = body().querySelector<HTMLElement>("[data-music-expanded]")!;
+    expect(drawer.classList.contains("dark")).toBe(true);
+    expect(drawer.querySelector('[data-slot="drawer-title"]')).not.toBeNull();
+    expect(drawer.querySelector('[data-slot="player"]')).not.toBeNull();
+  });
+
+  test("the desktop dialog keeps the page's theme", () => {
+    stubMedia(false);
+    const view = mount();
+    expand(view);
+    expect(body().querySelector<HTMLElement>("[data-music-expanded]")!.classList.contains("dark")).toBe(false);
+  });
+});
+
+// UF1: a popover inside a `.dark` scope (the speed menu of the phone sheet) took its text from the dark scope but its surface from `:root`,
+// because the kit declares `--elev-*-bg: var(--popover)` only on `:root, body` and a custom property resolves where it is declared. Home's
+// token overlay re-declares them in `.dark`, so the surface follows the scope (the kit's own fix belongs in commons ui/src/tokens.css).
+describe("dark scope surfaces", () => {
+  test("shell/tokens.css re-declares every elevation surface under .dark", () => {
+    const css = readFileSync(fileURLToPath(new URL("../tokens.css", import.meta.url)), "utf8");
+    const block = [...css.matchAll(/\n\.dark\s*\{([^}]*)\}/g)].map((one) => one[1]).join("\n");
+    for (const level of ["1", "2", "3", "4"]) expect(block).toContain(`--elev-${level}-bg:`);
+    expect(block).toContain("--elev-3-bg: var(--popover)");
+    expect(block).toContain("--elev-1-bg: var(--surface-card)");
   });
 });
 

@@ -350,7 +350,7 @@ export function MusicPlayerBar() {
         </DrawerContent>
       </Drawer>
       {expanded && phone ? <Drawer open onOpenChange={(open) => { if (!open) setExpanded(false); }}>
-        <DrawerContent data-testid="music-player-expanded" data-music-expanded>
+        <DrawerContent data-testid="music-player-expanded" data-music-expanded className="dark">
           <DrawerHeader>
             <div className="flex items-center justify-between gap-2"><DrawerTitle>{title}</DrawerTitle><DrawerClose asChild><Button type="button" variant="ghost" size="icon" aria-label={i18n._({ id: "Close", message: "Close" })}>{icon("x")}</Button></DrawerClose></div>
             <DrawerDescription className="sr-only">{lead}</DrawerDescription>

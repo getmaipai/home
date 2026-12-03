@@ -812,3 +812,22 @@ html:not(.light) body {
 
 /* An Up Next card's title sits between the row size and the section size. */
 [data-slot="podcast-up-next-title"] { font-size: calc(var(--font-size-section) - 3px); line-height: var(--line-height-title); }
+
+/* UF1: a `.dark` scope inside a light page (the phone Now playing sheet and its speed menu) must paint its own surfaces. The kit declares the
+ * elevation surfaces as `--elev-N-bg: var(--popover)` on `:root, body` only, and a custom property that reads another one resolves where it is
+ * declared, so a nested `.dark` kept the page's light popover, card and sheet colours while its text turned light: light text on a white
+ * popover. Declaring them again in `.dark` makes them resolve against the scope's own tokens. Remove when commons ui/src/tokens.css does it. */
+.dark {
+  --elev-1-bg: var(--surface-card);
+  --elev-1-border: var(--elevation-hairline);
+  --elev-1-shadow: var(--elevation-1);
+  --elev-2-bg: var(--popover);
+  --elev-2-border: var(--border);
+  --elev-2-shadow: var(--elevation-2);
+  --elev-3-bg: var(--popover);
+  --elev-3-border: var(--border);
+  --elev-3-shadow: var(--elevation-3);
+  --elev-4-bg: var(--popover);
+  --elev-4-border: var(--border);
+  --elev-4-shadow: var(--elevation-4);
+}

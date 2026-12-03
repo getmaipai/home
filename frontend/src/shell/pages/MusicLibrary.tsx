@@ -3,7 +3,7 @@
 // screen and as a sheet on a phone. Songs, takes and sounds come from the same routes as chat (one card per song, takes inside it);
 // every slow action runs as a job and shows in Activity. The locked tile the hub sends for a locked song is never opened or read.
 import { i18n } from "@lingui/core";
-import { useMemo, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useMemo, useState, useSyncExternalStore, type CSSProperties, type MouseEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { StudioPickerBody } from "@/shell/MediaPickerDialog";
@@ -70,7 +70,15 @@ function SongRow({ card, selected, player, queue, take, onTake, actions }: { car
   const length = clockOf(card.duration_s);
   const playTake = (takeId: string | null) => { const one = trackOf(card, takeId, i18n._({ id: "Untitled song", message: "Untitled song" })); if (one) player.toggle(one, queue); };
   const play = () => { if (selectedTrack && trackIsPlayable(selectedTrack)) playTake(version?.id ?? null); };
-  return <li data-testid="music-song-row" data-selected={selected ? "true" : undefined} className={`group relative flex items-start gap-3 rounded-xl p-2 transition-colors ${selected ? "bg-muted ring-border ring-1" : "hover:bg-muted/60"}`}>
+  // A click on the row's own space opens the details; a button, link, field or menu inside it keeps its own job (the Open button stays for the keyboard).
+  const openFromRow = (event: MouseEvent<HTMLLIElement>) => {
+    const target = event.target as HTMLElement | null;
+    if (!target || !event.currentTarget.contains(target) || target.closest("button, a, input, select, textarea, [role='group'], [role='menu']")) return;
+    actions.onOpen(card);
+  };
+  // The row click is a pointer shortcut; keyboard and screen reader users have the Open button in the same row.
+  // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
+  return <li data-testid="music-song-row" data-selected={selected ? "true" : undefined} onClick={openFromRow} className={`group relative flex cursor-pointer items-start gap-3 rounded-xl p-2 transition-colors ${selected ? "bg-muted ring-border ring-1" : "hover:bg-muted/60"}`}>
     <div className="relative size-16 shrink-0 overflow-hidden rounded-lg sm:size-20">
       <Cover id={card.id} title={title} url={card.cover_url} bare />
       <button type="button" onClick={play} disabled={!selectedTrack || !trackIsPlayable(selectedTrack)} aria-label={playing ? i18n._({ id: "Pause {title}", message: "Pause {title}", values: { title } }) : i18n._({ id: "Play {title}", message: "Play {title}", values: { title } })} aria-pressed={playing}
@@ -189,7 +197,7 @@ export function MusicLibrary({ selected, remix, onSelect, onAddSound, firstSteps
 
   const emptyText = narrowed
     ? i18n._({ id: "No song matches that.", message: "No song matches that." })
-    : (firstSteps ?? i18n._({ id: "No songs yet. Describe one in the bar above and press Generate. It shows up here.", message: "No songs yet. Describe one in the bar above and press Generate. It shows up here." }));
+    : (firstSteps ?? i18n._({ id: "No songs yet. Describe one in the bar above and press Make a song. It shows up here.", message: "No songs yet. Describe one in the bar above and press Make a song. It shows up here." }));
   const listBody = list.isPending ? <ul className="flex list-none flex-col gap-2 p-0" role="status" aria-label={i18n._({ id: "Loading your songs", message: "Loading your songs" })} data-testid="music-songs-loading">{[0, 1, 2, 3].map((n) => <li key={n}><Skeleton shape="row" /></li>)}</ul>
     : list.isError && !list.data ? <EmptyState icon="music" text={i18n._({ id: "Your songs could not be loaded. Check your connection and open this page again.", message: "Your songs could not be loaded. Check your connection and open this page again." })} actionLabel={i18n._({ id: "Try again", message: "Try again" })} onAction={() => void list.refetch()} />
       : rows.length === 0 && !hasLocked ? <EmptyState icon="music" text={emptyText} {...(narrowed ? { actionLabel: i18n._({ id: "Clear the search", message: "Clear the search" }), onAction: () => { setFilter("all"); setQuery(""); } } : {})} />

@@ -294,7 +294,7 @@ msgid "{count, plural, one {# schedule belongs to another person.} other {# sche
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:212
+#: src/shell/pages/MusicLibrary.tsx:220
 #: src/shell/pages/MusicStudioPages.tsx:114
 msgid "{count, plural, one {# song} other {# songs}}"
 msgstr ""
@@ -456,7 +456,7 @@ msgid "{count} songs are made one after another, about a minute each, and show o
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:86
+#: src/shell/pages/MusicLibrary.tsx:94
 msgid "{count} takes"
 msgstr ""
 
@@ -880,7 +880,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicWorkspacePage.tsx:129
-msgid "{name} added to the bar. Describe your song, then press Generate."
+msgid "{name} added to the bar. Describe your song, then press Make a song."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -2026,7 +2026,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/AllAppsPage.tsx:125
-#: src/shell/pages/MusicLibrary.tsx:144
+#: src/shell/pages/MusicLibrary.tsx:152
 msgid "A to Z"
 msgstr ""
 
@@ -2419,7 +2419,7 @@ msgid "Add this line"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:136
+#: src/shell/pages/MusicLibrary.tsx:144
 #: src/shell/pages/MusicWorkspacePage.tsx:136
 #: src/shell/pages/MusicWorkspacePage.tsx:145
 #: src/shell/pages/SoundExtras.tsx:72
@@ -2930,7 +2930,7 @@ msgid "setting.synths.real_people.option_label.all"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:141
+#: src/shell/pages/MusicLibrary.tsx:149
 msgid "All {count}"
 msgstr ""
 
@@ -4564,7 +4564,7 @@ msgid "Bring a song to change its style, remove vocals, split stems, or sing it 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:169
+#: src/shell/pages/MusicLibrary.tsx:177
 msgid "Brought your song back."
 msgstr ""
 
@@ -6270,7 +6270,7 @@ msgid "Clear styles"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:195
+#: src/shell/pages/MusicLibrary.tsx:203
 msgid "Clear the search"
 msgstr ""
 
@@ -8844,7 +8844,7 @@ msgid "Delete list"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:112
+#: src/shell/pages/MusicLibrary.tsx:120
 #: src/shell/pages/MusicSongDetails.tsx:144
 msgid "Delete song"
 msgstr ""
@@ -9339,8 +9339,8 @@ msgstr ""
 #: src/shell/library/LibraryViewer.tsx:211
 #: src/shell/library/LibraryViewer.tsx:211
 #: src/shell/music/MusicPlayerBar.tsx:118
-#: src/shell/pages/MusicLibrary.tsx:109
-#: src/shell/pages/MusicLibrary.tsx:109
+#: src/shell/pages/MusicLibrary.tsx:117
+#: src/shell/pages/MusicLibrary.tsx:117
 #: src/shell/pages/MusicSongDetails.tsx:161
 #: src/shell/pages/MusicSongDetails.tsx:161
 msgid "Download"
@@ -10323,7 +10323,7 @@ msgid "setting.news.feeds.teen.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:107
+#: src/shell/pages/MusicLibrary.tsx:115
 #: src/shell/pages/MusicSongDetails.tsx:166
 msgid "Extract stems"
 msgstr ""
@@ -11188,7 +11188,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MakeSongPage.tsx:170
-#: src/shell/pages/MusicLibrary.tsx:85
+#: src/shell/pages/MusicLibrary.tsx:93
 msgid "Full"
 msgstr ""
 
@@ -15272,7 +15272,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/media/NowPlayingStage.tsx:195
 #: src/shell/music/MusicPlayerBar.tsx:235
-#: src/shell/pages/MusicLibrary.tsx:99
+#: src/shell/pages/MusicLibrary.tsx:107
 #: src/shell/pages/MusicSongDetails.tsx:133
 msgid "Like"
 msgstr ""
@@ -15912,7 +15912,7 @@ msgid "Loading your recent items"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:193
+#: src/shell/pages/MusicLibrary.tsx:201
 #: src/shell/pages/MusicWorkspacePage.tsx:77
 msgid "Loading your songs"
 msgstr ""
@@ -16071,7 +16071,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/MusicCardView.tsx:111
-#: src/shell/pages/MusicLibrary.tsx:133
+#: src/shell/pages/MusicLibrary.tsx:141
 msgid "Loop"
 msgstr ""
 
@@ -16519,7 +16519,7 @@ msgid "Make another"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:110
+#: src/shell/pages/MusicLibrary.tsx:118
 #: src/shell/pages/MusicSongDetails.tsx:142
 msgid "Make another like this"
 msgstr ""
@@ -17456,7 +17456,7 @@ msgid "setting.ease.contrast.option_label.more"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:103
+#: src/shell/pages/MusicLibrary.tsx:111
 #: src/shell/pages/MusicSongDetails.tsx:138
 msgid "More about {title}"
 msgstr ""
@@ -17611,7 +17611,7 @@ msgid "Move to Trash"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:180
+#: src/shell/pages/MusicLibrary.tsx:188
 msgid "Moved ‘{title}’ to Trash."
 msgstr ""
 
@@ -18202,7 +18202,7 @@ msgid "Newer release {newest} found"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:144
+#: src/shell/pages/MusicLibrary.tsx:152
 msgid "Newest first"
 msgstr ""
 
@@ -18783,14 +18783,14 @@ msgid "No skills added yet"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:191
+#: src/shell/pages/MusicLibrary.tsx:199
 #: src/shell/pages/MusicWorkspacePage.tsx:78
 msgid "No song matches that."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:192
-msgid "No songs yet. Describe one in the bar above and press Generate. It shows up here."
+#: src/shell/pages/MusicLibrary.tsx:200
+msgid "No songs yet. Describe one in the bar above and press Make a song. It shows up here."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -18800,7 +18800,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicWorkspacePage.tsx:145
-msgid "No sounds yet. Describe one in the bar above and press Generate."
+msgid "No sounds yet. Choose Sound effect in the bar above, describe one and press Make a sound."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -19785,7 +19785,7 @@ msgid "setting.podcasts.skip.backfill_latest.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:144
+#: src/shell/pages/MusicLibrary.tsx:152
 msgid "Oldest first"
 msgstr ""
 
@@ -20206,7 +20206,7 @@ msgid "Open"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:82
+#: src/shell/pages/MusicLibrary.tsx:90
 msgid "Open {title}"
 msgstr ""
 
@@ -20282,7 +20282,7 @@ msgstr ""
 #: src/shell/music/MusicPlayerBar.tsx:97
 #: src/shell/music/MusicPlayerBar.tsx:97
 #: src/shell/pages/MakeSongPage.tsx:100
-#: src/shell/pages/MusicLibrary.tsx:105
+#: src/shell/pages/MusicLibrary.tsx:113
 #: src/shell/pages/MusicSongDetails.tsx:159
 msgid "Open in Studio"
 msgstr ""
@@ -20739,8 +20739,8 @@ msgid "Pause {label}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:76
-#: src/shell/pages/MusicLibrary.tsx:127
+#: src/shell/pages/MusicLibrary.tsx:84
+#: src/shell/pages/MusicLibrary.tsx:135
 #: src/shell/pages/MusicSongDetails.tsx:120
 msgid "Pause {title}"
 msgstr ""
@@ -21090,7 +21090,7 @@ msgid "Pick a song to open its tracks."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:222
+#: src/shell/pages/MusicLibrary.tsx:230
 msgid "Pick a song to see its words, takes and everything you can do with it."
 msgstr ""
 
@@ -21105,7 +21105,7 @@ msgid "Pick a song, then say what to change: the style, the words, the tempo or 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:231
+#: src/shell/pages/MusicLibrary.tsx:239
 msgid "Pick a video for this song"
 msgstr ""
 
@@ -21555,8 +21555,8 @@ msgid "Play {name}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:76
-#: src/shell/pages/MusicLibrary.tsx:127
+#: src/shell/pages/MusicLibrary.tsx:84
+#: src/shell/pages/MusicLibrary.tsx:135
 #: src/shell/pages/MusicSongDetails.tsx:120
 msgid "Play {title}"
 msgstr ""
@@ -22592,7 +22592,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/chatToolUis.tsx:781
 #: src/apps/chat/MusicCardView.tsx:93
-#: src/shell/pages/MusicLibrary.tsx:106
+#: src/shell/pages/MusicLibrary.tsx:114
 #: src/shell/pages/MusicSongDetails.tsx:160
 #: src/shell/pages/MusicWorkspacePage.tsx:62
 #: src/shell/pages/MusicWorkspacePage.tsx:87
@@ -24497,8 +24497,8 @@ msgid "Search your Library"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:208
-#: src/shell/pages/MusicLibrary.tsx:208
+#: src/shell/pages/MusicLibrary.tsx:216
+#: src/shell/pages/MusicLibrary.tsx:216
 #: src/shell/pages/MusicWorkspacePage.tsx:76
 #: src/shell/pages/MusicWorkspacePage.tsx:76
 msgid "Search your songs"
@@ -25228,7 +25228,7 @@ msgid "Share"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:101
+#: src/shell/pages/MusicLibrary.tsx:109
 msgid "Share {title}"
 msgstr ""
 
@@ -25312,7 +25312,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:265
 #: src/shell/pages/EpisodeHeaderBar.tsx:23
-#: src/shell/pages/MusicLibrary.tsx:213
+#: src/shell/pages/MusicLibrary.tsx:221
 msgid "Show"
 msgstr ""
 
@@ -26212,12 +26212,12 @@ msgid "Some of it is shared with people in your home."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:169
+#: src/shell/pages/MusicLibrary.tsx:177
 msgid "Some of the song could not be brought back. Open Trash in the Library to restore the rest."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:197
+#: src/shell/pages/MusicLibrary.tsx:205
 msgid "Some of your songs are locked. Unlock them from the Library to see them here."
 msgstr ""
 
@@ -26341,8 +26341,8 @@ msgid "Song controls"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:221
-#: src/shell/pages/MusicLibrary.tsx:226
+#: src/shell/pages/MusicLibrary.tsx:229
+#: src/shell/pages/MusicLibrary.tsx:234
 msgid "Song details"
 msgstr ""
 
@@ -26378,7 +26378,7 @@ msgid "Songs"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:141
+#: src/shell/pages/MusicLibrary.tsx:149
 msgid "Songs {count}"
 msgstr ""
 
@@ -26413,7 +26413,7 @@ msgid "Sort by"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:210
+#: src/shell/pages/MusicLibrary.tsx:218
 msgid "Sort songs"
 msgstr ""
 
@@ -26421,7 +26421,7 @@ msgstr ""
 #: src/apps/clock/AlarmEditor.tsx:94
 #: src/apps/clock/AlarmEditor.tsx:96
 #: src/shell/pages/CompanionsPage.tsx:265
-#: src/shell/pages/MusicLibrary.tsx:133
+#: src/shell/pages/MusicLibrary.tsx:141
 msgid "Sound"
 msgstr ""
 
@@ -26441,7 +26441,7 @@ msgid "setting.music.eq_preset.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:141
+#: src/shell/pages/MusicLibrary.tsx:149
 msgid "Sounds {count}"
 msgstr ""
 
@@ -27567,7 +27567,7 @@ msgid "Take {n}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:92
+#: src/shell/pages/MusicLibrary.tsx:100
 msgid "Take {number}"
 msgstr ""
 
@@ -27582,7 +27582,7 @@ msgid "Takes and versions"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:91
+#: src/shell/pages/MusicLibrary.tsx:99
 msgid "Takes of {title}"
 msgstr ""
 
@@ -28092,7 +28092,7 @@ msgstr ""
 #: src/shell/pages/FamilyPage.tsx:50
 #: src/shell/pages/FilesPage.tsx:417
 #: src/shell/pages/FilesPage.tsx:433
-#: src/shell/pages/MusicLibrary.tsx:233
+#: src/shell/pages/MusicLibrary.tsx:241
 #: src/shell/pages/MusicRemix.tsx:39
 #: src/shell/pages/MusicSpeechPage.tsx:72
 #: src/shell/pages/MusicStudioPages.tsx:95
@@ -28337,7 +28337,7 @@ msgid "api.error.share_missing"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:181
+#: src/shell/pages/MusicLibrary.tsx:189
 msgid "That song could not be deleted. Try again."
 msgstr ""
 
@@ -29402,7 +29402,7 @@ msgid "The song could not be stopped. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:231
+#: src/shell/pages/MusicLibrary.tsx:239
 msgid "The song goes under the video as a new version. Your first video is kept."
 msgstr ""
 
@@ -29412,7 +29412,7 @@ msgid "The song, its words and the player controls."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:226
+#: src/shell/pages/MusicLibrary.tsx:234
 msgid "The song, its words and what you can do with it."
 msgstr ""
 
@@ -30630,7 +30630,7 @@ msgstr ""
 #: src/shell/pages/FamilyPage.tsx:49
 #: src/shell/pages/FamilyPage.tsx:50
 #: src/shell/pages/FilesPage.tsx:321
-#: src/shell/pages/MusicLibrary.tsx:194
+#: src/shell/pages/MusicLibrary.tsx:202
 #: src/shell/pages/musicSongStatus.tsx:44
 #: src/shell/pages/settings/WebSearchSettings.tsx:103
 #: src/shell/skip/AdDetailsSheet.tsx:96
@@ -31041,7 +31041,7 @@ msgstr ""
 #: src/shell/library/TranscriptPanel.tsx:428
 #: src/shell/MediaPlayerRegistration.tsx:97
 #: src/shell/pages/FilesPage.tsx:190
-#: src/shell/pages/MusicLibrary.tsx:180
+#: src/shell/pages/MusicLibrary.tsx:188
 #: src/shell/pages/MusicStudioView.tsx:182
 #: src/shell/skip/SkipControls.tsx:22
 msgid "Undo"
@@ -31082,7 +31082,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/media/NowPlayingStage.tsx:195
 #: src/shell/music/MusicPlayerBar.tsx:235
-#: src/shell/pages/MusicLibrary.tsx:99
+#: src/shell/pages/MusicLibrary.tsx:107
 #: src/shell/pages/MusicSongDetails.tsx:133
 msgid "Unlike"
 msgstr ""
@@ -31209,9 +31209,9 @@ msgstr ""
 #: src/shell/pages/MusicLibrary.tsx:60
 #: src/shell/pages/MusicLibrary.tsx:62
 #: src/shell/pages/MusicLibrary.tsx:71
-#: src/shell/pages/MusicLibrary.tsx:92
-#: src/shell/pages/MusicLibrary.tsx:166
-#: src/shell/pages/MusicLibrary.tsx:176
+#: src/shell/pages/MusicLibrary.tsx:100
+#: src/shell/pages/MusicLibrary.tsx:174
+#: src/shell/pages/MusicLibrary.tsx:184
 #: src/shell/pages/MusicSongDetails.tsx:82
 #: src/shell/pages/MusicSongDetails.tsx:102
 #: src/shell/pages/MusicSongDetails.tsx:108
@@ -31465,7 +31465,7 @@ msgid "Use household hours"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:108
+#: src/shell/pages/MusicLibrary.tsx:116
 #: src/shell/pages/MusicSongDetails.tsx:168
 #: src/shell/pages/MusicSpeechPage.tsx:108
 msgid "Use in a video"
@@ -33941,14 +33941,14 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/MediaPickerDialog.tsx:124
-#: src/shell/pages/MusicLibrary.tsx:196
+#: src/shell/pages/MusicLibrary.tsx:204
 #: src/shell/pages/MusicWorkspacePage.tsx:79
 #: src/shell/pages/MusicWorkspacePage.tsx:141
 msgid "Your songs"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicLibrary.tsx:194
+#: src/shell/pages/MusicLibrary.tsx:202
 #: src/shell/pages/MusicWorkspacePage.tsx:77
 msgid "Your songs could not be loaded. Check your connection and open this page again."
 msgstr ""

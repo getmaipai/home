@@ -366,6 +366,18 @@ describe("Create fields and mode", () => {
   });
 });
 
+describe("Your sounds empty text", () => {
+  test("names the real button, which depends on the chosen make, and never says Generate", async () => {
+    const view = open();
+    const empty = await view.findByTestId("music-sounds-empty");
+    expect(empty.textContent).toContain("Sound effect");
+    expect(empty.textContent).toContain("press Make a sound");
+    expect(empty.textContent).not.toContain("Generate");
+    await chooseMode(view, "Sound effect");
+    await waitFor(() => expect(primary(view).getAttribute("aria-label")).toBe("Make a sound"));
+  });
+});
+
 describe("Your songs list", () => {
   test("a row plays its song from the cover button and says Pause while it plays", async () => {
     const view = open();
