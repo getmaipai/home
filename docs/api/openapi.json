@@ -129158,6 +129158,11 @@
                             "type": "string",
                             "nullable": true
                           },
+                          "asked": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The person's own idea, set only when Home replaced it with the writer's style description; description then holds that style."
+                          },
                           "lyrics": {
                             "type": "string",
                             "nullable": true
@@ -129766,6 +129771,11 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "asked": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The person's own idea, set only when Home replaced it with the writer's style description; description then holds that style."
+                        },
                         "lyrics": {
                           "type": "string",
                           "nullable": true
@@ -130370,6 +130380,11 @@
                         "description": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "asked": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The person's own idea, set only when Home replaced it with the writer's style description; description then holds that style."
                         },
                         "lyrics": {
                           "type": "string",
@@ -130996,6 +131011,11 @@
                         "description": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "asked": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The person's own idea, set only when Home replaced it with the writer's style description; description then holds that style."
                         },
                         "lyrics": {
                           "type": "string",
@@ -131698,6 +131718,11 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "asked": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The person's own idea, set only when Home replaced it with the writer's style description; description then holds that style."
+                        },
                         "lyrics": {
                           "type": "string",
                           "nullable": true
@@ -132328,6 +132353,11 @@
                         "description": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "asked": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The person's own idea, set only when Home replaced it with the writer's style description; description then holds that style."
                         },
                         "lyrics": {
                           "type": "string",
@@ -133010,6 +133040,11 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "asked": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The person's own idea, set only when Home replaced it with the writer's style description; description then holds that style."
+                        },
                         "lyrics": {
                           "type": "string",
                           "nullable": true
@@ -133653,6 +133688,11 @@
                         "description": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "asked": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The person's own idea, set only when Home replaced it with the writer's style description; description then holds that style."
                         },
                         "lyrics": {
                           "type": "string",
@@ -134466,6 +134506,11 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "asked": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The person's own idea, set only when Home replaced it with the writer's style description; description then holds that style."
+                        },
                         "lyrics": {
                           "type": "string",
                           "nullable": true
@@ -135080,6 +135125,11 @@
                           "description": {
                             "type": "string",
                             "nullable": true
+                          },
+                          "asked": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The person's own idea, set only when Home replaced it with the writer's style description; description then holds that style."
                           },
                           "lyrics": {
                             "type": "string",
@@ -135923,6 +135973,11 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "asked": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The person's own idea, set only when Home replaced it with the writer's style description; description then holds that style."
+                        },
                         "lyrics": {
                           "type": "string",
                           "nullable": true
@@ -136583,6 +136638,11 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "asked": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The person's own idea, set only when Home replaced it with the writer's style description; description then holds that style."
+                        },
                         "lyrics": {
                           "type": "string",
                           "nullable": true
@@ -137208,6 +137268,11 @@
                         "description": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "asked": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The person's own idea, set only when Home replaced it with the writer's style description; description then holds that style."
                         },
                         "lyrics": {
                           "type": "string",
@@ -137838,6 +137903,11 @@
                         "description": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "asked": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The person's own idea, set only when Home replaced it with the writer's style description; description then holds that style."
                         },
                         "lyrics": {
                           "type": "string",
@@ -138506,6 +138576,11 @@
                         "description": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "asked": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The person's own idea, set only when Home replaced it with the writer's style description; description then holds that style."
                         },
                         "lyrics": {
                           "type": "string",
@@ -139310,6 +139385,11 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "asked": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The person's own idea, set only when Home replaced it with the writer's style description; description then holds that style."
+                        },
                         "lyrics": {
                           "type": "string",
                           "nullable": true
@@ -139942,6 +140022,11 @@
                         "description": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "asked": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The person's own idea, set only when Home replaced it with the writer's style description; description then holds that style."
                         },
                         "lyrics": {
                           "type": "string",
@@ -140579,6 +140664,11 @@
                         "description": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "asked": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The person's own idea, set only when Home replaced it with the writer's style description; description then holds that style."
                         },
                         "lyrics": {
                           "type": "string",
@@ -141269,6 +141359,11 @@
                         "description": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "asked": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The person's own idea, set only when Home replaced it with the writer's style description; description then holds that style."
                         },
                         "lyrics": {
                           "type": "string",
