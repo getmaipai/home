@@ -11125,6 +11125,20 @@
                             "items": {
                               "type": "string"
                             }
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "gender": {
+                            "type": "string",
+                            "enum": [
+                              "female",
+                              "male",
+                              "neutral"
+                            ]
+                          },
+                          "language": {
+                            "type": "string"
                           }
                         },
                         "required": [
