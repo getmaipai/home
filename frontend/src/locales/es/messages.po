@@ -9395,7 +9395,7 @@ msgid "setting.music.crossfade_s.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:193
+#: src/shell/pages/MusicSongDetails.tsx:198
 #, needs-review
 msgid "Current"
 msgstr "Actual"
@@ -10516,7 +10516,7 @@ msgid "Download {format}"
 msgstr "Descargar {format}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:194
+#: src/shell/pages/MusicSongDetails.tsx:199
 msgid "Download {label}"
 msgstr ""
 
@@ -10820,7 +10820,7 @@ msgid "Edit alarm"
 msgstr "Editar alarma"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:201
+#: src/shell/pages/MusicSongDetails.tsx:206
 msgid "Edit and play with the full player"
 msgstr ""
 
@@ -13470,7 +13470,7 @@ msgid "Hide sessions"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:201
+#: src/shell/pages/MusicSongDetails.tsx:206
 msgid "Hide the full player"
 msgstr ""
 
@@ -18263,8 +18263,8 @@ msgstr ""
 #: src/shell/pages/MusicComposer.tsx:303
 #: src/shell/pages/MusicSongDetails.tsx:112
 #: src/shell/pages/MusicSongDetails.tsx:113
-#: src/shell/pages/MusicSongDetails.tsx:180
-#: src/shell/pages/MusicSongDetails.tsx:181
+#: src/shell/pages/MusicSongDetails.tsx:185
+#: src/shell/pages/MusicSongDetails.tsx:186
 #, needs-review
 msgid "Lyrics"
 msgstr "Letra"
@@ -18295,6 +18295,11 @@ msgstr "Creado por {name}"
 #: src/shell/library/LibraryViewer.tsx:167
 msgid "Made from"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MusicSongDetails.tsx:177
+msgid "Made from: {style}"
+msgstr "Hecha a partir de: {style}"
 
 #. js-lingui-explicit-id
 #: src/shell/activityRows.tsx:45
@@ -23306,7 +23311,7 @@ msgid "Pause"
 msgstr "Pausa"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:191
+#: src/shell/pages/MusicSongDetails.tsx:196
 msgid "Pause {label}"
 msgstr ""
 
@@ -24196,7 +24201,7 @@ msgid "Play"
 msgstr "Reproducir"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:191
+#: src/shell/pages/MusicSongDetails.tsx:196
 msgid "Play {label}"
 msgstr ""
 
@@ -25377,7 +25382,7 @@ msgid "Remix"
 msgstr "Remix"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:206
+#: src/shell/pages/MusicSongDetails.tsx:211
 msgid "Remix ‘{title}’"
 msgstr ""
 
@@ -25395,7 +25400,7 @@ msgstr "Remezclar este {kind}"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicRemix.tsx:35
-#: src/shell/pages/MusicSongDetails.tsx:206
+#: src/shell/pages/MusicSongDetails.tsx:211
 #, needs-review
 msgid "Remix this song"
 msgstr "Remixa esta canción"
@@ -27060,7 +27065,7 @@ msgid "Say what to change, review it, then Home makes it."
 msgstr "Di qué cambiar, revísalo y luego Home lo crea."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:206
+#: src/shell/pages/MusicSongDetails.tsx:211
 #, needs-review
 msgid "Say what to change. You see the request before anything is made, and the earlier version is kept."
 msgstr "Di qué cambiar. Ves la solicitud antes de crear nada y se conserva la versión anterior."
@@ -27652,7 +27657,7 @@ msgid "Seed"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:192
+#: src/shell/pages/MusicSongDetails.tsx:197
 msgid "Seed {seed}"
 msgstr ""
 
@@ -30730,8 +30735,8 @@ msgid "Style"
 msgstr "Estilo"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:175
-#: src/shell/pages/MusicSongDetails.tsx:176
+#: src/shell/pages/MusicSongDetails.tsx:180
+#: src/shell/pages/MusicSongDetails.tsx:181
 msgid "Style and tags"
 msgstr ""
 
@@ -30919,12 +30924,12 @@ msgid "Take {number}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:185
+#: src/shell/pages/MusicSongDetails.tsx:190
 msgid "Takes"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:186
+#: src/shell/pages/MusicSongDetails.tsx:191
 msgid "Takes and versions"
 msgstr ""
 
@@ -35429,7 +35434,7 @@ msgid "Use this network now"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:193
+#: src/shell/pages/MusicSongDetails.tsx:198
 msgid "Use this one"
 msgstr ""
 
@@ -35569,8 +35574,8 @@ msgid "Version {tag}"
 msgstr "Versión {tag}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:185
-#: src/shell/pages/MusicSongDetails.tsx:186
+#: src/shell/pages/MusicSongDetails.tsx:190
+#: src/shell/pages/MusicSongDetails.tsx:191
 #: src/shell/pages/MusicStudioView.tsx:193
 msgid "Versions"
 msgstr ""
@@ -37426,6 +37431,11 @@ msgstr ""
 #, needs-review
 msgid "You are responsible for having the right to use this voice."
 msgstr "Tú eres responsable de tener el derecho de usar esta voz."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MusicSongDetails.tsx:176
+msgid "You asked: {asked}"
+msgstr "Pediste: {asked}"
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:74

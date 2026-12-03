@@ -46,6 +46,22 @@ describe("song details", () => {
     expect(view.getByText("Use in a video")).toBeTruthy();
   });
 
+  test("shows what the person asked, then the style it was made from", async () => {
+    const asked = { ...song, asked: "a gentle song about rain", description: "folk pop, warm, acoustic guitar" } as unknown as MusicCard;
+    const keep = globalThis.fetch;
+    globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => (typeof input === "string" ? input : input.toString()).startsWith("/api/music/jobs/mus-1") ? Promise.resolve(Response.json(asked)) : keep(input, init)) as typeof fetch;
+    const view = show();
+    const line = await view.findByTestId("music-song-asked");
+    expect(line.textContent).toContain("You asked: a gentle song about rain");
+    expect(line.textContent).toContain("Made from: folk pop, warm, acoustic guitar");
+  });
+
+  test("shows no asked line when the song has none", async () => {
+    const view = show();
+    await view.findByTestId("music-song-actions");
+    expect(view.queryByTestId("music-song-asked")).toBeNull();
+  });
+
   test("lyrics sit in a bordered block", async () => {
     const view = show();
     await view.findByTestId("music-song-actions");

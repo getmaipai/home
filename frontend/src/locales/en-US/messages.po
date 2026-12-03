@@ -8361,7 +8361,7 @@ msgid "setting.music.crossfade_s.label"
 msgstr "Crossfade between songs (seconds)"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:193
+#: src/shell/pages/MusicSongDetails.tsx:198
 msgid "Current"
 msgstr "Current"
 
@@ -9355,7 +9355,7 @@ msgid "Download {format}"
 msgstr "Download {format}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:194
+#: src/shell/pages/MusicSongDetails.tsx:199
 msgid "Download {label}"
 msgstr "Download {label}"
 
@@ -9625,7 +9625,7 @@ msgid "Edit alarm"
 msgstr "Edit alarm"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:201
+#: src/shell/pages/MusicSongDetails.tsx:206
 msgid "Edit and play with the full player"
 msgstr "Edit and play with the full player"
 
@@ -11992,7 +11992,7 @@ msgid "Hide sessions"
 msgstr "Hide sessions"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:201
+#: src/shell/pages/MusicSongDetails.tsx:206
 msgid "Hide the full player"
 msgstr "Hide the full player"
 
@@ -16224,8 +16224,8 @@ msgstr "lyrics"
 #: src/shell/pages/MusicComposer.tsx:303
 #: src/shell/pages/MusicSongDetails.tsx:112
 #: src/shell/pages/MusicSongDetails.tsx:113
-#: src/shell/pages/MusicSongDetails.tsx:180
-#: src/shell/pages/MusicSongDetails.tsx:181
+#: src/shell/pages/MusicSongDetails.tsx:185
+#: src/shell/pages/MusicSongDetails.tsx:186
 msgid "Lyrics"
 msgstr "Lyrics"
 
@@ -16252,6 +16252,11 @@ msgstr "Made by {name}"
 #: src/shell/library/LibraryViewer.tsx:167
 msgid "Made from"
 msgstr "Made from"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MusicSongDetails.tsx:177
+msgid "Made from: {style}"
+msgstr "Made from: {style}"
 
 #. js-lingui-explicit-id
 #: src/shell/activityRows.tsx:45
@@ -20747,7 +20752,7 @@ msgid "Pause"
 msgstr "Pause"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:191
+#: src/shell/pages/MusicSongDetails.tsx:196
 msgid "Pause {label}"
 msgstr "Pause {label}"
 
@@ -21558,7 +21563,7 @@ msgid "Play"
 msgstr "Play"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:191
+#: src/shell/pages/MusicSongDetails.tsx:196
 msgid "Play {label}"
 msgstr "Play {label}"
 
@@ -22613,7 +22618,7 @@ msgid "Remix"
 msgstr "Remix"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:206
+#: src/shell/pages/MusicSongDetails.tsx:211
 msgid "Remix ‘{title}’"
 msgstr "Remix ‘{title}’"
 
@@ -22629,7 +22634,7 @@ msgstr "Remix this {kind}"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicRemix.tsx:35
-#: src/shell/pages/MusicSongDetails.tsx:206
+#: src/shell/pages/MusicSongDetails.tsx:211
 msgid "Remix this song"
 msgstr "Remix this song"
 
@@ -24119,7 +24124,7 @@ msgid "Say what to change, review it, then Home makes it."
 msgstr "Say what to change, review it, then Home makes it."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:206
+#: src/shell/pages/MusicSongDetails.tsx:211
 msgid "Say what to change. You see the request before anything is made, and the earlier version is kept."
 msgstr "Say what to change. You see the request before anything is made, and the earlier version is kept."
 
@@ -24639,7 +24644,7 @@ msgid "Seed"
 msgstr "Seed"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:192
+#: src/shell/pages/MusicSongDetails.tsx:197
 msgid "Seed {seed}"
 msgstr "Seed {seed}"
 
@@ -27414,8 +27419,8 @@ msgid "Style"
 msgstr "Style"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:175
-#: src/shell/pages/MusicSongDetails.tsx:176
+#: src/shell/pages/MusicSongDetails.tsx:180
+#: src/shell/pages/MusicSongDetails.tsx:181
 msgid "Style and tags"
 msgstr "Style and tags"
 
@@ -27585,12 +27590,12 @@ msgid "Take {number}"
 msgstr "Take {number}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:185
+#: src/shell/pages/MusicSongDetails.tsx:190
 msgid "Takes"
 msgstr "Takes"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:186
+#: src/shell/pages/MusicSongDetails.tsx:191
 msgid "Takes and versions"
 msgstr "Takes and versions"
 
@@ -31621,7 +31626,7 @@ msgid "Use this network now"
 msgstr "Use this network now"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:193
+#: src/shell/pages/MusicSongDetails.tsx:198
 msgid "Use this one"
 msgstr "Use this one"
 
@@ -31745,8 +31750,8 @@ msgid "Version {tag}"
 msgstr "Version {tag}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:185
-#: src/shell/pages/MusicSongDetails.tsx:186
+#: src/shell/pages/MusicSongDetails.tsx:190
+#: src/shell/pages/MusicSongDetails.tsx:191
 #: src/shell/pages/MusicStudioView.tsx:193
 msgid "Versions"
 msgstr "Versions"
@@ -33410,6 +33415,11 @@ msgstr "You are on the latest version of everything. We check again every day."
 #: src/apps/settings/AddVoiceForm.tsx:116
 msgid "You are responsible for having the right to use this voice."
 msgstr "You are responsible for having the right to use this voice."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MusicSongDetails.tsx:176
+msgid "You asked: {asked}"
+msgstr "You asked: {asked}"
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:74

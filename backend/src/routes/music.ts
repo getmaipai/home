@@ -126,7 +126,7 @@ const musicCardSchema = z.object({
   takes_stopped_line: z.string().nullable().optional().describe("The plain sentence the card shows for takes_stopped."),
   cover_pending: z.boolean(), cover_url: z.string().nullable(), cover_versions: z.array(z.object({ id: z.string(), url: z.string() })),
   timed_lyrics: z.array(z.object({ t: z.number(), line: z.string(), section: z.string().nullable(), secondary: z.string().optional(), words: z.array(z.object({ t: z.number(), end: z.number(), text: z.string() })).optional().describe("Each word with its start and end in seconds, when the song's words were timed (MUSIC-GEN-20b); absent on a line without word timing.") })).nullable(),
-  versions: z.array(versionSchema.extend({ media_id: z.string().nullable() })), current_id: z.string().nullable(), length: z.enum(["quick", "full"]), quality: z.enum(["quick", "detailed", "max"]), boost_offered: z.boolean(), max_offered: z.boolean().describe("Whether this person is shown Max on the Quality control: the engine offers a Max maker, they hold Max and the age band reaches it."), max_installed: z.boolean().describe("Whether the Max music models are installed. A Max song made without them runs as Boost, so the card disables Max until they are."), title: z.string().nullable(), description: z.string().nullable(), lyrics: z.string().nullable(), duration_s: z.number().nullable(),
+  versions: z.array(versionSchema.extend({ media_id: z.string().nullable() })), current_id: z.string().nullable(), length: z.enum(["quick", "full"]), quality: z.enum(["quick", "detailed", "max"]), boost_offered: z.boolean(), max_offered: z.boolean().describe("Whether this person is shown Max on the Quality control: the engine offers a Max maker, they hold Max and the age band reaches it."), max_installed: z.boolean().describe("Whether the Max music models are installed. A Max song made without them runs as Boost, so the card disables Max until they are."), title: z.string().nullable(), description: z.string().nullable(), asked: z.string().nullable().optional().describe("The person's own idea, set only when Home replaced it with the writer's style description; description then holds that style."), lyrics: z.string().nullable(), duration_s: z.number().nullable(),
 });
 const cardSchema = z.union([musicCardSchema, lockedCardSchema]);
 const NO_STORE = { "cache-control": "private, no-store" } as const;
@@ -271,6 +271,7 @@ export async function musicCardView(actor: PersonRow, input: Omit<MusicJob, "cov
     current_id: current?.fileId ?? null, length: lengthOf((current ?? root).request, (current ?? root).durationS),
     quality: (current ?? root).request.quality === "max" ? "max" as const : (current ?? root).request.quality === "detailed" ? "detailed" as const : "quick" as const, boost_offered: boostOffered, max_offered: maxShown, max_installed: musicMaxInstalled(engine), title: current?.request.title ?? root.request.title ?? null,
     description: current?.request.description ?? root.request.description ?? null,
+    asked: (current ?? root).request.asked ?? null,
     timed_lyrics: (() => {
       const timed = timedLyricsFor(shown);
       const language = translationLanguage(actor);
@@ -402,6 +403,7 @@ musicRoutes.openapi(makeSongRoute, async (c) => {
   if (!generateMusicArgs.safeParse(args).success) return c.json({ error: "That song request is not valid. Check the tempo, the key and the style, then try again." }, 422) as never;
   const refusal = musicRefusalFor(musicRouteAudience(actor), args);
   if (refusal) return c.json({ error: refusal.line }, 403) as never;
+  let asked: string | undefined;
   if (!body.instrumental && !body.lyrics?.trim()) {
     const written = await writeSong({ idea: body.idea, seconds: (body.length ?? householdSongLength()) === "quick" ? 45 : 180, language: body.language, title: body.title, bpm: body.bpm, key: body.key?.trim() || undefined });
     if (!written.ok) return c.json({ error: written.line }, written.code === "refused" ? 422 : 503) as never;
@@ -412,7 +414,7 @@ musicRoutes.openapi(makeSongRoute, async (c) => {
     if (body.bpm === undefined && song.bpm !== undefined) args.bpm = song.bpm;
     if (!body.key?.trim() && song.key) args.key = song.key;
     // The caption (a list of sound descriptors) is what the music model reads; the card shows it as style tags (styleTags).
-    if (song.caption) args.description = song.caption;
+    if (song.caption) { args.description = song.caption; if (song.caption.trim() !== body.idea.trim()) asked = body.idea; }
   }
   const sound = resolveSound(actor, { song_style: body.song_style, band: body.band });
   if (!sound.ok) return c.json({ error: sound.line }, 422) as never;
@@ -420,7 +422,7 @@ musicRoutes.openapi(makeSongRoute, async (c) => {
   if (!conversation.ok) return c.json({ error: plainMusicFailure("failed") }, 503) as never;
   const turnId = newConversationTurnId();
   const state = { actor, persona: null, surface: "chat", speakerEvidence: null, planBasis: { surfaceClass: "written" }, plan: undefined, conversationId: conversation.value.id, turnId, temporary: false, ephemeral: false } as unknown as MusicToolInput["state"];
-  const outcome = await runGenerateMusic({ state, args, callId: `page-${turnId}`, spoken: false });
+  const outcome = await runGenerateMusic({ state, args, callId: `page-${turnId}`, spoken: false, ...(asked ? { asked } : {}) });
   const jobId = (outcome.result?.data as { musicJobId?: string } | undefined)?.musicJobId;
   const job = jobId ? getMusicJobFor(actor, jobId) : null;
   if (!job) {

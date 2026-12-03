@@ -172,6 +172,11 @@ export function SongDetails({ id, player, remix, onClose, onDelete, onLikeThis, 
       {reason ? <p className="text-muted-foreground text-badge" data-testid="music-song-reason">{reason}</p> : null}
     </div>
 
+    {song.asked?.trim() ? <section className="flex flex-col gap-1" data-testid="music-song-asked">
+      <p className="text-supporting">{i18n._({ id: "You asked: {asked}", message: "You asked: {asked}", values: { asked: song.asked.trim() } })}</p>
+      {song.description?.trim() ? <p className="text-muted-foreground text-supporting">{i18n._({ id: "Made from: {style}", message: "Made from: {style}", values: { style: song.description.trim() } })}</p> : null}
+    </section> : null}
+
     {tags.length ? <section className="flex flex-col gap-2" aria-label={i18n._({ id: "Style and tags", message: "Style and tags" })}>
       <h3 className="text-muted-foreground text-badge font-semibold tracking-wide uppercase">{i18n._({ id: "Style and tags", message: "Style and tags" })}</h3>
       <div className="flex flex-wrap gap-1.5">{tags.map((tag) => <Badge key={tag} variant="secondary">{tag}</Badge>)}</div>

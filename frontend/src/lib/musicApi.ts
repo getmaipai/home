@@ -50,6 +50,8 @@ export interface MusicCard {
   max_seconds: number | null;
   title: string | null;
   description: string | null;
+  /** The person's own idea, set only when Home replaced it with a style description (then `description` holds that style); null or absent otherwise. */
+  asked?: string | null;
   /** The owner's own words; null when there are none. */
   lyrics: string | null;
   /** `words` (each with start and end seconds) is present on a line once the song's words were timed (MUSIC-GEN-20b); the kit wipes the highlight word by word. */

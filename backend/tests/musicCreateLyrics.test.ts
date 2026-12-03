@@ -50,6 +50,24 @@ describe("Create writes missing lyrics", () => {
     expect(request.lyrics).toBe(generated); expect(request.title).toBe("Paper Boat"); expect(request.bpm).toBe(90); expect(request.key).toBe("G major"); expect(request.language).toBe("en");
     expect(request.description).toBe(CAPTION);
   });
+  test("keeps the person's own idea as asked when the caption replaces it, and the card returns it", async () => {
+    model(); const { client, actor } = await owner();
+    const response = await make(client, {});
+    const card = await response.json() as { id: string; asked: string | null; description: string | null };
+    const request = getMusicJobFor(actor, card.id)!.request;
+    expect(request.description).toBe(CAPTION); expect(request.asked).toBe("a gentle song about rain");
+    expect(card.asked).toBe("a gentle song about rain"); expect(card.description).toBe(CAPTION);
+  });
+  test("leaves asked out when the person's words stay the description", async () => {
+    model(); const { client, actor } = await owner();
+    const typed = await (await make(client, { lyrics: "[Verse]\nTyped words\n[Chorus]\nTyped hook" })).json() as { id: string; asked: string | null };
+    expect(getMusicJobFor(actor, typed.id)!.request.asked).toBeUndefined(); expect(typed.asked).toBeNull();
+  });
+  test("leaves asked out for an instrumental, whose description is the person's own", async () => {
+    model(); const { client, actor } = await owner();
+    const plain = await (await make(client, { instrumental: true })).json() as { id: string; asked: string | null };
+    expect(getMusicJobFor(actor, plain.id)!.request.asked).toBeUndefined(); expect(plain.asked).toBeNull();
+  });
   test("asks for a strict schema with the song's own line target", async () => {
     model(); const { client } = await owner(); await make(client, {});
     const options = completeSpy.mock.calls[0]![2] as { temperature: number; response_format: { json_schema: { strict: boolean; schema: { additionalProperties: boolean; required: string[] } } } };

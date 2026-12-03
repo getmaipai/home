@@ -84,6 +84,8 @@ export type MusicToolInput = {
   band?: { id: string; name: string };
   /** MUSIC-STUDIO-ALBUM: set by make_album only: the song is this album's first track. */
   album?: { id: string };
+  /** C2: set by the Make a song route only (never by a model argument): the person's own idea, kept when the writer's caption replaces the description. */
+  asked?: string;
 };
 const newSeed = (prior?: number | null): number => { const seed = Math.floor(Math.random() * 2_147_483_646) + 1; return seed === prior ? seed + 1 : seed; };
 /** The Stack's own default (detailed on a big computer, quick on a small one); quick when it names none. A default of Max is read as Boost: Max is only ever chosen, never a default (a person's grant decides it). */
@@ -361,6 +363,7 @@ async function runMusic(input: MusicToolInput, editing: boolean): Promise<ToolEx
     request = { description: value.description, lyrics, title: value.title,
       instrumental: value.instrumental ?? false, seconds: songSecondsFor(length, value.seconds, value.instrumental ? undefined : value.lyrics, engine!.limits.max_seconds),
       bpm: value.bpm, key: value.key, language: value.language, quality: defaultQualityOf(engine!), seed: value.seed ?? newSeed(), length };
+    if (input.asked?.trim()) request.asked = input.asked.trim().slice(0, 1200);
     if ((value.takes ?? 1) > 1) request.takes = { group: `tks-${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`, index: 0, total: value.takes! };
     const band = input.band ?? sound.value.band;
     if (band) request.band = band;
