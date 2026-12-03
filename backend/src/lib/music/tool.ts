@@ -14,6 +14,7 @@ import { StackMusicError, musicBody, type MusicBody } from "./stack";
 import type { MusicJob, MusicRequest, MusicTask, SongLength } from "./types";
 import { householdSongLength } from "./policy";
 import { resolveSound } from "./sound";
+import { writeSong } from "./lyricsWriter";
 import { EFFECT_CHANGES, EQ_PRESETS, EFFECT_UNAVAILABLE_LINE, checkEffect, isEffectChange, startMusicEffectJob } from "./effects";
 import { readClonedVoiceClip } from "@/lib/clonedVoices";
 import { getHouseholdSettingValue } from "@/lib/settings";
@@ -122,6 +123,15 @@ export function spokenLength(seconds: number): string {
 }
 /** What the model is told when the Stack has accepted a song job. It says the song STARTED (never "ready"): the person has not heard it
  * yet, and a reply that claims it is done is held and replaced by MUSIC_STARTED_LINE (lib/mediaClaims.ts). */
+/** P1: words that mean a request is for music without singing. "No vocals" and "no singing" decide first; any ask for singing, words or vocals cancels the rest. */
+export function detectInstrumental(description: string): boolean {
+  const text = description.toLowerCase();
+  if (/\b(no vocals|no singing)\b/.test(text)) return true;
+  if (/\b(sing|singing|lyrics|vocals|with words)\b/.test(text)) return false;
+  return /(^|[^a-z0-9])(beats|lofi|lo-fi|ambient|instrumental|soundtrack|score|background music|music for|karaoke)(?![a-z0-9])/.test(text);
+}
+/** What the reply adds when Home, not the person or the model, chose instrumental. */
+export const INSTRUMENTAL_DETECTED_LINE = "I made it instrumental. Say 'with singing' if you want words.";
 export function songOnItsWay(request: MusicRequest): string {
   const length = lengthOf(request, null);
   const duration = spokenLength(request.seconds);
@@ -154,6 +164,15 @@ export function partsDoneLine(parts: { keep: readonly string[]; drop: readonly s
   if (parts.drop.length === 1) return `Here it is without the ${parts.drop[0]}.`;
   return `Here it is with the ${parts.keep.join(" and ")} kept.`;
 }
+/** P1: a short new style is added in front of the old one (the genre stays); a full new style of four or more comma parts replaces it. Repeats drop by comma part, case-blind. */
+export function mergeStyle(old: string, next: string): string {
+  const split = (text: string) => text.split(",").map((part) => part.trim()).filter(Boolean);
+  const fresh = split(next);
+  if (fresh.length >= 4) return next;
+  const seen = new Set<string>(); const kept: string[] = [];
+  for (const part of [...fresh, ...split(old)]) { const key = part.toLowerCase(); if (!seen.has(key)) { seen.add(key); kept.push(part); } }
+  return kept.join(", ").slice(0, 1200);
+}
 export function prepareMusicEdit(source: MusicJob, args: z.infer<typeof editMusicArgs>, limits = { min_seconds: 10, max_seconds: source.request.max_seconds ?? FULL_SONG.max }): EditPlan {
   // A stem of a file the person owns is never an edit, cover or remake source (stem-splitting 10.2 point 3; a stem lives only as a split result).
   if (source.request.ownedFile && source.task === "stems") return { ok: false, line: "That file is yours, not a song made here, so it can only be split into stems." };
@@ -163,7 +182,7 @@ export function prepareMusicEdit(source: MusicJob, args: z.infer<typeof editMusi
   }
   const { from_s: _from, to_s: _to, add_s: _add, at: _at, strength: _strength, edit: _edit, takes: _takes, ...stored } = source.request;
   const request: MusicRequest = { ...stored, seconds: source.durationS ?? stored.seconds, seed: source.seed ?? stored.seed,
-    ...(args.description !== undefined ? { description: args.description } : {}), ...(args.lyrics !== undefined ? { lyrics: args.lyrics } : {}),
+    ...(args.description !== undefined ? { description: stored.description ? mergeStyle(stored.description, args.description) : args.description } : {}), ...(args.lyrics !== undefined ? { lyrics: args.lyrics } : {}),
     ...(args.title !== undefined ? { title: args.title } : {}),
     ...(args.bpm !== undefined ? { bpm: args.bpm } : {}), ...(args.key !== undefined ? { key: args.key } : {}) };
   delete request.retried;
@@ -248,6 +267,7 @@ async function runMusic(input: MusicToolInput, editing: boolean): Promise<ToolEx
   const actor = state.actor as PersonRow;
   let engine: Awaited<ReturnType<typeof musicEngineStatus>> = null;
   let request: MusicRequest; let task: MusicTask; let body: QueuedMusicBody; let parentFileId: string | null = null;
+  let detected = false;
   if (editing) {
     const parsed = editMusicArgs.safeParse(args); if (!parsed.success) return failed("bad_arguments", "bad_arguments");
     if (parsed.data.change === "parts") {
@@ -326,9 +346,18 @@ async function runMusic(input: MusicToolInput, editing: boolean): Promise<ToolEx
     const parsed = generateMusicArgs.safeParse(args); if (!parsed.success) return failed("bad_arguments", "bad_arguments");
     const sound = resolveSound(actor, { song_style: parsed.data.song_style, band: parsed.data.band ?? input.band?.id, album: parsed.data.album ?? input.album?.id });
     if (!sound.ok) return refused(sound.line, "sound_not_available");
-    const value = applySound(parsed.data, sound.value.style);
-    const lyrics = value.instrumental ? "[Instrumental]" : value.lyrics;
+    let value = applySound(parsed.data, sound.value.style);
+    // P1: a sung song never goes to the engine without words. An instrumental ask is detected; any other song with blank words gets them written here.
+    if (value.instrumental === undefined && !value.lyrics && detectInstrumental(value.description)) { value = { ...value, instrumental: true }; detected = true; }
     const length: SongLength = value.length ?? (value.seconds !== undefined && value.seconds >= 150 ? "full" : householdSongLength());
+    if (!value.instrumental && !value.lyrics?.trim()) {
+      // A writer failure ends the call with its own line and starts no job: a sung song never starts without words.
+      const written = await writeSong({ idea: value.description, seconds: length === "quick" ? 45 : 180, language: value.language, title: value.title });
+      if (!written.ok) return refused(written.line, written.code);
+      const { song } = written;
+      value = { ...value, lyrics: song.lyrics, bpm: value.bpm ?? song.bpm, key: value.key ?? song.key };
+    }
+    const lyrics = value.instrumental ? "[Instrumental]" : value.lyrics;
     request = { description: value.description, lyrics, title: value.title,
       instrumental: value.instrumental ?? false, seconds: songSecondsFor(length, value.seconds, value.instrumental ? undefined : value.lyrics, engine!.limits.max_seconds),
       bpm: value.bpm, key: value.key, language: value.language, quality: defaultQualityOf(engine!), seed: value.seed ?? newSeed(), length };
@@ -357,7 +386,7 @@ async function runMusic(input: MusicToolInput, editing: boolean): Promise<ToolEx
   try {
     const job = await startMusicJob({ actor, conversationId: state.conversationId, turnId: state.turnId, companionId: state.persona?.id ?? null, temporary, task, request, body, parentFileId });
     return outcomeOf({ callId, packageId, status: "succeeded", via: "tool_call", args, durationMs: 0, result: {
-      reply: { text: `${songOnItsWay(request)}${request.takes ? ` ${request.takes.total} takes are being made one after another and show as one song card, with a way to switch between them.` : ""}${tierLine ? ` ${tierLine}` : ""}` },
+      reply: { text: `${songOnItsWay(request)}${detected ? ` ${INSTRUMENTAL_DETECTED_LINE}` : ""}${request.takes ? ` ${request.takes.total} takes are being made one after another and show as one song card, with a way to switch between them.` : ""}${tierLine ? ` ${tierLine}` : ""}` },
       data: { musicJobId: job.id }, actions: [],
     } });
   } catch (error) {

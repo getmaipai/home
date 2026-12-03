@@ -121,9 +121,12 @@ transcription of each AAC file (`mlx-whisper` with `whisper-large-v3-turbo`, MIT
 - **Instrumentals have no voice:** the transcriber hears nothing but its own silence hallucination, as expected for music without vocals.
 - **Extend, trim, fade and louder** keep the song and do what they say (the 50 s extension continues the chorus; the trim starts mid-verse).
 - **Finding that sets the tool's guidance: when the lyrics are shorter than the song, ACE-Step fills the rest with invented, half-sung
-  words** (a 60 s song with 30 s of lyrics ended in nonsense syllables). Two consequences. (1) The `generate_music` tool tells the model to
-  write enough lines for the length (about one line per four seconds) and to end with an `[Outro]` or `[Instrumental]` section, and Home sets
-  the length from the lyrics when the person gave none. (2) Words the model invents are not words Home checked: the minor line runs on the
+  words** (a 60 s song with 30 s of lyrics ended in nonsense syllables). Two consequences. (1) As built (P1): the
+  `generate_music` guidance (`backend/src/lib/turnMachine/toolGuidance.ts`) gives no line count (section 18.1a point 3: the length follows the
+  words). It tells the model to write the lyrics itself in the `lyrics` argument, to put each tag alone on a line from a fixed list ending in
+  `[Outro]`, and to set `instrumental` true for beats, ambient, a score or no vocals. Home enforces the rest in code: when the model sends no
+  lyrics, `runMusic` detects an instrumental request (`detectInstrumental`) or else asks `writeSongLyrics` for the words, so a sung song never
+  reaches the engine without them (if the writer fails the song starts as before). Home sets the length from the lyrics. (2) Words the model invents are not words Home checked: the minor line runs on the
   description, lyrics and title, not on the audio. A check of the sung words through the household's own speech-to-text against the same
   minor line is row **MUSIC-GEN-15**; until it exists the gap is stated here.
 - Not judged by a person yet: musical quality, mix and voice character. MUSIC-GEN-06 plays them in the built-in browser on the throwaway
@@ -140,8 +143,12 @@ transcription of each AAC file (`mlx-whisper` with `whisper-large-v3-turbo`, MIT
 **Make a song.** "Write us a song about Saturday pancakes, folk, about a minute" runs the conditional tool `generate_music`, offered only
 on a turn whose person and surface pass the gate (section 9) and when the Stack's `GET /stack/v1/music` answers available. The model decides
 when (rule 1). Arguments: `description` (genre, mood, instruments, voice: the ACE-Step caption), `lyrics` (written by the chat model in
-ACE-Step's tagged form, or absent with `instrumental: true`), `seconds` (10 to the tier cap), `bpm`, `key`, `language`, `title`, and
-`imitates_real_voice` (the model's own statement, section 9). The chat model writes the lyrics, not ACE-Step's planning LM
+ACE-Step's tagged form, or absent with `instrumental: true`; when a song is neither, Home writes the words with `writeSongLyrics`, the same writer
+Create uses, and a request that reads as instrumental ("lofi beats", "no vocals") is made instrumental and the reply says so with a way back), `seconds` (10 to the tier cap), `bpm`, `key`, `language`, `title`, and
+`imitates_real_voice` (the model's own statement, section 9). The tool guidance for `generate_music`, `edit_music`, `make_sound` and `make_speech` lives in `toolGuidance.ts` (the model gets it in place of the short
+manifest description). `edit_music` merges a short new style into the stored one (`mergeStyle`), so "more upbeat" keeps the genre; a style of four or
+more comma parts replaces it. This document has no section 19: its headings stop at 18, so references to a section 19 point at nothing.
+The chat model writes the lyrics, not ACE-Step's planning LM
 (`use_cot_lyrics` stays off), so the words a person sees in the reply are the words that are sung and they pass the same checks as any
 reply. The tool starts a Stack job with `timeout_ms: 1`, answers at once ("A one minute folk song is on its way"), and the card follows
 the job, as `generate_video` does.

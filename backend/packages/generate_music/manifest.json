@@ -72,8 +72,7 @@
       },
       "seconds": {
         "type": "number",
-        "minimum": 1,
-        "default": 60
+        "minimum": 1
       },
       "loop": {
         "type": "boolean"

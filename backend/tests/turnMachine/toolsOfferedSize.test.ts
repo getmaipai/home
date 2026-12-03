@@ -2,6 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { toolsOfferedStat } from "@/lib/turnMachine/budget";
+import { toolSpecFor } from "@/lib/turnMachine/nodes/model";
 import { NO_RECORD_BUDGET } from "@/lib/turnMachine/budget";
 import type { TurnBudget } from "@/lib/turnMachine/contract";
 
@@ -20,6 +21,16 @@ describe("the media tool schemas stay at their size ceilings", () => {
   for (const [id, ceiling] of Object.entries(CEILING)) {
     test(`${id} is at most ${ceiling} characters`, () => {
       expect(size(id)).toBeLessThanOrEqual(ceiling);
+    });
+  }
+});
+
+// What the model is really handed: the guidance in place of the manifest description, plus the schema.
+const OFFERED_CEILING: Record<string, number> = { generate_music: 2400, edit_music: 2700 };
+describe("the music tool specs the model receives (guidance plus schema) stay small", () => {
+  for (const [id, ceiling] of Object.entries(OFFERED_CEILING)) {
+    test(`${id} is at most ${ceiling} characters as offered`, () => {
+      expect(JSON.stringify(toolSpecFor(id)).length).toBeLessThanOrEqual(ceiling);
     });
   }
 });
