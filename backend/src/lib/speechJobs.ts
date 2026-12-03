@@ -64,7 +64,7 @@ async function runSpeech(job: MusicJob, actor: PersonRow): Promise<void> {
     if (!stored.ok) { finishFailed(job, "save_failed", "Home could not save that recording. Check your Library storage and try again."); return; }
     job.fileId = stored.value.id; job.durationS = spoken.seconds; speech.engine = spoken.engine;
     job.state = "done"; job.stage = "ready"; job.progress = 1; job.etaSeconds = 0; job.errorCode = null; job.errorLine = null; saveMusicJob(job);
-  } catch { if (speechState(job) !== "cancelled") finishFailed(job, "speech_failed", "Home could not make that recording. Try again in a minute."); }
+  } catch (error) { console.warn(`[speech] job ${job.id} failed: ${error instanceof Error ? error.name : "unknown"}`); if (speechState(job) !== "cancelled") finishFailed(job, "speech_failed", "Home could not make that recording. Try again in a minute."); }
   finally { if (speechState(job) !== "queued" && speechState(job) !== "running") liveJobs.delete(job.id); }
 }
 

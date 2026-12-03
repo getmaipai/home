@@ -10,6 +10,7 @@ import { musicJobLockState } from "./lock";
 import { getMusicJobFor, saveMusicJob } from "./store";
 import { fallbackSongTitle } from "./songTitle";
 import { startSongCover } from "./cover";
+import { StackMusicError } from "./stack";
 import type { MusicJob, MusicRequest } from "./types";
 import type { PersonRow } from "@/types";
 
@@ -80,11 +81,14 @@ export async function backfillMissingCovers(actor: PersonRow, options: { now?: n
       else refusedAttempts.set(job.id, now);
     }
     return counts;
-  } catch {
+  } catch (error) {
     // A backfill never fails the read that asked for it.
+    console.warn(`[music] cover backfill failed for person ${actor.id}: ${backfillCode(error)}`);
     return counts;
   }
 }
+
+const backfillCode = (error: unknown): string => (error instanceof StackMusicError ? error.code : "failed");
 
 /** Fire and forget, at most once every 10 minutes per person and read (songs or sounds). Never throws, never awaited by callers. */
 export function maybeBackfillCovers(actor: PersonRow, scope: "songs" | "sounds"): void {
@@ -93,7 +97,7 @@ export function maybeBackfillCovers(actor: PersonRow, scope: "songs" | "sounds")
   const last = lastTrigger.get(key);
   if (last !== undefined && now - last < TRIGGER_MS) return;
   lastTrigger.set(key, now);
-  void backfillMissingCovers(actor).catch(() => {});
+  void backfillMissingCovers(actor).catch((error) => console.warn(`[music] cover backfill failed for person ${actor.id}: ${backfillCode(error)}`));
 }
 
 export function __resetCoverBackfillForTests(): void {

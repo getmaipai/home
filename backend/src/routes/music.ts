@@ -27,7 +27,7 @@ import { musicDenial, musicViewDenial, MUSIC_DENIAL_LINE } from "@/lib/music/pol
 import { jobQueueCopy } from "@/lib/jobQueueCopy";
 import { laneOf } from "@/lib/pictures/lane";
 import { soundEngineStatus, soundStatusReady, musicEngineStatus, musicStatusReady, musicMaxOffered, musicMaxInstalled, musicQualityFor, musicTierOf, MUSIC_MAX_NOT_INSTALLED_LINE } from "@/lib/music/ready";
-import { cancelMusicJob, getMusicJobFor, jobsForConversation, jobsForPerson, musicVersions, openMusicFile, plainMusicFailure, prepareOwnedStemsJob, prepareStemsJob, readMusicFile, resolveSongSource, startMusicJob, useMusicVersion, type MusicFileHandle, type MusicJob, type QueuedMusicBody } from "@/lib/music/jobs";
+import { cancelMusicJob, getMusicJobFor, jobsForConversation, jobsForPerson, musicVersions, openMusicFile, plainMusicFailure, prepareOwnedStemsJob, prepareStemsJob, readMusicFile, resolveSongSource, soundWording, startMusicJob, useMusicVersion, type MusicFileHandle, type MusicJob, type QueuedMusicBody } from "@/lib/music/jobs";
 import { authorizeTier, maxOffered } from "@/lib/tiers";
 import { REFUSED_PREFIX, generateMusicArgs, lengthOf, musicRefusalFor, prepareOwnedMusicEdit, runGenerateMusic, startOwnedMusicPartsJob, type MusicToolInput } from "@/lib/music/tool";
 import { resolveSound } from "@/lib/music/sound";
@@ -88,7 +88,7 @@ musicRoutes.openapi(djPrepareRoute, (c) => {
   const actor = c.get("person"), body = c.req.valid("json");
   const mode = getPersonSettingValue(actor, "music.dj");
   if (mode !== "minimal" && mode !== "full") return c.body(null, 204);
-  void ensureDjLines(actor, body.after, body.next, { stationName: body.station ?? null }).catch(() => {});
+  void ensureDjLines(actor, body.after, body.next, { stationName: body.station ?? null }).catch((error) => console.warn(`[music] DJ lines failed for person ${actor.id}: ${error instanceof StackMusicError ? error.code : "failed"}`));
   return c.body(null, 202);
 });
 const djLineRoute = createRoute({ method: "get", path: "/dj/line", tags: ["Music"], summary: "Fetch and consume a prepared DJ line", middleware: viewMiddleware, request: { query: z.object({ before: z.string().min(1).max(80), position: djPosition }) }, responses: { 200: { description: "One audio line." }, 204: { description: "No prepared line." }, ...refusals } });
@@ -120,6 +120,8 @@ const musicCardSchema = z.object({
   making_version: z.object({ stage_label: z.string(), progress: z.number(), eta_seconds: z.number().nullable(), position: z.number().nullable() }).nullable(),
   seed: z.number().nullable().describe("The seed of the take or version on show; the same seed with the same words makes a very similar song."),
   takes: z.object({ group: z.string(), index: z.number().int(), total: z.number().int() }).nullable().describe("Set when this song was asked for as several takes: the card's versions are the takes."),
+  takes_stopped: z.object({ code: z.string(), took: z.number().int(), wanted: z.number().int() }).nullable().optional().describe("Set when a request for several takes ended early: the next take could not start."),
+  takes_stopped_line: z.string().nullable().optional().describe("The plain sentence the card shows for takes_stopped."),
   cover_pending: z.boolean(), cover_url: z.string().nullable(), cover_versions: z.array(z.object({ id: z.string(), url: z.string() })),
   timed_lyrics: z.array(z.object({ t: z.number(), line: z.string(), section: z.string().nullable(), secondary: z.string().optional(), words: z.array(z.object({ t: z.number(), end: z.number(), text: z.string() })).optional().describe("Each word with its start and end in seconds, when the song's words were timed (MUSIC-GEN-20b); absent on a line without word timing.") })).nullable(),
   versions: z.array(versionSchema.extend({ media_id: z.string().nullable() })), current_id: z.string().nullable(), length: z.enum(["quick", "full"]), quality: z.enum(["quick", "detailed", "max"]), boost_offered: z.boolean(), max_offered: z.boolean().describe("Whether this person is shown Max on the Quality control: the engine offers a Max maker, they hold Max and the age band reaches it."), max_installed: z.boolean().describe("Whether the Max music models are installed. A Max song made without them runs as Boost, so the card disables Max until they are."), title: z.string().nullable(), description: z.string().nullable(), lyrics: z.string().nullable(), duration_s: z.number().nullable(),
@@ -243,6 +245,7 @@ export async function musicCardView(actor: PersonRow, input: Omit<MusicJob, "cov
   const boostOffered = !!engine?.quality.includes("detailed") && authorizeTier({ person: actor, category: "music", requested: "boost" }).tier === "boost";
   // MUSIC-MAX-01: Max follows Boost's gate (grant, age band, level switch) and is shown only when the engine lists a Max maker.
   const maxShown = maxOffered(actor, "music", undefined, musicMaxOffered(engine));
+  const takesStopped = [root, ...versions].map((j) => j.request.takesStopped).find(Boolean) ?? null;
   return {
     stages: (root.request.sound ? soundStages : stages).map((label, index) => ({ id: (root.request.sound ? ["queued", "model", "making", "finishing"] : ["queued", "model", "planning", "making", "mixing", "finishing"])[index]!, label })),
     stage_index: musicStageIndex(root), started_at: Date.parse(root.createdAt),
@@ -254,6 +257,7 @@ export async function musicCardView(actor: PersonRow, input: Omit<MusicJob, "cov
     sound: root.request.sound ?? null,
     // MP-05: the seed of the take on show and, for a request of several takes, which group it is (one card steps through the takes).
     seed: (current ?? root).seed ?? null, takes: root.request.takes ?? null,
+    takes_stopped: takesStopped, takes_stopped_line: takesStopped ? takesStoppedLine(takesStopped, !!root.request.sound) : null,
     fit_ask: root.state === "queued" && laneOf(musicRouteAudience(actor)) !== "child" ? answerableFitAsk(actor, root.id) : null,
     cut: (current ?? root).request.cut ?? null, max_seconds: (current ?? root).request.max_seconds ?? null,
     eta_seconds: root.etaSeconds, position: root.position, error_line: root.errorLine,
@@ -276,6 +280,16 @@ export async function musicCardView(actor: PersonRow, input: Omit<MusicJob, "cov
     })(),
     lyrics: cardLyricsOf(shown), duration_s: current?.durationS ?? root.durationS,
   };
+}
+/** Why the next take of a multi-take request was not made, in plain words; a sound says "sound" where the song wording says "song". */
+export function takesStoppedLine(stopped: { code: string; took: number }, isSound: boolean): string {
+  const n = stopped.took + 1;
+  const why = stopped.code === "already_making" ? "You already had a song being made. Wait for it to finish, then ask again."
+    : stopped.code === "storage_full" ? "Your storage is full. Delete some files in Settings, Storage, then try again."
+    : stopped.code === "no_memory" ? "The computer was low on memory."
+    : "Something went wrong. Ask again in a minute.";
+  const line = `Take ${n} was not made. ${why}`;
+  return isSound ? soundWording(line) : line;
 }
 async function musicCardOrLocked(actor: PersonRow, job: MusicJob) {
   return lockedJob(actor, job) ? lockedMusicTile(job) : musicCardView(actor, job);

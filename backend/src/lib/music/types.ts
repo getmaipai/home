@@ -13,6 +13,7 @@ export interface MusicRequest {
   speech?: { script: string; voice: string; voiceName: string; delivery: string; tags: string[]; kind: "preset" | "clip"; engine?: "fish-audio-drama-3" | "chatterbox-turbo" };
   score?: { sourceFileId: string; sourceTitle: string; notes: Array<{ start: number; end: number; pitch: number; velocity: number }>; tempoBpm: number; noteCount: number };
   bpm?: number; key?: string; language?: string; quality?: "quick" | "detailed" | "max"; /** TIER-HOME-03: read by the household queue. MUSIC-MAX-01: Max is the engine's XL SFT maker. */ tier?: "standard" | "boost" | "max"; seed?: number; length?: SongLength; /** MP-05: up to three takes of one song request; `group` ties the jobs, `index` is this one (0 first). Each take is its own queue job and its own seed. */ takes?: { group: string; index: number; total: number };
+  /** Why a multi-take request ended early: the next take could not start. `took` is how many takes were made, `wanted` how many were asked for. */ takesStopped?: { code: string; took: number; wanted: number };
   from_s?: number; to_s?: number; add_s?: number; at?: "start" | "end"; strength?: number;
   edit?: import("./stack").MusicBody["edit"];
   /** A kept-part mix made from private intermediate stems. */

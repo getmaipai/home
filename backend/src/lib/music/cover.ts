@@ -12,6 +12,7 @@ import { startPictureJob, getPictureJob, type PictureJob } from "@/lib/pictures/
 import { getMusicJobFor, saveMusicJob } from "./store";
 import type { MusicJob, MusicRequest } from "./types";
 import { musicJobLockState } from "./lock";
+import { StackMusicError } from "./stack";
 import type { PersonRow } from "@/types";
 
 export function coverPromptFor(request: MusicRequest): string {
@@ -72,6 +73,9 @@ export async function startSongCover(actor: PersonRow, job: MusicJob, options: {
     saveMusicJob(latest);
     // An immediate picture result can settle before its id is linked to the song.
     finishSongCover(picture);
-  } catch { /* A cover never fails the song. */ }
+  } catch (error) {
+    // A cover never fails the song; the job id and code are logged, never the prompt.
+    try { console.warn(`[music] cover failed for job ${job.id}: ${error instanceof StackMusicError ? error.code : "failed"}`); } catch { /* logging never throws */ }
+  }
   finally { starting.delete(job.id); }
 }

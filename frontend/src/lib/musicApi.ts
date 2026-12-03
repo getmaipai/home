@@ -28,6 +28,8 @@ export interface MusicCard {
   cover_pending: boolean;
   /** MP-05: the seed of the take or version on show, and the take group when the song was asked for as several takes (its versions are the takes). */
   seed?: number | null; takes?: { group: string; index: number; total: number } | null;
+  /** Set when a request for several takes ended early because the next take could not start; the line says why in plain words. */
+  takes_stopped?: { code: string; took: number; wanted: number } | null; takes_stopped_line?: string | null;
   /** Oldest first. Each url is the owner's own audio, with Range support. */
   versions: MusicVersion[];
   current_id: string | null;

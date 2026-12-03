@@ -53,6 +53,7 @@ export function startWordTiming(job: MusicJob, bytes: Uint8Array): Promise<void>
       const lrcLines = sung.map((row) => ({ t: row.t, text: row.line }));
       save(job, reconcile(aligned, lrcLines).lines);
     } catch (error) {
+      try { console.warn(`[music] word timing failed for job ${job.id}: ${error instanceof StackMusicError ? error.code : "failed"}`); } catch { /* logging never throws */ }
       if (error instanceof StackMusicError && ["not_installed", "unsupported"].includes(error.code)) skipUntil = Date.now() + SKIP_MS;
     } finally { running.delete(job.id); }
   })();

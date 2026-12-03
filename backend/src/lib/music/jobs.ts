@@ -111,7 +111,7 @@ async function releaseMusic(job: MusicJob): Promise<void> {
     if (storedBody) delete storedBody.source;
     saveMusicJob(job);
     void watch(job, actor, submitted.done);
-    if (job.task !== "stems") void startSongCover(actor, job).catch(() => {});
+    if (job.task !== "stems") void startSongCover(actor, job).catch((error) => logFollowUp("cover", job, error));
   } catch (error) { if (error instanceof StackMusicError && (error.code === "queue_full" || (error.code === "no_memory" && holdMaxAfterMemoryRefusal(job.request)))) { job.stage = "queued"; persistMusicJob(job); return; } fail(job, error instanceof StackMusicError ? error.code : "failed"); }
 }
 export function plainMusicFailure(code: string): string {
@@ -257,6 +257,20 @@ export function plainSoundFailure(code: string): string {
 }
 function fail(job: MusicJob, code: string): void { job.state = "failed"; job.errorCode = code; job.errorLine = job.request.voiceSwap ? plainMusicFailure("voice_swap") : job.request.parts || job.task === "stems" ? plainMusicFailure("stems_failed") : job.request.sound?.engine === "sfx" ? plainSoundFailure(code) : job.request.sound ? soundWording(plainMusicFailure(code)) : plainMusicFailure(code); saveMusicJob(job); }
 const stopped = (job: MusicJob): boolean => job.state === "cancelled";
+/** A best-effort follow-up (cover, word timing, next take) that failed: log the job id and the code only, never the prompt, lyrics or bytes. Never throws. */
+function logFollowUp(what: string, job: MusicJob, error: unknown): void {
+  try { console.warn(`[music] ${what} failed for job ${job.id}: ${error instanceof StackMusicError ? error.code : "failed"}`); } catch { /* logging never throws */ }
+}
+/** The next take of a multi-take request could not start: log it and record why on this take's request, so the card can say so. */
+function stopTakes(job: MusicJob, error: unknown): void {
+  logFollowUp("next take", job, error);
+  const takes = job.request.sound?.takes ?? job.request.takes;
+  if (!takes) return;
+  try {
+    job.request.takesStopped = { code: error instanceof StackMusicError ? error.code : "failed", took: takes.index + 1, wanted: takes.total };
+    saveMusicJob(job);
+  } catch (saveError) { logFollowUp("take note", job, saveError); }
+}
 async function watch(job: MusicJob, actor: PersonRow, early: StackSong[] | null = null): Promise<void> {
   if (!job.stackJob || watching.has(job.id)) return;
   const controller = new AbortController(); watching.set(job.id, controller);
@@ -375,12 +389,12 @@ async function finish(job: MusicJob, actor: PersonRow, songs: StackSong[], signa
     const { promoteMadeSoundFile } = await import("@/lib/media/appHost");
     promoteMadeSoundFile(actor, job.fileId);
   }
-  if (job.request.sound) void startNextSoundTake(job, actor).catch(() => {});
-  else if (job.request.takes) void startNextSongTake(job, actor).catch(() => {});
+  if (job.request.sound) void startNextSoundTake(job, actor).catch((error) => stopTakes(job, error));
+  else if (job.request.takes) void startNextSongTake(job, actor).catch((error) => stopTakes(job, error));
   if (!job.request.sound) {
-    void startSongCover(actor, job).catch(() => {});
+    void startSongCover(actor, job).catch((error) => logFollowUp("cover", job, error));
     // MUSIC-GEN-20b: word timing runs in the background and never blocks or fails the song.
-    void startWordTiming(job, bytes).catch(() => {});
+    void startWordTiming(job, bytes).catch((error) => logFollowUp("word timing", job, error));
   }
 }
 /** SOUNDS-FOLLOW-01: a request for up to three takes runs them one after another (a person has one music job at a time); each take is its own job and Library item. A take that fails or is stopped ends the run. */
