@@ -32,4 +32,24 @@ describe("film restart state",()=>{
   updateFilmRun(actor,run.id,{plan,state:"running"});
   expect(getFilmRun(actor,run.id)).toMatchObject({stills_first:true,music_file_id:"file-song"});
  });
+ test("a chosen song is put on the production when a failed plan is resumed",async()=>{
+  const actor=person("film-restart-song");
+  __setFilmPlanCompleterForTests(async()=>({ok:true,text:JSON.stringify(plan)}));
+  __setFilmEnginesForTests(({actor})=>({waitForIdle:async()=>{},ensureSubject:async({name,kind,locked})=>createMediaSubject(actor,{name,kind,look:locked}).id,makeStill:async({shot})=>`pic:${shot.id}`,makeClip:async({shot})=>`clip:${shot.id}`,makeMusic:async()=>"music",assemble:async()=>"cut"}));
+  const run=createFilmRun(actor,{idea:"x",goAhead:true,musicFileId:"song-1"});
+  updateFilmRun(actor,run.id,{state:"failed"});
+  resumeFilmRun(actor,run.id);
+  await until(()=>["waiting_for_go","running","done"].includes(getFilmRun(actor,run.id)?.state ?? ""));
+  const finished=getFilmRun(actor,run.id)!;
+  expect(getMediaProduction(actor,finished.production_id!)?.music_line_ids).toEqual(["song-1"]);
+  expect(finished.music_file_id).toBe(null);
+ });
+ test("the song is cleared once the film is done",async()=>{
+  const actor=person("film-done-song");
+  __setFilmPlanCompleterForTests(async()=>({ok:true,text:JSON.stringify(plan)}));
+  __setFilmEnginesForTests(({actor})=>({waitForIdle:async()=>{},ensureSubject:async({name,kind,locked})=>createMediaSubject(actor,{name,kind,look:locked}).id,makeStill:async({shot})=>`pic:${shot.id}`,makeClip:async({shot})=>`clip:${shot.id}`,makeMusic:async()=>"music",assemble:async()=>"cut"}));
+  const created=startFilm({actor,idea:"A crossing",goAhead:true,musicFileId:"song-2"}); expect("id" in created).toBe(true); if(!("id" in created))return;
+  await until(()=>getFilmRun(actor,created.id)?.state==="done");
+  expect(getFilmRun(actor,created.id)?.music_file_id).toBe(null);
+ });
 });

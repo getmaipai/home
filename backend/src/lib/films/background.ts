@@ -15,8 +15,6 @@ import { cancelOrDelete } from "@/lib/pictures/stack";
 import { createFilmRun, failInterruptedFilmRuns, getFilmRun, listFilmRunsInStates, updateFilmRun, type FilmRun } from "./store";
 
 const active = new Map<string, AbortController>();
-/** MP-06: a song the person chose as the film's music (file id), by run; it becomes the production's first music line so the film does not make its own. */
-const ownMusic=new Map<string,string>();
 type EngineFactory = typeof realFilmEngines;
 let engineFactory: EngineFactory = realFilmEngines;
 export function __setFilmEnginesForTests(factory: EngineFactory | null): void { engineFactory = factory ?? realFilmEngines; }
@@ -42,9 +40,9 @@ function launch(actor: PersonRow, run: FilmRun, mode: "plan" | "run" | "redo" | 
         plan=made.plan;
         // CREATOR-05: the members the person cast carry their subject into the run (by the ids `resolveCast` checked, not by name).
         if(castSubjectIds?.length) plan=bindCastSubjects(plan,castSubjectIds.flatMap(id=>{const subject=subjectViewById(id); return subject?[{id,name:subject.name}]:[];}));
-        const ownSong=ownMusic.get(run.id);
+        const ownSong=current.music_file_id;
         const production=createMediaProduction(actor,{title:plan.title,summary:plan.summary,...(ownSong?{music_line_ids:[ownSong]}:{})},"film");
-        updateFilmRun(actor,run.id,{plan,faceless:planInput?.faceless ?? current.faceless,production_id:production.id,total_steps:total(plan,planInput?.faceless ?? current.faceless),stage:"Plan",done_steps:1});
+        updateFilmRun(actor,run.id,{plan,faceless:planInput?.faceless ?? current.faceless,production_id:production.id,total_steps:total(plan,planInput?.faceless ?? current.faceless),stage:"Plan",done_steps:1,music_file_id:null});
         current=getFilmRun(actor,run.id)!;
         if(!current.go_ahead && mode==="plan") { updateFilmRun(actor,run.id,{state:"waiting_for_go"}); return; }
       }
@@ -76,7 +74,7 @@ function launch(actor: PersonRow, run: FilmRun, mode: "plan" | "run" | "redo" | 
       const prod=(await import("@/lib/mediaProductions")).getMediaProduction(actor,latest.production_id!);
       const fileId=prod?.finished_cut_file_ids.at(-1) ?? null;
       if(!fileId) throw new Error("The finished film is unavailable. Press Resume to try again.");
-      updateFilmRun(actor,run.id,{state:"done",stage:"Assemble",done_steps:latest.total_steps,film_file_id:fileId,note:engines.note ?? null,error_line:null,stills_first:false});
+      updateFilmRun(actor,run.id,{state:"done",stage:"Assemble",done_steps:latest.total_steps,film_file_id:fileId,note:engines.note ?? null,error_line:null,stills_first:false,music_file_id:null});
       // CREATOR-02: the record of how this film was made (its plan, its cast, the clips it was cut from); the cut may already hold the record of the edit job that assembled it, which becomes the film.
       if(prod) safely(()=>recordFilmCreation(actor,{cutFileId:fileId,productionId:prod.id,runId:run.id,plan:{shots:plan.shots as unknown as Array<Record<string,unknown>>,title:plan.title},castSubjects:prod.cast.map(m=>({subject_id:m.subject_id,role:m.role})),clipFileIds:prod.episodes.flatMap(e=>e.scenes.flatMap(sc=>sc.shots)).map(s=>s.clip_file_id).filter((id):id is string=>!!id),faceless:current.faceless}));
     } catch(error) {
@@ -101,8 +99,7 @@ export function startFilm(input: {actor:PersonRow;idea:string;shots?:number;seco
   const {actor}=input;
   if(!allowed(actor)) return {line:"Making a film is for adults on their own written screen."};
   if(listFilmRunsInStates(["planning","running"]).some((r)=>r.person_id===actor.id)) return {line:"A film is already running. Wait for it to finish or cancel it first."};
-  const run=createFilmRun(actor,{idea:input.idea,goAhead:input.goAhead,faceless:input.faceless,stillsFirst:input.stillsFirst});
-  if(input.musicFileId) ownMusic.set(run.id,input.musicFileId);
+  const run=createFilmRun(actor,{idea:input.idea,goAhead:input.goAhead,faceless:input.faceless,stillsFirst:input.stillsFirst,musicFileId:input.musicFileId});
   launch(actor,run,"plan",undefined,{idea:input.idea,shots:input.shots,targetSeconds:input.seconds,look:input.look,castHints:input.castHints,faceless:input.faceless,arc:input.arc,template:input.template},input.castSubjectIds); return {id:run.id};
 }
 function ownedAdult(actor:PersonRow,id:string): FilmRun | null { if(!allowed(actor)) return null; return getFilmRun(actor,id); }
