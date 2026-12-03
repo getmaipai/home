@@ -1,6 +1,5 @@
 // CREATOR-57a: one local Stack call for the H3 swap route. The Stack owns the model and job;
 // Home stages only this clip, sends cast photos as multipart (the route's own field names), follows the job and downloads video.mp4.
-import { readFileSync } from "node:fs";
 import { isRemoteStackSelected, isStackConfigured } from "@/lib/stackEngine";
 import { createStackHttp } from "@/lib/stack/http";
 import { stageClipForStack, type StackEditResult } from "./stackEdit";
@@ -27,7 +26,8 @@ export async function runStackSwap(input: StackSwapRequest): Promise<StackEditRe
   try {
     // The Stack's swap route (POST /v1/videos/swap): `source_video`, one to three `references`, `description`, `size`, `start_seconds`, `seconds`.
     const form = new FormData();
-    form.set("source_video", new Blob([readFileSync(staged.path)], { type: "video/mp4" }), "source.mp4");
+    const source = Bun.file(staged.path);
+    form.set("source_video", source.slice(0, source.size, "video/mp4"), "source.mp4");
     input.references.forEach((photo, i) => form.append("references", new Blob([photo.bytes], { type: photo.mediaType }), `reference-${i + 1}.${photo.mediaType === "image/png" ? "png" : photo.mediaType === "image/webp" ? "webp" : "jpg"}`));
     form.set("description", input.description); form.set("size", input.size); form.set("start_seconds", String(input.startSeconds)); form.set("seconds", String(input.seconds));
     let res = await http.request("/v1/videos/swap", { method: "POST", body: form, signal: input.signal, timeoutMs: 60_000 });

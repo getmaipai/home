@@ -3,7 +3,7 @@
 // one job folder under its own data directory (declared to the Stack as a read and write media root, the way the companion clips are),
 // submits the job, polls it with a deadline, reads the finished file back and deletes the folder, whatever happened. Only the local Stack
 // is called; no file name, clip or line a person typed is logged or put in an error. A failure is one plain line, never a thrown error.
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import { dataDir } from "@/lib/paths";
 import { newFileId } from "@/lib/id";
@@ -223,7 +223,7 @@ export async function runStackEdit(request: StackEditRequest): Promise<StackEdit
         const siblingSize = siblingPath.startsWith(dir + sep) && existsSync(siblingPath) ? statSync(siblingPath).size : 0;
         // A 5.1 file the Stack named but that cannot be read back is a failed edit, not a stereo clip passed off as the whole answer.
         if (siblingSize === 0 || siblingSize > MAX_RESULT_BYTES) return { ok: false, code: "unreadable", line: EDIT_MISSING_LINE };
-        surround = new Uint8Array(readFileSync(siblingPath));
+        surround = await Bun.file(siblingPath).bytes();
       }
       const spatial = (result as { spatial?: { applied?: unknown; reason?: unknown; note?: unknown; notes?: unknown; sources?: unknown } }).spatial;
       // `notes` is the list of lines; `note` is the same lines as one (shown only when the list is empty).
@@ -231,7 +231,7 @@ export async function runStackEdit(request: StackEditRequest): Promise<StackEdit
       const lines = (listedNotes.length > 0 ? listedNotes : spatial?.note !== undefined ? [spatial.note] : []).map(plainStackLine).filter((line): line is string => line !== null);
       spatialReport = { applied: spatial?.applied !== false, reason: typeof spatial?.reason === "string" ? spatial.reason : null, notes: [...new Set(lines)], ...(Array.isArray(spatial?.sources) ? { sources: spatial.sources.filter((entry): entry is string => typeof entry === "string") } : {}) };
     }
-    return { ok: true, ...(surround ? { surround } : {}), ...(spatialReport ? { spatial: spatialReport } : {}), bytes: new Uint8Array(readFileSync(path)), seconds: num(result.duration_s), width: num(result.width), height: num(result.height), audio: typeof result.audio_codec === "string" && result.audio_codec.length > 0, ms: num(result.elapsed_ms) ?? 0 };
+    return { ok: true, ...(surround ? { surround } : {}), ...(spatialReport ? { spatial: spatialReport } : {}), bytes: await Bun.file(path).bytes(), seconds: num(result.duration_s), width: num(result.width), height: num(result.height), audio: typeof result.audio_codec === "string" && result.audio_codec.length > 0, ms: num(result.elapsed_ms) ?? 0 };
   } catch (error) {
     // A refused or unreachable Stack: the plain line, never the error text (it can hold a path). The text goes to the log only.
     console.error("[stack-edit] failed", error instanceof Error ? error.message : String(error));

@@ -5,7 +5,7 @@
 //   Voiced rules (architect ruling VOICED-ROUGH-CUT-HOME-01): the script passes the maker's text gate BEFORE anything is sent, a failing line is
 //   dropped with a plain note; every speaker is treated alike, a child included (FILM-NO-CHILD-DISTINCTION-01, owner 2026-11-20); then `media.verify` on the file (each line heard once, at its time) and `gateFinished` for the pictures, and a failure or an
 //   unchecked result means the file is not shown. Logs carry counts and timings only.
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import type { PersonRow } from "@/types";
 import { readAttachment, storeFile } from "@/lib/attachments";
 import { checkImages } from "@/lib/pictures/ageCheck";
@@ -66,7 +66,7 @@ export interface RoughCutJobDeps {
   cancel(id: string): Promise<unknown>;
   sleep(ms: number): Promise<void>;
   now(): number;
-  readFile(path: string): Uint8Array | null;
+  readFile(path: string): Promise<Uint8Array | null> | Uint8Array | null;
 }
 const stack = createStackHttp({ makeError: (status, code, message) => Object.assign(new Error(message), { status, code }), noStackMessage: ANIMATIC_FAILED_LINE, unreachableMessage: ANIMATIC_FAILED_LINE });
 type JobView = { id: string; state: string; reason?: string | null; result?: unknown };
@@ -80,19 +80,19 @@ async function submitRoughCut(input: Record<string, unknown>, view?: FullView): 
 }
 /** Test seam: answers the Stack's media routes (catalog check, job calls). */
 export const __setStackHttpFetchForTests = stack.__setFetchForTests;
-const realJobDeps = (view?: FullView): RoughCutJobDeps => ({
+export const __realJobDepsForTests = (view?: FullView): RoughCutJobDeps => ({
   submit: (input) => submitRoughCut(input, view),
   job: async (id) => { const res = await stack.request(`/stack/v1/jobs/${encodeURIComponent(id)}`, { method: "GET", timeoutMs: 8_000 }, view); const body = await res.json() as { job?: JobView }; if (!res.ok || !body.job) throw new Error("job"); return body.job; },
   cancel: (id) => stack.request(`/stack/v1/jobs/${encodeURIComponent(id)}`, { method: "DELETE", timeoutMs: 8_000 }, view),
   sleep: (ms) => new Promise((done) => setTimeout(done, ms)),
   now: () => Date.now(),
-  readFile: (path) => { try { if (!existsSync(path)) return null; const size = statSync(path).size; return size > 0 && size <= 1024 ** 3 ? new Uint8Array(readFileSync(path)) : null; } catch { return null; } },
+  readFile: async (path) => { try { if (!existsSync(path)) return null; const size = statSync(path).size; return size > 0 && size <= 1024 ** 3 ? await Bun.file(path).bytes() : null; } catch { return null; } },
 });
 const ACTIVE = new Set(["queued", "running", "paused", "stalled", "waiting_for_you"]);
 const POLL_MS = 500, DEADLINE_MS = 20 * 60_000;
 
 /** Runs one `media.rough_cut` job and reads its file. One plain line on any failure; a Stack older than the op answers its submit with an error, which is the `ANIMATIC_OLD_STACK_LINE`. `ms` is the wall time from submit to done. */
-export async function runRoughCutJob(request: AnimaticRequest, signal: AbortSignal | undefined, deps: RoughCutJobDeps): Promise<{ ok: true; bytes: Uint8Array; seconds: number; ms: number; result: unknown; readFile(path: string): Uint8Array | null } | { ok: false; line: string }> {
+export async function runRoughCutJob(request: AnimaticRequest, signal: AbortSignal | undefined, deps: RoughCutJobDeps): Promise<{ ok: true; bytes: Uint8Array; seconds: number; ms: number; result: unknown; readFile(path: string): Promise<Uint8Array | null> | Uint8Array | null } | { ok: false; line: string }> {
   const started = deps.now();
   let job: Awaited<ReturnType<RoughCutJobDeps["submit"]>>;
   try { job = await deps.submit({ ...request }); } catch { return { ok: false, line: ANIMATIC_OLD_STACK_LINE }; }
@@ -106,7 +106,7 @@ export async function runRoughCutJob(request: AnimaticRequest, signal: AbortSign
     }
     if (job.state !== "done") return { ok: false, line: plainStackLine(job.reason) ?? ANIMATIC_FAILED_LINE };
     const result = (job.result ?? {}) as { file?: unknown; total_s?: unknown };
-    const bytes = typeof result.file === "string" ? deps.readFile(result.file) : null;
+    const bytes = typeof result.file === "string" ? await deps.readFile(result.file) : null;
     if (!bytes || typeof result.total_s !== "number") return { ok: false, line: ANIMATIC_MISSING_LINE };
     return { ok: true, bytes, seconds: result.total_s, ms: deps.now() - started, result, readFile: deps.readFile };
   } catch { return { ok: false, line: ANIMATIC_FAILED_LINE }; }
@@ -238,7 +238,7 @@ export async function makeRoughCut(input: { actor: PersonRow; productionId: stri
   const staged = await stageFilesForStack(files);
   if (!staged) return { ok: false, line: ANIMATIC_FAILED_LINE };
   let made: Awaited<ReturnType<typeof runRoughCutJob>>;
-  try { made = await runRoughCutJob(roughCutRequest(plan, staged.paths, script), signal, input.deps ?? realJobDeps(fullViewForJob("adult", actor))); } finally { staged.cleanup(); }
+  try { made = await runRoughCutJob(roughCutRequest(plan, staged.paths, script), signal, input.deps ?? __realJobDepsForTests(fullViewForJob("adult", actor))); } finally { staged.cleanup(); }
   if (!made.ok) return { ok: false, line: made.line };
   const result = made.result as StackRoughCutResultRead;
   console.log("[film-rough-cut] %s: %d shots, %d lines, %d ms", kind, plan.shots.length, result.lines?.length ?? 0, made.ms);
@@ -269,7 +269,7 @@ export async function makeRoughCut(input: { actor: PersonRow; productionId: stri
   const keptLines: Array<StackRoughCutLineResult & { audio: string }> = [];
   if (voiced) {
     for (const line of result.lines ?? []) {
-      const audio = made.readFile(line.audio);
+      const audio = await made.readFile(line.audio);
       if (!audio) return { ok: false, line: ANIMATIC_MISSING_LINE };
       const saved = storeFile(actor, { conversationId: null, turnId: null, mediaType: "audio/wav", bytes: audio, provenance: `voiceover:${JSON.stringify({ v: 1, source: "film-rough-cut", shot: line.shot_id })}`, retention: "kept", name: "Film line", deduplicate: false });
       if (!saved.ok) return { ok: false, line: saved.error };
