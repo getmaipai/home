@@ -43,6 +43,53 @@ test("requestJson returns the same 401 ApiError path as request", async () => {
   expect(error).toMatchObject({ status: 401, message: "Sign in again" });
 });
 
+test("request throws bad_response on a 200 HTML body", async () => {
+  globalThis.fetch = (async () => new Response("<html>Sign in to the network</html>", { status: 200, headers: { "content-type": "text/html" } })) as unknown as typeof fetch;
+  let error: unknown;
+  try { await requestJson("/api/x"); } catch (caught) { error = caught; }
+  expect(error).toBeInstanceOf(ApiError);
+  expect(error).toMatchObject({ status: 200, code: "bad_response" });
+  expect((error as Error).message).toContain("Reload");
+  expect((error as Error).message).not.toContain("html");
+});
+
+test("request throws bad_response on an empty 200 GET", async () => {
+  globalThis.fetch = (async () => new Response(null, { status: 200 })) as unknown as typeof fetch;
+  let error: unknown;
+  try { await requestJson("/api/x"); } catch (caught) { error = caught; }
+  expect(error).toBeInstanceOf(ApiError);
+  expect(error).toMatchObject({ status: 200, code: "bad_response" });
+});
+
+test("request accepts an empty 204 DELETE and an empty 200 POST", async () => {
+  globalThis.fetch = (async () => new Response(null, { status: 204 })) as unknown as typeof fetch;
+  await expect(requestJson("/api/x", { method: "DELETE" })).resolves.toEqual({});
+  globalThis.fetch = (async () => new Response(null, { status: 200 })) as unknown as typeof fetch;
+  await expect(requestJson("/api/x", { method: "POST" })).resolves.toEqual({});
+});
+
+test("request accepts an empty 202", async () => {
+  globalThis.fetch = (async () => new Response(null, { status: 202 })) as unknown as typeof fetch;
+  await expect(requestJson("/api/x")).resolves.toEqual({});
+});
+
+test("request keeps the error message of a non-JSON 502", async () => {
+  globalThis.fetch = (async () => new Response("Bad Gateway", { status: 502, statusText: "Bad Gateway" })) as unknown as typeof fetch;
+  let error: unknown;
+  try { await requestJson("/api/x"); } catch (caught) { error = caught; }
+  expect(error).toBeInstanceOf(ApiError);
+  expect(error).toMatchObject({ status: 502, message: "Bad Gateway" });
+});
+
+test("request returns JSON null and arrays untouched", async () => {
+  globalThis.fetch = (async () => Response.json(null)) as unknown as typeof fetch;
+  const nullResult: unknown = await requestJson("/api/x");
+  expect(nullResult).toBeNull();
+  globalThis.fetch = (async () => Response.json([1, 2])) as unknown as typeof fetch;
+  const arrayResult: unknown = await requestJson("/api/x");
+  expect(arrayResult).toEqual([1, 2]);
+});
+
 test("findRobot posts find_me with optional seconds", async () => {
   const requests: Array<{ url: string; body: unknown }> = [];
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {

@@ -845,6 +845,10 @@ function jsonHeaders(given?: HeadersInit): Headers {
   return headers;
 }
 
+function tryParseJson(text: string): { value: unknown } | undefined {
+  try { return { value: JSON.parse(text) as unknown }; } catch { return undefined; }
+}
+
 /** Sign-out ends the unlock: the proof is dropped and every object URL made for an unlocked item is revoked, before the session goes. */
 function endAdultUnlock(): void {
   const used = getAdultProof();
@@ -874,12 +878,19 @@ export async function request<T>(path: string, init?: RequestInit & { timeoutMs?
       // existed, or their own real signal).
       signal: signal ?? rest.signal,
     });
-    const body = await res.json().catch(() => ({}));
+    const responseText = await res.text();
+    const parsed = tryParseJson(responseText);
+    const body = parsed?.value && typeof parsed.value === "object" && !Array.isArray(parsed.value) ? parsed.value as Record<string, unknown> : {};
     if (!res.ok) {
       if (isDeviceRevoked(res.status, body)) await removeAllOfflineMedia();
-      throw new ApiError(body.error ?? res.statusText, res.status, body.code, typeof body.next === "string" ? body.next : undefined, typeof body.retryAfter === "number" ? body.retryAfter : undefined, body.fields && typeof body.fields === "object" ? body.fields as Record<string, string> : undefined, Array.isArray(body.reasons) ? (body.reasons as unknown[]).filter((reason): reason is string => typeof reason === "string") : undefined, Array.isArray(body.missing_keyframes) ? (body.missing_keyframes as unknown[]).filter((state): state is string => typeof state === "string") : undefined, body.go_back_to === "look" || body.go_back_to === "animations" ? body.go_back_to : undefined, typeof body.existing_id === "string" ? body.existing_id : undefined, typeof body.reason_code === "string" ? body.reason_code : undefined);
+      throw new ApiError(typeof body.error === "string" ? body.error : res.statusText, res.status, typeof body.code === "string" ? body.code : undefined, typeof body.next === "string" ? body.next : undefined, typeof body.retryAfter === "number" ? body.retryAfter : undefined, body.fields && typeof body.fields === "object" ? body.fields as Record<string, string> : undefined, Array.isArray(body.reasons) ? (body.reasons as unknown[]).filter((reason): reason is string => typeof reason === "string") : undefined, Array.isArray(body.missing_keyframes) ? (body.missing_keyframes as unknown[]).filter((state): state is string => typeof state === "string") : undefined, body.go_back_to === "look" || body.go_back_to === "animations" ? body.go_back_to : undefined, typeof body.existing_id === "string" ? body.existing_id : undefined, typeof body.reason_code === "string" ? body.reason_code : undefined);
     }
-    return body as T;
+    if (parsed === undefined) {
+      const method = (rest.method ?? "GET").toUpperCase();
+      if (responseText.trim() === "" && ([202, 204, 205].includes(res.status) || (method !== "GET" && method !== "HEAD"))) return {} as T;
+      throw new ApiError("Home sent an answer this page could not read. Reload the page, and if it keeps happening check that Home is running.", res.status, "bad_response");
+    }
+    return parsed.value as T;
   } catch (err) {
     if (isAbortError(err)) {
       throw new ApiError(`Timed out after ${(timeoutMs ?? 0) / 1000}s`, 0, "timeout");
