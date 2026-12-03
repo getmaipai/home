@@ -1,6 +1,6 @@
 // MUSIC-GEN-03: the one job store and deletion boundary. No attachment imports: forget can stop watchers before deleting files.
 import { isGeneratedFile } from "@/lib/libraryProvenance";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { attachments, musicJobs } from "@/db/schema";
 import { nextHlc } from "@/lib/hlc";
@@ -58,10 +58,15 @@ export function jobsForConversation(actor: { id: string }, conversationId: strin
   return db.select().from(musicJobs).where(and(eq(musicJobs.personId, actor.id), eq(musicJobs.conversationId, conversationId))).all().map((r) => liveJobs.get(r.id) ?? fromRow(r));
 }
 /** The person's own songs, newest first (the Create workspace's list). Stem splits and temporary chat songs are not songs of the list. */
-export function jobsForPerson(actor: { id: string }, limit = 40): MusicJob[] {
+export type PersonJobKind = "any" | "song" | "speech";
+export function jobsForPerson(actor: { id: string }, limit = 40, kind: PersonJobKind = "any"): MusicJob[] {
   pruneMusicJobs();
-  const rows = db.select().from(musicJobs).where(and(eq(musicJobs.personId, actor.id), eq(musicJobs.task, "text2music"))).all().map((r) => liveJobs.get(r.id) ?? fromRow(r));
-  return rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit);
+  // The kind lives only in the request JSON; filter it in SQL so the limit counts rows of the requested kind.
+  const kindFilter = kind === "song"
+    ? [sql`json_extract(${musicJobs.request}, '$.sound') IS NULL AND json_extract(${musicJobs.request}, '$.speech') IS NULL AND COALESCE(json_extract(${musicJobs.request}, '$.takes.index'), 0) <= 0`]
+    : kind === "speech" ? [sql`json_extract(${musicJobs.request}, '$.speech') IS NOT NULL`] : [];
+  return db.select().from(musicJobs).where(and(eq(musicJobs.personId, actor.id), eq(musicJobs.task, "text2music"), ...kindFilter))
+    .orderBy(desc(musicJobs.createdAt), desc(musicJobs.id)).limit(limit).all().map((r) => liveJobs.get(r.id) ?? fromRow(r));
 }
 export function activeMusicJobsFor(actor: { id: string }): number {
   pruneMusicJobs();

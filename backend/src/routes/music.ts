@@ -298,7 +298,7 @@ musicRoutes.openapi(listRoute, async (c) => {
   const actor = c.get("person");
   maybeBackfillCovers(actor, "songs");
   const trashed = new Set(db.select({ id: attachments.id }).from(attachments).where(and(eq(attachments.ownerPersonId, actor.id), isNotNull(attachments.deletedAt))).all().map((r) => r.id));
-  const jobs = jobsForPerson(actor, 40).filter((job) => !job.request.sound && !job.request.speech && !(job.request.takes && job.request.takes.index > 0) && (!job.fileId || !trashed.has(job.fileId)));
+  const jobs = jobsForPerson(actor, 40, "song").filter((job) => !job.request.sound && !job.request.speech && !(job.request.takes && job.request.takes.index > 0) && (!job.fileId || !trashed.has(job.fileId)));
   const visible = jobs.filter((job) => !lockedJob(actor, job));
   const locked = jobs.filter((job) => lockedJob(actor, job));
   return c.json([...(locked.length ? [lockedMusicTile(locked[0]!)] : []), ...await Promise.all(visible.map((job) => musicCardView(actor, job)))], 200);
@@ -452,7 +452,7 @@ musicRoutes.openapi(createRoute({ method: "post", path: "/speeches", tags: ["Mus
 });
 musicRoutes.openapi(createRoute({ method: "get", path: "/speeches", tags: ["Music"], summary: "List speech recordings and jobs", middleware: viewMiddleware,
   responses: { 200: { content: { "application/json": { schema: z.array(cardSchema) } }, description: "The person's speech jobs." }, ...refusals } }), async (c) => {
-  const actor = c.get("person"); const jobs = jobsForPerson(actor, 100).filter((job) => !!job.request.speech);
+  const actor = c.get("person"); const jobs = jobsForPerson(actor, 100, "speech").filter((job) => !!job.request.speech);
   return c.json(await Promise.all(jobs.map((job) => musicCardView(actor, job))), 200);
 });
 musicRoutes.openapi(createRoute({ method: "post", path: "/speeches/{id}/save", tags: ["Music"], summary: "Save a speech recording to Audio", middleware,
