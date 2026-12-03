@@ -1016,6 +1016,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/music/djLines.ts` | DJ_ANGLES, DJ_LINE_PROMPT, writeDjLine, synthesizeDjLine, saveDjLine, pruneDjLines |
 | `backend/src/lib/music/effects.ts` | EFFECT_CHANGES, isEffectChange, EQ_PRESETS, EQ_BANDS_HZ, EFFECT_LABELS, COMPRESSOR_BOUNDS |
 | `backend/src/lib/music/exportFormat.ts` | EXPORT_FORMATS, EXPORT_MEDIA_TYPE, EXPORT_UNAVAILABLE_LINE, EXPORT_FAILED_LINE, convertSong |
+| `backend/src/lib/music/ffmpegRun.ts` | runFfmpeg, estimateSeconds, ffmpegTimeoutMs |
 | `backend/src/lib/music/fingerprintStore.ts` | libraryFingerprintCount, libraryFingerprintProgress, loadLibraryFingerprints, __resetFingerprintMemoForTests, runFingerprintPass, watchForFpcalc |
 | `backend/src/lib/music/heardSong.ts` | noteHeardSong, noteNowPlaying, clearNowPlaying, heardSongFor, addHeardCandidates, rejectHeardSong |
 | `backend/src/lib/music/identify.ts` | IDENTIFY_SETTING, ACOUSTID_KEY_SETTING, ACOUSTID_HOST, MAX_CLIP_SECONDS, MAX_CLIP_BYTES, DEVICE_COOLDOWN_MS |
