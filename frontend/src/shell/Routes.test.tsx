@@ -70,6 +70,34 @@ function RouteJump({ to }: { to: string }) {
 // ends up matching. Rendering the real dashboard here would need
 // GET /api/dashboard mocked too, which is not what this test is about.
 describe("Routes appearance", () => {
+  test.each([
+    ["/apps/video/studio?clip=abc", 390, false],
+    ["/apps/video/studio", 390, true],
+    ["/apps/image/studio?clip=abc", 390, false],
+    ["/apps/video/studio?clip=abc", 1440, false],
+  ] as const)("phone navigation visibility at %s and %dpx", async (path, width, expected) => {
+    const originalWidth = window.innerWidth;
+    const originalFetch = globalThis.fetch;
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
+    globalThis.fetch = mock((input: RequestInfo | URL) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.includes("/api/setup-checklist")) return Promise.resolve(Response.json([]));
+      if (url.includes("/api/settings")) return Promise.resolve(Response.json([]));
+      return Promise.resolve(new Response("{}", { status: 200 }));
+    }) as unknown as typeof fetch;
+    try {
+      const view = renderWithQueryClient(
+        <MemoryRouter initialEntries={[path]}>
+          <ToastProvider><Routes person={makePerson()} onSignedIn={() => {}} /></ToastProvider>
+        </MemoryRouter>,
+      );
+      await waitFor(() => expect(view.container.querySelector('[data-slot="phone-nav"]') !== null).toBe(expected));
+    } finally {
+      globalThis.fetch = originalFetch;
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: originalWidth });
+    }
+  });
+
   test("redirects legacy Audio URLs and preserves query strings", async () => {
     const originalFetch = globalThis.fetch;
     globalThis.fetch = mock((input: RequestInfo | URL) => {

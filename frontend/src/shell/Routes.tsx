@@ -363,6 +363,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
   // On a phone the chat header already shows the companion's picture; a second round avatar at the top right repeats it.
   const onPhone = useBreakpoint().tier === "phone";
   const phoneChat = onChatPage && onPhone;
+  const onStudio = onPhone && /^\/apps\/(video|image)\/studio(\/|$)/.test(location.pathname) && new URLSearchParams(location.search).has("clip");
   const legacySettingsQuery = new URLSearchParams(location.search).has("tab") || new URLSearchParams(location.search).has("section");
   const ambient = useAmbientCompanion(person);
   const [ring, setRing] = useState<AmbientRing>(null);
@@ -557,7 +558,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
     <DrawerSectionsContext.Provider value={setDrawerSections}>
     <TabIdentityProvider temporary={incognito} locked={locked} ageBand={person.age_band}>
     <ChatHeaderDataProvider>
-      {onPhone && !phoneChat ? <PhoneNav variant="floating" surface="glass" inset="pro" activePill="wide" labels="primary" entries={[
+      {onPhone && !phoneChat && !onStudio ? <PhoneNav variant="floating" surface="glass" inset="pro" activePill="wide" labels="primary" entries={[
         { to: "/", icon: "home", label: i18n._({ id: "Home", message: "Home" }) },
         { to: "/media", icon: "cast", label: i18n._({ id: "Media", message: "Media" }) },
         { to: ALL_APPS_PATH, icon: "palette", label: i18n._({ id: "Create", message: "Create" }) },
