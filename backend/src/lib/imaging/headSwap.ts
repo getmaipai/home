@@ -1,4 +1,4 @@
-import { cancelOrDelete, fetchPicture, getGenerationJob, submitEdit } from "@/lib/pictures/stack";
+import { cancelOrDelete, fetchPicture, getGenerationJob, StackPicturesError, submitEdit } from "@/lib/pictures/stack";
 
 /** Plain-words instruction for putting one picture's face and head on the person in another. Any editor that holds two pictures of the same person can send it. */
 export const headSwapInstruction = (): string => "Replace the face and head of the person in the first picture with the exact face and head of the person in the second picture: the same features, expression, skin marks, jewellery, hair and apparent age. Keep the first picture's body, clothes, pose and plain background unchanged. There is exactly one head.";
@@ -34,8 +34,18 @@ export async function swapHead(request: HeadSwapRequest, pause: (ms: number) => 
   const { job } = await submitEdit(form);
   const deadline = Date.now() + (request.waitSeconds ?? 240) * 1000;
   try {
+    let missedPolls = 0;
     while (Date.now() < deadline) {
-      const status = await getGenerationJob(job);
+      let status;
+      try {
+        status = await getGenerationJob(job);
+        missedPolls = 0;
+      } catch (error) {
+        missedPolls += 1;
+        if ((error instanceof StackPicturesError && error.status === 404) || missedPolls >= 3) throw error;
+        await pause(800);
+        continue;
+      }
       if (status.state === "done") return await fetchPicture(job, 0);
       if (status.state === "failed" || status.state === "cancelled") throw new Error(status.error ?? "The face could not be placed on the picture. Try again.");
       await pause(800);
