@@ -3,7 +3,7 @@
 // actions. Wide screens put it beside the list; a phone opens it as a sheet (the library decides which). Every slow action goes through
 // the same routes as chat, so it shows in Activity; a control that cannot work is off and says why.
 import { i18n } from "@lingui/core";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@maipai/ui/src/ui/badge";
@@ -30,6 +30,7 @@ import { clockOf, isLockedTile, isMaking, playableVersion, styleTags } from "./m
 import { useMusicClock, type MusicPlayer } from "@/shell/music/musicPlayer";
 import { trackOf } from "./musicLibraryModel";
 import { useLike } from "@/shell/music/musicLike";
+import { useFollowActiveLyric } from "@/shell/music/useFollowActiveLyric";
 
 const problemText = (error: unknown, fallback: string): string => errorLine(error, fallback);
 const SECONDS_OR_MS = (value: number): number => (value < 1e12 ? value * 1000 : value);
@@ -91,7 +92,8 @@ export function SongDetails({ id, player, remix, onClose, onDelete, onLikeThis, 
   const newCover = () => { void musicApi.newCover(id, `Album cover art for the song "${song?.title ?? "Untitled song"}"`).then(() => { push(i18n._({ id: "Making a new cover.", message: "Making a new cover." })); refresh(); }).catch((error: unknown) => fail(error, i18n._({ id: "A new cover could not start. Try again.", message: "A new cover could not start. Try again." }))); };
   const timed = song?.timed_lyrics?.length ? song.timed_lyrics : null;
   const liveTime = version && player.track?.key === version.id ? clockNow.time : 0;
-  // Follow-the-line is not wired: useLyricsFollow needs a data-slot="lyrics-list" on the kit LyricsList (kit item for commons).
+  const lyricsBox = useRef<HTMLDivElement>(null);
+  useFollowActiveLyric(lyricsBox, liveTime);
   const chooseVersion = (fileId: string) => { void musicApi.useVersion(id, fileId).then(refresh).catch((error: unknown) => fail(error, i18n._({ id: "That version could not be chosen. Try again.", message: "That version could not be chosen. Try again." }))); };
 
   if (locked) return <div className="flex flex-col gap-3 p-4" data-testid="music-song-details"><EmptyState icon="lock" text={i18n._({ id: "This song is locked. Unlock it from the Library to open it.", message: "This song is locked. Unlock it from the Library to open it." })} /></div>;
@@ -184,7 +186,7 @@ export function SongDetails({ id, player, remix, onClose, onDelete, onLikeThis, 
 
     <section className="flex flex-col gap-2" aria-label={i18n._({ id: "Lyrics", message: "Lyrics" })}>
       <h3 className="text-muted-foreground text-badge font-semibold tracking-wide uppercase">{i18n._({ id: "Lyrics", message: "Lyrics" })}</h3>
-      <div className="border-border rounded-xl border p-3">{lyricsNode}</div>
+      <div ref={lyricsBox} className="border-border rounded-xl border p-3">{lyricsNode}</div>
     </section>
 
     {song.versions.length > 0 ? <section className="flex flex-col gap-2" aria-label={song.takes ? i18n._({ id: "Takes", message: "Takes" }) : i18n._({ id: "Versions", message: "Versions" })} data-testid="music-versions">
