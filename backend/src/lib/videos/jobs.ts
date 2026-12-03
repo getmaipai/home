@@ -39,6 +39,7 @@ import { attachmentFilePath } from "@/lib/attachments";
 import { updateCreationReview, creationOfFile } from "@/lib/creations/store";
 import { randomInt } from "node:crypto";
 import { captionMadeClip } from "@/lib/transcripts/madeClipCaptions";
+import { cancelStaleStackEdits } from "./stackEdit";
 
 export type VideoJobKind = "generate" | "animate" | "edit";
 export type VideoJobState = "queued" | "running" | "done" | "failed" | "cancelled";
@@ -1104,6 +1105,7 @@ export async function cancelVideoJob(actor: PersonRow, id: string): Promise<Vide
 
 /** Called once at boot: a job a restart interrupted either finishes now or is marked failed with an honest line. */
 export function resumeVideoJobs(): void {
+  void cancelStaleStackEdits();
   const rows = db.select().from(videoJobs).where(inArray(videoJobs.state, ["queued", "running"])).all();
   for (const row of rows) { if (editRuns.has(row.id)) continue; void resume(fromRow(row)); }
   void releaseHouseholdQueue();

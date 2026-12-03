@@ -75,6 +75,30 @@ export function __setStackEditTimingForTests(timing: { pollMs: number; deadlineM
 
 const MAX_RESULT_BYTES = 1024 * 1024 * 1024;
 const ACTIVE = new Set(["queued", "running", "paused", "stalled", "waiting_for_you"]);
+const PROCESS_STARTED_AT = Date.now();
+
+/** Stop edits in Home's folder that the previous process left active on the Stack. */
+export async function cancelStaleStackEdits(opts?: { bootedAt?: number }): Promise<number> {
+  if (!isStackConfigured() || isRemoteStackSelected()) return 0;
+  try {
+    const root = `${resolve(dataDir, "video-edit")}${sep}`;
+    const bootedAt = opts?.bootedAt ?? PROCESS_STARTED_AT;
+    const jobs = await getStackClient().jobs();
+    const stale = jobs.filter((job) => {
+      const dir = (job.input as { output?: { dir?: unknown } } | null)?.output?.dir;
+      return job.kind === "media.edit" && ACTIVE.has(job.state) && Date.parse(job.createdAt) < bootedAt && typeof dir === "string" && dir.startsWith(root);
+    });
+    let cancelled = 0;
+    for (const job of stale) {
+      try { await getStackClient().cancelJob(job.id); cancelled++; } catch { /* continue cancelling the other stale edits */ }
+    }
+    if (cancelled > 0) console.log(`[video-edit] cancelled ${cancelled} Stack edit job(s) left by the restart`);
+    return cancelled;
+  } catch (error) {
+    console.warn(`[video-edit] stale edit sweep failed: ${error instanceof Error ? error.name : "error"}`);
+    return 0;
+  }
+}
 
 /** The Stack's own sentence for a failed edit, when it has one that names no path; else null. */
 export function plainStackLine(text: unknown): string | null {
