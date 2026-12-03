@@ -916,6 +916,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/artistProfiles.ts` | ARTIST_WIKIMEDIA_KEY, artistWikimediaEnabled, wikimediaFetchPhoto, shortBio, lookupArtistProfile, mostCommon |
 | `backend/src/lib/media/band.ts` | trips, bandOkAtIngest, mediaBandOf, allowedBandsFor, bandAllows, wordsAllowFor |
 | `backend/src/lib/media/brief/ask.ts` | askFor |
+| `backend/src/lib/media/brief/audio.ts` | applyAudioDefaults |
 | `backend/src/lib/media/brief/chips.ts` | resolveChips |
 | `backend/src/lib/media/brief/defaults.ts` | applyDefaults, attributeDialogue |
 | `backend/src/lib/media/brief/fill.ts` | FILL_SYSTEM_PROMPT, FILL_RESPONSE_FORMAT, __setFillRunnerForTests, __clearFillCacheForTests, buildFillMessages, deterministicReadable |
