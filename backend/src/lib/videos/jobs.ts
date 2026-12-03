@@ -234,12 +234,19 @@ const liveJobs = new Map<string, VideoJob>();
 const videoReservations = new Set<string>();
 
 type Row = typeof videoJobs.$inferSelect;
+function parseJson<T>(text: string, fallback: T): T {
+  try { return JSON.parse(text) as T; } catch { return fallback; }
+}
 function fromRow(row: Row): VideoJob {
-  const request = JSON.parse(row.request) as VideoRequest & { memoryRequeues?: number };
+  const fallbackRequest: VideoRequest = { size: "768x448", seconds: 5, seed: null, loras: [], source_file_id: null, audience: "all-ages" };
+  let request = parseJson(row.request, null as VideoRequest | null);
+  const unreadableRequest = request === null;
+  if (unreadableRequest) request = fallbackRequest;
+  const files = parseJson(row.files, [] as VideoFile[]);
   return {
-    id: row.id, personId: row.personId, conversationId: row.conversationId, turnId: row.turnId, companionId: row.companionId, kind: row.kind as VideoJobKind, state: row.state as VideoJobState,
-    stackJob: row.stackJob, percent: row.percent, phase: row.phase, position: row.position, prompt: row.prompt, request: JSON.parse(row.request) as VideoRequest,
-    error: row.error, files: JSON.parse(row.files) as VideoFile[], temporary: false, createdAt: row.createdAt, updatedAt: row.updatedAt,
+    id: row.id, personId: row.personId, conversationId: row.conversationId, turnId: row.turnId, companionId: row.companionId, kind: row.kind as VideoJobKind, state: unreadableRequest ? "failed" : row.state as VideoJobState,
+    stackJob: row.stackJob, percent: row.percent, phase: row.phase, position: row.position, prompt: row.prompt, request,
+    error: unreadableRequest ? "This video's saved details could not be read. Start a new one." : row.error, files, temporary: false, createdAt: row.createdAt, updatedAt: row.updatedAt,
     ...((request.memoryRequeues ?? 0) > 0 ? { riseReason: "requeued_memory" as const } : {}),
   };
 }
@@ -1107,7 +1114,19 @@ export async function cancelVideoJob(actor: PersonRow, id: string): Promise<Vide
 export function resumeVideoJobs(): void {
   void cancelStaleStackEdits();
   const rows = db.select().from(videoJobs).where(inArray(videoJobs.state, ["queued", "running"])).all();
-  for (const row of rows) { if (editRuns.has(row.id)) continue; void resume(fromRow(row)); }
+  for (const row of rows) {
+    try {
+      if (editRuns.has(row.id)) continue;
+      const job = fromRow(row);
+      if (job.state !== row.state) {
+        db.update(videoJobs).set({ state: job.state, error: job.error, updatedAt: new Date().toISOString() }).where(eq(videoJobs.id, row.id)).run();
+        continue;
+      }
+      void resume(job).catch((error) => console.error(`[video] resume row ${row.id} failed: ${error instanceof Error ? error.name : "error"}`));
+    } catch (error) {
+      console.error(`[video] resume row ${row.id} failed: ${error instanceof Error ? error.name : "error"}`);
+    }
+  }
   void releaseHouseholdQueue();
 }
 

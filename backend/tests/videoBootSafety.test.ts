@@ -1,18 +1,51 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { join } from "node:path";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { people, videoJobs } from "@/db/schema";
 import { resetDb } from "./reset-db";
 import { dataDir } from "@/lib/paths";
-import { __resetVideoJobsForTests, resumeVideoJobs } from "@/lib/videos/jobs";
+import { EDIT_RESTART_LINE, getVideoJobFor, __resetVideoJobsForTests, resumeVideoJobs } from "@/lib/videos/jobs";
+import type { PersonRow } from "@/types";
 import { __setStackEditTimingForTests } from "@/lib/videos/stackEdit";
 import { __setStackClientForTests, __resetStackEngineForTests, type StackClient } from "@/lib/stackEngine";
 import { installFakeVideoStack, type FakeVideoStack } from "./videoFixture";
 import { until } from "./pictureFixture";
+import { resetDb as resetDatabase } from "./reset-db";
 
 let fake: FakeVideoStack;
 beforeEach(() => { resetDb(); __resetVideoJobsForTests(); fake = installFakeVideoStack(); });
 afterEach(() => { fake.restore(); __resetVideoJobsForTests(); __setStackEditTimingForTests(null); __resetStackEngineForTests(); });
 
+function person(name: string): PersonRow {
+  const now = new Date().toISOString();
+  const id = `person-${name.toLowerCase()}xyz`;
+  db.insert(people).values({ id, displayName: name, role: "owner", avatarSeed: name, source: "local", createdAt: now, updatedAt: now, hlc: "1:0:test" }).run();
+  return db.select().from(people).where(eq(people.id, id)).get() as PersonRow;
+}
+function orphan(actor: PersonRow, id: string) {
+  const now = new Date().toISOString();
+  db.insert(videoJobs).values({ id, createdAt: now, updatedAt: now, personId: actor.id, conversationId: null, turnId: null, companionId: null, kind: "edit", state: "running", stackJob: null, percent: 5, phase: "editing", position: null, prompt: "a paper boat",
+    request: JSON.stringify({ size: "768x448", seconds: 5, seed: 1, loras: [], source_file_id: null, audience: "adult" }), error: null, files: "[]", hlc: "1:0:test" }).run();
+}
+
 describe("video boot safety", () => {
+  test("a corrupt unfinished row is failed and does not stop the other rows", async () => {
+    resetDatabase();
+    const actor = person("Sage");
+    const now = new Date().toISOString();
+    const corruptId = "video-corrupt-request";
+    db.insert(videoJobs).values({ id: corruptId, createdAt: now, updatedAt: now, personId: actor.id, conversationId: null, turnId: null, companionId: null, kind: "generate", state: "running", stackJob: "stack-corrupt", percent: 5, phase: "making", position: null, prompt: "a paper boat", request: "{not json", error: null, files: "[]", hlc: "1:0:test" }).run();
+    orphan(actor, "video-boot-orphan");
+    expect(() => resumeVideoJobs()).not.toThrow();
+    await until(() => getVideoJobFor(actor, "video-boot-orphan")?.state === "failed");
+    expect(getVideoJobFor(actor, "video-boot-orphan")?.error).toBe(EDIT_RESTART_LINE);
+    const corrupt = db.select().from(videoJobs).where(eq(videoJobs.id, corruptId)).get();
+    expect(corrupt?.state).toBe("failed");
+    expect(corrupt?.error).toBe("This video's saved details could not be read. Start a new one.");
+    expect(() => getVideoJobFor(actor, corruptId)).not.toThrow();
+  });
+
   test("boot cancels only the active media.edit jobs this Home left on the Stack", async () => {
     const cancelled: string[] = [];
     const jobs = [
