@@ -8,6 +8,17 @@ import { videoJobs } from "@/db/schema";
 export type VideoEstimate = { minutes: number | null; samples: number; note: string };
 export const ESTIMATE_MIN_SAMPLES = 3;
 
+const TYPICAL_RUN_CACHE_MS = 10 * 60_000;
+const TYPICAL_RUN_FALLBACK_SECONDS = 140;
+const typicalRunCache = new Map<string, { seconds: number; expiresAt: number }>();
+let typicalRunClock: () => number = () => Date.now();
+
+/** Test seam for the measured-time cache clock. */
+export function __setTypicalRunClockForTests(clock: (() => number) | null): void {
+  typicalRunClock = clock ?? (() => Date.now());
+  typicalRunCache.clear();
+}
+
 export function medianMinutes(secondsList: number[]): number | null {
   if (secondsList.length < ESTIMATE_MIN_SAMPLES) return null;
   const sorted = [...secondsList].sort((a, b) => a - b);
@@ -30,6 +41,18 @@ export function estimateVideoMinutes(input: { tier: "standard" | "boost" | "max"
   }
   const minutes = medianMinutes(times);
   return { minutes, samples: times.length, note: minutes === null ? "No estimate yet. It appears after a few clips like this have been made here." : "From clips like this made here. It includes time waiting in line." };
+}
+
+/** Typical run time for progress, using this home's measured clips when available. */
+export function typicalRunSeconds(tier: "standard" | "boost" | "max", seconds: number): number {
+  const key = `${tier}:${seconds}`;
+  const now = typicalRunClock();
+  const cached = typicalRunCache.get(key);
+  if (cached && cached.expiresAt > now) return cached.seconds;
+  const estimate = estimateVideoMinutes({ tier, seconds });
+  const typical = estimate.minutes === null ? TYPICAL_RUN_FALLBACK_SECONDS : estimate.minutes * 60;
+  typicalRunCache.set(key, { seconds: typical, expiresAt: now + TYPICAL_RUN_CACHE_MS });
+  return typical;
 }
 
 /** DRAFT-FIRST-01: the time of "Make this one better" (the clearer step) from this home's own finished clearer copies; under three is no estimate. */

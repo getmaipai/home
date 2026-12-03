@@ -40,6 +40,7 @@ import { updateCreationReview, creationOfFile } from "@/lib/creations/store";
 import { randomInt } from "node:crypto";
 import { captionMadeClip } from "@/lib/transcripts/madeClipCaptions";
 import { cancelStaleStackEdits } from "./stackEdit";
+import { typicalRunSeconds } from "./estimate";
 
 export type VideoJobKind = "generate" | "animate" | "edit";
 export type VideoJobState = "queued" | "running" | "done" | "failed" | "cancelled";
@@ -476,6 +477,7 @@ export function __resetVideoJobsForTests(): void {
 }
 /** Test-only fixture seam for an already finished source clip. */
 export function __setVideoJobForTests(job: VideoJob): void { liveJobs.set(job.id, job); }
+export function __watchVideoJobForTests(job: VideoJob, actor: PersonRow): Promise<void> { liveJobs.set(job.id, job); return watch(job, actor); }
 
 // ---------------------------------------------------------------- reference pictures
 
@@ -703,18 +705,25 @@ export function resubmitAfterStackRestart(job: VideoJob): boolean {
 
 /** How long a clip usually takes on this hub; the same figure the queue copy uses. */
 export const VIDEO_TYPICAL_SECONDS = 140;
-const runningSince = new Map<string, number>();
+const runningSince = new Map<string, { since: number; typicalSeconds: number }>();
 let estimateClock: () => number = () => Date.now();
 export function __setVideoEstimateClockForTests(clock: (() => number) | null): void { estimateClock = clock ?? (() => Date.now()); }
 /** The Stack can report 0 for a whole clip. While a clip runs and the Stack says 0, show an honest estimate (elapsed over the usual time, never past 90) so the card, toast, bell and Activity page all move. Any real figure wins. */
-export function honestVideoPercent(jobId: string, state: "queued" | "running", reported: number): number {
+export function honestVideoPercent(jobId: string, state: "queued" | "running", reported: number, options: { tier?: "standard" | "boost" | "max"; seconds?: number } = {}): number {
   const real = Math.max(0, Math.min(99, Math.round(reported)));
   if (state !== "running") { runningSince.delete(jobId); return real; }
-  const since = runningSince.get(jobId) ?? estimateClock();
-  runningSince.set(jobId, since);
+  let running = runningSince.get(jobId);
+  if (!running) {
+    running = { since: estimateClock(), typicalSeconds: typicalRunSeconds(options.tier ?? "standard", options.seconds ?? 5) };
+    runningSince.set(jobId, running);
+  }
   if (real > 0) return real;
-  return Math.max(1, Math.min(90, Math.round(((estimateClock() - since) / 1000 / VIDEO_TYPICAL_SECONDS) * 100)));
+  return Math.max(1, Math.min(90, Math.round(((estimateClock() - running.since) / 1000 / running.typicalSeconds) * 100)));
 }
+
+const lastWatchSave = new Map<string, { state: VideoJobState; phase: string | null; bucket: number }>();
+let watchQueueRefreshForTests: (() => void) | null = null;
+export function __setWatchQueueRefreshForTests(callback: (() => void) | null): void { watchQueueRefreshForTests = callback; }
 
 async function watch(job: VideoJob, actor: PersonRow, early: StackClip[] | null = null): Promise<void> {
   if (!job.stackJob || watching.has(job.id)) return;
@@ -758,9 +767,15 @@ async function watch(job: VideoJob, actor: PersonRow, early: StackClip[] | null 
       if (status.state === "failed") { job.state = "failed"; job.error = plainVideoFailure(new StackVideoError(500, status.code ?? "failed", status.error ?? "")); saveVideoJob(job); explicitlyStopped.delete(job.id); return; }
       if (status.state === "cancelled") { job.state = "cancelled"; job.error = null; saveVideoJob(job); return; }
       job.state = status.state === "queued" ? "queued" : "running";
-      job.percent = honestVideoPercent(job.id, job.state, status.progress);
+      job.percent = honestVideoPercent(job.id, job.state, status.progress, { tier: job.request.tier ?? "standard", seconds: job.request.seconds ?? 5 });
       job.phase = status.phase;
-      saveVideoJob(job);
+      const bucket = Math.floor(job.percent / 5);
+      const previous = lastWatchSave.get(job.id);
+      const stateChanged = !previous || previous.state !== job.state;
+      const phaseChanged = !previous || previous.phase !== job.phase;
+      if (stateChanged || phaseChanged || !previous || previous.bucket !== bucket) persistVideoJob(job);
+      if (stateChanged || phaseChanged) { watchQueueRefreshForTests?.(); refreshHouseholdQueue(); }
+      lastWatchSave.set(job.id, { state: job.state, phase: job.phase, bucket });
       await updateLive(job.id, status, () => fetchVideoPreview(job.stackJob!, view));
       await sleep(POLL_MS, controller.signal);
     }
@@ -774,6 +789,7 @@ async function watch(job: VideoJob, actor: PersonRow, early: StackClip[] | null 
   } finally {
     watching.delete(job.id);
     runningSince.delete(job.id);
+    lastWatchSave.delete(job.id);
     clearLive(job.id);
     if (job.state !== "running" && job.state !== "queued") { liveJobs.delete(job.id); explicitlyStopped.delete(job.id); }
     refreshHouseholdQueue();
