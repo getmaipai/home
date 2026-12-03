@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { db } from "@/db";
 import { people } from "@/db/schema";
+import { filmRuns } from "@/db/schema";
 import { createMediaProduction, getMediaProduction } from "@/lib/mediaProductions";
 import { createMediaSubject } from "@/lib/mediaSubjects";
 import { __setFilmRetryDelaysForTests, changeMusic, isTransientStackError, FilmStepError, redoShot, runFilm, type FilmEngines } from "@/lib/films/run";
 import type { FilmPlan } from "@/lib/films/plan";
 import type { PersonRow } from "@/types";
 import { resetDb } from "./reset-db";
+import { readProgress } from "@/lib/films/progressStore";
 
 function person(id: string): PersonRow {
   const now = new Date().toISOString();
@@ -33,6 +35,27 @@ function fake(record: string[], failClip?: string): FilmEngines {
 let actorForEngines: PersonRow | null = null;
 describe("film runner", () => {
   beforeEach(() => resetDb());
+  test("film run records one take QA receipt and reuses it on replay", async () => {
+    const actor = person("film-qa-owner"); actorForEngines = actor;
+    const production = createMediaProduction(actor, { title: "Draft" }), calls: string[] = [], engines = fake(calls);
+    const now = new Date().toISOString();
+    db.insert(filmRuns).values({ id: "film-qa-run", personId: actor.id, productionId: production.id, idea: "Crossing", planJson: null, state: "running", stage: "Clips", doneSteps: 0, totalSteps: 3, filmFileId: null, note: null, errorLine: null, goAhead: true, parentId: null, sceneKey: null, createdAt: now, updatedAt: now }).run();
+    let checks = 0;
+    (engines as FilmEngines & { checkTake?: () => Promise<{ checked: boolean; findings: Array<{ code: string; level: "serious" | "warning"; message: string }> }> }).checkTake = async () => {
+      checks++;
+      return { checked: true, findings: [{ code: "black", level: "serious", message: "Black frames" }, { code: "soft", level: "warning", message: "Soft section" }] };
+    };
+    const input = { actor, productionId: production.id, plan, engines, signal: new AbortController().signal };
+    await expect(runFilm(input)).rejects.toBeInstanceOf(FilmStepError);
+    const receipt = readProgress("film-qa-run").shots["shot-1"]?.take_qa;
+    expect(receipt).toMatchObject({ clip_file_id: "clip:shot-1", decision: "rejected", findings: [{ code: "black", disposition: "problem" }, { code: "soft", disposition: "note" }] });
+    expect(getMediaProduction(actor, production.id)?.episodes[0]?.scenes[0]?.shots[0]?.clip_file_id).toBeNull();
+    expect(checks).toBe(1);
+    calls.length = 0;
+    await expect(runFilm(input)).rejects.toBeInstanceOf(FilmStepError);
+    expect(checks).toBe(1);
+    expect(calls).toEqual([]);
+  });
   test("runs in order, stores artifacts, then skips a completed film", async () => {
     const actor = person("film-owner"); actorForEngines = actor; const production = createMediaProduction(actor, { title: "Draft" }), calls: string[] = [], engines = fake(calls);
     const result = await runFilm({ actor, productionId: production.id, plan, engines, signal: new AbortController().signal });

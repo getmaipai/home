@@ -5,6 +5,7 @@ import { shotLines, shotText } from "./lines";
 import type { FilmPlan } from "@/lib/films/plan";
 import { assemblyFor } from "@/lib/films/assemblyPolicy";
 import { bedPlan } from "@/lib/films/soundBeds";
+import { getTakeQaReceipt, recordTakeQaReceipt, type TakeQaReceipt } from "./progressStore";
 
 export type FilmStage = "cast" | "stills" | "clips" | "music" | "assemble" | "keep";
 export class FilmStepError extends Error {
@@ -30,6 +31,8 @@ export interface FilmEngines {
   verifyCut?(input: { plan: FilmPlan; cutFileId: string; /** Whether music was mixed into the cut (checked against the type's music policy). */ musicMixed?: boolean }, options: { signal: AbortSignal }): Promise<{ checked: boolean; lines: string[]; entries?: import("./verifyFinished").VerdictEntry[]; faults?: import("./verifyFinished").FilmFault[] }>;
   /** VF-REPAIR-01 slice 1: one shot's stored clip checked alone (told apart from a fault in the cut). */
   verifyClip?(input: { shot: FilmPlan["shots"][number]; clipFileId: string; /** What the shot says, as one passage. */ text: string }, options: { signal: AbortSignal }): Promise<{ checked: boolean; faults?: import("./verifyFinished").FilmFault[] }>;
+  /** Deterministic Stack take findings. Home classifies serious findings as problems and warnings as notes. */
+  checkTake?(input: { shot: FilmPlan["shots"][number]; clipFileId: string }, options: { signal: AbortSignal }): Promise<{ checked: boolean; findings: Array<{ code: string; level: "serious" | "warning"; message: string; at_s?: number }> }>;
   /** Whether another take of this clip already exists, so the shot's one retry is spent (VF-REPAIR-01 slice 1; shared with the clip check's own retake). */
   retakeSpent?(clipFileId: string): boolean;
   /** A plain progress line for the film's own card while the run works (S6: the run's note). */
@@ -130,6 +133,8 @@ export async function runFilm(input: { actor: PersonRow; productionId: string; p
   if (input.stopAfterStills) return current;
   for (let i = 0; i < plan.shots.length; i++) {
     const planned = plan.shots[i]!;
+    const priorQa = getTakeQaReceipt(productionId, planned.id);
+    if (priorQa?.decision === "rejected") throw new FilmStepError("clips", "A shot failed its picture check. Choose another take before finishing the film.", planned.id);
     const stored = productionShots(current).find((shot) => shot.id === planned.id);
     if (!stored?.clip_file_id) {
       if (!stored?.picture_file_id) throw new FilmStepError("clips", "The shot's picture is missing.", planned.id);
@@ -149,6 +154,18 @@ export async function runFilm(input: { actor: PersonRow; productionId: string; p
       }
       setShotClip(actor.id, productionId, planned.id, fileId);
       if (!faceless && engines.measureClip) { const drift = await engines.measureClip({ stillFileId: stored.picture_file_id!, clipFileId: fileId, seconds: planned.seconds }).catch(() => null); if (drift) console.log(`[film] drift ${planned.id} first ${drift.first} middle ${drift.middle} last ${drift.last}`); }
+    }
+    const take = productionShots(getMediaProduction(actor, productionId)!).find((shot) => shot.id === planned.id);
+    if (!getTakeQaReceipt(productionId, planned.id) && take?.clip_file_id && engines.checkTake) {
+      const checked = await callEngine("clips", planned.id, engines, signal, () => engines.checkTake!({ shot: planned, clipFileId: take.clip_file_id! }, { signal }));
+      const findings = checked.checked ? checked.findings.map((finding) => ({ code: finding.code, message: finding.message, disposition: finding.level === "serious" ? "problem" as const : "note" as const, ...(typeof finding.at_s === "number" ? { at_s: finding.at_s } : {}) })) : [];
+      const receipt = recordTakeQaReceipt(productionId, planned.id, { clip_file_id: take.clip_file_id, decision: findings.some((finding) => finding.disposition === "problem") ? "rejected" : "accepted", findings, created_at: new Date().toISOString() });
+      if (receipt?.decision === "rejected") {
+        const latest = getMediaProduction(actor, productionId)!;
+        const episodes = latest.episodes.map((episode) => ({ ...episode, scenes: episode.scenes.map((scene) => ({ ...scene, shots: scene.shots.map((shot) => shot.id === planned.id ? { ...shot, clip_file_id: null } : shot) })) }));
+        updateMediaProduction(actor, productionId, { episodes, clip_file_ids: latest.clip_file_ids.filter((id) => id !== receipt.clip_file_id) });
+        throw new FilmStepError("clips", "A shot failed its picture check. Choose another take before finishing the film.", planned.id);
+      }
     }
     current = getMediaProduction(actor, productionId)!;
     engines.onProgress?.({ stage: "clips", done: faceless ? (i + 1) * 2 : i + 1, total: faceless ? plan.shots.length * 2 : plan.shots.length, shotId: planned.id });

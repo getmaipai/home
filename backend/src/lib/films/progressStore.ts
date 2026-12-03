@@ -6,7 +6,8 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { filmRuns } from "@/db/schema";
 
-export interface ShotProgressNote { job_id?: string; still_job?: string; held_reason?: string; failure?: string; note?: string }
+export interface TakeQaReceipt { clip_file_id: string; decision: "accepted" | "rejected"; findings: Array<{ code: string; message: string; disposition: "problem" | "note"; at_s?: number }>; created_at: string }
+export interface ShotProgressNote { job_id?: string; still_job?: string; held_reason?: string; failure?: string; note?: string; take_qa?: TakeQaReceipt }
 /** FILM-CANCEL-01: the run's other child jobs, so Stop finds every one through this one column: the song's job id and the film cut and mix edit jobs' ids (each a `video_jobs` row). A shot's `still_job` is its picture's Stack job id. */
 export interface RunJobLinks { music_job?: string; edit_jobs?: string[] }
 export type ShotProgressColumn = { shots: Record<string, ShotProgressNote>; run?: RunJobLinks };
@@ -27,6 +28,7 @@ export function parseProgress(raw: string | null | undefined): ShotProgressColum
         ...(typeof e.held_reason === "string" ? { held_reason: e.held_reason } : {}),
         ...(typeof e.failure === "string" ? { failure: e.failure } : {}),
         ...(typeof e.note === "string" ? { note: e.note } : {}),
+        ...(validTakeQaReceipt(e.take_qa) ? { take_qa: e.take_qa } : {}),
       };
     }
     const run = value.run && typeof value.run === "object" ? value.run as Record<string, unknown> : null;
@@ -36,6 +38,12 @@ export function parseProgress(raw: string | null | undefined): ShotProgressColum
     };
     return { shots, ...(Object.keys(links).length ? { run: links } : {}) };
   } catch { return { shots: {} }; }
+}
+
+function validTakeQaReceipt(value: unknown): value is TakeQaReceipt {
+  if (!value || typeof value !== "object") return false;
+  const receipt = value as Record<string, unknown>;
+  return typeof receipt.clip_file_id === "string" && (receipt.decision === "accepted" || receipt.decision === "rejected") && typeof receipt.created_at === "string" && Array.isArray(receipt.findings);
 }
 
 export function readProgress(runId: string): ShotProgressColumn {
@@ -63,6 +71,23 @@ export function recordShotNote(productionId: string, shotId: string, patch: { jo
   }
   current.shots[shotId] = next;
   db.update(filmRuns).set({ progressJson: JSON.stringify(current) }).where(eq(filmRuns.id, runId)).run();
+}
+
+/** Stores the first deterministic QA decision for this shot/run. Existing receipts win on replay. */
+export function recordTakeQaReceipt(productionId: string, shotId: string, receipt: TakeQaReceipt): TakeQaReceipt | null {
+  const runId = runIdOfProduction(productionId);
+  if (!runId) return receipt;
+  const current = readProgress(runId);
+  const existing = current.shots[shotId]?.take_qa;
+  if (existing) return existing;
+  current.shots[shotId] = { ...(current.shots[shotId] ?? {}), take_qa: receipt };
+  db.update(filmRuns).set({ progressJson: JSON.stringify(current) }).where(eq(filmRuns.id, runId)).run();
+  return readProgress(runId).shots[shotId]?.take_qa ?? null;
+}
+
+export function getTakeQaReceipt(productionId: string, shotId: string): TakeQaReceipt | null {
+  const runId = runIdOfProduction(productionId);
+  return runId ? readProgress(runId).shots[shotId]?.take_qa ?? null : null;
 }
 
 export const recordShotJob = (productionId: string, shotId: string, jobId: string): void => recordShotNote(productionId, shotId, { job_id: jobId, held_reason: null, failure: null });
