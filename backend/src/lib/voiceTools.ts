@@ -54,7 +54,7 @@ export async function runMakeSpeechTool(actor: PersonRow, raw: Record<string, un
   const args = parsed.success ? { voice: parsed.data.voice, delivery: parsed.data.delivery } : {};
   if (!parsed.success) return failed(callId, MAKE_SPEECH_TOOL_ID, args, "Write a script from 1 to 4000 characters, then try again.");
   const started = await startSpeechJob({ actor, conversationId: ctx.conversationId, turnId: ctx.turnId, companionId: ctx.companionId, args: parsed.data });
-  return started.ok ? outcomeOf({ callId, packageId: MAKE_SPEECH_TOOL_ID, status: "succeeded", via: "tool_call", args, durationMs: 0, result: { reply: { text: "Your speech recording is being made." }, data: { musicJobId: started.job.id }, actions: [] } }) : failed(callId, MAKE_SPEECH_TOOL_ID, args, started.line);
+  return started.ok ? outcomeOf({ callId, packageId: MAKE_SPEECH_TOOL_ID, status: "succeeded", via: "tool_call", args, durationMs: 0, result: { reply: { text: started.job.request.speech?.note ? `Your speech recording is being made. ${started.job.request.speech.note}` : "Your speech recording is being made." }, data: { musicJobId: started.job.id }, actions: [] } }) : failed(callId, MAKE_SPEECH_TOOL_ID, args, started.line);
 }
 export async function runGetScoreTool(actor: PersonRow, raw: Record<string, unknown>, callId: string, ctx: { conversationId: string; turnId: string }): Promise<ToolExecutionOutcome> {
   const parsed = z.object({ song_id: z.string().min(1).max(80).optional(), file_id: z.string().min(1).max(80).optional() }).strict().safeParse(raw);

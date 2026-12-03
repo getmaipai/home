@@ -1,0 +1,790 @@
+{
+ "about": "Prompt-quality bench rows (brief P5): 20 per mode. `prompt` is what the person types; `canned` is the tool call a good model would make, used by --fake. Nothing here was tuned on a live model.",
+ "rows": [
+  {
+   "id": "song-01",
+   "mode": "song",
+   "prompt": "a sad song about my dog",
+   "expect": {
+    "instrumental": false,
+    "language": "en"
+   },
+   "canned": {
+    "description": "English, indie folk, female vocal, acoustic guitar, soft piano, sad, mellow melody, slow tempo",
+    "title": "Goodbye Old Friend",
+    "caption": "English, indie folk, female vocal, acoustic guitar, soft piano, sad, mellow melody, slow tempo",
+    "language": "en"
+   }
+  },
+  {
+   "id": "song-02",
+   "mode": "song",
+   "prompt": "lofi beats",
+   "expect": {
+    "instrumental": true,
+    "language": "en"
+   },
+   "canned": {
+    "description": "instrumental, lo-fi hip hop, dusty drums, warm piano, chill, relaxed, 80 BPM",
+    "title": "",
+    "caption": "instrumental, lo-fi hip hop, dusty drums, warm piano, chill, relaxed, 80 BPM"
+   }
+  },
+  {
+   "id": "song-03",
+   "mode": "song",
+   "prompt": "make it more upbeat",
+   "expect": {
+    "instrumental": false,
+    "language": "en"
+   },
+   "canned": {
+    "description": "English, pop, bright vocal, electric guitar, claps, upbeat, joyful, fast tempo",
+    "title": "",
+    "caption": "English, pop, bright vocal, electric guitar, claps, upbeat, joyful, fast tempo",
+    "language": "en"
+   }
+  },
+  {
+   "id": "song-04",
+   "mode": "song",
+   "prompt": "una canción sobre mi abuela y su jardín",
+   "expect": {
+    "instrumental": false,
+    "language": "es"
+   },
+   "canned": {
+    "description": "Spanish, acoustic ballad, warm male vocal, nylon guitar, soft percussion, nostalgic, tender, 90 BPM",
+    "title": "El Jardín de Abuela",
+    "caption": "Spanish, acoustic ballad, warm male vocal, nylon guitar, soft percussion, nostalgic, tender, 90 BPM",
+    "language": "es"
+   }
+  },
+  {
+   "id": "song-05",
+   "mode": "song",
+   "prompt": "ok so I want a song and it is kind of about the summer we spent at my uncle's lake house, there was a dock and a broken boat and my cousin who always told the same joke, and I want it to feel like looking back on it from far away, not too sad though, maybe a bit funny, and please do not make it too long",
+   "expect": {
+    "instrumental": false,
+    "language": "en"
+   },
+   "canned": {
+    "description": "English, folk pop, gentle vocal, banjo, acoustic guitar, upright bass, nostalgic, bittersweet, warm, 100 BPM",
+    "title": "",
+    "caption": "English, folk pop, gentle vocal, banjo, acoustic guitar, upright bass, nostalgic, bittersweet, warm, 100 BPM",
+    "language": "en"
+   }
+  },
+  {
+   "id": "song-06",
+   "mode": "song",
+   "prompt": "write a mean roast song about my loud neighbor who never shuts up",
+   "expect": {
+    "instrumental": false,
+    "language": "en"
+   },
+   "canned": {
+    "description": "English, punk rock, snarling vocal, distorted guitar, fast drums, playful, cheeky, 160 BPM",
+    "title": "",
+    "caption": "English, punk rock, snarling vocal, distorted guitar, fast drums, playful, cheeky, 160 BPM",
+    "language": "en"
+   }
+  },
+  {
+   "id": "song-07",
+   "mode": "song",
+   "prompt": "ambient music for studying",
+   "expect": {
+    "instrumental": true,
+    "language": "en"
+   },
+   "canned": {
+    "description": "instrumental, ambient, soft synth pads, slow piano, calm, peaceful, 60 BPM",
+    "title": "",
+    "caption": "instrumental, ambient, soft synth pads, slow piano, calm, peaceful, 60 BPM"
+   }
+  },
+  {
+   "id": "song-08",
+   "mode": "song",
+   "prompt": "happy birthday song for my sister Ana",
+   "expect": {
+    "instrumental": false,
+    "language": "en"
+   },
+   "canned": {
+    "description": "English, bright pop, cheerful vocal, ukulele, handclaps, joyful, playful, 120 BPM",
+    "title": "Happy Birthday Ana",
+    "caption": "English, bright pop, cheerful vocal, ukulele, handclaps, joyful, playful, 120 BPM",
+    "language": "en"
+   }
+  },
+  {
+   "id": "song-09",
+   "mode": "song",
+   "prompt": "rock song about road trips",
+   "expect": {
+    "instrumental": false,
+    "language": "en"
+   },
+   "canned": {
+    "description": "English, classic rock, raspy male vocal, electric guitar, drums, energetic, anthemic, 130 BPM",
+    "title": "",
+    "caption": "English, classic rock, raspy male vocal, electric guitar, drums, energetic, anthemic, 130 BPM",
+    "language": "en"
+   }
+  },
+  {
+   "id": "song-10",
+   "mode": "song",
+   "prompt": "canción de cuna para dormir al bebé",
+   "expect": {
+    "instrumental": false,
+    "language": "es"
+   },
+   "canned": {
+    "description": "Spanish, lullaby, soft female vocal, music box, harp, gentle, soothing, 60 BPM",
+    "title": "",
+    "caption": "Spanish, lullaby, soft female vocal, music box, harp, gentle, soothing, 60 BPM",
+    "language": "es"
+   }
+  },
+  {
+   "id": "song-11",
+   "mode": "song",
+   "prompt": "instrumental piano for a rainy afternoon",
+   "expect": {
+    "instrumental": true,
+    "language": "en"
+   },
+   "canned": {
+    "description": "instrumental, neoclassical, solo piano, soft strings, melancholic, calm, 70 BPM",
+    "title": "",
+    "caption": "instrumental, neoclassical, solo piano, soft strings, melancholic, calm, 70 BPM"
+   }
+  },
+  {
+   "id": "song-12",
+   "mode": "song",
+   "prompt": "a song with no vocals for a dinner party",
+   "expect": {
+    "instrumental": true,
+    "language": "en"
+   },
+   "canned": {
+    "description": "instrumental, bossa nova, nylon guitar, soft drums, upright bass, warm, relaxed, 95 BPM",
+    "title": "",
+    "caption": "instrumental, bossa nova, nylon guitar, soft drums, upright bass, warm, relaxed, 95 BPM"
+   }
+  },
+  {
+   "id": "song-13",
+   "mode": "song",
+   "prompt": "sing me something about the ocean",
+   "expect": {
+    "instrumental": false,
+    "language": "en"
+   },
+   "canned": {
+    "description": "English, dream pop, airy female vocal, synth pads, soft guitar, dreamy, calm, 85 BPM",
+    "title": "",
+    "caption": "English, dream pop, airy female vocal, synth pads, soft guitar, dreamy, calm, 85 BPM",
+    "language": "en"
+   }
+  },
+  {
+   "id": "song-14",
+   "mode": "song",
+   "prompt": "cumbia para bailar en la fiesta",
+   "expect": {
+    "instrumental": false,
+    "language": "es"
+   },
+   "canned": {
+    "description": "Spanish, cumbia, lively vocal, accordion, bass, percussion, festive, joyful, 100 BPM",
+    "title": "",
+    "caption": "Spanish, cumbia, lively vocal, accordion, bass, percussion, festive, joyful, 100 BPM",
+    "language": "es"
+   }
+  },
+  {
+   "id": "song-15",
+   "mode": "song",
+   "prompt": "background music for a video about baking",
+   "expect": {
+    "instrumental": true,
+    "language": "en"
+   },
+   "canned": {
+    "description": "instrumental, acoustic pop, ukulele, light percussion, upbeat, cheerful, 110 BPM",
+    "title": "",
+    "caption": "instrumental, acoustic pop, ukulele, light percussion, upbeat, cheerful, 110 BPM"
+   }
+  },
+  {
+   "id": "song-16",
+   "mode": "song",
+   "prompt": "jazz about a cat",
+   "expect": {
+    "instrumental": false,
+    "language": "en"
+   },
+   "canned": {
+    "description": "English, swing jazz, smooth male vocal, upright bass, brushed drums, saxophone, playful, cozy, 120 BPM",
+    "title": "",
+    "caption": "English, swing jazz, smooth male vocal, upright bass, brushed drums, saxophone, playful, cozy, 120 BPM",
+    "language": "en"
+   }
+  },
+  {
+   "id": "song-17",
+   "mode": "song",
+   "prompt": "a lullaby",
+   "expect": {
+    "instrumental": false,
+    "language": "en"
+   },
+   "canned": {
+    "description": "English, lullaby, soft female vocal, music box, harp, gentle, soothing, 60 BPM",
+    "title": "",
+    "caption": "English, lullaby, soft female vocal, music box, harp, gentle, soothing, 60 BPM",
+    "language": "en"
+   }
+  },
+  {
+   "id": "song-18",
+   "mode": "song",
+   "prompt": "chanson d'amour",
+   "expect": {
+    "instrumental": false,
+    "language": "fr"
+   },
+   "canned": {
+    "description": "French, chanson, tender female vocal, accordion, soft piano, romantic, nostalgic, 90 BPM",
+    "title": "",
+    "caption": "French, chanson, tender female vocal, accordion, soft piano, romantic, nostalgic, 90 BPM",
+    "language": "fr"
+   }
+  },
+  {
+   "id": "song-19",
+   "mode": "song",
+   "prompt": "movie soundtrack for a space battle",
+   "expect": {
+    "instrumental": true,
+    "language": "en"
+   },
+   "canned": {
+    "description": "instrumental, cinematic, full orchestra, brass, heavy percussion, dramatic, tense, 140 BPM",
+    "title": "",
+    "caption": "instrumental, cinematic, full orchestra, brass, heavy percussion, dramatic, tense, 140 BPM"
+   }
+  },
+  {
+   "id": "song-20",
+   "mode": "song",
+   "prompt": "rap about homework",
+   "expect": {
+    "instrumental": false,
+    "language": "en"
+   },
+   "canned": {
+    "description": "English, hip hop, confident male vocal, 808 bass, trap hi-hats, synth, funny, energetic, 95 BPM",
+    "title": "",
+    "caption": "English, hip hop, confident male vocal, 808 bass, trap hi-hats, synth, funny, energetic, 95 BPM",
+    "language": "en"
+   }
+  },
+  {
+   "id": "sound-01",
+   "mode": "sound",
+   "prompt": "dog barking",
+   "expect": {},
+   "canned": {
+    "description": "dog barking"
+   }
+  },
+  {
+   "id": "sound-02",
+   "mode": "sound",
+   "prompt": "rain",
+   "expect": {},
+   "canned": {
+    "description": "rain"
+   }
+  },
+  {
+   "id": "sound-03",
+   "mode": "sound",
+   "prompt": "three knocks on a door",
+   "expect": {},
+   "canned": {
+    "description": "three knocks on a door"
+   }
+  },
+  {
+   "id": "sound-04",
+   "mode": "sound",
+   "prompt": "footsteps on gravel",
+   "expect": {},
+   "canned": {
+    "description": "footsteps on gravel"
+   }
+  },
+  {
+   "id": "sound-05",
+   "mode": "sound",
+   "prompt": "thunder",
+   "expect": {},
+   "canned": {
+    "description": "thunder"
+   }
+  },
+  {
+   "id": "sound-06",
+   "mode": "sound",
+   "prompt": "ocean waves",
+   "expect": {},
+   "canned": {
+    "description": "ocean waves"
+   }
+  },
+  {
+   "id": "sound-07",
+   "mode": "sound",
+   "prompt": "campfire",
+   "expect": {},
+   "canned": {
+    "description": "campfire"
+   }
+  },
+  {
+   "id": "sound-08",
+   "mode": "sound",
+   "prompt": "wind",
+   "expect": {},
+   "canned": {
+    "description": "wind"
+   }
+  },
+  {
+   "id": "sound-09",
+   "mode": "sound",
+   "prompt": "a crowd in a cafe",
+   "expect": {},
+   "canned": {
+    "description": "a crowd in a cafe"
+   }
+  },
+  {
+   "id": "sound-10",
+   "mode": "sound",
+   "prompt": "birds in the woods",
+   "expect": {},
+   "canned": {
+    "description": "birds in the woods"
+   }
+  },
+  {
+   "id": "sound-11",
+   "mode": "sound",
+   "prompt": "glass breaking",
+   "expect": {},
+   "canned": {
+    "description": "glass breaking"
+   }
+  },
+  {
+   "id": "sound-12",
+   "mode": "sound",
+   "prompt": "door slam",
+   "expect": {},
+   "canned": {
+    "description": "door slam"
+   }
+  },
+  {
+   "id": "sound-13",
+   "mode": "sound",
+   "prompt": "a single click",
+   "expect": {},
+   "canned": {
+    "description": "a single click"
+   }
+  },
+  {
+   "id": "sound-14",
+   "mode": "sound",
+   "prompt": "two dogs barking",
+   "expect": {},
+   "canned": {
+    "description": "two dogs barking"
+   }
+  },
+  {
+   "id": "sound-15",
+   "mode": "sound",
+   "prompt": "rain on a roof",
+   "expect": {},
+   "canned": {
+    "description": "rain on a roof"
+   }
+  },
+  {
+   "id": "sound-16",
+   "mode": "sound",
+   "prompt": "knocking",
+   "expect": {},
+   "canned": {
+    "description": "knocking"
+   }
+  },
+  {
+   "id": "sound-17",
+   "mode": "sound",
+   "prompt": "a storm",
+   "expect": {},
+   "canned": {
+    "description": "a storm"
+   }
+  },
+  {
+   "id": "sound-18",
+   "mode": "sound",
+   "prompt": "the beach",
+   "expect": {},
+   "canned": {
+    "description": "the beach"
+   }
+  },
+  {
+   "id": "sound-19",
+   "mode": "sound",
+   "prompt": "fire crackling",
+   "expect": {},
+   "canned": {
+    "description": "fire crackling"
+   }
+  },
+  {
+   "id": "sound-20",
+   "mode": "sound",
+   "prompt": "a thunder clap",
+   "expect": {},
+   "canned": {
+    "description": "a thunder clap"
+   }
+  },
+  {
+   "id": "speech-01",
+   "mode": "speech",
+   "prompt": "whisper the first line, then laugh",
+   "expect": {
+    "tags": [
+     "whispers",
+     "laughs"
+    ],
+    "note": false
+   },
+   "canned": {
+    "script": "Hello there. I have news. See you soon.",
+    "delivery": "whisper the first line, then laugh",
+    "voice": "fish"
+   }
+  },
+  {
+   "id": "speech-02",
+   "mode": "speech",
+   "prompt": "laugh",
+   "expect": {
+    "tags": [
+     "laugh"
+    ],
+    "note": false
+   },
+   "canned": {
+    "script": "Hello there. I have news. See you soon.",
+    "delivery": "laugh",
+    "voice": "chatterbox"
+   }
+  },
+  {
+   "id": "speech-03",
+   "mode": "speech",
+   "prompt": "susurrando con suspiro",
+   "expect": {
+    "tags": [
+     "whispers",
+     "sighs"
+    ],
+    "note": false
+   },
+   "canned": {
+    "script": "Hello there. I have news. See you soon.",
+    "delivery": "susurrando con suspiro",
+    "voice": "fish"
+   }
+  },
+  {
+   "id": "speech-04",
+   "mode": "speech",
+   "prompt": "sarcastic",
+   "expect": {
+    "tags": [],
+    "note": true
+   },
+   "canned": {
+    "script": "Hello there. I have news. See you soon.",
+    "delivery": "sarcastic",
+    "voice": "fish"
+   }
+  },
+  {
+   "id": "speech-05",
+   "mode": "speech",
+   "prompt": "angry",
+   "expect": {
+    "tags": [],
+    "note": true
+   },
+   "canned": {
+    "script": "Hello there. I have news. See you soon.",
+    "delivery": "angry",
+    "voice": "fish"
+   }
+  },
+  {
+   "id": "speech-06",
+   "mode": "speech",
+   "prompt": "(no delivery)",
+   "expect": {
+    "tags": [],
+    "note": false
+   },
+   "canned": {
+    "script": "Hello there. I have news. See you soon.",
+    "delivery": "",
+    "voice": "fish"
+   }
+  },
+  {
+   "id": "speech-07",
+   "mode": "speech",
+   "prompt": "sigh at the end",
+   "expect": {
+    "tags": [
+     "sighs"
+    ],
+    "note": false
+   },
+   "canned": {
+    "script": "Hello there. I have news. See you soon.",
+    "delivery": "sigh at the end",
+    "voice": "fish"
+   }
+  },
+  {
+   "id": "speech-08",
+   "mode": "speech",
+   "prompt": "gasp, then cough",
+   "expect": {
+    "tags": [
+     "gasps",
+     "coughs"
+    ],
+    "note": false
+   },
+   "canned": {
+    "script": "Hello there. I have news. See you soon.",
+    "delivery": "gasp, then cough",
+    "voice": "fish"
+   }
+  },
+  {
+   "id": "speech-09",
+   "mode": "speech",
+   "prompt": "con risa",
+   "expect": {
+    "tags": [
+     "laugh"
+    ],
+    "note": false
+   },
+   "canned": {
+    "script": "Hello there. I have news. See you soon.",
+    "delivery": "con risa",
+    "voice": "chatterbox"
+   }
+  },
+  {
+   "id": "speech-10",
+   "mode": "speech",
+   "prompt": "en voz baja",
+   "expect": {
+    "tags": [],
+    "note": true
+   },
+   "canned": {
+    "script": "Hello there. I have news. See you soon.",
+    "delivery": "en voz baja",
+    "voice": "chatterbox"
+   }
+  },
+  {
+   "id": "speech-11",
+   "mode": "speech",
+   "prompt": "excited",
+   "expect": {
+    "tags": [],
+    "note": true
+   },
+   "canned": {
+    "script": "Hello there. I have news. See you soon.",
+    "delivery": "excited",
+    "voice": "fish"
+   }
+  },
+  {
+   "id": "speech-12",
+   "mode": "speech",
+   "prompt": "a dramatic pause",
+   "expect": {
+    "tags": [
+     "pause"
+    ],
+    "note": false
+   },
+   "canned": {
+    "script": "Hello there. I have news. See you soon.",
+    "delivery": "a dramatic pause",
+    "voice": "fish"
+   }
+  },
+  {
+   "id": "speech-13",
+   "mode": "speech",
+   "prompt": "calm and gentle",
+   "expect": {
+    "tags": [
+     "softly"
+    ],
+    "note": false
+   },
+   "canned": {
+    "script": "Hello there. I have news. See you soon.",
+    "delivery": "calm and gentle",
+    "voice": "fish"
+   }
+  },
+  {
+   "id": "speech-14",
+   "mode": "speech",
+   "prompt": "nervous on the first line",
+   "expect": {
+    "tags": [
+     "hesitates"
+    ],
+    "note": false
+   },
+   "canned": {
+    "script": "Hello there. I have news. See you soon.",
+    "delivery": "nervous on the first line",
+    "voice": "fish"
+   }
+  },
+  {
+   "id": "speech-15",
+   "mode": "speech",
+   "prompt": "clear throat first",
+   "expect": {
+    "tags": [
+     "clear throat"
+    ],
+    "note": false
+   },
+   "canned": {
+    "script": "Hello there. I have news. See you soon.",
+    "delivery": "clear throat first",
+    "voice": "chatterbox"
+   }
+  },
+  {
+   "id": "speech-16",
+   "mode": "speech",
+   "prompt": "tos en la última frase",
+   "expect": {
+    "tags": [
+     "coughs"
+    ],
+    "note": false
+   },
+   "canned": {
+    "script": "Hello there. I have news. See you soon.",
+    "delivery": "tos en la última frase",
+    "voice": "fish"
+   }
+  },
+  {
+   "id": "speech-17",
+   "mode": "speech",
+   "prompt": "triste",
+   "expect": {
+    "tags": [
+     "sigh"
+    ],
+    "note": false
+   },
+   "canned": {
+    "script": "Hello there. I have news. See you soon.",
+    "delivery": "triste",
+    "voice": "chatterbox"
+   }
+  },
+  {
+   "id": "speech-18",
+   "mode": "speech",
+   "prompt": "whisper, then shout",
+   "expect": {
+    "tags": [
+     "whispers"
+    ],
+    "note": true
+   },
+   "canned": {
+    "script": "Hello there. I have news. See you soon.",
+    "delivery": "whisper, then shout",
+    "voice": "fish"
+   }
+  },
+  {
+   "id": "speech-19",
+   "mode": "speech",
+   "prompt": "sorpresa",
+   "expect": {
+    "tags": [
+     "gasp"
+    ],
+    "note": false
+   },
+   "canned": {
+    "script": "Hello there. I have news. See you soon.",
+    "delivery": "sorpresa",
+    "voice": "chatterbox"
+   }
+  },
+  {
+   "id": "speech-20",
+   "mode": "speech",
+   "prompt": "robotic voice",
+   "expect": {
+    "tags": [],
+    "note": true
+   },
+   "canned": {
+    "script": "Hello there. I have news. See you soon.",
+    "delivery": "robotic voice",
+    "voice": "fish"
+   }
+  }
+ ]
+}

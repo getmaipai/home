@@ -47,6 +47,7 @@
       "delivery": {
         "type": "string",
         "maxLength": 240,
+        "description": "How to say it, in plain words in any language, such as 'whisper the first line, then laugh'. Name where a word applies (first line, last line); otherwise it applies to the whole script. Only whispers, laughs, sighs, gasps, coughs, throat clearing, pauses, soft and hesitant delivery are possible; other moods are read plainly and the reply says so.",
         "grounded": false
       }
     },

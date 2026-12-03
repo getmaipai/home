@@ -9,30 +9,10 @@ import { newMusicJobId } from "@/lib/id";
 import type { PersonRow } from "@/types";
 import { saveMusicJob, liveJobs } from "@/lib/music/store";
 import type { MusicJob, MusicRequest } from "@/lib/music/types";
+import { planDelivery, deliveryNote } from "@/lib/deliveryTags";
 
 export type SpeechInput = { script: string; voice?: string; delivery?: string };
 export type SpeechStart = { ok: true; job: MusicJob } | { ok: false; status: 400 | 403 | 422 | 409; line: string };
-
-const deliveryAliases: Array<[RegExp, string[]]> = [
-  [/\b(whisper|whispering|hushed)\b/i, ["whispers", "softly"]],
-  [/\b(laugh|laughing|laughs)\b/i, ["laughs"]],
-  [/\b(sigh|sighing|sighs)\b/i, ["sighs"]],
-  [/\b(gasp|gasping|gasps)\b/i, ["gasps"]],
-  [/\b(cough|coughing|coughs)\b/i, ["coughs"]],
-  [/\b(clear(?:s|ing)? throat)\b/i, ["clears throat"]],
-  [/\b(pause|pause briefly|dramatic pause)\b/i, ["pause"]],
-  [/\b(soft|gently|quietly)\b/i, ["softly"]],
-  [/\b(hesitat|uncertain|nervous)\w*\b/i, ["hesitates"]],
-];
-
-export function tagsForDelivery(delivery: string, supported: readonly string[]): string[] {
-  const found = new Set<string>();
-  const names = new Set(supported.map((tag) => tag.toLocaleLowerCase()));
-  for (const [pattern, aliases] of deliveryAliases) if (pattern.test(delivery)) {
-    for (const alias of aliases) if (names.has(alias)) found.add(alias);
-  }
-  return [...found];
-}
 
 function finishFailed(job: MusicJob, code: string, line: string): void {
   job.state = "failed"; job.stage = "failed"; job.errorCode = code; job.errorLine = line;
@@ -52,8 +32,7 @@ async function runSpeech(job: MusicJob, actor: PersonRow): Promise<void> {
       await new Promise<void>((resolve) => { setTimeout(() => resolve(), 250); });
     }
     if (!turnExists) { finishFailed(job, "lost_turn", "The recording did not finish. Ask for it again."); return; }
-    const text = `${speech.script}${speech.tags.length ? ` ${speech.tags.map((tag) => `[${tag}]`).join(" ")}` : ""}`;
-    const spoken = await speakToBytes(text, speech.voice);
+    const spoken = await speakToBytes(speech.script, speech.voice);
     if (speechState(job) === "cancelled") return;
     if (!spoken.ok) { finishFailed(job, "speech_unavailable", spoken.line); return; }
     const stored = createAttachment(actor, {
@@ -80,9 +59,10 @@ export async function startSpeechJob(input: { actor: PersonRow; conversationId: 
   const options = await voicesFor(input.actor);
   const voice = options.find((item) => item.id === (input.args.voice ?? ""));
   if (!voice) return { ok: false, status: 422, line: "Choose a voice from the list, then try again." };
-  const tags = tagsForDelivery(delivery, voice.tags);
+  const plan = planDelivery(script, delivery, voice.tags);
+  const note = deliveryNote(plan.unmatched);
   const now = new Date().toISOString();
-  const request: MusicRequest = { description: "", instrumental: false, seconds: Math.max(1, Math.ceil(script.length / 14)), speech: { script, voice: voice.id, voiceName: voice.label, delivery, tags, kind: voice.kind } };
+  const request: MusicRequest = { description: "", instrumental: false, seconds: Math.max(1, Math.ceil(script.length / 14)), speech: { script: plan.text, voice: voice.id, voiceName: voice.label, delivery, tags: plan.tags, kind: voice.kind, ...(note ? { note } : {}) } };
   const job: MusicJob = { id: newMusicJobId(), personId: input.actor.id, conversationId: input.conversationId, turnId: input.turnId, companionId: input.companionId ?? null, task: "text2music", request, stackJob: null, state: "queued", stage: "queued", progress: 0, etaSeconds: null, position: null, errorCode: null, errorLine: null, fileId: null, parentFileId: null, coverJobId: null, coverFileId: null, seed: null, durationS: null, lrc: null, timedWords: null, chosenAt: null, createdAt: now, updatedAt: now, temporary: false };
   liveJobs.set(job.id, job); saveMusicJob(job); void runSpeech(job, input.actor);
   return { ok: true, job };
