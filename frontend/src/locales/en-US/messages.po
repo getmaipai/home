@@ -1171,6 +1171,11 @@ msgid "{names} could not be removed: {reason}"
 msgstr "{names} could not be removed: {reason}"
 
 #. js-lingui-explicit-id
+#: src/shell/statusSummary.ts:63
+msgid "{names} failed a check. Open Health checks below."
+msgstr "{names} failed a check. Open Health checks below."
+
+#. js-lingui-explicit-id
 #: src/shell/statusApps.ts:44
 msgid "{names} need attention."
 msgstr "{names} need attention."
@@ -1759,7 +1764,7 @@ msgid "A draft with no picture can wait in your list until you come back."
 msgstr "A draft with no picture can wait in your list until you come back."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:143
+#: src/shell/pages/MakeSongPage.tsx:146
 msgid "A dreamy indie pop song about new beginnings, with warm guitar and an upbeat tempo"
 msgstr "A dreamy indie pop song about new beginnings, with warm guitar and an upbeat tempo"
 
@@ -1959,7 +1964,7 @@ msgid "setting.storage.warn_free_gb.help"
 msgstr "A Repairs item is raised below this. 0 uses the built-in rule: the larger of 30 GB and 10 percent of the drive."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:159
+#: src/shell/pages/MakeSongPage.tsx:162
 msgid "A saved sound to start from. Pick it again to clear it."
 msgstr "A saved sound to start from. Pick it again to clear it."
 
@@ -2274,7 +2279,7 @@ msgid "Add a StackChan"
 msgstr "Add a StackChan"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:149
+#: src/shell/pages/MakeSongPage.tsx:152
 msgid "Add a style"
 msgstr "Add a style"
 
@@ -2504,7 +2509,7 @@ msgid "Adding…"
 msgstr "Adding…"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:47
+#: src/shell/pages/EnginesPage.tsx:40
 msgid "Address"
 msgstr "Address"
 
@@ -2946,8 +2951,8 @@ msgstr "All fine."
 
 #. js-lingui-explicit-id
 #: src/shell/statusApps.ts:37
-#: src/shell/statusSummary.ts:18
-#: src/shell/statusSummary.ts:45
+#: src/shell/statusSummary.ts:21
+#: src/shell/statusSummary.ts:48
 msgid "All good"
 msgstr "All good"
 
@@ -3635,6 +3640,11 @@ msgid "setting.tools.timer.mode.option_label.ask"
 msgstr "Ask"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/MusicEngineCard.tsx:63
+msgid "Ask an admin to add a music model"
+msgstr "Ask an admin to add a music model"
+
+#. js-lingui-explicit-id
 #: src/apps/people/ProfileForm.tsx:174
 #: src/apps/people/ProfileForm.tsx:181
 #: src/apps/people/ProfileForm.tsx:189
@@ -3787,7 +3797,7 @@ msgid "Authenticator setup QR code"
 msgstr "Authenticator setup QR code"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:170
+#: src/shell/pages/MakeSongPage.tsx:173
 #: src/shell/pages/MusicComposer.tsx:251
 #: src/shell/pages/MusicComposer.tsx:255
 #: src/shell/pages/MusicComposer.tsx:258
@@ -3827,7 +3837,7 @@ msgid "Auto turns it on for a show when an adult who skips ads follows it. Each 
 msgstr "Auto turns it on for a show when an adult who skips ads follows it. Each show can differ."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:171
+#: src/shell/pages/MakeSongPage.tsx:174
 msgid "Auto, for example C major"
 msgstr "Auto, for example C major"
 
@@ -4069,7 +4079,7 @@ msgid "Bands"
 msgstr "Bands"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:162
+#: src/shell/pages/MakeSongPage.tsx:165
 msgid "Bands could not be loaded. Open this page again."
 msgstr "Bands could not be loaded. Open this page again."
 
@@ -5363,7 +5373,7 @@ msgid "Check that this computer is online, then try again."
 msgstr "Check that this computer is online, then try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:132
+#: src/shell/pages/EnginesPage.tsx:121
 msgid "Check the connection"
 msgstr "Check the connection"
 
@@ -5411,7 +5421,7 @@ msgid "Checking"
 msgstr "Checking"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:132
+#: src/shell/pages/EnginesPage.tsx:121
 msgid "Checking connection…"
 msgstr "Checking connection…"
 
@@ -5456,7 +5466,7 @@ msgid "Checking your computers"
 msgstr "Checking your computers"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StatusPage.tsx:99
+#: src/shell/pages/StatusPage.tsx:101
 msgid "Checking..."
 msgstr "Checking..."
 
@@ -5631,6 +5641,11 @@ msgstr "Choose a folder in the window that just opened."
 #: src/shell/pages/settings/DeviceAppearanceControl.tsx:26
 msgid "Choose a look for this browser. It does not change your personal setting."
 msgstr "Choose a look for this browser. It does not change your personal setting."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MusicEngineCard.tsx:62
+msgid "Choose a model"
+msgstr "Choose a model"
 
 #. js-lingui-explicit-id
 #: src/apps/clock/TimersTab.tsx:175
@@ -7124,7 +7139,7 @@ msgid "Could not check or update Tailscale"
 msgstr "Could not check or update Tailscale"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:145
+#: src/shell/pages/EnginesPage.tsx:137
 msgid "Could not check the connection."
 msgstr "Could not check the connection."
 
@@ -7318,7 +7333,7 @@ msgid "Could not load effective access. Check your connection and try again."
 msgstr "Could not load effective access. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:153
+#: src/shell/pages/EnginesPage.tsx:145
 msgid "Could not load engines."
 msgstr "Could not load engines."
 
@@ -8251,7 +8266,7 @@ msgid "Create owner account"
 msgstr "Create owner account"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:176
+#: src/shell/pages/MakeSongPage.tsx:179
 msgid "Create song"
 msgstr "Create song"
 
@@ -8306,7 +8321,6 @@ msgid "setting.music.crossfade_s.label"
 msgstr "Crossfade between songs (seconds)"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:76
 #: src/shell/pages/MusicSongDetails.tsx:187
 msgid "Current"
 msgstr "Current"
@@ -8706,7 +8720,8 @@ msgstr "Default sponsor behavior"
 #. js-lingui-explicit-id
 #: src/shell/statusApps.ts:9
 #: src/shell/statusApps.ts:64
-#: src/shell/statusSummary.ts:45
+#: src/shell/statusSummary.ts:48
+#: src/shell/statusSummary.ts:62
 msgid "Degraded"
 msgstr "Degraded"
 
@@ -8934,7 +8949,7 @@ msgid "Describe what you want changed. The original stays."
 msgstr "Describe what you want changed. The original stays."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:142
+#: src/shell/pages/MakeSongPage.tsx:145
 #: src/shell/pages/MusicComposer.tsx:194
 msgid "Describe your song"
 msgstr "Describe your song"
@@ -8979,6 +8994,8 @@ msgstr "Detailed pictures"
 #: src/shell/components/SearchTestResultBody.tsx:23
 #: src/shell/InstallStrip.tsx:122
 #: src/shell/pages/dashboard/TodaySection.tsx:197
+#: src/shell/pages/EnginesPage.tsx:132
+#: src/shell/pages/EnginesPage.tsx:185
 #: src/shell/pages/UpdatesPage.tsx:197
 msgid "Details"
 msgstr "Details"
@@ -9059,6 +9076,11 @@ msgstr "Dials"
 #: src/apps/settings/ReferenceLibrarySettings.tsx:37
 msgid "Dictionaries"
 msgstr "Dictionaries"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/EnginesPage.tsx:128
+msgid "Did not work"
+msgstr "Did not work"
 
 #. js-lingui-explicit-id
 #: src/lib/householdVoicesApi.ts:26
@@ -9689,19 +9711,13 @@ msgid "Engagement"
 msgstr "Engagement"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:67
 #: src/shell/pages/performance/TurnsByEngineBody.tsx:34
 msgid "Engine"
 msgstr "Engine"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:189
-msgid "Engine actions"
-msgstr "Engine actions"
-
-#. js-lingui-explicit-id
 #: src/shell/pages/status/statusTimelineEvents.ts:8
-#: src/shell/pages/StatusPage.tsx:77
+#: src/shell/pages/StatusPage.tsx:79
 msgid "Engine computer"
 msgstr "Engine computer"
 
@@ -9731,7 +9747,7 @@ msgid "setting.engines.stack.remote.ssh_port.label"
 msgstr "Engine computer secure connection port"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StatusPage.tsx:79
+#: src/shell/pages/StatusPage.tsx:81
 msgid "Engine computer: {state}"
 msgstr "Engine computer: {state}"
 
@@ -9741,7 +9757,7 @@ msgid "Engine default"
 msgstr "Engine default"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:234
+#: src/shell/pages/EnginesPage.tsx:205
 msgid "Engine roles"
 msgstr "Engine roles"
 
@@ -10023,7 +10039,7 @@ msgid "Every session is archived. Show archived sessions to see them."
 msgstr "Every session is archived. Show archived sessions to see them."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:102
+#: src/shell/pages/MakeSongPage.tsx:104
 msgid "Every song you make lands in your Library. Keep pins it so storage clean-up never removes it. Open Edit above to change the title, words or style; your earlier version stays."
 msgstr "Every song you make lands in your Library. Keep pins it so storage clean-up never removes it. Open Edit above to change the title, words or style; your earlier version stays."
 
@@ -10305,16 +10321,6 @@ msgstr "Fahrenheit"
 #: src/shell/pages/MicTestPage.tsx:11
 msgid "FAIL"
 msgstr "FAIL"
-
-#. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:140
-msgid "FAIL hop {id} — Fix: {fix}"
-msgstr "FAIL hop {id} — Fix: {fix}"
-
-#. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:140
-msgid "FAIL hop {id}: {detail} — Fix: {fix}"
-msgstr "FAIL hop {id}: {detail} — Fix: {fix}"
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:420
@@ -10884,11 +10890,6 @@ msgid "For children"
 msgstr "For children"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:221
-msgid "For developers: API addresses"
-msgstr "For developers: API addresses"
-
-#. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/KeyframeEditor.tsx:85
 msgid "For example, make the smile bigger"
 msgstr "For example, make the smile bigger"
@@ -11134,7 +11135,7 @@ msgid "Frontal"
 msgstr "Frontal"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:167
+#: src/shell/pages/MakeSongPage.tsx:170
 #: src/shell/pages/MusicLibrary.tsx:85
 msgid "Full"
 msgstr "Full"
@@ -11814,7 +11815,7 @@ msgid "Health and medicine"
 msgstr "Health and medicine"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StatusPage.tsx:89
+#: src/shell/pages/StatusPage.tsx:91
 msgid "Health checks"
 msgstr "Health checks"
 
@@ -11839,12 +11840,12 @@ msgid "Hedging"
 msgstr "Hedging"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StatusPage.tsx:107
+#: src/shell/pages/StatusPage.tsx:109
 msgid "Held back"
 msgstr "Held back"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StatusPage.tsx:108
+#: src/shell/pages/StatusPage.tsx:110
 msgid "Held back since the hub started: {count}"
 msgstr "Held back since the hub started: {count}"
 
@@ -12455,7 +12456,7 @@ msgid "Home could not start that recording. Check the script and try again."
 msgstr "Home could not start that recording. Check the script and try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:134
+#: src/shell/pages/MakeSongPage.tsx:137
 #: src/shell/pages/MusicComposer.tsx:152
 msgid "Home could not start the song. Check the request and try again."
 msgstr "Home could not start the song. Check the request and try again."
@@ -12679,6 +12680,11 @@ msgid "setting.ui.home_layout.does_child"
 msgstr "Home keeps the simple arrangement."
 
 #. js-lingui-explicit-id
+#: src/shell/pages/MusicEngineCard.tsx:57
+msgid "Home keeps trying."
+msgstr "Home keeps trying."
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1948
 msgid "setting.ui.home_layout.label"
 msgstr "Home layout"
@@ -12739,7 +12745,7 @@ msgid "Home only downloads what fits here."
 msgstr "Home only downloads what fits here."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:163
+#: src/shell/pages/MakeSongPage.tsx:166
 #: src/shell/pages/MusicComposer.tsx:221
 msgid "Home picks one if you leave this empty"
 msgstr "Home picks one if you leave this empty"
@@ -13542,7 +13548,7 @@ msgid "Import transcript file"
 msgstr "Import transcript file"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:161
+#: src/shell/pages/MakeSongPage.tsx:164
 msgid "In a band's sound (optional)"
 msgstr "In a band's sound (optional)"
 
@@ -13720,7 +13726,7 @@ msgstr "Inspired voice ({level})"
 #. js-lingui-explicit-id
 #: src/apps/settings/AiToolParts.tsx:54
 #: src/apps/settings/CodingSettings.tsx:101
-#: src/shell/pages/EnginesPage.tsx:199
+#: src/shell/pages/EnginesPage.tsx:176
 msgid "Install"
 msgstr "Install"
 
@@ -13779,7 +13785,7 @@ msgstr "Install without a backup."
 #: src/apps/settings/ReferenceLibrarySettings.tsx:261
 #: src/apps/setup/PlanStep.tsx:158
 #: src/apps/setup/SetupWizard.tsx:476
-#: src/shell/pages/EnginesPage.tsx:30
+#: src/shell/pages/EnginesPage.tsx:23
 msgid "Installed"
 msgstr "Installed"
 
@@ -13789,8 +13795,7 @@ msgid "Installed {version}, recorded {date}. Ready to install: {available}."
 msgstr "Installed {version}, recorded {date}. Ready to install: {available}."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:177
-#: src/shell/pages/EnginesPage.tsx:184
+#: src/shell/pages/EnginesPage.tsx:169
 msgid "Installed engines"
 msgstr "Installed engines"
 
@@ -13837,7 +13842,7 @@ msgid "Instant"
 msgstr "Instant"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:152
+#: src/shell/pages/MakeSongPage.tsx:155
 #: src/shell/pages/MusicComposer.tsx:217
 msgid "Instrumental"
 msgstr "Instrumental"
@@ -13980,7 +13985,7 @@ msgid "It takes {size}."
 msgstr "It takes {size}."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:177
+#: src/shell/pages/MakeSongPage.tsx:180
 msgid "It takes about a minute. It shows up in your list."
 msgstr "It takes about a minute. It shows up in your list."
 
@@ -14159,7 +14164,7 @@ msgid "Keep going"
 msgstr "Keep going"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:97
+#: src/shell/pages/MakeSongPage.tsx:99
 msgid "Keep in my Library"
 msgstr "Keep in my Library"
 
@@ -14408,7 +14413,7 @@ msgid "setting.companions.dock.does"
 msgstr "Keeps your companion one tap away on every page."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:97
+#: src/shell/pages/MakeSongPage.tsx:99
 msgid "Kept in your Library"
 msgstr "Kept in your Library"
 
@@ -14433,12 +14438,12 @@ msgid "Kept: {reason}"
 msgstr "Kept: {reason}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:93
+#: src/shell/pages/MakeSongPage.tsx:95
 msgid "Kept. This song stays in your Library until you delete it."
 msgstr "Kept. This song stays in your Library until you delete it."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:171
+#: src/shell/pages/MakeSongPage.tsx:174
 #: src/shell/pages/MusicComposer.tsx:248
 #: src/shell/pages/performance/LabelsBody.tsx:28
 msgid "Key"
@@ -14656,7 +14661,7 @@ msgid "Last heard from"
 msgstr "Last heard from"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StatusPage.tsx:83
+#: src/shell/pages/StatusPage.tsx:85
 msgid "Last probe:"
 msgstr "Last probe:"
 
@@ -14772,8 +14777,8 @@ msgstr "Lemon"
 
 #. js-lingui-explicit-id
 #: src/shell/library/LibraryViewer.tsx:140
-#: src/shell/pages/MakeSongPage.tsx:165
-#: src/shell/pages/MakeSongPage.tsx:166
+#: src/shell/pages/MakeSongPage.tsx:168
+#: src/shell/pages/MakeSongPage.tsx:169
 msgid "Length"
 msgstr "Length"
 
@@ -15484,7 +15489,7 @@ msgid "setting.news.full_text_prefetch.label"
 msgstr "Load News stories ahead of time"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:31
+#: src/shell/pages/EnginesPage.tsx:24
 msgid "Loaded"
 msgstr "Loaded"
 
@@ -15520,7 +15525,7 @@ msgid "Loading backups"
 msgstr "Loading backups"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:162
+#: src/shell/pages/MakeSongPage.tsx:165
 msgid "Loading bands"
 msgstr "Loading bands"
 
@@ -15561,7 +15566,7 @@ msgid "Loading devices"
 msgstr "Loading devices"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:154
+#: src/shell/pages/EnginesPage.tsx:146
 msgid "Loading engines"
 msgstr "Loading engines"
 
@@ -15609,10 +15614,7 @@ msgid "Loading library"
 msgstr "Loading library"
 
 #. js-lingui-explicit-id
-#: src/App.tsx:76
-#: src/App.tsx:161
-#: src/App.tsx:175
-#: src/App.tsx:201
+#: src/shell/ShellSkeleton.tsx:7
 msgid "Loading MaiPai Home"
 msgstr "Loading MaiPai Home"
 
@@ -15737,7 +15739,7 @@ msgid "Loading storage"
 msgstr "Loading storage"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:160
+#: src/shell/pages/MakeSongPage.tsx:163
 msgid "Loading styles"
 msgstr "Loading styles"
 
@@ -16162,7 +16164,7 @@ msgid "Lyrics"
 msgstr "Lyrics"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:156
+#: src/shell/pages/MakeSongPage.tsx:159
 msgid "Lyrics (optional)"
 msgstr "Lyrics (optional)"
 
@@ -16223,10 +16225,9 @@ msgstr "Maintain"
 #. js-lingui-explicit-id
 #: src/shell/pages/status/StatusBanner.tsx:22
 #: src/shell/pages/status/StatusComponents.tsx:69
-#: src/shell/pages/StatusPage.tsx:62
-#: src/shell/StatusIndicator.tsx:29
-#: src/shell/statusSummary.ts:18
-#: src/shell/statusSummary.ts:45
+#: src/shell/statusSummary.ts:21
+#: src/shell/statusSummary.ts:48
+#: src/shell/statusSummary.ts:70
 msgid "Maintenance"
 msgstr "Maintenance"
 
@@ -16337,7 +16338,7 @@ msgid "Make {role}"
 msgstr "Make {role}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:162
+#: src/shell/pages/MakeSongPage.tsx:165
 #: src/shell/pages/musicComposerMode.ts:169
 #: src/shell/pages/MusicStudioPages.tsx:90
 msgid "Make a band"
@@ -16380,13 +16381,13 @@ msgstr "Make a picture"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/dashboard/MakeShelf.tsx:13
-#: src/shell/pages/MakeSongPage.tsx:90
-#: src/shell/pages/MakeSongPage.tsx:188
+#: src/shell/pages/MakeSongPage.tsx:92
+#: src/shell/pages/MakeSongPage.tsx:191
 msgid "Make a song"
 msgstr "Make a song"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:160
+#: src/shell/pages/MakeSongPage.tsx:163
 #: src/shell/pages/MusicStudioPages.tsx:90
 msgid "Make a song style"
 msgstr "Make a song style"
@@ -16457,7 +16458,7 @@ msgstr "Make an Inspired voice"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/AnimateStep.tsx:124
-#: src/shell/pages/MakeSongPage.tsx:100
+#: src/shell/pages/MakeSongPage.tsx:102
 msgid "Make another"
 msgstr "Make another"
 
@@ -16574,7 +16575,7 @@ msgid "Make voiceover"
 msgstr "Make voiceover"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:161
+#: src/shell/pages/MakeSongPage.tsx:164
 msgid "Makes the song sound like one of the bands you made."
 msgstr "Makes the song sound like one of the bands you made."
 
@@ -17318,7 +17319,7 @@ msgstr "Mixes the new voice with a voice already made at home."
 
 #. js-lingui-explicit-id
 #: src/shell/library/LibraryViewer.tsx:160
-#: src/shell/pages/EnginesPage.tsx:46
+#: src/shell/pages/EnginesPage.tsx:39
 msgid "Model"
 msgstr "Model"
 
@@ -17396,7 +17397,6 @@ msgstr "More about {title}"
 
 #. js-lingui-explicit-id
 #: src/shell/components/DataTableRowActions.tsx:26
-#: src/shell/pages/EnginesPage.tsx:203
 msgid "More actions"
 msgstr "More actions"
 
@@ -17891,7 +17891,7 @@ msgid "Needs refreshing"
 msgstr "Needs refreshing"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:76
+#: src/shell/pages/EnginesPage.tsx:61
 msgid "Needs restart"
 msgstr "Needs restart"
 
@@ -18121,7 +18121,7 @@ msgid "new version ready"
 msgstr "new version ready"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:76
+#: src/shell/pages/EnginesPage.tsx:66
 msgid "Newer release {newest} found"
 msgstr "Newer release {newest} found"
 
@@ -18366,7 +18366,7 @@ msgid "No backups yet."
 msgstr "No backups yet."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:162
+#: src/shell/pages/MakeSongPage.tsx:165
 msgid "No bands yet."
 msgstr "No bands yet."
 
@@ -18471,6 +18471,11 @@ msgstr "No devices paired to your profile yet."
 #: src/lib/settingCopy.generated.ts:1639
 msgid "setting.search.safe_search.option.off"
 msgstr "No engine filtering, only where your level is X."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/EnginesPage.tsx:172
+msgid "No engines are installed yet."
+msgstr "No engines are installed yet."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/status/StatusBoard.tsx:132
@@ -18682,7 +18687,7 @@ msgid "No settings yet."
 msgstr "No settings yet."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:152
+#: src/shell/pages/MakeSongPage.tsx:155
 msgid "No singing, just the music."
 msgstr "No singing, just the music."
 
@@ -18718,7 +18723,7 @@ msgid "no Stack configured"
 msgstr "no Stack configured"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:165
+#: src/shell/pages/EnginesPage.tsx:157
 #: src/shell/pages/performance/EnginesHealthBody.tsx:44
 msgid "No Stack configured"
 msgstr "No Stack configured"
@@ -18729,12 +18734,12 @@ msgid "No stage was timed for this reply."
 msgstr "No stage was timed for this reply."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:160
+#: src/shell/pages/MakeSongPage.tsx:163
 msgid "No styles yet."
 msgstr "No styles yet."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StatusPage.tsx:83
+#: src/shell/pages/StatusPage.tsx:85
 msgid "No successful probe yet"
 msgstr "No successful probe yet"
 
@@ -18942,7 +18947,7 @@ msgid "Not checked yet"
 msgstr "Not checked yet"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StatusPage.tsx:82
+#: src/shell/pages/StatusPage.tsx:84
 msgid "Not connected yet"
 msgstr "Not connected yet"
 
@@ -18960,7 +18965,8 @@ msgstr "Not in feed"
 #: src/apps/settings/AiToolParts.tsx:21
 #: src/apps/settings/ReferenceLibrarySettings.tsx:261
 #: src/apps/setup/SetupWizard.tsx:476
-#: src/shell/pages/EnginesPage.tsx:29
+#: src/shell/pages/EnginesPage.tsx:22
+#: src/shell/pages/EnginesPage.tsx:61
 msgid "Not installed"
 msgstr "Not installed"
 
@@ -19006,7 +19012,7 @@ msgid "Not recorded. Ready to install: {available}. Install the update from here
 msgstr "Not recorded. Ready to install: {available}. Install the update from here to keep track."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StatusPage.tsx:84
+#: src/shell/pages/StatusPage.tsx:86
 msgid "Not reported"
 msgstr "Not reported"
 
@@ -19620,7 +19626,7 @@ msgstr "Offer acceptance phrases"
 #: src/apps/settings/HouseholdRobotsSection.tsx:172
 #: src/apps/settings/HouseholdRobotsSection.tsx:188
 #: src/apps/settings/robotLink.ts:18
-#: src/shell/pages/EnginesPage.tsx:33
+#: src/shell/pages/EnginesPage.tsx:26
 #: src/shell/pages/FamilyPage.tsx:77
 msgid "Offline"
 msgstr "Offline"
@@ -20011,7 +20017,7 @@ msgid "Only an owner or admin can enroll {display_name} for face recognition."
 msgstr "Only an owner or admin can enroll {display_name} for face recognition."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:127
+#: src/shell/pages/EnginesPage.tsx:115
 msgid "Only an owner or admin can manage engines."
 msgstr "Only an owner or admin can manage engines."
 
@@ -20175,7 +20181,7 @@ msgid "failure.voice.microphone_insecure.adultNoRepairs"
 msgstr "Open Home at http://localhost:3000 or an https address to use the microphone."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:99
+#: src/shell/pages/MakeSongPage.tsx:101
 #: src/shell/pages/MusicVoiceCreate.tsx:98
 #: src/shell/pages/MusicVoiceCreate.tsx:104
 msgid "Open in Library"
@@ -20189,7 +20195,7 @@ msgstr "Open in Stack admin"
 #. js-lingui-explicit-id
 #: src/shell/music/MusicPlayerBar.tsx:97
 #: src/shell/music/MusicPlayerBar.tsx:97
-#: src/shell/pages/MakeSongPage.tsx:98
+#: src/shell/pages/MakeSongPage.tsx:100
 #: src/shell/pages/MusicLibrary.tsx:105
 #: src/shell/pages/MusicSongDetails.tsx:158
 msgid "Open in Studio"
@@ -20328,7 +20334,7 @@ msgid "Opening your saved articles…"
 msgstr "Opening your saved articles…"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:83
+#: src/shell/pages/MakeSongPage.tsx:85
 msgid "Opening your song"
 msgstr "Opening your song"
 
@@ -20582,7 +20588,7 @@ msgstr "part"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/status/statusBoardFormat.ts:9
-#: src/shell/pages/StatusPage.tsx:115
+#: src/shell/pages/StatusPage.tsx:117
 msgid "Parts"
 msgstr "Parts"
 
@@ -20596,16 +20602,6 @@ msgstr "Parts affected"
 #: src/shell/pages/MicTestPage.tsx:11
 msgid "PASS"
 msgstr "PASS"
-
-#. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:139
-msgid "PASS hop {id}"
-msgstr "PASS hop {id}"
-
-#. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:139
-msgid "PASS hop {id}: {detail}"
-msgstr "PASS hop {id}: {detail}"
 
 #. js-lingui-explicit-id
 #: src/apps/people/NewPersonForm.tsx:149
@@ -20635,7 +20631,7 @@ msgid "Paste the new value"
 msgstr "Paste the new value"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StatusPage.tsx:82
+#: src/shell/pages/StatusPage.tsx:84
 msgid "Path:"
 msgstr "Path:"
 
@@ -20986,6 +20982,11 @@ msgstr "Phone"
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:268
 msgid "Photo"
 msgstr "Photo"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MusicEngineCard.tsx:61
+msgid "Pick a model set. Downloads resume if interrupted."
+msgstr "Pick a model set. Downloads resume if interrupted."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceBrowserSection.tsx:91
@@ -22006,7 +22007,7 @@ msgid "Queues"
 msgstr "Queues"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:167
+#: src/shell/pages/MakeSongPage.tsx:170
 msgid "Quick"
 msgstr "Quick"
 
@@ -22252,7 +22253,7 @@ msgstr "Ready"
 #: src/apps/setup/SetupWizard.tsx:476
 #: src/shell/pages/companionFlow/AnimateStep.tsx:31
 #: src/shell/pages/CompanionsPage.tsx:247
-#: src/shell/pages/EnginesPage.tsx:32
+#: src/shell/pages/EnginesPage.tsx:25
 #: src/shell/skip/SkipPrepStatus.tsx:17
 msgid "Ready"
 msgstr "Ready"
@@ -22304,7 +22305,7 @@ msgid "Recent engine issues"
 msgstr "Recent engine issues"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StatusPage.tsx:121
+#: src/shell/pages/StatusPage.tsx:123
 msgid "Recent problems"
 msgstr "Recent problems"
 
@@ -22561,7 +22562,7 @@ msgstr "Remove {display_name} from your household?"
 #: src/apps/settings/CloseAppsSettings.tsx:65
 #: src/apps/settings/DevicesSection.tsx:148
 #: src/apps/settings/PersonMore.tsx:110
-#: src/shell/pages/MakeSongPage.tsx:147
+#: src/shell/pages/MakeSongPage.tsx:150
 #: src/shell/pages/MusicComposer.tsx:202
 msgid "Remove {name}"
 msgstr "Remove {name}"
@@ -22976,11 +22977,17 @@ msgstr "Resources"
 
 #. js-lingui-explicit-id
 #: src/apps/setup/preview/SetupPreviewBar.tsx:43
-#: src/shell/pages/EnginesPage.tsx:197
+#: src/shell/pages/EnginesPage.tsx:177
+#: src/shell/pages/EnginesPage.tsx:192
 #: src/shell/pages/status/StatusComponents.tsx:136
 #: src/shell/pages/status/StatusComponents.tsx:161
 msgid "Restart"
 msgstr "Restart"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/EnginesPage.tsx:192
+msgid "Restart {name}"
+msgstr "Restart {name}"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotBody.tsx:232
@@ -23522,7 +23529,7 @@ msgstr "Rock"
 #: src/apps/people/NewPersonForm.tsx:108
 #: src/apps/people/NewPersonForm.tsx:109
 #: src/apps/settings/PersonAccessEditor.tsx:59
-#: src/shell/pages/EnginesPage.tsx:44
+#: src/shell/pages/EnginesPage.tsx:37
 #: src/shell/pages/StoragePage.tsx:191
 msgid "Role"
 msgstr "Role"
@@ -23544,7 +23551,7 @@ msgid "Role: {role}"
 msgstr "Role: {role}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:228
+#: src/shell/pages/EnginesPage.tsx:199
 msgid "Roles"
 msgstr "Roles"
 
@@ -23615,7 +23622,7 @@ msgid "Run a command?"
 msgstr "Run a command?"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StatusPage.tsx:99
+#: src/shell/pages/StatusPage.tsx:101
 msgid "Run checks now"
 msgstr "Run checks now"
 
@@ -23652,6 +23659,7 @@ msgstr "Rung:"
 #: src/apps/settings/CodingSettings.tsx:101
 #: src/apps/setup/SetupWizard.tsx:479
 #: src/shell/pages/CompanionsPage.tsx:338
+#: src/shell/pages/EnginesPage.tsx:60
 #: src/shell/pages/status/StatusComponents.tsx:40
 #: src/shell/pages/status/StatusComponents.tsx:50
 #: src/shell/pages/status/StatusComponents.tsx:120
@@ -23991,7 +23999,7 @@ msgid "setting.robot.repeat.enabled.label"
 msgstr "Say that again and what I missed"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:177
+#: src/shell/pages/MakeSongPage.tsx:180
 #: src/shell/pages/musicCreateForm.ts:107
 msgid "Say what the song is about to start."
 msgstr "Say what the song is about to start."
@@ -24117,7 +24125,7 @@ msgid "Scheduled"
 msgstr "Scheduled"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StatusPage.tsx:123
+#: src/shell/pages/StatusPage.tsx:125
 msgid "Scheduled maintenance"
 msgstr "Scheduled maintenance"
 
@@ -24193,7 +24201,7 @@ msgstr "search"
 #: src/shell/library/TranscriptPanel.tsx:553
 #: src/shell/pages/ReferencePage.tsx:48
 #: src/shell/routeHeader.ts:24
-#: src/shell/statusSummary.ts:14
+#: src/shell/statusSummary.ts:17
 #: src/shell/usePersonLocale.test.tsx:43
 msgid "Search"
 msgstr "Search"
@@ -24830,7 +24838,7 @@ msgid "Set up coding"
 msgstr "Set up coding"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:166
+#: src/shell/pages/EnginesPage.tsx:158
 msgid "Set up MaiPai Stack in Settings to run your own engines and see their roles, versions and health here."
 msgstr "Set up MaiPai Stack in Settings to run your own engines and see their roles, versions and health here."
 
@@ -24838,6 +24846,11 @@ msgstr "Set up MaiPai Stack in Settings to run your own engines and see their ro
 #: src/shell/pages/performance/EnginesHealthBody.tsx:45
 msgid "Set up MaiPai Stack to run your own engines and see their health history here."
 msgstr "Set up MaiPai Stack to run your own engines and see their health history here."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MusicEngineCard.tsx:61
+msgid "Set up music"
+msgstr "Set up music"
 
 #. js-lingui-explicit-id
 #: src/apps/setup/SetupWizard.tsx:499
@@ -25918,7 +25931,7 @@ msgid "Slow"
 msgstr "Slow"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:149
+#: src/shell/pages/MakeSongPage.tsx:152
 msgid "slow ballad, ethereal synths"
 msgstr "slow ballad, ethereal synths"
 
@@ -26108,6 +26121,11 @@ msgid "Some parts are starting up"
 msgstr "Some parts are starting up"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/StatusPage.tsx:71
+msgid "Some parts need attention"
+msgstr "Some parts need attention"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/AutoLocksSection.tsx:66
 msgid "Some pictures were locked by Home on its own, not by you. Clearing them makes them visible again. Pictures you locked yourself, and adult-style pictures, are never changed."
 msgstr "Some pictures were locked by Home on its own, not by you. Clearing them makes them visible again. Pictures you locked yourself, and adult-style pictures, are never changed."
@@ -26160,7 +26178,7 @@ msgstr "Something is being made."
 
 #. js-lingui-explicit-id
 #: src/shell/statusApps.ts:64
-#: src/shell/statusSummary.ts:45
+#: src/shell/statusSummary.ts:48
 msgid "Something is down"
 msgstr "Something is down"
 
@@ -26234,7 +26252,7 @@ msgid "Song naming"
 msgstr "Song naming"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:159
+#: src/shell/pages/MakeSongPage.tsx:162
 msgid "Song style (optional)"
 msgstr "Song style (optional)"
 
@@ -26264,7 +26282,7 @@ msgid "setting.resources.strict.music.label"
 msgstr "Songs always go first"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:28
+#: src/shell/pages/MakeSongPage.tsx:30
 msgid "Songs cannot be made on this computer yet, because no music model is installed. An admin can add one in Settings, under Pictures, videos and music. Then come back here."
 msgstr "Songs cannot be made on this computer yet, because no music model is installed. An admin can add one in Settings, under Pictures, videos and music. Then come back here."
 
@@ -26569,7 +26587,7 @@ msgid "Stack configured, no reading yet"
 msgstr "Stack configured, no reading yet"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StatusPage.tsx:84
+#: src/shell/pages/StatusPage.tsx:86
 msgid "Stack contract:"
 msgstr "Stack contract:"
 
@@ -26689,7 +26707,7 @@ msgstr "Star an app to keep it here."
 #. js-lingui-explicit-id
 #: src/apps/clock/StopwatchTab.tsx:68
 #: src/apps/clock/TimersTab.tsx:124
-#: src/shell/pages/EnginesPage.tsx:196
+#: src/shell/pages/EnginesPage.tsx:175
 #: src/shell/pages/status/StatusComponents.tsx:136
 msgid "Start"
 msgstr "Start"
@@ -26719,7 +26737,7 @@ msgstr "Start now"
 #: src/apps/settings/AddRobotSection.tsx:247
 #: src/apps/settings/AddRobotSection.tsx:254
 #: src/apps/settings/StackChanInstallDialog.tsx:145
-#: src/shell/pages/MakeSongPage.tsx:103
+#: src/shell/pages/MakeSongPage.tsx:105
 msgid "Start over"
 msgstr "Start over"
 
@@ -26828,6 +26846,11 @@ msgid "Starting speech…"
 msgstr "Starting speech…"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/MusicEngineCard.tsx:53
+msgid "Starting the music engine"
+msgstr "Starting the music engine"
+
+#. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:110
 msgid "Starting the sandbox"
 msgstr "Starting the sandbox"
@@ -26853,7 +26876,7 @@ msgid "Starting your AI…"
 msgstr "Starting your AI…"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:176
+#: src/shell/pages/MakeSongPage.tsx:179
 msgid "Starting your song"
 msgstr "Starting your song"
 
@@ -26875,8 +26898,7 @@ msgstr "Starts at (seconds)"
 #. js-lingui-explicit-id
 #: src/apps/settings/CodingSettings.tsx:160
 #: src/shell/pageHeaderTitle.tsx:100
-#: src/shell/pages/EnginesPage.tsx:45
-#: src/shell/pages/EnginesPage.tsx:69
+#: src/shell/pages/EnginesPage.tsx:38
 #: src/shell/pages/performance/EnginesHealthBody.tsx:37
 #: src/shell/pages/RepairsPage.tsx:67
 #: src/shell/pages/StatusPage.tsx:37
@@ -26905,6 +26927,31 @@ msgstr "Stems"
 #: src/apps/settings/performanceModel.ts:9
 msgid "Stems and tools"
 msgstr "Stems and tools"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/EnginesPage.tsx:128
+msgid "Step {n}"
+msgstr "Step {n}"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/EnginesPage.tsx:129
+msgid "Step {n} did not work: {detail}. To fix it: {fix}."
+msgstr "Step {n} did not work: {detail}. To fix it: {fix}."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/EnginesPage.tsx:130
+msgid "Step {n} did not work. To fix it: {fix}."
+msgstr "Step {n} did not work. To fix it: {fix}."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/EnginesPage.tsx:133
+msgid "Step {n} is check {id}"
+msgstr "Step {n} is check {id}"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/EnginesPage.tsx:127
+msgid "Step {n} worked."
+msgstr "Step {n} worked."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CompanionFlowDialog.tsx:65
@@ -26960,12 +27007,17 @@ msgstr "Stone"
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:144
 #: src/shell/pages/companionFlow/PackSection.tsx:80
 #: src/shell/pages/CompanionsPage.tsx:407
-#: src/shell/pages/EnginesPage.tsx:196
+#: src/shell/pages/EnginesPage.tsx:191
 #: src/shell/pages/musicSongStatus.tsx:36
 #: src/shell/pages/status/StatusComponents.tsx:136
 #: src/shell/pages/UiShowcasePage.tsx:96
 msgid "Stop"
 msgstr "Stop"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/EnginesPage.tsx:191
+msgid "Stop {name}"
+msgstr "Stop {name}"
 
 #. js-lingui-explicit-id
 #: src/shell/media/SleepMenu.tsx:10
@@ -27016,6 +27068,7 @@ msgstr "Stop this robot's installation."
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:315
 #: src/shell/pages/CompanionsPage.tsx:330
+#: src/shell/pages/EnginesPage.tsx:60
 #: src/shell/pages/musicSongStatus.tsx:13
 #: src/shell/pages/musicSongStatus.tsx:30
 #: src/shell/pages/SoundExtras.tsx:43
@@ -27238,8 +27291,8 @@ msgstr "Style and tags"
 
 #. js-lingui-explicit-id
 #: src/shell/library/LibraryViewer.tsx:165
-#: src/shell/pages/MakeSongPage.tsx:145
-#: src/shell/pages/MakeSongPage.tsx:146
+#: src/shell/pages/MakeSongPage.tsx:148
+#: src/shell/pages/MakeSongPage.tsx:149
 #: src/shell/pages/MusicComposer.tsx:223
 #: src/shell/pages/MusicComposer.tsx:224
 #: src/shell/pages/MusicStudioPages.tsx:145
@@ -27253,7 +27306,7 @@ msgid "area.Styles"
 msgstr "Styles"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:160
+#: src/shell/pages/MakeSongPage.tsx:163
 msgid "Styles could not be loaded. Open this page again."
 msgstr "Styles could not be loaded. Open this page again."
 
@@ -27632,7 +27685,7 @@ msgid "setting.notifications.file.shared_with_household.telegram.label"
 msgstr "Telegram me when someone shares a file with the household"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:189
+#: src/shell/pages/MakeSongPage.tsx:192
 msgid "Tell Home what you want to hear. Add your own words, a saved style or a band's sound if you like."
 msgstr "Tell Home what you want to hear. Add your own words, a saved style or a band's sound if you like."
 
@@ -27652,7 +27705,7 @@ msgid "setting.weather.unit.label"
 msgstr "Temperature unit"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:170
+#: src/shell/pages/MakeSongPage.tsx:173
 #: src/shell/pages/MusicComposer.tsx:255
 msgid "Tempo (BPM)"
 msgstr "Tempo (BPM)"
@@ -27901,7 +27954,8 @@ msgstr "That did not send. Try again."
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:194
 #: src/shell/pages/companionFlow/KeyframeEditor.tsx:95
 #: src/shell/pages/companionFlow/PackSection.tsx:70
-#: src/shell/pages/EnginesPage.tsx:123
+#: src/shell/pages/EnginesPage.tsx:111
+#: src/shell/pages/EnginesPage.tsx:137
 #: src/shell/pages/FamilyPage.tsx:49
 #: src/shell/pages/FamilyPage.tsx:50
 #: src/shell/pages/FilesPage.tsx:417
@@ -27925,7 +27979,7 @@ msgstr "That did not send. Try again."
 #: src/shell/pages/status/StatusBoard.tsx:114
 #: src/shell/pages/status/StatusBoard.tsx:133
 #: src/shell/pages/status/StatusComponents.tsx:125
-#: src/shell/pages/StatusPage.tsx:98
+#: src/shell/pages/StatusPage.tsx:100
 #: src/shell/pages/StoragePage.tsx:199
 #: src/shell/pages/StoragePage.tsx:217
 #: src/shell/pages/UpdatesPage.tsx:256
@@ -27944,7 +27998,7 @@ msgstr "That didn't work"
 #. js-lingui-explicit-id
 #: src/apps/settings/AiFeatureModes.tsx:56
 #: src/apps/settings/AiToolParts.tsx:69
-#: src/shell/pages/EnginesPage.tsx:107
+#: src/shell/pages/EnginesPage.tsx:95
 #: src/shell/pages/UpdatesPage.tsx:107
 msgid "That didn't work. Try again."
 msgstr "That didn't work. Try again."
@@ -28156,7 +28210,7 @@ msgid "That song could not be deleted. Try again."
 msgstr "That song could not be deleted. Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:90
+#: src/shell/pages/MakeSongPage.tsx:92
 #: src/shell/pages/MusicSongDetails.tsx:96
 #: src/shell/pages/MusicStudioView.tsx:105
 msgid "That song is not here any more. It may have been removed from your Library."
@@ -28624,7 +28678,7 @@ msgid "setting.host.guard.mode.option.dry"
 msgstr "The guard watches and records failures but never restarts the Mac."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StatusPage.tsx:98
+#: src/shell/pages/StatusPage.tsx:100
 msgid "The health checks could not be run. Try again."
 msgstr "The health checks could not be run. Try again."
 
@@ -28889,6 +28943,11 @@ msgid "The model for each level is chosen above. Here you choose which people ma
 msgstr "The model for each level is chosen above. Here you choose which people may use Boost and Max."
 
 #. js-lingui-explicit-id
+#: src/shell/pages/MusicEngineCard.tsx:54
+msgid "The model is on disk and loading. This takes a few seconds."
+msgstr "The model is on disk and loading. This takes a few seconds."
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:243
 msgid "setting.content.ceiling.help"
 msgstr "The most grown-up things this person can see anywhere in Home. The household's role default applies until an admin changes it."
@@ -28927,6 +28986,11 @@ msgstr "The most space, in gigabytes, that this person's automatic podcast downl
 #: src/shell/library/AddMusicDialog.tsx:32
 msgid "The music could not be added. Try again in a minute."
 msgstr "The music could not be added. Try again in a minute."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MusicEngineCard.tsx:57
+msgid "The music engine is not answering"
+msgstr "The music engine is not answering"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1712
@@ -29196,12 +29260,12 @@ msgid "The song could not be added to that video. Try again in a minute."
 msgstr "The song could not be added to that video. Try again in a minute."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:93
+#: src/shell/pages/MakeSongPage.tsx:95
 msgid "The song could not be kept. Try again."
 msgstr "The song could not be kept. Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:88
+#: src/shell/pages/MakeSongPage.tsx:90
 msgid "The song could not be stopped. Try again."
 msgstr "The song could not be stopped. Try again."
 
@@ -29695,6 +29759,11 @@ msgid "This is my own home network"
 msgstr "This is my own home network"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/MusicEngineCard.tsx:54
+msgid "This is taking longer than usual. Home keeps trying."
+msgstr "This is taking longer than usual. Home keeps trying."
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicStudioView.tsx:134
 msgid "This is the first version. There is nothing to undo."
 msgstr "This is the first version. There is nothing to undo."
@@ -29986,12 +30055,12 @@ msgid "Those motors"
 msgstr "Those motors"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StatusPage.tsx:82
+#: src/shell/pages/StatusPage.tsx:84
 msgid "Through your home network"
 msgstr "Through your home network"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StatusPage.tsx:82
+#: src/shell/pages/StatusPage.tsx:84
 msgid "Through your Tailscale network"
 msgstr "Through your Tailscale network"
 
@@ -30088,7 +30157,7 @@ msgid "Title"
 msgstr "Title"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:163
+#: src/shell/pages/MakeSongPage.tsx:166
 msgid "Title (optional)"
 msgstr "Title (optional)"
 
@@ -30254,7 +30323,7 @@ msgid "Total: {gb} GB"
 msgstr "Total: {gb} GB"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StatusPage.tsx:111
+#: src/shell/pages/StatusPage.tsx:113
 msgid "Tour targets not found"
 msgstr "Tour targets not found"
 
@@ -30420,6 +30489,7 @@ msgstr "Trigger phrase, e.g. \"movie night\""
 #: src/shell/pages/companionFlow/AnimateStep.tsx:133
 #: src/shell/pages/companionFlow/PackSection.tsx:106
 #: src/shell/pages/dashboard/ArrangeHome.tsx:94
+#: src/shell/pages/EnginesPage.tsx:137
 #: src/shell/pages/FamilyPage.tsx:49
 #: src/shell/pages/FamilyPage.tsx:50
 #: src/shell/pages/FilesPage.tsx:321
@@ -30455,6 +30525,11 @@ msgstr "Try again. If it keeps happening, open Repairs."
 #: ../backend/src/lib/failureCopy.ts:419
 msgid "failure.tool.found_nothing.next_step"
 msgstr "Try asking a different way."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MusicEngineCard.tsx:58
+msgid "Try now"
+msgstr "Try now"
 
 #. js-lingui-explicit-id
 #: src/apps/people/FaceEnrollmentPage.tsx:783
@@ -30746,7 +30821,7 @@ msgid "Type a PIN or password for this person so they can sign in."
 msgstr "Type a PIN or password for this person so they can sign in."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:145
+#: src/shell/pages/MakeSongPage.tsx:148
 msgid "Type a style and press Enter. Words only, never lyrics."
 msgstr "Type a style and press Enter. Words only, never lyrics."
 
@@ -30987,7 +31062,7 @@ msgid "Untitled"
 msgstr "Untitled"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:123
+#: src/shell/pages/MakeSongPage.tsx:125
 #: src/shell/pages/musicComposerMode.ts:165
 msgid "Untitled band"
 msgstr "Untitled band"
@@ -31009,7 +31084,7 @@ msgid "Untitled song"
 msgstr "Untitled song"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:122
+#: src/shell/pages/MakeSongPage.tsx:124
 #: src/shell/pages/musicComposerMode.ts:163
 msgid "Untitled style"
 msgstr "Untitled style"
@@ -31032,7 +31107,7 @@ msgid "Up one level"
 msgstr "Up one level"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:165
+#: src/shell/pages/MakeSongPage.tsx:168
 #: src/shell/pages/MusicComposer.tsx:237
 msgid "Up to {minutes, plural, one {# minute} other {# minutes}} on this computer."
 msgstr "Up to {minutes, plural, one {# minute} other {# minutes}} on this computer."
@@ -31057,7 +31132,6 @@ msgstr "Update all ({count})"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:198
-#: src/shell/pages/EnginesPage.tsx:76
 #: src/shell/Routes.tsx:617
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
@@ -31515,9 +31589,9 @@ msgid "setting.tts.voice_id.option_label.vera"
 msgstr "Vera"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/EnginesPage.tsx:68
-msgid "Version"
-msgstr "Version"
+#: src/shell/pages/EnginesPage.tsx:67
+msgid "Version {tag}"
+msgstr "Version {tag}"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:179
@@ -32953,7 +33027,7 @@ msgid "Write the words to speak."
 msgstr "Write the words to speak."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:156
+#: src/shell/pages/MakeSongPage.tsx:159
 msgid "Write your own words with [Verse] and [Chorus] tags, or leave this empty and Home writes the words."
 msgstr "Write your own words with [Verse] and [Chorus] tags, or leave this empty and Home writes the words."
 
@@ -33703,7 +33777,7 @@ msgid "Your song is ready."
 msgstr "Your song is ready."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MakeSongPage.tsx:189
+#: src/shell/pages/MakeSongPage.tsx:192
 msgid "Your song. Press play, or open Edit to change it."
 msgstr "Your song. Press play, or open Edit to change it."
 
