@@ -964,7 +964,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/radioHls.ts` | openHlsResource, decodeHlsResource |
 | `backend/src/lib/media/radioIcy.ts` | usableMetaint, parseStreamTitle, IcyDemuxer |
 | `backend/src/lib/media/radioName.ts` | STATION_NAME_MAX, cleanStationName |
-| `backend/src/lib/media/radioRecordings.ts` | startRadioRecording, isRadioRecording, stopRadioRecording, radioRecordingRows, radioRecordingItem, __resetRadioRecordingsForTests |
+| `backend/src/lib/media/radioRecordings.ts` | MAX_UNTIL_STOPPED_MIN, startRadioRecording, watchRadioRecording, resumeRadioRecordings, isRadioRecording, stopRadioRecording |
 | `backend/src/lib/media/radioStream.ts` | MAX_REDIRECTS, CONNECT_TIMEOUT_MS, publicRecordingAddress, MAX_STREAMS_PER_HOME, unplayable, __resetRadioStreamsForTests |
 | `backend/src/lib/media/savedTemplateActions.ts` | SAVED_NOT_FOUND_LINE, SAVED_CHILD_SHARE_LINE, SAVED_LOCKED_SHARE_LINE, saveTemplate, renameSavedTemplate, deleteSavedTemplate |
 | `backend/src/lib/media/savedTemplates.ts` | recordOf, visibleRows, listSavedTemplates, getSavedTemplate, savedTemplateSettings |
