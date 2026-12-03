@@ -7283,7 +7283,7 @@ msgstr ""
 #: src/shell/activityRows.tsx:17
 #: src/shell/InstallDock.tsx:262
 #: src/shell/pages/ActivityPage.tsx:79
-#: src/shell/pages/musicSongStatus.tsx:30
+#: src/shell/pages/musicSongStatus.tsx:37
 msgid "Could not finish"
 msgstr ""
 
@@ -16684,7 +16684,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/activityRows.tsx:14
 #: src/shell/InstallDock.tsx:285
-#: src/shell/pages/musicSongStatus.tsx:30
+#: src/shell/pages/musicSongStatus.tsx:37
 msgid "Making now"
 msgstr ""
 
@@ -16757,7 +16757,7 @@ msgid "Making your remix. It appears on this song when it is done."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/musicSongStatus.tsx:31
+#: src/shell/pages/musicSongStatus.tsx:38
 #: src/shell/pages/MusicWorkspacePage.tsx:52
 msgid "Making your song"
 msgstr ""
@@ -20200,7 +20200,7 @@ msgstr ""
 #: src/shell/library/useSaveAsCharacter.tsx:63
 #: src/shell/pages/dashboard/HomeHero.tsx:22
 #: src/shell/pages/FilesPage.tsx:358
-#: src/shell/pages/musicSongStatus.tsx:37
+#: src/shell/pages/musicSongStatus.tsx:44
 #: src/shell/pages/performance/EnginesHealthBody.tsx:30
 msgid "Open"
 msgstr ""
@@ -27081,12 +27081,17 @@ msgid "Step {value} of {length}: {STEPS}"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/musicSongStatus.tsx:45
+msgid "Steps to make this song"
+msgstr "Steps to make this song"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1483
 msgid "setting.robot.idle.level.option_label.still"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/musicSongStatus.tsx:11
+#: src/shell/pages/musicSongStatus.tsx:12
 msgid "Still being made."
 msgstr ""
 
@@ -27120,7 +27125,7 @@ msgstr ""
 #: src/shell/pages/companionFlow/PackSection.tsx:80
 #: src/shell/pages/CompanionsPage.tsx:407
 #: src/shell/pages/EnginesPage.tsx:191
-#: src/shell/pages/musicSongStatus.tsx:36
+#: src/shell/pages/musicSongStatus.tsx:43
 #: src/shell/pages/status/StatusComponents.tsx:136
 #: src/shell/pages/UiShowcasePage.tsx:96
 msgid "Stop"
@@ -27181,8 +27186,8 @@ msgstr ""
 #: src/shell/pages/CompanionsPage.tsx:315
 #: src/shell/pages/CompanionsPage.tsx:330
 #: src/shell/pages/EnginesPage.tsx:60
-#: src/shell/pages/musicSongStatus.tsx:13
-#: src/shell/pages/musicSongStatus.tsx:30
+#: src/shell/pages/musicSongStatus.tsx:14
+#: src/shell/pages/musicSongStatus.tsx:37
 #: src/shell/pages/SoundExtras.tsx:43
 #: src/shell/pages/status/StatusComponents.tsx:45
 #: src/shell/pages/status/StatusComponents.tsx:120
@@ -27200,7 +27205,7 @@ msgid "Stopped because you said no. Send a message to carry on another way."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/musicSongStatus.tsx:26
+#: src/shell/pages/musicSongStatus.tsx:32
 msgid "Stopped. Try again to make it."
 msgstr ""
 
@@ -30096,7 +30101,7 @@ msgid "This song could not be made, so there is nothing to open."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/musicSongStatus.tsx:12
+#: src/shell/pages/musicSongStatus.tsx:13
 msgid "This song could not be made. Open it to try again."
 msgstr ""
 
@@ -30626,7 +30631,7 @@ msgstr ""
 #: src/shell/pages/FamilyPage.tsx:50
 #: src/shell/pages/FilesPage.tsx:321
 #: src/shell/pages/MusicLibrary.tsx:194
-#: src/shell/pages/musicSongStatus.tsx:37
+#: src/shell/pages/musicSongStatus.tsx:44
 #: src/shell/pages/settings/WebSearchSettings.tsx:103
 #: src/shell/skip/AdDetailsSheet.tsx:96
 #: src/shell/skip/SkipPrepStatus.tsx:33
@@ -32121,7 +32126,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/activityRows.tsx:13
-#: src/shell/pages/musicSongStatus.tsx:30
+#: src/shell/pages/musicSongStatus.tsx:37
 #: src/shell/pages/status/StatusComponents.tsx:159
 msgid "Waiting"
 msgstr ""
