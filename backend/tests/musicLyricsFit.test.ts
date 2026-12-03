@@ -9,6 +9,7 @@ import { installFakeMusicStack, musicState, waitForMusic } from "./musicFixture"
 import { runGenerateMusic, runEditMusic } from "@/lib/music/tool";
 import { getMusicJobFor } from "@/lib/music/jobs";
 import { musicForOutcomes } from "@/lib/composer";
+import { setHouseholdSettingValue } from "@/lib/settings";
 
 const BANANA = "[Intro]\nRiff scream, peel the night\n\n[Verse]\nYellow veins in the dark, curving blades in the market glow\nPlastic crown, a throne of pulp, we bite where the sweet starts to burn\nMonkeys fell from the trees, we took their war, we wear it in our teeth\nBananas split the sky, ripening fast under neon\n\n[Pre-Chorus]\nPeel back the skin, expose the core\nSour blood, sweet rot, we want more\n\n[Chorus]\nBANANA! Ripe and raw, we tear it down!\nBANANA! Heavy as a crown!\nPeel the world, eat it alive, split the fruit and watch it die!\nWe are the bruise, we are the bite, yellow lightning in the night!\n\n[Verse]\nFrom Congo soil to steel city, freight trains of fruit and flame\nSlip on the skin, fall hard, learn the weight of a falling name\nKryptonite in a bunch, soft flesh, iron hunger\nOne bite, one choke, one golden shock\n\n[Bridge]\nSplatter pulp on the amps, let the sugar ferment\nFerment rage, ferment rot, we are the harvest\n\n[Chorus]\nBANANA! Ripe and raw, we tear it down!\nBANANA! Heavy as a crown!\nPeel the world, eat it alive, split the fruit and watch it die!\nWe are the bruise, we are the bite, yellow lightning in the night!\n\n[Outro]\nPeel, bite, bleed yellow";
 const BANANA_LRC = "[00:00.00][Intro]\n[00:00.24]Riff scream, peel the night\n[00:05.68][Verse]\n[00:05.92]Yellow veins in the dark, curving blades in the market glow\n[00:16.32]Plastic crown, a throne of pulp, we bite where the sweet starts to burn\n[00:22.80]Monkeys fell from the trees, we took their war, we wear it in our teeth\n[00:27.68]Bananas split the sky, ripening fast under neon\n[00:32.96][Pre-Chorus]\n[00:33.36]Peel back the skin, expose the core\n[00:39.04]Sour blood, sweet rot, we want more\n[00:44.32][Chorus]\n[00:44.64]BANANA! Ripe and raw, we tear it down!\n[00:50.64]BANANA! Heavy as a crown!\n[00:56.00]Peel the world, eat it alive, split the fruit and watch it die!\n[00:59.92]We are the bruise, we are the bite, yellow lightning in the night!\n[00:59.92][Verse]\n[00:59.92]From Congo soil to steel city, freight trains of fruit and flame\n[00:59.92]Slip on the skin, fall hard, learn the weight of a falling name\n[00:59.92]Kryptonite in a bunch, soft flesh, iron hunger\n[00:59.92]One bite, one choke, one golden shock\n[00:59.92][Bridge]\n[00:59.92]Splatter pulp on the amps, let the sugar ferment\n[00:59.92]Ferment rage, ferment rot, we are the harvest\n[00:59.92][Chorus]\n[00:59.92]BANANA! Ripe and raw, we tear it down!\n[00:59.92]BANANA! Heavy as a crown!\n[00:59.92]Peel the world, eat it alive, split the fruit and watch it die!\n[00:59.92]We are the bruise, we are the bite, yellow lightning in the night!\n[00:59.92][Outro]\n[00:59.92]Peel, bite, bleed yellow";
@@ -203,6 +204,40 @@ describe("MUSIC-GEN-21: the length follows the words", () => {
     expect(stage).toBe("Making it longer so every line fits");
     expect(fake.deleted).toContain("mjob-1");
     expect(getMusicJobFor(people.owner, id)!).toMatchObject({ state: "done", durationS: 39, request: { retried: true, seconds: 39 } });
+  });
+
+  const squeezed = (seconds: number) => `[00:01.00]First\n[00:${(seconds - 0.1).toFixed(2)}]Second\n[00:${(seconds - 0.1).toFixed(2)}]Third`;
+
+  test("a Boost song's retry keeps the tier", async () => {
+    fake.lrc = squeezed;
+    const out = await generate({ seconds: 30, tier: "boost" });
+    const id = musicForOutcomes([out])!.id;
+    await waitForMusic(() => getMusicJobFor(people.owner, id)?.state === "done");
+    expect(fake.submitted).toHaveLength(2);
+    expect(fake.submitted[0]).toMatchObject({ tier: "boost" });
+    expect(fake.submitted[1]).toEqual({ ...fake.submitted[0]!, duration_s: 39 });
+    expect(fake.submitted[1]).toMatchObject({ tier: "boost" });
+  });
+
+  test("retry after a level switched off goes out at the lowered level", async () => {
+    // The level is switched off after the first submit and before the engine's reply is read.
+    fake.lrc = (seconds) => { if (fake.submitted.length === 1) setHouseholdSettingValue("engines.music.tier.boost", { model: "off", options: {}, who: "admins" }); return squeezed(seconds); };
+    const out = await generate({ seconds: 30, tier: "boost" });
+    const id = musicForOutcomes([out])!.id;
+    await waitForMusic(() => getMusicJobFor(people.owner, id)?.state === "done");
+    expect(fake.submitted).toHaveLength(2);
+    expect(fake.submitted[0]).toMatchObject({ tier: "boost" });
+    expect(fake.submitted[1]).toMatchObject({ quality: "quick", duration_s: 39 });
+    expect("tier" in fake.submitted[1]!).toBe(false);
+  });
+
+  test("a requeue after retry resubmits the longer length", async () => {
+    fake.lrc = squeezed;
+    const out = await generate({ seconds: 30 });
+    const id = musicForOutcomes([out])!.id;
+    await waitForMusic(() => getMusicJobFor(people.owner, id)?.state === "done");
+    const stored = (getMusicJobFor(people.owner, id)!.request as { stackBody?: { duration_s?: number } }).stackBody;
+    expect(stored?.duration_s).toBe(39);
   });
 
   test.each([false, true])("a retry respects the ceiling, including immediate Stack replies (%s)", async (immediate) => {

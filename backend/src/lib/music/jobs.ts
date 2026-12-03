@@ -3,8 +3,8 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { closeSync, fstatSync, openSync, readSync, statSync } from "node:fs";
 import { db } from "@/db";
-import { attachments, conversationTurns, people } from "@/db/schema";
-import { attachmentFilePath, createAttachment, readAttachment, readAttachmentForConversation, registerTemporaryMedia } from "@/lib/attachments";
+import { attachments, conversationTurns, musicJobs, people } from "@/db/schema";
+import { attachmentFilePath, createAttachment, purgeFileRecord, readAttachment, readAttachmentForConversation, registerTemporaryMedia, removeFileBlobs } from "@/lib/attachments";
 import { checkStorageCap } from "@/lib/storage/usage";
 import { newFileId, newMusicJobId } from "@/lib/id";
 import type { PersonRow } from "@/types";
@@ -18,7 +18,7 @@ import { startSongCover } from "./cover";
 import { startWordTiming } from "./timedWords";
 import { modelStampFor } from "./models";
 import { provenanceFor } from "./commercial";
-import { m4aSeconds } from "./m4a";
+import { audioSeconds, m4aSeconds } from "./m4a";
 import { mixMusicParts } from "./mixParts";
 import { shapeSoundM4a } from "./soundAudio";
 import { readClonedVoiceClip } from "@/lib/clonedVoices";
@@ -171,7 +171,7 @@ function readOwnedAudio(actor: PersonRow, fileId: string): OwnedAudioRead {
   if (row.size > OWNED_STEMS_MAX_BYTES) return { ok: false, reason: "large" };
   const read = readAttachment(actor, fileId);
   if (!read.ok) return { ok: false, reason: "unreadable" };
-  const seconds = Math.min(720, Math.max(10, Math.round(row.size / 16_000)));
+  const seconds = Math.min(720, Math.max(10, Math.round(audioSeconds(read.value.bytes) ?? row.size / 16_000)));
   return { ok: true, row, bytes: read.value.bytes, sha256: read.value.record.sha256, seconds };
 }
 /** Made-here songs in this conversation, or a non-generated audio file owned by this person. */
@@ -334,11 +334,15 @@ async function finish(job: MusicJob, actor: PersonRow, songs: StackSong[], signa
       const previous = job.stackJob!;
       job.request.seconds = Math.min(ceiling, Math.round(job.request.seconds * 1.3));
       job.request.retried = true; job.request.max_seconds = ceiling;
+      // The retry goes out as the song was queued: its own task, fields and level, only longer. A requeue after this resubmits the longer length.
+      const stored = (job.request as MusicRequest & { stackBody?: Omit<MusicBody, "timeout_ms"> }).stackBody;
+      const retryBody = { ...(stored ?? musicBody(job.request, "text2music")), duration_s: job.request.seconds };
+      if (stored) stored.duration_s = job.request.seconds;
       job.stage = "longer"; job.state = "running"; job.progress = 0; job.etaSeconds = null; job.position = null;
       saveMusicJob(job);
       await cancelOrDeleteMusic(previous);
       if (signal.aborted || stopped(job)) return;
-      const submitted = await submitMusic({ ...musicBody(job.request, "text2music"), timeout_ms: 1 });
+      const submitted = await submitMusic({ ...slotBodyFor(job, retryBody), timeout_ms: 1 });
       if (signal.aborted || stopped(job)) { await cancelOrDeleteMusic(submitted.job); return; }
       job.stackJob = submitted.job; saveMusicJob(job);
       if (submitted.done) return finish(job, actor, submitted.done, signal);
@@ -436,26 +440,51 @@ async function finishStems(job: MusicJob, actor: PersonRow, stems: StackStem[], 
     : (job.parentFileId ? provenanceFor(job.parentFileId) : null);
   if (!parent) { fail(job, owned ? "lost_job" : "source_not_made_here"); return; }
   const baseTitle = job.request.title ?? "Song"; const batch = job.id;
-  for (let i = 0; i < stems.length; i++) {
-    const stem = stems[i]!; const bytes = await fetchStem(stem.url);
-    if (signal.aborted || stopped(job)) return;
-    if (bytes.length < 12 || Buffer.from(bytes.subarray(4, 8)).toString() !== "ftyp") { fail(job, "bad_file"); return; }
-    const target = i === 0 ? job : { ...job, id: newMusicJobId(), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), fileId: null, stackJob: null };
-    const seconds = owned ? Math.round(m4aSeconds(bytes) ?? job.request.seconds) : job.request.seconds;
-    const provenance: GenerationProvenance = { ...parent, job_id: target.id, duration_s: seconds, parent_file_id: job.parentFileId, source_kind: owned ? "upload" : "made_here", made_at: new Date().toISOString() };
-    if (job.temporary) {
-      target.fileId = newFileId(); temporarySongs.set(target.fileId, { bytes, jobId: target.id, personId: job.personId, conversationId: job.conversationId!, createdAt: Date.parse(target.createdAt), provenance });
-    } else {
-      const made = createAttachment(actor, { conversationId: job.conversationId!, turnId: job.turnId!, mediaType: "audio/mp4", bytes, provenance: MUSIC_NOTE + JSON.stringify(provenance), deduplicate: false, retention: "conversation" });
-      if (!made.ok) { fail(job, made.status === 403 ? "storage_full" : "save_failed"); return; }
-      target.fileId = made.value.id;
+  // A job that ends early keeps none of its stems: every stem saved so far is removed again, so a failed or stopped split never shows as finished songs.
+  const original = job.request;
+  const saved: Array<{ target: MusicJob; fileId: string }> = [];
+  const discard = (): void => {
+    for (const { target, fileId } of saved) {
+      try {
+        if (job.temporary) temporarySongs.delete(fileId);
+        else { const row = db.select().from(attachments).where(eq(attachments.id, fileId)).get(); if (row) { const path = purgeFileRecord(row); if (path) removeFileBlobs([path]); } }
+        if (target.id !== job.id) { if (!job.temporary) db.delete(musicJobs).where(eq(musicJobs.id, target.id)).run(); memory.delete(target.id); }
+      } catch (error) { logFollowUp("stem cleanup", job, error); }
     }
-    // A copy never carries the queued Stack body (it would be stored once per stem for nothing).
-    const { stackBody: _stackBody, ...rest } = job.request as MusicRequest & { stackBody?: unknown };
-    target.request = { ...rest, title: `${baseTitle} (${stem.stem})`, stemsOf: batch, instrumental: stem.stem !== "vocals", seconds };
-    target.seed = parent.seed ?? job.seed ?? 0; target.durationS = seconds; target.state = "done"; target.stage = "ready"; target.progress = 1; target.etaSeconds = 0; target.errorCode = null; target.errorLine = null;
-    persistMusicJob(target);
-  }
+    if (saved.some((entry) => entry.target.id === job.id)) {
+      job.fileId = null; job.request = original; job.durationS = null; job.seed = null;
+      // Written directly: a stopped job's stored stop must stay, and only the saved stem is taken off the row.
+      if (!job.temporary) { try { db.update(musicJobs).set({ fileId: null, request: JSON.stringify(original), durationS: null, seed: null }).where(eq(musicJobs.id, job.id)).run(); } catch (error) { logFollowUp("stem cleanup", job, error); } }
+    }
+    saved.length = 0;
+  };
+  try {
+    for (let i = 0; i < stems.length; i++) {
+      const stem = stems[i]!; const bytes = await fetchStem(stem.url);
+      if (signal.aborted || stopped(job)) { discard(); return; }
+      if (bytes.length < 12 || Buffer.from(bytes.subarray(4, 8)).toString() !== "ftyp") { discard(); fail(job, "bad_file"); return; }
+      const target = i === 0 ? job : { ...job, id: newMusicJobId(), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), fileId: null, stackJob: null };
+      const seconds = owned ? Math.round(m4aSeconds(bytes) ?? job.request.seconds) : job.request.seconds;
+      const provenance: GenerationProvenance = { ...parent, job_id: target.id, duration_s: seconds, parent_file_id: job.parentFileId, source_kind: owned ? "upload" : "made_here", made_at: new Date().toISOString() };
+      let fileId: string;
+      if (job.temporary) {
+        fileId = newFileId(); temporarySongs.set(fileId, { bytes, jobId: target.id, personId: job.personId, conversationId: job.conversationId!, createdAt: Date.parse(target.createdAt), provenance });
+      } else {
+        const made = createAttachment(actor, { conversationId: job.conversationId!, turnId: job.turnId!, mediaType: "audio/mp4", bytes, provenance: MUSIC_NOTE + JSON.stringify(provenance), deduplicate: false, retention: "conversation" });
+        if (!made.ok) { discard(); fail(job, made.status === 403 ? "storage_full" : "save_failed"); return; }
+        fileId = made.value.id;
+      }
+      target.fileId = fileId; saved.push({ target, fileId });
+      // A copy never carries the queued Stack body (it would be stored once per stem for nothing).
+      const { stackBody: _stackBody, ...rest } = job.request as MusicRequest & { stackBody?: unknown };
+      target.request = { ...rest, title: `${baseTitle} (${stem.stem})`, stemsOf: batch, instrumental: stem.stem !== "vocals", seconds };
+      target.seed = parent.seed ?? job.seed ?? 0; target.durationS = seconds;
+      // The job itself turns done only after its last stem, so a stop between stems still stops it.
+      if (i > 0) { target.state = "done"; target.stage = "ready"; target.progress = 1; target.etaSeconds = 0; target.errorCode = null; target.errorLine = null; }
+      persistMusicJob(target);
+      if (signal.aborted || stopped(job)) { discard(); return; }
+    }
+  } catch (error) { discard(); throw error; }
   delete (job.request as { stackBody?: unknown }).stackBody;
   job.state = "done"; job.stage = "ready"; job.progress = 1; job.etaSeconds = 0; job.errorCode = null; job.errorLine = null;
   saveMusicJob(job);

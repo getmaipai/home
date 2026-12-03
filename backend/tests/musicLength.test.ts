@@ -8,7 +8,8 @@ import { createBenchPeople, addBenchTeen } from "../scripts/bench/conversationRu
 import { TestClient } from "./client";
 import { installFakeMusicStack, musicState, LYRICS, waitForMusic } from "./musicFixture";
 import { runGenerateMusic, runEditMusic, songSecondsFor, FULL_SONG, QUICK_SONG } from "@/lib/music/tool";
-import { getMusicJobFor, musicVersions, slotBodyFor } from "@/lib/music/jobs";
+import { getMusicJobFor, musicVersions, resolveSongSource, slotBodyFor } from "@/lib/music/jobs";
+import { __setAudioProbeForTests, audioSeconds, ffmpegDurationSeconds, m4aSeconds } from "@/lib/music/m4a";
 import { musicForOutcomes } from "@/lib/composer";
 import { __setMusicStatusForTests, readyMusicStatusForTests } from "@/lib/music/ready";
 import { setHouseholdSettingValue } from "@/lib/settings";
@@ -234,5 +235,50 @@ describe("the card's Make it Boost route (TIER-HOME-03)", () => {
     __setMusicStatusForTests(readyMusicStatusForTests({ quality: ["quick"] }));
     expect((await (await client.get(`/api/music/jobs/${id}`)).json() as { boost_offered: boolean }).boost_offered).toBe(false);
     expect((await client.post(`/api/music/jobs/${id}/quality`, { tier: "boost" })).status).toBe(422);
+  });
+});
+
+describe("the length of an audio file (owned-file duration)", () => {
+  /** An m4a with the movie header (`moov` then `mvhd`, version 0) after `filler` bytes of media data, as a file with `moov` at the end. */
+  function m4aWith(seconds: number, filler: number): Uint8Array {
+    const ftyp = [0, 0, 0, 20, 0x66, 0x74, 0x79, 0x70, 0x4d, 0x34, 0x41, 0x20, 0, 0, 0, 0, 0x4d, 0x34, 0x41, 0x20];
+    const mvhd = new Uint8Array(108); const view = new DataView(mvhd.buffer);
+    view.setUint32(0, 108); mvhd.set([0x6d, 0x76, 0x68, 0x64], 4); view.setUint32(20, 1000); view.setUint32(24, Math.round(seconds * 1000));
+    const moov = new Uint8Array(8 + mvhd.length); new DataView(moov.buffer).setUint32(0, moov.length); moov.set([0x6d, 0x6f, 0x6f, 0x76], 4); moov.set(mvhd, 8);
+    return new Uint8Array([...ftyp, ...new Uint8Array(filler).fill(7), ...moov]);
+  }
+  afterEach(() => __setAudioProbeForTests(null));
+
+  test("an m4a with its header after 100 KB of media data returns the real length", () => {
+    expect(m4aSeconds(m4aWith(95, 100_000))).toBe(95);
+    expect(audioSeconds(m4aWith(95, 100_000))).toBe(95);
+  });
+  test("an mp3 takes the probe's length", () => {
+    __setAudioProbeForTests(() => 187.4);
+    expect(audioSeconds(new Uint8Array([0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, 0]))).toBe(187.4);
+  });
+  test("no probe result gives null, so the caller keeps the size guess", () => {
+    for (const result of [null, 0, Number.NaN]) { __setAudioProbeForTests(() => result); expect(audioSeconds(new Uint8Array(2000))).toBeNull(); }
+  });
+  test("ffmpeg's Duration line is read, and N/A is not a length", () => {
+    expect(ffmpegDurationSeconds("  Duration: 00:03:07.42, start: 0.025, bitrate: 128 kb/s")).toBeCloseTo(187.42);
+    expect(ffmpegDurationSeconds("  Duration: N/A, bitrate: N/A")).toBeNull();
+    expect(ffmpegDurationSeconds("no duration here")).toBeNull();
+  });
+  test("an owned file's length is read, not guessed from its size", async () => {
+    resetDb();
+    const client = new TestClient(); expect((await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" })).status).toBe(201);
+    const actor = db.select().from(peopleTable).where(eq(peopleTable.displayName, "Sage")).get()!;
+    const upload = async (name: string, bytes: Uint8Array, type: string) => {
+      const form = new FormData(); form.set("file", new File([bytes], name, { type }));
+      const res = await client.postForm("/api/library/upload", form); const body = await res.json() as { id: string }; if (!body.id) console.log(res.status, JSON.stringify(body)); return body;
+    };
+    const m4a = await upload("Late Header.m4a", m4aWith(95, 100_000), "audio/mp4");
+    expect(resolveSongSource(actor, m4a.id, "conversation-unused")!.request.seconds).toBe(95);
+    const mp3 = await upload("Take.mp3", new Uint8Array([0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, 0, 0xff, 0xfb, 0x90, 0x00, ...new Uint8Array(3000)]), "audio/mpeg");
+    __setAudioProbeForTests(() => 200);
+    expect(resolveSongSource(actor, mp3.id, "conversation-unused")!.request.seconds).toBe(200);
+    __setAudioProbeForTests(() => null);
+    expect(resolveSongSource(actor, mp3.id, "conversation-unused")!.request.seconds).toBe(10);
   });
 });

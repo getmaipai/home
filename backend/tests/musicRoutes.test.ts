@@ -9,7 +9,7 @@ import { TestClient } from "./client";
 import { installFakeMusicStack, musicState, waitForMusic, LYRICS, testM4a } from "./musicFixture";
 import { runGenerateMusic, runEditMusic, prepareMusicEdit } from "@/lib/music/tool";
 import { musicForOutcomes } from "@/lib/composer";
-import { __setMusicPollMsForTests, getMusicJobFor, musicVersions, plainMusicFailure, resolveSongSource, resumeMusicJobs, startMusicJob, type MusicJob } from "@/lib/music/jobs";
+import { __setMusicPollMsForTests, cancelMusicJob, getMusicJobFor, musicVersions, plainMusicFailure, resolveSongSource, resumeMusicJobs, startMusicJob, type MusicJob } from "@/lib/music/jobs";
 import { sourceMusicJob } from "@/lib/music/jobs";
 import { listConversationTurns } from "@/lib/conversationHistory";
 import { commercialUseOf } from "@/lib/music/commercial";
@@ -347,6 +347,49 @@ describe("music routes", () => {
     expect(history.ok && history.value.map((turn) => (turn as unknown as { userText?: string }).userText)).toContain("Split: Garage Take");
     const stemOfStem = await client.post(`/api/music/jobs/${card.id}/stems`, { file_id: stemJob.fileId });
     expect(stemOfStem.status).toBe(404);
+  });
+  describe("a stems job that ends early leaves no half-saved stems", () => {
+    const stemRows = () => db.select().from(musicJobs).all().filter((row) => row.request.includes("\"stemsOf\""));
+    async function startSplit() {
+      const { actor, client } = await owner(); fake.stems = true; fake.allStems = true; fake.pollsToFinish = 1000;
+      const file = await uploadAudio(client, "Garage Take.m4a");
+      const filesBefore = db.select().from(attachments).all().length;
+      const card = await (await client.post("/api/music/stems/from-file", { file_id: file.id })).json() as { id: string };
+      return { actor, card, filesBefore };
+    }
+    const expectNoStems = (actor: PersonRow, id: string, filesBefore: number) => {
+      const job = getMusicJobFor(actor, id)!;
+      expect(job.fileId).toBeNull();
+      expect(job.request.stemsOf).toBeUndefined();
+      expect(job.request.title).toBe("Garage Take");
+      expect(db.select().from(attachments).all()).toHaveLength(filesBefore);
+      expect(stemRows()).toEqual([]);
+    };
+    test("a failed second stem leaves no stem files or rows", async () => {
+      const { actor, card, filesBefore } = await startSplit();
+      fake.stemFiles.set("drums.m4a", new Uint8Array(40));
+      fake.pollsToFinish = 1;
+      await waitForMusic(() => getMusicJobFor(actor, card.id)?.state === "failed");
+      expect(getMusicJobFor(actor, card.id)?.errorCode).toBe("bad_file");
+      expectNoStems(actor, card.id, filesBefore);
+    });
+    test("a stem that cannot be fetched leaves no stem files or rows", async () => {
+      const { actor, card, filesBefore } = await startSplit();
+      const original = fake.stemFiles.get.bind(fake.stemFiles);
+      fake.stemFiles.get = (key: string) => { if (key === "bass.m4a") throw new Error("connection lost"); return original(key); };
+      fake.pollsToFinish = 1;
+      await waitForMusic(() => getMusicJobFor(actor, card.id)?.state === "failed");
+      expectNoStems(actor, card.id, filesBefore);
+    });
+    test("a stem cancelled midway leaves none", async () => {
+      const { actor, card, filesBefore } = await startSplit();
+      const original = fake.stemFiles.get.bind(fake.stemFiles);
+      fake.stemFiles.get = (key: string) => { if (key === "drums.m4a") void cancelMusicJob(actor, card.id); return original(key); };
+      fake.pollsToFinish = 1;
+      await waitForMusic(() => getMusicJobFor(actor, card.id)?.state === "cancelled");
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expectNoStems(actor, card.id, filesBefore);
+    });
   });
   test("revises an owned uploaded audio file through the normal edit job path", async () => {
     const { actor, client } = await owner();
