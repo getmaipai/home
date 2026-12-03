@@ -184,13 +184,18 @@ html.incognito body[class*="style-"] .aui-root.aui-thread-root {
   --composer-compact-row-height: 46px;
   --composer-compact-control-size: 28px;
   --composer-compact-send-size: 30px;
-  --composer-compact-text-size: 14px;
+  --composer-compact-text-size: 13px;
   --composer-compact-inset-y: 0px;
   --composer-compact-inset-start: 10px;
   --composer-compact-inset-end: 8px;
   --composer-compact-bg: var(--shell-composer-bg);
   --composer-compact-border: var(--shell-composer-border);
   --composer-compact-border-focus: var(--shell-composer-border-focus);
+}
+
+/* UI-SCALE-01: control geometry belongs to the shared kit scale. */
+body {
+  --radius-control: var(--radius-ctl);
 }
 
 /* A text field under 16px makes iOS Safari zoom the page when it takes focus; on a touch screen the composer types at 16px. */

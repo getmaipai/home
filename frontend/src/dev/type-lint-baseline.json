@@ -124,6 +124,9 @@
     "apps/clock/AlarmsTab.tsx": 1
   },
   "radius": {},
+  "onScale": {
+    "apps/chat/chatHeaderBar.tsx": 2
+  },
   "iconImport": {},
   "inlineSvg": {
     "apps/chat/ChatThreadExtras.tsx": 1
