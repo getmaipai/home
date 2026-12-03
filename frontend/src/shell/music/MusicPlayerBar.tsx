@@ -8,7 +8,7 @@ import { Link, useLocation } from "react-router-dom";
 import { Player } from "@maipai/ui/src/primitives/Player";
 import { Button } from "@maipai/ui/src/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@maipai/ui/src/ui/dialog";
-import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@maipai/ui/src/ui/drawer";
+import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@maipai/ui/src/ui/drawer";
 import { Slider } from "@maipai/ui/src/ui/slider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@maipai/ui/src/ui/tabs";
 import { Popover, PopoverContent, PopoverTrigger } from "@maipai/ui/src/ui/popover";
@@ -21,10 +21,10 @@ import { useMediaDock } from "@/shell/mediaHost";
 import { getPlayMode, nextRepeat, setPlayMode, usePlayMode } from "@/shell/media/playMode";
 import { clock } from "@/shell/media/NowPlayingStage";
 import { studioAddress } from "@/shell/pages/musicAddresses";
-import { musicPlayer, useMusicClock, useMusicPlayer, useMusicVolume } from "./musicPlayer";
+import { musicPlayer, useMusicClock, useMusicPlayer, useMusicRate, useMusicVolume } from "./musicPlayer";
 import type { Track } from "./musicQueue";
 import { WaveformSeek, usePeaks } from "./WaveformSeek";
-import { musicPaneTabs } from "./MusicQueuePane";
+import { musicPaneTabs, useTrackArtwork } from "./MusicQueuePane";
 import { say } from "./MusicQueuePane.helpers";
 import { isMusicTab, musicPane, QUEUE_TAB, useMusicPane, type MusicPaneTab } from "./musicPane";
 import { useMediaAnalyser } from "@/shell/media/useMediaAnalyser";
@@ -94,8 +94,30 @@ export function useMusicKeys(enabled: boolean, actions: MusicShortcutActions) {
 
 /** The Open in Studio button for a song (a value, not a component: the Button is drawn where it is used). */
 const studioButton = (track: Track) => track.songId
-  ? <Button asChild variant="ghost" size="icon" data-testid="music-bar-studio"><Link to={studioAddress(track.songId)} aria-label={i18n._({ id: "Open in Studio", message: "Open in Studio" })} title={i18n._({ id: "Open in Studio", message: "Open in Studio" })}>{icon("sliders-horizontal")}</Link></Button>
+  ? <Button asChild variant="ghost" size="icon" data-testid="music-bar-studio"><Link to={studioAddress(track.songId)} aria-label={i18n._({ id: "Open in Studio", message: "Open in Studio" })} title={i18n._({ id: "Open in Studio", message: "Open in Studio" })}>{icon("external-link")}</Link></Button>
   : null;
+
+const SPEEDS = [0.75, 1, 1.25, 1.5] as const;
+
+/** The playback speed: a trigger showing the speed ("1x") and chips for the common ones (a value, not a component: the Popover is drawn where it is used). */
+const speedControl = (rate: number) => {
+  const label = i18n._({ id: "Playback speed", message: "Playback speed" });
+  return <Popover>
+    <PopoverTrigger asChild><Button type="button" variant="ghost" size="sm" data-testid="music-bar-speed" aria-label={label} title={label}>{`${rate}x`}</Button></PopoverTrigger>
+    <PopoverContent align="end" aria-label={label}>
+      <div className="flex flex-wrap items-center gap-2">
+        {SPEEDS.map((speed) => <Button key={speed} type="button" size="sm" variant={rate === speed ? "secondary" : "ghost"} aria-pressed={rate === speed} onClick={() => musicPlayer.setRate(speed)}>{`${speed}x`}</Button>)}
+        <Button type="button" size="sm" variant="ghost" onClick={() => musicPlayer.setRate(1)}>{i18n._({ id: "Reset", message: "Reset" })}</Button>
+      </div>
+    </PopoverContent>
+  </Popover>;
+};
+
+/** The song file as a download (a value, not a component: the Button is drawn where it is used). */
+const downloadButton = (track: Track) => {
+  const label = i18n._({ id: "Download", message: "Download" });
+  return <Button asChild variant="ghost" size="icon" data-testid="music-bar-download"><a href={track.url} download aria-label={label} title={label}>{icon("download")}</a></Button>;
+};
 
 function PlayModeButtons() {
   const mode = usePlayMode();
@@ -165,6 +187,27 @@ function ProgressLine() {
   return <div aria-hidden="true" data-testid="music-bar-progress" className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-border lg:hidden"><div className="h-full bg-primary" style={{ width: `${pct}%` }} /></div>;
 }
 
+/** The one fixed bar frame for the pending bar and the player bar. While the shell's right pane carries Queue or Recent the bar stops short of it,
+ * and while it shows it publishes its own height as `--music-bar-h` on the page root (U4 and the page content read it to clear the bar). */
+function BarShell({ insetForPane, children }: { insetForPane: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const root = document.documentElement;
+    const measure = () => root.style.setProperty("--music-bar-h", `${Math.max(0, Math.round(window.innerHeight - node.getBoundingClientRect().top))}px`);
+    measure();
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+    observer?.observe(node);
+    window.addEventListener("resize", measure);
+    return () => { observer?.disconnect(); window.removeEventListener("resize", measure); root.style.removeProperty("--music-bar-h"); };
+  }, []);
+  // 22rem is the right pane's width (`w-[22rem]` in shell/right-pane.tsx:57); the pane exposes no CSS variable for it yet.
+  return <div ref={ref} data-slot="global-mini-player" data-testid="music-player-bar" {...(insetForPane ? { style: { insetInlineEnd: "22rem" } } : {})} className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-2 pb-2 md:start-14 md:ps-4 md:pe-4 md:pb-4 print:hidden">
+    <div className="pointer-events-auto surface-float relative overflow-hidden">{children}</div>
+  </div>;
+}
+
 export function MusicPlayerBar() {
   const location = useLocation();
   const session = useAudioSession();
@@ -172,6 +215,7 @@ export function MusicPlayerBar() {
   const { push } = useToast();
   const phone = useIsPhoneLayout();
   const snap = useMusicPlayer();
+  const musicRate = useMusicRate();
   const mode = usePlayMode();
   const [eqSettings, setEqSettings] = useState<EqSettings>(() => loadEqSettings());
   const [eqOpen, setEqOpen] = useState(false);
@@ -186,6 +230,7 @@ export function MusicPlayerBar() {
   const spectrum = useMemo(() => createSpectrum({ analyser: getAnalyser, playing: () => musicPlayer.get().playing }), [getAnalyser]);
   const held = dock.current;
   const track = snap.track;
+  const cover = useTrackArtwork(track);
   const { liked, toggle: toggleLike } = useLike(track);
   const likeLabel = liked ? i18n._({ id: "Unlike", message: "Unlike" }) : i18n._({ id: "Like", message: "Like" });
 
@@ -201,6 +246,7 @@ export function MusicPlayerBar() {
     if (pane.hosted && !phone) { musicPane.request(QUEUE_TAB); return; }
     setDrawer((open) => (open ? null : QUEUE_TAB));
   };
+  const insetForPane = pane.hosted && pane.tab !== null;
   const queueOpen = drawer !== null || (pane.hosted && !phone && pane.tab !== null);
   useEffect(() => {
     if (snap.notice) push(i18n._({ id: "This song could not be played. Check the file and try again.", message: "This song could not be played. Check the file and try again." }));
@@ -233,9 +279,7 @@ export function MusicPlayerBar() {
   if (snap.pending) return (
     <>
       {shortcutsDialog}
-      <div data-slot="global-mini-player" data-testid="music-player-bar" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-2 pb-2 md:start-14 md:ps-4 md:pe-4 md:pb-4 print:hidden">
-        <div className="pointer-events-auto surface-float relative overflow-hidden"><MusicPendingBar pending={snap.pending} /></div>
-      </div>
+      <BarShell insetForPane={insetForPane}><MusicPendingBar pending={snap.pending} /></BarShell>
     </>
   );
   if (!track) return shortcutsDialog;
@@ -243,17 +287,17 @@ export function MusicPlayerBar() {
   const equalizer = <Popover open={eqOpen} onOpenChange={setEqOpen}>
     <PopoverTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label={i18n._({ id: "Equalizer", message: "Equalizer" })} title={eqSupported ? i18n._({ id: "Equalizer", message: "Equalizer" }) : eqReason} disabled={!eqSupported}>{icon("sliders-horizontal")}</Button></PopoverTrigger>
     <PopoverContent align="end" aria-label={i18n._({ id: "Equalizer settings", message: "Equalizer settings" })}>
-      <div className="flex flex-col gap-3">
+      <div className="flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3">
         <Select value={eqSettings.preset} onValueChange={(value) => { const preset = value as keyof typeof EQ_PRESETS; setEqSettings({ preset, gains: [...EQ_PRESETS[preset]], preampDb: eqSettings.preampDb }); }}>
           <SelectTrigger aria-label={i18n._({ id: "Equalizer preset", message: "Equalizer preset" })}><SelectValue /></SelectTrigger>
           <SelectContent>{Object.keys(EQ_PRESETS).map((preset) => <SelectItem key={preset} value={preset}>{EQ_NAMES[preset as keyof typeof EQ_PRESETS]}</SelectItem>)}</SelectContent>
         </Select>
-        <label className="flex items-center gap-3 text-supporting">{i18n._({ id: "Preamp", message: "Preamp" })}<Slider aria-label={i18n._({ id: "Preamp", message: "Preamp" })} min={-12} max={12} step={1} value={[eqSettings.preampDb]} onValueChange={(value) => { const n = Array.isArray(value) ? value[0] : value; if (typeof n === "number") setEqSettings({ ...eqSettings, preset: "flat", preampDb: n }); }} /><span>{`${eqSettings.preampDb} dB`}</span></label>
-        {EQ_FREQUENCIES.map((frequency, index) => <label key={frequency} className="flex items-center gap-3 text-supporting"><span className="w-10">{frequency >= 1000 ? `${frequency / 1000}k` : frequency}</span><Slider aria-label={i18n._({ id: "{frequency} Hz", message: "{frequency} Hz", values: { frequency } })} min={-12} max={12} step={1} value={[eqSettings.gains[index] ?? 0]} onValueChange={(value) => { const n = Array.isArray(value) ? value[0] : value; if (typeof n === "number") { const gains = [...eqSettings.gains]; gains[index] = n; setEqSettings({ ...eqSettings, preset: "flat", gains: boundedBandGains(gains) }); } }} /><span className="w-9 text-end">{eqSettings.gains[index] ?? 0}</span></label>)}
+        <label className="flex min-h-12 items-center gap-3 text-supporting">{i18n._({ id: "Preamp", message: "Preamp" })}<Slider aria-label={i18n._({ id: "Preamp", message: "Preamp" })} min={-12} max={12} step={1} value={[eqSettings.preampDb]} onValueChange={(value) => { const n = Array.isArray(value) ? value[0] : value; if (typeof n === "number") setEqSettings({ ...eqSettings, preset: "flat", preampDb: n }); }} /><span className="w-14 shrink-0 whitespace-nowrap text-end tabular-nums">{`${eqSettings.preampDb} dB`}</span></label>
+        {EQ_FREQUENCIES.map((frequency, index) => <label key={frequency} className="flex min-h-12 items-center gap-3 text-supporting"><span className="w-10 shrink-0">{frequency >= 1000 ? `${frequency / 1000}k` : frequency}</span><Slider aria-label={i18n._({ id: "{frequency} Hz", message: "{frequency} Hz", values: { frequency } })} min={-12} max={12} step={1} value={[eqSettings.gains[index] ?? 0]} onValueChange={(value) => { const n = Array.isArray(value) ? value[0] : value; if (typeof n === "number") { const gains = [...eqSettings.gains]; gains[index] = n; setEqSettings({ ...eqSettings, preset: "flat", gains: boundedBandGains(gains) }); } }} /><span className="w-14 shrink-0 whitespace-nowrap text-end tabular-nums">{eqSettings.gains[index] ?? 0}</span></label>)}
       </div>
     </PopoverContent>
   </Popover>;
-  const poster = track.artworkUrl ?? undefined;
+  const poster = cover ?? undefined;
   const lyrics = track.timed?.length ? { lines: track.timed } : track.lyrics?.trim() && track.lyrics.trim() !== "[Instrumental]" ? { text: track.lyrics } : undefined;
   const common = {
     media: musicPlayer.element(), src: track.url, kind: "audio" as const, title: track.title, mediaSession: false,
@@ -262,10 +306,16 @@ export function MusicPlayerBar() {
   };
   // A phone bar has no Previous (swipe-right for previous becomes a no-op there); the kit draws Previous only when onPrevious is set.
   const barCommon = { ...common, ...(phone && !expanded ? {} : { onPrevious: () => musicPlayer.previous() }) };
+  const likeSlot = track.mediaId ? { liked, onLike: () => { void toggleLike().then((kept) => { if (!kept) push(i18n._({ id: "That could not be saved. Try again.", message: "That could not be saved. Try again." })); }); } } : {};
+  const shortcutsLabel = i18n._({ id: "Shortcuts", message: "Shortcuts" });
+  const shortcutsButton = () => <Button type="button" variant="ghost" size="icon" data-testid="music-bar-shortcuts" aria-label={shortcutsLabel} title={shortcutsLabel} onClick={() => setShortcutsOpen(true)}>{icon("keyboard")}</Button>;
   const body = (
     <Player key={`${track.key}-${expanded ? "full" : "bar"}`} {...barCommon} layout={expanded ? "audio" : "mini"}
       {...(expanded
-        ? { shuffle: mode.shuffle, repeat: mode.repeat, onShuffle: () => setPlayMode({ shuffle: !getPlayMode().shuffle }), onRepeat: () => setPlayMode({ repeat: nextRepeat(getPlayMode().repeat) }), lyricsBlur: true, artSpring: true, spectrum: { levels: spectrum.levels }, ...(lyrics ? { lyrics } : {}), actionsSlot: <>{equalizer}<VolumeControl />{studioButton(track)}</> }
+        ? { shuffle: mode.shuffle, repeat: mode.repeat, onShuffle: () => setPlayMode({ shuffle: !getPlayMode().shuffle }), onRepeat: () => setPlayMode({ repeat: nextRepeat(getPlayMode().repeat) }), lyricsBlur: true, artSpring: true, spectrum: { levels: spectrum.levels }, ...(lyrics ? { lyrics } : {}),
+          ...likeSlot, onQueue: () => { setExpanded(false); pressQueue(); }, rate: musicRate, onRateChange: musicPlayer.setRate,
+          ...(phone ? {} : { audioLayout: "container" as const }),
+          actionsSlot: <>{equalizer}<VolumeControl />{downloadButton(track)}{shortcutsButton()}{studioButton(track)}</> }
         : { placement: "dock" as const, onClose: () => musicPlayer.stop(), onExpand: () => setExpanded(true), swipeUpToExpand: true, swipeToSkip: true,
           spectrum: { levels: spectrum.levels },
           actionsSlot: <>
@@ -277,6 +327,9 @@ export function MusicPlayerBar() {
               {lyrics ? <Button type="button" variant="ghost" size="icon" data-testid="music-bar-lyrics" aria-label={i18n._({ id: "Lyrics", message: "Lyrics" })} title={i18n._({ id: "Lyrics", message: "Lyrics" })} onClick={() => setExpanded(true)}>{icon("mic")}</Button> : null}
               <Button type="button" variant="ghost" size="icon" aria-label={queueLabel} title={queueLabel} aria-pressed={queueOpen} className={queueOpen ? "text-primary" : undefined} data-testid="music-bar-queue" onClick={pressQueue}>{icon("list-music")}</Button>
               <VolumeControl />
+              <span className="max-lg:hidden">{speedControl(musicRate)}</span>
+              <span className="max-lg:hidden">{downloadButton(track)}</span>
+              <span className="max-xl:hidden">{shortcutsButton()}</span>
               {studioButton(track)}
             </span>
           </> })} />
@@ -286,9 +339,7 @@ export function MusicPlayerBar() {
   const lead = i18n._({ id: "The song, its words and the player controls.", message: "The song, its words and the player controls." });
   return (
     <>
-      {expanded ? null : <div data-slot="global-mini-player" data-testid="music-player-bar" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-2 pb-2 md:start-14 md:ps-4 md:pe-4 md:pb-4 print:hidden">
-        <div className="pointer-events-auto surface-float relative overflow-hidden">{body}<ProgressLine /></div>
-      </div>}
+      {expanded ? null : <BarShell insetForPane={insetForPane}>{body}<ProgressLine /></BarShell>}
       <Drawer open={drawer !== null} onOpenChange={(open) => { if (!open) setDrawer(null); }}>
         <DrawerContent data-testid="music-queue-drawer">
           <DrawerHeader><DrawerTitle>{say("Queue")}</DrawerTitle><DrawerDescription className="sr-only">{say("The songs coming up, and the songs you played lately.")}</DrawerDescription></DrawerHeader>
@@ -300,7 +351,10 @@ export function MusicPlayerBar() {
       </Drawer>
       {expanded && phone ? <Drawer open onOpenChange={(open) => { if (!open) setExpanded(false); }}>
         <DrawerContent data-testid="music-player-expanded" data-music-expanded>
-          <DrawerHeader><DrawerTitle>{title}</DrawerTitle><DrawerDescription className="sr-only">{lead}</DrawerDescription></DrawerHeader>
+          <DrawerHeader>
+            <div className="flex items-center justify-between gap-2"><DrawerTitle>{title}</DrawerTitle><DrawerClose asChild><Button type="button" variant="ghost" size="icon" aria-label={i18n._({ id: "Close", message: "Close" })}>{icon("x")}</Button></DrawerClose></div>
+            <DrawerDescription className="sr-only">{lead}</DrawerDescription>
+          </DrawerHeader>
           <div className="overflow-y-auto px-4 pb-6">{body}{follow}</div>
         </DrawerContent>
       </Drawer> : null}

@@ -2,7 +2,7 @@
 // on a phone, or when the shell has no pane to give, the bar opens the same two tabs in a kit drawer. Queue shows the one in-browser queue
 // (musicPlayer) as "Now playing", the Play next tier and the Next up tier; Recent shows the songs the person played lately (media_progress).
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@maipai/ui/src/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@maipai/ui/src/ui/dropdown-menu";
@@ -13,6 +13,7 @@ import { SafeImage } from "@maipai/ui/src/primitives/SafeImage";
 import { useToast } from "@maipai/ui/src/primitives/Toast";
 import { getIcon } from "@maipai/ui/src/icons";
 import { request } from "@/lib/api";
+import { musicApi } from "@/lib/musicApi";
 import { clock } from "@/shell/media/NowPlayingStage";
 import { musicPlayer, useMusicPlayer } from "./musicPlayer";
 import { paneModel, sourceLabelOf, trackIsPlayable, trackUnavailableLine, type Track } from "./musicQueue";
@@ -23,6 +24,14 @@ import { musicPane, QUEUE_TAB, RECENT_TAB, type MusicPaneTab } from "./musicPane
 const icon = (name: string) => { const One = getIcon(name); return <One aria-hidden="true" />; };
 interface RecentSong { id: string; title: string; subtitle: string | null; artwork_url: string | null; played_at: string; duration_s: number | null }
 
+/** The cover to draw for a track: its own, else the song card's (the card is fetched only when the track has none and names a song). */
+export function useTrackArtwork(track: Track | null | undefined): string | undefined {
+  const songId = track?.songId;
+  const own = track?.artworkUrl;
+  const card = useQuery({ queryKey: ["music-song", songId ?? ""], queryFn: ({ signal }) => musicApi.card(songId!, signal), enabled: !!songId && !own, staleTime: 30_000 });
+  return own || card.data?.cover_url || undefined;
+}
+
 function Cover({ url }: { url?: string | null }) {
   return <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-muted text-muted-foreground">{url ? <SafeImage src={url} alt="" draggable={false} className="size-full object-cover" /> : icon("music")}</span>;
 }
@@ -32,6 +41,7 @@ interface RowProps { track: Track; current?: boolean; tier?: "play-next" | "next
 /** One song in the queue. Next up and Play next rows drag, and every control also has a keyboard path (the row menu moves a song up or down). */
 function QueueRow({ track, current, tier, first, last, dragKey, onDragKey }: RowProps) {
   const label = track.subtitle ? `${track.title}, ${track.subtitle}` : track.title;
+  const cover = useTrackArtwork(current ? track : null);
   const editable = !!tier;
   const playable = trackIsPlayable(track);
   const unavailable = playable ? null : trackUnavailableLine(track) ?? say("This song is unavailable.");
@@ -55,7 +65,7 @@ function QueueRow({ track, current, tier, first, last, dragKey, onDragKey }: Row
       onDrop={(event) => { if (!editable || !dragKey) return; event.preventDefault(); musicPlayer.moveInQueue(dragKey, track.key); onDragKey(null); }}
     >
       <button type="button" disabled={!current && !playable} className="flex min-w-0 flex-1 items-center gap-2 text-start disabled:cursor-not-allowed disabled:opacity-60" aria-label={current ? say("Now playing: {name}", { name: label }) : unavailable ? say("{name}. {reason}", { name: label, reason: unavailable }) : say("Play {name}", { name: label })} onClick={() => { if (current) musicPlayer.playPause(); else musicPlayer.playFromQueue(track.key); }}>
-        <Cover url={track.artworkUrl} />
+        <Cover url={track.artworkUrl || cover} />
         <span className="min-w-0 flex-1">
           <span className={`block truncate text-body font-medium ${current ? "text-primary" : "text-foreground"}`}>{track.title}</span>
           {unavailable ? <span className="block truncate text-supporting text-muted-foreground">{unavailable}</span> : track.subtitle ? <span className="block truncate text-supporting text-muted-foreground">{track.subtitle}</span> : null}
@@ -99,6 +109,7 @@ function QueueTab() {
   const [saving, setSaving] = useState(false);
   const model = paneModel(snap.queue, snap.index, snap.manual);
   const empty = !model.nowPlaying;
+  const navigate = useNavigate();
   const hasUpcoming = model.playNext.length + model.nextUp.length > 0;
   const save = async () => {
     if (saving || empty) return;
@@ -112,18 +123,15 @@ function QueueTab() {
       push(say("The queue could not be saved. Check your connection and try again."));
     } finally { setSaving(false); }
   };
-  if (empty) return <EmptyState icon="list-music" text={say("Nothing is playing. Play a song and its queue shows here.")} />;
+  if (empty) return <EmptyState icon="list-music" text={say("Nothing is playing. Pick a song and it lines up here.")} actionLabel={say("Browse songs")} onAction={() => navigate("/apps/audio")} />;
   return (
     <div className="flex flex-col gap-4 p-3" data-testid="music-queue-pane">
       <div className="flex items-center justify-between gap-2">
         <p className="min-w-0 truncate text-body text-muted-foreground" data-testid="music-queue-source">{say("Playing from")} <span className="font-semibold text-foreground">{sourceLabelOf(snap.source, say("Your songs"))}</span></p>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon-sm" aria-label={say("Queue options")}>{icon("more-horizontal")}</Button></DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem disabled={!hasUpcoming} onSelect={() => musicPlayer.clearQueue("all")}>{hasUpcoming ? say("Clear queue") : say("Clear queue (nothing is queued)")}</DropdownMenuItem>
-            <DropdownMenuItem disabled={saving} onSelect={() => void save()}>{say("Save as playlist")}</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {snap.queue.length >= 2 ? <div className="flex shrink-0 items-center gap-1">
+          <Button type="button" variant="ghost" size="sm" disabled={!hasUpcoming} onClick={() => musicPlayer.clearQueue("all")}>{say("Clear queue")}</Button>
+          <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={() => void save()}>{say("Save as playlist")}</Button>
+        </div> : null}
       </div>
       <section aria-label={say("Now playing")} className="flex flex-col gap-1">
         <h3 className="px-1 text-body font-semibold text-primary">{say("Now playing")}</h3>

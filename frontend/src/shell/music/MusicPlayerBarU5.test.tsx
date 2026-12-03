@@ -1,0 +1,210 @@
+// UI brief U5: the Music bar shows the song's real cover, a speed control, Download and Shortcuts; the bar clears the right pane; the
+// expanded player has like, queue and a phone Close; the EQ rows stay one line; the queue offers something to do.
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router-dom";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { TooltipProvider } from "@maipai/ui/src/ui/tooltip";
+import { ToastProvider } from "@maipai/ui/src/primitives/Toast";
+import { createQueryClient } from "@maipai/ui/src/queryClient";
+import { MusicPlayerBar } from "./MusicPlayerBar";
+import { musicPaneTabs } from "./MusicQueuePane";
+import { musicPlayer } from "./musicPlayer";
+import { musicPane, QUEUE_TAB } from "./musicPane";
+
+const realMatchMedia = window.matchMedia;
+const realCanPlayType = HTMLMediaElement.prototype.canPlayType;
+const realFetch = globalThis.fetch;
+const realAudioContext = (window as unknown as { AudioContext?: unknown }).AudioContext;
+const stubMedia = (phone: boolean) => {
+  window.matchMedia = ((query: string) => ({ matches: phone && query.includes("max-width: 639.98px"), media: query, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false, onchange: null })) as unknown as typeof window.matchMedia;
+};
+beforeEach(() => { HTMLMediaElement.prototype.canPlayType = () => "probably"; localStorage.clear(); });
+afterEach(() => {
+  cleanup(); musicPlayer.stop(); musicPane.setHosted(false); musicPane.release();
+  window.matchMedia = realMatchMedia; HTMLMediaElement.prototype.canPlayType = realCanPlayType; globalThis.fetch = realFetch;
+  (window as unknown as { AudioContext?: unknown }).AudioContext = realAudioContext;
+  musicPlayer.setRate(1);
+});
+
+const song = { key: "s1", url: "/a/s1", title: "Pancakes", subtitle: "Sage", mediaId: "m1", state: "done" as const, hasFile: true, mediaType: "audio/mp4", lyrics: "la la la" };
+const second = { ...song, key: "s2", url: "/a/s2", title: "Waffles", mediaId: "m2" };
+const providers = (children: React.ReactNode) => <QueryClientProvider client={createQueryClient()}><TooltipProvider><ToastProvider><MemoryRouter>{children}</MemoryRouter></ToastProvider></TooltipProvider></QueryClientProvider>;
+const mount = () => render(providers(<MusicPlayerBar />));
+const bar = (view: ReturnType<typeof mount>) => view.container.querySelector<HTMLElement>('[data-testid="music-player-bar"]')!;
+const body = () => document.body;
+const byLabel = (root: ParentNode, label: string) => root.querySelector<HTMLElement>(`[aria-label="${label}"]`);
+
+describe("cover", () => {
+  test("falls back to the card cover", async () => {
+    const asked: string[] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      asked.push(String(input));
+      return new Response(JSON.stringify({ id: "s1", title: "Pancakes", state: "done", cover_url: "/covers/s1.png", versions: [] }), { status: 200, headers: { "content-type": "application/json" } });
+    }) as typeof fetch;
+    const view = mount();
+    act(() => musicPlayer.toggle({ ...song, songId: "s1", artworkUrl: null }, [{ ...song, songId: "s1", artworkUrl: null }]));
+    await waitFor(() => expect(view.container.querySelector('img[src*="/covers/s1.png"]')).not.toBeNull());
+    expect(asked.some((url) => url.includes("/api/music/jobs/s1"))).toBe(true);
+  });
+
+  test("a track that already has artwork does not ask for the card", async () => {
+    const asked: string[] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL) => { asked.push(String(input)); return new Response("{}", { status: 200 }); }) as typeof fetch;
+    const view = mount();
+    act(() => musicPlayer.toggle({ ...song, songId: "s1", artworkUrl: "/own.png" }));
+    await act(async () => { await new Promise((done) => setTimeout(done, 20)); });
+    expect(asked.some((url) => url.includes("/api/music/jobs/s1"))).toBe(false);
+    expect(view.container.querySelector('img[src*="/own.png"]')).not.toBeNull();
+  });
+});
+
+describe("bar shell", () => {
+  test("sets and clears --music-bar-h", () => {
+    const view = mount();
+    expect(document.documentElement.style.getPropertyValue("--music-bar-h")).toBe("");
+    act(() => musicPlayer.toggle(song, [song]));
+    expect(document.documentElement.style.getPropertyValue("--music-bar-h")).toMatch(/^\d+(\.\d+)?px$/);
+    act(() => musicPlayer.stop());
+    expect(document.documentElement.style.getPropertyValue("--music-bar-h")).toBe("");
+    view.unmount();
+  });
+
+  test("insets the bar 22rem when the pane hosts Queue", () => {
+    const view = mount();
+    act(() => musicPlayer.toggle(song, [song]));
+    expect(bar(view).style.insetInlineEnd).toBe("");
+    act(() => { musicPane.setHosted(true); musicPane.request(QUEUE_TAB); });
+    expect(bar(view).style.insetInlineEnd).toBe("22rem");
+    act(() => musicPane.release());
+    expect(bar(view).style.insetInlineEnd).toBe("");
+  });
+
+  test("the pending bar is inset too", () => {
+    const view = mount();
+    act(() => { musicPane.setHosted(true); musicPane.request(QUEUE_TAB); musicPlayer.showPending({ key: "p", title: "Pending", artworkUrl: null }); });
+    expect(bar(view).style.insetInlineEnd).toBe("22rem");
+  });
+});
+
+describe("speed, download, shortcuts, icons", () => {
+  test("speed chips set playbackRate and Reset restores 1", () => {
+    const view = mount();
+    act(() => musicPlayer.toggle(song, [song]));
+    const trigger = byLabel(view.container, "Playback speed")!;
+    expect(trigger.textContent).toContain("1x");
+    fireEvent.click(trigger);
+    fireEvent.click([...body().querySelectorAll("button")].find((one) => one.textContent === "1.5x")!);
+    expect(musicPlayer.element().playbackRate).toBe(1.5);
+    expect(musicPlayer.rate()).toBe(1.5);
+    expect(localStorage.getItem("music.rate")).toContain("1.5");
+    expect(byLabel(view.container, "Playback speed")!.textContent).toContain("1.5x");
+    fireEvent.click([...body().querySelectorAll("button")].find((one) => one.textContent === "Reset")!);
+    expect(musicPlayer.element().playbackRate).toBe(1);
+  });
+
+  test("the saved speed applies to the next song", () => {
+    const view = mount();
+    act(() => musicPlayer.toggle(song, [song, second]));
+    act(() => musicPlayer.setRate(1.25));
+    act(() => musicPlayer.toggle(second, [song, second]));
+    expect(musicPlayer.element().playbackRate).toBe(1.25);
+    expect(musicPlayer.element().defaultPlaybackRate).toBe(1.25);
+    view.unmount();
+  });
+
+  test("Download links the song file and Shortcuts opens the dialog", () => {
+    const view = mount();
+    act(() => musicPlayer.toggle(song, [song]));
+    const download = byLabel(view.container, "Download") as HTMLAnchorElement;
+    expect(download.tagName).toBe("A");
+    expect(download.getAttribute("href")).toBe("/a/s1");
+    expect(download.hasAttribute("download")).toBe(true);
+    fireEvent.click(byLabel(view.container, "Shortcuts")!);
+    expect(body().textContent).toContain("Keyboard shortcuts");
+  });
+
+  test("Equalizer and Studio icons differ", () => {
+    (window as unknown as { AudioContext: unknown }).AudioContext = class {};
+    const view = mount();
+    act(() => musicPlayer.toggle({ ...song, songId: "s1", artworkUrl: "/x.png" }));
+    fireEvent.click(view.container.querySelector('[data-testid="music-bar-lyrics"]')!);
+    const studio = body().querySelector('[data-music-expanded] [data-testid="music-bar-studio"] svg')!;
+    const eq = byLabel(body(), "Equalizer")!.querySelector("svg")!;
+    expect(studio.getAttribute("class")).not.toBe(eq.getAttribute("class"));
+    expect(studio.getAttribute("class")).toContain("external-link");
+    expect(eq.getAttribute("class")).toContain("sliders-horizontal");
+  });
+});
+
+describe("expanded player", () => {
+  const expand = (view: ReturnType<typeof mount>) => { act(() => musicPlayer.toggle({ ...song, artworkUrl: "/x.png" })); fireEvent.click(view.container.querySelector('[data-testid="music-bar-lyrics"]')!); };
+
+  test("has like and queue, and Queue closes the player", () => {
+    stubMedia(false);
+    const view = mount();
+    expand(view);
+    expect(body().querySelector("[data-slot=player-like]")).not.toBeNull();
+    const queue = body().querySelector<HTMLElement>("[data-slot=player-queue]");
+    expect(queue).not.toBeNull();
+    expect(body().querySelector("[data-music-expanded]")).not.toBeNull();
+    fireEvent.click(queue!);
+    expect(body().querySelector("[data-music-expanded]")).toBeNull();
+  });
+
+  test("a phone drawer has a Close button", () => {
+    stubMedia(true);
+    const view = mount();
+    expand(view);
+    const drawer = body().querySelector("[data-music-expanded]")!;
+    expect(drawer).not.toBeNull();
+    const close = drawer.querySelector<HTMLElement>('[data-slot="drawer-close"][aria-label="Close"]');
+    expect(close).not.toBeNull();
+    fireEvent.click(close!);
+  });
+});
+
+describe("EQ popover", () => {
+  test("readout is nowrap and the row has min-h-12", () => {
+    (window as unknown as { AudioContext: unknown }).AudioContext = class {};
+    const view = mount();
+    act(() => musicPlayer.toggle({ ...song, artworkUrl: "/x.png" }));
+    fireEvent.click(view.container.querySelector('[data-testid="music-bar-lyrics"]')!);
+    fireEvent.click(byLabel(body(), "Equalizer")!);
+    const readout = [...body().querySelectorAll("span")].find((one) => one.textContent === "0 dB")!;
+    expect(readout.className).toContain("whitespace-nowrap");
+    expect(readout.className).toContain("w-14");
+    expect(readout.closest("label")!.className).toContain("min-h-12");
+    expect(readout.closest("[data-slot=popover-content]")!.querySelector(".w-80")).not.toBeNull();
+  });
+});
+
+describe("queue pane", () => {
+  const Where = () => <p data-testid="where">{useLocation().pathname}</p>;
+  const queueTab = () => musicPaneTabs()[0]!.content;
+  const mountQueue = () => render(providers(<>{queueTab()}<Where /></>));
+
+  test("empty queue offers Browse songs", () => {
+    const view = mountQueue();
+    expect(view.container.textContent).toContain("Nothing is playing. Pick a song and it lines up here.");
+    fireEvent.click([...view.container.querySelectorAll("button")].find((one) => one.textContent === "Browse songs")!);
+    expect(view.getByTestId("where").textContent).toBe("/apps/audio");
+  });
+
+  test("two songs show Clear queue and Save as playlist, and there is no options menu", () => {
+    act(() => musicPlayer.toggle(song, [song, second]));
+    const view = mountQueue();
+    const names = [...view.container.querySelectorAll("button")].map((one) => one.textContent);
+    expect(names).toContain("Clear queue");
+    expect(names).toContain("Save as playlist");
+    expect(byLabel(view.container, "Queue options")).toBeNull();
+  });
+
+  test("one song shows neither button", () => {
+    act(() => musicPlayer.toggle(song, [song]));
+    const view = mountQueue();
+    const names = [...view.container.querySelectorAll("button")].map((one) => one.textContent);
+    expect(names).not.toContain("Clear queue");
+    expect(names).not.toContain("Save as playlist");
+  });
+});

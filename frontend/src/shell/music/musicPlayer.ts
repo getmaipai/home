@@ -30,6 +30,7 @@ export interface MusicSnapshot {
 }
 
 const VOLUME_KEY = "music.volume";
+const RATE_KEY = "music.rate";
 const EMPTY: MusicSnapshot = { track: null, pending: null, queue: [], index: -1, playing: false, failed: false, notice: null, manual: [], source: null };
 const UNPLAYABLE = "This song could not be played. Check the file and try again.";
 
@@ -39,6 +40,14 @@ function readVolume(): { volume: number; muted: boolean } {
     const volume = typeof saved?.volume === "number" && saved.volume >= 0 && saved.volume <= 1 ? saved.volume : 1;
     return { volume, muted: saved?.muted === true };
   } catch { return { volume: 1, muted: false }; }
+}
+
+function readRate(): number {
+  try {
+    const saved = JSON.parse(localStorage.getItem(RATE_KEY) ?? "null") as { rate?: unknown } | number | null;
+    const rate = typeof saved === "number" ? saved : saved?.rate;
+    return typeof rate === "number" && rate >= 0.25 && rate <= 4 ? rate : 1;
+  } catch { return 1; }
 }
 
 export interface MusicPlayerStore {
@@ -70,6 +79,9 @@ export interface MusicPlayerStore {
   setVolume(volume: number): void;
   toggleMute(): void;
   volume(): { volume: number; muted: boolean };
+  /** The playback speed (1 is normal). It is saved like the volume and applies to every song until changed. */
+  rate(): number;
+  setRate(rate: number): void;
   stop(): void;
   /** The shell's audio session, and what to do when this player starts (the bar clears the media dock). */
   bind(session: AudioSession | null, onStart?: () => void): void;
@@ -89,6 +101,7 @@ export function createMusicPlayer(makeElement: () => HTMLAudioElement = () => ne
   let played = new Set<string>();
   let history: string[] = [];
   let vol = readVolume();
+  let speed = readRate();
   const listeners = new Set<() => void>();
   const reportedListenerErrors = new WeakSet<() => void>();
   const clockListeners = new Set<() => void>();
@@ -200,6 +213,8 @@ export function createMusicPlayer(makeElement: () => HTMLAudioElement = () => ne
     register(track);
     audio.dataset.key = track.key;
     audio.src = track.url;
+    // Setting src resets the element's speed to its default, so the saved speed is applied again on every load.
+    audio.defaultPlaybackRate = speed; audio.playbackRate = speed;
     loadStartedAt = audio.currentTime;
     historyTracker.reset(audio.currentTime);
     stopping = false;
@@ -325,6 +340,13 @@ export function createMusicPlayer(makeElement: () => HTMLAudioElement = () => ne
       notify(listeners);
     },
     volume: () => vol,
+    rate: () => speed,
+    setRate(rate) {
+      speed = Math.min(4, Math.max(0.25, Number.isFinite(rate) ? rate : 1));
+      if (el) { el.defaultPlaybackRate = speed; el.playbackRate = speed; }
+      try { localStorage.setItem(RATE_KEY, JSON.stringify({ rate: speed })); } catch { /* the speed lasts until reload */ }
+      notify(listeners);
+    },
     stop() {
       if (el) { el.pause(); el.removeAttribute("src"); delete el.dataset.key; }
       stopping = true;
@@ -358,6 +380,11 @@ export type MusicPlayer = ReturnType<typeof useMusicPlayer>;
 export function useMusicVolume(store: MusicPlayerStore = musicPlayer): { volume: number; muted: boolean } {
   useSyncExternalStore(store.subscribe, store.get, store.get);
   return store.volume();
+}
+
+/** The playback speed, for the bar's speed control and the expanded player. */
+export function useMusicRate(store: MusicPlayerStore = musicPlayer): number {
+  return useSyncExternalStore(store.subscribe, store.rate, store.rate);
 }
 
 /** Seconds into the song and its length, refreshed about 60 times a second while it plays. Only what draws a clock should call this.
