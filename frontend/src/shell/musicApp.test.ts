@@ -38,6 +38,17 @@ const nodesOf = (file: string): Node[] => {
   return out;
 };
 
+test("Listen shelves ask for the generated placeholder cover seeded by id, so the option cannot be dropped silently", () => {
+  for (const file of ["index.json", "albums.json", "artists.json", "radio.json"]) {
+    const shelves = nodesOf(file).filter((node) => node.type === "media_shelf");
+    expect(shelves.length).toBeGreaterThan(0);
+    for (const shelf of shelves) {
+      expect({ file, heading: shelf.heading, fallback_art: shelf.fallback_art, art_seed_field: shelf.art_seed_field, media: shelf.item_media_field })
+        .toEqual({ file, heading: shelf.heading, fallback_art: "generated", art_seed_field: "id", media: "thumbnail" });
+    }
+  }
+});
+
 test("Audio pages use the shipped media variants: grids, round artist art, compact rows with index, running time and the playing ring", () => {
   const shelf = (file: string, heading: string) => nodesOf(file).find((node) => node.type === "media_shelf" && node.heading === heading)!;
   expect(shelf("albums.json", "Albums")).toMatchObject({ layout: "grid", aspect: "square", variant: "plain" });

@@ -14,6 +14,8 @@
       "item_label_field": "title",
       "item_subtitle_field": "{channel}",
       "item_media_field": "thumbnail",
+      "fallback_art": "generated",
+      "art_seed_field": "id",
       "aspect": "square",
       "variant": "plain",
       "layout": "grid",
