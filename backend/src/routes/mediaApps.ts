@@ -50,7 +50,7 @@ import { isReshape, startReshape, startSharpen, startSplit, startClipCreation, s
 import { ceilingFor, resumeLongTake, startLongTake, takeProgress } from "@/lib/videos/longTake";
 import { startVoiceover } from "@/lib/videos/voiceoverStart";
 import { startSwap } from "@/lib/videos/swapStart";
-import { studioAdd } from "@/lib/videos/studio";
+import { openStudioProject, saveStudioProject, studioAdd } from "@/lib/videos/studio";
 import { FILM_PAGE_ACTIONS, filmPageAction } from "@/lib/films/pageFilm";
 import { deleteSavedTemplate, renameSavedTemplate, saveTemplate, shareSavedTemplate, SAVED_NOT_FOUND_LINE } from "@/lib/media/savedTemplateActions";
 import { templateNameFromWords } from "@/lib/media/templateName";
@@ -330,6 +330,25 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     if (!appRouteAllowed(person, appId, "actions", "add")) return next();
     const added = await studioAdd(person, await jsonBody(c));
     return added.ok ? c.json(added.piece as never, 200) : c.json({ error: added.line, code: added.code }, added.status);
+  });
+
+  routes.post("/actions/project", requireAuth, async (c, next) => {
+    const person = c.get("person");
+    if (appId !== "video") return next();
+    if (!appRouteAllowed(person, appId, "actions", "add")) return next();
+    const body = await jsonBody(c);
+    try {
+      if (typeof body.id === "string" && body.id) {
+        const project = openStudioProject(person, body.id);
+        return project ? c.json(project, 200) : c.json({ error: "That Studio project is unavailable. Open a project you own, then try again." }, 404);
+      }
+      if (typeof body.title !== "string" || !Array.isArray(body.pieces) || !body.pieces.every((piece) => piece && typeof piece === "object" && ["clip", "voice", "music"].includes(String((piece as Record<string, unknown>).kind)) && typeof (piece as Record<string, unknown>).ref === "string")) {
+        return c.json({ error: "A project title and valid timeline pieces are required." }, 422);
+      }
+      return c.json(saveStudioProject(person, { title: body.title, pieces: body.pieces as Array<{ kind: string; ref: string }> }), 200);
+    } catch (error) {
+      return c.json({ error: error instanceof Error ? error.message : "The Studio project could not be saved." }, 422);
+    }
   });
 
   // VIDEO-STUDIO-07: the Studio's Export. The plan the page posted becomes a NEW clip through the edit job trim, join and mix use (the old clip stays);

@@ -4,6 +4,21 @@
   "title": "Studio",
   "body": [
     {
+      "type": "action_bar",
+      "bind": { "source": "package", "path": "recipes", "params": { "scope": "studio-project", "id": "$state.clip" } },
+      "primary": {
+        "label": "Save project",
+        "action": {
+          "call": {
+            "target": "/api/plugins/video/actions/project",
+            "method": "POST",
+            "args": { "id": "{project_id}", "title": "{title}", "pieces": "{pieces}" },
+            "then": { "navigate": { "to": "/apps/video/studio", "state": { "clip": "{id}" } } }
+          }
+        }
+      }
+    },
+    {
       "type": "creation_header",
       "variant": "byline",
       "bind": {

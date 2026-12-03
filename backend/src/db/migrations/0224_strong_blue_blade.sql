@@ -1,0 +1,1 @@
+ALTER TABLE `media_productions` ADD `studio_project` text;

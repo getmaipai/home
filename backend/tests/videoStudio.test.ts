@@ -25,7 +25,7 @@ import { __setVideoStatusForTests, readyVideoStatusForTests } from "@/lib/videos
 import { __resetVideoAdapterCacheForTests } from "@/lib/videos/adapters";
 import { compileStudioPlan, studioPlanSchema, STUDIO_FILM_S, type StudioPlan, type StudioSources } from "@/lib/videos/studioPlan";
 import { startStudioExport, STUDIO_VOICE_GONE_LINE } from "@/lib/videos/studioExport";
-import { studioAdd, studioHeaderRows, studioReadiness, studioRows, STUDIO_BUSY_LINE, STUDIO_LOCKED_LINE, STUDIO_NO_CLIP_LINE } from "@/lib/videos/studio";
+import { openStudioProject, saveStudioProject, studioAdd, studioHeaderRows, studioReadiness, studioRows, STUDIO_BUSY_LINE, STUDIO_LOCKED_LINE, STUDIO_NO_CLIP_LINE } from "@/lib/videos/studio";
 import { __resetStudioVoicesForTests, getStudioVoice, wavSeconds } from "@/lib/videos/studioVoices";
 import { feedRowById, feedRows } from "@/lib/videos/feed";
 import { CROSSFADE_IN_STACK, gainOps, fadeOps } from "@/lib/videos/editPlan";
@@ -402,6 +402,22 @@ describe("export", () => {
 });
 
 describe("Studio add route", () => {
+  test("the project action creates and reopens an empty titled project", async () => {
+    const owner = new TestClient();
+    await owner.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+    const made = await owner.post("/api/people", { displayName: "Marlow", role: "adult", secret: "0000" });
+    const personId = ((await made.json()) as { id: string }).id;
+    const adult = new TestClient();
+    await adult.post("/api/auth/verify-secret", { personId, secret: "0000" });
+    const created = await adult.post("/api/plugins/video/actions/project", { title: "Before the clips", pieces: [] });
+    expect(created.status).toBe(200);
+    const project = await created.json() as { id: string; title: string; pieces: unknown[] };
+    expect(project).toMatchObject({ title: "Before the clips", pieces: [] });
+    const reopened = await adult.post("/api/plugins/video/actions/project", { id: project.id });
+    expect(reopened.status).toBe(200);
+    expect(await reopened.json()).toEqual(project);
+  });
+
   test("adds a clip through the route and refuses a child at the app-route gate", async () => {
     const owner = new TestClient();
     await owner.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
@@ -559,6 +575,15 @@ describe("the page's rows", () => {
     expect(piece).toMatchObject({ ref: refOf(clip), in_s: 0, out_s: seconds(clip), source_s: seconds(clip) });
     expect(studioHeaderRows(owner, clip.id)[0]).toMatchObject({ locked: false });
     expect(String(studioHeaderRows(owner, clip.id)[0]!.title).toLowerCase()).toContain("paper boat");
+  });
+
+  test("saved empty studio project reopens with stable id and title", () => {
+    const owner = person("studio-project-owner");
+    const saved = saveStudioProject(owner, { title: "Summer film", pieces: [{ kind: "clip", ref: "clip-a" }, { kind: "clip", ref: "clip-b" }] });
+    const reopened = openStudioProject(owner, saved.id);
+    expect(reopened).toEqual({ id: saved.id, title: "Summer film", pieces: [{ kind: "clip", ref: "clip-a" }, { kind: "clip", ref: "clip-b" }] });
+    expect(openStudioProject(owner, saved.id)?.id).toBe(saved.id);
+    expect(studioRows(owner, saved.id)).toMatchObject([{ id: saved.id, title: "Summer film", lanes: [{ id: "video", pieces: [{ ref: "clip-a" }, { ref: "clip-b" }] }, { id: "voice", pieces: [] }, { id: "music", pieces: [] }] }]);
   });
 });
 

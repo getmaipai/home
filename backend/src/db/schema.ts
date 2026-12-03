@@ -2602,6 +2602,7 @@ export const mediaProductions = sqliteTable(
     voiceLineIds: text("voice_line_ids").notNull().default("[]"),
     finishedCutFileIds: text("finished_cut_file_ids").notNull().default("[]"),
     show: text("show").notNull().default("null"), // JSON (spec MediaProduction.show), null for a production that is not a spoken show (TALENT-02)
+    studioProject: text("studio_project"), // JSON generic Studio project shell and ordered timeline pieces, null for other productions
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
     hlc: text("hlc").notNull(),

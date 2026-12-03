@@ -19,10 +19,34 @@ import { EDIT_REMOTE_LINE, EDIT_UNAVAILABLE_LINE } from "./stackEdit";
 import { isRemoteStackSelected, isStackConfigured } from "@/lib/stackEngine";
 import { laneOf } from "@/lib/pictures/lane";
 import type { PersonRow } from "@/types";
+import { createStudioProduction, listMediaProductions, readStudioProduction, updateStudioProduction, type StudioProject } from "@/lib/mediaProductions";
 
 type Row = Record<string, unknown>;
 
 export const STUDIO_TITLE = "Edit a clip";
+export function saveStudioProject(person: PersonRow, input: { title: string; pieces: StudioProject["pieces"]; id?: string }): StudioProject {
+  if (input.id) {
+    const updated = updateStudioProduction(person, input.id, input.title, input.pieces);
+    if (!updated) throw new Error("That Studio project is unavailable. Open a project you own, then try again.");
+    return updated;
+  }
+  const production = createStudioProduction(person, input.title, input.pieces);
+  return readStudioProduction(person, production.id)!;
+}
+export function openStudioProject(person: PersonRow, id: string): StudioProject | null { return readStudioProduction(person, id); }
+export function studioProjectRows(person: PersonRow, id?: string): Row[] {
+  if (id) {
+    const project = readStudioProduction(person, id);
+    if (project) return [{ ...project, project_id: project.id } as unknown as Row];
+    const found = studioClip(person, id);
+    const title = found && !("locked" in found) ? words(found.job, 80) : "New Studio project";
+    return [{ project_id: "", title, pieces: found && !("locked" in found) ? [{ kind: "clip", ref: found.job.files[0]!.id }] : [] }];
+  }
+  return listMediaProductions(person).flatMap((production) => {
+    const project = readStudioProduction(person, production.id);
+    return project ? [{ ...project, project_id: project.id } as unknown as Row] : [];
+  });
+}
 export const STUDIO_NO_CLIP_LINE = "That clip isn't available any more. Pick another one from My clips.";
 export const STUDIO_LOCKED_LINE = "That is locked. Unlock it with your passcode first, then try again.";
 export const STUDIO_NO_SONG_LINE = "I can't find that song. Pick one of your own songs.";
@@ -56,6 +80,14 @@ const secondsOf = (job: VideoJob): number => {
 
 /** `scope: "studio"`: the clip as the TrackStudio's one row. A locked clip is the one lock row and nothing of it (no title, poster or file address). */
 export function studioRows(person: PersonRow, id: string | undefined): Row[] {
+  if (id) {
+    const project = openStudioProject(person, id);
+    if (project) return [{ id: project.id, title: project.title, locked: false, project_id: project.id, lanes: [
+      { id: "video", pieces: project.pieces.filter((piece) => piece.kind === "clip").map((piece, index) => ({ id: `saved-${index}`, ref: piece.ref, label: piece.ref })) },
+      { id: "voice", pieces: project.pieces.filter((piece) => piece.kind === "voice").map((piece, index) => ({ id: `saved-voice-${index}`, ref: piece.ref, label: piece.ref })) },
+      { id: "music", pieces: project.pieces.filter((piece) => piece.kind === "music").map((piece, index) => ({ id: `saved-music-${index}`, ref: piece.ref, label: piece.ref })) },
+    ] }];
+  }
   const found = studioClip(person, id);
   if (!found) return [];
   if ("locked" in found) return [{ ...lockedJobView(found.job), id: "locked" }];
@@ -80,6 +112,8 @@ export function studioRows(person: PersonRow, id: string | undefined): Row[] {
 
 /** `scope: "studio-header"`: the one row of the header (the clip's words and picture), or the plain title with no clip; a locked clip shows nothing of it. */
 export function studioHeaderRows(person: PersonRow, id: string | undefined): Row[] {
+  const project = id ? openStudioProject(person, id) : null;
+  if (project) return [{ id: project.id, title: project.title, locked: false }];
   const found = studioClip(person, id);
   if (!found) return [{ title: STUDIO_TITLE, locked: false }];
   if ("locked" in found) return [{ title: STUDIO_TITLE, locked: true }];

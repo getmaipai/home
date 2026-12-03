@@ -33,6 +33,7 @@ export interface Production {
   show: Show | null;
   provenance: string; created_at: string; updated_at: string; hlc: string;
 }
+export interface StudioProject { id: string; title: string; pieces: Array<{ kind: string; ref: string }> }
 function parseShow(text: string | null | undefined): Show | null { try { return text ? (JSON.parse(text) as Show | null) : null; } catch { return null; } }
 const decode = (row: typeof mediaProductions.$inferSelect): Production => ({
   id: row.id, title: row.title, summary: row.summary, owner_person_id: row.ownerPersonId, shared_to: JSON.parse(row.sharedTo), cast: (JSON.parse(row.cast) as CastRole[]).map(castRole), sets: JSON.parse(row.sets), props: JSON.parse(row.props), episodes: JSON.parse(row.episodes),
@@ -86,6 +87,30 @@ export function createMediaProduction(actor: PersonRow, given: Pick<Production,"
   const now = new Date().toISOString(), id = `mprd-${randomSuffix(10)}`;
   db.insert(mediaProductions).values({ id, ownerPersonId: actor.id, title, summary: input.summary?.slice(0,2000) ?? "", sharedTo: "[]", cast: JSON.stringify(input.cast ?? []), sets: JSON.stringify(input.sets ?? []), props: JSON.stringify(input.props ?? []), episodes: JSON.stringify(input.episodes ?? []), clipFileIds: JSON.stringify(input.clip_file_ids ?? []), pictureFileIds: JSON.stringify(input.picture_file_ids ?? []), musicLineIds: JSON.stringify(input.music_line_ids ?? []), voiceLineIds: JSON.stringify(input.voice_line_ids ?? []), finishedCutFileIds: JSON.stringify(input.finished_cut_file_ids ?? []), show: JSON.stringify(input.show ?? null), createdAt: now, updatedAt: now, hlc: nextHlc(), provenance: `media-production:${JSON.stringify({v:1,source})}` }).run();
   return getMediaProduction(actor,id)!;
+}
+/** Store a generic Studio shell and ordered references in the existing private production record. */
+export function createStudioProduction(actor: PersonRow, title: string, pieces: StudioProject["pieces"]): Production {
+  if (actor.role === "guest") throw new Error("Studio projects aren't available to guest profiles.");
+  const cleanTitle = title.trim().slice(0, 160);
+  if (!cleanTitle) throw new Error("A Studio project needs a title.");
+  const production = createMediaProduction(actor, { title: cleanTitle }, "video-studio");
+  const project: StudioProject = { id: production.id, title: production.title, pieces };
+  db.update(mediaProductions).set({ studioProject: JSON.stringify(project) }).where(eq(mediaProductions.id, production.id)).run();
+  return production;
+}
+export function readStudioProduction(actor: PersonRow, id: string): StudioProject | null {
+  const row = raw(id);
+  if (!row || row.ownerPersonId !== actor.id || actor.role === "guest" || !row.studioProject) return null;
+  try { return JSON.parse(row.studioProject) as StudioProject; } catch { return null; }
+}
+export function updateStudioProduction(actor: PersonRow, id: string, title: string, pieces: StudioProject["pieces"]): StudioProject | null {
+  const current = readStudioProduction(actor, id);
+  if (!current) return null;
+  const cleanTitle = title.trim().slice(0, 160);
+  if (!cleanTitle) throw new Error("A Studio project needs a title.");
+  const project = { ...current, title: cleanTitle, pieces };
+  db.update(mediaProductions).set({ title: cleanTitle, studioProject: JSON.stringify(project), updatedAt: new Date().toISOString(), hlc: nextHlc() }).where(eq(mediaProductions.id, id)).run();
+  return project;
 }
 export function updateMediaProduction(actor: PersonRow,id:string,given:ProductionPatch):Production|null {
   const row=raw(id); if(!row||row.ownerPersonId!==actor.id||actor.role==="guest") return null;
