@@ -22,7 +22,7 @@ import { useToast } from "@maipai/ui/src/primitives/Toast";
 import { getIcon } from "@maipai/ui/src/icons";
 import { api, request } from "@/lib/api";
 import { useComposerModes } from "@/shell/composer/composerModes";
-import { musicApi, type MusicCard } from "@/lib/musicApi";
+import { musicApi, type MusicCard, type SongPlan } from "@/lib/musicApi";
 import { MAKE_SONG_ADULT_LINE, NO_MUSIC_ENGINE_LINE } from "./MakeSongPage";
 import { COLLECTION, createBody as recordBody, editPath } from "./MusicStudioPages";
 import { stemsAddress } from "./musicAddresses";
@@ -31,7 +31,8 @@ import { RECORD_MAKES, fieldOf, isMake, musicModes, musicQuality, type Make } fr
 import { householdVoicesApi } from "@/lib/householdVoicesApi";
 import {
   BPM_MAX, BPM_MIN, EMPTY_FORM, EMPTY_SOUND, KEYS, STARTER_STYLE_CHIPS, STRUCTURE_TAGS, setStarter,
-  createBlocker, createBody, editBlocker, editBody, formLikeSong, insertStructureTag, recordBlocker, soundBody, toggleTag, type CreateForm, type EditChange, type RecordKind, type SoundForm, type Takes, type Tier,
+  applyDraft, createBlocker, createBody, editBlocker, editBody, formatFit, formLikeSong, insertStructureTag, lintStyle, recordBlocker, soundBody, surpriseSeed, toggleTag, undoDraft,
+  type CreateForm, type DraftState, type EditChange, type RecordKind, type SoundForm, type Takes, type Tier,
 } from "./musicCreateForm";
 
 type StyleRow = { id: string; title?: string };
@@ -50,9 +51,9 @@ export const BRING_LINE = () => i18n._({ id: "Add one audio file under 40 MB: mp
 function Block({ title, hint, children, testId, actions }: { title: string; hint?: string; children: React.ReactNode; testId?: string; actions?: React.ReactNode }) {
   return <section className="bg-muted/40 flex flex-col gap-3 rounded-xl p-3" data-testid={testId}>
     <header className="flex flex-col gap-0.5">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-muted-foreground text-supporting font-semibold uppercase">{title}</h3>
-        {actions ? <div className="flex items-center gap-1">{actions}</div> : null}
+        {actions ? <div className="flex flex-wrap items-center gap-1">{actions}</div> : null}
       </div>
       {hint ? <p className="text-muted-foreground text-supporting">{hint}</p> : null}
     </header>
@@ -88,6 +89,11 @@ export function MusicComposer({ search = "", tags, onTags, onMade, adult = true,
   const [uploading, setUploading] = useState(false);
   const [making, setMaking] = useState(false);
   const [problem, setProblem] = useState("");
+  // MUSIC-CREATE-PREVIEW: Home writes the song sheet into the fields and waits; `written` keeps what Undo puts back, `fit` is how the words fit the song.
+  const [drafting, setDrafting] = useState(false);
+  const [written, setWritten] = useState<{ next: DraftState; previous: DraftState } | null>(null);
+  const [fit, setFit] = useState<SongPlan | null>(null);
+  const [tipsOpen, setTipsOpen] = useState(false);
   const lyricsRef = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const sourcePicker = useRef<HTMLInputElement>(null);
@@ -142,6 +148,8 @@ export function MusicComposer({ search = "", tags, onTags, onMade, adult = true,
   }, [search, onTags, tags]);
 
   const withTags: CreateForm = { ...form, tags };
+  const latest = useRef({ form, tags });
+  latest.current = { form, tags };
   const engineMissing = status.data ? !(make === "sound" ? status.data.can_make_sound ?? status.data.can_make : status.data.can_make) : false;
   const blocked = status.isError ? text(status.error, "") : "";
   const noun = make === "sound" ? "sound" : "song";
@@ -152,6 +160,44 @@ export function MusicComposer({ search = "", tags, onTags, onMade, adult = true,
         : make === "song" && reference ? (engineMissing ? NO_MUSIC_ENGINE_LINE() : making || uploading ? i18n._({ id: "Your song is being started.", message: "Your song is being started." }) : editBlocker(change, describe(withTags), householdVoice))
           : createBlocker(withTags, { engineMissing, statusPending: status.isPending, making: making || uploading, adult, blocked }, { adult: MAKE_SONG_ADULT_LINE(), engine: NO_MUSIC_ENGINE_LINE() }, noun);
   const limits = status.data?.limits ?? null;
+  const tips = lintStyle(tags, form.language, form.bpm);
+  const draftOff = !adult || engineMissing || drafting || making || uploading;
+
+  // The words fit line: how long a song these words make and how many lines would be cut. Advice only; it never changes the blocker.
+  const lyricsText = form.lyrics, lengthAsked = form.length;
+  useEffect(() => {
+    if (make !== "song" || reference || form.instrumental || !adult || !lyricsText.trim()) { setFit(null); return; }
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      musicApi.planSong({ lyrics: lyricsText, ...(lengthAsked ? { length: lengthAsked } : {}) }, controller.signal)
+        .then((plan) => { if (!controller.signal.aborted) setFit(plan); }, () => { if (!controller.signal.aborted) setFit(null); });
+    }, 400);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [make, reference, form.instrumental, adult, lyricsText, lengthAsked]);
+
+  /** Write the title, words, style, tempo and key into the fields. Nothing is made: that waits for Make. */
+  const writeSheet = (surprise: boolean) => {
+    if (draftOff) return;
+    const idea = form.idea.trim();
+    if (!surprise && idea.length < 3) { push(i18n._({ id: "Say what the song is about first, or press Surprise me.", message: "Say what the song is about first, or press Surprise me." })); return; }
+    setDrafting(true); setProblem("");
+    const now = latest.current;
+    musicApi.draftSong({
+      idea: surprise ? "" : idea, ...(surprise ? { theme_seed: surpriseSeed() } : {}), ...(now.form.language ? { language: now.form.language } : {}), ...(now.form.length ? { length: now.form.length } : {}),
+      ...(now.tags.length ? { tags: now.tags } : {}), ...(now.form.instrumental ? { instrumental: true } : {}),
+    }).then((sheet) => {
+      const applied = applyDraft(latest.current.form, latest.current.tags, sheet);
+      setWritten(applied); setFormState(applied.next.form); onTags(applied.next.tags); setCustom(true);
+    }).catch((error: unknown) => { console.error(error); setProblem(text(error, i18n._({ id: "Home could not write that. Try again or write your own.", message: "Home could not write that. Try again or write your own." }))); })
+      .finally(() => setDrafting(false));
+  };
+  const undoSheet = () => {
+    if (!written) return;
+    const back = undoDraft(latest.current, written);
+    setFormState(back.form); onTags(back.tags); setWritten(null);
+  };
+  /** Any change the person makes to the words ends the "written for you" note. */
+  const setLyrics = (lyrics: string) => { set({ lyrics }); setWritten(null); };
 
   const upload = async (picked: File) => {
     setProblem("");
@@ -188,7 +234,7 @@ export function MusicComposer({ search = "", tags, onTags, onMade, adult = true,
     const box = lyricsRef.current;
     const start = box?.selectionStart ?? form.lyrics.length, end = box?.selectionEnd ?? form.lyrics.length;
     const next = insertStructureTag(form.lyrics, start, end, tag);
-    set({ lyrics: next.text });
+    setLyrics(next.text);
     requestAnimationFrame(() => { lyricsRef.current?.focus(); lyricsRef.current?.setSelectionRange(next.caret, next.caret); });
   };
 
@@ -246,13 +292,22 @@ export function MusicComposer({ search = "", tags, onTags, onMade, adult = true,
       </div>
       <CollapsibleContent>
         <div className="mt-3 grid items-start gap-3 lg:grid-cols-2">
-          <Block title={i18n._({ id: "Lyrics", message: "Lyrics" })} hint={form.instrumental ? i18n._({ id: "No lyrics. Home composes and plays without a voice.", message: "No lyrics. Home composes and plays without a voice." }) : i18n._({ id: "Put each section tag on its own line. Leave it empty and Home writes the words.", message: "Put each section tag on its own line. Leave it empty and Home writes the words." })} testId="music-lyrics-block"
-            actions={fieldActions("lyrics", form.lyrics, form.instrumental, () => set({ lyrics: "" }))}>
+          <Block title={i18n._({ id: "Lyrics", message: "Lyrics" })} hint={form.instrumental ? i18n._({ id: "No lyrics. Home composes and plays without a voice.", message: "No lyrics. Home composes and plays without a voice." }) : form.lyrics.trim() ? i18n._({ id: "Put each section tag on its own line.", message: "Put each section tag on its own line." }) : i18n._({ id: "Put each section tag on its own line. Leave it empty and Home writes the words when you press Make, or press Write it for me to see them first.", message: "Put each section tag on its own line. Leave it empty and Home writes the words when you press Make, or press Write it for me to see them first." })} testId="music-lyrics-block"
+            actions={<>
+              <Button type="button" variant="outline" size="sm" disabled={draftOff} onClick={() => writeSheet(false)}>{drafting ? i18n._({ id: "Writing…", message: "Writing…" }) : i18n._({ id: "Write it for me", message: "Write it for me" })}</Button>
+              <Button type="button" variant="outline" size="sm" disabled={draftOff} onClick={() => writeSheet(true)}>{i18n._({ id: "Surprise me", message: "Surprise me" })}</Button>
+              {fieldActions("lyrics", form.lyrics, form.instrumental, () => setLyrics(""))}
+            </>}>
+            {written ? <p className="text-muted-foreground text-supporting flex flex-wrap items-center gap-2" role="status" data-testid="music-draft-note">
+              {i18n._({ id: "Written for you. Edit anything, then press Make.", message: "Written for you. Edit anything, then press Make." })}
+              <Button type="button" variant="ghost" size="sm" onClick={undoSheet}>{i18n._({ id: "Undo", message: "Undo" })}</Button>
+            </p> : null}
             <div className="flex flex-wrap gap-2" role="group" aria-label={i18n._({ id: "Add a part", message: "Add a part" })}>
               {STRUCTURE_TAGS.map((tag) => <Chip key={tag} tone="quiet" onClick={() => addStructure(tag)}>{`[${tag}]`}</Chip>)}
             </div>
-            <Textarea ref={lyricsRef} aria-label={i18n._({ id: "Lyrics", message: "Lyrics" })} fill="surface" rows={8} maxLength={4000} disabled={form.instrumental} value={form.lyrics} onChange={(event) => set({ lyrics: event.currentTarget.value })}
+            <Textarea ref={lyricsRef} aria-label={i18n._({ id: "Lyrics", message: "Lyrics" })} fill="surface" rows={8} maxLength={4000} disabled={form.instrumental} value={form.lyrics} onChange={(event) => setLyrics(event.currentTarget.value)}
               placeholder={form.instrumental ? i18n._({ id: "Instrumental", message: "Instrumental" }) : i18n._({ id: "[Verse]\nWrite your own words here, a line at a time.\n\n[Chorus]\nOr leave this empty and Home writes them.", message: "[Verse]\nWrite your own words here, a line at a time.\n\n[Chorus]\nOr leave this empty and Home writes them." })} />
+            {fit && !form.instrumental && form.lyrics.trim() ? <p className="text-muted-foreground text-supporting" role="status" data-testid="music-fit-line">{formatFit(fit)}</p> : null}
           </Block>
           <div className="flex flex-col gap-3">
             <Block title={i18n._({ id: "Title", message: "Title" })}>
@@ -264,6 +319,14 @@ export function MusicComposer({ search = "", tags, onTags, onMade, adult = true,
                 {tags.filter((name) => !(STARTER_STYLE_CHIPS as readonly string[]).includes(name)).map((name) => <Chip key={name} selected onClick={() => onTags(toggleTag(tags, name))}>{name}</Chip>)}
                 {STARTER_STYLE_CHIPS.slice(0, 8).map((name) => <Chip key={name} selected={tags.includes(name)} onClick={() => onTags(toggleTag(tags, name))}>{name}</Chip>)}
               </div>
+              {tips.length ? <Collapsible open={tipsOpen} onOpenChange={setTipsOpen} data-testid="music-style-tips">
+                <CollapsibleTrigger asChild>
+                  <Button type="button" variant="ghost" size="sm" aria-expanded={tipsOpen}>{i18n._({ id: "Style suggestions ({count})", message: "Style suggestions ({count})", values: { count: tips.length } })}<ChevronDown className={tipsOpen ? "rotate-180" : ""} aria-hidden /></Button>
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <ul className="text-muted-foreground text-supporting mt-2 flex list-disc flex-col gap-1 pl-5">{tips.map((tip) => <li key={tip.id}>{tip.text}</li>)}</ul>
+                </CollapsibleContent>
+              </Collapsible> : null}
             </Block>
           </div>
           <Block title={i18n._({ id: "Advanced", message: "Advanced" })}>

@@ -1,6 +1,6 @@
 // MP-U1 and MP-05: the composer's form-to-request mapping.
 import { describe, expect, test } from "bun:test";
-import { EMPTY_FORM, EMPTY_SOUND, KEYS, STARTER_STYLE_CHIPS, STRUCTURE_TAGS, createBlocker, createBody, createLabel, describeSong, editBlocker, editBody, formLikeSong, insertStructureTag, parseSeed, recordBlocker, setStarter, soundBody, soundLabel, starterOf, toggleTag, type CreateForm } from "./musicCreateForm";
+import { EMPTY_FORM, EMPTY_SOUND, KEYS, STARTER_STYLE_CHIPS, STRUCTURE_TAGS, createBlocker, createBody, createLabel, describeSong, editBlocker, editBody, formLikeSong, insertStructureTag, parseSeed, recordBlocker, setStarter, soundBody, soundLabel, starterOf, toggleTag, applyDraft, undoDraft, lintStyle, surpriseSeed, formatFit, type CreateForm, type DraftSheet } from "./musicCreateForm";
 
 const ok = { engineMissing: false, statusPending: false, making: false, adult: true, blocked: "" };
 const lines = { adult: "adult line", engine: "engine line" };
@@ -110,5 +110,72 @@ describe("a band, album or style", () => {
     expect(recordBlocker("album", "")).toBe("Name your album to start.");
     expect(recordBlocker("song_style", "")).toBe("Name your style to start.");
     expect(recordBlocker("band", "The Owls")).toBe("");
+  });
+});
+
+const DRAFT: DraftSheet = { title: "Paper Boat", caption: "English, folk pop, female lead vocal, acoustic guitar, warm, gentle melody, soft strings, light drums, extra, more, 90 BPM", lyrics: "[Verse]\nRain on the pane\n[Chorus]\nSail away", instrumental: false, language: "en", bpm: 90, key: "G major", seconds: 40, cut: false };
+
+describe("a written draft fills the fields and can be undone", () => {
+  test("applyDraft fills words, title, tempo, key, language and the caption as at most eight trimmed tags", () => {
+    const start = form({ idea: "rain", title: "Mine" });
+    const { next, previous } = applyDraft(start, ["Soul"], DRAFT);
+    expect(next.form).toMatchObject({ idea: "rain", lyrics: DRAFT.lyrics, title: "Paper Boat", bpm: 90, key: "G major", language: "en", instrumental: false });
+    expect(next.tags).toEqual(["English", "folk pop", "female lead vocal", "acoustic guitar", "warm", "gentle melody", "soft strings", "light drums"]);
+    expect(previous).toEqual({ form: start, tags: ["Soul"] });
+  });
+  test("a key or language Home cannot show is left as it was, and an instrumental leaves the typed words alone", () => {
+    const start = form({ lyrics: "mine", key: "A minor", language: "fr" });
+    const { next } = applyDraft(start, [], { ...DRAFT, key: "Hm", language: "unknown", instrumental: true, lyrics: "[Instrumental]", bpm: null });
+    expect(next.form).toMatchObject({ lyrics: "mine", key: "A minor", language: "fr", instrumental: true, bpm: 0 });
+    expect(applyDraft(start, [], { ...DRAFT, key: "Gm", language: "pt-BR" }).next.form).toMatchObject({ key: "G minor", language: "pt" });
+  });
+  test("Undo restores the earlier fields and tags", () => {
+    const start = form({ idea: "rain", lyrics: "old", bpm: 120 });
+    const applied = applyDraft(start, ["Soul"], DRAFT);
+    expect(undoDraft(applied.next, applied)).toEqual({ form: start, tags: ["Soul"] });
+  });
+  test("what the person changed after the draft wins over Undo", () => {
+    const applied = applyDraft(form({ idea: "rain" }), [], DRAFT);
+    const edited = { form: { ...applied.next.form, instrumental: true, title: "Mine now" }, tags: applied.next.tags };
+    const undone = undoDraft(edited, applied);
+    expect(undone.form.instrumental).toBe(true); expect(undone.form.title).toBe("Mine now");
+    expect(undone.form.lyrics).toBe(""); expect(undone.form.bpm).toBe(0);
+  });
+  test("the request body is the same shape a hand-filled form makes", () => {
+    const { next } = applyDraft(form({ idea: "rain" }), [], DRAFT);
+    expect(createBody({ ...next.form, tags: next.tags })).toEqual({ idea: "rain Style: English, folk pop, female lead vocal, acoustic guitar, warm, gentle melody, soft strings, light drums.", lyrics: DRAFT.lyrics, title: "Paper Boat", language: "en", bpm: 90, key: "G major" });
+  });
+  test("surprise seeds differ from one press to the next", () => {
+    expect(surpriseSeed()).not.toBe(surpriseSeed()); expect(surpriseSeed().length).toBeGreaterThan(3);
+  });
+});
+
+describe("style suggestions are advice, never a blocker", () => {
+  const ids = (tags: string[], language = "", bpm = 0) => lintStyle(tags, language, bpm).map((tip) => tip.id);
+  test("no style at all has no suggestions; a full one has none", () => {
+    expect(ids([])).toEqual([]);
+    expect(ids(["Spanish", "folk pop", "female vocal", "acoustic guitar", "warm", "90 BPM"])).toEqual([]);
+  });
+  test("each id has its own plain sentence", () => {
+    const tips = lintStyle(["Please make a happy song", "no cowbells like Someone Famous"], "", 0);
+    expect(tips.map((tip) => tip.id)).toEqual(["language", "tempo", "length", "artist", "instruction", "negative", "instruments", "voice"]);
+    expect(tips.find((tip) => tip.id === "language")!.text).toBe("Start with the language, such as Spanish.");
+    expect(tips.find((tip) => tip.id === "tempo")!.text).toBe("Add a tempo, such as 90 BPM.");
+  });
+  test("a tempo set on the slider counts, and the language field names the example", () => {
+    expect(ids(["folk", "warm", "female vocal", "guitar"], "es", 90)).toEqual(["language"]);
+    expect(lintStyle(["folk"], "fr", 0).find((tip) => tip.id === "language")!.text).toBe("Start with the language, such as French.");
+  });
+  test("a blocker is not changed by suggestions", () => {
+    const state = { engineMissing: false, statusPending: false, making: false, adult: true, blocked: "" };
+    expect(createBlocker(form({ idea: "a song", tags: ["no drums"] }), state, lines)).toBe("");
+  });
+});
+
+describe("the fit line", () => {
+  test("shows minutes and seconds, and the lines that will be cut", () => {
+    expect(formatFit({ seconds: 160, cut_lines: 0, cut: false })).toBe("Fits in 2:40.");
+    expect(formatFit({ seconds: 65, cut_lines: 1, cut: true })).toBe("Fits in 1:05. 1 line will be cut.");
+    expect(formatFit({ seconds: 60, cut_lines: 3, cut: true })).toBe("Fits in 1:00. 3 lines will be cut.");
   });
 });

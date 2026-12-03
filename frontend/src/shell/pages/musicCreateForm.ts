@@ -2,7 +2,9 @@
 // (musicComposerMode.ts) and the chat tool (`generate_music`) take the same fields: description, words, title, instrumental, vocal
 // language, tier, takes, seed, length, tempo and key. The sound maker's fields live here too (`soundBody`).
 import { i18n } from "@lingui/core";
-import type { FileEditBody, MakeSongBody, MakeSoundBody } from "@/lib/musicApi";
+import type { DraftSheet, FileEditBody, MakeSongBody, MakeSoundBody, SongPlan } from "@/lib/musicApi";
+
+export type { DraftSheet };
 
 export type Takes = 1 | 2 | 3;
 export type Tier = "standard" | "boost" | "max";
@@ -163,4 +165,87 @@ export type RecordKind = "band" | "album" | "song_style";
 export function recordBlocker(kind: RecordKind, name: string): string {
   if (name.trim()) return "";
   return kind === "band" ? i18n._({ id: "Name your band to start.", message: "Name your band to start." }) : kind === "album" ? i18n._({ id: "Name your album to start.", message: "Name your album to start." }) : i18n._({ id: "Name your style to start.", message: "Name your style to start." });
+}
+
+// MUSIC-CREATE-PREVIEW: Home writes the song sheet into the fields before anything is made, and the person can undo it.
+export interface DraftState { form: CreateForm; tags: string[] }
+const MAKE_KEY = /^([A-G])([#b]?)\s?(major|maj|minor|min|m)?$/i;
+/** A key Home wrote ("G major", "Gm", "Eb min") as one the Key box offers; null when the box has no such key. */
+function shownKey(raw: string | null): string | null {
+  const match = raw ? MAKE_KEY.exec(raw.trim()) : null;
+  if (!match) return null;
+  const mode = match[3]?.toLowerCase();
+  const key = `${match[1]!.toUpperCase()}${match[2] ?? ""} ${mode === "m" || mode === "min" || mode === "minor" ? "minor" : "major"}`;
+  return KEYS.includes(key) ? key : null;
+}
+/** The caption's descriptors as style chips: trimmed, without repeats, at most eight. */
+function captionTags(caption: string): string[] {
+  const seen = new Set<string>(); const out: string[] = [];
+  for (const piece of caption.split(",")) {
+    const name = piece.trim(); const id = name.toLowerCase();
+    if (name && !seen.has(id)) { seen.add(id); out.push(name); }
+  }
+  return out.slice(0, MAX_TAGS);
+}
+/** The fields a draft fills, with what they held: `next` is what to show, `previous` is what Undo puts back. Home's own fields stay as they were when the draft has nothing for them. */
+export function applyDraft(form: CreateForm, tags: string[], draft: DraftSheet): { next: DraftState; previous: DraftState } {
+  const language = draft.language.split("-")[0]!.toLowerCase();
+  const key = shownKey(draft.key);
+  const caption = captionTags(draft.caption);
+  const next: CreateForm = {
+    ...form, instrumental: draft.instrumental,
+    ...(!draft.instrumental && draft.lyrics.trim() ? { lyrics: draft.lyrics } : {}),
+    ...(draft.title.trim() ? { title: draft.title.trim() } : {}),
+    ...(draft.bpm !== null && Number.isFinite(draft.bpm) ? { bpm: Math.min(BPM_MAX, Math.max(BPM_MIN, Math.round(draft.bpm))) } : {}),
+    ...(key ? { key } : {}),
+    ...(LANGUAGES.some((one) => one.id && one.id === language) ? { language } : {}),
+  };
+  return { next: { form: next, tags: caption.length ? caption : tags }, previous: { form, tags } };
+}
+const DRAFT_FIELDS = ["lyrics", "title", "bpm", "key", "language", "instrumental"] as const;
+/** Put the earlier fields back, except any the person changed after the draft: their own change always wins. */
+export function undoDraft(current: DraftState, applied: { next: DraftState; previous: DraftState }): DraftState {
+  const form: CreateForm = { ...current.form };
+  for (const field of DRAFT_FIELDS) if (current.form[field] === applied.next.form[field]) (form as unknown as Record<string, unknown>)[field] = applied.previous.form[field];
+  const sameTags = current.tags.length === applied.next.tags.length && current.tags.every((name, index) => name === applied.next.tags[index]);
+  return { form, tags: sameTags ? applied.previous.tags : current.tags };
+}
+/** A fresh word for Surprise me: the hub picks one of its own song ideas from it. */
+export function surpriseSeed(): string { return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`; }
+
+export type StyleTipId = "language" | "tempo" | "length" | "artist" | "instruction" | "negative" | "instruments" | "voice";
+const LANGUAGE_WORD = /\b(english|spanish|french|german|italian|portuguese|dutch|swedish|danish|norwegian|finnish|polish|czech|greek|turkish|russian|ukrainian|hebrew|arabic|persian|hindi|bengali|tamil|thai|vietnamese|indonesian|malay|tagalog|japanese|korean|chinese|mandarin|cantonese|catalan|latin|irish|welsh|swahili)\b/i;
+const TEMPO_WORD = /\b\d{2,3}\s*bpm\b/i;
+const ARTIST_WORD = /\b(?:in the style of|sounds? like|similar to|inspired by|reminiscent of|feat\.?|ft\.?)\s+\S|\b(?:like|by)\s+[A-Z][\p{L}']+/u;
+const INSTRUCTION_WORD = /(?:^|[,.;]\s*)(?:please|make|write|create|generate|compose|give me|i want|i need|can you|could you|would you)\b/i;
+const NEGATIVE_WORD = /\b(?:no|not|without|never|don'?t|avoid|except)\s+\p{L}+/iu;
+const INSTRUMENT_WORD = /\b(?:guitar|piano|keys|keyboard|synth|synthesizer|organ|bass|drums?|percussion|strings?|violin|cello|viola|harp|flute|clarinet|saxophone|sax|trumpet|trombone|horns?|brass|banjo|mandolin|ukulele|accordion|harmonica|fiddle|marimba|xylophone|bells|pads?|beat|808|orchestra|band)\b/i;
+const VOICE_WORD = /\b(?:vocals?|voice|vocalist|singer|sung|sing|female|male|choir|choral|duet|harmonies|harmony|rap|rapper|spoken|a cappella|acapella|instrumental)\b/i;
+/** Advice on the style chips, in Home's own words. Never an error and never read by `createBlocker`. No chips means no advice. A tempo on the slider counts. */
+export function lintStyle(tags: string[], language: string, bpm: number): Array<{ id: StyleTipId; text: string }> {
+  const text = tags.map((name) => name.trim()).filter(Boolean).join(", ");
+  if (!text) return [];
+  const tips: Array<{ id: StyleTipId; text: string }> = [];
+  const known = LANGUAGES.find((one) => one.id && one.id === language);
+  const example = known ? known.label() : i18n._({ id: "Spanish", message: "Spanish" });
+  if (!LANGUAGE_WORD.test(text) && !(known && text.toLowerCase().includes(known.label().toLowerCase()))) tips.push({ id: "language", text: i18n._({ id: "Start with the language, such as {language}.", message: "Start with the language, such as {language}.", values: { language: example } }) });
+  if (bpm <= 0 && !TEMPO_WORD.test(text)) tips.push({ id: "tempo", text: i18n._({ id: "Add a tempo, such as 90 BPM.", message: "Add a tempo, such as 90 BPM." }) });
+  const count = text.split(/[,\n]/).map((piece) => piece.trim()).filter(Boolean).length;
+  if (count < 3) tips.push({ id: "length", text: i18n._({ id: "Add a few more descriptors, such as the mood or the genre.", message: "Add a few more descriptors, such as the mood or the genre." }) });
+  else if (count > 12) tips.push({ id: "length", text: i18n._({ id: "Trim the list to about 8 descriptors.", message: "Trim the list to about 8 descriptors." }) });
+  if (ARTIST_WORD.test(text)) tips.push({ id: "artist", text: i18n._({ id: "Describe the sound instead of naming an artist.", message: "Describe the sound instead of naming an artist." }) });
+  if (INSTRUCTION_WORD.test(text)) tips.push({ id: "instruction", text: i18n._({ id: "Write a list of sound words, not a request.", message: "Write a list of sound words, not a request." }) });
+  if (NEGATIVE_WORD.test(text)) tips.push({ id: "negative", text: i18n._({ id: "Say what you want to hear, not what to leave out.", message: "Say what you want to hear, not what to leave out." }) });
+  if (!INSTRUMENT_WORD.test(text)) tips.push({ id: "instruments", text: i18n._({ id: "Name one or two instruments, such as piano or acoustic guitar.", message: "Name one or two instruments, such as piano or acoustic guitar." }) });
+  if (!VOICE_WORD.test(text)) tips.push({ id: "voice", text: i18n._({ id: "Say who sings, such as female vocal or male vocal.", message: "Say who sings, such as female vocal or male vocal." }) });
+  return tips;
+}
+
+/** "Fits in 2:40." and, when the words are longer than the song can be, how many lines will be cut. */
+export function formatFit(plan: Pick<SongPlan, "seconds" | "cut_lines" | "cut">): string {
+  const whole = Math.max(0, Math.round(plan.seconds));
+  const time = `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+  const fit = i18n._({ id: "Fits in {time}.", message: "Fits in {time}.", values: { time } });
+  if (!plan.cut || plan.cut_lines <= 0) return fit;
+  return `${fit} ${i18n._({ id: "{count, plural, one {# line will be cut.} other {# lines will be cut.}}", message: "{count, plural, one {# line will be cut.} other {# lines will be cut.}}", values: { count: plan.cut_lines } })}`;
 }

@@ -30,7 +30,7 @@ import { laneOf } from "@/lib/pictures/lane";
 import { soundEngineStatus, soundStatusReady, musicEngineStatus, musicStatusReady, musicMaxOffered, musicMaxInstalled, musicQualityFor, musicTierOf, MUSIC_MAX_NOT_INSTALLED_LINE } from "@/lib/music/ready";
 import { cancelMusicJob, getMusicJobFor, jobsForConversation, jobsForPerson, musicVersions, openMusicFile, plainMusicFailure, preloadMusicCards, prepareOwnedStemsJob, prepareStemsJob, readMusicFile, resolveSongSource, soundWording, startMusicJob, useMusicVersion, type MusicCardPreload, type MusicFileHandle, type MusicJob, type QueuedMusicBody } from "@/lib/music/jobs";
 import { authorizeTier, maxOffered } from "@/lib/tiers";
-import { REFUSED_PREFIX, generateMusicArgs, lengthOf, musicRefusalFor, prepareOwnedMusicEdit, runGenerateMusic, startOwnedMusicPartsJob, type MusicToolInput } from "@/lib/music/tool";
+import { REFUSED_PREFIX, generateMusicArgs, lengthOf, musicRefusalFor, prepareOwnedMusicEdit, runGenerateMusic, sizeSong, songSecondsFor, startOwnedMusicPartsJob, type MusicToolInput } from "@/lib/music/tool";
 import { resolveSound } from "@/lib/music/sound";
 import { refuseMusicPrompt, MUSIC_REFUSAL_LINE, householdSongLength } from "@/lib/music/policy";
 import { runSongEdit } from "@/lib/music/songEdit";
@@ -38,6 +38,7 @@ import { StackMusicError } from "@/lib/music/stack";
 import { logTurn, resolveOrCreateConversation } from "@/lib/conversationHistory";
 import { newConversationTurnId } from "@/lib/id";
 import { sungLyricsFromLrc, withoutLastLines } from "@/lib/music/sections";
+import type { MusicRequest, SongLength } from "@/lib/music/types";
 import { timedLyricsFor } from "@/lib/music/timedWords";
 import { requestRealign } from "@/lib/music/libraryAlign";
 import { cachedMadeTranslation, fillMadeTranslation, translationLanguage } from "@/lib/music/lyricsTranslate";
@@ -846,4 +847,65 @@ musicRoutes.openapi(identifyRoute, async (c) => {
   }
   if (outcome.status === "failed" && (outcome.reason === "too_long" || outcome.reason === "too_big")) return c.json({ error: IDENTIFY_REFUSAL_LINE }, 413, NO_STORE) as never;
   return c.json(identifyView(outcome), 200, NO_STORE) as never;
+});
+
+// MUSIC-CREATE-PREVIEW: the Create page shows the written song before anything is made. `draft` writes the sheet and stops (no job, no
+// conversation); `plan` only measures words against the song's length. Neither starts a job; `/songs` still does that, on Make.
+const SURPRISE_THEMES = [
+  "a cheerful song about a rainy-day adventure with the family", "a gentle lullaby about the moon and the sleepy sea", "an upbeat song about making pancakes on a weekend morning",
+  "a warm song about a long road trip with the windows down", "a playful song about a dog who thinks he is an astronaut", "a hopeful song about the first day of spring",
+  "a cozy song about a snowed-in afternoon with hot chocolate", "a proud song about learning to ride a bike", "a dreamy song about stars over the backyard", "a lively song about a summer street party",
+] as const;
+const surpriseIdea = (seed: string): string => { let hash = 0; for (const ch of seed) hash = (hash * 31 + ch.codePointAt(0)!) >>> 0; return SURPRISE_THEMES[hash % SURPRISE_THEMES.length]!; };
+export const DRAFT_FAILED_LINE = "Home could not write that. Try again or write your own.";
+const DEFAULT_LIMITS = { min_seconds: 10, max_seconds: 240 } as const;
+const languageField = z.string().max(20).regex(/^([a-z]{2,3}(-[A-Za-z]{2,4})?|unknown)$/).optional();
+const sungCount = (lyrics: string): number => lyrics.split(/\r?\n/).filter((row) => row.trim() && !/^\[[^\]]+\]$/.test(row.trim())).length;
+/** What `/songs` would send for these words: the same sizing, on a scratch request that is never stored. */
+function planWords(lyrics: string, instrumental: boolean, length: SongLength, asked: number | undefined, limits: { min_seconds: number; max_seconds: number }) {
+  const request: MusicRequest = { description: "", instrumental, seconds: 0, length };
+  const whole = instrumental ? undefined : lyrics.trim() || undefined;
+  request.seconds = songSecondsFor(length, asked, whole, limits.max_seconds);
+  sizeSong(request, whole, limits, asked);
+  const cutLines = whole ? Math.max(0, sungCount(whole) - sungCount(request.lyrics ?? "")) : 0;
+  return { seconds: request.seconds, max_seconds: limits.max_seconds, cut_lines: cutLines, cut: cutLines > 0 || !!request.cut };
+}
+const draftBody = z.object({
+  idea: z.string().trim().max(1200).optional().describe("What the song is about. May be empty only with a theme_seed."),
+  language: languageField, length: z.enum(["quick", "full"]).optional(), theme_seed: z.string().trim().min(1).max(40).optional().describe("Picks one of Home's own song ideas when idea is empty (Surprise me)."),
+  tags: z.array(z.string().trim().min(1).max(60)).max(12).optional().describe("Style tags the person already chose."), instrumental: z.boolean().optional(),
+});
+const draftSchema = z.object({ title: z.string(), caption: z.string(), lyrics: z.string(), instrumental: z.boolean(), language: z.string(), bpm: z.number().nullable(), key: z.string().nullable(), seconds: z.number(), cut: z.boolean() });
+const draftRoute = createRoute({ method: "post", path: "/songs/draft", tags: ["Music"], summary: "Write a song's title, words, style, tempo and key without making it", middleware,
+  request: { body: { content: { "application/json": { schema: draftBody } } } },
+  responses: { 200: { content: { "application/json": { schema: draftSchema } }, description: "The written song sheet. No song is started." }, 422: { description: "Nothing to write from, or the writer failed." }, ...refusals, ...errorResponses({ 503: "No music model is installed or the computer cannot make songs now" }) } });
+musicRoutes.openapi(draftRoute, async (c) => {
+  const actor = c.get("person"), body = c.req.valid("json");
+  const engine = await musicEngineStatus();
+  if (!musicStatusReady(engine)) return c.json({ error: plainMusicFailure("not_installed") }, 503) as never;
+  const given = body.idea?.trim() ?? "";
+  if (!given && !body.theme_seed) return c.json({ error: "Say what the song is about first, or press Surprise me." }, 422) as never;
+  if (given && given.length < 3) return c.json({ error: "Say a little more about the song, at least a few letters." }, 422) as never;
+  const idea = given || surpriseIdea(body.theme_seed!);
+  const tags = (body.tags ?? []).filter((tag) => tag.trim());
+  const description = tags.length ? `${idea} Style: ${tags.join(", ")}.`.slice(0, 1200) : idea;
+  const refusal = musicRefusalFor(musicRouteAudience(actor), { description, language: body.language });
+  if (refusal) return c.json({ error: refusal.line }, 403) as never;
+  const length: SongLength = body.length ?? householdSongLength();
+  const written = await writeSong({ idea: description, seconds: length === "quick" ? 45 : 180, language: body.language, instrumental: body.instrumental });
+  if (!written.ok) return written.code === "refused" ? c.json({ error: written.line }, 403) as never : c.json({ error: DRAFT_FAILED_LINE }, 422) as never;
+  const song = written.song;
+  const after = musicRefusalFor(musicRouteAudience(actor), { description: song.caption, lyrics: song.lyrics, title: song.title, key: song.key, language: song.language });
+  if (after) return c.json({ error: after.line }, 403) as never;
+  const sized = planWords(song.lyrics, song.instrumental, length, undefined, engine!.limits);
+  return c.json({ title: song.title, caption: song.caption, lyrics: song.lyrics, instrumental: song.instrumental, language: song.language, bpm: song.bpm ?? null, key: song.key ?? null, seconds: sized.seconds, cut: sized.cut }, 200);
+});
+const planBody = z.object({ lyrics: z.string().max(4000), instrumental: z.boolean().optional(), length: z.enum(["quick", "full"]).optional(), seconds: z.number().finite().min(10).max(1200).optional() });
+const planRoute = createRoute({ method: "post", path: "/songs/plan", tags: ["Music"], summary: "How long a song these words make, and whether any lines would be cut", middleware,
+  request: { body: { content: { "application/json": { schema: planBody } } } },
+  responses: { 200: { content: { "application/json": { schema: z.object({ seconds: z.number(), max_seconds: z.number(), cut_lines: z.number().int(), cut: z.boolean() }) } }, description: "The song's length and the lines cut." }, ...refusals } });
+musicRoutes.openapi(planRoute, async (c) => {
+  const body = c.req.valid("json");
+  const engine = await musicEngineStatus();
+  return c.json(planWords(body.lyrics, !!body.instrumental, body.length ?? householdSongLength(), body.seconds, engine?.limits ?? DEFAULT_LIMITS), 200);
 });

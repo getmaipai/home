@@ -68,6 +68,11 @@ export interface EffectBody {
 export interface MusicStatus { can_make: boolean; engine_ready: boolean; /** Why songs can or cannot be made now. Absent on an older hub: `can_make` true is ready, false is not installed. */ engine_state?: "ready" | "starting" | "not_installed" | "unreachable"; /** The sound-effects model is ready (absent on an older hub). */ sound_model?: boolean; /** A sound can be made now, by either model (absent on an older hub: use can_make). */ can_make_sound?: boolean; /** False when this computer has no ffmpeg, so effects and wav/flac downloads are off. */ file_effects?: boolean; /** The quality levels this person can ask for now. Absent on an older hub: Standard only. */ tiers?: Array<"standard" | "boost" | "max">; limits: { min_seconds: number; max_seconds: number } | null }
 
 export interface MakeSongBody { idea: string; lyrics?: string; instrumental?: boolean; title?: string; length?: "quick" | "full"; language?: string; bpm?: number; key?: string; /** MP-05: 1 to 3 takes (one card, one job each) and the seed of the first take. */ takes?: number; seed?: number; tier?: "standard" | "boost" | "max"; song_style?: string; band?: string }
+/** MUSIC-CREATE-PREVIEW: the song sheet Home writes before anything is made (`POST /api/music/songs/draft`), and how its words fit (`POST /api/music/songs/plan`). */
+export interface DraftSongBody { idea: string; language?: string; length?: "quick" | "full"; theme_seed?: string; tags?: string[]; instrumental?: boolean }
+export interface DraftSheet { title: string; caption: string; lyrics: string; instrumental: boolean; language: string; bpm: number | null; key: string | null; seconds: number; cut: boolean }
+export interface PlanSongBody { lyrics: string; instrumental?: boolean; length?: "quick" | "full"; seconds?: number }
+export interface SongPlan { seconds: number; max_seconds?: number; cut_lines: number; cut: boolean }
 export interface MakeSoundBody { description: string; seconds?: number; loop?: boolean; stick_to_words?: boolean; takes?: number }
 export interface SavedSound { id: string; title: string; duration_s: number; src: string; loop: boolean; job_id?: string | null }
 export interface SoundTake { job_id: string; index: number; total: number; state: "queued" | "running" | "done" | "failed" | "cancelled"; file_id: string | null; src: string | null; saved: boolean; loop: boolean; seconds: number | null }
@@ -89,6 +94,10 @@ export const musicApi = {
   revise: (id: string, change: string, fileId?: string) => requestJson<MusicCard>(`/api/music/jobs/${encodeURIComponent(id)}/revise`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ change, ...(fileId ? { file_id: fileId } : {}) }) }),
   /** Make a song from the Make a song page: the same path the generate_music tool runs. Answers with the card, still being made. */
   makeSong: (body: MakeSongBody) => requestJson<MusicCard>("/api/music/songs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
+  /** Writes the title, words, style, tempo and key and stops: no song is started and nothing is saved. */
+  draftSong: (body: DraftSongBody, signal?: AbortSignal) => requestJson<DraftSheet>("/api/music/songs/draft", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), ...(signal ? { signal } : {}) }),
+  /** How long a song these words make and how many lines would be cut. Writes nothing. */
+  planSong: (body: PlanSongBody, signal?: AbortSignal) => requestJson<SongPlan>("/api/music/songs/plan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), ...(signal ? { signal } : {}) }),
   makeSound: (body: MakeSoundBody) => requestJson<MusicCard>("/api/music/sounds", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
   makeSpeech: (body: { script: string; voice: string; delivery?: string }) => requestJson<MusicCard>("/api/music/speeches", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
   score: (id: string, fileId: string) => requestJson<MusicCard>(`/api/music/jobs/${encodeURIComponent(id)}/score`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ file_id: fileId }) }),
