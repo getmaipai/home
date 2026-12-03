@@ -141810,6 +141810,281 @@
         }
       }
     },
+    "/api/music/songs/draft": {
+      "post": {
+        "tags": [
+          "Music"
+        ],
+        "summary": "Write a song's title, words, style, tempo and key without making it",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "idea": {
+                    "type": "string",
+                    "maxLength": 1200,
+                    "description": "What the song is about. May be empty only with a theme_seed."
+                  },
+                  "language": {
+                    "type": "string",
+                    "maxLength": 20,
+                    "pattern": "^([a-z]{2,3}(-[A-Za-z]{2,4})?|unknown)$"
+                  },
+                  "length": {
+                    "type": "string",
+                    "enum": [
+                      "quick",
+                      "full"
+                    ]
+                  },
+                  "theme_seed": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40,
+                    "description": "Picks one of Home's own song ideas when idea is empty (Surprise me)."
+                  },
+                  "tags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "maxItems": 12,
+                    "description": "Style tags the person already chose."
+                  },
+                  "instrumental": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The written song sheet. No song is started.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "caption": {
+                      "type": "string"
+                    },
+                    "lyrics": {
+                      "type": "string"
+                    },
+                    "instrumental": {
+                      "type": "boolean"
+                    },
+                    "language": {
+                      "type": "string"
+                    },
+                    "bpm": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "key": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "seconds": {
+                      "type": "number"
+                    },
+                    "cut": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "caption",
+                    "lyrics",
+                    "instrumental",
+                    "language",
+                    "bpm",
+                    "key",
+                    "seconds",
+                    "cut"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not available",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such song",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Commercial export not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Nothing to write from, or the writer failed."
+          },
+          "503": {
+            "description": "No music model is installed or the computer cannot make songs now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/music/songs/plan": {
+      "post": {
+        "tags": [
+          "Music"
+        ],
+        "summary": "How long a song these words make, and whether any lines would be cut",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "lyrics": {
+                    "type": "string",
+                    "maxLength": 4000
+                  },
+                  "instrumental": {
+                    "type": "boolean"
+                  },
+                  "length": {
+                    "type": "string",
+                    "enum": [
+                      "quick",
+                      "full"
+                    ]
+                  },
+                  "seconds": {
+                    "type": "number",
+                    "minimum": 10,
+                    "maximum": 1200
+                  }
+                },
+                "required": [
+                  "lyrics"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The song's length and the lines cut.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "seconds": {
+                      "type": "number"
+                    },
+                    "max_seconds": {
+                      "type": "number"
+                    },
+                    "cut_lines": {
+                      "type": "integer"
+                    },
+                    "cut": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "seconds",
+                    "max_seconds",
+                    "cut_lines",
+                    "cut"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not available",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such song",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Commercial export not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/client-errors": {
       "post": {
         "tags": [
