@@ -158,6 +158,13 @@ function SeekRow({ track, wide }: { track: Track; wide: string }) {
   </span>;
 }
 
+/** The 2 px progress line on the bar's bottom edge below lg (the kit's own hairline is 1 px). Its own component so the frame clock re-draws only this. */
+function ProgressLine() {
+  const { time, duration } = useMusicClock();
+  const pct = duration > 0 ? Math.min(100, Math.max(0, (time / duration) * 100)) : 0;
+  return <div aria-hidden="true" data-testid="music-bar-progress" className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-border lg:hidden"><div className="h-full bg-primary" style={{ width: `${pct}%` }} /></div>;
+}
+
 export function MusicPlayerBar() {
   const location = useLocation();
   const session = useAudioSession();
@@ -251,23 +258,27 @@ export function MusicPlayerBar() {
   const common = {
     media: musicPlayer.element(), src: track.url, kind: "audio" as const, title: track.title, mediaSession: false,
     ...(track.subtitle ? { subtitle: track.subtitle } : {}), ...(poster ? { poster } : {}),
-    onNext: askNext, onPrevious: () => musicPlayer.previous(),
+    onNext: askNext,
   };
+  // A phone bar has no Previous (swipe-right for previous becomes a no-op there); the kit draws Previous only when onPrevious is set.
+  const barCommon = { ...common, ...(phone && !expanded ? {} : { onPrevious: () => musicPlayer.previous() }) };
   const body = (
-    <Player key={`${track.key}-${expanded ? "full" : "bar"}`} {...common} layout={expanded ? "audio" : "mini"}
+    <Player key={`${track.key}-${expanded ? "full" : "bar"}`} {...barCommon} layout={expanded ? "audio" : "mini"}
       {...(expanded
-        ? { shuffle: mode.shuffle, repeat: mode.repeat, onShuffle: () => setPlayMode({ shuffle: !getPlayMode().shuffle }), onRepeat: () => setPlayMode({ repeat: nextRepeat(getPlayMode().repeat) }), lyricsBlur: true, artSpring: true, spectrum: { levels: spectrum.levels }, ...(lyrics ? { lyrics } : {}), actionsSlot: <>{equalizer}{studioButton(track)}</> }
+        ? { shuffle: mode.shuffle, repeat: mode.repeat, onShuffle: () => setPlayMode({ shuffle: !getPlayMode().shuffle }), onRepeat: () => setPlayMode({ repeat: nextRepeat(getPlayMode().repeat) }), lyricsBlur: true, artSpring: true, spectrum: { levels: spectrum.levels }, ...(lyrics ? { lyrics } : {}), actionsSlot: <>{equalizer}<VolumeControl />{studioButton(track)}</> }
         : { placement: "dock" as const, onClose: () => musicPlayer.stop(), onExpand: () => setExpanded(true), swipeUpToExpand: true, swipeToSkip: true,
           spectrum: { levels: spectrum.levels },
           actionsSlot: <>
             {track.mediaId ? <Button type="button" variant="ghost" size="icon" data-testid="music-bar-like" aria-label={likeLabel} title={likeLabel} aria-pressed={liked}
               onClick={() => { void toggleLike().then((kept) => { if (!kept) push(i18n._({ id: "That could not be saved. Try again.", message: "That could not be saved. Try again." })); }); }}>{icon("heart", liked ? "fill-primary text-primary" : undefined)}</Button> : null}
-            <SeekRow track={track} wide="w-24 lg:w-48 xl:w-72" />
-            <PlayModeButtons />
-            {lyrics ? <Button type="button" variant="ghost" size="icon" data-testid="music-bar-lyrics" aria-label={i18n._({ id: "Lyrics", message: "Lyrics" })} title={i18n._({ id: "Lyrics", message: "Lyrics" })} onClick={() => setExpanded(true)}>{icon("mic")}</Button> : null}
-            <Button type="button" variant="ghost" size="icon" aria-label={queueLabel} title={queueLabel} aria-pressed={queueOpen} className={queueOpen ? "text-primary" : undefined} data-testid="music-bar-queue" onClick={pressQueue}>{icon("list-music")}</Button>
-            <VolumeControl />
-            {studioButton(track)}
+            <span className="hidden lg:contents">
+              <SeekRow track={track} wide="w-24 lg:w-48 xl:w-72" />
+              <PlayModeButtons />
+              {lyrics ? <Button type="button" variant="ghost" size="icon" data-testid="music-bar-lyrics" aria-label={i18n._({ id: "Lyrics", message: "Lyrics" })} title={i18n._({ id: "Lyrics", message: "Lyrics" })} onClick={() => setExpanded(true)}>{icon("mic")}</Button> : null}
+              <Button type="button" variant="ghost" size="icon" aria-label={queueLabel} title={queueLabel} aria-pressed={queueOpen} className={queueOpen ? "text-primary" : undefined} data-testid="music-bar-queue" onClick={pressQueue}>{icon("list-music")}</Button>
+              <VolumeControl />
+              {studioButton(track)}
+            </span>
           </> })} />
   );
   const follow = expanded && track.timed?.length ? <LyricsFollow track={track}>{(resume) => <Button type="button" variant="secondary" size="sm" data-testid="music-lyrics-follow" onClick={resume}>{i18n._({ id: "Back to current line", message: "Back to current line" })}</Button>}</LyricsFollow> : null;
@@ -276,7 +287,7 @@ export function MusicPlayerBar() {
   return (
     <>
       {expanded ? null : <div data-slot="global-mini-player" data-testid="music-player-bar" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-2 pb-2 md:start-14 md:ps-4 md:pe-4 md:pb-4 print:hidden">
-        <div className="pointer-events-auto surface-float relative overflow-hidden">{body}</div>
+        <div className="pointer-events-auto surface-float relative overflow-hidden">{body}<ProgressLine /></div>
       </div>}
       <Drawer open={drawer !== null} onOpenChange={(open) => { if (!open) setDrawer(null); }}>
         <DrawerContent data-testid="music-queue-drawer">
