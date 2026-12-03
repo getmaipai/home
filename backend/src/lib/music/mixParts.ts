@@ -1,8 +1,8 @@
-import { atBackgroundPriority } from "@/lib/backgroundPriority";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { findFfmpeg } from "@/lib/ffmpegPath";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { estimateSeconds, ffmpegTimeoutMs, runFfmpeg } from "./ffmpegRun";
 
 type Part = "vocals" | "drums" | "bass" | "other" | "converted_vocals";
 type Runner = (command: string[], cwd: string) => Promise<boolean>;
@@ -61,15 +61,9 @@ export function mixPcmWav(stems: readonly Uint8Array[]): Uint8Array {
   return output;
 }
 
-export async function run(command: string[], cwd: string): Promise<boolean> {
+export async function run(command: string[], cwd: string, opts?: { timeoutMs?: number }): Promise<boolean> {
   if (runnerForTests) return runnerForTests(command, cwd);
-  const prioritized = atBackgroundPriority(command);
-  const child = Bun.spawn(prioritized, { cwd, stdout: "ignore", stderr: "ignore" });
-  const code = await child.exited;
-  if (code === 0) return true;
-  // Restricted hosts can deny taskpolicy's priority adjustment; retry the utility itself.
-  if (prioritized.length !== command.length || prioritized[0] !== command[0]) return await Bun.spawn(command, { cwd, stdout: "ignore", stderr: "ignore" }).exited === 0;
-  return false;
+  return (await runFfmpeg(command, { cwd, timeoutMs: opts?.timeoutMs ?? 120_000 })).ok;
 }
 
 /** The decoder and encoder this host has: afconvert on a Mac, else ffmpeg; null for each that is missing. */
@@ -102,7 +96,8 @@ export async function mixMusicParts(stems: Partial<Record<Part, Uint8Array>>, ke
       if (!(await run([afconvert ?? "/usr/bin/afconvert", "-f", "m4af", "-d", "aac", "-b", "192000", mixWav, output], dir))) throw new Error("mix_failed");
     } else {
       const cmd = [ffmpeg!, "-hide_banner", "-loglevel", "error", "-y", ...inputs.flatMap((path) => ["-i", path]), "-filter_complex", `${inputs.map((_, i) => `[${i}:a]`).join("")}amix=inputs=${inputs.length}:duration=longest:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[out]`, "-map", "[out]", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", output];
-      if (!(await run(cmd, dir))) throw new Error("mix_failed");
+      const timeoutMs = ffmpegTimeoutMs(Math.max(...keep.map((part) => estimateSeconds(stems[part]!))));
+      if (!(await run(cmd, dir, { timeoutMs }))) throw new Error("mix_failed");
     }
     return new Uint8Array(readFileSync(output));
   } finally { rmSync(dir, { recursive: true, force: true }); }

@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, w
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { dataDir } from "@/lib/paths";
+import { estimateSeconds, ffmpegTimeoutMs, runFfmpeg } from "./ffmpegRun";
 import { musicAudioTools } from "./mixParts";
 
 export const PEAK_COUNT = 600;
@@ -22,10 +23,10 @@ async function ffmpegDecode(bytes: Uint8Array, ffmpeg: string): Promise<Int16Arr
   const dir = mkdtempSync(join(tmpdir(), "maipai-music-peaks-"));
   try {
     const input = join(dir, "song"); writeFileSync(input, bytes);
-    const proc = Bun.spawn([ffmpeg, "-v", "error", "-i", input, "-vn", "-ac", "1", "-ar", String(RATE), "-f", "s16le", "pipe:1"], { stdout: "pipe", stderr: "ignore" });
-    const out = await new Response(proc.stdout).arrayBuffer();
-    if (await proc.exited !== 0 || out.byteLength < 2) throw new Error("peaks_failed");
-    return new Int16Array(out.slice(0, out.byteLength - (out.byteLength % 2)));
+    const result = await runFfmpeg([ffmpeg, "-v", "error", "-i", input, "-vn", "-ac", "1", "-ar", String(RATE), "-f", "s16le", "pipe:1"], { captureStdout: true, timeoutMs: ffmpegTimeoutMs(estimateSeconds(bytes)) });
+    const out = result.stdout;
+    if (!result.ok || !out || out.byteLength < 2) throw new Error("peaks_failed");
+    return new Int16Array(out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength - (out.byteLength % 2)));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
@@ -43,10 +44,16 @@ export function bucketPeaks(samples: Int16Array, count = PEAK_COUNT): number[] {
   return loudest > 0 ? out.map((v) => Math.round((v / loudest) * 1000) / 1000) : out;
 }
 
+const MAX_PENDING_PEAKS = 6;
+let pending = 0;
+
 export async function computePeaks(bytes: Uint8Array): Promise<SongPeaks> {
   const ffmpeg = musicAudioTools().ffmpeg;
   if (!ffmpeg) throw new Error("peaks_unavailable");
-  const samples = await (decoderForTests ?? ffmpegDecode)(bytes, ffmpeg);
+  if (pending >= MAX_PENDING_PEAKS) throw new Error("peaks_busy");
+  pending++;
+  let samples: Int16Array;
+  try { samples = await (decoderForTests ?? ffmpegDecode)(bytes, ffmpeg); } finally { pending--; }
   return { peaks: bucketPeaks(samples), duration: Math.round((samples.length / RATE) * 1000) / 1000 };
 }
 

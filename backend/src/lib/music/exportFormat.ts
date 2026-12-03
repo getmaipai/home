@@ -3,6 +3,7 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { estimateSeconds, ffmpegTimeoutMs } from "./ffmpegRun";
 import { musicAudioTools, run } from "./mixParts";
 
 export const EXPORT_FORMATS = ["wav", "flac"] as const;
@@ -20,7 +21,7 @@ export async function convertSong(bytes: Uint8Array, format: ExportFormat): Prom
     const input = join(dir, "in.m4a"), output = join(dir, `out.${format}`);
     writeFileSync(input, bytes);
     const codec = format === "wav" ? ["-c:a", "pcm_s16le"] : ["-c:a", "flac"];
-    if (!(await run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", input, "-vn", ...codec, output], dir))) throw new Error("export_failed");
+    if (!(await run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", input, "-vn", ...codec, output], dir, { timeoutMs: ffmpegTimeoutMs(estimateSeconds(bytes)) }))) throw new Error("export_failed");
     const made = new Uint8Array(readFileSync(output));
     if (made.length < 12) throw new Error("export_failed");
     return made;
