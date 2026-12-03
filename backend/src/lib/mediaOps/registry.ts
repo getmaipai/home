@@ -42,7 +42,7 @@ type LevelState = { enabled: boolean; reason?: string };
 /** A level as listed: its words and whether it can run now (with the reason when it cannot). */
 export type ListedLevel = MediaLevel & LevelState;
 /** MAKE-CLEARER-01: the operation is ready when its first level is; each level also says whether it is, with the reason when it is not. */
-async function availability(actor: PersonRow, op: MediaOp): Promise<{ ready: boolean; reason?: string; levels?: Record<string, LevelState> }> {
+async function availability(actor: PersonRow, op: MediaOp, tools: () => Promise<Awaited<ReturnType<typeof editToolsStatus>>> = () => editToolsStatus(actor)): Promise<{ ready: boolean; reason?: string; levels?: Record<string, LevelState> }> {
  if (!bandAllowed(actor, op.minBand)) {
   return { ready: false, reason: "That one isn't available here. Try something else." };
  }
@@ -55,7 +55,7 @@ async function availability(actor: PersonRow, op: MediaOp): Promise<{ ready: boo
   const health = await roleHealth("image");
   if (health.availability !== "ready") return { ready: false, reason: health.detail ?? health.reason ?? "Picture creation isn't set up yet." };
   // Describing a change is also refused to a profile that may not make pictures (the editor's own picture gate): say so here, so the button is off with the reason.
-  const comment = (await editToolsStatus(actor)).tools.comment;
+  const comment = (await tools()).tools.comment;
   if (!comment.enabled) return { ready: false, reason: comment.reason ?? "Picture creation isn't available here. Try something else." };
   // CREATOR-17: Expand needs the engine's masked fill; off with one plain line when the engine has none.
   if (op.id === "picture.expand") {
@@ -65,7 +65,7 @@ async function availability(actor: PersonRow, op: MediaOp): Promise<{ ready: boo
   }
   return { ready: true };
  }
- const status = await editToolsStatus(actor);
+ const status = await tools();
  if (op.id === "picture.make_clearer") {
   const { clearer } = status;
   return { ready: clearer.quick.enabled, ...(clearer.quick.enabled ? {} : { reason: clearer.quick.reason ?? status.note ?? "This operation isn't available yet." }), levels: clearer };
@@ -87,7 +87,9 @@ export async function listMediaOps(actor: PersonRow, filter: { input?: MediaKind
   (!filter.input || op.input === filter.input) && (pictureOk || op.input === "video") &&
   (!filter.output || op.output === filter.output) &&
   bandAllowed(actor, op.minBand));
- return Promise.all(visible.map(async (op) => { const state = await availability(actor, op); const { levels: states, ...rest } = state; const levels: ListedLevel[] | undefined = op.levels?.map((level) => ({ ...level, enabled: states?.[level.id]?.enabled ?? false, ...(states?.[level.id]?.reason ? { reason: states[level.id]!.reason } : {}) })); const { levels: _static, ...plain } = op; let controls = op.controls; if (op.id === "picture.angle") { const { listFragments } = await import("@/lib/media/templates"); controls = op.controls.map((control) => control.name === "angle" ? { ...control, options: listFragments({ actor, group: "angle" }).map((row) => row.title) } : control); } return { ...plain, controls, ...(levels ? { levels } : {}), ready: rest.ready, enabled: rest.ready, ...(rest.reason ? { reason: rest.reason } : {}) }; }));
+ let toolsPromise: ReturnType<typeof editToolsStatus> | undefined;
+ const tools = () => toolsPromise ??= editToolsStatus(actor);
+ return Promise.all(visible.map(async (op) => { const state = await availability(actor, op, tools); const { levels: states, ...rest } = state; const levels: ListedLevel[] | undefined = op.levels?.map((level) => ({ ...level, enabled: states?.[level.id]?.enabled ?? false, ...(states?.[level.id]?.reason ? { reason: states[level.id]!.reason } : {}) })); const { levels: _static, ...plain } = op; let controls = op.controls; if (op.id === "picture.angle") { const { listFragments } = await import("@/lib/media/templates"); controls = op.controls.map((control) => control.name === "angle" ? { ...control, options: listFragments({ actor, group: "angle" }).map((row) => row.title) } : control); } return { ...plain, controls, ...(levels ? { levels } : {}), ready: rest.ready, enabled: rest.ready, ...(rest.reason ? { reason: rest.reason } : {}) }; }));
 }
 export async function runMediaOp(actor: PersonRow, id: string, input: { source: MediaRef; args: unknown }, signal?: AbortSignal) {
  await ensureRegistered();

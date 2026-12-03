@@ -100,6 +100,31 @@ export interface EditToolsStatus {
 
 let toolsStatusForTests: StackImageToolsStatus | null | undefined;
 let imageEngineForTests: boolean | undefined;
+const IMAGE_TOOLS_TTL_MS = 10_000;
+let imageToolsCache: { at: number; status: StackImageToolsStatus | null } | null = null;
+let imageToolsRefreshing: Promise<StackImageToolsStatus | null> | null = null;
+let imageToolsReaderForTests: (() => Promise<StackImageToolsStatus | null>) | null = null;
+let imageToolsClockForTests: (() => number) | null = null;
+function imageToolsNow(): number { return imageToolsClockForTests?.() ?? Date.now(); }
+async function readImageTools(): Promise<StackImageToolsStatus | null> {
+  if (imageToolsCache && imageToolsNow() - imageToolsCache.at < IMAGE_TOOLS_TTL_MS) return imageToolsCache.status;
+  if (imageToolsCache) {
+    if (!imageToolsRefreshing) {
+      const refresh = (imageToolsReaderForTests ? imageToolsReaderForTests() : getStackClient().imageTools()).then((status) => { imageToolsCache = { at: imageToolsNow(), status }; return status; });
+      imageToolsRefreshing = refresh;
+      refresh.finally(() => { if (imageToolsRefreshing === refresh) imageToolsRefreshing = null; }).catch(() => {});
+    }
+    return imageToolsCache.status;
+  }
+  if (!imageToolsRefreshing) {
+    const read = (imageToolsReaderForTests ? imageToolsReaderForTests() : getStackClient().imageTools()).then((status) => { imageToolsCache = { at: imageToolsNow(), status }; return status; }, (error) => { throw error; });
+    imageToolsRefreshing = read;
+    read.finally(() => { if (imageToolsRefreshing === read) imageToolsRefreshing = null; }).catch(() => {});
+  }
+  return imageToolsRefreshing;
+}
+export function __setImageToolsReaderForTests(reader: (() => Promise<StackImageToolsStatus | null>) | null): void { imageToolsReaderForTests = reader; }
+export function __setImageToolsClockForTests(now: (() => number) | null): void { imageToolsClockForTests = now; }
 /** Test seam: the Stack's tools answer (null = the Stack has no such route) and whether it reports a picture-making engine. */
 export function __setImageToolsForTests(status: StackImageToolsStatus | null | undefined, imageEngine?: boolean): void { toolsStatusForTests = status; imageEngineForTests = imageEngine; }
 
@@ -126,13 +151,13 @@ export async function editToolsStatus(actor: PersonRow): Promise<EditToolsStatus
   if (!photoUploadsAllowed(actor) && !childOwnCartoonsOnly(actor)) return { state: "off", note: PICTURES_OFF_REASON, tools: off(PICTURES_OFF_REASON), clearer: { quick: { enabled: false, reason: PICTURES_OFF_REASON }, better: { enabled: false, reason: PICTURES_OFF_REASON }, best: { enabled: false, reason: PICTURES_OFF_REASON } }, limits: {} };
   const comment: EditToolState = await commentState(actor);
   const withStackDown = (note: string, state: EditToolsStatus["state"]): EditToolsStatus => ({ state, note, tools: { ...off(note), markup: { enabled: true }, comment, clearer: { enabled: true }, crop: { enabled: true }, adjust: { enabled: true }, rotate: { enabled: true }, flip: { enabled: true } }, clearer: { quick: { enabled: true }, better: { enabled: false, reason: note }, best: { enabled: false, reason: note } }, limits: {} });
-  if (toolsStatusForTests === undefined && !isStackConfigured()) return withStackDown("Editing tools aren't set up on this computer yet. Ask an admin to set them up.", "unavailable");
+  if (toolsStatusForTests === undefined && !imageToolsReaderForTests && !isStackConfigured()) return withStackDown("Editing tools aren't set up on this computer yet. Ask an admin to set them up.", "unavailable");
   let status: StackImageToolsStatus | null;
   try {
-    status = toolsStatusForTests !== undefined ? toolsStatusForTests : await getStackClient().imageTools();
+    status = toolsStatusForTests !== undefined ? toolsStatusForTests : await readImageTools();
   } catch (error) {
     // An older Stack answers 404 for a route it does not have: the tools are not installed there.
-    if (error instanceof StackError && error.status === 404) return withStackDown("Editing tools aren't installed yet. Ask an admin to update Home.", "not_installed");
+    if (error instanceof StackError && error.status === 404) { imageToolsCache = { at: imageToolsNow(), status: null }; return withStackDown("Editing tools aren't installed yet. Ask an admin to update Home.", "not_installed"); }
     return withStackDown("Editing tools aren't ready right now. Try again in a few minutes.", "unavailable");
   }
   if (!status) return withStackDown("Editing tools aren't installed yet. Ask an admin to update Home.", "not_installed");
@@ -944,4 +969,4 @@ async function pollGenerativeEdit(actor: PersonRow, jobId: string, job: EditJob)
   }
 }
 
-export function __resetImageEditForTests(): void { previews.clear(); jobs.clear(); expiredJobs.clear(); homeRows.clear(); toolsStatusForTests = undefined; imageEngineForTests = undefined; previewBytesCap = PREVIEW_BYTES_CAP_DEFAULT; }
+export function __resetImageEditForTests(): void { previews.clear(); jobs.clear(); expiredJobs.clear(); homeRows.clear(); toolsStatusForTests = undefined; imageEngineForTests = undefined; imageToolsCache = null; imageToolsRefreshing = null; imageToolsReaderForTests = null; imageToolsClockForTests = null; previewBytesCap = PREVIEW_BYTES_CAP_DEFAULT; }
