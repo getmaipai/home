@@ -128742,6 +128742,10 @@
                                 "type": "boolean",
                                 "description": "False when this computer had no audio tool to make the loop seamless."
                               },
+                              "asked": {
+                                "type": "string",
+                                "description": "The person's own words, set only when Home expanded a short sound request into a fuller description."
+                              },
                               "trimTo": {
                                 "type": "number"
                               },
@@ -129342,6 +129346,10 @@
                               "type": "boolean",
                               "description": "False when this computer had no audio tool to make the loop seamless."
                             },
+                            "asked": {
+                              "type": "string",
+                              "description": "The person's own words, set only when Home expanded a short sound request into a fuller description."
+                            },
                             "trimTo": {
                               "type": "number"
                             },
@@ -129938,6 +129946,10 @@
                             "looped": {
                               "type": "boolean",
                               "description": "False when this computer had no audio tool to make the loop seamless."
+                            },
+                            "asked": {
+                              "type": "string",
+                              "description": "The person's own words, set only when Home expanded a short sound request into a fuller description."
                             },
                             "trimTo": {
                               "type": "number"
@@ -130556,6 +130568,10 @@
                             "looped": {
                               "type": "boolean",
                               "description": "False when this computer had no audio tool to make the loop seamless."
+                            },
+                            "asked": {
+                              "type": "string",
+                              "description": "The person's own words, set only when Home expanded a short sound request into a fuller description."
                             },
                             "trimTo": {
                               "type": "number"
@@ -131250,6 +131266,10 @@
                               "type": "boolean",
                               "description": "False when this computer had no audio tool to make the loop seamless."
                             },
+                            "asked": {
+                              "type": "string",
+                              "description": "The person's own words, set only when Home expanded a short sound request into a fuller description."
+                            },
                             "trimTo": {
                               "type": "number"
                             },
@@ -131872,6 +131892,10 @@
                             "looped": {
                               "type": "boolean",
                               "description": "False when this computer had no audio tool to make the loop seamless."
+                            },
+                            "asked": {
+                              "type": "string",
+                              "description": "The person's own words, set only when Home expanded a short sound request into a fuller description."
                             },
                             "trimTo": {
                               "type": "number"
@@ -132546,6 +132570,10 @@
                               "type": "boolean",
                               "description": "False when this computer had no audio tool to make the loop seamless."
                             },
+                            "asked": {
+                              "type": "string",
+                              "description": "The person's own words, set only when Home expanded a short sound request into a fuller description."
+                            },
                             "trimTo": {
                               "type": "number"
                             },
@@ -133181,6 +133209,10 @@
                             "looped": {
                               "type": "boolean",
                               "description": "False when this computer had no audio tool to make the loop seamless."
+                            },
+                            "asked": {
+                              "type": "string",
+                              "description": "The person's own words, set only when Home expanded a short sound request into a fuller description."
                             },
                             "trimTo": {
                               "type": "number"
@@ -133986,6 +134018,10 @@
                               "type": "boolean",
                               "description": "False when this computer had no audio tool to make the loop seamless."
                             },
+                            "asked": {
+                              "type": "string",
+                              "description": "The person's own words, set only when Home expanded a short sound request into a fuller description."
+                            },
                             "trimTo": {
                               "type": "number"
                             },
@@ -134592,6 +134628,10 @@
                               "looped": {
                                 "type": "boolean",
                                 "description": "False when this computer had no audio tool to make the loop seamless."
+                              },
+                              "asked": {
+                                "type": "string",
+                                "description": "The person's own words, set only when Home expanded a short sound request into a fuller description."
                               },
                               "trimTo": {
                                 "type": "number"
@@ -135427,6 +135467,10 @@
                               "type": "boolean",
                               "description": "False when this computer had no audio tool to make the loop seamless."
                             },
+                            "asked": {
+                              "type": "string",
+                              "description": "The person's own words, set only when Home expanded a short sound request into a fuller description."
+                            },
                             "trimTo": {
                               "type": "number"
                             },
@@ -136079,6 +136123,10 @@
                               "type": "boolean",
                               "description": "False when this computer had no audio tool to make the loop seamless."
                             },
+                            "asked": {
+                              "type": "string",
+                              "description": "The person's own words, set only when Home expanded a short sound request into a fuller description."
+                            },
                             "trimTo": {
                               "type": "number"
                             },
@@ -136696,6 +136744,10 @@
                             "looped": {
                               "type": "boolean",
                               "description": "False when this computer had no audio tool to make the loop seamless."
+                            },
+                            "asked": {
+                              "type": "string",
+                              "description": "The person's own words, set only when Home expanded a short sound request into a fuller description."
                             },
                             "trimTo": {
                               "type": "number"
@@ -137318,6 +137370,10 @@
                             "looped": {
                               "type": "boolean",
                               "description": "False when this computer had no audio tool to make the loop seamless."
+                            },
+                            "asked": {
+                              "type": "string",
+                              "description": "The person's own words, set only when Home expanded a short sound request into a fuller description."
                             },
                             "trimTo": {
                               "type": "number"
@@ -137978,6 +138034,10 @@
                             "looped": {
                               "type": "boolean",
                               "description": "False when this computer had no audio tool to make the loop seamless."
+                            },
+                            "asked": {
+                              "type": "string",
+                              "description": "The person's own words, set only when Home expanded a short sound request into a fuller description."
                             },
                             "trimTo": {
                               "type": "number"
@@ -138774,6 +138834,10 @@
                               "type": "boolean",
                               "description": "False when this computer had no audio tool to make the loop seamless."
                             },
+                            "asked": {
+                              "type": "string",
+                              "description": "The person's own words, set only when Home expanded a short sound request into a fuller description."
+                            },
                             "trimTo": {
                               "type": "number"
                             },
@@ -139398,6 +139462,10 @@
                             "looped": {
                               "type": "boolean",
                               "description": "False when this computer had no audio tool to make the loop seamless."
+                            },
+                            "asked": {
+                              "type": "string",
+                              "description": "The person's own words, set only when Home expanded a short sound request into a fuller description."
                             },
                             "trimTo": {
                               "type": "number"
@@ -140027,6 +140095,10 @@
                             "looped": {
                               "type": "boolean",
                               "description": "False when this computer had no audio tool to make the loop seamless."
+                            },
+                            "asked": {
+                              "type": "string",
+                              "description": "The person's own words, set only when Home expanded a short sound request into a fuller description."
                             },
                             "trimTo": {
                               "type": "number"
@@ -140709,6 +140781,10 @@
                             "looped": {
                               "type": "boolean",
                               "description": "False when this computer had no audio tool to make the loop seamless."
+                            },
+                            "asked": {
+                              "type": "string",
+                              "description": "The person's own words, set only when Home expanded a short sound request into a fuller description."
                             },
                             "trimTo": {
                               "type": "number"
