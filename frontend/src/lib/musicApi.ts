@@ -34,7 +34,7 @@ export interface MusicCard {
   versions: MusicVersion[];
   current_id: string | null;
   /** The kind of the version on show: quick (the hook) or full (every part). */
-  sound?: { loop: boolean; surprise: boolean; engine?: "sfx"; looped?: boolean; trimTo?: number; trimmed?: boolean; takes?: { group: string; index: number; total: number } | null } | null;
+  sound?: { loop: boolean; surprise: boolean; engine?: "sfx"; looped?: boolean; /** The person's own words, set only when a short request was expanded. */ asked?: string; trimTo?: number; trimmed?: boolean; takes?: { group: string; index: number; total: number } | null } | null;
   speech?: { voice_name: string } | null;
   score?: { source_title: string; notes: Array<{ start: number; end: number; pitch: number; velocity: number }>; tempo_bpm: number; note_count: number; midi_url: string | null; media_id: string | null } | null;
   length: "quick" | "full";

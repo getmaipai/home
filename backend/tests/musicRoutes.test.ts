@@ -71,6 +71,17 @@ describe("music routes", () => {
     __setSoundStatusForTests(null);
     expect(await (await client.get("/api/music/status")).json()).toMatchObject({ sound_model: false, can_make_sound: false });
   });
+  test("a thin sound request's card carries the person's own words in sound.asked, a detailed one does not (SOUND-PROMPT-01)", async () => {
+    const { client } = await owner();
+    __setSoundStatusForTests(readySoundStatusForTests());
+    try {
+      const thin = await (await client.post("/api/music/sounds", { description: "dog barking", seconds: 3 })).json() as { sound: { asked?: string } | null };
+      expect(thin.sound?.asked).toBe("dog barking");
+      const detailed = await (await client.post("/api/music/sounds", { description: "a large dog barking twice in a quiet kitchen at night, close to the microphone", seconds: 3 })).json() as { sound: { asked?: string } | null };
+      expect(detailed.sound).not.toBeNull();
+      expect(detailed.sound).not.toHaveProperty("asked");
+    } finally { __setSoundStatusForTests(null); }
+  });
   test("the music status names the engine state: ready, starting, not_installed or unreachable (UI-U6)", async () => {
     const { client } = await owner();
     const read = async () => await (await client.get("/api/music/status")).json() as { engine_state: string; can_make: boolean };
