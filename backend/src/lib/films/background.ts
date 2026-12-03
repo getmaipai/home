@@ -85,11 +85,13 @@ function launch(actor: PersonRow, run: FilmRun, mode: "plan" | "run" | "redo" | 
   })();
 }
 /** LONGFORM-03: starts a run from a plan that is already written (one chunk of a scene) and resolves when the run ends. */
-export function startPlannedFilm(input: {actor:PersonRow;idea:string;plan:FilmPlan;parentId:string;sceneKey:string}): {id:string;done:Promise<FilmRun|null>} | {line:string} {
+export function startPlannedFilm(input: {actor:PersonRow;idea:string;plan:FilmPlan;parentId:string;sceneKey:string;signal?:AbortSignal}): {id:string;done:Promise<FilmRun|null>} | {line:string} {
   const {actor}=input;
   if(!allowed(actor)) return {line:"Making a film is for adults on their own written screen."};
+  if(input.signal?.aborted) return {line:"Stopped. Press Resume to continue."};
   let run=findResumableFilmRun(actor,input.parentId,input.idea);
   if(run && (run.state==="planning" || run.state==="running")) return {line:"This part of the production is already being made. Wait for it to finish, then press Resume."};
+  if(listFilmRunsInStates(["planning","running"]).some((r)=>r.person_id===actor.id&&r.id!==run?.id)) return {line:"A film is already running. Wait for it to finish or cancel it first, then press Resume on this production."};
   if(!run) run=createFilmRun(actor,{idea:input.idea,goAhead:true,parentId:input.parentId,sceneKey:input.sceneKey});
   if(!run.plan || !run.production_id) {
     const production=createMediaProduction(actor,{title:input.plan.title,summary:input.plan.summary},"film");
@@ -97,6 +99,9 @@ export function startPlannedFilm(input: {actor:PersonRow;idea:string;plan:FilmPl
   }
   updateFilmRun(actor,run.id,{state:"running",error_line:null,note:null});
   const done=launch(actor,getFilmRun(actor,run.id)!,"run").then(()=>getFilmRun(actor,run.id));
+  const abort=()=>{ cancelFilm(actor,run!.id); };
+  input.signal?.addEventListener("abort",abort,{once:true});
+  void done.finally(()=>input.signal?.removeEventListener("abort",abort));
   return {id:run.id,done};
 }
 export type StartFilmResult = {id:string} | {line:string};

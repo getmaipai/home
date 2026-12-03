@@ -1,10 +1,14 @@
 // LONGFORM-03: the scene runner. For each scene of an approved production: write its script and shot list if missing, then render the shot list as
 // film runs (at most MAX_SHOTS_PER_RUN shots each, from planStructure) one after another, each tied to the production by parent_id and scene_key.
 // Nothing renders before the bible and outline are approved. Progress is read from the film runs, so a restart resumes where it stopped.
+import { and, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { people } from "@/db/schema";
 import type { PersonRow } from "@/types";
+import { allowed } from "@/lib/films/background";
 import { startPlannedFilm } from "@/lib/films/background";
 import type { FilmPlan } from "@/lib/films/plan";
-import { listFilmRunsByParent } from "@/lib/films/store";
+import { FILM_RESTART_LINE, listFilmRunsByParent, listFilmRunsInStates, updateFilmRun } from "@/lib/films/store";
 import { getDocument } from "./documents";
 import { runsFor, planStructure } from "./structure";
 import { writeScene, type ShotList } from "./scripts";
@@ -13,6 +17,7 @@ import type { Bible, Outline, Treatment } from "./stages";
 export interface ProduceSummary { ok: boolean; line: string; scenes_done: number; scenes_total: number; run_ids: string[] }
 const working = new Set<string>();
 const stops = new Map<string, AbortController>();
+const MAX_BOOT_RESUMES = 2;
 export const isProducing = (productionId: string) => working.has(productionId);
 export function stopProducing(productionId: string): boolean { const c = stops.get(productionId); if (!c) return false; c.abort(); return true; }
 
@@ -50,13 +55,34 @@ export async function renderScene(actor: PersonRow, productionId: string, sceneK
     const idea = `${productionId}:${sceneKey}:${i}`;
     if (finished.has(idea)) continue;
     if (signal?.aborted) return { ok: false, line: "Stopped. Press Resume to continue." };
-    const started = startPlannedFilm({ actor, idea, plan: planFor(chunk, tDoc.json as Treatment, bibleDoc.json as Bible, entry, part, { first: sceneKey === structure.plan.scenes[0]!.key && i === 0, last: sceneKey === structure.plan.scenes[structure.plan.scenes.length - 1]!.key && i === scene.runs.length - 1 }), parentId: productionId, sceneKey });
+    const started = startPlannedFilm({ actor, idea, plan: planFor(chunk, tDoc.json as Treatment, bibleDoc.json as Bible, entry, part, { first: sceneKey === structure.plan.scenes[0]!.key && i === 0, last: sceneKey === structure.plan.scenes[structure.plan.scenes.length - 1]!.key && i === scene.runs.length - 1 }), parentId: productionId, sceneKey, signal });
     if ("line" in started) return { ok: false, line: started.line };
     ids.push(started.id);
     const end = await started.done;
+    if (signal?.aborted) return { ok: false, line: "Stopped. Press Resume to continue." };
     if (end?.state !== "done") return { ok: false, line: end?.error_line ?? "A scene could not be finished. Press Resume to continue." };
   }
   return { ok: true, run_ids: ids };
+}
+
+/** Resume interrupted long-form productions after film runs have been marked failed at boot. */
+export function resumeInterruptedProductions(): number {
+  const candidates = listFilmRunsInStates(["failed"]).filter((run) => run.parent_id && run.error_line === FILM_RESTART_LINE);
+  const grouped = new Map<string, typeof candidates>();
+  for (const run of candidates) { const group = grouped.get(run.parent_id!) ?? []; group.push(run); grouped.set(run.parent_id!, group); }
+  let started = 0;
+  for (const [parentId, runs] of grouped) {
+    const actor = db.select().from(people).where(eq(people.id, runs[0]!.person_id)).get();
+    if (!actor || !allowed(actor) || isProducing(parentId)) continue;
+    if (runs.some((run) => run.boot_resumes >= MAX_BOOT_RESUMES)) {
+      for (const run of runs) updateFilmRun(actor, run.id, { error_line: "Home restarted twice while this production was being made. Press Resume to try again." });
+      continue;
+    }
+    for (const run of runs) updateFilmRun(actor, run.id, { boot_resumes: run.boot_resumes + 1 });
+    started++;
+    void produce(actor, parentId).then((result) => console.info("[boot] production resume finished", parentId, result.ok ? "done" : result.line)).catch((error) => console.error("[boot] production resume failed:", error instanceof Error ? error.name : "error"));
+  }
+  return started;
 }
 
 /** All scenes in order. Resolves when the production is finished or a step fails; call it without await to run in the background. */
