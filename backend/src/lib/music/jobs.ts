@@ -73,19 +73,43 @@ export function slotBodyFor(job: MusicJob, base: Omit<MusicBody, "timeout_ms">):
   if (run.tier === "boost" || run.tier === "max") body.tier = run.tier;
   return body;
 }
+/** The bytes of a queued job's source song, read from the stored file at release time (the job row holds only a reference and the hash). Null when the file is gone, locked, or no longer the file that was hashed. */
+async function loadStoredSource(job: MusicJob, actor: PersonRow): Promise<string | null> {
+  const stored = (job.request as MusicRequest & { stackBody?: QueuedMusicBody }).stackBody;
+  const ref = stored?.source_ref;
+  if (!ref) return stored?.source ?? null;
+  let read: { bytes: Uint8Array; sha256: string } | null = null;
+  try {
+    if (stored.origin === "owned_file") { const owned = readOwnedAudio(actor, ref.fileId); read = owned.ok ? owned : null; }
+    else { const source = ref.jobId ? getMusicJobFor(actor, ref.jobId) : null; read = source ? readMusicFile(actor, source, ref.fileId) : null; }
+  } catch { read = null; }
+  if (!read || (stored.source_sha256 !== undefined && read.sha256 !== stored.source_sha256)) return null;
+  return Buffer.from(read.bytes).toString("base64");
+}
 async function releaseMusic(job: MusicJob): Promise<void> {
   if (job.state !== "queued" || job.stackJob) return;
   try {
-    const storedBody = (job.request as MusicRequest & { stackBody?: Omit<MusicBody, "timeout_ms"> }).stackBody;
+    const storedBody = (job.request as MusicRequest & { stackBody?: QueuedMusicBody }).stackBody;
     const partsJob = !!job.request.parts;
-    const submitted = job.task === "stems" || partsJob
-      ? { job: await submitStems(storedBody?.source ?? "", storedBody?.source_sha256 ?? "", storedBody?.origin), done: null }
-      : isSfx(job) ? await submitSound({ prompt: job.request.description, seconds: job.request.seconds, ...(job.request.seed !== undefined ? { seed: job.request.seed } : {}), timeout_ms: 1 })
-      : await submitMusic({ ...slotBodyFor(job, storedBody ?? musicBody(job.request, "text2music")), timeout_ms: 1 });
-    if (job.state !== "queued" || !liveJobs.has(job.id)) { void dropStackJob(job, submitted.job); return; }
-    job.stackJob = submitted.job; saveMusicJob(job);
     const actor = db.select().from(people).where(eq(people.id, job.personId)).get();
-    if (!actor) { await dropStackJob(job, submitted.job); job.state = "failed"; fail(job, "lost_job"); return; }
+    if (!actor) { fail(job, "lost_job"); return; }
+    const sourceTask = job.task === "stems" || partsJob;
+    const editTask = !sourceTask && !isSfx(job) && !!storedBody && storedBody.task !== "text2music";
+    let source = "";
+    if (sourceTask || editTask) {
+      const loaded = await loadStoredSource(job, actor);
+      if (loaded === null) { fail(job, "source_not_made_here"); return; }
+      source = loaded;
+    }
+    const { source_ref: _ref, source: _legacy, ...rest } = storedBody ?? ({} as QueuedMusicBody);
+    const submitted = sourceTask
+      ? { job: await submitStems(source, storedBody?.source_sha256 ?? "", storedBody?.origin), done: null }
+      : isSfx(job) ? await submitSound({ prompt: job.request.description, seconds: job.request.seconds, ...(job.request.seed !== undefined ? { seed: job.request.seed } : {}), timeout_ms: 1 })
+      : await submitMusic({ ...slotBodyFor(job, storedBody ? (editTask ? { ...rest, source } : rest) as Omit<MusicBody, "timeout_ms"> : musicBody(job.request, "text2music")), timeout_ms: 1 });
+    if (job.state !== "queued" || !liveJobs.has(job.id)) { void dropStackJob(job, submitted.job); return; }
+    job.stackJob = submitted.job;
+    if (storedBody) delete storedBody.source;
+    saveMusicJob(job);
     void watch(job, actor, submitted.done);
     if (job.task !== "stems") void startSongCover(actor, job).catch(() => {});
   } catch (error) { if (error instanceof StackMusicError && (error.code === "queue_full" || (error.code === "no_memory" && holdMaxAfterMemoryRefusal(job.request)))) { job.stage = "queued"; persistMusicJob(job); return; } fail(job, error instanceof StackMusicError ? error.code : "failed"); }
@@ -116,19 +140,22 @@ function sleep(ms: number, signal: AbortSignal): Promise<void> {
     const timer = setTimeout(done, ms); signal.addEventListener("abort", done, { once: true });
   });
 }
+/** Where the source song of a queued edit or split lives. The job row keeps this and the hash, never the audio; `releaseMusic` reads the bytes when the Stack request is built. */
+export type MusicSourceRef = { fileId: string; jobId?: string };
+export type QueuedMusicBody = Omit<MusicBody, "timeout_ms"> & { source_ref?: MusicSourceRef };
 export interface StartMusicInput {
   actor: PersonRow; conversationId: string; turnId: string; companionId?: string | null; temporary: boolean; task: MusicTask;
-  request: MusicRequest; body: Omit<MusicBody, "timeout_ms">; parentFileId?: string | null;
+  request: MusicRequest; body: QueuedMusicBody; parentFileId?: string | null;
 }
 /** Shared bytes and Stack body for both the edit_music tool and the song card's stems action. */
-export async function prepareStemsJob(actor: PersonRow, source: MusicJob): Promise<{ ok: true; task: "stems"; request: MusicRequest; body: Omit<MusicBody, "timeout_ms"> } | { ok: false; status: 422 | 503; line: string }> {
+export async function prepareStemsJob(actor: PersonRow, source: MusicJob): Promise<{ ok: true; task: "stems"; request: MusicRequest; body: QueuedMusicBody } | { ok: false; status: 422 | 503; line: string }> {
   if (!await stemsAvailable("adult")) return { ok: false, status: 503, line: plainMusicFailure("stems_unavailable") };
   if (source.task === "stems" || !source.fileId) return { ok: false, status: 422, line: "A stem cannot be split again. Choose a song instead." };
   const file = readMusicFile(actor, source, source.fileId);
   if (!file) return { ok: false, status: 422, line: plainMusicFailure("source_not_made_here") };
   const plan = prepareMusicEdit(source, { track: source.fileId, change: "stems" });
   if (!plan.ok) return { ok: false, status: 422, line: plan.line };
-  plan.body.source = Buffer.from(file.bytes).toString("base64");
+  plan.body.source_ref = { jobId: source.id, fileId: source.fileId };
   plan.body.source_sha256 = file.sha256;
   plan.body.task = "edit";
   return { ok: true, task: "stems", request: plan.request, body: plan.body };
@@ -160,7 +187,7 @@ export function resolveSongSource(actor: PersonRow, track: string, conversationI
     fileId: track, parentFileId: null, coverJobId: null, coverFileId: null, seed: null, durationS: owned.seconds, lrc: null,
     chosenAt: now, createdAt: now, updatedAt: now, temporary: false };
 }
-export async function prepareOwnedStemsJob(actor: PersonRow, fileId: string): Promise<{ ok: true; request: MusicRequest; body: Omit<MusicBody, "timeout_ms">; name: string } | { ok: false; status: 404 | 413 | 422 | 503; line: string }> {
+export async function prepareOwnedStemsJob(actor: PersonRow, fileId: string): Promise<{ ok: true; request: MusicRequest; body: QueuedMusicBody; name: string } | { ok: false; status: 404 | 413 | 422 | 503; line: string }> {
   const owned = readOwnedAudio(actor, fileId);
   if (!owned.ok) {
     if (owned.reason === "generated") return { ok: false, status: 422, line: "That song was made in a chat. Open it there and choose Stems." };
@@ -171,9 +198,11 @@ export async function prepareOwnedStemsJob(actor: PersonRow, fileId: string): Pr
   const name = (owned.row.name ?? "Audio file").replace(/\.[A-Za-z0-9]{1,5}$/, "").trim().slice(0, 80) || "Audio file";
   return { ok: true, name,
     request: { description: "", instrumental: false, seconds: owned.seconds, title: name, ownedFile: true },
-    body: { task: "edit", caption: "", duration_s: owned.seconds, source: Buffer.from(owned.bytes).toString("base64"), source_sha256: owned.sha256, origin: "owned_file" } };
+    body: { task: "edit", caption: "", duration_s: owned.seconds, source_sha256: owned.sha256, origin: "owned_file", source_ref: { fileId } } };
 }
 export async function startMusicJob(input: StartMusicInput): Promise<MusicJob> {
+  // The row never holds audio: a body carries a source_ref and the bytes are read from the stored file at release.
+  if ((input.body as { source?: unknown }).source !== undefined) throw new StackMusicError(500, "bad_source");
   if (input.task === "text2music") {
     if (typeof input.request.description !== "string") throw new StackMusicError(422, "bad_description");
     // The persisted request is authoritative. Keep the submitted caption in sync with it.
@@ -197,7 +226,7 @@ export async function startMusicJob(input: StartMusicInput): Promise<MusicJob> {
     coverJobId: null, coverFileId: null, errorCode: null, errorLine: null, fileId: null, parentFileId: input.parentFileId ?? null,
     seed: null, durationS: null, lrc: null, timedWords: null, chosenAt: null, createdAt: now, updatedAt: now, temporary: input.temporary,
   };
-  (job.request as MusicRequest & { stackBody?: Omit<MusicBody, "timeout_ms"> }).stackBody = input.body;
+  (job.request as MusicRequest & { stackBody?: QueuedMusicBody }).stackBody = input.body;
   // Reserve before the network await: forgetting the turn during submit can abort admission too.
   liveJobs.set(job.id, job);
   try {
@@ -405,10 +434,13 @@ async function finishStems(job: MusicJob, actor: PersonRow, stems: StackStem[], 
       if (!made.ok) { fail(job, made.status === 403 ? "storage_full" : "save_failed"); return; }
       target.fileId = made.value.id;
     }
-    target.request = { ...job.request, title: `${baseTitle} (${stem.stem})`, stemsOf: batch, instrumental: stem.stem !== "vocals", seconds };
+    // A copy never carries the queued Stack body (it would be stored once per stem for nothing).
+    const { stackBody: _stackBody, ...rest } = job.request as MusicRequest & { stackBody?: unknown };
+    target.request = { ...rest, title: `${baseTitle} (${stem.stem})`, stemsOf: batch, instrumental: stem.stem !== "vocals", seconds };
     target.seed = parent.seed ?? job.seed ?? 0; target.durationS = seconds; target.state = "done"; target.stage = "ready"; target.progress = 1; target.etaSeconds = 0; target.errorCode = null; target.errorLine = null;
     persistMusicJob(target);
   }
+  delete (job.request as { stackBody?: unknown }).stackBody;
   job.state = "done"; job.stage = "ready"; job.progress = 1; job.etaSeconds = 0; job.errorCode = null; job.errorLine = null;
   saveMusicJob(job);
 }
@@ -442,6 +474,7 @@ async function finishParts(job: MusicJob, actor: PersonRow, stems: StackStem[], 
       if (!made.ok) { fail(job, made.status === 403 ? "storage_full" : "save_failed"); return; }
       job.fileId = made.value.id;
     }
+    delete (job.request as { stackBody?: unknown }).stackBody;
     job.request = { ...job.request, title: job.request.title ?? "Song", instrumental: kept.keep.length === 1 && kept.keep[0] !== "vocals", seconds };
     job.durationS = seconds; job.seed = parent?.seed ?? null; job.state = "done"; job.stage = "ready"; job.progress = 1; job.etaSeconds = 0; job.errorCode = null; job.errorLine = null;
     saveMusicJob(job);

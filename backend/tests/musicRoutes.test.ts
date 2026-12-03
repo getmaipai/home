@@ -2,13 +2,14 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { attachments, musicJobs, people } from "@/db/schema";
+import { createHash } from "node:crypto";
 import { nextHlc } from "@/lib/hlc";
 import { resetDb } from "./reset-db";
 import { TestClient } from "./client";
 import { installFakeMusicStack, musicState, waitForMusic, LYRICS, testM4a } from "./musicFixture";
 import { runGenerateMusic, runEditMusic, prepareMusicEdit } from "@/lib/music/tool";
 import { musicForOutcomes } from "@/lib/composer";
-import { getMusicJobFor, musicVersions, plainMusicFailure, resolveSongSource, type MusicJob } from "@/lib/music/jobs";
+import { getMusicJobFor, musicVersions, plainMusicFailure, resolveSongSource, resumeMusicJobs, startMusicJob, type MusicJob } from "@/lib/music/jobs";
 import { sourceMusicJob } from "@/lib/music/jobs";
 import { listConversationTurns } from "@/lib/conversationHistory";
 import { commercialUseOf } from "@/lib/music/commercial";
@@ -18,7 +19,7 @@ import { invalidateSessionCacheForPerson } from "@/middleware/auth";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { __setMusicStatusForTests, __setSoundStatusForTests, readySoundStatusForTests } from "@/lib/music/ready";
 import { attachmentFilePath } from "@/lib/attachments";
-import { existsSync, readFileSync, truncateSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, truncateSync, unlinkSync, writeFileSync } from "node:fs";
 import { __setMusicFetchForTests, stemsAvailable } from "@/lib/music/stack";
 import { __setMusicMixToolsForTests, __setMusicMixRunnerForTests } from "@/lib/music/mixParts";
 import { __resetThrottleForTests } from "@/lib/secretThrottle";
@@ -239,6 +240,81 @@ describe("music routes", () => {
     const form = new FormData(); form.set("file", new File([bytes], name, { type }));
     return (await (await client.postForm("/api/library/upload", form)).json()) as { id: string; kind: string };
   }
+  const storedRequest = (id: string) => JSON.parse(db.select().from(musicJobs).where(eq(musicJobs.id, id)).get()!.request) as { stackBody?: { source?: string; source_ref?: { fileId: string; jobId?: string } } };
+  test("stems job row holds no source bytes", async () => {
+    const { actor, client } = await owner(); const { job } = await song(actor);
+    fake.stems = true; fake.pollsToFinish = 1000;
+    const { response } = await makeStems(client, job);
+    const card = await response.json() as { id: string };
+    const row = db.select().from(musicJobs).where(eq(musicJobs.id, card.id)).get()!;
+    expect(row.request.length).toBeLessThan(5000);
+    const body = JSON.parse(row.request).stackBody;
+    expect(body.source).toBeUndefined();
+    expect(body.source_ref).toEqual({ jobId: job.id, fileId: job.fileId });
+    expect(body.source_sha256).toMatch(/^[0-9a-f]{64}$/);
+    await waitForMusic(() => fake.made.length === 1);
+    expect(String(fake.made[0]!.song)).toStartWith("data:audio/mp4;base64,");
+  });
+  test("owned file stems row is stripped and the Stack still gets the source", async () => {
+    const { actor, client } = await owner(); fake.stems = true;
+    const file = await uploadAudio(client, "Strip Take.m4a");
+    const card = await (await client.post("/api/music/stems/from-file", { file_id: file.id })).json() as { id: string };
+    await waitForMusic(() => getMusicJobFor(actor, card.id)?.state === "done");
+    expect(Buffer.from(String(fake.stemsRouteBodies[0]!.source), "base64").subarray(0, testM4a().length)).toEqual(Buffer.from(testM4a()));
+    const rows = db.select().from(musicJobs).all();
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) expect(row.request.includes(String(fake.stemsRouteBodies[0]!.source).slice(0, 64))).toBe(false);
+  });
+  test("stems copies carry no stackBody", async () => {
+    const { actor, client } = await owner(); const { job } = await song(actor);
+    fake.stems = true; fake.allStems = true;
+    const { response } = await makeStems(client, job);
+    const card = await response.json() as { id: string };
+    await waitForMusic(() => getMusicJobFor(actor, card.id)?.state === "done");
+    const rows = db.select().from(musicJobs).all().filter((row) => row.task === "stems");
+    expect(rows).toHaveLength(4);
+    for (const row of rows) expect(JSON.parse(row.request).stackBody).toBeUndefined();
+  });
+  function queuedStemsRow(actor: PersonRow, source: MusicJob, sha256: string) {
+    const now = new Date().toISOString(); const id = "mus-resume-stems";
+    const stackBody = { task: "edit", caption: "", duration_s: 45, source_sha256: sha256, source_ref: { jobId: source.id, fileId: source.fileId! } };
+    db.insert(musicJobs).values({ id, personId: actor.id, conversationId: source.conversationId, turnId: source.turnId, task: "stems", request: JSON.stringify({ description: "", title: "Pancakes", instrumental: false, seconds: 45, stackBody }), stackJob: null, state: "queued", stage: "queued", progress: 0, parentFileId: source.fileId, createdAt: now, updatedAt: now, hlc: nextHlc() }).run();
+    return id;
+  }
+  test("resume after restart re-reads the source", async () => {
+    const { actor } = await owner(); const { job } = await song(actor);
+    fake.stems = true;
+    const id = queuedStemsRow(actor, job, createHash("sha256").update(testM4a()).digest("hex"));
+    resumeMusicJobs();
+    await waitForMusic(() => fake.made.length === 1);
+    expect(String(fake.made[0]!.song)).toStartWith("data:audio/mp4;base64,");
+    expect(Buffer.from(String(fake.made[0]!.song).split(",")[1]!, "base64")).toEqual(Buffer.from(testM4a()));
+    await waitForMusic(() => getMusicJobFor(actor, id)?.stackJob === "stems-job" || getMusicJobFor(actor, id)?.state !== "queued");
+    expect(storedRequest(id).stackBody?.source).toBeUndefined();
+  });
+  test("missing source fails with source_not_made_here", async () => {
+    const { actor } = await owner(); const { job } = await song(actor);
+    fake.stems = true;
+    const id = queuedStemsRow(actor, job, createHash("sha256").update(testM4a()).digest("hex"));
+    unlinkSync(attachmentFilePath(db.select().from(attachments).where(eq(attachments.id, job.fileId!)).get()!.storagePath));
+    resumeMusicJobs();
+    await waitForMusic(() => getMusicJobFor(actor, id)?.state === "failed");
+    expect(getMusicJobFor(actor, id)?.errorCode).toBe("source_not_made_here");
+    expect(fake.made).toEqual([]);
+  });
+  test("a changed source fails with source_not_made_here", async () => {
+    const { actor } = await owner(); const { job } = await song(actor);
+    fake.stems = true;
+    const id = queuedStemsRow(actor, job, "0".repeat(64));
+    resumeMusicJobs();
+    await waitForMusic(() => getMusicJobFor(actor, id)?.state === "failed");
+    expect(getMusicJobFor(actor, id)?.errorCode).toBe("source_not_made_here");
+    expect(fake.made).toEqual([]);
+  });
+  test("startMusicJob rejects a body with source", async () => {
+    const { actor } = await owner();
+    await expect(startMusicJob({ actor, conversationId: "c", turnId: "t", temporary: false, task: "trim", request: { description: "", title: "x", instrumental: false, seconds: 10 }, body: { task: "edit", caption: "", duration_s: 10, source: "AAAA" } as never })).rejects.toMatchObject({ code: "bad_source" });
+  });
   test("splits an audio file the person owns: its own chat, stems marked as from an upload, never an edit source", async () => {
     const { actor, client } = await owner(); fake.stems = true;
     const file = await uploadAudio(client, "Garage Take.m4a");

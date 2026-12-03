@@ -8,7 +8,7 @@ import { MUSIC_STARTED_LINE } from "@/lib/mediaClaims";
 import { turnAgeBand } from "@/lib/turnMachine/speaker";
 import { musicDenial, MUSIC_DENIAL_LINE, MUSIC_REFUSAL_LINE, refuseMusicPrompt, type MusicAudience } from "./policy";
 import { musicEngineStatus, musicStatusReady, musicMaxOffered, musicMaxInstalled, musicQualityFor, musicTierOf, MUSIC_MAX_NOT_INSTALLED_LINE } from "./ready";
-import { plainMusicFailure, prepareStemsJob, prepareOwnedStemsJob, readMusicFile, resolveSongSource, startMusicJob } from "./jobs";
+import { plainMusicFailure, prepareStemsJob, prepareOwnedStemsJob, readMusicFile, resolveSongSource, startMusicJob, type QueuedMusicBody } from "./jobs";
 import { resolveMusicSection, replaceMusicSection, fitLyricsToLength, secondsForWords, hookOf } from "./sections";
 import { StackMusicError, musicBody, type MusicBody } from "./stack";
 import type { MusicJob, MusicRequest, MusicTask, SongLength } from "./types";
@@ -64,10 +64,8 @@ export async function startOwnedMusicPartsJob(input: { actor: PersonRow; source:
   if (!input.source.fileId) return { ok: false as const, line: plainMusicFailure("source_not_made_here") };
   const prepared = await prepareOwnedStemsJob(input.actor, input.source.fileId);
   if (!prepared.ok) return { ok: false as const, line: prepared.line, status: prepared.status };
-  const file = readMusicFile(input.actor, input.source, input.source.fileId);
-  if (!file) return { ok: false as const, line: plainMusicFailure("source_not_made_here") };
   const request = { ...prepared.request, title: input.title ?? input.source.request.title ?? "Song", parts: kept };
-  const body = { ...prepared.body, source: Buffer.from(file.bytes).toString("base64"), source_sha256: file.sha256 };
+  const body = prepared.body;
   const job = await startMusicJob({ actor: input.actor, conversationId: input.conversationId, turnId: input.turnId, companionId: input.companionId ?? null, temporary: input.temporary, task: "trim", request, body, parentFileId: input.source.fileId });
   return { ok: true as const, job, parts: kept };
 }
@@ -140,7 +138,7 @@ export const WHICH_PART_LINE = "Tell me which part the new words replace, for ex
 function isWholeSong(lyrics: string, stored: string | undefined): boolean {
   return /\[(?:verse|chorus|bridge|intro|outro|pre-chorus|hook|refrain|instrumental)[^\]]*\]/i.test(lyrics) && lyrics.length >= (stored?.length ?? 0) / 2;
 }
-type EditPlan = { ok: true; task: MusicTask; request: MusicRequest; body: Omit<MusicBody, "timeout_ms"> } | { ok: false; line: string };
+type EditPlan = { ok: true; task: MusicTask; request: MusicRequest; body: QueuedMusicBody } | { ok: false; line: string };
 export const MUSIC_PARTS = ["vocals", "drums", "bass", "other"] as const;
 export function keptMusicParts(parts: z.infer<typeof editMusicArgs>["parts"]): { keep: Array<typeof MUSIC_PARTS[number]>; drop: Array<typeof MUSIC_PARTS[number]> } | null {
   if (!parts || (!!parts.keep === !!parts.drop)) return null;
@@ -249,7 +247,7 @@ async function runMusic(input: MusicToolInput, editing: boolean): Promise<ToolEx
   const temporary = state.temporary === true || state.ephemeral === true;
   const actor = state.actor as PersonRow;
   let engine: Awaited<ReturnType<typeof musicEngineStatus>> = null;
-  let request: MusicRequest; let task: MusicTask; let body: Omit<MusicBody, "timeout_ms">; let parentFileId: string | null = null;
+  let request: MusicRequest; let task: MusicTask; let body: QueuedMusicBody; let parentFileId: string | null = null;
   if (editing) {
     const parsed = editMusicArgs.safeParse(args); if (!parsed.success) return failed("bad_arguments", "bad_arguments");
     if (parsed.data.change === "parts") {
@@ -318,7 +316,8 @@ async function runMusic(input: MusicToolInput, editing: boolean): Promise<ToolEx
     if (body.task !== "text2music") {
       const file = readMusicFile(actor, source, source.fileId);
       if (!file) return refused(plainMusicFailure("source_not_made_here"), "source_not_made_here");
-      body.source = Buffer.from(file.bytes).toString("base64"); body.source_sha256 = file.sha256;
+      body.source_ref = source.request.ownedFile ? { fileId: source.fileId } : { jobId: source.id, fileId: source.fileId };
+      body.source_sha256 = file.sha256;
       if (source.request.ownedFile) body.origin = "owned_file";
     }
   } else {

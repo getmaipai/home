@@ -27,7 +27,7 @@ import { musicDenial, musicViewDenial, MUSIC_DENIAL_LINE } from "@/lib/music/pol
 import { jobQueueCopy } from "@/lib/jobQueueCopy";
 import { laneOf } from "@/lib/pictures/lane";
 import { soundEngineStatus, soundStatusReady, musicEngineStatus, musicStatusReady, musicMaxOffered, musicMaxInstalled, musicQualityFor, musicTierOf, MUSIC_MAX_NOT_INSTALLED_LINE } from "@/lib/music/ready";
-import { cancelMusicJob, getMusicJobFor, jobsForConversation, jobsForPerson, musicVersions, openMusicFile, plainMusicFailure, prepareOwnedStemsJob, prepareStemsJob, readMusicFile, resolveSongSource, startMusicJob, useMusicVersion, type MusicFileHandle, type MusicJob } from "@/lib/music/jobs";
+import { cancelMusicJob, getMusicJobFor, jobsForConversation, jobsForPerson, musicVersions, openMusicFile, plainMusicFailure, prepareOwnedStemsJob, prepareStemsJob, readMusicFile, resolveSongSource, startMusicJob, useMusicVersion, type MusicFileHandle, type MusicJob, type QueuedMusicBody } from "@/lib/music/jobs";
 import { authorizeTier, maxOffered } from "@/lib/tiers";
 import { REFUSED_PREFIX, generateMusicArgs, lengthOf, musicRefusalFor, prepareOwnedMusicEdit, runGenerateMusic, startOwnedMusicPartsJob, type MusicToolInput } from "@/lib/music/tool";
 import { resolveSound } from "@/lib/music/sound";
@@ -565,7 +565,7 @@ musicRoutes.openapi(fromFileEditRoute, async c => {
       return c.json(await musicCardView(actor, result.job), 200);
     } catch (error) { return c.json({ error: plainMusicFailure(error instanceof StackMusicError ? error.code : "failed") }, 503) as never; }
   }
-  let body = plan.body;
+  let body: QueuedMusicBody = plan.body;
   if (args.change === "stems") {
     const prepared = await prepareOwnedStemsJob(actor, args.file_id);
     if (!prepared.ok) return c.json({ error: prepared.line }, prepared.status) as never;
@@ -573,7 +573,7 @@ musicRoutes.openapi(fromFileEditRoute, async c => {
   } else {
     const read = readMusicFile(actor, source, args.file_id);
     if (!read) return c.json({ error: "That file isn't available any more." }, 404) as never;
-    body.source = Buffer.from(read.bytes).toString("base64"); body.source_sha256 = read.sha256; body.origin = "owned_file";
+    body.source_ref = { fileId: args.file_id }; body.source_sha256 = read.sha256; body.origin = "owned_file";
   }
   let job: MusicJob;
   try { job = await startMusicJob({ actor, conversationId: conversation.value.id, turnId, temporary: false, task: plan.task, request: plan.request, body, parentFileId: args.change === "stems" ? args.file_id : null }); }

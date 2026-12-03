@@ -1,0 +1,1 @@
+UPDATE music_jobs SET request = json_remove(request, '$.stackBody.source') WHERE json_valid(request) AND json_extract(request, '$.stackBody.source') IS NOT NULL AND (state NOT IN ('queued', 'running') OR stack_job IS NOT NULL);
