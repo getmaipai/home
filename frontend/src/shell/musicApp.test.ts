@@ -98,3 +98,51 @@ test("Listen now, Artist and Search pages carry the new blocks and bind only to 
     }
   }
 });
+
+// U1: the Audio sidebar and the phone chip row.
+type ManifestPage = { id: string; nav?: boolean; module: string };
+type ManifestGroup = { id: string; mode?: string; title?: string; pages?: string[] };
+const manifest = JSON.parse(readFileSync(resolve(pages, "../manifest.json"), "utf8")) as { contributes: { pages: ManifestPage[]; sidebar: { groups: ManifestGroup[] } } };
+const sidebarPageIds = manifest.contributes.sidebar.groups.flatMap((group) => group.pages ?? []);
+
+test("no sidebar entry points at a coming-soon page", async () => {
+  // A native studio page draws itself; its JSON stub is only a fallback, so its wording does not count.
+  const { STUDIO_PAGE_IDS } = await import("./pages/MusicStudioPages");
+  const soon = sidebarPageIds.filter((id) => !(STUDIO_PAGE_IDS as readonly string[]).includes(id)).filter((id) => {
+    const entry = manifest.contributes.pages.find((page) => page.id === id);
+    return !entry || /coming soon/i.test(readFileSync(resolve(pages, `${entry.module}.json`), "utf8"));
+  });
+  expect(soon).toEqual([]);
+});
+
+test("every nav page and every sidebar page exists as a file", () => {
+  const files = new Set(readdirSync(pages));
+  const wanted = [...manifest.contributes.pages.filter((page) => page.nav), ...sidebarPageIds.map((id) => manifest.contributes.pages.find((page) => page.id === id) ?? { id, module: `missing-${id}` })];
+  expect(wanted.filter((page) => !files.has(`${page.module}.json`)).map((page) => page.id)).toEqual([]);
+});
+
+test("library is reachable from a sidebar group", () => {
+  expect(sidebarPageIds).toContain("library");
+});
+
+test("a coming-soon page is not a nav page", async () => {
+  const { STUDIO_PAGE_IDS } = await import("./pages/MusicStudioPages");
+  const soon = manifest.contributes.pages.filter((page) => !(STUDIO_PAGE_IDS as readonly string[]).includes(page.id)).filter((page) => /coming soon/i.test(readFileSync(resolve(pages, `${page.module}.json`), "utf8")) && page.nav).map((page) => page.id);
+  expect(soon).toEqual([]);
+});
+
+test("chipSections returns the sidebar pages of the current mode without index or search, and Create mode has no Home chip", async () => {
+  const { chipSections } = await import("./mediaApps");
+  const { sidebarInMode } = await import("./appHeaderModes");
+  const entry = (page: string, label: string) => ({ page, label, icon: null });
+  const sidebar = { groups: [
+    { id: "play", mode: "play", pages: [entry("index", "Home"), entry("radio", "Radio"), entry("search", "Search")] },
+    { id: "shared", pages: [entry("library", "Library")] },
+    { id: "make", mode: "create", pages: [entry("create", "Song"), entry("voices", "Voices")] },
+  ] } as unknown as Parameters<typeof sidebarInMode>[0];
+  const sections = [{ page: "stems", label: "Stems", icon: null }];
+  expect(chipSections(sections, sidebarInMode(sidebar, "play")?.groups, true)).toEqual([{ page: "radio", label: "Radio" }, { page: "library", label: "Library" }]);
+  expect(chipSections(sections, sidebarInMode(sidebar, "create")?.groups, true)).toEqual([{ page: "library", label: "Library" }, { page: "create", label: "Song" }, { page: "voices", label: "Voices" }]);
+  expect(chipSections(sections, sidebarInMode(sidebar, "play")?.groups, false)).toBe(sections);
+  expect(chipSections(sections, undefined, true)).toBe(sections);
+});

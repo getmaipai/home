@@ -19,7 +19,7 @@ import { useAppRows } from "@/shell/useAppCatalog";
 import { useTabItem } from "@/shell/tabIdentity";
 import { MinimizeButton } from "@/shell/media/MinimizeButton";
 import { MusicVisualizerSection } from "@/shell/media/MusicVisualizerSection";
-import { appHomeLabel, isMediaApp, isMediaPlayPage, usesFamilyHeader } from "@/shell/mediaApps";
+import { appHomeLabel, chipSections, isMediaApp, isMediaPlayPage, usesFamilyHeader } from "@/shell/mediaApps";
 import { SectionSidebar } from "@maipai/ui/src/primitives/SectionSidebar";
 import { RouteSkeleton } from "@maipai/ui/src/primitives/RouteSkeleton";
 import { WeatherForecastPage, dedupeLocations, type WeatherLocation } from "@maipai/ui/src/elements/weather-forecast-page";
@@ -298,7 +298,7 @@ export function PackageAppPage({ person }: { person: Roster }) {
   const content = (
     <div className={cn("flex min-h-0 min-w-0 flex-1 flex-col", packageId === "audio" && pageId === "play" && "relative z-10 overflow-y-auto", !readingStory && "gap-2", (sidebarProps || media) && !readingStory && "lg:p-4 lg:ps-6", (sidebarProps || media) && !readingStory && "py-4")} data-testid="package-app" data-package={packageId}>
       {controlsRow ? <div data-slot="page-controls" data-testid="page-controls" data-header-flat="" className="sm:hidden"><Button type="button" variant="ghost" size="icon-lg" aria-label={i18n._({ id: "Back", message: "Back" })} onClick={() => navigateBack(navigate, app?.to ?? `/apps/${packageId}`)}><ArrowLeftIcon aria-hidden="true" /></Button><span className="ms-auto flex items-center gap-2">{app && pagesOf(app).includes("search") ? <Button type="button" variant="ghost" size="icon-lg" data-testid="play-page-search" aria-label={i18n._({ id: "Search {name}", message: "Search {name}", values: { name: app.label } })} onClick={() => navigate(`${app.to}/search`)}><SearchIcon aria-hidden="true" /></Button> : null}<MinimizeButton appHome={`/apps/${packageId}`} /></span></div> : null}
-      {app ? <AppToolbar inShellBar={inShellBar} hideSectionsOnWide={sidebar !== undefined} to={app.to} homeLabel={appHomeLabel(packageId, media)} sections={app.sections} current={pageId} familyHeader={familyHeader} /> : null}
+      {app ? <AppToolbar inShellBar={inShellBar} hideSectionsOnWide={sidebar !== undefined} to={app.to} homeLabel={modeLanding && modeLanding !== "index" ? null : appHomeLabel(packageId, media)} sections={chipSections(app.sections, sidebar?.groups, !!app.header?.modes)} current={pageId} familyHeader={familyHeader} /> : null}
       <AsyncState
         data={page.isError ? null : page.data}
         error={page.isError}
@@ -381,7 +381,7 @@ function withoutSearchBox(doc: unknown): unknown {
 }
 
 /** The app's own sections as tabs (when it has any). */
-function AppToolbar({ inShellBar = false, sectionsInBar = false, hideSectionsOnWide = false, to, homeLabel, sections, current, familyHeader }: { inShellBar?: boolean; sectionsInBar?: boolean; hideSectionsOnWide?: boolean; to: string; homeLabel: string; sections: Array<{ page: string; label: string }>; current: string; familyHeader: boolean }) {
+function AppToolbar({ inShellBar = false, sectionsInBar = false, hideSectionsOnWide = false, to, homeLabel, sections, current, familyHeader }: { inShellBar?: boolean; sectionsInBar?: boolean; hideSectionsOnWide?: boolean; to: string; homeLabel: string | null; sections: Array<{ page: string; label: string }>; current: string; familyHeader: boolean }) {
   const navigate = useNavigate();
   // MEDIA-POLISH-01: a media app's own header, as the native app has it (YouTube's): its name large with its icon controls on the
   // end side, then its sections as chip tabs. The play page has no header: the picture starts the page.
@@ -391,7 +391,7 @@ function AppToolbar({ inShellBar = false, sectionsInBar = false, hideSectionsOnW
       <div className={cn("-mx-4 min-w-0 overflow-x-auto overflow-y-hidden overscroll-x-contain px-4 touch-pan-x lg:mx-0 lg:px-0", hideSectionsOnWide && "lg:hidden")} data-slot="app-section-tabs">
         <Tabs value={current} onValueChange={(value) => navigate(value === "index" ? to : `${to}/${String(value)}`)}>
           <TabsList variant="pill" aria-label={i18n._({ id: "Sections", message: "Sections" })}>
-            <TabsTrigger value="index">{homeLabel}</TabsTrigger>
+            {homeLabel !== null ? <TabsTrigger value="index">{homeLabel}</TabsTrigger> : null}
             {sections.map((section) => (
               <TabsTrigger key={section.page} value={section.page}>{section.label}</TabsTrigger>
             ))}
@@ -409,7 +409,7 @@ function AppToolbar({ inShellBar = false, sectionsInBar = false, hideSectionsOnW
       <div className="-mx-4 min-w-0 overflow-x-auto overflow-y-hidden overscroll-x-contain px-4 touch-pan-x" data-slot="app-section-tabs">
         <Tabs value={current} onValueChange={(value) => navigate(value === "index" ? to : `${to}/${String(value)}`)}>
           <TabsList variant="pill" aria-label={i18n._({ id: "Sections", message: "Sections" })}>
-            <TabsTrigger value="index">{homeLabel}</TabsTrigger>
+            {homeLabel !== null ? <TabsTrigger value="index">{homeLabel}</TabsTrigger> : null}
             {sections.map((section) => (
               <TabsTrigger key={section.page} value={section.page}>{section.label}</TabsTrigger>
             ))}
@@ -424,7 +424,7 @@ function AppToolbar({ inShellBar = false, sectionsInBar = false, hideSectionsOnW
         <div className={hideSectionsOnWide ? "lg:hidden" : undefined} data-slot="app-section-tabs">
           <Tabs value={current} onValueChange={(value) => navigate(value === "index" ? to : `${to}/${String(value)}`)}>
             <TabsList variant="line" aria-label={i18n._({ id: "Sections", message: "Sections" })}>
-              <TabsTrigger value="index">{homeLabel}</TabsTrigger>
+              {homeLabel !== null ? <TabsTrigger value="index">{homeLabel}</TabsTrigger> : null}
               {sections.map((section) => (
                 <TabsTrigger key={section.page} value={section.page}>{section.label}</TabsTrigger>
               ))}

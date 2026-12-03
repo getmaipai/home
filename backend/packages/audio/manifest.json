@@ -120,9 +120,7 @@
           "pages": [
             "index",
             "radio",
-            "new-releases",
-            "genres",
-            "made-for-you"
+            "new-releases"
           ]
         },
         {
@@ -134,18 +132,15 @@
             "albums",
             "artists",
             "playlists",
-            "lyrics-browse",
             "liked",
-            "history",
-            "downloads"
+            "history"
           ]
         },
         {
           "id": "play-sounds",
           "mode": "play",
-          "title": "Voices and sounds",
+          "title": "Sounds",
           "pages": [
-            "voice-library",
             "sound-library"
           ]
         },
@@ -154,8 +149,8 @@
           "mode": "play",
           "title": "Library",
           "pages": [
-            "creations",
-            "drafts"
+            "library",
+            "creations"
           ]
         },
         {
@@ -164,11 +159,8 @@
           "title": "Make",
           "pages": [
             "create",
-            "bands",
-            "styles",
             "voices",
-            "sound-effects",
-            "lyrics"
+            "sound-effects"
           ]
         },
         {

@@ -98,9 +98,9 @@ function open(path: string, extra: ReactNode = null) {
 }
 
 describe("a media app's first tab", () => {
-  test("is Home for the video apps, Listen now for the audio apps and Reading for Books", async () => {
+  test("is Home for the video apps, Home for the audio apps and Reading for Books", async () => {
     const { homeLabelOf, playRoute } = await import("@/shell/mediaApps");
-    expect(["video", "shows", "podcasts", "audio", "books"].map(homeLabelOf)).toEqual(["Home", "Home", "Listen now", "Listen now", "Reading"]);
+    expect(["video", "shows", "podcasts", "audio", "books"].map(homeLabelOf)).toEqual(["Home", "Home", "Home", "Home", "Reading"]);
     expect(playRoute("podcast_episode", "media-aaaaaa")).toBe("/apps/podcasts/play?id=media-aaaaaa");
   });
 });
@@ -339,7 +339,7 @@ describe("an app's first tab for the apps that are not media apps", () => {
     const { appHomeLabel } = await import("@/shell/mediaApps");
     expect(appHomeLabel("news", false)).toBe("Today");
     expect(appHomeLabel("weather", false)).toBe("Overview");
-    expect(appHomeLabel("audio", true)).toBe("Listen now");
+    expect(appHomeLabel("audio", true)).toBe("Home");
   });
 });
 

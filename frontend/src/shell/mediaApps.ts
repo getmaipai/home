@@ -58,7 +58,6 @@ export function isMediaPlayPage(app: string, page: string): boolean {
   return page === playPageOf(app) || (app === "books" && page === "read") || Object.values(MEDIA_APP_FOR_KIND).some((target) => target.app === app && target.page === page);
 }
 
-/** The first tab of a media app: "Home" for Video and Shows, "Listen now" for the audio apps (Apple's and Spotify's word), "Reading" for Books. */
 /** The first tab of an app's own toolbar: a media app names it for what it does, News calls it Today (its index page is the day's
  * stories), and any other package app keeps the generic "Overview". */
 export function appHomeLabel(app: string, media: boolean): string {
@@ -66,8 +65,17 @@ export function appHomeLabel(app: string, media: boolean): string {
   return app === "news" ? "Today" : "Overview";
 }
 
+/** The first tab of a media app: "Home" for Video, Shows, Podcasts and Audio (the word the sidebar's first row uses), "Reading" for Books. */
 export function homeLabelOf(app: string): string {
-  if (app === "podcasts" || app === "audio") return "Listen now";
   if (app === "books") return "Reading";
   return "Home";
+}
+
+/** U1: the chip row of an app with header modes follows the sidebar of the current mode: its page entries, without the index (the Home
+ * chip is drawn separately) and search. `groups` are the groups of the current mode (`sidebarInMode`). An app with no modes, or a sidebar
+ * with no page entries, keeps its own `sections`. */
+export function chipSections<S extends { page: string; label: string }>(sections: S[], groups: ReadonlyArray<{ pages?: ReadonlyArray<{ page: string; label: string }> }> | undefined, hasModes: boolean): S[] | Array<{ page: string; label: string }> {
+  const entries = groups?.flatMap((group) => group.pages ?? []) ?? [];
+  if (!hasModes || entries.length === 0) return sections;
+  return entries.filter((entry) => entry.page !== "index" && entry.page !== "search").map((entry) => ({ page: entry.page, label: entry.label }));
 }

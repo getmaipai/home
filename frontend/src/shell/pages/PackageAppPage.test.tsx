@@ -183,6 +183,14 @@ describe("a package app at /apps/<id>", () => {
     expect(view.container.querySelector('[data-slot="app-section-tabs"]')).not.toBeNull();
   });
 
+  test("a detail page at phone width lights no section chip", async () => {
+    rows = [{ ...musicRow, sections: [{ page: "radio", label: "Radio", icon: null }, { page: "albums", label: "Albums", icon: null }] }];
+    const view = open("/apps/audio/album", 402);
+    await view.findByText("Album details.");
+    await waitFor(() => expect(view.getAllByRole("tab").length).toBeGreaterThan(0));
+    expect(view.getAllByRole("tab").filter((tab) => tab.getAttribute("aria-selected") === "true")).toEqual([]);
+  });
+
   test("detail pages put Back in the shell header (no empty row); only video watch keeps a controls row with Minimize", async () => {
     rows = [{ ...musicRow, sections: [{ page: "radio", label: "Radio", icon: null }, { page: "albums", label: "Albums", icon: null }] }];
     let view = open("/apps/audio/station", 402);
