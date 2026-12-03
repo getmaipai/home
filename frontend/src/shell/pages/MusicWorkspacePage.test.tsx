@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { ToastProvider } from "@maipai/ui/src/primitives/Toast";
 import { cleanup, fireEvent, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
+import { stubMatchMedia } from "../../../tests/stubMatchMedia";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 import { musicRecords } from "../../../tests/musicRecords";
 import { api } from "@/lib/api";
@@ -23,7 +24,7 @@ const song = { id: "mus-1", title: "Neon Rain", state: "done", progress: 1, vers
 
 
 beforeEach(() => {
-  calls = []; engine = true; tiers = ["standard"]; uploadStatus = 200; baseFetch = globalThis.fetch;
+  stubMatchMedia(); calls = []; engine = true; tiers = ["standard"]; uploadStatus = 200; baseFetch = globalThis.fetch;
   globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === "string" ? input : input.toString();
     calls.push({ url, method: init?.method ?? "GET", body: String(init?.body ?? "") });
@@ -305,6 +306,63 @@ describe("Create controls", () => {
     expect(remix.getAttribute("href")).toContain("remix=1");
     expect(remix.getAttribute("href")).not.toContain("/chat");
     for (const label of ["Open in Studio", "Extract stems", "Use in a video", "Download", "Make another like this", "Delete song"]) expect(view.getByRole("menuitem", { name: label })).toBeTruthy();
+  });
+});
+
+/** A page that feeds the address's query string to Create, like the router does, with a link to move to another address. */
+function AtAddress() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  return <><button type="button" onClick={() => navigate("/create")}>go-plain</button><MusicWorkspace adult search={location.search} /></>;
+}
+
+describe("Create fields and mode", () => {
+  test("Custom is open at 1024 and up", async () => {
+    stubMatchMedia({ "(min-width: 1024px)": true });
+    const view = open();
+    expect(await view.findByLabelText("Lyrics")).toBeTruthy();
+  });
+  test("Custom starts closed on a phone", async () => {
+    stubMatchMedia({ "(min-width: 1024px)": false });
+    const view = open();
+    await view.findByTestId("music-docked-bar");
+    expect(view.queryByLabelText("Lyrics")).toBeNull();
+  });
+  test("a plain /create after ?make=sound shows Song again", async () => {
+    const view = renderWithQueryClient(<ToastProvider><MemoryRouter initialEntries={["/create?make=sound"]}><AtAddress /></MemoryRouter></ToastProvider>);
+    await waitFor(() => expect(view.getByRole("heading", { level: 1 }).textContent).toBe("Make any sound"));
+    fireEvent.change(field(view), { target: { value: "a knock" } });
+    fireEvent.click(view.getByText("go-plain"));
+    await waitFor(() => expect(view.getByRole("heading", { level: 1 }).textContent).toBe("Make any song"));
+    expect(field(view).placeholder.startsWith("Describe the song you want")).toBe(true);
+    expect(field(view).value).toBe("");
+  });
+  test("heading follows the mode", async () => {
+    const view = open("?make=sound");
+    await waitFor(() => expect(view.getByRole("heading", { level: 1 }).textContent).toBe("Make any sound"));
+    await chooseMode(view, "Album");
+    await waitFor(() => expect(view.getByRole("heading", { level: 1 }).textContent).toBe("Make an album"));
+  });
+  test("the engine pill says Engine ready, or No music model when the engine is off", async () => {
+    const ready = open();
+    expect(await ready.findByText("Engine ready")).toBeTruthy();
+    cleanup();
+    engine = false;
+    const off = open();
+    expect(await off.findByText("No music model")).toBeTruthy();
+    expect(off.queryByText("Engine ready")).toBeNull();
+  });
+  test("lyrics copy button writes the lyrics and Clear lyrics empties them", async () => {
+    stubMatchMedia({ "(min-width: 1024px)": true });
+    const written: string[] = [];
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: (text: string) => { written.push(text); return Promise.resolve(); } } });
+    const view = open();
+    fireEvent.change(await view.findByLabelText("Lyrics"), { target: { value: "[Verse]\nrain" } });
+    fireEvent.click(view.getByRole("button", { name: "Copy lyrics" }));
+    await waitFor(() => expect(written).toEqual(["[Verse]\nrain"]));
+    expect(await view.findByText("Copied.")).toBeTruthy();
+    fireEvent.click(view.getByRole("button", { name: "Clear lyrics" }));
+    await waitFor(() => expect((view.getByLabelText("Lyrics") as HTMLTextAreaElement).value).toBe(""));
   });
 });
 

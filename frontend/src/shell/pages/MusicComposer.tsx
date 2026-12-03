@@ -38,15 +38,22 @@ type StyleRow = { id: string; title?: string };
 type BandRow = { id: string; name?: string };
 const AUTO = "auto";
 const ChevronDown = getIcon("chevron-down");
+const CopyIcon = getIcon("copy");
+const ClearIcon = getIcon("x");
+const WIDE = "(min-width: 1024px)";
+const wideScreen = (): boolean => { try { return window.matchMedia(WIDE).matches; } catch { return false; } };
 const text = (error: unknown, fallback: string): string => (error instanceof Error && error.message ? error.message : fallback);
 const AUDIO_FILE = /\.(mp3|m4a|wav|aac|ogg|flac)$/i;
 export const BRING_LINE = () => i18n._({ id: "Add one audio file under 40 MB: mp3, m4a, wav, aac, ogg or flac.", message: "Add one audio file under 40 MB: mp3, m4a, wav, aac, ogg or flac." });
 
 /** One grouped block of the Custom section: a quiet title and its body. */
-function Block({ title, hint, children, testId }: { title: string; hint?: string; children: React.ReactNode; testId?: string }) {
+function Block({ title, hint, children, testId, actions }: { title: string; hint?: string; children: React.ReactNode; testId?: string; actions?: React.ReactNode }) {
   return <section className="bg-muted/40 flex flex-col gap-3 rounded-xl p-3" data-testid={testId}>
     <header className="flex flex-col gap-0.5">
-      <h3 className="text-muted-foreground text-supporting font-semibold">{title}</h3>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-muted-foreground text-supporting font-semibold uppercase">{title}</h3>
+        {actions ? <div className="flex items-center gap-1">{actions}</div> : null}
+      </div>
       {hint ? <p className="text-muted-foreground text-supporting">{hint}</p> : null}
     </header>
     {children}
@@ -62,9 +69,11 @@ export interface MusicComposerProps {
   /** Called with the job id once the song or sound is started. */
   onMade: (id: string) => void;
   adult?: boolean;
+  /** Told the mode on first render and on every change, so the page's heading can follow it. */
+  onMakeChange?: (make: Make) => void;
 }
 
-export function MusicComposer({ search = "", tags, onTags, onMade, adult = true }: MusicComposerProps) {
+export function MusicComposer({ search = "", tags, onTags, onMade, adult = true, onMakeChange }: MusicComposerProps) {
   const { push } = useToast();
   const prefill = new URLSearchParams(search);
   const navigate = useNavigate();
@@ -74,7 +83,7 @@ export function MusicComposer({ search = "", tags, onTags, onMade, adult = true 
   const [householdVoice, setHouseholdVoice] = useState("");
   const [form, setFormState] = useState<CreateForm>({ ...EMPTY_FORM, styleId: prefill.get("style"), bandId: prefill.get("band") });
   const [sound, setSoundState] = useState<SoundForm>(EMPTY_SOUND);
-  const [custom, setCustom] = useState(false);
+  const [custom, setCustom] = useState(wideScreen);
   const [reference, setReference] = useState<{ id: string; name: string } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [making, setMaking] = useState(false);
@@ -99,7 +108,18 @@ export function MusicComposer({ search = "", tags, onTags, onMade, adult = true 
     setFormState((current) => ({ ...current, ...formLikeSong({ ...song, seed: likeSeed ? Number(likeSeed) : song.seed }), styleId: current.styleId, bandId: current.bandId }));
     setCustom(true);
   }, [like, likeSeed, liked.data]);
-  useEffect(() => { const next = new URLSearchParams(search).get("make"); if (isMake(next)) setMake(next); }, [search]);
+  // The address is the mode: a plain /create is Song again, and a new address drops the words, the problem and the brought song of the old one.
+  const lastSearch = useRef(search);
+  useEffect(() => {
+    const next = new URLSearchParams(search).get("make");
+    setMake(isMake(next) ? next : "song");
+    if (lastSearch.current === search) return;
+    lastSearch.current = search;
+    setFormState((current) => ({ ...current, idea: "" }));
+    setProblem("");
+    setReference(null);
+  }, [search]);
+  useEffect(() => { onMakeChange?.(make); }, [make, onMakeChange]);
   useEffect(() => { const params = new URLSearchParams(search); setFormState((current) => ({ ...current, styleId: params.get("style") ?? current.styleId, bandId: params.get("band") ?? current.bandId })); }, [search]);
 
   // Home and Chat carry the chips as the hub's record names them (chip ids from `GET /api/composer/modes`): read each one once, when the page opens with them.
@@ -187,6 +207,20 @@ export function MusicComposer({ search = "", tags, onTags, onMade, adult = true 
   const mode = modes.find((one) => one.id === make)!;
   const shown = fieldOf(input);
   const setField = (next: string) => { if (!shown.typed) return; if (make === "voice") voice.setScript(next); else set({ idea: next }); };
+  const copy = (value: string, what: string) => {
+    const write = navigator.clipboard?.writeText(value);
+    if (!write) { push(i18n._({ id: "Home could not copy the {what}. Select the text and copy it by hand.", message: "Home could not copy the {what}. Select the text and copy it by hand.", values: { what } })); return; }
+    write.then(() => push(i18n._({ id: "Copied.", message: "Copied." })), () => push(i18n._({ id: "Home could not copy the {what}. Select the text and copy it by hand.", message: "Home could not copy the {what}. Select the text and copy it by hand.", values: { what } })));
+  };
+  const fieldActions = (kind: "lyrics" | "styles", value: string, off: boolean, clear: () => void) => {
+    const names = kind === "lyrics"
+      ? { copy: i18n._({ id: "Copy lyrics", message: "Copy lyrics" }), clear: i18n._({ id: "Clear lyrics", message: "Clear lyrics" }), what: i18n._({ id: "lyrics", message: "lyrics" }) }
+      : { copy: i18n._({ id: "Copy styles", message: "Copy styles" }), clear: i18n._({ id: "Clear styles", message: "Clear styles" }), what: i18n._({ id: "styles", message: "styles" }) };
+    return <>
+      <Button type="button" variant="ghost" size="icon-sm" aria-label={names.copy} title={names.copy} disabled={off || !value} onClick={() => copy(value, names.what)}><CopyIcon aria-hidden /></Button>
+      <Button type="button" variant="ghost" size="icon-sm" aria-label={names.clear} title={names.clear} disabled={off || !value} onClick={clear}><ClearIcon aria-hidden /></Button>
+    </>;
+  };
   const detailedLine = form.takes > 1 && make === "song" ? i18n._({ id: "{count} songs are made one after another, about a minute each, and show on one card you can step through.", message: "{count} songs are made one after another, about a minute each, and show on one card you can step through.", values: { count: form.takes } }) : "";
 
   return <>
@@ -204,12 +238,16 @@ export function MusicComposer({ search = "", tags, onTags, onMade, adult = true 
     {make === "sound" && status.data?.sound_model ? <p className="text-muted-foreground text-supporting" data-testid="music-sound-powered-by">{i18n._({ id: "Sound effects are Powered by Stability AI.", message: "Sound effects are Powered by Stability AI." })}</p> : null}
     {detailedLine ? <p className="text-muted-foreground text-supporting" role="status">{detailedLine}</p> : null}
     {make === "song" && !reference ? <Collapsible open={custom} onOpenChange={setCustom} data-testid="music-custom">
-      <CollapsibleTrigger asChild>
-        <Button type="button" variant="ghost" size="sm" aria-expanded={custom}>{i18n._({ id: "Custom", message: "Custom" })}<span className="text-muted-foreground font-normal">{i18n._({ id: "Your own words, a title, styles, seed", message: "Your own words, a title, styles, seed" })}</span><ChevronDown className={custom ? "rotate-180" : ""} aria-hidden /></Button>
-      </CollapsibleTrigger>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <CollapsibleTrigger asChild>
+          <Button type="button" variant="ghost" size="sm" aria-expanded={custom}>{i18n._({ id: "Custom", message: "Custom" })}<span className="text-muted-foreground font-normal">{i18n._({ id: "Your own words, a title, styles, seed", message: "Your own words, a title, styles, seed" })}</span><ChevronDown className={custom ? "rotate-180" : ""} aria-hidden /></Button>
+        </CollapsibleTrigger>
+        {status.data ? <Chip tone="quiet" data-testid="music-engine-pill"><span className={engineMissing ? "bg-destructive size-2 rounded-full" : "bg-primary size-2 rounded-full"} aria-hidden />{engineMissing ? i18n._({ id: "No music model", message: "No music model" }) : i18n._({ id: "Engine ready", message: "Engine ready" })}</Chip> : null}
+      </div>
       <CollapsibleContent>
         <div className="mt-3 grid items-start gap-3 lg:grid-cols-2">
-          <Block title={i18n._({ id: "Lyrics", message: "Lyrics" })} hint={form.instrumental ? i18n._({ id: "Instrumental is on, so there are no words.", message: "Instrumental is on, so there are no words." }) : i18n._({ id: "Leave empty and Home writes the words.", message: "Leave empty and Home writes the words." })} testId="music-lyrics-block">
+          <Block title={i18n._({ id: "Lyrics", message: "Lyrics" })} hint={form.instrumental ? i18n._({ id: "No lyrics. Home composes and plays without a voice.", message: "No lyrics. Home composes and plays without a voice." }) : i18n._({ id: "Put each section tag on its own line. Leave it empty and Home writes the words.", message: "Put each section tag on its own line. Leave it empty and Home writes the words." })} testId="music-lyrics-block"
+            actions={fieldActions("lyrics", form.lyrics, form.instrumental, () => set({ lyrics: "" }))}>
             <div className="flex flex-wrap gap-2" role="group" aria-label={i18n._({ id: "Add a part", message: "Add a part" })}>
               {STRUCTURE_TAGS.map((tag) => <Chip key={tag} tone="quiet" onClick={() => addStructure(tag)}>{`[${tag}]`}</Chip>)}
             </div>
@@ -220,7 +258,8 @@ export function MusicComposer({ search = "", tags, onTags, onMade, adult = true 
             <Block title={i18n._({ id: "Title", message: "Title" })}>
               <Input aria-label={i18n._({ id: "Title", message: "Title" })} maxLength={200} value={form.title} onChange={(event) => set({ title: event.currentTarget.value })} placeholder={i18n._({ id: "Home picks one if you leave this empty", message: "Home picks one if you leave this empty" })} />
             </Block>
-            <Block title={i18n._({ id: "Styles", message: "Styles" })} hint={i18n._({ id: "Pick up to 8. Words only, never lyrics.", message: "Pick up to 8. Words only, never lyrics." })} testId="music-styles-panel">
+            <Block title={i18n._({ id: "Styles", message: "Styles" })} hint={i18n._({ id: "Genre, mood, the voice, instruments and tempo. Home reads it word for word.", message: "Genre, mood, the voice, instruments and tempo. Home reads it word for word." })} testId="music-styles-panel"
+              actions={fieldActions("styles", tags.join(", "), false, () => onTags([]))}>
               <div className="flex flex-wrap gap-2" role="group" aria-label={i18n._({ id: "Styles", message: "Styles" })}>
                 {tags.filter((name) => !(STARTER_STYLE_CHIPS as readonly string[]).includes(name)).map((name) => <Chip key={name} selected onClick={() => onTags(toggleTag(tags, name))}>{name}</Chip>)}
                 {STARTER_STYLE_CHIPS.slice(0, 8).map((name) => <Chip key={name} selected={tags.includes(name)} onClick={() => onTags(toggleTag(tags, name))}>{name}</Chip>)}

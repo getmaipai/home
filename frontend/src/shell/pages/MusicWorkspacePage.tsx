@@ -6,6 +6,7 @@
 // Every change made here has its edit card in chat (the edit_* actions), so a change is one change to one record.
 import { i18n } from "@lingui/core";
 import { useMemo, useState } from "react";
+import type { Make } from "./musicComposerMode";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@maipai/ui/src/ui/button";
@@ -89,13 +90,23 @@ const TOOLS = () => ([
 ]);
 
 /** The top of Create: a readable headline, the prompt bar, and nothing drawn behind the text. */
+const HEADINGS: Record<Make, () => string> = {
+  song: () => i18n._({ id: "Make any song", message: "Make any song" }),
+  sound: () => i18n._({ id: "Make any sound", message: "Make any sound" }),
+  voice: () => i18n._({ id: "Make any voiceover", message: "Make any voiceover" }),
+  band: () => i18n._({ id: "Make a band", message: "Make a band" }),
+  album: () => i18n._({ id: "Make an album", message: "Make an album" }),
+  song_style: () => i18n._({ id: "Make a song style", message: "Make a song style" }),
+};
+
 function Hero({ search, styles, onStyles, onMade, adult }: { search: string; styles: string[]; onStyles: (next: string[]) => void; onMade: (id: string) => void; adult: boolean }) {
+  const [make, setMake] = useState<Make>("song");
   return <div className="flex shrink-0 flex-col gap-6 pt-4 sm:pt-8" data-testid="music-hero">
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-2">
-      <h1 className="text-title">{i18n._({ id: "Make any song", message: "Make any song" })}</h1>
+      <h1 className="text-title">{HEADINGS[make]()}</h1>
       <p className="text-supporting text-muted-foreground max-w-xl">{i18n._({ id: "Describe it, pick a sound, press Make. Your songs, bands and albums stay on this Home.", message: "Describe it, pick a sound, press Make. Your songs, bands and albums stay on this Home." })}</p>
     </div>
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-3" id="music-bar" data-testid="music-docked-bar"><MusicComposer search={search} tags={styles} onTags={onStyles} onMade={onMade} adult={adult} /></div>
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-3" id="music-bar" data-testid="music-docked-bar"><MusicComposer search={search} tags={styles} onTags={onStyles} onMade={onMade} adult={adult} onMakeChange={setMake} /></div>
   </div>;
 }
 
