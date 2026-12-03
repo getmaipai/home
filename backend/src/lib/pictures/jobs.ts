@@ -74,7 +74,8 @@ async function slotBodyOf(job: PictureJob): Promise<Omit<GenerationBody, "timeou
 
 async function releasePicture(job: PictureJob): Promise<void> {
   if (job.state !== "queued" || job.stackJob) return;
-  if ((job.kind === "edit" || Boolean(job.request.edit)) && !queuedPictureSubmits.has(job.id)) {
+  // Only a real edit needs its submit closure (the source image is not stored). A generate that merely records its version chain, like a song cover, is rebuilt from its stored body.
+  if (job.kind === "edit" && !queuedPictureSubmits.has(job.id)) {
     job.state = "failed";
     job.error = PICTURE_RESTART_LINE;
     generatedPictureCallbacks.delete(job.id);

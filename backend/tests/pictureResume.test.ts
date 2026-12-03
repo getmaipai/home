@@ -14,9 +14,9 @@ const request = (edit = false) => JSON.stringify({ size: "1024x1024", n: 1, seed
 function addPerson(id: string) {
   db.insert(people).values({ id, displayName: id, role: "adult", avatarSeed: id, source: "local", createdAt: now(), updatedAt: now(), hlc: "1:0:test" }).run();
 }
-function addJob(id: string, kind: "generate" | "edit", state: "queued" | "running", stackJob: string | null = null, corrupt = false) {
+function addJob(id: string, kind: "generate" | "edit", state: "queued" | "running", stackJob: string | null = null, corrupt = false, editMeta = kind === "edit") {
   const at = now();
-  db.insert(pictureJobs).values({ id, personId: "resume-person", conversationId: null, turnId: null, companionId: null, kind, purpose: null, state, stackJob, percent: 0, phase: state, position: null, prompt: "a paper boat", request: corrupt ? "{not json" : request(kind === "edit"), error: null, files: "[]", createdAt: at, updatedAt: at, hlc: "1:0:test" }).run();
+  db.insert(pictureJobs).values({ id, personId: "resume-person", conversationId: null, turnId: null, companionId: null, kind, purpose: null, state, stackJob, percent: 0, phase: state, position: null, prompt: "a paper boat", request: corrupt ? "{not json" : request(editMeta), error: null, files: "[]", createdAt: at, updatedAt: at, hlc: "1:0:test" }).run();
 }
 beforeEach(() => { resetDb(); __resetPictureJobsForTests(); addPerson("resume-person"); fake = installFakeImageStack({ pollsToFinish: 10 }); });
 afterEach(() => { fake.restore(); __resetPictureJobsForTests(); });
@@ -38,6 +38,15 @@ test("a queued generate with no submit closure still reaches the Stack", async (
   resumePictureJobs();
   await until(() => fake.submitted.length === 1);
   expect(fake.submitted).toHaveLength(1);
+});
+
+test("a queued cover-style generate that only records its edit chain still reaches the Stack", async () => {
+  addJob("queued-cover", "generate", "queued", null, false, true);
+  __resetPictureJobsForTests();
+  resumePictureJobs();
+  await until(() => fake.submitted.length === 1);
+  expect(getPictureJob({ id: "resume-person" } as never, "queued-cover")?.state).not.toBe("failed");
+  expect(fake.edits).toHaveLength(0);
 });
 
 test("a running local job with no Stack job ends failed at boot", () => {
