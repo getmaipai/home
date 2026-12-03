@@ -915,6 +915,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/appHost.ts` | registerProductionSourceGate, MEDIA_APPS, MEDIA_APP_IDS, laterKindOf, mediaAppAllowed, allowlistOnly |
 | `backend/src/lib/media/artistProfiles.ts` | ARTIST_WIKIMEDIA_KEY, artistWikimediaEnabled, wikimediaFetchPhoto, shortBio, lookupArtistProfile, mostCommon |
 | `backend/src/lib/media/band.ts` | trips, bandOkAtIngest, mediaBandOf, allowedBandsFor, bandAllows, wordsAllowFor |
+| `backend/src/lib/media/brief/parse.ts` | EDIT_TARGETS, extractQuotes, detectLanguage, parseWords |
 | `backend/src/lib/media/brief/schema.ts` | BRIEF_VERSION, BRIEF_SURFACES, FIELD_SOURCES, BriefLane, Pace, Field |
 | `backend/src/lib/media/collections.ts` | SINGLETON_KINDS, MADE_KINDS, ensureStandingCollections, listCollections, resolveCollection, createFilterCollection |
 | `backend/src/lib/media/detailAuto.ts` | MAX_AUTO_DETAILS, inferScene, autoDetails |
