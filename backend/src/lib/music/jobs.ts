@@ -18,7 +18,8 @@ import { startSongCover } from "./cover";
 import { startWordTiming } from "./timedWords";
 import { modelStampFor } from "./models";
 import { provenanceFor } from "./commercial";
-import { audioSeconds, m4aSeconds } from "./m4a";
+import { audioSeconds } from "./audioProbe";
+import { m4aSeconds } from "./m4a";
 import { mixMusicParts } from "./mixParts";
 import { shapeSoundM4a } from "./soundAudio";
 import { readClonedVoiceClip } from "@/lib/clonedVoices";
@@ -80,7 +81,7 @@ async function loadStoredSource(job: MusicJob, actor: PersonRow): Promise<string
   if (!ref) return stored?.source ?? null;
   let read: { bytes: Uint8Array; sha256: string } | null = null;
   try {
-    if (stored.origin === "owned_file") { const owned = readOwnedAudio(actor, ref.fileId); read = owned.ok ? owned : null; }
+    if (stored.origin === "owned_file") { const owned = readOwnedAudioBytes(actor, ref.fileId); read = owned.ok ? owned : null; }
     else { const source = ref.jobId ? getMusicJobFor(actor, ref.jobId) : null; read = source ? readMusicFile(actor, source, ref.fileId) : null; }
   } catch { read = null; }
   if (!read || (stored.source_sha256 !== undefined && read.sha256 !== stored.source_sha256)) return null;
@@ -162,23 +163,30 @@ export async function prepareStemsJob(actor: PersonRow, source: MusicJob): Promi
 }
 /** TIER-STEMS-02b: an audio file in the person's own Library. Only theirs, never a song made here (that has its own card) and never a file shared with them. The bytes go to the local Stack and nowhere else. */
 export const OWNED_STEMS_MAX_BYTES = 40 * 1024 * 1024;
+type OwnedAudioBytes = { ok: true; row: typeof attachments.$inferSelect; bytes: Uint8Array; sha256: string } | { ok: false; reason: "missing" | "generated" | "large" | "unreadable" };
 type OwnedAudioRead = { ok: true; row: typeof attachments.$inferSelect; bytes: Uint8Array; sha256: string; seconds: number } | { ok: false; reason: "missing" | "generated" | "large" | "unreadable" };
-/** Shared ownership, media, size and local-read check for the owned-audio tools. */
-function readOwnedAudio(actor: PersonRow, fileId: string): OwnedAudioRead {
+/** Shared ownership, media, size and local-read check for the owned-audio tools (synchronous; no length probe). */
+function readOwnedAudioBytes(actor: PersonRow, fileId: string): OwnedAudioBytes {
   const row = db.select().from(attachments).where(and(eq(attachments.id, fileId), eq(attachments.ownerPersonId, actor.id), isNull(attachments.deletedAt))).get();
   if (!row || !row.mediaType.startsWith("audio/")) return { ok: false, reason: "missing" };
   if (generationOf(row.provenance)) return { ok: false, reason: "generated" };
   if (row.size > OWNED_STEMS_MAX_BYTES) return { ok: false, reason: "large" };
   const read = readAttachment(actor, fileId);
   if (!read.ok) return { ok: false, reason: "unreadable" };
-  const seconds = Math.min(720, Math.max(10, Math.round(audioSeconds(read.value.bytes) ?? row.size / 16_000)));
-  return { ok: true, row, bytes: read.value.bytes, sha256: read.value.record.sha256, seconds };
+  return { ok: true, row, bytes: read.value.bytes, sha256: read.value.record.sha256 };
+}
+/** The owned-audio check plus the file's length in seconds (the async probe runs through the shared ffmpeg runner). */
+async function readOwnedAudio(actor: PersonRow, fileId: string): Promise<OwnedAudioRead> {
+  const read = readOwnedAudioBytes(actor, fileId);
+  if (!read.ok) return read;
+  const seconds = Math.min(720, Math.max(10, Math.round(await audioSeconds(read.bytes) ?? read.row.size / 16_000)));
+  return { ...read, seconds };
 }
 /** Made-here songs in this conversation, or a non-generated audio file owned by this person. */
-export function resolveSongSource(actor: PersonRow, track: string, conversationId: string, temporary = false): MusicJob | null {
+export async function resolveSongSource(actor: PersonRow, track: string, conversationId: string, temporary = false): Promise<MusicJob | null> {
   const made = sourceMusicJob(actor, conversationId, track, temporary);
   if (made || track === "latest") return made;
-  const owned = readOwnedAudio(actor, track);
+  const owned = await readOwnedAudio(actor, track);
   if (!owned.ok) return null;
   const now = new Date().toISOString();
   return { id: `upload-${track}`, personId: actor.id, conversationId, turnId: null, task: "trim",
@@ -188,7 +196,7 @@ export function resolveSongSource(actor: PersonRow, track: string, conversationI
     chosenAt: now, createdAt: now, updatedAt: now, temporary: false };
 }
 export async function prepareOwnedStemsJob(actor: PersonRow, fileId: string): Promise<{ ok: true; request: MusicRequest; body: QueuedMusicBody; name: string } | { ok: false; status: 404 | 413 | 422 | 503; line: string }> {
-  const owned = readOwnedAudio(actor, fileId);
+  const owned = await readOwnedAudio(actor, fileId);
   if (!owned.ok) {
     if (owned.reason === "generated") return { ok: false, status: 422, line: "That song was made in a chat. Open it there and choose Stems." };
     if (owned.reason === "large") return { ok: false, status: 413, line: "That file is too big to split. Try one under 40 MB." };
@@ -611,7 +619,7 @@ export function readMusicFile(actor: PersonRow, job: MusicJob, fileId: string): 
   if (musicJobLockState(job, actor) !== "open") return null;
   if (job.id.startsWith("upload-")) { // the synthetic source of resolveSongSource; finished jobs (stems, edits of an upload) read through the made-song path below
     if (job.personId !== actor.id || job.fileId !== fileId) return null;
-    const owned = readOwnedAudio(actor, fileId);
+    const owned = readOwnedAudioBytes(actor, fileId);
     return owned.ok ? { bytes: owned.bytes, mediaType: owned.row.mediaType, sha256: owned.sha256 } : null;
   }
   if (job.personId !== actor.id || job.fileId !== fileId || !job.conversationId) return null;

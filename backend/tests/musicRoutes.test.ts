@@ -407,7 +407,7 @@ describe("music routes", () => {
     const file = await uploadAudio(client, "Garage Take.m4a");
     const response = await client.post(`/api/music/jobs/upload-${file.id}/revise`, { change: "make it reggae" });
     expect(response.status).toBe(404);
-    const source = resolveSongSource(actor, file.id, "conversation-unused");
+    const source = await resolveSongSource(actor, file.id, "conversation-unused");
     expect(source?.id).toBe(`upload-${file.id}`);
     expect(prepareMusicEdit(source!, { track: file.id, change: "remake", description: "make it reggae" }).ok).toBe(false);
   });

@@ -1,5 +1,8 @@
 // MUSIC-GEN-21: Quick sings the hook, Full every part, and the length follows the words.
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { people as peopleTable } from "@/db/schema";
@@ -9,7 +12,9 @@ import { TestClient } from "./client";
 import { installFakeMusicStack, musicState, LYRICS, waitForMusic } from "./musicFixture";
 import { runGenerateMusic, runEditMusic, songSecondsFor, FULL_SONG, QUICK_SONG } from "@/lib/music/tool";
 import { getMusicJobFor, musicVersions, resolveSongSource, slotBodyFor } from "@/lib/music/jobs";
-import { __setAudioProbeForTests, audioSeconds, ffmpegDurationSeconds, m4aSeconds } from "@/lib/music/m4a";
+import { __setAudioProbeForTests, audioSeconds, progressSeconds } from "@/lib/music/audioProbe";
+import { m4aSeconds } from "@/lib/music/m4a";
+import { musicAudioTools } from "@/lib/music/mixParts";
 import { musicForOutcomes } from "@/lib/composer";
 import { __setMusicStatusForTests, readyMusicStatusForTests } from "@/lib/music/ready";
 import { setHouseholdSettingValue } from "@/lib/settings";
@@ -249,21 +254,39 @@ describe("the length of an audio file (owned-file duration)", () => {
   }
   afterEach(() => __setAudioProbeForTests(null));
 
-  test("an m4a with its header after 100 KB of media data returns the real length", () => {
+  test("an m4a with its header after 100 KB of media data returns the real length", async () => {
     expect(m4aSeconds(m4aWith(95, 100_000))).toBe(95);
-    expect(audioSeconds(m4aWith(95, 100_000))).toBe(95);
+    expect(await audioSeconds(m4aWith(95, 100_000))).toBe(95);
   });
-  test("an mp3 takes the probe's length", () => {
+  test("an mp3 takes the probe's length", async () => {
     __setAudioProbeForTests(() => 187.4);
-    expect(audioSeconds(new Uint8Array([0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, 0]))).toBe(187.4);
+    expect(await audioSeconds(new Uint8Array([0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, 0]))).toBe(187.4);
   });
-  test("no probe result gives null, so the caller keeps the size guess", () => {
-    for (const result of [null, 0, Number.NaN]) { __setAudioProbeForTests(() => result); expect(audioSeconds(new Uint8Array(2000))).toBeNull(); }
+  test("no probe result gives null, so the caller keeps the size guess", async () => {
+    for (const result of [null, 0, Number.NaN]) { __setAudioProbeForTests(() => result); expect(await audioSeconds(new Uint8Array(2000))).toBeNull(); }
   });
-  test("ffmpeg's Duration line is read, and N/A is not a length", () => {
-    expect(ffmpegDurationSeconds("  Duration: 00:03:07.42, start: 0.025, bitrate: 128 kb/s")).toBeCloseTo(187.42);
-    expect(ffmpegDurationSeconds("  Duration: N/A, bitrate: N/A")).toBeNull();
-    expect(ffmpegDurationSeconds("no duration here")).toBeNull();
+  test("ffmpeg's progress report gives the length, and a missing or zero time is not a length", () => {
+    expect(progressSeconds("out_time_us=1000\nout_time_us=187420000\nprogress=end\n")).toBeCloseTo(187.42);
+    expect(progressSeconds("out_time_us=0\nprogress=end\n")).toBeNull();
+    expect(progressSeconds("no time here")).toBeNull();
+  });
+  const ffmpeg = musicAudioTools().ffmpeg;
+  test("the ffmpeg probe is async: no Bun.spawnSync, a real length for good audio, null for a bad file", async () => {
+    if (!ffmpeg) return; // no ffmpeg on this host: the fallback (null) is covered above
+    const spy = spyOn(Bun, "spawnSync");
+    try {
+      const dir = mkdtempSync(join(tmpdir(), "maipai-probe-test-"));
+      try {
+        const wav = join(dir, "tone.wav");
+        const made = Bun.spawnSync([ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", "sine=d=2.5", wav]);
+        expect(made.exitCode).toBe(0);
+        spy.mockClear();
+        const good = await audioSeconds(new Uint8Array(readFileSync(wav)));
+        expect(good).not.toBeNull(); expect(good!).toBeGreaterThan(2.3); expect(good!).toBeLessThan(2.7);
+        expect(await audioSeconds(new TextEncoder().encode("this is not audio at all, only text".repeat(40)))).toBeNull();
+        expect(spy).not.toHaveBeenCalled();
+      } finally { rmSync(dir, { recursive: true, force: true }); }
+    } finally { spy.mockRestore(); }
   });
   test("an owned file's length is read, not guessed from its size", async () => {
     resetDb();
@@ -274,11 +297,11 @@ describe("the length of an audio file (owned-file duration)", () => {
       const res = await client.postForm("/api/library/upload", form); const body = await res.json() as { id: string }; if (!body.id) console.log(res.status, JSON.stringify(body)); return body;
     };
     const m4a = await upload("Late Header.m4a", m4aWith(95, 100_000), "audio/mp4");
-    expect(resolveSongSource(actor, m4a.id, "conversation-unused")!.request.seconds).toBe(95);
+    expect((await resolveSongSource(actor, m4a.id, "conversation-unused"))!.request.seconds).toBe(95);
     const mp3 = await upload("Take.mp3", new Uint8Array([0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, 0, 0xff, 0xfb, 0x90, 0x00, ...new Uint8Array(3000)]), "audio/mpeg");
     __setAudioProbeForTests(() => 200);
-    expect(resolveSongSource(actor, mp3.id, "conversation-unused")!.request.seconds).toBe(200);
+    expect((await resolveSongSource(actor, mp3.id, "conversation-unused"))!.request.seconds).toBe(200);
     __setAudioProbeForTests(() => null);
-    expect(resolveSongSource(actor, mp3.id, "conversation-unused")!.request.seconds).toBe(10);
+    expect((await resolveSongSource(actor, mp3.id, "conversation-unused"))!.request.seconds).toBe(10);
   });
 });

@@ -565,7 +565,7 @@ const fromFileEditRoute = createRoute({ method: "post", path: "/from-file/edit",
   responses: { 200: { content: { "application/json": { schema: cardSchema } }, description: "The new song card." }, 413: { description: "The file is too big." }, 422: { description: "The edit cannot be made." }, ...refusals, ...errorResponses({ 503: "Music is unavailable" }) } });
 musicRoutes.openapi(fromFileEditRoute, async c => {
   const actor = c.get("person"), args = c.req.valid("json");
-  const source = resolveSongSource(actor, args.file_id, "pending");
+  const source = await resolveSongSource(actor, args.file_id, "pending");
   if (!source?.fileId) return c.json({ error: "That file isn't available any more." }, 404) as never;
   const engine = await musicEngineStatus();
   if (!musicStatusReady(engine)) return c.json({ error: plainMusicFailure("not_installed") }, 503) as never;

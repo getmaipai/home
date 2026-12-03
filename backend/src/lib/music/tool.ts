@@ -271,7 +271,7 @@ async function runMusic(input: MusicToolInput, editing: boolean): Promise<ToolEx
   if (editing) {
     const parsed = editMusicArgs.safeParse(args); if (!parsed.success) return failed("bad_arguments", "bad_arguments");
     if (parsed.data.change === "parts") {
-      const source = resolveSongSource(actor, parsed.data.track === "attached" ? state.audio?.[0]?.id ?? "" : parsed.data.track, state.conversationId, temporary);
+      const source = await resolveSongSource(actor, parsed.data.track === "attached" ? state.audio?.[0]?.id ?? "" : parsed.data.track, state.conversationId, temporary);
       if (!source?.fileId) return refused(plainMusicFailure("source_not_made_here"), "source_not_made_here");
       const result = await startOwnedMusicPartsJob({ actor, source, parts: parsed.data.parts, title: parsed.data.title, conversationId: state.conversationId, turnId: state.turnId, companionId: state.persona?.id ?? null, temporary });
       if (!result.ok) return "status" in result && result.status === 503 ? failed("stems_unavailable", "unavailable") : refused(result.line, "source_not_made_here");
@@ -279,7 +279,7 @@ async function runMusic(input: MusicToolInput, editing: boolean): Promise<ToolEx
     }
     if (isEffectChange(parsed.data.change)) {
       // MP-02: a file effect runs in Home (ffmpeg), makes a new version, and needs no music model.
-      const source = resolveSongSource(actor, parsed.data.track === "attached" ? state.audio?.[0]?.id ?? "" : parsed.data.track, state.conversationId, temporary);
+      const source = await resolveSongSource(actor, parsed.data.track === "attached" ? state.audio?.[0]?.id ?? "" : parsed.data.track, state.conversationId, temporary);
       if (!source?.fileId || (source.request.ownedFile && source.task === "stems")) return refused(plainMusicFailure("source_not_made_here"), "source_not_made_here");
       const checked = checkEffect(parsed.data, source.durationS ?? source.request.seconds);
       if (!checked.ok) return refused(checked.line, "section_or_range");
@@ -300,7 +300,7 @@ async function runMusic(input: MusicToolInput, editing: boolean): Promise<ToolEx
       const job = await startMusicJob({ actor, conversationId: state.conversationId, turnId: state.turnId, companionId: state.persona?.id ?? null, temporary, task: "stems", request: prepared.request, body: prepared.body, parentFileId: null });
       return outcomeOf({ callId, packageId, status: "succeeded", via: "tool_call", args, durationMs: 0, result: { reply: { text: "The stems are on the way." }, data: { musicJobId: job.id }, actions: [] } });
     }
-    const source = resolveSongSource(actor, parsed.data.track === "attached" ? state.audio![0]!.id : parsed.data.track, state.conversationId, temporary);
+    const source = await resolveSongSource(actor, parsed.data.track === "attached" ? state.audio![0]!.id : parsed.data.track, state.conversationId, temporary);
     if (!source?.fileId) return refused(plainMusicFailure("source_not_made_here"), "source_not_made_here");
     if (parsed.data.change === "voice_swap") {
       const requestedVoice = parsed.data.voice!;
