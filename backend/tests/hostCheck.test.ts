@@ -72,6 +72,12 @@ describe("WebSocket upgrade Origin (localhost audit 2026-12-03)", () => {
     expect((await up("127.0.0.1:8787", "http://127.0.0.1:8787")).status).toBe(200);
     expect((await up("127.0.0.1:8787")).status).toBe(200);
   });
+  test("refuses Origin null and a foreign Origin on a tailnet name, allows IPv6 loopback and tailnet own-origin", async () => {
+    expect((await up("127.0.0.1:8787", "null")).status).toBe(403);
+    expect((await up("home.tail1234.ts.net", "https://evil.example")).status).toBe(403);
+    expect((await up("home.tail1234.ts.net", "https://home.tail1234.ts.net")).status).toBe(200);
+    expect((await up("[::1]:8787", "http://[::1]:8787")).status).toBe(200);
+  });
   test("a plain GET with a foreign Origin is not an upgrade and is left to the other guards", async () => {
     expect((await app().request("/", { headers: { host: "127.0.0.1:8787", origin: "https://evil.example" } })).status).toBe(200);
   });
