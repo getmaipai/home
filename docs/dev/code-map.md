@@ -919,6 +919,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/brief/audio.ts` | applyAudioDefaults |
 | `backend/src/lib/media/brief/chips.ts` | resolveChips |
 | `backend/src/lib/media/brief/defaults.ts` | applyDefaults, attributeDialogue |
+| `backend/src/lib/media/brief/edit.ts` | buildEditBrief, instructionFor, videoChangeFor, argsWithEditBrief |
 | `backend/src/lib/media/brief/fill.ts` | FILL_SYSTEM_PROMPT, FILL_RESPONSE_FORMAT, __setFillRunnerForTests, __clearFillCacheForTests, buildFillMessages, deterministicReadable |
 | `backend/src/lib/media/brief/index.ts` | briefFor, argsWithBrief |
 | `backend/src/lib/media/brief/parse.ts` | EDIT_TARGETS, extractQuotes, detectLanguage, parseWords |
