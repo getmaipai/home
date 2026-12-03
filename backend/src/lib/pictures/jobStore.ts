@@ -2,6 +2,7 @@
 // the person or two hours); every other job is a `picture_jobs` row, written only when what the card shows changed.
 // No import of lib/attachments here: attachments.ts calls the delete helpers below when a turn, a chat or a person is
 // forgotten, so only jobs without kept output go with a deleted chat.
+import { createHash } from "node:crypto";
 import { isGeneratedFile } from "@/lib/libraryProvenance";
 
 /** MUSIC-LIKE-01: a picture made for something else than a chat card: a song cover, or a made band's portrait or logo (`band:<id>:portrait`). Hidden from the card. */
@@ -85,6 +86,7 @@ export interface PictureJob {
 
 /** The plain line a failed picture shows. It says what happened and what to do; the Stack's own sentence is used when it has one. */
 export const PICTURE_FAILED_PREFIX = "I couldn't make that picture.";
+export const PICTURE_RESTART_LINE = `${PICTURE_FAILED_PREFIX} It stopped when Home restarted. Ask for it again.`;
 
 export function plainFailure(error: unknown): string {
   if (error instanceof StackPicturesError) {
@@ -126,7 +128,7 @@ function fromRow(row: Row): PictureJob {
 }
 
 function signature(job: PictureJob): string {
-  return `${job.state}|${job.percent}|${job.phase}|${job.position}|${job.error}|${job.stackJob}|${job.files.map((f) => f.id).join(",")}`;
+  return `${job.state}|${job.percent}|${job.phase}|${job.position}|${job.error}|${job.stackJob}|${job.files.map((f) => f.id).join(",")}|${createHash("sha1").update(JSON.stringify(job.request)).digest("hex")}`;
 }
 
 /** Writes the job when what the card shows changed (a poll that saw the same thing writes nothing). */
@@ -190,13 +192,33 @@ export function pictureJobIdsByTurn(actor: PersonRow, turnIds: readonly string[]
 export function unfinishedJobs(): PictureJob[] {
   const jobs = new Map<string, PictureJob>();
   for (const job of [...memory.values(), ...live.values()]) if (job.state === "queued" || job.state === "running") jobs.set(job.id, job);
-  for (const row of db.select().from(pictureJobs).where(inArray(pictureJobs.state, ["queued", "running"])).all()) if (!jobs.has(row.id)) jobs.set(row.id, fromRow(row));
+  for (const row of db.select().from(pictureJobs).where(inArray(pictureJobs.state, ["queued", "running"])).all()) {
+    if (jobs.has(row.id)) continue;
+    try { jobs.set(row.id, fromRow(row)); } catch { /* unreadable rows are failed by the boot sweep */ }
+  }
   return [...jobs.values()];
 }
 
 /** Unfinished stored jobs, for the boot-time resume. */
 export function unfinishedStoredJobs(): PictureJob[] {
-  return db.select().from(pictureJobs).where(inArray(pictureJobs.state, ["queued", "running"])).all().map(fromRow);
+  const jobs: PictureJob[] = [];
+  for (const row of db.select().from(pictureJobs).where(inArray(pictureJobs.state, ["queued", "running"])).all()) {
+    try { jobs.push(fromRow(row)); } catch { /* unreadable rows are failed by the boot sweep */ }
+  }
+  return jobs;
+}
+
+/** Fails unfinished database rows whose stored JSON cannot be read. */
+export function failUnreadableUnfinishedRows(): number {
+  let count = 0;
+  const error = `${PICTURE_FAILED_PREFIX} It did not finish. Try again.`;
+  for (const row of db.select().from(pictureJobs).where(inArray(pictureJobs.state, ["queued", "running"])).all()) {
+    try { fromRow(row); } catch {
+      db.update(pictureJobs).set({ state: "failed", error, updatedAt: new Date().toISOString() }).where(eq(pictureJobs.id, row.id)).run();
+      count++;
+    }
+  }
+  return count;
 }
 
 // ---------------------------------------------------------------- forgetting

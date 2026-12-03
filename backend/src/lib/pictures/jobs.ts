@@ -10,7 +10,7 @@ import { newCreationId, newFileId, newPictureJobId } from "@/lib/id";
 import { recordPictureCreation, safely } from "@/lib/creations/writers";
 import { LIBRARY_SOURCE, loadSource, pictureUrl, saveVersion } from "@/lib/imageEdit";
 import type { PersonRow } from "@/types";
-import { __clearPictureStoreForTests, markLive, markSettled, saveJob, getPictureJob, pictureJobsForTurn, unfinishedJobs, unfinishedStoredJobs, PICTURE_FAILED_PREFIX, SPELLING_PHASE, plainFailure, type PictureFile, type PictureJob, type PictureJobKind } from "./jobStore";
+import { __clearPictureStoreForTests, markLive, markSettled, saveJob, getPictureJob, pictureJobsForTurn, unfinishedJobs, unfinishedStoredJobs, failUnreadableUnfinishedRows, PICTURE_FAILED_PREFIX, PICTURE_RESTART_LINE, SPELLING_PHASE, plainFailure, type PictureFile, type PictureJob, type PictureJobKind } from "./jobStore";
 import { allAdapters } from "./adapters";
 import { partsAfter, servesShape } from "./catalog";
 import { pictureBodyForSlot } from "./slotBody";
@@ -29,7 +29,7 @@ import { logAutoMark } from "@/lib/adultMarks";
 import { isAdultPictureStyle } from "@/lib/pictures/lock";
 import { pictureName } from "@/lib/pictures/pictureName";
 
-export { getPictureJob, pictureJobsForTurn, pictureJobIdsByTurn, plainFailure, PICTURE_FAILED_PREFIX, __clearPictureStoreForTests } from "./jobStore";
+export { getPictureJob, pictureJobsForTurn, pictureJobIdsByTurn, plainFailure, PICTURE_FAILED_PREFIX, PICTURE_RESTART_LINE, __clearPictureStoreForTests } from "./jobStore";
 export type { PictureFile, PictureJob, PictureJobKind, PictureJobState, PictureRequest } from "./jobStore";
 
 type QueuedPictureJob = PictureJob & { estimateSeconds?: number | null; riseReason?: QueueJob["riseReason"] };
@@ -71,6 +71,13 @@ async function slotBodyOf(job: PictureJob): Promise<Omit<GenerationBody, "timeou
 
 async function releasePicture(job: PictureJob): Promise<void> {
   if (job.state !== "queued" || job.stackJob) return;
+  if ((job.kind === "edit" || Boolean(job.request.edit)) && !queuedPictureSubmits.has(job.id)) {
+    job.state = "failed";
+    job.error = PICTURE_RESTART_LINE;
+    generatedPictureCallbacks.delete(job.id);
+    savePictureJob(job);
+    return;
+  }
   try {
     const submit = queuedPictureSubmits.get(job.id);
     const submitted = submit ? await submit() : await submitGeneration({ ...(await slotBodyOf(job)), timeout_ms: 1 });
@@ -530,13 +537,24 @@ export async function cancelPictureJob(actor: PersonRow, id: string): Promise<Pi
 
 /** Called once at boot: a job a restart interrupted either finishes now or ends with an honest line. */
 export function resumePictureJobs(): void {
-  for (const job of unfinishedStoredJobs()) {
-    const person = db.select().from(people).where(eq(people.id, job.personId)).get();
-    if (!person) { job.state = "failed"; job.error = `${PICTURE_FAILED_PREFIX} It did not finish. Try again.`; savePictureJob(job); continue; }
-    if (!job.stackJob) { markLive(job); continue; }
-    void watch(job, person as PersonRow);
+  try {
+    failUnreadableUnfinishedRows();
+    for (const job of unfinishedStoredJobs()) {
+      try {
+        const person = db.select().from(people).where(eq(people.id, job.personId)).get();
+        if (!person) { job.state = "failed"; job.error = `${PICTURE_FAILED_PREFIX} It did not finish. Try again.`; savePictureJob(job); continue; }
+        if (job.state === "running" && !job.stackJob) { job.state = "failed"; job.error = PICTURE_RESTART_LINE; savePictureJob(job); continue; }
+        if (!job.stackJob) { markLive(job); continue; }
+        void watch(job, person as PersonRow);
+      } catch (error) {
+        console.error("[pictures] could not resume a job", job.id, error instanceof Error ? error.name : "error");
+        try { job.state = "failed"; job.error = `${PICTURE_FAILED_PREFIX} It did not finish. Try again.`; savePictureJob(job); } catch { /* best effort */ }
+      }
+    }
+  } catch (error) {
+    console.error("[pictures] could not resume jobs", error instanceof Error ? error.name : "error");
   }
-  void releaseHouseholdQueue();
+  try { void releaseHouseholdQueue(); } catch (error) { console.error("[pictures] could not release the household queue", error instanceof Error ? error.name : "error"); }
 }
 
 /** What the file's owner may fetch: the picture's address inside its conversation. */
