@@ -1236,6 +1236,11 @@ function musicNext(person: PersonRow, id: string): MediaItem[] {
 }
 
 const artistOf = (item: MediaItem): string => item.artist ?? item.subtitle ?? "Unknown artist";
+/** Display only: an unknown artist shows nothing on a row or tile caption. The key strings in music.ts stay as they are (ids are derived from them). */
+const UNKNOWN_ARTIST = "Unknown artist";
+const artistLabel = (item: MediaItem): string => item.artist ?? item.subtitle ?? "";
+/** The artist tile's title: the unknown bucket reads "Various artists" while its id stays the artist key. */
+const artistTitle = (key: string): string => (key === UNKNOWN_ARTIST ? "Various artists" : key);
 const songCount = (count: number): string => `${count} ${count === 1 ? "song" : "songs"}`;
 const durationMinutes = (tracks: readonly MediaItem[]): number => tracks.length ? Math.max(1, Math.ceil(tracks.reduce((total, item) => total + (item.duration_s ?? 0), 0) / 60)) : 0;
 const durationLine = (tracks: readonly MediaItem[]): string => `${songCount(tracks.length)}, ${durationMinutes(tracks)} ${durationMinutes(tracks) === 1 ? "minute" : "minutes"}`;
@@ -1260,7 +1265,7 @@ export function trackRows(person: PersonRow, items: readonly MediaItem[], extra?
   const liked = new Set(collectionIds(person, "liked"));
   const current = queueCurrent(person);
   return items.map((item, index) => ({
-    ...base[index]!, channel: artistOf(item), track_number: item.track_no, album_id: albumKey(item), playing: item.id === current, like_label: liked.has(item.id) ? "Liked" : "Like", ...extra?.(item),
+    ...base[index]!, channel: artistLabel(item), track_number: item.track_no, album_id: albumKey(item), playing: item.id === current, like_label: liked.has(item.id) ? "Liked" : "Like", ...extra?.(item),
   }));
 }
 
@@ -1268,7 +1273,8 @@ export function trackRows(person: PersonRow, items: readonly MediaItem[], extra?
 export function albumTile(person: PersonRow, id: string, tracks: readonly MediaItem[]): MediaRow & Record<string, unknown> {
   const first = albumOrder(tracks)[0]!;
   const pictured = albumOrder(tracks).find((item) => item.artwork) ?? first;
-  return { ...rowsOf(person, [pictured])[0]!, id, title: first.album ?? "Unknown album", channel: first.album_artist ?? artistOf(first), kind: "track", queue_mode: "album" };
+  const owner = first.album_artist ?? artistLabel(first);
+  return { ...rowsOf(person, [pictured])[0]!, id, title: first.album ?? "Unknown album", channel: owner === UNKNOWN_ARTIST ? "" : owner, kind: "track", queue_mode: "album" };
 }
 
 /** MUSIC-LISTEN-03 to -05: the Listen pages' rows. Every one reads only the library this person may read and this person's own progress rows. */
@@ -1276,7 +1282,7 @@ const ARTIST_SHELF = 12;
 const sameText = (a: string, b: string): boolean => a.toLocaleLowerCase() === b.toLocaleLowerCase();
 export const tileOfArtist = (person: PersonRow, tracks: readonly MediaItem[]): MediaRow & Record<string, unknown> => {
   const pictured = tracks.find((item) => item.artwork) ?? tracks[0]!;
-  return { ...rowsOf(person, [pictured])[0]!, id: artistKey(tracks[0]!), title: artistKey(tracks[0]!), channel: songCount(tracks.length), kind: "track", queue_mode: "artist" };
+  return { ...rowsOf(person, [pictured])[0]!, id: artistKey(tracks[0]!), title: artistTitle(artistKey(tracks[0]!)), channel: songCount(tracks.length), kind: "track", queue_mode: "artist" };
 };
 /** The id of the Liked songs tile on Listen now: it opens and plays like an album whose songs are this person's liked ones. */
 export const LIKED_TILE_ID = "liked-songs";
@@ -1443,7 +1449,7 @@ function musicData(person: PersonRow, dataId: string, params: DataParams): unkno
     return [...groupTracks(musicLibrary(person), "artist")].map(([id, tracks]) => {
       const pictured = tracks.find((item) => item.artwork) ?? tracks[0]!;
       const portrait = bandPortraitUrl(person, tracks);
-      return { ...rowsOf(person, [pictured])[0]!, ...(portrait ? { thumbnail: portrait, backdrop: portrait } : {}), id, title: artistKey(tracks[0]!), channel: songCount(tracks.length), kind: "track", queue_mode: "artist" };
+      return { ...rowsOf(person, [pictured])[0]!, ...(portrait ? { thumbnail: portrait, backdrop: portrait } : {}), id, title: artistTitle(artistKey(tracks[0]!)), channel: songCount(tracks.length), kind: "track", queue_mode: "artist" };
     }).sort((a, b) => a.title.localeCompare(b.title));
   }
   if (dataId === "header" && params.scope === "album") {
@@ -1482,7 +1488,7 @@ function musicData(person: PersonRow, dataId: string, params: DataParams): unkno
     const bandRecord = bandId ? getMade("made_artist", person, bandId) : null;
     const story = bandRecord?.ok ? (bandRecord.value as { backstory?: string | null }).backstory : null;
     const about = [...(story ? [story] : []), ...(wiki?.bio ? [wiki.bio] : []), ...facts, ...credit];
-    return [{ ...rowsOf(person, [pictured])[0]!, id: params.id, title: artistKey(tracks[0]!), channel: songCount(tracks.length), kind: "track", queue_mode: "artist",
+    return [{ ...rowsOf(person, [pictured])[0]!, id: params.id, title: artistTitle(artistKey(tracks[0]!)), channel: songCount(tracks.length), kind: "track", queue_mode: "artist",
       art, meta: "Artist", radio_id: `radio:artist:${params.id}`, visibility: { mode: "shared", people: [], can_manage: false }, made_at: tracks.map((item) => item.added_at).sort().at(-1),
       footer_lines: about,
       ...(years.length === 1 ? { year: years[0] } : {}), ...(genres.length === 1 ? { genre: genres[0] } : {}) }];
@@ -1523,7 +1529,7 @@ function musicData(person: PersonRow, dataId: string, params: DataParams): unkno
   }
   if (dataId === "radio-seeds" || (dataId === "radio" && params.scope === "seeds")) {
     if (noDiscovery(person)) return [];
-    return [...groupTracks(musicLibrary(person), "artist")].map(([, tracks]) => ({ ...rowsOf(person, [tracks.find((item) => item.artwork) ?? tracks[0]!])[0]!, id: tracks[0]!.id, title: `${artistKey(tracks[0]!)} radio`, channel: null, kind: "track", queue_mode: "radio", radio_seed: tracks[0]!.id }));
+    return [...groupTracks(musicLibrary(person), "artist")].map(([, tracks]) => ({ ...rowsOf(person, [tracks.find((item) => item.artwork) ?? tracks[0]!])[0]!, id: tracks[0]!.id, title: `${artistTitle(artistKey(tracks[0]!))} radio`, channel: null, kind: "track", queue_mode: "radio", radio_seed: tracks[0]!.id }));
   }
   if (dataId === "playlists" && params.scope === "new") return [{ id: "new", title: "New playlist", channel: "Start an empty playlist", kind: "track" }];
   if (dataId === "playlists") return visiblePlaylists(person).map((collection) => playlistTile(person, collection));
