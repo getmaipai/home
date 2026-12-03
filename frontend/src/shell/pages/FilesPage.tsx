@@ -35,7 +35,7 @@ import { LockTile } from "@maipai/ui/src/elements/adult-lock";
 import { useAdultMark } from "@/apps/chat/useAdultMark";
 import { LibraryShareDialog } from "@/shell/library/LibraryShareDialog";
 import { LibraryTrash } from "@/shell/library/LibraryTrash";
-import { LibraryStorage } from "@/shell/library/LibraryStorage";
+import { LibraryStorageRegion } from "@/shell/library/LibraryStorageRegion";
 import { UploadTray, useLibraryUploads } from "@/shell/library/LibraryUploads";
 import { getIcon } from "@maipai/ui/src/icons";
 import { Chip } from "@maipai/ui/src/primitives/Chip";
@@ -369,7 +369,7 @@ export function FilesPage({ person }: { person: Roster }) {
       onDragOver={(event) => { if (event.dataTransfer?.types.includes("Files")) { event.preventDefault(); setDragging(true); } }}
       onDragLeave={(event) => { if (event.currentTarget === event.target) setDragging(false); }}
       onDrop={(event) => { setDragging(false); const files = Array.from(event.dataTransfer?.files ?? []); if (files.length > 0) { event.preventDefault(); addFiles(files); } }}>
-      <SectionSidebar standalone groups={groups} footer={footer} footerSlot={<div className="px-3 pb-2"><LibraryStorage me={person} /></div>} density="compact" collapsedStyle="hidden" collapsed={collapsed} onCollapsedChange={setCollapsed}
+      <SectionSidebar standalone groups={groups} footer={footer} footerSlot={<div className="px-3 pb-2"><LibraryStorageRegion me={person} /></div>} density="compact" collapsedStyle="hidden" collapsed={collapsed} onCollapsedChange={setCollapsed}
         sidebarProps={{ id: "library-sidebar" }}
         search={{ value: searchText, onChange: setSearchText, label: i18n._({ id: "Search your Library", message: "Search your Library" }), onSubmit: () => update({ q: searchText }) }} />
       <div className="flex min-w-0 flex-1 flex-col gap-4 p-4">
@@ -416,7 +416,7 @@ export function FilesPage({ person }: { person: Roster }) {
         {dragging ? <div role="status" className="rounded-lg border-2 border-dashed border-primary p-6 text-center text-base">{i18n._({ id: "Drop to add to your Library", message: "Drop to add to your Library" })}</div> : null}
         {problem ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={problem} /> : null}
         {status}
-        {!wide ? <div className="max-w-xl"><LibraryStorage me={person} /></div> : null}
+        {!wide ? <div className="max-w-xl"><LibraryStorageRegion me={person} /></div> : null}
       </div>
 
       {unmarkItem ? <UnmarkDialogHost key={unmarkItem.id} item={unmarkItem} refresh={() => { void actions.refresh(); }} onClosed={() => setUnmarkItem(null)} /> : null}
