@@ -17,9 +17,13 @@ export const isProducing = (productionId: string) => working.has(productionId);
 export function stopProducing(productionId: string): boolean { const c = stops.get(productionId); if (!c) return false; c.abort(); return true; }
 
 /** Only the very first run of a production has the title card and only the very last has the credits. */
-function planFor(chunk: ShotList["shots"], t: Treatment, bible: Bible, scene: Outline["scenes"][number], part: string, ends: { first: boolean; last: boolean }): FilmPlan {
-  const named = bible.cast.filter((c) => chunk.some((s) => s.still.includes(c.name))).slice(0, 6);
-  const cast = (named.length ? named : bible.cast.slice(0, 1)).map((c) => ({ name: c.name, kind: "character" as const, locked: c.description.slice(0, 400), reveal_last: false }));
+export function planFor(chunk: ShotList["shots"], t: Treatment, bible: Bible, scene: Outline["scenes"][number], part: string, ends: { first: boolean; last: boolean }): FilmPlan {
+  const named = bible.cast.filter((c) => chunk.some((s) => new RegExp(`(?<![\\p{L}\\p{N}])${c.name.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&")}(?![\\p{L}\\p{N}])`, "iu").test(s.still) || s.who?.trim().toLowerCase() === c.name.toLowerCase())).slice(0, 6);
+  const outlineCast = scene.cast.flatMap((name) => {
+    const member = bible.cast.find((c) => c.name.toLowerCase() === name.toLowerCase());
+    return member ? [member] : [];
+  }).slice(0, 6);
+  const cast = (named.length ? named : outlineCast.length ? outlineCast : bible.cast.slice(0, 1)).map((c) => ({ name: c.name, kind: "character" as const, locked: c.description.slice(0, 400), reveal_last: false }));
   return {
     title: `${t.title}: ${scene.title}${part}`.slice(0, 80), summary: scene.beat.slice(0, 400), cast,
     shots: chunk.map((s) => ({ id: s.id, subject_ids: [], framing: s.framing, still: `${s.still} ${t.look}`.slice(0, 600), motion: s.motion, seconds: s.seconds, ...(s.line ? { line: s.line.slice(0, 160) } : {}) })),
