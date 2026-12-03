@@ -1016,6 +1016,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/modelDownload.ts` | __setDownloadIdleTimeoutForTests, __setDownloadRetryDelayScaleForTests, sweepStaleDownloads, sha256OfFile, downloadUrl |
 | `backend/src/lib/modelDownloadJobs.ts` | getJob, listJobs, recoverInterruptedJobsAtBoot, extractDownloadedArchive, startSelectJob |
 | `backend/src/lib/music/album.ts` | MAKE_ALBUM_TOOL_ID, EDIT_ALBUM_TOOL_ID, ALBUM_NOT_HERE_LINE, ALBUM_MODEL_LINE, albumPrompt, parseAlbumDraft |
+| `backend/src/lib/music/audioProbe.ts` | __setAudioProbeForTests, progressSeconds, audioSeconds |
 | `backend/src/lib/music/band.ts` | MAKE_BAND_TOOL_ID, BAND_NOT_HERE_LINE, BAND_MODEL_LINE, briefFor, bandPrompt, parseDraft |
 | `backend/src/lib/music/bandActions.ts` | BAND_ACTION_NAMES, runBandAction |
 | `backend/src/lib/music/commercial.ts` | COMMERCIAL_REFUSAL_LINE, provenanceFor, commercialUseOf |
@@ -1038,7 +1039,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/music/lyricsAlign.ts` | buildLines, keepOrdered, spaceUnanchored, reconcile |
 | `backend/src/lib/music/lyricsTranslate.ts` | sourceHash, translateLines, cachedTranslation, fillTranslation, translationLanguage, cachedMadeTranslation |
 | `backend/src/lib/music/lyricsWriter.ts` | SONG_MODEL_LINE, SONG_BAD_OUTPUT_LINE, lineTarget, languageCode, languageName, songPrompt |
-| `backend/src/lib/music/m4a.ts` | m4aSeconds, __setAudioProbeForTests, ffmpegDurationSeconds, audioSeconds |
+| `backend/src/lib/music/m4a.ts` | m4aSeconds |
 | `backend/src/lib/music/madeRecords.ts` | MADE_KINDS, listMade, getMade, createMade, updateMade, deleteMade |
 | `backend/src/lib/music/mixParts.ts` | __setMusicMixRunnerForTests, __setMusicMixToolsForTests, SAMPLE_RATE, parseWav, mixPcmWav, run |
 | `backend/src/lib/music/models.ts` | MUSIC_ENGINE, KNOWN_MUSIC_MODELS, modelStampFor |
