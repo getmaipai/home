@@ -1,14 +1,15 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { people, videoJobs } from "@/db/schema";
 import { resetDb } from "./reset-db";
 import { dataDir } from "@/lib/paths";
-import { EDIT_RESTART_LINE, getVideoJobFor, __resetVideoJobsForTests, resumeVideoJobs } from "@/lib/videos/jobs";
+import { EDIT_RESTART_LINE, getVideoJobFor, startVideoEditJob, __resetVideoJobsForTests, resumeVideoJobs, type VideoJob } from "@/lib/videos/jobs";
 import type { PersonRow } from "@/types";
 import { __setStackEditTimingForTests } from "@/lib/videos/stackEdit";
-import { __setStackClientForTests, __resetStackEngineForTests, type StackClient } from "@/lib/stackEngine";
+import { __setStackClientForTests, __resetStackEngineForTests } from "@/lib/stackEngine";
+import type { StackClient } from "@/lib/stack/client";
 import { installFakeVideoStack, type FakeVideoStack } from "./videoFixture";
 import { until } from "./pictureFixture";
 import { resetDb as resetDatabase } from "./reset-db";
@@ -44,6 +45,23 @@ describe("video boot safety", () => {
     expect(corrupt?.state).toBe("failed");
     expect(corrupt?.error).toBe("This video's saved details could not be read. Start a new one.");
     expect(() => getVideoJobFor(actor, corruptId)).not.toThrow();
+  });
+
+
+  test("a failing edit logs its job id and error name but not the prompt", async () => {
+    const actor = person("Iris");
+    const now = new Date().toISOString();
+    const source: VideoJob = { id: "source-iris", personId: actor.id, conversationId: null, turnId: null, companionId: null, kind: "edit", state: "done", stackJob: null, percent: 100, phase: null, position: null, prompt: "a paper boat", request: { size: "768x448", seconds: 5, seed: 1, loras: [], source_file_id: null, audience: "adult" }, error: null, files: [], temporary: false, createdAt: now, updatedAt: now };
+    const warnings = spyOn(console, "warn").mockImplementation(() => {});
+    const started = startVideoEditJob({ actor, conversationId: null, turnId: null, temporary: true, source, edit: { from: "x", change: "ingredients" }, run: async () => { throw new TypeError("secret prompt words"); }, adultOnly: false });
+    if (!started.ok) throw new Error(started.line);
+    try {
+      await until(() => getVideoJobFor(actor, started.job.id)?.state === "failed");
+      const lines = warnings.mock.calls.map(([line]) => String(line));
+      expect(lines.some((line) => line.includes(started.job.id) && line.includes("TypeError"))).toBe(true);
+      expect(lines.join(" ")).not.toContain("secret prompt words");
+      expect(lines.join(" ")).not.toContain("a paper boat");
+    } finally { warnings.mockRestore(); }
   });
 
   test("boot cancels only the active media.edit jobs this Home left on the Stack", async () => {

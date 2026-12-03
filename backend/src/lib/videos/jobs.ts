@@ -234,14 +234,21 @@ const liveJobs = new Map<string, VideoJob>();
 const videoReservations = new Set<string>();
 
 type Row = typeof videoJobs.$inferSelect;
+function logVideoFault(where: string, jobId: string, error: unknown): void {
+  const detail = error !== null && typeof error === "object" ? error as { name?: unknown; code?: unknown; status?: unknown } : null;
+  const name = typeof detail?.name === "string" ? detail.name : "error";
+  const code = typeof detail?.code === "string" ? ` code=${detail.code}` : "";
+  const status = typeof detail?.status === "number" ? ` status=${detail.status}` : "";
+  console.warn(`[video] ${where} (job ${jobId}): ${name}${code}${status}`);
+}
 function parseJson<T>(text: string, fallback: T): T {
   try { return JSON.parse(text) as T; } catch { return fallback; }
 }
 function fromRow(row: Row): VideoJob {
   const fallbackRequest: VideoRequest = { size: "768x448", seconds: 5, seed: null, loras: [], source_file_id: null, audience: "all-ages" };
-  let request = parseJson(row.request, null as VideoRequest | null);
-  const unreadableRequest = request === null;
-  if (unreadableRequest) request = fallbackRequest;
+  const parsedRequest = parseJson<VideoRequest & { memoryRequeues?: number } | null>(row.request, null);
+  const unreadableRequest = parsedRequest === null;
+  const request: VideoRequest & { memoryRequeues?: number } = parsedRequest ?? fallbackRequest;
   const files = parseJson(row.files, [] as VideoFile[]);
   return {
     id: row.id, personId: row.personId, conversationId: row.conversationId, turnId: row.turnId, companionId: row.companionId, kind: row.kind as VideoJobKind, state: unreadableRequest ? "failed" : row.state as VideoJobState,
@@ -335,6 +342,7 @@ async function releaseVideo(job: VideoJob): Promise<void> {
     const actor = db.select().from(people).where(eq(people.id, job.personId)).get();
     if (actor) void watch(job, actor as PersonRow, submitted.done);
   } catch (error) {
+    logVideoFault("submit failed", job.id, error);
     // A Stop can land while submitVideo is in flight. Do not let a late
     // refusal overwrite the cancelled state or schedule another queue pass.
     if (explicitlyStopped.has(job.id) || (job.state as string) === "cancelled") return;
@@ -757,11 +765,12 @@ async function watch(job: VideoJob, actor: PersonRow, early: StackClip[] | null 
       await sleep(POLL_MS, controller.signal);
     }
     if (!controller.signal.aborted) { job.state = "failed"; job.error = `${VIDEO_FAILED_PREFIX} It took longer than expected. Try again, or ask for something simpler.`; saveVideoJob(job); void cancelOrDeleteVideo(job.stackJob); }
-  } catch {
+  } catch (error) {
+    logVideoFault("watch failed", job.id, error);
     if (job.state === "cancelled" || explicitlyStopped.has(job.id)) return;
     job.state = "failed";
     job.error = plainVideoFailure(null);
-    try { saveVideoJob(job); } catch { /* the job ends here either way */ }
+    try { saveVideoJob(job); } catch (error) { logVideoFault("watch save failed", job.id, error); }
   } finally {
     watching.delete(job.id);
     runningSince.delete(job.id);
@@ -953,7 +962,7 @@ async function runStoredClipCheck(job: VideoJob, actor: PersonRow): Promise<void
     retake.request.refProgress = job.request.refProgress;
     saveVideoJob(retake);
     markAnotherTake(retake, job);
-  } catch { /* a quality check never affects a finished clip */ }
+  } catch (error) { logVideoFault("quality check failed", job.id, error); /* a quality check never affects a finished clip */ }
 }
 
 async function finish(job: VideoJob, actor: PersonRow, clips: StackClip[], signal: AbortSignal): Promise<void> {
@@ -1069,11 +1078,12 @@ async function runEdit(job: VideoJob, actor: PersonRow, run: EditRun, source: Vi
     if (clip.note && job.request.edit) job.request.edit = { ...job.request.edit, note: clip.note };
     await settleClip(job, actor, clip.video, null, { seconds: seconds ?? undefined, width: clip.width ?? undefined, height: clip.height ?? undefined, seed: source.request.seed ?? undefined, model: source.files[0]?.model ?? undefined, ms: clip.ms, quality, audio: clip.audio }, controller.signal, "video-edit", webm ? "video/webm" : "video/mp4", clip.surround ?? null);
     if ((job as VideoJob).state === "done" && job.files[0]) { try { onSaved?.(job.files[0].id); } catch { /* the saved film remains delivered */ } }
-  } catch {
+  } catch (error) {
+    logVideoFault("edit failed", job.id, error);
     if (explicitlyStopped.has(job.id)) return;
     job.state = "failed";
     job.error = `${EDIT_FAILED_PREFIX} Something went wrong while making it. Try again.`;
-    try { saveVideoJob(job); } catch { /* the job ends here either way */ }
+    try { saveVideoJob(job); } catch (error) { logVideoFault("edit save failed", job.id, error); }
   } finally {
     watching.delete(job.id);
     if (job.state !== "queued") { liveJobs.delete(job.id); editRuns.delete(job.id); explicitlyStopped.delete(job.id); }
@@ -1122,9 +1132,9 @@ export function resumeVideoJobs(): void {
         db.update(videoJobs).set({ state: job.state, error: job.error, updatedAt: new Date().toISOString() }).where(eq(videoJobs.id, row.id)).run();
         continue;
       }
-      void resume(job).catch((error) => console.error(`[video] resume row ${row.id} failed: ${error instanceof Error ? error.name : "error"}`));
+      void resume(job).catch((error) => logVideoFault("resume failed", row.id, error));
     } catch (error) {
-      console.error(`[video] resume row ${row.id} failed: ${error instanceof Error ? error.name : "error"}`);
+      logVideoFault("resume failed", row.id, error);
     }
   }
   void releaseHouseholdQueue();
