@@ -12,6 +12,7 @@ import { MAKES } from "./MusicWorkspacePage";
 import { soundCardCopy } from "@/apps/chat/MusicCardView";
 import { RemixSong, remixRequest } from "./MusicRemix";
 import type { MusicCard } from "@/lib/musicApi";
+import { formatRelative } from "@/lib/format";
 
 let baseFetch: typeof fetch;
 let calls: Array<{ url: string; method: string; body: string }>;
@@ -315,11 +316,11 @@ describe("Your songs list", () => {
     fireEvent.click(play);
     await waitFor(() => expect(view.getByRole("button", { name: /Play Neon Rain|Pause Neon Rain/ })).toBeTruthy());
   });
-  test("the Make page has no second search box (the header search is the one search) and the Sounds chip still narrows the list", async () => {
+  test("the list has its own Search your songs box and the Sounds chip still narrows the list", async () => {
     const view = open();
     await view.findByRole("button", { name: "Open Neon Rain" });
-    expect(view.queryByLabelText("Search your songs")).toBeNull();
-    fireEvent.click(view.getByRole("button", { name: "Sounds" }));
+    expect(view.getAllByLabelText("Search your songs")).toHaveLength(1);
+    fireEvent.click(view.getByRole("button", { name: "Sounds 0" }));
     await waitFor(() => expect(view.queryByRole("button", { name: "Open Neon Rain" })).toBeNull());
   });
   test("Delete from the More menu moves the song to Trash at once, with Undo and no question", async () => {
@@ -342,6 +343,41 @@ describe("Your songs list", () => {
     const view = open();
     expect(await view.findByTestId("music-locked-row")).toBeTruthy();
     expect(view.queryByTestId("music-song-row")).toBeNull();
+  });
+});
+
+describe("Song list toolbar", () => {
+  const two = () => withJobs([{ ...song, id: "m-a", title: "Neon Rain", description: "dreamy pop", started_at: Date.now() - 3 * 3_600_000 }, { ...song, id: "m-b", title: "Harbor Lights", description: "cinematic score", started_at: Date.now() - 2 * 86_400_000 }]);
+  test("typing in Search your songs leaves only matching rows", async () => {
+    two();
+    const view = open();
+    await waitFor(() => expect(view.getAllByTestId("music-song-row")).toHaveLength(2));
+    fireEvent.change(view.getByRole("searchbox", { name: "Search your songs" }), { target: { value: "harbor" } });
+    await waitFor(() => expect(view.getAllByTestId("music-song-row")).toHaveLength(1));
+    expect(view.getByText("Harbor Lights")).toBeTruthy();
+  });
+  test("chip labels carry counts", async () => {
+    two();
+    const view = open();
+    expect(await view.findByRole("button", { name: "Songs 2" })).toBeTruthy();
+    expect(view.getByRole("button", { name: "All 2" })).toBeTruthy();
+    expect(view.getByRole("button", { name: "Sounds 0" })).toBeTruthy();
+  });
+  test("a row shows how long ago it was made", async () => {
+    two();
+    const view = open();
+    const rows = await view.findAllByTestId("music-song-row");
+    expect(within(rows[0]!).getByText(formatRelative(Date.now() - 3 * 3_600_000))).toBeTruthy();
+  });
+  test("Clear the search empties the box", async () => {
+    two();
+    const view = open();
+    await waitFor(() => expect(view.getAllByTestId("music-song-row")).toHaveLength(2));
+    const box = view.getByRole("searchbox", { name: "Search your songs" }) as HTMLInputElement;
+    fireEvent.change(box, { target: { value: "zzzz" } });
+    fireEvent.click(await view.findByRole("button", { name: "Clear the search" }));
+    await waitFor(() => expect(box.value).toBe(""));
+    expect(view.getAllByTestId("music-song-row")).toHaveLength(2);
   });
 });
 

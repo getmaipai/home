@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { clockOf, isLockedTile, libraryRows, playableVersion, queueOf, styleTags, takeStrip, trackOf } from "./musicLibraryModel";
+import { clockOf, isLockedTile, libraryCounts, libraryRows, sortRows, playableVersion, queueOf, styleTags, takeStrip, trackOf } from "./musicLibraryModel";
 import type { MusicCard, SavedSound } from "@/lib/musicApi";
 
 const card = (patch: Partial<MusicCard>): MusicCard => ({ id: "a", state: "done", title: "Neon Rain", description: "dreamy indie pop, female vocal", current_id: null, takes: null, sound: null, ...patch, versions: (patch.versions ?? []).map((version) => ({ has_file: true, media_type: "audio/mp4", ...version })) }) as MusicCard;
@@ -55,6 +55,22 @@ describe("libraryRows", () => {
     expect(libraryRows(cards, sounds, "all", "  CINEMATIC ").map((row) => row.key)).toEqual(["b"]);
     expect(libraryRows(cards, sounds, "all", "rain").map((row) => row.key)).toEqual(["a", "sound-s2"]);
     expect(libraryRows(cards, sounds, "all", "nothing like this")).toEqual([]);
+  });
+});
+
+describe("sortRows and libraryCounts", () => {
+  const cards = [card({ id: "a", title: "banana", started_at: 100 }), card({ id: "b", title: "Apple", started_at: 300 }), card({ id: "c", title: "cherry", started_at: 200 })];
+  const sounds = [sound({ id: "s1", title: "Zed" }), sound({ id: "s2", title: "Alpha" })];
+  test("sortRows newest puts the larger started_at first", () => {
+    expect(sortRows(libraryRows(cards, sounds, "all", ""), "newest").map((row) => row.key)).toEqual(["b", "c", "a", "sound-s1", "sound-s2"]);
+    expect(sortRows(libraryRows(cards, sounds, "all", ""), "oldest").map((row) => row.key)).toEqual(["a", "c", "b", "sound-s1", "sound-s2"]);
+  });
+  test("sortRows az ignores case and keeps sounds last", () => {
+    expect(sortRows(libraryRows(cards, sounds, "all", ""), "az").map((row) => row.key)).toEqual(["b", "a", "c", "sound-s1", "sound-s2"]);
+  });
+  test("libraryCounts skips locked tiles and sound cards", () => {
+    const mixed = [...cards, card({ id: "x", sound: { loop: true, surprise: false } as MusicCard["sound"] }), { locked: true, making: false } as unknown as MusicCard];
+    expect(libraryCounts(mixed, sounds)).toEqual({ all: 5, songs: 3, sounds: 2 });
   });
 });
 

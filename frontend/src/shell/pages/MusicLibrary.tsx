@@ -17,16 +17,19 @@ import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { Skeleton } from "@maipai/ui/src/ui/skeleton";
 import { Cover } from "@maipai/ui/src/ui/media-tiles";
 import { Chip } from "@maipai/ui/src/primitives/Chip";
+import { Input } from "@maipai/ui/src/ui/input";
+import { Select } from "@maipai/ui/src/primitives/Select";
 import { EmptyState } from "@maipai/ui/src/primitives/EmptyState";
 import { useToast } from "@maipai/ui/src/primitives/Toast";
 import { getIcon } from "@maipai/ui/src/icons";
 import { api, requestJson } from "@/lib/api";
+import { formatRelative } from "@/lib/format";
 import { errorLine } from "@/lib/hubReachability";
 import { musicApi, type MusicCard, type MusicVersion, type SavedSound } from "@/lib/musicApi";
 import { likeThisMessage } from "./MusicLikeThisPage";
 import { remixAddress, stemsAddress, studioAddress } from "./musicAddresses";
 import { songStatusCard } from "./musicSongStatus";
-import { clockOf, isLockedTile, isMaking, libraryRows, playableVersion, queueOf, styleTags, takeStrip, trackOf, type LibraryFilter, type LibraryRow } from "./musicLibraryModel";
+import { clockOf, isLockedTile, isMaking, libraryCounts, libraryRows, playableVersion, queueOf, sortRows, styleTags, takeStrip, trackOf, type LibraryFilter, type LibraryRow, type LibrarySort } from "./musicLibraryModel";
 import { SongDetails, useBedPicker } from "./MusicSongDetails";
 import { useMusicPlayer, type MusicPlayer } from "@/shell/music/musicPlayer";
 import { trackIsPlayable, trackUnavailableLine, type Track } from "@/shell/music/musicQueue";
@@ -91,6 +94,7 @@ function SongRow({ card, selected, player, queue, take, onTake, actions }: { car
     </div>
     <div className="flex shrink-0 flex-col items-end gap-1">
       {length ? <span className="text-muted-foreground font-mono text-badge tabular-nums">{length}</span> : null}
+      <span className="text-muted-foreground text-badge">{formatRelative(card.started_at)}</span>
       <div className="flex items-center">
         {selectedTrack?.mediaId ? <Button type="button" variant="ghost" size="icon-sm" data-testid="music-song-like" aria-label={liked ? i18n._({ id: "Unlike", message: "Unlike" }) : i18n._({ id: "Like", message: "Like" })} aria-pressed={liked}
           onClick={() => { void toggleLike(); }}>{icon("heart", liked ? "fill-primary text-primary" : undefined)}</Button> : null}
@@ -133,9 +137,11 @@ function SoundRow({ sound, player, onAdd }: { sound: SavedSound; player: MusicPl
   </li>;
 }
 
-const FILTERS: () => Array<{ id: LibraryFilter; label: string }> = () => [
-  { id: "all", label: i18n._({ id: "All", message: "All" }) }, { id: "songs", label: i18n._({ id: "Songs", message: "Songs" }) }, { id: "sounds", label: i18n._({ id: "Sounds", message: "Sounds" }) },
+const FILTERS: (counts: { all: number; songs: number; sounds: number }) => Array<{ id: LibraryFilter; label: string }> = (counts) => [
+  { id: "all", label: i18n._({ id: "All {count}", message: "All {count}", values: { count: counts.all } }) }, { id: "songs", label: i18n._({ id: "Songs {count}", message: "Songs {count}", values: { count: counts.songs } }) }, { id: "sounds", label: i18n._({ id: "Sounds {count}", message: "Sounds {count}", values: { count: counts.sounds } }) },
 ];
+const SORTS: LibrarySort[] = ["newest", "oldest", "az"];
+const sortLabel = (sort: string): string => sort === "oldest" ? i18n._({ id: "Oldest first", message: "Oldest first" }) : sort === "az" ? i18n._({ id: "A to Z", message: "A to Z" }) : i18n._({ id: "Newest first", message: "Newest first" });
 
 /** Your songs: toolbar, list and details. `selected` is the open song (the address's `song`); `onSelect` changes it. */
 export function MusicLibrary({ selected, remix, onSelect, onAddSound, firstSteps }: { selected: string | null; remix: boolean; onSelect: (id: string | null) => void; onAddSound?: (jobId: string) => void; firstSteps?: string }) {
@@ -147,11 +153,16 @@ export function MusicLibrary({ selected, remix, onSelect, onAddSound, firstSteps
   const list = useSongList();
   const sounds = useQuery({ queryKey: ["music-sounds"], queryFn: () => musicApi.listSounds(), staleTime: 2_000 });
   const [filter, setFilter] = useState<LibraryFilter>("all");
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<LibrarySort>("newest");
   const [takes, setTakes] = useState<Record<string, string>>({});
   const [video, setVideo] = useState<MusicVersion | null>(null);
   const cards = useMemo(() => list.data ?? [], [list.data]);
   const hasLocked = cards.some(isLockedTile);
-  const rows = useMemo(() => libraryRows(cards, sounds.data ?? [], filter, ""), [cards, sounds.data, filter]);
+  const rows = useMemo(() => sortRows(libraryRows(cards, sounds.data ?? [], filter, query), sort), [cards, sounds.data, filter, query, sort]);
+  const counts = useMemo(() => libraryCounts(cards, sounds.data ?? []), [cards, sounds.data]);
+  const songCount = useMemo(() => rows.filter((row) => row.kind === "song").length, [rows]);
+  const narrowed = filter !== "all" || query.trim() !== "";
   const queue = useMemo(() => queueOf(rows, takes, i18n._({ id: "Untitled song", message: "Untitled song" })), [rows, takes]);
 
   const refresh = () => { void queryClient.invalidateQueries({ queryKey: ["music-songs"] }); };
@@ -176,12 +187,12 @@ export function MusicLibrary({ selected, remix, onSelect, onAddSound, firstSteps
     : isMaking(row.card) || row.card.state === "failed" || row.card.state === "cancelled" ? songStatusCard({ card: row.card, onOpen: () => onSelect(row.card.id) })
       : <SongRow key={row.key} card={row.card} selected={row.card.id === selected} player={player} queue={queue} take={takes[row.card.id] ?? null} onTake={(id) => setTakes((current) => ({ ...current, [row.card.id]: id }))} actions={actions} />;
 
-  const emptyText = filter !== "all"
+  const emptyText = narrowed
     ? i18n._({ id: "No song matches that.", message: "No song matches that." })
     : (firstSteps ?? i18n._({ id: "No songs yet. Describe one in the bar above and press Generate. It shows up here.", message: "No songs yet. Describe one in the bar above and press Generate. It shows up here." }));
   const listBody = list.isPending ? <ul className="flex list-none flex-col gap-2 p-0" role="status" aria-label={i18n._({ id: "Loading your songs", message: "Loading your songs" })} data-testid="music-songs-loading">{[0, 1, 2, 3].map((n) => <li key={n}><Skeleton shape="row" /></li>)}</ul>
     : list.isError && !list.data ? <EmptyState icon="music" text={i18n._({ id: "Your songs could not be loaded. Check your connection and open this page again.", message: "Your songs could not be loaded. Check your connection and open this page again." })} actionLabel={i18n._({ id: "Try again", message: "Try again" })} onAction={() => void list.refetch()} />
-      : rows.length === 0 && !hasLocked ? <EmptyState icon="music" text={emptyText} {...(filter !== "all" ? { actionLabel: i18n._({ id: "Clear the search", message: "Clear the search" }), onAction: () => { setFilter("all"); } } : {})} />
+      : rows.length === 0 && !hasLocked ? <EmptyState icon="music" text={emptyText} {...(narrowed ? { actionLabel: i18n._({ id: "Clear the search", message: "Clear the search" }), onAction: () => { setFilter("all"); setQuery(""); } } : {})} />
         : <ul className="flex list-none flex-col gap-1 p-0" aria-label={i18n._({ id: "Your songs", message: "Your songs" })}>
           {hasLocked && filter !== "sounds" ? <li className="text-muted-foreground flex items-center gap-3 rounded-xl p-3 text-supporting" data-testid="music-locked-row">{icon("lock", "size-5")}{i18n._({ id: "Some of your songs are locked. Unlock them from the Library to see them here.", message: "Some of your songs are locked. Unlock them from the Library to see them here." })}</li> : null}
           {rows.map(rowsView)}
@@ -192,8 +203,15 @@ export function MusicLibrary({ selected, remix, onSelect, onAddSound, firstSteps
   const mainColumn = (
     <div className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="min-w-0 flex-1 basis-60">
+            <Input type="search" leading={icon("search")} aria-label={i18n._({ id: "Search your songs", message: "Search your songs" })} placeholder={i18n._({ id: "Search your songs", message: "Search your songs" })} value={query} onChange={(event) => setQuery(event.target.value)} autoComplete="off" />
+          </div>
+          <Select aria-label={i18n._({ id: "Sort songs", message: "Sort songs" })} value={sort} onValueChange={(next) => setSort(next as LibrarySort)} options={SORTS} getLabel={sortLabel} />
+        </div>
+        <p className="text-muted-foreground text-supporting" data-testid="music-song-count">{i18n._({ id: "{count, plural, one {# song} other {# songs}}", message: "{count, plural, one {# song} other {# songs}}", values: { count: songCount } })}</p>
         <div className="no-scrollbar flex items-center gap-2 overflow-x-auto" role="group" aria-label={i18n._({ id: "Show", message: "Show" })}>
-          {FILTERS().map((one) => <Chip key={one.id} selected={filter === one.id} onClick={() => setFilter(one.id)}>{one.label}</Chip>)}
+          {FILTERS(counts).map((one) => <Chip key={one.id} selected={filter === one.id} onClick={() => setFilter(one.id)}>{one.label}</Chip>)}
         </div>
       </div>
       {listBody}

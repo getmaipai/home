@@ -5,6 +5,7 @@ import type { MusicCard, MusicVersion, SavedSound } from "@/lib/musicApi";
 import { trackIsPlayable, type Track } from "@/shell/music/musicQueue";
 
 export type LibraryFilter = "all" | "songs" | "sounds";
+export type LibrarySort = "newest" | "oldest" | "az";
 export type LibraryRow = { kind: "song"; key: string; card: MusicCard } | { kind: "sound"; key: string; sound: SavedSound };
 
 /** The hub answers one tile instead of any locked song: no id, no title, nothing to read. */
@@ -53,6 +54,22 @@ export function libraryRows(cards: readonly MusicCard[], sounds: readonly SavedS
   const songRows: LibraryRow[] = filter === "sounds" ? [] : cards.filter((card) => !isLockedTile(card) && !card.sound && (!q || norm(`${card.title ?? ""} ${card.description ?? ""}`).includes(q))).map((card) => ({ kind: "song", key: card.id, card }));
   const soundRows: LibraryRow[] = filter === "songs" ? [] : sounds.filter((sound) => !q || norm(sound.title).includes(q)).map((sound) => ({ kind: "sound", key: `sound-${sound.id}`, sound }));
   return [...songRows, ...soundRows];
+}
+
+/** The rows in the chosen order: songs by when they started or by title (case-insensitive), then the sounds in their given order. Stable. */
+export function sortRows(rows: readonly LibraryRow[], sort: LibrarySort): LibraryRow[] {
+  const songs = rows.filter((row): row is Extract<LibraryRow, { kind: "song" }> => row.kind === "song");
+  const rest = rows.filter((row) => row.kind !== "song");
+  const started = (row: Extract<LibraryRow, { kind: "song" }>) => row.card.started_at ?? 0;
+  const ordered = [...songs].sort(sort === "az" ? (a, b) => (a.card.title ?? "").localeCompare(b.card.title ?? "", undefined, { sensitivity: "base" })
+    : sort === "oldest" ? (a, b) => started(a) - started(b) : (a, b) => started(b) - started(a));
+  return [...ordered, ...rest];
+}
+
+/** How many rows each chip holds, counted the way `libraryRows` lists them (no locked tile, no sound card among the songs). */
+export function libraryCounts(cards: readonly MusicCard[], sounds: readonly SavedSound[]): { all: number; songs: number; sounds: number } {
+  const songs = cards.filter((card) => !isLockedTile(card) && !card.sound).length;
+  return { all: songs + sounds.length, songs, sounds: sounds.length };
 }
 
 /** The track a song plays as: the chosen take (or the current version), its style line, cover, words and the ids the waveform route needs.
