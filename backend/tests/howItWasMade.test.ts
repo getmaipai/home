@@ -28,7 +28,7 @@ test("the maker sees the saved clip details and missing fields stay omitted", as
   });
   // VF-UI-04 and VF-EDIT-04: what a person sees is the words, the length and the shape; no engine, model, pixel size or seed.
   const shown = creationDetailsFor(maker, clip.fileId);
-  expect(shown).toEqual(expect.arrayContaining([{ label: "Prompt", value: "A red kite crossing a quiet sky" }, { label: "Length", value: "6 seconds" }, { label: "Shape", value: "wide" }]));
+  expect(shown).toEqual(expect.arrayContaining([{ label: "Prompt", value: "A red kite crossing a quiet sky" }, { label: "Length", value: "6 seconds" }, { label: "Shape", value: "Landscape" }]));
   expect(shown.map((row) => row.label)).not.toEqual(expect.arrayContaining(["Engine and model"]));
   for (const label of ["Engine and model", "Size", "Seed"]) expect(shown.map((row) => row.label)).not.toContain(label);
 });
@@ -71,7 +71,7 @@ test("the watch page item carries the shot notes for the maker only", async () =
   });
   const mine = mediaAppDataRaw(maker, "video", "item", { id: clip.fileId }) as { facts?: string } | null;
   expect(mine?.facts).toContain("Length: 6 seconds");
-  expect(mine?.facts).toContain("Shape: wide");
+  expect(mine?.facts).toContain("Shape: Landscape");
   expect(mine?.facts).not.toContain("Seed");
   expect(mine?.facts).not.toContain("\n");
   const other = mediaAppDataRaw(h.row("Quill"), "video", "item", { id: clip.fileId }) as { facts?: string } | [] | null;
