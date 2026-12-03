@@ -110,7 +110,7 @@
             },
             {
               "type": "media_shelf",
-              "heading": "Library",
+              "heading": "Saved from channels",
               "bind": {
                 "source": "package",
                 "path": "library",
@@ -177,13 +177,13 @@
               "empty_state": {
                 "type": "empty_state",
                 "icon": "film",
-                "text": "No videos in the library yet.",
+                "text": "Nothing saved from channels yet. Videos you save from a channel show up here.",
                 "action": {
                   "navigate": {
-                    "to": "/apps/video/create"
+                    "to": "/apps/video/channels"
                   }
                 },
-                "action_label": "Make a video"
+                "action_label": "Browse channels"
               },
               "sort": {
                 "state": "sort",
