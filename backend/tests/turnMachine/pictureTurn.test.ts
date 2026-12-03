@@ -84,9 +84,9 @@ describe("UPLOAD-IMG-02: sent pictures while the model cannot see them", () => {
     await withEngine(() => "Okay.", async (seen) => {
       const first = await drainStream(await runTurnNextStream(people.owner, "chat", "this is my new robot", { images: [ROBOT] }));
       await drainStream(await runTurnNextStream(people.owner, "chat", "what color is it?", { conversationId: first.value.conversation_id }));
-      const windowUser = seen.at(-1)!.messages.find((m) => m.role === "user" && String(m.content).startsWith("this is my new robot"));
+      const windowUser = seen.at(-1)!.messages.find((m) => m.role === "user" && String(m.content).includes("The person's words:\nthis is my new robot"));
       expect(String(windowUser?.content)).toContain("goal-and-agents.png");
-      expect(String(windowUser?.content)).toContain("not seen");
+      expect(String(windowUser?.content)).toContain("You cannot see pictures yet");
     });
   });
 });
