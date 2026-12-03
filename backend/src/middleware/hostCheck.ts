@@ -36,6 +36,19 @@ async function allowedHosts(): Promise<Set<string>> {
   return next;
 }
 
+/** A page on another site or another port can open a WebSocket to Home with the Strict cookie (cookies ignore ports). A browser always sends
+ * Origin on an upgrade; firmware and CLIs send none and pass. Origin host:port must equal the Host the request came in on. */
+function foreignUpgradeOrigin(c: Parameters<MiddlewareHandler>[0]): boolean {
+  if (c.req.header("upgrade")?.toLowerCase() !== "websocket") return false;
+  const origin = c.req.header("origin");
+  if (!origin) return false;
+  try {
+    const o = new URL(origin).host.toLowerCase();
+    const hosts = [c.req.header("host"), TRUST_PROXY ? c.req.header("x-forwarded-host")?.split(",")[0]?.trim() : undefined];
+    return !hosts.some((h) => h && h.toLowerCase() === o);
+  } catch { return true; }
+}
+
 export const hostCheck: MiddlewareHandler = async (c, next) => {
   // First-run setup has its own stricter local-only Host response (403); let
   // that route guard preserve its established response contract.
@@ -47,10 +60,11 @@ export const hostCheck: MiddlewareHandler = async (c, next) => {
   const host = parseHostName(c.req.header("host") ?? new URL(c.req.url).host);
   const forwarded = TRUST_PROXY ? c.req.header("x-forwarded-host")?.split(",")[0]?.trim() : undefined;
   const forwardedHost = parseHostName(forwarded);
-  if ((host && allowed.has(host)) || (forwardedHost && allowed.has(forwardedHost))) return next();
+  const proceed = () => (foreignUpgradeOrigin(c) ? c.json({ error: "Cross-site request blocked" }, 403) : next());
+  if ((host && allowed.has(host)) || (forwardedHost && allowed.has(forwardedHost))) return proceed();
   // A Tailscale MagicDNS name resolves only inside the household's tailnet (the household TLS leaf already carries *.ts.net),
   // so a page on the open internet cannot rebind one to this hub: the live hub is reached by exactly such a name.
-  if (host?.endsWith(".ts.net") || forwardedHost?.endsWith(".ts.net")) return next();
+  if (host?.endsWith(".ts.net") || forwardedHost?.endsWith(".ts.net")) return proceed();
   return c.json({ error: "This address is not one Home answers to.", next: "Open Home by its own address: the one shown under Settings, Advanced, Network and access." }, 421);
 };
 

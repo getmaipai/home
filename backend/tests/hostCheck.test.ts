@@ -61,3 +61,18 @@ describe("Host allowlist", () => {
     expect((await app().request("/", { headers: { host: "maipai.tailnet.ts.net:8787" } })).status).toBe(200);
   });
 });
+
+describe("WebSocket upgrade Origin (localhost audit 2026-12-03)", () => {
+  const up = (host: string, origin?: string) => app().request("/", { headers: { host, upgrade: "websocket", connection: "Upgrade", ...(origin ? { origin } : {}) } });
+  test("refuses an upgrade whose Origin is another site or another port", async () => {
+    expect((await up("127.0.0.1:8787", "https://evil.example")).status).toBe(403);
+    expect((await up("127.0.0.1:8787", "http://127.0.0.1:9999")).status).toBe(403);
+  });
+  test("allows an upgrade from the page's own origin and one with no Origin (firmware, CLI)", async () => {
+    expect((await up("127.0.0.1:8787", "http://127.0.0.1:8787")).status).toBe(200);
+    expect((await up("127.0.0.1:8787")).status).toBe(200);
+  });
+  test("a plain GET with a foreign Origin is not an upgrade and is left to the other guards", async () => {
+    expect((await app().request("/", { headers: { host: "127.0.0.1:8787", origin: "https://evil.example" } })).status).toBe(200);
+  });
+});
