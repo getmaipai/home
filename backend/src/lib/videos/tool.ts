@@ -9,6 +9,7 @@ import { attachments } from "@/db/schema";
 import type { PersonRow } from "@/types";
 import type { TurnState, ToolExecutionOutcome } from "@/lib/turnMachine/contract";
 import { outcomeOf } from "@/lib/turnContext";
+import { argsWithBrief } from "@/lib/media/brief";
 import { turnAgeBand } from "@/lib/turnMachine/speaker";
 import { unlockedFor } from "@/lib/adultLock";
 import { lockedStyleOutcome } from "@/lib/videos/lock";
@@ -134,7 +135,7 @@ const SEVERAL_PHOTOS_LINE = "A single clip starts from one photo. With several p
 
 export async function runGenerateVideo(input: RunGenerateVideoInput): Promise<ToolExecutionOutcome> {
   const { state, callId } = input;
-  let args = input.args;
+  let args = argsWithBrief(input.args).args;
   const audience = input.audience ?? videoAudienceOf(state as Parameters<typeof videoAudienceOf>[0], input.spoken);
   let refusal = videoRefusalFor(audience, args);
   if (refusal?.kind === "prompt" && refusal.rewritable) {

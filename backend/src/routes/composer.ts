@@ -5,9 +5,8 @@ import { composerModesFor } from "@/lib/composer/modes";
 import { writeFor } from "@/lib/media/writeFor";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { listCast } from "@/lib/cast";
-import { getFragment } from "@/lib/media/templates";
-import { VIDEO_LOOKS } from "@/lib/videos/recipes";
-import { videoRecipeFor } from "@/lib/videos/recipes";
+import { briefFor } from "@/lib/media/brief";
+import { resolveChips } from "@/lib/media/brief/chips";
 
 // ONE-COMPOSER-2026-11-13 (COMPOSER-03): the modes of the one composer as data, for this person. Read once when a composer mounts; it is
 // never polled for status (readiness is the live health query's), and nothing here is logged beyond the request line.
@@ -55,17 +54,32 @@ composerRoutes.openapi(writeRoute, async (c) => {
   const body = c.req.valid("json");
   const entries = listCast(actor, speakerAgeBand(actor, new Date()));
   const chosen = body.cast.map((id) => entries.find((e) => e.id === id || e.subject_id === id || e.synth_id === id || e.person_id === id)).filter((e): e is NonNullable<typeof e> => Boolean(e));
-  const chips: string[] = [];
-  let look: string | undefined;
-  for (const [key, raw] of Object.entries(body.chips)) {
-    const value = String(raw);
-    if (!value || value === "none" || value === "auto") continue;
-    if (key === "look") { const found = VIDEO_LOOKS.find((l) => l.id === value); if (found && found.wording) look = found.label; continue; }
-    if (key === "camera") { const found = videoRecipeFor(value); if (found) chips.push(found.label); continue; }
-    const fragment = key.startsWith("card_") || key.startsWith("look_") ? getFragment(value) : null;
-    if (fragment) chips.push(fragment.prompt);
-  }
-  const made = await writeFor(actor, { surface: body.surface, words: body.words, chosen, look, chips, seconds: body.seconds, previous: body.previous, another: body.another });
+  const resolved = resolveChips(body.chips);
+  const made = await writeFor(actor, { surface: body.surface, words: body.words, chosen, look: resolved.look, chips: resolved.legacy, seconds: body.seconds, previous: body.previous, another: body.another });
   if (!made.ok) return c.json({ error: made.line, code: made.code }, made.status) as never;
   return c.json({ text: made.text }, 200);
+});
+
+const briefBody = z.object({
+  surface: z.enum(["video", "image", "film_shot", "edit", "song", "sound", "voiceover"]),
+  words: z.string().max(4000).default(""), cast: z.array(z.string().max(200)).max(6).default([]),
+  chips: z.record(z.string().max(40), z.union([z.string().max(200), z.number()])).default({}),
+  seconds: z.number().min(1).max(120).optional(), previous: z.string().max(4000).optional(), another: z.boolean().optional(),
+  use_my_words_exactly: z.boolean().optional(), answer: z.string().max(4000).optional(),
+});
+const briefRoute = createRoute({
+  method: "post", path: "/brief", tags: ["Media"], summary: "Compose a structured media brief from the person's words, cast and choices", middleware: [requireAuth] as const,
+  request: { body: { content: { "application/json": { schema: briefBody } } } },
+  responses: {
+    200: { description: "The composed media brief and its plain description", content: { "application/json": { schema: z.object({ brief: z.record(z.string(), z.unknown()), note: z.string().nullable(), passthrough: z.boolean() }) } } },
+    ...errorResponses({ 422: "The words were refused by the age and surface gates" }),
+  },
+});
+composerRoutes.openapi(briefRoute, async (c) => {
+  const actor = c.get("person"), body = c.req.valid("json");
+  const entries = listCast(actor, speakerAgeBand(actor, new Date()));
+  const chosen = body.cast.map((id) => entries.find((e) => e.id === id || e.subject_id === id || e.synth_id === id || e.person_id === id)).filter((e): e is NonNullable<typeof e> => Boolean(e));
+  const result = await briefFor(actor, { surface: body.surface, words: body.words, chosen, chips: body.chips, seconds: body.seconds, previous: body.previous, another: body.another, useMyWordsExactly: body.use_my_words_exactly, answer: body.answer });
+  if (!result.ok) return c.json({ error: result.line, code: result.code }, 422);
+  return c.json({ brief: result.brief, note: result.note, passthrough: result.passthrough }, 200);
 });

@@ -34,6 +34,7 @@ import { lockedPictureStyleOutcome } from "./lock";
 import { ImageEditError, isGeneratedPicture, LIBRARY_SOURCE, loadSource } from "@/lib/imageEdit";
 import { prepareEditSource } from "./editSources";
 import { carouselSize, planCarousel } from "./carouselPlan";
+import { argsWithBrief } from "@/lib/media/brief";
 
 const KID_MAX_COUNT = 2;
 let templateMediaOpRunner = runMediaOp;
@@ -153,7 +154,7 @@ async function runPictureSet(input: RunGenerateImageInput, size: number): Promis
 
 export async function runGenerateImage(input: RunGenerateImageInput): Promise<ToolExecutionOutcome> {
   const { state, callId } = input;
-  let args = input.args;
+  let args = argsWithBrief(input.args).args;
   const setSize = input.scene ? null : carouselSize(args.set);
   if (setSize !== null && !(typeof args.change === "string" && args.change.trim() !== "")) return runPictureSet(input, setSize);
   const createPage = !state.conversationId && state.temporary !== true && state.ephemeral !== true;

@@ -82554,6 +82554,130 @@
         }
       }
     },
+    "/api/composer/brief": {
+      "post": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Compose a structured media brief from the person's words, cast and choices",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "surface": {
+                    "type": "string",
+                    "enum": [
+                      "video",
+                      "image",
+                      "film_shot",
+                      "edit",
+                      "song",
+                      "sound",
+                      "voiceover"
+                    ]
+                  },
+                  "words": {
+                    "type": "string",
+                    "maxLength": 4000,
+                    "default": ""
+                  },
+                  "cast": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "maxItems": 6,
+                    "default": []
+                  },
+                  "chips": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "default": {}
+                  },
+                  "seconds": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 120
+                  },
+                  "previous": {
+                    "type": "string",
+                    "maxLength": 4000
+                  },
+                  "another": {
+                    "type": "boolean"
+                  },
+                  "use_my_words_exactly": {
+                    "type": "boolean"
+                  },
+                  "answer": {
+                    "type": "string",
+                    "maxLength": 4000
+                  }
+                },
+                "required": [
+                  "surface"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The composed media brief and its plain description",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "brief": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "nullable": true
+                      }
+                    },
+                    "note": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "passthrough": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "brief",
+                    "note",
+                    "passthrough"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The words were refused by the age and surface gates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/media-productions": {
       "get": {
         "tags": [
