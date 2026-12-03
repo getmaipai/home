@@ -52,7 +52,7 @@ import { startScoreJob } from "@/lib/scoreJobs";
 import { scoreEngineReady } from "@/lib/music/scoreStack";
 import { addSoundToSong, soundTakesOf } from "@/lib/music/soundTakes";
 import { musicJobLockState, lockedMusicTile, LOCKED_MUSIC_START_LINE } from "@/lib/music/lock";
-import { writeSongLyrics } from "@/lib/music/lyricsWriter";
+import { writeSong } from "@/lib/music/lyricsWriter";
 import { MAX_CLIP_BYTES, MAX_CLIP_SECONDS, deviceGate, identifySong, type IdentifyOutcome } from "@/lib/music/identify";
 import { recordIdentifyOutcome } from "@/lib/music/identifyLast";
 import { resolveListen } from "@/lib/music/listenRequests";
@@ -379,8 +379,16 @@ musicRoutes.openapi(makeSongRoute, async (c) => {
   const refusal = musicRefusalFor(musicRouteAudience(actor), args);
   if (refusal) return c.json({ error: refusal.line }, 403) as never;
   if (!body.instrumental && !body.lyrics?.trim()) {
-    const lyrics = await writeSongLyrics({ description: body.idea, seconds: (body.length ?? householdSongLength()) === "quick" ? 45 : 180, language: body.language, title: body.title });
-    if (lyrics) args.lyrics = lyrics;
+    const written = await writeSong({ idea: body.idea, seconds: (body.length ?? householdSongLength()) === "quick" ? 45 : 180, language: body.language, title: body.title, bpm: body.bpm, key: body.key?.trim() || undefined });
+    if (!written.ok) return c.json({ error: written.line }, written.code === "refused" ? 422 : 503) as never;
+    const song = written.song;
+    if (song.instrumental) args.instrumental = true; else args.lyrics = song.lyrics;
+    if (!body.title && song.title) args.title = song.title;
+    if (!body.language && song.language !== "unknown") args.language = song.language;
+    if (body.bpm === undefined && song.bpm !== undefined) args.bpm = song.bpm;
+    if (!body.key?.trim() && song.key) args.key = song.key;
+    // The caption (a list of sound descriptors) is what the music model reads; the card shows it as style tags (styleTags).
+    if (song.caption) args.description = song.caption;
   }
   const sound = resolveSound(actor, { song_style: body.song_style, band: body.band });
   if (!sound.ok) return c.json({ error: sound.line }, 422) as never;

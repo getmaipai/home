@@ -1,17 +1,210 @@
-import { complete } from "@/lib/llm";
+// MUSIC-LYRICS-02: one strict-schema call writes the whole song sheet (title, caption, lyrics, language, tempo, key). The line target
+// follows the song's length so a full song keeps its bridge and last chorus; a failure is a typed error the page can show, never null.
+// Rule 6a: the idea, the title and the words are a person's words; nothing here logs them.
+import { complete, type LlmMessage } from "@/lib/llm";
 import { visibleText } from "@/lib/wellFormed";
-import { refuseMusicPrompt } from "./policy";
+import { MUSIC_REFUSAL_LINE, refuseMusicPrompt } from "./policy";
 
-export async function writeSongLyrics(input: { description: string; seconds: number; language?: string; title?: string }): Promise<string | null> {
-  const sections = Math.max(1, Math.ceil(input.seconds / 30));
-  const messages = [
-    { role: "system" as const, content: "Write original song lyrics for a family music app from the person's description, in the language of the description (or the language field when given). Use section tags [Verse], [Chorus], [Verse], [Chorus], [Bridge], [Chorus] as the length allows. The chorus has a short memorable hook that repeats. Use short singable lines. Never use real artists' names, lyrics or melodies. Reply with the lyrics only, no title line, no commentary, no markdown fences." },
-    { role: "user" as const, content: `Description: ${input.description}\nLanguage: ${input.language ?? "the language of the description"}\n${input.title ? `Song title: ${input.title}\n` : ""}Write about ${Math.max(8, sections * 8)} short lines, for a song about ${input.seconds} seconds long.` },
-  ];
+export interface WrittenSong { title: string; caption: string; lyrics: string; instrumental: boolean; language: string; bpm?: number; key?: string }
+export interface WriteSongInput { idea: string; seconds: number; language?: string; title?: string; lyrics?: string; bpm?: number; key?: string; instrumental?: boolean }
+export type WriteSongResult = { ok: true; song: WrittenSong } | { ok: false; code: "model_unavailable" | "bad_output" | "refused"; line: string };
+
+export const SONG_MODEL_LINE = "The writing model did not answer, so no song was made. Try again in a minute.";
+export const SONG_BAD_OUTPUT_LINE = "The writing model could not write usable words this time, so no song was made. Try again, or type your own words.";
+
+const SONG_SCHEMA = {
+  name: "song",
+  strict: true,
+  schema: {
+    type: "object", additionalProperties: false,
+    required: ["title", "caption", "lyrics", "instrumental", "language", "bpm", "key"],
+    properties: { title: { type: "string" }, caption: { type: "string" }, lyrics: { type: "string" }, instrumental: { type: "boolean" }, language: { type: "string" }, bpm: { type: "integer" }, key: { type: "string" } },
+  },
+} as const;
+
+const TAGS = ["Intro", "Verse", "Pre-Chorus", "Chorus", "Bridge", "Outro"] as const;
+const QUICK_TAGS = ["Verse", "Chorus"] as const;
+const KEY_RE = /^[A-G][#b]?\s?(major|minor|maj|min|m)?$/i;
+const ANY_LANGUAGE = "the same language as the idea";
+const QUICK_SECONDS = 60;
+
+/** Sung lines for a song this long: the tool's own rate is 6 s a line plus 10 s (sections.ts sungSecondsFor). */
+export function lineTarget(seconds: number): number { return Math.max(4, Math.round((seconds - 10) / 6)); }
+const range = (n: number) => ({ lo: Math.ceil(n * 0.8), hi: Math.floor(n * 1.2) });
+
+const NAME_TO_CODE = (() => {
+  const map = new Map<string, string>();
   try {
-    const result = await complete("chat", messages, { temperature: 0.8 });
-    if (!result.ok) return null;
-    const lyrics = visibleText(result.value.text).trim().slice(0, 3500).trim();
-    return lyrics && !refuseMusicPrompt(lyrics) ? lyrics : null;
-  } catch { return null; }
+    const names = new Intl.DisplayNames(["en"], { type: "language" });
+    for (const code of ["en", "es", "fr", "de", "it", "pt", "nl", "sv", "da", "no", "fi", "pl", "cs", "sk", "sl", "hr", "sr", "bg", "ro", "hu", "el", "tr", "ru", "uk", "he", "ar", "fa", "ur", "hi", "bn", "ta", "te", "th", "vi", "id", "ms", "tl", "ja", "ko", "zh", "ca", "eu", "gl", "is", "ga", "cy", "af", "sw", "et", "lv", "lt"]) {
+      const name = names.of(code); if (name) map.set(name.toLowerCase(), code);
+    }
+  } catch { /* Intl names unavailable: only codes are understood. */ }
+  return map;
+})();
+
+/** A code (`es`, `pt-BR`), `unknown`, or an English language name becomes a code the music tool accepts; anything else is `unknown`. */
+export function languageCode(raw: unknown): string {
+  const text = String(raw ?? "").trim();
+  if (/^unknown$/i.test(text)) return "unknown";
+  const match = /^([a-z]{2,3})(?:[-_]([a-z]{4}|[a-z]{2}))?$/i.exec(text);
+  if (match) return `${match[1]!.toLowerCase()}${match[2] ? `-${match[2].length === 2 ? match[2].toUpperCase() : match[2][0]!.toUpperCase() + match[2].slice(1).toLowerCase()}` : ""}`;
+  return NAME_TO_CODE.get(text.toLowerCase()) ?? "unknown";
+}
+export function languageName(code: string | undefined): string {
+  if (!code || code === "unknown") return ANY_LANGUAGE;
+  try { return new Intl.DisplayNames(["en"], { type: "language" }).of(code) ?? code; } catch { return code; }
+}
+
+export function songPrompt(input: WriteSongInput, n: number, language: string, failure?: string, lastAnswer?: string): LlmMessage[] {
+  const system = "You write one original song for a family music app and reply with JSON only. Write the lyrics and the title in {language}. "
+    + "The caption is always in English: 12 to 50 comma-separated descriptors in this order: vocal language, genre, lead vocal or instrumental, instruments and textures, mood and melody, then the tempo as a number followed by BPM, last. "
+    + "A caption is a list of descriptors, never an instruction to a model. "
+    + "Lyrics use only these section tags, each on its own line, with a blank line between sections: [Intro], [Verse], [Pre-Chorus], [Chorus], [Bridge], [Outro]. "
+    + "Use [Verse] and [Chorus] only for a song of 60 seconds or less. "
+    + "Write {n} sung lines in all, about two to three sung words per second, with verses of four to eight lines, a chorus that repeats word for word, and similar syllable counts within a section. "
+    + "Do not write stage directions, chords, singer names or text in parentheses. Use a duet only when the idea asks for one. Never use real artists' names, lyrics or melodies. "
+    + "The title is two to five words in the lyric language. "
+    + "If the idea asks for no singing, set instrumental to true and lyrics to the single tag [Instrumental]. "
+    + "If the person gave words, tempo, key or title, keep them exactly and fill only what is missing. "
+    + "Set language to the lyric language's two-letter ISO 639-1 code, for example en or es. "
+    + "Before answering, check the tag set, the line count, the language and that the caption ends with the BPM.";
+  const user = { idea: input.idea, language, seconds: input.seconds, lines: n,
+    ...(input.instrumental ? { instrumental: true } : {}),
+    ...(input.lyrics?.trim() ? { lyrics: input.lyrics } : {}), ...(input.title?.trim() ? { title: input.title.trim() } : {}),
+    ...(input.bpm !== undefined ? { bpm: input.bpm } : {}), ...(input.key?.trim() ? { key: input.key.trim() } : {}) };
+  const messages: LlmMessage[] = [
+    { role: "system", content: system.replace("{language}", language).replace("{n}", String(n)).replace("{seconds}", String(input.seconds)) },
+    { role: "user", content: JSON.stringify(user) },
+  ];
+  if (failure) messages.push({ role: "assistant", content: lastAnswer ?? "" }, { role: "user", content: `${failure} Fix that and answer again with the same JSON shape.` });
+  return messages;
+}
+
+const unfence = (text: string): string => {
+  const clean = visibleText(text).trim();
+  const fenced = /^```[a-z]*\s*([\s\S]*?)\s*```$/i.exec(clean);
+  if (fenced) return fenced[1]!;
+  const open = clean.indexOf("{"), close = clean.lastIndexOf("}");
+  return clean.startsWith("{") || open < 0 || close < open ? clean : clean.slice(open, close + 1);
+};
+
+/** Tolerates code fences, lyrics as an array of lines and numeric strings. Null when it is not a song at all. */
+export function parseDraft(text: string): WrittenSong | null {
+  let raw: Record<string, unknown>;
+  try { const value = JSON.parse(unfence(text)) as unknown; if (!value || typeof value !== "object" || Array.isArray(value)) return null; raw = value as Record<string, unknown>; } catch { return null; }
+  const instrumental = raw.instrumental === true || raw.instrumental === "true";
+  const lyrics = (Array.isArray(raw.lyrics) ? raw.lyrics.map((row) => String(row ?? "")).join("\n") : typeof raw.lyrics === "string" ? raw.lyrics : "").replace(/\r\n?/g, "\n").trim();
+  if (!lyrics && !instrumental) return null;
+  const number = Number(typeof raw.bpm === "string" ? raw.bpm.trim() : raw.bpm);
+  const bpm = raw.bpm !== null && raw.bpm !== "" && raw.bpm !== undefined && Number.isFinite(number) ? Math.min(300, Math.max(20, Math.round(number))) : undefined;
+  const key = typeof raw.key === "string" && KEY_RE.test(raw.key.trim()) ? raw.key.trim() : undefined;
+  return { title: String(raw.title ?? "").trim().slice(0, 60), caption: String(raw.caption ?? "").trim().slice(0, 1000), lyrics: instrumental ? "[Instrumental]" : lyrics,
+    instrumental, language: languageCode(raw.language), ...(bpm !== undefined ? { bpm } : {}), ...(key ? { key } : {}) };
+}
+
+const isTag = (row: string) => /^\[[^\]]*\]$/.test(row.trim());
+const sungLines = (lyrics: string) => lyrics.split("\n").map((row) => row.trim()).filter((row) => row && !isTag(row));
+const ENGLISH_WORDS = new Set(["the", "and", "you"]);
+
+/** Why these lyrics cannot be used, in a sentence the model can act on; null when they are fine. */
+function lyricsFailure(lyrics: string, input: WriteSongInput, n: number): string | null {
+  const quick = input.seconds <= QUICK_SECONDS;
+  const allowed: readonly string[] = quick ? QUICK_TAGS : TAGS;
+  const rows = lyrics.split("\n").map((row) => row.trim()).filter(Boolean);
+  let chorus = false;
+  for (const row of rows) {
+    if (isTag(row)) {
+      const tag = TAGS.find((t) => `[${t.toLowerCase()}]` === row.toLowerCase());
+      if (!tag) return `Your last answer used the tag ${row}; use only [Intro], [Verse], [Pre-Chorus], [Chorus], [Bridge] and [Outro].`;
+      if (!allowed.includes(tag)) return `Your last answer used the tag ${row}; a song of 60 seconds or less uses only [Verse] and [Chorus].`;
+      if (tag === "Chorus") chorus = true;
+    } else if (/\([^)]*\)|^\*.*\*$|\*[^*\s][^*]*\*|^(?:intro|verse|pre-chorus|chorus|bridge|outro)\s*\d*\s*:/i.test(row)) {
+      return `Your last answer had a stage direction or label in the lyrics ("${row.slice(0, 40)}"); write sung lines only, with no parentheses, asterisks or "Verse 1:" labels.`;
+    }
+  }
+  if (!chorus) return "Your last answer had no [Chorus]; add one.";
+  const count = sungLines(lyrics).length; const { lo, hi } = range(n);
+  if (count < lo || count > hi) return `Your last answer had ${count} lines; write ${n}.`;
+  if (lyrics.length > 3500) return "Your last answer was too long; shorten the lines.";
+  const code = (input.language ?? "").trim();
+  if (code && code !== "unknown") {
+    const base = code.split("-")[0]!.toLowerCase();
+    const letters = lyrics.match(/\p{L}/gu) ?? [];
+    if (base === "en") {
+      if (letters.length && letters.filter((ch) => /[A-Za-z]/.test(ch)).length / letters.length < 0.6) return "Your last answer was not English; write the lyrics and the title in English.";
+    } else {
+      const words = lyrics.toLowerCase().match(/[a-z']+/g) ?? [];
+      const asciiOnly = letters.every((ch) => /[A-Za-z]/.test(ch));
+      if (asciiOnly && words.length >= 4 && words.filter((w) => ENGLISH_WORDS.has(w)).length / words.length >= 0.06) {
+        const name = languageName(code);
+        return `Your last answer was not ${name}; write the lyrics and the title in ${name}.`;
+      }
+    }
+  }
+  return null;
+}
+
+/** Keep whole lines from the top up to `n` sung lines, never cutting a line, and drop a section tag left without lines. */
+function trimTo(lyrics: string, n: number): string {
+  const out: string[] = []; let sung = 0;
+  for (const row of lyrics.split("\n")) {
+    if (!isTag(row) && row.trim()) { if (sung >= n) break; sung++; }
+    out.push(row);
+  }
+  while (out.length && (!out.at(-1)!.trim() || isTag(out.at(-1)!))) out.pop();
+  return out.join("\n");
+}
+
+/** The caption's last descriptor is the tempo; keep it equal to the tempo the song will use. */
+function withTempo(caption: string, bpm: number | undefined): { caption: string; bpm: number | undefined } {
+  const tail = /[,\s]*(\d{2,3})\s*BPM\s*$/i.exec(caption);
+  const tempo = bpm ?? (tail ? Math.min(300, Math.max(20, Number(tail[1]))) : undefined);
+  if (tempo === undefined) return { caption, bpm };
+  if (tail && Number(tail[1]) === tempo) return { caption, bpm: tempo };
+  const stem = (tail ? caption.slice(0, tail.index) : caption).replace(/[,\s]+$/, "");
+  const suffix = `${stem ? ", " : ""}${tempo} BPM`;
+  return { caption: `${stem.slice(0, 1000 - suffix.length)}${suffix}`, bpm: tempo };
+}
+
+export async function writeSong(input: WriteSongInput): Promise<WriteSongResult> {
+  const n = lineTarget(input.seconds);
+  const given = input.lyrics?.trim() || "";
+  const language = languageName(input.language);
+  let failure: string | undefined, lastText = "", last: WrittenSong | null = null;
+  const finish = (draft: WrittenSong): WriteSongResult => {
+    const instrumental = !!input.instrumental || draft.instrumental;
+    const tempo = withTempo(draft.caption, input.bpm ?? draft.bpm);
+    const given_language = (input.language ?? "").trim();
+    const song: WrittenSong = { title: input.title?.trim().slice(0, 200) || draft.title, caption: tempo.caption, lyrics: instrumental ? "[Instrumental]" : given || draft.lyrics, instrumental,
+      language: given_language ? given_language : draft.language, ...(tempo.bpm !== undefined ? { bpm: tempo.bpm } : {}),
+      ...((input.key?.trim() || draft.key) ? { key: input.key?.trim() || draft.key } : {}) };
+    return { ok: true, song };
+  };
+  for (const retry of [false, true]) {
+    let result;
+    try { result = await complete("chat", songPrompt(input, n, language, retry ? failure : undefined, lastText), { temperature: 0.9, response_format: { type: "json_schema", json_schema: SONG_SCHEMA } }); }
+    catch { return { ok: false, code: "model_unavailable", line: SONG_MODEL_LINE }; }
+    if (!result.ok) return { ok: false, code: "model_unavailable", line: SONG_MODEL_LINE };
+    lastText = result.value.text;
+    const draft = parseDraft(lastText);
+    last = draft;
+    if (refuseMusicPrompt([visibleText(lastText), draft?.title, draft?.caption, draft?.lyrics].join("\n"))) return { ok: false, code: "refused", line: MUSIC_REFUSAL_LINE.minor_sexual };
+    if (!draft) { failure = "Your last answer was not the JSON object asked for."; continue; }
+    if (input.instrumental || draft.instrumental || given) return finish(draft);
+    failure = lyricsFailure(draft.lyrics, input, n) ?? undefined;
+    if (!failure) return finish(draft);
+  }
+  // Both answers failed. A too-long answer may still be trimmed at a line boundary, and only when its tags and language are valid.
+  if (last && !last.instrumental) {
+    const trimmed = trimTo(last.lyrics, n);
+    if (trimmed && trimmed !== last.lyrics && !lyricsFailure(trimmed, input, n)) return finish({ ...last, lyrics: trimmed });
+  }
+  return { ok: false, code: "bad_output", line: SONG_BAD_OUTPUT_LINE };
+}
+
+/** Kept for callers that want only the words; null for any failure. New code calls `writeSong` and shows its line. */
+export async function writeSongLyrics(input: { description: string; seconds: number; language?: string; title?: string }): Promise<string | null> {
+  const written = await writeSong({ idea: input.description, seconds: input.seconds, language: input.language, title: input.title });
+  return written.ok ? written.song.lyrics : null;
 }
