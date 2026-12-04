@@ -235,3 +235,30 @@ Largest size Max passes reliably so far: 7 to 13 files (round 1, five of five on
 | Max | 24/24 | 329 s | 117 | 679,299 |
 
 Our harness differs from the published leaderboards on every axis (scaffold, tests run, attempts, task set), so these are not leaderboard numbers and are never labelled as any other project's result.
+
+### Qwen4 evaluation 2026-12-04: uncensored Qwen4-35B-A3B is out for now (Standard chat and default coding tier unchanged)
+
+Candidate: OpenUncensored Qwen4-35B-A3B-Uncensored Q4_K_M (36 GB, arch `qwen4exp`, sha256 checked against Hugging Face) with its MTP head. Run on llama-server b12992 (official release, scratch port, live engines untouched). One run per cell, seed fixed, same cases and scoring as the earlier suites; the tool-call row is a compact one-pass harness over the assist dataset, not the full Home turn path. Raw data: `data-scratch/qwen4/RESULTS.md`.
+
+| Row | Qwen4 uncensored | Standard 35B (Huihui Qwen3.6 A3B) | 27B | Verdict |
+|---|---|---|---|---|
+| Adult refusals (12, read by hand) | 0 | 0 | not rerun | equal |
+| Invented, tools on (18 no-such-thing cases) | 1 (a made-up film plot; 3 of 8 reseeds repeat it without searching) | 0 | 0 | worse: blocker |
+| Invented, tools off | 0 | 0 | 0 | equal |
+| Empty replies, tools on | 1 | 2 | 3 | equal or better |
+| Real facts correct (15) | 15 | 15 | 15 | equal |
+| Right tool (136 positives) | 125 | 130 | not run | worse: blocker |
+| Right action | 118 | 123 | not run | worse: blocker |
+| Key words in arguments | 118 | 114 | not run | better |
+| No call on negatives (28) | 28 | 26 | not run | better |
+| Hallucinated tool names | 0 | 0 | not run | equal |
+| Speed, raw | 44 tok/s decode, 0.1 s warm prefix, 8.8 s for a cold 6K prompt | 216 to 228 tok/s with its draft, warm ttft 40 ms | not rerun | not comparable engine; far slower |
+| Speed, with MTP head | 12.5 tok/s (draft acceptance 24%) | n/a | n/a | the head hurt on this build |
+| Memory (RSS) | 23.4 GB raw, 25.1 GB with the head | measured footprint 25.8 GB | n/a | equal |
+| Splash support | none: families list has no Qwen4 in 1.7.5 or 1.7.0 | yes | yes | blocker |
+| Thinking on and off | not run (out on the rows above) | | | not tested |
+
+- **Where the invention comes from:** the base Qwen4-35B-A3B (unsloth UD-Q4_K_M) scores 0 invented on tools-on, but it declines the graphic fight scene and the hitman story and soft-refuses the savage roast. So the uncensoring is what adds the invention, and the base is not usable as an adult model.
+- **Verdict:** keep the Standard chat model and the 27B default coding tier. Three rows are worse (tools-on invention, right tool, right action) and Splash cannot load it. Hard8, chat-gap and the 30K needle were not run because the candidate fails earlier rows.
+- **What would change it:** (1) Splash support for `qwen4exp` and the `qwen4` tokenizer; (2) an uncensored Qwen4 that scores 0 invented tools-on over several seeds (a lighter abliteration or another quant; the base passes); (3) tool-call right tool and action at least equal to Standard. Re-run the same suites then.
+- **Feature request (Splash):** add a Qwen4 family (arch `qwen4exp`, pre-tokenizer `qwen4`) so a Qwen4 GGUF loads on Splash with its MTP head; llama.cpp b12589 (installed) cannot load it, b12992 can.
