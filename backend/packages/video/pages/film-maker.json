@@ -11,6 +11,16 @@
       "prompt_state": "prompt",
       "max_length": 1200,
       "submit_label": "Plan the film",
+      "writer": {
+        "target": "/api/composer/brief",
+        "surface": "film",
+        "seconds_state": "film_seconds",
+        "cast_states": ["cast"]
+      },
+      "brief": {
+        "route": "/api/composer/brief",
+        "apply": ["prompt", "look", "camera", "format", "arc_span", "arc_turn", "arc_end"]
+      },
       "mode_selector": {
         "state": "mode",
         "label": "Mode",
