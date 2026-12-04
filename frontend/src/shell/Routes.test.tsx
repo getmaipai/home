@@ -11,8 +11,19 @@ import { renderWithQueryClient } from "../../tests/renderWithQueryClient";
 import { mockHome } from "@/shell/pages/settings/settingsTestKit";
 import type { Roster } from "@/lib/api";
 
+const realPhoneNav = await import("@maipai/ui/src/PhoneNav");
+let phoneNavProps: Record<string, unknown> | null = null;
+mock.module("@maipai/ui/src/PhoneNav", () => ({
+  ...realPhoneNav,
+  PhoneNav: (props: Record<string, unknown>) => {
+    phoneNavProps = props;
+    return <div data-slot="phone-nav" />;
+  },
+}));
+
 afterEach(() => {
   cleanup();
+  phoneNavProps = null;
   document.documentElement.classList.remove("dark", "light");
   localStorage.removeItem("vite-ui-theme");
 });
@@ -106,6 +117,29 @@ describe("Routes appearance", () => {
         </MemoryRouter>,
       );
       await waitFor(() => expect(view.container.querySelector('[data-slot="phone-nav"]') !== null).toBe(expected));
+    } finally {
+      globalThis.fetch = originalFetch;
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: originalWidth });
+    }
+  });
+
+  test("renders the phone navigation without a glass surface", async () => {
+    const originalWidth = window.innerWidth;
+    const originalFetch = globalThis.fetch;
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    globalThis.fetch = mock((input: RequestInfo | URL) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.includes("/api/setup-checklist") || url.includes("/api/settings")) return Promise.resolve(Response.json([]));
+      return Promise.resolve(new Response("{}", { status: 200 }));
+    }) as unknown as typeof fetch;
+    try {
+      const view = renderWithQueryClient(
+        <MemoryRouter initialEntries={["/"]}>
+          <ToastProvider><Routes person={makePerson()} onSignedIn={() => {}} /></ToastProvider>
+        </MemoryRouter>,
+      );
+      await waitFor(() => expect(view.container.querySelector('[data-slot="phone-nav"]')).toBeTruthy());
+      expect(phoneNavProps?.surface).not.toBe("glass");
     } finally {
       globalThis.fetch = originalFetch;
       Object.defineProperty(window, "innerWidth", { configurable: true, value: originalWidth });

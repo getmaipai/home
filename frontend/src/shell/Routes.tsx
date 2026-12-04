@@ -561,7 +561,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
     <DrawerSectionsContext.Provider value={setDrawerSections}>
     <TabIdentityProvider temporary={incognito} locked={locked} ageBand={person.age_band}>
     <ChatHeaderDataProvider>
-      {onPhone && !phoneChat && !onStudio ? <PhoneNav variant="floating" surface="glass" inset="pro" activePill="wide" labels="primary" entries={[
+      {onPhone && !phoneChat && !onStudio ? <PhoneNav variant="floating" inset="pro" activePill="wide" labels="primary" entries={[
         { to: "/", icon: "home", label: i18n._({ id: "Home", message: "Home" }) },
         { to: "/media", icon: "cast", label: i18n._({ id: "Media", message: "Media" }) },
         { to: ALL_APPS_PATH, icon: "palette", label: i18n._({ id: "Create", message: "Create" }) },
