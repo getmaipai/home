@@ -1,9 +1,7 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
-import { Component, type ReactNode } from "react";
 import { cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { LibraryStorage } from "@/shell/library/LibraryStorage";
-import { LibraryStorageRegion } from "@/shell/library/LibraryStorageRegion";
 import { FilesPage } from "@/shell/pages/FilesPage";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 import { stubMatchMedia } from "../../../tests/stubMatchMedia";
@@ -28,20 +26,13 @@ function serveUsage(answers: unknown[]) {
   return { calls, restore: () => { globalThis.fetch = original; } };
 }
 
-class CaptureError extends Component<{ onError: (error: Error) => void; children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch(error: Error) { this.props.onError(error); }
-  render() { return this.state.failed ? null : this.props.children; }
-}
-
-describe("LibraryStorageRegion", () => {
-  test("a bare storage widget throws when the answer has the wrong shape", async () => {
-    const server = serveUsage([{}]);
-    const errors: Error[] = [];
+describe("LibraryStorage", () => {
+  test("a missing people list shows the storage region error without throwing", async () => {
+    const server = serveUsage([{ people: undefined }]);
     try {
-      renderWithQueryClient(<CaptureError onError={(error) => errors.push(error)}><LibraryStorage me={person()} /></CaptureError>);
-      await waitFor(() => expect(errors.some((error) => error.message.includes("people.find"))).toBe(true));
+      renderWithQueryClient(<><p>sibling</p><LibraryStorage me={person()} /></>);
+      await waitFor(() => expect(document.body.textContent).toContain("Storage did not load. Check your connection, then try again."));
+      expect(document.body.textContent).toContain("sibling");
     } finally { server.restore(); }
   });
 
@@ -50,8 +41,8 @@ describe("LibraryStorageRegion", () => {
     const originalError = console.error;
     console.error = () => {};
     try {
-      renderWithQueryClient(<><p>sibling</p><LibraryStorageRegion me={person()} /></>);
-      await waitFor(() => expect(document.body.textContent).toContain("Could not load this."));
+      renderWithQueryClient(<><p>sibling</p><LibraryStorage me={person()} /></>);
+      await waitFor(() => expect(document.body.textContent).toContain("Storage did not load."));
       expect(document.body.textContent).toContain("sibling");
       expect(document.querySelector('[data-testid="library-storage"]')).toBeNull();
     } finally { console.error = originalError; server.restore(); }
@@ -62,8 +53,8 @@ describe("LibraryStorageRegion", () => {
     const originalError = console.error;
     console.error = () => {};
     try {
-      renderWithQueryClient(<LibraryStorageRegion me={person()} />);
-      await waitFor(() => expect(document.body.textContent).toContain("Could not load this."));
+      renderWithQueryClient(<LibraryStorage me={person()} />);
+      await waitFor(() => expect(document.body.textContent).toContain("Storage did not load."));
       fireEvent.click(within(document.body).getByRole("button", { name: "Try again" }));
       await waitFor(() => expect(document.querySelector('[data-testid="library-storage"]')).not.toBeNull());
       expect(server.calls.length).toBeGreaterThanOrEqual(2);
@@ -78,7 +69,7 @@ describe("LibraryStorageRegion", () => {
     try {
       renderWithQueryClient(<MemoryRouter><FilesPage person={person()} /></MemoryRouter>);
       await waitFor(() => expect(document.querySelector('[data-testid="library-page"]')).not.toBeNull());
-      await waitFor(() => expect(document.body.textContent).toContain("Could not load this."));
+      await waitFor(() => expect(document.body.textContent).toContain("Storage did not load."));
     } finally { console.error = originalError; server.restore(); }
   });
 });
