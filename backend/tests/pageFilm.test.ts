@@ -59,7 +59,13 @@ describe("the served Film maker page", () => {
     expect(PageNodeSchema.safeParse(doc).success).toBe(true);
     const bar = doc.body.find((node) => node.type === "prompt_bar")!;
     expect(bar.placement).toBe("console");
-    for (const state of ["format", "film_seconds", "arc_span", "camera"]) expect(bar.chips.find((chip: any) => chip.state === state).icon_only).toBe(false);
+    const expectedStates = ["format", "arc_span", "arc_turn", "arc_end", "template", "film_seconds", "shot", "shot_seconds", "camera"];
+    expect(bar.chips.map((chip: any) => chip.state)).toEqual(expectedStates);
+    expect(bar.chips.filter((chip: any) => !chip.fold).length).toBeLessThanOrEqual(4);
+    expect(bar.chips.filter((chip: any) => chip.fold).length).toBeGreaterThan(0);
+    for (const chip of bar.chips.filter((chip: any) => chip.fold)) expect(chip.group_summary).toBeTruthy();
+    for (const state of ["format", "film_seconds", "template"]) expect(bar.chips.find((chip: any) => chip.state === state).fold).not.toBe(true);
+    for (const state of ["arc_span", "arc_turn", "arc_end", "shot", "shot_seconds", "camera"]) expect(bar.chips.find((chip: any) => chip.state === state).fold).toBe(true);
     expect(bar.chips.find((chip: any) => chip.state === "arc_span")).toMatchObject({ group: "Story", group_summary: "Story: Time passes" });
     // The format chip lists the reel catalog and the shot chip says there are no shots yet.
     expect(bar.chips.find((chip: any) => chip.state === "format").options.length).toBeGreaterThan(2);
