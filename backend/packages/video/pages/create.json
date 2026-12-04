@@ -723,7 +723,7 @@
               "state": "seconds",
               "label": "Length",
               "default": 5,
-              "group": "Settings",
+              "group": "Frame",
               "presentation": "popover",
               "options": [
                 { "value": 5, "label": "5 seconds" },
@@ -744,7 +744,7 @@
                   "label": "Portrait"
                 }
               ],
-              "group": "Settings",
+              "group": "Frame",
               "presentation": "popover"
             }
           ],

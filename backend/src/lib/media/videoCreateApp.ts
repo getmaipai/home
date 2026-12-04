@@ -249,14 +249,14 @@ registerAppPageFill("video", "create", (person, page) => {
     chip.icon = "rectangle-horizontal";
     chip.icon_only = false;
     chip.group = "Frame";
-    chip.group_summary = "Landscape, 5 s";
+    chip.label = "Shape";
     const icons: Record<string, string> = { landscape: "rectangle-horizontal", portrait: "rectangle-vertical" };
     if (Array.isArray(chip.options)) for (const option of chip.options as Array<Record<string, unknown>>) if (icons[String(option.value)]) option.icon = icons[String(option.value)];
   }
   const allChips = [
     { ...templateChip, fold: true },
     ...chips,
-    { state: "seconds", label: "Frame", group: "Frame", group_summary: "Landscape, 5 s", icon: "clock", icon_only: false, presentation: "popover", default: QUICK_MAX_SECONDS, options: createLengthOptions() },
+    { state: "seconds", label: "Length", group: "Frame", icon: "clock", icon_only: false, presentation: "popover", default: QUICK_MAX_SECONDS, options: createLengthOptions() },
     // TAKES-01: how many takes of the prompt one press makes (different seeds, one queue). The most a level allows is checked when Generate runs.
     { state: "takes", label: "Takes", group: "Settings", icon: "layers", icon_only: true, fold: true, presentation: "popover", default: 1, quiet_value: 1, options: [1, 2, 3, 4].map((value) => ({ value, label: value === 1 ? "1 take" : `${value} takes` })) },
     { state: "look", label: "Look", icon: "palette", icon_only: false, variant: "cards", presentation: "popover", group: "Style", default: VIDEO_LOOKS[0]!.id, quiet_value: VIDEO_LOOKS[0]!.id, options: VIDEO_LOOKS.map(({ id, label, loop }) => ({ value: id, label: id === VIDEO_LOOKS[0]!.id ? "Auto" : label, ...media(loop) })) },
@@ -269,8 +269,17 @@ registerAppPageFill("video", "create", (person, page) => {
   ];
   // A short list of plain choices opens as tiles inside the popover, so the choices are visible at once (a dropdown inside a popover looks empty).
   bar.chips = capChips(allChips as Array<Record<string, unknown>>).map((chip) => {
+    if (chip.state === "seconds") { chip.group = "Frame"; chip.icon_only = false; }
     const folded = !["orientation", "seconds", "look", "camera", "voices"].includes(String(chip.state));
     return { ...chip, ...(folded ? { fold: true } : {}), ...(chip.presentation === "popover" && chip.variant === undefined && chip.kind !== "slider" && Array.isArray(chip.options) && chip.options.length <= 12 ? { variant: "tiles" } : {}) };
+  });
+  const seenStates = new Set<string>();
+  bar.chips = (bar.chips as Array<Record<string, unknown>>).filter((chip) => {
+    const state = String(chip.state ?? "");
+    if (state !== "orientation" && state !== "seconds") return true;
+    if (seenStates.has(state)) return false;
+    seenStates.add(state);
+    return true;
   });
   (bar as Record<string, unknown>).changed_count_chip = "fold";
   // VIDEO-SHOT-CARDS: each shot card chip that survived the cap rides in the submit arguments as `{card_<group>}` so the maker receives the chosen id.

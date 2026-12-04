@@ -234,7 +234,7 @@ describe("the Create page and the make action", () => {
     expect(bar.submit.call.target).toBe("/api/plugins/video/actions/make");
     const chip = (state: string) => bar.chips.find((c: { state: string }) => c.state === state);
     expect(chip("orientation").options.map((o: { value: string }) => o.value)).toEqual(["landscape", "portrait"]);
-    expect(chip("seconds").options.map((o: { value: number }) => o.value)).toEqual([QUICK_MAX_SECONDS]);
+    expect(chip("seconds").options.map((o: { value: number }) => o.value)).toEqual([QUICK_MAX_SECONDS, 10]);
     expect(chip("camera").options.map((o: { value: string }) => o.value)).toEqual(["none", ...VIDEO_RECIPES.map((r) => r.id)]);
     // Levels (VIDEO-TIERS-02): all three always show, Standard first and enabled; Boost and Max stay listed with a reason when this person cannot pick them.
     const adultRow = db.select().from(peopleTable).where(eq(peopleTable.displayName, "Marlow")).get()! as PersonRow;
@@ -251,7 +251,7 @@ describe("the Create page and the make action", () => {
     // The page document itself is not changed by serving it: a second request gets one set of chips, not two.
     const again = await (await adult.client.get("/api/plugins/video/pages/create")).json() as { body: Array<Record<string, any>> };
     // six page chips (with Takes) plus the seven shot-card chips (CREATOR-20b): a second request gets the same set, not a doubled one
-    expect(promptBarOf(again.body)!.chips).toHaveLength(16); // 14 plus the two Details chips (Atmosphere, Pace and feeling; they replaced the Resolution and Enhance placeholders)
+    expect(promptBarOf(again.body)!.chips).toHaveLength(15); // one package Length chip plus the remaining controls and shot cards
     // VIDEO-UI-06: the compact Create page keeps the prompt first with no oversized studio heading.
     expect((page as Record<string, any>).surface).toBeUndefined(); // PRO-LOOK-STUDIOS-01: the studio surface is retired
     expect(page.body.at(-1)).toMatchObject({ type: "prompt_bar", placement: "console" });
@@ -267,8 +267,14 @@ describe("the Create page and the make action", () => {
     expect(chip("look")).toMatchObject({ presentation: "popover", group: "Style" });
     expect(chip("camera")).toMatchObject({ presentation: "popover", group: "Style" });
     expect(chip("voices").icon_only).toBe(false);
-    expect(chip("orientation")).toMatchObject({ icon_only: false, group: "Frame", group_summary: "Landscape, 5 s" });
-    expect(chip("seconds")).toMatchObject({ icon_only: false, group: "Frame" });
+    const frameChips = bar.chips.filter((entry: { group?: string }) => entry.group === "Frame");
+    expect(frameChips).toHaveLength(2);
+    expect(frameChips.map((entry: { state: string; label: string }) => [entry.state, entry.label])).toEqual([["seconds", "Length"], ["orientation", "Shape"]]);
+    expect(bar.chips.filter((entry: { state: string }) => entry.state === "orientation")).toHaveLength(1);
+    expect(bar.chips.filter((entry: { state: string }) => entry.state === "seconds")).toHaveLength(1);
+    expect(bar.chips.some((entry: { label: string }) => entry.label === "Frame")).toBe(false);
+    expect(chip("orientation")).toMatchObject({ icon_only: false, group: "Frame" });
+    expect(chip("seconds")).toMatchObject({ label: "Length", icon_only: false, group: "Frame" });
     expect(chip("look").icon_only).toBe(false); expect(chip("camera").icon_only).toBe(false);
     expect(chip("template").fold).toBe(true); expect(chip("takes").fold).toBe(true); expect(bar.changed_count_chip).toBe("fold");
     // TAKES-02: the time and the engine's state sit under Generate, per level.
