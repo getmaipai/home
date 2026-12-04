@@ -923,6 +923,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/media/brief/fill.ts` | FILL_SYSTEM_PROMPT, FILL_RESPONSE_FORMAT, __setFillRunnerForTests, __clearFillCacheForTests, buildFillMessages, deterministicReadable |
 | `backend/src/lib/media/brief/index.ts` | briefFor, argsWithBrief |
 | `backend/src/lib/media/brief/parse.ts` | EDIT_TARGETS, extractQuotes, detectLanguage, parseWords |
+| `backend/src/lib/media/brief/prefs.ts` | RICHNESS, BriefPrefs, defaultPrefs, readPrefs, recordOverride, acceptDefault |
 | `backend/src/lib/media/brief/schema.ts` | BRIEF_VERSION, BRIEF_SURFACES, FIELD_SOURCES, BriefLane, Pace, Field |
 | `backend/src/lib/media/brief/thinness.ts` | ASPECTS, scoreThinness |
 | `backend/src/lib/media/brief/verify.ts` | verifyBrief, retryNote, isIdempotent |
