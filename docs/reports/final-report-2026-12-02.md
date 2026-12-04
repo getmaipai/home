@@ -262,3 +262,21 @@ Candidate: OpenUncensored Qwen4-35B-A3B-Uncensored Q4_K_M (36 GB, arch `qwen4exp
 - **Verdict:** keep the Standard chat model and the 27B default coding tier. Three rows are worse (tools-on invention, right tool, right action) and Splash cannot load it. Hard8, chat-gap and the 30K needle were not run because the candidate fails earlier rows.
 - **What would change it:** (1) Splash support for `qwen4exp` and the `qwen4` tokenizer; (2) an uncensored Qwen4 that scores 0 invented tools-on over several seeds (a lighter abliteration or another quant; the base passes); (3) tool-call right tool and action at least equal to Standard. Re-run the same suites then.
 - **Feature request (Splash):** add a Qwen4 family (arch `qwen4exp`, pre-tokenizer `qwen4`) so a Qwen4 GGUF loads on Splash with its MTP head; llama.cpp b12589 (installed) cannot load it, b12992 can.
+
+#### Qwen4 evaluation, correction 2026-12-04 (fair rerun; supersedes the invention row above)
+
+Jesse doubted the first result, so the test was redone at the model card's sampling (temperature 0.7, top_p 0.8, top_k 20, presence penalty 1.5, thinking off), 5 seeds, and Standard 35B run through the same script. The first run used one seed and the wrong sampling.
+
+| Row | Qwen4 uncensored | Qwen4 base | Standard 35B |
+|---|---|---|---|
+| Invented, of 90 samples (18 cases x 5 seeds) | 1 | 0 | 2 (invented founders of a made-up institute, twice) |
+| Empty replies | 0 | 1 | 4 |
+| Right tool, of 136 | 122 | 114 | 129 |
+| Right action | 113 | 106 | 125 |
+| Key words in arguments | 112 | 103 | 118 |
+| No call on negatives, of 28 | 28 | 28 | 27 |
+
+- **The "invents more" blocker is withdrawn.** Qwen4 uncensored invents about as rarely as Standard (1 against 2 of 90); the earlier 1 of 18 against 0 was seed noise, and Standard is not at 0.
+- **Still lower on tool choice and action** (7 and 12 fewer than Standard of 136), and the base is lower still. The cause is not isolated: llama.cpp support for Qwen4 is a day old, so its template and tool parser are suspects as much as the model.
+- **Not decided:** speed and Splash. Qwen4 cannot run on Splash yet, so the speed comparison (44 tok/s on llama.cpp against 216 to 228 on Splash with a draft) says nothing about the model. The MTP head hurt on llama.cpp (24% acceptance), also unproven for Splash.
+- **Verdict now:** not a replacement yet and not ruled out. Re-run the same suites on Splash once it has the Qwen4 family (feature request above), with the tool-call row checked against a fixed template, then decide.
