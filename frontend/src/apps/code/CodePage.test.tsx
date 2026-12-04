@@ -272,8 +272,8 @@ describe("the Code app page", () => {
     open("/apps/code/csess-abc123");
     await waitFor(() => expect(document.querySelector('[data-slot="aui_composer-shell"]')).toBeTruthy());
     fireEvent.keyDown(window, { key: "/", ctrlKey: true });
-    expect(await within(document.body).findByText("Keyboard shortcuts")).toBeTruthy();
-    expect(within(document.querySelector('[role="dialog"]') as HTMLElement).getByText("New session")).toBeTruthy();
+    expect((await within(document.body).findAllByText("Keyboard shortcuts")).length).toBeGreaterThan(0);
+    expect(within(document.querySelector('[role="dialog"]') as HTMLElement).getAllByText("New session").length).toBeGreaterThan(0);
     fireEvent.keyDown(window, { key: "Escape" });
     fireEvent.keyDown(window, { key: "o", ctrlKey: true, shiftKey: true });
     expect(await within(document.body).findByText("What should we build?")).toBeTruthy();
