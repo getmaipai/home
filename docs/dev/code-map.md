@@ -730,7 +730,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/films/soundBeds.ts` | MAX_BEDS, bedPlan |
 | `backend/src/lib/films/speaker.ts` | speakerOfPlan |
 | `backend/src/lib/films/store.ts` | FILM_RESTART_LINE, createFilmRun, getFilmRun, updateFilmRun, listFilmRunsInStates, failInterruptedFilmRuns |
-| `backend/src/lib/films/storyboardRows.ts` | storyboardRows, roughCutRows, renderPlanRows, filmControlRows |
+| `backend/src/lib/films/storyboardRows.ts` | storyboardRows, roughCutRows, renderPlanRows, STORYBOARD_ROW_STATE_KEYS, filmControlRows |
 | `backend/src/lib/films/templates.ts` | FILM_TEMPLATES, templateById, templatePlannerData |
 | `backend/src/lib/films/tool.ts` | MAKE_FILM_TOOL_ID, makeFilmArgs, __setStartFilmForTests, castHintsFor, runMakeFilmTurn, runMakeFilm |
 | `backend/src/lib/films/verifyFinished.ts` | filmShotList, faultsOf, verdictEntries, verdictLines, verifyFinishedFilm, verifyRoughCutFile |
