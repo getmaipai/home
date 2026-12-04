@@ -138,6 +138,14 @@
               "variant": "tiles"
             }
           ],
+          "writer": {
+            "target": "/api/composer/brief",
+            "surface": "image"
+          },
+          "brief": {
+            "route": "/api/composer/brief",
+            "apply": ["prompt", "look", "shape"]
+          },
           "tier": {
             "state": "tier",
             "label": "Quality",

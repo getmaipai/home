@@ -720,6 +720,17 @@
           },
           "chips": [
             {
+              "state": "seconds",
+              "label": "Length",
+              "default": 5,
+              "group": "Settings",
+              "presentation": "popover",
+              "options": [
+                { "value": 5, "label": "5 seconds" },
+                { "value": 10, "label": "10 seconds" }
+              ]
+            },
+            {
               "state": "orientation",
               "label": "Shape",
               "default": "landscape",
@@ -737,6 +748,22 @@
               "presentation": "popover"
             }
           ],
+          "submit_detail": {
+            "state": "seconds",
+            "labels": {
+              "5": "Prompt detail matched to a 5 second clip",
+              "10": "Prompt detail matched to a 10 second clip"
+            }
+          },
+          "writer": {
+            "target": "/api/composer/brief",
+            "surface": "video",
+            "seconds_state": "seconds"
+          },
+          "brief": {
+            "route": "/api/composer/brief",
+            "apply": ["prompt", "look", "camera", "orientation"]
+          },
           "submit": {
             "call": {
               "target": "/api/plugins/video/actions/make",
