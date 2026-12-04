@@ -868,7 +868,7 @@ msgid "{n} min"
 msgstr "{n} min"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsHomePage.tsx:53
+#: src/shell/pages/settings/SettingsHomePage.tsx:54
 msgid "{name} · checked just now"
 msgstr "{name} · checked just now"
 
@@ -1130,7 +1130,7 @@ msgid "{name}, {role}"
 msgstr "{name}, {role}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsHomePage.tsx:53
+#: src/shell/pages/settings/SettingsHomePage.tsx:54
 msgid "{name}, {role} · checked just now"
 msgstr "{name}, {role} · checked just now"
 
@@ -5429,7 +5429,7 @@ msgid "Checked {when}"
 msgstr "Checked {when}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsHomePage.tsx:58
+#: src/shell/pages/settings/SettingsHomePage.tsx:59
 msgid "Checked just now."
 msgstr "Checked just now."
 
@@ -10131,7 +10131,7 @@ msgid "Everything else"
 msgstr "Everything else"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsHomePage.tsx:58
+#: src/shell/pages/settings/SettingsHomePage.tsx:59
 msgid "Everything is fine."
 msgstr "Everything is fine."
 
@@ -10566,7 +10566,7 @@ msgid "Find"
 msgstr "Find"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsHomePage.tsx:45
+#: src/shell/pages/settings/SettingsHomePage.tsx:46
 msgid "Find a setting"
 msgstr "Find a setting"
 
@@ -17980,7 +17980,7 @@ msgid "Needs attention"
 msgstr "Needs attention"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsHomePage.tsx:55
+#: src/shell/pages/settings/SettingsHomePage.tsx:56
 msgid "Needs attention · {count}"
 msgstr "Needs attention · {count}"
 
@@ -20582,7 +20582,7 @@ msgstr "Overrides the household's default per-person cap for this one person. 0 
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PersonProfilePage.tsx:118
-#: src/shell/pages/settings/SettingsHomePage.tsx:43
+#: src/shell/pages/settings/SettingsHomePage.tsx:44
 msgid "Overview"
 msgstr "Overview"
 
@@ -25172,7 +25172,7 @@ msgstr "Setting up your AI"
 #: src/shell/pageHeaderTitle.tsx:98
 #: src/shell/pages/FilesPage.tsx:304
 #: src/shell/pages/PersonProfilePage.tsx:236
-#: src/shell/pages/settings/SettingsHomePage.tsx:45
+#: src/shell/pages/settings/SettingsHomePage.tsx:46
 #: src/shell/Routes.tsx:618
 msgid "Settings"
 msgstr "Settings"
@@ -25365,6 +25365,11 @@ msgid "Show {length} advanced settings"
 msgstr "Show {length} advanced settings"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/settings/SettingsHomePage.tsx:73
+msgid "Show {n} more"
+msgstr "Show {n} more"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/dashboard/ArrangeHome.tsx:117
 msgid "Show {title} on Home"
 msgstr "Show {title} on Home"
@@ -25425,6 +25430,11 @@ msgstr "Show engine timing and token details below your chat replies."
 #: src/lib/settingCopy.generated.ts:922
 msgid "setting.music.artist_wikimedia.label"
 msgstr "Show facts and photos from Wikimedia"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/SettingsHomePage.tsx:72
+msgid "Show fewer"
+msgstr "Show fewer"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatToolUis.tsx:110
@@ -25742,7 +25752,7 @@ msgid "Since"
 msgstr "Since"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsHomePage.tsx:64
+#: src/shell/pages/settings/SettingsHomePage.tsx:65
 msgid "Since {date}"
 msgstr "Since {date}"
 
@@ -28861,11 +28871,6 @@ msgstr "The helper is installed. No everyday apps are open right now, so there i
 #: src/apps/settings/HelperStatusRow.tsx:9
 msgid "The helper works only when Home runs on a Mac, so Close apps stays Off on this computer."
 msgstr "The helper works only when Home runs on a Mac, so Close apps stays Off on this computer."
-
-#. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsHomePage.tsx:37
-msgid "The home"
-msgstr "The home"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2155
@@ -34088,7 +34093,6 @@ msgstr "Your video is ready."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:161
-#: src/shell/pages/settings/SettingsHomePage.tsx:36
 msgid "Yours"
 msgstr "Yours"
 

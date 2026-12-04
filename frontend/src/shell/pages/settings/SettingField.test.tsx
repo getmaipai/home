@@ -38,6 +38,12 @@ test("renders does, state, and reason as kit descriptions without a wrapper", ()
   expect(descriptions).toHaveLength(3);
 });
 
+test("boolean setting rows use the large kit switch", () => {
+  const def = SettingsKey.parse({ key: "test.large_switch", scope: "person", selector: "boolean", default: false, label: "Large switch", level: "basic", lives_in: "person.test", honoured_by: ["home"] });
+  const view = render(<SettingField setting={{ def, resolved: { key: def.key, value: false, source: "default", label: def.label, level: "basic", secret: false } } as MergedSetting} onChange={async () => true} onReset={() => {}} />);
+  expect(view.getByRole("switch", { name: "Large switch" }).getAttribute("data-size")).toBe("lg");
+});
+
 test("a select shows the plain-word option labels from the key's copy", () => {
   const setting = {
     def: SettingsKey.parse({

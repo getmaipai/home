@@ -4,8 +4,9 @@
  * responsive row variant.
  */
 :root {
-  --settings-content-max: 1080px;
+  --settings-content-max: 720px;
   --settings-row-text-max: 560px;
+  --settings-group-label-size: 12px;
 }
 
 /* Settings switches use the active look's primary token by default. */

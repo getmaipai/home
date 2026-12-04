@@ -979,7 +979,7 @@ msgid "{n} min"
 msgstr "{n} min"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsHomePage.tsx:53
+#: src/shell/pages/settings/SettingsHomePage.tsx:54
 msgid "{name} · checked just now"
 msgstr ""
 
@@ -1278,7 +1278,7 @@ msgid "{name}, {role}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsHomePage.tsx:53
+#: src/shell/pages/settings/SettingsHomePage.tsx:54
 msgid "{name}, {role} · checked just now"
 msgstr ""
 
@@ -6101,7 +6101,7 @@ msgid "Checked {when}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsHomePage.tsx:58
+#: src/shell/pages/settings/SettingsHomePage.tsx:59
 msgid "Checked just now."
 msgstr ""
 
@@ -11398,7 +11398,7 @@ msgid "Everything else"
 msgstr "Todo lo demás"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsHomePage.tsx:58
+#: src/shell/pages/settings/SettingsHomePage.tsx:59
 msgid "Everything is fine."
 msgstr ""
 
@@ -11883,7 +11883,7 @@ msgid "Find"
 msgstr "Buscar"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsHomePage.tsx:45
+#: src/shell/pages/settings/SettingsHomePage.tsx:46
 msgid "Find a setting"
 msgstr ""
 
@@ -20207,7 +20207,7 @@ msgid "Needs attention"
 msgstr "Requiere atención"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsHomePage.tsx:55
+#: src/shell/pages/settings/SettingsHomePage.tsx:56
 msgid "Needs attention · {count}"
 msgstr ""
 
@@ -23114,7 +23114,7 @@ msgstr "Anula el límite por persona predeterminado del hogar para esta persona 
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PersonProfilePage.tsx:118
-#: src/shell/pages/settings/SettingsHomePage.tsx:43
+#: src/shell/pages/settings/SettingsHomePage.tsx:44
 #, needs-review
 msgid "Overview"
 msgstr "Resumen"
@@ -28240,7 +28240,7 @@ msgstr "Configurando tu IA"
 #: src/shell/pageHeaderTitle.tsx:98
 #: src/shell/pages/FilesPage.tsx:304
 #: src/shell/pages/PersonProfilePage.tsx:236
-#: src/shell/pages/settings/SettingsHomePage.tsx:45
+#: src/shell/pages/settings/SettingsHomePage.tsx:46
 #: src/shell/Routes.tsx:618
 #, needs-review
 msgid "Settings"
@@ -28459,6 +28459,11 @@ msgid "Show {length} advanced settings"
 msgstr "Mostrar {length} ajustes avanzados"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/settings/SettingsHomePage.tsx:73
+msgid "Show {n} more"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/dashboard/ArrangeHome.tsx:117
 msgid "Show {title} on Home"
 msgstr ""
@@ -28528,6 +28533,11 @@ msgstr "Muestra tiempos del motor y detalles de tokens bajo tus respuestas de ch
 #, needs-review
 msgid "setting.music.artist_wikimedia.label"
 msgstr "Mostrar datos y fotos de Wikimedia"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/settings/SettingsHomePage.tsx:72
+msgid "Show fewer"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatToolUis.tsx:110
@@ -28887,7 +28897,7 @@ msgid "Since"
 msgstr "Desde"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsHomePage.tsx:64
+#: src/shell/pages/settings/SettingsHomePage.tsx:65
 msgid "Since {date}"
 msgstr ""
 
@@ -32339,11 +32349,6 @@ msgstr "El asistente está instalado. No hay apps cotidianas abiertas ahora mism
 #, needs-review
 msgid "The helper works only when Home runs on a Mac, so Close apps stays Off on this computer."
 msgstr "El helper solo funciona cuando Home corre en un Mac, así que Cerrar apps queda en Off en esta computadora."
-
-#. js-lingui-explicit-id
-#: src/shell/pages/settings/SettingsHomePage.tsx:37
-msgid "The home"
-msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2155
@@ -38186,7 +38191,6 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:161
-#: src/shell/pages/settings/SettingsHomePage.tsx:36
 #, needs-review
 msgid "Yours"
 msgstr "Tus"

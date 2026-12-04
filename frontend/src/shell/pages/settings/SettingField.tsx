@@ -6,7 +6,7 @@ import type { ResolvedSetting } from "@/lib/api";
 import { titleCaseOption } from "@maipai/ui/src/settings/SettingField";
 import { Input } from "@maipai/ui/src/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@maipai/ui/src/ui/select";
-import { Switch } from "@maipai/ui/src/dashboard/components/ui/switch";
+import { Switch } from "@maipai/ui/src/ui/switch";
 import { Button } from "@maipai/ui/src/ui/button";
 import { ItemDescription } from "@maipai/ui/src/dashboard/components/ui/item";
 import { OptionMultiSelect } from "@maipai/ui/src/settings/OptionMultiSelect";
@@ -159,7 +159,7 @@ export function SettingField({ setting, onChange, onReset, disabled, selfPersonI
       </div>
     );
   } else if (def.selector === "boolean") {
-    control = <><Switch size={def.key === "companions.allowed" || def.key === "ui.enrollment_sounds" ? "md" : "default"} checked={Boolean(resolved.value)} onCheckedChange={handleSwitchChange} disabled={disabled} aria-label={settingLabel(def)} />{permissionMessage ? <span role="status" className="text-sm text-muted-foreground">{permissionMessage}</span> : null}</>;
+    control = <><Switch size="lg" checked={Boolean(resolved.value)} onCheckedChange={handleSwitchChange} disabled={disabled} aria-label={settingLabel(def)} />{permissionMessage ? <span role="status" className="text-sm text-muted-foreground">{permissionMessage}</span> : null}</>;
   } else if (def.selector === "select" && (def.range as { multiple?: boolean } | undefined)?.multiple) {
     control = (
       <OptionMultiSelect

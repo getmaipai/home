@@ -25,19 +25,20 @@ export function SettingsHomePage({ person }: { person: Roster }) {
   const breakpoint = useBreakpoint();
   const phone = breakpoint.under(720);
   const [query, setQuery] = useState("");
+  const [showAllAttention, setShowAllAttention] = useState(false);
   const attention = useQuery({ queryKey: ["settings-attention"], queryFn: api.settingsAttention, staleTime: 30_000 });
   const viewer: SettingsViewer = { ...baseViewer(person), role: person.role === "owner" ? "admin" : person.role };
   const area = settingsArea("settings") ?? emptyArea;
   const visibleSections = area.sections.filter((section) => sectionVisible(section, viewer));
-  const groups = area.groups.map((group) => [group.label, group.sections.map((id) => visibleSections.find((section) => section.id === id)).filter((section) => section && section.label.toLocaleLowerCase().includes(query.toLocaleLowerCase()))] as [string, typeof visibleSections]).filter(([, sections]) => sections.length && (isOwnerOrAdminRole(person.role) || sections.some((section) => section.scope !== "household" && section.min_role !== "admin")));
-  const personalGroup = groups.find(([label]) => label === "Yours");
-  const homeGroup = groups.find(([label]) => label === "The home");
-  const shownGroups: Array<[string, typeof visibleSections]> = [
-    [i18n._({ id: "Yours", message: "Yours" }), personalGroup?.[1] ?? []],
-    ...(isOwnerOrAdminRole(person.role) && homeGroup?.[1].length ? [[i18n._({ id: "The home", message: "The home" }), homeGroup[1]] as [string, typeof visibleSections]] : []),
-  ];
+  const shownGroups: Array<[string, typeof visibleSections]> = area.groups.map((group) => [
+    group.label,
+    group.sections.map((id) => visibleSections.find((section) => section.id === id)).filter((section) => section && section.label.toLocaleLowerCase().includes(query.toLocaleLowerCase())),
+  ] as [string, typeof visibleSections]).filter(([, sections]) => sections.length && (isOwnerOrAdminRole(person.role) || sections.some((section) => section.scope !== "household" && section.min_role !== "admin")));
   const rows = attention.data?.areas ?? {};
   const summary = attention.data;
+  const attentionItems = summary?.items ?? [];
+  const visibleAttentionItems = showAllAttention ? attentionItems : attentionItems.slice(0, 3);
+  const hiddenAttentionCount = attentionItems.length - visibleAttentionItems.length;
   return <SettingsShell
     layout={phone ? "default" : "docked"}
     area={{ ...area, title: i18n._({ id: "Overview", message: "Overview" }) }}
@@ -56,7 +57,7 @@ export function SettingsHomePage({ person }: { person: Roster }) {
         <ItemGroup variant="card">
           {attention.isLoading ? null : (summary?.items.length ?? 0) === 0
             ? <Item size="setting"><ItemContent><ItemTitle>{i18n._({ id: "Everything is fine.", message: "Everything is fine." })}</ItemTitle><ItemDescription>{i18n._({ id: "Checked just now.", message: "Checked just now." })}</ItemDescription></ItemContent></Item>
-            : summary!.items.map((item, index) => <Fragment key={item.id}>
+            : visibleAttentionItems.map((item, index) => <Fragment key={item.id}>
               {index > 0 ? <ItemSeparator variant="inset" /> : null}
               <Item size="setting">
                 <ItemContent>
@@ -67,6 +68,9 @@ export function SettingsHomePage({ person }: { person: Roster }) {
               </Item>
             </Fragment>)}
         </ItemGroup>
+        {hiddenAttentionCount > 0 || showAllAttention ? <Button variant="link" size="row" onClick={() => setShowAllAttention((shown) => !shown)}>{showAllAttention
+          ? i18n._({ id: "Show fewer", message: "Show fewer" })
+          : i18n._({ id: "Show {n} more", message: "Show {n} more", values: { n: hiddenAttentionCount } })}</Button> : null}
       </section>
       {shownGroups.map(([title, sections]) => sections.length ? <section key={title} className="flex flex-col gap-2"><h2 className="text-section font-semibold">{title}</h2><ItemGroup variant="card" role="list" aria-label={title}>
         {sections.map((section, index) => {

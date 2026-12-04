@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { cleanup, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { renderWithQueryClient } from "../../../../tests/renderWithQueryClient";
 import { SettingsHomePage } from "@/shell/pages/settings/SettingsHomePage";
@@ -30,4 +30,30 @@ test("non-admin sees personal areas without the household group", async () => {
   await waitFor(() => expect(view.getAllByRole("link", { name: "Profile" }).length).toBeGreaterThan(0));
   expect(view.queryByRole("heading", { name: "The home" })).toBeNull();
   expect(view.queryByRole("link", { name: "Household" })).toBeNull();
+});
+
+test("attention items show three first and expand in place", async () => {
+  const items = Array.from({ length: 8 }, (_, index) => ({
+    id: `attention-${index}`,
+    kind: "missing" as const,
+    area: "search",
+    title: `Attention item ${index + 1}`,
+    line: "Needs a fix.",
+    action: { label: "Open Repairs", href: "/settings/search" },
+  }));
+  const view = open("owner", { items, areas: {} });
+  expect(await view.findByText("Attention item 1")).toBeTruthy();
+  expect(view.getByText("Attention item 3")).toBeTruthy();
+  expect(view.queryByText("Attention item 4")).toBeNull();
+  const expand = view.getByRole("button", { name: "Show 5 more" });
+  fireEvent.click(expand);
+  expect(view.getByText("Attention item 8")).toBeTruthy();
+  expect(view.getByRole("button", { name: "Show fewer" })).toBeTruthy();
+});
+
+test("audience filtering hides empty spec groups", async () => {
+  const view = open("child");
+  await waitFor(() => expect(view.getAllByRole("link", { name: "Profile" }).length).toBeGreaterThan(0));
+  expect(view.queryByRole("heading", { name: "The home" })).toBeNull();
+  expect(view.queryByRole("heading", { name: "Maintenance" })).toBeNull();
 });
