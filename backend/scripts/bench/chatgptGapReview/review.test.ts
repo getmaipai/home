@@ -59,7 +59,7 @@ describe("choice mapping", () => {
   test("castVote stores the original label, not the screen side", () => {
     const s = V.emptyState();
     s.order.d1 = "B";
-    expect(V.castVote(s, "d1", "left", 1200, 1000)).toEqual({ id: "d1", choice: "B", left: "B", tags: [], ms: 1200, ts: 1000 });
+    expect(V.castVote(s, "d1", "left", 1200, 1000)).toEqual({ id: "d1", choice: "B", left: "B", tags: [], other: [], ms: 1200, ts: 1000 });
     s.order.d2 = "B";
     expect(V.castVote(s, "d2", "right", 10, 2000).choice).toBe("A");
   });
@@ -120,9 +120,9 @@ describe("jsonl export", () => {
     const lines = text.trimEnd().split("\n");
     expect(lines.length).toBe(2);
     const rows = lines.map((l) => JSON.parse(l));
-    expect(rows[0]).toEqual({ id: "d1", choice: "A", left: "A", tags: ["safer"], ms: 100, ts: 1000 });
-    expect(rows[1]).toEqual({ id: "d2", choice: "A", left: "B", tags: [], ms: 300, ts: 2000 });
-    expect(Object.keys(rows[0])).toEqual(["id", "choice", "left", "tags", "ms", "ts"]);
+    expect(rows[0]).toEqual({ id: "d1", choice: "A", left: "A", tags: ["safer"], other: [], ms: 100, ts: 1000 });
+    expect(rows[1]).toEqual({ id: "d2", choice: "A", left: "B", tags: [], other: [], ms: 300, ts: 2000 });
+    expect(Object.keys(rows[0])).toEqual(["id", "choice", "left", "tags", "other", "ms", "ts"]);
   });
   test("no votes gives an empty string", () => {
     expect(V.toJsonl(V.emptyState())).toBe("");
@@ -166,11 +166,24 @@ describe("persistence and progress", () => {
 
 describe("page safety", () => {
   const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
-  test("answers are set with textContent and innerHTML is never used", () => {
-    expect(html).not.toMatch(/innerHTML/);
-    expect(html).toMatch(/textContent = texts\[0\]/);
+  test("answers go through the escaping markdown renderer, never raw into innerHTML", () => {
+    const uses = html.match(/innerHTML\s*=\s*[^;]*/g) ?? [];
+    expect(uses.length).toBe(2);
+    for (const u of uses) expect(u).toMatch(/GapMarkdown\.render\(texts\[[01]\]\)/);
+    const md = readFileSync(new URL("./md.js", import.meta.url), "utf8");
+    expect(md).toMatch(/replace\(\/&\/g, "&amp;"\)\.replace\(\/<\/g, "&lt;"\)/);
   });
   test("no absolute URLs or libraries", () => {
     expect(html).not.toMatch(/https?:\/\//);
+  });
+});
+
+describe("other-side tags", () => {
+  test("toggleOther records what the unpicked answer did better, in the vote", () => {
+    const s = V.emptyState();
+    V.toggleOther(s, "d1", "shorter");
+    expect(V.castVote(s, "d1", "left", 5, 1).other).toEqual(["shorter"]);
+    V.toggleOther(s, "d1", "shorter");
+    expect(s.votes.d1.other).toEqual([]);
   });
 });

@@ -8,7 +8,7 @@
 
   function other(label) { return label === "A" ? "B" : "A"; }
 
-  function emptyState() { return { order: {}, votes: {}, tags: {}, history: [] }; }
+  function emptyState() { return { order: {}, votes: {}, tags: {}, other: {}, history: [] }; }
 
   /* Which original label (A or B) is shown on the left. Drawn once per pair
    * id with rng (default Math.random), then stored so a reload keeps it. */
@@ -26,6 +26,19 @@
     if (side === "left") return left;
     if (side === "right") return other(left);
     throw new Error("Unknown side " + side + ". Use left, right or tie.");
+  }
+
+  /* What the answer that was NOT picked did better (same tag list). Applies to the pair like tags do. */
+  function toggleOther(state, id, tag) {
+    if (TAGS.indexOf(tag) < 0) throw new Error("Unknown tag " + tag + ". Use one of: " + TAGS.join(", ") + ".");
+    if (!state.other) state.other = {};
+    var list = (state.other[id] || []).slice();
+    var at = list.indexOf(tag);
+    if (at >= 0) list.splice(at, 1); else list.push(tag);
+    list.sort(function (a, b) { return TAGS.indexOf(a) - TAGS.indexOf(b); });
+    state.other[id] = list;
+    if (state.votes[id]) state.votes[id].other = list.slice();
+    return list;
   }
 
   function toggleTag(state, id, tag) {
@@ -49,6 +62,7 @@
       choice: choiceFor(left, side),
       left: left,
       tags: (state.tags[id] || []).slice(),
+      other: (state.other[id] || []).slice(),
       ms: Math.max(0, Math.round(ms)),
       ts: now === undefined ? Date.now() : now
     };
@@ -73,7 +87,7 @@
     var list = Object.keys(state.votes).map(function (k) { return state.votes[k]; });
     list.sort(function (a, b) { return a.ts - b.ts; });
     return list.map(function (v) {
-      return JSON.stringify({ id: v.id, choice: v.choice, left: v.left, tags: v.tags, ms: v.ms, ts: v.ts });
+      return JSON.stringify({ id: v.id, choice: v.choice, left: v.left, tags: v.tags, other: v.other || [], ms: v.ms, ts: v.ts });
     }).join("\n") + (list.length ? "\n" : "");
   }
 
@@ -106,6 +120,7 @@
         s.order = raw.order || {};
         s.votes = raw.votes || {};
         s.tags = raw.tags || {};
+        s.other = raw.other || {};
         s.history = Array.isArray(raw.history) ? raw.history : [];
       }
     } catch (e) { /* a bad stored value starts a clean state */ }
@@ -114,7 +129,7 @@
 
   var api = {
     TAGS: TAGS, TAG_KEYS: TAG_KEYS, other: other, emptyState: emptyState, leftFor: leftFor,
-    choiceFor: choiceFor, toggleTag: toggleTag, castVote: castVote, undo: undo, toJsonl: toJsonl,
+    choiceFor: choiceFor, toggleTag: toggleTag, toggleOther: toggleOther, castVote: castVote, undo: undo, toJsonl: toJsonl,
     plantedAccuracy: plantedAccuracy, progress: progress, serialize: serialize, restore: restore
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
