@@ -96,6 +96,12 @@ Rule-safe, can ship as written:
 6. **Formatting** (headers only for long answers, no emoji, tables for three or more items). Same rules, same conflict.
    Rule-compatible routes that need no instruction or trimming pass: choose a model whose own style is closer (rerun the same sample on each candidate), or tune the weights toward ChatGPT-like replies. Either needs a go-ahead and its own test.
 
+## Queued next steps (not run; owner: the local-model coordinator session, which assigns a fresh chat-gap session)
+
+1. **Home arm** (the real turn path with persona and tools, `chat-ab-01` arm B, `seedReply` for history). Why: the raw arm has no persona, so part of the style gap may already be shaped. Run on the frozen core sample and the held-out draw, one engine, Max released, with the served-model gate. Output: the style table above for Home, raw against Home for the same model.
+2. **Fresh-prompt retest of fix 1** (no unverifiable specifics) and **fix 2** (search first). Protocol: the 73 held-out prompts (never used to find the problem) in three repeats each, with and without the rule as a system message, label major inventions with the cloud judge on privacy-cleared rows and the local judge on held rows, report paired 95% intervals (rule 13). Do not use the 15 audit prompts.
+3. **Rule decision (Jesse):** whether length and formatting guidance may exist (rules 5 and 13), or whether to pursue a model or tuning route instead.
+
 ## Not done or not trusted
 
 - The raw arm has no persona; part of the gap may already be shaped by Home's prompt. The Home arm is not run. Vision stratum (30) not run.
