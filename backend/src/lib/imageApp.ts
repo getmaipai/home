@@ -207,7 +207,7 @@ registerAppPageFill("image", "create", (person, page) => {
   if (selectedTemplate) bar.placeholder = "Fill in the fields above, or just press Make picture to use the examples.";
   const existing = Array.isArray(bar.chips) ? bar.chips as unknown[] : [];
   const templateChip = {
-    state: "template", label: "Template", group: "Template", icon: "sparkles", icon_only: true,
+    state: "template", label: "Template", group: "Style", icon: "sparkles", icon_only: false,
     presentation: "popover", default: "none", quiet_value: "none", variant: "tiles",
     options: [{ value: "none", label: "No template" }, ...templates.map((template) => ({ value: template.id, label: template.title }))],
   };
@@ -228,21 +228,26 @@ registerAppPageFill("image", "create", (person, page) => {
     if (blankNames.size) call.args.blanks = Object.fromEntries([...blankNames].map((name) => [name, `{blank_${name}}`]));
   }
   const chips = pictureFragmentChips(person);
-  if (chips.length === 0) { bar.chips = [...existing, templateChip, ...advancedPlaceholderChips()]; return; }
+  if (chips.length === 0) {
+    const frameChips = existing.map((item) => item && typeof item === "object" ? { ...(item as Record<string, unknown>), group: "Frame", icon_only: false, ...((item as Record<string, unknown>).state === "shape" ? { group_summary: "Frame: Square, 1" } : {}) } : item);
+    bar.chips = [...frameChips, templateChip, ...advancedPlaceholderChips()];
+    return;
+  }
   for (const item of existing) if (item && typeof item === "object") {
     const chip = item as Record<string, unknown>;
     if (chip.state === "shape") {
-      chip.group = "Shape";
+      chip.group = "Frame";
       chip.icon = "rectangle-horizontal";
-      chip.icon_only = true;
+      chip.icon_only = false;
+      chip.group_summary = "Frame: Square, 1";
       const icons: Record<string, string> = { square: "square", landscape: "rectangle-horizontal", portrait: "rectangle-vertical", wide: "monitor", tall: "smartphone" };
       if (Array.isArray(chip.options)) for (const option of chip.options as Array<Record<string, unknown>>) option.icon = icons[String(option.value)];
     }
-    if (chip.state === "count") { chip.group = "Pictures"; chip.icon = "layers"; chip.icon_only = true; }
+    if (chip.state === "count" || chip.state === "set") { chip.group = "Frame"; chip.icon = "layers"; chip.icon_only = false; }
     // A short list of plain choices shows as tiles in the popover, so the options are visible at once (not a dropdown inside a popover).
     if (chip.state === "shape" || chip.state === "count" || chip.state === "set") chip.variant = "tiles";
   }
-  bar.chips = [...existing, templateChip, ...chips.map((chip) => ({ state: chip.id, label: chip.label, group: "Style", icon: chip.id.startsWith("look_") ? "palette" : "sparkles", icon_only: true, variant: "tiles", presentation: "popover", default: "none", quiet_value: "none", options: chip.options })), ...advancedPlaceholderChips()];
+  bar.chips = [...existing, templateChip, ...chips.map((chip) => ({ state: chip.id, label: chip.label, group: chip.id.startsWith("look_") ? "Style" : "Advanced", fold: !chip.id.startsWith("look_"), icon: chip.id.startsWith("look_") ? "palette" : "sparkles", icon_only: chip.id.startsWith("look_") ? false : true, variant: "tiles", presentation: "popover", default: "none", quiet_value: "none", options: chip.options })), ...advancedPlaceholderChips()];
   if (call?.args) for (const chip of chips) call.args[chip.id] = `{${chip.id}}`;
 });
 registerAppPageFill("image", "index", (_person, page) => {

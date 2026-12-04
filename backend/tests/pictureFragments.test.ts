@@ -104,10 +104,13 @@ describe("the Images Create page", () => {
     };
     const node = findPromptBar(JSON.parse(bar).body as Array<Record<string, any>>) ?? {};
     const presets = (node.chips ?? []).filter((c: { state: string }) => !["shape", "count", "set", "template"].includes(c.state));
-    // The current Create page adds Advanced placeholders beside its Style chips.
+    // Create keeps look choices visible in Style and folds the other presets under Advanced.
+    const frame = node.chips.filter((c: { group: string }) => c.group === "Frame");
+    expect(frame.map((c: { state: string }) => c.state)).toEqual(["shape", "count", "set"]);
     const styles = node.chips.filter((c: { group: string }) => c.group === "Style");
-    expect(styles.map((c: { state: string }) => c.state)).toEqual(["look_art", "look_story", "look_portrait", "look_product", "look_other", "light", "angle", "format"]);
-    expect(presets.filter((c: { group: string }) => c.group === "Advanced").map((c: { state: string }) => c.state)).toEqual(["adv_model", "adv_size", "adv_steps", "adv_seed"]);
+    expect(styles.map((c: { state: string }) => c.state)).toEqual(["template", "look_art", "look_story", "look_portrait", "look_product", "look_other"]);
+    expect(node.chips.filter((c: { group: string }) => c.group === "Advanced").map((c: { state: string }) => c.state)).toEqual(["light", "angle", "format", "adv_model", "adv_size", "adv_steps", "adv_seed"]);
+    expect(presets.filter((c: { group: string }) => c.group === "Advanced").map((c: { state: string }) => c.state)).toEqual(["light", "angle", "format", "adv_model", "adv_size", "adv_steps", "adv_seed"]);
     expect(node.chips.length).toBeLessThanOrEqual(16);
     const args = node.submit.call.args as Record<string, unknown>;
     expect(Object.keys(args).filter((key) => styles.some((c: { state: string }) => c.state === key)).sort()).toEqual(styles.map((c: { state: string }) => c.state).sort());

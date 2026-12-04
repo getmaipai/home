@@ -15,7 +15,7 @@ import { createMediaSubject, shareMediaSubject } from "@/lib/mediaSubjects";
 import { attachments, mediaSubjects, pictureJobs } from "@/db/schema";
 import { child, owner, teen } from "./support/testAuth";
 import { resetDb } from "./reset-db";
-type AnyChip = { state: string; label: string; group?: string; icon?: string; icon_only?: boolean; options?: Array<{ value: string | number; label: string; icon?: string }> };
+type AnyChip = { state: string; label: string; group?: string; icon?: string; icon_only?: boolean; fold?: boolean; group_summary?: string; options?: Array<{ value: string | number; label: string; icon?: string }> };
 
 /** Create keeps its composer and its results side by side in one split; read the nodes by type at any depth. */
 const allNodes = (nodes: any[]): any[] => nodes.flatMap((n) => [n, ...(n?.main ? allNodes(n.main) : []), ...(n?.aside ? allNodes(n.aside) : []), ...(n?.tabs ? n.tabs.flatMap((t: { body: any[] }) => allNodes(t.body)) : [])]);
@@ -122,20 +122,23 @@ test("Image Create submits to make, fills presets, and shows what was made on a 
   if (!page.ok) return;
   const filledPage = page.value as { body: Array<{ type: string; chips?: Array<{ state: string; group?: string; icon?: string; icon_only?: boolean; options?: Array<{ value: string | number; icon?: string; label: string }> }>; styles?: Array<{ state: string; group?: string; icon?: string; icon_only?: boolean; options?: Array<{ value: string | number; icon?: string; label: string }> }>; submit?: unknown }> };
   const bar = byType(filledPage.body, "prompt_bar") as { chips?: AnyChip[]; submit?: { call: { args: Record<string, unknown> } }; fields?: Array<{ state: string; label: string; when: { state: string; equals: string } }>; references?: Array<{ state: string; disabled_reason?: string }> };
-  expect(bar.chips!.slice(0, 3).map((chip) => [chip.state, chip.group])).toEqual([["shape", "Shape"], ["count", "Pictures"], ["set", "Pictures"]]);
+  expect([...new Set(bar.chips!.filter((chip) => !chip.fold).map((chip) => chip.group))]).toEqual(["Frame", "Style", "Advanced"]);
+  expect(bar.chips!.slice(0, 3).map((chip) => [chip.state, chip.group])).toEqual([["shape", "Frame"], ["count", "Frame"], ["set", "Frame"]]);
+  expect(bar.chips!.slice(0, 3).every((chip) => chip.icon_only === false)).toBe(true);
+  expect(bar.chips!.find((chip) => chip.state === "shape")).toMatchObject({ group_summary: "Frame: Square, 1" });
   expect(bar.chips![2]!.options!.map((option) => [option.value, option.label])).toEqual([[0, "1 picture"], [4, "A set of 4"], [6, "A set of 6"]]);
   expect(bar).toMatchObject({ placeholder: "Describe the picture. Quote exact words. Type @ for your cast." });
   expect((bar as unknown as { tier: { tiers: Array<{ id: string; hint: string }> } }).tier.tiers.map(({ id, hint }) => [id, hint])).toEqual([["standard", "Fast."], ["boost", "More detail."], ["max", "More detail."]]);
-  expect(bar.chips![0]).toMatchObject({ icon: "rectangle-horizontal", icon_only: true, options: [{ value: "square", icon: "square" }, { value: "landscape", icon: "rectangle-horizontal" }, { value: "portrait", icon: "rectangle-vertical" }, { value: "wide", icon: "monitor" }, { value: "tall", icon: "smartphone" }] });
-  expect(bar.chips![1]).toMatchObject({ icon: "layers", icon_only: true });
-  expect(bar.chips!.slice(4).filter((chip) => chip.group !== "Advanced").every((chip) => chip.group === "Style" && chip.icon_only)).toBe(true);
+  expect(bar.chips![0]).toMatchObject({ icon: "rectangle-horizontal", icon_only: false, options: [{ value: "square", icon: "square" }, { value: "landscape", icon: "rectangle-horizontal" }, { value: "portrait", icon: "rectangle-vertical" }, { value: "wide", icon: "monitor" }, { value: "tall", icon: "smartphone" }] });
+  expect(bar.chips![1]).toMatchObject({ icon: "layers", icon_only: false });
+  expect(bar.chips!.find((chip) => chip.state === "template")).toMatchObject({ state: "template", label: "Template", group: "Style", icon: "sparkles", icon_only: false, presentation: "popover", default: "none", quiet_value: "none" });
+  expect(["shape", "count", "set", "template", "look_art"].every((state) => bar.chips!.find((chip) => chip.state === state)?.icon_only === false)).toBe(true);
   expect(bar.chips![0]?.icon).toBe("rectangle-horizontal");
   expect(bar.submit).toMatchObject({ call: { target: "/api/plugins/image/actions/make", method: "POST", args: { prompt: "{prompt}", shape: "{shape}", count: "{count}", set: "{set}", tier: "{tier}", reference: "{reference}" } } });
   expect((bar as unknown as { references: Array<Record<string, unknown>> }).references[0]).toMatchObject({ state: "reference", max: 3 });
   const args = (bar.submit as { call: { args: Record<string, unknown> } }).call.args;
   expect(args.look_art).toBe("{look_art}");
   expect(args.light).toBe("{light}");
-  expect(bar.chips!.find((chip) => chip.state === "template")).toMatchObject({ state: "template", label: "Template", group: "Template", icon: "sparkles", icon_only: true, presentation: "popover", default: "none", quiet_value: "none" });
   const templateChip = bar.chips!.find((chip) => chip.state === "template")!;
   const templatesResponse = (await import("@/lib/media/templates")).listTemplates({ actor: row, kind: "picture" });
   expect((templateChip.options as Array<{ value: string; label: string }>).map(({ value, label }) => ({ value, label }))).toEqual([{ value: "none", label: "No template" }, ...templatesResponse.map((template) => ({ value: template.id, label: template.title }))]);
@@ -213,7 +216,7 @@ test("Image Browse pages expose the all pictures grid, favorites, collections an
   if (!page.ok) return;
   const body = (page.value as { body: Array<Record<string, unknown>> }).body;
   expect(body).toHaveLength(1);
-  expect(body[0]).toMatchObject({ type: "media_shelf", bind: { source: "package", path: "library" }, layout: "grid", on_select: { navigate: { to: "/apps/image/studio", state: { file: "{id}" } } }, batch: { select_label: "Select pictures" } });
+  expect(body[0]).toMatchObject({ type: "media_shelf", bind: { source: "package", path: "library" }, layout: "grid", on_select: { navigate: { to: "/apps/image/studio", state: { file: "{id}" } } }, batch: { select_label: "Select" } });
   expect(body[0]).not.toHaveProperty("heading");
   expect(body[0]).toHaveProperty("sort.options.0.label", "Newest");
   const favorites = getAppPage(row, "image", "favorites");
