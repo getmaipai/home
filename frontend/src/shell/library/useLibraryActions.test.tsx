@@ -1,0 +1,41 @@
+import { afterEach, expect, mock, test } from "bun:test";
+import { cleanup, renderHook, act } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { ToastProvider } from "@maipai/ui/src/primitives/Toast";
+import { useToast } from "@maipai/ui/src/primitives/Toast";
+import { createQueryClient } from "@/lib/queryClient";
+import { api } from "@/lib/api";
+import { useLibraryActions } from "./useLibraryActions";
+
+afterEach(cleanup);
+
+test("trash offers an eight second Undo that restores the same ids", async () => {
+  const trash = mock(async () => ({ id: "f1", deleted_at: "2026-12-04T00:00:00Z", trash_until: "2027-01-03T00:00:00Z" }));
+  const restore = mock(async () => ({ success: true }));
+  const originalTrash = api.trashLibraryFile;
+  const originalRestore = api.restoreLibraryFile;
+  api.trashLibraryFile = trash;
+  api.restoreLibraryFile = restore;
+  let pushed: { text: string; options?: { duration?: number; action?: { label: string; onSelect: () => void } } } | undefined;
+  function CaptureToast() {
+    const toast = useToast();
+    const originalPush = toast.push;
+    Object.defineProperty(toast, "push", { configurable: true, value: (text: string, options?: typeof pushed extends { options?: infer T } ? T : never) => { pushed = { text, options }; originalPush(text, options); } });
+    return null;
+  }
+  const queryClient = createQueryClient();
+  const wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={queryClient}><ToastProvider><CaptureToast />{children}</ToastProvider></QueryClientProvider>;
+  try {
+    const { result } = renderHook(() => useLibraryActions("me"), { wrapper });
+    await act(async () => { await result.current.trash([{ id: "f1", owner: { id: "me" } }, { id: "f2", owner: { id: "me" } }] as never); });
+    expect(pushed?.text).toBe("Moved to Trash");
+    expect(pushed?.options?.duration).toBe(8000);
+    expect(pushed?.options?.action?.label).toBe("Undo");
+    await act(async () => { pushed?.options?.action?.onSelect(); await Promise.resolve(); });
+    expect(restore).toHaveBeenNthCalledWith(1, "f1");
+    expect(restore).toHaveBeenNthCalledWith(2, "f2");
+  } finally {
+    api.trashLibraryFile = originalTrash;
+    api.restoreLibraryFile = originalRestore;
+  }
+});

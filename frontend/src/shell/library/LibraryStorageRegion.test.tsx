@@ -3,6 +3,7 @@ import { cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { LibraryStorage } from "@/shell/library/LibraryStorage";
 import { FilesPage } from "@/shell/pages/FilesPage";
+import { ToastProvider } from "@maipai/ui/src/primitives/Toast";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 import { stubMatchMedia } from "../../../tests/stubMatchMedia";
 import type { Roster } from "@/lib/api";
@@ -67,7 +68,7 @@ describe("LibraryStorage", () => {
     const originalError = console.error;
     console.error = () => {};
     try {
-      renderWithQueryClient(<MemoryRouter><FilesPage person={person()} /></MemoryRouter>);
+      renderWithQueryClient(<ToastProvider><MemoryRouter><FilesPage person={person()} /></MemoryRouter></ToastProvider>);
       await waitFor(() => expect(document.querySelector('[data-testid="library-page"]')).not.toBeNull());
       await waitFor(() => expect(document.body.textContent).toContain("Storage did not load."));
     } finally { console.error = originalError; server.restore(); }

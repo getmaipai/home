@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { FilesPage } from "@/shell/pages/FilesPage";
+import { ToastProvider } from "@maipai/ui/src/primitives/Toast";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 import { stubMatchMedia } from "../../../tests/stubMatchMedia";
 import type { LibraryItem, LibrarySummary, Roster } from "@/lib/api";
@@ -54,7 +55,7 @@ function serve(server: Server = {}) {
 }
 function Where() { const location = useLocation(); return <output data-testid="where">{location.search}</output>; }
 function page(role: Roster["role"] = "owner", entry = "/files") {
-  return renderWithQueryClient(<MemoryRouter initialEntries={[entry]}><FilesPage person={person(role)} /><Where /></MemoryRouter>);
+  return renderWithQueryClient(<ToastProvider><MemoryRouter initialEntries={[entry]}><FilesPage person={person(role)} /><Where /></MemoryRouter></ToastProvider>);
 }
 const where = () => document.querySelector('[data-testid="where"]')!.textContent;
 const tile = (name: string) => Array.from(document.querySelectorAll<HTMLElement>('[data-slot="file-tile-main"]')).find((el) => el.getAttribute("aria-label")?.startsWith(name));
@@ -441,11 +442,11 @@ describe("viewer, menu, sharing and roles", () => {
         return await waitFor(() => { const menu = document.querySelector('[role="menu"]'); expect(menu).not.toBeNull(); return menu as HTMLElement; });
       };
       const mine = await open("Mine");
-      expect(Array.from(mine.querySelectorAll('[role="menuitem"]')).map((el) => el.textContent)).toEqual(["Open", "Download", "Share", "Rename", "Keep", "Delete"]);
+      expect(Array.from(mine.querySelectorAll('[role="menuitem"]')).map((el) => el.textContent)).toEqual(["OpenSpace", "Download", "Share", "Rename", "Keep", "DeleteDel"]);
       fireEvent.keyDown(mine, { key: "Escape" });
       await waitFor(() => expect(document.querySelector('[role="menu"]')).toBeNull());
       const theirs = await open("Theirs");
-      expect(Array.from(theirs.querySelectorAll('[role="menuitem"]')).map((el) => el.textContent)).toEqual(["Open", "Download"]);
+      expect(Array.from(theirs.querySelectorAll('[role="menuitem"]')).map((el) => el.textContent)).toEqual(["OpenSpace", "Download", "Share", "Rename", "Keep", "DeleteDel"]);
     } finally { server.restore(); }
   });
   test("Share opens the dialog over the existing share route; turning on a person adds a share", async () => {

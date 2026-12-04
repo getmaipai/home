@@ -186,9 +186,7 @@ export function FilesPage({ person }: { person: Roster }) {
       leaveSelection(); setConfirm(null);
       if (result.done.includes(view.file ?? "")) closeViewer();
       const sentence = batchSentence(result, (count) => count === 1 ? i18n._({ id: "‘{name}’ moved to Trash. Kept 30 days", message: "‘{name}’ moved to Trash. Kept 30 days", values: { name: targets.find((item) => item.id === result.done[0])?.name ?? i18n._({ id: "File", message: "File" }) } }) : i18n._({ id: "{count} files moved to Trash. Kept 30 days", message: "{count} files moved to Trash. Kept 30 days", values: { count } }), (count, reason) => result.done.length ? i18n._({ id: "{count, plural, one {# could not be moved: {reason}.} other {# could not be moved: {reason}.}}", message: "{count, plural, one {# could not be moved: {reason}.} other {# could not be moved: {reason}.}}", values: { count, reason } }) : i18n._({ id: "{count, plural, one {# could not be moved to Trash: {reason}.} other {# could not be moved to Trash: {reason}.}}", message: "{count, plural, one {# could not be moved to Trash: {reason}.} other {# could not be moved to Trash: {reason}.}}", values: { count, reason } }));
-      const done = [...result.done];
-      if (done.length > 0) toast(sentence, { action: { label: i18n._({ id: "Undo", message: "Undo" }), onClick: () => { void actions.restore(done).then((back) => { if (back.refused.length) setProblem(batchSentence(back, (count) => i18n._({ id: "{count} restored", message: "{count} restored", values: { count } }), restoreFailed)); }); } } });
-      else setProblem(sentence);
+      if (result.refused.length > 0 || result.done.length === 0) setProblem(sentence);
     } finally { setBusy(false); }
   }, [actions, closeViewer, leaveSelection, view.file]);
 
@@ -236,7 +234,7 @@ export function FilesPage({ person }: { person: Roster }) {
     return () => document.removeEventListener("paste", onPaste);
   }, [canAdd, uploads]);
 
-  // Keyboard: / searches, S selects, Delete moves to Trash.
+  // Keyboard: / searches, S selects, Space opens the focused tile, Delete moves to Trash.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey || editable(event.target)) return;
@@ -249,15 +247,28 @@ export function FilesPage({ person }: { person: Roster }) {
         else document.querySelector<HTMLButtonElement>('[data-slot="section-sidebar-search"][aria-label="Search your Library"]')?.click();
       } else if ((event.key === "s" || event.key === "S") && !modal && !trashView) {
         event.preventDefault(); setSelecting((on) => { if (on) setSelected([]); return !on; });
-      } else if (event.key === "Delete") {
+      } else if (event.key === "Delete" || event.key === "Del") {
+        if (modal) return;
         const viewing = view.file ? viewerList.find((item) => item.id === view.file) : undefined;
         if (viewing) { event.preventDefault(); requestTrash([viewing]); }
-        else if (selectedItems.length > 0 && !modal) { event.preventDefault(); requestTrash(selectedItems); }
+        else if (selectedItems.length > 0) { event.preventDefault(); requestTrash(selectedItems); }
+        else {
+          const focused = document.activeElement instanceof HTMLElement ? document.activeElement.closest<HTMLElement>("[data-file-id]")?.dataset.fileId : undefined;
+          const item = focused ? items.find((candidate) => candidate.id === focused) : undefined;
+          if (item) { event.preventDefault(); requestTrash([item]); }
+        }
+      } else if (event.key === " " && !modal) {
+        const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        const id = focused?.closest<HTMLElement>("[data-file-id]")?.dataset.fileId;
+        const item = id ? items.find((candidate) => candidate.id === id) : undefined;
+        if (item && focused?.dataset.slot === "file-tile-main" && selectedItems.length === 0) {
+          event.preventDefault(); itemActions.open(item);
+        }
       }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [requestTrash, selectedItems, trashView, view.file, viewerList]);
+  }, [itemActions, items, requestTrash, selectedItems, trashView, view.file, viewerList]);
 
   // The infinite page: the next 60 load as the end comes into view.
   const sentinel = useRef<HTMLDivElement>(null);

@@ -3,12 +3,14 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { api, type LibraryItem } from "@/lib/api";
 import { errorLine } from "@/lib/hubReachability";
+import { useToast } from "@maipai/ui/src/primitives/Toast";
 
 export interface BatchResult { done: string[]; refused: { id: string; reason: string }[] }
 const NOT_YOURS = "it is not yours to change";
 
 export function useLibraryActions(meId: string) {
   const queryClient = useQueryClient();
+  const toast = useToast();
   const refresh = async () => {
     await Promise.all(["library", "library-summary", "library-trash", "storage-usage", "file-shares"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
   };
@@ -27,7 +29,16 @@ export function useLibraryActions(meId: string) {
 
   return {
     refresh,
-    trash: (items: readonly LibraryItem[]) => each(items, (item) => api.trashLibraryFile(item.id)),
+    trash: async (items: readonly LibraryItem[]) => {
+      const result = await each(items, (item) => api.trashLibraryFile(item.id));
+      if (result.done.length > 0) toast.push("Moved to Trash", { kind: "recovery", duration: 8000, action: { label: "Undo", onSelect: () => { void (async () => {
+        const restored = await Promise.allSettled(result.done.map((id) => api.restoreLibraryFile(id)));
+        await refresh();
+        const failed = restored.filter((entry) => entry.status === "rejected").length;
+        if (failed > 0) toast.push(`${failed} file${failed === 1 ? "" : "s"} could not be restored. Open Trash and try again.`);
+      })(); } } });
+      return result;
+    },
     keep: (items: readonly LibraryItem[]) => each(items, (item) => item.retention === "kept" ? Promise.resolve() : api.updateLibraryFile(item.id, { keep: true })),
     restore: async (ids: readonly string[]) => {
       const result: BatchResult = { done: [], refused: [] };
