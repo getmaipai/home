@@ -76,6 +76,9 @@ export function renderPlanRows(person: PersonRow, id?: string): Array<{ run_id: 
   return [{ run_id: run.id, ready: true, reason: null, note: `Ready to shoot. ${total}`, total }];
 }
 
+/** FILM-STORYBOARD-ROWS-01: preserve the stable storyboard-row contract alongside the runtime rows. */
+export const STORYBOARD_ROW_STATE_KEYS = ["making", "shot_id", "caption", "duration_sec", "still", "clip", "status", "line_speaker", "line_text", "line_start_sec", "line_audio", "line_wave"] as const;
+
 /** FILM-CANCEL-01: the one-row scopes of the page's stop and resume bars. A bar with no row is not drawn: `film-stop` has a row only while the film is being made, `film-resume` only for a stopped film that can carry on. */
 export function filmControlRows(person: PersonRow, kind: "stop" | "resume", id?: string): Array<{ run_id: string; reason: string; making?: "yes" }> {
   if (!allowed(person)) return [];
