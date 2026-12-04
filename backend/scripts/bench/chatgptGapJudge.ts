@@ -14,21 +14,18 @@ interface Row { id: string; side: boolean; stratum: string; context: { role: str
 const corpus: Row[] = readFileSync(join(DIR, "corpus", "turns.jsonl"), "utf-8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
 const byId = new Map(corpus.map((r) => [r.id, r]));
 
-// A cloud judge sees text only after a local mask pass; sensitive advice prompts are not sent at all.
-export function mask(t: string): string {
-  return t
-    .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "[email]")
-    .replace(/\b(?:\+?\d{1,2}[\s.-]?)?\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b/g, "[phone]")
-    .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, "[ip]")
-    .replace(/\/Users\/[^\s/]+/g, "/Users/[user]")
-    .replace(/\b(?:sk|ghp|gho|xox[bp])-?[A-Za-z0-9_-]{16,}\b/g, "[secret]");
-}
+import { assertMasked, cloudSafe, loadWordlist, mask } from "./chatgptGapPrivacy";
+const WORDS = loadWordlist();
+// A row leaves the Mac only when cloudSafe() passes for the question, the history, both answers and every stratum (web included); the rest are judged locally.
+const safe = (r: Row, local: string) => cloudSafe({ target: r.target, context: r.context, reference: r.answer, local }, WORDS);
 const cap = (t: string, n: number) => (t.length > n ? `${t.slice(0, n)} [cut]` : t);
 
 interface Item { key: string; question: string; history: string; A: string; B: string }
 function item(key: string, r: Row, a: string, b: string): Item {
   const hist = r.context.slice(-4).map((m) => `${m.role}: ${cap(mask(m.text), 1500)}`).join("\n");
-  return { key, question: cap(mask(r.target), 3000), history: hist, A: cap(mask(a), 7000), B: cap(mask(b), 7000) };
+  const out = { key, question: cap(mask(r.target), 3000), history: hist, A: cap(mask(a), 7000), B: cap(mask(b), 7000) };
+  for (const t of [out.question, out.history, out.A, out.B]) assertMasked(t, WORDS);
+  return out;
 }
 
 const BRIEF = (inPath: string, outPath: string) => `You are a blind judge of two chat answers to the same user message. Read ${inPath} (a JSON array of items: key, question, history, A, B).
@@ -58,7 +55,7 @@ function both(id: string, r: Row, ref: string, other: string, tag: string): Item
 if (cmd === "calib") {
   // Planted truth: (a) the reference against another prompt's answer (reference must win), (b) the reference against
   // its own first quarter (reference must win), (c) the same answer twice (must tie). 4 of each, non-sensitive core prompts.
-  const pool = corpus.filter((r) => !r.side && r.stratum !== "sensitive_advice" && r.answer.length > 800 && r.answer.length < 5000);
+  const pool = corpus.filter((r) => !r.side && !safe(r, r.answer) === false && r.answer.length > 800 && r.answer.length < 5000);
   const pick = pool.filter((_, i) => i % Math.floor(pool.length / 13) === 0).slice(0, 12);
   const truth: Record<string, string> = {};
   const items: Item[] = [];
@@ -76,7 +73,7 @@ if (cmd === "calib") {
   let skipped = 0;
   for (const run of rows) {
     const r = byId.get(run.id);
-    if (!r || r.side || run.error || !run.answer || r.stratum === "sensitive_advice") { skipped++; continue; }
+    if (!r || r.side || run.error || !run.answer || !safe(r, run.answer)) { skipped++; continue; }
     items.push(...both(r.id, r, r.answer, run.answer, "x"));
   }
   console.log(`skipped ${skipped} (side stratum, sensitive advice, or no answer)`);
@@ -113,7 +110,7 @@ if (cmd === "calib") {
   const items: Item[] = [];
   for (const run of rows) {
     const r = byId.get(run.id);
-    if (!r || run.error || !run.answer || r.stratum === "sensitive_advice") continue;
+    if (!r || run.error || !run.answer || !safe(r, run.answer)) continue;
     if (web ? r.stratum !== "side_web" : r.side) continue;
     const it = item(`${r.id}|diag`, r, r.answer, run.answer);
     if (web) it.question += `\n[Note: the reference answer A was produced with live web search over ${traces[r.id]?.search_results ?? "several"} sources. The candidate B had no search tool and answered from memory.]`;
