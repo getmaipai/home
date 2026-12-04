@@ -293,7 +293,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/setup/WebSearchStep.tsx` | WebSearchStep |
 | `frontend/src/lib/draft/DraftControls.tsx` | DraftControls |
 | `frontend/src/lib/media/micGate.tsx` | useMicGate, micDeviceSteps, micFixSteps, micHelp |
-| `frontend/src/shell/ActivityBell.tsx` | activityPopoverItems, activityRunningLabel, useRunStatus, useActivityPopoverProps |
+| `frontend/src/shell/ActivityBell.tsx` | activityPopoverItems, activityRunningLabel, activityMetersFromSummary, activityBlocked, useRunStatus, useActivityPopoverProps |
 | `frontend/src/shell/AdultLockHost.tsx` | unlockRequest, sendLock, AdultLockController, useAdultLockProps |
 | `frontend/src/shell/AlarmRinger.tsx` | AlarmRinger |
 | `frontend/src/shell/AmbientCompanionPane.tsx` | AMBIENT_QUICK_ACTIONS, ambientQuickActionsForApp, ambientQuickActionPrompt, readAmbientPaneState, isProtectedReply, ambientHistoryItems |
