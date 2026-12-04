@@ -2174,6 +2174,7 @@ msgstr "Active"
 #: src/shell/InstallDock.tsx:266
 #: src/shell/InstallDock.tsx:296
 #: src/shell/pages/ActivityPage.tsx:35
+#: src/shell/pages/ActivityPage.tsx:74
 #: src/shell/pages/CompanionsPage.tsx:333
 #: src/shell/pages/CompanionsPage.tsx:335
 msgid "Activity"
@@ -2185,7 +2186,7 @@ msgid "area.Activity"
 msgstr "Activity"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:86
+#: src/shell/pages/ActivityPage.tsx:85
 msgid "Activity could not load. Check that this computer is online, then try again."
 msgstr "Activity could not load. Check that this computer is online, then try again."
 
@@ -2195,7 +2196,7 @@ msgid "setting.ui.activity_seen_at.label"
 msgstr "Activity last seen (advanced)"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:79
+#: src/shell/pages/ActivityPage.tsx:78
 msgid "Activity was not cleared"
 msgstr "Activity was not cleared"
 
@@ -5388,7 +5389,7 @@ msgid "failure.advice.unreachable.next_step"
 msgstr "Check that the MaiPai Stack is running in Repairs."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:79
+#: src/shell/pages/ActivityPage.tsx:78
 msgid "Check that this computer is online, then try again."
 msgstr "Check that this computer is online, then try again."
 
@@ -7290,7 +7291,7 @@ msgstr "Could not export those memories. Check your connection and try again."
 #. js-lingui-explicit-id
 #: src/shell/activityRows.tsx:17
 #: src/shell/InstallDock.tsx:262
-#: src/shell/pages/ActivityPage.tsx:79
+#: src/shell/pages/ActivityPage.tsx:78
 #: src/shell/pages/musicSongStatus.tsx:37
 msgid "Could not finish"
 msgstr "Could not finish"
@@ -11779,7 +11780,7 @@ msgid "Good morning, {displayName}"
 msgstr "Good morning, {displayName}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:90
+#: src/shell/pages/ActivityPage.tsx:89
 msgid "Good to know"
 msgstr "Good to know"
 
@@ -15566,7 +15567,7 @@ msgid "Loading"
 msgstr "Loading"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:87
+#: src/shell/pages/ActivityPage.tsx:86
 msgid "Loading activity"
 msgstr "Loading activity"
 
@@ -19238,7 +19239,7 @@ msgid "Nothing has finished yet."
 msgstr "Nothing has finished yet."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:90
+#: src/shell/pages/ActivityPage.tsx:89
 msgid "Nothing here yet"
 msgstr "Nothing here yet"
 
@@ -21433,7 +21434,7 @@ msgid "setting.access.tier.max.option.pictures"
 msgstr "Pictures with full power."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:90
+#: src/shell/pages/ActivityPage.tsx:89
 msgid "Pictures, videos, songs and messages show up here."
 msgstr "Pictures, videos, songs and messages show up here."
 

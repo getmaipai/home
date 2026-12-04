@@ -2170,6 +2170,7 @@ msgstr ""
 #: src/shell/InstallDock.tsx:266
 #: src/shell/InstallDock.tsx:296
 #: src/shell/pages/ActivityPage.tsx:35
+#: src/shell/pages/ActivityPage.tsx:74
 #: src/shell/pages/CompanionsPage.tsx:333
 #: src/shell/pages/CompanionsPage.tsx:335
 msgid "Activity"
@@ -2181,7 +2182,7 @@ msgid "area.Activity"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:86
+#: src/shell/pages/ActivityPage.tsx:85
 msgid "Activity could not load. Check that this computer is online, then try again."
 msgstr ""
 
@@ -2191,7 +2192,7 @@ msgid "setting.ui.activity_seen_at.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:79
+#: src/shell/pages/ActivityPage.tsx:78
 msgid "Activity was not cleared"
 msgstr ""
 
@@ -5385,7 +5386,7 @@ msgid "failure.advice.unreachable.next_step"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:79
+#: src/shell/pages/ActivityPage.tsx:78
 msgid "Check that this computer is online, then try again."
 msgstr ""
 
@@ -7287,7 +7288,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/activityRows.tsx:17
 #: src/shell/InstallDock.tsx:262
-#: src/shell/pages/ActivityPage.tsx:79
+#: src/shell/pages/ActivityPage.tsx:78
 #: src/shell/pages/musicSongStatus.tsx:37
 msgid "Could not finish"
 msgstr ""
@@ -11776,7 +11777,7 @@ msgid "Good morning, {displayName}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:90
+#: src/shell/pages/ActivityPage.tsx:89
 msgid "Good to know"
 msgstr ""
 
@@ -15563,7 +15564,7 @@ msgid "Loading"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:87
+#: src/shell/pages/ActivityPage.tsx:86
 msgid "Loading activity"
 msgstr ""
 
@@ -19225,7 +19226,7 @@ msgid "Nothing has finished yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:90
+#: src/shell/pages/ActivityPage.tsx:89
 msgid "Nothing here yet"
 msgstr ""
 
@@ -21420,7 +21421,7 @@ msgid "setting.access.tier.max.option.pictures"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:90
+#: src/shell/pages/ActivityPage.tsx:89
 msgid "Pictures, videos, songs and messages show up here."
 msgstr ""
 
