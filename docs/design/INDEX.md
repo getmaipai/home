@@ -98,6 +98,7 @@ and a proposed design; otherwise the household IP gets blocked.
 | [connector-instances-2026-11-06.md](connector-instances-2026-11-06.md) | architect APPROVED 2026-11-06 (CONNECTOR-INSTANCES-01); no code | SPEC-INSTANCES-01, CONN-INSTANCES-01 |
 | [likeness-consent-2026-10-17.md](likeness-consent-2026-10-17.md) | current (agreement retired 2026-10-26; short note) | LIKENESS-01; closes the VIDEO-GEN-12 owner question |
 | [music-generation-2026-10-17.md](music-generation-2026-10-17.md) | new 2026-10-17, measured; chat first, studio later | MUSIC-SPEC-01, MUSIC-GEN-01 to -14, MUSIC-STUDIO-01 (Music generation) |
+| [music-engine-yue2-2026-12-04.md](music-engine-yue2-2026-12-04.md) | current; owner decision 2026-12-04 after a 9 of 9 blind test | (Music engine switch to YuE2) |
 | [music-studio-2026-10-31.md](music-studio-2026-10-31.md) | proposed (architect ruling pending) | MUSIC-STUDIO-01 |
 | [transcripts-captions-2026-11-06.md](transcripts-captions-2026-11-06.md) | proposed (revision 2, architect APPROVED 2026-11-06) | CAPTION-01 |
 | [translation-service-2026-11-07.md](translation-service-2026-11-07.md) | proposed (architect APPROVED 2026-11-07) | TRANSLATE-01 to 06 |
