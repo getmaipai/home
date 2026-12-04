@@ -44,6 +44,71 @@
   "backup": "exclude",
   "background": false,
   "contributes": {
+    "tours": [
+      {
+        "id": "tour.video.edit-hub",
+        "version": 1,
+        "title": "Show me around the Edit hub",
+        "starts_on": "page:video-edit",
+        "audience": ["adult", "teen"],
+        "steps": [
+          {
+            "id": "edit-tools",
+            "title": "Pick a tool",
+            "body": "Choose a tool to change a clip. Studio trims, joins and mixes. Voiceover and Captions add words.",
+            "placement": "center",
+            "order": 10
+          },
+          {
+            "id": "studio-tools",
+            "title": "Studio trims, joins and mixes",
+            "body": "Open Studio to shape your clip and sound.",
+            "placement": "center",
+            "order": 20
+          },
+          {
+            "id": "words-tools",
+            "title": "Voiceover and Captions add words",
+            "body": "Use Voiceover to add speech, or Captions to add text.",
+            "placement": "center",
+            "order": 30
+          }
+        ]
+      },
+      {
+        "id": "tour.video.studio",
+        "version": 1,
+        "title": "Show me around Studio",
+        "starts_on": "page:videos-studio",
+        "audience": ["adult", "teen"],
+        "steps": [
+          {
+            "id": "picture",
+            "target": "studio.picture",
+            "title": "Watch your clip here",
+            "body": "Your video plays in this picture area.",
+            "placement": "bottom",
+            "order": 10
+          },
+          {
+            "id": "split",
+            "target": "studio.split",
+            "title": "Move the playhead, then Split to cut",
+            "body": "Put the playhead where you want the cut, then choose Split.",
+            "placement": "top",
+            "order": 20
+          },
+          {
+            "id": "export",
+            "target": "studio.export",
+            "title": "Export saves a new clip",
+            "body": "Export makes a new clip and keeps your original.",
+            "placement": "top",
+            "order": 30
+          }
+        ]
+      }
+    ],
     "sidebar": {
       "search": {
         "type": "search",

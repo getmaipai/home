@@ -83,6 +83,28 @@ test("Film maker inspiration uses the inspiration templates to fill its prompt",
   expect(shelf?.on_select.navigate.state.prompt).toBe("{prompt}");
 });
 
+test("Video first-run tours validate and point to package pages and Studio controls", async () => {
+  const dir = fileURLToPath(new URL("../../../packages/video", import.meta.url));
+  const manifest = JSON.parse(readFileSync(`${dir}/manifest.json`, "utf8")) as {
+    contributes: { tours?: Array<{ id: string; version: number; starts_on: string; audience: string[]; steps: Array<{ id: string; target?: string; placement: string }> }> };
+  };
+  const specRoot = fileURLToPath(new URL("../../../../node_modules/.bun/@maipai+spec@file+..+commons-tags+spec-spec-v0.1.536+spec+851ea6eaa318e35d/node_modules/@maipai/spec/", import.meta.url));
+  const { validateTour } = await import(`${specRoot}/scripts/tour-validator.ts`);
+  const tours = manifest.contributes.tours ?? [];
+  expect(tours.map((tour) => tour.id)).toEqual(["tour.video.edit-hub", "tour.video.studio"]);
+  expect(new Set(tours.map((tour) => tour.id)).size).toBe(tours.length);
+  const pageIds = new Set(["edit.json", "studio.json"].map((file) => JSON.parse(readFileSync(`${dir}/pages/${file}`, "utf8")).id));
+  for (const tour of tours) {
+    expect(tour.version).toBe(1);
+    expect(tour.audience).toEqual(["adult", "teen"]);
+    expect(tour.steps.length).toBe(3);
+    expect(pageIds.has(tour.starts_on.replace("page:", ""))).toBe(true);
+    expect(validateTour(tour)).toEqual([]);
+  }
+  expect(tours[0]?.steps.every((step) => !step.target && step.placement === "center")).toBe(true);
+  expect(tours[1]?.steps.map((step) => step.target)).toEqual(["studio.picture", "studio.split", "studio.export"]);
+});
+
 test("a finished film's row carries its file id and opens it in Studio; an unfinished one has none", async () => {
   const { filmRows } = await import("@/lib/films/pageFilm");
   const adult = addPerson("finisher", "owner");
