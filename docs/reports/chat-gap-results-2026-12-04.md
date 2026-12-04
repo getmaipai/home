@@ -68,5 +68,6 @@ Fixes 1, 4 and 5 are a system-prompt change in the persona, so the next step is 
 
 - The raw arm has no persona, so part of the style gap may already be shaped by Home's prompt. The Home arm is not run.
 - Vision side stratum (30) not run. Jesse's 60 blind votes are not used (decision 2026-12-04: preference does not represent all users); the page remains at `data-scratch/chatgpt-gap/review/`.
+- The 22 sensitive-advice prompts were labeled by the local Standard model (`chatgptGapLocalJudge.ts`), never by a cloud judge, so they stay on this Mac; that judge is the same family as the candidate and weaker, and these 22 are not in the tables above.
 - Judge labels come from one family; the audit covers 30 of 288 diagnoses. Treat counts as direction, not precision.
 - Calibration of the first judge (luna low): 9 of 12 planted pairs, 12 of 12 order-consistent; its truncation misses were short answers judged complete.
