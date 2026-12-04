@@ -1,6 +1,6 @@
 // CODING-PARITY-01: the measured safe defaults every install gets (time cap, context cap, env rule, telemetry off, install artifacts).
 import { describe, expect, test } from "bun:test";
-import { agentContextTokens, agentEnv, AGENT_COMMAND_TIMEOUT_SECONDS, AGENT_CONTEXT_TOKENS, installArtifactsToRevert, revertInstallArtifacts, TELEMETRY_OFF_ENV } from "@/lib/codingAgentDefaults";
+import { guardPrompt, agentContextTokens, agentEnv, AGENT_COMMAND_TIMEOUT_SECONDS, AGENT_CONTEXT_TOKENS, installArtifactsToRevert, revertInstallArtifacts, TELEMETRY_OFF_ENV } from "@/lib/codingAgentDefaults";
 import { openCodeConfig } from "@/lib/codingOpencode";
 import type { ExecChunk } from "@/lib/codingSandbox";
 
@@ -63,5 +63,14 @@ describe("install artifacts", () => {
   test("a sandbox that cannot say changes nothing", async () => {
     expect(await revertInstallArtifacts(undefined, "s1")).toEqual([]);
     expect(await revertInstallArtifacts((() => (async function* () { yield { exit: 2 }; })()) as never, "s1")).toEqual([]);
+  });
+});
+
+describe("prompt guard", () => {
+  test("a message starting with @, the full-width at sign or a dash gets a label; others are untouched", () => {
+    expect(guardPrompt("@src/a.ts fix it")).toBe("Task: @src/a.ts fix it");
+    expect(guardPrompt("＠notes fix it")).toBe("Task: ＠notes fix it");
+    expect(guardPrompt("--help me")).toBe("Task: --help me");
+    expect(guardPrompt("fix the bug")).toBe("fix the bug");
   });
 });

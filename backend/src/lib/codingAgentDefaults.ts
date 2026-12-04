@@ -89,3 +89,9 @@ export async function revertInstallArtifacts(exec: ExecFn | undefined, sessionId
     return done.exit === 0 ? revert : [];
   } catch { return []; } finally { clearTimeout(timer); }
 }
+
+/** The prompt as the agent's command line gets it. A message that starts with "@" (or the full-width "＠") is read as a file to attach, and one that
+ * starts with "-" as an option, so a person's plain message crashed the run at step 0 on the measured harness. A leading label keeps it a message. */
+export function guardPrompt(message: string): string {
+  return /^[@＠-]/.test(message.trimStart()) ? `Task: ${message}` : message;
+}

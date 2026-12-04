@@ -14,7 +14,7 @@ import type { AgentEvent, CodingHost } from "@/lib/codingBridge";
 import type { ExecSandbox } from "@/lib/codingSandbox";
 import { listCodingMessages } from "@/lib/codingTranscript";
 import { codingWindow } from "@/lib/codingContext";
-import { agentContextTokens, agentEnv, AGENT_CONTEXT_TOKENS, AGENT_MAX_OUTPUT_TOKENS } from "@/lib/codingAgentDefaults";
+import { guardPrompt, agentContextTokens, agentEnv, AGENT_CONTEXT_TOKENS, AGENT_MAX_OUTPUT_TOKENS } from "@/lib/codingAgentDefaults";
 
 import type { Tier } from "@/lib/tiers";
 
@@ -112,7 +112,7 @@ export function createOpenCodeAgent(deps: OpenCodeDeps): CodingAgent {
       let tokensIn = 0; let tokensOut = 0;
       for (let round = 0; round < MAX_ROUNDS; round++) {
         const blocked: BlockedAction[] = [];
-        const argv = ["opencode", "run", "--format", "json", "--model", `maipai/${GATEWAY_MODEL}`, ...(hadEarlier || round > 0 ? ["--continue"] : []), round === 0 ? input.message : CONTINUE_MESSAGE];
+        const argv = ["opencode", "run", "--format", "json", "--model", `maipai/${GATEWAY_MODEL}`, ...(hadEarlier || round > 0 ? ["--continue"] : []), round === 0 ? guardPrompt(input.message) : CONTINUE_MESSAGE];
         const window = await codingWindow().catch(() => null);
         const env = agentEnv({ OPENCODE_CONFIG_CONTENT: openCodeConfig({ gatewayUrl: gateway, key, tier: input.tier, allowEdit: granted.edit, allowBash: granted.bash, readOnly: row.mode === "plan", contextTokens: agentContextTokens(window) }) });
         let buffer = ""; let exit: number | null = null; let stderrTail = "";
