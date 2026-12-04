@@ -706,6 +706,11 @@ msgid "{label} clip"
 msgstr "{label} clip"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/PackageAppPage.tsx:318
+msgid "{label} did not load. Check your connection, then try again."
+msgstr "{label} did not load. Check your connection, then try again."
+
+#. js-lingui-explicit-id
 #: ../backend/src/lib/notificationCopy.ts:8
 msgid "notification.house.sound_event"
 msgstr "{label} heard by {device}"
@@ -1213,17 +1218,17 @@ msgid "{pictures} and {videos}"
 msgstr "{pictures} and {videos}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:334
+#: src/shell/pages/PackageAppPage.tsx:335
 msgid "{place} is already in your list."
 msgstr "{place} is already in your list."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:345
+#: src/shell/pages/PackageAppPage.tsx:346
 msgid "{place} is your home place. Change it in Settings, Weather."
 msgstr "{place} is your home place. Change it in Settings, Weather."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:352
+#: src/shell/pages/PackageAppPage.tsx:353
 msgid "{place} removed from your list."
 msgstr "{place} removed from your list."
 
@@ -3549,7 +3554,7 @@ msgstr "Approved. Waiting for the robot to finish pairing on its own end…"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/composerAddMenu.tsx:260
-#: src/shell/pages/PackageAppPage.tsx:214
+#: src/shell/pages/PackageAppPage.tsx:215
 #: src/shell/pages/status/StatusApps.tsx:115
 #: src/shell/phoneMenuLinks.tsx:39
 msgid "Apps"
@@ -3931,7 +3936,7 @@ msgstr "Azelma"
 #: src/shell/pages/companionFlow/AnimateStep.tsx:155
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:200
 #: src/shell/pages/packageAppHeaderBar.tsx:111
-#: src/shell/pages/PackageAppPage.tsx:300
+#: src/shell/pages/PackageAppPage.tsx:301
 #: src/shell/pages/settings/settingsBackLink.ts:51
 #: src/shell/pages/settings/settingsBackLink.ts:56
 #: src/shell/pages/SignInPage.tsx:188
@@ -7727,7 +7732,7 @@ msgid "Could not open the pull request. Try again."
 msgstr "Could not open the pull request. Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:307
+#: src/shell/pages/PackageAppPage.tsx:308
 msgid "Could not open this app. Check your connection and try again."
 msgstr "Could not open this app. Check your connection and try again."
 
@@ -7796,7 +7801,7 @@ msgid "Could not remove that person. Check your connection and try again."
 msgstr "Could not remove that person. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:353
+#: src/shell/pages/PackageAppPage.tsx:354
 msgid "Could not remove this place."
 msgstr "Could not remove this place."
 
@@ -12477,11 +12482,6 @@ msgid "Home could not read the web search settings. Reload the page, and check t
 msgstr "Home could not read the web search settings. Reload the page, and check that Home is running."
 
 #. js-lingui-explicit-id
-#: src/shell/library/LibraryStorage.tsx:15
-msgid "Home could not read your storage. Reload the page to try again."
-msgstr "Home could not read your storage. Reload the page to try again."
-
-#. js-lingui-explicit-id
 #: src/shell/pages/TrashPage.tsx:50
 msgid "Home could not restore this item. Refresh Trash and try again."
 msgstr "Home could not restore this item. Refresh Trash and try again."
@@ -13554,7 +13554,7 @@ msgid "Icon"
 msgstr "Icon"
 
 #. js-lingui-explicit-id
-#: src/shell/library/LibraryStorage.tsx:27
+#: src/shell/library/LibraryStorage.tsx:30
 msgid "Identical files count once."
 msgstr "Identical files count once."
 
@@ -15874,7 +15874,7 @@ msgid "Loading voices"
 msgstr "Loading voices"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:327
+#: src/shell/pages/PackageAppPage.tsx:328
 msgid "Loading weather"
 msgstr "Loading weather"
 
@@ -20428,7 +20428,7 @@ msgid "OpenCode · same key"
 msgstr "OpenCode · same key"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:308
+#: src/shell/pages/PackageAppPage.tsx:309
 msgid "Opening the app"
 msgstr "Opening the app"
 
@@ -21514,7 +21514,7 @@ msgstr "Pitch {value}"
 #. js-lingui-explicit-id
 #: src/shell/library/useSaveAsCharacter.tsx:49
 #: src/shell/MediaPickerDialog.tsx:76
-#: src/shell/pages/PackageAppPage.tsx:352
+#: src/shell/pages/PackageAppPage.tsx:353
 msgid "Place"
 msgstr "Place"
 
@@ -24347,7 +24347,7 @@ msgstr "Search"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/packageAppHeaderBar.tsx:124
-#: src/shell/pages/PackageAppPage.tsx:300
+#: src/shell/pages/PackageAppPage.tsx:301
 msgid "Search {name}"
 msgstr "Search {name}"
 
@@ -24609,9 +24609,9 @@ msgid "seconds"
 msgstr "seconds"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:393
-#: src/shell/pages/PackageAppPage.tsx:411
-#: src/shell/pages/PackageAppPage.tsx:426
+#: src/shell/pages/PackageAppPage.tsx:394
+#: src/shell/pages/PackageAppPage.tsx:412
+#: src/shell/pages/PackageAppPage.tsx:427
 msgid "Sections"
 msgstr "Sections"
 
@@ -27280,7 +27280,7 @@ msgstr "Stopwatch running"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AiModelsPage.tsx:33
-#: src/shell/library/LibraryStorage.tsx:24
+#: src/shell/library/LibraryStorage.tsx:27
 #: src/shell/pageHeaderTitle.tsx:99
 #: src/shell/pages/StoragePage.tsx:118
 #: src/shell/pages/TrashPage.tsx:27
@@ -27314,6 +27314,11 @@ msgstr "Storage and backups"
 #: src/shell/pages/performance/DiskHardwareBody.tsx:32
 msgid "Storage areas"
 msgstr "Storage areas"
+
+#. js-lingui-explicit-id
+#: src/shell/library/LibraryStorage.tsx:18
+msgid "Storage did not load. Check your connection, then try again."
+msgstr "Storage did not load. Check your connection, then try again."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/StoragePage.tsx:195
@@ -28127,7 +28132,7 @@ msgstr "That did not send. Try again."
 #: src/shell/pages/MusicStudioView.tsx:155
 #: src/shell/pages/MusicStudioView.tsx:156
 #: src/shell/pages/MusicStudioView.tsx:159
-#: src/shell/pages/PackageAppPage.tsx:326
+#: src/shell/pages/PackageAppPage.tsx:327
 #: src/shell/pages/ProjectsPage.tsx:137
 #: src/shell/pages/RepairsPage.tsx:124
 #: src/shell/pages/settings/SettingsAreaPage.tsx:275
@@ -29762,7 +29767,7 @@ msgid "This app is also on the Never close list, so it stays open."
 msgstr "This app is also on the Never close list, so it stays open."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:129
+#: src/shell/pages/PackageAppPage.tsx:130
 msgid "This app's page is not valid."
 msgstr "This app's page is not valid."
 
@@ -30019,7 +30024,7 @@ msgid "This picture becomes the element. Use the name with @ in chat or on Creat
 msgstr "This picture becomes the element. Use the name with @ in chat or on Create."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:345
+#: src/shell/pages/PackageAppPage.tsx:346
 msgid "This place"
 msgstr "This place"
 
@@ -30649,6 +30654,7 @@ msgstr "Trim the list to about 8 descriptors."
 #: src/shell/InstallDock.tsx:265
 #: src/shell/InstallDock.tsx:346
 #: src/shell/InstallStrip.tsx:96
+#: src/shell/library/LibraryStorage.tsx:18
 #: src/shell/library/LibraryStorageRegion.tsx:13
 #: src/shell/library/LibraryUploads.tsx:75
 #: src/shell/pages/companionFlow/AnimateStep.tsx:133
@@ -30660,6 +30666,7 @@ msgstr "Trim the list to about 8 descriptors."
 #: src/shell/pages/FilesPage.tsx:321
 #: src/shell/pages/MusicLibrary.tsx:202
 #: src/shell/pages/musicSongStatus.tsx:44
+#: src/shell/pages/PackageAppPage.tsx:318
 #: src/shell/pages/settings/WebSearchSettings.tsx:103
 #: src/shell/skip/AdDetailsSheet.tsx:96
 #: src/shell/skip/SkipPrepStatus.tsx:33
@@ -34023,12 +34030,12 @@ msgid "Your StackChan is online and ready."
 msgstr "Your StackChan is online and ready."
 
 #. js-lingui-explicit-id
-#: src/shell/library/LibraryStorage.tsx:28
+#: src/shell/library/LibraryStorage.tsx:31
 msgid "Your storage is almost full. Ask a grown-up if you need more room."
 msgstr "Your storage is almost full. Ask a grown-up if you need more room."
 
 #. js-lingui-explicit-id
-#: src/shell/library/LibraryStorage.tsx:28
+#: src/shell/library/LibraryStorage.tsx:31
 msgid "Your storage is almost full. Delete some files, or raise the limit in Settings, Storage."
 msgstr "Your storage is almost full. Delete some files, or raise the limit in Settings, Storage."
 
