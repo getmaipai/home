@@ -19290,7 +19290,7 @@ msgid "Nothing needs you right now."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/ActivityBell.tsx:63
+#: src/shell/ActivityBell.tsx:75
 msgid "Nothing new right now."
 msgstr ""
 
@@ -24619,7 +24619,7 @@ msgid "See"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/ActivityBell.tsx:65
+#: src/shell/ActivityBell.tsx:77
 #: src/shell/pages/PersonProfilePage.tsx:206
 msgid "See all"
 msgstr ""
