@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-04T09:00:40.077Z",
-  "kitTag": "ui-v0.5.907",
+  "generatedAt": "2026-12-04T09:41:53.142Z",
+  "kitTag": "ui-v0.5.909",
   "items": [
     {
       "file": "ActionBarShowcase.tsx",
@@ -2301,6 +2301,14 @@
       "group": "track",
       "verdict": "later",
       "verdictReason": "New in ui-v0.5.636; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
+      "implemented": false
+    },
+    {
+      "file": "track-studio-generate.tsx",
+      "name": "track-studio-generate",
+      "group": "track",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.909; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
       "implemented": false
     },
     {
