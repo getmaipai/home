@@ -60,6 +60,17 @@ const where = () => document.querySelector('[data-testid="where"]')!.textContent
 const tile = (name: string) => Array.from(document.querySelectorAll<HTMLElement>('[data-slot="file-tile-main"]')).find((el) => el.getAttribute("aria-label")?.startsWith(name));
 
 describe("Library lock", () => {
+  test("Select is an icon control in the filter toolbar row", async () => {
+    const server = serve();
+    try {
+      page();
+      const select = await waitFor(() => within(document.body).getByRole("button", { name: "Select" }));
+      const toolbarRow = select.parentElement?.parentElement;
+      expect(toolbarRow?.querySelector('[aria-label="Sort by"]')).not.toBeNull();
+      expect(select.querySelector("svg")).not.toBeNull();
+    } finally { server.restore(); }
+  });
+
   test("locked items hidden by the hub show as one Locked items tile above the files", async () => {
     const server = serve({ items: [item("f1", "Fox")], locked: true });
     try {

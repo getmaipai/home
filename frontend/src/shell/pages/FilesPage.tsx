@@ -399,7 +399,7 @@ export function FilesPage({ person }: { person: Roster }) {
               <Button type="button" variant={view.layout === "grid" ? "secondary" : "ghost"} size="icon" aria-pressed={view.layout === "grid"} aria-label={i18n._({ id: "Grid view", message: "Grid view" })} onClick={() => update({ layout: "grid" })}><GridIcon aria-hidden className="size-4" /></Button>
               <Button type="button" variant={view.layout === "list" ? "secondary" : "ghost"} size="icon" aria-pressed={view.layout === "list"} aria-label={i18n._({ id: "List view", message: "List view" })} onClick={() => update({ layout: "list" })}><ListIcon aria-hidden className="size-4" /></Button>
             </div>
-            {!selecting && selected.length === 0 ? <SelectModeToggle label={i18n._({ id: "Select", message: "Select" })} onClick={() => setSelecting(true)} /> : null}
+            {!selecting && selected.length === 0 ? <div className="ml-auto sm:ml-0"><SelectModeToggle icon label={i18n._({ id: "Select", message: "Select" })} onClick={() => setSelecting(true)} /></div> : null}
           </div>
         ) : null}
 

@@ -75,6 +75,16 @@ test("Video empty message is not attached to a filtered index shelf", () => {
   expect(page.body.some((node) => node.empty_state?.text?.includes("No videos yet"))).toBe(false);
 });
 
+test("Video library names saved channel videos and uses a reachable browse action", () => {
+  const page = JSON.parse(readFileSync(new URL("../../../packages/video/pages/library.json", import.meta.url), "utf8")) as { body: Array<Record<string, any>> };
+  const all = page.body.find((node) => node.type === "tabs")?.tabs.find((tab: Record<string, any>) => tab.id === "all");
+  const shelf = all?.body.find((node: Record<string, any>) => node.type === "media_shelf" && node.heading === "Saved from channels");
+  expect(shelf?.empty_state?.text).toBe("Nothing saved from channels yet. Videos you save from a channel show up here.");
+  expect(shelf?.empty_state?.action_label).toBe("Browse channels");
+  expect(shelf?.empty_state?.action?.navigate?.to).toBe("/apps/video/channel");
+  expect(shelf?.empty_state?.text).not.toContain("No videos in the library yet.");
+});
+
 test("Edit and Studio pages show tool descriptions and hide clip-only Studio controls", () => {
   const edit = JSON.parse(readFileSync(new URL("../../../packages/video/pages/edit.json", import.meta.url), "utf8")) as { body: Array<Record<string, any>> };
   const studio = JSON.parse(readFileSync(new URL("../../../packages/video/pages/studio.json", import.meta.url), "utf8")) as { body: Array<Record<string, any>> };

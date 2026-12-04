@@ -180,7 +180,7 @@
                 "text": "Nothing saved from channels yet. Videos you save from a channel show up here.",
                 "action": {
                   "navigate": {
-                    "to": "/apps/video/channels"
+                  "to": "/apps/video/channel"
                   }
                 },
                 "action_label": "Browse channels"
