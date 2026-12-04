@@ -18,6 +18,8 @@
       "item_media_field": "thumbnail",
       "aspect": "square",
       "layout": "grid",
+      "toolbar": "inline",
+      "card_radius": "tight",
       "group_by_field": "created_at",
       "group_noun": {
         "one": "picture",
@@ -57,7 +59,7 @@
         }
       },
       "batch": {
-        "select_label": "Select pictures",
+        "select_label": "Select",
         "actions": [
           {
             "label": "Delete",
@@ -74,6 +76,15 @@
             }
           }
         ]
+      },
+      "trailing_action": {
+        "label": "Make a picture",
+        "icon": "plus",
+        "action": {
+          "navigate": {
+            "to": "/apps/image/create"
+          }
+        }
       },
       "row_actions": [
         {
