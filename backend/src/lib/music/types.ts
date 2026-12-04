@@ -5,6 +5,7 @@ export type { GenerationProvenance };
 export type SongLength = "quick" | "full";
 export type MusicTask = "text2music" | "cover" | "repaint" | "extend" | "remake" | "variation" | "trim" | "fade" | "loudness" | "effect" | "stems" | "score";
 export interface MusicRequest {
+  /** One plain line the card shows under the title (for example, a restyle that found no words to sing). */ note?: string;
   description: string; /** C2: the person's own idea, set only when Home replaced the description with the writer's caption (a list of style descriptors); the card shows it as "You asked". */ asked?: string; lyrics?: string; written_lyrics?: string; title?: string; instrumental: boolean; seconds: number;
   cut?: "asked" | "ceiling"; /** On a stem: the id of the split job that made it, so two splits of one song stay two sets. */ stemsOf?: string; /** On a split of an audio file the person owns: the source is theirs, not a made song. */ ownedFile?: boolean; max_seconds?: number; retried?: boolean;
   /** A sound effect. `takes` ties the up to three jobs one request made; `looped` is false when the host had no audio tool to make the loop seamless. */

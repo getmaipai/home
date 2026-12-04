@@ -40,6 +40,7 @@ import { newConversationTurnId } from "@/lib/id";
 import { sungLyricsFromLrc, withoutLastLines } from "@/lib/music/sections";
 import type { MusicRequest, SongLength } from "@/lib/music/types";
 import { timedLyricsFor } from "@/lib/music/timedWords";
+import { storedLyricsFor, NO_WORDS_NOTE } from "@/lib/music/restyleLyrics";
 import { requestRealign } from "@/lib/music/libraryAlign";
 import { cachedMadeTranslation, fillMadeTranslation, translationLanguage } from "@/lib/music/lyricsTranslate";
 import { commercialUseOf, COMMERCIAL_REFUSAL_LINE } from "@/lib/music/commercial";
@@ -109,7 +110,7 @@ const stages = ["Queued", "Loading", "Planning", "Making", "Mixing", "Finishing"
 const soundStages = ["Queued", "Loading", "Making", "Finishing"] as const;
 const musicStagesSchema = z.array(z.object({ id: z.string(), label: z.string() }));
 const musicCardSchema = z.object({
-  conversation_id: z.string().nullable().optional(), made_from_file: z.boolean().optional(),
+  conversation_id: z.string().nullable().optional(), made_from_file: z.boolean().optional(), note: z.string().nullable().optional(),
   id: z.string(), state: z.enum(["queued", "running", "done", "failed", "cancelled"]), stage: z.string().nullable(), stage_label: z.string(),
   task: z.string(),
   sound: z.object({ loop: z.boolean(), surprise: z.boolean(), engine: z.literal("sfx").optional().describe("Set when the sound-effects model (Stable Audio 3 Small-SFX, Powered by Stability AI) made it."), looped: z.boolean().optional().describe("False when this computer had no audio tool to make the loop seamless."), asked: z.string().optional().describe("The person's own words, set only when Home expanded a short sound request into a fuller description."), trimTo: z.number().optional(), trimmed: z.boolean().optional().describe("False when this computer had no audio tool to cut the sound to the length asked."), takes: z.object({ group: z.string(), index: z.number().int(), total: z.number().int() }).nullable().optional() }).nullable(),
@@ -254,7 +255,7 @@ export async function musicCardView(actor: PersonRow, input: Omit<MusicJob, "cov
     cover_pending: coverPending,
     making_version: makingVersion,
     cover_url: covers.at(-1)?.url ?? null, cover_versions: covers,
-    conversation_id: root.temporary ? null : root.conversationId, made_from_file: root.request.ownedFile === true,
+    conversation_id: root.temporary ? null : root.conversationId, made_from_file: root.request.ownedFile === true, note: root.request.note ?? null,
     id: root.id, task: root.task, state: root.state, stage: root.stage, stage_label: musicStageLabel(root, laneOf(musicRouteAudience(actor)) === "child" ? "child" : "adult"), progress: root.progress,
     sound: root.request.sound ?? null,
     // MP-05: the seed of the take on show and, for a request of several takes, which group it is (one card steps through the takes).
@@ -561,7 +562,7 @@ musicRoutes.openapi(stemsFromFileRoute, async (c) => {
   if (!temporary) logTurn(actor, "chat", `Split: ${prepared.name}`, { reply: { text: "Splitting it into stems." }, source: "plugin", plugin_id: "edit_music", routing: { tier: "tool", score: 1 }, safety: { flagged: false, categories: [], action: "allow", notify_parent: false, matched_signals: [], checked_at: new Date().toISOString() }, conversation_id: conversation.value.id, turn_id: turnId });
   return c.json(await musicCardView(actor, job), 200);
 });
-const fromFileEditBody = z.object({ file_id: z.string().min(1).max(80), change: z.enum(["restyle", "instrumental", "parts", "stems", "voice_swap"]), voice: z.string().min(1).max(80).optional(), style: z.string().trim().min(3).max(600).optional(), strength: z.number().finite().min(0.3).max(1).optional(), parts: z.object({ keep: z.array(z.string()).optional(), drop: z.array(z.string()).optional() }).optional() }).superRefine((value, ctx) => { if (value.change === "restyle" && !value.style) ctx.addIssue({ code: "custom", path: ["style"], message: "Add a style." }); if (value.change === "voice_swap" && !value.voice) ctx.addIssue({ code: "custom", path: ["voice"], message: "Choose a voice." }); });
+const fromFileEditBody = z.object({ file_id: z.string().min(1).max(80), change: z.enum(["restyle", "instrumental", "parts", "stems", "voice_swap"]), voice: z.string().min(1).max(80).optional(), style: z.string().trim().min(3).max(600).optional(), lyrics: z.string().max(4000).optional().describe("Words to sing on a restyle; left out, the file's own stored words are used."), strength: z.number().finite().min(0.3).max(1).optional(), parts: z.object({ keep: z.array(z.string()).optional(), drop: z.array(z.string()).optional() }).optional() }).superRefine((value, ctx) => { if (value.change === "restyle" && !value.style) ctx.addIssue({ code: "custom", path: ["style"], message: "Add a style." }); if (value.change === "voice_swap" && !value.voice) ctx.addIssue({ code: "custom", path: ["voice"], message: "Choose a voice." }); });
 const fromFileEditRoute = createRoute({ method: "post", path: "/from-file/edit", tags: ["Music"], summary: "Edit an audio file in my Library", middleware,
   request: { body: { content: { "application/json": { schema: fromFileEditBody } } } },
   responses: { 200: { content: { "application/json": { schema: cardSchema } }, description: "The new song card." }, 413: { description: "The file is too big." }, 422: { description: "The edit cannot be made." }, ...refusals, ...errorResponses({ 503: "Music is unavailable" }) } });
@@ -574,9 +575,12 @@ musicRoutes.openapi(fromFileEditRoute, async c => {
   const prompt = args.style ?? "";
   const refusal = refuseMusicPrompt(prompt);
   if (refusal) return c.json({ error: MUSIC_REFUSAL_LINE[refusal] }, 403) as never;
-  const sharedPlan = prepareOwnedMusicEdit(source, { change: args.change, ...(args.style ? { style: args.style } : {}), ...(args.strength !== undefined ? { strength: args.strength } : {}), ...(args.parts ? { parts: args.parts } : {}) }, engine!.limits);
+  const restyleWords = args.change === "restyle" ? (args.lyrics?.trim() ? args.lyrics.trim() : storedLyricsFor(actor, args.file_id)) : "";
+  if (restyleWords) { const bad = refuseMusicPrompt(restyleWords); if (bad) return c.json({ error: MUSIC_REFUSAL_LINE[bad] }, 403) as never; }
+  const sharedPlan = prepareOwnedMusicEdit(source, { change: args.change, ...(args.style ? { style: args.style } : {}), ...(restyleWords ? { lyrics: restyleWords } : {}), ...(args.strength !== undefined ? { strength: args.strength } : {}), ...(args.parts ? { parts: args.parts } : {}) }, engine!.limits);
   const plan = sharedPlan;
   if (!plan.ok) return c.json({ error: plan.line }, 422) as never;
+  if (args.change === "restyle" && !restyleWords) plan.request.note = NO_WORDS_NOTE;
   const conversation = resolveOrCreateConversation(actor, "chat", undefined, {});
   if (!conversation.ok) return c.json({ error: plainMusicFailure("failed") }, 503) as never;
   const turnId = newConversationTurnId();

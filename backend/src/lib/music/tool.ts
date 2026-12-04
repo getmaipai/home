@@ -53,9 +53,9 @@ export const editMusicArgs = z.object({
   /** MP-04 `compress`: any field left out takes the Studio panel's default; bounds are checked by checkEffect. */ compressor: z.object({ threshold_db: z.number().finite().optional(), ratio: z.number().finite().optional(), attack_ms: z.number().finite().optional(), release_ms: z.number().finite().optional(), makeup_db: z.number().finite().optional() }).optional(),
 }).superRefine((value, ctx) => { if (value.change === "voice_swap" && !value.voice) ctx.addIssue({ code: "custom", path: ["voice"], message: "Choose a voice." }); });
 /** Shared attached-file edit preparation used by the tool and Music Create. */
-export function prepareOwnedMusicEdit(source: MusicJob, args: { change: "restyle" | "instrumental" | "parts" | "stems" | "voice_swap"; style?: string; strength?: number; parts?: { keep?: string[]; drop?: string[] } }, limits: { min_seconds: number; max_seconds: number }) {
+export function prepareOwnedMusicEdit(source: MusicJob, args: { change: "restyle" | "instrumental" | "parts" | "stems" | "voice_swap"; style?: string; lyrics?: string; strength?: number; parts?: { keep?: string[]; drop?: string[] } }, limits: { min_seconds: number; max_seconds: number }) {
   if (args.change === "stems") return { ok: true as const, task: "stems" as const, request: source.request, body: musicBody(source.request, "edit") };
-  const plan = prepareMusicEdit(source, { track: source.fileId!, change: args.change, ...(args.style ? { description: args.style } : {}), ...(args.strength !== undefined ? { strength: args.strength } : {}), ...(args.parts ? { parts: args.parts } : {}) }, limits);
+  const plan = prepareMusicEdit(source, { track: source.fileId!, change: args.change, ...(args.style ? { description: args.style } : {}), ...(args.lyrics ? { lyrics: args.lyrics } : {}), ...(args.strength !== undefined ? { strength: args.strength } : {}), ...(args.parts ? { parts: args.parts } : {}) }, limits);
   return plan;
 }
 /** Start the owned-file parts job used by both edit_music and the Library edit route. */
