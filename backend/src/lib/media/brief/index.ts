@@ -79,17 +79,17 @@ export async function briefFor(actor: PersonRow, input: BriefForInput, deps: Bri
   return { ok: true, brief: finalBrief, note: filled.note, passthrough: filled.used === "none" && !thin.missing.length };
 }
 
-export function argsWithBrief(args: Record<string, unknown>): { args: Record<string, unknown>; used: boolean } {
+export function argsWithBrief(args: Record<string, unknown>): { args: Record<string, unknown>; used: boolean; brief: MediaBriefType | null } {
   const clean = { ...args }; const raw = clean.brief; const verbatim = clean.verbatim === true; delete clean.brief; delete clean.verbatim;
-  if (verbatim || !raw || typeof raw !== "object") return { args: clean, used: false };
+  if (verbatim || !raw || typeof raw !== "object") return { args: clean, used: false, brief: null };
   try {
     const parsed = parseMediaBrief(raw);
-    if (!parsed.ok || !parsed.brief.readable.text.trim()) return { args: clean, used: false };
+    if (!parsed.ok || !parsed.brief.readable.text.trim()) return { args: clean, used: false, brief: null };
     const brief = parsed.brief;
     const hasField = (value: unknown): boolean => Array.isArray(value) ? value.some(hasField) : Boolean(value && typeof value === "object" && ("value" in value || Object.values(value as Record<string, unknown>).some(hasField)));
     const missing = (["subject", "action", "setting", "light", "camera", "mood", "sound", "style"] as const).filter((aspect) => !hasField(({ subject: { people: brief.subject.people, things: brief.subject.things }, action: brief.action, setting: brief.setting, light: brief.light, camera: brief.camera, mood: brief.mood, sound: brief.sound, style: brief.look.style })[aspect]));
     const ctx = { verbatim: brief.verbatim, castLooks: Object.fromEntries(brief.subject.people.filter((p) => p.look).map((p) => [p.name, p.look!])), missing, level: "middle" as const, seconds: brief.format.seconds, speechAsked: brief.sound.speech !== "none", musicAsked: brief.sound.music !== "none", door: () => null };
-    if (!verifyBrief(brief, ctx).ok) return { args: clean, used: false };
-    return { args: { ...clean, prompt: brief.readable.text }, used: true };
-  } catch { return { args: clean, used: false }; }
+    if (!verifyBrief(brief, ctx).ok) return { args: clean, used: false, brief: null };
+    return { args: { ...clean, prompt: brief.readable.text }, used: true, brief };
+  } catch { return { args: clean, used: false, brief: null }; }
 }

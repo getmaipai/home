@@ -31,7 +31,7 @@ export function clipRequestFor(body: VideoBody, fields?: ReadonlySet<string> | n
   const sent: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(request)) {
     if (known.has(key)) sent[key] = value;
-    else if (key !== "wait" && key !== "sound") return null;
+    else if (key !== "wait" && key !== "sound" && key !== "brief") return null;
   }
   return sent as unknown as StackMakeClipRequest;
 }
@@ -56,6 +56,7 @@ function buildClipRequest(body: VideoBody): StackMakeClipRequest | null {
     ...(body.take_of ? { take_of: body.take_of } : {}),
     // A film shot: the Stack picks the recipe from the operation and the level; Home sends the look, the line and, for another take, the first take's job.
     ...(body.film_shot ? { operation: "clip_film_shot" as const, ...(body.film_shot.look ? { look: body.film_shot.look } : {}), ...(body.film_shot.sound ? { sound: body.film_shot.sound } : {}), ...(body.film_shot.dialogue?.length ? { dialogue: body.film_shot.dialogue } : {}), ...(body.film_shot.take_of ? { take_of: body.film_shot.take_of } : {}) } : {}),
+    ...(body.brief_render ? { brief: body.brief_render.render, ...(body.film_shot?.sound ? {} : body.brief_render.sound ? { sound: body.brief_render.sound } : {}) } : {}),
     ...(body.end_image ? { end_picture: picture(body.end_image) } : {}),
     ...(body.quiet_seconds !== undefined ? { quiet_seconds: body.quiet_seconds } : {}),
     ...(body.quiet_max_wait_seconds !== undefined ? { quiet_max_wait_seconds: body.quiet_max_wait_seconds } : {}),

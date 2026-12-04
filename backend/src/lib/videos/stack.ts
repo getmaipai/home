@@ -9,6 +9,8 @@ import { createStackHttp } from "@/lib/stack/http";
 import type { StackLiveFields } from "@/lib/genLive";
 import type { FullView } from "@/lib/stack/fullView";
 import type { StackMakeClipRequest, StackMakeRefusalRead, StackMakeResultRead } from "@/lib/stack/makeShape";
+import type { z } from "zod";
+import { StackRenderBrief } from "@maipai/spec/stack/ts/stack-make.js";
 import sharp from "sharp";
 import { INGREDIENTS_FAILURE_COPY } from "@/lib/failureCopy";
 
@@ -150,6 +152,8 @@ export interface StackLoraWarning { id: string; code: string; message: string }
 
 export interface VideoBody {
   prompt: string;
+  /** Sent only to the generic door, never the old one. */
+  brief_render?: { render: z.infer<typeof StackRenderBrief>; sound?: string };
   /** VF-ROUTE-01: the cast's own picture as the clip's `identity` input (base64 png). Sent only to the generic make door; the old door never sees it (releaseVideo). */
   identity_image?: string;
   /** Whether the old door may start from the identity picture as a plain start picture (the Stack reported it can), for a clip the generic door cannot take. */

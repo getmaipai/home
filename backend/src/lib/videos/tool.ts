@@ -10,6 +10,7 @@ import type { PersonRow } from "@/types";
 import type { TurnState, ToolExecutionOutcome } from "@/lib/turnMachine/contract";
 import { outcomeOf } from "@/lib/turnContext";
 import { argsWithBrief } from "@/lib/media/brief";
+import { renderBriefOf, soundSentenceOf } from "@/lib/media/brief/render";
 import { turnAgeBand } from "@/lib/turnMachine/speaker";
 import { unlockedFor } from "@/lib/adultLock";
 import { lockedStyleOutcome } from "@/lib/videos/lock";
@@ -135,7 +136,8 @@ const SEVERAL_PHOTOS_LINE = "A single clip starts from one photo. With several p
 
 export async function runGenerateVideo(input: RunGenerateVideoInput): Promise<ToolExecutionOutcome> {
   const { state, callId } = input;
-  let args = argsWithBrief(input.args).args;
+  const normalized = argsWithBrief(input.args);
+  let args = normalized.args;
   const audience = input.audience ?? videoAudienceOf(state as Parameters<typeof videoAudienceOf>[0], input.spoken);
   let refusal = videoRefusalFor(audience, args);
   if (refusal?.kind === "prompt" && refusal.rewritable) {
@@ -379,6 +381,7 @@ export async function runGenerateVideo(input: RunGenerateVideoInput): Promise<To
         ...(identityImage ? { identity_image: identityImage, image_source: imageSource, identity_legacy_start: pickFor(true) !== null } : {}),
         ...(endImage ? { end_image: endImage } : {}),
         ...(input.filmShot && lane === "adult" ? { film_shot: input.filmShot } : {}),
+        ...(normalized.brief && lane !== "child" && lane !== "teen" && renderBriefOf(normalized.brief) ? { brief_render: { render: renderBriefOf(normalized.brief)!, ...(soundSentenceOf(normalized.brief) ? { sound: soundSentenceOf(normalized.brief)! } : {}) } } : {}),
         ...(adapters.length > 0 ? { loras: plan.loras } : {}),
         ...(plan.negative ? { negative_prompt: plan.negative } : {}),
         ...(kid ? { negative_prompt: CHILD_NEGATIVE_PROMPT } : {}),
