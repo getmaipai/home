@@ -192,69 +192,72 @@
       "hide_when_empty": true
     },
     {
-      "type": "studio",
-      "kind": "video",
-      "panels": [
-        "volume",
-        "fades",
-        "crossfade",
-        "titles",
-        "level"
-      ],
-      "bind": {
-        "source": "package",
-        "path": "recipes",
-        "params": {
-          "scope": "studio",
-          "id": "$state.clip"
-        }
-      },
-      "handlers": {
-        "export": {
-          "call": {
-            "target": "/api/plugins/video/actions/export",
-            "method": "POST",
-            "args": {
-              "clip": "{clip}",
-              "plan": "{plan}"
-            }
-          }
-        },
-        "add": {
-          "call": {
-            "target": "/api/plugins/video/actions/add",
-            "method": "POST",
-            "args": {
-              "clip": "{clip}",
-              "kind": "{kind}",
-              "ref": "{ref}"
-            }
-          }
-        },
-        "export_nle": {
-          "call": {
-            "target": "/api/plugins/video/actions/export-nle",
-            "method": "POST",
-            "args": {
-              "clip": "{clip}",
-              "plan": "{plan}"
-            }
-          }
-        }
-      },
-      "make_more": [
+      "type": "section",
+      "condition": "clip",
+      "children": [
         {
-          "label": "Another take",
-          "starts": "video",
-          "action": {
+          "type": "studio",
+          "kind": "video",
+        "panels": [
+          "volume",
+          "fades",
+          "crossfade",
+          "titles"
+        ],
+        "bind": {
+          "source": "package",
+          "path": "recipes",
+          "params": {
+            "scope": "studio",
+            "id": "$state.clip"
+          }
+        },
+        "handlers": {
+          "export": {
             "call": {
-              "target": "/api/plugins/video/actions/another",
+              "target": "/api/plugins/video/actions/export",
               "method": "POST",
               "args": {
-                "id": "{clip}"
+                "clip": "{clip}",
+                "plan": "{plan}"
+              }
+            }
+          },
+          "add": {
+            "call": {
+              "target": "/api/plugins/video/actions/add",
+              "method": "POST",
+              "args": {
+                "clip": "{clip}",
+                "kind": "{kind}",
+                "ref": "{ref}"
+              }
+            }
+          },
+          "export_nle": {
+            "call": {
+              "target": "/api/plugins/video/actions/export-nle",
+              "method": "POST",
+              "args": {
+                "clip": "{clip}",
+                "plan": "{plan}"
               }
             }
           }
+        },
+        "make_more": [
+          {
+            "label": "Another take",
+            "starts": "video",
+            "action": {
+              "call": {
+                "target": "/api/plugins/video/actions/another",
+                "method": "POST",
+                "args": {
+                  "id": "{clip}"
+                }
+              }
+            }
         }
       ],
       "export_result": {
@@ -352,41 +355,9 @@
       },
       "export_placement": "auto",
       "layout": "workspace",
-      "on_back": {
-        "navigate": {
-          "to": "/apps/video/clips"
-        }
-      }
-    },
-    {
-      "type": "section",
-      "heading": "Split into two clips",
-      "condition": "clip",
-      "children": [
-        {
-          "type": "prompt_bar",
-          "placement": "inline",
-          "layout": "chat",
-          "chat_distribution": "start_end",
-          "label": "Split at",
-          "placeholder": "Type the time to split at, in seconds, for example 4.5.",
-          "prompt_state": "split_at",
-          "max_length": 12,
-          "submit_label": "Split",
-          "starts": "video",
-          "submit": {
-            "call": {
-              "target": "/api/plugins/video/actions/split",
-              "method": "POST",
-              "args": {
-                "id": "{clip}",
-                "at": "{split_at}"
-              },
-              "then": {
-                "navigate": {
-                  "to": "/apps/video/clips"
-                }
-              }
+          "on_back": {
+            "navigate": {
+              "to": "/apps/video/clips"
             }
           }
         }

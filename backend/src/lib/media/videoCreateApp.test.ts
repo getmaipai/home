@@ -75,6 +75,18 @@ test("Video empty message is not attached to a filtered index shelf", () => {
   expect(page.body.some((node) => node.empty_state?.text?.includes("No videos yet"))).toBe(false);
 });
 
+test("Edit and Studio pages show tool descriptions and hide clip-only Studio controls", () => {
+  const edit = JSON.parse(readFileSync(new URL("../../../packages/video/pages/edit.json", import.meta.url), "utf8")) as { body: Array<Record<string, any>> };
+  const studio = JSON.parse(readFileSync(new URL("../../../packages/video/pages/studio.json", import.meta.url), "utf8")) as { body: Array<Record<string, any>> };
+  const shelf = edit.body.find((node) => node.type === "media_shelf");
+  const studioSection = studio.body.find((node) => node.type === "section" && node.condition === "clip");
+  const studioNode = studioSection?.children.find((node: Record<string, any>) => node.type === "studio");
+  expect(shelf?.item_subtitle_field).toBe("subtitle");
+  expect(studio.body.some((node) => node.heading === "Split into two clips")).toBe(false);
+  expect(studioNode?.panels).not.toContain("level");
+  expect(studioSection?.condition).toBe("clip");
+});
+
 test("Film maker inspiration uses the inspiration templates to fill its prompt", () => {
   const page = JSON.parse(readFileSync(new URL("../../../packages/video/pages/film-maker.json", import.meta.url), "utf8")) as { body: Array<Record<string, any>> };
   const shelf = page.body.find((node) => node.heading === "Inspiration");
@@ -88,8 +100,9 @@ test("Video first-run tours validate and point to package pages and Studio contr
   const manifest = JSON.parse(readFileSync(`${dir}/manifest.json`, "utf8")) as {
     contributes: { tours?: Array<{ id: string; version: number; starts_on: string; audience: string[]; steps: Array<{ id: string; target?: string; placement: string }> }> };
   };
-  const specRoot = fileURLToPath(new URL("../../../../node_modules/.bun/@maipai+spec@file+..+commons-tags+spec-spec-v0.1.536+spec+851ea6eaa318e35d/node_modules/@maipai/spec/", import.meta.url));
-  const { validateTour } = await import(`${specRoot}/scripts/tour-validator.ts`);
+  // A variable specifier keeps the spec package's own script out of Home's typecheck while still resolving it by package name.
+  const validatorPath = "@maipai/spec/scripts/tour-validator.js";
+  const { validateTour } = (await import(validatorPath)) as { validateTour: (...args: any[]) => any };
   const tours = manifest.contributes.tours ?? [];
   expect(tours.map((tour) => tour.id)).toEqual(["tour.video.edit-hub", "tour.video.studio"]);
   expect(new Set(tours.map((tour) => tour.id)).size).toBe(tours.length);
