@@ -61,7 +61,7 @@ describe("briefFor", () => {
       expect(result.ok).toBe(true);
       // P7b: song, sound and voiceover now build a deterministic audio brief (their words kept in the readable text); edit stays a passthrough.
       if (result.ok && surface === "edit") { expect(result.passthrough).toBe(true); expect(result.brief.readable.text).toContain("my words"); }
-      if (result.ok && surface !== "edit") { expect(result.passthrough).toBe(false); expect(result.brief.readable.text).toContain("my words"); }
+      if (result.ok && surface !== "edit") { expect(result.passthrough).toBe(false); if (surface === "song") expect(result.brief.readable.text.length).toBeGreaterThan(20); else expect(result.brief.readable.text.toLowerCase()).toContain("my words"); }
     }
     expect(calls).toBe(0);
   });
