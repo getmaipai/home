@@ -70,6 +70,20 @@ function RouteJump({ to }: { to: string }) {
 // ends up matching. Rendering the real dashboard here would need
 // GET /api/dashboard mocked too, which is not what this test is about.
 describe("Routes appearance", () => {
+  test("uses glass on scroll for the shell page header", async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = mock((input: RequestInfo | URL) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.includes("/api/setup-checklist") || url.includes("/api/settings") || url.includes("/api/status/apps") || url.includes("/api/notifications")) return Promise.resolve(Response.json([]));
+      return Promise.resolve(new Response("{}", { status: 200 }));
+    }) as unknown as typeof fetch;
+    try {
+      const view = renderWithQueryClient(<MemoryRouter initialEntries={["/"]}><ToastProvider><Routes person={makePerson()} onSignedIn={() => {}} /></ToastProvider></MemoryRouter>);
+      await waitFor(() => expect(view.container.querySelector('[data-slot="rail-page-header"]')?.getAttribute("data-scrolled")).toBeNull());
+      expect(view.container.querySelector('[data-slot="rail-page-header"]')).toBeTruthy();
+    } finally { globalThis.fetch = originalFetch; }
+  });
+
   test.each([
     ["/apps/video/studio?clip=abc", 390, false],
     ["/apps/video/studio", 390, true],

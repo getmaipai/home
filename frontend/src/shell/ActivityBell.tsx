@@ -7,6 +7,7 @@ import { useActivityFeed, type FeedItem } from "@/shell/activityFeed";
 import { ACTIVITY_CARD_KIND, actionLabel, feedIcon, isFinished, lineOf, stateWord } from "@/shell/activityRows";
 import { NOTIFICATIONS_HISTORY_QUERY_KEY, NOTIFICATIONS_QUERY_KEY } from "@/shell/NotificationBell";
 import { api } from "@/lib/api";
+import { useStatusSummary } from "@/shell/StatusIndicator";
 
 // The Activity bell in the header (STUDIO-LOOK-01, Artlist-style): the viewer's own making jobs with a thumbnail and live progress.
 // The rows come from the same helpers as the Activity page (state word, line, icon and card kind are shared there). The rail's Activity entry stays.
@@ -33,11 +34,17 @@ export function activityPopoverItems(rows: readonly FeedItem[], clear?: (row: Fe
   }));
 }
 
+export function activityRunningLabel(progress: number | null | undefined): string {
+  const percent = progress == null || !Number.isFinite(progress) ? null : Math.round(Math.max(0, Math.min(100, progress <= 1 ? progress * 100 : progress)));
+  return percent === null ? "Making" : `Making ${percent}%`;
+}
+
 /** The props for the kit ActivityPopover, rendered directly by the shell header (RULES.md rule 9: no wrapper component around a kit Element). */
 export function useActivityPopoverProps(enabled: boolean) {
   const navigate = useNavigate();
   const client = useQueryClient();
   const feed = useActivityFeed(enabled);
+  const { summary } = useStatusSummary();
   const clear = (row: FeedItem) => {
     void (async () => {
       try {
@@ -55,8 +62,13 @@ export function useActivityPopoverProps(enabled: boolean) {
     })();
   };
   const items = activityPopoverItems(feed.items, clear);
+  const firstRunning = items.find((item) => item.state === "running");
   return {
     items,
+    trigger: "capsule" as const,
+    runningLabel: (percent: number | null) => activityRunningLabel(firstRunning?.progress ?? percent),
+    blockedLabel: "Paused",
+    blocked: enabled && (summary.level === "degraded" || summary.level === "offline"),
     // STATUS-CARD-ONE-01: Stop on a clip, picture or song being made, the same call the toast uses (a row the hub cannot stop is refused with its own plain line).
     onStop: (id: string) => { void api.stopJob(id).then(() => client.invalidateQueries({ queryKey: ACTIVITY_KEY })).catch(() => undefined); },
     onOpen: (id: string) => navigate(items.find((item) => item.id === id)?.href ?? ACTIVITY_PATH),
