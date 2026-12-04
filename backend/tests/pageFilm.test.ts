@@ -66,6 +66,14 @@ describe("the served Film maker page", () => {
     for (const chip of bar.chips.filter((chip: any) => chip.fold)) expect(chip.group_summary).toBeTruthy();
     for (const state of ["format", "film_seconds", "template"]) expect(bar.chips.find((chip: any) => chip.state === state).fold).not.toBe(true);
     for (const state of ["arc_span", "arc_turn", "arc_end", "shot", "shot_seconds", "camera"]) expect(bar.chips.find((chip: any) => chip.state === state).fold).toBe(true);
+    expect(bar.chips.find((chip: any) => chip.state === "shot").icon_only).toBe(false);
+    expect(bar.chips.find((chip: any) => chip.state === "shot_seconds").icon_only).toBe(false);
+    expect(bar.chips.find((chip: any) => chip.state === "shot").label).toBe("Shot to change");
+    expect(bar.chips.find((chip: any) => chip.state === "shot_seconds").label).toBe("Shot length");
+    expect(bar.submit_label).toBe("Plan the film");
+    expect(doc.body.filter((node) => node.type === "action_bar").find((node: any) => node.primary.label === "Render film")?.primary.action.call.target).toBe("/api/plugins/video/actions/film-finish");
+    expect(doc.body.filter((node) => node.type === "action_bar").map((node: any) => node.primary.label)).toEqual(["Render film", "Hear it in your cast's voices", "Stop making the film", "Resume the film"]);
+    expect(doc.body.filter((node) => node.type === "action_bar").every((node: any) => node.primary.variant === undefined)).toBe(true);
     expect(bar.chips.find((chip: any) => chip.state === "arc_span")).toMatchObject({ group: "Story", group_summary: "Story: Time passes" });
     // The format chip lists the reel catalog and the shot chip says there are no shots yet.
     expect(bar.chips.find((chip: any) => chip.state === "format").options.length).toBeGreaterThan(2);

@@ -192,7 +192,7 @@
           "group_summary": "Change a shot: Choose a shot",
           "fold": true,
           "icon": "list-ordered",
-          "icon_only": true,
+          "icon_only": false,
           "presentation": "popover",
           "default": "none",
           "options": [
@@ -209,7 +209,7 @@
           "group_summary": "Change a shot: Choose a shot · Length · Camera",
           "fold": true,
           "icon": "timer",
-          "icon_only": true,
+          "icon_only": false,
           "presentation": "popover",
           "default": "none",
           "options": [
