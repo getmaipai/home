@@ -10477,6 +10477,11 @@ msgid "File"
 msgstr "File"
 
 #. js-lingui-explicit-id
+#: src/shell/library/LibraryItems.tsx:154
+msgid "File menu"
+msgstr "File menu"
+
+#. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:95
 msgid "api.error.file_unavailable_to_share"
 msgstr "File unavailable. Ask the owner to share a suitable file."

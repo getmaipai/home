@@ -151,7 +151,7 @@ export function LibraryItems({ items, me, layout, phone, selectedIds, onSelectio
         return item ? <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label={`Actions for ${item.name}`}><MoreIcon aria-hidden className="size-4" /></Button></DropdownMenuTrigger>{modelDropdown(itemMenuModel(item, me, actions))}</DropdownMenu> : null;
       }}
       density={phone ? "compact" : "slider"}
-    />{openMenu ? <DropdownMenu open onOpenChange={(open) => { if (!open) setOpenMenu(null); }}><DropdownMenuTrigger asChild><button ref={menuTrigger} type="button" aria-label="File menu" style={{ position: "fixed", left: openMenu.point.x, top: openMenu.point.y, width: 1, height: 1, opacity: 0 }} /></DropdownMenuTrigger>{modelDropdown(itemMenuModel(openMenu.item, me, actions))}</DropdownMenu> : null}</>;
+    />{openMenu ? <DropdownMenu open onOpenChange={(open) => { if (!open) setOpenMenu(null); }}><DropdownMenuTrigger asChild><button ref={menuTrigger} type="button" aria-label={i18n._({ id: "File menu", message: "File menu" })} style={{ position: "fixed", left: openMenu.point.x, top: openMenu.point.y, width: 1, height: 1, opacity: 0 }} /></DropdownMenuTrigger>{modelDropdown(itemMenuModel(openMenu.item, me, actions))}</DropdownMenu> : null}</>;
   }
   const columns: DataTableColumn<LibraryItem>[] = [
     { id: "name", header: "Name", sortable: true, cell: (item) => <NameCell item={item} />, minWidth: 220 },
