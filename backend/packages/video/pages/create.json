@@ -751,8 +751,9 @@
           "submit_detail": {
             "state": "seconds",
             "labels": {
-              "5": "Prompt detail matched to a 5 second clip",
-              "10": "Prompt detail matched to a 10 second clip"
+              "standard": "Fast",
+              "boost": "More detail",
+              "max": "Best quality"
             }
           },
           "writer": {
