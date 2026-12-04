@@ -138205,6 +138205,11 @@
                     "minLength": 3,
                     "maxLength": 600
                   },
+                  "strength": {
+                    "type": "number",
+                    "minimum": 0.3,
+                    "maximum": 1
+                  },
                   "parts": {
                     "type": "object",
                     "properties": {
