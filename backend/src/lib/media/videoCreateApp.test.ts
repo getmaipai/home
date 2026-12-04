@@ -91,7 +91,7 @@ test("Edit and Studio pages show tool descriptions and hide clip-only Studio con
   const shelf = edit.body.find((node) => node.type === "media_shelf");
   const studioSection = studio.body.find((node) => node.type === "section" && node.condition === "clip");
   const studioNode = studioSection?.children.find((node: Record<string, any>) => node.type === "studio");
-  expect(shelf?.item_subtitle_field).toBe("subtitle");
+  expect(shelf?.item_subtitle_field).toBe("{subtitle}");
   expect(studio.body.some((node) => node.heading === "Split into two clips")).toBe(false);
   expect(studioNode?.panels).not.toContain("level");
   expect(studioSection?.condition).toBe("clip");
