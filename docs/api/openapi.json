@@ -128829,6 +128829,10 @@
                           "made_from_file": {
                             "type": "boolean"
                           },
+                          "note": {
+                            "type": "string",
+                            "nullable": true
+                          },
                           "id": {
                             "type": "string"
                           },
@@ -129442,6 +129446,10 @@
                         "made_from_file": {
                           "type": "boolean"
                         },
+                        "note": {
+                          "type": "string",
+                          "nullable": true
+                        },
                         "id": {
                           "type": "string"
                         },
@@ -130051,6 +130059,10 @@
                         },
                         "made_from_file": {
                           "type": "boolean"
+                        },
+                        "note": {
+                          "type": "string",
+                          "nullable": true
                         },
                         "id": {
                           "type": "string"
@@ -130682,6 +130694,10 @@
                         },
                         "made_from_file": {
                           "type": "boolean"
+                        },
+                        "note": {
+                          "type": "string",
+                          "nullable": true
                         },
                         "id": {
                           "type": "string"
@@ -131389,6 +131405,10 @@
                         "made_from_file": {
                           "type": "boolean"
                         },
+                        "note": {
+                          "type": "string",
+                          "nullable": true
+                        },
                         "id": {
                           "type": "string"
                         },
@@ -132024,6 +132044,10 @@
                         },
                         "made_from_file": {
                           "type": "boolean"
+                        },
+                        "note": {
+                          "type": "string",
+                          "nullable": true
                         },
                         "id": {
                           "type": "string"
@@ -132711,6 +132735,10 @@
                         "made_from_file": {
                           "type": "boolean"
                         },
+                        "note": {
+                          "type": "string",
+                          "nullable": true
+                        },
                         "id": {
                           "type": "string"
                         },
@@ -133359,6 +133387,10 @@
                         },
                         "made_from_file": {
                           "type": "boolean"
+                        },
+                        "note": {
+                          "type": "string",
+                          "nullable": true
                         },
                         "id": {
                           "type": "string"
@@ -134177,6 +134209,10 @@
                         "made_from_file": {
                           "type": "boolean"
                         },
+                        "note": {
+                          "type": "string",
+                          "nullable": true
+                        },
                         "id": {
                           "type": "string"
                         },
@@ -134796,6 +134832,10 @@
                           },
                           "made_from_file": {
                             "type": "boolean"
+                          },
+                          "note": {
+                            "type": "string",
+                            "nullable": true
                           },
                           "id": {
                             "type": "string"
@@ -135644,6 +135684,10 @@
                         "made_from_file": {
                           "type": "boolean"
                         },
+                        "note": {
+                          "type": "string",
+                          "nullable": true
+                        },
                         "id": {
                           "type": "string"
                         },
@@ -136309,6 +136353,10 @@
                         "made_from_file": {
                           "type": "boolean"
                         },
+                        "note": {
+                          "type": "string",
+                          "nullable": true
+                        },
                         "id": {
                           "type": "string"
                         },
@@ -136939,6 +136987,10 @@
                         },
                         "made_from_file": {
                           "type": "boolean"
+                        },
+                        "note": {
+                          "type": "string",
+                          "nullable": true
                         },
                         "id": {
                           "type": "string"
@@ -137575,6 +137627,10 @@
                         "made_from_file": {
                           "type": "boolean"
                         },
+                        "note": {
+                          "type": "string",
+                          "nullable": true
+                        },
                         "id": {
                           "type": "string"
                         },
@@ -138205,6 +138261,11 @@
                     "minLength": 3,
                     "maxLength": 600
                   },
+                  "lyrics": {
+                    "type": "string",
+                    "maxLength": 4000,
+                    "description": "Words to sing on a restyle; left out, the file's own stored words are used."
+                  },
                   "strength": {
                     "type": "number",
                     "minimum": 0.3,
@@ -138252,6 +138313,10 @@
                         },
                         "made_from_file": {
                           "type": "boolean"
+                        },
+                        "note": {
+                          "type": "string",
+                          "nullable": true
                         },
                         "id": {
                           "type": "string"
@@ -139061,6 +139126,10 @@
                         "made_from_file": {
                           "type": "boolean"
                         },
+                        "note": {
+                          "type": "string",
+                          "nullable": true
+                        },
                         "id": {
                           "type": "string"
                         },
@@ -139698,6 +139767,10 @@
                         },
                         "made_from_file": {
                           "type": "boolean"
+                        },
+                        "note": {
+                          "type": "string",
+                          "nullable": true
                         },
                         "id": {
                           "type": "string"
@@ -140340,6 +140413,10 @@
                         },
                         "made_from_file": {
                           "type": "boolean"
+                        },
+                        "note": {
+                          "type": "string",
+                          "nullable": true
                         },
                         "id": {
                           "type": "string"
@@ -141035,6 +141112,10 @@
                         },
                         "made_from_file": {
                           "type": "boolean"
+                        },
+                        "note": {
+                          "type": "string",
+                          "nullable": true
                         },
                         "id": {
                           "type": "string"
