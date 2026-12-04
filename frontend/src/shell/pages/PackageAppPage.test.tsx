@@ -170,6 +170,15 @@ describe("S3: the navigation on a package app page (PHONE-05-AMEND-01)", () => {
 });
 
 describe("a package app at /apps/<id>", () => {
+  test("image Browse and Create modes use the ink tabs variant", async () => {
+    const imageManifest = JSON.parse(readFileSync(resolve(import.meta.dir, "../../../../backend/packages/image/manifest.json"), "utf8"));
+    rows = [{ ...musicRow, package: "image", label: "Image", to: "/apps/image", sections: [], header: imageManifest.contributes.header } as AppRow];
+    open("/apps/image", 1440);
+    await waitFor(() => expect(document.querySelector('[data-slot="tabs-list"][data-variant="ink"]')).not.toBeNull());
+    const modeTabs = document.querySelector('[data-slot="tabs-list"][aria-label="Image mode"]');
+    expect(modeTabs?.getAttribute("data-variant")).toBe("ink");
+  });
+
   test("on a phone the shell keeps its main-apps bar only; the app's sections are the tab row under the header (PHONE-05-AMEND-01)", async () => {
     rows = [{ ...musicRow, sections: [{ page: "station", label: "Radio", icon: null }] }];
     const view = open("/apps/audio/station", 402);

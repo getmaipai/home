@@ -198,6 +198,15 @@ body {
   --radius-control: var(--radius-ctl);
 }
 
+/* RAIL-SIZE-01: use the shared target size on fine pointers and the kit's
+ * touch control size on coarse pointers. Large targets remain kit-owned. */
+@media (pointer: fine) {
+  body { --rail-button: 32px; }
+}
+@media (pointer: coarse) {
+  body { --rail-button: var(--ctl-touch); }
+}
+
 /* A text field under 16px makes iOS Safari zoom the page when it takes focus; on a touch screen the composer types at 16px. */
 @media (pointer: coarse) {
   [data-slot="chat-pane"] {

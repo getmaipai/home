@@ -94,7 +94,7 @@ function PackageAppHeaderCenter() {
       {header?.search && state.searchTo ? <div className="hidden sm:block"><AppSearch label={state.label} appTo={state.to} /></div> : null}
       {modes.length > 1 && state.mode ? (
         <Tabs className="max-md:hidden" value={state.mode} onValueChange={(value) => state.onMode?.(String(value))}>
-          <TabsList variant="pill" aria-label={`${state.label} mode`}>
+          <TabsList variant="ink" aria-label={`${state.label} mode`}>
             {modes.map((mode) => <TabsTrigger key={mode.id} value={mode.id}>{mode.label}</TabsTrigger>)}
           </TabsList>
         </Tabs>
