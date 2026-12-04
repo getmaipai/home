@@ -38,6 +38,10 @@ test("video Create's short popover lists open as tiles and the page still passes
   expect(page.ok).toBe(true);
   if (!page.ok) return;
   const bar = find(page.value, (node) => node.type === "prompt_bar") as { chips: Array<{ state: string; presentation?: string; variant?: string; kind?: string; options?: unknown[] }> };
+  const chips = bar.chips as Array<{ state: string; icon_only?: boolean; fold?: boolean; group?: string; group_summary?: string }>;
+  for (const state of ["orientation", "seconds", "look", "camera", "voices"]) expect(chips.find((chip) => chip.state === state)?.icon_only).toBe(false);
+  for (const chip of chips) if (!["orientation", "seconds", "look", "camera", "voices"].includes(chip.state)) expect(chip.fold, chip.state).toBe(true);
+  expect(chips.find((chip) => chip.state === "orientation")).toMatchObject({ group: "Frame", group_summary: "Landscape, 5 s" });
   for (const chip of bar.chips) if (chip.presentation === "popover" && chip.kind !== "slider" && (chip.options?.length ?? 99) <= 12) expect(chip.variant, chip.state).toBeDefined();
   expect(PageNodeSchema.safeParse(page.value).success).toBe(true);
 });

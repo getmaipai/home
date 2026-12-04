@@ -45,7 +45,7 @@ function barOf(body: Array<Record<string, any>>): Record<string, any> | undefine
 }
 async function pagebar(client: TestClient) {
   const page = await (await client.get("/api/plugins/video/pages/create")).json() as { body: Array<Record<string, any>> };
-  return barOf(flatBody(page.body))!;
+  return barOf(page.body)!;
 }
 async function picture(actor: PersonRow, color: string): Promise<string> {
   const png = new Uint8Array(await sharp({ create: { width: 64, height: 64, channels: 3, background: color } }).png().toBuffer());
@@ -60,7 +60,7 @@ describe("Takes chip", () => {
     const { client } = await adultClient();
     const bar = await pagebar(client);
     const takes = bar.chips.find((chip: { state: string }) => chip.state === "takes");
-    expect(takes).toMatchObject({ icon: "layers", icon_only: true, default: 1 });
+    expect(takes).toMatchObject({ icon: "layers", icon_only: true, fold: true, default: 1 });
     expect(takes.options.map((o: { value: number }) => o.value)).toEqual([1, 2, 3, 4]);
     expect(bar.submit.call.args).toMatchObject({ takes: "{takes}", end_frame: "{end_frame}", start_frame: "{start_frame}" });
   });
@@ -81,6 +81,7 @@ describe("Takes chip", () => {
     const again = await pagebar(client);
     expect(first.chips.length).toBeLessThanOrEqual(16);
     expect(again.chips.length).toBe(first.chips.length);
+    expect(first.changed_count_chip).toBe("fold");
   });
 
   test("the body reader takes 1 to 8, refuses the rest with one plain line, and an empty chip is one take", () => {
@@ -145,6 +146,7 @@ describe("the time and engine line under Generate", () => {
     expect(videoEngineLine()).toBe("Ready");
     const bar = await pagebar(client);
     expect(bar.submit_detail.state === "tier" || bar.submit_detail.state === "seconds").toBe(true);
+    expect(bar.status).toBeUndefined();
     const labels = Object.values(bar.submit_detail.labels) as string[];
     expect(labels.length).toBeGreaterThan(0);
     for (const label of labels) {
@@ -178,12 +180,27 @@ describe("the time and engine line under Generate", () => {
     const bar = await pagebar(client);
     expect(bar.submit_label).toBe("Generate");
     expect(bar.submit_detail.placement).toBe("below");
-    expect(bar.submit_detail.labels[Object.keys(bar.submit_detail.labels)[0]!]).toContain("Waiting for room");
+    expect(bar.submit_detail.labels[Object.keys(bar.submit_detail.labels)[0]!]).not.toContain("Waiting for room");
+    expect(bar.status).toBeUndefined();
   });
 
   test("a Stack with no video engine says it is not set up, plainly", () => {
     __setVideoStatusForTests(readyVideoStatusForTests({ available: false }));
     expect(videoEngineLine()).toBe("Video is not set up on this computer yet");
+  });
+
+  test("a mode change is a blocked status line, separate from the duration caption", async () => {
+    const { client } = await adultClient();
+    __setVideoStatusForTests(readyVideoStatusForTests({ code: "coding_mode" }));
+    const bar = await pagebar(client);
+    expect(bar.status).toMatchObject({ state: "blocked", text: "Video making starts again by itself when another job finishes." });
+    expect(bar.submit_detail.labels.standard).toBe(VIDEO_TIME_WORDS.standard);
+  });
+
+  test("installing the video engine uses a loading status", async () => {
+    const { client } = await adultClient();
+    __setVideoStatusForTests(readyVideoStatusForTests({ state: "building" }));
+    expect((await pagebar(client)).status).toMatchObject({ state: "loading", text: "Setting up video making." });
   });
 });
 

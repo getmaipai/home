@@ -3,93 +3,7 @@
   "id": "videos-create",
   "title": "Create",
   "body": [
-    {
-      "type": "split_view",
-      "aside": [
-        {
-          "type": "prompt_bar",
-          "layout": "panel",
-          "label": "Describe a video",
-          "placeholder": "Describe the video you want. Put each person's line in quotes.",
-          "prompt_state": "prompt",
-          "max_length": 1200,
-          "submit_label": "Generate",
-          "starts": "video",
-          "style_suggest": {
-            "rows": {
-              "source": "package",
-              "path": "recipes",
-              "params": {
-                "scope": "style-suggestions",
-                "q": "$state.prompt"
-              }
-            },
-            "style_state": "style",
-            "character_state": "character",
-            "max": 2
-          },
-          "chips": [
-            {
-              "state": "orientation",
-              "label": "Shape",
-              "default": "landscape",
-              "options": [
-                {
-                  "value": "landscape",
-                  "label": "Landscape"
-                },
-                {
-                  "value": "portrait",
-                  "label": "Portrait"
-                }
-              ],
-              "group": "Settings",
-              "presentation": "popover"
-            }
-          ],
-          "submit": {
-            "call": {
-              "target": "/api/plugins/video/actions/make",
-              "method": "POST",
-              "args": {
-                "prompt": "{prompt}",
-                "template": "{template}",
-                "orientation": "{orientation}",
-                "seconds": "{seconds}",
-                "tier": "{tier}",
-                "look": "{look}",
-                "camera": "{camera}",
-                "voices": "{voices}",
-                "style": "{style}",
-                "character": "{character}",
-                "strength": "{strength}",
-                "start_frame": "{start_frame}",
-                "end_frame": "{end_frame}",
-                "takes": "{takes}",
-                "cast": "{cast}"
-              }
-            }
-          },
-          "references": [
-            {
-              "state": "start_frame",
-              "label": "Image",
-              "kind": "picture",
-              "placement": "in_field"
-            },
-            {
-              "state": "cast",
-              "label": "Cast",
-              "kind": "character",
-              "placement": "row",
-              "max": 3
-            }
-          ],
-          "reset": true
-        }
-      ],
-      "main": [
-        {
+{
           "type": "tabs",
           "state": "pane",
           "tabs": [
@@ -223,7 +137,8 @@
                       }
                     }
                   ],
-                  "hide_when_empty": true
+                  "hide_when_empty": true,
+            "pills_variant": "bar"
                 },
                 {
                   "type": "media_shelf",
@@ -779,12 +694,88 @@
               ]
             }
           ]
+        },
+{
+          "type": "prompt_bar",
+          "placement": "console",
+          "changed_count_chip": "fold",
+          "label": "Describe a video",
+          "placeholder": "Describe the video you want. Put each person's line in quotes.",
+          "prompt_state": "prompt",
+          "max_length": 1200,
+          "submit_label": "Generate",
+          "starts": "video",
+          "style_suggest": {
+            "rows": {
+              "source": "package",
+              "path": "recipes",
+              "params": {
+                "scope": "style-suggestions",
+                "q": "$state.prompt"
+              }
+            },
+            "style_state": "style",
+            "character_state": "character",
+            "max": 2
+          },
+          "chips": [
+            {
+              "state": "orientation",
+              "label": "Shape",
+              "default": "landscape",
+              "options": [
+                {
+                  "value": "landscape",
+                  "label": "Landscape"
+                },
+                {
+                  "value": "portrait",
+                  "label": "Portrait"
+                }
+              ],
+              "group": "Settings",
+              "presentation": "popover"
+            }
+          ],
+          "submit": {
+            "call": {
+              "target": "/api/plugins/video/actions/make",
+              "method": "POST",
+              "args": {
+                "prompt": "{prompt}",
+                "template": "{template}",
+                "orientation": "{orientation}",
+                "seconds": "{seconds}",
+                "tier": "{tier}",
+                "look": "{look}",
+                "camera": "{camera}",
+                "voices": "{voices}",
+                "style": "{style}",
+                "character": "{character}",
+                "strength": "{strength}",
+                "start_frame": "{start_frame}",
+                "end_frame": "{end_frame}",
+                "takes": "{takes}",
+                "cast": "{cast}"
+              }
+            }
+          },
+          "references": [
+            {
+              "state": "start_frame",
+              "label": "Image",
+              "kind": "picture",
+              "placement": "in_field"
+            },
+            {
+              "state": "cast",
+              "label": "Cast",
+              "kind": "character",
+              "placement": "row",
+              "max": 3
+            }
+          ],
+          "reset": true
         }
-      ],
-      "aside_side": "start",
-      "aside_width": "control",
-      "aside_label": "Create",
-      "scroll": "panes"
-    }
   ]
 }

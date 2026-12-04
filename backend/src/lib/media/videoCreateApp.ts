@@ -171,11 +171,26 @@ export function videoEngineLine(): string | null {
 }
 export function videoTimeLine(tier: "standard" | "boost" | "max", seconds: number): string {
   const { minutes } = estimateVideoMinutes({ tier, seconds });
-  const time = minutes === null ? VIDEO_TIME_WORDS[tier] : `About ${minutes} min`;
-  // Only a problem rides with the time ("Ready" and the count ahead say nothing the person can act on); one short line under Generate, never inside it.
-  const engine = videoEngineLine();
-  const problem = engine !== null && engine !== "Ready" && !engine.startsWith("Busy: ") ? engine : null;
-  return (problem ? `${time} · ${problem}` : time).slice(0, 80);
+  return minutes === null ? VIDEO_TIME_WORDS[tier] : `About ${minutes} min`;
+}
+
+/** The Create console owns engine availability in its status line; the duration caption stays about duration only. */
+function fillVideoCreateStatus(bar: Record<string, any>, person: PersonRow): void {
+  const engine = peekVideoEngineStatus();
+  if (!engine) { delete bar.status; return; }
+  const cause = makingStateOf(engine.code);
+  if (cause === "mode_change") {
+    const notice = makingNotice("video", "unavailable", cause)!;
+    bar.status = { state: "blocked", text: notice[audienceBand(person)] };
+    return;
+  }
+  if (engine.state === "building") {
+    bar.status = { state: "loading", text: "Setting up video making." };
+    return;
+  }
+  if (videoStatusReady(engine, audienceBand(person) === "adult")) { delete bar.status; return; }
+  const notice = makingNotice("video", "unavailable", cause);
+  bar.status = { state: "blocked", text: notice?.[audienceBand(person)] ?? "Video making is not set up on this computer yet." };
 }
 
 /** The kit page schema allows at most 16 chips on a prompt bar. When styles, characters and strength all show beside the seven shot cards the set is over, so the shot cards give way first (Grade, then Film stock, then the two Details chips, then Light, then any other card). The quiet "Advanced" placeholder chips are kept: only if the rest still does not fit does the tail of the non-Advanced chips get dropped. */
@@ -199,6 +214,7 @@ registerAppPageFill("video", "create", (person, page) => {
   const media = (loop: string): { media?: string } => (packageAssetFile("video", loop) ? { media: loop } : {});
   const bar = findNode(page.body, "prompt_bar");
   if (!bar) return;
+  fillVideoCreateStatus(bar, person);
   const chips = Array.isArray(bar.chips) ? bar.chips as unknown[] : [];
   // The Template chip lists the starters; the Inspiration ideas (TEMPLATE-01) are their own rail, and the chip holds at most 24 options.
   // listTemplates returns the bundled starters first, then the viewer's saved ones (TEMPLATE-02): the cap keeps starters in and leaves saved ones to the Templates page once the chip is full
@@ -226,32 +242,37 @@ registerAppPageFill("video", "create", (person, page) => {
   // The page fills `{state}` only in top-level arguments, so each blank rides as its own `blank_<name>` argument and the server gathers them.
   if (call?.args) for (const name of blankNames) call.args[`blank_${name}`] = `{blank_${name}}`;
   const lengths = lengthOptions();
-  // Look, Camera (and Voices, folded under More settings) are the Style control: two thumbnails that open one popover (a sheet on a phone).
-  // Owner rule (2026-11-13): every chip is icon-only (the dropdown names the choices, the tooltip says "Label: value"). Orientation comes from the page JSON, so it gets its icons here.
+  // The console exposes Frame, Quality, Look, Camera and Sound. Other choices sit under More.
   for (const item of chips) {
     const chip = item as Record<string, unknown>;
     if (chip?.state !== "orientation") continue;
     chip.icon = "rectangle-horizontal";
-    chip.icon_only = true;
+    chip.icon_only = false;
+    chip.group = "Frame";
+    chip.group_summary = "Landscape, 5 s";
     const icons: Record<string, string> = { landscape: "rectangle-horizontal", portrait: "rectangle-vertical" };
     if (Array.isArray(chip.options)) for (const option of chip.options as Array<Record<string, unknown>>) if (icons[String(option.value)]) option.icon = icons[String(option.value)];
   }
   const allChips = [
-    templateChip,
+    { ...templateChip, fold: true },
     ...chips,
-    { state: "seconds", label: "Length", group: "Settings", icon: "clock", icon_only: true, presentation: "popover", default: QUICK_MAX_SECONDS, options: createLengthOptions() },
+    { state: "seconds", label: "Frame", group: "Frame", group_summary: "Landscape, 5 s", icon: "clock", icon_only: false, presentation: "popover", default: QUICK_MAX_SECONDS, options: createLengthOptions() },
     // TAKES-01: how many takes of the prompt one press makes (different seeds, one queue). The most a level allows is checked when Generate runs.
-    { state: "takes", label: "Takes", group: "Settings", icon: "layers", icon_only: true, presentation: "popover", default: 1, quiet_value: 1, options: [1, 2, 3, 4].map((value) => ({ value, label: value === 1 ? "1 take" : `${value} takes` })) },
-    { state: "look", label: "Look", icon: "palette", icon_only: true, variant: "cards", presentation: "popover", group: "Style", default: VIDEO_LOOKS[0]!.id, quiet_value: VIDEO_LOOKS[0]!.id, options: VIDEO_LOOKS.map(({ id, label, loop }) => ({ value: id, label: id === VIDEO_LOOKS[0]!.id ? "Auto" : label, ...media(loop) })) },
+    { state: "takes", label: "Takes", group: "Settings", icon: "layers", icon_only: true, fold: true, presentation: "popover", default: 1, quiet_value: 1, options: [1, 2, 3, 4].map((value) => ({ value, label: value === 1 ? "1 take" : `${value} takes` })) },
+    { state: "look", label: "Look", icon: "palette", icon_only: false, variant: "cards", presentation: "popover", group: "Style", default: VIDEO_LOOKS[0]!.id, quiet_value: VIDEO_LOOKS[0]!.id, options: VIDEO_LOOKS.map(({ id, label, loop }) => ({ value: id, label: id === VIDEO_LOOKS[0]!.id ? "Auto" : label, ...media(loop) })) },
     // Auto is the start for both: Look's Auto is `natural` (adds no words; a clip's tag still says "Natural"), Camera's Auto is "none" (the route reads it as not given).
-    { state: "camera", label: "Camera", icon: "clapperboard", icon_only: true, variant: "cards", presentation: "popover", group: "Style", default: "none", quiet_value: "none", options: [{ value: "none", label: "Auto" }, ...VIDEO_RECIPES.map(({ id, label, loop }) => ({ value: id, label, ...media(loop) }))] },
-    { state: "voices", label: "Sound", align: "end", icon: "volume-2", icon_only: true, default: DEFAULT_VIDEO_VOICES, quiet_value: DEFAULT_VIDEO_VOICES, ...soundTiers(), options: VIDEO_VOICES.map(({ id }) => id === "clean" ? ({ value: id, label: "No music or effects", icon: "volume-x" }) : ({ value: id, label: "Music and effects", icon: "volume-2" })) },
+    { state: "camera", label: "Camera", icon: "clapperboard", icon_only: false, variant: "cards", presentation: "popover", group: "Style", default: "none", quiet_value: "none", options: [{ value: "none", label: "Auto" }, ...VIDEO_RECIPES.map(({ id, label, loop }) => ({ value: id, label, ...media(loop) }))] },
+    { state: "voices", label: "Sound", align: "end", icon: "volume-2", icon_only: false, default: DEFAULT_VIDEO_VOICES, quiet_value: DEFAULT_VIDEO_VOICES, ...soundTiers(), options: VIDEO_VOICES.map(({ id }) => id === "clean" ? ({ value: id, label: "No music or effects", icon: "volume-x" }) : ({ value: id, label: "Music and effects", icon: "volume-2" })) },
     // VIDEO-LORA-09: Styles, Characters and Strength join the Style popover; the person's own access and the Stack's LoRA report decide what shows and when it is disabled.
     ...styleChips({ person, engine: peekVideoEngineStatus(), offered: enabledTierIds(videoTierSegment(person)) as StyleTier[] }),
     ...shotCardChips(person),
   ];
   // A short list of plain choices opens as tiles inside the popover, so the choices are visible at once (a dropdown inside a popover looks empty).
-  bar.chips = capChips(allChips as Array<Record<string, unknown>>).map((chip) => chip.presentation === "popover" && chip.variant === undefined && chip.kind !== "slider" && Array.isArray(chip.options) && chip.options.length <= 12 ? { ...chip, variant: "tiles" } : chip);
+  bar.chips = capChips(allChips as Array<Record<string, unknown>>).map((chip) => {
+    const folded = !["orientation", "seconds", "look", "camera", "voices"].includes(String(chip.state));
+    return { ...chip, ...(folded ? { fold: true } : {}), ...(chip.presentation === "popover" && chip.variant === undefined && chip.kind !== "slider" && Array.isArray(chip.options) && chip.options.length <= 12 ? { variant: "tiles" } : {}) };
+  });
+  (bar as Record<string, unknown>).changed_count_chip = "fold";
   // VIDEO-SHOT-CARDS: each shot card chip that survived the cap rides in the submit arguments as `{card_<group>}` so the maker receives the chosen id.
   if (call?.args) for (const chip of bar.chips as Array<Record<string, unknown>>) {
     const state = chip.state;
@@ -275,7 +296,7 @@ registerAppPageFill("video", "create", (person, page) => {
   }
   const tier = videoTierSegment(person);
   // TAKES-02: the time and the engine's state under Generate, per level. Only a level this person can pick gets a time; a listed-but-disabled level has none.
-  bar.tier = { ...tier, label: "Quality", presentation: "dropdown" };
+  bar.tier = { ...tier, label: "Quality", presentation: "segment" };
   const labels: Record<string, string> = {};
   for (const id of enabledTierIds(tier) as Array<"standard" | "boost" | "max">) labels[id] = videoTimeLine(id, QUICK_MAX_SECONDS);
   bar.submit_detail = { state: "tier", labels, placement: "below" };
