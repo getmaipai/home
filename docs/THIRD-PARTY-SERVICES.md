@@ -36,6 +36,16 @@ The owner's exception of 2026-10-25 permits the Music app to look a single song 
 
 The privacy table lists this traffic as `platform:music-lyrics-lookup` only while the setting is on.
 
+## MEDIA-DETAIL-04: lyric style references for the song writer
+
+The owner's exception of 2026-12-04 permits Home to look up the lyrics of a few well-known songs of a requested genre on lrclib.net, to measure a style profile for the song writer. Songs are found on MusicBrainz in two ways: from a fixed list of three well-known artists per genre kept in the repo (the artist name is sent to MusicBrainz as the search key and the song title and artist to lrclib.net), or, for a genre with no list, from a genre tag. The lyric text is held in memory for one writing run and then discarded; only measured numbers persist, keyed by an anonymous index. `music.lyric_references_online` is a household switch, off by default. It permits no lookups for a child, none for a song made at home, and none when `music.lyrics_online` is off. Library songs that already have words need no lookup.
+
+| Backlog row | Request | Lifetime limit | Pace | Site limit | Stop rule |
+|---|---|---|---|---|---|
+| MEDIA-DETAIL-04 | An artist or tag search on MusicBrainz and a song lookup on lrclib.net | One lookup per song ever; a genre profile is reused for 30 days | One a second across the household | At most 3 artist searches and 12 songs per writing run | A refusal pauses lookups one hour, doubling to 24 hours; an answer clears it |
+
+The privacy table lists this traffic as `platform:music-lyric-references` only while the setting is on. Design: `docs/design/lyric-references-2026-12-04.md`.
+
 ## MUSIC-ID-05: naming a song (Shazam and AcoustID)
 
 The owner chose on 2026-11-14 (question box, option "Add a snippet service", after being told it is an unofficial service, a new outside connection that sends only a small audio signature and may stop working) to add Shazam as a snippet lookup beside AcoustID. `music.identify.shazam` is a household switch, on by default; `music.identify.online` (On, Ask each time, Off) still decides whether any online lookup happens. Both lookups run only when someone asks (a person or the model asks the robot to listen, or a robot's own music listening names a song), never for a child's content, and never for a song made at home.
