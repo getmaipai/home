@@ -44,6 +44,8 @@ import { getMediaProduction } from "@/lib/mediaProductions";
 import type { PersonRow } from "@/types";
 import { captionEditRows, captionLineRows, captionMakeRows } from "@/lib/videos/captionsPage";
 import { MIX_LEVEL_IDS } from "@/lib/videos/editPlan";
+import { makingNotice } from "@/lib/failureCopy";
+import { makingStateOf } from "@/lib/pictures/plainLine";
 import { listClonedVoices } from "@/lib/clonedVoices";
 import { getOfferedVoices, peekOfferedVoices } from "@/lib/voiceResolve";
 import { EDIT_TOOL_ROWS } from "./editToolTiles";
@@ -297,11 +299,31 @@ export function voiceoverVoiceOptions(): Array<{ value: string; label: string; i
 registerAppPageFill("video", "voiceover", (_person, page) => {
   const bar = findNode(page.body, "prompt_bar");
   if (!bar) return;
+  fillVideoToolStatus(bar, _person);
   bar.chips = [
     { state: "voice", label: "Voice", icon: "mic", icon_only: true, presentation: "popover", group: "Voice", default: "default", quiet_value: "default", options: voiceoverVoiceOptions() },
     { state: "level", label: "Loudness", icon: "volume-2", icon_only: true, presentation: "popover", group: "Voice", default: "balanced", quiet_value: "balanced", options: MIX_LEVEL_IDS.map((id) => ({ value: id, label: LEVEL_WORDS[id] })) },
   ];
 });
+
+/** Keep the Edit tool bar aligned with Create: a ready engine has no status line, while a known Stack refusal gets the shared, age-appropriate line. */
+function fillVideoToolStatus(bar: Record<string, any>, person: PersonRow): void {
+  const engine = peekVideoEngineStatus();
+  const cause = makingStateOf(engine?.code);
+  if (cause === "mode_change") {
+    const notice = makingNotice("video", "unavailable", cause)!;
+    bar.status = { state: "blocked", text: notice[audienceBand(person)] };
+    return;
+  }
+  if (videoStatusReady(engine, audienceBand(person) === "adult")) {
+    delete bar.status;
+    return;
+  }
+  const notice = makingNotice("video", "unavailable", cause);
+  if (!notice) return;
+  const band = audienceBand(person);
+  bar.status = { state: "blocked", text: notice[band] };
+}
 
 const VIDEO_TOOL_HOWTO: Record<string, Array<{ id: string; title: string; subtitle: string }>> = {
   "captions-how-it-works": [
@@ -326,6 +348,13 @@ const VIDEO_TOOL_HOWTO: Record<string, Array<{ id: string; title: string; subtit
   ],
 };
 
+for (const pageId of ["captions", "swap"] as const) {
+  registerAppPageFill("video", pageId, (_person, page) => {
+    const bar = findNode(page.body, "prompt_bar");
+    if (bar) fillVideoToolStatus(bar, _person);
+  });
+}
+
 // CREATOR-26: reuse Create's own Shape and Quality fill so the option lists and icons have one definition.
 // FILM-PAGE-01: the Film maker page's style and shot choices.
 registerAppPageFill("video", "film-maker", fillFilmMakerPage);
@@ -333,6 +362,7 @@ registerAppPageFill("video", "film-maker", fillFilmMakerPage);
 registerAppPageFill("video", "talking-avatar", (person, page) => {
   const bar = findNode(page.body, "prompt_bar");
   if (!bar) return;
+  fillVideoToolStatus(bar, person);
   const chips = Array.isArray(bar.chips) ? bar.chips as Array<Record<string, unknown>> : [];
   for (const chip of chips) {
     if (chip.state === "orientation") {
