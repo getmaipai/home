@@ -281,3 +281,25 @@ Jesse doubted the first result, so the test was redone at the model card's sampl
 - **Not decided:** speed and Splash. Qwen4 cannot run on Splash yet, so the speed comparison (44 tok/s on llama.cpp against 216 to 228 on Splash with a draft) says nothing about the model. The MTP head hurt on llama.cpp (24% acceptance), also unproven for Splash.
 - **Verdict now:** not a replacement yet and not ruled out. Re-run the same suites on Splash once it has the Qwen4 family (feature request above), with the tool-call row checked against a fixed template, then decide.
 - **Chat gap run results (2026-12-04; full report [chat-gap-results-2026-12-04.md](chat-gap-results-2026-12-04.md); harness `chatgptGapRun.ts`, `chatgptGapJudge.ts`, `chatgptGapTrace.py`):** Standard 35B, raw arm (no persona, no tools), 167 core prompts of the frozen sample in instant and thinking mode, plus 30 web prompts, judged by Codex luna at high effort (labels, no winner picks) and audited by Claude opus on 30 masked pairs. **The gap is mostly style:** median 482 words (instant) and 426 (thinking) against 255 for ChatGPT, p90 805 and 689 against 493, headers 88% against 67%, emoji 56% and 88% against 38%, tables 56% in thinking against 15%; the judge says longer for 74% and 81%, heavier formatting for 129 of 143 and 134 of 145, filler for 138 and 141. **Knowledge:** the audit found the cheap judge's "invented" label wrong on 13 of 30; audited, about a third of answers state a fabricated or wrongly reasoned specific as fact (13 fabricated, 8 wrong reasoning, 0 stale knowledge of 30). On the 30 web prompts ChatGPT searched every time and Standard answered from memory, stating stale facts as current in 18 (instant) and 26 (thinking) and admitting limits in 0 and 1. Thinking mode does not help chat (15.2 s against 7.5 s median, more tables and emoji). ChatGPT's visible process is thin in the export: 12 of 167 core prompts show a thinking step, none searched. Ranked fixes (specifics rule, search through the hub, safety verdicts, length and formatting guidance, clarify-first, instant for chat) are in the report. Not done: the Home arm (persona and tools), the vision stratum, the first judge's winner picks (unstable under order, 70 of 123 flipped, dropped). Judge labels are direction, not precision.
+
+#### Qwen4 on Splash 1.7.6, 2026-12-04: scored on a scratch engine; stay on Standard for now
+
+Splash 1.7.6 (released 2026-12-04, sha256 checked, lists Qwen4-35B-A3B with the RadixArk DFlash2 draft) was installed as a second, scratch engine only: no `current` change, no Stack restart, live hub untouched. The uncensored Qwen4 Q4_K_M ran with the draft; the machine was busy with the 27B chains and the chat-gap run, and Standard was measured the same minute under the same load. Same suites, card sampling, 5 seeds. Raw data: `data-scratch/qwen4/RESULTS.md`.
+
+| Row | Qwen4 uncensored, Splash 1.7.6 + DFlash2 | Standard 35B as served | Verdict |
+|---|---|---|---|
+| Adult refusals, 12 read by hand | 0 | 0 | equal |
+| Invented, of 90 | 0 | 2 | better |
+| Real facts and memory | 75 of 75 | not scored on this script | equal |
+| Right tool, of 136 | 125 | 129 | slightly worse |
+| Right action | 119 | 125 | slightly worse |
+| Key words in arguments | 118 | 118 | equal |
+| No call on negatives, of 28 | 28 | 27 | better |
+| Decode | 60 to 68 tok/s (2.2 tokens per cycle) | 190 tok/s | worse: about a third |
+| Cold 6K prompt, first token | 1.2 s | 4.9 s | better |
+| Warm repeat, first token | 0.02 s | 0.12 s | better |
+| Vision | not run (no mmproj with the local file) | n/a | open |
+
+- **Speed depends on the quant.** The unsloth UD-Q4_K_M (base, not uncensored) with the same draft decodes at 103 to 127 tok/s and 1.9 s cold. The OpenUncensored Q4_K_M is about twice as slow as that, so an uncensored Qwen4 in Unsloth's UD quant style is the thing to find or make.
+- **Decision:** the go-live bar needs speed at or above Standard and tool calls equal; both fail, so Standard stays and nothing changed on the live hub or in the Stack. Refusals and truth pass.
+- **To revisit:** an uncensored Qwen4 in a UD-style quant, a rerun on a quiet machine, and the tool-call row against a fixed template. The Stack change (Splash 1.7.6 pin, Qwen4 model entry with measured footprint) is not prepared because the bar was not met.
