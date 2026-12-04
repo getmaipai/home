@@ -591,7 +591,18 @@ describe("the reasons the page draws (tool_reasons, export_disabled_reason)", ()
   const studioNode = (owner: PersonRow) => {
     const got = getAppPage(owner, "video", "studio");
     if (!got.ok) throw new Error("no page");
-    return ((got.value as { body: Array<Record<string, unknown>> }).body).find((n) => n.type === "studio")!;
+    // V1 put the studio node inside a split; look through the page for it.
+    const find = (nodes: unknown[]): Record<string, unknown> | undefined => {
+      for (const node of nodes) {
+        if (!node || typeof node !== "object") continue;
+        const record = node as Record<string, unknown>;
+        if (record.type === "studio") return record;
+        const hit = find(Object.values(record).flatMap((value) => Array.isArray(value) ? value : []));
+        if (hit) return hit;
+      }
+      return undefined;
+    };
+    return find((got.value as { body: unknown[] }).body)!;
   };
   const plain = (line: string) => line.replace("I couldn't change that video. ", "");
 
