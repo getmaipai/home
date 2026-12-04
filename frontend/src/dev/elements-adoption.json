@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T06:54:52.328Z",
+  "generatedAt": "2026-12-04T06:58:33.307Z",
   "kitTag": "ui-v0.5.903",
   "items": [
     {
@@ -1922,7 +1922,7 @@
       "group": "shortcut",
       "verdict": "later",
       "verdictReason": "New in ui-v0.5.901; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
-      "implemented": false
+      "implemented": true
     },
     {
       "file": "song-style.tsx",
