@@ -331,6 +331,9 @@ describe("the sound-effects model (MP-07)", () => {
   });
   test("the model's pin is in the provenance table and its licence is never cleared for commercial export", () => {
     expect(KNOWN_MUSIC_MODELS["stable-audio-3-small-sfx"]).toMatchObject({ commercial_use: "personal_only" });
+    // YUE2-STACK-01: a model that is not in the table is stamped with the revision and licence the Stack declares, and is never cleared for export.
+    expect(modelStampFor("text2music", "yue2-3b-mlx-8bit", null, { revision: "fe0a9050", licence: "CC-BY-NC-4.0" })).toMatchObject({ model: { id: "yue2-3b-mlx-8bit", revision: "fe0a9050", licence: "CC-BY-NC-4.0" }, commercial_use: "unknown" });
+    expect(modelStampFor("text2music", "yue2-3b-mlx-8bit", null)).toMatchObject({ model: { revision: "unknown", licence: "unknown" } });
     expect(modelStampFor("sfx", "stable-audio-3-small-sfx", null)).toMatchObject({ commercial_use: "personal_only", model: { id: "stable-audio-3-small-sfx" } });
     expect(modelStampFor("sfx", "something-else", null).commercial_use).toBe("unknown");
   });

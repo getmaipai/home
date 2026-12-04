@@ -22,12 +22,15 @@ const NO_MODEL_TASKS: readonly (MusicTask | "sfx")[] = ["trim", "fade", "loudnes
 type Stamp = Pick<GenerationProvenance, "model" | "engine" | "commercial_use" | "commercial_basis">;
 const UNKNOWN_BASIS = "The music model that made this was not recognised, so its licence and training data are unknown and commercial use is not cleared.";
 
-export function modelStampFor(task: MusicTask | "sfx", modelId: unknown, parent: GenerationProvenance | null): Stamp {
+/** What the Stack says about the model that made a song (`revision` and `licence` on the job result). Home keeps no table row for a model added after this table; it stamps what the Stack declares. */
+export interface DeclaredModel { revision?: string; licence?: string }
+export function modelStampFor(task: MusicTask | "sfx", modelId: unknown, parent: GenerationProvenance | null, declared?: DeclaredModel): Stamp {
   if (NO_MODEL_TASKS.includes(task)) {
     if (parent) return { model: { ...parent.model }, engine: { ...parent.engine }, commercial_use: parent.commercial_use, commercial_basis: parent.commercial_basis };
     return { model: { id: "unknown", revision: "unknown", licence: "unknown" }, engine: { ...MUSIC_ENGINE }, commercial_use: "unknown", commercial_basis: UNKNOWN_BASIS };
   }
   const known = typeof modelId === "string" && Object.hasOwn(KNOWN_MUSIC_MODELS, modelId) ? KNOWN_MUSIC_MODELS[modelId]! : null;
   if (known) return { model: { id: modelId as string, revision: known.revision, licence: known.licence }, engine: { ...MUSIC_ENGINE }, commercial_use: known.commercial_use, commercial_basis: known.commercial_basis };
-  return { model: { id: typeof modelId === "string" && modelId.trim() ? modelId.trim().slice(0, 120) : "unknown", revision: "unknown", licence: "unknown" }, engine: { ...MUSIC_ENGINE }, commercial_use: "unknown", commercial_basis: UNKNOWN_BASIS };
+  const text = (value: unknown): string => typeof value === "string" && value.trim() ? value.trim().slice(0, 120) : "unknown";
+  return { model: { id: typeof modelId === "string" && modelId.trim() ? modelId.trim().slice(0, 120) : "unknown", revision: text(declared?.revision), licence: text(declared?.licence) }, engine: { ...MUSIC_ENGINE }, commercial_use: "unknown", commercial_basis: UNKNOWN_BASIS };
 }

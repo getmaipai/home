@@ -372,7 +372,7 @@ async function finish(job: MusicJob, actor: PersonRow, songs: StackSong[], signa
     if (shape.trimTo) shape.trimmed = !!shaped;
     if (shaped) { soundBytes = shaped; soundSeconds = m4aSeconds(shaped) ?? (shape.trimTo ?? song.duration_s); }
   }
-  const stamp = modelStampFor(job.request.sound ? "sfx" : job.task, song.model, job.parentFileId ? provenanceFor(job.parentFileId) : null);
+  const stamp = modelStampFor(job.request.sound ? "sfx" : job.task, song.model, job.parentFileId ? provenanceFor(job.parentFileId) : null, { revision: song.revision, licence: song.licence });
   const provenance: GenerationProvenance = {
     kind: job.request.sound ? "sound" : "music", job_id: job.id, task: job.request.sound ? "sfx" : job.request.score ? "text2music" : (job.task === "effect" ? "trim" : job.task) as GenerationProvenance["task"], ...stamp, seed: song.seed, duration_s: soundSeconds,
     bpm: song.bpm ?? job.request.bpm ?? null, key: song.key ?? job.request.key ?? null,

@@ -4,7 +4,7 @@ import { getStackUrl } from "@/lib/stackEngine";
 import { createStackHttp } from "@/lib/stack/http";
 import type { StackJobsCatalogRead } from "@/lib/stack/jobsCatalogShape";
 export type MusicState = "queued" | "running" | "done" | "failed" | "cancelled";
-export interface StackSong { url?: string; duration_s: number; seed: number; lrc?: string; bpm?: number; key?: string; model?: string }
+export interface StackSong { url?: string; duration_s: number; seed: number; lrc?: string; bpm?: number; key?: string; model?: string; /** YUE2-STACK-01: the pinned revision and licence of that model, as the Stack declares them. */ revision?: string; licence?: string }
 /** What the Stack lists for a finished split: each stem by name, fetched at its url; every stem is as long as the song. */
 export interface StackStem { url: string; stem: "vocals" | "drums" | "bass" | "other" }
 export interface StackVoiceConvertStatus { available: boolean; state: string; ready?: boolean; install?: unknown }
