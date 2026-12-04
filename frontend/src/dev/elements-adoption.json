@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-04T05:04:54.550Z",
-  "kitTag": "ui-v0.5.892",
+  "generatedAt": "2026-12-04T05:36:15.921Z",
+  "kitTag": "ui-v0.5.898",
   "items": [
     {
       "file": "ActionBarShowcase.tsx",
@@ -64,6 +64,14 @@
       "group": "CompareShowcase",
       "verdict": "later",
       "verdictReason": "New in ui-v0.5.695; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
+      "implemented": false
+    },
+    {
+      "file": "ContextMenuShowcase.tsx",
+      "name": "ContextMenuShowcase",
+      "group": "ContextMenuShowcase",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.897; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
       "implemented": false
     },
     {
@@ -959,6 +967,14 @@
       "verdict": "wire-now",
       "verdictReason": "Selected for current Home UI adoption because the shipped Element fits a current or accepted Home feature.",
       "implemented": true
+    },
+    {
+      "file": "context-menu.tsx",
+      "name": "context-menu",
+      "group": "context",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.897; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
+      "implemented": false
     },
     {
       "file": "conversation-map.tsx",
@@ -1893,6 +1909,14 @@
       "implemented": true
     },
     {
+      "file": "shortcut-keys.tsx",
+      "name": "shortcut-keys",
+      "group": "shortcut",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.897; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
+      "implemented": false
+    },
+    {
       "file": "song-style.tsx",
       "name": "song-style",
       "group": "song-style",
@@ -2053,6 +2077,14 @@
       "verdict": "no-fit",
       "verdictReason": "No current Home feature needs this Element’s specific data and interaction; the audit records the current scope decision.",
       "implemented": true
+    },
+    {
+      "file": "task-float.tsx",
+      "name": "task-float",
+      "group": "task",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.897; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
+      "implemented": false
     },
     {
       "file": "task.ts",
