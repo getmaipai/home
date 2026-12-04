@@ -49,7 +49,6 @@
     "shell/pages/companionFlow/CreateCharacterStep.tsx": 10,
     "shell/pages/companionFlow/CustomizeStep.tsx": 10,
     "shell/pages/companionFlow/KeyframeEditor.tsx": 3,
-    "shell/pages/ChatShortcutReference.tsx": 1,
     "shell/pages/PackageAppPage.tsx": 4,
     "shell/pages/CompanionAudienceDialog.tsx": 1,
     "shell/pages/FilesPage.tsx": 3,

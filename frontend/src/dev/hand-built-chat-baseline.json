@@ -25,9 +25,6 @@
     "GroupLabel",
     "AppsGroup"
   ],
-  "shell/pages/ChatShortcutReference.tsx": [
-    "ChatShortcutReference"
-  ],
   "shell/pages/ChatPage.tsx": [
     "ChatPage"
   ],
