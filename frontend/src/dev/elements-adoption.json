@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T10:10:26.116Z",
+  "generatedAt": "2026-12-04T10:22:12.020Z",
   "kitTag": "ui-v0.5.911",
   "items": [
     {
@@ -974,7 +974,7 @@
       "group": "context",
       "verdict": "later",
       "verdictReason": "New in ui-v0.5.897; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
-      "implemented": false
+      "implemented": true
     },
     {
       "file": "conversation-map.tsx",
@@ -1914,7 +1914,7 @@
       "group": "shortcut",
       "verdict": "later",
       "verdictReason": "New in ui-v0.5.897; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
-      "implemented": false
+      "implemented": true
     },
     {
       "file": "shortcut-sheet.tsx",

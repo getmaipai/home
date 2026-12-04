@@ -326,7 +326,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/incognitoContext.tsx` | INCOGNITO_DISCARDED_EVENT, IncognitoProvider, useIncognitoContext |
 | `frontend/src/shell/library/AddMusicDialog.tsx` | NEW_MUSIC, useAddMusicDialog |
 | `frontend/src/shell/library/CutToBeatDialog.tsx` | useCutToBeatDialog |
-| `frontend/src/shell/library/LibraryItems.tsx` | itemMenu, tileOf, NameCell, LibraryItems |
+| `frontend/src/shell/library/LibraryItems.tsx` | itemMenuModel, itemMenu, tileOf, NameCell, LibraryItems |
 | `frontend/src/shell/library/LibraryShareDialog.tsx` | LibraryShareDialog |
 | `frontend/src/shell/library/LibraryStorage.tsx` | LibraryStorage |
 | `frontend/src/shell/library/LibraryStorageRegion.tsx` | LibraryStorageRegion |
