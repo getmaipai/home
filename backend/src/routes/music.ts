@@ -561,7 +561,7 @@ musicRoutes.openapi(stemsFromFileRoute, async (c) => {
   if (!temporary) logTurn(actor, "chat", `Split: ${prepared.name}`, { reply: { text: "Splitting it into stems." }, source: "plugin", plugin_id: "edit_music", routing: { tier: "tool", score: 1 }, safety: { flagged: false, categories: [], action: "allow", notify_parent: false, matched_signals: [], checked_at: new Date().toISOString() }, conversation_id: conversation.value.id, turn_id: turnId });
   return c.json(await musicCardView(actor, job), 200);
 });
-const fromFileEditBody = z.object({ file_id: z.string().min(1).max(80), change: z.enum(["restyle", "instrumental", "parts", "stems", "voice_swap"]), voice: z.string().min(1).max(80).optional(), style: z.string().trim().min(3).max(600).optional(), parts: z.object({ keep: z.array(z.string()).optional(), drop: z.array(z.string()).optional() }).optional() }).superRefine((value, ctx) => { if (value.change === "restyle" && !value.style) ctx.addIssue({ code: "custom", path: ["style"], message: "Add a style." }); if (value.change === "voice_swap" && !value.voice) ctx.addIssue({ code: "custom", path: ["voice"], message: "Choose a voice." }); });
+const fromFileEditBody = z.object({ file_id: z.string().min(1).max(80), change: z.enum(["restyle", "instrumental", "parts", "stems", "voice_swap"]), voice: z.string().min(1).max(80).optional(), style: z.string().trim().min(3).max(600).optional(), strength: z.number().finite().min(0.3).max(1).optional(), parts: z.object({ keep: z.array(z.string()).optional(), drop: z.array(z.string()).optional() }).optional() }).superRefine((value, ctx) => { if (value.change === "restyle" && !value.style) ctx.addIssue({ code: "custom", path: ["style"], message: "Add a style." }); if (value.change === "voice_swap" && !value.voice) ctx.addIssue({ code: "custom", path: ["voice"], message: "Choose a voice." }); });
 const fromFileEditRoute = createRoute({ method: "post", path: "/from-file/edit", tags: ["Music"], summary: "Edit an audio file in my Library", middleware,
   request: { body: { content: { "application/json": { schema: fromFileEditBody } } } },
   responses: { 200: { content: { "application/json": { schema: cardSchema } }, description: "The new song card." }, 413: { description: "The file is too big." }, 422: { description: "The edit cannot be made." }, ...refusals, ...errorResponses({ 503: "Music is unavailable" }) } });
@@ -574,7 +574,7 @@ musicRoutes.openapi(fromFileEditRoute, async c => {
   const prompt = args.style ?? "";
   const refusal = refuseMusicPrompt(prompt);
   if (refusal) return c.json({ error: MUSIC_REFUSAL_LINE[refusal] }, 403) as never;
-  const sharedPlan = prepareOwnedMusicEdit(source, { change: args.change, ...(args.style ? { style: args.style } : {}), ...(args.parts ? { parts: args.parts } : {}) }, engine!.limits);
+  const sharedPlan = prepareOwnedMusicEdit(source, { change: args.change, ...(args.style ? { style: args.style } : {}), ...(args.strength !== undefined ? { strength: args.strength } : {}), ...(args.parts ? { parts: args.parts } : {}) }, engine!.limits);
   const plan = sharedPlan;
   if (!plan.ok) return c.json({ error: plan.line }, 422) as never;
   const conversation = resolveOrCreateConversation(actor, "chat", undefined, {});

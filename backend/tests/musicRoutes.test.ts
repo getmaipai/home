@@ -430,6 +430,7 @@ describe("music routes", () => {
     fake.stems = true;
     for (const request of [
       { change: "restyle", style: "soft jazz" },
+      { change: "restyle", style: "soft jazz", strength: 0.7 },
       { change: "instrumental" },
     ]) {
       const response = await client.post("/api/music/from-file/edit", { file_id: file.id, ...request });
@@ -440,6 +441,7 @@ describe("music routes", () => {
       const created = getMusicJobFor(actor, card.id)!;
       expect(created.request.parts).toBeUndefined();
       expect(created.request.ownedFile).toBe(true);
+      if (request.change === "restyle") expect(created.request.strength).toBe("strength" in request ? 0.7 : 0.6);
       const row = db.select().from(attachments).where(eq(attachments.id, created.fileId!)).get()!;
       expect(generationOf(row.provenance)?.source_kind).toBe("upload");
       expect(commercialUseOf(created.fileId!)).toBe("unknown");
