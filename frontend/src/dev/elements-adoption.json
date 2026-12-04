@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-04T06:25:12.609Z",
-  "kitTag": "ui-v0.5.900",
+  "generatedAt": "2026-12-04T06:34:12.581Z",
+  "kitTag": "ui-v0.5.901",
   "items": [
     {
       "file": "ActionBarShowcase.tsx",
@@ -1914,6 +1914,14 @@
       "group": "shortcut",
       "verdict": "later",
       "verdictReason": "New in ui-v0.5.897; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
+      "implemented": false
+    },
+    {
+      "file": "shortcut-sheet.tsx",
+      "name": "shortcut-sheet",
+      "group": "shortcut",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.901; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
       "implemented": false
     },
     {
