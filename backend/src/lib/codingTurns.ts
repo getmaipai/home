@@ -22,6 +22,7 @@ import { createTurnHost, denyAllPending, denyPendingFor, startTaint, type Coding
 import { sandboxListenerFailure } from "@/lib/codingSandboxListener";
 import { trigger } from "@/lib/notifications";
 import { readChangeCounts } from "@/lib/codingChanges";
+import { revertInstallArtifacts } from "@/lib/codingAgentDefaults";
 import { appendCodingMessage, lastErrorStopCode, lastUserText } from "@/lib/codingTranscript";
 import { recordCodingEvent } from "@/lib/codingEvents";
 import type { PersonRow } from "@/types";
@@ -238,6 +239,7 @@ async function startTurn(turn: Turn): Promise<void> {
 /** The Changes count after a turn that ran: read inside the sandbox; when it cannot be read the old number stays. */
 async function recordChanges(rt: CodingRuntime, sessionId: string): Promise<void> {
   const exec = (rt.sandbox as { exec?: Parameters<typeof readChangeCounts>[0] }).exec?.bind(rt.sandbox);
+  await revertInstallArtifacts(exec, sessionId); // a package manager's side effects are not the person's change; before the count so Changes does not include them
   const counts = await readChangeCounts(exec, sessionId);
   if (counts) updateSession(sessionId, { changes: counts });
 }

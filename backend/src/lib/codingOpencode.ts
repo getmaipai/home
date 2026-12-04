@@ -13,6 +13,8 @@ import { CodingTurnError, type CodingAgent, type CodingTurnResult } from "@/lib/
 import type { AgentEvent, CodingHost } from "@/lib/codingBridge";
 import type { ExecSandbox } from "@/lib/codingSandbox";
 import { listCodingMessages } from "@/lib/codingTranscript";
+import { codingWindow } from "@/lib/codingContext";
+import { agentContextTokens, agentEnv, AGENT_CONTEXT_TOKENS, AGENT_MAX_OUTPUT_TOKENS } from "@/lib/codingAgentDefaults";
 
 import type { Tier } from "@/lib/tiers";
 
@@ -37,7 +39,7 @@ export const SANDBOX_PROMPT = [
   "Keep answers short and plain. Say what you changed and where.",
 ].join("\n");
 
-export function openCodeConfig(input: { gatewayUrl: string; key: string; tier: Tier; allowEdit: boolean; allowBash: boolean; readOnly?: boolean }): string {
+export function openCodeConfig(input: { gatewayUrl: string; key: string; tier: Tier; allowEdit: boolean; allowBash: boolean; readOnly?: boolean; contextTokens?: number }): string {
   // "deny" hides a tool from the model altogether (the model then says it has no such tool and prints the script); "ask" keeps it visible and `opencode run` refuses the call
   // with "rejected permission", which is how a per-action ask starts. Only plan mode (read-only) uses "deny".
   const rule = (allowed: boolean) => (allowed ? "allow" : input.readOnly ? "deny" : "ask");
@@ -45,7 +47,7 @@ export function openCodeConfig(input: { gatewayUrl: string; key: string; tier: T
     $schema: "https://opencode.ai/config.json",
     autoupdate: false, share: "disabled", small_model: `maipai/${GATEWAY_MODEL}`,
     model: `maipai/${GATEWAY_MODEL}`,
-    provider: { maipai: { npm: "@ai-sdk/openai-compatible", name: "MaiPai", options: { baseURL: input.gatewayUrl, apiKey: input.key, headers: { "x-maipai-coding-tier": input.tier } }, models: { [GATEWAY_MODEL]: { name: "Coding" } } } },
+    provider: { maipai: { npm: "@ai-sdk/openai-compatible", name: "MaiPai", options: { baseURL: input.gatewayUrl, apiKey: input.key, headers: { "x-maipai-coding-tier": input.tier } }, models: { [GATEWAY_MODEL]: { name: "Coding", limit: { context: input.contextTokens ?? AGENT_CONTEXT_TOKENS, output: AGENT_MAX_OUTPUT_TOKENS } } } } },
     // No separate title request: on one model slot it would run a whole extra completion ahead of the answer; the app titles sessions itself. No model-list fetch either (no network in the sandbox).
     agent: { title: { disable: true }, build: { prompt: SANDBOX_PROMPT } },
     permission: { edit: rule(input.allowEdit), bash: rule(input.allowBash), webfetch: "deny" },
@@ -111,7 +113,8 @@ export function createOpenCodeAgent(deps: OpenCodeDeps): CodingAgent {
       for (let round = 0; round < MAX_ROUNDS; round++) {
         const blocked: BlockedAction[] = [];
         const argv = ["opencode", "run", "--format", "json", "--model", `maipai/${GATEWAY_MODEL}`, ...(hadEarlier || round > 0 ? ["--continue"] : []), round === 0 ? input.message : CONTINUE_MESSAGE];
-        const env = { OPENCODE_CONFIG_CONTENT: openCodeConfig({ gatewayUrl: gateway, key, tier: input.tier, allowEdit: granted.edit, allowBash: granted.bash, readOnly: row.mode === "plan" }) };
+        const window = await codingWindow().catch(() => null);
+        const env = agentEnv({ OPENCODE_CONFIG_CONTENT: openCodeConfig({ gatewayUrl: gateway, key, tier: input.tier, allowEdit: granted.edit, allowBash: granted.bash, readOnly: row.mode === "plan", contextTokens: agentContextTokens(window) }) });
         let buffer = ""; let exit: number | null = null; let stderrTail = "";
         const feed = (line: string) => {
           if (!line.trim()) return;

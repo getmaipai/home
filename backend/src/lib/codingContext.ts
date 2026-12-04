@@ -10,7 +10,7 @@ export interface SessionContext { used_tokens: number; window_tokens: number | n
 
 let windowCache: { at: number; value: number | null } | null = null;
 export function __resetCodingWindowCacheForTests(): void { windowCache = null; }
-async function codingWindow(): Promise<number | null> {
+export async function codingWindow(): Promise<number | null> {
   if (windowCache && Date.now() - windowCache.at < 60_000) return windowCache.value;
   let value: number | null = null;
   try {
