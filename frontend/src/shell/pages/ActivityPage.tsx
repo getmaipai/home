@@ -69,12 +69,11 @@ export function ActivityPage() {
   }, [feed.activity.data, client]);
 
   return (
-    <div className="flex flex-col gap-4" data-testid="activity-page">
-      {clearable ? (
-        <div className="flex justify-end">
-          <Button type="button" size="xs" shape="pill" variant="outline" disabled={busy} onClick={() => setConfirming(true)}>{i18n._({ id: "Clear all", message: "Clear all" })}</Button>
-        </div>
-      ) : null}
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 pb-6" data-testid="activity-page">
+      <header className="flex items-center justify-between gap-3">
+        <h1 className="text-title">{i18n._({ id: "Activity", message: "Activity" })}</h1>
+        {clearable ? <Button type="button" size="sm" shape="pill" variant="outline" disabled={busy} onClick={() => setConfirming(true)}>{i18n._({ id: "Clear all", message: "Clear all" })}</Button> : null}
+      </header>
       {clearFailed ? (
         <StatusCard kind="problem" stateWord={i18n._({ id: "Could not finish", message: "Could not finish" })} title={i18n._({ id: "Activity was not cleared", message: "Activity was not cleared" })} line={i18n._({ id: "Check that this computer is online, then try again.", message: "Check that this computer is online, then try again." })} icon={leadIcon("failed")} />
       ) : null}
@@ -91,13 +90,14 @@ export function ActivityPage() {
         ) : (
           <>
             {groups.map((group) => (
-              <section key={group.key} aria-label={group.heading} className="flex flex-col gap-3">
-                <h2 className="text-supporting font-medium text-muted-foreground">{group.heading}</h2>
+              <section key={group.key} aria-label={group.heading} className="flex flex-col gap-2">
+                <h2 className="text-supporting font-semibold text-muted-foreground">{group.heading}</h2>
                 <ul className="flex flex-col gap-3">
                   {group.items.map((item) => (
                     <li key={item.id}>
                       <StatusCard
                         kind={ACTIVITY_CARD_KIND[item.state]}
+                        tone={item.state === "done" || item.state === "waiting" ? "neutral" : undefined}
                         stateWord={stateWord(item.state)}
                         title={item.title}
                         line={lineOf(item)}

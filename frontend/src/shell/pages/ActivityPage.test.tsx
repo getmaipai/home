@@ -49,6 +49,8 @@ describe("ActivityPage", () => {
       await waitFor(() => expect(view.getByText("A paper lantern")).toBeTruthy());
       const cards = Array.from(document.querySelectorAll("[data-status-kind]")).map((node) => node.getAttribute("data-status-kind"));
       expect(cards).toEqual(["progress", "waiting", "done", "problem", "attention"]);
+      expect(document.querySelector('[data-status-kind="done"]')?.getAttribute("data-tone")).toBe("neutral");
+      expect(document.querySelector('[data-status-kind="problem"]')?.getAttribute("data-tone")).not.toBe("neutral");
       const text = document.body.textContent ?? "";
       for (const word of ["Making now", "Waiting", "Done", "Could not finish", "Needs a look"]) expect(text).toContain(word);
       expect(text).toContain("Today");
@@ -57,6 +59,7 @@ describe("ActivityPage", () => {
       expect(text.indexOf("A red fox")).toBeLessThan(text.indexOf("Rain on a tin roof"));
       expect(text).toContain("I couldn't make that video. Try again, or ask for something simpler.");
       expect(within(view.getByText("Rain on a tin roof").closest("section")!).getByRole("button", { name: "Try again" })).toBeTruthy();
+      expect(view.getByRole("heading", { name: "Activity" }).parentElement).toBe(view.getByRole("button", { name: "Clear all" }).parentElement);
       expect(view.getByText("42%")).toBeTruthy();
       expect(text).toContain("Made in Pictures.");
     } finally { api.restore(); }
@@ -132,7 +135,9 @@ describe("ACTIVITY-CLEAR-01: clearing", () => {
       const view = page();
       await waitFor(() => expect(view.getByText("A red fox")).toBeTruthy());
       expect(within(view.getByText("Lullaby").closest("section")!).queryByRole("button", { name: "Clear this" })).toBeNull();
-      fireEvent.click(within(view.getByText("A red fox").closest("section")!).getByRole("button", { name: "Clear this" }));
+      const clearThis = within(view.getByText("A red fox").closest("section")!).getByRole("button", { name: "Clear this" });
+      expect(clearThis.getAttribute("aria-label")).toBe("Clear this");
+      fireEvent.click(clearThis);
       await waitFor(() => expect(view.queryByText("A red fox")).toBeNull());
       expect(api.calls).toContain("POST /api/activity/clear");
       expect(view.getByText("Rain on a tin roof")).toBeTruthy();

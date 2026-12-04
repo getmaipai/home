@@ -47,7 +47,7 @@ describe("ActivityPage with notifications merged in", () => {
       const view = page();
       await waitFor(() => expect(view.getByText("MaiPai Stack is offline")).toBeTruthy());
       const card = view.getByText("MaiPai Stack is offline").closest("[data-status-kind]") as HTMLElement;
-      fireEvent.click(Array.from(card.querySelectorAll("button")).find((b) => b.textContent === "Clear this")!);
+      fireEvent.click(Array.from(card.querySelectorAll("button")).find((b) => b.getAttribute("aria-label") === "Clear this")!);
       await waitFor(() => expect(api.calls.some((c) => c.startsWith("POST") && c.includes("/api/notifications/dismiss") && c.includes("n1"))).toBe(true));
     } finally { api.restore(); }
   });
