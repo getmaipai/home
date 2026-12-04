@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { i18n } from "@lingui/core";
-import type { ActivityPopoverItem } from "@maipai/ui/src/elements/activity-popover";
+import type { ActivityPopoverItem, ActivityNotice } from "@maipai/ui/src/elements/activity-popover";
 import { ACTIVITY_KEY, ACTIVITY_PATH } from "@/shell/activity";
 import { useActivityFeed, type FeedItem } from "@/shell/activityFeed";
 import { ACTIVITY_CARD_KIND, actionLabel, feedIcon, isFinished, lineOf, stateWord } from "@/shell/activityRows";
@@ -39,12 +39,27 @@ export function activityRunningLabel(progress: number | null | undefined): strin
   return percent === null ? "Making" : `Making ${percent}%`;
 }
 
+export function useRunStatus(enabled: boolean) {
+  const feed = useActivityFeed(enabled);
+  const { summary } = useStatusSummary();
+  const tasks = activityPopoverItems(feed.items);
+  const running = tasks.find((item) => item.state === "running");
+  const notices: ActivityNotice[] = feed.items.filter((row) => row.source === "notice").map((row) => ({ id: row.id, title: row.title, ...(row.line ? { line: row.line } : {}), tone: row.state === "attention" ? "attention" : "info" }));
+  return {
+    idle: { level: summary.level, text: summary.text },
+    ...(running ? { running: { ...(running.progress === undefined ? {} : { percent: running.progress }), title: running.title } } : {}),
+    tasks,
+    notices,
+    meters: undefined,
+  };
+}
+
 /** The props for the kit ActivityPopover, rendered directly by the shell header (RULES.md rule 9: no wrapper component around a kit Element). */
 export function useActivityPopoverProps(enabled: boolean) {
   const navigate = useNavigate();
   const client = useQueryClient();
   const feed = useActivityFeed(enabled);
-  const { summary } = useStatusSummary();
+  const runStatus = useRunStatus(enabled);
   const clear = (row: FeedItem) => {
     void (async () => {
       try {
@@ -62,19 +77,21 @@ export function useActivityPopoverProps(enabled: boolean) {
     })();
   };
   const items = activityPopoverItems(feed.items, clear);
-  const firstRunning = items.find((item) => item.state === "running");
   return {
     items,
     trigger: "capsule" as const,
-    runningLabel: (percent: number | null) => activityRunningLabel(firstRunning?.progress ?? percent),
+    runningLabel: (percent: number | null) => activityRunningLabel(runStatus.running?.percent ?? percent),
     blockedLabel: "Paused",
-    blocked: enabled && (summary.level === "degraded" || summary.level === "offline"),
+    blocked: enabled && (runStatus.idle.level === "degraded" || runStatus.idle.level === "offline"),
     // STATUS-CARD-ONE-01: Stop on a clip, picture or song being made, the same call the toast uses (a row the hub cannot stop is refused with its own plain line).
     onStop: (id: string) => { void api.stopJob(id).then(() => client.invalidateQueries({ queryKey: ACTIVITY_KEY })).catch(() => undefined); },
     onOpen: (id: string) => navigate(items.find((item) => item.id === id)?.href ?? ACTIVITY_PATH),
-    emptyLabel: i18n._({ id: "Nothing new right now.", message: "Nothing new right now." }),
+    emptyLabel: i18n._({ id: "Nothing is running.", message: "Nothing is running." }),
     limit: 5,
     seeAllLabel: i18n._({ id: "See all", message: "See all" }),
     onSeeAll: () => navigate(ACTIVITY_PATH),
+    meters: runStatus.meters,
+    notices: runStatus.notices,
+    summary: `${runStatus.idle.text} · System status`,
   };
 }

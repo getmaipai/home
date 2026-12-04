@@ -4052,7 +4052,7 @@ msgstr "Backup storage limit (GB)"
 #: src/apps/settings/AiModelsPage.tsx:33
 #: src/apps/settings/BackupsSection.tsx:204
 #: src/shell/pageHeaderTitle.tsx:104
-#: src/shell/Routes.tsx:251
+#: src/shell/Routes.tsx:253
 msgid "Backups"
 msgstr "Backups"
 
@@ -5306,7 +5306,7 @@ msgstr "Chat settings"
 #: src/shell/pages/UiShowcasePage.tsx:132
 #: src/shell/pages/UiShowcasePage.tsx:167
 #: src/shell/pages/UiShowcasePage.tsx:170
-#: src/shell/Routes.tsx:254
+#: src/shell/Routes.tsx:256
 msgid "Chat showcase"
 msgstr "Chat showcase"
 
@@ -6617,7 +6617,7 @@ msgstr "Coming up"
 #. js-lingui-explicit-id
 #: src/apps/settings/CommandsSection.tsx:105
 #: src/shell/pageHeaderTitle.tsx:106
-#: src/shell/Routes.tsx:252
+#: src/shell/Routes.tsx:254
 msgid "Commands"
 msgstr "Commands"
 
@@ -7274,7 +7274,7 @@ msgid "Could not delete this voice. Try again."
 msgstr "Could not delete this voice. Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:548
+#: src/shell/Routes.tsx:551
 msgid "Could not discard Incognito chats. Try again."
 msgstr "Could not discard Incognito chats. Try again."
 
@@ -7770,7 +7770,7 @@ msgstr "Could not push. Try again."
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:317
-#: src/shell/Routes.tsx:450
+#: src/shell/Routes.tsx:453
 msgid "Could not reach {name}. Try again."
 msgstr "Could not reach {name}. Try again."
 
@@ -8243,7 +8243,7 @@ msgstr "Cover art"
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicStudioPages.tsx:183
 #: src/shell/pages/ProjectsPage.tsx:39
-#: src/shell/Routes.tsx:564
+#: src/shell/Routes.tsx:567
 msgid "Create"
 msgstr "Create"
 
@@ -10596,7 +10596,7 @@ msgstr "Find anything across your household."
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:273
-#: src/shell/Routes.tsx:450
+#: src/shell/Routes.tsx:453
 msgid "Find me"
 msgstr "Find me"
 
@@ -12144,8 +12144,8 @@ msgstr "Holds what some downloads ask for before they start."
 #: src/shell/pages/WikipediaPage.tsx:155
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
-#: src/shell/Routes.tsx:562
-#: src/shell/Routes.tsx:618
+#: src/shell/Routes.tsx:565
+#: src/shell/Routes.tsx:621
 msgid "Home"
 msgstr "Home"
 
@@ -15197,7 +15197,7 @@ msgstr "Level: {toFixed} percent"
 #: src/shell/pages/personAccessCopy.ts:10
 #: src/shell/pages/settings/settingsBackLink.ts:53
 #: src/shell/pages/status/StatusComponents.tsx:31
-#: src/shell/Routes.tsx:565
+#: src/shell/Routes.tsx:568
 msgid "Library"
 msgstr "Library"
 
@@ -17071,8 +17071,8 @@ msgstr "Maximum speed used for automatic reference library updates."
 #: src/shell/pages/MediaHomePage.tsx:25
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
-#: src/shell/Routes.tsx:563
-#: src/shell/Routes.tsx:618
+#: src/shell/Routes.tsx:566
+#: src/shell/Routes.tsx:621
 msgid "Media"
 msgstr "Media"
 
@@ -19284,6 +19284,7 @@ msgid "Nothing is running or waiting."
 msgstr "Nothing is running or waiting."
 
 #. js-lingui-explicit-id
+#: src/shell/ActivityBell.tsx:89
 #: src/shell/pages/CompanionsPage.tsx:338
 msgid "Nothing is running."
 msgstr "Nothing is running."
@@ -19307,11 +19308,6 @@ msgstr "Nothing needs clearing. No picture was locked by Home on its own."
 #: src/shell/pages/CompanionsPage.tsx:338
 msgid "Nothing needs you right now."
 msgstr "Nothing needs you right now."
-
-#. js-lingui-explicit-id
-#: src/shell/ActivityBell.tsx:75
-msgid "Nothing new right now."
-msgstr "Nothing new right now."
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ListMain.tsx:57
@@ -20876,7 +20872,7 @@ msgstr "Percent of the normal text size. \"Preset\" follows your ease of use cho
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:101
 #: src/shell/pages/PerformancePage.tsx:55
-#: src/shell/Routes.tsx:247
+#: src/shell/Routes.tsx:249
 msgid "Performance"
 msgstr "Performance"
 
@@ -22916,7 +22912,7 @@ msgstr "Repair issues"
 #: src/shell/pageHeaderTitle.tsx:103
 #: src/shell/pages/dashboard/Attention.tsx:25
 #: src/shell/pages/RepairsPage.tsx:60
-#: src/shell/Routes.tsx:249
+#: src/shell/Routes.tsx:251
 msgid "Repairs"
 msgstr "Repairs"
 
@@ -24638,7 +24634,7 @@ msgid "See"
 msgstr "See"
 
 #. js-lingui-explicit-id
-#: src/shell/ActivityBell.tsx:77
+#: src/shell/ActivityBell.tsx:91
 #: src/shell/pages/PersonProfilePage.tsx:206
 msgid "See all"
 msgstr "See all"
@@ -25174,7 +25170,7 @@ msgstr "Setting up your AI"
 #: src/shell/pages/FilesPage.tsx:304
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:46
-#: src/shell/Routes.tsx:618
+#: src/shell/Routes.tsx:621
 msgid "Settings"
 msgstr "Settings"
 
@@ -25449,7 +25445,7 @@ msgid "Show keyboard shortcuts"
 msgstr "Show keyboard shortcuts"
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:524
+#: src/shell/Routes.tsx:527
 msgid "Show me around"
 msgstr "Show me around"
 
@@ -27053,7 +27049,7 @@ msgstr "Starts at (seconds)"
 #: src/shell/pages/performance/EnginesHealthBody.tsx:37
 #: src/shell/pages/RepairsPage.tsx:67
 #: src/shell/pages/StatusPage.tsx:37
-#: src/shell/Routes.tsx:250
+#: src/shell/Routes.tsx:252
 msgid "Status"
 msgstr "Status"
 
@@ -27297,7 +27293,7 @@ msgstr "Stopwatch running"
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:58
-#: src/shell/Routes.tsx:246
+#: src/shell/Routes.tsx:248
 msgid "Storage"
 msgstr "Storage"
 
@@ -28161,7 +28157,7 @@ msgstr "That did not send. Try again."
 #: src/shell/pages/UpdatesPage.tsx:256
 #: src/shell/pages/UpdatesPage.tsx:287
 #: src/shell/pages/UpdatesPage.tsx:290
-#: src/shell/Routes.tsx:450
+#: src/shell/Routes.tsx:453
 #: src/shell/sessionLockContext.tsx:124
 msgid "That did not work"
 msgstr "That did not work"
@@ -30835,7 +30831,7 @@ msgstr "Turn this feature off?"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:405
-#: src/shell/Routes.tsx:298
+#: src/shell/Routes.tsx:300
 msgid "Turn trace"
 msgstr "Turn trace"
 
@@ -31311,7 +31307,7 @@ msgstr "Update all ({count})"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:198
-#: src/shell/Routes.tsx:618
+#: src/shell/Routes.tsx:621
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
 msgstr "Update available"
@@ -31357,7 +31353,7 @@ msgstr "Updated {when}"
 #: src/shell/pageHeaderTitle.tsx:102
 #: src/shell/pages/dashboard/Attention.tsx:26
 #: src/shell/pages/UpdatesPage.tsx:85
-#: src/shell/Routes.tsx:248
+#: src/shell/Routes.tsx:250
 msgid "Updates"
 msgstr "Updates"
 
@@ -31682,7 +31678,7 @@ msgstr "Used in chat"
 #: src/apps/settings/UsersSection.tsx:180
 #: src/shell/pageHeaderTitle.tsx:108
 #: src/shell/pages/UsersPage.tsx:12
-#: src/shell/Routes.tsx:253
+#: src/shell/Routes.tsx:255
 msgid "Users"
 msgstr "Users"
 
