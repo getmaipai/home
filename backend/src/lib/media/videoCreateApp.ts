@@ -52,11 +52,11 @@ import { EDIT_TOOL_ROWS } from "./editToolTiles";
 import { madeFiles, registerMadeFileView, registerMediaAppData } from "./appHost";
 
 /** Why Boost sits disabled when this person's pass or lane does not allow it (the make action refuses it the same way). */
-const BOOST_NOT_ALLOWED_REASON = "Boost needs the optional video engine. Ask an admin to enable it in Settings.";
+const BOOST_NOT_ALLOWED_REASON = "Boost needs the optional video engine. Ask an admin to enable it in Settings > Models.";
 /** Why Max sits disabled for an adult whose pass lacks Max (an admin turns the grant on). */
-const MAX_NOT_FOR_THIS_ACCOUNT_REASON = "Max needs an admin's OK for your account. Ask an admin to turn it on in Settings.";
+const MAX_NOT_FOR_THIS_ACCOUNT_REASON = "Max needs an admin's OK for your account. Ask an admin to turn it on in Settings > Models.";
 /** Why Max sits disabled when this computer's video maker has no Max engine at all. */
-const MAX_ENGINE_MISSING_REASON = "Max needs the optional Max video engine. Ask an admin to enable it in Settings.";
+const MAX_ENGINE_MISSING_REASON = "Max needs the optional Max video engine. Ask an admin to enable it in Settings > Models.";
 
 /** VIDEO-TIERS-02: the Max entry of the level segment. The level is always listed; what changes is whether it can be picked. It is enabled only when the Stack reports the Max model ready AND this person holds Max (an adult, by grant or role).
  * A person who holds Max, on a Stack that has the Max engine but not its pack ready, gets the one status line (`videoMaxNotReadyReason`; the pack installs from Settings, Models and storage, which carries the size and the licence prompt).
@@ -86,7 +86,7 @@ export function videoTierSegment(person: PersonRow): Record<string, unknown> {
   const tiers = [
     { id: "standard", label: "Standard", hint: ltx25 ? `Fast · sound · up to ${maxSecondsFor("quick", "ltx25", engine)} seconds` : engine === null ? "Fast · sound · up to 10 seconds when available" : `Silent · up to ${QUICK_MAX_SECONDS} seconds · fastest` },
     ...(boostOffered
-      ? [{ id: "boost", label: "Boost", hint: ltx25 ? `Sharper picture · sound · up to ${maxSecondsFor("detailed", "ltx25", engine)} seconds` : "Needs a video engine for sharper picture and sound", ...(!ltx25 ? { disabled_reason: "Boost's sharper picture and sound require an optional video engine. Ask an admin to enable it in Settings." } : {}) }]
+      ? [{ id: "boost", label: "Boost", hint: ltx25 ? `Sharper picture · sound · up to ${maxSecondsFor("detailed", "ltx25", engine)} seconds` : "Needs a video engine for sharper picture and sound", ...(!ltx25 ? { disabled_reason: "Boost's sharper picture and sound require an optional video engine. Ask an admin to enable it in Settings > Models." } : {}) }]
       : [{ id: "boost", label: "Boost", disabled_reason: BOOST_NOT_ALLOWED_REASON }]),
     maxTierEntry(person, engine),
   ];
@@ -175,22 +175,21 @@ export function videoTimeLine(tier: "standard" | "boost" | "max", seconds: numbe
 }
 
 /** The Create console owns engine availability in its status line; the duration caption stays about duration only. */
-function fillVideoCreateStatus(bar: Record<string, any>, person: PersonRow): void {
+function fillVideoStatus(bar: Record<string, any>, person: PersonRow): void {
   const engine = peekVideoEngineStatus();
-  if (!engine) { delete bar.status; return; }
-  const cause = makingStateOf(engine.code);
+  const cause = makingStateOf(engine?.code);
   if (cause === "mode_change") {
     const notice = makingNotice("video", "unavailable", cause)!;
-    bar.status = { state: "blocked", text: notice[audienceBand(person)] };
+    bar.status = { state: "blocked", text: notice[audienceBand(person)], remedy_label: "Settings > Models", remedy_action: { navigate: { to: "/settings/stack/models" } } };
     return;
   }
-  if (engine.state === "building") {
+  if (engine?.state === "building") {
     bar.status = { state: "loading", text: "Setting up video making." };
     return;
   }
   if (videoStatusReady(engine, audienceBand(person) === "adult")) { delete bar.status; return; }
   const notice = makingNotice("video", "unavailable", cause);
-  bar.status = { state: "blocked", text: notice?.[audienceBand(person)] ?? "Video making is not set up on this computer yet." };
+  bar.status = { state: "blocked", text: notice?.[audienceBand(person)] ?? "Video making is not set up on this computer yet.", remedy_label: "Settings > Models", remedy_action: { navigate: { to: "/settings/stack/models" } } };
 }
 
 /** The kit page schema allows at most 16 chips on a prompt bar. When styles, characters and strength all show beside the seven shot cards the set is over, so the shot cards give way first (Grade, then Film stock, then the two Details chips, then Light, then any other card). The quiet "Advanced" placeholder chips are kept: only if the rest still does not fit does the tail of the non-Advanced chips get dropped. */
@@ -214,7 +213,7 @@ registerAppPageFill("video", "create", (person, page) => {
   const media = (loop: string): { media?: string } => (packageAssetFile("video", loop) ? { media: loop } : {});
   const bar = findNode(page.body, "prompt_bar");
   if (!bar) return;
-  fillVideoCreateStatus(bar, person);
+  fillVideoStatus(bar, person);
   const chips = Array.isArray(bar.chips) ? bar.chips as unknown[] : [];
   // The Template chip lists the starters; the Inspiration ideas (TEMPLATE-01) are their own rail, and the chip holds at most 24 options.
   // listTemplates returns the bundled starters first, then the viewer's saved ones (TEMPLATE-02): the cap keeps starters in and leaves saved ones to the Templates page once the chip is full
@@ -228,6 +227,8 @@ registerAppPageFill("video", "create", (person, page) => {
     if (state) state.template = selectedTemplate.id;
   }
   const call = (bar.submit as { call?: { args?: Record<string, unknown> } } | undefined)?.call;
+  const frameChip = chips.find((item) => (item as Record<string, unknown>)?.state === "orientation") as Record<string, unknown> | undefined;
+  if (frameChip) frameChip.group_summary = "Frame: {orientation} · {seconds}";
   if (call?.args) call.args.template = "{template}";
   // A template is a recipe (same shape as Images): each plain blank is a labelled field above the box, shown only while that template is chosen, and the values ride as `blanks`.
   const blankFields: Array<{ state: string; label: string; placeholder: string; max_length: number; when: { state: string; equals: string } }> = [];
@@ -329,7 +330,7 @@ export function voiceoverVoiceOptions(): Array<{ value: string; label: string; i
 registerAppPageFill("video", "voiceover", (_person, page) => {
   const bar = findNode(page.body, "prompt_bar");
   if (!bar) return;
-  fillVideoToolStatus(bar, _person);
+  fillVideoStatus(bar, _person);
   bar.chips = [
     { state: "voice", label: "Voice", icon: "mic", icon_only: true, presentation: "popover", group: "Voice", default: "default", quiet_value: "default", options: voiceoverVoiceOptions() },
     { state: "level", label: "Loudness", icon: "volume-2", icon_only: true, presentation: "popover", group: "Voice", default: "balanced", quiet_value: "balanced", options: MIX_LEVEL_IDS.map((id) => ({ value: id, label: LEVEL_WORDS[id] })) },
@@ -337,24 +338,6 @@ registerAppPageFill("video", "voiceover", (_person, page) => {
 });
 
 /** Keep the Edit tool bar aligned with Create: a ready engine has no status line, while a known Stack refusal gets the shared, age-appropriate line. */
-function fillVideoToolStatus(bar: Record<string, any>, person: PersonRow): void {
-  const engine = peekVideoEngineStatus();
-  const cause = makingStateOf(engine?.code);
-  if (cause === "mode_change") {
-    const notice = makingNotice("video", "unavailable", cause)!;
-    bar.status = { state: "blocked", text: notice[audienceBand(person)] };
-    return;
-  }
-  if (videoStatusReady(engine, audienceBand(person) === "adult")) {
-    delete bar.status;
-    return;
-  }
-  const notice = makingNotice("video", "unavailable", cause);
-  if (!notice) return;
-  const band = audienceBand(person);
-  bar.status = { state: "blocked", text: notice[band] };
-}
-
 const VIDEO_TOOL_HOWTO: Record<string, Array<{ id: string; title: string; subtitle: string }>> = {
   "captions-how-it-works": [
     { id: "pick", title: "Pick a clip", subtitle: "Choose the clip that needs words." },
@@ -381,7 +364,7 @@ const VIDEO_TOOL_HOWTO: Record<string, Array<{ id: string; title: string; subtit
 for (const pageId of ["captions", "swap"] as const) {
   registerAppPageFill("video", pageId, (_person, page) => {
     const bar = findNode(page.body, "prompt_bar");
-    if (bar) fillVideoToolStatus(bar, _person);
+    if (bar) fillVideoStatus(bar, _person);
   });
 }
 
@@ -392,7 +375,7 @@ registerAppPageFill("video", "film-maker", fillFilmMakerPage);
 registerAppPageFill("video", "talking-avatar", (person, page) => {
   const bar = findNode(page.body, "prompt_bar");
   if (!bar) return;
-  fillVideoToolStatus(bar, person);
+  fillVideoStatus(bar, person);
   const chips = Array.isArray(bar.chips) ? bar.chips as Array<Record<string, unknown>> : [];
   for (const chip of chips) {
     if (chip.state === "orientation") {
