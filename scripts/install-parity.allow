@@ -1,0 +1,6 @@
+# Settings a person chooses on their own computer; not parity gaps.
+stack.updates.hf_token        # a credential
+stack.admin.tailscale         # how this household reaches the hub
+stack.engines.coding.home_mode  # Normal or Coding, a person's switch
+stack.voice.engine            # Studio voice engine choice
+stack.engines.chat.engine     # splash: what "auto" resolves to on Apple silicon
