@@ -58,8 +58,10 @@ describe("the served Film maker page", () => {
     const doc = await page.json() as { body: Array<Record<string, any>> };
     expect(PageNodeSchema.safeParse(doc).success).toBe(true);
     const bar = doc.body.find((node) => node.type === "prompt_bar")!;
-    // Every chip is icon only; the format chip lists the reel catalog and the shot chip says there are no shots yet.
-    expect(bar.chips.every((chip: any) => chip.icon_only === true && typeof chip.icon === "string")).toBe(true);
+    expect(bar.placement).toBe("console");
+    for (const state of ["format", "film_seconds", "arc_span", "camera"]) expect(bar.chips.find((chip: any) => chip.state === state).icon_only).toBe(false);
+    expect(bar.chips.find((chip: any) => chip.state === "arc_span")).toMatchObject({ group: "Story", group_summary: "Story: Time passes" });
+    // The format chip lists the reel catalog and the shot chip says there are no shots yet.
     expect(bar.chips.find((chip: any) => chip.state === "format").options.length).toBeGreaterThan(2);
     expect(bar.chips.find((chip: any) => chip.state === "shot").options).toEqual([{ value: "none", label: "No shots yet" }]);
     expect([403, 404]).toContain((await teen.client.get(`${T}/pages/film-maker`)).status);
@@ -245,7 +247,9 @@ describe("refusals and access", () => {
       expect(JSON.stringify(shot)).not.toMatch(/ltx|wan|h3|minimax|\d{3,4}\s*[x×]\s*\d{3,4}/i);
     }
     const bar = await rows(owner, "render-plan");
-    expect(bar).toEqual([{ run_id: id, ready: false, reason: expect.stringMatching(/no picture yet\. Draft all makes them\.$/) }]);
+    expect(bar).toMatchObject([{ run_id: id, ready: false, reason: expect.stringMatching(/no picture yet\. Draft all makes them\.$/), note: expect.stringMatching(/no picture yet\. Draft all makes them\.$/) }]);
+    // No local samples for these shot lengths, so the estimate is omitted rather than guessed.
+    expect(bar[0]).not.toHaveProperty("total");
     expect((await teen.client.post(`${T}/data/recipes`, { scope: "storyboard" })).status).toBe(404);
     expect((await teen.client.post(`${T}/data/recipes`, { scope: "render-plan" })).status).toBe(404);
   });
@@ -420,12 +424,16 @@ describe("refusals and access", () => {
   test("the film page's bars: Render film, the voiced offer, Stop and Resume bind one-row scopes, are sticky above the phone's bottom bar (kit 708 fits the page to the screen), and the three offers put their line in `note` so it never disables the button", async () => {
     const page = JSON.parse((await import("node:fs")).readFileSync("packages/video/pages/film-maker.json", "utf8")) as { body: Array<Record<string, any>> };
     const bars = page.body.filter((node) => node.type === "action_bar");
+    expect(page.body.find((node) => node.type === "prompt_bar")?.placement).toBe("console");
     expect(bars.map((bar) => bar.bind.params.scope)).toEqual(["render-plan", "film-voiced", "film-stop", "film-resume"]);
     expect(bars.map((bar) => bar.primary.action.call.target.split("/").pop())).toEqual(["film-finish", "film-voiced-preview", "film-cancel", "film-resume"]);
     expect(bars.every((bar) => bar.sticky !== false)).toBe(true);
     // a `reason` disables the button: the Render film bar has one, and the voiced bar has one that is empty while the preview can be made (`blocked_reason`, filled only when the speech engine is not ready); the offers use `note`
-    expect(bars.map((bar) => bar.reason ?? null)).toEqual(["reason", "blocked_reason", null, null]);
-    expect(bars.map((bar) => bar.note ?? null)).toEqual([null, "offer", "reason", "reason"]);
+    expect(bars.map((bar) => bar.reason ?? null)).toEqual([null, "blocked_reason", null, null]);
+    expect(bars.map((bar) => bar.note ?? null)).toEqual(["note", "offer", "reason", "reason"]);
+    expect(bars[0]?.reason).toBeUndefined();
+    expect(bars[0]?.secondary.label).toBe("Draft all pictures");
+    expect(bars[0]?.estimate).toBe("total");
   });
 
   test("the render page is served to an adult as a valid page on the progress block, with the poll, the stop and the resume bar, and is closed to a teen and a child; a running film's Activity row opens it (VF-UI-10)", async () => {
@@ -528,6 +536,7 @@ describe("template cards and the approval time", () => {
     await until(() => (getFilmRun(row, id)?.plan?.shots.length ?? 0) === 3);
     const bar = (await rows(owner, "render-plan", id))[0]!;
     expect(bar.ready).toBe(true);
+    expect(bar.note).toMatch(/^Ready to shoot\. /);
     expect(bar.total).toMatch(/^The finished film runs about .* with its title and credits\.$/);
   });
 });

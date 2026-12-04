@@ -5,9 +5,7 @@
   "body": [
     {
       "type": "prompt_bar",
-      "placement": "inline",
-      "layout": "chat",
-      "chat_distribution": "start_end",
+      "placement": "console",
       "label": "Describe the film",
       "placeholder": "Describe the film in a sentence. Name the people with @.",
       "prompt_state": "prompt",
@@ -47,10 +45,10 @@
       "chips": [
         {
           "state": "format",
-          "label": "Film style",
+          "label": "Style",
           "group": "Settings",
           "icon": "clapperboard",
-          "icon_only": true,
+          "icon_only": false,
           "presentation": "popover",
           "default": "none",
           "options": [
@@ -64,8 +62,9 @@
           "state": "arc_span",
           "label": "How much time does it cover?",
           "group": "Story",
+          "group_summary": "Story: Time passes",
           "icon": "sparkles",
-          "icon_only": true,
+          "icon_only": false,
           "presentation": "popover",
           "default": "none",
           "options": [
@@ -80,7 +79,7 @@
           "label": "What changes everything?",
           "group": "Story",
           "icon": "sparkles",
-          "icon_only": true,
+          "icon_only": false,
           "presentation": "popover",
           "default": "none",
           "options": [
@@ -95,7 +94,7 @@
           "label": "How should it end?",
           "group": "Story",
           "icon": "sparkles",
-          "icon_only": true,
+          "icon_only": false,
           "presentation": "popover",
           "default": "none",
           "options": [
@@ -110,7 +109,7 @@
           "label": "Template",
           "group": "Story",
           "icon": "sparkles",
-          "icon_only": true,
+          "icon_only": false,
           "presentation": "popover",
           "default": "none",
           "options": [
@@ -122,10 +121,10 @@
         },
         {
           "state": "film_seconds",
-          "label": "Film length",
+          "label": "Length",
           "group": "Settings",
           "icon": "clock",
-          "icon_only": true,
+          "icon_only": false,
           "presentation": "popover",
           "default": 30,
           "options": [
@@ -174,7 +173,7 @@
         {
           "state": "shot",
           "label": "Shot to change",
-          "group": "Settings",
+          "group": "Change a shot",
           "icon": "list-ordered",
           "icon_only": true,
           "presentation": "popover",
@@ -189,7 +188,7 @@
         {
           "state": "shot_seconds",
           "label": "Shot length",
-          "group": "Settings",
+          "group": "Change a shot",
           "icon": "timer",
           "icon_only": true,
           "presentation": "popover",
@@ -236,9 +235,9 @@
         {
           "state": "camera",
           "label": "Camera",
-          "group": "Settings",
+          "group": "Change a shot",
           "icon": "video",
-          "icon_only": true,
+          "icon_only": false,
           "presentation": "popover",
           "default": "keep",
           "options": [
@@ -362,7 +361,7 @@
         "busy_state": "rendering",
         "busy_label": "Rendering"
       },
-      "reason": "reason",
+      "note": "note",
       "sticky": true,
       "secondary": {
         "label": "Draft all pictures",
