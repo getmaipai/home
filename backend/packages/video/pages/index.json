@@ -79,7 +79,7 @@
           }
         }
       },
-      "card_radius": "soft"
+      "card_radius": "tight"
     },
     {
       "type": "media_shelf",
@@ -178,13 +178,14 @@
           }
         ]
       },
-      "card_radius": "soft",
+      "card_radius": "tight",
       "item_avatar_field": "channel_avatar",
       "look": "backdrop"
     },
     {
       "type": "media_shelf",
       "heading": "Made at home",
+      "layout": "grid",
       "bind": {
         "source": "package",
         "path": "made-at-home"
@@ -204,12 +205,13 @@
           "media_id": "{id}"
         }
       },
-      "card_radius": "soft",
+      "card_radius": "tight",
       "look": "backdrop"
     },
     {
       "type": "media_shelf",
       "heading": "Clips",
+      "layout": "grid",
       "bind": {
         "source": "package",
         "path": "recipes",
@@ -238,7 +240,7 @@
           "to": "/apps/video/clips-feed"
         }
       },
-      "card_radius": "soft",
+      "card_radius": "tight",
       "look": "backdrop"
     },
     {
@@ -312,7 +314,7 @@
           "media_id": "{id}"
         }
       },
-      "card_radius": "soft",
+      "card_radius": "tight",
       "item_avatar_field": "channel_avatar",
       "look": "backdrop"
     },
@@ -387,7 +389,7 @@
           "media_id": "{id}"
         }
       },
-      "card_radius": "soft",
+      "card_radius": "tight",
       "item_avatar_field": "channel_avatar",
       "look": "backdrop"
     },
@@ -462,13 +464,14 @@
           "media_id": "{id}"
         }
       },
-      "card_radius": "soft",
+      "card_radius": "tight",
       "item_avatar_field": "channel_avatar",
       "look": "backdrop"
     },
     {
       "type": "media_shelf",
       "heading": "Watch again",
+      "layout": "grid",
       "bind": {
         "source": "package",
         "path": "again",
@@ -537,7 +540,7 @@
           "media_id": "{id}"
         }
       },
-      "card_radius": "soft",
+      "card_radius": "tight",
       "item_avatar_field": "channel_avatar",
       "look": "backdrop"
     },
@@ -607,7 +610,7 @@
           "media_id": "{id}"
         }
       },
-      "card_radius": "soft",
+      "card_radius": "tight",
       "item_avatar_field": "channel_avatar",
       "look": "backdrop"
     }

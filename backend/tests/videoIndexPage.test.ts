@@ -1,0 +1,18 @@
+import { beforeEach, expect, test } from "bun:test";
+import { owner } from "./support/testAuth";
+import { resetDb } from "./reset-db";
+
+beforeEach(() => resetDb());
+
+test("the served Video index uses tight shelf corners and grids for short shelves", async () => {
+  const { client } = await owner();
+  const response = await client.get("/api/plugins/video/pages/index");
+  expect(response.status).toBe(200);
+  const page = (await response.json()) as { body: Array<Record<string, unknown>> };
+  const shelves = page.body.filter((node) => node.type === "media_shelf");
+
+  expect(shelves.every((shelf) => shelf.card_radius !== "soft")).toBe(true);
+  for (const heading of ["Made at home", "Clips", "Watch again"]) {
+    expect(shelves.find((shelf) => shelf.heading === heading)?.layout).toBe("grid");
+  }
+});
