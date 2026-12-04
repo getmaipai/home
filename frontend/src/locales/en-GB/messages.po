@@ -16296,17 +16296,17 @@ msgid "area.Maintain"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2107
-msgid "area.Maintenance"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/shell/pages/status/StatusBanner.tsx:22
 #: src/shell/pages/status/StatusComponents.tsx:69
 #: src/shell/statusSummary.ts:21
 #: src/shell/statusSummary.ts:48
 #: src/shell/statusSummary.ts:70
 msgid "Maintenance"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2107
+msgid "area.Maintenance"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -31419,13 +31419,13 @@ msgid "Urgent"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2160
-msgid "area.Use"
+#: src/shell/pages/MusicWorkspacePage.tsx:148
+msgid "Use"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicWorkspacePage.tsx:148
-msgid "Use"
+#: src/lib/settingCopy.generated.ts:2160
+msgid "area.Use"
 msgstr ""
 
 #. js-lingui-explicit-id

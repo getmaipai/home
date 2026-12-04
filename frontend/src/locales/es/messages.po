@@ -18342,11 +18342,6 @@ msgid "area.Maintain"
 msgstr "Mantenimiento"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2107
-msgid "area.Maintenance"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/shell/pages/status/StatusBanner.tsx:22
 #: src/shell/pages/status/StatusComponents.tsx:69
 #: src/shell/statusSummary.ts:21
@@ -18355,6 +18350,11 @@ msgstr ""
 #, needs-review
 msgid "Maintenance"
 msgstr "Mantenimiento"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2107
+msgid "area.Maintenance"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/people/VoiceEnrollmentBody.tsx:90
@@ -35210,15 +35210,15 @@ msgid "Urgent"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2160
-msgid "area.Use"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/shell/pages/MusicWorkspacePage.tsx:148
 #, needs-review
 msgid "Use"
 msgstr "Usar"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2160
+msgid "area.Use"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/people/NewPersonForm.tsx:39
