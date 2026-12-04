@@ -7,6 +7,9 @@ import { useActivityFeed, type FeedItem } from "@/shell/activityFeed";
 import { ACTIVITY_CARD_KIND, actionLabel, feedIcon, isFinished, lineOf, stateWord } from "@/shell/activityRows";
 import { NOTIFICATIONS_HISTORY_QUERY_KEY, NOTIFICATIONS_QUERY_KEY } from "@/shell/NotificationBell";
 import { api } from "@/lib/api";
+import { requestJson } from "@/lib/api";
+import { useQuery } from "@tanstack/react-query";
+import type { ActivityMeters } from "@maipai/ui/src/elements/activity-popover";
 import { useStatusSummary } from "@/shell/StatusIndicator";
 
 // The Activity bell in the header (STUDIO-LOOK-01, Artlist-style): the viewer's own making jobs with a thumbnail and live progress.
@@ -39,9 +42,34 @@ export function activityRunningLabel(progress: number | null | undefined): strin
   return percent === null ? "Making" : `Making ${percent}%`;
 }
 
-export function useRunStatus(enabled: boolean) {
+type ComputerSummary = { current: ({ total?: number; used?: number; pressure?: number; temperature?: number; load?: number; disk?: number } & Record<string, unknown>) | null };
+
+export function activityMetersFromSummary(summary: ComputerSummary | undefined): ActivityMeters | undefined {
+  const current = summary?.current;
+  if (!current) return undefined;
+  const numeric = (key: string) => typeof current[key] === "number" && Number.isFinite(current[key]) ? current[key] as number : undefined;
+  const total = numeric("total");
+  const used = numeric("used");
+  const pressure = numeric("pressure");
+  const temperature = numeric("temperature");
+  const load = numeric("load");
+  const disk = numeric("disk");
+  return {
+    ...(total !== undefined && used !== undefined ? { memory: { used, total } } : {}),
+    ...(temperature !== undefined ? { temperature } : {}),
+    ...(load !== undefined ? { load } : pressure !== undefined ? { load: pressure * 100 } : {}),
+    ...(disk !== undefined ? { disk } : {}),
+  };
+}
+
+export function activityBlocked(enabled: boolean, ageBand: string | undefined, level: string): boolean {
+  return enabled && ageBand !== "child" && (level === "degraded" || level === "offline");
+}
+
+export function useRunStatus(enabled: boolean, ageBand?: string) {
   const feed = useActivityFeed(enabled);
   const { summary } = useStatusSummary();
+  const computer = useQuery({ queryKey: ["ai-stack-resources-summary"], queryFn: () => requestJson<ComputerSummary>("/api/ai/stack/resources/summary"), enabled, refetchInterval: 5_000, retry: false });
   const tasks = activityPopoverItems(feed.items);
   const running = tasks.find((item) => item.state === "running");
   const notices: ActivityNotice[] = feed.items.filter((row) => row.source === "notice").map((row) => ({ id: row.id, title: row.title, ...(row.line ? { line: row.line } : {}), tone: row.state === "attention" ? "attention" : "info" }));
@@ -50,16 +78,17 @@ export function useRunStatus(enabled: boolean) {
     ...(running ? { running: { ...(running.progress === undefined ? {} : { percent: running.progress }), title: running.title } } : {}),
     tasks,
     notices,
-    meters: undefined,
+    meters: activityMetersFromSummary(computer.data),
+    blocked: activityBlocked(enabled, ageBand, summary.level),
   };
 }
 
 /** The props for the kit ActivityPopover, rendered directly by the shell header (RULES.md rule 9: no wrapper component around a kit Element). */
-export function useActivityPopoverProps(enabled: boolean) {
+export function useActivityPopoverProps(enabled: boolean, ageBand?: string) {
   const navigate = useNavigate();
   const client = useQueryClient();
   const feed = useActivityFeed(enabled);
-  const runStatus = useRunStatus(enabled);
+  const runStatus = useRunStatus(enabled, ageBand);
   const clear = (row: FeedItem) => {
     void (async () => {
       try {
@@ -82,7 +111,7 @@ export function useActivityPopoverProps(enabled: boolean) {
     trigger: "capsule" as const,
     runningLabel: (percent: number | null) => activityRunningLabel(runStatus.running?.percent ?? percent),
     blockedLabel: "Paused",
-    blocked: enabled && (runStatus.idle.level === "degraded" || runStatus.idle.level === "offline"),
+    blocked: runStatus.blocked,
     // STATUS-CARD-ONE-01: Stop on a clip, picture or song being made, the same call the toast uses (a row the hub cannot stop is refused with its own plain line).
     onStop: (id: string) => { void api.stopJob(id).then(() => client.invalidateQueries({ queryKey: ACTIVITY_KEY })).catch(() => undefined); },
     onOpen: (id: string) => navigate(items.find((item) => item.id === id)?.href ?? ACTIVITY_PATH),
@@ -93,5 +122,6 @@ export function useActivityPopoverProps(enabled: boolean) {
     meters: runStatus.meters,
     notices: runStatus.notices,
     summary: `${runStatus.idle.text} · System status`,
+    summaryHref: "/status",
   };
 }

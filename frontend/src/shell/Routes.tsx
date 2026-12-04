@@ -376,7 +376,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
   // ACTIVITY-PAGE-01 (S6, the Activity row): the quiet dot on the Activity entry, read from the hub's own list; no number.
   const activityDot = useActivityDot(person.role !== "guest");
   const pendingUpdates = usePendingUpdates(person);
-  const activityPopover = useActivityPopoverProps(person.role !== "guest");
+  const activityPopover = useActivityPopoverProps(person.role !== "guest", person.age_band);
   const taskFloat = useTaskFloatProps(person.role !== "guest");
   // LEFTNAV-APPS-01: the installed package apps this person may open (the hub's list, minus an Incognito-blocked app
   // while Incognito is on), pinned ones in the rail and all of them in the launcher at its foot.
