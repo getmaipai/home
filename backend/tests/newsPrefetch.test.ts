@@ -119,6 +119,11 @@ test("privacy lists background text only while the setting and shelf are on", ()
   setHouseholdSettingValue("news.shelf.enabled", false); expect(row()).toBeUndefined();
   expect(lyricsRow()?.destination).toBe("lrclib.net"); expect(lyricsRow()?.when).toContain("at most one request a second");
   setHouseholdSettingValue("music.lyrics_online", false); expect(lyricsRow()).toBeUndefined();
+  const refsRow = () => platformConnections().find((entry) => entry.id === "platform:music-lyric-references");
+  expect(refsRow()).toBeUndefined();
+  setHouseholdSettingValue("music.lyric_references_online", true);
+  expect(refsRow()?.destination).toBe("musicbrainz.org, lrclib.net"); expect(refsRow()?.what).toContain("never kept");
+  setHouseholdSettingValue("music.lyric_references_online", false); expect(refsRow()).toBeUndefined();
 });
 
 test("followed channels add stories beyond Today, unfollow removes them, stale items add nothing", async () => {

@@ -6,6 +6,12 @@ import { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
 
 export const MUSIC_SETTINGS_KEYS: SettingsKey[] = [
   SettingsKey.parse({
+    key: "music.lyric_references_online", scope: "household", selector: "boolean", default: false,
+    label: "Use online lyric references",
+    help: "Look up the lyrics of a few well-known songs in the same style to learn what good lyrics look like. Only the style numbers are kept, never the words. Sends song names to MusicBrainz and lrclib.net.",
+    level: "advanced", secret: false, lives_in: "household.media_lookups", honoured_by: ["home"],
+  }),
+  SettingsKey.parse({
     key: "music.lyrics_online", scope: "household", selector: "boolean", default: true,
     label: "Look up song lyrics online",
     help: "When someone opens Lyrics for a song with no words, Home sends its title, artist, album and length once per song to look them up. Never for songs made at home or for a child.",

@@ -233,6 +233,12 @@ export function platformConnections(): PrivacyConnection[] {
       when: "only when someone opens Lyrics on a song that has no words yet, never for a song made at home, never for a child, once per song, at most one request a second. Turn it off under Music settings.",
       what: "the song's title, artist, album and length, plus your home's internet address. Nothing anyone in the house said or saved is sent: no name, account, cookie or listening history.",
     }),
+    // LYRIC-REF-01: the lyric style references behind the song writer, listed only while the household has switched them on.
+    // docs/THIRD-PARTY-SERVICES.md MEDIA-DETAIL-04 records its budget.
+    row("platform:music-lyric-references", getHouseholdSettingValue("music.lyric_references_online") === true ? "musicbrainz.org, lrclib.net" : null, {
+      when: "only when a song's words are written for a style that has a reference set, never for a child, at most three artist searches and twelve song lookups a week per style, at most one request a second. Off unless you turn it on under Music settings.",
+      what: "the name of a well-known artist (to find a few of their songs) and a song's title and artist, plus your home's internet address. Nothing anyone in the house said or saved is sent: no name, idea, lyrics or listening history. The looked-up words are never kept; only style numbers are.",
+    }),
     row("platform:music-song-facts", getHouseholdSettingValue("music.artist_wikimedia") !== false ? "musicbrainz.org, wikidata.org, en.wikipedia.org" : null, {
       when: "in the background after MusicBrainz matches a song, at about one recording per second; never when a song plays. Turn off Show facts and photos from Wikimedia in Music settings to stop new lookups.",
       what: "MusicBrainz gets the matched recording's public id. Wikidata and Wikipedia get only linked public ids and the page title, plus your home's internet address. Nothing anyone in the house said or saved is sent: no song title, listening history, name, account or cookie.",
