@@ -6,6 +6,7 @@ import { Button } from "@maipai/ui/src/ui/button";
 import { Input } from "@maipai/ui/src/ui/input";
 import { Checkbox } from "@maipai/ui/src/ui/checkbox";
 import { Select } from "@maipai/ui/src/primitives/Select";
+import { voicePreviewPlayer } from "@/lib/voice/voicePreviewPlayer";
 import { householdVoicesApi, INSPIRED_LEVELS, type HouseholdVoice, inspiredLevelLabel, type InspiredLevel } from "@/lib/householdVoicesApi";
 import { errorLine } from "@/lib/hubReachability";
 import { ClipRecorder } from "@/apps/settings/ClipRecorder";
@@ -33,6 +34,8 @@ export function AddVoiceForm({ onCancel, onMade, onBusyChange, canTune = true, m
   const [sampling, setSampling] = useState(false);
   const [busy, setBusyState] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // VOICES-04c: the new voice speaks a sample (the same first render that proved the clip) before the person keeps it.
+  const [proof, setProof] = useState<HouseholdVoice | null>(null);
   const voices = useQuery({ queryKey: ["household-voices"], queryFn: householdVoicesApi.list, enabled: inspired, staleTime: 30_000 });
   const baseVoices = voices.data?.voices ?? [];
   const baseLabel = (id: string) => id === "none" ? i18n._({ id: "No other voice", message: "No other voice" }) : baseVoices.find((voice) => voice.id === id)?.label ?? id;
@@ -67,15 +70,41 @@ export function AddVoiceForm({ onCancel, onMade, onBusyChange, canTune = true, m
         return;
       }
       if (!clip) return;
-      await householdVoicesApi.make({ name: voiceName, clip, isolateVoice: inspired ? undefined : isolateVoice, reduceNoise: inspired ? undefined : reduceNoise, reduceEcho: inspired ? undefined : reduceEcho, whisperClip: inspired ? undefined : whisperClip, angerClip: inspired ? undefined : angerClip, extraClips: inspired ? undefined : extraClips.filter((item): item is File => item !== undefined), temperature: !inspired && canTune && temperature !== "" ? Number(temperature) : undefined, pitchSemitones: !inspired && canTune && pitch !== "" ? Number(pitch) : undefined, inspiredLevel: inspired ? level : undefined, baseVoiceId: inspired && baseId !== "none" ? baseId : undefined });
+      const created = await householdVoicesApi.make({ name: voiceName, clip, isolateVoice: inspired ? undefined : isolateVoice, reduceNoise: inspired ? undefined : reduceNoise, reduceEcho: inspired ? undefined : reduceEcho, whisperClip: inspired ? undefined : whisperClip, angerClip: inspired ? undefined : angerClip, extraClips: inspired ? undefined : extraClips.filter((item): item is File => item !== undefined), temperature: !inspired && canTune && temperature !== "" ? Number(temperature) : undefined, pitchSemitones: !inspired && canTune && pitch !== "" ? Number(pitch) : undefined, inspiredLevel: inspired ? level : undefined, baseVoiceId: inspired && baseId !== "none" ? baseId : undefined });
       await Promise.all([queryClient.invalidateQueries({ queryKey: ["household-voices"] }), queryClient.invalidateQueries({ queryKey: ["stack-voices"] })]);
       setBusy(false);
-      onMade(voiceName);
+      if (inspired) { onMade(voiceName); return; }
+      setProof(created);
+      void voicePreviewPlayer.start(created.id);
     } catch (cause) {
       setError(errorLine(cause, cause instanceof Error ? cause.message : i18n._({ id: "Could not make this voice. Try again.", message: "Could not make this voice. Try again." })));
       setBusy(false);
     }
   }
+
+  function keepProof() { voicePreviewPlayer.stop(); setProof(null); onMade(proof?.label ?? name.trim()); }
+  async function removeProof() {
+    if (!proof) return;
+    voicePreviewPlayer.stop();
+    try {
+      await householdVoicesApi.remove(proof.id);
+      await Promise.all([queryClient.invalidateQueries({ queryKey: ["household-voices"] }), queryClient.invalidateQueries({ queryKey: ["stack-voices"] })]);
+      setProof(null);
+      onCancel();
+    } catch (cause) {
+      setError(errorLine(cause, i18n._({ id: "Could not remove this voice. Try again.", message: "Could not remove this voice. Try again." })));
+    }
+  }
+
+  if (proof) return <div id="add-voice-form" className="flex flex-col gap-4">
+    <p className="text-body">{i18n._({ id: "{name} is made. Listen to it say a sentence, then keep it or remove it.", message: "{name} is made. Listen to it say a sentence, then keep it or remove it.", values: { name: proof.label } })}</p>
+    {error ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={error} /> : null}
+    <div className="flex justify-end gap-2">
+      <Button type="button" variant="outline" onClick={() => void voicePreviewPlayer.start(proof.id)}>{i18n._({ id: "Play again", message: "Play again" })}</Button>
+      <Button type="button" variant="outline" onClick={() => void removeProof()}>{i18n._({ id: "Remove voice", message: "Remove voice" })}</Button>
+      <Button type="button" onClick={keepProof}>{i18n._({ id: "Keep voice", message: "Keep voice" })}</Button>
+    </div>
+  </div>;
 
   return <form id="add-voice-form" onSubmit={(event) => void submit(event)} className={inspired ? "flex flex-col gap-4" : "grid gap-x-8 gap-y-4 md:grid-cols-2"}>
     <div className={`${FIELD} md:col-span-2`}><label htmlFor="add-voice-name" className="text-base">{i18n._({ id: "Name", message: "Name" })}</label><Input id="add-voice-name" maxLength={60} value={name} onChange={(event) => setName(event.target.value)} disabled={busy || !!edit} /></div>
