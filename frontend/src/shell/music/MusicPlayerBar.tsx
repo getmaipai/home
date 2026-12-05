@@ -327,10 +327,12 @@ export function MusicPlayerBar() {
               {lyrics ? <Button type="button" variant="ghost" size="icon" data-testid="music-bar-lyrics" aria-label={i18n._({ id: "Lyrics", message: "Lyrics" })} title={i18n._({ id: "Lyrics", message: "Lyrics" })} onClick={() => setExpanded(true)}>{icon("mic")}</Button> : null}
               <Button type="button" variant="ghost" size="icon" aria-label={queueLabel} title={queueLabel} aria-pressed={queueOpen} className={queueOpen ? "text-primary" : undefined} data-testid="music-bar-queue" onClick={pressQueue}>{icon("list-music")}</Button>
               <VolumeControl />
-              <span className="max-lg:hidden">{speedControl(musicRate)}</span>
-              <span className="max-lg:hidden">{downloadButton(track)}</span>
-              <span className="max-xl:hidden">{shortcutsButton()}</span>
-              {studioButton(track)}
+              {insetForPane ? null : <>
+                <span className="max-lg:hidden">{speedControl(musicRate)}</span>
+                <span className="max-lg:hidden">{downloadButton(track)}</span>
+                <span className="max-xl:hidden">{shortcutsButton()}</span>
+                {studioButton(track)}
+              </>}
             </span>
           </> })} />
   );

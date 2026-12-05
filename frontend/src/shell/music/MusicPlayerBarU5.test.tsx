@@ -82,6 +82,17 @@ describe("bar shell", () => {
     expect(bar(view).style.insetInlineEnd).toBe("");
   });
 
+  test("beside the pane the bar drops its secondary controls so the cover and title keep room (PAR2)", () => {
+    const view = mount();
+    act(() => musicPlayer.toggle(song, [song]));
+    expect(byLabel(view.container, "Playback speed")).not.toBeNull();
+    act(() => { musicPane.setHosted(true); musicPane.request(QUEUE_TAB); });
+    expect(byLabel(view.container, "Playback speed")).toBeNull();
+    expect(view.container.querySelector('[aria-label^="Close player"]')).not.toBeNull();
+    act(() => musicPane.release());
+    expect(byLabel(view.container, "Playback speed")).not.toBeNull();
+  });
+
   test("the pending bar is inset too", () => {
     const view = mount();
     act(() => { musicPane.setHosted(true); musicPane.request(QUEUE_TAB); musicPlayer.showPending({ key: "p", title: "Pending", artworkUrl: null }); });
