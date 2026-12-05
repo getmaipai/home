@@ -43,6 +43,7 @@ import { verifyFinishedFilmBytes, verifyShotClipBytes } from "./verifyFinished";
 import { changeMusic, isTransientStackError, redoShot, runFilm, type FilmEngines, type FilmStage } from "./run";
 import { tmpdir } from "node:os";
 import { checkClipFile } from "@/lib/videos/stackClipCheck";
+import { checkMouth } from "@/lib/films/mouthCheck";
 
 const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, reject) => {
   if (signal.aborted) return reject(signal.reason ?? new Error("Aborted"));
@@ -215,7 +216,7 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
       const still = readAttachment(actor, stillFileId), clip = readAttachment(actor, clipFileId);
       return still.ok && clip.ok ? measureClipDrift(still.value.bytes, clip.value.bytes, seconds) : null;
     },
-    async checkTake({ clipFileId }) {
+    async checkTake({ shot, clipFileId }) {
       // The Stack's whole-clip frame check (black, frozen, soft, jump, face drift): the same evidence the single-clip path uses. A failed check never blocks a film.
       const clip = readAttachment(actor, clipFileId);
       if (!clip.ok) return { checked: false, findings: [] };
@@ -223,7 +224,23 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
       try {
         await Bun.write(file, clip.value.bytes);
         const check = await checkClipFile(file);
-        return { checked: check.checked, findings: check.findings.map((f) => ({ code: f.code, level: f.level, message: f.message })) };
+        const findings: Array<{ code: string; level: "serious" | "warning"; message: string }> = check.findings.map((f) => ({ code: f.code, level: f.level, message: f.message }));
+        let checked = check.checked;
+        if (shot.lines?.length || shot.line) {
+          const frames = await extractKeyframes(clip.value.bytes, null, 4);
+          if (frames?.length) {
+            const cast = (getMediaProduction(actor, productionId)?.cast ?? []).flatMap((member) => {
+              const subject = subjectViewById(member.subject_id);
+              if (!subject) return [];
+              const references = loadSubjectReferences(actor, [subject])?.[0]?.references;
+              return references?.[0] ? [{ reference: references[0].bytes }] : [];
+            });
+            const mouth = await checkMouth(frames, cast);
+            checked ||= mouth.checked;
+            findings.push(...mouth.findings);
+          }
+        }
+        return { checked, findings };
       } catch { return { checked: false, findings: [] }; }
       finally { await Bun.file(file).delete().catch(() => undefined); }
     },
