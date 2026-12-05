@@ -710,7 +710,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/films/captureLook.ts` | captureLookFor, captureLookCall |
 | `backend/src/lib/films/clipTier.ts` | filmClipQuality, filmClipCeiling, filmClipTier |
 | `backend/src/lib/films/cutRhythm.ts` | RHYTHM_MIN, cutRhythm |
-| `backend/src/lib/films/engines.ts` | stillSeed, backgroundTurn, submitComposition, realFilmEngines, makeFilm, resumeFilm |
+| `backend/src/lib/films/engines.ts` | __setFilmPollTimingForTests, __pollFilmJobForTests, __setFilmStackReachableForTests, stillSeed, backgroundTurn, submitComposition |
 | `backend/src/lib/films/fidelity.ts` | measureClipDrift |
 | `backend/src/lib/films/filmProgress.ts` | shotProgressRow, pageShotRow, filmProgressPageRows, filmProgressRows |
 | `backend/src/lib/films/filmTotal.ts` | filmTotalSeconds, filmTotalLine |
@@ -1615,7 +1615,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/videos/styleToolSpec.ts` | withStyleList, warmStyleList |
 | `backend/src/lib/videos/swapReferences.ts` | swapReferencePhotos |
 | `backend/src/lib/videos/swapStart.ts` | SWAP_NO_CLIP, SWAP_NO_CAST, SWAP_ONE_PERSON, startSwap |
-| `backend/src/lib/videos/tool.ts` | GENERATE_VIDEO_TOOL_ID, videoAudienceOf, ATTACHED_PHOTO, videoRefusalFor, latestGeneratedPictureId, runGenerateVideo |
+| `backend/src/lib/videos/tool.ts` | GENERATE_VIDEO_TOOL_ID, VIDEO_STACK_UNREACHABLE_LINE, videoAudienceOf, ATTACHED_PHOTO, videoRefusalFor, latestGeneratedPictureId |
 | `backend/src/lib/videos/voiceoverStart.ts` | VOICEOVER_MAX_LINE, VOICEOVER_NO_LINE, VOICEOVER_LONG_LINE, VOICEOVER_NO_CLIP, VOICEOVER_BAD_LEVEL, startVoiceover |
 | `backend/src/lib/videos/waitLine.ts` | STACK_WAIT_RUNNING_PHASE, STACK_WAIT_COMPUTER_PHASE, videoWaitLine |
 | `backend/src/lib/visionAssets.ts` | FACE_DETECTOR_ASSET_ID, FACE_EMBEDDER_ASSET_ID, VISION_FACE_DETECTOR, VISION_FACE_EMBEDDER, VISION_ALL_ASSETS, faceAssetPath |
