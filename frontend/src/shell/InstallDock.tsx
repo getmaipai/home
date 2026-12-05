@@ -1,10 +1,8 @@
 import { i18n } from "@lingui/core";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Progress } from "@maipai/ui/src/primitives/Progress";
 import { Button } from "@maipai/ui/src/ui/button";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@maipai/ui/src/ui/collapsible";
-import { getIcon } from "@maipai/ui/src/icons";
+import { Collapsible, CollapsibleContent } from "@maipai/ui/src/ui/collapsible";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { ACTIVITY_CARD_KIND, actionLabel, feedIcon, lineOf, stateWord } from "@/shell/activityRows";
 import { api, ApiError, type ActivityItemView, type ActivityListView, type HomeJobView, type InstallStatusView } from "@/lib/api";
@@ -14,7 +12,6 @@ import { installActive, useInstallStatus, useJobs } from "@/lib/useInstallStatus
 import { installLabel, installWords, speedLine, timeLeft, type InstallWords } from "@/shell/installWords";
 import { localizedApiMessage, localizedApiNext } from "@/lib/apiErrorLines";
 
-const ChevronDown = getIcon("chevron-down");
 
 export type DockState = "running" | "queued" | "paused" | "stalled" | "failed";
 export interface DockItem {
@@ -309,16 +306,20 @@ export function InstallDock({ admin, read: readProp, readJobs: readJobsProp, rea
   const side = { ...(box ? { left: box.left, right: box.right } : { left: 0, right: 0 }), ...(navTop > 0 ? { bottom: navTop } : {}) };
 
   const activityLink = <div className="px-3 pb-2"><Link to={ACTIVITY_PATH} data-testid="install-dock-activity" className="text-supporting text-muted-foreground underline underline-offset-4">{i18n._({ id: "See all activity", message: "See all activity" })}</Link></div>;
-  const summary = (
-    <>
-      <span className="flex items-start gap-2 text-sm text-foreground">
-        <span className="min-w-0 flex-1 line-clamp-2 break-words">{title}</span>
-        {extra > 0 ? <span className="shrink-0 text-muted-foreground">{i18n._({ id: "+{count} more", message: "+{count} more", values: { count: extra } })}</span> : null}
-        {!onlyFailed && bar !== null ? <span className="shrink-0 tabular-nums text-muted-foreground">{bar}%</span> : null}
-        {admin ? <ChevronDown aria-hidden className={`mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none ${open ? "" : "rotate-180"}`} /> : null}
-      </span>
-      {second ? <span className="block truncate text-sm text-muted-foreground">{second}</span> : null}
-    </>
+  // K4-2a: the install card is the kit StatusCard (state word, title, line, percent ring, bytes counter, strip, one action); an admin's action opens the details above it.
+  const installKind = onlyFailed ? "problem" : primary.state === "queued" || primary.state === "paused" ? "waiting" : "progress";
+  const installCard = (action: { label: string; onSelect: () => void; tone: "quiet" } | undefined) => (
+    <StatusCard
+      kind={installKind}
+      stateWord={extra > 0 ? i18n._({ id: "+{count} more", message: "+{count} more", values: { count: extra } }) : onlyFailed ? i18n._({ id: "Could not finish", message: "Could not finish" }) : i18n._({ id: "Installing", message: "Installing" })}
+      title={title}
+      line={second ?? undefined}
+      progress={!onlyFailed && bar !== null ? bar : undefined}
+      bar={!onlyFailed && bar !== null ? bar : undefined}
+      progressLabel={`${title} progress`}
+      bytes={!onlyFailed && primary.totalBytes > 0 ? { done: primary.completedBytes, total: primary.totalBytes, decimal: true } : undefined}
+      action={action}
+    />
   );
 
   return (
@@ -351,16 +352,12 @@ export function InstallDock({ admin, read: readProp, readJobs: readJobsProp, rea
                   {retryError ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={retryError} /> : null}
                 </div>
               </CollapsibleContent>
-              <CollapsibleTrigger asChild>
-                <button type="button" data-testid="install-dock-toggle" aria-label={`${title}. ${open ? "Hide details" : "Show details"}`} className="block w-full rounded-md px-3 pt-2 pb-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">{summary}</button>
-              </CollapsibleTrigger>
-              {bar !== null && !onlyFailed ? <div className="px-3 pb-2"><Progress mode="determinate" value={bar} label={`${title} progress`} /></div> : <div className="pb-1" />}
+              {installCard({ label: open ? i18n._({ id: "Hide details", message: "Hide details" }) : i18n._({ id: "Show details", message: "Show details" }), tone: "quiet", onSelect: () => setOpen(!open) })}
               {makingNow !== null && !onActivityPage ? activityLink : null}
             </Collapsible>
           ) : (
-            <div className="px-3 pt-2 pb-2">
-              {primary.href && !onlyFailed ? <Link to={primary.href} data-testid="install-dock-link" className="block rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">{summary}</Link> : summary}
-              {bar !== null && !onlyFailed ? <div className="pt-1"><Progress mode="determinate" value={bar} label={`${title} progress`} /></div> : null}
+            <div>
+              {installCard(primary.href && !onlyFailed ? { label: i18n._({ id: "Open", message: "Open" }), tone: "quiet", onSelect: () => navigate(primary.href!) } : undefined)}
               {makingNow !== null && !onActivityPage ? activityLink : null}
             </div>
           )}

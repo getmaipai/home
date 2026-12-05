@@ -25,6 +25,16 @@ describe("InstallDock", () => {
     view.getByText("about 7 min left · 44.8 MB/s");
   });
 
+  // K4-2a: the install card is the kit StatusCard, so the download shows its own tabular byte counter.
+  test("the install card is the kit status card with a bytes line", async () => {
+    const view = show(false, status());
+    const card = await view.findByTestId("install-dock-card");
+    const section = card.querySelector("[data-status-kind=progress]");
+    expect(section).not.toBeNull();
+    const bytes = card.querySelector("[data-slot=status-card-bytes]");
+    expect(bytes?.textContent?.replace(/\u00a0/g, " ")).toBe("972.7 MB of 19.4 GB");
+  });
+
   test("is centred in the content area by its own structure: fixed, full-width flex row, justify-center, max 28rem", async () => {
     const view = show(true, status());
     const dock = await view.findByTestId("install-dock");
@@ -61,10 +71,9 @@ describe("InstallDock", () => {
 
   test("an admin opens it like an accordion; a non-admin gets no control", async () => {
     const admin = show(true, status());
-    const toggle = await admin.findByTestId("install-dock-toggle");
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    const toggle = await admin.findByRole("button", { name: "Show details" });
     fireEvent.click(toggle);
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    await admin.findByRole("button", { name: "Hide details" });
     const details = await admin.findByTestId("install-dock-details");
     expect(details.textContent).toContain("Downloading a chat model");
     expect(details.textContent).toContain("A model for chat on this computer");
@@ -72,7 +81,7 @@ describe("InstallDock", () => {
     cleanup();
     const plain = show(false, status());
     await plain.findByTestId("install-dock");
-    expect(plain.queryByTestId("install-dock-toggle")).toBeNull();
+    expect(plain.queryByRole("button", { name: "Show details" })).toBeNull();
     expect(plain.container.querySelector("[aria-expanded]")).toBeNull();
     expect(plain.queryByTestId("install-dock-details")).toBeNull();
   });
@@ -87,15 +96,14 @@ describe("InstallDock", () => {
   test("shows +2 more beside the primary install", async () => {
     const many = status({ items: [item({ id: "a" }), item({ id: "b", model: "flux2-klein", state: "queued", completedBytes: 0 }), item({ id: "c", model: "ddgs", state: "queued", completedBytes: 0, totalBytes: 10 })] });
     const view = show(false, many);
-    await view.findByText("+2 more");
+    await view.findByText(/\+2 more/);
   });
 
   test("a failure says what did not finish; admins get Try again and a Repairs link, others are told who can fix it", async () => {
     const failedStatus = status({ state: "failed", items: [item({ state: "failed", reason: "The disk is full." })], problem: "A download did not finish." });
     const calls: string[] = [];
     const admin = show(true, failedStatus, { retry: async () => { calls.push("retry"); } });
-    const toggle = await admin.findByTestId("install-dock-toggle");
-    fireEvent.click(toggle);
+    fireEvent.click(await admin.findByRole("button", { name: "Show details" }));
     fireEvent.click(await admin.findByRole("button", { name: "Try again" }));
     await waitFor(() => expect(calls).toEqual(["retry"]));
     expect(admin.getByRole("link", { name: "Repairs" }).getAttribute("href")).toBe("/repairs");
