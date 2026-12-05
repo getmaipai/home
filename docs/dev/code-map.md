@@ -359,7 +359,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/BrowserPage.tsx` | BROWSER_START_ADDRESS, BrowserPage |
 | `frontend/src/shell/pages/ChatColumn.tsx` | CHAT_COLUMN_ID, CHAT_COLUMN_AUTO_COLLAPSE_MAX_WIDTH, CHAT_SETTINGS_PATH, chatColumnShortcutLabel, useChatThreadListState, searchableThreadsFor |
 | `frontend/src/shell/pages/ChatPage.tsx` | ChatPage |
-| `frontend/src/shell/pages/ChatShortcutReference.tsx` | ChatShortcutReference |
+| `frontend/src/shell/pages/ChatShortcutReference.tsx` | OPEN_SHORTCUTS_EVENT, ChatShortcutReference, ChatShortcutRegistration |
 | `frontend/src/shell/pages/CommandsPage.tsx` | CommandsIcon, CommandsPage |
 | `frontend/src/shell/pages/CompanionAudienceDialog.tsx` | CompanionAudienceDialog |
 | `frontend/src/shell/pages/CompanionsPage.tsx` | CompanionsPage, CompanionDetailPage |
