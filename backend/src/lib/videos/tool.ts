@@ -9,7 +9,8 @@ import { attachments } from "@/db/schema";
 import type { PersonRow } from "@/types";
 import type { TurnState, ToolExecutionOutcome } from "@/lib/turnMachine/contract";
 import { outcomeOf } from "@/lib/turnContext";
-import { argsWithBrief } from "@/lib/media/brief";
+import { argsWithBrief, briefForMake, thinPrompt } from "@/lib/media/brief";
+import { __setFillRunnerForTests } from "@/lib/media/brief/fill";
 import { renderBriefOf, soundSentenceOf } from "@/lib/media/brief/render";
 import { turnAgeBand } from "@/lib/turnMachine/speaker";
 import { unlockedFor } from "@/lib/adultLock";
@@ -23,6 +24,7 @@ import { promptRefusalLineFor, screenInputImage, viewerOf } from "@/lib/pictures
 import { CHILD_NEGATIVE_PROMPT, CHILD_NO_PHOTOS_LINE, CHILD_VIDEO_LIMIT_LINE, forceCartoon, kidsDailyVideos, laneOf, releaseKid, reserveKid, videoModelForLane, videosMadeToday } from "@/lib/pictures/lane";
 
 const KID_MAX_SECONDS = 3;
+export { __setFillRunnerForTests as __setVideoBriefRunnerForTests };
 import { stackAudienceFor, videoDenial, VIDEO_DENIAL_LINE, VIDEO_REFUSAL_LINE, type VideoAudience, type VideoDenial } from "./policy";
 import type { PromptRefusal } from "@/lib/pictures/policy";
 import { promptCheck } from "@/lib/pictures/promptDoor";
@@ -136,7 +138,7 @@ const SEVERAL_PHOTOS_LINE = "A single clip starts from one photo. With several p
 
 export async function runGenerateVideo(input: RunGenerateVideoInput): Promise<ToolExecutionOutcome> {
   const { state, callId } = input;
-  const normalized = argsWithBrief(input.args);
+  let normalized = argsWithBrief(input.args);
   let args = normalized.args;
   const audience = input.audience ?? videoAudienceOf(state as Parameters<typeof videoAudienceOf>[0], input.spoken);
   let refusal = videoRefusalFor(audience, args);
@@ -152,6 +154,12 @@ export async function runGenerateVideo(input: RunGenerateVideoInput): Promise<To
 
   const prompt = typeof args.prompt === "string" ? args.prompt.trim() : "";
   if (prompt.length < 3) return failed(callId, args, "bad_arguments", "bad_arguments");
+  let makeBrief = normalized.brief ?? (args.parsed_brief as typeof normalized.brief);
+  if (!makeBrief && laneOf(audience) !== "child" && laneOf(audience) !== "teen" && thinPrompt(prompt)) {
+    makeBrief = await briefForMake({ actor: state.actor as PersonRow, surface: "video", words: prompt });
+    if (makeBrief) normalized = argsWithBrief({ ...args, brief: makeBrief });
+    args = normalized.args;
+  }
   const productionId = typeof args.production === "string" ? args.production.trim() : "";
   const shotId = typeof args.shot === "string" ? args.shot.trim() : "";
   if (!!productionId !== !!shotId) return styleRefusal(callId, args, "Set both the production and shot, or leave both out.", "shot_arguments");
@@ -359,6 +367,7 @@ export async function runGenerateVideo(input: RunGenerateVideoInput): Promise<To
       temporary,
       kind: image ? "animate" : "generate",
       prompt: subjectPrompt,
+      ...(makeBrief ? { promptBrief: makeBrief, originalPrompt: prompt } : {}),
       sourceFileId,
       ...(resolvedSubjects.length ? { subjectIds: resolvedSubjects.map(({ subject }) => subject.id) } : {}),
       ...(productionId && shotId ? { productionId, shotId } : {}),
@@ -370,6 +379,7 @@ export async function runGenerateVideo(input: RunGenerateVideoInput): Promise<To
       ...(input.adultOnly ? { adultOnly: true, ...(input.adultLock ? { adultLock: input.adultLock } : {}) } : {}),
       body: {
         prompt: kid ? forceCartoon(subjectPrompt) : withVideoVoices(withVideoRecipe(withVideoLook(plan.prompt, look), recipe), voices),
+        ...(makeBrief && soundSentenceOf(makeBrief) ? { sound: soundSentenceOf(makeBrief)! } : {}),
         // A new seed for every clip (stored on the job); Another take rolls a different one.
         seed: typeof args.seed === "number" && Number.isInteger(args.seed) && args.seed > 0 && args.seed < 2_147_483_647 ? args.seed : Math.floor(Math.random() * 2_147_483_647),
         size,
@@ -381,7 +391,7 @@ export async function runGenerateVideo(input: RunGenerateVideoInput): Promise<To
         ...(identityImage ? { identity_image: identityImage, image_source: imageSource, identity_legacy_start: pickFor(true) !== null } : {}),
         ...(endImage ? { end_image: endImage } : {}),
         ...(input.filmShot && lane === "adult" ? { film_shot: input.filmShot } : {}),
-        ...(normalized.brief && lane !== "child" && lane !== "teen" && renderBriefOf(normalized.brief) ? { brief_render: { render: renderBriefOf(normalized.brief)!, ...(soundSentenceOf(normalized.brief) ? { sound: soundSentenceOf(normalized.brief)! } : {}) } } : {}),
+        ...(makeBrief && lane !== "child" && lane !== "teen" && renderBriefOf(makeBrief) ? { brief_render: { render: renderBriefOf(makeBrief)!, ...(soundSentenceOf(makeBrief) ? { sound: soundSentenceOf(makeBrief)! } : {}) } } : {}),
         ...(adapters.length > 0 ? { loras: plan.loras } : {}),
         ...(plan.negative ? { negative_prompt: plan.negative } : {}),
         ...(kid ? { negative_prompt: CHILD_NEGATIVE_PROMPT } : {}),

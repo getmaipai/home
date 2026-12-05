@@ -3,6 +3,7 @@ import { resetDb } from "./reset-db";
 import { eq } from "drizzle-orm";
 import { installFakeVideoStack, type FakeVideoStack } from "./videoFixture";
 import { runGenerateVideo } from "@/lib/videos/tool";
+import { __setVideoBriefRunnerForTests } from "@/lib/videos/tool";
 import { __setVideoStatusForTests, readyVideoStatusForTests } from "@/lib/videos/ready";
 import { __resetVideoAdapterCacheForTests } from "@/lib/videos/adapters";
 import { emptyBrief, field } from "@/lib/media/brief/schema";
@@ -25,7 +26,7 @@ beforeEach(() => {
   video.ltx25 = "ready"; video.silent = false; __setVideoPollMsForTests(20);
   __setVideoStatusForTests(readyVideoStatusForTests({ ltx25: "ready" }));
 });
-afterEach(() => { video.restore(); __setVideoPollMsForTests(null); __setVideoStatusForTests(undefined); delete process.env.MAIPAI_TEST_DOOR; });
+afterEach(() => { __setVideoBriefRunnerForTests(null); video.restore(); __setVideoPollMsForTests(null); __setVideoStatusForTests(undefined); delete process.env.MAIPAI_TEST_DOOR; });
 
 function person(role: "owner" | "teen" | "child" = "owner"): PersonRow {
   const now = new Date().toISOString(); const id = `person-briefvideo${role}`;
@@ -51,15 +52,21 @@ test("passes a parsed brief to the adult generic clip door", async () => {
   const value = validBrief(); const actor = person(); const outcome = await run(actor, { prompt: "a dog", brief: value });
   expect(outcome).toMatchObject({ status: "succeeded", result: { data: { videoJobId: expect.any(String) } } });
   await until(() => video.makeRequests.length === 1);
-  expect(video.makeRequests[0]).toMatchObject({ brief: renderBriefOf(value), sound: soundSentenceOf(value), description: value.readable.text, audience: "adult", job: "clip", shape: "landscape", level: "standard", seconds: 5, seed: expect.any(Number), wait: 0 });
+  expect(video.makeRequests[0]).toMatchObject({ brief: renderBriefOf(value), sound: soundSentenceOf(value), description: "a dog", audience: "adult", job: "clip", shape: "landscape", level: "standard", seconds: 5, seed: expect.any(Number), wait: 0 });
   expect(video.makeRequests[0]).not.toHaveProperty("dialogue");
 });
 
-test("a call without a brief keeps the current generic-door request golden", async () => {
+test("a thin call reaches the generic door with a structured brief", async () => {
   const actor = person(); await run(actor, { prompt: "a dog", seed: 7 }); await until(() => video.makeRequests.length === 1);
   const golden = video.makeRequests[0];
-  expect(golden).toMatchObject({ job: "clip", audience: "adult", description: "a dog", shape: "landscape", level: "standard", seconds: expect.any(Number), seed: 7, wait: 0 });
-  expect(golden).not.toHaveProperty("brief"); expect(golden).not.toHaveProperty("sound");
+  expect(golden).toMatchObject({ job: "clip", audience: "adult", description: "a dog", shape: "landscape", level: "standard", seconds: expect.any(Number), seed: 7, wait: 0, brief: expect.any(Object) });
+});
+
+test("a rich prompt passes through unchanged", async () => {
+  const rich = "A golden retriever runs along a beach at sunset, in warm light, wide tracking camera, cinematic watercolor style";
+  await run(person(), { prompt: rich }); await until(() => video.makeRequests.length === 1);
+  expect(video.makeRequests[0]).toMatchObject({ description: rich });
+  expect(video.makeRequests[0]).not.toHaveProperty("brief");
 });
 
 test("a catalog without brief still uses the generic door and omits brief and sound", async () => {

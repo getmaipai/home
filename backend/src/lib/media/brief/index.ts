@@ -6,7 +6,7 @@ import { promptRefusalLineFor } from "@/lib/pictures/ageCheck";
 import { laneOf } from "@/lib/pictures/lane";
 import { autoDetails } from "@/lib/media/detailAuto";
 import { fillBrief, type FillDeps } from "./fill";
-import { emptyBrief, parseMediaBrief, MediaBrief, type BriefSurface, type MediaBrief as MediaBriefType } from "./schema";
+import { countWords, emptyBrief, parseMediaBrief, MediaBrief, type BriefSurface, type MediaBrief as MediaBriefType } from "./schema";
 import { parseWords } from "./parse";
 import { scoreThinness } from "./thinness";
 import { applyDefaults } from "./defaults";
@@ -21,6 +21,30 @@ import { effectivePrefs, personPrefsStore, toDefaultPrefs } from "./prefs";
 export interface BriefForInput { surface: BriefSurface | "film"; words: string; chosen: CastEntry[]; chips?: Record<string, string | number>; seconds?: number; previous?: string; another?: boolean; useMyWordsExactly?: boolean; answer?: string; media?: "picture" | "video" }
 export interface BriefForDeps { run?: FillDeps["run"] }
 export type BriefForResult = { ok: true; brief: MediaBriefType; note: string | null; passthrough: boolean } | { ok: false; status: 422; code: string; line: string };
+export { __setFillRunnerForTests } from "./fill";
+
+/** True for short prompts or prompts missing an explicit camera, lighting, or style cue. */
+export function thinPrompt(words: string): boolean {
+  const { wordCount, missing } = scoreThinness({ words });
+  return countWords(words) < 12 || ["camera", "light", "style"].some((aspect) => missing.includes(aspect as typeof missing[number]));
+}
+
+/** Enrich a checked make prompt without letting a failed or slow writer fail the make. */
+export async function briefForMake(input: { actor: PersonRow; surface: "video" | "image"; words: string; seconds?: number; chips?: Record<string, string | number>; chosen?: CastEntry[] }): Promise<MediaBriefType | null> {
+  if (!thinPrompt(input.words.trim())) return null;
+  try {
+    const result = await Promise.race([
+      briefFor(input.actor, { surface: input.surface, words: input.words, seconds: input.seconds, chips: input.chips, chosen: input.chosen ?? [] }),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 8_500)),
+    ]);
+    if (result && result.ok && !result.brief.question) {
+      return result.brief;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 export async function briefFor(actor: PersonRow, input: BriefForInput, deps: BriefForDeps = {}): Promise<BriefForResult> {
   const audience = routeAudience(actor), gateSurface = input.surface === "image" || (input.surface === "edit" && input.media !== "video") ? "picture" : "clip";
@@ -59,6 +83,9 @@ export async function briefFor(actor: PersonRow, input: BriefForInput, deps: Bri
   const chips = resolveChips(input.chips ?? {});
   const thin = scoreThinness({ words: input.words, chips: chips.words, hasCast: brief.subject.people.length > 0 });
   brief.mode.richness = prefs.richness;
+  if (input.useMyWordsExactly && !input.chips && input.chosen.length === 0) {
+    return { ok: true, brief: MediaBrief.parse({ ...brief, readable: { ...brief.readable, text: input.words } }), note: null, passthrough: true };
+  }
   if (thin.level === "rich" && prefs.richness !== "rich") {
     return { ok: true, brief: MediaBrief.parse({ ...brief, readable: { ...brief.readable, text: input.words } }), note: null, passthrough: true };
   }
@@ -90,6 +117,6 @@ export function argsWithBrief(args: Record<string, unknown>): { args: Record<str
     const missing = (["subject", "action", "setting", "light", "camera", "mood", "sound", "style"] as const).filter((aspect) => !hasField(({ subject: { people: brief.subject.people, things: brief.subject.things }, action: brief.action, setting: brief.setting, light: brief.light, camera: brief.camera, mood: brief.mood, sound: brief.sound, style: brief.look.style })[aspect]));
     const ctx = { verbatim: brief.verbatim, castLooks: Object.fromEntries(brief.subject.people.filter((p) => p.look).map((p) => [p.name, p.look!])), missing, level: "middle" as const, seconds: brief.format.seconds, speechAsked: brief.sound.speech !== "none", musicAsked: brief.sound.music !== "none", door: () => null };
     if (!verifyBrief(brief, ctx).ok) return { args: clean, used: false, brief: null };
-    return { args: { ...clean, prompt: brief.readable.text }, used: true, brief };
+    return { args: { ...clean, prompt: typeof clean.prompt === "string" ? clean.prompt : brief.verbatim.words, original_prompt: brief.verbatim.words, parsed_brief: brief }, used: true, brief };
   } catch { return { args: clean, used: false, brief: null }; }
 }

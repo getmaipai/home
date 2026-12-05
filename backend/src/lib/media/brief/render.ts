@@ -52,6 +52,25 @@ export function soundSentenceOf(brief: MediaBrief): string | null {
   return `${initial}${extras.length ? `, with ${extras.join(" and ")}` : ""}.`;
 }
 
+/** Readable, model-neutral rendering for image routes whose wire contract accepts prompt text only. */
+export function picturePromptOf(brief: MediaBrief): string {
+  const render = renderBriefOf(brief);
+  const parts: string[] = [];
+  if (render?.look) parts.push(String(render.look));
+  if (render?.subject) parts.push(String(render.subject));
+  if (Array.isArray(render?.action)) parts.push(...render.action.map(String));
+  if (render?.setting) parts.push(`Setting: ${String(render.setting)}.`);
+  if (render?.light) parts.push(`Light: ${String(render.light)}.`);
+  if (render?.camera && typeof render.camera === "object") {
+    const camera = render.camera as Record<string, unknown>;
+    parts.push(`Camera: ${[camera.framing, camera.angle, camera.move].filter(Boolean).join(", ")}.`);
+  }
+  if (render?.mood_cues && Array.isArray(render.mood_cues)) parts.push(...render.mood_cues.map((cue) => String(cue)));
+  const sound = soundSentenceOf(brief);
+  if (sound) parts.push(`Sound: ${sound}`);
+  return parts.join(" ");
+}
+
 export function songExtrasOf(brief: MediaBrief): { style_words: string[]; bpm?: number; key?: string; language?: string } {
   if (!brief.music) return { style_words: [] };
   const raw = [brief.music.genre?.value, brief.music.mood?.value, ...brief.music.instruments.map((item) => item.value), ...brief.music.structure.map((item) => item.value)];

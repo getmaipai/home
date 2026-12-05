@@ -29,6 +29,10 @@ export interface PictureFile {
 
 /** What the person asked for, kept on their own job record (never in a log). */
 export interface PictureRequest {
+  /** Original typed words and the structured prompt brief used by this make. */
+  original_prompt?: string;
+  prompt_brief?: import("@/lib/media/brief/schema").MediaBrief;
+  made_better?: boolean;
   size: string;
   n: number;
   seed: number | null;

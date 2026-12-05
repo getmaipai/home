@@ -34,10 +34,13 @@ import { lockedPictureStyleOutcome } from "./lock";
 import { ImageEditError, isGeneratedPicture, LIBRARY_SOURCE, loadSource } from "@/lib/imageEdit";
 import { prepareEditSource } from "./editSources";
 import { carouselSize, planCarousel } from "./carouselPlan";
-import { argsWithBrief } from "@/lib/media/brief";
+import { argsWithBrief, briefForMake, thinPrompt } from "@/lib/media/brief";
+import { __setFillRunnerForTests } from "@/lib/media/brief/fill";
+import { picturePromptOf } from "@/lib/media/brief/render";
 
 const KID_MAX_COUNT = 2;
 let templateMediaOpRunner = runMediaOp;
+export { __setFillRunnerForTests as __setPictureBriefRunnerForTests };
 export function __setTemplateMediaOpRunnerForTests(runner: typeof runMediaOp | null): void { templateMediaOpRunner = runner ?? runMediaOp; }
 let loraRecordReader = getLoraRecord;
 export function __setPictureToolLoraReaderForTests(reader: typeof getLoraRecord | null): void { loraRecordReader = reader ?? getLoraRecord; }
@@ -154,7 +157,8 @@ async function runPictureSet(input: RunGenerateImageInput, size: number): Promis
 
 export async function runGenerateImage(input: RunGenerateImageInput): Promise<ToolExecutionOutcome> {
   const { state, callId } = input;
-  let args = argsWithBrief(input.args).args;
+  let normalizedBrief = argsWithBrief(input.args);
+  let args = normalizedBrief.args;
   const setSize = input.scene ? null : carouselSize(args.set);
   if (setSize !== null && !(typeof args.change === "string" && args.change.trim() !== "")) return runPictureSet(input, setSize);
   const createPage = !state.conversationId && state.temporary !== true && state.ephemeral !== true;
@@ -218,7 +222,17 @@ export async function runGenerateImage(input: RunGenerateImageInput): Promise<To
     }
   }
   if (refusal) return refused(callId, args, refusal);
-  const prompt = promptOverride ?? (typeof args.prompt === "string" ? args.prompt.trim() : "");
+  let prompt = promptOverride ?? (typeof args.prompt === "string" ? args.prompt.trim() : "");
+  let makeBrief = normalizedBrief.brief ?? (args.parsed_brief as typeof normalizedBrief.brief);
+  if (!makeBrief && laneOf(audience) === "adult" && !promptOverride && thinPrompt(prompt) && (args.style === undefined || Object.keys(picks).length > 0) && Object.keys(picks).length === 0 && !args.references && args.template === undefined) {
+    makeBrief = await briefForMake({ actor: state.actor as PersonRow, surface: "image", words: prompt });
+    if (makeBrief) {
+      normalizedBrief = argsWithBrief({ ...args, brief: makeBrief });
+      args = normalizedBrief.args;
+      prompt = makeBrief.verbatim.words.trim() || prompt;
+      normalized.prompt = prompt;
+    }
+  }
   const chosenSubjects = Array.isArray(args.subjects) ? args.subjects.filter((name): name is string => typeof name === "string") : [];
   const namedSubjects = subjectsForNames(state.actor as PersonRow, chosenSubjects);
   // CREATOR-05: `cast` (ids from GET /api/cast) goes through resolveCast; a refused member starts nothing and says why in one plain line.
@@ -348,7 +362,9 @@ export async function runGenerateImage(input: RunGenerateImageInput): Promise<To
   const textPrompt = words.length ? `${subjectPromptBase}. Show this text on the picture, spelled exactly as written: ${words.map((word) => `"${word}"`).join(", ")}.` : subjectPromptBase;
   // Rule W2: a picture with no words says so when the catalog does not mark the part `text: true`.
   const addNoText = !words.length && needsNoTextLine(pictureView);
-  const subjectPrompt = addNoText ? `${textPrompt}. No text, no letters, no words, no logos anywhere in the picture.` : textPrompt;
+  const briefText = makeBrief ? picturePromptOf(makeBrief) : "";
+  const baseSubjectPrompt = briefText ? `${textPrompt} ${briefText}` : textPrompt;
+  const subjectPrompt = addNoText ? `${baseSubjectPrompt}. No text, no letters, no words, no logos anywhere in the picture.` : baseSubjectPrompt;
   const qualityNote = tierAsked.line ? ` ${tierAsked.line}` : choice.note ? ` ${QUALITY_NOTE_LINE[choice.note]}` : choice.announce ? " This one is a Detailed picture, which takes longer than a Quick one; say so in one short sentence." : "";
   const styleNote = named && !adapter ? " The style they named is not in the library, so the picture was made without it; say so briefly." : "";
   // The allowance is taken now, in one step with the check, so two asks at once cannot both pass; it goes back only if nothing started.
@@ -369,6 +385,7 @@ export async function runGenerateImage(input: RunGenerateImageInput): Promise<To
       temporary: extra || input.scene?.detached ? false : temporary,
       kind: "generate",
       prompt: subjectPrompt,
+      ...(makeBrief ? { promptBrief: makeBrief, originalPrompt: prompt } : {}),
       tier: jobTier("pictures", tierAsked.tier, tierAsked.tier && ["boost", "max"].includes(tierAsked.tier) && !kid ? "detailed" : choice.quality),
       body: {
         prompt: kid ? forceCartoon(subjectPrompt) : subjectPrompt,

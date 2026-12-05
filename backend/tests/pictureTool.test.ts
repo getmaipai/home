@@ -130,7 +130,7 @@ describe("IMGGEN-HOME-01: the call, the job and the stored picture", () => {
       // One job, submitted for an id at once (timeout_ms 1), with the model's description and the defaults.
       expect(fake.submitted).toHaveLength(1);
       const sent = fake.submitted[0]!;
-      expect(sent.prompt).toBe("a red fox in the snow, soft morning light");
+      expect(sent.prompt).toContain("a red fox in the snow, soft morning light");
       expect(sent.timeout_ms).toBe(1);
       expect(sent.size).toBe("1024x1024");
       expect(sent.n).toBe(1);

@@ -118,6 +118,10 @@ export interface ReferenceRecipe {
 }
 
 export interface VideoRequest {
+  /** Original typed words and the one-time richer brief used for this make. */
+  original_prompt?: string;
+  prompt_brief?: import("@/lib/media/brief/schema").MediaBrief;
+  made_better?: boolean;
   /** VF-RECEIPT-01: the Stack's receipt for this clip (what made it: runtime, steps, inputs by role and hash, the true sizes, the prompt as a byte count and hash, never its text). Part of the owner's own job record (rule 6a); read before the Stack's copy is deleted. Absent when the Stack had none or could not be read. */
   receipt?: Record<string, unknown>;
   size: string;
@@ -148,6 +152,8 @@ export interface VideoRequest {
   adultLock?: "on" | "off";
   /** CREATOR-02: set on an Another take: the job it repeats. The finished clip's creation record takes that job's record as its parent. */
   anotherOf?: string;
+  promptBrief?: import("@/lib/media/brief/schema").MediaBrief;
+  originalPrompt?: string;
   /** FEED-HIDE-01: the owner hid this clip from the Create feed (soft and reversible; the file and its Library entry are untouched). */
   hidden?: boolean;
   /** FEED-HIDE-01: when the job first ran, and the real seconds it took from then to done (what the card shows as "Made in 42 s"). */
@@ -638,6 +644,8 @@ export interface StartVideoInput {
   temporary: boolean;
   kind: VideoJobKind;
   prompt: string;
+  promptBrief?: import("@/lib/media/brief/schema").MediaBrief;
+  originalPrompt?: string;
   body: Omit<VideoBody, "timeout_ms">;
   sourceFileId?: string | null;
   endFileId?: string | null;
@@ -683,7 +691,7 @@ export async function startVideoJob(input: StartVideoInput): Promise<VideoJob> {
   const job: VideoJob = {
     id: newVideoJobId(), personId: input.actor.id, conversationId: input.conversationId, turnId: input.turnId, companionId: input.companionId ?? null, kind: input.kind, state: "queued", stackJob: null,
     percent: 0, phase: "queued", position: null, prompt: input.prompt,
-    request: ({ size: input.body.size ?? (model === LTX25_MAX_MODEL ? LTX25_MAX_DEFAULTS.landscape : model === LTX25_MODEL ? LTX25_DEFAULTS.standard.landscape : "832x480"), seconds: input.body.seconds ?? (model === LTX25_MODEL && input.tier !== "boost" && input.tier !== "max" ? 10 : 5), quality: (model === LTX25_MODEL || model === LTX25_MAX_MODEL) && (input.tier === "boost" || input.tier === "max") ? "detailed" : "quick", seed: input.body.seed ?? null, loras: (input.body.loras ?? []).map((l) => l.id), source_file_id: input.sourceFileId ?? null, ...(input.endFileId ? { end_file_id: input.endFileId } : {}), ...(input.loop ? { loop: true } : {}), ...(input.productionId && input.shotId ? { production_id: input.productionId, shot_id: input.shotId } : {}), ...(input.subjectIds?.length ? { subject_ids: input.subjectIds } : {}), audience: input.body.audience, ...(input.tier === "boost" || input.tier === "max" ? { tier: input.tier } : {}), ...(input.create ? { create: input.create } : {}), ...(input.retakeOf ? { retake_of: input.retakeOf, anotherOf: input.retakeOf } : {}), ...(mark.madeAudience === "adult-only" ? { adultOnly: true, adultLock: mark.lock } : {}), stackBody: { ...input.body, ...(wired.loras !== undefined ? { loras: wired.loras } : {}), ...(model ? { model } : {}) }, ...(input.anotherOf ? { anotherOf: input.anotherOf } : {}) } as VideoRequest),
+    request: ({ size: input.body.size ?? (model === LTX25_MAX_MODEL ? LTX25_MAX_DEFAULTS.landscape : model === LTX25_MODEL ? LTX25_DEFAULTS.standard.landscape : "832x480"), seconds: input.body.seconds ?? (model === LTX25_MODEL && input.tier !== "boost" && input.tier !== "max" ? 10 : 5), quality: (model === LTX25_MODEL || model === LTX25_MAX_MODEL) && (input.tier === "boost" || input.tier === "max") ? "detailed" : "quick", seed: input.body.seed ?? null, loras: (input.body.loras ?? []).map((l) => l.id), source_file_id: input.sourceFileId ?? null, ...(input.endFileId ? { end_file_id: input.endFileId } : {}), ...(input.loop ? { loop: true } : {}), ...(input.productionId && input.shotId ? { production_id: input.productionId, shot_id: input.shotId } : {}), ...(input.subjectIds?.length ? { subject_ids: input.subjectIds } : {}), audience: input.body.audience, ...(input.tier === "boost" || input.tier === "max" ? { tier: input.tier } : {}), ...(input.create ? { create: input.create } : {}), ...(input.retakeOf ? { retake_of: input.retakeOf, anotherOf: input.retakeOf } : {}), ...(mark.madeAudience === "adult-only" ? { adultOnly: true, adultLock: mark.lock } : {}), ...(input.promptBrief ? { original_prompt: input.originalPrompt ?? input.prompt, prompt_brief: input.promptBrief, made_better: true } : {}), stackBody: { ...input.body, ...(wired.loras !== undefined ? { loras: wired.loras } : {}), ...(model ? { model } : {}) }, ...(input.anotherOf ? { anotherOf: input.anotherOf } : {}) } as VideoRequest),
     error: null, files: [], temporary: input.temporary, createdAt: now, updatedAt: now,
   };
   liveJobs.set(job.id, job);
