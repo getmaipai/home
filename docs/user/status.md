@@ -5,7 +5,7 @@ description: Read the Status page to see which apps and parts of Home are workin
 
 # Check that Home is working
 
-Open your profile menu and choose **System status**. Anyone can open it.
+The Activity bell opens a **Run status** card with your running and finished jobs and computer meters. A **System status** link at the bottom opens the full status page. Anyone can open it.
 
 ## Read the top
 
