@@ -17094,6 +17094,11 @@ msgid "Mark an end time after the start time, then send the range."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/MusicSongDetails.tsx:125
+msgid "Mark as preferred take"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:80
 msgid "Mark ready"
 msgstr ""
@@ -31896,11 +31901,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/KeyframeEditor.tsx:90
 msgid "Use this picture"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:125
-msgid "Use this version"
 msgstr ""
 
 #. js-lingui-explicit-id

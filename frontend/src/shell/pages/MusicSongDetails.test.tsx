@@ -40,7 +40,7 @@ describe("song details", () => {
     expect(view.queryByRole("radiogroup", { name: "Version to hear" })).toBeNull();
     fireEvent.click(view.getByRole("button", { name: "Compare" }));
     expect(await view.findByRole("radiogroup", { name: "Version to hear" })).toBeTruthy();
-    fireEvent.click(view.getByRole("button", { name: "Use this version" }));
+    fireEvent.click(view.getByRole("button", { name: "Mark as preferred take" }));
     await view.findByRole("button", { name: "Compare" });
     expect(calls.some((url) => url === "/api/music/jobs/mus-1/use")).toBe(true);
   });
