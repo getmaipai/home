@@ -38,8 +38,10 @@ test("image Create shows an Advanced group of placeholder chips that never chang
   const bar = find(page.value, (node) => node.type === "prompt_bar") as { chips: Array<{ state: string; group?: string; icon?: string; icon_only?: boolean; label: string; options: Array<{ value: string; label: string; note?: string }> }>; submit: { call: { args: Record<string, unknown> } } };
   expect(bar.chips.length).toBeLessThanOrEqual(16); // the page schema refuses a prompt bar with more than 16 chips
   const advanced = bar.chips.filter((chip) => chip.group === "Advanced");
-  expect(advanced.map((chip) => chip.state)).toEqual(["adv_model", "adv_size", "adv_steps", "adv_seed"]);
-  for (const chip of advanced) {
+  // The recipe chips (light, angle, format) and the Strength chip come first; the placeholders follow and give way at the 16-chip cap (Seed yields first).
+  const placeholders = advanced.map((chip) => chip.state).filter((state) => state.startsWith("adv_"));
+  expect(placeholders).toEqual(["adv_model", "adv_size", "adv_steps"]);
+  for (const chip of advanced.filter((item) => item.state.startsWith("adv_"))) {
     expect(chip.icon_only).not.toBe(true); // rows inside the popover need their name and value visible
     expect(typeof chip.icon).toBe("string");
     expect(chip.options.length).toBeGreaterThanOrEqual(1);
