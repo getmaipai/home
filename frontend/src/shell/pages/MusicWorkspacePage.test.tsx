@@ -180,7 +180,6 @@ describe("Create controls", () => {
     fireEvent.change(field(view), { target: { value: "a slow song about rain" } });
     await choose(view, "Singing", /^Instrumental/);
     await choose(view, "Length", /^Quick/);
-    fireEvent.click(await view.findByRole("button", { name: /^Custom/ }));
     fireEvent.click(await view.findByRole("radio", { name: "2 takes" }));
     await waitFor(() => expect(primary(view).getAttribute("aria-label")).toBe("Make 2 songs"));
     await waitFor(() => expect(primary(view).disabled).toBe(false));
@@ -192,13 +191,14 @@ describe("Create controls", () => {
     tiers = ["standard", "boost"];
     const view = open();
     fireEvent.click(await view.findByRole("button", { name: /^Quality:/ }));
-    expect((await view.findAllByRole("radio")).map((radio) => radio.textContent)).toEqual(["StandardFast", "BoostMore detail"]);
+    await view.findAllByRole("radio");
+    const panel = document.body.querySelector('[data-slot="popover-content"]');
+    expect(Array.from(panel!.querySelectorAll('[role="radio"]')).map((radio) => radio.textContent)).toEqual(["StandardFast", "BoostMore detail"]);
   });
 
   test("the Custom section takes lyrics with structure tags and sends them with a title and seed", async () => {
     const view = open();
     fireEvent.change(field(view), { target: { value: "a slow song about rain" } });
-    fireEvent.click(await view.findByRole("button", { name: /^Custom/ }));
     fireEvent.click(await view.findByRole("button", { name: "[Verse]" }));
     fireEvent.change(view.getByLabelText("Title"), { target: { value: "Rain" } });
     fireEvent.change(view.getByLabelText("Seed"), { target: { value: "4242" } });
@@ -329,11 +329,11 @@ describe("Create fields and mode", () => {
     const view = open();
     expect(await view.findByLabelText("Lyrics")).toBeTruthy();
   });
-  test("Custom starts closed on a phone", async () => {
+  test("Custom is always open, with no row to collapse it, on a phone too (PAR5a)", async () => {
     stubMatchMedia({ "(min-width: 1024px)": false });
     const view = open();
-    await view.findByTestId("music-docked-bar");
-    expect(view.queryByLabelText("Lyrics")).toBeNull();
+    expect(await view.findByLabelText("Lyrics")).toBeTruthy();
+    expect(view.queryByRole("button", { name: /^Custom/ })).toBeNull();
   });
   test("a plain /create after ?make=sound shows Song again", async () => {
     const view = renderWithQueryClient(<ToastProvider><MemoryRouter initialEntries={["/create?make=sound"]}><AtAddress /></MemoryRouter></ToastProvider>);

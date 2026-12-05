@@ -31,8 +31,7 @@ function Harness({ initialTags = [] as string[] }) {
   return <MemoryRouter><ToastProvider><MusicComposer tags={tags} onTags={setTags} onMade={() => {}} /></ToastProvider></MemoryRouter>;
 }
 const open = async (view: ReturnType<typeof renderWithQueryClient>) => {
-  const custom = await view.findByRole("button", { name: /^Custom/ });
-  if (custom.getAttribute("aria-expanded") !== "true") fireEvent.click(custom);
+  // PAR5a: the Custom fields are always shown; there is no row to open.
   await view.findByRole("button", { name: "Write it for me" });
 };
 const typeIdea = (view: ReturnType<typeof renderWithQueryClient>, value: string) => fireEvent.change(view.getByLabelText("Describe your song"), { target: { value } });

@@ -43,8 +43,6 @@ const AUTO = "auto";
 const ChevronDown = getIcon("chevron-down");
 const CopyIcon = getIcon("copy");
 const ClearIcon = getIcon("x");
-const WIDE = "(min-width: 1024px)";
-const wideScreen = (): boolean => { try { return window.matchMedia(WIDE).matches; } catch { return false; } };
 const text = (error: unknown, fallback: string): string => (error instanceof Error && error.message ? error.message : fallback);
 const AUDIO_FILE = /\.(mp3|m4a|wav|aac|ogg|flac)$/i;
 export const BRING_LINE = () => i18n._({ id: "Add one audio file under 40 MB: mp3, m4a, wav, aac, ogg or flac.", message: "Add one audio file under 40 MB: mp3, m4a, wav, aac, ogg or flac." });
@@ -86,7 +84,6 @@ export function MusicComposer({ search = "", tags, onTags, onMade, adult = true,
   const [householdVoice, setHouseholdVoice] = useState("");
   const [form, setFormState] = useState<CreateForm>({ ...EMPTY_FORM, styleId: prefill.get("style"), bandId: prefill.get("band") });
   const [sound, setSoundState] = useState<SoundForm>(EMPTY_SOUND);
-  const [custom, setCustom] = useState(wideScreen);
   const [reference, setReference] = useState<{ id: string; name: string } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [making, setMaking] = useState(false);
@@ -112,7 +109,6 @@ export function MusicComposer({ search = "", tags, onTags, onMade, adult = true,
     if (!like || !song || filled.current === like) return;
     filled.current = like;
     setFormState((current) => ({ ...current, ...formLikeSong({ ...song, seed: likeSeed ? Number(likeSeed) : song.seed }), styleId: current.styleId, bandId: current.bandId }));
-    setCustom(true);
   }, [like, likeSeed, liked.data]);
   // The address is the mode: a plain /create is Song again, and a new address drops the words, the problem and the brought song of the old one.
   const lastSearch = useRef(search);
@@ -162,7 +158,7 @@ export function MusicComposer({ search = "", tags, onTags, onMade, adult = true,
   const limits = status.data?.limits ?? null;
   const tips = lintStyle(tags, form.language, form.bpm);
   const draftFields: DraftState = { form, tags };
-  const setDraftFields = (next: DraftState) => { setFormState(next.form); onTags(next.tags); setCustom(true); };
+  const setDraftFields = (next: DraftState) => { setFormState(next.form); onTags(next.tags); };
   const draft = useDraftFill<DraftState, DraftSheet>({
     fields: draftFields,
     setFields: setDraftFields,
@@ -282,14 +278,12 @@ export function MusicComposer({ search = "", tags, onTags, onMade, adult = true,
     </div> : null}
     {make === "sound" && status.data?.sound_model ? <p className="text-muted-foreground text-supporting" data-testid="music-sound-powered-by">{i18n._({ id: "Sound effects are Powered by Stability AI.", message: "Sound effects are Powered by Stability AI." })}</p> : null}
     {detailedLine ? <p className="text-muted-foreground text-supporting" role="status">{detailedLine}</p> : null}
-    {make === "song" && !reference ? <Collapsible open={custom} onOpenChange={setCustom} data-testid="music-custom">
+    {make === "song" && !reference ? <div data-testid="music-custom">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <CollapsibleTrigger asChild>
-          <Button type="button" variant="ghost" size="sm" aria-expanded={custom}>{i18n._({ id: "Custom", message: "Custom" })}<span className="text-muted-foreground font-normal">{i18n._({ id: "Your own words, a title, styles, seed", message: "Your own words, a title, styles, seed" })}</span><ChevronDown className={custom ? "rotate-180" : ""} aria-hidden /></Button>
-        </CollapsibleTrigger>
+        <p className="text-supporting font-medium">{i18n._({ id: "Custom", message: "Custom" })} <span className="text-muted-foreground font-normal">{i18n._({ id: "Your own words, a title, styles, seed", message: "Your own words, a title, styles, seed" })}</span></p>
         {status.data ? <Chip tone="quiet" data-testid="music-engine-pill"><span className={engineMissing ? "bg-destructive size-2 rounded-full" : "bg-primary size-2 rounded-full"} aria-hidden />{engineMissing ? i18n._({ id: "No music model", message: "No music model" }) : i18n._({ id: "Engine ready", message: "Engine ready" })}</Chip> : null}
       </div>
-      <CollapsibleContent>
+      <div>
         <div className="mt-3 grid items-start gap-3 lg:grid-cols-2">
           <Block title={i18n._({ id: "Lyrics", message: "Lyrics" })} hint={form.instrumental ? i18n._({ id: "No lyrics. Home composes and plays without a voice.", message: "No lyrics. Home composes and plays without a voice." }) : form.lyrics.trim() ? i18n._({ id: "Put each section tag on its own line.", message: "Put each section tag on its own line." }) : i18n._({ id: "Put each section tag on its own line. Leave it empty and Home writes the words when you press Make, or press Write it for me to see them first.", message: "Put each section tag on its own line. Leave it empty and Home writes the words when you press Make, or press Write it for me to see them first." })} testId="music-lyrics-block"
             actions={<DraftControls busy={draft.busy} undoAvailable={false} disabled={draftOff} onWrite={writeDraft} onSurprise={() => void draft.surprise()} onUndo={draft.undo} noteTestId="music-draft-note">
@@ -358,8 +352,8 @@ export function MusicComposer({ search = "", tags, onTags, onMade, adult = true,
             </div>
           </Block>
         </div>
-      </CollapsibleContent>
-    </Collapsible> : null}
+      </div>
+    </div> : null}
     {make === "voice" ? <VoiceResults results={voice.results} /> : null}
   </>;
 }
