@@ -16,6 +16,7 @@ import { clipMarkOf } from "@/lib/videos/editGate";
 import { frameOps } from "@/lib/videos/editPlan";
 import { runStackEdit } from "@/lib/videos/stackEdit";
 import { videoAudienceOf } from "@/lib/videos/tool";
+import { laneOf } from "@/lib/pictures/lane";
 import { videoDenial, VIDEO_DENIAL_LINE } from "@/lib/videos/policy";
 
 export const FRAME_TO_PICTURE_TOOL_ID = "video.frame_to_picture";
@@ -42,6 +43,9 @@ function sourceFor(state: TurnState, clip?: string): VideoJob | null {
   return job && job.conversationId === state.conversationId && jobs.some((item) => item.id === job.id) ? job : null;
 }
 
+/** What the turn reports when this tool throws: a failed outcome, never a failed answer. */
+export function frameToPictureFailed(callId: string, args: Record<string, unknown>): ToolExecutionOutcome { return failed(callId, args, "errored"); }
+
 export async function runFrameToPicture(input: { state: TurnState; args: Record<string, unknown>; callId: string }): Promise<ToolExecutionOutcome> {
   const { state, callId } = input;
   const args = input.args;
@@ -51,6 +55,8 @@ export async function runFrameToPicture(input: { state: TurnState; args: Record<
   if (!state.videoFrameToPictureAllowed) return refused(callId, args, UNAVAILABLE, "video_not_here");
   const audience = videoAudienceOf({ actor, surface: state.surface, speakerEvidence: state.speakerEvidence, deviceId: state.deviceId, planBasis: state.planBasis, plan: state.plan }, false);
   const denied = videoDenial(audience);
+  // The gate already limits this tool to an adult in written chat; this is the runtime backstop (a wrong flag in state must not let a teen or a child through).
+  if (laneOf(audience) !== "adult") return refused(callId, args, UNAVAILABLE, "video_not_here");
   if (denied) return refused(callId, args, VIDEO_DENIAL_LINE[denied], denied);
   if (state.temporary || state.ephemeral) return refused(callId, args, "A temporary chat cannot save a picture to your Library.", "temporary");
   const source = sourceFor(state, parsed.data.clip);
@@ -59,8 +65,10 @@ export async function runFrameToPicture(input: { state: TurnState; args: Record<
   const clipFile = source.files[0];
   const clip = clipFile && readVideoFile(actor, source, clipFile.id);
   if (!clip || !clip.mediaType.startsWith("video/")) return refused(callId, args, UNAVAILABLE, "no_clip_file");
-  const at = parsed.data.at_s ?? Math.max(0, (clipFile.seconds ?? source.request.seconds) / 2);
-  if (at >= (clipFile.seconds ?? source.request.seconds)) return refused(callId, args, "Choose a time inside the video.", "time_out_of_range");
+  const duration = clipFile.seconds ?? source.request.seconds;
+  if (!Number.isFinite(duration) || duration <= 0) return refused(callId, args, UNAVAILABLE, "no_clip_file");
+  const at = parsed.data.at_s ?? Math.max(0, duration / 2);
+  if (!Number.isFinite(at) || at < 0 || at >= duration) return refused(callId, args, "Choose a time inside the video.", "time_out_of_range");
   const extracted = await runStackEdit({ inputs: [{ bytes: clip.bytes, ext: clip.mediaType === "video/webm" ? "webm" : "mp4" }], ops: frameOps(at), name: "frame.png" });
   if (!extracted.ok) return failed(callId, args, extracted.code);
   let png: Uint8Array, width = extracted.width, height = extracted.height;

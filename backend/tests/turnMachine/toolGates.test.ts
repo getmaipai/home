@@ -11,6 +11,7 @@ import { __setMusicStatusForTests, readyMusicStatusForTests } from "@/lib/music/
 import { resolveTurnBudgetBase, withTurnToolGates } from "@/lib/turnMachine/budget";
 import { __resetToolGateLatchForTests, budgetWithTurnToolGates } from "@/lib/turnMachine/toolGates";
 import { resetDb } from "../reset-db";
+import { FRAME_TO_PICTURE_TOOL_ID } from "@/lib/videos/frameToPicture";
 import type { PersonRow } from "@/types";
 import { createHouseholdCompanion, setHouseholdCompanionAudience } from "@/lib/householdCompanions";
 import { __reloadRegistryForTests } from "@/lib/settingsRegistry";
@@ -120,6 +121,21 @@ describe("conversation tool gate latch", () => {
     expect(await offered(adult, { bare: true })).not.toContain("make_film");
     expect(await offered(adult, { surface: "overlay", surfaceClass: "glance" })).not.toContain("make_film");
     expect(await offered(adult, { surface: "tv" })).not.toContain("make_film");
+  });
+
+  test("the frame-to-picture tool follows edit_video for an adult and is never offered to a child, teen, guest, spoken, robot, bare, overlay or tv turn", async () => {
+    setReady(true);
+    const adult = makePerson("owner", "frame-adult");
+    const adultOffered = await offered(adult);
+    expect(adultOffered.includes(FRAME_TO_PICTURE_TOOL_ID)).toBe(adultOffered.includes("edit_video"));
+    expect(await offered(makePerson("child", "frame-child"), { band: "child" })).not.toContain(FRAME_TO_PICTURE_TOOL_ID);
+    expect(await offered(makePerson("teen", "frame-teen"), { band: "teen" })).not.toContain(FRAME_TO_PICTURE_TOOL_ID);
+    expect(await offered(makePerson("guest", "frame-guest"))).not.toContain(FRAME_TO_PICTURE_TOOL_ID);
+    expect(await offered(adult, { spoken: true, surfaceClass: "spoken" })).not.toContain(FRAME_TO_PICTURE_TOOL_ID);
+    expect(await offered(adult, { surface: "robot", surfaceClass: "written" })).not.toContain(FRAME_TO_PICTURE_TOOL_ID);
+    expect(await offered(adult, { bare: true })).not.toContain(FRAME_TO_PICTURE_TOOL_ID);
+    expect(await offered(adult, { surface: "overlay", surfaceClass: "glance" })).not.toContain(FRAME_TO_PICTURE_TOOL_ID);
+    expect(await offered(adult, { surface: "tv" })).not.toContain(FRAME_TO_PICTURE_TOOL_ID);
   });
 
   test("offers edit_picture only when this turn has a picture and ready registry operations", async () => {

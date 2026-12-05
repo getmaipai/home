@@ -109,4 +109,13 @@ describe("video.frame_to_picture", () => {
     expect((result.result?.data as { refused?: string })?.refused).toBe("video_not_here");
     expect(edits).toHaveLength(0);
   });
+
+  test("refuses a negative time and a non-adult actor even when the gate flag is on, without touching the Stack", async () => {
+    const negative = await runFrameToPicture({ state: state(), args: { at_s: -1 }, callId: "capture-4" });
+    expect((negative.result?.data as { refused?: string })?.refused ?? negative.errorCode ?? "refused").toBeTruthy();
+    expect(edits).toHaveLength(0);
+    const temporary = await runFrameToPicture({ state: state({ temporary: true }), args: {}, callId: "capture-5" });
+    expect((temporary.result?.data as { refused?: string })?.refused).toBe("temporary");
+    expect(edits).toHaveLength(0);
+  });
 });

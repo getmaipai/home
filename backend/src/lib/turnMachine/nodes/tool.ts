@@ -41,7 +41,7 @@ import { EDIT_VIDEO_TOOL_ID, runEditVideo } from "@/lib/videos/editTool";
 import { MAKE_FILM_TOOL_ID, runMakeFilmTurn } from "@/lib/films/tool";
 import { withMentionedCast } from "@/lib/mentionedCastArgs";
 import { MAKE_REFERENCE_VIDEO_TOOL_ID, runMakeReferenceVideoTurn } from "@/lib/videos/referenceVideo";
-import { FRAME_TO_PICTURE_TOOL_ID, runFrameToPicture } from "@/lib/videos/frameToPicture";
+import { FRAME_TO_PICTURE_TOOL_ID, frameToPictureFailed, runFrameToPicture } from "@/lib/videos/frameToPicture";
 import { isProductionCall, runMakeProduction } from "@/lib/longform/tool";
 import { speakerIsAnonymous, turnAgeBand } from "../speaker";
 import type { Node, ActionProposal, ToolExecutionOutcome } from "../contract";
@@ -573,7 +573,8 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
     }
 
     if (tool === FRAME_TO_PICTURE_TOOL_ID) {
-      const outcome = await runFrameToPicture({ state, args: args as Record<string, unknown>, callId });
+      // A failed tool never fails the answer: anything thrown becomes a failed outcome the model can read.
+      const outcome = keepModelArgs(await runFrameToPicture({ state, args: args as Record<string, unknown>, callId }).catch(() => frameToPictureFailed(callId, args as Record<string, unknown>)));
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
