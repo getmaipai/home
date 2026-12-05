@@ -67,7 +67,7 @@ describe("film engine entry", () => {
       // Item 4: a shot's sound sentence rides to the Stack as `sound`; a shot the model left without one gets a filled sentence in code (every shot is fed).
       expect(filmShots.map((request) => request.sound)).toEqual([1, 2].map((n) => `Steady surf and gulls, a screen door bangs once, shot ${n}.`).concat(["Natural ambient sound of the scene, steady and quiet."]));
       expect(filmShots[2]!.sound).toBe("Natural ambient sound of the scene, steady and quiet.");
-      for (const request of filmShots) { expect("size" in request).toBe(false); expect(String(request.start_picture)).toMatch(/^data:image\/png;base64,/); expect(request.level).toBe("standard"); }
+      for (const request of filmShots) { expect("size" in request).toBe(false); expect(String(request.start_picture)).toMatch(/^data:image\/png;base64,/); expect(request.level).toBe("boost"); }
     } finally { delete process.env.MAIPAI_TEST_DOOR; }
   });
 
@@ -105,7 +105,7 @@ describe("film engine entry", () => {
       expect(filmShots.map((request) => request.look)).toEqual([1, 2, 3].map((n) => `Willow in a blue coat, shot ${n}.`));
       expect(filmShots[1]!.dialogue).toEqual([{ speaker: "Willow", text: "Please put the blue mug back." }, { speaker: "Marlow", text: "It was never mine." }]);
       expect("dialogue" in filmShots[0]!).toBe(false);
-      for (const request of filmShots) { expect("size" in request).toBe(false); expect(String(request.start_picture)).toMatch(/^data:image\/png;base64,/); expect(request.level).toBe("standard"); }
+      for (const request of filmShots) { expect("size" in request).toBe(false); expect(String(request.start_picture)).toMatch(/^data:image\/png;base64,/); expect(request.level).toBe("boost"); }
     } finally { delete process.env.MAIPAI_TEST_DOOR; }
   });
 

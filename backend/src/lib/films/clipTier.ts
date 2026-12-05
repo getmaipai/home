@@ -12,3 +12,11 @@ export function filmClipQuality(level: FeatureLevel = featureLevel("video")): Vi
 export function filmClipCeiling(level: FeatureLevel = featureLevel("video")): number {
   return maxSecondsFor(filmClipQuality(level), filmClipQuality(level) === "detailed" ? "ltx25" : "wan");
 }
+
+/**
+ * The tier a film clip asks for. `quality` alone changes nothing at the Stack: the job's level (and so its size) comes from the tier (`jobTier` keeps Standard
+ * whenever no tier is named), so a film names Boost outright unless the household chose Reduced. A person who may not use Boost is lowered by the tier check.
+ */
+export function filmClipTier(level: FeatureLevel = featureLevel("video")): "boost" | undefined {
+  return filmClipQuality(level) === "detailed" ? "boost" : undefined;
+}

@@ -1,5 +1,5 @@
 import { recordRunJob, recordShotFailure, recordShotJob, recordShotNote } from "./progressStore";
-import { filmClipQuality } from "@/lib/films/clipTier";
+import { filmClipQuality, filmClipTier } from "@/lib/films/clipTier";
 import { clipPrompt } from "@/lib/films/typeGuides";
 import sharp from "sharp";
 import { createHash } from "node:crypto";
@@ -192,7 +192,7 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
       const firstJob = takeOf ? getVideoJobByFileFor(actor, takeOf) : null;
       const anchor = anchorStillFileId ? getAttachment(actor, anchorStillFileId) : null;
       const anchorPath = anchor?.ok ? attachmentFilePath(anchor.value.storage_path) : undefined;
-      const result = await runGenerateVideo({ filmShot, ...(firstJob ? { takeOf: firstJob.id, retakeOf: firstJob.id } : {}), state, args: { prompt, production: productionId, shot: shot.id, seconds: shot.seconds, quality: filmClipQuality(), ...(endStillFileId ? { end_frame: endStillFileId } : {}), ...(shot.keep_context === true && anchorPath ? { anchor_to_shot_1: true, anchor_image_path: anchorPath } : {}) }, callId: `film-${shot.id}`, spoken: false, audience: makeAudienceOf(actor) });
+      const result = await runGenerateVideo({ filmShot, ...(firstJob ? { takeOf: firstJob.id, retakeOf: firstJob.id } : {}), state, args: { prompt, production: productionId, shot: shot.id, seconds: shot.seconds, quality: filmClipQuality(), ...(filmClipTier() ? { tier: filmClipTier() } : {}), ...(endStillFileId ? { end_frame: endStillFileId } : {}), ...(shot.keep_context === true && anchorPath ? { anchor_to_shot_1: true, anchor_image_path: anchorPath } : {}) }, callId: `film-${shot.id}`, spoken: false, audience: makeAudienceOf(actor) });
       const jobId = (result.result?.data as { videoJobId?: string } | undefined)?.videoJobId;
       if (!jobId) {
         const why = JSON.stringify(result.result?.reply ?? result).slice(0, 500);
