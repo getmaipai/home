@@ -134,7 +134,7 @@ Protocol from the report: the 38 held-out first-turn prompts Home answered (neve
 | Median words | 174 | 180 |
 | Replies containing an "unverified" or "cannot verify" phrase | 0% | 0% |
 
-Paired difference with the rule: -4.5 points, 95% interval -17 to +8: no measurable effect. The target (fewer major inventions without right answers turning into "I cannot know") is not hit, and not reached in the other direction either: replies did not change at all, not even by a caveat phrase. **Caveat:** a canary (a suffix demanding the word BANANA at the end) was queued to prove the suffix reaches the model but did not finish before this report (other sessions' test runs held the gate), so "the rule had no effect" and "the rule never reached the model" are not separated; unchanged replies fit either. Rerun the canary before using this result against fix 1.
+Paired difference with the rule: -4.5 points, 95% interval -17 to +8: no measurable effect. The target (fewer major inventions without right answers turning into "I cannot know") is not hit, and not reached in the other direction either: replies did not change at all, not even by a caveat phrase. **Canary (run afterwards):** a suffix demanding the word BANANA at the end of every reply was appended through the same mechanism, and all 3 test replies ended with it, so the suffix does reach the model. "No measurable effect" is therefore a real result for this rule wording on this model, not a delivery failure (3 replies, a presence check only).
 
 ## Persona change proposed for Jesse (tested on a scratch copy; not applied, `persona.ts` and `RULES.md` untouched)
 
