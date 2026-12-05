@@ -110,4 +110,20 @@ describe("the tool parts", () => {
     expect(toolFeaturesOf(row("tool-look"))).toEqual(["vision"]);
     expect(toolFeaturesOf(row("unknown-part"))).toEqual([]);
   });
+  test("VOICES-02b3: until the Stack lists the starter voices part, the Voice tab shows a plain pending row with no Install button", async () => {
+    rows = [];
+    const view = await loaded(open("voice"));
+    const row = await view.findByTestId("starter-voices-pending");
+    expect(row.textContent).toContain("Starter voices");
+    expect(row.textContent).toMatch(/not ready yet/i);
+    expect(view.queryByRole("button", { name: "Install" })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/pinned|sha|clip/i);
+  });
+
+  test("VOICES-02b3: once the Stack lists starter-voices it is drawn as a normal row in the Voice tab and no pending row remains", async () => {
+    rows = [tool({ id: "starter-voices", label: "Starter voices" })];
+    const view = await loaded(open("voice"));
+    expect((await view.findByTestId("picture-tool-starter-voices")).textContent).toContain("Not installed");
+    expect(view.queryByTestId("starter-voices-pending")).toBeNull();
+  });
 });

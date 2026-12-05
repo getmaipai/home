@@ -29,6 +29,7 @@ const TOOL_FEATURES: ReadonlyArray<readonly [RegExp, readonly string[]]> = [
   [/^ffmpeg$/, ["video", "music", "voice"]],
   [/^(fpcalc|shazam-signature)$/, ["music"]],
   [/^liveportrait$/, ["voice"]],
+  [/^starter-voices$/, ["voice"]],
   [/^tool-look$/, ["vision"]],
   [/^sponsorsieve/, ["stt"]],
 ];
@@ -73,11 +74,19 @@ export function useAiToolParts(): { forFeature: (feature: string) => ReactNode; 
   const alert = problem ? <Alert variant="destructive" role="alert"><AlertDescription>{problem}</AlertDescription></Alert> : null;
   const forFeature = (feature: string): ReactNode => {
     const rows = tools.filter((row) => toolFeaturesOf(row).includes(feature));
-    if (rows.length === 0) return null;
+    // VOICES-02b3: the Stack lists the starter voices only once their clips are pinned and checked; until then say so plainly (no button, no model words).
+    const pending = feature === "voice" && parts.isSuccess && !(parts.data?.components ?? []).some((row) => row.id === "starter-voices");
+    if (rows.length === 0 && !pending) return null;
     return <section className="flex flex-col gap-2" data-testid={`feature-tools-${feature}`}>
       <p className="text-supporting">{i18n._({ id: "Helpers this feature uses. Put them on this computer here.", message: "Helpers this feature uses. Put them on this computer here." })}</p>
       {alert}
-      <ItemGroup variant="card" aria-label={i18n._({ id: "Tools", message: "Tools" })} data-testid={`tools-${feature}`}>{toolItems(rows, act, run.isPending)}</ItemGroup>
+      <ItemGroup variant="card" aria-label={i18n._({ id: "Tools", message: "Tools" })} data-testid={`tools-${feature}`}>{toolItems(rows, act, run.isPending)}{pending ? <Item data-testid="starter-voices-pending">
+        <ItemContent>
+          <ItemTitle>{i18n._({ id: "Starter voices", message: "Starter voices" })}</ItemTitle>
+          <ItemDescription>{i18n._({ id: "Eleven ready-made voices to choose from. They are not ready yet: each one is still being listened to and checked. They will show up here to install when they are.", message: "Eleven ready-made voices to choose from. They are not ready yet: each one is still being listened to and checked. They will show up here to install when they are." })}</ItemDescription>
+        </ItemContent>
+        <ItemActions><Badge variant="outline">{i18n._({ id: "Not ready yet", message: "Not ready yet" })}</Badge></ItemActions>
+      </Item> : null}</ItemGroup>
     </section>;
   };
   const rest = tools.filter((row) => toolFeaturesOf(row).length === 0);

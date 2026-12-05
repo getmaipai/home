@@ -9963,6 +9963,11 @@ msgid "Effects"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiToolParts.tsx:86
+msgid "Eleven ready-made voices to choose from. They are not ready yet: each one is still being listened to and checked. They will show up here to install when they are."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/performance/QueuesBody.tsx:13
 msgid "Embedding retry"
 msgstr ""
@@ -12237,7 +12242,7 @@ msgid "Helper not installed"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiToolParts.tsx:78
+#: src/apps/settings/AiToolParts.tsx:81
 msgid "Helpers this feature uses. Put them on this computer here."
 msgstr ""
 
@@ -14238,7 +14243,7 @@ msgid "Inspired voice ({level})"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiToolParts.tsx:54
+#: src/apps/settings/AiToolParts.tsx:55
 #: src/apps/settings/CodingSettings.tsx:101
 #: src/shell/pages/EnginesPage.tsx:177
 msgid "Install"
@@ -19824,6 +19829,11 @@ msgid "Not reachable"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiToolParts.tsx:88
+msgid "Not ready yet"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:195
 msgid "Not recorded. Ready to install: {available}. Install the update from here to keep track."
 msgstr ""
@@ -21312,7 +21322,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AiModelsPage.tsx:32
-#: src/apps/settings/AiToolParts.tsx:84
+#: src/apps/settings/AiToolParts.tsx:93
 msgid "Other tools"
 msgstr ""
 
@@ -23468,7 +23478,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/clock/WorldClocksTab.tsx:154
-#: src/apps/settings/AiToolParts.tsx:53
+#: src/apps/settings/AiToolParts.tsx:54
 #: src/apps/settings/CloseAppsSettings.tsx:65
 #: src/apps/settings/DevicesSection.tsx:151
 #: src/apps/settings/HouseholdRobotsSection.tsx:217
@@ -27907,6 +27917,11 @@ msgid "Starter style"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AiToolParts.tsx:85
+msgid "Starter voices"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/setup/PlanStep.tsx:115
 #: src/shell/pages/MusicSongDetails.tsx:177
 msgid "starting"
@@ -29160,7 +29175,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AiFeatureModes.tsx:56
-#: src/apps/settings/AiToolParts.tsx:69
+#: src/apps/settings/AiToolParts.tsx:70
 #: src/shell/pages/EnginesPage.tsx:96
 #: src/shell/pages/UpdatesPage.tsx:107
 msgid "That didn't work. Try again."
@@ -31489,7 +31504,7 @@ msgid "Too many tries. Wait a minute, then try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AiToolParts.tsx:80
+#: src/apps/settings/AiToolParts.tsx:83
 #: src/shell/pages/MusicWorkspacePage.tsx:157
 #: src/shell/pages/MusicWorkspacePage.tsx:157
 msgid "Tools"
