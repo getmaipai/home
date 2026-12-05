@@ -11139,6 +11139,14 @@
                           },
                           "language": {
                             "type": "string"
+                          },
+                          "audience": {
+                            "type": "string",
+                            "description": "Who the Stack offers this voice to."
+                          },
+                          "group": {
+                            "type": "string",
+                            "description": "The picker group this voice belongs to."
                           }
                         },
                         "required": [
