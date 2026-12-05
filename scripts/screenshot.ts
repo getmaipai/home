@@ -789,6 +789,15 @@ async function seedHousehold(): Promise<string> {
   await seedPeopleAndThings(sessionValue);
   // LIBRARY-REVAMP-13: the Library routes are drawn from real seeded files (pictures with real pixels, a shared and an adults-only
   // one), so the accessibility scan and the Files review see a filled page, not the empty state.
+  if (uiFinishReview) {
+    // Two demo people's ids, then the dev demo clips (the same fixture dev.sh seeds), so Video Browse draws shelves over real clips.
+    const ids = Bun.spawnSync({ cmd: ["bun", "-e", `import { sqlite } from "./src/db/index.ts"; const rows = sqlite.query("SELECT id, display_name FROM people").all() as Array<{ id: string; display_name: string }>; const pick = (n: string) => rows.find((r) => r.display_name === n)?.id ?? ""; console.log(pick("Sage") + " " + pick("Marlow"));`], cwd: join(ROOT, "backend"), env: { ...process.env, MAIPAI_DATA_DIR: DATA_DIR }, stdout: "pipe", stderr: "inherit" });
+    const [sageId, marlowId] = ids.stdout.toString().trim().split(" ");
+    if (sageId && marlowId) {
+      const clips = Bun.spawnSync({ cmd: ["bun", "run", "scripts/devDemoClips.ts", "--data-dir", DATA_DIR, "--sage", sageId, "--marlow", marlowId], cwd: join(ROOT, "backend"), env: { ...process.env, MAIPAI_DATA_DIR: DATA_DIR }, stdout: "inherit", stderr: "inherit" });
+      if (clips.exitCode !== 0) console.log("ui-finish: demo clips seed failed (continuing without clips)");
+    } else console.log("ui-finish: could not find Sage and Marlow to seed demo clips");
+  }
   if (a11yOnly || filesReview) {
     const seed = Bun.spawnSync({ cmd: ["bun", "run", "scripts/seed-library-review.ts", "Sage", "Marlow", "12"], cwd: join(ROOT, "backend"), env: { ...process.env, MAIPAI_DATA_DIR: DATA_DIR }, stdout: "inherit", stderr: "inherit" });
     if (seed.exitCode !== 0) throw new Error("seed-library-review.ts failed");
@@ -5146,7 +5155,11 @@ async function captureUiFinishReview(browser: Browser, sessionValue: string): Pr
     { id: "HEAD-SETTINGS", path: "/settings" },
     { id: "CONF", path: "/apps/video/create?demo=confirm", act: async (page) => {
       await page.getByPlaceholder(/Describe the video/).fill("A calm lake at sunrise").catch(() => {});
-      await page.getByRole("button", { name: "Generate" }).click({ timeout: 3000 }).catch(() => {});
+      const generate = page.getByRole("button", { name: "Generate" });
+      await generate.waitFor({ state: "visible" }).catch(() => {});
+      await page.waitForFunction(() => { const b = [...document.querySelectorAll("button")].find((e) => (e.textContent || "").trim() === "Generate") as HTMLButtonElement | undefined; return !!b && !b.disabled && b.getAttribute("aria-disabled") !== "true"; }, null, { timeout: 8000 }).catch(() => {});
+      await generate.click({ timeout: 3000 }).catch(() => {});
+      await page.waitForTimeout(1200);
     } },
     { id: "EDIT-PROMPT", path: "/apps/image/studio?demo=edit-result", act: async (page) => {
       await page.getByRole("button", { name: /Demo picture/ }).first().click().catch(() => {});
@@ -5164,6 +5177,27 @@ async function captureUiFinishReview(browser: Browser, sessionValue: string): Pr
         const page = await context.newPage();
         page.setDefaultTimeout(PAGE_VISIT_TIMEOUT_MS);
         try {
+          // The seeded server has no model: answer the health row as if pictures and clips could be made (a missing row reads as ready).
+          await page.route(/\/api\/health(\?.*)?$/, async (route) => {
+            const response = await route.fetch();
+            const body = await response.json().catch(() => null) as { engines?: Record<string, unknown> } | null;
+            if (body?.engines) { delete body.engines.video; delete body.engines.image; }
+            await route.fulfill({ response, json: body ?? {} });
+          });
+          await page.route("**/api/composer/modes*", async (route) => {
+            const response = await route.fetch();
+            const body = await response.json().catch(() => null) as { modes?: Array<Record<string, unknown>> } | null;
+            for (const mode of body?.modes ?? []) { mode.availability = "ready"; mode.disabledReason = null; }
+            await route.fulfill({ response, json: body ?? {} });
+          });
+          // The Create pages carry the engine's "not working" line in the page itself (disabled_reason on the prompt bar): clear it everywhere.
+          await page.route("**/api/plugins/*/pages/*", async (route) => {
+            const response = await route.fetch();
+            const page = await response.json().catch(() => null) as unknown;
+            const strip = (node: unknown): void => { if (Array.isArray(node)) node.forEach(strip); else if (node && typeof node === "object") { const rec = node as Record<string, unknown>; delete rec.disabled_reason; const st = rec.status as { state?: string } | undefined; if (st && typeof st === "object" && (st.state === "blocked" || st.state === "starting")) delete rec.status; Object.values(node).forEach(strip); } };
+            strip(page);
+            await route.fulfill({ response, json: page ?? {} });
+          });
           await page.goto(`${BASE_URL}${shot.path}`);
           await page.waitForTimeout(3500);
           if (shot.act) await shot.act(page);
@@ -7634,7 +7668,7 @@ sqlite.close();`;
     const context = await newContext(browser, desktop, "dark", sessionValue);
     try {
       const page = await context.newPage();
-      await page.route("**/api/health", async (route) => {
+      await page.route(/\/api\/health(\?.*)?$/, async (route) => {
         const response = await route.fetch();
         const body = await response.json() as { engines: { chat: Record<string, unknown> } };
         body.engines.chat = { ...body.engines.chat, kind: "starting", alive: true, availability: "starting", reason: null };
@@ -9060,7 +9094,7 @@ async function captureStatusEngineControlsReview(browser: Browser, ownerSession:
     const context = await newContext(browser, VIEWPORTS.find((item) => item.slug === "desktop")!, "light", session);
     try {
       const page = await context.newPage();
-      await page.route("**/api/health", async (route) => {
+      await page.route(/\/api\/health(\?.*)?$/, async (route) => {
         const response = await route.fetch();
         const health = await response.json() as { engines: Record<string, { kind: string; pid: number | null; alive: boolean | null }> };
         health.engines = {
@@ -9135,7 +9169,7 @@ async function captureStatusAppsReview(browser: Browser, ownerSession: string): 
         const page = await context.newPage();
         await page.route("**/api/status/apps", (route) => route.fulfill({ status: 200, json: appFixture(admin) }));
         if (admin) await page.route("**/api/status/history**", (route) => route.fulfill({ status: 200, json: statusHistory }));
-        await page.route("**/api/health", async (route) => {
+        await page.route(/\/api\/health(\?.*)?$/, async (route) => {
           const response = await route.fetch();
           const health = await response.json() as { ok: boolean; engines: Record<string, { kind: string; pid: number | null; alive: boolean | null }> };
           health.ok = false;
@@ -9217,7 +9251,7 @@ async function captureEngineComputerReview(browser: Browser, ownerSession: strin
             ...(row.needs ? { needs: row.needs.map((need) => ({ ...need, state: "operational" })) } : {}),
           })) });
         });
-        await page.route("**/api/health", async (route) => {
+        await page.route(/\/api\/health(\?.*)?$/, async (route) => {
           const response = await route.fetch();
           const health = await response.json() as { ok: boolean; engines: Record<string, { kind: string; alive: boolean | null }> };
           health.ok = true;
@@ -9283,7 +9317,7 @@ async function captureStatusExpandReview(browser: Browser, ownerSession: string)
         try {
           const page = await context.newPage();
           await page.route("**/api/status/apps", (route) => route.fulfill({ status: 200, json: appFixture(admin, down) }));
-          await page.route("**/api/health", async (route) => {
+          await page.route(/\/api\/health(\?.*)?$/, async (route) => {
             const response = await route.fetch();
             const health = await response.json() as { ok: boolean; engines: Record<string, { kind: string; pid: number | null; alive: boolean | null }> };
             health.ok = !down;
@@ -9343,7 +9377,7 @@ async function captureStatusPolishReview(browser: Browser, ownerSession: string)
       const page = await context.newPage();
       await page.route("**/api/status/apps", (route) => route.fulfill({ status: 200, json: apps }));
       await page.route("**/api/status/history?days=90", (route) => route.fulfill({ status: 200, json: { generated_at: new Date().toISOString(), days: 90, components: [], incidents: [] } }));
-      await page.route("**/api/health", async (route) => {
+      await page.route(/\/api\/health(\?.*)?$/, async (route) => {
         const response = await route.fetch();
         const health = await response.json() as { ok: boolean; engines: Record<string, { kind: string; pid: number | null; alive: boolean | null }>; sidecars: unknown[] };
         health.ok = true;
@@ -9379,7 +9413,7 @@ async function captureStatusPolishReview(browser: Browser, ownerSession: string)
     const page = await context.newPage();
     await page.route("**/api/status/apps", (route) => route.fulfill({ status: 200, json: apps }));
     await page.route("**/api/status/history?days=90", (route) => route.fulfill({ status: 200, json: { generated_at: new Date().toISOString(), days: 90, components: [], incidents: [] } }));
-    await page.route("**/api/health", async (route) => {
+    await page.route(/\/api\/health(\?.*)?$/, async (route) => {
       const response = await route.fetch();
       const health = await response.json() as { ok: boolean; engines: Record<string, { kind: string; pid: number | null; alive: boolean | null }>; sidecars: unknown[] };
       health.ok = true;
