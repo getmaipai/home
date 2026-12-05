@@ -5,6 +5,7 @@
 // The same tiles serve the Studio, Stems and Remix pages (`SongGallery`).
 // Every change made here has its edit card in chat (the edit_* actions), so a change is one change to one record.
 import { i18n } from "@lingui/core";
+import { PageHeading } from "@/shell/PageHeading";
 import { useMemo, useRef, useState } from "react";
 import type { Make } from "./musicComposerMode";
 import { Link, Navigate, useNavigate } from "react-router-dom";
@@ -107,7 +108,7 @@ function Hero({ search, styles, onStyles, onMade, adult, promptRef }: { search: 
     : HEADINGS[make]();
   return <div className="flex shrink-0 flex-col gap-6 pt-4 sm:pt-8" data-testid="music-hero">
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-2">
-      <h1 className="text-title">{heading}</h1>
+      <PageHeading eyebrow={i18n._({ id: "Create", message: "Create" })}>{heading}</PageHeading>
       <p className="text-supporting text-muted-foreground max-w-xl">{i18n._({ id: "Describe it, pick a sound, press Make. Your songs, bands and albums stay on this Home.", message: "Describe it, pick a sound, press Make. Your songs, bands and albums stay on this Home." })}</p>
     </div>
     <div ref={promptRef} className="mx-auto flex w-full max-w-4xl flex-col gap-3" id="music-bar" data-testid="music-docked-bar"><MusicComposer search={search} tags={styles} onTags={onStyles} onMade={onMade} adult={adult} onMakeChange={setMake} /></div>

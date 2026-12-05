@@ -1,4 +1,5 @@
 import { i18n } from "@lingui/core";
+import { PageHeading } from "@/shell/PageHeading";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -69,7 +70,7 @@ export function MusicSpeechPage() {
     finally { setBusy(false); }
   };
   return <section className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col gap-6 overflow-y-auto px-4 py-4 pb-24 lg:px-0 lg:pb-0" data-testid="music-speech-page">
-    <header className="flex shrink-0 flex-col gap-6 pt-4 sm:pt-8"><div className="mx-auto flex w-full max-w-4xl flex-col gap-2"><h1 className="text-title">{i18n._({ id: "Speech", message: "Speech" })}</h1><p className="text-supporting text-muted-foreground max-w-xl">{i18n._({ id: "Turn a script into spoken audio in a voice you can use.", message: "Turn a script into spoken audio in a voice you can use." })}</p></div></header>
+    <header className="flex shrink-0 flex-col gap-6 pt-4 sm:pt-8"><div className="mx-auto flex w-full max-w-4xl flex-col gap-2"><PageHeading eyebrow={i18n._({ id: "Create", message: "Create" })}>{i18n._({ id: "Speech", message: "Speech" })}</PageHeading><p className="text-supporting text-muted-foreground max-w-xl">{i18n._({ id: "Turn a script into spoken audio in a voice you can use.", message: "Turn a script into spoken audio in a voice you can use." })}</p></div></header>
     {problem ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={problem} /> : null}
     <div className="flex w-full flex-col gap-4">
       <div className="grid gap-2"><Label htmlFor="speech-script">{i18n._({ id: "Script", message: "Script" })}</Label><Textarea id="speech-script" rows={8} maxLength={4000} value={script} onChange={(event) => setScript(event.currentTarget.value)} placeholder={i18n._({ id: "Write the words to speak.", message: "Write the words to speak." })} /></div>

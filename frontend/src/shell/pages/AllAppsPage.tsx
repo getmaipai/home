@@ -10,6 +10,7 @@ import { useAppCatalog } from "@/shell/useAppCatalog";
 import { isPinnableApp } from "@/shell/appCatalog";
 import { usePinnedApps } from "@/shell/usePinnedApps";
 import { useTabItem } from "@/shell/tabIdentity";
+import { PageHeading } from "@/shell/PageHeading";
 import { STATUS_LEVEL_TONE, STATUS_TONE_BG } from "@maipai/ui/src/ui/status-colors";
 import { ACTIVITY_PATH, activityItemStatus, useActivityDot } from "@/shell/activity";
 
@@ -113,7 +114,7 @@ export function AllAppsPage({ person }: { person: Roster }) {
       </nav>
       <section aria-label={i18n._({ id: "Favorites", message: "Favorites" })} className="flex min-w-0 flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
-          <div><p className="text-supporting font-medium uppercase tracking-wide text-muted-foreground">{i18n._({ id: "Your apps", message: "Your apps" })}</p><h2 className="text-section font-semibold">{i18n._({ id: "Favorites", message: "Favorites" })}</h2></div>
+          <PageHeading eyebrow={i18n._({ id: "Your apps", message: "Your apps" })}>{i18n._({ id: "Favorites", message: "Favorites" })}</PageHeading>
           <Button type="button" variant="quiet-link" size="sm" aria-pressed={editing} onClick={() => setEditing((value) => !value)}>{editing ? i18n._({ id: "Done", message: "Done" }) : i18n._({ id: "Edit", message: "Edit" })}</Button>
         </div>
         {favorites.length ? grid(favorites, i18n._({ id: "Favorite apps", message: "Favorite apps" })) : <p className="text-supporting text-muted-foreground">{i18n._({ id: "Star an app to keep it here.", message: "Star an app to keep it here." })}</p>}
@@ -121,7 +122,7 @@ export function AllAppsPage({ person }: { person: Roster }) {
       <div role="presentation" onKeyDown={onGridKeyDown}>
       <section aria-label={i18n._({ id: "All apps", message: "All apps" })} className="flex min-w-0 flex-col gap-3">
         <div className="flex items-baseline justify-between gap-3">
-        <div><p className="text-supporting font-medium uppercase tracking-wide text-muted-foreground">{i18n._({ id: "Your apps", message: "Your apps" })}</p><h2 className="text-section font-semibold">{i18n._({ id: "All apps", message: "All apps" })}</h2></div>
+        <PageHeading eyebrow={i18n._({ id: "Your apps", message: "Your apps" })}>{i18n._({ id: "All apps", message: "All apps" })}</PageHeading>
           <span className="text-supporting text-muted-foreground">{i18n._({ id: "A to Z", message: "A to Z" })}</span>
         </div>
         {filtered.length ? grid(filtered, i18n._({ id: "All apps", message: "All apps" })) : <p className="text-supporting text-muted-foreground" role="status">{i18n._({ id: "No apps match your search.", message: "No apps match your search." })}</p>}

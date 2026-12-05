@@ -13,6 +13,7 @@ import { useActivityFeed, type FeedItem } from "@/shell/activityFeed";
 import { ACTIVITY_CARD_KIND, actionLabel, feedIcon, isFinished, leadIcon, lineOf, stateWord } from "@/shell/activityRows";
 import { NOTIFICATIONS_HISTORY_QUERY_KEY, NOTIFICATIONS_QUERY_KEY } from "@/shell/NotificationBell";
 import { useTabItem } from "@/shell/tabIdentity";
+import { PageHeading } from "@/shell/PageHeading";
 
 // ACTIVITY-PAGE-01 (PRO-LOOK-01 sections 20 to 25; RULES.md S6, the Activity row) plus ACTIVITY-MERGE-01: the viewer's own jobs and
 // status messages in one list, newest first, grouped by day, each drawn as the kit StatusCard. The hub words every line
@@ -71,7 +72,7 @@ export function ActivityPage() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 pb-6" data-testid="activity-page">
       <header className="flex items-center justify-between gap-3">
-        <h1 className="text-title">{i18n._({ id: "Activity", message: "Activity" })}</h1>
+        <PageHeading eyebrow={i18n._({ id: "Your Home", message: "Your Home" })}>{i18n._({ id: "Activity", message: "Activity" })}</PageHeading>
         {clearable ? <Button type="button" size="sm" shape="pill" variant="outline" disabled={busy} onClick={() => setConfirming(true)}>{i18n._({ id: "Clear all", message: "Clear all" })}</Button> : null}
       </header>
       {clearFailed ? (
