@@ -91,7 +91,7 @@ describe("music jobs and their private files", () => {
     expect(result.output.outcomes[0]?.result?.reply?.text).toStartWith("I've started your song. It will show below when it's finished.");
     expect(getMusicJobFor(people.owner, id)?.state).not.toBe("done");
     expect(fake.submitted[0]).toMatchObject({ task: "text2music", caption: ARGS.description, lyrics: LYRICS, duration_s: 60, timeout_ms: 1, bpm: 100, key: "C major", language: "en" });
-    expect(fake.submitted[0]).not.toHaveProperty("title");
+    expect(fake.submitted[0]).toHaveProperty("title"); // the title goes to the Stack so the file carries a title tag (7e86f8b57)
     await waitForMusic(() => getMusicJobFor(people.owner, id)?.state === "done");
     const job = getMusicJobFor(people.owner, id)!;
     const row = db.select().from(attachments).where(eq(attachments.id, job.fileId!)).get()!;
