@@ -106,7 +106,7 @@ export function readStudioProduction(actor: PersonRow, id: string): StudioProjec
   try { return JSON.parse(row.studioProject) as StudioProject; } catch { return null; }
 }
 export function latestStudioProduction(actor: PersonRow): StudioProject | null {
-  if (actor.role === "guest") return null;
+  if (isGuestRole(actor.role)) return null;
   const row = db.select().from(mediaProductions).all().filter((item) => item.ownerPersonId === actor.id && item.studioProject).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
   return row ? readStudioProduction(actor, row.id) : null;
 }
