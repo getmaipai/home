@@ -4,7 +4,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import sharp from "sharp";
 import { db } from "@/db";
-import { attachments, conversationTurns, conversations, people } from "@/db/schema";
+import { attachments, conversationTurns, conversations, people, pictureJobs } from "@/db/schema";
 import { createAttachment, purgeFileRecord, removeFileBlobs, storeFile, storeTemporaryChatImage } from "@/lib/attachments";
 import { newCreationId, newFileId, newPictureJobId } from "@/lib/id";
 import { recordPictureCreation, safely } from "@/lib/creations/writers";
@@ -34,6 +34,23 @@ export type { PictureFile, PictureJob, PictureJobKind, PictureJobState, PictureR
 
 type QueuedPictureJob = PictureJob & { estimateSeconds?: number | null; riseReason?: QueueJob["riseReason"] };
 const queuedPictureSubmits = new Map<string, () => Promise<{ job: string; done: StackPic[] | null }>>();
+const queuedPictureLocals = new Map<string, NonNullable<StartPictureInput["local"]>>();
+const MAX_QUEUED_PICTURE_SUBMITS = 32;
+function initialPictureState(_local: StartPictureInput["local"]): "queued" { return "queued"; }
+function oldestSubmitId(ids: string[], jobs: readonly Pick<PictureJob, "id" | "createdAt">[]): string | undefined {
+  const byId = new Map(jobs.map((job) => [job.id, job.createdAt]));
+  return [...ids].sort((a, b) => (byId.get(a) ?? "").localeCompare(byId.get(b) ?? ""))[0];
+}
+function overflowIds(ids: string[], limit: number, jobs: readonly Pick<PictureJob, "id" | "createdAt">[]): string[] {
+  const out: string[] = [];
+  while (ids.length - out.length > limit) {
+    const oldest = oldestSubmitId(ids.filter((id) => !out.includes(id)), jobs);
+    if (!oldest) break;
+    out.push(oldest);
+  }
+  return out;
+}
+export const __pictureQueueHelpersForTests = { measuredMedian, initialPictureState, overflowIds, maxPendingSubmits: MAX_QUEUED_PICTURE_SUBMITS };
 const generatedPictureCallbacks = new Map<string, (fileId: string) => Promise<void>>();
 function logPictureFailure(what: string, jobId: string, error: unknown): void {
   console.error("[pictures]", what, jobId, error instanceof Error ? error.name : "error");
@@ -42,7 +59,7 @@ registerQueueProvider(() => unfinishedJobs().map((job) => {
   const queuedJob = job as QueuedPictureJob;
   const phaseHold = PERSISTED_HOLDS.find((reason) => job.phase === `held:${reason}`) as QueueJob["riseReason"] | undefined;
   const queued: QueueJob = { id: job.id, personId: job.personId, jobClass: "picture", state: job.state, tier: requestTier(job.request), createdAt: job.createdAt, adminBoost: ((job.request as PictureJob["request"]).lowPriority ? -1000 : undefined), headOfClass: ((job.request as PictureJob["request"] & { memoryRequeues?: number }).memoryRequeues ?? 0) > 0,
-    position: job.position, estimateSeconds: queuedJob.estimateSeconds, riseReason: queuedJob.riseReason ?? phaseHold, typicalSeconds: job.kind === "edit" ? 20 : 44 };
+    position: job.position, estimateSeconds: queuedJob.estimateSeconds, riseReason: queuedJob.riseReason ?? phaseHold, typicalSeconds: typicalPictureSeconds(job) };
   return { job: queued, stackWaiting: job.state === "queued" && !!job.stackJob,
     applyFit: (fit) => { (job.request as { profile?: unknown }).profile = fit.profile; savePictureJob(job); },
     lowerToStandard: (note) => { delete (job.request as { tier?: unknown }).tier; Object.assign(job.request as object, { waited_note: note }); savePictureJob(job); },
@@ -50,6 +67,28 @@ registerQueueProvider(() => unfinishedJobs().map((job) => {
     release: job.state === "queued" && !job.stackJob ? () => releasePicture(job) : undefined,
     save: () => { job.position = queued.position ?? null; Object.assign(queuedJob, { estimateSeconds: queued.estimateSeconds, riseReason: queued.riseReason }); if (queued.riseReason && PERSISTED_HOLDS.includes(queued.riseReason)) job.phase = `held:${queued.riseReason}`; else if (job.phase?.startsWith("held:")) job.phase = "queued"; saveJob(job); } };
 }));
+
+function typicalPictureSeconds(job: PictureJob): number | undefined {
+  const tier = requestTier(job.request);
+  const rows = db.select().from(pictureJobs).where(eq(pictureJobs.state, "done")).all();
+  const samples: number[] = [];
+  for (const row of rows) {
+    if (row.kind !== job.kind) continue;
+    let request: { tier?: string };
+    try { request = JSON.parse(row.request) as typeof request; } catch { continue; }
+    if ((request.tier ?? "standard") !== tier) continue;
+    const elapsed = (Date.parse(row.updatedAt) - Date.parse(row.createdAt)) / 1000;
+    if (Number.isFinite(elapsed) && elapsed > 1 && elapsed < 3 * 3600) samples.push(elapsed);
+  }
+  return measuredMedian(samples);
+}
+
+function measuredMedian(durations: number[]): number | undefined {
+  const valid = durations.filter((seconds) => Number.isFinite(seconds) && seconds > 1 && seconds < 3 * 3600).sort((a, b) => a - b);
+  if (valid.length < 3) return undefined;
+  const mid = valid.length >> 1;
+  return Math.max(1, Math.round(valid.length % 2 ? valid[mid]! : (valid[mid - 1]! + valid[mid]!) / 2));
+}
 
 /**
  * TIER-PIC-01: the Stack body of a generated picture at the level it was queued at, with that level's saved slot read now (`pictureBodyForSlot`). The job
@@ -74,6 +113,15 @@ async function slotBodyOf(job: PictureJob): Promise<Omit<GenerationBody, "timeou
 
 async function releasePicture(job: PictureJob): Promise<void> {
   if (job.state !== "queued" || job.stackJob) return;
+  const local = queuedPictureLocals.get(job.id);
+  if (local) {
+    queuedPictureLocals.delete(job.id);
+    job.state = "running";
+    job.phase = "starting";
+    savePictureJob(job);
+    void watchLocal(job, db.select().from(people).where(eq(people.id, job.personId)).get() as PersonRow, local);
+    return;
+  }
   // Only a real edit needs its submit closure (the source image is not stored). A generate that merely records its version chain, like a song cover, is rebuilt from its stored body.
   if (job.kind === "edit" && !queuedPictureSubmits.has(job.id)) {
     job.state = "failed";
@@ -112,6 +160,7 @@ export function __resetPictureJobsForTests(): void {
   watching.clear();
   starting.clear();
   queuedPictureSubmits.clear();
+  queuedPictureLocals.clear();
   generatedPictureCallbacks.clear();
   __clearPictureStoreForTests();
 }
@@ -176,17 +225,30 @@ export async function startPictureJob(input: StartPictureInput): Promise<Picture
     });
     const mark = newItemMark(sourceMarks, adultStyle);
     const job: PictureJob = {
-      id: newPictureJobId(), personId: input.actor.id, conversationId: input.conversationId, turnId: input.turnId, companionId: input.companionId ?? null, purpose: input.purpose ?? null, kind: input.kind, state: input.local ? "running" : "queued", stackJob: null,
-      percent: 0, phase: input.local ? "starting" : "queued", position: null, prompt: input.prompt,
+      id: newPictureJobId(), personId: input.actor.id, conversationId: input.conversationId, turnId: input.turnId, companionId: input.companionId ?? null, purpose: input.purpose ?? null, kind: input.kind, state: initialPictureState(input.local), stackJob: null,
+      percent: 0, phase: "queued", position: null, prompt: input.prompt,
       request: ({ size: input.body.size ?? "1024x1024", n: input.body.n ?? 1, seed: input.body.seed ?? null, loras: (input.body.loras ?? []).map((l) => l.id), source_file_id: input.sourceFileId ?? input.edit?.sourceId ?? null, audience: input.body.audience, ...(mark.madeAudience === "adult-only" ? { adultLock: mark.lock } : {}), quality: "quick", ...(input.subjectIds?.length ? { subject_ids: input.subjectIds } : {}), ...(input.words?.length ? { words: input.words } : {}), ...(input.tier === "boost" || input.tier === "max" ? { tier: input.tier } : {}), ...(input.lowPriority ? { lowPriority: true } : {}), ...(input.promptBrief ? { original_prompt: input.originalPrompt ?? input.prompt, prompt_brief: input.promptBrief, made_better: true } : {}), stackBody: Object.fromEntries(Object.entries(input.body).filter(([key]) => key !== "timeout_ms")) as Omit<GenerationBody, "timeout_ms">, ...(input.edit ? { edit: { source_id: input.edit.sourceId, label: input.edit.label, method: input.edit.method } } : {}) } as PictureJob["request"]),
       error: null, files: [], temporary: input.temporary, createdAt: now, updatedAt: now,
     };
     markLive(job);
-    if (input.submit) queuedPictureSubmits.set(job.id, input.submit);
+    if (input.submit || input.local) {
+      while (queuedPictureSubmits.size + queuedPictureLocals.size >= MAX_QUEUED_PICTURE_SUBMITS) {
+        const submitIds = [...queuedPictureSubmits.keys(), ...queuedPictureLocals.keys()];
+        const jobs = unfinishedJobs();
+        const oldestId = overflowIds(submitIds, MAX_QUEUED_PICTURE_SUBMITS - 1, jobs)[0];
+        if (!oldestId) break;
+        queuedPictureSubmits.delete(oldestId);
+        queuedPictureLocals.delete(oldestId);
+        const oldest = jobs.find((candidate) => candidate.id === oldestId) as PictureJob | undefined;
+        if (oldest?.state === "queued") { oldest.state = "failed"; oldest.error = PICTURE_RESTART_LINE; savePictureJob(oldest); }
+        generatedPictureCallbacks.delete(oldestId);
+      }
+      if (input.submit) queuedPictureSubmits.set(job.id, input.submit);
+    }
+    if (input.local) queuedPictureLocals.set(job.id, input.local);
     if (input.onDone) generatedPictureCallbacks.set(job.id, input.onDone);
     savePictureJob(job);
-    if (input.local) void watchLocal(job, input.actor, input.local);
-    else void releaseHouseholdQueue();
+    void releaseHouseholdQueue();
     return job;
   } finally {
     if (key) starting.delete(key);
