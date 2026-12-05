@@ -59,6 +59,10 @@ A child cannot share. A picture marked for adults only is never shown to a teen 
 
 To work on many files at once, pick **Select** (or press **S**), tick the files, and use **Favorite**, **Move to collection**, **Share** or **Delete**. Home tells you which files it changed and which it could not, and why.
 
+## When a shelf is empty
+
+A shelf with nothing in it says so in one line and, where it helps, gives you a button to fill it, such as **Browse channels**. The pickers above it stay out of the way until there is something to pick.
+
 ## Your storage
 
 The bar shows how much of your space you have used, by kind. Identical files count once. An admin can open **Everyone's storage** to see the whole home.

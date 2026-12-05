@@ -45,6 +45,10 @@ The new video is never open to more people than the videos it came from. If any 
 
 If a video is locked, the Studio shows a lock instead. Unlock it with your passcode and it opens. When it locks again, edits you did not export are gone. See [Adults-only videos and the lock](videos-locked.md).
 
+## Opening a clip
+
+When a clip is open, the Studio shows one back arrow, beside the clip name, and it takes you back to your clips. On a phone the bottom tab bar steps aside while a clip is open, so the tools at the bottom are never covered.
+
 ## Other ways to change a video
 
 You can also ask chat to trim, join, mix or continue a video. See [Make a video](videos.md#change-a-video-in-chat).
