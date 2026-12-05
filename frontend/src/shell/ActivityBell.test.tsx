@@ -36,3 +36,4 @@ describe("activityPopoverItems", () => {
     expect(cleared).toEqual(["fin"]);
   });
 });
+

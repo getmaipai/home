@@ -123,5 +123,7 @@ export function useActivityPopoverProps(enabled: boolean, ageBand?: string) {
     notices: runStatus.notices,
     summary: `${runStatus.idle.text} · System status`,
     summaryHref: "/status",
+    footerHref: "/status",
+    footerLabel: "System status",
   };
 }
