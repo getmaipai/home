@@ -1567,6 +1567,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/videos/firstPictureCompose.ts` | LAB_STRENGTH, FLOOR_LINE, MAX_PERSON_HEIGHT, CROP_FRACTION, labStats, composeNaturalWithMasks |
 | `backend/src/lib/videos/firstPictureHarmony.ts` | HARMONY_PROMPT, ringMask, harmonize, realHarmonize |
 | `backend/src/lib/videos/frameCheck.ts` | CLIP_RULES, CLIP_FINDING_WORDS, clipFindingLine, evaluateClipSeries, clipWeight, keepBetter |
+| `backend/src/lib/videos/frameToPicture.ts` | FRAME_TO_PICTURE_TOOL_ID, frameToPictureArgs, frameToPictureToolSpec, frameToPictureFailed, runFrameToPicture |
 | `backend/src/lib/videos/history.ts` | removeFromHistory |
 | `backend/src/lib/videos/ingredientsAdapter.ts` | INGREDIENTS_NAME, INGREDIENTS_LIBRARY_NAME, INGREDIENTS_FILE, INGREDIENTS_BYTES, INGREDIENTS_REPO, INGREDIENTS_URL |
 | `backend/src/lib/videos/jobs.ts` | referencePercent, __setClipCheckForTests, VIDEO_FAILED_PREFIX, MEMORY_CANCELLED_CODE, plainVideoFailure, markAnotherTake |
