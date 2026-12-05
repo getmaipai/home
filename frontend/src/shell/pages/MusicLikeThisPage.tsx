@@ -1,7 +1,7 @@
 // MUSIC-LIKE-01: the Player's "Create a band like this" and "Create a song like this" buttons land here with the playing song's
 // media id. The page writes one short chat message and hands it to the chat's `?ask=` entry. A band ask carries the song's
 // `maipai://audio/track/<id>` reference, so the turn offers `make_band` for that object (never for the wording). A song ask
-// carries the song's genre as a plain style brief, never its title or words: a like-this is a brief, never a copy.
+// carries the song's genre as a plain style brief plus the reference for the song-style seed, never its title or words: a like-this is a brief, never a copy.
 import { useEffect, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { EmptyState } from "@maipai/ui/src/primitives/EmptyState";
@@ -12,7 +12,8 @@ export const SONG_PROMPT = "Make me a new song in a similar style. New words and
 
 export function likeThisMessage(op: "band" | "song", id: string, genre?: string): string {
   if (op === "band") return `${BAND_PROMPT}\n\nmaipai://audio/track/${id}`;
-  return genre ? `${SONG_PROMPT} The style is ${genre}.` : SONG_PROMPT;
+  // The song reference lets `make_song_style` record the seed in the song-style record; the title and words stay out of the ask.
+  return `${genre ? `${SONG_PROMPT} The style is ${genre}.` : SONG_PROMPT}\n\nmaipai://audio/track/${id}`;
 }
 
 export function MusicLikeThisPage({ person }: { person: Roster }) {
