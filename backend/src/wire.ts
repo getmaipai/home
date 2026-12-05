@@ -689,7 +689,7 @@ export interface ClonedVoiceInfo {
 export interface StackVoice {
   id: string; name: string; description: string; language: string; country: string;
   gender: "female" | "male" | "neutral" | "unknown";
-  source: "preset" | "community" | "cloned" | "unknown";
+  source: "preset" | "starter" | "community" | "cloned" | "unknown";
   engine?: string; onDisk: boolean; licence: string | null; revision: string;
 }
 

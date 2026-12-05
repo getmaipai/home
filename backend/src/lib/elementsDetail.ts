@@ -91,7 +91,7 @@ export function voiceNote(description: string | undefined): string {
 export function elementVoices(person: PersonRow, id: string) {
   const entry = entryFor(person, id);
   if (!entry || !editable(person, entry)) return [];
-  return (peekOfferedVoices() ?? []).filter((voice) => voice.source === "preset" || voice.source === "community").map((voice) => {
+  return (peekOfferedVoices() ?? []).filter((voice) => voice.source === "preset" || voice.source === "starter" || voice.source === "community").map((voice) => {
     return { id: voice.id, element_id: id, title: voiceTitle(voice), thumbnail: "", subtitle: entry.voice && (voice.id === entry.voice || voice.id.endsWith(`-${entry.voice}`)) ? "Its voice now" : voiceNote(voice.description) };
   });
 }

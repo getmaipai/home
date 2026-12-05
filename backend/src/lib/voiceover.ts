@@ -10,6 +10,7 @@ import { videoRefusalFor } from "@/lib/videos/tool";
 import { makeAudienceOf } from "@/lib/videos/make";
 import { audioSeconds } from "@/lib/videos/audioLength";
 import type { StackVoice } from "@/lib/stack/types";
+import { isPlayableVoiceSource } from "@/lib/starterVoices";
 
 export type VoiceoverVoice = { id: string; label: string; kind: "preset" | "clip"; engine: RecordedSpeechEngine; tags: string[]; description?: string; gender?: "female" | "male" | "neutral"; language?: string; audience?: string; group?: string };
 export type VoiceoverResult =
@@ -22,10 +23,10 @@ export async function voicesFor(actor: PersonRow): Promise<VoiceoverVoice[]> {
   const defaultId = voiceForSpeech({ actor });
   const householdDefault = householdVoiceSpeech(defaultId);
   const engineDefaultId = householdDefault?.voiceUrl ?? defaultId;
-  const candidates = rows.filter((v) => v.source === "preset" || v.source === "cloned");
+  const candidates = rows.filter((v) => isPlayableVoiceSource(v.source));
   if (!candidates.some((v) => v.id === engineDefaultId)) candidates.push({ id: engineDefaultId, name: defaultId, description: "Home's default voice.", language: "en", country: "unknown", gender: "unknown", source: householdDefault ? "cloned" : "preset", engine: "chatterbox-turbo", onDisk: true, licence: null, revision: "unknown" });
   // A guest speaks presets only; every member may use a voice made from a clip (AUDIO-PARITY-01 V4).
-  const safe = mayUseClipVoices(actor) ? candidates : candidates.filter((v) => v.source === "preset" && isPresetVoice(v.id));
+  const safe = mayUseClipVoices(actor) ? candidates : candidates.filter((v) => (v.source === "preset" && isPresetVoice(v.id)) || v.source === "starter");
   const result: VoiceoverVoice[] = [];
   for (const item of safe) {
     const engine = await plannedRecordedEngine(item.id);

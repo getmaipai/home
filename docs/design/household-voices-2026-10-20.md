@@ -75,3 +75,10 @@ default install should bring several voices to choose from.
   their own speaks it, a child or teen included (replaced 2026-11-05; a guest gets the engine's built-in voice when the default is a clip voice).
 - The first choice of every personal list is that default voice shown by its own name with "(Home's default)". The engine's built-in voice has no
   name of its own yet and reads "Built-in voice"; naming it and installing the starter set stay open under VOICES-09 and VOICES-02.
+
+## Starter voices in Home (VOICES-02, 2026-12-05)
+
+Home's half is the listing and the gate. The Stack lists each starter voice with `source: "starter"` and an `audience` of `all` or `adult`
+(pack id `starter-voices`, `backend/src/lib/starterVoices.ts`). Starter voices are offered in every voice picker beside the presets. A child hears a
+starter voice unless it is marked `adult`, and never a voice made from a recording. The voice schema now keeps `audience` and `group`
+(before, the parser dropped them). The eleven clips, the listening gate and the Models row for the pack are Stack and catalog work.

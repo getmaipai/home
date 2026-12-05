@@ -41,7 +41,7 @@ export function voiceTargets(roster: readonly PersonRosterEntry[], actor: Roster
 /** Every preset voice the engine offers, and the voices made from a clip (source "cloned"; the backend lists them for every member but a guest). A voice not yet downloaded still counts: the Stack installs it the first
  * time it is previewed or spoken (the live Stack lists 26 presets with only one on disk). */
 export function playableVoices(rows: readonly StackVoice[]): StackVoice[] {
-  return rows.filter((voice) => voice.source === "preset" || voice.source === "cloned");
+  return rows.filter((voice) => voice.source === "preset" || voice.source === "starter" || voice.source === "cloned");
 }
 
 /** A stored voice that is not on the list still gets its plain name. */

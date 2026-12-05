@@ -50,6 +50,7 @@ import type { StackVoice } from "@/lib/stack/types";
 import { StackError } from "@/lib/stack/errors";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { liveClipEngine } from "@/lib/clipVoiceEngine";
+import { childMayHearVoice } from "@/lib/starterVoices";
 import { cacheHouseholdPreview, dropHouseholdPreview, householdPreviewAudio, renderHouseholdVoice } from "@/lib/householdVoiceCheck";
 
 export const voiceRoutes = apiRouter();
@@ -108,7 +109,7 @@ const stackVoicesRoute = createRoute({
   responses: {
     200: { content: { "application/json": { schema: z.object({ voices: z.array(z.object({
       id: z.string(), name: z.string(), description: z.string(), language: z.string(), country: z.string(),
-      gender: z.enum(["female", "male", "neutral", "unknown"]), source: z.enum(["preset", "community", "cloned", "unknown"]),
+      gender: z.enum(["female", "male", "neutral", "unknown"]), source: z.enum(["preset", "starter", "community", "cloned", "unknown"]),
       engine: z.string().optional(), onDisk: z.boolean(), licence: z.string().nullable(), revision: z.string(),
     })) }) } }, description: "The voices available from the Stack." },
     ...errorResponses({ 401: "Not signed in", 503: "The Stack is required or did not answer" }),
@@ -171,7 +172,7 @@ voiceRoutes.openapi(voicePreviewRoute, async (c) => {
     const voices = await client.voices();
     const voice = voices.find((candidate) => candidate.id === id);
     if (!voice) return c.json({ error: "That voice is not on this home's list. Reload the page to see the current voices." }, 404);
-    if (speakerAgeBand(actor, new Date()) === "child" && voice.source !== "preset") {
+    if (speakerAgeBand(actor, new Date()) === "child" && !childMayHearVoice(voice)) {
       return c.json({ error: "This voice is not available for your account. Ask the person who manages Home to choose a voice." }, 403);
     }
     if (!voice.onDisk && !isOwnerOrAdmin(actor)) {

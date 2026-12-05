@@ -70,7 +70,7 @@ export interface StackReclaimResult { unloaded: number; freed_bytes: number }
 export interface StackVoice {
   id: string; name: string; description: string; language: string; country: string;
   gender: "female" | "male" | "neutral" | "unknown";
-  source: "preset" | "community" | "cloned" | "unknown";
+  source: "preset" | "starter" | "community" | "cloned" | "unknown";
   engine?: string; onDisk: boolean; licence: string | null; revision: string;
   /** Who the Stack offers the voice to (for example everyone) and the picker group it belongs to (for example standard or recordings). Additive. */
   audience?: string; group?: string;
@@ -84,13 +84,16 @@ export const StackVoiceSchema = z.object({
   language: z.preprocess((v) => typeof v === "string" && v.trim() ? v.trim() : "unknown", z.string()),
   country: z.preprocess((v) => typeof v === "string" && v.trim() ? v.trim() : "unknown", z.string()),
   gender: z.preprocess((v) => ["female", "male", "neutral"].includes(String(v)) ? v : "unknown", z.enum(["female", "male", "neutral", "unknown"])).default("unknown"),
-  source: z.preprocess((v) => ["preset", "community", "cloned"].includes(String(v)) ? v : "unknown", z.enum(["preset", "community", "cloned", "unknown"])).default("unknown"),
+  source: z.preprocess((v) => ["preset", "starter", "community", "cloned"].includes(String(v)) ? v : "unknown", z.enum(["preset", "starter", "community", "cloned", "unknown"])).default("unknown"),
   engine: z.preprocess((v) => typeof v === "string" ? v : undefined, z.string().optional()),
   onDisk: z.preprocess((v) => typeof v === "boolean" ? v : false, z.boolean()),
   licence: z.preprocess((v) => typeof v === "string" || v === null ? v : null, z.string().nullable()),
   revision: z.preprocess((v) => typeof v === "string" && v.trim() ? v.trim() : "unknown", z.string()),
   // REG-02: the nonverbal tags this voice's engine honors (`tts.tags` on the Stack's voice entry). Absent on a Stack or engine without them.
   tags: z.preprocess((v) => Array.isArray(v) ? v.filter((t) => typeof t === "string") : undefined, z.array(z.string()).optional()),
+  // VOICES-02: who the Stack offers the voice to (`all` or `adult`) and its picker group; absent on an older Stack.
+  audience: z.preprocess((v) => typeof v === "string" && v.trim() ? v.trim() : undefined, z.string().optional()),
+  group: z.preprocess((v) => typeof v === "string" && v.trim() ? v.trim() : undefined, z.string().optional()),
 }).strip();
 
 export interface FitPlanRequest {

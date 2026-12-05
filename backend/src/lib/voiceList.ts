@@ -1,11 +1,12 @@
 import type { StackVoice } from "@/lib/stack/types";
 import { getStackClient, isStackConfigured } from "@/lib/stackEngine";
 import { householdVoiceEntries } from "@/lib/clonedVoices";
+import { isPlayableVoiceSource } from "@/lib/starterVoices";
 import { liveClipEngine } from "@/lib/clipVoiceEngine";
 
 /** The Stack voices offered by the person voice picker. */
 export function playableVoices(rows: readonly StackVoice[]): StackVoice[] {
-  return rows.filter((voice) => voice.source === "preset" || voice.source === "cloned");
+  return rows.filter((voice) => isPlayableVoiceSource(voice.source));
 }
 
 /** Resolve the exact selectable TTS presets from the Stack's live catalog. */
