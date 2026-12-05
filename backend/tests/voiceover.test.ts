@@ -26,7 +26,7 @@ beforeEach(() => {
     if (url.endsWith("/v1/audio/speech/recorded/j/file")) return new Response(new Uint8Array([1, 2, 3]), { headers: { "content-type": "audio/wav" } });
     return new Response("no", { status: 404 });
   }) as typeof fetch);
-  __setStackClientForTests({ speak: async () => new Response(new Uint8Array([1, 2, 3]), { headers: { "content-type": "audio/wav" } }), voices: async () => [{ id: "preset-default", name: "Default", description: "Preset", language: "en", country: "US", gender: "neutral", source: "preset", engine: "chatterbox-turbo", onDisk: true, licence: null, revision: "r1" }] } as never);
+  __setStackClientForTests({ speak: async () => new Response(new Uint8Array([1, 2, 3]), { headers: { "content-type": "audio/wav" } }), voices: async () => [{ id: "preset-default", name: "Default", description: "Preset", language: "en", country: "US", gender: "neutral", source: "preset", audience: "everyone", group: "standard", engine: "chatterbox-turbo", onDisk: true, licence: null, revision: "r1" }] } as never);
 });
 afterEach(() => { __setTtsTagsForTests(null); __setRecordedSpeechReferenceForTests(null); __setRecordedSpeechFetchForTests(null); __resetStackEngineForTests(); });
 
@@ -40,7 +40,7 @@ describe("recorded voiceover", () => {
   test("options include description and gender when the Stack gives them", async () => {
     const { row } = await owner();
     const list = await voicesFor(row);
-    expect(list.find((v) => v.id === "preset-default")).toMatchObject({ description: "Preset", gender: "neutral", language: "en" });
+    expect(list.find((v) => v.id === "preset-default")).toMatchObject({ description: "Preset", gender: "neutral", language: "en", audience: "everyone", group: "standard" });
   });
 
   test("plans Fish only for a ready transcript-backed clip", async () => {

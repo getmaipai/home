@@ -11,7 +11,7 @@ import { makeAudienceOf } from "@/lib/videos/make";
 import { audioSeconds } from "@/lib/videos/audioLength";
 import type { StackVoice } from "@/lib/stack/types";
 
-export type VoiceoverVoice = { id: string; label: string; kind: "preset" | "clip"; engine: RecordedSpeechEngine; tags: string[]; description?: string; gender?: "female" | "male" | "neutral"; language?: string };
+export type VoiceoverVoice = { id: string; label: string; kind: "preset" | "clip"; engine: RecordedSpeechEngine; tags: string[]; description?: string; gender?: "female" | "male" | "neutral"; language?: string; audience?: string; group?: string };
 export type VoiceoverResult =
   | { ok: true; file_id: string; seconds: number | null; engine: RecordedSpeechEngine; revision?: string; voice: string; kind: "preset" | "clip" }
   | { ok: false; status: 400 | 403 | 422 | 503; line: string };
@@ -31,7 +31,7 @@ export async function voicesFor(actor: PersonRow): Promise<VoiceoverVoice[]> {
     const engine = await plannedRecordedEngine(item.id);
     const description = item.description?.trim();
     const language = item.language && item.language !== "unknown" ? item.language : undefined;
-    result.push({ id: item.id, label: item.name, kind: item.source === "cloned" ? "clip" : "preset", engine, tags: await tagsForEngine(engine), ...(description ? { description } : {}), ...(item.gender !== "unknown" ? { gender: item.gender } : {}), ...(language ? { language } : {}) });
+    result.push({ id: item.id, label: item.name, kind: item.source === "cloned" ? "clip" : "preset", engine, tags: await tagsForEngine(engine), ...(description ? { description } : {}), ...(item.gender !== "unknown" ? { gender: item.gender } : {}), ...(language ? { language } : {}), ...(item.audience ? { audience: item.audience } : {}), ...(item.group ? { group: item.group } : {}) });
   }
   return result;
 }

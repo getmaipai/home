@@ -72,6 +72,8 @@ export interface StackVoice {
   gender: "female" | "male" | "neutral" | "unknown";
   source: "preset" | "community" | "cloned" | "unknown";
   engine?: string; onDisk: boolean; licence: string | null; revision: string;
+  /** Who the Stack offers the voice to (for example everyone) and the picker group it belongs to (for example standard or recordings). Additive. */
+  audience?: string; group?: string;
 }
 
 // Mirrors stack/backend/src/wire/voice.ts; move to @maipai/spec when a spec tag carries the voice shape.
