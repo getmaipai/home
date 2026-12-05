@@ -17,9 +17,11 @@ describe("film type guides", () => {
   test("the doorbell look names no door, doorbell or camera device, and the Avoid list carries Jesse's exact negatives", () => {
     const guide = filmTypeGuide("doorbell-camera")!;
     expect(guide.look).not.toMatch(/\bdoor/i);
-    expect(guide.look).toContain("fixed vertically on the exterior wall, about four feet above the porch floor");
+    expect(guide.look).toContain("fixed flat on the exterior wall, about four feet above the porch floor");
     expect(guide.look).toContain("facing straight outward");
-    for (const negative of ["an open door in the frame", "door frame edges", "a hand on a door", "a doorbell, camera or any device visible", "filming from inside the house or through an open doorway", "the camera facing sideways across the doorway", "any visible interior of the house", "camera movement, zooming, tracking or angle changes"]) expect(guide.avoid).toContain(negative);
+    expect(guide.look).toContain("on the left-hand side of the entrance");
+    expect(guide.look).toContain("a sliver of wall at the left edge");
+    for (const negative of ["an open door in the frame", "door frame edges", "a hand on a door", "a doorbell, camera or any device visible", "filming from inside the house or through an open doorway", "the camera facing sideways across the doorway", "any visible interior of the house", "the camera on the right side, or on a side or perpendicular wall", "wall surfaces or a doorway frame filling the sides of the picture", "a package that vanishes", "camera movement, zooming, tracking or angle changes"]) expect(guide.avoid).toContain(negative);
     expect(clipPrompt("static frame", guide)).toContain("Avoid: an open door in the frame");
   });
   test("a type with no guide, or none at all, leaves the prompt as it was", () => {
