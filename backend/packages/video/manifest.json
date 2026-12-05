@@ -46,6 +46,49 @@
   "contributes": {
     "tours": [
       {
+        "id": "tour.video.create",
+        "version": 1,
+        "title": "Show me around Video Create",
+        "starts_on": "page:video-create",
+        "audience": ["adult"],
+        "steps": [
+          {
+            "id": "describe-video",
+            "title": "Describe the video",
+            "body": "Write what you want to see, then try a calm lake at sunrise.",
+            "placement": "top",
+            "order": 10,
+            "media": {
+              "src": "/api/plugins/video/assets/showcase/mtpl-inspirationvalleyaerial.mp4",
+              "poster": "/api/plugins/video/assets/showcase/mtpl-inspirationvalleyaerial.jpg",
+              "alt": "Aerial view of a green valley as the sun rises through morning mist."
+            },
+            "try_it": {
+              "label": "Try a prompt",
+              "navigate": "/apps/video/create",
+              "state": { "prompt": "a calm lake at sunrise" }
+            }
+          },
+          {
+            "id": "pick-look",
+            "title": "Pick a look",
+            "body": "Choose a visual style for your video, or start with Film.",
+            "placement": "bottom",
+            "order": 20,
+            "media": {
+              "src": "/api/plugins/video/assets/showcase/mtpl-inspirationmorningcartoon.mp4",
+              "poster": "/api/plugins/video/assets/showcase/mtpl-inspirationmorningcartoon.jpg",
+              "alt": "A colorful, hand-drawn cartoon scene in soft morning light."
+            },
+            "try_it": {
+              "label": "Try Film look",
+              "navigate": "/apps/video/create",
+              "state": { "look": "film" }
+            }
+          }
+        ]
+      },
+      {
         "id": "tour.video.edit-hub",
         "version": 1,
         "title": "Show me around the Edit hub",

@@ -590,10 +590,13 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
             title: (person.age_band && person.age_band !== "adult" ? step.title_by_audience?.[person.age_band] : undefined) ?? step.title ?? activeTour.tour.title,
             body: (person.age_band && person.age_band !== "adult" ? step.body_by_audience?.[person.age_band] : undefined) ?? step.body ?? "",
             placement: step.placement,
+            media: step.media,
+            tryIt: step.try_it,
           }))}
           onFinish={() => activeTour.progress("completed", activeTour.tour.steps.at(-1)?.id)}
           onSkip={() => activeTour.progress("skipped")}
           onTargetMissing={activeTour.missing}
+          onTryIt={({ navigate: destination, state }) => { if (destination) navigate(destination, { state }); }}
         />
       ) : null}
       <ChatAvailabilityContext.Provider value={chatAvailability}>
