@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { isChildBand } from "@/lib/audience";
 import { useQueryClient } from "@tanstack/react-query";
 import { i18n } from "@lingui/core";
 import type { ActivityPopoverItem, ActivityNotice } from "@maipai/ui/src/elements/activity-popover";
@@ -63,7 +64,7 @@ export function activityMetersFromSummary(summary: ComputerSummary | undefined):
 }
 
 export function activityBlocked(enabled: boolean, ageBand: string | undefined, level: string): boolean {
-  return enabled && ageBand !== "child" && (level === "degraded" || level === "offline");
+  return enabled && !isChildBand(ageBand) && (level === "degraded" || level === "offline");
 }
 
 export function useRunStatus(enabled: boolean, ageBand?: string) {

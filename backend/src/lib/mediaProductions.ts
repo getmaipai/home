@@ -1,4 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
+import { isGuestRole } from "@/lib/audience";
 import { db } from "@/db";
 import { mediaProductions, mediaSubjects, mediaSources, people, productionDocuments, filmRuns } from "@/db/schema";
 import { canUseSubject, getMediaSubject } from "@/lib/mediaSubjects";
@@ -113,7 +114,7 @@ export function updateStudioProduction(actor: PersonRow, id: string, title: stri
   return project;
 }
 export function updateMediaProduction(actor: PersonRow,id:string,given:ProductionPatch):Production|null {
-  const row=raw(id); if(!row||row.ownerPersonId!==actor.id||actor.role==="guest") return null;
+  const row=raw(id); if(!row||row.ownerPersonId!==actor.id||isGuestRole(actor.role)) return null;
   let patch=normalizePatch(given);
   if(patch.title!==undefined) patch={...patch,title:patch.title.trim().slice(0,160)};
   if(patch.title==="") throw new Error("A production needs a title.");
@@ -193,7 +194,7 @@ export function deleteMediaProduction(actor:PersonRow,id:string):boolean { const
 export function shareMediaProduction(actor:PersonRow,id:string,personId:string,shared:boolean):Production|null {
   const row=raw(id); if(!row||row.ownerPersonId!==actor.id)return null;
   const target=db.select({id:people.id,role:people.role}).from(people).where(and(eq(people.id,personId),isNull(people.deletedAt))).get();
-  if(!target||target.role==="guest"||personId===actor.id) throw new Error("Choose a named household member.");
+  if(!target||isGuestRole(target.role)||personId===actor.id) throw new Error("Choose a named household member.");
   const ids=new Set<string>(JSON.parse(row.sharedTo)); shared?ids.add(personId):ids.delete(personId); persist(row,{shared_to:[...ids]});
   const source = db.select().from(mediaSources).where(eq(mediaSources.productionId, id)).get();
   if (source) {

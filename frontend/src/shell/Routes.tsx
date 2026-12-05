@@ -1,4 +1,5 @@
 import { i18n } from "@lingui/core";
+import { isGuestRole } from "@/lib/audience";
 import { useQuery } from "@tanstack/react-query";
 import { HeaderSearchOptionsContext } from "@maipai/ui/src/dashboard/layouts/full/vertical/header/HeaderSearch";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -712,7 +713,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
             <Route path="trace/:turnId" element={<TurnTracePage />} />
             <Route path="updates" element={<UpdatesPage person={person} />} />
             <Route path="repairs" element={<RepairsPage person={person} />} />
-            <Route path="activity" element={person.role === "guest" ? <Navigate to="/" replace /> : <Suspense fallback={null}><ActivityPage /></Suspense>} />
+            <Route path="activity" element={isGuestRole(person.role) ? <Navigate to="/" replace /> : <Suspense fallback={null}><ActivityPage /></Suspense>} />
             <Route path="setup/review" element={meetsMinRole(person.role, "admin") ? <SetupReviewPage /> : <Navigate to="/" replace />} />
             <Route path="status" element={<StatusPage person={person} />} />
             <Route path="backups" element={<BackupsPage person={person} />} />

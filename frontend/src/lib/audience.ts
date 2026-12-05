@@ -15,3 +15,5 @@ export const isChild = (person: { age_band?: AgeBand; role: string } | null | un
 
 /** A guest has no age band of their own (their controls give one): the one role check callers make outside this module. */
 export const isGuestRole = (role: string): boolean => role === "guest";
+/** True for a child age band: the one place that spells the comparison for callers that only hold the band string. */
+export const isChildBand = (band: string | undefined): boolean => band === "child";
