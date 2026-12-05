@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T09:45:09.324Z",
+  "generatedAt": "2026-12-05T09:57:57.143Z",
   "kitTag": "ui-v0.5.916",
   "items": [
     {
@@ -445,7 +445,7 @@
       "group": "audio",
       "verdict": "later",
       "verdictReason": "New in ui-v0.5.884; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
-      "implemented": false
+      "implemented": true
     },
     {
       "file": "background-inbox.tsx",
