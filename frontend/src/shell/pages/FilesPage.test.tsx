@@ -62,6 +62,20 @@ const where = () => document.querySelector('[data-testid="where"]')!.textContent
 const tile = (name: string) => Array.from(document.querySelectorAll<HTMLElement>('[data-slot="file-tile-main"]')).find((el) => el.getAttribute("aria-label")?.startsWith(name));
 
 describe("Library lock", () => {
+  test("selection bar posts selected ids and starts a ZIP download", async () => {
+    const server = serve({ items: [item("f1", "Fox"), item("f2", "Lake")] });
+    const oldCreate = URL.createObjectURL; const oldRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = () => "blob:zip-test"; URL.revokeObjectURL = () => {};
+    try {
+      page();
+      await waitFor(() => expect(tile("Fox")).toBeTruthy());
+      fireEvent.click(within(document.body).getByRole("button", { name: "Select" }));
+      fireEvent.click(tile("Fox")!);
+      const download = await waitFor(() => within(document.body).getByRole("button", { name: "Download as zip" }));
+      fireEvent.click(download);
+      await waitFor(() => expect((globalThis.fetch as unknown as { mock: { calls: unknown[][] } }).mock.calls.some(([url]) => url === "/api/library/download-zip")).toBe(true));
+    } finally { server.restore(); URL.createObjectURL = oldCreate; URL.revokeObjectURL = oldRevoke; }
+  });
   test("Select is an icon control in the filter toolbar row", async () => {
     const server = serve();
     try {

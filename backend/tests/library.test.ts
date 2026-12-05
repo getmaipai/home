@@ -44,6 +44,25 @@ test("listing limits and keyset cursor survive inserts with equal timestamps", a
   expect((await client.get("/api/library?cursor=broken")).status).toBe(400);
   expect((await client.get("/api/library?limit=61")).status).toBe(400);
 });
+test("bulk ZIP requires auth, enforces file scope, and contains selected bytes", async () => {
+  const { client, id, file } = await fixture();
+  const first = file(20); const second = file(21);
+  const payload = new TextEncoder().encode("zip payload");
+  for (const [key, name, bytes] of [[first, "first.txt", payload], [second, "second.txt", new TextEncoder().encode("second")]] as const) {
+    const row = db.select().from(attachments).where(eq(attachments.id, key)).get()!;
+    const storagePath = `people/${id}/attachments/${key}`;
+    const path = join(dataDir, storagePath); mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, bytes);
+    db.update(attachments).set({ name, size: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex"), storagePath }).where(eq(attachments.id, row.id)).run();
+  }
+  expect((await new TestClient().post("/api/library/download-zip", { ids: [first] })).status).toBe(401);
+  const response = await client.post("/api/library/download-zip", { ids: [first, second] });
+  expect(response.status).toBe(200);
+  expect(response.headers.get("content-type")).toContain("application/zip");
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const wire = new TextDecoder().decode(bytes);
+  expect(wire).toContain("first.txt"); expect(wire).toContain("second.txt"); expect(wire).toContain("zip payload");
+  expect((await client.post("/api/library/download-zip", { ids: ["foreign-file-id"] })).status).toBe(404);
+});
 test("derived metadata, escaped search, filters, sorts and physical per-kind bytes", async () => {
   const { client, id, file } = await fixture();
   file(1, "application/pdf");

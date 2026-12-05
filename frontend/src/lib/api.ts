@@ -1933,6 +1933,11 @@ export const api = {
   libraryAdultMark: (id: string, body: { action: "clear" | "mark"; ticket?: string }) => request<{ made_audience: "all-ages" | "adult-only"; lock: "on" | "off" }>(`/api/library/files/${encodeURIComponent(id)}/adult-mark`, { method: "POST", body: JSON.stringify(body) }),
   /** CONTACT-SHEET-01: one labeled picture from chosen Library pictures and clips (a clip shows several frames). */
   libraryContactSheet: (body: { ids: string[]; labels?: "none" | "name" | "details"; per_clip?: number; columns?: number; title?: string }) => request<{ id: string; name: string; width: number; height: number; tiles: number; files: number }>("/api/library/contact-sheet", { method: "POST", body: JSON.stringify(body), timeoutMs: 120_000 }),
+  libraryDownloadZip: async (ids: string[]) => {
+    const response = await fetch("/api/library/download-zip", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ ids }) });
+    if (!response.ok) throw new ApiError(await response.text(), response.status);
+    return response.blob();
+  },
   libraryTrash: () => request<{ rows: LibraryTrashItem[] }>("/api/trash"),
   restoreLibraryFile: (id: string) => request<{ success: boolean }>(`/api/trash/file/${encodeURIComponent(id)}/restore`, { method: "POST" }),
   purgeLibraryFile: (id: string) => request<{ success: boolean }>(`/api/trash/file/${encodeURIComponent(id)}`, { method: "DELETE" }),

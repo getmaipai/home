@@ -13,6 +13,8 @@ import { db } from "@/db";
 import { attachments } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { canReadFileAudience } from "@/lib/access";
+import { readAttachment } from "@/lib/attachments";
+import { zipStore } from "@/lib/zip";
 
 /** An upload refusal as the response body: coded when the error names a table code, else the bare message (storage-cap text). */
 const uploadBody = (error: UploadError): { error: string; code?: string; next?: string } => (error.code ? apiError(error.code) : { error: error.message });
@@ -35,6 +37,26 @@ const item = z.object({
 
 const adultMarkParams = z.object({ id: z.string().min(1).max(80).openapi({ param: { name: "id", in: "path" } }) });
 const adultMarkBody = z.object({ action: z.enum(["clear", "mark"]), ticket: z.string().min(1).max(200).optional() });
+libraryRoutes.post("/download-zip", requireAuth, async (c) => {
+  const body = await c.req.json().catch(() => null) as { ids?: unknown } | null;
+  if (!body || !Array.isArray(body.ids) || body.ids.length < 1 || body.ids.length > 100 || body.ids.some((id) => typeof id !== "string")) return c.text("Choose between 1 and 100 files.", 400);
+  const entries: Array<{ name: string; bytes: Uint8Array }> = [];
+  let total = 0;
+  const usedNames = new Set<string>();
+  for (const id of body.ids as string[]) {
+    const result = readAttachment(c.get("person"), id);
+    if (!result.ok) return c.text("A selected file is unavailable.", result.status === 500 ? 500 : 404);
+    total += result.value.record.size;
+    if (total > 512 * 1024 * 1024) return c.text("The selected files exceed the 512 MB download limit.", 413);
+    const savedName = db.select({ name: attachments.name }).from(attachments).where(eq(attachments.id, id)).get()?.name;
+    let name = savedName || `${id}.${result.value.record.media_type.split("/")[1] ?? "bin"}`;
+    name = name.replace(/[\\/:*?"<>|\x00-\x1f]/g, "_");
+    const base = name; let suffix = 2;
+    while (usedNames.has(name.toLowerCase())) { const dot = base.lastIndexOf("."); name = dot > 0 ? `${base.slice(0, dot)} (${suffix++})${base.slice(dot)}` : `${base} (${suffix++})`; }
+    usedNames.add(name.toLowerCase()); entries.push({ name, bytes: result.value.bytes });
+  }
+  return new Response(zipStore(entries), { headers: { "content-type": "application/zip", "content-disposition": 'attachment; filename="library.zip"', "cache-control": "private, no-store" } });
+});
 libraryRoutes.openapi(createRoute({ method: "post", path: "/files/{id}/adult-mark", tags: ["Library"], summary: "Mark a Library file NSFW or remove its Adult lock with a fresh ticket", middleware: [requireAuth] as const,
   request: { params: adultMarkParams, body: { content: { "application/json": { schema: adultMarkBody } } } },
   responses: { 200: { content: { "application/json": { schema: z.object({ made_audience: z.enum(["all-ages", "adult-only"]), lock: z.enum(["on", "off"]) }) } }, description: "The state now." }, ...errorResponses({ 403: "Not an adult's own screen, or a fresh ticket is missing", 404: "No such file", 409: "Nothing to change" }) },
