@@ -1,0 +1,12 @@
+{
+  "metal": ["Metallica", "Megadeth", "Slayer"],
+  "hard rock": ["AC/DC", "Guns N' Roses", "Aerosmith"],
+  "classic rock": ["Queen", "Eagles", "Fleetwood Mac"],
+  "pop": ["Elton John", "Billy Joel", "Michael Jackson"],
+  "country": ["Johnny Cash", "Dolly Parton", "Willie Nelson"],
+  "folk": ["Bob Dylan", "Simon & Garfunkel", "Joni Mitchell"],
+  "hip hop": ["Eminem", "Run-DMC", "Public Enemy"],
+  "jazz": ["Frank Sinatra", "Ella Fitzgerald", "Nat King Cole"],
+  "synth-pop": ["Depeche Mode", "Pet Shop Boys", "Eurythmics"],
+  "reggae": ["Bob Marley", "Peter Tosh", "Jimmy Cliff"]
+}
