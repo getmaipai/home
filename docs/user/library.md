@@ -19,9 +19,13 @@ On a wide screen the sections are in a column on the left: **All files**, **Pict
 
 The address in your browser remembers what you picked. Send that address to someone in your home and they see the same view of the files they are allowed to see.
 
+The channel picker and sort menu hide when there is nothing to choose. Open **View** to choose **Comfortable** or **Compact** rows.
+
 ## Look at a file
 
 Pick a file to open it big. Use the arrow keys, or the arrows on screen, to move to the next file. Press **Esc** to close. The **i** button shows details. At the top are the file's name, who made it, the day it was added, and a **Private** or **Shared** button. Pick that button to see who can see the file. If the file is yours, you can change who sees it there. Below that are where the file came from and how long Home will keep it. A file made or sent in a chat has an **Origin** link. Pick it to open that chat at the message with the file. If the chat was deleted, the details say so.
+
+Right-click a file on a computer, or press and hold it on a phone, to open its menu. The menu has **Open**, **Download**, **Share**, **Rename**, **Keep**, **Lock** and **Delete**, with keyboard shortcuts shown beside the actions. After you delete a file, **Undo** is available for 8 seconds.
 
 Pictures zoom with the **+** and **-** buttons. Videos and songs play right in the window.
 
@@ -53,7 +57,7 @@ A child cannot share. A picture marked for adults only is never shown to a teen 
 - **Mark all-ages** appears for an adult on a picture marked adults only. Home checks the picture again, and only changes the mark if it is sure the picture is fine for everyone.
 - **Delete** moves a file to **Trash**. A message with **Undo** appears. Trash keeps it for 30 days. Open **Trash** in the Library to **Restore** a file or **Delete forever**.
 
-To work on many files at once, pick **Select** (or press **S**), tick the files, and use **Share**, **Keep** or **Delete**. Home tells you which files it changed and which it could not, and why.
+To work on many files at once, pick **Select** (or press **S**), tick the files, and use **Favorite**, **Move to collection**, **Share** or **Delete**. Home tells you which files it changed and which it could not, and why.
 
 ## Your storage
 
