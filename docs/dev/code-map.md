@@ -387,7 +387,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/MusicWorkspacePage.tsx` | STEMS_LINE, COVER_SONG_LINE, SongGallery, MusicWorkspace |
 | `frontend/src/shell/pages/NewsDiscussPage.tsx` | DISCUSS_PROMPT, blockText, discussMessage, NewsDiscussPage |
 | `frontend/src/shell/pages/NotFoundPage.tsx` | NotFoundPage |
-| `frontend/src/shell/pages/PackageAppPage.tsx` | contextTitleFor, PackageAppPage |
+| `frontend/src/shell/pages/PackageAppPage.tsx` | audioSidebarActivePage, contextTitleFor, PackageAppPage |
 | `frontend/src/shell/pages/PerformancePage.tsx` | PerformanceIcon, PerformancePage |
 | `frontend/src/shell/pages/PersonContentSection.tsx` | OWN_CONTENT_KEYS, useOwnContentKeys, PersonContentSection |
 | `frontend/src/shell/pages/PersonProfilePage.tsx` | PersonProfilePage |
