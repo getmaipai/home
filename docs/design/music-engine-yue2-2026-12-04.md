@@ -51,3 +51,7 @@ Built in the Stack (`getmaipai/stack`); Home sends the same `/v1/audio/music` re
 ## Supersedes
 
 In part, `music-generation-2026-10-17.md`: its rule that every new song runs on ACE-Step 1.5. From this decision a new song with words runs on YuE2; ACE-Step keeps instrumentals, cover, repaint, extend, edit, stems helpers and songs over 180 s. Nothing else in that note changes.
+
+## Update (2026-12-05): what is live
+
+The song engine now runs YuE2 through yue2.cpp (Q8_0 GGUF, about 5.4 GB peak, 36 GB cap), replacing the MLX port described above (YUE2CPP-01). The Stack transcribes each finished song; Home makes one automatic retake when fewer than half the words were heard, keeps the better take, and delivers a song the check cannot hear unchecked. Every finished song is set to about -14 LUFS with a true peak at or under -1 dB. Restyle makes a new song from the file's own words. User page: `docs/site-fumadocs/content/docs/user/everyday-use/make-songs.mdx`.

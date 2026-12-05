@@ -7,11 +7,33 @@ Home can write and sing a song on your own computer. Nothing is sent to anyone.
 
 ## What you need
 
-A Mac with 64 GB of memory or more, and the music model. An owner or admin gets the model once in **Settings**, **Models and storage**, under **Music** (about 11 GB). On a smaller computer, Home says songs are not available and why.
+A Mac with 64 GB of memory or more, and the music models. An owner or admin gets them once in **Settings**, **Models and storage**, under **Music**. On a smaller computer, Home says songs are not available and why.
+
+Two engines work together, both on your computer. **YuE2** sings new songs that have words. It needs about 5.4 GB of memory at its peak and never takes more than 36 GB. **ACE-Step** makes songs with no singing, and handles edits, covers, extending a song and splitting stems. Home picks the engine for you.
 
 ## Make a song in Music
 
 Adults can also open **Music**, then **Create**, choose **Song**, and describe the song in the box. Pick **Lyrics** or **Instrumental**, **Quick** or **Full**, and any **Styles**, then press **Generate**. The song lands in **Library** in Music. For bands, albums, sounds and voices, see [Play music](/docs/user/media-and-more/music-and-radio).
+
+### Get the words written
+
+You have three ways to get words:
+
+- **Type them.** Put each part on its own line under a tag such as `[Verse]` or `[Chorus]`.
+- **Write it for me.** Press it to see the words first. Read them, edit them, then press **Generate**. **Undo** puts back what you had.
+- **Surprise me.** Home picks a theme and writes the song for you. Leave the idea box empty and press it.
+
+Leave the lyrics box empty and press **Generate**, and Home writes the words as part of making the song.
+
+The idea box says what the song is about. The **Styles** box says how it sounds, such as "warm folk, acoustic guitar". Keep them apart: a style word in the idea box does not change the sound.
+
+The writer uses plain speech, the way people talk. Before you see the words, Home checks them for music words standing in for feelings, stock phrases, similes piled on each other and uneven rhyme, and fixes what it finds.
+
+Under **Advanced** you can set the **Key** and the **Tempo (BPM)**, or leave both on **Auto**. A line under the box tells you the longest song this computer can make, for example "Up to 3 minutes on this computer."
+
+### Lyric references (off by default)
+
+An owner or admin can let the writer look at the shape of a few well-known songs in the same style, to learn what good lyrics look like. It keeps only numbers, such as how many lines a chorus has. It never keeps the words. This sends the name of an artist or a style tag to MusicBrainz, and a song title and artist to lrclib.net. It stays off until an admin turns on **Use online lyric references** under **Settings**, **Pictures, videos and music**, **Music**, **Looking up songs online**. See the [settings reference](/docs/admin/install-and-set-up/settings-reference).
 
 ## Quick and full songs
 
@@ -40,7 +62,17 @@ Press **Make it full** or **Make it quick** on the card to make the same song ag
 
 Type "write us a cheerful folk song about Saturday pancakes". Chat writes the words and starts the song. A card shows what Home is doing, a clock and a bar. Press **Stop** on the card to cancel.
 
-The first song after a restart takes about a minute more, while the model loads. Picture, video and song jobs share a household queue. Your card shows its place in line, and your song starts when its turn comes.
+The first song after a restart takes about a minute more, while the model loads.
+
+The card names each step as it goes, such as getting ready, singing and finishing, and shows a bar and the time left.
+
+### The sung-word check
+
+When a song with words is done, Home listens to it and checks that the words were sung. If fewer than half were, Home makes the song one more time on its own, keeps the better of the two, and puts only that one in your Library. If the check cannot hear the song (a soft or odd voice), Home makes it once more without the check and gives you that song. You do not need to do anything.
+
+### One loudness
+
+Every finished song is set to about -14 LUFS, with the loudest peak at or under -1 dB. Songs in your Library sit at the same level, so you do not reach for the volume between them. Picture, video and song jobs share a household queue. Your card shows its place in line, and your song starts when its turn comes.
 
 If someone is chatting or talking to Home while a song is being made, the card says "Paused while chat is working". It carries on after the reply. The wait is not counted against the song.
 
@@ -67,6 +99,24 @@ Ask in the same chat. For example:
 
 Each change is a new version. Nothing is lost. The card shows "Version 2 of 2" with arrows to go back. To build on an older version, go back to it and press **Use this version**.
 
+## Remix a song you have
+
+Open **Music**, open a song you made, and press **Remix**. Restyle makes a new song. It is labeled "Same song, new sound. The tune stays, the style changes."
+
+1. Fill in **Style**, and if you want **Tempo in beats per minute** or **Key**.
+2. Choose **Stay close** to keep it near the original, or **Change more** for a bigger change.
+3. Pick **Vocals**. Leave **New lyrics** empty to sing the file's own words.
+4. Press **Review the remix**, then confirm.
+
+The new song sings the file's own words. When your Library holds no words for the file, Home fetches them once through the song lyrics lookup, if **Look up song lyrics online** is on. It never makes up words. If none are found, the note says "No words were found for this file, so the new version has no singer. Add the lyrics to sing them." The words are laid out in short phrases, with an instrumental break after a chorus.
+
+Other edits on a song:
+
+- **Extend** continues the song for the time you choose.
+- **Redo this part** makes one section again and keeps the rest.
+
+Restyle, extend and redo run on ACE-Step.
+
 ## Split a song into stems
 
 Press **Edit** on a song you made here, open **Stems**, then press **Split into stems**. Home makes four tracks: vocals, drums, bass and other. They show on one card, and you step through them as Track 1 of 4 and so on. Each track is its own song in your Library.
@@ -79,14 +129,11 @@ Adults can, on their own screen, in a written chat. Children and teens cannot ma
 
 Home blocks CSAM. The model decides whether to make other adult content, including music that imitates a real person's voice. Child and teen content filters remain in place. A CSAM candidate is withheld if the check cannot run.
 
-## Using a song for money
-
-Songs are made with a model whose makers say its songs may be used for money, for example in a video you publish. Each song keeps a note of how it was made. If a later model does not allow that, Home will not let you export its songs for money, but you can still download them for yourself.
-
 ## Choose how it works (owner and admin)
 
 - **Settings**, **Pictures, videos and music**: **Adults can make songs**. Turn it off to stop all song making. **Song length** picks full (the default) or short songs when nobody says which.
-- **Settings**, **Models and storage**, **Music**: get the music model, or remove it to free space.
+- **Settings**, **Models and storage**, **Music**: get the music models, or remove them to free space.
+- **Settings**, **Pictures, videos and music**, the **Music** tab, **Looking up songs online**: **Use online lyric references** (off) and **Look up song lyrics online** (on).
 
 ## Something not working?
 

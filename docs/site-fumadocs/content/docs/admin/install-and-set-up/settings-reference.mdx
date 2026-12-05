@@ -450,6 +450,7 @@ Tabs: **Pictures**, **Videos**, **Music**, **Styles**.
 
 | Setting | Key | Default | Level | What it does |
 |---|---|---|---|---|
+| **Use online lyric references** | `music.lyric_references_online` | off | advanced | Look up the lyrics of a few well-known songs in the same style to learn what good lyrics look like. Only the style numbers are kept, never the words. Sends song names to MusicBrainz and lrclib.net. |
 | **Look up song lyrics online** | `music.lyrics_online` | on | advanced | When someone opens Lyrics for a song with no words, Home sends its title, artist, album and length once per song to look them up. Never for songs made at home or for a child. |
 | **Match my songs to MusicBrainz** | `music.musicbrainz_match` | on | advanced | In the background, Home sends each library song's title, artist, album and track number to MusicBrainz, about one song a second, to find its public MusicBrainz id. Nothing else leaves your home. Off stops it; ids already found stay. |
 | **Show facts and photos from Wikimedia** | `music.artist_wikimedia` | on | advanced | In the background, Home asks Wikidata, Wikipedia and Wikimedia Commons about an artist you have songs by, and about each song, using only public ids found through MusicBrainz. It keeps one photo, a short bio and a short fact on your computer. Nothing about your home is sent. Never for an artist under 18. Off stops it; what is already kept stays, and artists show the generated cover instead. |

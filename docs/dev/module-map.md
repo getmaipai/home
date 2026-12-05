@@ -23,6 +23,7 @@ Rules that override everything: [../design/RULES.md](../design/RULES.md).
 | Tier leases (Boost, Max) | `lib/tierLease/policy.ts`, `routes/aiTiers.ts`, `routes/codeGateway.ts` |
 | Coding mode | `routes/codingSessions.ts`, `lib/codingTurns.ts`, `lib/stackCoding*.ts` |
 | Media: pictures, video, music, films | `lib/pictures/`, `lib/videos/`, `lib/films/`, `lib/music/`, `lib/media/`, `lib/imaging/` |
+| Music songs: lyric writer, restyle, quality gate | `lib/music/lyricsWriter.ts` (writer), `lyricProfile.ts` and `lyricReferences.ts` (style checks, `music.lyric_references_online`), `restyleLyrics.ts` and `restyleLayout.ts` (restyle words and phrasing), `lyricMatch.ts` (words-heard score, one retake), `jobs.ts` (stages, unchecked fallback). The Stack picks the engine and sets loudness. |
 | Settings keys (declared here, registry generated from spec) | `settings/*Keys.ts`; `bun run gen:settings` in `backend/` |
 | Database | `db/schema.ts`, `db/migrations/NNNN_*.sql`, `db/migrate.ts` (`bun run db:generate` makes a migration) |
 | Package host (every feature is a package) | `lib/apps.ts`, `lib/package*.ts`; packages in `backend/packages/<id>/` (`manifest.json`, `handler.ts`, `pages/*.json`) |

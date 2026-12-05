@@ -701,11 +701,11 @@
       "features": [
         {
           "name": "Songs",
-          "line": "Describe a song in chat and get a full track with lyrics.",
+          "line": "Write the words yourself, or let Home write them, and get a sung track.",
           "status": "Shipped",
           "needsStack": true,
           "docs": "user/everyday-use/make-songs",
-          "evidence": "MUSIC-GEN-03 and MUSIC-GEN-16 done; backend/src/lib/music/tool.ts, packages/generate_music"
+          "evidence": "YUE2-STACK-01, YUE2CPP-01, MUSIC-LYRICS-02 done; docs/design/music-engine-yue2-2026-12-04.md; backend/src/lib/music/lyricsWriter.ts"
         },
         {
           "name": "Bands",
@@ -749,11 +749,11 @@
         },
         {
           "name": "Covers and restyles",
-          "line": "Bring a song, change its style, remove vocals or swap the voice.",
+          "line": "Bring a song and get a new song in another style, sung with its own words.",
           "status": "Preview",
           "needsStack": true,
           "docs": "user/everyday-use/make-songs",
-          "evidence": "MUSIC-REMIX-01 open; MUSIC-GEN-14 done (audio source); frontend/src/shell/pages/MusicRemix.tsx"
+          "evidence": "MUSIC-REMIX-01 open; MUSIC-GEN-14 done (audio source); frontend/src/shell/pages/MusicRemix.tsx, backend/src/lib/music/restyleLyrics.ts"
         },
         {
           "name": "AI DJ",
