@@ -87,6 +87,13 @@ const field = (view: ReturnType<typeof open>) => view.container.querySelector('[
 const primary = (view: ReturnType<typeof open>) => view.container.querySelector('[data-slot="prompt-bar"] button[type="submit"]') as HTMLButtonElement;
 
 describe("Create controls", () => {
+  test("the page ends with a phone-only spacer so the last Tools row clears the tab bar (POL11)", () => {
+    const view = open();
+    const spacer = view.container.querySelector('[data-testid="music-bottom-clearance"]');
+    expect(spacer).not.toBeNull();
+    expect(spacer!.className).toContain("h-28");
+    expect(spacer!.className).toContain("lg:hidden");
+  });
   test("the Sound make takes the composer's words and the sound chips, and the body carries them", async () => {
     expect(MAKES().some(mode => mode.id === "sound" && mode.label === "Sound effect")).toBe(true);
     expect(soundCardCopy.saveToLibrary).toBe("Save to Sounds");

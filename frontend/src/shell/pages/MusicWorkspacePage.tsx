@@ -158,5 +158,7 @@ export function MusicWorkspace({ adult, search }: { adult: boolean; search: stri
       <span className="block aspect-video w-full overflow-hidden rounded-2xl transition duration-200 motion-safe:group-hover:-translate-y-1"><Cover id={`tool-${tool.label}`} title={tool.label} url={null} /></span>
       <span className="text-muted-foreground text-sm">{tool.line}</span></Link></li>)}
   </MediaCarousel>
+    {/* POL11: the last row clears the floating phone tab bar and the music bar. */}
+    <div aria-hidden="true" data-testid="music-bottom-clearance" className="h-28 shrink-0 lg:hidden" />
   </section></div></>;
 }
