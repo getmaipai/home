@@ -180,6 +180,22 @@ describe("expanded player", () => {
     expect(body().querySelector("[data-music-expanded]")).toBeNull();
   });
 
+  test("the phone sheet's speed control opens speed chips (48 px buttons), not a menu (K6-1)", () => {
+    stubMedia(true);
+    const view = mount();
+    expand(view);
+    const sheet = body().querySelector<HTMLElement>("[data-music-expanded]")!;
+    const trigger = sheet.querySelector<HTMLElement>('[aria-label^="Playback speed"]')!;
+    expect(trigger).not.toBeNull();
+    fireEvent.click(trigger);
+    const panel = body().querySelector('[data-slot="player-rate-chips"]');
+    expect(panel).not.toBeNull();
+    const chip = Array.from(panel!.querySelectorAll<HTMLElement>("button")).find((one) => one.textContent?.trim() === "1.5x")!;
+    expect(chip.className).toContain("min-h-12");
+    fireEvent.click(chip);
+    expect(musicPlayer.rate()).toBe(1.5);
+  });
+
   test("the desktop dialog keeps the page's theme", () => {
     stubMedia(false);
     const view = mount();

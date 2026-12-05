@@ -314,7 +314,7 @@ export function MusicPlayerBar() {
       {...(expanded
         ? { shuffle: mode.shuffle, repeat: mode.repeat, onShuffle: () => setPlayMode({ shuffle: !getPlayMode().shuffle }), onRepeat: () => setPlayMode({ repeat: nextRepeat(getPlayMode().repeat) }), lyricsBlur: true, artSpring: true, spectrum: { levels: spectrum.levels }, ...(lyrics ? { lyrics } : {}),
           ...likeSlot, onQueue: () => { setExpanded(false); pressQueue(); }, rate: musicRate, onRateChange: musicPlayer.setRate,
-          ...(phone ? { size: "full" as const, onClose: () => setExpanded(false) } : { audioLayout: "container" as const }),
+          ...(phone ? { size: "full" as const, rateVariant: "chips" as const, onClose: () => setExpanded(false) } : { audioLayout: "container" as const }),
           actionsSlot: <>{equalizer}<VolumeControl />{downloadButton(track)}{shortcutsButton()}{studioButton(track)}</> }
         : { placement: "dock" as const, onClose: () => musicPlayer.stop(), onExpand: () => setExpanded(true), swipeUpToExpand: true, swipeToSkip: true,
           spectrum: { levels: spectrum.levels },
