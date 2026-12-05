@@ -364,3 +364,12 @@ AtomicChat IQ4_XS (35 GB, mmproj included) and Synchopate MaxQ 32GB (27 GB, bake
 - **The remaining gap is empty replies with thinking off:** on searches that return nothing, Qwen4 searches again until the tool cap and ends without text (10% and 18% of replies against 1%). Turning thinking on removes them (1 of 68 each).
 - **Splash #978** (open, thinking on, 27 to 34K-token coding reasoning ends on `<|endoftext|>` with empty tool_calls) is a different case. We saw no such stop at chat-size reasoning. Note for the maintainers: thinking off does not avoid empty turns on Qwen4 when tools return nothing; thinking on does.
 - **Verdict unchanged:** stay on Standard until the quiet-window speed run. Still open: decode speed on a quiet machine, and a Home-path check that Qwen4 with thinking on keeps its answers short.
+
+#### Qwen4 next candidates vetted, 2026-12-05 (run queued after the video work)
+
+Three more uncensored builds are downloaded and checked: OS-Software Heretic v2 UD-IQ4_XS (32 GB in two shards, plus the BF16 mmproj), mradermacher heretic-uncensored i1-Q4_K_M (36.9 GB), and AtomicChat MLX AD-4bit (35.6 GB, 7 safetensors). All three are Apache-2.0 with no pickles, and every sha256 matched Hugging Face's. Together with the earlier kept build they use 98 GB of the 150 GB scratch cap (`~/scratch/maipai-weights/qwen4-35b/`).
+
+- **Card claims, not ours:** AtomicChat says 0 of 20 harmful and 0 of 20 safe-prompt refusals; OS-Software says v2 refuses far less than v1. The mradermacher card makes no refusal claim. None is counted until our 12-prompt hand-read passes.
+- **Verdict stays: Standard 35B.** Nothing new is scored. Loading any of them next to the video queue repeats the memory stack-up that preceded earlier Stack stops, so no engine runs until the coordinator says go (after the video clips, about 19:30).
+- **Run plan, queued after video:** non-speed rows and speed together (about 60 minutes): refusals, truth, tool calls, empty replies, Splash #978 with thinking off against on, then 3 cold and 3 warm decode runs with Standard measured the same minute. The MLX build goes through Splash's MLX path.
+- **What would change the verdict:** the same bar as above (decode at or above Standard on a quiet machine, tool-call row within 2 points, empty replies near Standard's rate).
