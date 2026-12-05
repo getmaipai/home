@@ -51,6 +51,7 @@ async function restyle(client: TestClient, actor: PersonRow, fileId: string, ext
 describe("restyling an owned file sings the file's own words", () => {
   test("looks up words for a scanned track and makes a new song", async () => {
     const { client, actor, file } = await scanned("Lookup.m4a");
+    // @ts-ignore the Bun fetch type also wants preconnect; the mock only needs to answer a request
     const fetchSpy = spyOn(globalThis, "fetch").mockImplementation(async (input) => String(input).includes("lrclib.net/api/get") ? new Response(JSON.stringify(lrclibBody()), { status: 200 }) : new Response("", { status: 404 }));
     try {
       const { sent } = await restyle(client, actor, file.id);
@@ -61,18 +62,21 @@ describe("restyling an owned file sings the file's own words", () => {
   });
   test("a stored lookup result prevents a second network request", async () => {
     const { client, actor, file } = await scanned("Repeat.m4a");
+    // @ts-ignore the Bun fetch type also wants preconnect; the mock only needs to answer a request
     const fetchSpy = spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify(lrclibBody()), { status: 200 }));
     try { await restyle(client, actor, file.id); await restyle(client, actor, file.id); expect(fetchSpy).toHaveBeenCalledTimes(1); }
     finally { fetchSpy.mockRestore(); }
   });
   test("setting off keeps the cover fallback", async () => {
     const { client, actor, file } = await scanned("Off.m4a"); setHouseholdSettingValue("music.lyrics_online", false);
+    // @ts-ignore the Bun fetch type also wants preconnect; the mock only needs to answer a request
     const fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async () => new Response("", { status: 404 })) as unknown as typeof fetch);
     try { const { card, sent } = await restyle(client, actor, file.id); expect(fetchSpy).not.toHaveBeenCalled(); expect(sent.task).not.toBe("text2music"); expect(card.note).toBe(NOTE); }
     finally { fetchSpy.mockRestore(); }
   });
   test("lookup miss keeps the cover fallback", async () => {
     const { client, actor, file } = await scanned("Miss.m4a");
+    // @ts-ignore the Bun fetch type also wants preconnect; the mock only needs to answer a request
     const fetchSpy = spyOn(globalThis, "fetch").mockImplementation(async () => new Response("", { status: 404 }));
     try { const { card } = await restyle(client, actor, file.id); expect(fetchSpy).toHaveBeenCalledTimes(1); expect(card.note).toBe(NOTE); }
     finally { fetchSpy.mockRestore(); }
@@ -81,6 +85,7 @@ describe("restyling an owned file sings the file's own words", () => {
     const { client, actor, file } = await scanned("Child.m4a");
     db.update(people).set({ role: "child", birthdate: "2018-03-01" }).where(eq(people.id, actor.id)).run();
     const child = db.select().from(people).where(eq(people.id, actor.id)).get()!;
+    // @ts-ignore the Bun fetch type also wants preconnect; the mock only needs to answer a request
     const fetchSpy = spyOn(globalThis, "fetch").mockImplementation(async () => new Response("", { status: 404 }));
     try { await ensureStoredWords(child, file.id); expect(fetchSpy).not.toHaveBeenCalled(); }
     finally { fetchSpy.mockRestore(); }
