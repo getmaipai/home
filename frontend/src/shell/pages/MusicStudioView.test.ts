@@ -49,6 +49,8 @@ describe("effect requests", () => {
     expect(effectBody("gain", { amount: -6 }, sel)).toEqual({ change: "gain", amount: -6, from_s: 10, to_s: 20 });
     expect(effectBody("speed", {}, null)).toEqual({ change: "speed", amount: 1.25 });
     expect(effectBody("reverse", { amount: 9 }, null)).toEqual({ change: "reverse" });
+    expect(effectBody("pan", { amount: 0.4 }, null)).toEqual({ change: "pan", amount: 0.4 });
+    expect(effectBody("pan", {}, null)).toEqual({ change: "pan", amount: -0.5 });
     expect(effectBody("eq_preset", { preset: "bass_boost" }, null)).toEqual({ change: "eq", preset: "bass_boost" });
   });
   test("the EQ panel's six bands and the compressor panel's settings map to eq and compress", () => {

@@ -21,7 +21,7 @@ import { StackMusicError } from "./stack";
 import { getMusicJobFor, saveMusicJob, temporarySongs } from "./store";
 import { MUSIC_NOTE, type GenerationProvenance, type MusicJob, type MusicRequest } from "./types";
 
-export const EFFECT_CHANGES = ["gain", "reverse", "speed", "pitch", "remove_silence", "limit", "echo", "reverb", "eq", "denoise", "compress"] as const;
+export const EFFECT_CHANGES = ["gain", "reverse", "speed", "pitch", "remove_silence", "limit", "echo", "reverb", "eq", "denoise", "compress", "pan"] as const;
 export type EffectChange = typeof EFFECT_CHANGES[number];
 export const isEffectChange = (change: string): change is EffectChange => (EFFECT_CHANGES as readonly string[]).includes(change);
 export const EQ_PRESETS = ["bass_boost", "treble_boost", "vocal_clarity", "warm"] as const;
@@ -33,7 +33,7 @@ const PRESET_GAINS: Record<typeof EQ_PRESETS[number], readonly number[]> = {
 /** What a person sees: the version label and the Activity words. */
 export const EFFECT_LABELS: Record<EffectChange, string> = {
   gain: "volume changed", reverse: "reversed", speed: "speed changed", pitch: "pitch changed", remove_silence: "silence removed",
-  limit: "limited", echo: "echo", reverb: "reverb", eq: "equalizer", denoise: "noise reduced", compress: "compressed",
+  limit: "limited", echo: "echo", reverb: "reverb", eq: "equalizer", denoise: "noise reduced", compress: "compressed", pan: "balance changed",
 };
 /** The compressor's settings (MP-04): the same five the Studio's Compressor panel has. Bounds are the panel's. */
 export interface CompressorSpec { threshold_db: number; ratio: number; attack_ms: number; release_ms: number; makeup_db: number }
@@ -57,6 +57,7 @@ export function checkEffect(input: { change: string; amount?: unknown; preset?: 
   const problem = input.change === "gain" ? bound("a volume change", -24, 24, " dB")
     : input.change === "speed" ? bound("a speed", 0.5, 2, " times")
     : input.change === "pitch" ? bound("a pitch shift", -12, 12, " semitones")
+    : input.change === "pan" ? bound("a balance (-1 is all left, 1 is all right)", -1, 1, "")
     : null;
   if (problem) return { ok: false, line: problem };
   if (input.change === "eq") {
@@ -104,6 +105,11 @@ export function effectFilter(spec: EffectSpec): string {
     case "limit": return "alimiter=limit=0.89:attack=5:release=50:level=0";
     case "echo": return "aecho=0.8:0.88:250|500:0.4|0.25";
     case "reverb": return "aecho=0.8:0.7:35|60|95|140|190:0.45|0.35|0.28|0.2|0.14,lowpass=f=7000";
+    case "pan": {
+      // Balance: the side away from the pan is turned down, the other stays at full level; mono input is made stereo first.
+      const p = Math.min(1, Math.max(-1, spec.amount ?? 0));
+      return `aformat=channel_layouts=stereo,pan=stereo|c0=${fixed(Math.min(1, 1 - p))}*c0|c1=${fixed(Math.min(1, 1 + p))}*c1`;
+    }
     case "denoise": return "afftdn=nr=12:nf=-40";
     case "compress": {
       // acompressor takes threshold and make-up as linear amplitudes (threshold 0.000976563 to 1, make-up 1 to 64), attack and release in ms.

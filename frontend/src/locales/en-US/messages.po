@@ -14945,6 +14945,11 @@ msgid "Left"
 msgstr "Left"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/MusicStudioView.tsx:34
+msgid "Left and right balance"
+msgstr "Left and right balance"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1471
 msgid "setting.robot.face.color.option_label.lemon"
 msgstr "Lemon"

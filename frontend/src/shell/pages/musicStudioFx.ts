@@ -35,7 +35,7 @@ export function laneDownloadUrl(lanes: unknown[], laneId: string): string | null
   return null;
 }
 
-export type EffectChoice = "gain" | "speed" | "pitch" | "eq_preset" | "reverse" | "remove_silence" | "limit" | "echo" | "reverb" | "denoise";
+export type EffectChoice = "gain" | "speed" | "pitch" | "pan" | "eq_preset" | "reverse" | "remove_silence" | "limit" | "echo" | "reverb" | "denoise";
 export const EQ_PRESET_CHOICES = ["bass_boost", "treble_boost", "vocal_clarity", "warm"] as const;
 export interface EffectSlider { min: number; max: number; step: number; unit: string; start: number }
 /** Effects that take a number have a slider; the rest are one press. */
@@ -43,15 +43,17 @@ export const EFFECT_SLIDERS: Partial<Record<EffectChoice, EffectSlider>> = {
   gain: { min: -24, max: 24, step: 1, unit: " dB", start: 3 },
   speed: { min: 0.5, max: 2, step: 0.05, unit: "x", start: 1.25 },
   pitch: { min: -12, max: 12, step: 1, unit: "", start: 2 },
+  /** K2-5: left (-1) to right (1); the file is made stereo and the far side is turned down. */
+  pan: { min: -1, max: 1, step: 0.1, unit: "", start: -0.5 },
 };
-export const EFFECT_CHOICES: readonly EffectChoice[] = ["gain", "speed", "pitch", "eq_preset", "reverse", "remove_silence", "limit", "echo", "reverb", "denoise"];
+export const EFFECT_CHOICES: readonly EffectChoice[] = ["gain", "speed", "pitch", "pan", "eq_preset", "reverse", "remove_silence", "limit", "echo", "reverb", "denoise"];
 
 export interface EffectValue { amount?: number; preset?: (typeof EQ_PRESET_CHOICES)[number] }
 /** The request for one chosen effect on a selection (or the whole song when there is none). */
 export function effectBody(choice: EffectChoice, value: EffectValue, selection: StudioSelection | null): EffectBody {
   const range = selection ? { from_s: selection.start_s, to_s: selection.end_s } : {};
   if (choice === "eq_preset") return { change: "eq", preset: value.preset ?? "warm", ...range };
-  if (EFFECT_SLIDERS[choice]) return { change: choice as "gain" | "speed" | "pitch", amount: value.amount ?? EFFECT_SLIDERS[choice]!.start, ...range };
+  if (EFFECT_SLIDERS[choice]) return { change: choice as "gain" | "speed" | "pitch" | "pan", amount: value.amount ?? EFFECT_SLIDERS[choice]!.start, ...range };
   return { change: choice as EffectBody["change"], ...range };
 }
 

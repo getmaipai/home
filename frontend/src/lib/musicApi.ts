@@ -64,7 +64,7 @@ export interface MusicCard {
 }
 /** MP-04: one Studio effect. `from_s` and `to_s` limit it to a range; left out, it acts on the whole song. */
 export interface EffectBody {
-  change: "gain" | "reverse" | "speed" | "pitch" | "remove_silence" | "limit" | "echo" | "reverb" | "eq" | "denoise" | "compress";
+  change: "gain" | "reverse" | "speed" | "pitch" | "remove_silence" | "limit" | "echo" | "reverb" | "eq" | "denoise" | "compress" | "pan";
   amount?: number; preset?: "bass_boost" | "treble_boost" | "vocal_clarity" | "warm"; bands?: number[];
   compressor?: { threshold_db: number; ratio: number; attack_ms: number; release_ms: number; makeup_db: number };
   from_s?: number; to_s?: number; file_id?: string;

@@ -18,6 +18,9 @@ describe("effect filters (pure)", () => {
   test("each effect builds its ffmpeg filter", () => {
     expect(effectFilter({ change: "gain", amount: -6 })).toBe("volume=-6dB");
     expect(effectFilter({ change: "reverse" })).toBe("areverse");
+    expect(effectFilter({ change: "pan", amount: -1 })).toBe("aformat=channel_layouts=stereo,pan=stereo|c0=1*c0|c1=0*c1");
+    expect(effectFilter({ change: "pan", amount: 0.5 })).toBe("aformat=channel_layouts=stereo,pan=stereo|c0=0.5*c0|c1=1*c1");
+    expect(effectFilter({ change: "pan", amount: 0 })).toBe("aformat=channel_layouts=stereo,pan=stereo|c0=1*c0|c1=1*c1");
     expect(effectFilter({ change: "speed", amount: 1.5 })).toBe("atempo=1.5");
     expect(effectFilter({ change: "pitch", amount: 12 })).toBe("aresample=44100,asetrate=88200,aresample=44100,atempo=0.5");
     expect(effectFilter({ change: "pitch", amount: 0 })).toContain("atempo=1");
@@ -50,6 +53,9 @@ describe("effect filters (pure)", () => {
     bad({ makeup_db: 25 }, "0 to 24");
     bad({ makeup_db: -1 }, "0 to 24");
     bad({ ratio: "4" }, "1 to 20");
+    expect(checkEffect({ change: "pan", amount: -0.3 }, 60)).toEqual({ ok: true, spec: { change: "pan", amount: -0.3 } });
+    expect(checkEffect({ change: "pan", amount: 1.5 }, 60).ok).toBe(false);
+    expect(checkEffect({ change: "pan" }, 60).ok).toBe(false);
     expect(checkEffect({ change: "compress" }, 60)).toEqual({ ok: true, spec: { change: "compress", compressor: { threshold_db: -18, ratio: 3, attack_ms: 10, release_ms: 100, makeup_db: 0 } } });
     expect(checkEffect({ change: "compress", compressor: { ratio: 8 }, from_s: 2, to_s: 9 }, 60)).toEqual({ ok: true, spec: { change: "compress", compressor: { threshold_db: -18, ratio: 8, attack_ms: 10, release_ms: 100, makeup_db: 0 }, from_s: 2, to_s: 9 } });
   });

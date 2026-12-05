@@ -31,7 +31,7 @@ export const NO_AUDIO_TOOL_LINE = () => i18n._({ id: "This computer has no audio
 export const timeLabel = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
 const EFFECT_NAME: Record<EffectChoice, () => string> = {
-  gain: () => i18n._({ id: "Volume", message: "Volume" }), speed: () => i18n._({ id: "Speed", message: "Speed" }), pitch: () => i18n._({ id: "Pitch", message: "Pitch" }),
+  gain: () => i18n._({ id: "Volume", message: "Volume" }), speed: () => i18n._({ id: "Speed", message: "Speed" }), pitch: () => i18n._({ id: "Pitch", message: "Pitch" }), pan: () => i18n._({ id: "Left and right balance", message: "Left and right balance" }),
   eq_preset: () => i18n._({ id: "EQ preset", message: "EQ preset" }), reverse: () => i18n._({ id: "Reverse", message: "Reverse" }), remove_silence: () => i18n._({ id: "Remove silence", message: "Remove silence" }),
   limit: () => i18n._({ id: "Limit peaks", message: "Limit peaks" }), echo: () => i18n._({ id: "Echo", message: "Echo" }), reverb: () => i18n._({ id: "Reverb", message: "Reverb" }), denoise: () => i18n._({ id: "Reduce noise", message: "Reduce noise" }),
 };
