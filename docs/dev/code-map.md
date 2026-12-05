@@ -231,6 +231,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/AwaySessionsSection.tsx` | AwaySessionsSection |
 | `frontend/src/apps/settings/BackupsSection.tsx` | EMERGENCY_KIT_SAVED_KEY, BackupsSection |
 | `frontend/src/apps/settings/CapabilityTable.tsx` | capabilityWords, CapabilityTable |
+| `frontend/src/apps/settings/ClipRecorder.tsx` | ClipRecorder |
 | `frontend/src/apps/settings/CloseAppsSettings.tsx` | CloseAppsSettings |
 | `frontend/src/apps/settings/CodingSettings.tsx` | selfTestState, homeModeSentence, CodingAdminSettings, CodingKeysSettings |
 | `frontend/src/apps/settings/CommandsSection.tsx` | CommandsSection |
@@ -1634,6 +1635,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/voiceList.ts` | playableVoices, listPlayableVoices, isPlayableVoiceId |
 | `backend/src/lib/voiceMatch.ts` | computeVoiceVerdict |
 | `backend/src/lib/voiceMatchVerdict.ts` | voiceMatchSessionKey, setVoiceMatchVerdict, consumeVoiceMatchVerdict, clearVoiceMatchVerdictsForTests |
+| `backend/src/lib/voicePack.ts` | voicePackRows |
 | `backend/src/lib/voiceResolve.ts` | voiceMatchesLanguage, voiceMatchesStored, voicePresetName, resolveVoice, getOfferedVoices, peekOfferedVoices |
 | `backend/src/lib/voiceSamples.ts` | __enhanceForTests, ECHO_FALLBACK_NOTICE, removeEcho, __isolateForTests, isolateVoice, cleanFilter |
 | `backend/src/lib/voiceShift.ts` | INSPIRED_LEVELS, INSPIRED_SEMITONES, PREVIEW_SECONDS, isInspiredLevel, decodeWavClip, encodeWavClip |

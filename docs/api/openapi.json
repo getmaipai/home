@@ -67156,6 +67156,162 @@
         }
       }
     },
+    "/api/store/voice-packs": {
+      "post": {
+        "tags": [
+          "Store"
+        ],
+        "summary": "The voice packs a signed catalog index offers",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "dir"
+                            ]
+                          },
+                          "dir": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "dir"
+                        ],
+                        "description": "A local directory holding root.json/targets.json/timestamp.json plus tarballs - dev and testing."
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "url"
+                            ]
+                          },
+                          "baseUrl": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "baseUrl"
+                        ],
+                        "description": "The base URL a published index's files sit under."
+                      }
+                    ]
+                  },
+                  "trust": {
+                    "type": "object",
+                    "properties": {
+                      "rootPublicKeysPem": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "minItems": 1
+                      },
+                      "rootThreshold": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "exclusiveMinimum": true
+                      }
+                    },
+                    "required": [
+                      "rootPublicKeysPem"
+                    ]
+                  }
+                },
+                "required": [
+                  "source",
+                  "trust"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Newest version of each voice pack.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "packs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "version": {
+                            "type": "string"
+                          },
+                          "targetPath": {
+                            "type": "string"
+                          },
+                          "channel": {
+                            "type": "string",
+                            "enum": [
+                              "stable",
+                              "beta"
+                            ]
+                          },
+                          "installed": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "version",
+                          "targetPath",
+                          "channel",
+                          "installed"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "packs"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The index could not be verified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not owner/admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/storage/cleanup": {
       "get": {
         "tags": [
