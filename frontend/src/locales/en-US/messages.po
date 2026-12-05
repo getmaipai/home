@@ -267,7 +267,7 @@ msgid "{count, plural, one {# line will be cut.} other {# lines will be cut.}}"
 msgstr "{count, plural, one {# line will be cut.} other {# lines will be cut.}}"
 
 #. js-lingui-explicit-id
-#: src/shell/library/LibraryItems.tsx:161
+#: src/shell/library/LibraryItems.tsx:159
 #: src/shell/pages/FamilyPage.tsx:35
 msgid "{count, plural, one {# person} other {# people}}"
 msgstr "{count, plural, one {# person} other {# people}}"
@@ -10520,11 +10520,6 @@ msgid "File"
 msgstr "File"
 
 #. js-lingui-explicit-id
-#: src/shell/library/LibraryItems.tsx:154
-msgid "File menu"
-msgstr "File menu"
-
-#. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:95
 msgid "api.error.file_unavailable_to_share"
 msgstr "File unavailable. Ask the owner to share a suitable file."
@@ -15258,8 +15253,8 @@ msgid "Library counts"
 msgstr "Library counts"
 
 #. js-lingui-explicit-id
-#: src/shell/library/LibraryItems.tsx:138
-#: src/shell/library/LibraryItems.tsx:169
+#: src/shell/library/LibraryItems.tsx:133
+#: src/shell/library/LibraryItems.tsx:167
 msgid "Library files"
 msgstr "Library files"
 
