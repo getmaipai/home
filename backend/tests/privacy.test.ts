@@ -206,6 +206,14 @@ describe("the hub's own connections", () => {
     expect(row?.what).not.toContain("recognition model");
   });
 
+  test("the music model download is listed when a Stack is configured, and says nothing the house said leaves", () => {
+    setHouseholdSettingValue("coding.enabled", true);
+    const row = privacyConnections().find((r) => r.id === "platform:music-model-download");
+    expect(row?.destination).toContain("Hugging Face");
+    expect(row?.when).toContain("installs a song or sound model");
+    expect(row?.what).toContain("Nothing anyone in the house said");
+  });
+
   test("coding downloads and the inbound coding gateway appear when Coding is on", () => {
     setHouseholdSettingValue("coding.enabled", true);
     const rows = privacyConnections();

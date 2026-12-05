@@ -161,6 +161,10 @@ export function platformConnections(): PrivacyConnection[] {
       when: "once, when an admin installs the coding model and its Splash draft",
       what: "the file request and your home's internet address. Nothing anyone in the house said, asked, or saved.",
     }),
+    row("platform:music-model-download", codingVisible ? "Hugging Face or the mirror chosen in Stack settings" : null, {
+      when: "once per model, when an admin installs a song or sound model (and a stem splitter or sung-word checker)",
+      what: DOWNLOAD_CARRIES,
+    }),
     row("platform:coding-engine-download", codingVisible ? "github.com" : null, {
       when: "once, when an admin installs the Splash coding engine",
       what: DOWNLOAD_CARRIES,
