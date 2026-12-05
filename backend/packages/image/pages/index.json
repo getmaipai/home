@@ -144,7 +144,8 @@
             "label": "A to Z"
           }
         ]
-      }
+      },
+      "title_position": "below"
     }
   ]
 }

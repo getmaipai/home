@@ -10,8 +10,12 @@ test("the served Video index uses tight shelf corners and grids for short shelve
   expect(response.status).toBe(200);
   const page = (await response.json()) as { body: Array<Record<string, unknown>> };
   const shelves = page.body.filter((node) => node.type === "media_shelf");
+  const billboard = page.body.find((node) => node.type === "billboard");
 
   expect(shelves.every((shelf) => shelf.card_radius !== "soft")).toBe(true);
+  expect(shelves.length).toBeGreaterThan(0);
+  expect(shelves.every((shelf) => shelf.title_position === "below")).toBe(true);
+  expect(billboard?.fit).toBe("poster");
   for (const heading of ["Made at home", "Clips", "Watch again"]) {
     expect(shelves.find((shelf) => shelf.heading === heading)?.layout).toBe("grid");
   }

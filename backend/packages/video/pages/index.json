@@ -39,7 +39,8 @@
           }
         }
       ],
-      "hide_when_empty": true
+      "hide_when_empty": true,
+      "fit": "poster"
     },
     {
       "type": "picker",
@@ -79,7 +80,8 @@
           }
         }
       },
-      "card_radius": "tight"
+      "card_radius": "tight",
+      "title_position": "below"
     },
     {
       "type": "media_shelf",
@@ -180,7 +182,8 @@
       },
       "card_radius": "tight",
       "item_avatar_field": "channel_avatar",
-      "look": "backdrop"
+      "look": "backdrop",
+      "title_position": "below"
     },
     {
       "type": "media_shelf",
@@ -206,7 +209,8 @@
         }
       },
       "card_radius": "tight",
-      "look": "backdrop"
+      "look": "backdrop",
+      "title_position": "below"
     },
     {
       "type": "media_shelf",
@@ -241,7 +245,8 @@
         }
       },
       "card_radius": "tight",
-      "look": "backdrop"
+      "look": "backdrop",
+      "title_position": "below"
     },
     {
       "type": "media_shelf",
@@ -316,7 +321,8 @@
       },
       "card_radius": "tight",
       "item_avatar_field": "channel_avatar",
-      "look": "backdrop"
+      "look": "backdrop",
+      "title_position": "below"
     },
     {
       "type": "media_shelf",
@@ -391,7 +397,8 @@
       },
       "card_radius": "tight",
       "item_avatar_field": "channel_avatar",
-      "look": "backdrop"
+      "look": "backdrop",
+      "title_position": "below"
     },
     {
       "type": "media_shelf",
@@ -466,7 +473,8 @@
       },
       "card_radius": "tight",
       "item_avatar_field": "channel_avatar",
-      "look": "backdrop"
+      "look": "backdrop",
+      "title_position": "below"
     },
     {
       "type": "media_shelf",
@@ -542,7 +550,8 @@
       },
       "card_radius": "tight",
       "item_avatar_field": "channel_avatar",
-      "look": "backdrop"
+      "look": "backdrop",
+      "title_position": "below"
     },
     {
       "type": "media_shelf",
@@ -612,7 +621,8 @@
       },
       "card_radius": "tight",
       "item_avatar_field": "channel_avatar",
-      "look": "backdrop"
+      "look": "backdrop",
+      "title_position": "below"
     }
   ]
 }

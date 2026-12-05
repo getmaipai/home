@@ -13,6 +13,7 @@ test("served Image Browse page has the inline toolbar and Make a picture tile", 
   const shelf = (page.value as { body: Array<Record<string, any>> }).body[0]!;
   expect(shelf).toMatchObject({
     type: "media_shelf",
+    title_position: "below",
     toolbar: "inline",
     batch: { select_label: "Select" },
     card_radius: "tight",
@@ -23,4 +24,5 @@ test("served Image Browse page has the inline toolbar and Make a picture tile", 
     },
   });
   expect(shelf.trailing_action_max).toBeUndefined();
+  expect((page.value as { body: Array<Record<string, any>> }).body.every((node) => node.type !== "media_shelf" || node.title_position === "below")).toBe(true);
 });
