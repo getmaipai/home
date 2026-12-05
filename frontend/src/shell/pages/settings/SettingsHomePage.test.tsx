@@ -57,3 +57,12 @@ test("audience filtering hides empty spec groups", async () => {
   expect(view.queryByRole("heading", { name: "The home" })).toBeNull();
   expect(view.queryByRole("heading", { name: "Maintenance" })).toBeNull();
 });
+
+
+test("Settings home section headings use the All apps section title style", async () => {
+  const view = open("owner", { items: [], areas: {} });
+  const attention = await view.findByRole("heading", { name: "Needs attention · 0" });
+  const group = await view.findByRole("heading", { name: "The home" });
+  expect(attention.className).toBe("text-section font-semibold");
+  expect(group.className).toBe("text-section font-semibold");
+});
