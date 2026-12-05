@@ -720,6 +720,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/films/pictures.ts` | prepareFilmPictures, pickStarter |
 | `backend/src/lib/films/pinSong.ts` | pinFilmSong |
 | `backend/src/lib/films/plan.ts` | FILM_CRAFT_RULES, FILM_MOTION_RULES, filmShotLineSchema, MAX_LINES_PER_SHOT, filmPlanShotSchema, NARRATION |
+| `backend/src/lib/films/productionReducer.ts` | reduceProduction |
 | `backend/src/lib/films/progressStore.ts` | parseProgress, readProgress, recordShotNote, recordTakeQaReceipt, getTakeQaReceipt, recordShotJob |
 | `backend/src/lib/films/realismRules.ts` | REALISM_RULES, realismFor, musicProblem |
 | `backend/src/lib/films/reelFormats.ts` | filmTypeProfileSchema, listReelFormats, getReelFormat, listReelPresets, getReelPreset, listFilmTypeProfiles |
@@ -727,7 +728,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/films/repair.ts` | repairLine, CHECKING_LINE, REBUILDING_LINE, noteAfterRepair, repairFinishedFilm |
 | `backend/src/lib/films/review.ts` | shotReview |
 | `backend/src/lib/films/roughCut.ts` | roughCutRequest, animaticRequest, ANIMATIC_OLD_STACK_LINE, ANIMATIC_FAILED_LINE, ANIMATIC_TIMEOUT_LINE, ANIMATIC_MISSING_LINE |
-| `backend/src/lib/films/run.ts` | FilmStepError, isTransientStackError, __setFilmRetryDelaysForTests, TAKE_RETRIES, bestOfN, runFilm |
+| `backend/src/lib/films/run.ts` | FilmStepError, isTransientStackError, FILM_RETRY_DELAYS_MS, __setFilmRetryDelaysForTests, TAKE_RETRIES, bestOfN |
 | `backend/src/lib/films/sheetMaker.ts` | SHEET_W, cutOutPause, splitCutOutByMask, cutOutPeople, makeSheetFromPictures |
 | `backend/src/lib/films/sheetViews.ts` | FACE_MATCH_MIN, realViewTools, viewPlan, drawViews |
 | `backend/src/lib/films/soundBeds.ts` | MAX_BEDS, bedPlan |
@@ -1559,7 +1560,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/videos/editGate.ts` | EDIT_MINOR_LINE, editRefusal, editableClip, clipFileOf, clipMarkNow, clipMarkOf |
 | `backend/src/lib/videos/editPlan.ts` | VIDEO_RESTYLES, restyleBody, MIX_LEVEL_IDS, MIX_LEVELS, DEFAULT_VOICE_LEVEL, DEFAULT_MUSIC_LEVEL |
 | `backend/src/lib/videos/editTool.ts` | EDIT_VIDEO_TOOL_ID, editVideoArgs, NO_CLIP_LINE, WHAT_TO_CHANGE_LINE, NO_STYLE_LINE, NO_PICTURE_LINE |
-| `backend/src/lib/videos/estimate.ts` | ESTIMATE_MIN_SAMPLES, __setTypicalRunClockForTests, medianMinutes, estimateVideoMinutes, typicalRunSeconds, estimateClearerMinutes |
+| `backend/src/lib/videos/estimate.ts` | ESTIMATE_MIN_SAMPLES, fitVideoEffort, __setTypicalRunClockForTests, medianMinutes, estimateVideoMinutes, typicalRunSeconds |
 | `backend/src/lib/videos/favorites.ts` | favoriteFileIds, isFavoriteFile, setFavoriteFile |
 | `backend/src/lib/videos/feed.ts` | FEED_LIMIT, levelOfJob, feedRowOf, feedRows, feedRowById |
 | `backend/src/lib/videos/firstPictureCompose.ts` | LAB_STRENGTH, FLOOR_LINE, MAX_PERSON_HEIGHT, CROP_FRACTION, labStats, composeNaturalWithMasks |
