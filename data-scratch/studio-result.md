@@ -1,0 +1,6 @@
+# Studio plan clips result
+
+- F59: Added `planClips` in `backend/src/lib/videos/planClips.ts`, backed by Home's generic completion function. It parses JSON and uses the film planner's `spanLongLines` and `filmClipCeiling`. Added the Studio script prompt and `/actions/plan-clips` route, returning `plannedClips` rows with title, prompt and seconds.
+- F60: Checked `../commons` `origin/main` `ui/src/elements/track-studio.tsx`; J/K/L key handling is absent, so that half is skipped. The UI kit's TrackStudio exposes `onShortcuts`, but this Home checkout has no shell-owned video TrackStudio component to pass it through; the video Studio is rendered by the package page host. The existing shell shortcut sheet is `ChatShortcutReference`, but no Home shell handler was added in this change.
+- F61: Added an Extend make-more action to the Studio page, calling the existing `/actions/extend` route.
+- Validation: `planClips.test.ts` passes; the Studio-specific parity assertion passes; backend and frontend `bunx tsc --noEmit` complete without diagnostics. The full requested `backend/tests/videosParity.test.ts` run has 4 failures in existing package-host/library setup (`no such app` and non-array responses), outside the new Studio assertion.

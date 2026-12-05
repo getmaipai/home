@@ -114,6 +114,11 @@ describe("the package documents", () => {
     const player = pageOf("watch").body[0].main[0];
     expect(player.details_show).toContain("chapters");
   });
+  test("the Studio offers script planning and extends a clip through the existing action", () => {
+    const studio = pageOf("studio");
+    expect(JSON.stringify(studio)).toContain("/api/plugins/video/actions/plan-clips");
+    expect(JSON.stringify(studio)).toContain("/api/plugins/video/actions/extend");
+  });
 });
 
 describe("clip ready notice never names a locked clip", () => {

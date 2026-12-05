@@ -4,6 +4,23 @@
   "title": "Studio",
   "body": [
     {
+      "type": "prompt_bar",
+      "label": "Plan clips from a script",
+      "placeholder": "Paste a script to plan video clips",
+      "prompt_state": "script",
+      "max_length": 4000,
+      "submit": {
+        "label": "Plan clips",
+        "action": {
+          "call": {
+            "target": "/api/plugins/video/actions/plan-clips",
+            "method": "POST",
+            "args": { "script": "{script}" }
+          }
+        }
+      }
+    },
+    {
       "type": "action_bar",
       "bind": { "source": "package", "path": "recipes", "params": { "scope": "studio-project", "id": "$state.clip" } },
       "primary": {
@@ -335,6 +352,17 @@
             "action": {
               "navigate": {
                 "to": "/apps/video/clips"
+              }
+            }
+          },
+          {
+            "label": "Extend",
+            "starts": "video",
+            "action": {
+              "call": {
+                "target": "/api/plugins/video/actions/extend",
+                "method": "POST",
+                "args": { "id": "{clip}", "words": "{piece}" }
               }
             }
           }

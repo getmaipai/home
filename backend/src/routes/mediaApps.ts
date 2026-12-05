@@ -55,6 +55,7 @@ import { FILM_PAGE_ACTIONS, filmPageAction } from "@/lib/films/pageFilm";
 import { deleteSavedTemplate, renameSavedTemplate, saveTemplate, shareSavedTemplate, SAVED_NOT_FOUND_LINE } from "@/lib/media/savedTemplateActions";
 import { templateNameFromWords } from "@/lib/media/templateName";
 import { startStudioExport } from "@/lib/videos/studioExport";
+import { planClips } from "@/lib/videos/planClips";
 import { makeStudioNleExport } from "@/lib/videos/studioNleExport";
 import { setFavoriteFile } from "@/lib/videos/favorites";
 import { listLibrary } from "@/lib/library";
@@ -330,6 +331,15 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     if (!appRouteAllowed(person, appId, "actions", "add")) return next();
     const added = await studioAdd(person, await jsonBody(c));
     return added.ok ? c.json(added.piece as never, 200) : c.json({ error: added.line, code: added.code }, added.status);
+  });
+
+  routes.post("/actions/plan-clips", requireAuth, async (c, next) => {
+    const person = c.get("person");
+    if (appId !== "video" || !appRouteAllowed(person, appId, "actions", "plan-clips")) return next();
+    const body = await jsonBody(c), script = typeof body.script === "string" ? body.script.trim() : "";
+    if (!script || script.length > 4000) return c.json({ error: "Add a script of up to 4,000 characters.", code: "bad_arguments" }, 422);
+    try { return c.json({ plannedClips: await planClips(script) }, 200); }
+    catch (error) { return c.json({ error: error instanceof Error ? error.message : "The clips could not be planned.", code: "planning_failed" }, 422); }
   });
 
   routes.post("/actions/project", requireAuth, async (c, next) => {
