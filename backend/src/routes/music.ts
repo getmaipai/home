@@ -704,6 +704,19 @@ musicRoutes.openapi(lengthRoute, async (c) => {
   const result = await runSongEdit({ actor, jobId: c.req.valid("param").id, fileId: file_id, input: () => ({ change: length === "full" ? "make_full" : "make_quick" }) });
   return result.ok ? c.json(await musicCardView(actor, result.root), 200) : refuseWith(c, result) as never;
 });
+// Save to Music (MUSIC-GEN-09): every finished version of the song becomes a Music item under "Created by you" (the card already shows them; this is the explicit action). Saving twice returns the same items.
+const saveSongRoute = createRoute({ method: "post", path: "/jobs/{id}/save", tags: ["Music"], summary: "Save the song's versions to Music", middleware,
+  request: { params, body: { content: { "application/json": { schema: z.object({ file_id: z.string().min(1).max(80).optional() }) } } } },
+  responses: { 200: { content: { "application/json": { schema: z.object({ item_ids: z.array(z.string()) }) } }, description: "The saved Music items, one per version." }, ...refusals } });
+musicRoutes.openapi(saveSongRoute, (c) => {
+  const actor = c.get("person"); const { file_id } = c.req.valid("json");
+  const root = getMusicJobFor(actor, c.req.valid("param").id);
+  if (root && lockedJob(actor, root)) return c.json({ error: LOCKED_MUSIC_START_LINE, code: "locked", locked: true }, 423) as never;
+  if (!root || root.request.sound || root.request.speech) return c.json({ error: "No finished song with that id." }, 404) as never;
+  const versions = musicVersions(actor, root).filter((j) => j.state === "done" && !!j.fileId && j.task !== "stems" && !j.temporary && (!file_id || j.fileId === file_id));
+  const ids = versions.map((j) => promoteMadeMusicFile(actor, j.fileId!)?.id).filter((id): id is string => !!id);
+  return ids.length ? c.json({ item_ids: ids }, 200) : c.json({ error: "No finished song with that id." }, 404) as never;
+});
 // Re-render (R8): the same song made again from the recipe the Stack returned with it (same seed and length), as a new version on the same card.
 const rerenderRoute = createRoute({ method: "post", path: "/jobs/{id}/rerender", tags: ["Music"], summary: "Make the shown version again from its saved recipe", middleware,
   request: { params, body: { content: { "application/json": { schema: z.object({ file_id: z.string().min(1).max(80).optional() }) } } } },
