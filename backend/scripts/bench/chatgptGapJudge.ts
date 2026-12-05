@@ -11,7 +11,9 @@ const BATCH = 8; // pairs per batch, each judged in both orders
 const [cmd, arg = ""] = process.argv.slice(2);
 
 interface Row { id: string; side: boolean; stratum: string; context: { role: string; text: string }[]; target: string; answer: string }
-const corpus: Row[] = readFileSync(join(DIR, "corpus", "turns.jsonl"), "utf-8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+const readRows = (p: string): Row[] => (existsSync(p) ? readFileSync(p, "utf-8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []);
+// sample-v1 plus the held-out draw (ids never overlap)
+const corpus: Row[] = [...readRows(join(DIR, "corpus", "turns.jsonl")), ...readRows(join(DIR, "heldout", "turns.jsonl"))];
 const byId = new Map(corpus.map((r) => [r.id, r]));
 
 import { assertMasked, cloudSafe, loadWordlist, mask } from "./chatgptGapPrivacy";

@@ -1,7 +1,7 @@
 // Local diagnostic judge for prompts that must not leave this Mac (sensitive advice) and any core prompt a cloud pass missed.
 // Uses the Stack chat role, one request at a time. Appends to judge/results-<config>.jsonl with judge "local-standard".
 //   bun run scripts/bench/chatgptGapLocalJudge.ts <config>
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cloudSafe, loadWordlist } from "./chatgptGapPrivacy";
 const DIR = process.env.MAIPAI_GAP_DIR ?? join(process.cwd(), "..", "data-scratch", "chatgpt-gap");
@@ -9,7 +9,8 @@ const CONFIG = process.argv[2] ?? "instant";
 const TOKEN = readFileSync(process.env.STACK_TOKEN_FILE ?? "/usr/local/maipai-home/stack/data/keys/home-view-token", "utf-8").trim();
 const BASE = process.env.MAIPAI_STACK_URL ?? "http://127.0.0.1:8770";
 const lines = (p: string) => readFileSync(p, "utf-8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
-const corpus = new Map(lines(join(DIR, "corpus", "turns.jsonl")).map((r) => [r.id, r]));
+const heldoutPath = join(DIR, "heldout", "turns.jsonl");
+const corpus = new Map([...lines(join(DIR, "corpus", "turns.jsonl")), ...(existsSync(heldoutPath) ? lines(heldoutPath) : [])].map((r) => [r.id, r]));
 const WORDS = loadWordlist();
 const runs = lines(join(DIR, "run", `${CONFIG}.jsonl`)).filter((r) => (!r.side || r.stratum === "side_web") && r.answer && !r.error);
 const outPath = join(DIR, "judge", `local-${CONFIG}.jsonl`);

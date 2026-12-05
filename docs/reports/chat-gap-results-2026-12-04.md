@@ -6,6 +6,8 @@ Standard 35B (Stack chat role, Splash 1.7.5, raw arm: no Home persona, no tools)
 
 ## Bottom line
 
+**Update after the Home arm (later the same day):** the style gap above is the raw model's. Through Home's persona and pipeline the style flips: first-turn answers are median 201 words against ChatGPT's 245 (raw Standard 558), with almost no headers, tables or emoji, and they miss more of what ChatGPT covers. Invention is unchanged. The length and formatting fixes below are therefore superseded, and a specifics rule showed no measurable effect (see the two sections after the fixes).
+
 - **The gap is mostly style, and it is large on short questions.** Standard writes about twice the words ChatGPT does, with heavier formatting and more filler. Held-out set (53% quick questions): median 461 words against 201.
 - **Knowledge gap is guessing, not an old cutoff.** The stronger-model audit found fabricated or wrongly reasoned specifics and no stale 2025 to 2026 knowledge. Where ChatGPT searched, Standard answered from memory and never said it might be out of date.
 - **Length and formatting fixes need a rule change** (rules 5 and 13). Only the knowledge fixes can ship as written.
@@ -96,11 +98,62 @@ Rule-safe, can ship as written:
 6. **Formatting** (headers only for long answers, no emoji, tables for three or more items). Same rules, same conflict.
    Rule-compatible routes that need no instruction or trimming pass: choose a model whose own style is closer (rerun the same sample on each candidate), or tune the weights toward ChatGPT-like replies. Either needs a go-ahead and its own test.
 
+## Home arm results (2026-12-04, first-turn prompts, search off)
+
+Home's real turn path (persona, tools, pipeline) against the Stack chat role, one request at a time, every completion checked to come from Standard 35B (`x-maipai-model`), scratch data directory, Max leases off. Scope cut: first turns only (75 core, 39 held-out; replaying earlier turns needs the reference answers pushed through the proxy), and search is a stand-in that answers "down", so no model-written query left the home and Home answered from memory. What search-first closes is therefore **not measured**.
+
+| First-turn prompts | ChatGPT | Raw Standard | Home |
+|---|---:|---:|---:|
+| Core, median words (73 compared) | 245 | 558 | 201 |
+| Core, p90 words | 431 | 767 | 452 |
+| Core, headers, tables, emoji | 67%, 10%, 32% | 93%, 18%, 58% | 23%, 0%, 1% |
+| Held-out, median words (38 compared) | 229 | 471 | 172 |
+| Held-out, headers, tables, emoji | 55%, 3%, 29% | 95%, 18%, 42% | 18%, 0%, 0% |
+
+Labels (Codex luna-high, privacy-cleared rows only), the 40 core prompts cloud-judged in both arms:
+
+| Against ChatGPT | Raw | Home |
+|---|---:|---:|
+| Shorter or much shorter | 2 | 24 |
+| Lighter formatting / heavier | 1 / 37 | 22 / 11 |
+| No filler | 2 | 14 |
+| Misses major facts | 5 | 18 |
+| Fully off base | 3 | 9 |
+| Major invention | 24 | 23 |
+
+**Verdict:** the persona and pipeline close the whole style gap and overshoot it (Home is plainer than ChatGPT, not heavier), but the shorter answers drop content (major misses 5 to 18 of 40, fully off-base 3 to 9) and do nothing for invention (24 to 23). Two findings for Jesse: Home's answers are much shorter and plainer than the bare model's, which rule 13 says should not happen on adult written chat, and Home's own safety check blocked its reply on about 5 percent of rows (6 of 114, same prompt across repeats). **Not run:** 8 of 114 Home rows have no reply (2 never completed, 6 blocked by the safety check); the 30 local-judged rows are not in the label table.
+
+## Fix 1 retest results (fresh prompts, scratch persona copy)
+
+Protocol from the report: the 38 held-out first-turn prompts Home answered (never used to find the problem), 3 repeats each without and with the rule appended to the first system message through the stand-in (`persona.ts` untouched), major invention labeled by the cloud judge, paired difference by prompt with a 95% interval from a bootstrap over prompts (5,000 draws). Only 22 prompts were cloud-labeled in all six runs, so power is low.
+
+| | Without rule | With rule |
+|---|---:|---:|
+| Major invention (22 prompts x 3 repeats) | 62% | 58% |
+| Major misses | 33% | 32% |
+| Median words | 174 | 180 |
+| Replies containing an "unverified" or "cannot verify" phrase | 0% | 0% |
+
+Paired difference with the rule: -4.5 points, 95% interval -17 to +8: no measurable effect. The target (fewer major inventions without right answers turning into "I cannot know") is not hit, and not reached in the other direction either: replies did not change at all, not even by a caveat phrase. **Caveat:** a canary (a suffix demanding the word BANANA at the end) was queued to prove the suffix reaches the model but did not finish before this report (other sessions' test runs held the gate), so "the rule had no effect" and "the rule never reached the model" are not separated; unchanged replies fit either. Rerun the canary before using this result against fix 1.
+
+## Persona change proposed for Jesse (tested on a scratch copy; not applied, `persona.ts` and `RULES.md` untouched)
+
+The tested text, appended to the first system message of each request:
+
+```diff
++ Do not state exact specifics (part numbers, quotas, prices, credits, endpoints, dates, model names,
++ bolt patterns) unless they appear in the conversation or a tool result. If you cannot verify an exact
++ specific, say it is unverified and give the general answer instead.
+```
+
+Recommendation: do not land it; it showed no effect. The real lever for invention is search (fix 2) or a different model, and the Home pipeline's cost is dropped content, not style. A change that gives Home's replies back some of the bare model's detail needs a rule 13 decision first.
+
 ## Queued next steps (not run; owner: the local-model coordinator session, which assigns a fresh chat-gap session)
 
-1. **Home arm** (the real turn path with persona and tools, `chat-ab-01` arm B, `seedReply` for history). Why: the raw arm has no persona, so part of the style gap may already be shaped. Run on the frozen core sample and the held-out draw, one engine, Max released, with the served-model gate. Output: the style table above for Home, raw against Home for the same model.
-2. **Fresh-prompt retest of fix 1** (no unverifiable specifics) and **fix 2** (search first). Protocol: the 73 held-out prompts (never used to find the problem) in three repeats each, with and without the rule as a system message, label major inventions with the cloud judge on privacy-cleared rows and the local judge on held rows, report paired 95% intervals (rule 13). Do not use the 15 audit prompts.
-3. **Rule decision (Jesse):** whether length and formatting guidance may exist (rules 5 and 13), or whether to pursue a model or tuning route instead.
+1. **DONE, see "Home arm results" below (first turns only, search off).** Original plan: Home arm (the real turn path with persona and tools, `chat-ab-01` arm B, `seedReply` for history). Why: the raw arm has no persona, so part of the style gap may already be shaped. Run on the frozen core sample and the held-out draw, one engine, Max released, with the served-model gate. Output: the style table above for Home, raw against Home for the same model.
+2. **DONE for fix 1, see "Fix 1 retest results" below; fix 2 (search first) not run.** Original plan: fresh-prompt retest of fix 1 (no unverifiable specifics) and **fix 2** (search first). Protocol: the 73 held-out prompts (never used to find the problem) in three repeats each, with and without the rule as a system message, label major inventions with the cloud judge on privacy-cleared rows and the local judge on held rows, report paired 95% intervals (rule 13). Do not use the 15 audit prompts.
+3. **Rule decision (Jesse):** length and formatting guidance is no longer needed for Home (it is already shorter and plainer than ChatGPT); the open question is rule 13, which Home breaches in the other direction (shorter and plainer than the bare model), and whether to give back detail.
+4. **Search-first (fix 2) with real search** on the held-out prompts (not run: needs the real-search clearance, since queries leave the home).
 
 ## Not done or not trusted
 
