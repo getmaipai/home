@@ -58,9 +58,13 @@ export async function buildReferenceProfile(genre: string, deps: ReferenceDeps):
   const profiles: LyricProfile[] = [];
   let lookupCount = 0;
   let lastLookupAt: number | null = null;
+  let lastFetchAt: number | null = null;
   let refused = false;
   for (const artist of artists.slice(0, 3)) {
     let result: unknown;
+    // MusicBrainz allows one request a second and answers 503 to a faster caller (found by the real-network run).
+    if (lastFetchAt !== null) await deps.sleep(Math.max(0, SEARCH_GAP_MS - (deps.now() - lastFetchAt)));
+    lastFetchAt = deps.now();
     try {
       const url = `https://musicbrainz.org/ws/2/recording?query=artist:%22${encodeURIComponent(artist)}%22&limit=10&fmt=json`;
       result = await deps.fetchJson(url);

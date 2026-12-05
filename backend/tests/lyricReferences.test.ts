@@ -25,11 +25,22 @@ describe("lyric references", () => {
     expect(genreKeyFor("make it hip hop")).toBe("hip hop");
     expect(genreKeyFor("lofi beats")).toBeNull();
   });
+  test("waits a second before each MusicBrainz search after the first (the real network answers 503 to a faster caller)", async () => {
+    const order: string[] = [];
+    const f = depsWith(); const base = f.deps;
+    const deps: ReferenceDeps = { ...base, fetchJson: async (u) => { order.push("fetch"); return base.fetchJson(u); }, sleep: async (ms) => { order.push(`sleep${ms}`); } };
+    await buildReferenceProfile("metal", deps);
+    const firstThree = order.slice(0, 1 + 1 + 1);
+    expect(firstThree[0]).toBe("fetch");
+    const fetchIndexes = order.map((x, i) => x === "fetch" ? i : -1).filter((i) => i >= 0);
+    expect(fetchIndexes.length).toBeGreaterThanOrEqual(2);
+    for (const i of fetchIndexes.slice(1)) expect(order[i - 1]).toBe("sleep1000");
+  });
   test("searches three artists and measures at most four hits each", async () => {
     const f = depsWith(); const result = await buildReferenceProfile("metal", f.deps);
     expect(result?.songs).toBe(12);
     expect(Object.values(result!.profile.sections).flatMap(Object.values).filter((v) => typeof v === "number").every(Number.isFinite)).toBe(true);
-    expect(f.counts()).toEqual({ searches: 3, lookups: 12, sleeps: 11 });
+    expect(f.counts()).toEqual({ searches: 3, lookups: 12, sleeps: 13 });
   });
   test("stops after refusals", async () => {
     const later = depsWith(5); expect((await buildReferenceProfile("metal", later.deps))?.songs).toBe(4); expect(later.counts().lookups).toBe(5);
