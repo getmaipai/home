@@ -92,7 +92,8 @@
                 "key": "{pin_key}"
               }
             }
-          }
+          },
+          "group": "More"
         },
         {
           "icon": "download",
@@ -103,7 +104,8 @@
             "play": {
               "media_id": "offline:{id}"
             }
-          }
+          },
+          "group": "More"
         },
         {
           "icon": "external-link",
@@ -115,7 +117,8 @@
                 "id": "{id}"
               }
             }
-          }
+          },
+          "group": "More"
         }
       ],
       "empty_state": {
