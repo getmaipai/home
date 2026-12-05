@@ -62,7 +62,7 @@ const plan = (pieces: ReturnType<typeof piece>[], transitions: Array<{ kind: "cu
   ({ version: 1, film_s: pieces.reduce((sum, p) => sum + p.out_s - p.in_s, 0), video: { level_db: 0, muted: false, pieces, transitions }, voice: lane, music: lane });
 
 describe("the page", () => {
-  test("VF-IA-02 (a): Trim and join is gone as a page (the Studio does it), and the Studio carries the split, export and add actions for an adult and nothing for a teen or a child", async () => {
+  test("VF-IA-02 (a): Trim and join is gone as a page (the Studio does it), and the Studio carries the export and add actions for an adult and nothing for a teen or a child", async () => {
     const { owner, teen, child } = await household();
     expect([403, 404]).toContain((await owner.get("/api/plugins/video/pages/trim")).status);
     const res = await owner.get("/api/plugins/video/pages/studio");
@@ -70,7 +70,8 @@ describe("the page", () => {
     const page = await res.json();
     expect(PageNodeSchema.safeParse(page).success).toBe(true);
     const text = JSON.stringify(page);
-    for (const action of ["split", "export", "add"]) expect(text).toContain(`/api/plugins/video/actions/${action}`);
+    // The Studio's own Split tool cuts the timeline at the playhead in the kit (V1, e05c4c76d); the page carries the export and add calls, and actions/split stays a route (tested below).
+    for (const action of ["export", "add"]) expect(text).toContain(`/api/plugins/video/actions/${action}`);
     for (const minor of [teen.client, child.client]) expect([403, 404]).toContain((await minor.get("/api/plugins/video/pages/studio")).status);
   });
 });
