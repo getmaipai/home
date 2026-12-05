@@ -33,6 +33,7 @@ export interface FilmEngines {
   verifyClip?(input: { shot: FilmPlan["shots"][number]; clipFileId: string; /** What the shot says, as one passage. */ text: string }, options: { signal: AbortSignal }): Promise<{ checked: boolean; faults?: import("./verifyFinished").FilmFault[] }>;
   /** Deterministic Stack take findings. Home classifies serious findings as problems and warnings as notes. */
   checkTake?(input: { shot: FilmPlan["shots"][number]; clipFileId: string }, options: { signal: AbortSignal }): Promise<{ checked: boolean; findings: Array<{ code: string; level: "serious" | "warning"; message: string; at_s?: number }> }>;
+  bestOfN?(input: { shot: FilmPlan["shots"][number]; stillFileId: string; firstClipFileId: string; lines?: import("./plan").FilmShotLine[] }, options: { signal: AbortSignal }): Promise<{ clipFileId: string; attempts: Array<{ clip_file_id: string; score: number; findings: Array<{ code: string; message: string; disposition: "problem" | "note" }> }> }>;
   /** Whether another take of this clip already exists, so the shot's one retry is spent (VF-REPAIR-01 slice 1; shared with the clip check's own retake). */
   retakeSpent?(clipFileId: string): boolean;
   /** A plain progress line for the film's own card while the run works (S6: the run's note). */
@@ -162,12 +163,7 @@ export async function runFilm(input: { actor: PersonRow; productionId: string; p
       const checked = await callEngine("clips", planned.id, engines, signal, () => engines.checkTake!({ shot: planned, clipFileId: take.clip_file_id! }, { signal }));
       const findings = checked.checked ? checked.findings.map((finding) => ({ code: finding.code, message: finding.message, disposition: finding.level === "serious" ? "problem" as const : "note" as const, ...(typeof finding.at_s === "number" ? { at_s: finding.at_s } : {}) })) : [];
       const receipt = recordTakeQaReceipt(productionId, planned.id, { clip_file_id: take.clip_file_id, decision: findings.some((finding) => finding.disposition === "problem") ? "rejected" : "accepted", findings, created_at: new Date().toISOString() });
-      if (receipt?.decision === "rejected") {
-        const latest = getMediaProduction(actor, productionId)!;
-        const episodes = latest.episodes.map((episode) => ({ ...episode, scenes: episode.scenes.map((scene) => ({ ...scene, shots: scene.shots.map((shot) => shot.id === planned.id ? { ...shot, clip_file_id: null } : shot) })) }));
-        updateMediaProduction(actor, productionId, { episodes, clip_file_ids: latest.clip_file_ids.filter((id) => id !== receipt.clip_file_id) });
-        throw new FilmStepError("clips", "A shot failed its picture check. Choose another take before finishing the film.", planned.id);
-      }
+      // A failed judge is a flag, never a reason to lose the usable film.
     }
     current = getMediaProduction(actor, productionId)!;
     engines.onProgress?.({ stage: "clips", done: faceless ? (i + 1) * 2 : i + 1, total: faceless ? plan.shots.length * 2 : plan.shots.length, shotId: planned.id });

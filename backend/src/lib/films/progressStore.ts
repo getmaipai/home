@@ -6,7 +6,7 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { filmRuns } from "@/db/schema";
 
-export interface TakeQaReceipt { clip_file_id: string; decision: "accepted" | "rejected"; findings: Array<{ code: string; message: string; disposition: "problem" | "note"; at_s?: number }>; created_at: string }
+export interface TakeQaReceipt { clip_file_id: string; decision: "accepted" | "rejected"; findings: Array<{ code: string; message: string; disposition: "problem" | "note"; at_s?: number }>; created_at: string; attempts?: Array<{ clip_file_id: string; score: number; findings: Array<{ code: string; message: string; disposition: "problem" | "note" }> }> }
 export interface ShotProgressNote { job_id?: string; still_job?: string; held_reason?: string; failure?: string; note?: string; take_qa?: TakeQaReceipt }
 /** FILM-CANCEL-01: the run's other child jobs, so Stop finds every one through this one column: the song's job id and the film cut and mix edit jobs' ids (each a `video_jobs` row). A shot's `still_job` is its picture's Stack job id. */
 export interface RunJobLinks { music_job?: string; edit_jobs?: string[] }

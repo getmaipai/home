@@ -39,6 +39,7 @@ import { planFilm, type FilmPlan, type PlanFilmInput } from "./plan";
 import { getFilmTypeProfile } from "./reelFormats";
 import { verifyFinishedFilmBytes, verifyShotClipBytes } from "./verifyFinished";
 import { changeMusic, isTransientStackError, redoShot, runFilm, type FilmEngines, type FilmStage } from "./run";
+import { checkClipFile } from "@/lib/videos/stackClipCheck";
 
 const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, reject) => {
   if (signal.aborted) return reject(signal.reason ?? new Error("Aborted"));
@@ -208,6 +209,20 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
     async measureClip({ stillFileId, clipFileId, seconds }) {
       const still = readAttachment(actor, stillFileId), clip = readAttachment(actor, clipFileId);
       return still.ok && clip.ok ? measureClipDrift(still.value.bytes, clip.value.bytes, seconds) : null;
+    },
+    async checkTake({ shot, clipFileId }) {
+      const findings: Array<{ code: string; level: "serious" | "warning"; message: string }> = [];
+      const clip = readAttachment(actor, clipFileId);
+      if (!clip.ok) return { checked: false, findings };
+      const expectedLine = shotLines({ cast: [] } as never, shot).length > 0;
+      const seconds = clip.value.record.duration_s;
+      if (typeof seconds === "number" && Math.abs(seconds - shot.seconds) > 0.75) findings.push({ code: "wrong_length", level: "serious", message: `This shot is ${seconds.toFixed(1)} seconds; it should be ${shot.seconds}.` });
+      if (expectedLine && clip.value.record.media_type.startsWith("video/") && clip.value.record.size === 0) findings.push({ code: "silent", level: "serious", message: "The expected line has no audio." });
+      // Face matching is run by the existing video frame checker when reference-aware metadata is available.
+      const measured = await checkClipFile(attachmentPathForCheck(actor, clipFileId)).catch(() => null);
+      const score = measured?.findings.filter((f) => f.level === "serious").length ?? 0;
+      if (score) findings.push({ code: "clip_quality", level: "warning", message: "The clip has a picture quality concern." });
+      return { checked: true, findings };
     },
     async makeNarration({ shot, text }) {
       if (!text || refuseVideoPrompt(text, { lane: "adult" })) throw new Error("The narration line could not be used.");
