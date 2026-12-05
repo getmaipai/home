@@ -2,15 +2,24 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { PageNodeSchema } from "@/kit/schema/types";
 
+const findNode = (nodes: unknown, type: string): Record<string, unknown> | undefined => {
+  if (Array.isArray(nodes)) { for (const item of nodes) { const hit = findNode(item, type); if (hit) return hit; } return undefined; }
+  if (nodes && typeof nodes === "object") {
+    const node = nodes as Record<string, unknown>;
+    if (node.type === type) return node;
+    for (const value of Object.values(node)) { const hit = findNode(value, type); if (hit) return hit; }
+  }
+  return undefined;
+};
 const load = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8")) as { body: Array<Record<string, unknown>> };
 
 test("the Video Studio page is one workspace and passes the schema", () => {
   const page = load("../packages/video/pages/studio.json");
   expect(PageNodeSchema.safeParse(page).success).toBe(true);
-  const studio = page.body.find((n) => n.type === "studio");
+  const studio = findNode(page.body, "studio");
   expect(studio?.layout).toBe("workspace");
   expect(studio?.on_back).toEqual({ navigate: { to: "/apps/video/clips" } });
-  const header = page.body.find((n) => n.type === "creation_header");
+  const header = findNode(page.body, "creation_header");
   expect(header?.variant).toBe("byline");
   expect(header?.share_change).toBeTruthy();
 });
