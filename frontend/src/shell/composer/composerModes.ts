@@ -36,6 +36,16 @@ export function mediaDemoOf(search: string, devHub: boolean): "confirm" | "edit-
   return demo === "confirm" || demo === "edit-result" ? demo : null;
 }
 
+/** A confirm demo needs video ready so the user can open its confirmation card. */
+export function videoConfirmDemoOf(search: string, devHub: boolean): boolean {
+  return mediaDemoOf(search, devHub) === "confirm";
+}
+
+/** The video Create page's host readiness gate, shared by its PromptBar and media controls. */
+export function makingNoticeFor(kind: "picture" | "video", search: string, devHub: boolean, notice: (kind: "picture" | "video") => string | undefined): string | undefined {
+  return kind === "video" && videoConfirmDemoOf(search, devHub) ? undefined : notice(kind);
+}
+
 /** Chat alone, until the hub has answered (a composer never waits on the list to be usable). */
 const ASK_ONLY: ComposerModesResponse = {
   band: "child",

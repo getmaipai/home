@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { composerHostFor, mediaDemoOf, type ComposerModesResponse } from "@/shell/composer/composerModes";
+import { composerHostFor, makingNoticeFor, mediaDemoOf, type ComposerModesResponse } from "@/shell/composer/composerModes";
 
 test("media demos are opt-in and require a dev hub", () => {
   expect(mediaDemoOf("", true)).toBeNull();
@@ -8,6 +8,15 @@ test("media demos are opt-in and require a dev hub", () => {
   expect(mediaDemoOf("?demo=confirm", true)).toBe("confirm");
   expect(mediaDemoOf("?demo=edit-result", true)).toBe("edit-result");
   expect(mediaDemoOf("?demo=other", true)).toBeNull();
+});
+
+test("video confirm demo clears only video readiness notice in dev", () => {
+  const paused = (kind: "picture" | "video") => `${kind} paused`;
+  expect(makingNoticeFor("video", "", true, paused)).toBe("video paused");
+  expect(makingNoticeFor("video", "?demo=confirm", false, paused)).toBe("video paused");
+  expect(makingNoticeFor("video", "?demo=edit-result", true, paused)).toBe("video paused");
+  expect(makingNoticeFor("picture", "?demo=confirm", true, paused)).toBe("picture paused");
+  expect(makingNoticeFor("video", "?demo=confirm", true, paused)).toBeUndefined();
 });
 
 const response: ComposerModesResponse = {

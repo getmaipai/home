@@ -34,7 +34,7 @@ import type { LibraryItem } from "@/lib/api";
 import type { Action } from "@maipai/ui/src/schema/types";
 import { makingAvailability } from "@/apps/chat/useMakingAvailability";
 import { useHealthQuery } from "@/apps/chat/useChatAvailability";
-import { comingSoonFor, composerHostFor, mediaDemoOf, useComposerModes } from "@/shell/composer/composerModes";
+import { comingSoonFor, composerHostFor, makingNoticeFor, mediaDemoOf, useComposerModes } from "@/shell/composer/composerModes";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@maipai/ui/src/ui/dialog";
 import type Hls from "hls.js";
 import { nextMusicQueueId, useMusicDj } from "@/shell/musicDj";
@@ -394,8 +394,7 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
       ...(personId ? { pickMedia } : {}),
       // EDITOR-HANDOFF: the Studio's "Make a video from this" opens the Video Create form with the picture in place; nothing starts (the same hand-off as the Library viewer's).
       handOff: (to, item) => { if (to === "video_create") navigate("/apps/video/create", { state: { pageState: { start_frame: item.file } } }); },
-      makingNotice,
-      ...(demo === "confirm" && location.pathname === "/apps/video/create" ? { makingNotice: (kind: "picture" | "video") => kind === "video" ? undefined : makingNotice(kind) } : {}),
+      makingNotice: (kind: "picture" | "video") => makingNoticeFor(kind, location.search, import.meta.env.DEV && location.pathname === "/apps/video/create", makingNotice),
       ...(composer ? { composer } : {}),
       mediaFor: (ref) => (!refuseAdultOnly(ref) && appRef.current && typeof document !== "undefined" ? store.elementFor(ref, appRef.current) : null),
     }),

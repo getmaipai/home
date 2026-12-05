@@ -54,6 +54,9 @@ describe("MediaHost.makingNotice", () => {
     cleanup();
     mount({ video: PAUSED }, "adult", "/apps/video/studio?demo=confirm");
     await waitFor(() => expect(host!.makingNotice!("video")).toBe(notice.adult));
+    cleanup();
+    mount({ video: PAUSED, image: READY }, "adult", "/apps/video/create?demo=confirm");
+    await waitFor(() => expect(host!.makingNotice!("video")).toBeUndefined());
   });
 
   test("a child reads the child line; no band known reads the gentlest", async () => {
