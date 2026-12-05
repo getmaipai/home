@@ -1,11 +1,13 @@
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@maipai/ui/src/dashboard/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@maipai/ui/src/dashboard/components/ui/dropdown-menu";
 import { Tabs, TabsList, TabsTrigger } from "@maipai/ui/src/dashboard/components/ui/tabs";
 import HeaderSearch, { type SearchGroup } from "@maipai/ui/src/dashboard/layouts/full/vertical/header/HeaderSearch";
-import type { AppRow } from "@/lib/api";
-import { api } from "@/lib/api";
+import type { AppRow, ResolvedSetting } from "@/lib/api";
+import { api, type Roster } from "@/lib/api";
+import type { AvailableTour } from "@/shell/useTourRunner";
 import { APP_SEARCH_DATA, appSearchGroups, type AppSearchRow } from "./appSearchResults";
 import { categoryHref, episodeHref, fetchPodcastSearch, showHref } from "./podcastSearchData";
 import { navigateOf } from "@/shell/useAppSidebar";
@@ -32,13 +34,15 @@ export interface PackageAppHeaderState {
   back?: string;
   /** A phone app with a search page: the Search button sits in the header, beside the companion. */
   phoneSearchTo?: string;
+  availableTours?: AvailableTour[];
+  replayTour?: (packageId: string, tourId: string) => boolean;
 }
 
 let current: PackageAppHeaderState | null = null;
 const listeners = new Set<() => void>();
 
 export function publishPackageAppHeader(next: PackageAppHeaderState | null): void {
-  const same = current === next || (current !== null && next !== null && current.to === next.to && current.label === next.label && current.title === next.title && current.settingsArea === next.settingsArea && current.header === next.header && current.mode === next.mode && current.onMode === next.onMode && current.searchTo === next.searchTo && current.detail === next.detail && current.back === next.back && current.phoneSearchTo === next.phoneSearchTo);
+  const same = current === next || (current !== null && next !== null && current.to === next.to && current.label === next.label && current.title === next.title && current.settingsArea === next.settingsArea && current.header === next.header && current.mode === next.mode && current.onMode === next.onMode && current.searchTo === next.searchTo && current.detail === next.detail && current.back === next.back && current.phoneSearchTo === next.phoneSearchTo && current.availableTours === next.availableTours && current.replayTour === next.replayTour);
   if (same) return;
   current = next;
   for (const listener of listeners) listener();
@@ -52,6 +56,49 @@ function subscribe(listener: () => void): () => void {
 function snapshot(): PackageAppHeaderState | null {
   return current;
 }
+
+const createTourKey = (page: string) => `tour.prompt.dismissed.${page}`;
+const dismissedThisSession = new Set<string>();
+
+export function PackageHeaderTourPrompt({ state, person, pathname, availableTours, replay }: {
+  state: PackageAppHeaderState | null;
+  person: Roster | null;
+  pathname: string;
+  availableTours: AvailableTour[];
+  replay: (packageId: string, tourId: string) => boolean;
+}) {
+  const queryClient = useQueryClient();
+  const page = pathname.split("/").filter(Boolean).at(-1) ?? "";
+  const pageKey = state?.to === "/apps/video" && page === "create" ? "video.create" : "";
+  const scope = person ? `person:${person.id}` : "";
+  const values = useQuery({ queryKey: ["settings-values", scope], queryFn: () => api.settingsValues(scope), enabled: Boolean(pageKey && scope) });
+  const identity = person && pageKey ? `${person.id}:${pageKey}` : "";
+  const [hidden, setHidden] = useState(() => dismissedThisSession.has(identity));
+  useEffect(() => { setHidden(dismissedThisSession.has(identity)); }, [identity]);
+  const key = pageKey ? createTourKey(pageKey) : "";
+  const dismissed = values.data?.find((row) => row.key === key)?.value === true;
+  const tour = availableTours.find(({ packageId: id, tour: manifestTour }) => id === "video" && manifestTour.id === "tour.video.create");
+  if (!pageKey || !person || !tour || dismissed || hidden || values.isPending) return null;
+  const dismiss = async () => {
+    dismissedThisSession.add(identity);
+    setHidden(true);
+    try {
+      const saved = await api.setSetting(scope, key, true);
+      queryClient.setQueryData<ResolvedSetting[]>(["settings-values", scope], (old) => [...(old ?? []).filter((row) => row.key !== key), saved]);
+    } catch { dismissedThisSession.delete(identity); setHidden(false); }
+  };
+  return <section aria-label={i18n._({ id: "Take a quick tour", message: "Take a quick tour" })} className="mx-4 my-2 flex max-w-lg flex-wrap items-center gap-2 rounded-md border border-border bg-card p-3 text-card-foreground">
+    <p className="me-auto text-body font-medium">{i18n._({ id: "Take a quick tour", message: "Take a quick tour" })}</p>
+    <Button type="button" size="sm" onClick={() => { void dismiss(); replay(tour.packageId, tour.tour.id); }}>{i18n._({ id: "Start", message: "Start" })}</Button>
+    <Button type="button" variant="ghost" size="sm" onClick={() => { void dismiss(); }}>{i18n._({ id: "Not now", message: "Not now" })}</Button>
+  </section>;
+}
+
+export function usePackageHeaderTourData(state: PackageAppHeaderState | null, pathname: string, runner: { availableTours: AvailableTour[]; replay: (packageId: string, tourId: string) => boolean }) {
+  const enabled = state?.to === "/apps/video" && pathname.split("/").filter(Boolean).at(-1) === "create";
+  return enabled ? { availableTours: runner.availableTours, replayTour: runner.replay } : {};
+}
+
 
 const GearIcon = getIcon("settings");
 const ArrowLeftIcon = getIcon("arrow-left");
@@ -114,6 +161,7 @@ export function PackageAppHeaderLeft() {
 export function PackageAppHeaderActions() {
   const state = useSyncExternalStore(subscribe, snapshot, snapshot);
   const navigate = useNavigate();
+  const tour = state?.availableTours?.[0];
   if (!state) return null;
   const { header } = state;
   const open = (action: unknown) => { const target = navigateOf(action); if (target) navigate(target.to, { state: { pageState: target.state } }); };
@@ -121,6 +169,7 @@ export function PackageAppHeaderActions() {
   const more = header?.actions?.more ?? [];
   const searchTo = state.phoneSearchTo;
   return <>
+    {tour ? <Button type="button" variant="ghost" onClick={() => state?.replayTour?.(tour.packageId, tour.tour.id)}>{i18n._({ id: "How it works", message: "How it works" })}</Button> : null}
     {searchTo ? <Button type="button" variant="ghost" size="icon-lg" className="sm:hidden" data-testid="header-search" aria-label={i18n._({ id: "Search {name}", message: "Search {name}", values: { name: state.label } })} onClick={() => navigate(searchTo)}><SearchIcon aria-hidden="true" /></Button> : null}
     {primary ? <Button type="button" onClick={() => open(primary.open)}>{primary.label}</Button> : null}
     {more.length > 0 ? (

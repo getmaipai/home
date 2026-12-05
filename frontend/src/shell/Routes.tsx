@@ -548,7 +548,8 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
   const locked = useSessionLocked();
   // The phone menu drawer's section list for the page that is open (a page with a section column sets it).
   const [drawerSections, setDrawerSections] = useState<ReactNode>(null);
-  const tourRunner = useTourRunner(person);
+  const packageTourPage = /^\/apps\/video\/create(?:\/|$)/.test(location.pathname) ? "video-create" : undefined;
+  const tourRunner = useTourRunner(person, packageTourPage);
   const activeTour = tourRunner.active;
   const helpEntries = tourRunner.availableTours.length
     ? {
@@ -695,7 +696,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
           <Route path="apps/audio/like-this" element={<Suspense fallback={null}><MusicLikeThisPage person={person} /></Suspense>} />
           <Route path="apps/news/discuss" element={<Suspense fallback={null}><NewsDiscussPage person={person} /></Suspense>} />
           <Route path="apps/code/*" element={<Suspense fallback={null}><CodePage /></Suspense>} />
-          <Route path="apps/*" element={<Suspense fallback={null}><PackageAppPage person={person} /></Suspense>} />
+          <Route path="apps/*" element={<Suspense fallback={null}><PackageAppPage person={person} tourRunner={tourRunner} /></Suspense>} />
           <Route element={<PageHeaderLayout />}>
             <Route index element={<DashboardPage person={person} />} />
             <Route path="companions" element={<CompanionsPage />} />

@@ -68,14 +68,14 @@ function isBusy() {
   return active instanceof HTMLElement && (active.matches("input, textarea, select, [contenteditable='true']") || active.isContentEditable);
 }
 
-export function useTourRunner(person: Roster) {
+export function useTourRunner(person: Roster, pageOverride?: string) {
   const { pathname } = useLocation();
   const reads = useSharedReads();
   const [active, setActive] = useState<ActiveTour | null>(null);
   const [tourListing, setTourListing] = useState<{ page: string; tours: AvailableTour[] }>({ page: "", tours: [] });
   const sequence = useRef(0);
   const replayRef = useRef<(packageId: string, tourId: string) => boolean>(() => false);
-  const key = pageId(pathname);
+  const key = pageOverride ?? pageId(pathname);
 
   useEffect(() => {
     // Frontend behavior runs in the browser. Bun's happy-dom test runtime

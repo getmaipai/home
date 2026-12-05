@@ -1,11 +1,49 @@
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "bun:test";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createQueryClient } from "@maipai/ui/src/queryClient";
-import { PackageAppHeaderActions, PackageAppHeaderLeft, publishPackageAppHeader, sectionsBarEntries } from "./packageAppHeaderBar";
+import { PackageAppHeaderActions, PackageAppHeaderLeft, PackageHeaderTourPrompt, publishPackageAppHeader, sectionsBarEntries } from "./packageAppHeaderBar";
+import { api } from "@/lib/api";
+import { spyOn } from "bun:test";
 
 afterEach(() => { cleanup(); publishPackageAppHeader(null); });
+
+test("create tour prompt displays once and persists dismissal for the person", async () => {
+  const settings = spyOn(api, "settingsValues").mockResolvedValue([] as never);
+  const save = spyOn(api, "setSetting").mockImplementation(async (_scope, key, value) => ({ key, value }) as never);
+  const person = { id: "p1", role: "owner", age_band: "adult" } as never;
+  const tours = [{ packageId: "video", tour: { id: "tour.video.create", version: 1 } as never }];
+  const props = { state: { to: "/apps/video", label: "Video" }, person, pathname: "/apps/video/create", availableTours: tours, replay: () => true };
+  const view = render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><PackageHeaderTourPrompt {...props} /></MemoryRouter></QueryClientProvider>);
+  expect(await view.findByText("Take a quick tour")).toBeTruthy();
+  fireEvent.click(view.getByRole("button", { name: "Not now" }));
+  await act(async () => { await Promise.resolve(); });
+  expect(save).toHaveBeenCalledWith("person:p1", "tour.prompt.dismissed.video.create", true);
+  expect(view.queryByText("Take a quick tour")).toBeNull();
+  settings.mockRestore(); save.mockRestore();
+});
+
+test("create tour prompt is hidden on unrelated app pages and after a saved dismissal", async () => {
+  spyOn(api, "settingsValues").mockResolvedValue([{ key: "tour.prompt.dismissed.video.create", value: true }] as never);
+  const person = { id: "p2", role: "owner", age_band: "adult" } as never;
+  const tours = [{ packageId: "video", tour: { id: "tour.video.create", version: 1 } as never }];
+  const dismissed = render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><PackageHeaderTourPrompt state={{ to: "/apps/video", label: "Video" }} person={person} pathname="/apps/video/create" availableTours={tours} replay={() => true} /></MemoryRouter></QueryClientProvider>);
+  await act(async () => { await Promise.resolve(); });
+  expect(dismissed.queryByText("Take a quick tour")).toBeNull();
+  cleanup();
+  const otherPage = render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><PackageHeaderTourPrompt state={{ to: "/apps/video", label: "Video" }} person={person} pathname="/apps/video/library" availableTours={tours} replay={() => true} /></MemoryRouter></QueryClientProvider>);
+  expect(otherPage.queryByText("Take a quick tour")).toBeNull();
+});
+
+test("the header launcher replays the available Video Create tour", () => {
+  const replay = spyOn({ run: (_id: string) => true }, "run");
+  const tour = { packageId: "video", tour: { id: "tour.video.create", version: 1 } as never };
+  publishPackageAppHeader({ to: "/apps/video", label: "Video", availableTours: [tour], replayTour: (_pkg, id) => replay(id) });
+  const view = render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><PackageAppHeaderActions /></MemoryRouter></QueryClientProvider>);
+  fireEvent.click(view.getByRole("button", { name: "How it works" }));
+  expect(replay).toHaveBeenCalledWith("tour.video.create");
+});
 
 test("detail page hides the center on a phone, ordinary pages retain it", () => {
   publishPackageAppHeader({ to: "/apps/audio", label: "Audio", detail: true });

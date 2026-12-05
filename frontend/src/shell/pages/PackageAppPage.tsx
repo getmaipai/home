@@ -28,7 +28,8 @@ import { navigateOf, useAppSidebar } from "@/shell/useAppSidebar";
 import { rememberMode, rememberedMode, resolveMode, sidebarInMode } from "@/shell/appHeaderModes";
 import { MediaHubFrame } from "@/shell/MediaHubFrame";
 import { useMediaHubActive } from "@/shell/mediaHubSession";
-import { PackageAppHeaderActions, PackageAppHeaderLeft, publishPackageAppHeader } from "@/shell/pages/packageAppHeaderBar";
+import { PackageAppHeaderActions, PackageAppHeaderLeft, PackageHeaderTourPrompt, publishPackageAppHeader, usePackageHeaderTourData } from "@/shell/pages/packageAppHeaderBar";
+import type { useTourRunner } from "@/shell/useTourRunner";
 import { MusicStudioPage, isStudioPage } from "@/shell/pages/MusicStudioPages";
 import { formatDate, formatTime } from "@/lib/format";
 import { navigateBack } from "@/shell/media/navigateBack";
@@ -185,7 +186,7 @@ function ArticleSpeechBridge({ children }: { children: React.ReactNode }) {
   return <ArticleSpeechContext.Provider value={speech}>{children}</ArticleSpeechContext.Provider>;
 }
 
-export function PackageAppPage({ person }: { person: Roster }) {
+export function PackageAppPage({ person, tourRunner }: { person: Roster; tourRunner: ReturnType<typeof useTourRunner> }) {
   const splat = useParams()["*"] ?? "";
   const [packageId = "", pageSegment = ""] = splat.split("/").filter(Boolean);
   const pageId = pageSegment || "index";
@@ -307,9 +308,10 @@ export function PackageAppPage({ person }: { person: Roster }) {
   const categoryTitle = packageId === "podcasts" && pageId === "search" && typeof arrivedState.category === "string" ? arrivedState.category : undefined;
   const contextTitle = categoryTitle ?? (sidebarProps ? contextTitleFor(activeLabel, pageDoc?.title) : undefined);
   useEffect(() => {
-    publishPackageAppHeader(app ? { to: app.to, label: app.label, detail, ...(shouldShowPackageBack(packageId, pageId, location.search, detail, controlsRow) ? { back: app.to } : {}), ...(phoneSearchTo ? { phoneSearchTo } : {}), ...(contextTitle ? { title: contextTitle } : {}), ...(app.settings_area?.id ? { settingsArea: app.settings_area.id } : {}), ...(app.header ? { header: app.header, ...(mode ? { mode, onMode } : {}), ...(searchTo ? { searchTo } : {}) } : {}) } : null);
+    const headerState = app ? { to: app.to, label: app.label, detail, ...(shouldShowPackageBack(packageId, pageId, location.search, detail, controlsRow) ? { back: app.to } : {}), ...(phoneSearchTo ? { phoneSearchTo } : {}), ...(contextTitle ? { title: contextTitle } : {}), ...(app.settings_area?.id ? { settingsArea: app.settings_area.id } : {}), ...(app.header ? { header: app.header, ...(mode ? { mode, onMode } : {}), ...(searchTo ? { searchTo } : {}) } : {}) } : null;
+    publishPackageAppHeader(headerState ? { ...headerState, ...usePackageHeaderTourData(headerState, location.pathname, tourRunner) } : null);
     return () => publishPackageAppHeader(null);
-  }, [app?.to, app?.label, app?.settings_area?.id, app?.header, contextTitle, mode, onMode, searchTo, detail, controlsRow, phoneSearchTo, packageId, pageId, location.search]); // eslint-disable-line react-hooks/exhaustive-deps -- app is read through its own fields
+  }, [app?.to, app?.label, app?.settings_area?.id, app?.header, contextTitle, mode, onMode, searchTo, detail, controlsRow, phoneSearchTo, packageId, pageId, location.search, location.pathname, tourRunner.availableTours, tourRunner.replay]); // eslint-disable-line react-hooks/exhaustive-deps -- app is read through its own fields
 
   if (packageId === "" || (page.error instanceof ApiError && page.error.status === 404)) return <NotFoundPage />;
 
@@ -318,6 +320,7 @@ export function PackageAppPage({ person }: { person: Roster }) {
   // feed or an article) keeps its title for assistive technology only, so the same words are not drawn twice.
   const content = (
     <div className={cn("flex min-h-0 min-w-0 flex-1 flex-col", packageId === "audio" && pageId === "play" && "relative z-10 overflow-y-auto", !readingStory && "gap-2", (sidebarProps || media) && !readingStory && "lg:p-4 lg:ps-6", (sidebarProps || media) && !readingStory && "py-4")} data-testid="package-app" data-package={packageId}>
+      <PackageHeaderTourPrompt state={{ to: app?.to ?? "", label: app?.label ?? "" }} person={person} pathname={location.pathname} availableTours={tourRunner.availableTours} replay={tourRunner.replay} />
       {controlsRow ? <div data-slot="page-controls" data-testid="page-controls" data-header-flat="" className="sm:hidden"><Button type="button" variant="ghost" size="icon-lg" aria-label={i18n._({ id: "Back", message: "Back" })} onClick={() => navigateBack(navigate, app?.to ?? `/apps/${packageId}`)}><ArrowLeftIcon aria-hidden="true" /></Button><span className="ms-auto flex items-center gap-2">{app && pagesOf(app).includes("search") ? <Button type="button" variant="ghost" size="icon-lg" data-testid="play-page-search" aria-label={i18n._({ id: "Search {name}", message: "Search {name}", values: { name: app.label } })} onClick={() => navigate(`${app.to}/search`)}><SearchIcon aria-hidden="true" /></Button> : null}<MinimizeButton appHome={`/apps/${packageId}`} /></span></div> : null}
       {app ? <AppToolbar inShellBar={inShellBar} hideSectionsOnWide={sidebar !== undefined} to={app.to} homeLabel={modeLanding && modeLanding !== "index" ? null : appHomeLabel(packageId, media)} sections={chipSections(app.sections, sidebar?.groups, !!app.header?.modes)} current={pageId} familyHeader={familyHeader} /> : null}
       <AsyncState
