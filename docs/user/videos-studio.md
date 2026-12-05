@@ -19,7 +19,9 @@ On a phone the preview comes first, then the play bar, then the tracks and the s
 
 ## Autosave and shortcuts
 
-Your Studio changes are kept in this browser for each clip. If you leave with unsaved work, Home warns you first. The editor plays and pauses with Space, and the arrow keys move through the clip.
+Your Studio changes are kept in this browser for each clip. If you leave with unsaved work, Home warns you first. The editor plays and pauses with Space or K, J and L jump back and forward ten seconds, the arrow keys move through the clip.
+
+The Studio page has an Extend button under the make-more actions that adds more to the end of the clip.
 
 Add up to six titles with a start time, end time and screen position. At a cut, a sound lead moves the next clip's sound earlier for a J cut, or lets the previous sound continue for an L cut.
 
