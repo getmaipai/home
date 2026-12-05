@@ -231,7 +231,7 @@ registerAppPageFill("image", "create", (person, page) => {
   }
   const chips = pictureFragmentChips(person);
   if (chips.length === 0) {
-    const frameChips = existing.map((item) => item && typeof item === "object" ? { ...(item as Record<string, unknown>), group: "Frame", icon_only: false, ...((item as Record<string, unknown>).state === "shape" ? { group_summary: "Frame: Square, 1" } : {}) } : item);
+    const frameChips = existing.map((item) => item && typeof item === "object" ? { ...(item as Record<string, unknown>), group: "Frame", icon_only: false } : item);
     bar.chips = [...frameChips, templateChip, ...advancedPlaceholderChips()];
     return;
   }
@@ -241,7 +241,6 @@ registerAppPageFill("image", "create", (person, page) => {
       chip.group = "Frame";
       chip.icon = "rectangle-horizontal";
       chip.icon_only = false;
-      chip.group_summary = "Frame: Square, 1";
       const icons: Record<string, string> = { square: "square", landscape: "rectangle-horizontal", portrait: "rectangle-vertical", wide: "monitor", tall: "smartphone", "3:2": "rectangle-horizontal", "4:5": "rectangle-vertical", "21:9": "monitor" };
       if (Array.isArray(chip.options)) for (const option of chip.options as Array<Record<string, unknown>>) option.icon = icons[String(option.value)];
     }

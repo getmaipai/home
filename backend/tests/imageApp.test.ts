@@ -122,11 +122,10 @@ test("Image Create submits to make, fills presets, and shows what was made on a 
   if (!page.ok) return;
   const filledPage = page.value as { body: Array<{ type: string; chips?: Array<{ state: string; group?: string; icon?: string; icon_only?: boolean; options?: Array<{ value: string | number; icon?: string; label: string }> }>; styles?: Array<{ state: string; group?: string; icon?: string; icon_only?: boolean; options?: Array<{ value: string | number; icon?: string; label: string }> }>; submit?: unknown }> };
   const bar = byType(filledPage.body, "prompt_bar") as { chips?: AnyChip[]; submit?: { call: { args: Record<string, unknown> } }; fields?: Array<{ state: string; label: string; when: { state: string; equals: string } }>; references?: Array<{ state: string; disabled_reason?: string }> };
-  expect((bar as any).submit_detail).toMatchObject({ state: "shape", labels: { square: "Fast", landscape: "More detail", portrait: "More detail", wide: "More detail", tall: "More detail" }, placement: "below" });
   expect([...new Set(bar.chips!.filter((chip) => !chip.fold).map((chip) => chip.group))]).toEqual(["Frame", "Style", "Advanced"]);
   expect(bar.chips!.slice(0, 3).map((chip) => [chip.state, chip.group])).toEqual([["shape", "Frame"], ["count", "Frame"], ["set", "Frame"]]);
   expect(bar.chips!.slice(0, 3).every((chip) => chip.icon_only === false)).toBe(true);
-  expect(bar.chips!.find((chip) => chip.state === "shape")).toMatchObject({ group_summary: "Frame: Square, 1" });
+  expect(bar.chips!.find((chip) => chip.state === "shape")?.group_summary).toBeUndefined();
   expect(bar.chips!.length).toBeLessThanOrEqual(16); // the page schema caps a prompt bar at 16 chips; 17 made the whole page fail to open
   expect(bar.chips![2]!.options!.map((option) => [option.value, option.label])).toEqual([[0, "1 picture"], [4, "A set of 4"], [6, "A set of 6"]]);
   expect(bar).toMatchObject({ placeholder: "Describe the picture. Quote exact words. Type @ for your cast." });

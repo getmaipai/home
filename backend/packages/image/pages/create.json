@@ -186,17 +186,6 @@
               }
             ]
           },
-          "submit_detail": {
-            "state": "shape",
-            "labels": {
-              "square": "Fast",
-              "landscape": "More detail",
-              "portrait": "More detail",
-              "wide": "More detail",
-              "tall": "More detail"
-            },
-            "placement": "below"
-          },
           "references": [
             {
               "state": "reference",
