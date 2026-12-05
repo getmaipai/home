@@ -119143,6 +119143,26 @@
                                   "pattern": "^file-[a-z0-9]{6,}$",
                                   "description": "IMAGE-COLLECTIONS-01. A household file (a Library picture) the entry points to instead of a media item. Image collections use it; every entry has a media_id or a file_id."
                                 },
+                                "ref": {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string",
+                                      "pattern": "^[a-z][a-z_]{0,31}$"
+                                    },
+                                    "key": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 300
+                                    }
+                                  },
+                                  "required": [
+                                    "kind",
+                                    "key"
+                                  ],
+                                  "additionalProperties": false,
+                                  "description": "MUSIC-LISTEN-06. What a pin points at when it is not a media item or a file: an album, an artist or a saved search is text, so the entry carries its kind (album, artist, playlist, track, search) and key as-is. Optional; an entry has a media_id, a file_id or a ref."
+                                },
                                 "added_at": {
                                   "type": "string",
                                   "format": "date-time"
@@ -119206,6 +119226,9 @@
                             },
                             {
                               "anyOf": [
+                                {
+                                  "nullable": true
+                                },
                                 {
                                   "nullable": true
                                 },
@@ -119442,6 +119465,26 @@
                                 "pattern": "^file-[a-z0-9]{6,}$",
                                 "description": "IMAGE-COLLECTIONS-01. A household file (a Library picture) the entry points to instead of a media item. Image collections use it; every entry has a media_id or a file_id."
                               },
+                              "ref": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "pattern": "^[a-z][a-z_]{0,31}$"
+                                  },
+                                  "key": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 300
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "key"
+                                ],
+                                "additionalProperties": false,
+                                "description": "MUSIC-LISTEN-06. What a pin points at when it is not a media item or a file: an album, an artist or a saved search is text, so the entry carries its kind (album, artist, playlist, track, search) and key as-is. Optional; an entry has a media_id, a file_id or a ref."
+                              },
                               "added_at": {
                                 "type": "string",
                                 "format": "date-time"
@@ -119505,6 +119548,9 @@
                           },
                           {
                             "anyOf": [
+                              {
+                                "nullable": true
+                              },
                               {
                                 "nullable": true
                               },
@@ -119715,6 +119761,26 @@
                                   "pattern": "^file-[a-z0-9]{6,}$",
                                   "description": "IMAGE-COLLECTIONS-01. A household file (a Library picture) the entry points to instead of a media item. Image collections use it; every entry has a media_id or a file_id."
                                 },
+                                "ref": {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string",
+                                      "pattern": "^[a-z][a-z_]{0,31}$"
+                                    },
+                                    "key": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 300
+                                    }
+                                  },
+                                  "required": [
+                                    "kind",
+                                    "key"
+                                  ],
+                                  "additionalProperties": false,
+                                  "description": "MUSIC-LISTEN-06. What a pin points at when it is not a media item or a file: an album, an artist or a saved search is text, so the entry carries its kind (album, artist, playlist, track, search) and key as-is. Optional; an entry has a media_id, a file_id or a ref."
+                                },
                                 "added_at": {
                                   "type": "string",
                                   "format": "date-time"
@@ -119778,6 +119844,9 @@
                             },
                             {
                               "anyOf": [
+                                {
+                                  "nullable": true
+                                },
                                 {
                                   "nullable": true
                                 },
@@ -119999,6 +120068,26 @@
                                 "pattern": "^file-[a-z0-9]{6,}$",
                                 "description": "IMAGE-COLLECTIONS-01. A household file (a Library picture) the entry points to instead of a media item. Image collections use it; every entry has a media_id or a file_id."
                               },
+                              "ref": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "pattern": "^[a-z][a-z_]{0,31}$"
+                                  },
+                                  "key": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 300
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "key"
+                                ],
+                                "additionalProperties": false,
+                                "description": "MUSIC-LISTEN-06. What a pin points at when it is not a media item or a file: an album, an artist or a saved search is text, so the entry carries its kind (album, artist, playlist, track, search) and key as-is. Optional; an entry has a media_id, a file_id or a ref."
+                              },
                               "added_at": {
                                 "type": "string",
                                 "format": "date-time"
@@ -120062,6 +120151,9 @@
                           },
                           {
                             "anyOf": [
+                              {
+                                "nullable": true
+                              },
                               {
                                 "nullable": true
                               },
@@ -120331,6 +120423,26 @@
                                 "pattern": "^file-[a-z0-9]{6,}$",
                                 "description": "IMAGE-COLLECTIONS-01. A household file (a Library picture) the entry points to instead of a media item. Image collections use it; every entry has a media_id or a file_id."
                               },
+                              "ref": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "pattern": "^[a-z][a-z_]{0,31}$"
+                                  },
+                                  "key": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 300
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "key"
+                                ],
+                                "additionalProperties": false,
+                                "description": "MUSIC-LISTEN-06. What a pin points at when it is not a media item or a file: an album, an artist or a saved search is text, so the entry carries its kind (album, artist, playlist, track, search) and key as-is. Optional; an entry has a media_id, a file_id or a ref."
+                              },
                               "added_at": {
                                 "type": "string",
                                 "format": "date-time"
@@ -120394,6 +120506,9 @@
                           },
                           {
                             "anyOf": [
+                              {
+                                "nullable": true
+                              },
                               {
                                 "nullable": true
                               },
@@ -120726,6 +120841,26 @@
                                 "pattern": "^file-[a-z0-9]{6,}$",
                                 "description": "IMAGE-COLLECTIONS-01. A household file (a Library picture) the entry points to instead of a media item. Image collections use it; every entry has a media_id or a file_id."
                               },
+                              "ref": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "pattern": "^[a-z][a-z_]{0,31}$"
+                                  },
+                                  "key": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 300
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "key"
+                                ],
+                                "additionalProperties": false,
+                                "description": "MUSIC-LISTEN-06. What a pin points at when it is not a media item or a file: an album, an artist or a saved search is text, so the entry carries its kind (album, artist, playlist, track, search) and key as-is. Optional; an entry has a media_id, a file_id or a ref."
+                              },
                               "added_at": {
                                 "type": "string",
                                 "format": "date-time"
@@ -120789,6 +120924,9 @@
                           },
                           {
                             "anyOf": [
+                              {
+                                "nullable": true
+                              },
                               {
                                 "nullable": true
                               },
@@ -121038,6 +121176,26 @@
                                 "pattern": "^file-[a-z0-9]{6,}$",
                                 "description": "IMAGE-COLLECTIONS-01. A household file (a Library picture) the entry points to instead of a media item. Image collections use it; every entry has a media_id or a file_id."
                               },
+                              "ref": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "pattern": "^[a-z][a-z_]{0,31}$"
+                                  },
+                                  "key": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 300
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "key"
+                                ],
+                                "additionalProperties": false,
+                                "description": "MUSIC-LISTEN-06. What a pin points at when it is not a media item or a file: an album, an artist or a saved search is text, so the entry carries its kind (album, artist, playlist, track, search) and key as-is. Optional; an entry has a media_id, a file_id or a ref."
+                              },
                               "added_at": {
                                 "type": "string",
                                 "format": "date-time"
@@ -121101,6 +121259,9 @@
                           },
                           {
                             "anyOf": [
+                              {
+                                "nullable": true
+                              },
                               {
                                 "nullable": true
                               },
@@ -121339,6 +121500,26 @@
                                 "pattern": "^file-[a-z0-9]{6,}$",
                                 "description": "IMAGE-COLLECTIONS-01. A household file (a Library picture) the entry points to instead of a media item. Image collections use it; every entry has a media_id or a file_id."
                               },
+                              "ref": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "pattern": "^[a-z][a-z_]{0,31}$"
+                                  },
+                                  "key": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 300
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "key"
+                                ],
+                                "additionalProperties": false,
+                                "description": "MUSIC-LISTEN-06. What a pin points at when it is not a media item or a file: an album, an artist or a saved search is text, so the entry carries its kind (album, artist, playlist, track, search) and key as-is. Optional; an entry has a media_id, a file_id or a ref."
+                              },
                               "added_at": {
                                 "type": "string",
                                 "format": "date-time"
@@ -121402,6 +121583,9 @@
                           },
                           {
                             "anyOf": [
+                              {
+                                "nullable": true
+                              },
                               {
                                 "nullable": true
                               },
