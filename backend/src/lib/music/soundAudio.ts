@@ -4,6 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { hasRunnerForTests, musicAudioTools, parseWav, run, SAMPLE_RATE } from "./mixParts";
+import { estimateSeconds, ffmpegTimeoutMs } from "./ffmpegRun";
 
 const CHANNELS = 2;
 /** The tail fades into the head over this long (capped at a third of the sound). */
@@ -78,7 +79,7 @@ async function convert(bytes: Uint8Array, direction: "decode" | "encode"): Promi
     const command = direction === "decode"
       ? (useAf ? [tools.afconvert ?? "/usr/bin/afconvert", "-f", "WAVE", "-d", "LEI16@44100", "-c", "2", input, output] : [tools.ffmpeg!, "-hide_banner", "-loglevel", "error", "-y", "-i", input, "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", output])
       : (useAf ? [tools.afconvert ?? "/usr/bin/afconvert", "-f", "m4af", "-d", "aac", "-b", "192000", input, output] : [tools.ffmpeg!, "-hide_banner", "-loglevel", "error", "-y", "-i", input, "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", output]);
-    if (!(await run(command, dir)) || !existsSync(output)) throw new Error("mix_failed");
+    if (!(await run(command, dir, { timeoutMs: ffmpegTimeoutMs(estimateSeconds(bytes)) })) || !existsSync(output)) throw new Error("mix_failed");
     return new Uint8Array(readFileSync(output));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }

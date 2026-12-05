@@ -8,6 +8,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { findFfmpeg } from "@/lib/ffmpegPath";
+import { runFfmpeg } from "@/lib/music/ffmpegRun";
 
 export const INSPIRED_LEVELS = ["much_lower", "lower", "different", "very_different"] as const;
 export type InspiredLevel = (typeof INSPIRED_LEVELS)[number];
@@ -157,7 +158,7 @@ export async function clipToWav(bytes: Uint8Array, extension: string): Promise<U
     const output = join(dir, "out.wav");
     writeFileSync(input, bytes, { mode: 0o600 });
     const command = afconvert ? [afconvert, "-f", "WAVE", "-d", "LEI16", input, output] : [ffmpeg!, "-hide_banner", "-loglevel", "error", "-y", "-i", input, "-ac", "1", output];
-    const ok = __converterForTests.run ? await __converterForTests.run(input, output) : (await Bun.spawn(command, { cwd: dir, stdout: "ignore", stderr: "ignore" }).exited) === 0;
+    const ok = __converterForTests.run ? await __converterForTests.run(input, output) : (await runFfmpeg(command, { cwd: dir, timeoutMs: 120_000 })).ok;
     return ok && existsSync(output) ? new Uint8Array(readFileSync(output)) : null;
   } catch { return null; }
   finally { rmSync(dir, { recursive: true, force: true }); }

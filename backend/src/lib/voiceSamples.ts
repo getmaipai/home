@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { clipToWav, decodeWavClip, encodeWavClip, type PcmClip } from "@/lib/voiceShift";
 import { createHash } from "node:crypto";
 import { findFfmpeg } from "@/lib/ffmpegPath";
+import { runFfmpeg } from "@/lib/music/ffmpegRun";
 import { appendLogLine } from "@/lib/log";
 import { deleteStemsJob, enhanceSpeech, fetchStem, getStemsJob, stemsAvailable, submitStems, type StackStem } from "@/lib/music/stack";
 
@@ -78,7 +79,7 @@ export async function cleanWav(wav: Uint8Array, options: CleanOptions): Promise<
   try {
     const input = join(dir, "in.wav"), output = join(dir, "out.wav");
     writeFileSync(input, wav, { mode: 0o600 });
-    const ok = __cleanForTests.run ? await __cleanForTests.run(input, output, filter) : (await Bun.spawn([ffmpeg!, "-hide_banner", "-loglevel", "error", "-y", "-i", input, "-af", filter, "-ac", "1", output], { cwd: dir, stdout: "ignore", stderr: "ignore" }).exited) === 0;
+    const ok = __cleanForTests.run ? await __cleanForTests.run(input, output, filter) : (await runFfmpeg([ffmpeg!, "-hide_banner", "-loglevel", "error", "-y", "-i", input, "-af", filter, "-ac", "1", output], { cwd: dir, timeoutMs: 120_000 })).ok;
     return ok && existsSync(output) ? new Uint8Array(readFileSync(output)) : null;
   } catch { return null; }
   finally { rmSync(dir, { recursive: true, force: true }); }

@@ -16,6 +16,7 @@ import { musicJobLockState } from "./lock";
 import { m4aSeconds } from "./m4a";
 import { modelStampFor } from "./models";
 import { musicAudioTools, run } from "./mixParts";
+import { estimateSeconds, ffmpegTimeoutMs } from "./ffmpegRun";
 import { StackMusicError } from "./stack";
 import { getMusicJobFor, saveMusicJob, temporarySongs } from "./store";
 import { MUSIC_NOTE, type GenerationProvenance, type MusicJob, type MusicRequest } from "./types";
@@ -138,7 +139,7 @@ export async function applyEffect(bytes: Uint8Array, spec: EffectSpec): Promise<
     const input = join(dir, "in.m4a"), output = join(dir, "out.m4a");
     writeFileSync(input, bytes);
     const command = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", input, "-vn", "-filter_complex", effectGraph(spec), "-map", "[out]", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", output];
-    if (!(await run(command, dir))) throw new Error("effect_failed");
+    if (!(await run(command, dir, { timeoutMs: ffmpegTimeoutMs(estimateSeconds(bytes)) }))) throw new Error("effect_failed");
     const made = new Uint8Array(readFileSync(output));
     if (made.length < 12 || Buffer.from(made.subarray(4, 8)).toString() !== "ftyp") throw new Error("effect_failed");
     return made;
