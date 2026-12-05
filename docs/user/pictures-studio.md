@@ -48,3 +48,7 @@ In the Studio, press **Make a video from this** at the top. In the [Library](lib
 To draw on a finished picture in a new one, press **Use as a reference** in the Studio or in the Library. Images Create opens with that picture in the reference slot, which holds up to 3 pictures. Nothing starts until you press **Make picture**.
 
 See [Pictures](pictures.md) for making pictures and who can make them.
+
+## Edit previews
+
+An edit preview shows the finished change before you keep it. It does not change your picture. Press **Apply** to save the preview as a new version, or discard it to leave the picture as it was. Previews stay available for about ten minutes. If one expires before you apply it, run the edit again.
