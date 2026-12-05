@@ -395,11 +395,11 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
       // EDITOR-HANDOFF: the Studio's "Make a video from this" opens the Video Create form with the picture in place; nothing starts (the same hand-off as the Library viewer's).
       handOff: (to, item) => { if (to === "video_create") navigate("/apps/video/create", { state: { pageState: { start_frame: item.file } } }); },
       makingNotice,
-      ...(demo === "confirm" ? { makingNotice: (kind: "picture" | "video") => kind === "video" ? undefined : makingNotice(kind) } : {}),
+      ...(demo === "confirm" && location.pathname === "/apps/video/create" ? { makingNotice: (kind: "picture" | "video") => kind === "video" ? undefined : makingNotice(kind) } : {}),
       ...(composer ? { composer } : {}),
       mediaFor: (ref) => (!refuseAdultOnly(ref) && appRef.current && typeof document !== "undefined" ? store.elementFor(ref, appRef.current) : null),
     }),
-    [navigate, store, listener, personId, pickMedia, makingNotice, composer, demo, location.search, location.state, person, chooseRow],
+    [navigate, store, listener, personId, pickMedia, makingNotice, composer, demo, location.pathname, location.search, location.state, person, chooseRow],
   );
   const current = useSyncExternalStore(store.subscribe, store.get, store.get);
   // AD-STATS-01: "this play only" ends when the player closes or another episode starts.

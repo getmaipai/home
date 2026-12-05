@@ -23,13 +23,13 @@ const CHAT = { kind: "url", pid: null, alive: true, availability: "ready" };
 
 let host: MediaHost | null = null;
 function Probe() { host = useContext(MediaHostContext); return null; }
-function mount(engines: Record<string, unknown>, ageBand?: "adult" | "teen" | "child") {
+function mount(engines: Record<string, unknown>, ageBand?: "adult" | "teen" | "child", initialEntry = "/") {
   host = null;
   const calls: string[] = [];
   globalThis.fetch = mock((url: string | URL | Request) => { calls.push(String(url)); return Promise.resolve(Response.json({ engines: { chat: CHAT, ...engines } })); }) as unknown as typeof fetch;
   render(
     <QueryClientProvider client={createQueryClient()}>
-      <TooltipProvider><ToastProvider><MemoryRouter>
+      <TooltipProvider><ToastProvider><MemoryRouter initialEntries={[initialEntry]}>
         <MediaHostProvider personId="person-1" {...(ageBand ? { ageBand } : {})}><Probe /></MediaHostProvider>
       </MemoryRouter></ToastProvider></TooltipProvider>
     </QueryClientProvider>,
@@ -45,6 +45,15 @@ describe("MediaHost.makingNotice", () => {
     // The notice itself asks for nothing; the only other requests are the person's Music sound settings (crossfade and Equalizer) the list of songs kept offline and the composer modes (read once, never polled).
     expect(calls.every((url) => url.includes("/api/health") || url.includes("/api/settings") || url.includes("/api/plugins/audio/offline") || url.includes("/api/composer/modes"))).toBe(true);
     expect(calls.filter((url) => url.includes("/api/health")).length).toBeGreaterThan(0);
+  });
+
+  test("the explicit video confirm demo can reach its confirmation while paused, only on video Create", async () => {
+    mount({ video: PAUSED, image: READY }, "adult", "/apps/video/create?demo=confirm");
+    await waitFor(() => expect(host!.makingNotice!("video")).toBeUndefined());
+    expect(host!.makingNotice!("picture")).toBeUndefined();
+    cleanup();
+    mount({ video: PAUSED }, "adult", "/apps/video/studio?demo=confirm");
+    await waitFor(() => expect(host!.makingNotice!("video")).toBe(notice.adult));
   });
 
   test("a child reads the child line; no band known reads the gentlest", async () => {
