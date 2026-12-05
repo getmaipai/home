@@ -177,11 +177,11 @@ html.incognito body[class*="style-"] .aui-root.aui-thread-root {
  * apps/chat/elementBindings.ts, ui-v0.5.114): row height, control sizes,
  * insets, radius, 48px hit areas and the wrapped-text row all live in the
  * kit. Home only sets the tokens the kit reads. COMPOSER-SIZE-01 (owner,
- * 2026-10-06, "chat input is still too large"): a 48px row (50 outer with the
+ * 2026-10-06, "chat input is still too large"): a 48px field (the 48 px touch floor; 50 row, 52 outer with the
  * border), 30px controls, 32px Send, no vertical inset, tighter side insets;
  * three lines are about 140px and the 160px field cap about 210px. */
 [data-slot="chat-pane"] {
-  --composer-compact-row-height: 46px;
+  --composer-compact-row-height: 50px;
   --composer-compact-control-size: 28px;
   --composer-compact-send-size: 30px;
   --composer-compact-text-size: 13px;
