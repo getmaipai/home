@@ -704,6 +704,24 @@ musicRoutes.openapi(lengthRoute, async (c) => {
   const result = await runSongEdit({ actor, jobId: c.req.valid("param").id, fileId: file_id, input: () => ({ change: length === "full" ? "make_full" : "make_quick" }) });
   return result.ok ? c.json(await musicCardView(actor, result.root), 200) : refuseWith(c, result) as never;
 });
+// Re-render (R8): the same song made again from the recipe the Stack returned with it (same seed and length), as a new version on the same card.
+const rerenderRoute = createRoute({ method: "post", path: "/jobs/{id}/rerender", tags: ["Music"], summary: "Make the shown version again from its saved recipe", middleware,
+  request: { params, body: { content: { "application/json": { schema: z.object({ file_id: z.string().min(1).max(80).optional() }) } } } },
+  responses: { 200: { content: { "application/json": { schema: cardSchema } }, description: "The card with the new version coming." }, 422: { description: "The song has no saved recipe." }, ...refusals } });
+musicRoutes.openapi(rerenderRoute, async (c) => {
+  const actor = c.get("person"); const { file_id } = c.req.valid("json");
+  const root = getMusicJobFor(actor, c.req.valid("param").id); if (root && lockedJob(actor, root)) return c.json({ error: LOCKED_MUSIC_START_LINE, code: "locked", locked: true }, 423) as never;
+  let from: MusicJob | null = null;
+  const result = await runSongEdit({ actor, jobId: c.req.valid("param").id, fileId: file_id, input: (source) => { from = source; return { change: "remake" }; },
+    extraChecks: (plan) => {
+      const replay = (from as MusicJob | null)?.request.replay;
+      if (!replay || replay.seed === null) return { status: 422, error: "This song has no saved recipe, so it cannot be made again exactly. Make a new version instead." };
+      plan.request.seed = replay.seed; plan.body.seed = replay.seed;
+      if (replay.duration_s) plan.request.seconds = Math.round(replay.duration_s);
+      return null;
+    } });
+  return result.ok ? c.json(await musicCardView(actor, result.root), 200) : refuseWith(c, result) as never;
+});
 // Make it Boost / Make it Standard (TIER-HOME-03): the same song made again with the engine's Detailed or Quick maker, as a new version on the same card.
 const qualityRoute = createRoute({ method: "post", path: "/jobs/{id}/quality", tags: ["Music"], summary: "Make the shown song again at Standard, Boost or Max", middleware,
   request: { params, body: { content: { "application/json": { schema: z.object({ tier: z.enum(["standard", "boost", "max"]), file_id: z.string().min(1).max(80).optional() }) } } } },

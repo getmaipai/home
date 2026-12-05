@@ -4,7 +4,7 @@ import { getStackUrl } from "@/lib/stackEngine";
 import { createStackHttp } from "@/lib/stack/http";
 import type { StackJobsCatalogRead } from "@/lib/stack/jobsCatalogShape";
 export type MusicState = "queued" | "running" | "done" | "failed" | "cancelled";
-export interface StackSong { url?: string; duration_s: number; seed: number; lrc?: string; /** Local transcription returned with a finished song; consumed once by the quality gate. */ transcript?: string; bpm?: number; key?: string; model?: string; /** YUE2-STACK-01: the pinned revision and licence of that model, as the Stack declares them. */ revision?: string; licence?: string }
+export interface StackSong { url?: string; duration_s: number; seed: number; lrc?: string; /** Local transcription returned with a finished song; consumed once by the quality gate. */ transcript?: string; /** The numbers that made this song, so the same song can be made again (re-render). */ replay?: { task: string; seed: number | null; engine: "base" | "words"; model: string; duration_s: number | null; steps: number | null }; bpm?: number; key?: string; model?: string; /** YUE2-STACK-01: the pinned revision and licence of that model, as the Stack declares them. */ revision?: string; licence?: string }
 /** What the Stack lists for a finished split: each stem by name, fetched at its url; every stem is as long as the song. */
 export interface StackStem { url: string; stem: "vocals" | "drums" | "bass" | "other" }
 export interface StackVoiceConvertData { url: string; content_type: "audio/mp4"; bytes: number; sha256: string }

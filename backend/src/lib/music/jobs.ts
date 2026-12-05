@@ -447,6 +447,7 @@ async function finish(job: MusicJob, actor: PersonRow, songs: StackSong[], signa
     if (!made.ok) { fail(job, made.status === 403 ? "storage_full" : "save_failed"); return; }
     job.fileId = made.value.id;
   }
+  if (song.replay) job.request.replay = song.replay;
   job.seed = song.seed; job.durationS = soundSeconds; job.lrc = song.lrc ?? null;
   if (stopped(job)) return;
   job.state = "done"; job.stage = "ready"; job.progress = 1; job.etaSeconds = 0; job.errorCode = null; job.errorLine = null;
