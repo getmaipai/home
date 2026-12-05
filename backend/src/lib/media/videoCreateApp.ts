@@ -227,8 +227,6 @@ registerAppPageFill("video", "create", (person, page) => {
     if (state) state.template = selectedTemplate.id;
   }
   const call = (bar.submit as { call?: { args?: Record<string, unknown> } } | undefined)?.call;
-  const frameChip = chips.find((item) => (item as Record<string, unknown>)?.state === "orientation") as Record<string, unknown> | undefined;
-  if (frameChip) frameChip.group_summary = "Frame: {orientation} · {seconds}";
   if (call?.args) call.args.template = "{template}";
   // A template is a recipe (same shape as Images): each plain blank is a labelled field above the box, shown only while that template is chosen, and the values ride as `blanks`.
   const blankFields: Array<{ state: string; label: string; placeholder: string; max_length: number; when: { state: string; equals: string } }> = [];

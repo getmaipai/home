@@ -280,7 +280,7 @@ describe("the Create page and the make action", () => {
     // TAKES-02: the time and the engine's state sit under Generate, per level.
     expect(bar.submit_detail.state).toBe("tier");
     expect(bar.submit_detail.labels.standard).toBe("Standard, under a minute");
-    expect(bar.chips.find((entry: { state: string }) => entry.state === "orientation")).toMatchObject({ group_summary: "Frame: {orientation} · {seconds}" });
+    expect((bar.chips.find((entry: { state: string }) => entry.state === "orientation") as Record<string, unknown>).group_summary).toBeUndefined();
     expect(JSON.stringify(page.body)).not.toMatch(/\b(GB|RAM|memory|model|credits?|pack)\b/i);
     // The feed sits in a "Your clips" section (the kit's feed has no heading of its own), in the media look with the filters behind one View button.
     const section = flatBody((page.body[0] as any).tabs[0].body).find((node) => node.type === "section") as Record<string, any>;
