@@ -50,6 +50,20 @@ describe("song transcript retake gate", () => {
     __setMusicStatusForTests(undefined);
   });
 
+  test("a song the Stack's check cannot hear is made again once without the check and delivered", async () => {
+    const actor = await owner();
+    __setMusicStatusForTests(readyMusicStatusForTests({ transcribe: { available: true } }));
+    // The Stack's check fails the first submission only (a getter, so no race with the poll).
+    Object.defineProperty(fake, "fail", { configurable: true, get: () => fake.submitted.length < 2 ? { code: "transcript_unavailable", error: "The song could not be checked. Make it again." } : null });
+    const id = await make(actor);
+    await waitForMusic(() => getMusicJobFor(actor, id)?.state === "done");
+    expect(fake.submitted).toHaveLength(2);
+    expect(fake.submitted[0]!.transcribe).toBe(true);
+    expect(fake.submitted[1]!.transcribe).toBeUndefined();
+    expect((getMusicJobFor(actor, id)?.request as { unchecked?: boolean }).unchecked).toBe(true);
+    __setMusicStatusForTests(undefined);
+  });
+
   test("poor transcript retakes once with next seed, then delivers the second result", async () => {
     const actor = await owner(); fake.transcript = (i) => i === 0 ? "morning light" : LYRICS.replace(/\[[^\]]+\]/g, "");
     const id = await make(actor);

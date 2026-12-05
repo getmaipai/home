@@ -89,8 +89,9 @@ async function loadStoredSource(job: MusicJob, actor: PersonRow): Promise<string
   return Buffer.from(read.bytes).toString("base64");
 }
 /** The sung-word check is asked for only when the Stack says it can do it; a Stack without it would fail the song outright. */
-async function withCheckIfAvailable(body: Omit<MusicBody, "timeout_ms">): Promise<Omit<MusicBody, "timeout_ms">> {
+async function withCheckIfAvailable(body: Omit<MusicBody, "timeout_ms">, job?: MusicJob): Promise<Omit<MusicBody, "timeout_ms">> {
   if (!body.transcribe) return body;
+  if (job?.request.unchecked) { const { transcribe: _skip, ...plain } = body; return plain; }
   if ((await musicEngineStatus())?.transcribe?.available === true) return body;
   const { transcribe: _drop, ...rest } = body;
   return rest;
@@ -114,7 +115,7 @@ async function releaseMusic(job: MusicJob): Promise<void> {
     const submitted = sourceTask
       ? { job: await submitStems(source, storedBody?.source_sha256 ?? "", storedBody?.origin), done: null }
       : isSfx(job) ? await submitSound({ prompt: job.request.description, seconds: job.request.seconds, ...(job.request.seed !== undefined ? { seed: job.request.seed } : {}), timeout_ms: 1 })
-      : await submitMusic({ ...slotBodyFor(job, await withCheckIfAvailable(storedBody ? (editTask ? { ...rest, source } : rest) as Omit<MusicBody, "timeout_ms"> : musicBody(job.request, "text2music"))), timeout_ms: 1 });
+      : await submitMusic({ ...slotBodyFor(job, await withCheckIfAvailable(storedBody ? (editTask ? { ...rest, source } : rest) as Omit<MusicBody, "timeout_ms"> : musicBody(job.request, "text2music"), job)), timeout_ms: 1 });
     if (job.state !== "queued" || !liveJobs.has(job.id)) { void dropStackJob(job, submitted.job); return; }
     job.stackJob = submitted.job;
     if (storedBody) delete storedBody.source;
@@ -311,6 +312,17 @@ async function watch(job: MusicJob, actor: PersonRow, early: StackSong[] | null 
         const retries = request.memoryRequeues ?? 0;
         if (requeueAfterCritical({ requeues: retries }) === "requeue_head") { request.memoryRequeues = retries + 1; job.state = "queued"; job.stackJob = null; job.stage = "requeued_memory"; job.progress = 0; saveMusicJob(job); return; }
         fail(job, "no_memory"); return;
+      }
+      if (status.state === "failed" && status.code === "transcript_unavailable" && job.task === "text2music" && !job.request.unchecked) {
+        // The Stack's sung-word check heard nothing (a soft or odd vocal). A song the check cannot hear is delivered unchecked, never failed by the check: make it once more without asking for it.
+        const request = job.request as MusicRequest & { stackBody?: Omit<MusicBody, "timeout_ms"> };
+        request.unchecked = true; if (request.stackBody) delete request.stackBody.transcribe;
+        const { transcribe: _noCheck, ...retryBody } = request.stackBody ?? musicBody(job.request, "text2music");
+        const submitted = await submitMusic({ ...slotBodyFor(job, retryBody), timeout_ms: 1 });
+        if (controller.signal.aborted || stopped(job)) { await cancelOrDeleteMusic(submitted.job); return; }
+        job.stackJob = submitted.job; job.stage = "retake"; job.progress = 0; job.etaSeconds = null; job.position = null; saveMusicJob(job);
+        if (submitted.done && await finish(job, actor, submitted.done, controller.signal) !== false) return;
+        continue;
       }
       if (status.state === "failed") { fail(job, status.code ?? "failed"); return; }
       if (status.state === "cancelled") { job.state = "cancelled"; saveMusicJob(job); return; }
