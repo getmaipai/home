@@ -1505,8 +1505,8 @@ msgid "+{additions} -{deletions}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/InstallDock.tsx:289
-#: src/shell/InstallDock.tsx:316
+#: src/shell/InstallDock.tsx:286
+#: src/shell/InstallDock.tsx:314
 msgid "+{count} more"
 msgstr ""
 
@@ -1842,7 +1842,7 @@ msgid "A household member"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/InstallDock.tsx:258
+#: src/shell/InstallDock.tsx:255
 msgid "A job just ended"
 msgstr ""
 
@@ -2304,8 +2304,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/coreLabels.ts:20
-#: src/shell/InstallDock.tsx:266
-#: src/shell/InstallDock.tsx:296
+#: src/shell/InstallDock.tsx:263
+#: src/shell/InstallDock.tsx:293
 #: src/shell/pages/ActivityPage.tsx:36
 #: src/shell/pages/ActivityPage.tsx:75
 #: src/shell/pages/CompanionsPage.tsx:333
@@ -7506,7 +7506,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/activityRows.tsx:17
-#: src/shell/InstallDock.tsx:262
+#: src/shell/InstallDock.tsx:259
+#: src/shell/InstallDock.tsx:314
 #: src/shell/pages/ActivityPage.tsx:79
 #: src/shell/pages/musicSongStatus.tsx:37
 msgid "Could not finish"
@@ -9574,7 +9575,7 @@ msgstr ""
 #: src/apps/setup/SetupReviewPage.tsx:66
 #: src/shell/activityRows.tsx:15
 #: src/shell/AlarmRinger.tsx:60
-#: src/shell/InstallDock.tsx:262
+#: src/shell/InstallDock.tsx:259
 #: src/shell/pages/AllAppsPage.tsx:118
 #: src/shell/pages/companionFlow/KeyframeEditor.tsx:97
 #: src/shell/pages/settings/SettingsAreaPage.tsx:267
@@ -12268,6 +12269,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/components/SearchTestResultBody.tsx:23
+#: src/shell/InstallDock.tsx:355
 #: src/shell/pages/status/StatusApps.tsx:99
 msgid "Hide details"
 msgstr ""
@@ -14304,6 +14306,7 @@ msgstr ""
 #: src/apps/setup/SetupWizard.tsx:476
 #: src/apps/setup/SetupWizard.tsx:478
 #: src/apps/setup/SetupWizard.tsx:478
+#: src/shell/InstallDock.tsx:314
 #: src/shell/pages/companionFlow/PackSection.tsx:24
 msgid "Installing"
 msgstr ""
@@ -14324,7 +14327,7 @@ msgid "Installing, this can take a minute or two"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/InstallDock.tsx:328
+#: src/shell/InstallDock.tsx:329
 msgid "Installs in progress"
 msgstr ""
 
@@ -17231,12 +17234,12 @@ msgid "Making"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/InstallDock.tsx:63
+#: src/shell/InstallDock.tsx:60
 msgid "Making {what}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/InstallDock.tsx:70
+#: src/shell/InstallDock.tsx:67
 msgid "Making a film"
 msgstr ""
 
@@ -17272,7 +17275,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/activityRows.tsx:14
-#: src/shell/InstallDock.tsx:285
+#: src/shell/InstallDock.tsx:282
 #: src/shell/pages/musicSongStatus.tsx:37
 msgid "Making now"
 msgstr ""
@@ -20943,7 +20946,8 @@ msgstr ""
 #: src/shell/activityRows.tsx:24
 #: src/shell/activityRows.tsx:25
 #: src/shell/AmbientCompanionPane.tsx:332
-#: src/shell/InstallDock.tsx:265
+#: src/shell/InstallDock.tsx:262
+#: src/shell/InstallDock.tsx:360
 #: src/shell/library/LibraryItems.tsx:44
 #: src/shell/library/useSaveAsCharacter.tsx:63
 #: src/shell/pages/dashboard/HomeHero.tsx:22
@@ -23681,7 +23685,7 @@ msgid "Repair issues"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/InstallDock.tsx:347
+#: src/shell/InstallDock.tsx:348
 #: src/shell/pageHeaderTitle.tsx:103
 #: src/shell/pages/dashboard/Attention.tsx:25
 #: src/shell/pages/RepairsPage.tsx:60
@@ -25435,7 +25439,7 @@ msgid "See all"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/InstallDock.tsx:311
+#: src/shell/InstallDock.tsx:308
 msgid "See all activity"
 msgstr ""
 
@@ -25999,7 +26003,7 @@ msgid "Setting up the AI engine stopped."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/InstallDock.tsx:96
+#: src/shell/InstallDock.tsx:93
 msgid "Setting up your AI"
 msgstr ""
 
@@ -26233,6 +26237,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/StackChanInstallDialog.tsx:143
+#: src/shell/InstallDock.tsx:355
 #: src/shell/pages/status/StatusApps.tsx:99
 msgid "Show details"
 msgstr ""
@@ -28058,7 +28063,7 @@ msgstr ""
 #: src/apps/settings/StackChanInstallDialog.tsx:146
 #: src/apps/settings/VoiceBrowserSection.tsx:99
 #: src/apps/settings/VoiceManagerSection.tsx:123
-#: src/shell/InstallDock.tsx:296
+#: src/shell/InstallDock.tsx:293
 #: src/shell/pages/companionFlow/AnimateStep.tsx:139
 #: src/shell/pages/companionFlow/AnimateStep.tsx:148
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:310
@@ -29028,7 +29033,7 @@ msgstr ""
 #: src/shell/AmbientCompanionPane.tsx:181
 #: src/shell/AmbientCompanionPane.tsx:268
 #: src/shell/AmbientCompanionPane.tsx:336
-#: src/shell/InstallDock.tsx:351
+#: src/shell/InstallDock.tsx:352
 #: src/shell/library/LibraryViewer.tsx:128
 #: src/shell/library/LibraryViewer.tsx:134
 #: src/shell/library/LibraryViewer.tsx:141
@@ -29833,7 +29838,7 @@ msgid "The install could not be cancelled. Check the connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/InstallDock.tsx:130
+#: src/shell/InstallDock.tsx:127
 msgid "The install finished."
 msgstr ""
 
@@ -31647,8 +31652,8 @@ msgstr ""
 #: src/apps/setup/WebSearchStep.tsx:74
 #: src/shell/activityRows.tsx:27
 #: src/shell/AmbientCompanionPane.tsx:273
-#: src/shell/InstallDock.tsx:265
-#: src/shell/InstallDock.tsx:346
+#: src/shell/InstallDock.tsx:262
+#: src/shell/InstallDock.tsx:347
 #: src/shell/InstallStrip.tsx:96
 #: src/shell/library/LibraryStorage.tsx:18
 #: src/shell/library/LibraryStorageRegion.tsx:13
@@ -33257,7 +33262,7 @@ msgid "Waiting its turn"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/InstallDock.tsx:63
+#: src/shell/InstallDock.tsx:60
 msgid "Waiting to make {what}"
 msgstr ""
 
@@ -34827,7 +34832,7 @@ msgid "Your family's private AI, in your own home."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/InstallDock.tsx:129
+#: src/shell/InstallDock.tsx:126
 msgid "Your film is ready."
 msgstr ""
 
@@ -34938,7 +34943,7 @@ msgid "Your password is set."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/InstallDock.tsx:126
+#: src/shell/InstallDock.tsx:123
 msgid "Your picture is ready."
 msgstr ""
 
@@ -35010,7 +35015,7 @@ msgid "Your song is being started."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/InstallDock.tsx:128
+#: src/shell/InstallDock.tsx:125
 msgid "Your song is ready."
 msgstr ""
 
@@ -35112,7 +35117,7 @@ msgid "Your upload"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/InstallDock.tsx:127
+#: src/shell/InstallDock.tsx:124
 msgid "Your video is ready."
 msgstr ""
 
