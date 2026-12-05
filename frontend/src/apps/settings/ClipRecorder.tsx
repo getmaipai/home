@@ -52,6 +52,6 @@ export function ClipRecorder({ onClip, disabled = false, convert = audioBlobToWa
 
   return <div className="flex flex-col gap-1">
     <div><Button type="button" variant="outline" onClick={recording ? stop : () => void start()} disabled={disabled || converting}>{recording ? i18n._({ id: "Stop recording", message: "Stop recording" }) : i18n._({ id: "Record a clip", message: "Record a clip" })}</Button></div>
-    {message ? <p role="status" className="text-sm text-muted-foreground">{message}</p> : null}
+    {message ? <p role="status" className="text-body text-muted-foreground">{message}</p> : null}
   </div>;
 }
