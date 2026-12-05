@@ -332,6 +332,7 @@ export function PackageAppPage({ person, tourRunner }: { person: Roster; tourRun
         onRetry={() => page.refetch()}
         errorMessage={i18n._({ id: "Could not open this app. Check your connection and try again.", message: "Could not open this app. Check your connection and try again." })}
         loadingLabel={i18n._({ id: "Opening the app", message: "Opening the app" })}
+        loadingShape="page"
       >
         {(shown) => { let doc: unknown = phoneSearchTo && pageId !== "search" ? withoutSearchBox(shown) : shown;
           if (mediaDemo === "confirm" && packageId === "video" && pageId === "create" && doc && typeof doc === "object") {

@@ -181,6 +181,23 @@ describe("S3: the navigation on a package app page (PHONE-05-AMEND-01)", () => {
 });
 
 describe("a package app at /apps/<id>", () => {
+  test("shows the page skeleton while its document loads, then removes it", async () => {
+    let resolvePage!: (response: Response) => void;
+    globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.startsWith("/api/apps")) return Promise.resolve(Response.json(rows));
+      if (url.startsWith("/api/plugins/demo/pages/index")) return new Promise<Response>((resolve) => { resolvePage = resolve; });
+      if (url.startsWith("/api/plugins/demo/pages/week")) return Promise.resolve(Response.json(weekPage));
+      return baseFetch(input, init);
+    }) as typeof fetch;
+    const view = open("/apps/demo");
+    await waitFor(() => expect(view.container.querySelector('[data-slot="page-skeleton"]')).not.toBeNull());
+    expect(view.container.querySelector('[data-slot="page-skeleton"]')).not.toBeNull();
+    await act(async () => { resolvePage(Response.json(indexPage)); });
+    await view.findByText("No weather right now.");
+    expect(view.container.querySelector('[data-slot="page-skeleton"]')).toBeNull();
+  });
+
   test("the audio sidebar follows the create make query", () => {
     expect(audioSidebarActivePage("create", "?make=sound")).toBe("sound-effects");
     expect(audioSidebarActivePage("create", "?make=voice")).toBe("voices");
