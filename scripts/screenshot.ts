@@ -10306,6 +10306,11 @@ async function captureDocsShots(browser: Browser, sessionValue: string): Promise
   await shot("family", desktop, "light", async (page) => {
     await ready(page, "/people", "Nova");
   });
+  // Music: the Create page where a song is written and made (demo household, no real artists or songs).
+  await shot("music-create", desktop, "light", async (page) => {
+    await engineNeedsReady(page);
+    await ready(page, "/apps/audio/create?make=song", "Make any song");
+  });
   await shot("family-child-topics", desktop, "light", async (page) => {
     await ready(page, "/people", "Nova");
     await page.getByText("Nova", { exact: true }).first().click();

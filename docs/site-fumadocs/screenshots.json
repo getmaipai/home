@@ -117,7 +117,7 @@
   "profile-language-es": {
     "file": "docs-profile-language-es.png",
     "alt": "The Language card with Spanish picked and the page in Spanish",
-    "caption": "Pick Espa\u00f1ol and the page changes at once."
+    "caption": "Pick Español and the page changes at once."
   },
   "settings-es": {
     "file": "docs-settings-es.png",
@@ -148,5 +148,10 @@
     "file": "apps-desktop-light.png",
     "alt": "The Tools page lists installed tools such as Define, Translate, Joke, Lights On and Timers, each marked Ready",
     "caption": "Tools in the seeded demo household."
+  },
+  "music-create": {
+    "file": "docs-music-create.png",
+    "alt": "The Create page in Audio with a box to describe a song, a Make a song button, and Custom lyrics, title and styles below",
+    "caption": "Create: describe the song, open Custom for lyrics and styles, then press Make a song."
   }
 }

@@ -225,6 +225,12 @@
       "frontend/src/dev/**",
       "frontend/src/kit/**",
       "AGENTS.md"
+    ],
+    "music": [
+      "frontend/src/shell/pages/Music*.tsx",
+      "frontend/src/shell/pages/musicCreateForm.ts",
+      "backend/src/lib/music/**",
+      "backend/src/settings/musicKeys.ts"
     ]
   },
   "pages": {
@@ -285,7 +291,8 @@
     "user/everyday-use/make-songs": {
       "areas": [
         "chat",
-        "settings"
+        "settings",
+        "music"
       ]
     },
     "user/everyday-use/use-the-weather-app": {
@@ -1038,6 +1045,11 @@
     "feat-apps": {
       "areas": [
         "packages"
+      ]
+    },
+    "music-create": {
+      "areas": [
+        "music"
       ]
     }
   }
