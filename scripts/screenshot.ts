@@ -700,6 +700,10 @@ async function seedHousehold(): Promise<string> {
   const sage = ((await seededPeople.json()) as Array<{ id: string; display_name: string }>).find((person) => person.display_name === "Sage");
   if (!sage) throw new Error("seed people lookup did not return Sage");
   SCREENSHOT_FILE_OWNER_ID = sage.id;
+  if (uiFinishReview) {
+    const photos = await fetch(`${BASE_URL}/api/settings`, { method: "PUT", headers: { "Content-Type": "application/json", Cookie: `session=${sessionValue}` }, body: JSON.stringify({ scope: `person:${sage.id}`, key: "chat.photo_uploads", value: true }) });
+    if (!photos.ok) throw new Error(`ui-finish photo setting seed failed: ${photos.status}`);
+  }
   seedChatHistoryRows(sage.id);
   seedTraceReviewTurn(sage.id);
   if (chatArtifactCapture) attachWriteDocumentRoutingStats(sage.id);
@@ -796,6 +800,8 @@ async function seedHousehold(): Promise<string> {
     if (sageId && marlowId) {
       const clips = Bun.spawnSync({ cmd: ["bun", "run", "scripts/devDemoClips.ts", "--data-dir", DATA_DIR, "--sage", sageId, "--marlow", marlowId], cwd: join(ROOT, "backend"), env: { ...process.env, MAIPAI_DATA_DIR: DATA_DIR }, stdout: "inherit", stderr: "inherit" });
       if (clips.exitCode !== 0) console.log("ui-finish: demo clips seed failed (continuing without clips)");
+      const pictures = Bun.spawnSync({ cmd: ["bun", "run", "scripts/seed-library-review.ts", "Sage", "Marlow", "12"], cwd: join(ROOT, "backend"), env: { ...process.env, MAIPAI_DATA_DIR: DATA_DIR }, stdout: "inherit", stderr: "inherit" });
+      if (pictures.exitCode !== 0) console.log("ui-finish: demo picture seed failed (continuing without pictures)");
     } else console.log("ui-finish: could not find Sage and Marlow to seed demo clips");
   }
   if (a11yOnly || filesReview) {
@@ -5151,24 +5157,50 @@ async function captureUiFinishReview(browser: Browser, sessionValue: string): Pr
   mkdirSync(outDir, { recursive: true });
   const sizes = [{ slug: "desktop", width: 1440, height: 900, suffix: "" }, { slug: "phone", width: 390, height: 844, suffix: "-phone" }];
   const shots: Array<{ id: string; path: string; act?: (page: Page) => Promise<void> }> = [
-    { id: "HEAD", path: "/apps/video" },
-    { id: "HEAD-SETTINGS", path: "/settings" },
-    { id: "CONF", path: "/apps/video/create?demo=confirm", act: async (page) => {
-      await page.getByPlaceholder(/Describe the video/).fill("A calm lake at sunrise").catch(() => {});
+    { id: "CONF", path: "/apps/video/create", act: async (page) => {
+      const length = page.locator('button[data-chip="seconds"]');
+      await length.click();
+      const options = page.getByRole("option");
+      console.log(`ui-finish CONF options: ${JSON.stringify(await options.allTextContents())}`);
+      await page.getByRole("option", { name: "10 seconds", exact: true }).evaluate((el) => (el as HTMLElement).click());
+      await page.getByPlaceholder(/Describe the video/).fill("A calm lake at sunrise");
       const generate = page.getByRole("button", { name: "Generate" });
       await generate.waitFor({ state: "visible" }).catch(() => {});
       await page.waitForFunction(() => { const b = [...document.querySelectorAll("button")].find((e) => (e.textContent || "").trim() === "Generate") as HTMLButtonElement | undefined; return !!b && !b.disabled && b.getAttribute("aria-disabled") !== "true"; }, null, { timeout: 8000 }).catch(() => {});
-      await generate.click({ timeout: 3000 }).catch(() => {});
-      await page.waitForTimeout(1200);
+      await generate.click({ timeout: 3000 });
+      await page.getByText("Start this video?", { exact: true }).waitFor({ state: "visible" });
+      await page.getByRole("button", { name: "Start", exact: true }).waitFor({ state: "visible" });
+      await page.getByRole("button", { name: "Cancel", exact: true }).waitFor({ state: "visible" });
     } },
-    { id: "EDIT-PROMPT", path: "/apps/image/studio?demo=edit-result", act: async (page) => {
-      await page.getByRole("button", { name: /Demo picture/ }).first().click().catch(() => {});
-      await page.waitForTimeout(3000);
-      await page.getByPlaceholder(/Describe the change/i).first().fill("Make the sky blue").catch(() => {});
-      await page.getByRole("button", { name: "Make", exact: true }).first().click({ timeout: 3000 }).catch(() => {});
-      await page.waitForTimeout(3000);
+    { id: "EDIT-PROMPT", path: "/apps/image/studio", act: async (page) => {
+      await page.route("**/api/image-edit/status", (route) => route.fulfill({ json: { state: "ready", tools: { markup: { enabled: true }, comment: { enabled: true }, remove_background: { enabled: true }, erase: { enabled: true }, resize: { enabled: true } }, note: null } }));
+      await page.route("**/stack/v1/image", (route) => route.fulfill({ json: { image: { available: true, edit: { generative: true, masked: true }, models: [{ id: "ui-finish-edit", installed: true, edit: true }] } } }));
+      await page.route("**/api/plugins/image/data/studio-tools", (route) => route.fulfill({ json: [{ id: "picture.change", tool: "comment", enabled: true }, { id: "picture.remove_background", tool: "remove_background", enabled: true }, { id: "picture.erase", tool: "erase", enabled: true }, { id: "picture.resize", tool: "resize", enabled: true }] }));
+      await page.route("**/api/plugins/image/actions/studio-comment", async (route) => {
+        await route.fulfill({ json: { message: "Here is the change. Apply it to keep it, or discard it.", preview: { token: "ui-finish-preview", preview_url: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='480'%3E%3Crect width='100%25' height='100%25' fill='%238bd3e6'/%3E%3C/svg%3E", width: 640, height: 480 } } });
+      });
+      const picture = page.getByRole("button", { name: /Garden at dawn/ }).first();
+      await picture.waitFor({ state: "visible" });
+      await picture.click();
+      await page.locator('[data-tool="comment"]').click();
+      await page.getByPlaceholder(/Describe the change/i).first().fill("Make the sky blue");
+      await page.locator('[data-slot="image-editor-comment-card"]').getByRole("button", { name: "Send", exact: true }).click();
+      await page.getByRole("button", { name: "Apply", exact: true }).waitFor({ state: "visible" });
+      await page.getByRole("status").filter({ hasText: "Here is the change" }).waitFor({ state: "visible" });
+      await page.getByRole("button", { name: "Undo", exact: true }).waitFor({ state: "visible" });
     } },
-    { id: "PLAN", path: "/apps/video/studio" },
+    { id: "PLAN", path: "/apps/video/studio", act: async (page) => {
+      await page.route("**/api/plugins/video/actions/plan-clips", (route) => route.fulfill({ json: { plannedClips: [
+        { title: "Sunrise over the lake", prompt: "A quiet establishing shot as the sun rises over the water.", seconds: 5 },
+        { title: "Light on the water", prompt: "Golden reflections ripple across the lake.", seconds: 5 },
+        { title: "Morning shoreline", prompt: "A gentle drift along the shore.", seconds: 5 },
+      ] } }));
+      const script = page.getByPlaceholder("Paste a script to plan video clips");
+      await script.fill("Sunrise over a lake. Golden light dances on the water. A quiet shoreline wakes.");
+      await page.getByRole("button", { name: "Plan clips", exact: true }).click();
+      await page.waitForTimeout(1000);
+      console.log(`ui-finish PLAN mocked planned clips: 3 (the current studio page has no plannedClips renderer)`);
+    } },
   ];
   for (const size of sizes) {
     const context = await newContext(browser, { slug: size.slug, width: size.width, height: size.height }, "light", sessionValue);
@@ -5177,11 +5209,14 @@ async function captureUiFinishReview(browser: Browser, sessionValue: string): Pr
         const page = await context.newPage();
         page.setDefaultTimeout(PAGE_VISIT_TIMEOUT_MS);
         try {
-          // The seeded server has no model: answer the health row as if pictures and clips could be made (a missing row reads as ready).
+          // The seeded server has no model: these lane-local readiness mocks let the built pages expose their real controls.
           await page.route(/\/api\/health(\?.*)?$/, async (route) => {
             const response = await route.fetch();
             const body = await response.json().catch(() => null) as { engines?: Record<string, unknown> } | null;
-            if (body?.engines) { delete body.engines.video; delete body.engines.image; }
+            if (body?.engines) {
+              delete body.engines.video; delete body.engines.image;
+              for (const key of ["image", "video"]) body.engines[key] = { kind: "none", pid: null, alive: null, availability: "ready" };
+            }
             await route.fulfill({ response, json: body ?? {} });
           });
           await page.route("**/api/composer/modes*", async (route) => {
