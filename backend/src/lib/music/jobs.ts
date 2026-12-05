@@ -9,6 +9,7 @@ import { checkStorageCap } from "@/lib/storage/usage";
 import { newFileId, newMusicJobId } from "@/lib/id";
 import type { PersonRow } from "@/types";
 import { cancelOrDeleteMusic, cancelOrDeleteSound, fetchSound, getSoundJob, submitSound, deleteStemsJob, deleteVoiceConvertJob, musicBody, fetchSong, getMusicJob, StackMusicError, submitMusic, type MusicBody, type StackSong, submitStems, getStemsJob, fetchStem, type StackStem, stemsAvailable, submitVoiceConvert, getVoiceConvertJob, fetchConverted } from "./stack";
+import { needsRetake, wordsHeardShare } from "./lyricMatch";
 import { fallbackSongTitle } from "./songTitle";
 import { MUSIC_NOTE, generationOf, type GenerationProvenance, type MusicJob, type MusicRequest, type MusicTask } from "./types";
 import { musicEngineStatus } from "./ready";
@@ -87,6 +88,13 @@ async function loadStoredSource(job: MusicJob, actor: PersonRow): Promise<string
   if (!read || (stored.source_sha256 !== undefined && read.sha256 !== stored.source_sha256)) return null;
   return Buffer.from(read.bytes).toString("base64");
 }
+/** The sung-word check is asked for only when the Stack says it can do it; a Stack without it would fail the song outright. */
+async function withCheckIfAvailable(body: Omit<MusicBody, "timeout_ms">): Promise<Omit<MusicBody, "timeout_ms">> {
+  if (!body.transcribe) return body;
+  if ((await musicEngineStatus())?.transcribe?.available === true) return body;
+  const { transcribe: _drop, ...rest } = body;
+  return rest;
+}
 async function releaseMusic(job: MusicJob): Promise<void> {
   if (job.state !== "queued" || job.stackJob) return;
   try {
@@ -106,7 +114,7 @@ async function releaseMusic(job: MusicJob): Promise<void> {
     const submitted = sourceTask
       ? { job: await submitStems(source, storedBody?.source_sha256 ?? "", storedBody?.origin), done: null }
       : isSfx(job) ? await submitSound({ prompt: job.request.description, seconds: job.request.seconds, ...(job.request.seed !== undefined ? { seed: job.request.seed } : {}), timeout_ms: 1 })
-      : await submitMusic({ ...slotBodyFor(job, storedBody ? (editTask ? { ...rest, source } : rest) as Omit<MusicBody, "timeout_ms"> : musicBody(job.request, "text2music")), timeout_ms: 1 });
+      : await submitMusic({ ...slotBodyFor(job, await withCheckIfAvailable(storedBody ? (editTask ? { ...rest, source } : rest) as Omit<MusicBody, "timeout_ms"> : musicBody(job.request, "text2music"))), timeout_ms: 1 });
     if (job.state !== "queued" || !liveJobs.has(job.id)) { void dropStackJob(job, submitted.job); return; }
     job.stackJob = submitted.job;
     if (storedBody) delete storedBody.source;
@@ -356,6 +364,26 @@ async function finish(job: MusicJob, actor: PersonRow, songs: StackSong[], signa
       if (submitted.done) return finish(job, actor, submitted.done, signal);
       return false;
     }
+  }
+  if (job.task === "text2music" && !job.request.instrumental && !job.request.sound && !!job.request.lyrics?.trim()
+    && job.request.lyrics.trim() !== "[Instrumental]" && !job.request.retaken && typeof song.transcript === "string"
+    && needsRetake(wordsHeardShare(job.request.lyrics, song.transcript))) {
+    if (signal.aborted || stopped(job)) return;
+    const previous = job.stackJob!;
+    const seed = ((job.seed ?? job.request.seed ?? 0) % 2_147_483_646) + 1;
+    job.request.retaken = true; job.request.seed = seed;
+    const stored = (job.request as MusicRequest & { stackBody?: Omit<MusicBody, "timeout_ms"> }).stackBody;
+    const retryBody = { ...(stored ?? musicBody(job.request, "text2music")), seed };
+    if (stored) stored.seed = seed;
+    job.stage = "retake"; job.state = "running"; job.progress = 0; job.etaSeconds = null; job.position = null;
+    saveMusicJob(job);
+    await cancelOrDeleteMusic(previous);
+    if (signal.aborted || stopped(job)) return;
+    const submitted = await submitMusic({ ...slotBodyFor(job, retryBody), timeout_ms: 1 });
+    if (signal.aborted || stopped(job)) { await cancelOrDeleteMusic(submitted.job); return; }
+    job.stackJob = submitted.job; saveMusicJob(job);
+    if (submitted.done) return finish(job, actor, submitted.done, signal);
+    return false;
   }
   const bytes = isSfx(job) ? await fetchSound(job.stackJob!) : await fetchSong(job.stackJob!);
   if (signal.aborted) return;

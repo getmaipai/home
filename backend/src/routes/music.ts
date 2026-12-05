@@ -181,6 +181,7 @@ export function musicStageLabel(job: MusicJob, audience: "adult" | "child" = "ad
   if (job.state === "queued" && job.stage === "queued") return jobQueueCopy("queued", "queue", job.position, null, audience);
   if (job.stage === "paused") return jobQueueCopy("paused_chat", "paused_chat", null, null, audience);
   if (job.stage === "longer") return ["queued", "running"].includes(job.state) ? "Making it longer so every line fits" : "";
+  if (job.stage === "retake") return ["queued", "running"].includes(job.state) ? "Making it again" : "";
   if (request.sound) {
     if (job.state !== "running") return "";
     if (["loading", "starting"].includes(job.stage)) return "Loading";

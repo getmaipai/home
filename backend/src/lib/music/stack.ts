@@ -4,7 +4,7 @@ import { getStackUrl } from "@/lib/stackEngine";
 import { createStackHttp } from "@/lib/stack/http";
 import type { StackJobsCatalogRead } from "@/lib/stack/jobsCatalogShape";
 export type MusicState = "queued" | "running" | "done" | "failed" | "cancelled";
-export interface StackSong { url?: string; duration_s: number; seed: number; lrc?: string; bpm?: number; key?: string; model?: string; /** YUE2-STACK-01: the pinned revision and licence of that model, as the Stack declares them. */ revision?: string; licence?: string }
+export interface StackSong { url?: string; duration_s: number; seed: number; lrc?: string; /** Local transcription returned with a finished song; consumed once by the quality gate. */ transcript?: string; bpm?: number; key?: string; model?: string; /** YUE2-STACK-01: the pinned revision and licence of that model, as the Stack declares them. */ revision?: string; licence?: string }
 /** What the Stack lists for a finished split: each stem by name, fetched at its url; every stem is as long as the song. */
 export interface StackStem { url: string; stem: "vocals" | "drums" | "bass" | "other" }
 export interface StackVoiceConvertStatus { available: boolean; state: string; ready?: boolean; install?: unknown }
@@ -15,10 +15,13 @@ export interface StackMusicStatus {
   quality: string[]; default_quality?: "quick" | "detailed" | "max"; install?: unknown;
   /** MUSIC-MAX-01: the Max maker. The Stack lists `max` in `quality` as soon as it offers it; without its parts installed it runs the song as Boost. Stays until the make door picks a song's part by level (docs/dev/modelpack-gaps.md). */
   max_model?: { id: string; installed: boolean; models?: unknown[]; remaining_bytes?: number | null } | null;
+  /** Whether the Stack can check a finished song's sung words locally (its whisper model and library are ready). */
+  transcribe?: { available: boolean };
 }
 export interface MusicBody {
   task: "text2music" | "cover" | "repaint" | "extend" | "edit";
   caption: string; lyrics?: string; instrumental?: boolean; duration_s: number;
+  transcribe?: boolean;
   bpm?: number; key?: string; language?: string; seed?: number; quality?: "quick" | "detailed" | "max";
   /** TIER-HOME-04: the level the song runs at, from the slot (`slotBodyFor` in lib/music/jobs.ts); left out at Standard. */ tier?: "boost" | "max";
   source?: string; source_sha256?: string; from_s?: number; to_s?: number; add_s?: number; at?: "start" | "end";
@@ -28,6 +31,7 @@ export interface MusicBody {
 }
 export function musicBody(request: MusicRequest, task: MusicBody["task"]): Omit<MusicBody, "timeout_ms"> {
   return { task, caption: request.description, lyrics: request.lyrics, instrumental: request.instrumental, duration_s: request.seconds,
+    ...(task === "text2music" && !request.instrumental && !!request.lyrics?.trim() && request.lyrics.trim() !== "[Instrumental]" && !request.sound ? { transcribe: true } : {}),
     bpm: request.bpm, key: request.key, language: request.language, quality: request.quality ?? "quick", seed: request.seed,
     from_s: request.from_s, to_s: request.to_s, add_s: request.add_s, at: request.at, strength: request.strength, edit: request.edit };
 }
