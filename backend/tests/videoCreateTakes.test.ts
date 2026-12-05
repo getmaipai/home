@@ -1,5 +1,6 @@
 // TAKES-01/02: the Create composer's takes, the time and engine line under Generate, the End image slot and the 16-chip cap.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import sharp from "sharp";
 import { resetDb } from "./reset-db";
@@ -62,7 +63,7 @@ describe("Takes chip", () => {
     const takes = bar.chips.find((chip: { state: string }) => chip.state === "takes");
     expect(takes).toMatchObject({ icon: "layers", icon_only: true, fold: true, default: 1 });
     expect(takes.options.map((o: { value: number }) => o.value)).toEqual([1, 2, 3, 4]);
-    expect(bar.submit.call.args).toMatchObject({ takes: "{takes}", end_frame: "{end_frame}", start_frame: "{start_frame}" });
+    expect(bar.submit.call.args).toMatchObject({ takes: "{takes}", end_frame: "{end_frame_slot}", start_frame: "{start_frame}" });
   });
 
   test("the chip set never passes the kit's 16, even with every optional chip showing", () => {
@@ -211,8 +212,8 @@ describe("End image slot", () => {
     expect((await pagebar(client)).references.map((r: { state: string }) => r.state)).toEqual(["start_frame", "cast"]);
     __setVideoStatusForTests(readyVideoStatusForTests({ ltx25: "ready", ltx25Picture: true }));
     const bar = await pagebar(client);
-    expect(bar.references.map((r: { state: string }) => r.state)).toEqual(["start_frame", "cast", "end_frame"]);
-    expect(bar.references[2]).toEqual({ state: "end_frame", label: "End image", kind: "picture" });
+    expect(bar.references.map((r: { state: string }) => r.state)).toEqual(["start_frame", "end_frame_slot", "cast"]);
+    expect(bar.references[1]).toEqual({ state: "end_frame_slot", label: "End frame", kind: "picture", placement: "row" });
   });
 
   test("the end picture reaches the Stack as end_image", async () => {
@@ -241,14 +242,19 @@ describe("End image slot", () => {
     expect(jobRows()).toHaveLength(0);
   });
 
-  test("a maker without end_image refuses with one plain line", async () => {
+  test("a maker without end_image makes the clip without it and explains the omission", async () => {
     const { client, actor } = await adultClient();
-    __setVideoStatusForTests(readyVideoStatusForTests({ ltx25: "ready" }));
+    const status = readyVideoStatusForTests({ ltx25: "ready", ltx25Picture: true });
+    status.qualities!.ltx25!.end_image = false;
+    __setVideoStatusForTests(status);
     const start = await picture(actor, "red");
     const end = await picture(actor, "blue");
     const res = await client.post("/api/plugins/video/actions/make", { prompt: BOAT, start_frame: start, end_frame: end });
-    expect(res.status).toBe(422);
-    expect(fake.submitted).toHaveLength(0);
+    expect(res.status).toBe(200);
+    for (let i = 0; i < 100 && fake.submitted.length < 1; i += 1) await new Promise((resolve) => setTimeout(resolve, 25));
+    expect(fake.submitted).toHaveLength(1);
+    expect(fake.submitted[0]!.end_image).toBeUndefined();
+    expect(readFileSync(new URL("../src/lib/videos/tool.ts", import.meta.url), "utf8")).toContain("ending picture is not supported on this video maker, so it was left out");
   });
 });
 

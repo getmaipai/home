@@ -782,7 +782,7 @@
                 "character": "{character}",
                 "strength": "{strength}",
                 "start_frame": "{start_frame}",
-                "end_frame": "{end_frame}",
+                "end_frame": "{end_frame_slot}",
                 "takes": "{takes}",
                 "cast": "{cast}"
               }
@@ -791,9 +791,15 @@
           "references": [
             {
               "state": "start_frame",
-              "label": "Image",
+              "label": "First frame",
               "kind": "picture",
               "placement": "in_field"
+            },
+            {
+              "state": "end_frame_slot",
+              "label": "End frame",
+              "kind": "picture",
+              "placement": "row"
             },
             {
               "state": "cast",

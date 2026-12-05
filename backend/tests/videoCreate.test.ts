@@ -261,7 +261,7 @@ describe("the Create page and the make action", () => {
     if (bar.tier) expect(bar.tier.presentation).toBe("segment");
     expect(bar.starts).toBe("video");
     expect(bar.submit_label).toBe("Generate");
-    expect(bar.references).toEqual([{ state: "start_frame", label: "Image", kind: "picture", placement: "in_field" }, { state: "cast", label: "Cast", kind: "character", placement: "row", max: 3 }]); // CAST-CREATE-01
+    expect(bar.references).toEqual([{ state: "start_frame", label: "First frame", kind: "picture", placement: "in_field" }, { state: "cast", label: "Cast", kind: "character", placement: "row", max: 3 }]); // CAST-CREATE-01
     expect(bar.submit.call.args.start_frame).toBe("{start_frame}");
     expect(bar.suggestions).toBeUndefined();
     expect(chip("look")).toMatchObject({ presentation: "popover", group: "Style" });

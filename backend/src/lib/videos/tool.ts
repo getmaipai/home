@@ -259,6 +259,7 @@ export async function runGenerateVideo(input: RunGenerateVideoInput): Promise<To
   let endImage: string | undefined;
   let endFileId: string | null = null;
   let endAudience: "adult-only" | null = null;
+  let endFrameDropped = false;
   if (ending) {
     if (!image) return outcomeOf({ callId, packageId: GENERATE_VIDEO_TOOL_ID, status: "succeeded", via: "tool_call", args, durationMs: 0, result: { reply: { text: "No video was made. Say this to the person in your own words: an ending picture needs a starting picture too." }, data: { refused: "end_frame_needs_start" }, actions: [] } });
     const id = /^(latest|last|this|that)$/i.test(ending) ? (temporary ? latestTemporaryPosterId(actor, state.conversationId!) : latestGeneratedPictureId(actor, state.conversationId!)) : ending;
@@ -308,8 +309,12 @@ export async function runGenerateVideo(input: RunGenerateVideoInput): Promise<To
   }
   if (ending || loop) {
     const endMaker = h3EndPictureReady(engine) ? "h3" : maxReady && ltx25MaxReady(engine) && engine?.qualities?.ltx25max?.end_image === true && engine.qualities.ltx25max.image_to_video === true ? "ltx25max" : ltx25VideoReady(engine) && engine?.qualities?.ltx25?.end_image === true && engine.qualities.ltx25.image_to_video === true ? "ltx25" : null;
-    if (!endMaker) return outcomeOf({ callId, packageId: GENERATE_VIDEO_TOOL_ID, status: "succeeded", via: "tool_call", args, durationMs: 0, result: { reply: { text: "No video was made. Say this to the person in your own words and keep its meaning: This computer's video model cannot end on a picture yet." }, data: { refused: "end_frame_unavailable" }, actions: [] } });
-    choice.maker = endMaker; choice.quality = "quick"; choice.seconds = Math.min(choice.seconds, endMaker === "ltx25max" ? 10 : 10); choice.note = null;
+    if (!endMaker) {
+      if (loop) return outcomeOf({ callId, packageId: GENERATE_VIDEO_TOOL_ID, status: "succeeded", via: "tool_call", args, durationMs: 0, result: { reply: { text: "No video was made. Say this to the person in your own words and keep its meaning: This computer's video model cannot make a loop yet." }, data: { refused: "end_frame_unavailable" }, actions: [] } });
+      endImage = undefined; endFileId = null; endAudience = null; endFrameDropped = true;
+    } else {
+      choice.maker = endMaker; choice.quality = "quick"; choice.seconds = Math.min(choice.seconds, 10); choice.note = null;
+    }
   }
   // A saved style on the retired video base is refused before any maker choice can use it.
   if (adapter && isUnofferedOldBase(adapter.lora)) {
@@ -400,7 +405,7 @@ export async function runGenerateVideo(input: RunGenerateVideoInput): Promise<To
     return outcomeOf({
       callId, packageId: GENERATE_VIDEO_TOOL_ID, status: "succeeded", via: "tool_call", args, durationMs: 0,
       result: {
-        reply: { text: `A ${seconds} second ${ltx25 ? "" : choice.quality === "detailed" ? "Detailed " : ""}video${ltx25 || h3 ? ", with sound," : ""} is being made from this description: ${prompt}. It takes ${etaWords(choice.quality, seconds, choice.maker)} and appears below your reply when it is ready. You have not seen it or heard it: do not describe how it looks or sounds. Tell the person in one short sentence that it is on its way and about how long it takes.${styleNote}${qualityNote}${maxWordsOnly}${lengthNote}${soundNote}${draftNote}` },
+        reply: { text: `A ${seconds} second ${ltx25 ? "" : choice.quality === "detailed" ? "Detailed " : ""}video${ltx25 || h3 ? ", with sound," : ""} is being made from this description: ${prompt}. It takes ${etaWords(choice.quality, seconds, choice.maker)} and appears below your reply when it is ready. You have not seen it or heard it: do not describe how it looks or sounds. Tell the person in one short sentence that it is on its way and about how long it takes.${endFrameDropped ? " The ending picture is not supported on this video maker, so it was left out." : ""}${styleNote}${qualityNote}${maxWordsOnly}${lengthNote}${soundNote}${draftNote}` },
         data: { videoJobId: job.id },
         actions: [],
       },

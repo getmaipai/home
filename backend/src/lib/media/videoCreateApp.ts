@@ -288,11 +288,10 @@ registerAppPageFill("video", "create", (person, page) => {
     const state = chip.state;
     if (typeof state === "string" && state.startsWith("card_")) call.args[state] = `{${state}}`;
   }
-  // VIDEO-INPUTS-03: a second picture slot (the clip ends on it) only where the maker reports `end_image`; the kit's `row` slot sits beside the Start picture's field slot.
+  // VIDEO-INPUTS-03: the page declares both frame slots, but an ending slot is shown only where the Stack profile reports `end_image`.
   const engineNow = peekVideoEngineStatus();
-  const refs = Array.isArray(bar.references) ? (bar.references as Array<Record<string, unknown>>).filter((ref) => ref.state !== "end_frame") : [];
-  if (h3EndPictureReady(engineNow) || ltx25EndPictureReady(engineNow) || ltx25EndPictureReady(engineNow, true)) refs.push({ state: "end_frame", label: "End image", kind: "picture" });
-  bar.references = refs;
+  const endFrameSupported = h3EndPictureReady(engineNow) || ltx25EndPictureReady(engineNow) || ltx25EndPictureReady(engineNow, true);
+  bar.references = (Array.isArray(bar.references) ? bar.references as Array<Record<string, unknown>> : []).filter((ref) => ref.state !== "end_frame_slot" || endFrameSupported);
   // Make it Max shows only when this person holds Max and the Stack reports the Max model ready (the same offer the level segment makes); otherwise the
   // action is not drawn, so nobody presses a button whose answer is a refusal.
   const feed = findNode(page.body, "result_feed");
