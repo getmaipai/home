@@ -204,14 +204,14 @@ describe("the edit tools", () => {
     track("media-track000001");
     const state = { ...stateFor(sage, "style", ""), planBasis: { surfaceClass: "written" }, utterance: "Save this sound as a style. maipai://audio/track/media-track000001", musicObject: { kind: "track", id: "media-track000001" } } as unknown as Parameters<typeof runStudioTool>[1]["state"];
     const out = await runStudioTool("make_song_style", { state, args: { title: "Garden folk", sound: "warm folk guitar" }, callId: "call-4", spoken: false });
-    const styleId = (out.result as { data: { styleId: string } }).data.styleId;
+    const styleId = (out.result as unknown as { data: { styleId: string } }).data.styleId;
     const rec = getMade("song_style", sage, styleId);
     expect(rec.ok && (rec.value as unknown as { seed: unknown }).seed).toEqual({ media_id: "media-track000001" });
   });
   test("MUSIC-LIKE-01: a song the person cannot read is never recorded as a seed", async () => {
     const state = { ...stateFor(sage, "style", ""), planBasis: { surfaceClass: "written" }, utterance: "maipai://audio/track/media-nothere0001" } as unknown as Parameters<typeof runStudioTool>[1]["state"];
     const out = await runStudioTool("make_song_style", { state, args: { title: "X", sound: "calm piano" }, callId: "call-5", spoken: false });
-    const rec = getMade("song_style", sage, (out.result as { data: { styleId: string } }).data.styleId);
+    const rec = getMade("song_style", sage, (out.result as unknown as { data: { styleId: string } }).data.styleId);
     expect(rec.ok && (rec.value as unknown as { seed: unknown }).seed).toBeNull();
   });
   test("edit_album with nothing to change says so and returns no card", async () => {
