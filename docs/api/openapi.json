@@ -129603,6 +129603,9 @@
                                 "secondary": {
                                   "type": "string"
                                 },
+                                "pronunciation": {
+                                  "type": "string"
+                                },
                                 "words": {
                                   "type": "array",
                                   "items": {
@@ -130253,6 +130256,9 @@
                               "secondary": {
                                 "type": "string"
                               },
+                              "pronunciation": {
+                                "type": "string"
+                              },
                               "words": {
                                 "type": "array",
                                 "items": {
@@ -130898,6 +130904,9 @@
                                 "nullable": true
                               },
                               "secondary": {
+                                "type": "string"
+                              },
+                              "pronunciation": {
                                 "type": "string"
                               },
                               "words": {
@@ -131566,6 +131575,9 @@
                                 "nullable": true
                               },
                               "secondary": {
+                                "type": "string"
+                              },
+                              "pronunciation": {
                                 "type": "string"
                               },
                               "words": {
@@ -132311,6 +132323,9 @@
                               "secondary": {
                                 "type": "string"
                               },
+                              "pronunciation": {
+                                "type": "string"
+                              },
                               "words": {
                                 "type": "array",
                                 "items": {
@@ -132982,6 +132997,9 @@
                                 "nullable": true
                               },
                               "secondary": {
+                                "type": "string"
+                              },
+                              "pronunciation": {
                                 "type": "string"
                               },
                               "words": {
@@ -133666,6 +133684,9 @@
                                 "nullable": true
                               },
                               "secondary": {
+                                "type": "string"
+                              },
+                              "pronunciation": {
                                 "type": "string"
                               },
                               "words": {
@@ -134353,6 +134374,9 @@
                               "secondary": {
                                 "type": "string"
                               },
+                              "pronunciation": {
+                                "type": "string"
+                              },
                               "words": {
                                 "type": "array",
                                 "items": {
@@ -135036,6 +135060,9 @@
                                 "nullable": true
                               },
                               "secondary": {
+                                "type": "string"
+                              },
+                              "pronunciation": {
                                 "type": "string"
                               },
                               "words": {
@@ -135761,6 +135788,9 @@
                               "secondary": {
                                 "type": "string"
                               },
+                              "pronunciation": {
+                                "type": "string"
+                              },
                               "words": {
                                 "type": "array",
                                 "items": {
@@ -136445,6 +136475,9 @@
                                 "nullable": true
                               },
                               "secondary": {
+                                "type": "string"
+                              },
+                              "pronunciation": {
                                 "type": "string"
                               },
                               "words": {
@@ -137301,6 +137334,9 @@
                               "secondary": {
                                 "type": "string"
                               },
+                              "pronunciation": {
+                                "type": "string"
+                              },
                               "words": {
                                 "type": "array",
                                 "items": {
@@ -137956,6 +137992,9 @@
                                   "nullable": true
                                 },
                                 "secondary": {
+                                  "type": "string"
+                                },
+                                "pronunciation": {
                                   "type": "string"
                                 },
                                 "words": {
@@ -138842,6 +138881,9 @@
                               "secondary": {
                                 "type": "string"
                               },
+                              "pronunciation": {
+                                "type": "string"
+                              },
                               "words": {
                                 "type": "array",
                                 "items": {
@@ -139544,6 +139586,9 @@
                               "secondary": {
                                 "type": "string"
                               },
+                              "pronunciation": {
+                                "type": "string"
+                              },
                               "words": {
                                 "type": "array",
                                 "items": {
@@ -140210,6 +140255,9 @@
                                 "nullable": true
                               },
                               "secondary": {
+                                "type": "string"
+                              },
+                              "pronunciation": {
                                 "type": "string"
                               },
                               "words": {
@@ -140887,6 +140935,9 @@
                                 "nullable": true
                               },
                               "secondary": {
+                                "type": "string"
+                              },
+                              "pronunciation": {
                                 "type": "string"
                               },
                               "words": {
@@ -141607,6 +141658,9 @@
                                 "nullable": true
                               },
                               "secondary": {
+                                "type": "string"
+                              },
+                              "pronunciation": {
                                 "type": "string"
                               },
                               "words": {
@@ -142454,6 +142508,9 @@
                               "secondary": {
                                 "type": "string"
                               },
+                              "pronunciation": {
+                                "type": "string"
+                              },
                               "words": {
                                 "type": "array",
                                 "items": {
@@ -143120,6 +143177,9 @@
                                 "nullable": true
                               },
                               "secondary": {
+                                "type": "string"
+                              },
+                              "pronunciation": {
                                 "type": "string"
                               },
                               "words": {
@@ -143795,6 +143855,9 @@
                                 "nullable": true
                               },
                               "secondary": {
+                                "type": "string"
+                              },
+                              "pronunciation": {
                                 "type": "string"
                               },
                               "words": {
@@ -144564,6 +144627,9 @@
                               "secondary": {
                                 "type": "string"
                               },
+                              "pronunciation": {
+                                "type": "string"
+                              },
                               "words": {
                                 "type": "array",
                                 "items": {
@@ -145241,6 +145307,9 @@
                                 "nullable": true
                               },
                               "secondary": {
+                                "type": "string"
+                              },
+                              "pronunciation": {
                                 "type": "string"
                               },
                               "words": {
@@ -145974,6 +146043,9 @@
                                 "nullable": true
                               },
                               "secondary": {
+                                "type": "string"
+                              },
+                              "pronunciation": {
                                 "type": "string"
                               },
                               "words": {

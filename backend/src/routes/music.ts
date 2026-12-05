@@ -42,7 +42,7 @@ import type { MusicRequest, SongLength } from "@/lib/music/types";
 import { timedLyricsFor } from "@/lib/music/timedWords";
 import { storedLyricsFor, storedTimedLinesFor, ensureStoredWords, NO_WORDS_NOTE } from "@/lib/music/restyleLyrics";
 import { requestRealign } from "@/lib/music/libraryAlign";
-import { cachedMadeTranslation, fillMadeTranslation, translationLanguage } from "@/lib/music/lyricsTranslate";
+import { cachedMadePronunciation, cachedMadeTranslation, fillMadePronunciation, fillMadeTranslation, linesNeedingPronunciation, translationLanguage, withTranslation } from "@/lib/music/lyricsTranslate";
 import { commercialUseOf, COMMERCIAL_REFUSAL_LINE } from "@/lib/music/commercial";
 import { refusePrompt } from "@/lib/pictures/policy";
 import { consumeDjLine, deleteCachedDjLine, ensureDjLines, type DjPosition } from "@/lib/music/djLines";
@@ -127,7 +127,7 @@ const musicCardSchema = z.object({
   takes_stopped: z.object({ code: z.string(), took: z.number().int(), wanted: z.number().int() }).nullable().optional().describe("Set when a request for several takes ended early: the next take could not start."),
   takes_stopped_line: z.string().nullable().optional().describe("The plain sentence the card shows for takes_stopped."),
   cover_pending: z.boolean(), cover_url: z.string().nullable(), cover_versions: z.array(z.object({ id: z.string(), url: z.string() })),
-  timed_lyrics: z.array(z.object({ t: z.number(), line: z.string(), section: z.string().nullable(), secondary: z.string().optional(), words: z.array(z.object({ t: z.number(), end: z.number(), text: z.string() })).optional().describe("Each word with its start and end in seconds, when the song's words were timed (MUSIC-GEN-20b); absent on a line without word timing.") })).nullable(),
+  timed_lyrics: z.array(z.object({ t: z.number(), line: z.string(), section: z.string().nullable(), secondary: z.string().optional(), pronunciation: z.string().optional(), words: z.array(z.object({ t: z.number(), end: z.number(), text: z.string() })).optional().describe("Each word with its start and end in seconds, when the song's words were timed (MUSIC-GEN-20b); absent on a line without word timing.") })).nullable(),
   versions: z.array(versionSchema.extend({ media_id: z.string().nullable() })), current_id: z.string().nullable(), length: z.enum(["quick", "full"]), quality: z.enum(["quick", "detailed", "max"]), boost_offered: z.boolean(), max_offered: z.boolean().describe("Whether this person is shown Max on the Quality control: the engine offers a Max maker, they hold Max and the age band reaches it."), max_installed: z.boolean().describe("Whether the Max music models are installed. A Max song made without them runs as Boost, so the card disables Max until they are."), title: z.string().nullable(), description: z.string().nullable(), asked: z.string().nullable().optional().describe("The person's own idea, set only when Home replaced it with the writer's style description; description then holds that style."), lyrics: z.string().nullable(), duration_s: z.number().nullable(),
 });
 const cardSchema = z.union([musicCardSchema, lockedCardSchema]);
@@ -275,9 +275,12 @@ export async function musicCardView(actor: PersonRow, input: Omit<MusicJob, "cov
       const timed = timedLyricsFor(shown);
       const language = translationLanguage(actor);
       if (!timed || !language || !shown.fileId) return timed;
-      const translated = cachedMadeTranslation(shown.fileId, language, timed.map((line) => line.line));
-      if (translated?.length === timed.length) return timed.map((line, index) => ({ ...line, ...(translated[index] ? { secondary: translated[index]! } : {}) }));
-      if (shown.state === "done") void fillMadeTranslation(shown.fileId, language, timed.map((line) => line.line), [current?.request.title ?? root.request.title].filter((t): t is string => !!t?.trim())).catch(() => {});
+      const texts = timed.map((line) => line.line);
+      const translated = cachedMadeTranslation(shown.fileId, language, texts);
+      const pronounced = cachedMadePronunciation(shown.fileId, texts);
+      if (shown.state === "done" && !pronounced && linesNeedingPronunciation(texts).length) void fillMadePronunciation(shown.fileId, texts).catch(() => {});
+      if (translated?.length === timed.length) return withTranslation(timed, translated, pronounced);
+      if (shown.state === "done") void fillMadeTranslation(shown.fileId, language, texts, [current?.request.title ?? root.request.title].filter((t): t is string => !!t?.trim())).catch(() => {});
       return timed;
     })(),
     lyrics: root.request.ownedFile ? null : cardLyricsOf(shown), duration_s: current?.durationS ?? root.durationS,
