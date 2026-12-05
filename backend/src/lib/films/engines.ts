@@ -4,7 +4,7 @@ import { clipPrompt } from "@/lib/films/typeGuides";
 import sharp from "sharp";
 import { createHash } from "node:crypto";
 import type { PersonRow } from "@/types";
-import { getAttachment, readAttachment, storeFile } from "@/lib/attachments";
+import { attachmentFilePath, getAttachment, readAttachment, storeFile } from "@/lib/attachments";
 import { pinFilmSong } from "@/lib/films/pinSong";
 import { checkImages } from "@/lib/pictures/ageCheck";
 import { gateFinished } from "@/lib/pictures/laneGate";
@@ -181,7 +181,7 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
         return saved.value.id;
       } catch (error) { void cancelOrDelete(submitted.job); throw error; }
     },
-    async makeClip({ shot, endStillFileId, lines = [], takeOf, styleSentence, typeGuide }) {
+    async makeClip({ shot, endStillFileId, anchorStillFileId, lines = [], takeOf, styleSentence, typeGuide }) {
       // The old door's sentence: today's generic Say for one line; an exchange names each speaker. No per-engine wording.
       const said = lines.length === 0 ? "" : lines.length === 1 ? ` Say "${lines[0]!.text}".` : lines.map((entry) => ` ${entry.speaker === "Narration" ? "A voice" : entry.speaker} says "${entry.text}".`).join("");
       const prompt = clipPrompt(`${styleSentence ? `${styleSentence.trim()} ` : ""}${shot.motion}${said}`, typeGuide);
@@ -189,7 +189,9 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
       const filmShot = { look: `${styleSentence ? `${styleSentence.trim()} ` : ""}${shot.still}${typeGuide ? ` ${typeGuide.look}` : ""}`.slice(0, 1200), ...(shot.keep_context === true ? { keep_context: true } : {}), ...(shot.sound?.trim() ? { sound: shot.sound.trim().slice(0, 240) } : {}), ...(lines.length ? { dialogue: lines.map((entry) => ({ speaker: entry.speaker, text: entry.text.slice(0, 160) })) } : {}) };
       // Another take of a shot (the repair): the first take's video job names it, so the Stack makes it with the same route and recipe and a new seed.
       const firstJob = takeOf ? getVideoJobByFileFor(actor, takeOf) : null;
-      const result = await runGenerateVideo({ filmShot, ...(firstJob ? { takeOf: firstJob.id, retakeOf: firstJob.id } : {}), state, args: { prompt, production: productionId, shot: shot.id, seconds: shot.seconds, quality: filmClipQuality(), ...(endStillFileId ? { end_frame: endStillFileId } : {}) }, callId: `film-${shot.id}`, spoken: false, audience: makeAudienceOf(actor) });
+      const anchor = anchorStillFileId ? getAttachment(actor, anchorStillFileId) : null;
+      const anchorPath = anchor?.ok ? attachmentFilePath(anchor.value.storage_path) : undefined;
+      const result = await runGenerateVideo({ filmShot, ...(firstJob ? { takeOf: firstJob.id, retakeOf: firstJob.id } : {}), state, args: { prompt, production: productionId, shot: shot.id, seconds: shot.seconds, quality: filmClipQuality(), ...(endStillFileId ? { end_frame: endStillFileId } : {}), ...(shot.keep_context === true && anchorPath ? { anchor_to_shot_1: true, anchor_image_path: anchorPath } : {}) }, callId: `film-${shot.id}`, spoken: false, audience: makeAudienceOf(actor) });
       const jobId = (result.result?.data as { videoJobId?: string } | undefined)?.videoJobId;
       if (!jobId) {
         const why = JSON.stringify(result.result?.reply ?? result).slice(0, 500);

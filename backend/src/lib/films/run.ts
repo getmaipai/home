@@ -16,7 +16,7 @@ export class FilmStepError extends Error {
 export interface FilmEngines {
   ensureSubject(input: { name: string; kind: "character" | "place" | "prop"; locked: string; /** A cast member the person picked: its subject, used as it is. */ subjectId?: string }, options: { signal: AbortSignal }): Promise<string>;
   makeStill(input: { shot: FilmPlan["shots"][number]; castLocked: string[]; styleSentence?: string; /** The name of a supplied product kept hidden until this shot: its own picture is the still (a model redraws writing as nonsense). */ exactReference?: string }, options: { signal: AbortSignal }): Promise<string>;
-  makeClip(input: { shot: FilmPlan["shots"][number]; stillFileId: string; /** What this film type must look like and avoid (talking head, doorbell camera). */ typeGuide?: import("./typeGuides").FilmTypeGuide; styleSentence?: string; /** What the shot says, line by line with its speaker (FILM-LINES-01; read through `shotLines`). */ lines?: import("./plan").FilmShotLine[]; /** Another take of this shot: the file id of the first take (VF-REPAIR-01 slice 1; the engine sends `take_of`). */ takeOf?: string; /** The exact picture this clip must end on (the closing product shot follows it). */ endStillFileId?: string }, options: { signal: AbortSignal }): Promise<string>;
+  makeClip(input: { shot: FilmPlan["shots"][number]; stillFileId: string; anchorStillFileId?: string; /** What this film type must look like and avoid (talking head, doorbell camera). */ typeGuide?: import("./typeGuides").FilmTypeGuide; styleSentence?: string; /** What the shot says, line by line with its speaker (FILM-LINES-01; read through `shotLines`). */ lines?: import("./plan").FilmShotLine[]; /** Another take of this shot: the file id of the first take (VF-REPAIR-01 slice 1; the engine sends `take_of`). */ takeOf?: string; /** The exact picture this clip must end on (the closing product shot follows it). */ endStillFileId?: string }, options: { signal: AbortSignal }): Promise<string>;
   /** FILM-REAL-05: how far a finished clip drifted from its starting picture (measure only; null when it cannot be measured). */
   measureClip?(input: { stillFileId: string; clipFileId: string; seconds: number }): Promise<{ first: number; middle: number; last: number } | null>;
   makeNarration?(input: { shot: FilmPlan["shots"][number]; /** What the shot says (the faceless narration). */ text: string }, options: { signal: AbortSignal }): Promise<{ fileId: string; seconds: number }>;
@@ -140,24 +140,33 @@ export async function runFilm(input: { actor: PersonRow; productionId: string; p
   }
   if (subjectIds.length && current.cast.length !== subjectIds.length) current = storeCast(actor, productionId, plan, subjectIds);
 
-  const shotsNow = productionShots(current);
+  let previousStill: { text: string; fileId: string } | null = null;
   for (let i = 0; i < plan.shots.length; i++) {
     const planned = plan.shots[i]!;
-    const stored = shotsNow.find((shot) => shot.id === planned.id);
+    const stored = productionShots(getMediaProduction(actor, productionId)!).find((shot) => shot.id === planned.id);
     if (!stored?.picture_file_id) {
-      const styleSentence = (plan as FilmPlan & { style_sentence?: string }).style_sentence?.trim() || undefined;
-      const fileId = await callEngine("stills", planned.id, engines, signal, () => engines.makeStill({ shot: planned, castLocked: lockedForShot(plan, planned), styleSentence, exactReference: plan.cast.find((member) => member.reveal_last === true && planned.still.toLocaleLowerCase().includes(member.name.toLocaleLowerCase()))?.name }, { signal }));
+      const reused: string | undefined = planned.keep_context === true && previousStill?.text === planned.still ? previousStill.fileId : undefined;
+      const fileId: string = reused ?? await (async (): Promise<string> => {
+        const styleSentence = (plan as FilmPlan & { style_sentence?: string }).style_sentence?.trim() || undefined;
+        return callEngine("stills", planned.id, engines, signal, () => engines.makeStill({ shot: planned, castLocked: lockedForShot(plan, planned), styleSentence, exactReference: plan.cast.find((member) => member.reveal_last === true && planned.still.toLocaleLowerCase().includes(member.name.toLocaleLowerCase()))?.name }, { signal }));
+      })();
       setShotPicture(actor.id, productionId, planned.id, fileId);
+      previousStill = { text: planned.still, fileId };
+    } else {
+      previousStill = { text: planned.still, fileId: stored.picture_file_id };
     }
     engines.onProgress?.({ stage: "stills", done: i + 1, total: plan.shots.length, shotId: planned.id });
   }
   current = getMediaProduction(actor, productionId)!;
   if (input.stopAfterStills) return current;
+  let continuityAnchor: string | null = null;
   for (let i = 0; i < plan.shots.length; i++) {
     const planned = plan.shots[i]!;
     const priorQa = getTakeQaReceipt(productionId, planned.id);
     if (priorQa?.decision === "rejected") throw new FilmStepError("clips", "A shot failed its picture check. Choose another take before finishing the film.", planned.id);
     const stored = productionShots(current).find((shot) => shot.id === planned.id);
+    if (planned.keep_context !== true) continuityAnchor = null;
+    if (planned.keep_context === true && !continuityAnchor && stored?.picture_file_id) continuityAnchor = stored.picture_file_id;
     if (!stored?.clip_file_id) {
       if (!stored?.picture_file_id) throw new FilmStepError("clips", "The shot's picture is missing.", planned.id);
       let fileId: string;
@@ -173,7 +182,7 @@ export async function runFilm(input: { actor: PersonRow; productionId: string; p
         const last = plan.shots[plan.shots.length - 1]!, lastStored = productionShots(current).find((shot) => shot.id === last.id);
         const endsOnReveal = i === plan.shots.length - 2 && !!lastStored?.picture_file_id && plan.cast.some((member) => member.reveal_last === true && last.still.toLocaleLowerCase().includes(member.name.toLocaleLowerCase()));
         const styleSentence = (plan as FilmPlan & { style_sentence?: string }).style_sentence?.trim() || undefined;
-        fileId = await callEngine("clips", planned.id, engines, signal, () => engines.makeClip({ shot: planned, stillFileId: stored.picture_file_id!, styleSentence, lines: shotLines(plan, planned), ...(filmTypeGuide(plan.preset) ? { typeGuide: filmTypeGuide(plan.preset)! } : {}), ...(endsOnReveal ? { endStillFileId: lastStored!.picture_file_id! } : {}) }, { signal }));
+        fileId = await callEngine("clips", planned.id, engines, signal, () => engines.makeClip({ shot: planned, stillFileId: stored.picture_file_id!, ...(planned.keep_context === true && continuityAnchor ? { anchorStillFileId: continuityAnchor } : {}), styleSentence, lines: shotLines(plan, planned), ...(filmTypeGuide(plan.preset) ? { typeGuide: filmTypeGuide(plan.preset)! } : {}), ...(endsOnReveal ? { endStillFileId: lastStored!.picture_file_id! } : {}) }, { signal }));
       }
       setShotClip(actor.id, productionId, planned.id, fileId);
       if (!faceless && engines.measureClip) { const drift = await engines.measureClip({ stillFileId: stored.picture_file_id!, clipFileId: fileId, seconds: planned.seconds }).catch(() => null); if (drift) console.log(`[film] drift ${planned.id} first ${drift.first} middle ${drift.middle} last ${drift.last}`); }

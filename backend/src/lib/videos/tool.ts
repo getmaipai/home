@@ -6,6 +6,7 @@
 import { and, desc, eq, like, or } from "drizzle-orm";
 import { db } from "@/db";
 import { attachments } from "@/db/schema";
+import { readAttachment } from "@/lib/attachments";
 import type { PersonRow } from "@/types";
 import type { TurnState, ToolExecutionOutcome } from "@/lib/turnMachine/contract";
 import { outcomeOf } from "@/lib/turnContext";
@@ -205,6 +206,7 @@ export async function runGenerateVideo(input: RunGenerateVideoInput): Promise<To
   let portrait = args.orientation === "portrait";
   const from = typeof args.from_picture === "string" ? args.from_picture.trim() : "";
   const ending = typeof args.end_frame === "string" ? args.end_frame.trim() : "";
+  const anchorPath = typeof args.anchor_image_path === "string" ? args.anchor_image_path.trim() : "";
   const loop = args.loop === true;
   if (loop && ending) return styleRefusal(callId, args, "A loop uses its starting picture as the ending picture, so leave end_frame empty.", "loop_with_end_frame");
   if (ending && kid) return refused(callId, args, { kind: "child", why: "photos", line: CHILD_NO_PHOTOS_LINE });
@@ -395,6 +397,7 @@ export async function runGenerateVideo(input: RunGenerateVideoInput): Promise<To
         ...(image ? { image, image_source: imageSource } : {}),
         ...(identityImage ? { identity_image: identityImage, image_source: imageSource, identity_legacy_start: pickFor(true) !== null } : {}),
         ...(endImage ? { end_image: endImage } : {}),
+        ...(args.anchor_to_shot_1 === true && anchorPath ? { anchor_to_shot_1: true, anchor_image_path: anchorPath } : {}),
         ...(input.filmShot && lane === "adult" ? { film_shot: input.filmShot } : {}),
         ...(makeBrief && lane !== "child" && lane !== "teen" && renderBriefOf(makeBrief) ? { brief_render: { render: renderBriefOf(makeBrief)!, ...(soundSentenceOf(makeBrief) ? { sound: soundSentenceOf(makeBrief)! } : {}) } } : {}),
         ...(adapters.length > 0 ? { loras: plan.loras } : {}),
