@@ -711,7 +711,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/films/assemblyPolicy.ts` | FIXED_MOTION, assemblyFor, allowedTransition, transitionAllowed, applyAssemblyPolicy, blendedSeams |
 | `backend/src/lib/films/background.ts` | __setFilmEnginesForTests, allowed, startPlannedFilm, startFilm, getFilmProgress, goFilm |
 | `backend/src/lib/films/captureLook.ts` | captureLookFor, captureLookCall |
-| `backend/src/lib/films/clipTier.ts` | filmClipQuality, filmClipCeiling, filmClipTier |
+| `backend/src/lib/films/clipTier.ts` | filmClipQuality, filmClipCeiling, filmClipTier, filmCapacityRefusals, filmFallbackNote, makeFilmClipWithFallback |
 | `backend/src/lib/films/cutRhythm.ts` | RHYTHM_MIN, cutRhythm |
 | `backend/src/lib/films/engines.ts` | __setFilmPollTimingForTests, __pollFilmJobForTests, __setFilmStackReachableForTests, stillSeed, backgroundTurn, submitComposition |
 | `backend/src/lib/films/fidelity.ts` | measureClipDrift |
