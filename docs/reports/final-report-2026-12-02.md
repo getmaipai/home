@@ -53,6 +53,19 @@ Not done: the rest of the fix wave (W2 to W8). Codex is out until 15:36. Reports
 
 ## 8. Results log
 
+### 27B default tier against Luna, Sonnet and Max (2026-12-05): [full tables](coder27-results-2026-12-05.md)
+
+- **SWE-bench Multilingual NT (39 tasks, valid 27B receipts only):** 27B 26, Max 28, Sonnet 28, Luna 14. On resolved counts the 27B is far ahead of Luna and two tasks behind Max and Sonnet. Empty patches: 27B 1, Max 0, Sonnet 8, Luna 9.
+- **SWE-bench Multilingual T (visible tests runnable):** only 15 of 39 tasks finished before the deadline (24 not run). On those 15: 27B 11, Max 12, Sonnet 11, Luna 4.
+- **hard8 (acceptance tests, 6 of 8 valid 27B runs):** 4 pass (h02, h05, s01, s02), 2 time out (h01, h04). h03 was served by the 177B and h06 crashed; their reruns did not happen (not run: 2). Max 8 of 8, Sonnet 7 of 8, Luna 6 of 8.
+- **Round 1 (5):** 3 pass, 1 REVIEW (b01, audit found unfinished items), 1 timeout (b05). Max 5 of 5, Sonnet 5 of 5, Luna 4 of 5.
+- **Round 2 (4):** 1 pass (r01), 1 timeout (r02), 2 not run (r03, r04). Max 4 of 4, Sonnet 4 of 4, Luna 1 of 4.
+- **Lever (a), thinking high (NT):** 6 of the 13 failed tasks were rerun, 1 newly resolved (three.js 25687), at about 40 percent more wall time on those tasks (contended). Too thin to change the default; thinking stays medium. Not run: 7 failed tasks, and the regression check on passed tasks.
+- **Lever (b), test-oracle retry (T against NT, same tasks):** no failed NT task was newly resolved, and 2 passed NT tasks regressed in T (docusaurus 10309, immutable 2006): T 11 of 15 against NT 13 of 15, at higher wall time. No default change.
+- **Not run (owner cut):** best-of-3 with tests as judge, and the old-vs-new setup comparison.
+- **Harness fixes made on the way:** the hard8 task trees pin an `@maipai/spec` tag that no longer exists (the 27B runner rewrites the pin); `pi_lane.py` now waits until a probe names the 27B before a `maipai-coder` run and flags `MODEL-SWAPPED` if the end probe differs; the arm-status gate keeps `running` while another chain has a task in flight, with a test.
+
+
 ### Quality read (2026-12-03): blind pairwise review of the diffs, 17 tasks
 
 Diffs of the three arms on every task (hard8, round 1, round 2), labels hidden, each task judged in two orders (A, B, C and its reverse) by Codex luna-low, which also checks a per-diff list. 34 calls, 51 pairs per order pair.
