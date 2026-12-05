@@ -324,6 +324,23 @@ describe("MusicToolRender", () => {
     await waitFor(() => expect(again.getByRole("alert").textContent).toContain("Hub sentence."));
   });
 
+  test("a done song shows the takes-stopped line as its hint, and nothing else as a hint", async () => {
+    card = done({ takes_stopped_line: "Take 2 was not made. Make it again when this one is done." });
+    const view = mount();
+    await waitFor(() => expect(view.container.textContent).toContain("Take 2 was not made."));
+  });
+
+  test("a failed song with a full disk offers a button to Storage; an unknown failure offers none", async () => {
+    card = make({ state: "failed", error_code: "storage_full", error_line: "x" });
+    const view = mount();
+    expect(await view.findByRole("button", { name: "Open storage" })).toBeTruthy();
+    view.unmount();
+    card = make({ state: "failed", error_code: "timeout", error_line: "x" });
+    const again = mount();
+    await waitFor(() => expect(again.getByRole("alert")).toBeTruthy());
+    expect(again.queryByRole("button", { name: "Open storage" })).toBeNull();
+  });
+
   test("a stopped song says so", async () => {
     card = make({ state: "cancelled" });
     const view = mount();

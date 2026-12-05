@@ -20,3 +20,12 @@ export function musicErrorLine(code: string | null | undefined, fallback: string
     default: return fallback ?? undefined;
   }
 }
+
+/** A button that fixes the cause when the fix is a screen: a full disk opens Storage, a missing model opens the models settings. */
+export function musicRecovery(code: string | null | undefined): { label: string; to: string } | null {
+  switch (code) {
+    case "storage_full": return { label: i18n._({ id: "Open storage", message: "Open storage" }), to: "/settings/home/storage" };
+    case "not_installed": return { label: i18n._({ id: "Open model settings", message: "Open model settings" }), to: "/settings/models" };
+    default: return null;
+  }
+}

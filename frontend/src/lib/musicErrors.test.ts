@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { musicErrorLine } from "./musicErrors";
+import { musicErrorLine, musicRecovery } from "./musicErrors";
 
 describe("musicErrorLine (R11b)", () => {
   test("a known code gets its own plain sentence, not the Hub's line", () => {
@@ -11,5 +11,14 @@ describe("musicErrorLine (R11b)", () => {
     expect(musicErrorLine("brand_new_code", "Server sentence.")).toBe("Server sentence.");
     expect(musicErrorLine(null, "Server sentence.")).toBe("Server sentence.");
     expect(musicErrorLine("brand_new_code", null)).toBeUndefined();
+  });
+});
+
+describe("musicRecovery (R11c)", () => {
+  test("a full disk and a missing model each get a button to the screen that fixes it; other codes get none", () => {
+    expect(musicRecovery("storage_full")).toEqual({ label: "Open storage", to: "/settings/home/storage" });
+    expect(musicRecovery("not_installed")?.to).toBe("/settings/models");
+    expect(musicRecovery("timeout")).toBeNull();
+    expect(musicRecovery(null)).toBeNull();
   });
 });
