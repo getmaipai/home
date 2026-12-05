@@ -84,6 +84,29 @@ describe("startLongTake", () => {
     expect(ops).toContain("concat");  // the parts were joined with a cut
     expect(video.submitted.length).toBeGreaterThanOrEqual(2);
   });
+  test("Max extends each later part when the Stack advertises extend_seconds", async () => {
+    const status = readyVideoStatusForTests({ ltx25: "ready", ltx25max: "ready", ltx25Picture: true, ltx25maxPicture: true });
+    status.qualities!.ltx25max = { ...status.qualities!.ltx25max!, extend: true, extend_seconds: { min: 1, max: 6 } };
+    __setVideoStatusForTests(status);
+    const adult = person("owner");
+    const started = startLongTake(adult, { prompt: "A fox walks through snow.", seconds: 20, tier: "max" });
+    if (!started.ok) throw new Error(started.line);
+    await until(() => ["done", "failed"].includes(takeProgress(adult, started.id)?.state ?? ""), 20000);
+    expect(takeProgress(adult, started.id)).toMatchObject({ state: "done", parts_done: 2 });
+    expect(video.submitted[1]).toMatchObject({ tier: "max", source_video: expect.stringContaining("video-edit"), extend_seconds: 6 });
+  });
+  test("Max falls back to last-frame continuation when extend_seconds is missing", async () => {
+    const status = readyVideoStatusForTests({ ltx25: "ready", ltx25max: "ready", ltx25Picture: true, ltx25maxPicture: true });
+    __setVideoStatusForTests(status);
+    const adult = person("owner");
+    const started = startLongTake(adult, { prompt: "A fox walks through snow.", seconds: 20, tier: "max" });
+    if (!started.ok) throw new Error(started.line);
+    await until(() => ["done", "failed"].includes(takeProgress(adult, started.id)?.state ?? ""), 20000);
+    expect(takeProgress(adult, started.id)).toMatchObject({ state: "done", parts_done: 2 });
+    expect(video.submitted).toHaveLength(2);
+    expect(video.submitted[1]).not.toHaveProperty("extend_seconds");
+    expect(stack.jobs.flatMap((j) => j.input.ops.map((o) => o.op))).toContain("frame");
+  });
   test("a part whose frames are black is made once more with a new seed, and the take still finishes", async () => {
     const black = new Uint8Array(await sharp({ create: { width: 64, height: 64, channels: 3, background: "#000" } }).jpeg().toBuffer());
     __setKeyframesForTests(async () => (video.submitted.length === 1 ? [black, black, black] : [testJpeg(), testJpeg(), testJpeg()]));

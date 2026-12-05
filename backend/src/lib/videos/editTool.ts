@@ -466,7 +466,12 @@ export async function prepareContinueFrame(input: { actor: PersonRow; audience: 
 
 // ---------------------------------------------------------------- trim, join and mix (the Stack's media.edit)
 
-type EditArgs = z.infer<typeof editVideoArgs>;
+export type EditArgs = z.infer<typeof editVideoArgs>;
+
+/** The shared Stack payload for an LTX-2.5 Max extension. */
+export function maxExtensionBody(input: { prompt: string; sourcePath: string; sourceSeconds: number; seconds: number }) {
+  return { prompt: input.prompt, audience: "adult" as const, model: LTX25_MAX_MODEL, tier: "max" as const, size: "1024x576", seconds: input.sourceSeconds, source_video: input.sourcePath, extend_seconds: input.seconds };
+}
 
 /** A finished clip of this person for an edit: "latest" or a video job id. A temporary chat uses only its own temporary clips and a saved chat never a temporary one. */
 function ownClip(actor: PersonRow, state: GenerateVideoState, clip: string, temporary: boolean): VideoJob | null {
@@ -476,7 +481,7 @@ function ownClip(actor: PersonRow, state: GenerateVideoState, clip: string, temp
 }
 
 /** LTX25-EDIT-01: extend or retake a saved, finished clip directly from its attachment path. */
-async function extendOrRetake(input: RunEditVideoInput, value: EditArgs, actor: PersonRow, audience: ReturnType<typeof videoAudienceOf>, temporary: boolean): Promise<ToolExecutionOutcome> {
+export async function extendOrRetake(input: RunEditVideoInput, value: EditArgs, actor: PersonRow, audience: ReturnType<typeof videoAudienceOf>, temporary: boolean): Promise<ToolExecutionOutcome> {
   const { state, args, callId } = input;
   const refuse = (line: string, why: string) => refused(callId, args, line, why);
   if (laneOf(audience) !== "adult") return refuse(MINOR_MAKE_LINE, "minor");
@@ -508,7 +513,7 @@ async function extendOrRetake(input: RunEditVideoInput, value: EditArgs, actor: 
       const edited = mode === "extend" ? { seconds: Math.round(Math.min(range.max, Math.max(range.min, requested))) } : { seconds: source.request.seconds, atSeconds: requested };
       // VF-TAKES-01: the generic door first (where the Stack lists the keys and a row serves the operation); the old door takes it otherwise, as before.
       const viaDoor = await submitEditViaDoor({ mode, prompt, sourcePath: staged.path, ...edited });
-      const submitted = viaDoor ? { job: viaDoor.job, done: null } : await submitVideo({ prompt, audience: "adult", model: LTX25_MAX_MODEL, tier: "max", size: "1024x576", seconds: source.request.seconds, timeout_ms: 1, source_video: staged.path, ...(mode === "extend" ? { extend_seconds: Math.round(Math.min(range.max, Math.max(range.min, requested))) } : { retake_from_seconds: requested }) });
+      const submitted = viaDoor ? { job: viaDoor.job, done: null } : await submitVideo(mode === "extend" ? { ...maxExtensionBody({ prompt, sourcePath: staged.path, sourceSeconds: source.request.seconds, seconds: Math.round(Math.min(range.max, Math.max(range.min, requested))) }), timeout_ms: 1 } : { prompt, audience: "adult", model: LTX25_MAX_MODEL, tier: "max", size: "1024x576", seconds: source.request.seconds, timeout_ms: 1, source_video: staged.path, retake_from_seconds: requested });
       if (submitted.done?.[0]?.url) {
         const video = await fetchClip(submitted.job);
         const clip = submitted.done[0];

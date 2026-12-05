@@ -6,23 +6,24 @@
 import { recordLongTakeCreation, safely } from "@/lib/creations/writers";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { videoJobs } from "@/db/schema";
+import { attachments, videoJobs } from "@/db/schema";
 import type { PersonRow } from "@/types";
 import { createMediaProduction, getMediaProduction, setShotClip, updateMediaProduction, type Production } from "@/lib/mediaProductions";
-import { readAttachment, storeFile } from "@/lib/attachments";
+import { attachmentFilePath, readAttachment, storeFile } from "@/lib/attachments";
 import { checkImages } from "@/lib/pictures/ageCheck";
 import { gateFinished } from "@/lib/pictures/laneGate";
 import { extractKeyframes } from "@/lib/pictures/keyframes";
 import { backgroundTurn } from "@/lib/films/engines";
 import { runGenerateVideo } from "./tool";
 import { makeAudienceOf, MINOR_MAKE_LINE } from "./make";
-import { getVideoJobFor, waitForVideoJobCompletion, type VideoJob } from "./jobs";
-import { prepareContinueFrame } from "./editTool";
-import { checkClipFrames } from "./frameCheck";
-import { runStackEdit } from "./stackEdit";
-import { joinOps } from "./editPlan";
-import { clipFileOf } from "./editGate";
+import { getVideoJobFor, persistWorkflowVideoJob, startVideoJob, waitForVideoJobCompletion, type VideoJob } from "./jobs";
+import { maxExtensionBody, prepareContinueFrame } from "./editTool";
+import { videoEngineStatus } from "./ready";
+import { stageClipForStack, runStackEdit } from "./stackEdit";
+import { trimOps, joinOps } from "./editPlan";
 import { LTX25_DEFAULTS, LTX25_MAX_DEFAULTS } from "./quality";
+import { checkClipFrames } from "./frameCheck";
+import { clipFileOf } from "./editGate";
 import { laneOf } from "@/lib/pictures/lane";
 import { refuseVideoPrompt, videoDenial, VIDEO_DENIAL_LINE, VIDEO_REFUSAL_LINE } from "./policy";
 
@@ -157,6 +158,39 @@ async function makePart(input: { actor: PersonRow; id: string; shot: string; par
   const { actor, params, index, signal, turn } = input;
   const audience = makeAudienceOf(actor);
   const prompt = partPrompt(params, index);
+  if (index > 0 && params.tier === "max" && !input.seed) {
+    const previous = partJob(actor, input.id, partId(index - 1));
+    if (previous) {
+      try {
+        const status = await videoEngineStatus();
+        const capability = status?.qualities?.ltx25max;
+        const range = capability?.extend_seconds;
+        if (capability?.extend === true && range && Number.isFinite(range.min) && Number.isFinite(range.max) && range.min <= range.max) {
+          const seconds = Math.round(Math.min(range.max, Math.max(range.min, params.per_part)));
+          const file = previous.files[0];
+          const row = file ? db.select({ storagePath: attachments.storagePath }).from(attachments).where(eq(attachments.id, file.id)).get() : null;
+          const staged = row ? await stageClipForStack(attachmentFilePath(row.storagePath)) : null;
+          if (staged) {
+            try {
+              const extension = maxExtensionBody({ prompt, sourcePath: staged.path, sourceSeconds: previous.request.seconds ?? params.per_part, seconds });
+              const created = await startVideoJob({ actor, conversationId: turn.conversationId, turnId: turn.turnId, temporary: false, kind: "generate", prompt, body: extension, productionId: input.id, shotId: input.shot, tier: "max", adultOnly: previous.request.adultOnly === true, adultLock: previous.request.adultLock ?? "on" });
+              const job = await waitForVideoJobCompletion(actor, created.id, signal);
+              if (job?.state === "done" && job.files[0]?.seconds && previous.files[0]?.seconds) {
+                const clip = clipFileOf(actor, job);
+                if (clip) {
+                  const tail = await runStackEdit({ inputs: [clip], ops: trimOps(previous.files[0].seconds, job.files[0].seconds), name: "long-take-part.mp4", signal });
+                  if (tail.ok && tail.seconds && tail.seconds >= MIN_PART_SECONDS) {
+                    const file = storeFile(actor, { conversationId: null, turnId: null, mediaType: "video/mp4", bytes: tail.bytes, provenance: `video-edit:${JSON.stringify({ v: 1, kind: "long-take-extend-tail", source: job.id, previous: previous.id })}`, retention: "kept", name: "Long take part", deduplicate: false });
+                    if (file.ok) { job.files[0] = { ...job.files[0]!, id: file.value.id, seconds: tail.seconds, bytes: tail.bytes.byteLength }; persistWorkflowVideoJob(job); setShotClip(actor.id, input.id, input.shot, file.value.id); return job; }
+                  }
+                }
+              }
+            } finally { staged.cleanup(); }
+          }
+        }
+      } catch { /* Extension is an optimization; the ordinary continuation below remains the answer. */ }
+    }
+  }
   let prepared: Awaited<ReturnType<typeof prepareContinueFrame>> | null = null;
   if (index > 0) {
     const previous = partJob(actor, input.id, partId(index - 1));

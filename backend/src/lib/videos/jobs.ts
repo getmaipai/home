@@ -288,6 +288,9 @@ function saveVideoJob(job: VideoJob): void {
   refreshHouseholdQueue();
 }
 
+/** Save a finished job after a workflow replaces its clip with a derived output. */
+export function persistWorkflowVideoJob(job: VideoJob): void { saveVideoJob(job); }
+
 registerQueueProvider(() => {
   const jobs = new Map<string, VideoJob>();
   for (const job of [...memory.values(), ...liveJobs.values()]) if (job.state === "queued" || job.state === "running") jobs.set(job.id, job);
