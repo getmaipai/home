@@ -1068,10 +1068,10 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/music/ready.ts` | settleMusicStatus, __setMusicStatusForTests, musicEngineStatus, dropMusicStatusCache, musicStatusReady, musicEngineReady |
 | `backend/src/lib/music/restyleLayout.ts` | layoutRestyleLines |
 | `backend/src/lib/music/restyleLyrics.ts` | STACK_LYRICS_MAX, NO_WORDS_NOTE, trimAtLine, ensureStoredWords, storedLyricsFor, storedTimedLinesFor |
-| `backend/src/lib/music/scoreStack.ts` | __setScoreFetchForTests, scoreStackConfigured, scoreEngineReady, submitScore, getScore, fetchScoreFile |
+| `backend/src/lib/music/scoreStack.ts` | __setScoreFetchForTests, scoreEngineReady, submitScore, getScore, fetchScoreFile |
 | `backend/src/lib/music/sections.ts` | resolveMusicSection, replaceMusicSection, secondsForWords, hookOf, sungSecondsFor, fitLyricsToLength |
 | `backend/src/lib/music/shazamHelper.ts` | findShazamPython, wavOf, makeSignature |
-| `backend/src/lib/music/shazamLookup.ts` | SHAZAM_HOST, SHAZAM_USER_AGENT, SHAZAM_QUIET_MS, __resetShazamForTests, shazamQuietUntil, shazamBody |
+| `backend/src/lib/music/shazamLookup.ts` | SHAZAM_HOST, SHAZAM_USER_AGENT, SHAZAM_QUIET_MS, __resetShazamForTests, shazamBody, shazamUrl |
 | `backend/src/lib/music/songEdit.ts` | SONG_GONE_LINE, runSongEdit |
 | `backend/src/lib/music/songTitle.ts` | fallbackSongTitle |
 | `backend/src/lib/music/sound.ts` | SOUND_NOT_FOUND_LINE, resolveSound |
