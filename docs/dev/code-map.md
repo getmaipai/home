@@ -437,7 +437,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/dashboard/MakeShelf.tsx` | MAKE_TILES, visibleMakeTiles, MakeShelf |
 | `frontend/src/shell/pages/dashboard/TodaySection.tsx` | TODAY_CARD_BUDGET, todaySlots, isCardOld, TodaySection |
 | `frontend/src/shell/pages/musicSongStatus.tsx` | songLine, songSteps, songStatusCard |
-| `frontend/src/shell/pages/packageAppHeaderBar.tsx` | publishPackageAppHeader, PackageHeaderTourPrompt, usePackageHeaderTourData, PackageAppHeaderLeft, PackageAppHeaderActions, sectionsBarEntries |
+| `frontend/src/shell/pages/packageAppHeaderBar.tsx` | publishPackageAppHeader, PackageHeaderTourPrompt, packageHeaderTourData, PackageAppHeaderLeft, PackageAppHeaderActions, sectionsBarEntries |
 | `frontend/src/shell/pages/performance/DiskHardwareBody.tsx` | DiskHardwareBody |
 | `frontend/src/shell/pages/performance/EnginesHealthBody.tsx` | EnginesHealthBody |
 | `frontend/src/shell/pages/performance/LabelsBody.tsx` | LabelsBody |
