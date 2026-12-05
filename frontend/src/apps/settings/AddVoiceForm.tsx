@@ -8,6 +8,7 @@ import { Checkbox } from "@maipai/ui/src/ui/checkbox";
 import { Select } from "@maipai/ui/src/primitives/Select";
 import { householdVoicesApi, INSPIRED_LEVELS, type HouseholdVoice, inspiredLevelLabel, type InspiredLevel } from "@/lib/householdVoicesApi";
 import { errorLine } from "@/lib/hubReachability";
+import { ClipRecorder } from "@/apps/settings/ClipRecorder";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 
 const FIELD = "flex flex-col gap-1";
@@ -79,7 +80,7 @@ export function AddVoiceForm({ onCancel, onMade, onBusyChange, canTune = true, m
   return <form id="add-voice-form" onSubmit={(event) => void submit(event)} className={inspired ? "flex flex-col gap-4" : "grid gap-x-8 gap-y-4 md:grid-cols-2"}>
     <div className={`${FIELD} md:col-span-2`}><label htmlFor="add-voice-name" className="text-base">{i18n._({ id: "Name", message: "Name" })}</label><Input id="add-voice-name" maxLength={60} value={name} onChange={(event) => setName(event.target.value)} disabled={busy || !!edit} /></div>
     <div className="flex flex-col gap-4">
-    <div className={FIELD}><label htmlFor="add-voice-recording" className="text-base">{i18n._({ id: edit ? "Replace recording (optional)" : "Recording", message: edit ? "Replace recording (optional)" : "Recording" })}</label><Input id="add-voice-recording" type="file" accept=".wav,.mp3,.flac,audio/wav,audio/mpeg,audio/flac" onChange={(event) => setClip(event.target.files?.[0])} disabled={busy} /></div>
+    <div className={FIELD}><label htmlFor="add-voice-recording" className="text-base">{i18n._({ id: edit ? "Replace recording (optional)" : "Recording", message: edit ? "Replace recording (optional)" : "Recording" })}</label><Input id="add-voice-recording" type="file" accept=".wav,.mp3,.flac,audio/wav,audio/mpeg,audio/flac" onChange={(event) => setClip(event.target.files?.[0])} disabled={busy} /><ClipRecorder onClip={setClip} disabled={busy} />{clip ? <p className={HELP}>{clip.name}</p> : null}</div>
     {!inspired ? [0, 1].map((slot) => <div key={slot} className={FIELD}><label htmlFor={`add-voice-recording-${slot + 2}`} className="text-base">{slot === 0 ? i18n._({ id: "Second recording (optional)", message: "Second recording (optional)" }) : i18n._({ id: "Third recording (optional)", message: "Third recording (optional)" })}</label><Input id={`add-voice-recording-${slot + 2}`} type="file" accept=".wav,.mp3,.flac,audio/wav,audio/mpeg,audio/flac" onChange={(event) => setExtraClips((old) => old.map((item, index) => index === slot ? event.target.files?.[0] : item))} disabled={busy} /></div>) : null}
     {!inspired ? <p className={HELP}>{i18n._({ id: "Aim for 20 to 28 seconds of clear speech in total, with no music. Up to 3 normal clips are joined into one.", message: "Aim for 20 to 28 seconds of clear speech in total, with no music. Up to 3 normal clips are joined into one." })}</p> : null}
     {inspired ? <div className={FIELD}>
