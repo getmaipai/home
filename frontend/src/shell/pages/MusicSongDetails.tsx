@@ -117,7 +117,7 @@ export function SongDetails({ id, player, remix, onClose, onDelete, onLikeThis, 
   const Heart = getIcon("heart");
 
   return <div className="flex flex-col gap-5 p-4 pb-8" data-testid="music-song-details">
-    <div className={`group relative aspect-square w-full shrink-0 overflow-hidden rounded-2xl${onClose ? " max-w-80 self-center" : ""}`}>
+    <div className="group relative aspect-square w-full max-w-80 shrink-0 self-center overflow-hidden rounded-2xl">
       <Cover id={song.id} title={title} url={song.cover_url} big />
       {version ? <button type="button" onClick={playCurrent} aria-label={playingThis ? i18n._({ id: "Pause {title}", message: "Pause {title}", values: { title } }) : i18n._({ id: "Play {title}", message: "Play {title}", values: { title } })} disabled={!ready}
         className="bg-background/30 absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">

@@ -337,6 +337,10 @@ describe("Create fields and mode", () => {
     expect(field(view).placeholder.startsWith("Describe the song you want")).toBe(true);
     expect(field(view).value).toBe("");
   });
+  test("a brought song heading says Change a song", async () => {
+    const view = open("?reference=source-1");
+    await waitFor(() => expect(view.getByRole("heading", { level: 1 }).textContent).toBe("Change a song"));
+  });
   test("heading follows the mode", async () => {
     const view = open("?make=sound");
     await waitFor(() => expect(view.getByRole("heading", { level: 1 }).textContent).toBe("Make any sound"));

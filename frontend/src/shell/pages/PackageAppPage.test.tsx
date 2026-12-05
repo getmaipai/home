@@ -11,6 +11,7 @@ import { TooltipProvider } from "@maipai/ui/src/ui/tooltip";
 import weatherCard from "@maipai/spec/fixtures/answer-block/valid-weather_card.json";
 import { createQueryClient } from "@maipai/ui/src/queryClient";
 import { Routes } from "@/shell/Routes";
+import { audioSidebarActivePage } from "./PackageAppPage";
 import { mockHome, makePerson, type HomeFixture } from "@/shell/pages/settings/settingsTestKit";
 import { render } from "@testing-library/react";
 import type { AppRow } from "@/lib/api";
@@ -170,6 +171,11 @@ describe("S3: the navigation on a package app page (PHONE-05-AMEND-01)", () => {
 });
 
 describe("a package app at /apps/<id>", () => {
+  test("the audio sidebar follows the create make query", () => {
+    expect(audioSidebarActivePage("create", "?make=sound")).toBe("sound-effects");
+    expect(audioSidebarActivePage("create", "?make=voice")).toBe("voices");
+    expect(audioSidebarActivePage("create", "?make=song")).toBe("create");
+  });
   test("image Browse and Create modes use the ink tabs variant", async () => {
     const imageManifest = JSON.parse(readFileSync(resolve(import.meta.dir, "../../../../backend/packages/image/manifest.json"), "utf8"));
     rows = [{ ...musicRow, package: "image", label: "Image", to: "/apps/image", sections: [], header: imageManifest.contributes.header } as AppRow];

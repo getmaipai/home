@@ -28,6 +28,7 @@ import { MusicLibrary } from "./MusicLibrary";
 import { MusicComposer } from "./MusicComposer";
 import { AddSoundToSong, SoundTakes } from "./SoundExtras";
 
+const SearchIcon = getIcon("search");
 export { MAKES, type Make } from "./musicComposerMode";
 const STARTER_STYLES = ["Dreamy indie pop", "Lo-fi beats", "Cinematic score", "Upbeat funk", "Acoustic folk", "Synthwave", "Jazz ballad", "Epic orchestral"];
 const active = (card: MusicCard): boolean => card.state === "queued" || card.state === "running";
@@ -73,7 +74,7 @@ export function SongGallery({ selected, onOpen, actionsFor = TILE_ACTIONS, empty
   const [filter, setFilter] = useState("");
   const { list, shown } = useShown(filter);
   return <div className="flex min-h-0 flex-col gap-4" data-testid="music-song-list">
-    <div className="max-w-sm"><Input type="search" aria-label={i18n._({ id: "Search your songs", message: "Search your songs" })} placeholder={i18n._({ id: "Search your songs", message: "Search your songs" })} value={filter} onChange={(event) => setFilter(event.currentTarget.value)} /></div>
+    <div className="max-w-sm"><Input type="search" leading={<SearchIcon aria-hidden="true" />} aria-label={i18n._({ id: "Search your songs", message: "Search your songs" })} placeholder={i18n._({ id: "Search your songs", message: "Search your songs" })} value={filter} onChange={(event) => setFilter(event.currentTarget.value)} /></div>
     <AsyncState data={list.data} error={list.isError} isFetching={list.isFetching} onRetry={() => void list.refetch()} errorMessage={i18n._({ id: "Your songs could not be loaded. Check your connection and open this page again.", message: "Your songs could not be loaded. Check your connection and open this page again." })} loadingLabel={i18n._({ id: "Loading your songs", message: "Loading your songs" })}>
       {() => shown.length === 0 ? <EmptyState icon="music" text={filter.trim() ? i18n._({ id: "No song matches that.", message: "No song matches that." }) : (empty ?? i18n._({ id: "No songs yet. Describe one in the bar below and press Create.", message: "No songs yet. Describe one in the bar below and press Create." }))} />
         : <ul className="grid list-none grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 p-0" aria-label={i18n._({ id: "Your songs", message: "Your songs" })}>{shown.map((card) => songTile({ card, selected: card.id === selected, onOpen: () => onOpen(card), actions: actionsFor(card) }))}</ul>}
@@ -101,9 +102,12 @@ const HEADINGS: Record<Make, () => string> = {
 
 function Hero({ search, styles, onStyles, onMade, adult }: { search: string; styles: string[]; onStyles: (next: string[]) => void; onMade: (id: string) => void; adult: boolean }) {
   const [make, setMake] = useState<Make>("song");
+  const heading = new URLSearchParams(search).has("song") || new URLSearchParams(search).has("reference")
+    ? i18n._({ id: "Change a song", message: "Change a song" })
+    : HEADINGS[make]();
   return <div className="flex shrink-0 flex-col gap-6 pt-4 sm:pt-8" data-testid="music-hero">
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-2">
-      <h1 className="text-title">{HEADINGS[make]()}</h1>
+      <h1 className="text-title">{heading}</h1>
       <p className="text-supporting text-muted-foreground max-w-xl">{i18n._({ id: "Describe it, pick a sound, press Make. Your songs, bands and albums stay on this Home.", message: "Describe it, pick a sound, press Make. Your songs, bands and albums stay on this Home." })}</p>
     </div>
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-3" id="music-bar" data-testid="music-docked-bar"><MusicComposer search={search} tags={styles} onTags={onStyles} onMade={onMade} adult={adult} onMakeChange={setMake} /></div>

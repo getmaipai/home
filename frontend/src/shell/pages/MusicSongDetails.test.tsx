@@ -46,6 +46,14 @@ describe("song details", () => {
     expect(view.getByText("Use in a video")).toBeTruthy();
   });
 
+  test("the details sheet cover is a centered square with a bounded width", async () => {
+    const view = renderWithQueryClient(<ToastProvider><MemoryRouter><SongDetails id="mus-1" player={player} remix={false} onClose={() => {}} onDelete={() => {}} onLikeThis={() => {}} onVideo={() => {}} /></MemoryRouter></ToastProvider>);
+    await view.findByTestId("music-song-actions");
+    const cover = view.container.querySelector(".aspect-square");
+    expect(cover?.className).toContain("max-w-80");
+    expect(cover?.className).toContain("self-center");
+  });
+
   test("shows what the person asked, then the style it was made from", async () => {
     const asked = { ...song, asked: "a gentle song about rain", description: "folk pop, warm, acoustic guitar" } as unknown as MusicCard;
     const keep = globalThis.fetch;

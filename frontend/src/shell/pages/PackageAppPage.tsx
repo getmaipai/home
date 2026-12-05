@@ -67,6 +67,12 @@ const PAGE_FRESH_MS = 5 * 60_000;
 const ArrowLeftIcon = getIcon("arrow-left");
 const SearchIcon = getIcon("search");
 
+export function audioSidebarActivePage(pageId: string, search: string): string {
+  if (pageId !== "create") return pageId;
+  const make = new URLSearchParams(search).get("make");
+  return make === "sound" ? "sound-effects" : make === "voice" ? "voices" : "create";
+}
+
 /** The advice chips the Weather app's details carry (the host builds them as short labels); anything else draws nothing. */
 function weatherChips(value: unknown): Array<{ id: string; label: string; icon?: string }> {
   return Array.isArray(value) ? value.filter((item): item is { id: string; label: string; icon?: string } => !!item && typeof item.id === "string" && typeof item.label === "string") : [];
@@ -279,8 +285,17 @@ export function PackageAppPage({ person }: { person: Roster }) {
   }, [app, person.id, packageId, navigate]);
   const arrivedState = (location.state as { pageState?: Record<string, unknown> } | null)?.pageState ?? {};
   const sidebarFull = useAppSidebar(app, sidebar, pageId, arrivedState, person.id);
+  const audioMake = packageId === "audio" && pageId === "create" ? new URLSearchParams(location.search).get("make") : null;
+  const audioActivePage = audioSidebarActivePage(pageId, location.search);
+  const resolvedSidebarFull = audioMake && sidebarFull ? {
+    ...sidebarFull,
+    groups: (sidebarFull.groups ?? []).map((group) => ({
+      ...group,
+      items: group.items.map((item) => ({ ...item, active: item.id === audioActivePage })),
+    })),
+  } : sidebarFull;
   // An app whose header carries the search draws it there, not a second time in the column.
-  const sidebarProps = sidebarFull && app?.header?.search ? { ...sidebarFull, search: undefined } : sidebarFull;
+  const sidebarProps = resolvedSidebarFull && app?.header?.search ? { ...resolvedSidebarFull, search: undefined } : resolvedSidebarFull;
   const searchTo = navigateTo(app?.sidebar?.search);
   const pageDoc = page.data as { title?: string; body?: Array<{ type?: string }> } | undefined;
   const activeLabel = sidebarProps?.groups?.flatMap((group) => group.items).find((item) => item.active)?.label;
