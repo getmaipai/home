@@ -9,7 +9,14 @@ describe("film type guides", () => {
     expect(prompt).toContain("cropping any part of the head");
   });
   test("a doorbell clip prompt forbids the door and the doorbell", () => {
-    expect(clipPrompt("static frame", filmTypeGuide("doorbell-camera"))).toContain("Avoid: showing the door, the door frame or the doorbell");
+    expect(clipPrompt("static frame", filmTypeGuide("doorbell-camera"))).toContain("Avoid: a video looking at a front door");
+  });
+  test("a doorbell look puts the camera beside the door facing straight out and keeps the door out of view", () => {
+    const prompt = clipPrompt("static frame", filmTypeGuide("doorbell-camera"));
+    expect(prompt).toContain("immediately beside the front door");
+    expect(prompt).toContain("perpendicular to the front door's surface");
+    expect(prompt).toContain("the doorbell itself in view");
+    expect(prompt).toContain("through an open doorway");
   });
   test("a type with no guide, or none at all, leaves the prompt as it was", () => {
     expect(clipPrompt("static frame", filmTypeGuide("drama"))).toBe("static frame");

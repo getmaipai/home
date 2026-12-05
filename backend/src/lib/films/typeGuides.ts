@@ -8,8 +8,8 @@ const GUIDES: Record<string, FilmTypeGuide> = {
     avoid: "camera movement, pan, tilt, shake or zoom; looking away or off-screen; hand gestures or large body movement; exaggerated mouth, emotion or expression; any change of face, clothing, hair or body; unnatural teeth, distorted lips or facial warping; background movement, light changes, extra objects or people; text, subtitles, logos, transitions or effects; jitter, flicker, robotic or sudden movement; cropping any part of the head",
   },
   "doorbell-camera": {
-    look: "A fixed, very wide fisheye doorbell-camera recording from a camera on the wall at the side of the front door, looking out and slightly across the porch steps, railings, walkway, driveway and yard, in daylight with a compressed security-camera look.",
-    avoid: "showing the door, the door frame or the doorbell; a view from the centre of the door; any camera movement, zoom or change of angle; close-ups; music",
+    look: "A photorealistic residential video doorbell recording. The camera is mounted vertically on the exterior wall immediately beside the front door, about four feet above the porch floor, its lens facing straight outward toward approaching visitors, the front walkway, lawn and street, perpendicular to the front door's surface and not sideways across it. The viewer sees exactly what a Ring-style video doorbell captures: the front door is behind or beside the camera, outside the main field of view, and at most a small sliver of doorframe or exterior wall appears at the extreme edge. Authentic wide-angle security-camera perspective, natural daylight, realistic movement and fixed framing.",
+    avoid: "a video looking at a front door; filming from inside the house or through an open doorway; the doorbell itself in view; the camera facing sideways across the doorway; a third-person view showing the visitor and the door together; any visible interior of the house; camera movement, zooming, tracking or angle changes; cinematic effects, background blur or dramatic lighting; scene transitions, distorted anatomy, disappearing objects or artificial overlays",
   },
 };
 

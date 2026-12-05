@@ -204,7 +204,7 @@ describe("a fixed-camera type (doorbell) is one stationary frame", () => {
     const sent: string[] = [];
     __setFilmPlanCompleterForTests(async (m) => { sent.push(m[1]!.content); return { ok: true, text: JSON.stringify(door([{}, {}])) }; });
     await planFilm({ idea: "A delivery person leaves a parcel at the front door and waves at the doorbell camera" });
-    expect(sent[0]).toMatch(/one stationary wide-angle frame/i);
+    expect(sent[0]).toMatch(/one stationary, very wide fisheye frame/i);
     expect(sent[0]).toMatch(/static frame/i);
   });
 });
