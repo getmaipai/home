@@ -111,7 +111,7 @@ const stages = ["Queued", "Loading", "Planning", "Making", "Mixing", "Finishing"
 const soundStages = ["Queued", "Loading", "Making", "Finishing"] as const;
 const musicStagesSchema = z.array(z.object({ id: z.string(), label: z.string() }));
 const musicCardSchema = z.object({
-  conversation_id: z.string().nullable().optional(), made_from_file: z.boolean().optional(), note: z.string().nullable().optional(),
+  conversation_id: z.string().nullable().optional(), made_from_file: z.boolean().optional(), note: z.string().nullable().optional(), genre_check: z.object({ on_genre: z.boolean().nullable(), tempo_kept: z.boolean().nullable(), key_kept: z.boolean().nullable(), score: z.number().nullable() }).nullable().optional(),
   id: z.string(), state: z.enum(["queued", "running", "done", "failed", "cancelled"]), stage: z.string().nullable(), stage_label: z.string(),
   task: z.string(),
   sound: z.object({ loop: z.boolean(), surprise: z.boolean(), engine: z.literal("sfx").optional().describe("Set when the sound-effects model (Stable Audio 3 Small-SFX, Powered by Stability AI) made it."), looped: z.boolean().optional().describe("False when this computer had no audio tool to make the loop seamless."), asked: z.string().optional().describe("The person's own words, set only when Home expanded a short sound request into a fuller description."), trimTo: z.number().optional(), trimmed: z.boolean().optional().describe("False when this computer had no audio tool to cut the sound to the length asked."), takes: z.object({ group: z.string(), index: z.number().int(), total: z.number().int() }).nullable().optional() }).nullable(),
@@ -252,7 +252,7 @@ export async function musicCardView(actor: PersonRow, input: Omit<MusicJob, "cov
     cover_pending: coverPending,
     making_version: makingVersion,
     cover_url: covers.at(-1)?.url ?? null, cover_versions: covers,
-    conversation_id: root.temporary ? null : root.conversationId, made_from_file: root.request.ownedFile === true, note: root.request.note ?? null,
+    conversation_id: root.temporary ? null : root.conversationId, made_from_file: root.request.ownedFile === true, note: root.request.note ?? null, genre_check: root.request.genreCheck ? { on_genre: root.request.genreCheck.onGenre, tempo_kept: root.request.genreCheck.tempoKept, key_kept: root.request.genreCheck.keyKept, score: root.request.genreCheck.score } : null,
     id: root.id, task: root.task, state: root.state, stage: root.stage, stage_label: musicStageLabel(root, laneOf(musicRouteAudience(actor)) === "child" ? "child" : "adult"), progress: root.progress,
     sound: root.request.sound ?? null,
     // MP-05: the seed of the take on show and, for a request of several takes, which group it is (one card steps through the takes).

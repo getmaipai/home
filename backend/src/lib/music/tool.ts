@@ -213,7 +213,7 @@ export function prepareMusicEdit(source: MusicJob, args: z.infer<typeof editMusi
       break;
     }
     case "variation": task = "variation"; stackTask = "text2music"; request.seed = newSeed(source.seed); if (args.seconds !== undefined) request.seconds = args.seconds; break;
-    case "restyle": task = "cover"; stackTask = "cover"; request.strength = args.strength ?? 0.6; request.note = "Same song, new sound."; break;
+    case "restyle": task = "cover"; stackTask = "cover"; request.strength = args.strength ?? 0.6; request.note = "Restyled: same song, new sound."; break;
     case "instrumental": task = "cover"; stackTask = "cover"; request.instrumental = true; request.lyrics = "[Instrumental]"; request.strength = args.strength ?? 0.6; break;
     case "rewrite_section": {
       task = "repaint"; stackTask = "repaint";

@@ -19,6 +19,7 @@ import { startSongCover } from "./cover";
 import { startWordTiming } from "./timedWords";
 import { modelStampFor } from "./models";
 import { provenanceFor } from "./commercial";
+import { genreCheck } from "./genreCheck";
 import { audioSeconds } from "./audioProbe";
 import { m4aSeconds } from "./m4a";
 import { mixMusicParts } from "./mixParts";
@@ -448,6 +449,13 @@ async function finish(job: MusicJob, actor: PersonRow, songs: StackSong[], signa
     job.fileId = made.value.id;
   }
   if (song.replay) job.request.replay = song.replay;
+  if (job.task === "cover" && !job.request.instrumental && !job.request.sound && job.parentFileId) {
+    // RESTYLE-GENRE-AND-TUNE: judge the new sound against the style asked for and the song it came from; the plain line replaces the card note.
+    const source = provenanceFor(job.parentFileId);
+    const checked = genreCheck({ style: job.request.description, bpm: song.bpm ?? null, key: song.key ?? null, srcBpm: source?.bpm ?? null, srcKey: source?.key ?? null });
+    job.request.genreCheck = checked;
+    if (!job.request.note || job.request.note.startsWith("Restyled:")) job.request.note = checked.line;
+  }
   job.seed = song.seed; job.durationS = soundSeconds; job.lrc = song.lrc ?? null;
   if (stopped(job)) return;
   job.state = "done"; job.stage = "ready"; job.progress = 1; job.etaSeconds = 0; job.errorCode = null; job.errorLine = null;
