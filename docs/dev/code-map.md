@@ -1376,6 +1376,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/speculation.ts` | SPECULATIVE_START_KEY, SPECULATION_HOLD_MS, SPECULATION_MAX_WORDS, speculationRefusalCode, newSpeculationHold, speculationCounters |
 | `backend/src/lib/speechDictionary.ts` | speechDictionary |
 | `backend/src/lib/speechJobs.ts` | startSpeechJob, resumeSpeechJob |
+| `backend/src/lib/speechSounds.ts` | floorProblemsForSound, floorProblemsForStyle |
 | `backend/src/lib/spokenArg.ts` | wantsSpoken |
 | `backend/src/lib/spokenText.ts` | toSpokenText |
 | `backend/src/lib/spokenTextEs.ts` | spanishNumber, spanishSpoken, SPOKEN_LINES_ES |
