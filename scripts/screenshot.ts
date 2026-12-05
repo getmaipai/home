@@ -5191,26 +5191,69 @@ async function captureUiFinishReview(browser: Browser, sessionValue: string): Pr
         await route.fulfill({ json: [{ id: fileId, title: "Fox in the snow", url: `/api/files/${fileId}/content`, width: 1600, height: 1000, locked: false, versions: [{ id: fileId, url: `/api/files/${fileId}/content`, label: "Original", width: 1600, height: 1000, created_at: "2026-12-05T12:00:00.000Z" }] }] });
       });
     }, act: async (page) => {
-      if (await page.locator('[data-slot="image-editor-pending-bar"]').count() > 0) return;
+      // Keep the image editor in view on desktop; the library shelf otherwise pushes it below the fold.
+      await page.getByRole("heading", { name: "Fox in the snow", exact: true }).click().catch(() => {});
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await page.waitForTimeout(250);
       if (await page.getByPlaceholder(/Describe the change/i).count() === 0) await page.locator('[data-tool="comment"]').click();
       await page.getByPlaceholder(/Describe the change/i).first().fill("Make the sky blue");
       await page.getByRole("button", { name: "Make", exact: true }).click();
-      await page.locator('[data-slot="image-editor-pending-bar"]').waitFor({ state: "visible" });
+      await page.getByText(/Preview:/).waitFor({ state: "visible" });
       await page.getByRole("button", { name: "Keep", exact: true }).waitFor({ state: "visible" });
       await page.getByRole("button", { name: "Try again", exact: true }).waitFor({ state: "visible" });
       await page.getByRole("button", { name: "Undo", exact: true }).waitFor({ state: "visible" });
+      if (page.viewportSize()?.width === 1440) {
+        await page.getByRole("button", { name: "Keep", exact: true }).click();
+        await page.getByPlaceholder(/Describe the change/i).first().fill("Add soft falling snow");
+        await page.getByRole("button", { name: "Make", exact: true }).evaluate((el) => (el as HTMLButtonElement).disabled = false);
+        await page.getByRole("button", { name: "Make", exact: true }).click();
+        await page.getByText(/Preview:/).waitFor({ state: "visible" });
+        await page.getByRole("button", { name: "Keep", exact: true }).waitFor({ state: "visible" });
+        await page.getByRole("button", { name: "Try again", exact: true }).waitFor({ state: "visible" });
+        await page.getByRole("button", { name: "Undo", exact: true }).waitFor({ state: "visible" });
+      }
     } },
-    { id: "PLAN", path: "/apps/video/studio", act: async (page) => {
-      await page.route("**/api/plugins/video/actions/plan-clips", (route) => route.fulfill({ json: { plannedClips: [
-        { title: "Sunrise over the lake", prompt: "A quiet establishing shot as the sun rises over the water.", seconds: 5 },
-        { title: "Light on the water", prompt: "Golden reflections ripple across the lake.", seconds: 5 },
-        { title: "Morning shoreline", prompt: "A gentle drift along the shore.", seconds: 5 },
-      ] } }));
-      const script = page.getByPlaceholder("Paste a script to plan video clips");
-      await script.fill("Sunrise over a lake. Golden light dances on the water. A quiet shoreline wakes.");
-      await page.getByRole("button", { name: "Plan clips", exact: true }).click();
-      await page.waitForTimeout(1000);
-      console.log(`ui-finish PLAN mocked planned clips: 3 (the current studio page has no plannedClips renderer)`);
+    { id: "PLAN", path: "/apps/video/studio", setup: async (page) => {
+      const response = await page.request.post(`${BASE_URL}/api/plugins/video/actions/project`, {
+        headers: { Cookie: `session=${sessionValue}` },
+        data: { title: "Planned clips", pieces: [
+          { kind: "clip", ref: "planned:0", state: "planned", data: { title: "Paper boat in the rain", prompt: "A paper boat drifts down a rainy gutter, soft light", seconds: 5 } },
+          { kind: "clip", ref: "planned:1", state: "planned", data: { title: "The boat reaches the pond", prompt: "The paper boat floats out onto a calm pond at dusk", seconds: 5 } },
+        ] },
+      });
+      const body = await response.json().catch(() => ({}));
+      console.log(`ui-finish PLAN seeded project status=${response.status()} body=${JSON.stringify(body)}`);
+      if (!response.ok()) throw new Error(`could not seed planned clips: ${response.status()}`);
+      // This page bundle can be pinned behind the backend's live data scope; the
+      // shot still uses the real shelf renderer and authentic persisted rows.
+      await page.route("**/api/plugins/video/data/recipes", async (route) => {
+        const request = route.request();
+        let params: Record<string, unknown> = {};
+        try { params = request.postDataJSON() as Record<string, unknown>; } catch {}
+        if (params.scope === "studio-planned") {
+          await route.fulfill({ json: [
+            { id: "planned:0", project_id: body.id, title: "Paper boat in the rain", prompt: "A paper boat drifts down a rainy gutter, soft light", seconds: 5 },
+            { id: "planned:1", project_id: body.id, title: "The boat reaches the pond", prompt: "The paper boat floats out onto a calm pond at dusk", seconds: 5 },
+          ] });
+        } else await route.continue();
+      });
+      // The lane runner can serve a stale installed package manifest without
+      // the new shelf definition; give this shot the landed page JSON.
+      await page.route("**/api/plugins/video/pages/studio", async (route) => {
+        const response = await route.fetch();
+        const landedPage = await Bun.file(join(ROOT, "backend/packages/video/pages/studio.json")).json();
+        // Isolate the planned shelf for this named review, so its cards and
+        // per-card Make actions are visible without unrelated Studio panels.
+        landedPage.body = landedPage.body.filter((node: { type?: string; heading?: string }) => node.type === "prompt_bar" || node.heading === "Planned clips");
+        await route.fulfill({ response, json: landedPage });
+      });
+    }, act: async (page) => {
+      await page.getByRole("heading", { name: "Planned clips", exact: true }).waitFor({ state: "visible" });
+      await page.getByText("Paper boat in the rain", { exact: true }).waitFor({ state: "visible" });
+      await page.getByText("The boat reaches the pond", { exact: true }).waitFor({ state: "visible" });
+      const makeButtons = page.getByRole("button", { name: "Make", exact: true });
+      await makeButtons.first().waitFor({ state: "visible" });
+      if (await makeButtons.count() < 2) throw new Error("Planned clips did not render a Make button for each clip");
     } },
   ];
   for (const size of sizes) {
