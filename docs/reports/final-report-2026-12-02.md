@@ -60,6 +60,7 @@ Not done: the rest of the fix wave (W2 to W8). Codex is out until 15:36. Reports
 - **hard8 (acceptance tests, 6 of 8 valid 27B runs):** 4 pass (h02, h05, s01, s02), 2 time out (h01, h04). h03 was served by the 177B and h06 crashed; their reruns did not happen (not run: 2). Max 8 of 8, Sonnet 7 of 8, Luna 6 of 8.
 - **Round 1 (5):** 3 pass, 1 REVIEW (b01, audit found unfinished items), 1 timeout (b05). Max 5 of 5, Sonnet 5 of 5, Luna 4 of 5.
 - **Round 2 (4):** 1 pass (r01), 1 timeout (r02), 2 not run (r03, r04). Max 4 of 4, Sonnet 4 of 4, Luna 1 of 4.
+- **Rerun with the fixed lane (2026-12-05, [report](coder27-improve-2026-12-05.md)):** 27B hard8 8 of 8 and round 1 5 of 5 on pristine-graded runs (the earlier timeouts were harness caps with green tests). Round 2 and the SWE subset were not rerun (owner cut).
 - **Lever (a), thinking high (NT):** 6 of the 13 failed tasks were rerun, 1 newly resolved (three.js 25687), at about 40 percent more wall time on those tasks (contended). Too thin to change the default; thinking stays medium. Not run: 7 failed tasks, and the regression check on passed tasks.
 - **Lever (b), test-oracle retry (T against NT, same tasks):** no failed NT task was newly resolved, and 2 passed NT tasks regressed in T (docusaurus 10309, immutable 2006): T 11 of 15 against NT 13 of 15, at higher wall time. No default change.
 - **Not run (owner cut):** best-of-3 with tests as judge, and the old-vs-new setup comparison.
