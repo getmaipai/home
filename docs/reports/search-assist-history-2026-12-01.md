@@ -1,4 +1,4 @@
-# Search assist with prior exchange — 2026-12-01
+# Search assist with prior exchange - 2026-12-01
 
 Measurement for the history-aware head. The 300 labeled rows in `search-recency-04-labels.json` keep their recorded SHA-256 id split (60% tune, 40% held-out); 14 synthetic follow-ups from `search-assist-history-1` receive the same deterministic split. `recency` is the recorded search stand-in (needs a fresh web search); `stable` and `no_tool` are no-search. Each of three seeded repeats fits only its tune rows. The new threshold is the lowest common threshold whose `stable` + `no_tool` false-search rate is at most 2% in every held-out repeat.
 
