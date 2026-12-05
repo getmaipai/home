@@ -1061,7 +1061,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/music/lyricProfile.ts` | syllables, rhymeTail, CLICHES, measureLyricProfile, scoreDraft, clicheHits |
 | `backend/src/lib/music/lyricReferences.ts` | genreKeyFor, buildReferenceProfile, ReferenceStore |
 | `backend/src/lib/music/lyricsAlign.ts` | buildLines, keepOrdered, spaceUnanchored, reconcile |
-| `backend/src/lib/music/lyricsTranslate.ts` | sourceHash, translateLines, cachedTranslation, fillTranslation, translationLanguage, cachedMadeTranslation |
+| `backend/src/lib/music/lyricsTranslate.ts` | sourceHash, translateLines, cachedTranslation, fillTranslation, linesNeedingPronunciation, cachedPronunciation |
 | `backend/src/lib/music/lyricsWriter.ts` | referenceGuidance, realReferenceDeps, guessLyricsLanguage, applyWrittenSong, SONG_MODEL_LINE, SONG_BAD_OUTPUT_LINE |
 | `backend/src/lib/music/m4a.ts` | m4aSeconds |
 | `backend/src/lib/music/madeRecords.ts` | MADE_KINDS, listMade, getMade, createMade, updateMade, deleteMade |
