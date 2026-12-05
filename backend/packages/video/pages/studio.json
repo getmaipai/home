@@ -9,28 +9,46 @@
       "placeholder": "Paste a script to plan video clips",
       "prompt_state": "script",
       "max_length": 4000,
+      "submit_label": "Plan clips",
       "submit": {
-        "label": "Plan clips",
-        "action": {
-          "call": {
-            "target": "/api/plugins/video/actions/plan-clips",
-            "method": "POST",
-            "args": { "script": "{script}" }
+        "call": {
+          "target": "/api/plugins/video/actions/plan-clips",
+          "method": "POST",
+          "args": {
+            "script": "{script}"
           }
         }
       }
     },
     {
       "type": "action_bar",
-      "bind": { "source": "package", "path": "recipes", "params": { "scope": "studio-project", "id": "$state.clip" } },
+      "bind": {
+        "source": "package",
+        "path": "recipes",
+        "params": {
+          "scope": "studio-project",
+          "id": "$state.clip"
+        }
+      },
       "primary": {
         "label": "Save project",
         "action": {
           "call": {
             "target": "/api/plugins/video/actions/project",
             "method": "POST",
-            "args": { "id": "{project_id}", "title": "{title}", "pieces": "{pieces}" },
-            "then": { "navigate": { "to": "/apps/video/studio", "state": { "clip": "{id}" } } }
+            "args": {
+              "id": "{project_id}",
+              "title": "{title}",
+              "pieces": "{pieces}"
+            },
+            "then": {
+              "navigate": {
+                "to": "/apps/video/studio",
+                "state": {
+                  "clip": "{id}"
+                }
+              }
+            }
           }
         }
       }
@@ -215,174 +233,177 @@
         {
           "type": "studio",
           "kind": "video",
-        "panels": [
-          "volume",
-          "fades",
-          "crossfade",
-          "titles"
-        ],
-        "bind": {
-          "source": "package",
-          "path": "recipes",
-          "params": {
-            "scope": "studio",
-            "id": "$state.clip"
-          }
-        },
-        "handlers": {
-          "export": {
-            "call": {
-              "target": "/api/plugins/video/actions/export",
-              "method": "POST",
-              "args": {
-                "clip": "{clip}",
-                "plan": "{plan}"
-              }
-            }
-          },
-          "add": {
-            "call": {
-              "target": "/api/plugins/video/actions/add",
-              "method": "POST",
-              "args": {
-                "clip": "{clip}",
-                "kind": "{kind}",
-                "ref": "{ref}"
-              }
-            }
-          },
-          "export_nle": {
-            "call": {
-              "target": "/api/plugins/video/actions/export-nle",
-              "method": "POST",
-              "args": {
-                "clip": "{clip}",
-                "plan": "{plan}"
-              }
-            }
-          }
-        },
-        "make_more": [
-          {
-            "label": "Another take",
-            "starts": "video",
-            "action": {
-              "call": {
-                "target": "/api/plugins/video/actions/another",
-                "method": "POST",
-                "args": {
-                  "id": "{clip}"
-                }
-              }
-            }
-        }
-      ],
-      "export_result": {
-        "bind": {
-          "source": "package",
-          "path": "recipes",
-          "params": {
-            "scope": "job",
-            "id": "$state.export_id"
-          }
-        },
-        "fields": {
-          "key": "id",
-          "status": "status",
-          "progress": "percent",
-          "phase": "phase",
-          "queue_position": "queue_position",
-          "started_at": "started_at",
-          "error": "error",
-          "poster": "still",
-          "src": "src",
-          "words": "prompt",
-          "locked": "locked",
-          "making": "making"
-        },
-        "handlers": {
-          "stop": {
-            "call": {
-              "target": "/api/plugins/video/actions/cancel",
-              "method": "POST",
-              "args": {
-                "id": "{id}"
-              }
-            }
-          }
-        },
-        "actions": [
-          {
-            "label": "Spatial sound",
-            "action": {
-              "call": {
-                "target": "/api/plugins/video/actions/spatial-sound",
-                "method": "POST",
-                "args": {
-                  "id": "{id}"
-                },
-                "then": {
-                  "navigate": {
-                    "to": "/apps/video/create"
-                  }
-                }
-              }
-            }
-          },
-          {
-            "label": "Spatial sound with 5.1 file",
-            "action": {
-              "call": {
-                "target": "/api/plugins/video/actions/spatial-sound",
-                "method": "POST",
-                "args": {
-                  "id": "{id}",
-                  "surround": true
-                },
-                "then": {
-                  "navigate": {
-                    "to": "/apps/video/create"
-                  }
-                }
-              }
-            }
-          },
-          {
-            "label": "Open in My clips",
-            "action": {
-              "navigate": {
-                "to": "/apps/video/clips"
-              }
-            }
-          },
-          {
-            "label": "Extend",
-            "starts": "video",
-            "action": {
-              "call": {
-                "target": "/api/plugins/video/actions/extend",
-                "method": "POST",
-                "args": { "id": "{clip}", "words": "{piece}" }
-              }
-            }
-          }
-        ],
-        "poll_while": {
-          "statuses": [
-            "queued",
-            "generating"
+          "panels": [
+            "volume",
+            "fades",
+            "crossfade",
+            "titles"
           ],
-          "record": {
+          "bind": {
+            "source": "package",
             "path": "recipes",
             "params": {
-              "scope": "job",
-              "id": "{id}"
+              "scope": "studio",
+              "id": "$state.clip"
             }
-          }
-        }
-      },
-      "export_placement": "auto",
-      "layout": "workspace",
+          },
+          "handlers": {
+            "export": {
+              "call": {
+                "target": "/api/plugins/video/actions/export",
+                "method": "POST",
+                "args": {
+                  "clip": "{clip}",
+                  "plan": "{plan}"
+                }
+              }
+            },
+            "add": {
+              "call": {
+                "target": "/api/plugins/video/actions/add",
+                "method": "POST",
+                "args": {
+                  "clip": "{clip}",
+                  "kind": "{kind}",
+                  "ref": "{ref}"
+                }
+              }
+            },
+            "export_nle": {
+              "call": {
+                "target": "/api/plugins/video/actions/export-nle",
+                "method": "POST",
+                "args": {
+                  "clip": "{clip}",
+                  "plan": "{plan}"
+                }
+              }
+            }
+          },
+          "make_more": [
+            {
+              "label": "Another take",
+              "starts": "video",
+              "action": {
+                "call": {
+                  "target": "/api/plugins/video/actions/another",
+                  "method": "POST",
+                  "args": {
+                    "id": "{clip}"
+                  }
+                }
+              }
+            },
+            {
+              "label": "Extend",
+              "starts": "video",
+              "action": {
+                "call": {
+                  "target": "/api/plugins/video/actions/extend",
+                  "method": "POST",
+                  "args": {
+                    "id": "{clip}",
+                    "words": "{piece}"
+                  }
+                }
+              }
+            }
+          ],
+          "export_result": {
+            "bind": {
+              "source": "package",
+              "path": "recipes",
+              "params": {
+                "scope": "job",
+                "id": "$state.export_id"
+              }
+            },
+            "fields": {
+              "key": "id",
+              "status": "status",
+              "progress": "percent",
+              "phase": "phase",
+              "queue_position": "queue_position",
+              "started_at": "started_at",
+              "error": "error",
+              "poster": "still",
+              "src": "src",
+              "words": "prompt",
+              "locked": "locked",
+              "making": "making"
+            },
+            "handlers": {
+              "stop": {
+                "call": {
+                  "target": "/api/plugins/video/actions/cancel",
+                  "method": "POST",
+                  "args": {
+                    "id": "{id}"
+                  }
+                }
+              }
+            },
+            "actions": [
+              {
+                "label": "Spatial sound",
+                "action": {
+                  "call": {
+                    "target": "/api/plugins/video/actions/spatial-sound",
+                    "method": "POST",
+                    "args": {
+                      "id": "{id}"
+                    },
+                    "then": {
+                      "navigate": {
+                        "to": "/apps/video/create"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "label": "Spatial sound with 5.1 file",
+                "action": {
+                  "call": {
+                    "target": "/api/plugins/video/actions/spatial-sound",
+                    "method": "POST",
+                    "args": {
+                      "id": "{id}",
+                      "surround": true
+                    },
+                    "then": {
+                      "navigate": {
+                        "to": "/apps/video/create"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "label": "Open in My clips",
+                "action": {
+                  "navigate": {
+                    "to": "/apps/video/clips"
+                  }
+                }
+              }
+            ],
+            "poll_while": {
+              "statuses": [
+                "queued",
+                "generating"
+              ],
+              "record": {
+                "path": "recipes",
+                "params": {
+                  "scope": "job",
+                  "id": "{id}"
+                }
+              }
+            }
+          },
+          "export_placement": "auto",
+          "layout": "workspace",
           "on_back": {
             "navigate": {
               "to": "/apps/video/clips"
