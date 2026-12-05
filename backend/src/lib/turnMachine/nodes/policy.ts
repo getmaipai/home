@@ -31,6 +31,7 @@ import { GENERATE_VIDEO_TOOL_ID, videoAudienceOf, videoRefusalFor } from "@/lib/
 import { EDIT_VIDEO_TOOL_ID } from "@/lib/videos/editTool";
 import { MAKE_FILM_TOOL_ID } from "@/lib/films/tool";
 import { MAKE_REFERENCE_VIDEO_TOOL_ID } from "@/lib/videos/referenceToolId";
+import { FRAME_TO_PICTURE_TOOL_ID } from "@/lib/videos/frameToPicture";
 import { decide } from "@/lib/gate/decide";
 import type { Role } from "@/middleware/auth";
 import { brakeFor, backgroundToolDecision, type BrakeTool, type BrakeMode } from "@/lib/toolBrake";
@@ -619,6 +620,13 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
     if (call.tool === MAKE_REFERENCE_VIDEO_TOOL_ID) {
       const proposal: ActionProposal = { kind: "read_only", request: { tool: call.tool, args: (call.args ?? {}) as Record<string, unknown>, callId: call.id ?? call.tool } };
       if (!state.referenceVideoAllowed) { noteRefusal("video_not_here"); entries.push({ proposal, decision: { allow: false, reason: "video_not_here" } }); }
+      else entries.push({ proposal, decision: { allow: true } });
+      continue;
+    }
+
+    if (call.tool === FRAME_TO_PICTURE_TOOL_ID) {
+      const proposal: ActionProposal = { kind: "read_only", request: { tool: call.tool, args: (call.args ?? {}) as Record<string, unknown>, callId: call.id ?? call.tool } };
+      if (!state.videoFrameToPictureAllowed) { noteRefusal("video_not_here"); entries.push({ proposal, decision: { allow: false, reason: "video_not_here" } }); }
       else entries.push({ proposal, decision: { allow: true } });
       continue;
     }

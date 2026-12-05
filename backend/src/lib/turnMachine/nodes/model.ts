@@ -1405,7 +1405,7 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
   const maxTokens = replyMaxTokensFor(state, thinkingOn);
   // Hold a plain media request until its tool call is known; also hold the follow-up after a successful music start,
   // even when the person's wording did not plainly name a song.
-  const mediaOffered = tools.some((t) => t.id === "generate_image" || t.id === "generate_video" || t.id === "edit_video" || t.id === "make_film" || t.id === "make_reference_video" || t.id === "generate_music" || t.id === "make_sound" || t.id === "edit_music" || t.id === "make_band" || t.id === "make_album");
+  const mediaOffered = tools.some((t) => t.id === "generate_image" || t.id === "generate_video" || t.id === "edit_video" || t.id === "video.frame_to_picture" || t.id === "make_film" || t.id === "make_reference_video" || t.id === "generate_music" || t.id === "make_sound" || t.id === "edit_music" || t.id === "make_band" || t.id === "make_album");
   const successfulMusicStart = musicForOutcomes(state.outcomes) !== null;
   const holdMedia = !input.retry && !noToolsTurn(state) && (successfulMusicStart || (!isPhrasingRound && asksForMedia(input.utterance)));
   const mayRecheckLookupClaim = !isPhrasingRound && !input.retry && !continuing && !state.spoken && !state.bare && !state.ephemeral && !state.temporary && !state.crisis && !state.promptLimit && !input.notAvailable && state.outcomes.length === 0 && tools.some((tool) => tool.id === "websearch") && state.searchAssist?.mode === "rescue" && isWrittenAdultTurn(state.planBasis.surfaceClass, state.plan.age_band) && !state.planBasis.brevity;

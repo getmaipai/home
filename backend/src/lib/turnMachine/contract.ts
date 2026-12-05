@@ -271,6 +271,8 @@ export interface TurnState {
   videosAllowed?: boolean;
   /** VIDEO-CHAT-01: this turn may make videos and the chat already holds a finished clip; `edit_video` is offered only then. */
   videoEditAllowed?: boolean;
+  /** VIDEO-FRAME-TO-PICTURE-01: this written turn may save a still from a finished clip. */
+  videoFrameToPictureAllowed?: boolean;
   /** FILM-04: this turn may start a film on an adult's own written screen. */
   filmAllowed?: boolean;
   /** REFVIDEO-01: this turn may make a short video from attached pictures (or from the reference sheet of an earlier one in this chat): a film's floor, plus pictures. */

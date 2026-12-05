@@ -86,6 +86,7 @@ export interface TurnToolGateResult {
   musicOk: boolean;
   musicEditOk: boolean;
   videoEditOk: boolean;
+  videoFrameToPictureOk: boolean;
   filmOk: boolean;
   referenceVideoOk: boolean;
   itemRefOk: boolean;
@@ -151,6 +152,7 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
   const videoEditAvailable = videoEditPermission && safeGate(input.videoEditAvailable ?? (() => false));
   if (latch && videoEditAvailable) latch.videoEditOk = true;
   const videoEditOk = videoEditPermission && (videoEditAvailable || latch?.videoEditOk === true);
+  const videoFrameToPictureOk = videoEditOk && input.surfaceClass === "written" && input.surface === "chat" && !input.spoken && !input.temporary && !input.ephemeral;
   const filmOk = !input.bare && input.actor.role !== "guest" && input.band === "adult" && input.surfaceClass === "written" && input.surface === "chat" && videosOk;
 
   const itemRefPermission = !input.bare && input.actor.role !== "guest" && input.band !== "child" && input.surfaceClass === "written";
@@ -194,7 +196,7 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
   // person's wording is never read (rule 1). budget.ts keeps it past the sixteen-tool cap.
   // REFVIDEO-01: a short video from the person's pictures: the film floor (adult, own written chat screen, video on) and pictures attached, or an earlier video of this chat made from sheets.
   const referenceVideoOk = filmOk && ((input.imageCount ?? 0) > 0 || safeGate(input.referenceVideoAvailable ?? (() => false)));
-  const gated = withTurnToolGates(input.budget, answerImagesOk, picturesOk, videosOk, musicOk, musicEditOk, itemRefOk, musicBandOk, videoEditOk, musicObject, writingFormatOk, editPictureOk, voiceoverOk, filmOk, houseOk, uptimeOk, inspiredVoiceOk, referenceVideoOk, sceneOk, songNameOk, impressionOk);
+  const gated = withTurnToolGates(input.budget, answerImagesOk, picturesOk, videosOk, musicOk, musicEditOk, itemRefOk, musicBandOk, videoEditOk, musicObject, writingFormatOk, editPictureOk, voiceoverOk, filmOk, houseOk, uptimeOk, inspiredVoiceOk, referenceVideoOk, sceneOk, songNameOk, impressionOk, videoFrameToPictureOk);
   // FILM-ROUTING-02: one clip starts from one picture and refuses several (found 2026-11-12: the model kept choosing it for a commercial from four
   // photos). With several pictures attached and the film tool on offer, the single-clip tool is not offered, so the film tool is the video tool.
   const severalPictures = (input.imageCount ?? 0) > 1 && filmOk;
@@ -219,6 +221,7 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
     musicOk,
     musicEditOk,
     videoEditOk,
+    videoFrameToPictureOk,
     filmOk,
     referenceVideoOk,
     itemRefOk,
