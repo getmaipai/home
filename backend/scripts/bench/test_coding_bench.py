@@ -78,7 +78,7 @@ class Bench(unittest.TestCase):
         return t
 
     def test_infinite_memory_test_command_is_killed(self):
-        code, out = cb.sh("python3 -c \"x=[]\nwhile True: x.append(bytearray(b'a')*(50*2**20))\"", cwd=self.tmp, timeout=120, env={"BENCH_RSS_GB": "0.5"})
+        code, out = cb.sh("python3 -c \"x=[]\nwhile True: x.append(bytearray(b'a')*(50*2**20))\"", cwd=self.tmp, timeout=120, shell=True)
         self.assertEqual(code, 137); self.assertIn("memory", out)
 
     def test_orphan_left_in_the_task_tree_is_swept(self):
