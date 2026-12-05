@@ -46,6 +46,7 @@ export interface FilmEngines {
 }
 
 function productionShots(production: Production): Shot[] { return production.episodes.flatMap((episode) => episode.scenes.flatMap((scene) => scene.shots)); }
+export function filmAnchorForShot(index: number, firstShotPictureId: string | null): string | undefined { return index > 0 && firstShotPictureId ? firstShotPictureId : undefined; }
 function failIfAborted(signal: AbortSignal) { if (signal.aborted) throw signal.reason ?? new DOMException("The operation was aborted", "AbortError"); }
 function lockedForShot(plan: FilmPlan, shot: FilmPlan["shots"][number]): string[] {
   return plan.cast.filter((member) => shot.still.toLocaleLowerCase().includes(member.name.toLocaleLowerCase())).map((member) => `${member.name}: ${member.locked}`);
@@ -160,14 +161,12 @@ export async function runFilm(input: { actor: PersonRow; productionId: string; p
   }
   current = getMediaProduction(actor, productionId)!;
   if (input.stopAfterStills) return current;
-  let continuityAnchor: string | null = null;
+  const firstShotPictureId = productionShots(current).find((shot) => shot.id === plan.shots[0]?.id)?.picture_file_id ?? null;
   for (let i = 0; i < plan.shots.length; i++) {
     const planned = plan.shots[i]!;
     const priorQa = getTakeQaReceipt(productionId, planned.id);
     if (priorQa?.decision === "rejected") throw new FilmStepError("clips", "A shot failed its picture check. Choose another take before finishing the film.", planned.id);
     const stored = productionShots(current).find((shot) => shot.id === planned.id);
-    if (planned.keep_context !== true) continuityAnchor = null;
-    if (planned.keep_context === true && !continuityAnchor && stored?.picture_file_id) continuityAnchor = stored.picture_file_id;
     if (!stored?.clip_file_id) {
       if (!stored?.picture_file_id) throw new FilmStepError("clips", "The shot's picture is missing.", planned.id);
       let fileId: string;
@@ -183,7 +182,7 @@ export async function runFilm(input: { actor: PersonRow; productionId: string; p
         const last = plan.shots[plan.shots.length - 1]!, lastStored = productionShots(current).find((shot) => shot.id === last.id);
         const endsOnReveal = i === plan.shots.length - 2 && !!lastStored?.picture_file_id && plan.cast.some((member) => member.reveal_last === true && last.still.toLocaleLowerCase().includes(member.name.toLocaleLowerCase()));
         const styleSentence = (plan as FilmPlan & { style_sentence?: string }).style_sentence?.trim() || undefined;
-        fileId = await callEngine("clips", planned.id, engines, signal, () => engines.makeClip({ shot: planned, stillFileId: stored.picture_file_id!, ...(planned.keep_context === true && continuityAnchor ? { anchorStillFileId: continuityAnchor } : {}), styleSentence, lines: shotLines(plan, planned), ...(filmTypeGuide(plan.preset) ? { typeGuide: filmTypeGuide(plan.preset)! } : {}), ...(endsOnReveal ? { endStillFileId: lastStored!.picture_file_id! } : {}) }, { signal }));
+        fileId = await callEngine("clips", planned.id, engines, signal, () => engines.makeClip({ shot: planned, stillFileId: stored.picture_file_id!, ...(filmAnchorForShot(i, firstShotPictureId) ? { anchorStillFileId: filmAnchorForShot(i, firstShotPictureId)! } : {}), styleSentence, lines: shotLines(plan, planned), ...(filmTypeGuide(plan.preset) ? { typeGuide: filmTypeGuide(plan.preset)! } : {}), ...(endsOnReveal ? { endStillFileId: lastStored!.picture_file_id! } : {}) }, { signal }));
       }
       setShotClip(actor.id, productionId, planned.id, fileId);
     }

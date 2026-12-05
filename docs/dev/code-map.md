@@ -732,7 +732,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/films/repair.ts` | repairLine, CHECKING_LINE, REBUILDING_LINE, noteAfterRepair, repairFinishedFilm |
 | `backend/src/lib/films/review.ts` | shotReview |
 | `backend/src/lib/films/roughCut.ts` | roughCutRequest, animaticRequest, ANIMATIC_OLD_STACK_LINE, ANIMATIC_FAILED_LINE, ANIMATIC_TIMEOUT_LINE, ANIMATIC_MISSING_LINE |
-| `backend/src/lib/films/run.ts` | FilmStepError, isTransientStackError, FILM_RETRY_DELAYS_MS, __setFilmRetryDelaysForTests, TAKE_RETRIES, bestOfN |
+| `backend/src/lib/films/run.ts` | FilmStepError, filmAnchorForShot, isTransientStackError, FILM_RETRY_DELAYS_MS, __setFilmRetryDelaysForTests, TAKE_RETRIES |
 | `backend/src/lib/films/sheetMaker.ts` | SHEET_W, cutOutPause, splitCutOutByMask, cutOutPeople, makeSheetFromPictures |
 | `backend/src/lib/films/sheetViews.ts` | FACE_MATCH_MIN, realViewTools, viewPlan, drawViews |
 | `backend/src/lib/films/soundBeds.ts` | MAX_BEDS, bedPlan |
