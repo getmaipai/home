@@ -14,7 +14,7 @@ import { StackMusicError, musicBody, type MusicBody } from "./stack";
 import type { MusicJob, MusicRequest, MusicTask, SongLength } from "./types";
 import { householdSongLength } from "./policy";
 import { resolveSound } from "./sound";
-import { writeSong } from "./lyricsWriter";
+import { applyWrittenSong, guessLyricsLanguage, writeSong } from "./lyricsWriter";
 import { EFFECT_CHANGES, EQ_PRESETS, EFFECT_UNAVAILABLE_LINE, checkEffect, isEffectChange, startMusicEffectJob } from "./effects";
 import { readClonedVoiceClip } from "@/lib/clonedVoices";
 import { getHouseholdSettingValue } from "@/lib/settings";
@@ -365,15 +365,16 @@ async function runMusic(input: MusicToolInput, editing: boolean): Promise<ToolEx
     const length: SongLength = value.length ?? (value.seconds !== undefined && value.seconds >= 150 ? "full" : householdSongLength());
     if (!value.instrumental && !value.lyrics?.trim()) {
       // A writer failure ends the call with its own line and starts no job: a sung song never starts without words.
-      const written = await writeSong({ idea: value.description, seconds: length === "quick" ? 45 : 180, language: value.language, title: value.title });
+      const written = await writeSong({ idea: value.description, seconds: length === "quick" ? 45 : 180, language: value.language, title: value.title, bpm: value.bpm, key: value.key });
       if (!written.ok) return refused(written.line, written.code);
-      const { song } = written;
-      value = { ...value, lyrics: song.lyrics, bpm: value.bpm ?? song.bpm, key: value.key ?? song.key };
+      const applied = applyWrittenSong(value, written.song, value.description);
+      value = { ...applied.value, description: applied.value.description };
+      if (applied.asked) input = { ...input, asked: applied.asked };
     }
     const lyrics = value.instrumental ? "[Instrumental]" : value.lyrics;
     request = { description: value.description, lyrics, title: value.title,
       instrumental: value.instrumental ?? false, seconds: songSecondsFor(length, value.seconds, value.instrumental ? undefined : value.lyrics, engine!.limits.max_seconds),
-      bpm: value.bpm, key: value.key, language: value.language, quality: defaultQualityOf(engine!), seed: value.seed ?? newSeed(), length };
+      bpm: value.bpm, key: value.key, language: value.language ?? (!value.instrumental && value.lyrics ? guessLyricsLanguage(value.lyrics) : "unknown"), quality: defaultQualityOf(engine!), seed: value.seed ?? newSeed(), length };
     if (input.asked?.trim()) request.asked = input.asked.trim().slice(0, 1200);
     if ((value.takes ?? 1) > 1) request.takes = { group: `tks-${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`, index: 0, total: value.takes! };
     const band = input.band ?? sound.value.band;

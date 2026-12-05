@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test, spyOn } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { people } from "@/db/schema";
+import { musicJobs, people } from "@/db/schema";
 import * as llm from "@/lib/llm";
 import { parseDraft, writeSong } from "@/lib/music/lyricsWriter";
-import { getMusicJobFor } from "@/lib/music/jobs";
-import { installFakeMusicStack } from "./musicFixture";
+import { runGenerateMusic } from "@/lib/music/tool";
+import { cancelMusicJob, getMusicJobFor } from "@/lib/music/jobs";
+import { installFakeMusicStack, musicState } from "./musicFixture";
 import { resetDb } from "./reset-db";
 import { TestClient } from "./client";
 
@@ -41,6 +42,31 @@ const asUser = (call: number) => JSON.parse(sent(call).filter((m) => m.role === 
 async function make(client: TestClient, body: Record<string, unknown>) { return client.post("/api/music/songs", { idea: "a gentle song about rain", length: "quick", ...body }); }
 
 describe("Create writes missing lyrics", () => {
+  test("chat uses the writer caption, title and language just like Create", async () => {
+    const spanish = "[Verse]\nLa lluvia cae sobre la ventana\nHacemos un barco de papel\n[Chorus]\nNavega, pequeño barco, navega\nSigue el arroyo de plata\nFlota junto a mí";
+    model(JSON.stringify(draft({ language: "es", title: "Barquito", lyrics: spanish })));
+    const { client, actor } = await owner();
+    const routeResponse = await make(client, {});
+    expect(routeResponse.status).toBe(201);
+    const routeCard = await routeResponse.json() as { id: string };
+    const routeBody = fake.submitted.at(-1)!;
+    await cancelMusicJob(actor, routeCard.id);
+    fake.submitted.length = 0;
+    const state = musicState(actor); state.planBasis = { surfaceClass: "written" } as never;
+    const result = await runGenerateMusic({ state, args: { description: "a gentle song about rain", length: "quick" }, callId: "chat-writer", spoken: false });
+    expect(result.result?.reply?.text).toContain("I've started your song");
+    expect(fake.submitted.at(-1)).toMatchObject({ caption: routeBody.caption, lyrics: routeBody.lyrics, bpm: routeBody.bpm, key: routeBody.key, language: routeBody.language });
+    const job = db.select().from(musicJobs).all().at(-1)!;
+    expect(JSON.parse(job.request)).toMatchObject({ title: "Barquito", description: CAPTION, language: "es" });
+  });
+  test("typed Spanish lyrics with Auto send Spanish to the Stack", async () => {
+    const { actor } = await owner();
+    const lyrics = "[Verse]\nLa lluvia cae sobre mi casa\nY tú caminas junto a mí\n[Chorus]\nMi corazón canta contigo\nLa noche brilla para ti";
+    const state = musicState(actor); state.planBasis = { surfaceClass: "written" } as never;
+    const result = await runGenerateMusic({ state, args: { description: "a song", lyrics }, callId: "typed-spanish", spoken: false });
+    expect(result.status).toBe("succeeded");
+    expect(fake.submitted.at(-1)?.language).toBe("es");
+  });
   test("writes and sends lyrics when the field is blank", async () => {
     model(); const { client, actor } = await owner();
     const response = await make(client, { lyrics: "  " });

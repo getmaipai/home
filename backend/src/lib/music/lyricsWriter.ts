@@ -8,6 +8,29 @@ import { clicheHits, rhymeTail } from "./lyricProfile";
 
 export interface WrittenSong { title: string; caption: string; lyrics: string; instrumental: boolean; language: string; bpm?: number; key?: string }
 export interface WriteSongInput { idea: string; seconds: number; language?: string; title?: string; lyrics?: string; bpm?: number; key?: string; instrumental?: boolean }
+/** Best-effort language for typed lyrics. Script wins; Latin text needs a clear stop-word vote. */
+export function guessLyricsLanguage(lyrics: string): string {
+  const scripts: Array<[RegExp, string]> = [[/[\u3040-\u30ff]/u, "ja"], [/\p{Script=Hangul}/u, "ko"], [/\p{Script=Han}/u, "zh"], [/\p{Script=Cyrillic}/u, "ru"], [/\p{Script=Arabic}/u, "ar"], [/\p{Script=Hebrew}/u, "he"], [/\p{Script=Devanagari}/u, "hi"], [/\p{Script=Thai}/u, "th"]];
+  for (const [pattern, code] of scripts) if (pattern.test(lyrics)) return code;
+  const words = lyrics.toLocaleLowerCase().match(/[a-zà-ÿ']+/g) ?? [];
+  const vocab: Record<string, Set<string>> = {
+    en: new Set("the and you that with for this are was your my is in to of we it".split(" ")),
+    es: new Set("el la los las y de que en un una es por para con mi tu me".split(" ")),
+    fr: new Set("le la les des et de que un une est dans pour avec je tu".split(" ")),
+    de: new Set("der die das und ist ein eine ich du nicht mit auf den".split(" ")),
+    pt: new Set("o a os as e de que um uma é para com não eu meu".split(" ")),
+    it: new Set("il lo la gli le e di che un una è per con non io".split(" ")),
+  };
+  const scores = Object.entries(vocab).map(([code, set]) => [code, words.filter((word) => set.has(word)).length] as const).sort((a, b) => b[1] - a[1]);
+  return scores[0]![1] >= 2 && scores[0]![1] > scores[1]![1] ? scores[0]![0] : "unknown";
+}
+/** Apply the writer's result identically for Create and chat. */
+export function applyWrittenSong<T extends { description: string; lyrics?: string; instrumental?: boolean; title?: string; language?: string; bpm?: number; key?: string }>(value: T, song: WrittenSong, idea = value.description): { value: T; asked?: string } {
+  const next = { ...value, instrumental: song.instrumental || value.instrumental, lyrics: song.instrumental ? value.lyrics : song.lyrics,
+    title: value.title || song.title || undefined, language: value.language || (song.language !== "unknown" ? song.language : undefined),
+    bpm: value.bpm ?? song.bpm, key: value.key ?? song.key, description: song.caption || value.description };
+  return { value: next, ...(song.caption && song.caption.trim() !== idea.trim() ? { asked: idea } : {}) };
+}
 export type WriteSongResult = { ok: true; song: WrittenSong } | { ok: false; code: "model_unavailable" | "bad_output" | "refused"; line: string };
 
 export const SONG_MODEL_LINE = "The writing model did not answer, so no song was made. Try again in a minute.";

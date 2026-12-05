@@ -64,9 +64,6 @@
         "pattern": "^[A-G][#b]?\\s?(major|minor|maj|min|m)?$",
         "grounded": false
       },
-      "imitates_real_voice": {
-        "type": "boolean"
-      },
       "instrumental": {
         "type": "boolean"
       },
