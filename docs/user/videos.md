@@ -33,6 +33,10 @@ Children and teens always get Standard. They do not choose a level, and their cl
 
 Open **Video**, then **Create**. Create is for adults. Its prompt input follows the Chat composer: a growing text field, a start-frame attachment control, compact visible choices and quality levels in one toolbar, and a round Generate button. Shape, Length, Style, Camera, Voices and the available levels stay visible with the prompt. A small **Inspiration** row with four examples sits below it, followed by **Your clips**, newest first. If video generation is unavailable, you can still type and choose settings; Generate shows why it cannot start.
 
+In the maker, each choice chip shows a short label and its value, such as **Length 5 seconds** or **Shape Landscape**. On a phone, the chips sit in one row under the prompt box and you can scroll sideways to reach them. The **Create** box stays at the bottom of the screen while you work.
+
+Before a long video starts, a confirmation card appears. It appears for videos of 10 seconds or more and for **Max** quality. Press **Start** to make the video or **Cancel** to go back.
+
 In the maker:
 
 - **Describe a video.** Write what you want to see. Put each person's line in quotes. As you type, Home may show up to two small style suggestions under the box. Leave one on to use it, or press its **x** to drop it.
