@@ -2,6 +2,7 @@ import { recordRunJob, recordShotFailure, recordShotJob, recordShotNote } from "
 import { filmClipQuality, filmClipTier } from "@/lib/films/clipTier";
 import { measureClipDrift } from "@/lib/films/fidelity";
 import { clipPrompt } from "@/lib/films/typeGuides";
+import { whiteboxGuide } from "@/lib/films/whiteboxScene";
 import sharp from "sharp";
 import { createHash } from "node:crypto";
 import type { PersonRow } from "@/types";
@@ -146,7 +147,8 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
         const kept = storeFile(actor, { conversationId: null, turnId: null, mediaType: "image/png", bytes: fitted, provenance: `picture-gen:${JSON.stringify({ v: 1, audience: "all-ages", job: `reference-${shot.id}`, index: 0, seed: 0, width: 1024, height: 576 })}`, retention: "kept", name: `Film still ${shot.id}`, deduplicate: false });
         if (kept.ok) return kept.value.id;
       }
-      const prompt = [styleSentence, shot.still, ...castLocked].filter(Boolean).join(" ");
+      const blocking = (shot as typeof shot & { blocking?: string }).blocking || whiteboxGuide(shot);
+      const prompt = [styleSentence, shot.still, blocking, ...castLocked].filter(Boolean).join(" ");
       const seed = stillSeed(shot.id, (shot as { redos?: number }).redos ?? 0);
       const view = fullViewForJob("adult", actor);
       // A character the person supplied pictures for starts the still from that picture, so the face carries through (retry from words alone if the Stack declines it).
@@ -185,7 +187,8 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
     async makeClip({ shot, endStillFileId, anchorStillFileId, lines = [], takeOf, styleSentence, typeGuide }) {
       // The old door's sentence: today's generic Say for one line; an exchange names each speaker. No per-engine wording.
       const said = lines.length === 0 ? "" : lines.length === 1 ? ` Say "${lines[0]!.text}".` : lines.map((entry) => ` ${entry.speaker === "Narration" ? "A voice" : entry.speaker} says "${entry.text}".`).join("");
-      const prompt = clipPrompt(`${styleSentence ? `${styleSentence.trim()} ` : ""}${shot.motion}${said}`, typeGuide);
+      const blocking = (shot as typeof shot & { blocking?: string }).blocking || whiteboxGuide(shot);
+      const prompt = clipPrompt(`${styleSentence ? `${styleSentence.trim()} ` : ""}${shot.motion}${said}${blocking ? ` ${blocking}` : ""}`, typeGuide);
       // VF-ROUTE-01 follow-up: the shot goes to the generic door as a film shot (its look paragraph and its line as one dialogue entry; the Stack picks the recipe and the size). A Stack that does not list those keys, or refuses the shot, takes the old door with the prompt above, as before.
       const filmShot = { look: `${styleSentence ? `${styleSentence.trim()} ` : ""}${shot.still}${typeGuide ? ` ${typeGuide.look}` : ""}`.slice(0, 1200), ...(shot.keep_context === true ? { keep_context: true } : {}), ...(shot.sound?.trim() ? { sound: shot.sound.trim().slice(0, 240) } : {}), ...(lines.length ? { dialogue: lines.map((entry) => ({ speaker: entry.speaker, text: entry.text.slice(0, 160) })) } : {}) };
       // Another take of a shot (the repair): the first take's video job names it, so the Stack makes it with the same route and recipe and a new seed.

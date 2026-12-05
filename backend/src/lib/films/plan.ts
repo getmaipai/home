@@ -9,6 +9,7 @@ import { shotLines, shotText } from "@/lib/films/lines";
 import { ARC_PLANNER_RULES, arcPlannerData, type ArcAnswers } from "@/lib/films/arc";
 import { templatePlannerData } from "@/lib/films/templates";
 import { getFilmTypeProfile, getReelFormat, listFilmTypeProfiles, listReelFormats } from "@/lib/films/reelFormats";
+import { whiteboxGuide } from "@/lib/films/whiteboxScene";
 
 // Keep this shape aligned with the production shot validator in routes/mediaProductions.ts.
 const productionShotSchema = z.object({
@@ -49,6 +50,10 @@ const filmPlanShotBase = {
   location: z.string().min(1).max(80).optional(),
   camera_side: z.enum(["A", "B"]).optional(),
   screen_dir: z.enum(["left", "right", "facing"]).optional(),
+  camera_position: z.enum(["front", "left", "right", "high", "low", "overhead"]).optional(),
+  subject_box: z.enum(["left", "centre", "right"]).optional(),
+  depth_layers: z.enum(["foreground-and-background", "foreground-middle-and-background", "middle-and-background"]).optional(),
+  horizon_height: z.enum(["low", "middle", "high", "not-visible"]).optional(),
 };
 /** FILM-LINES-01: one spoken line of a shot with its speaker: the exact name of a `character` cast entry, or "Narration". */
 export const filmShotLineSchema = z.object({ speaker: z.string().min(1).max(80), text: z.string().min(1).max(600) });
@@ -145,6 +150,7 @@ Name the art style the person asked for (for example cartoon, photoreal, claymat
 Name the film stock look in words, such as “shot on 35mm, overcast, muted colours, heavy grain”, not a colour grade.
 ${FILM_CRAFT_RULES}
 ${FILM_MOTION_RULES}
+For each shot, set camera_position (front, left, right, high, low or overhead), subject_box (left, centre or right), depth_layers (foreground-and-background, foreground-middle-and-background, or middle-and-background), and horizon_height (low, middle, high or not-visible) to guide a simple box-scene block-out. Choose values that match the shot's framing and still. These fields are optional when a value does not fit.
 Set transition only on a shot that follows a jump in time (dissolve, or fade in a cinema type); leave it out for a straight cut.
 For every shot, include sound as one positive sentence describing the place's ambient bed and at most two distinct sound events, in positive words only: never write no, not, without, never or avoid in it (the video maker removes any sentence with those words). Include location as the exact name of a place cast entry. Keep the light sentence for a location word for word across its shots. For dialogue scenes, keep camera_side on A or B consistently and use screen_dir as left, right or facing; a reverse shot swaps facing.
 When target_seconds is present, choose the shot count and every shot's seconds to fit it. Title and credits take about 7 seconds together and are not counted in the shots; Home sets each shot's final seconds to fit. When no length was asked, make 4 to 8 shots of 5 to 7 seconds.
@@ -196,7 +202,8 @@ export function fillSceneFields(plan: FilmPlan): FilmPlan {
       const named = places.find((name) => shot.still.toLocaleLowerCase().includes(name.toLocaleLowerCase()));
       const location = shot.location?.trim() || named || last;
       last = location;
-      return { ...shot, location, sound: shot.sound?.trim() || `Natural ambient sound of the ${location.toLocaleLowerCase().replace(/^the\s+/, "")}, steady and quiet.` };
+      const blocking = whiteboxGuide(shot);
+      return { ...shot, ...(blocking ? { blocking } : {}), location, sound: shot.sound?.trim() || `Natural ambient sound of the ${location.toLocaleLowerCase().replace(/^the\s+/, "")}, steady and quiet.` };
     }),
   };
 }
