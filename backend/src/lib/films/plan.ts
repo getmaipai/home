@@ -43,6 +43,7 @@ const filmPlanShotBase = {
   seconds: z.number().int().min(1).max(120),
   line: z.string().max(600).optional(),
   transition: z.enum(transitionKinds).optional(),
+  keep_context: z.boolean().optional(),
   sound: z.string().min(1).max(240).optional(),
   location: z.string().min(1).max(80).optional(),
   camera_side: z.enum(["A", "B"]).optional(),
@@ -299,7 +300,7 @@ async function planFilmUnheld(input: PlanFilmInput, complete: PlannerCompleter):
       const parsed = safeParsePlan(reply.text, schema);
       if (!parsed.success) { errors = validationLine(parsed.error); continue; }
       // A line longer than a shot can hold runs over consecutive shots of the same speaker and framing (the clip ceiling comes from the engine profile).
-      parsed.data.shots = spanLongLines(parsed.data.shots, input.clipCeiling ?? 8);
+      parsed.data.shots = markContinuity(spanLongLines(parsed.data.shots, input.clipCeiling ?? 8));
       const problem = planProblem(parsed.data);
       if (problem) { errors = problem; limit = 3; continue; }
       if (!input.faceless) {
@@ -328,6 +329,21 @@ async function planFilmUnheld(input: PlanFilmInput, complete: PlannerCompleter):
   } catch {
     return { ok: false, line: REFUSAL_LINE };
   }
+}
+
+/** Marks shots that continue the same scene for the Stack's model-neutral clip request. */
+export function markContinuity<T extends { location?: string; framing: string; transition?: string; line?: string; lines?: ReadonlyArray<{ speaker: string }> }>(shots: T[]): Array<T & { keep_context: boolean }> {
+  return shots.map((shot, index) => {
+    const previous = shots[index - 1];
+    const sameLocation = !!previous && (shot.location ?? "") === (previous.location ?? "");
+    const speakers = (item: T) => item.lines?.map((line) => line.speaker) ?? (item.line ? ["Narration"] : []);
+    const currentSpeakers = speakers(shot);
+    const previousSpeakers = previous ? speakers(previous) : [];
+    const sameSpeaker = currentSpeakers.length > 0 && previousSpeakers.some((speaker) => currentSpeakers.includes(speaker));
+    const sameFraming = !!previous && shot.framing === previous.framing;
+    const straightCut = shot.transition === undefined || shot.transition === "cut";
+    return { ...shot, keep_context: !!previous && sameLocation && (sameSpeaker || sameFraming) && straightCut };
+  });
 }
 
 /** CREATOR-05: a plan entry whose name is that of a cast member the person picked (already checked by `resolveCast`) carries that member's subject id, so the run

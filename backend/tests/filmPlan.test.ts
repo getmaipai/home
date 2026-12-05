@@ -34,7 +34,7 @@ describe("film planner", () => {
   test("returns a valid plan using schema constrained completion", async () => {
     let seenFormat: unknown;
     __setFilmPlanCompleterForTests(async (_messages, options) => { seenFormat = options?.response_format; return { ok: true, text: JSON.stringify(goodPlan) }; });
-    expect(await planFilm({ idea: "A sailor meets a sea creature" })).toEqual({ ok: true, plan: { ...goodPlan, preset: "drama" } });
+    expect(await planFilm({ idea: "A sailor meets a sea creature" })).toEqual({ ok: true, plan: { ...goodPlan, shots: goodPlan.shots.map((shot) => ({ ...shot, keep_context: false })), preset: "drama" } });
     expect(seenFormat).toEqual(FILM_PLAN_RESPONSE_FORMAT);
   });
 
@@ -46,7 +46,7 @@ describe("film planner", () => {
     expect(unknown.ok).toBe(true);
     if (unknown.ok) expect(unknown.plan).not.toHaveProperty("format");
     __setFilmPlanCompleterForTests(async () => ({ ok: true, text: JSON.stringify(goodPlan) }));
-    expect(await planFilm({ idea: "A sailor crosses the sea" })).toEqual({ ok: true, plan: { ...goodPlan, preset: "drama" } });
+    expect(await planFilm({ idea: "A sailor crosses the sea" })).toEqual({ ok: true, plan: { ...goodPlan, shots: goodPlan.shots.map((shot) => ({ ...shot, keep_context: false })), preset: "drama" } });
   });
 
   test("offers the six reel ids as a response schema enum", () => {

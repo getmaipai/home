@@ -1,5 +1,22 @@
 import { describe, expect, test } from "bun:test";
-import { planFilm } from "./plan";
+import { planFilm, markContinuity } from "./plan";
+import { spanLongLines } from "./spanLines";
+
+describe("film shot continuity", () => {
+  test("marks the continuation shots after a line is spanned", () => {
+    const shots = spanLongLines([{ id: "s1", framing: "medium", location: "Kitchen", seconds: 1, line: "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty" }], 3) as Array<{ id: string; framing: string; location: string; seconds: number; line?: string; transition?: string }>;
+    expect(shots).toHaveLength(3);
+    expect(markContinuity(shots).map((shot) => shot.keep_context)).toEqual([false, true, true]);
+  });
+
+  test("does not carry context across a location change", () => {
+    const shots = [
+      { id: "s1", framing: "medium", location: "Kitchen" },
+      { id: "s2", framing: "medium", location: "Garden" },
+    ];
+    expect(markContinuity(shots).map((shot) => shot.keep_context)).toEqual([false, false]);
+  });
+});
 
 describe("long talking head lines", () => {
   test("a 22 word sentence spans consecutive shots with matching word timing", async () => {
