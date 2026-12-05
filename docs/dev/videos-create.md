@@ -27,12 +27,12 @@ One definition: `backend/src/lib/videos/quality.ts`. Every length in Home reads 
 
 | Level | Model | Sound | Ceiling | True size |
 |---|---|---|---|---|
-| Standard (adult) | LTX-2.5 q8 distilled | yes | 10 s | 512x256 (asked as 512x288) |
-| Boost (adult) | LTX-2.5 q8 distilled | yes | 5 s | 768x448 (640x320 is the smaller size) |
+| Standard (adult) | LTX-2.5 q8 distilled | yes | 10 s | 768x448 landscape / 448x768 portrait fallback (Stack profile wins) |
+| Boost (adult) | LTX-2.5 q8 distilled | yes | 5 s | 1024x576 landscape / 576x1024 portrait fallback (Stack profile wins) |
 | Max (adult, holds Max) | LTX-2.5 bf16 distilled, `ltx25-max` | yes | 10 s | 1024x576 (576x1024 portrait), words only |
 | Standard (child, teen) | Wan Quick | no | 5 s | 832x480 |
 
-The engine rounds the height so heights are multiples of 64, so the 288 and 352 in the design note come out as 256 and 320. The Stack's own profile wins over `LTX25_DEFAULTS`, and a profile's `max_seconds` can only lower a ceiling. Measured on a 128 GB Mac: Standard 10 s about 43 s (39.4 GB), Boost 5 s 42 to 74 s.
+The Stack's own profile wins over `LTX25_DEFAULTS`, and a profile's `max_seconds` can only lower a ceiling. The Home fallback sizes are Standard 768x448 landscape (448x768 portrait) and Boost 1024x576 landscape (576x1024 portrait); each keeps its ceiling above. Measured on a 128 GB Mac: Standard 10 s about 43 s (39.4 GB), Boost 5 s 42 to 74 s.
 
 Rule 8: a child or teen has no level choice. `chooseVideoQuality` sends `quickOnly` for them and `videoModelForLane` (`lib/pictures/lane.ts`) picks Wan Quick again at the job starter. Max needs the `tier.max:video` grant (`lib/tiers.ts`); owners and admins hold it by role.
 

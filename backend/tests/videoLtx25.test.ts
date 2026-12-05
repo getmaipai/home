@@ -43,12 +43,13 @@ async function household() {
 }
 
 describe("the choice (quality.ts)", () => {
-  test("adult Standard with LTX-2.5 ready: ltx25 at 512x256, 10 seconds, not shortened", () => {
+  test("adult Standard with LTX-2.5 ready and no profile: 768x448 fallback, 10 seconds, not shortened", () => {
     const engine = READY();
+    engine.qualities!.ltx25!.profiles = [];
     const choice = chooseVideoQuality({ requested: "quick", seconds: 10, engine, adultLane: true });
     expect(choice).toMatchObject({ quality: "quick", maker: "ltx25", seconds: 10, shortened: false, note: null });
-    expect(videoSizeFor(choice!.maker, choice!.quality, false, engine)).toBe("512x256");
-    expect(videoSizeFor(choice!.maker, choice!.quality, true, engine)).toBe("256x512");
+    expect(videoSizeFor(choice!.maker, choice!.quality, false, engine)).toBe("768x448");
+    expect(videoSizeFor(choice!.maker, choice!.quality, true, engine)).toBe("448x768");
   });
 
   test("a length past five with nothing asked stays Standard on ltx25 (Boost is five seconds there)", () => {
@@ -56,11 +57,12 @@ describe("the choice (quality.ts)", () => {
     expect(chooseVideoQuality({ seconds: 8, engine: READY(), household: "detailed", adultLane: true })).toMatchObject({ quality: "quick", maker: "ltx25", seconds: 8 });
   });
 
-  test("adult Boost on ltx25: the larger Boost size, five seconds, a ten second ask is cut and says so", () => {
+  test("adult Boost with no profile uses the 1024x576 fallback, five seconds, a ten second ask is cut and says so", () => {
     const engine = READY();
+    engine.qualities!.ltx25!.profiles = [];
     const choice = chooseVideoQuality({ requested: "detailed", seconds: 10, engine, adultLane: true });
     expect(choice).toMatchObject({ quality: "detailed", maker: "ltx25", seconds: 5, shortened: true });
-    expect(videoSizeFor(choice!.maker, choice!.quality, false, engine)).toBe("768x448");
+    expect(videoSizeFor(choice!.maker, choice!.quality, false, engine)).toBe("1024x576");
     expect(maxSecondsFor("detailed", "ltx25", engine)).toBe(5);
     expect(maxSecondsFor("quick", "ltx25", engine)).toBe(10);
   });
@@ -293,17 +295,18 @@ describe("readiness is per lane (a minor never counts LTX-2.5)", () => {
   test("slotBody replays at release time with the Stack's own profile: a Boost that only lists 640x320 and 4 seconds", () => {
     const raw = readyVideoStatusForTests({ ltx25: "ready" });
     const engine = { qualities: { ...raw.qualities!, ltx25: { ...raw.qualities!.ltx25!, profiles: [
-      { name: "standard" as const, size: "512x256", width: 512, height: 256, max_seconds: 8 },
+      { name: "standard" as const, size: "640x320", width: 640, height: 320, max_seconds: 8 },
       { name: "boost" as const, size: "640x320", width: 640, height: 320, max_seconds: 4 },
     ] } } };
     const base = { prompt: BOAT, audience: "adult" as const, model: LTX25_MODEL, size: "768x448", seconds: 5 };
     const boost = videoBodyForSlot(base, "boost", "adult", "adult", engine);
     expect(boost.body).toMatchObject({ size: "640x320", seconds: 4 });
-    const standard = videoBodyForSlot({ ...base, size: "512x256", seconds: 10 }, "standard", "adult", "adult", engine);
-    expect(standard.body).toMatchObject({ size: "512x256", seconds: 8 });
+    const standard = videoBodyForSlot({ ...base, size: "768x448", seconds: 10 }, "standard", "adult", "adult", engine);
+    expect(standard.body).toMatchObject({ size: "640x320", seconds: 8 });
     // A queued size the Stack still lists is kept; without an engine read the table is used, as before.
     expect(videoBodyForSlot({ ...base, size: "640x320", seconds: 4 }, "boost", "adult", "adult", engine).body.size).toBe("640x320");
-    expect(videoBodyForSlot(base, "boost", "adult", "adult").body).toMatchObject({ size: "768x448", seconds: 5 });
+    const noProfile = READY(); noProfile.qualities!.ltx25!.profiles = [];
+    expect(videoSizeFor("ltx25", "detailed", false, noProfile)).toBe("1024x576");
   });
 });
 

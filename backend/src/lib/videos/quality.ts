@@ -22,10 +22,10 @@ export const LTX25_MAX_DEFAULTS = { landscape: "1024x576", portrait: "576x1024",
 export type VideoMaker = "wan" | "ltx25" | "ltx25max" | "h3";
 export const H3_MODEL = "minimax-h3";
 export const H3_DEFAULTS = { landscape: "864x480", portrait: "480x864", max_seconds: 5 };
-/** The true LTX-2.5 sizes (the engine rounds heights to a multiple of 64; docs/design/video-tiers-2026-11-02.md section 3) and ceilings, used when the Stack's own `profiles` are missing. Standard is 512x256 for 10 s; Boost 768x448 for 5 s (640x320 is the smaller Boost size). */
+/** LTX-2.5 fallback sizes and ceilings, used when the Stack's own `profiles` are missing. Standard is 768x448 for 10 s; Boost 1024x576 for 5 s. */
 export const LTX25_DEFAULTS: Record<"standard" | "boost", { landscape: string; portrait: string; max_seconds: number }> = {
-  standard: { landscape: "512x256", portrait: "256x512", max_seconds: 10 },
-  boost: { landscape: "768x448", portrait: "448x768", max_seconds: 5 },
+  standard: { landscape: "768x448", portrait: "448x768", max_seconds: 10 },
+  boost: { landscape: "1024x576", portrait: "576x1024", max_seconds: 5 },
 };
 
 export const isVideoQuality = (value: unknown): value is VideoQuality => value === "quick" || value === "detailed";

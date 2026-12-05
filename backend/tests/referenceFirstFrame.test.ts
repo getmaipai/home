@@ -294,7 +294,9 @@ describe("the happy path: a person, a place and an object", () => {
   });
 
   test("with no Max picture start the best allowed level for an adult is Boost (a clip from the first picture at the Boost size)", async () => {
-    __setVideoStatusForTests(readyVideoStatusForTests({ ltx25: "ready", ltx25Picture: true }));
+    const status = readyVideoStatusForTests({ ltx25: "ready", ltx25Picture: true });
+    status.qualities!.ltx25!.profiles = [];
+    __setVideoStatusForTests(status);
     const job = await finished(actor, await run(await chatWith(actor, [PERSON_A, PLACE]), { request: "she waves at the camera" }));
     expect(job.state).toBe("done");
     // The level and size come from the code's own table, not from a part id: the route planner may change the maker, not the level it plans.
