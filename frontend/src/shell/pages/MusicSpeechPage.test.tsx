@@ -27,6 +27,13 @@ describe("MusicSpeechPage", () => {
     expect(await view.findByText("No voiceovers yet. Write a line above and press Make speech to hear it.")).toBeTruthy();
   });
 
+  test("the page scrolls on its own and clears the phone tab bar, so the empty state can be reached", async () => {
+    const view = renderWithQueryClient(<MusicSpeechPage />);
+    const page = await view.findByTestId("music-speech-page");
+    expect(page.className).toContain("overflow-y-auto");
+    expect(page.className).toContain("pb-24");
+  });
+
   test("lists voices with a play button per row and no native audio", async () => {
     const view = renderWithQueryClient(<MusicSpeechPage />);
     expect(await view.findByRole("button", { name: "Play Preset A" })).toBeTruthy();

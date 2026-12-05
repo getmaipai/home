@@ -68,7 +68,7 @@ export function MusicSpeechPage() {
     } catch { setProblem(i18n._({ id: "Home could not start that recording. Check the script and try again.", message: "Home could not start that recording. Check the script and try again." })); }
     finally { setBusy(false); }
   };
-  return <section className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-4 lg:px-0" data-testid="music-speech-page">
+  return <section className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col gap-6 overflow-y-auto px-4 py-4 pb-24 lg:px-0 lg:pb-0" data-testid="music-speech-page">
     <header className="flex shrink-0 flex-col gap-6 pt-4 sm:pt-8"><div className="mx-auto flex w-full max-w-4xl flex-col gap-2"><h1 className="text-title">{i18n._({ id: "Speech", message: "Speech" })}</h1><p className="text-supporting text-muted-foreground max-w-xl">{i18n._({ id: "Turn a script into spoken audio in a voice you can use.", message: "Turn a script into spoken audio in a voice you can use." })}</p></div></header>
     {problem ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={problem} /> : null}
     <div className="flex w-full flex-col gap-4">
