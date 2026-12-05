@@ -3390,7 +3390,7 @@ msgid "An encyclopedia written for children."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:422
+#: src/shell/mediaHost.tsx:421
 msgid "An episode you asked for is ready. Use Play without ads when you want to listen."
 msgstr ""
 
@@ -5800,7 +5800,7 @@ msgid "setting.person.robot.topics.option_label.chit_chat"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:647
+#: src/shell/mediaHost.tsx:646
 msgid "Choose a clip"
 msgstr ""
 
@@ -6042,7 +6042,7 @@ msgid "Choose one computer, or add a bigger one for the AI."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:648
+#: src/shell/mediaHost.tsx:647
 msgid "Choose one of your own pictures, or add a new one."
 msgstr ""
 
@@ -19041,7 +19041,7 @@ msgid "No ads skipped yet. When an episode's ads are found and skipped, the time
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:427
+#: src/shell/mediaHost.tsx:426
 msgid "No ads were found in this episode. Playing it as it is."
 msgstr ""
 
@@ -21929,7 +21929,7 @@ msgid "Pick one and it goes into the bar above."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:648
+#: src/shell/mediaHost.tsx:647
 msgid "Pick one of your own clips to put after this one."
 msgstr ""
 
@@ -30915,12 +30915,12 @@ msgid "This device's camera"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:431
+#: src/shell/mediaHost.tsx:430
 msgid "This episode could not be made ready for ad skipping. It still plays, with its ads."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:424
+#: src/shell/mediaHost.tsx:423
 msgid "This episode is ready. Press Play to listen without ads."
 msgstr ""
 
