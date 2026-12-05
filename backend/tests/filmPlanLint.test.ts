@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { __setFilmPlanCompleterForTests, __setFilmPlanRetryDelayForTests, FILM_MOTION_RULES, FILM_PLAN_PROMPT, planFilm, planLint, type FilmPlan } from "@/lib/films/plan";
 
-const shot = (id: string, over: Record<string, unknown> = {}) => ({ id, subject_ids: [], framing: "medium close-up", still: "Willow in a blue coat stands by the door in soft light.", motion: "she turns the key over", seconds: 5, ...over });
+const shot = (id: string, over: Record<string, unknown> = {}) => ({ id, subject_ids: [], framing: "medium close-up", still: "Willow in a blue coat stands on the porch steps in soft light.", motion: "she turns the key over", seconds: 5, ...over });
 const plan = (preset: string, shots: Array<Record<string, unknown>>): FilmPlan => ({
   title: "Door", summary: "A door.", preset, cast: [{ name: "Willow", kind: "character", locked: "Blue coat, silver braid, three freckles." }, { name: "Porch", kind: "place", locked: "A wooden porch with a green door." }],
   shots: shots.map((over, i) => shot(`s${i}`, over)), music: "Quiet piano.", credits: [],
@@ -175,7 +175,12 @@ describe("every shot carries a sound sentence and a location (items 4 and 5 are 
 import { applyAssemblyPolicy, assemblyFor } from "@/lib/films/assemblyPolicy";
 import { listFilmTypeProfiles } from "@/lib/films/reelFormats";
 describe("a fixed-camera type (doorbell) is one stationary frame", () => {
-  const door = (shots: Array<Record<string, unknown>>) => plan("doorbell-camera", shots.map((s) => ({ framing: "wide fisheye door-height view", motion: "static frame", ...s })));
+  const door = (shots: Array<Record<string, unknown>>) => plan("doorbell-camera", shots.map((s) => ({ framing: "wide fisheye side-mounted view", motion: "static frame", ...s })));
+  test("a doorbell still never names or shows the door or the doorbell (the camera hangs at the side of the door)", () => {
+    const blocked = planLint(door([{ still: "Willow stands at the front door facing the lens" }, {}])).blocking;
+    expect(blocked.some((line) => /never shows the door or the doorbell/.test(line))).toBe(true);
+    expect(planLint(door([{ still: "Willow walks up the porch steps toward the camera past the railing, the walkway and the driveway behind her" }, {}])).blocking).toEqual([]);
+  });
   test("only the doorbell profile is fixed, and the profile says so as data", () => {
     expect(listFilmTypeProfiles().filter((p) => p.camera === "fixed").map((p) => p.id)).toEqual(["doorbell-camera"]);
     expect(assemblyFor({ preset: "doorbell-camera" }).camera).toBe("fixed");
@@ -191,7 +196,7 @@ describe("a fixed-camera type (doorbell) is one stationary frame", () => {
   });
   test("the policy locks the frame in code whatever the model wrote, with straight cuts", () => {
     const locked = applyAssemblyPolicy(door([{ motion: "slow push in" }, { framing: "close-up", motion: "pan left", transition: "dissolve" }]));
-    expect(locked.shots.map((s) => s.framing)).toEqual(["wide fisheye door-height view", "wide fisheye door-height view"]);
+    expect(locked.shots.map((s) => s.framing)).toEqual(["wide fisheye side-mounted view", "wide fisheye side-mounted view"]);
     expect(locked.shots.every((s) => /static frame/i.test(s.motion))).toBe(true);
     expect(locked.shots[1]!.transition).toBeUndefined();
   });

@@ -212,7 +212,7 @@ const NAMED_TYPES: ReadonlyArray<readonly [string, RegExp]> = [
 ];
 /** What a named type's shots must carry, said next to the data where a small model reads it (the system prompt alone left a talking head with no speech). */
 const TYPE_REQUIRED: Record<string, string> = {
-  "doorbell-camera": "One stationary wide-angle frame at door height looking out at the porch, the same framing in every shot, motion exactly \"static frame\": no pan, tilt, push in, close-up or change of angle. All the action happens inside that frame, in the order of the request, and the subject walks up to the lens.",
+  "doorbell-camera": "One stationary wide-angle frame from a camera mounted on the wall at the SIDE of the front door (a doorbell sits beside a door, never in the middle of it), about chest height, looking out and slightly across the porch steps, railings, walkway, driveway and yard. Never show the door, the door frame or the doorbell itself, and never look straight out from the door's centre; do not name the door in a still. The same framing in every shot, motion exactly \"static frame\": no pan, tilt, push in, close-up or change of angle. All the action happens inside that frame, in the order of the request, and the subject walks up to the lens.",
   "talking-head": "Every shot has a line: the creator's spoken sentence, in the line field. Every shot's still begins with the creator's exact cast name. One person only.",
 };
 export function explicitFilmType(idea: string): string | null {
@@ -441,6 +441,7 @@ export function planLint(plan: FilmPlan, idea = ""): { blocking: string[]; notes
   if (assembly.camera === "fixed") {
     const first = plan.shots[0]?.framing.trim().toLocaleLowerCase();
     plan.shots.forEach((shot, i) => {
+      if (plan.preset === "doorbell-camera" && /\bdoor/i.test(`${shot.framing} ${shot.still}`.replace(/doorbell[- ]cam(era)?/gi, ""))) blocking.push(`shot ${i + 1}: a doorbell camera hangs at the side of the door and never shows the door or the doorbell; describe the porch steps, railings, walkway, driveway and yard from that side view and do not name the door`);
       if (!/static/i.test(shot.motion)) blocking.push(`shot ${i + 1}: the camera does not move in a ${plan.preset} film; write the motion as "static frame"`);
       if (/\bclose|extreme|insert|detail\b/i.test(shot.framing) && !/\bwide\b/i.test(shot.framing)) blocking.push(`shot ${i + 1}: no close-ups in a ${plan.preset} film; keep the one wide frame and let the subject walk up to the lens`);
       else if (i > 0 && shot.framing.trim().toLocaleLowerCase() !== first) blocking.push(`shot ${i + 1}: every shot is the same frame as shot 1 in a ${plan.preset} film; use shot 1's framing`);
