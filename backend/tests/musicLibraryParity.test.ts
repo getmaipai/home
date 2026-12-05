@@ -6,7 +6,7 @@ import { stampSeededMedia } from "./support/stampSeeded";
 import { people, mediaItems, mediaSources } from "@/db/schema";
 import type { PersonRow } from "@/types";
 import { mediaAppData, musicPlaylistAction, saveProgress, startMusicQueue } from "@/lib/media/appHost";
-import { resolveCollection } from "@/lib/media/collections";
+import { listCollections, resolveCollection, setItems } from "@/lib/media/collections";
 import { musicQueueAction, pinMusicItem, recordMusicSearch, clearMusicSearches, MUSIC_PIN_MAX } from "@/lib/media/musicLibrary";
 import { resetDb } from "./reset-db";
 import { __resetProgressForTests } from "@/lib/media/progress";
@@ -114,4 +114,17 @@ test("album and playlist headers carry a share link id and the playlist header s
   const made = musicPlaylistAction(atlas, { op: "new" });
   const playlist = (mediaAppData(atlas, "audio", "header", { id: made.ok ? made.value.id : "", scope: "playlist" }) as unknown as Row[])[0]!;
   expect(playlist.share_id).toBe(playlist.id);
+});
+
+test("MUSIC-LISTEN-06: pins keep their key in a ref (not hex), and old hex pins are migrated on first read", () => {
+  expect(pinMusicItem(atlas, { key: `track:${id(2)}`, on: true }).ok).toBe(true);
+  const stored = () => listCollections(atlas.id, "pins").find((collection) => collection.title === "music:pins")!;
+  expect(stored().items[0]).toMatchObject({ ref: { kind: "track", key: id(2) } });
+  expect(stored().items[0]!.media_id).toBeUndefined();
+  // an old hex entry written before this change
+  const legacy = `media-${Buffer.from(`track:${id(3)}`, "utf8").toString("hex")}`;
+  setItems(stored(), [{ media_id: legacy, added_at: new Date().toISOString(), position: 0, status: null, votes: [] }]);
+  expect(lib(atlas, { kind: "songs" }).filter((row) => row.pinned === true).map((row) => row.id)).toEqual([id(3)]);
+  expect(stored().items[0]).toMatchObject({ ref: { kind: "track", key: id(3) } });
+  expect(stored().items[0]!.media_id).toBeUndefined();
 });

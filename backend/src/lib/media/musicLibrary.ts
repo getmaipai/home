@@ -1,7 +1,7 @@
 // PARITY-01 (Music): the Library as one list (songs, albums, artists, playlists) with sort and filter chips, the person's pins (up to six),
 // Play next and Add to queue, and recent searches. Everything is the person's own and stays on this hub: pins and recent searches are
-// two private `pins` collections of theirs (an album, artist or search is text, not a media id, so each entry is kept as `media-` plus the
-// text in hex, which is a valid collection entry; `keysOf` and `saveKeys` are the only readers and writers), and the queue is the same `queue` collection the stage's Up next list reads.
+// two private `pins` collections of theirs (an album, artist or search is text, not a media id, so each entry is kept as a `ref` (kind and key text) on the
+// spec entry; `keysOf` and `saveKeys` are the only readers and writers), and the queue is the same `queue` collection the stage's Up next list reads.
 import type { PersonRow } from "@/types";
 import { mediaBandOf, trips } from "./band";
 import { addItem, createCollection, listCollections, removeItemFrom, resolveCollection, setItems } from "./collections";
@@ -24,12 +24,27 @@ function ownCollection(person: PersonRow, title: string, make: boolean): MediaCo
   const found = listCollections(person.id, "pins").find((collection) => collection.title === title);
   return found ?? (make ? createCollection(person.id, "pins", title) : null);
 }
-const encode = (text: string): string => `media-${Buffer.from(text, "utf8").toString("hex")}`;
-const decode = (id: string): string => Buffer.from(id.slice("media-".length), "hex").toString("utf8");
-const keysOf = (person: PersonRow, title: string): string[] => (ownCollection(person, title, false)?.items ?? []).map((entry) => decode(entry.media_id));
+/** An entry's text key: `<kind>:<key>` (a search is kind `search`). Entries written before MUSIC-LISTEN-06 hold it as `media-` plus hex. */
+const legacyDecode = (id: string): string => Buffer.from(id.slice("media-".length), "hex").toString("utf8");
+const joinKey = (kind: string, key: string): string => (kind === "search" ? key : `${kind}:${key}`);
+const refOf = (text: string): { kind: string; key: string } => {
+  const split = text.indexOf(":");
+  const kind = split > 0 && /^(track|album|artist|playlist)$/.test(text.slice(0, split)) ? text.slice(0, split) : "search";
+  return kind === "search" ? { kind, key: text } : { kind, key: text.slice(split + 1) };
+};
+const textOf = (entry: { ref?: { kind: string; key: string }; media_id?: string }): string | null =>
+  entry.ref ? joinKey(entry.ref.kind, entry.ref.key) : entry.media_id ? legacyDecode(entry.media_id) : null;
 const saveKeys = (person: PersonRow, title: string, keys: string[]): void => {
   const now = new Date().toISOString();
-  setItems(ownCollection(person, title, true)!, keys.map((key, position) => ({ media_id: encode(key), added_at: now, position, status: null, votes: [] })));
+  setItems(ownCollection(person, title, true)!, keys.map((key, position) => ({ ref: refOf(key), added_at: now, position, status: null, votes: [] })));
+};
+/** The person's saved keys; a list still in the old hex form is rewritten once, here, as refs. */
+const keysOf = (person: PersonRow, title: string): string[] => {
+  const collection = ownCollection(person, title, false);
+  if (!collection) return [];
+  const keys = collection.items.map(textOf).filter((key): key is string => key !== null);
+  if (collection.items.some((entry) => !entry.ref)) saveKeys(person, title, keys);
+  return keys;
 };
 
 const pinKeys = (person: PersonRow): string[] => keysOf(person, PINS_TITLE);
