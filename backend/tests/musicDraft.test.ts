@@ -43,8 +43,8 @@ describe("POST /api/music/songs/draft", () => {
     const response = await draftIt(client, { tags: ["jazz", "piano"], instrumental: true });
     const body = await response.json() as { instrumental: boolean; lyrics: string };
     expect(body.instrumental).toBe(true); expect(body.lyrics).toBe("[Instrumental]");
-    const user = JSON.parse((completeSpy.mock.calls[0]![1] as Array<{ role: string; content: string }>).find((m) => m.role === "user")!.content) as { idea: string; instrumental?: boolean };
-    expect(user.idea).toContain("jazz, piano"); expect(user.instrumental).toBe(true);
+    const user = JSON.parse((completeSpy.mock.calls[0]![1] as Array<{ role: string; content: string }>).find((m) => m.role === "user")!.content) as { idea: string; genre?: string; instrumental?: boolean };
+    expect(user.genre).toBe("jazz"); expect(user.instrumental).toBe(true);
   });
   test("an empty idea works only with a theme seed, and the seed picks a flavor", async () => {
     model(); const { client } = await owner();
