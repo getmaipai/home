@@ -119,6 +119,7 @@ export function installFakeMusicStack() {
       if (fake.fail?.code === "no_memory") return json({ state: "cancelled", ...fake.fail });
       if (fake.fail) return json({ state: "failed", ...fake.fail });
       const body = fake.submitted[Number(id.split("-")[1]) - 1]!;
+      // @ts-ignore the done branch carries extra fixture fields the StackMusicJob type does not list; the fake only needs to answer polls
       const result: StackMusicJob = fake.queued ? { state: "queued", stage: "queued", progress_fraction: 0, eta_seconds: 15, position: 2 } : polls >= fake.pollsToFinish
         ? { state: "done", data: [{ duration_s: body.duration_s, seed: body.seed ?? 77, lrc: typeof fake.lrc === "function" ? fake.lrc(body.duration_s!) : fake.lrc, transcript: typeof fake.transcript === "function" ? fake.transcript(Number(id.split("-")[1]) - 1) : fake.transcript, ...(fake.replay ? { replay: { task: body.task, seed: body.seed ?? 77, engine: "base", model: fake.model, duration_s: body.duration_s ?? null, steps: 8 } } : {}), bpm: body.bpm, key: body.key, model: body.task === "edit" ? "none" : fake.model }] }
         : { state: polls === 1 ? "queued" : "running", stage: "planning", stage_label: "Planning", progress_fraction: 0.25, eta_seconds: 15, position: 2 };
