@@ -2,7 +2,7 @@ import { i18n } from "@lingui/core";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
 import { errorLine } from "@/lib/hubReachability";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Tabs, TabsList, TabsTrigger } from "@maipai/ui/src/dashboard/components/ui/tabs";
 import { useHeaderExtra } from "@maipai/ui/src/dashboard/layouts/full/vertical/header/HeaderExtraContext";
@@ -399,6 +399,11 @@ function withoutSearchBox(doc: unknown): unknown {
 /** The app's own sections as tabs (when it has any). */
 function AppToolbar({ inShellBar = false, sectionsInBar = false, hideSectionsOnWide = false, to, homeLabel, sections, current, familyHeader }: { inShellBar?: boolean; sectionsInBar?: boolean; hideSectionsOnWide?: boolean; to: string; homeLabel: string | null; sections: Array<{ page: string; label: string }>; current: string; familyHeader: boolean }) {
   const navigate = useNavigate();
+  const activeTabRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const activeTab = activeTabRef.current;
+    if (activeTab && typeof activeTab.scrollIntoView === "function") activeTab.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [current]);
   // MEDIA-POLISH-01: a media app's own header, as the native app has it (YouTube's): its name large with its icon controls on the
   // end side, then its sections as chip tabs. The play page has no header: the picture starts the page.
   if (familyHeader) {
@@ -407,9 +412,9 @@ function AppToolbar({ inShellBar = false, sectionsInBar = false, hideSectionsOnW
       <div className={cn("-mx-4 min-w-0 overflow-x-auto overflow-y-hidden overscroll-x-contain px-4 touch-pan-x lg:mx-0 lg:px-0", hideSectionsOnWide && "lg:hidden")} data-slot="app-section-tabs">
         <Tabs value={current} onValueChange={(value) => navigate(value === "index" ? to : `${to}/${String(value)}`)}>
           <TabsList variant="pill" aria-label={i18n._({ id: "Sections", message: "Sections" })}>
-            {homeLabel !== null ? <TabsTrigger value="index">{homeLabel}</TabsTrigger> : null}
+            {homeLabel !== null ? <TabsTrigger ref={current === "index" ? activeTabRef : undefined} value="index">{homeLabel}</TabsTrigger> : null}
             {sections.map((section) => (
-              <TabsTrigger key={section.page} value={section.page}>{section.label}</TabsTrigger>
+              <TabsTrigger ref={current === section.page ? activeTabRef : undefined} key={section.page} value={section.page}>{section.label}</TabsTrigger>
             ))}
           </TabsList>
         </Tabs>
@@ -425,9 +430,9 @@ function AppToolbar({ inShellBar = false, sectionsInBar = false, hideSectionsOnW
       <div className="-mx-4 min-w-0 overflow-x-auto overflow-y-hidden overscroll-x-contain px-4 touch-pan-x" data-slot="app-section-tabs">
         <Tabs value={current} onValueChange={(value) => navigate(value === "index" ? to : `${to}/${String(value)}`)}>
           <TabsList variant="pill" aria-label={i18n._({ id: "Sections", message: "Sections" })}>
-            {homeLabel !== null ? <TabsTrigger value="index">{homeLabel}</TabsTrigger> : null}
+            {homeLabel !== null ? <TabsTrigger ref={current === "index" ? activeTabRef : undefined} value="index">{homeLabel}</TabsTrigger> : null}
             {sections.map((section) => (
-              <TabsTrigger key={section.page} value={section.page}>{section.label}</TabsTrigger>
+              <TabsTrigger ref={current === section.page ? activeTabRef : undefined} key={section.page} value={section.page}>{section.label}</TabsTrigger>
             ))}
           </TabsList>
         </Tabs>

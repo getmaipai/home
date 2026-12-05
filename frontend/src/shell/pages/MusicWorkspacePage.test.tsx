@@ -380,6 +380,24 @@ describe("Your sounds empty text", () => {
     await chooseMode(view, "Sound effect");
     await waitFor(() => expect(primary(view).getAttribute("aria-label")).toBe("Make a sound"));
   });
+  test("the empty state action focuses the composer prompt", async () => {
+    const view = open();
+    const action = await view.findByRole("button", { name: "Describe a sound" });
+    expect(view.getByTestId("music-sounds-empty").closest("li")).toBeTruthy();
+    fireEvent.click(action);
+    expect(document.activeElement).toBe(field(view));
+  });
+});
+
+describe("Audio tool destinations", () => {
+  test("Extend and Cover art open their respective remix modes", async () => {
+    const view = open();
+    await view.findByText("Add time to a song at its start or end.");
+    const extend = view.getByText("Add time to a song at its start or end.").closest("a");
+    const cover = view.getByText("Make a new picture for any song.").closest("a");
+    expect(extend?.getAttribute("href")).toContain("mode=extend");
+    expect(cover?.getAttribute("href")).toContain("mode=cover-art");
+  });
 });
 
 describe("Your songs list", () => {

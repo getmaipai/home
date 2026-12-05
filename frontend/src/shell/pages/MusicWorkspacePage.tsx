@@ -5,7 +5,7 @@
 // The same tiles serve the Studio, Stems and Remix pages (`SongGallery`).
 // Every change made here has its edit card in chat (the edit_* actions), so a change is one change to one record.
 import { i18n } from "@lingui/core";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { Make } from "./musicComposerMode";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -87,7 +87,7 @@ const TOOLS = () => ([
   { label: i18n._({ id: "Stems", message: "Stems" }), line: i18n._({ id: "Split a song into vocals, drums, bass and the rest.", message: "Split a song into vocals, drums, bass and the rest." }), to: "/apps/audio/stems" },
   { label: i18n._({ id: "Remix", message: "Remix" }), line: i18n._({ id: "Say what to change, review it, then Home makes it.", message: "Say what to change, review it, then Home makes it." }), to: "/apps/audio/remix" },
   { label: i18n._({ id: "Extend", message: "Extend" }), line: i18n._({ id: "Add time to a song at its start or end.", message: "Add time to a song at its start or end." }), to: "/apps/audio/remix?mode=extend" },
-  { label: i18n._({ id: "Cover art", message: "Cover art" }), line: i18n._({ id: "Make a new picture for any song.", message: "Make a new picture for any song." }), to: "/apps/audio/remix?mode=cover" },
+  { label: i18n._({ id: "Cover art", message: "Cover art" }), line: i18n._({ id: "Make a new picture for any song.", message: "Make a new picture for any song." }), to: "/apps/audio/remix?mode=cover-art" },
 ]);
 
 /** The top of Create: a readable headline, the prompt bar, and nothing drawn behind the text. */
@@ -100,7 +100,7 @@ const HEADINGS: Record<Make, () => string> = {
   song_style: () => i18n._({ id: "Make a song style", message: "Make a song style" }),
 };
 
-function Hero({ search, styles, onStyles, onMade, adult }: { search: string; styles: string[]; onStyles: (next: string[]) => void; onMade: (id: string) => void; adult: boolean }) {
+function Hero({ search, styles, onStyles, onMade, adult, promptRef }: { search: string; styles: string[]; onStyles: (next: string[]) => void; onMade: (id: string) => void; adult: boolean; promptRef: React.RefObject<HTMLDivElement | null> }) {
   const [make, setMake] = useState<Make>("song");
   const heading = new URLSearchParams(search).has("song") || new URLSearchParams(search).has("reference")
     ? i18n._({ id: "Change a song", message: "Change a song" })
@@ -110,7 +110,7 @@ function Hero({ search, styles, onStyles, onMade, adult }: { search: string; sty
       <h1 className="text-title">{heading}</h1>
       <p className="text-supporting text-muted-foreground max-w-xl">{i18n._({ id: "Describe it, pick a sound, press Make. Your songs, bands and albums stay on this Home.", message: "Describe it, pick a sound, press Make. Your songs, bands and albums stay on this Home." })}</p>
     </div>
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-3" id="music-bar" data-testid="music-docked-bar"><MusicComposer search={search} tags={styles} onTags={onStyles} onMade={onMade} adult={adult} onMakeChange={setMake} /></div>
+    <div ref={promptRef} className="mx-auto flex w-full max-w-4xl flex-col gap-3" id="music-bar" data-testid="music-docked-bar"><MusicComposer search={search} tags={styles} onTags={onStyles} onMade={onMade} adult={adult} onMakeChange={setMake} /></div>
   </div>;
 }
 
@@ -119,6 +119,7 @@ export function MusicWorkspace({ adult, search }: { adult: boolean; search: stri
   const navigate = useNavigate();
   const { push } = useToast();
   const [styles, setStyles] = useState<string[]>([]);
+  const promptRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
   const [addingSound, setAddingSound] = useState<string | null>(null);
   const song = new URLSearchParams(search).get("song");
@@ -140,13 +141,13 @@ export function MusicWorkspace({ adult, search }: { adult: boolean; search: stri
       {openedCard.data.state === "done" ? <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" onClick={() => setAddingSound(openedCard.data!.id)}>{i18n._({ id: "Add to a song", message: "Add to a song" })}</Button></div> : null}
       {openedCard.data.sound.takes ? <SoundTakes group={openedCard.data.sound.takes.group} onChanged={() => { void openedCard.refetch(); }} /> : null}
     </div> : null}
-    <Hero search={search} styles={styles} onStyles={setStyles} onMade={open} adult={adult} />
+    <Hero search={search} styles={styles} onStyles={setStyles} onMade={open} adult={adult} promptRef={promptRef} />
     <div className="flex shrink-0 flex-col gap-3" data-testid="music-your-songs">
       <div className="flex flex-col gap-1"><h2 className="text-section">{i18n._({ id: "Your songs", message: "Your songs" })}</h2><p className="text-muted-foreground text-sm">{i18n._({ id: "Open one to play it and see everything you can do.", message: "Open one to play it and see everything you can do." })}</p></div>
       <MusicLibrary selected={song && !openedCard.data?.sound ? song : null} remix={new URLSearchParams(search).get("remix") === "1"} onSelect={open} onAddSound={setAddingSound} />
     </div>
     <MediaCarousel title={i18n._({ id: "Your sounds", message: "Your sounds" })} line={i18n._({ id: "Sounds you have saved.", message: "Sounds you have saved." })} label={i18n._({ id: "Your sounds", message: "Your sounds" })}>
-      {!sounds.data ? <li className="text-muted-foreground text-base"><AsyncState data={sounds.data} error={sounds.isError} isFetching={sounds.isFetching} onRetry={() => void sounds.refetch()} errorMessage={i18n._({ id: "Your sounds could not be loaded.", message: "Your sounds could not be loaded." })} loadingLabel={i18n._({ id: "Loading your sounds", message: "Loading your sounds" })}>{() => null}</AsyncState></li> : sounds.data.length === 0 ? <li className="text-muted-foreground text-base" data-testid="music-sounds-empty">{i18n._({ id: "No sounds yet. Choose Sound effect in the bar above, describe one and press Make a sound.", message: "No sounds yet. Choose Sound effect in the bar above, describe one and press Make a sound." })}</li> : sounds.data.map(sound => <MediaTile key={sound.id} id={sound.id} title={sound.title} line={`${sound.duration_s}s${sound.loop ? i18n._({ id: " · Loop", message: " · Loop" }) : ""}`} coverUrl={null} playable onOpen={() => { const audio = new Audio(sound.src); audio.loop = sound.loop; void audio.play(); }}>{sound.job_id ? <div className="flex flex-wrap gap-1"><Button size="sm" variant="secondary" onClick={() => setAddingSound(sound.job_id ?? null)}>{i18n._({ id: "Add to a song", message: "Add to a song" })}</Button></div> : null}</MediaTile>)}
+      {!sounds.data ? <li className="text-muted-foreground text-base"><AsyncState data={sounds.data} error={sounds.isError} isFetching={sounds.isFetching} onRetry={() => void sounds.refetch()} errorMessage={i18n._({ id: "Your sounds could not be loaded.", message: "Your sounds could not be loaded." })} loadingLabel={i18n._({ id: "Loading your sounds", message: "Loading your sounds" })}>{() => null}</AsyncState></li> : sounds.data.length === 0 ? <li className="text-base" data-testid="music-sounds-empty"><EmptyState icon="music" text={i18n._({ id: "No sounds yet. Choose Sound effect in the bar above, describe one and press Make a sound.", message: "No sounds yet. Choose Sound effect in the bar above, describe one and press Make a sound." })} actionLabel={i18n._({ id: "Describe a sound", message: "Describe a sound" })} onAction={() => promptRef.current?.querySelector("textarea")?.focus()} /></li> : sounds.data.map(sound => <MediaTile key={sound.id} id={sound.id} title={sound.title} line={`${sound.duration_s}s${sound.loop ? i18n._({ id: " · Loop", message: " · Loop" }) : ""}`} coverUrl={null} playable onOpen={() => { const audio = new Audio(sound.src); audio.loop = sound.loop; void audio.play(); }}>{sound.job_id ? <div className="flex flex-wrap gap-1"><Button size="sm" variant="secondary" onClick={() => setAddingSound(sound.job_id ?? null)}>{i18n._({ id: "Add to a song", message: "Add to a song" })}</Button></div> : null}</MediaTile>)}
     </MediaCarousel>
     <MediaCarousel title={i18n._({ id: "Start from a sound", message: "Start from a sound" })} line={i18n._({ id: "Pick one and it goes into the bar above.", message: "Pick one and it goes into the bar above." })} label={i18n._({ id: "Starter sounds", message: "Starter sounds" })}>
       {STARTER_STYLES.map((name) => <MediaTile key={name} id={name} title={name} coverUrl={null} verb={styles.includes(name) ? i18n._({ id: "Remove", message: "Remove" }) : i18n._({ id: "Use", message: "Use" })} selected={styles.includes(name)} onOpen={() => pickSound(name)} />)}

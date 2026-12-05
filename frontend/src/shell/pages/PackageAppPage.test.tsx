@@ -1,6 +1,6 @@
 // APP-KIND-04: a package app opens at /apps/<id> and /apps/<id>/<page> with no rebuild, inside the permanent
 // rail, from a fixture package the hub lists. Home has no per-package code: the page is schema data.
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { ToastProvider } from "@maipai/ui/src/primitives/Toast";
@@ -162,6 +162,16 @@ describe("S3: the navigation on a package app page (PHONE-05-AMEND-01)", () => {
       expect(view.getByRole("tab", { name: "Radio" }).getAttribute("aria-selected")).toBe("true");
     });
   }
+
+  test("scrolls the active section pill into view", async () => {
+    const scroll = spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
+    rows = [{ ...musicRow, sections: [{ page: "radio", label: "Radio", icon: null }, { page: "albums", label: "Albums", icon: null }] }];
+    const view = open("/apps/audio/radio", 402);
+    await waitFor(() => expect(view.getByRole("tab", { name: "Radio" })).toBeTruthy());
+    await waitFor(() => expect(scroll).toHaveBeenCalled());
+    expect(scroll.mock.calls[0]?.[0]).toEqual({ inline: "center", block: "nearest" });
+    scroll.mockRestore();
+  });
 
   test("Chat on a phone keeps its one bottom bar and has no section tabs", async () => {
     const view = open("/", 402, 874);
