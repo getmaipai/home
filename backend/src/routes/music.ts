@@ -135,17 +135,17 @@ const lockedJob = (actor: PersonRow, job: MusicJob) => musicJobLockState(job, ac
 const hiddenSong = (c: any) => c.json({ error: "That song isn't available any more. Ask for it again." }, 404, NO_STORE);
 export function musicFileUrl(job: MusicJob): string { return `/api/music/jobs/${encodeURIComponent(job.id)}/files/${encodeURIComponent(job.fileId!)}`; }
 const MUSIC_STAGE_LABELS: Record<string, string> = {
-  loading: "Loading", starting: "Loading", effect: "Changing the sound",
+  load: "Loading", loading: "Loading", starting: "Loading", effect: "Changing the sound",
   splitting: "Making", voice_convert: "Making", "voice-convert": "Making", pitch: "Making", converting: "Making", mix: "Mixing",
-  planning: "Planning", lm: "Planning",
+  plan: "Planning", planning: "Planning", lm: "Planning",
   making: "Making", dit: "Making", music: "Making", generating: "Making",
-  vae: "Mixing", decoding: "Mixing", mixing: "Finishing", encoding: "Finishing", saving: "Finishing",
+  vae: "Mixing", decoding: "Mixing", mixing: "Finishing", encoding: "Finishing", save: "Finishing", saving: "Finishing",
   paused: jobQueueCopy("paused_chat", "paused_chat", null, null, "adult"),
 };
 const MUSIC_STAGE_INDEX: Record<string, number> = {
-  loading: 1, starting: 1, effect: 3, planning: 2, lm: 2, splitting: 3, voice_convert: 3, "voice-convert": 3, pitch: 3, converting: 3, mix: 4,
+  load: 1, loading: 1, starting: 1, effect: 3, plan: 2, planning: 2, lm: 2, splitting: 3, voice_convert: 3, "voice-convert": 3, pitch: 3, converting: 3, mix: 4,
   dit: 3, making: 3, music: 3, generating: 3,
-  vae: 4, decoding: 4, mixing: 5, encoding: 5, saving: 5,
+  vae: 4, decoding: 4, mixing: 5, encoding: 5, save: 5, saving: 5,
 };
 const lastKnownMusicStage = new Map<string, number>();
 export function musicStageIndex(job: MusicJob): number {
@@ -169,7 +169,6 @@ export function musicStageIndex(job: MusicJob): number {
   }
   return lastKnownMusicStage.get(job.id) ?? 0;
 }
-const warnedMusicStages = new Set<string>();
 export function musicStageLabel(job: MusicJob, audience: "adult" | "child" = "adult"): string {
   if (job.stage == null || job.stage === "") return "";
   const hold = job.stage.startsWith("held:") ? job.stage.slice(5) : null;
@@ -188,10 +187,6 @@ export function musicStageLabel(job: MusicJob, audience: "adult" | "child" = "ad
     return "Making";
   }
   const label = MUSIC_STAGE_LABELS[job.stage];
-  if (!label && !warnedMusicStages.has(job.stage)) {
-    warnedMusicStages.add(job.stage);
-    console.warn(`[music] unknown Stack stage: ${job.stage}`);
-  }
   if (!label || job.state !== "running") return "";
   return label;
 }

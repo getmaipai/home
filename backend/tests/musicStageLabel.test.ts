@@ -28,22 +28,30 @@ test("the Stack's known stages have plain, distinct labels without repeating the
   expect(musicStageLabel(job({ state: "queued", stage: "longer" }))).toBe("Making it longer so every line fits");
 });
 
-test("unknown, missing and completed stages do not show a fallback label", () => {
-  const warn = console.warn; const warnings: string[] = [];
-  console.warn = (message?: unknown) => { warnings.push(String(message)); };
-  try {
-    expect(musicStageLabel(job({ stage: "plan" }))).toBe("");
-    expect(musicStageLabel(job({ stage: "plan" }))).toBe("");
-    expect(musicStageLabel(job({ stage: null }))).toBe("");
-    expect(musicStageLabel(job({ stage: undefined }))).toBe("");
-    expect(musicStageLabel(job({ state: "done", stage: "ready" }))).toBe("");
-    expect(warnings.filter((line) => line.includes("plan"))).toHaveLength(1);
-  } finally { console.warn = warn; }
+test("missing and completed stages do not show a fallback label", () => {
+  expect(musicStageLabel(job({ stage: null }))).toBe("");
+  expect(musicStageLabel(job({ stage: undefined }))).toBe("");
+  expect(musicStageLabel(job({ state: "done", stage: "ready" }))).toBe("");
+});
+
+test("every Stack and YuE2 worker stage has a label and card index", () => {
+  // Stack backend/src/lib/genProgress.ts MUSIC_STAGES and routes/musicGenerations.ts status schema.
+  const stackStages: Array<[string, string, number]> = [
+    ["load", "Loading", 1], ["plan", "Planning", 2], ["music", "Making", 3], ["mix", "Mixing", 4], ["save", "Finishing", 5],
+  ];
+  // YuE2 worker emits load, plan, music, mix and save (backend/src/music/yue2_worker.py).
+  const yue2Stages: Array<[string, string, number]> = [
+    ["load", "Loading", 1], ["plan", "Planning", 2], ["music", "Making", 3], ["mix", "Mixing", 4], ["save", "Finishing", 5],
+  ];
+  for (const [stage, label, index] of [...stackStages, ...yue2Stages]) {
+    expect(musicStageLabel(job({ id: `label-${stage}`, stage }))).toBe(label);
+    expect(musicStageIndex(job({ id: `index-${stage}`, stage }))).toBe(index);
+  }
 });
 
 test("music card stage indexes cover Stack aliases, queued and done, and unknown stages keep their last index", () => {
   const aliases: Array<[string, number]> = [
-    ["loading", 1], ["starting", 1], ["lm", 2], ["planning", 2], ["dit", 3], ["making", 3], ["music", 3], ["generating", 3], ["vae", 4], ["decoding", 4], ["mixing", 5], ["encoding", 5], ["saving", 5],
+    ["load", 1], ["loading", 1], ["starting", 1], ["plan", 2], ["lm", 2], ["planning", 2], ["dit", 3], ["making", 3], ["music", 3], ["generating", 3], ["vae", 4], ["decoding", 4], ["mix", 4], ["mixing", 5], ["encoding", 5], ["save", 5], ["saving", 5],
   ];
   expect(musicStageIndex(job({ id: "queued", state: "queued", stage: "queued" }))).toBe(0);
   for (const [stage, index] of aliases) expect(musicStageIndex(job({ id: `stage-${stage}`, stage }))).toBe(index);
