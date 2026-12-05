@@ -11,6 +11,8 @@ import { musicDenial } from "./policy";
 import type { SoundStyle } from "./sound";
 import { musicAudienceOf } from "./tool";
 import type { Result } from "@/lib/result";
+import { readableItem } from "@/lib/media/access";
+import { itemRefsIn } from "@/lib/items/tool";
 
 export const MAKE_SONG_STYLE_TOOL_ID = "make_song_style";
 export const EDIT_SONG_STYLE_TOOL_ID = "edit_song_style";
@@ -89,7 +91,11 @@ export function runMakeSongStyle(input: { state: BandState; args: Record<string,
   if (num(args.length_s) !== undefined) style.length_s = num(args.length_s);
   const title = str(args.title, 120);
   if (!title || !style.description) return done(STYLE_BAD_LINE);
-  const made = createMade("song_style", actor, { title, style, seed: null });
+  // MUSIC-LIKE-01: a song the person sent (and may read) is recorded as the seed, an input description only; never its words or audio.
+  const ref = itemRefsIn(state.utterance ?? "").find((r) => r.app === "audio" && r.kind === "track");
+  const seedItem = ref ? readableItem(actor, ref.id) : null;
+  const seed = seedItem && seedItem.kind === "track" ? { media_id: seedItem.id } : null;
+  const made = createMade("song_style", actor, { title, style, seed });
   if (!made.ok) return done(STYLE_BAD_LINE);
   const rec = made.value as unknown as StyleRecord;
   return done("The song style is saved in Music under Styles. Offer to make a song in it, naming the style.", { data: { styleId: rec.id }, blocks: [styleBlock(rec, state)] });
