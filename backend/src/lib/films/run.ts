@@ -65,8 +65,9 @@ export function isTransientStackError(error: unknown): boolean {
   if (e.status === 502 || e.status === 503 || e.status === 504) return true;
   return /ECONNREFUSED|socket refused|fetch failed|stack is not running|is restarting|editor is restarting|back by themselves/i.test(String(e.message ?? ""));
 }
-let retryDelays = [10_000, 20_000, 30_000, 60_000, 60_000, 60_000, 60_000, 60_000];
-export function __setFilmRetryDelaysForTests(delays: number[] | null): void { retryDelays = delays ?? [10_000, 20_000, 30_000, 60_000, 60_000, 60_000, 60_000, 60_000]; }
+export const FILM_RETRY_DELAYS_MS = [10_000, 20_000, 30_000, ...Array<number>(9).fill(60_000)] as const;
+let retryDelays: number[] = [...FILM_RETRY_DELAYS_MS];
+export function __setFilmRetryDelaysForTests(delays: number[] | null): void { retryDelays = delays ?? [...FILM_RETRY_DELAYS_MS]; }
 function pause(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(resolve, ms);
@@ -185,7 +186,6 @@ export async function runFilm(input: { actor: PersonRow; productionId: string; p
         fileId = await callEngine("clips", planned.id, engines, signal, () => engines.makeClip({ shot: planned, stillFileId: stored.picture_file_id!, ...(planned.keep_context === true && continuityAnchor ? { anchorStillFileId: continuityAnchor } : {}), styleSentence, lines: shotLines(plan, planned), ...(filmTypeGuide(plan.preset) ? { typeGuide: filmTypeGuide(plan.preset)! } : {}), ...(endsOnReveal ? { endStillFileId: lastStored!.picture_file_id! } : {}) }, { signal }));
       }
       setShotClip(actor.id, productionId, planned.id, fileId);
-      if (!faceless && engines.measureClip) { const drift = await engines.measureClip({ stillFileId: stored.picture_file_id!, clipFileId: fileId, seconds: planned.seconds }).catch(() => null); if (drift) console.log(`[film] drift ${planned.id} first ${drift.first} middle ${drift.middle} last ${drift.last}`); }
     }
     const take = productionShots(getMediaProduction(actor, productionId)!).find((shot) => shot.id === planned.id);
     if (!getTakeQaReceipt(productionId, planned.id) && take?.clip_file_id && engines.checkTake) {

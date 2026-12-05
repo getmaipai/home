@@ -16,7 +16,7 @@ const bible = (names: string[]): Bible => ({ cast: names.map((name) => ({ name, 
 const scene = (cast: string[]): Outline["scenes"][number] => ({ key: "scene-1", title: "Scene", location: "Tower", cast, beat: "A beat" });
 const treatment: Treatment = { title: "Film", logline: "A logline", look: "35mm", tone: "quiet", summary: "A summary" };
 const shot = (still: string, who?: string): ShotList["shots"][number] => ({ id: "shot-1", framing: "wide", still, motion: "moves", seconds: 5, ...(who ? { who } : {}) });
-const makePlan = (shots: ShotList["shots"], cast: string[], entryCast: string[] = []) => planFor(shots, treatment, bible(cast), scene(entryCast), "", { first: false, last: false });
+const makePlan = (shots: ShotList["shots"], cast: string[], entryCast: string[] = [], savedSubjects: Array<{ id: string; name: string }> = []) => planFor(shots, treatment, bible(cast), scene(entryCast), "", { first: false, last: false }, savedSubjects);
 
 beforeEach(() => resetDb());
 afterEach(() => { __setStageCompleterForTests(null); __setFilmEnginesForTests(null); });
@@ -30,6 +30,11 @@ describe("long-form retry and cast matching", () => {
   test("a speaker named in who is cast even when the still does not name them", () => {
     const plan = makePlan([shot("A wide shot of the tower.", "Iris")], ["Marlow", "Iris"]);
     expect(plan.cast.map((item) => item.name)).toEqual(["Iris"]);
+  });
+
+  test("binds each planned shot to its matched saved cast subject", () => {
+    const plan = makePlan([shot("Marlow climbs."), shot("A tower view.", "Iris")], ["Marlow", "Iris"], [], [{ id: "subject-marlow", name: "Marlow" }, { id: "subject-iris", name: "Iris" }]);
+    expect(plan.shots.map((entry) => entry.subject_ids)).toEqual([["subject-marlow"], ["subject-iris"]]);
   });
 
   test("each shot's dialogue keeps its speaker and the treatment look becomes the film style", () => {

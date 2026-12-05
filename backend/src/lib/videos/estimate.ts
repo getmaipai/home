@@ -5,8 +5,21 @@ import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { videoJobs } from "@/db/schema";
 
-export type VideoEstimate = { minutes: number | null; samples: number; note: string };
+export type VideoEstimate = { minutes: number | null; samples: number; note: string; fixedSeconds: number | null; perStepSeconds: number | null };
 export const ESTIMATE_MIN_SAMPLES = 3;
+
+/** Least-squares fit of elapsed seconds = fixed setup + per-second generation cost. */
+export function fitVideoEffort(samples: ReadonlyArray<{ steps: number; seconds: number }>): { fixedSeconds: number; perStepSeconds: number } | null {
+  if (samples.length < ESTIMATE_MIN_SAMPLES || samples.some((sample) => !Number.isFinite(sample.steps) || !Number.isFinite(sample.seconds) || sample.steps < 0 || sample.seconds <= 0)) return null;
+  const meanX = samples.reduce((sum, sample) => sum + sample.steps, 0) / samples.length;
+  const meanY = samples.reduce((sum, sample) => sum + sample.seconds, 0) / samples.length;
+  const variance = samples.reduce((sum, sample) => sum + (sample.steps - meanX) ** 2, 0);
+  if (variance === 0) return null;
+  const perStepSeconds = samples.reduce((sum, sample) => sum + (sample.steps - meanX) * (sample.seconds - meanY), 0) / variance;
+  const fixedSeconds = meanY - perStepSeconds * meanX;
+  if (perStepSeconds <= 0 || fixedSeconds < 0 || !Number.isFinite(fixedSeconds)) return null;
+  return { fixedSeconds, perStepSeconds };
+}
 
 const TYPICAL_RUN_CACHE_MS = 10 * 60_000;
 const TYPICAL_RUN_FALLBACK_SECONDS = 140;
@@ -30,17 +43,19 @@ export function medianMinutes(secondsList: number[]): number | null {
 /** Finished clips in this home at the same level and within one second of the same length, newest 40. */
 export function estimateVideoMinutes(input: { tier: "standard" | "boost" | "max"; seconds: number }): VideoEstimate {
   const rows = db.select().from(videoJobs).where(and(eq(videoJobs.state, "done"))).orderBy(desc(videoJobs.updatedAt)).limit(200).all();
-  const times: number[] = [];
+  const samples: Array<{ steps: number; seconds: number }> = [];
   for (const row of rows) {
     let request: { seconds?: number; tier?: string };
     try { request = JSON.parse(row.request) as typeof request; } catch { continue; }
-    if ((request.tier ?? "standard") !== input.tier || Math.abs((request.seconds ?? 0) - input.seconds) > 1) continue;
+    if ((request.tier ?? "standard") !== input.tier || !Number.isFinite(request.seconds) || (request.seconds ?? 0) <= 0) continue;
     const spent = (Date.parse(row.updatedAt) - Date.parse(row.createdAt)) / 1000;
-    if (Number.isFinite(spent) && spent > 5 && spent < 3 * 3600) times.push(spent);
-    if (times.length >= 40) break;
+    if (Number.isFinite(spent) && spent > 5 && spent < 3 * 3600) samples.push({ steps: request.seconds!, seconds: spent });
+    if (samples.length >= 40) break;
   }
-  const minutes = medianMinutes(times);
-  return { minutes, samples: times.length, note: minutes === null ? "No estimate yet. It appears after a few clips like this have been made here." : "From clips like this made here. It includes time waiting in line." };
+  const fit = fitVideoEffort(samples);
+  const matched = samples.filter((sample) => Math.abs(sample.steps - input.seconds) <= 1).map((sample) => sample.seconds);
+  const minutes = fit ? Math.max(1, Math.round((fit.fixedSeconds + fit.perStepSeconds * input.seconds) / 60)) : medianMinutes(matched);
+  return { minutes, samples: fit ? samples.length : matched.length, fixedSeconds: fit?.fixedSeconds ?? null, perStepSeconds: fit?.perStepSeconds ?? null, note: minutes === null ? "No estimate yet. It appears after a few clips like this have been made here." : "From clips like this made here. It includes time waiting in line." };
 }
 
 /** Typical run time for progress, using this home's measured clips when available. */

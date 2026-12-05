@@ -1,5 +1,6 @@
 import { recordRunJob, recordShotFailure, recordShotJob, recordShotNote } from "./progressStore";
 import { filmClipQuality, filmClipTier } from "@/lib/films/clipTier";
+import { measureClipDrift } from "@/lib/films/fidelity";
 import { clipPrompt } from "@/lib/films/typeGuides";
 import sharp from "sharp";
 import { createHash } from "node:crypto";
@@ -32,7 +33,6 @@ import { speakToBytes } from "@/lib/voiceover";
 import { refuseVideoPrompt } from "@/lib/videos/policy";
 import { audioSeconds } from "@/lib/videos/audioLength";
 import { extractKeyframes } from "@/lib/pictures/keyframes";
-import { measureClipDrift } from "./fidelity";
 import { runStackEdit } from "@/lib/videos/stackEdit";
 import { applyAssemblyPolicy, assemblyFor } from "@/lib/films/assemblyPolicy";
 import { DEFAULT_CROSSFADE_S, filmOps, filmOverhead, titleCardText, MAX_EDIT_OPS, MAX_EDIT_SECONDS, overlayOp, seamJoinOps, type JoinTransition } from "@/lib/videos/editPlan";

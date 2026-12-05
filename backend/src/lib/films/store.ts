@@ -4,6 +4,7 @@ import { filmRuns } from "@/db/schema";
 import { randomSuffix } from "@/lib/id";
 import type { PersonRow } from "@/types";
 import { facelessFilmPlanSchema, filmPlanSchema, type FilmPlan } from "./plan";
+import { reduceProduction } from "./productionReducer";
 
 export type FilmRunState = "planning" | "waiting_for_go" | "running" | "done" | "failed" | "cancelled";
 export type FilmRunStage = "Plan" | "Cast" | "Stills" | "Clips" | "Music" | "Assemble" | null;
@@ -25,19 +26,26 @@ export function createFilmRun(actor: PersonRow, input: { idea: string; goAhead: 
 export function getFilmRun(actor: PersonRow, id: string): FilmRun | null { const row = db.select().from(filmRuns).where(and(eq(filmRuns.id, id), eq(filmRuns.personId, actor.id))).get(); return row ? decode(row) : null; }
 export function updateFilmRun(actor: PersonRow, id: string, patch: Partial<Omit<FilmRun,"id"|"person_id"|"created_at"|"updated_at"|"plan">> & { plan?: FilmPlan | null }): FilmRun | null {
   const current = db.select().from(filmRuns).where(and(eq(filmRuns.id,id),eq(filmRuns.personId,actor.id))).get(); if (!current) return null;
+  const decodedCurrent = decode(current);
+  const next = reduceProduction(decodedCurrent, patch);
   const values: Record<string, unknown> = { updatedAt: new Date().toISOString() };
   const map = { production_id:"productionId", state:"state", stage:"stage", done_steps:"doneSteps", total_steps:"totalSteps", film_file_id:"filmFileId", note:"note", error_line:"errorLine", go_ahead:"goAhead", parent_id:"parentId", scene_key:"sceneKey" } as const;
-  for (const [key,column] of Object.entries(map)) if ((patch as Record<string,unknown>)[key] !== undefined) values[column] = (patch as Record<string,unknown>)[key];
+  for (const [key,column] of Object.entries(map)) if ((patch as Record<string,unknown>)[key] !== undefined) values[column] = (next as unknown as Record<string,unknown>)[key];
   if (patch.plan !== undefined || patch.faceless !== undefined || patch.stills_first !== undefined || patch.boot_resumes !== undefined || patch.music_file_id !== undefined) {
-    const decoded = decode(current);
-    const faceless = patch.faceless ?? decoded.faceless;
-    const plan = patch.plan !== undefined ? patch.plan : decoded.plan;
-    values.planJson = JSON.stringify({ plan: plan === null ? null : (faceless ? facelessFilmPlanSchema : filmPlanSchema).parse(plan), faceless, stills_first: patch.stills_first ?? decoded.stills_first, boot_resumes: patch.boot_resumes ?? decoded.boot_resumes, music_file_id: patch.music_file_id !== undefined ? patch.music_file_id : decoded.music_file_id });
+    const faceless = next.faceless;
+    const plan = next.plan;
+    values.planJson = JSON.stringify({ plan: plan === null ? null : (faceless ? facelessFilmPlanSchema : filmPlanSchema).parse(plan), faceless, stills_first: next.stills_first, boot_resumes: next.boot_resumes, music_file_id: next.music_file_id });
   }
   db.update(filmRuns).set(values as never).where(eq(filmRuns.id,id)).run(); return getFilmRun(actor,id);
 }
 export function listFilmRunsInStates(states: FilmRunState[]): FilmRun[] { return db.select().from(filmRuns).where(inArray(filmRuns.state,states)).all().map(decode); }
-export function failInterruptedFilmRuns(): void { db.update(filmRuns).set({ state:"failed", errorLine:FILM_RESTART_LINE, updatedAt:new Date().toISOString() }).where(inArray(filmRuns.state,["planning","running"])).run(); }
+export function failInterruptedFilmRuns(): void {
+  const rows = db.select().from(filmRuns).where(inArray(filmRuns.state,["planning","running"])).all();
+  for (const row of rows) {
+    const next = reduceProduction(decode(row), { state: "failed", error_line: FILM_RESTART_LINE });
+    db.update(filmRuns).set({ state: next.state, errorLine: next.error_line, updatedAt: new Date().toISOString() }).where(eq(filmRuns.id, row.id)).run();
+  }
+}
 /** LONGFORM-03: the film runs of one long-form production, oldest first. */
 export function listFilmRunsByParent(actor: PersonRow, parentId: string): FilmRun[] { return db.select().from(filmRuns).where(and(eq(filmRuns.parentId, parentId), eq(filmRuns.personId, actor.id))).all().map(decode); }
 /** LONGFORM-04: the newest unfinished part for this parent production and exact planned idea. */
