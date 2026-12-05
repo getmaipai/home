@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { mediaItems, mediaSources, people } from "@/db/schema";
+import { lyricsLookupState, lyricsLookups, mediaItems, mediaSources, people } from "@/db/schema";
 import { nextHlc } from "@/lib/hlc";
 import { resetDb } from "./reset-db";
 import { TestClient } from "./client";
@@ -9,9 +9,12 @@ import { installFakeMusicStack, waitForMusic, testM4a } from "./musicFixture";
 import type { PersonRow } from "@/types";
 import { getMusicJobFor } from "@/lib/music/jobs";
 import { __resetThrottleForTests } from "@/lib/secretThrottle";
+import { setHouseholdSettingValue } from "@/lib/settings";
+import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
+import { ensureStoredWords } from "@/lib/music/restyleLyrics";
 
 let fake: ReturnType<typeof installFakeMusicStack>;
-beforeEach(() => { resetDb(); __resetThrottleForTests(); fake = installFakeMusicStack(); fake.stems = true; });
+beforeEach(() => { resetDb(); db.delete(lyricsLookups).run(); db.delete(lyricsLookupState).run(); __resetThrottleForTests(); __resetRateLimiterForTests(); fake = installFakeMusicStack(); fake.stems = true; });
 afterEach(() => { fake.restore(); });
 
 const NOTE = "No words were found for this file, so the new version has no singer. Add the lyrics to sing them.";
@@ -27,6 +30,16 @@ async function setup(name: string, lyrics?: unknown) {
   }
   return { client, actor, file };
 }
+async function scanned(name: string) {
+  const setupResult = await setup(name);
+  const now = new Date().toISOString(), hlc = nextHlc();
+  db.insert(mediaSources).values({ id: "msrc-restyle", kind: "root", scope: "household", label: "Music", rootPath: "/tmp/restyle-music", rootKinds: JSON.stringify(["track"]), createdAt: now, hlc, provenance: "test" } as never).run();
+  db.insert(mediaItems).values({ id: "media-restyle", kind: "track", title: name.replace(".m4a", ""), artist: "Original Artist", sourceId: "msrc-restyle", locFileId: setupResult.file.id, mediaType: "audio/mp4", playable: "original", bandOk: "adult", lyrics: null, addedAt: now, createdAt: now, hlc, provenance: "test" } as never).run();
+  return setupResult;
+}
+function lrclibBody() {
+  return { syncedLyrics: Array.from({ length: 12 }, (_, i) => `[00:${String(i * 3).padStart(2, "0")}.00] Fresh invented line ${i + 1}`).join("\n"), plainLyrics: "Fresh invented words" };
+}
 async function restyle(client: TestClient, actor: PersonRow, fileId: string, extra: object = {}) {
   const response = await client.post("/api/music/from-file/edit", { file_id: fileId, change: "restyle", style: "soft jazz", ...extra });
   expect(response.status).toBe(200);
@@ -36,6 +49,42 @@ async function restyle(client: TestClient, actor: PersonRow, fileId: string, ext
 }
 
 describe("restyling an owned file sings the file's own words", () => {
+  test("looks up words for a scanned track and makes a new song", async () => {
+    const { client, actor, file } = await scanned("Lookup.m4a");
+    const fetchSpy = spyOn(globalThis, "fetch").mockImplementation(async (input) => String(input).includes("lrclib.net/api/get") ? new Response(JSON.stringify(lrclibBody()), { status: 200 }) : new Response("", { status: 404 }));
+    try {
+      const { sent } = await restyle(client, actor, file.id);
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(sent.task).toBe("text2music");
+      expect(sent.lyrics).toMatch(/\[(?:verse|chorus|outro)\]/i);
+    } finally { fetchSpy.mockRestore(); }
+  });
+  test("a stored lookup result prevents a second network request", async () => {
+    const { client, actor, file } = await scanned("Repeat.m4a");
+    const fetchSpy = spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify(lrclibBody()), { status: 200 }));
+    try { await restyle(client, actor, file.id); await restyle(client, actor, file.id); expect(fetchSpy).toHaveBeenCalledTimes(1); }
+    finally { fetchSpy.mockRestore(); }
+  });
+  test("setting off keeps the cover fallback", async () => {
+    const { client, actor, file } = await scanned("Off.m4a"); setHouseholdSettingValue("music.lyrics_online", false);
+    const fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async () => new Response("", { status: 404 })) as unknown as typeof fetch);
+    try { const { card, sent } = await restyle(client, actor, file.id); expect(fetchSpy).not.toHaveBeenCalled(); expect(sent.task).not.toBe("text2music"); expect(card.note).toBe(NOTE); }
+    finally { fetchSpy.mockRestore(); }
+  });
+  test("lookup miss keeps the cover fallback", async () => {
+    const { client, actor, file } = await scanned("Miss.m4a");
+    const fetchSpy = spyOn(globalThis, "fetch").mockImplementation(async () => new Response("", { status: 404 }));
+    try { const { card } = await restyle(client, actor, file.id); expect(fetchSpy).toHaveBeenCalledTimes(1); expect(card.note).toBe(NOTE); }
+    finally { fetchSpy.mockRestore(); }
+  });
+  test("child profile never fetches lyrics", async () => {
+    const { client, actor, file } = await scanned("Child.m4a");
+    db.update(people).set({ role: "child", birthdate: "2018-03-01" }).where(eq(people.id, actor.id)).run();
+    const child = db.select().from(people).where(eq(people.id, actor.id)).get()!;
+    const fetchSpy = spyOn(globalThis, "fetch").mockImplementation(async () => new Response("", { status: 404 }));
+    try { await ensureStoredWords(child, file.id); expect(fetchSpy).not.toHaveBeenCalled(); }
+    finally { fetchSpy.mockRestore(); }
+  });
   test("timed words make a new song with style caption and no audio reference", async () => {
     const timed = ["verse one", "verse two", "verse three", "verse four", "hook one", "hook two", "hook three", "hook four", "hook one", "hook two", "hook three", "hook four"].map((line, i) => ({ t: i * 3, line, section: i < 4 ? "Verse" : "Chorus" }));
     const { client, actor, file } = await setup("Timed.m4a", { source: "lrclib", text: "stored lyrics", timed });

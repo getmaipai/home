@@ -40,7 +40,7 @@ import { newConversationTurnId } from "@/lib/id";
 import { sungLyricsFromLrc, withoutLastLines } from "@/lib/music/sections";
 import type { MusicRequest, SongLength } from "@/lib/music/types";
 import { timedLyricsFor } from "@/lib/music/timedWords";
-import { storedLyricsFor, storedTimedLinesFor, NO_WORDS_NOTE } from "@/lib/music/restyleLyrics";
+import { storedLyricsFor, storedTimedLinesFor, ensureStoredWords, NO_WORDS_NOTE } from "@/lib/music/restyleLyrics";
 import { requestRealign } from "@/lib/music/libraryAlign";
 import { cachedMadeTranslation, fillMadeTranslation, translationLanguage } from "@/lib/music/lyricsTranslate";
 import { commercialUseOf, COMMERCIAL_REFUSAL_LINE } from "@/lib/music/commercial";
@@ -593,7 +593,11 @@ musicRoutes.openapi(fromFileEditRoute, async c => {
   const prompt = args.style ?? "";
   const refusal = refuseMusicPrompt(prompt);
   if (refusal) return c.json({ error: MUSIC_REFUSAL_LINE[refusal] }, 403) as never;
-  const timedLines = args.change === "restyle" && !args.lyrics?.trim() ? storedTimedLinesFor(actor, args.file_id) : [];
+  let timedLines = args.change === "restyle" && !args.lyrics?.trim() ? storedTimedLinesFor(actor, args.file_id) : [];
+  if (args.change === "restyle" && !args.lyrics?.trim() && timedLines.length < 8) {
+    await ensureStoredWords(actor, args.file_id);
+    timedLines = storedTimedLinesFor(actor, args.file_id);
+  }
   const restyleWords = args.change === "restyle" ? (args.lyrics?.trim() ? args.lyrics : timedLines.length >= 8 ? "" : storedLyricsFor(actor, args.file_id)) : "";
   if (restyleWords) { const bad = refuseMusicPrompt(restyleWords); if (bad) return c.json({ error: MUSIC_REFUSAL_LINE[bad] }, 403) as never; }
   const sharedPlan = prepareOwnedMusicEdit(source, { change: args.change, ...(args.style ? { style: args.style } : {}), ...(restyleWords ? { lyrics: restyleWords } : {}), ...(args.lyrics?.trim() ? { newSong: true } : {}), ...(timedLines.length >= 8 ? { timedLines } : {}), ...(args.strength !== undefined ? { strength: args.strength } : {}), ...(args.parts ? { parts: args.parts } : {}) }, engine!.limits);

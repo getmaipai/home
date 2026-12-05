@@ -6,6 +6,7 @@ import { mediaItems } from "@/db/schema";
 import { readableIn } from "@/lib/media/appHost";
 import type { PersonRow } from "@/types";
 import type { TimedLine } from "@/lib/media/lyricsLookup";
+import { lookupLyricsFor } from "@/lib/media/lyricsAction";
 
 export const STACK_LYRICS_MAX = 4000;
 export const NO_WORDS_NOTE = "No words were found for this file, so the new version has no singer. Add the lyrics to sing them.";
@@ -19,6 +20,13 @@ export function trimAtLine(text: string, max = STACK_LYRICS_MAX): string {
 }
 
 interface StoredLyrics { text?: string; timed?: { line?: string; section?: string | null }[] }
+
+/** Try the existing guarded Library lookup when this file has no words. */
+export async function ensureStoredWords(person: PersonRow, fileId: string, deps?: { fetch?: typeof fetch; nowMs?: () => number }): Promise<void> {
+  const row = db.select({ id: mediaItems.id, lyrics: mediaItems.lyrics }).from(mediaItems).where(or(eq(mediaItems.locFileId, fileId), eq(mediaItems.id, fileId))).get();
+  if (!row || row.lyrics) return;
+  try { await lookupLyricsFor(person, row.id, deps); } catch { /* Lookup failures leave the existing fallback in place. */ }
+}
 
 /** The words the Library already holds for this file (by file id or Library item id), with section tags, or "" when it holds none. */
 export function storedLyricsFor(person: PersonRow, fileId: string): string {
