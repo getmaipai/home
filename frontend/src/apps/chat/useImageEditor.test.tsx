@@ -39,3 +39,30 @@ describe("useImageEditor: Open in Studio", () => {
     expect(hook.result.current.props?.onOpenInStudio).toBeUndefined();
   });
 });
+
+test("the dev edit fixture returns a local preview and keeps it without calling edit APIs", async () => {
+  const { calls } = view(404);
+  // Re-render under the explicit dev demo query and ask the existing comment handler for a preview.
+  cleanup();
+  const client = createQueryClient();
+  const fixture = renderHook(() => useImageEditor({ canShare: false, onShare: () => {}, devHub: true }), { wrapper: ({ children }) => <MemoryRouter initialEntries={["/chat?demo=edit-result"]}><QueryClientProvider client={client}>{children}</QueryClientProvider></MemoryRouter> });
+  act(() => fixture.result.current.editFromSrc({ id: "att-1", name: "Beach.png", src: "/api/attachments/att-1/content?conversation_id=c1" }));
+  const props = fixture.result.current.props!;
+  let pending!: Awaited<ReturnType<typeof props.onComment>>;
+  await act(async () => { pending = await props.onComment({ prompt: "Make it sunny", region: null }, { signal: new AbortController().signal, onProgress: () => {} }); });
+  expect(pending.pending?.token).toBe("demo-image-edit");
+  expect(pending.pending?.previewUrl.startsWith("data:image/svg+xml,")).toBe(true);
+  let kept!: Awaited<ReturnType<typeof props.onApplyPending>>;
+  await act(async () => { kept = await props.onApplyPending(pending.pending!, "Demo edit"); });
+  expect(kept.id).toBe("demo-image-version");
+  expect(calls.some((url) => url.includes("/comment"))).toBe(false);
+  expect(calls.some((url) => url.includes("/apply"))).toBe(false);
+});
+
+test("the edit fixture stays off outside a dev hub", async () => {
+  const client = createQueryClient();
+  const fixture = renderHook(() => useImageEditor({ canShare: false, onShare: () => {}, devHub: false }), { wrapper: ({ children }) => <MemoryRouter initialEntries={["/chat?demo=edit-result"]}><QueryClientProvider client={client}>{children}</QueryClientProvider></MemoryRouter> });
+  act(() => fixture.result.current.editFromSrc({ id: "att-2", name: "Photo.png", src: "/api/attachments/att-2/content?conversation_id=c2" }));
+  const props = fixture.result.current.props!;
+  expect(props.tools.comment.enabled).toBe(false);
+});

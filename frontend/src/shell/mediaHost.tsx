@@ -34,7 +34,7 @@ import type { LibraryItem } from "@/lib/api";
 import type { Action } from "@maipai/ui/src/schema/types";
 import { makingAvailability } from "@/apps/chat/useMakingAvailability";
 import { useHealthQuery } from "@/apps/chat/useChatAvailability";
-import { comingSoonFor, composerHostFor, useComposerModes } from "@/shell/composer/composerModes";
+import { comingSoonFor, composerHostFor, mediaDemoOf, useComposerModes } from "@/shell/composer/composerModes";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@maipai/ui/src/ui/dialog";
 import type Hls from "hls.js";
 import { nextMusicQueueId, useMusicDj } from "@/shell/musicDj";
@@ -260,6 +260,7 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
   }, [health, ageBand, soonLine]);
   // ONE-COMPOSER-2026-11-13 (COMPOSER-03): a Create page's prompt bar draws the one composer with the hub's modes (read once, never polled).
   const composer = useMemo(() => composerHostFor(composerModes, location.pathname, navigate, location.search), [composerModes, location.pathname, location.search, navigate]);
+  const demo = mediaDemoOf(location.search, import.meta.env.DEV);
   const listener = useMemo(() => createStoryListener(store, (line) => pushRef.current(line), status), [store, status]);
   const speech = useSyncExternalStore(status.subscribe, status.get, status.get);
   const host = useMemo<MediaHost>(
@@ -394,10 +395,11 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
       // EDITOR-HANDOFF: the Studio's "Make a video from this" opens the Video Create form with the picture in place; nothing starts (the same hand-off as the Library viewer's).
       handOff: (to, item) => { if (to === "video_create") navigate("/apps/video/create", { state: { pageState: { start_frame: item.file } } }); },
       makingNotice,
+      ...(demo === "confirm" ? { makingNotice: (kind: "picture" | "video") => kind === "video" ? undefined : makingNotice(kind) } : {}),
       ...(composer ? { composer } : {}),
       mediaFor: (ref) => (!refuseAdultOnly(ref) && appRef.current && typeof document !== "undefined" ? store.elementFor(ref, appRef.current) : null),
     }),
-    [navigate, store, listener, personId, pickMedia, makingNotice, composer, location.search, location.state, person, chooseRow],
+    [navigate, store, listener, personId, pickMedia, makingNotice, composer, demo, location.search, location.state, person, chooseRow],
   );
   const current = useSyncExternalStore(store.subscribe, store.get, store.get);
   // AD-STATS-01: "this play only" ends when the player closes or another episode starts.

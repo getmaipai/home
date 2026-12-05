@@ -6,9 +6,11 @@ import { useCallback, useMemo, useState } from "react";
 import { i18n } from "@lingui/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import type { ImageEditContextValue, ImageEditTarget } from "@maipai/ui/src/elements/attachment.aui";
 import type { ImageEditorOperation, ImageEditorPending, ImageEditorProps, ImageEditorVersion } from "@maipai/ui/src/elements/image-editor";
 import { imageEditApi, type EditRequest, type ImageEditStatus, type PictureVersion } from "@/lib/imageEditApi";
+import { mediaDemoOf } from "@/shell/composer/composerModes";
 
 export interface OpenImage { id: string; conversationId: string; name: string }
 
@@ -53,16 +55,18 @@ export interface UseImageEditor {
   props: ImageEditorProps | null;
 }
 
-export function useImageEditor(options: { canShare: boolean; onShare: (versionId: string) => void; onOpen?: () => void }): UseImageEditor {
+export function useImageEditor(options: { canShare: boolean; onShare: (versionId: string) => void; onOpen?: () => void; devHub?: boolean }): UseImageEditor {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState<OpenImage | null>(null);
   const [currentId, setCurrentId] = useState<string | null>(null);
+  const location = useLocation();
+  const demoEdit = mediaDemoOf(location.search, options.devHub ?? import.meta.env.DEV) === "edit-result";
   const { canShare, onShare, onOpen } = options;
 
   const statusQuery = useQuery<ImageEditStatus>({
     queryKey: ["image-edit", "status"],
     queryFn: () => imageEditApi.status(),
-    enabled: open !== null,
+    enabled: open !== null && !demoEdit,
     refetchInterval: (query) => (query.state.data?.state === "preparing" ? 4000 : false),
     staleTime: 10_000,
   });
@@ -98,7 +102,7 @@ export function useImageEditor(options: { canShare: boolean; onShare: (versionId
     const versions = loaded && loaded.length > 0 ? loaded : fallback;
     const status = statusQuery.data;
     const loadingReason = "Checking the editing tools.";
-    const tool = (key: keyof ImageEditStatus["tools"]) => status?.tools[key] ?? { enabled: false, reason: statusQuery.isError ? "The editing tools aren't reachable right now. Close the editor and try again." : loadingReason };
+    const tool = (key: keyof ImageEditStatus["tools"]) => demoEdit ? { enabled: true } : status?.tools[key] ?? { enabled: false, reason: statusQuery.isError ? "The editing tools aren't reachable right now. Close the editor and try again." : loadingReason };
     const sourceId = currentId;
     const downloadBase = open.name.replace(/\.[^.]+$/, "") || "picture";
     return {
@@ -130,6 +134,12 @@ export function useImageEditor(options: { canShare: boolean; onShare: (versionId
         throw new Error(progress.state === "failed" || progress.state === "cancelled" ? progress.error : "The edit did not finish. Try again.");
       },
       onApplyPending: async (pending, label) => {
+        if (demoEdit && pending.token === "demo-image-edit") {
+          const version: ImageEditorVersion = { id: "demo-image-version", url: pending.previewUrl, label, createdAt: new Date().toISOString(), width: pending.width, height: pending.height };
+          queryClient.setQueryData<PictureVersion[]>(versionsKey, (old) => [...(old ?? []), { id: version.id, url: version.url, label: version.label, created_at: version.createdAt ?? new Date().toISOString(), op: "edit", width: version.width ?? null, height: version.height ?? null, media_type: "image/svg+xml", source: sourceId, source_sha256: null }]);
+          setCurrentId(version.id);
+          return version;
+        }
         const version = toVersion(await imageEditApi.apply(pending.token, label));
         queryClient.setQueryData<PictureVersion[]>(versionsKey, (old) => [...(old ?? []), { id: version.id, url: version.url, label: version.label, created_at: version.createdAt ?? new Date().toISOString(), op: "edit", width: version.width ?? null, height: version.height ?? null, media_type: "image/png", source: sourceId, source_sha256: null }]);
         setCurrentId(version.id);
@@ -142,6 +152,10 @@ export function useImageEditor(options: { canShare: boolean; onShare: (versionId
         return version;
       },
       onComment: async (request, ctl): Promise<{ message: string; pending?: ImageEditorPending }> => {
+        if (demoEdit) {
+          ctl.onProgress({ percent: null, label: "Making a demo preview" });
+          return { message: "Demo preview ready. Keep it to make a local demo version, or Undo to discard it.", pending: { token: "demo-image-edit", previewUrl: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480"><rect width="100%" height="100%" fill="var(--color-muted)"/><circle cx="320" cy="210" r="100" fill="var(--color-secondary)"/><text x="320" y="390" text-anchor="middle" font-family="sans-serif" font-size="28" fill="var(--color-foreground)">Demo edit preview</text></svg>')}`, width: 640, height: 480 } };
+        }
         ctl.onProgress({ percent: null, label: "Sending your change" });
         // The start request is not aborted with Stop: the server may already have a job, and its id is what Stop needs.
         let progress = await imageEditApi.comment(open.conversationId, sourceId, request);
@@ -160,7 +174,7 @@ export function useImageEditor(options: { canShare: boolean; onShare: (versionId
         throw new Error(progress.state === "failed" || progress.state === "cancelled" ? progress.error : "The change did not finish. Try again.");
       },
     };
-  }, [open, currentId, versionsQuery.data, statusQuery.data, statusQuery.isError, canShare, onShare, close, queryClient, versionsKey, inLibrary.data, navigate]);
+  }, [open, currentId, versionsQuery.data, statusQuery.data, statusQuery.isError, canShare, onShare, close, queryClient, versionsKey, inLibrary.data, navigate, demoEdit]);
 
   return { open, editContext, editFromSrc, close, props };
 }

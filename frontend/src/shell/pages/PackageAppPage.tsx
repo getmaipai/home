@@ -46,6 +46,7 @@ import { PodcastShowToolbar } from "@/shell/pages/PodcastShowToolbar";
 import { PodcastCategoriesPage } from "@/shell/pages/PodcastCategoriesPage";
 import { PodcastFiltersPage } from "@/shell/pages/PodcastFiltersPage";
 import { PodcastHome, PodcastNew, PodcastSearch } from "@/shell/pages/PodcastBrowse";
+import { mediaDemoOf } from "@/shell/composer/composerModes";
 
 
 function VideoDetails({ id }: { id: string }) {
@@ -242,6 +243,7 @@ export function PackageAppPage({ person, tourRunner }: { person: Roster; tourRun
   // never goes out without its `$state.id`.
   const location = useLocation();
   const navigate = useNavigate();
+  const mediaDemo = mediaDemoOf(location.search, import.meta.env.DEV);
   const media = isMediaApp(packageId);
   const hubActive = useMediaHubActive();
   const familyHeader = usesFamilyHeader(packageId);
@@ -331,7 +333,15 @@ export function PackageAppPage({ person, tourRunner }: { person: Roster; tourRun
         errorMessage={i18n._({ id: "Could not open this app. Check your connection and try again.", message: "Could not open this app. Check your connection and try again." })}
         loadingLabel={i18n._({ id: "Opening the app", message: "Opening the app" })}
       >
-        {(shown) => { const doc = phoneSearchTo && pageId !== "search" ? withoutSearchBox(shown) : shown; return (hasQuery && !sameQuery ? null : <PodcastScroll on={packageId === "podcasts" && ["episode", "skip", "stats", "show", "index", "new-episodes", "search"].includes(pageId)}>
+        {(shown) => { let doc: unknown = phoneSearchTo && pageId !== "search" ? withoutSearchBox(shown) : shown;
+          if (mediaDemo === "confirm" && packageId === "video" && pageId === "create" && doc && typeof doc === "object") {
+            const pageDoc = doc as { body?: unknown[] };
+            doc = { ...pageDoc, body: (pageDoc.body ?? []).map((node) => node && typeof node === "object" && (node as { type?: string }).type === "prompt_bar" ? { ...(node as Record<string, unknown>), confirm: { when: { state: "length", gte: 8 }, title: "Start this video?", body: "This longer video may take a while to make. Start it now?", start_label: "Start", cancel_label: "Cancel" }, submit: { navigate: { to: "/apps/video/demo-started", state: { pageState: { title: "Your video is ready to start" } } } } } : node) };
+          }
+          if (mediaDemo === "confirm" && packageId === "video" && pageId === "demo-started") {
+            doc = { type: "page", id: "demo-started", title: "Video demo", body: [{ type: "empty_state", icon: "film", text: "Demo complete. No video job was sent." }] };
+          }
+          return (hasQuery && !sameQuery ? null : <PodcastScroll on={packageId === "podcasts" && ["episode", "skip", "stats", "show", "index", "new-episodes", "search"].includes(pageId)}>
           {packageId === "podcasts" && pageId === "index" ? <PodcastHome /> : null}
           {packageId === "podcasts" && pageId === "new-episodes" ? <PodcastNew /> : null}
           {packageId === "podcasts" && (pageId === "episode" || pageId === "play") ? <EpisodeHeaderBar id={new URLSearchParams(location.search).get("id") ?? String((location.state as { pageState?: { id?: string } } | null)?.pageState?.id ?? "")} /> : null}

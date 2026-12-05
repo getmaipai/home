@@ -1,5 +1,14 @@
 import { expect, test } from "bun:test";
-import { composerHostFor, type ComposerModesResponse } from "@/shell/composer/composerModes";
+import { composerHostFor, mediaDemoOf, type ComposerModesResponse } from "@/shell/composer/composerModes";
+
+test("media demos are opt-in and require a dev hub", () => {
+  expect(mediaDemoOf("", true)).toBeNull();
+  expect(mediaDemoOf("?demo=confirm", false)).toBeNull();
+  expect(mediaDemoOf("?demo=edit-result", false)).toBeNull();
+  expect(mediaDemoOf("?demo=confirm", true)).toBe("confirm");
+  expect(mediaDemoOf("?demo=edit-result", true)).toBe("edit-result");
+  expect(mediaDemoOf("?demo=other", true)).toBeNull();
+});
 
 const response: ComposerModesResponse = {
   band: "adult",

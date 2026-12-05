@@ -29,6 +29,13 @@ export interface ComposerModesResponse { band: "child" | "teen" | "adult"; modes
 
 export const COMPOSER_MODES_KEY = ["composer-modes"] as const;
 
+/** Demo affordances require both a dev frontend and the explicit route query. */
+export function mediaDemoOf(search: string, devHub: boolean): "confirm" | "edit-result" | null {
+  if (!devHub) return null;
+  const demo = new URLSearchParams(search).get("demo");
+  return demo === "confirm" || demo === "edit-result" ? demo : null;
+}
+
 /** Chat alone, until the hub has answered (a composer never waits on the list to be usable). */
 const ASK_ONLY: ComposerModesResponse = {
   band: "child",
