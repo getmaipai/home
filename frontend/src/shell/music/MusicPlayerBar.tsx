@@ -287,7 +287,7 @@ export function MusicPlayerBar() {
   const equalizer = <Popover open={eqOpen} onOpenChange={setEqOpen}>
     <PopoverTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label={i18n._({ id: "Equalizer", message: "Equalizer" })} title={eqSupported ? i18n._({ id: "Equalizer", message: "Equalizer" }) : eqReason} disabled={!eqSupported}>{icon("sliders-horizontal")}</Button></PopoverTrigger>
     <PopoverContent align="end" aria-label={i18n._({ id: "Equalizer settings", message: "Equalizer settings" })}>
-      <div className="flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3">
+      <div className="flex max-h-[calc(var(--radix-popover-content-available-height,100dvh)-2rem)] w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto">
         <Select value={eqSettings.preset} onValueChange={(value) => { const preset = value as keyof typeof EQ_PRESETS; setEqSettings({ preset, gains: [...EQ_PRESETS[preset]], preampDb: eqSettings.preampDb }); }}>
           <SelectTrigger aria-label={i18n._({ id: "Equalizer preset", message: "Equalizer preset" })}><SelectValue /></SelectTrigger>
           <SelectContent>{Object.keys(EQ_PRESETS).map((preset) => <SelectItem key={preset} value={preset}>{EQ_NAMES[preset as keyof typeof EQ_PRESETS]}</SelectItem>)}</SelectContent>

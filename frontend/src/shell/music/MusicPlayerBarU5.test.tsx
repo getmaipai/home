@@ -213,6 +213,8 @@ describe("EQ popover", () => {
     expect(readout.className).toContain("w-14");
     expect(readout.closest("label")!.className).toContain("min-h-12");
     expect(readout.closest("[data-slot=popover-content]")!.querySelector(".w-80")).not.toBeNull();
+    // U5-5: the 12 rows are taller than a short window, so the panel scrolls inside the space the popover has instead of running off the top.
+    expect(readout.closest("[data-slot=popover-content]")!.querySelector(".w-80")!.className).toContain("overflow-y-auto");
   });
 });
 
