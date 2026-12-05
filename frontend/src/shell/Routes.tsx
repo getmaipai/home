@@ -95,6 +95,7 @@ import { formatTime, formatUnit } from "@/lib/format";
 import { installRoutePreloadListeners, registerRoutePreloaders, preloadRoute } from "@/lib/routePreload";
 import { RouteScrollReset } from "@/shell/RouteScrollReset";
 import { ChatShortcutReference } from "@/shell/pages/ChatShortcutReference";
+import { useActionCommands, runActionCommand } from "@/shell/commands/useActionCommands";
 
 // BUNDLE-SPLIT-01 (2026-10-17): every page but the two a person lands on (Home and Chat) loads on first visit, not
 // with the shell. The shell chunk had grown to 3.84 MB against the 4 MiB PWA precache ceiling; the pages below hold
@@ -476,12 +477,32 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
   // SEARCH-MODERN-04: the palette's empty query lists the person's own recent chats (the same actor-scoped list the chat
   // sidebar reads, nothing stored locally), and its "Ask" row sends the typed text to the companion as an ordinary message.
   const recentChats = useQuery({ queryKey: ["search-recents"], queryFn: () => api.conversationList(), staleTime: 60_000, enabled: !incognito });
+  const actionCommands = useActionCommands();
+  const studioOpen = /^\/apps\/(video|image|audio)\/studio(?:\/|$)/.test(location.pathname);
   const headerSearchOptions = useMemo(() => ({
     recents: incognito ? [] : (Array.isArray(recentChats.data) ? recentChats.data : []).slice(0, 5).map((c) => ({ kind: "conversation", id: c.id, title: c.title ?? "New Chat", href: `/chat?conversation=${encodeURIComponent(c.id)}` })),
     onAsk: ambient ? (text: string) => paneControlRef.current?.ask(text) : undefined,
     // WEB-TAB-03: the Web tab, for everyone but a guest; the server applies the household's sources and the age rules.
     webSearch: person.role === "guest" ? undefined : (text: string) => api.searchWebResults(text),
-  }), [recentChats.data, ambient, person.role, incognito]);
+    actions: [
+      ...actionCommands,
+      { kind: "action" as const, id: "home:new-chat", label: i18n._({ id: "New chat", message: "New chat" }) },
+      { kind: "action" as const, id: "home:library", label: i18n._({ id: "Open Library", message: "Open Library" }) },
+      { kind: "action" as const, id: "home:activity", label: i18n._({ id: "Open Activity", message: "Open Activity" }) },
+      { kind: "action" as const, id: "home:settings", label: i18n._({ id: "Open Settings", message: "Open Settings" }) },
+      { kind: "action" as const, id: "home:undo", label: i18n._({ id: "Undo", message: "Undo" }), disabled: !studioOpen, disabledReason: studioOpen ? undefined : i18n._({ id: "Open a clip in the Studio first", message: "Open a clip in the Studio first" }) },
+      { kind: "action" as const, id: "home:redo", label: i18n._({ id: "Redo", message: "Redo" }), disabled: !studioOpen, disabledReason: studioOpen ? undefined : i18n._({ id: "Open a clip in the Studio first", message: "Open a clip in the Studio first" }) },
+    ],
+    onAction: (action: { id: string }) => {
+      if (action.id.startsWith("home:")) {
+        const destinations: Record<string, string> = { "home:new-chat": "/chat", "home:library": "/files", "home:activity": ACTIVITY_PATH, "home:settings": "/settings" };
+        const destination = destinations[action.id];
+        if (destination) navigate(destination);
+        return;
+      }
+      runActionCommand(action.id);
+    },
+  }), [recentChats.data, ambient, person.role, incognito, actionCommands, studioOpen, navigate]);
   // SF-08c: Queue and Recent are two more tabs of this one right pane (rule S2). On a phone, or with no pane to give, the player bar opens
   // the same tabs in a drawer instead (`hosted` tells it which).
   const musicState = useMusicPane();
