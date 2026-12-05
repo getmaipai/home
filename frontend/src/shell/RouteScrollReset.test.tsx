@@ -22,7 +22,7 @@ function BackButton() {
 
 test("resets scroll on route navigation and preserves it on browser back", () => {
   const scrollTo = Object.assign(() => {}, { calls: [] as number[][] });
-  window.scrollTo = ((...args: number[]) => scrollTo.calls.push(args)) as typeof window.scrollTo;
+  window.scrollTo = ((...args: number[]) => scrollTo.calls.push(args)) as unknown as typeof window.scrollTo;
   render(<MemoryRouter initialEntries={["/start"]}><RouteScrollReset /><Routes>
     <Route path="/start" element={<NavigateTo to="/media" />} />
     <Route path="/media" element={<NavigateTo to="/other" />} />

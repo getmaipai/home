@@ -75,6 +75,7 @@ export function MusicStudioView({ adult, search }: { adult: boolean; search: str
   const [fx, setFx] = useState<StudioEffects>(defaultEffects());
   const [panel, setPanel] = useState<StudioPanel>("volume");
   const [selection, setSelection] = useState<StudioSelection | null>(null);
+  const [redoLyrics, setRedoLyrics] = useState("");
   const [choice, setChoice] = useState<EffectChoice>("gain");
   const [amounts, setAmounts] = useState<Partial<Record<EffectChoice, number>>>({});
   const [preset, setPreset] = useState<(typeof EQ_PRESET_CHOICES)[number]>("warm");
@@ -123,6 +124,16 @@ export function MusicStudioView({ adult, search }: { adult: boolean; search: str
       .catch((error: unknown) => { askedCount.current = null; setProblem(errorLine(error, EFFECT_FAILED_LINE())); })
       .finally(() => setSending(false));
   };
+  const redoPart = () => {
+    if (!selection || stopReason || sending) return;
+    setSending(true); setProblem(""); askedCount.current = versionCount;
+    const lines = (card?.timed_lyrics ?? []).filter((line) => line.t >= selection.start_s && line.t < selection.end_s).map((line) => line.line);
+    const lyrics = redoLyrics.trim() || lines.join("\n");
+    musicApi.repaint(songId, { from_s: selection.start_s, to_s: selection.end_s, ...(lyrics ? { lyrics } : {}), ...(version ? { file_id: version.id } : {}) })
+      .then((made) => { refresh(made); setSelection(null); setRedoLyrics(""); })
+      .catch((error: unknown) => { askedCount.current = null; setProblem(errorLine(error, EFFECT_FAILED_LINE())); })
+      .finally(() => setSending(false));
+  };
   const switchTo = (fileId: string) => {
     if (busyReason) return;
     setProblem("");
@@ -161,6 +172,10 @@ export function MusicStudioView({ adult, search }: { adult: boolean; search: str
     {!locked && !ready ? <p role="status" className="text-muted-foreground text-sm">{card?.state === "failed" ? i18n._({ id: "This song could not be made, so there is nothing to open.", message: "This song could not be made, so there is nothing to open." }) : i18n._({ id: "Opening your song. The Studio shows it as soon as it is made.", message: "Opening your song. The Studio shows it as soon as it is made." })}</p> : null}
     {ready ? <TrackStudio kind="audio" lanes={lanes} resetKey={`${songId}|${version?.id}|${hasStems ? stemsId : ""}`} title={card?.title ?? undefined} tools={[]}
       effects={fx} onEffectsChange={(next) => setFx(next)} effectsDisabledReason={stopReason || undefined} onPanelChange={setPanel} selection={selection} onSelectionChange={setSelection} /> : null}
+    {ready && selection ? <div className="flex flex-wrap items-end gap-3" data-testid="studio-redo-part">
+      <label className="flex min-w-64 flex-1 flex-col gap-1 text-body" htmlFor="studio-redo-lyrics">{i18n._({ id: "Words for this part", message: "Words for this part" })}<textarea id="studio-redo-lyrics" rows={3} value={redoLyrics} placeholder={i18n._({ id: "Uses the words already sung in this section.", message: "Uses the words already sung in this section." })} onChange={(event) => setRedoLyrics(event.currentTarget.value)} className="bg-muted/40 w-full resize-y rounded-xl p-3 text-body outline-none" /></label>
+      <Button type="button" disabled={!!stopReason || sending} onClick={redoPart}>{i18n._({ id: "Redo this part", message: "Redo this part" })}</Button>
+    </div> : null}
     {ready ? <div data-testid="studio-timeline" className="flex flex-col gap-4">
     <div className="bg-card flex flex-col gap-3 rounded-2xl p-4" data-testid="studio-effects">
       <div className="flex flex-wrap items-baseline justify-between gap-2"><h3 className="text-section">{i18n._({ id: "Effects", message: "Effects" })}</h3><p className="text-muted-foreground text-sm" data-testid="studio-effect-scope">{where}</p></div>

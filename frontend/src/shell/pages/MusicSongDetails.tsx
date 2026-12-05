@@ -71,6 +71,7 @@ export function SongDetails({ id, player, remix, onClose, onDelete, onLikeThis, 
   const queryClient = useQueryClient();
   const [remixing, setRemixing] = useState(remix);
   const [editing, setEditing] = useState(false);
+  const [extending, setExtending] = useState(false); const [extendSeconds, setExtendSeconds] = useState(20); const [extendAt, setExtendAt] = useState<"start" | "end">("end");
   const me = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 60_000 });
   const card = useQuery({ queryKey: ["music-song", id], queryFn: ({ signal }) => musicApi.card(id, signal), staleTime: 0,
     // Keep looking while the song is being made, and for a short while after it is done until its cover arrives.
@@ -89,6 +90,7 @@ export function SongDetails({ id, player, remix, onClose, onDelete, onLikeThis, 
   const [scoring, setScoring] = useState(false);
   const getScore = () => { if (!version || scoring) return; setScoring(true); void musicApi.score(id, version.id).then(() => { push(i18n._({ id: "Getting the score. It will appear in Activity.", message: "Getting the score. It will appear in Activity." })); refresh(); }).catch((error: unknown) => fail(error, i18n._({ id: "The score could not start. Add Score transcription under Settings, AI and models, then try again.", message: "The score could not start. Add Score transcription under Settings, AI and models, then try again." }))).finally(() => setScoring(false)); };
   const extend = () => { void musicApi.setLength(id, "full", version?.id).then(() => { push(i18n._({ id: "Making the full version. It appears on this song.", message: "Making the full version. It appears on this song." })); refresh(); }).catch((error: unknown) => fail(error, i18n._({ id: "That could not start. Try again.", message: "That could not start. Try again." }))); };
+  const addTime = () => { void musicApi.extend(id, { add_s: extendSeconds, at: extendAt, ...(version ? { file_id: version.id } : {}) }).then(() => { setExtending(false); push(i18n._({ id: "Making it longer. It appears on this song.", message: "Making it longer. It appears on this song." })); refresh(); }).catch((error: unknown) => fail(error, i18n._({ id: "That could not start. Try again.", message: "That could not start. Try again." }))); };
   const newCover = () => { void musicApi.newCover(id, `Album cover art for the song "${song?.title ?? "Untitled song"}"`).then(() => { push(i18n._({ id: "Making a new cover.", message: "Making a new cover." })); refresh(); }).catch((error: unknown) => fail(error, i18n._({ id: "A new cover could not start. Try again.", message: "A new cover could not start. Try again." }))); };
   const timed = song?.timed_lyrics?.length ? song.timed_lyrics : null;
   const liveTime = version && player.track?.key === version.id ? clockNow.time : 0;
@@ -139,7 +141,8 @@ export function SongDetails({ id, player, remix, onClose, onDelete, onLikeThis, 
         <DropdownMenu>
           <DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label={i18n._({ id: "More about {title}", message: "More about {title}", values: { title } })}>{Icon("more-horizontal")}</Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem disabled={!ready || song.length === "full"} onSelect={extend}>{Icon("sparkles")}{i18n._({ id: "Extend to full", message: "Extend to full" })}</DropdownMenuItem>
+            <DropdownMenuItem disabled={!ready} onSelect={() => setExtending(true)}>{Icon("clock")}{i18n._({ id: "Make it longer", message: "Make it longer" })}</DropdownMenuItem>
+            <DropdownMenuItem disabled={!ready || song.length === "full"} onSelect={extend}>{Icon("sparkles")}{i18n._({ id: "Make the full version", message: "Make the full version" })}</DropdownMenuItem>
             <DropdownMenuItem disabled={!ready} onSelect={newCover}>{Icon("wand-sparkles")}{i18n._({ id: "New cover art", message: "New cover art" })}</DropdownMenuItem>
             <DropdownMenuItem disabled={!ready} onSelect={() => onLikeThis(song)}>{Icon("repeat")}{i18n._({ id: "Make another like this", message: "Make another like this" })}</DropdownMenuItem>
             <DropdownMenuSeparator />
@@ -149,6 +152,12 @@ export function SongDetails({ id, player, remix, onClose, onDelete, onLikeThis, 
         {onClose ? <Button type="button" variant="ghost" size="icon" aria-label={i18n._({ id: "Close the song details", message: "Close the song details" })} onClick={onClose}>{Icon("x")}</Button> : null}
       </div>
     </div>
+
+    {extending ? <Dialog open onOpenChange={(open) => { if (!open) setExtending(false); }}><DialogContent><DialogHeader><DialogTitle>{i18n._({ id: "Make it longer", message: "Make it longer" })}</DialogTitle><DialogDescription>{i18n._({ id: "Add time to this song at the start or end.", message: "Add time to this song at the start or end." })}</DialogDescription></DialogHeader>
+      <div className="flex flex-col gap-4"><label className="flex flex-col gap-1 text-body">{i18n._({ id: "Add seconds", message: "Add seconds" })}<select aria-label={i18n._({ id: "Add seconds", message: "Add seconds" })} value={extendSeconds} onChange={(event) => setExtendSeconds(Number(event.currentTarget.value))}><option value={20}>20 seconds</option><option value={30}>30 seconds</option><option value={60}>60 seconds</option></select></label>
+        <div className="flex gap-2"><Button type="button" variant={extendAt === "end" ? "default" : "secondary"} aria-pressed={extendAt === "end"} onClick={() => setExtendAt("end")}>{i18n._({ id: "At the end", message: "At the end" })}</Button><Button type="button" variant={extendAt === "start" ? "default" : "secondary"} aria-pressed={extendAt === "start"} onClick={() => setExtendAt("start")}>{i18n._({ id: "At the start", message: "At the start" })}</Button></div>
+        <Button type="button" onClick={addTime}>{i18n._({ id: "Make it longer", message: "Make it longer" })}</Button></div>
+    </DialogContent></Dialog> : null}
 
     {song.making_version ? <div className="flex flex-col gap-2" role="status" data-testid="music-making-version">
       <p className="text-supporting font-semibold">{song.making_version.position ? i18n._({ id: "Your new version is waiting, number {position} in line", message: "Your new version is waiting, number {position} in line", values: { position: song.making_version.position } }) : i18n._({ id: "Making your new version: {stage}{progress}", message: "Making your new version: {stage}{progress}", values: { stage: song.making_version.stage_label || i18n._({ id: "starting", message: "starting" }), progress: song.making_version.progress > 0 ? ` ${Math.round(song.making_version.progress * 100)}%` : "" } })}</p>

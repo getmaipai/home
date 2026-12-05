@@ -30,7 +30,7 @@
     "shell/pages/settings/MediaCardViews.tsx": 2,
     "shell/pages/MakeSongPage.tsx": 8,
     "shell/pages/StatusPage.tsx": 7,
-    "shell/pages/MusicRemix.tsx": 8,
+    "shell/pages/MusicRemix.tsx": 7,
     "shell/pages/MicTestPage.tsx": 5,
     "shell/pages/MusicStudioView.tsx": 9,
     "shell/pages/SignInPage.tsx": 2,
