@@ -697,7 +697,7 @@ msgid "{label} clip"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:333
+#: src/shell/pages/PackageAppPage.tsx:338
 msgid "{label} did not load. Check your connection, then try again."
 msgstr ""
 
@@ -1216,17 +1216,17 @@ msgid "{pictures} and {videos}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:350
+#: src/shell/pages/PackageAppPage.tsx:355
 msgid "{place} is already in your list."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:361
+#: src/shell/pages/PackageAppPage.tsx:366
 msgid "{place} is your home place. Change it in Settings, Weather."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:368
+#: src/shell/pages/PackageAppPage.tsx:373
 msgid "{place} removed from your list."
 msgstr ""
 
@@ -3569,7 +3569,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/composerAddMenu.tsx:260
-#: src/shell/pages/PackageAppPage.tsx:221
+#: src/shell/pages/PackageAppPage.tsx:226
 #: src/shell/pages/status/StatusApps.tsx:115
 #: src/shell/phoneMenuLinks.tsx:39
 msgid "Apps"
@@ -3962,7 +3962,7 @@ msgstr ""
 #: src/shell/pages/companionFlow/AnimateStep.tsx:155
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:200
 #: src/shell/pages/packageAppHeaderBar.tsx:111
-#: src/shell/pages/PackageAppPage.tsx:316
+#: src/shell/pages/PackageAppPage.tsx:321
 #: src/shell/pages/settings/settingsBackLink.ts:51
 #: src/shell/pages/settings/settingsBackLink.ts:56
 #: src/shell/pages/SignInPage.tsx:188
@@ -7783,7 +7783,7 @@ msgid "Could not open the pull request. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:323
+#: src/shell/pages/PackageAppPage.tsx:328
 msgid "Could not open this app. Check your connection and try again."
 msgstr ""
 
@@ -7852,7 +7852,7 @@ msgid "Could not remove that person. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:369
+#: src/shell/pages/PackageAppPage.tsx:374
 msgid "Could not remove this place."
 msgstr ""
 
@@ -15979,7 +15979,7 @@ msgid "Loading voices"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:343
+#: src/shell/pages/PackageAppPage.tsx:348
 msgid "Loading weather"
 msgstr ""
 
@@ -20607,7 +20607,7 @@ msgid "OpenCode · same key"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:324
+#: src/shell/pages/PackageAppPage.tsx:329
 msgid "Opening the app"
 msgstr ""
 
@@ -21703,7 +21703,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/library/useSaveAsCharacter.tsx:49
 #: src/shell/MediaPickerDialog.tsx:76
-#: src/shell/pages/PackageAppPage.tsx:368
+#: src/shell/pages/PackageAppPage.tsx:373
 msgid "Place"
 msgstr ""
 
@@ -24554,7 +24554,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/packageAppHeaderBar.tsx:124
-#: src/shell/pages/PackageAppPage.tsx:316
+#: src/shell/pages/PackageAppPage.tsx:321
 msgid "Search {name}"
 msgstr ""
 
@@ -24816,9 +24816,9 @@ msgid "seconds"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:414
-#: src/shell/pages/PackageAppPage.tsx:432
-#: src/shell/pages/PackageAppPage.tsx:447
+#: src/shell/pages/PackageAppPage.tsx:419
+#: src/shell/pages/PackageAppPage.tsx:437
+#: src/shell/pages/PackageAppPage.tsx:452
 msgid "Sections"
 msgstr ""
 
@@ -28360,7 +28360,7 @@ msgstr ""
 #: src/shell/pages/MusicStudioView.tsx:166
 #: src/shell/pages/MusicStudioView.tsx:167
 #: src/shell/pages/MusicStudioView.tsx:170
-#: src/shell/pages/PackageAppPage.tsx:342
+#: src/shell/pages/PackageAppPage.tsx:347
 #: src/shell/pages/ProjectsPage.tsx:137
 #: src/shell/pages/RepairsPage.tsx:124
 #: src/shell/pages/settings/SettingsAreaPage.tsx:275
@@ -30001,7 +30001,7 @@ msgid "This app is also on the Never close list, so it stays open."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:136
+#: src/shell/pages/PackageAppPage.tsx:141
 msgid "This app's page is not valid."
 msgstr ""
 
@@ -30258,7 +30258,7 @@ msgid "This picture becomes the element. Use the name with @ in chat or on Creat
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/PackageAppPage.tsx:361
+#: src/shell/pages/PackageAppPage.tsx:366
 msgid "This place"
 msgstr ""
 
@@ -30900,7 +30900,7 @@ msgstr ""
 #: src/shell/pages/FilesPage.tsx:341
 #: src/shell/pages/MusicLibrary.tsx:202
 #: src/shell/pages/musicSongStatus.tsx:44
-#: src/shell/pages/PackageAppPage.tsx:333
+#: src/shell/pages/PackageAppPage.tsx:338
 #: src/shell/pages/settings/WebSearchSettings.tsx:103
 #: src/shell/skip/AdDetailsSheet.tsx:96
 #: src/shell/skip/SkipPrepStatus.tsx:33
