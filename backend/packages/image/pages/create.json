@@ -54,6 +54,24 @@
                   "label": "Tall",
                   "icon": "smartphone",
                   "media": "shapes/tall.png"
+                },
+                {
+                  "value": "3:2",
+                  "label": "3:2",
+                  "icon": "rectangle-horizontal",
+                  "media": "shapes/landscape.png"
+                },
+                {
+                  "value": "4:5",
+                  "label": "4:5",
+                  "icon": "rectangle-vertical",
+                  "media": "shapes/portrait.png"
+                },
+                {
+                  "value": "21:9",
+                  "label": "21:9",
+                  "icon": "monitor",
+                  "media": "shapes/wide.png"
                 }
               ],
               "variant": "tiles"

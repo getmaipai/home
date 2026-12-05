@@ -172,6 +172,13 @@ describe("IMGGEN-HOME-01: the call, the job and the stored picture", () => {
     });
   });
 
+  test("free aspect ratios map to their pixel sizes", async () => {
+    const { PICTURE_SIZES } = await import("@/lib/pictures/tool");
+    expect(PICTURE_SIZES["3:2"]).toBe("1152x768");
+    expect(PICTURE_SIZES["4:5"]).toBe("896x1120");
+    expect(PICTURE_SIZES["21:9"]).toBe("1344x576");
+  });
+
   test("a template fills its named blanks and uses its aspect", async () => {
     const call = { id: "c", name: "generate_image", args: JSON.stringify({ template: "mtpl-productmarble", blanks: { item: "a green tea cup" } }) };
     await withStub(script(call), async () => {

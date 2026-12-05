@@ -45,7 +45,10 @@
           "portrait",
           "landscape",
           "wide",
-          "tall"
+          "tall",
+          "3:2",
+          "4:5",
+          "21:9"
         ]
       },
       "count": {

@@ -130,12 +130,14 @@ test("Image Create submits to make, fills presets, and shows what was made on a 
   expect(bar.chips![2]!.options!.map((option) => [option.value, option.label])).toEqual([[0, "1 picture"], [4, "A set of 4"], [6, "A set of 6"]]);
   expect(bar).toMatchObject({ placeholder: "Describe the picture. Quote exact words. Type @ for your cast." });
   expect((bar as unknown as { tier: { tiers: Array<{ id: string; hint: string }> } }).tier.tiers.map(({ id, hint }) => [id, hint])).toEqual([["standard", "Fast."], ["boost", "More detail."], ["max", "More detail."]]);
-  expect(bar.chips![0]).toMatchObject({ icon: "rectangle-horizontal", icon_only: false, options: [{ value: "square", icon: "square" }, { value: "landscape", icon: "rectangle-horizontal" }, { value: "portrait", icon: "rectangle-vertical" }, { value: "wide", icon: "monitor" }, { value: "tall", icon: "smartphone" }] });
+  expect(bar.chips![0]).toMatchObject({ icon: "rectangle-horizontal", icon_only: false, options: [{ value: "square", icon: "square" }, { value: "landscape", icon: "rectangle-horizontal" }, { value: "portrait", icon: "rectangle-vertical" }, { value: "wide", icon: "monitor" }, { value: "tall", icon: "smartphone" }, { value: "3:2", icon: "rectangle-horizontal" }, { value: "4:5", icon: "rectangle-vertical" }, { value: "21:9", icon: "monitor" }] });
+  expect(bar.chips!.find((chip) => chip.state === "strength")).toMatchObject({ label: "Strength", options: [{ value: "less", label: "Low" }, { value: "normal", label: "Medium" }, { value: "more", label: "High" }] });
   expect(bar.chips![1]).toMatchObject({ icon: "layers", icon_only: false });
   expect(bar.chips!.find((chip) => chip.state === "template")).toMatchObject({ state: "template", label: "Template", group: "Style", icon: "sparkles", icon_only: false, presentation: "popover", default: "none", quiet_value: "none" });
   expect(["shape", "count", "set", "template", "look_art"].every((state) => bar.chips!.find((chip) => chip.state === state)?.icon_only === false)).toBe(true);
   expect(bar.chips![0]?.icon).toBe("rectangle-horizontal");
-  expect(bar.submit).toMatchObject({ call: { target: "/api/plugins/image/actions/make", method: "POST", args: { prompt: "{prompt}", shape: "{shape}", count: "{count}", set: "{set}", tier: "{tier}", reference: "{reference}" } } });
+  expect(bar.submit).toMatchObject({ call: { target: "/api/plugins/image/actions/make", method: "POST", args: { prompt: "{prompt}", shape: "{shape}", count: "{count}", set: "{set}", tier: "{tier}", reference: "{reference}", strength: "{strength}" } } });
+  expect(bar).toMatchObject({ writer: { target: "/api/composer/write", surface: "image" } });
   expect((bar as unknown as { references: Array<Record<string, unknown>> }).references[0]).toMatchObject({ state: "reference", max: 3 });
   const args = (bar.submit as { call: { args: Record<string, unknown> } }).call.args;
   expect(args.look_art).toBe("{look_art}");

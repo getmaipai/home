@@ -187,6 +187,8 @@ registerAppPageFill("image", "create", (person, page) => {
   const reference = Array.isArray(bar.references) ? (bar.references as Array<Record<string, unknown>>).find((item) => item.state === "reference") : undefined;
   // The composer slot holds at most 3 (spec prompt_bar.references.max); the engine may take fewer.
   const engine = peekPictureEngineStatus();
+  // WRITE-IT-01: expose the shared plain-text writer as the explicit Enhance control.
+  bar.writer = { target: "/api/composer/write", surface: "image" };
   if (reference) reference.max = engine ? Math.min(3, pictureReferenceLimit(engine)) : 3;
   const templates = listTemplates({ actor: person, kind: "picture" });
   const templateState = page.state && typeof page.state === "object" ? (page.state as Record<string, unknown>).template : undefined;
@@ -240,14 +242,17 @@ registerAppPageFill("image", "create", (person, page) => {
       chip.icon = "rectangle-horizontal";
       chip.icon_only = false;
       chip.group_summary = "Frame: Square, 1";
-      const icons: Record<string, string> = { square: "square", landscape: "rectangle-horizontal", portrait: "rectangle-vertical", wide: "monitor", tall: "smartphone" };
+      const icons: Record<string, string> = { square: "square", landscape: "rectangle-horizontal", portrait: "rectangle-vertical", wide: "monitor", tall: "smartphone", "3:2": "rectangle-horizontal", "4:5": "rectangle-vertical", "21:9": "monitor" };
       if (Array.isArray(chip.options)) for (const option of chip.options as Array<Record<string, unknown>>) option.icon = icons[String(option.value)];
     }
     if (chip.state === "count" || chip.state === "set") { chip.group = "Frame"; chip.icon = "layers"; chip.icon_only = false; }
     // A short list of plain choices shows as tiles in the popover, so the options are visible at once (not a dropdown inside a popover).
     if (chip.state === "shape" || chip.state === "count" || chip.state === "set") chip.variant = "tiles";
   }
-  bar.chips = [...existing, templateChip, ...chips.map((chip) => ({ state: chip.id, label: chip.label, group: chip.id.startsWith("look_") ? "Style" : "Advanced", fold: !chip.id.startsWith("look_"), icon: chip.id.startsWith("look_") ? "palette" : "sparkles", icon_only: chip.id.startsWith("look_") ? false : true, variant: "tiles", presentation: "popover", default: "none", quiet_value: "none", options: chip.options })), ...advancedPlaceholderChips()];
+  const hasLooks = chips.some((chip) => chip.id.startsWith("look_"));
+  const strengthChip = { state: "strength", label: "Strength", group: "Style", icon: "gauge", icon_only: false, variant: "tiles", presentation: "popover", default: "normal", quiet_value: "normal", options: [{ value: "less", label: "Low" }, { value: "normal", label: "Medium" }, { value: "more", label: "High" }] };
+  if (call?.args && hasLooks) call.args.strength = "{strength}";
+  bar.chips = [...existing, templateChip, ...chips.map((chip) => ({ state: chip.id, label: chip.label, group: chip.id.startsWith("look_") ? "Style" : "Advanced", fold: !chip.id.startsWith("look_"), icon: chip.id.startsWith("look_") ? "palette" : "sparkles", icon_only: chip.id.startsWith("look_") ? false : true, variant: "tiles", presentation: "popover", default: "none", quiet_value: "none", options: chip.options })), ...(hasLooks ? [strengthChip] : []), ...advancedPlaceholderChips()];
   if (call?.args) for (const chip of chips) call.args[chip.id] = `{${chip.id}}`;
 });
 registerAppPageFill("image", "index", (_person, page) => {

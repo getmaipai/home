@@ -61,6 +61,8 @@ describe("Images Create make", () => {
   test("reads placeholders as empty and validates shape, count, presets, cast and reference limits", () => {
     expect(readPictureMakeBody({ prompt: "a boat", shape: "{shape}", count: "{count}", tier: "none", references: ["{reference}"] })).toMatchObject({ ok: true, body: { prompt: "a boat" } });
     expect(readPictureMakeBody({ prompt: "a boat", shape: "sideways" }).ok).toBe(false);
+    for (const shape of ["3:2", "4:5", "21:9"]) expect(readPictureMakeBody({ prompt: "a boat", shape })).toMatchObject({ ok: true, body: { shape } });
+    expect(readPictureMakeBody({ prompt: "a boat", strength: "less" })).toMatchObject({ ok: true, body: { strength: "less" } });
     expect(readPictureMakeBody({ prompt: "a boat", count: "9" }).ok).toBe(false);
     expect(readPictureMakeBody({ prompt: "a boat", references: ["a", "b", "c", "d"] }).ok).toBe(false);
     expect(readPictureMakeBody({ prompt: "a boat", template: "none" })).toEqual(readPictureMakeBody({ prompt: "a boat" }));
@@ -81,6 +83,10 @@ describe("Images Create make", () => {
 
   test("folds flat Create preset chip values and one reference into the make request", () => {
     expect(readPictureMakeBody({ prompt: "a boat", shape: "wide", count: 8, tier: "boost", look_oil: "look-oil", light: "none", angle: "angle-high", format: "format-square", reference: "file-one" })).toMatchObject({ ok: true, body: { prompt: "a boat", count: 8, tier: "boost", presets: { look: "look-oil", angle: "angle-high", format: "format-square" }, references: ["file-one"] } });
+  });
+
+  test("Create preserves the strength choice in the parsed make body", () => {
+    expect(readPictureMakeBody({ prompt: "a castle", strength: "more" })).toMatchObject({ ok: true, body: { strength: "more" } });
   });
 
   test("accepts comma-joined reference ids, merges references, and keeps three distinct pictures", () => {

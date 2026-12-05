@@ -7,7 +7,8 @@ import { askPictureWords, picturePromptNeedsWordsQuestion } from "./wordsQuestio
 
 export interface PictureMakeBody {
   prompt: string;
-  shape?: "square" | "landscape" | "portrait" | "wide" | "tall";
+  shape?: "square" | "landscape" | "portrait" | "wide" | "tall" | "3:2" | "4:5" | "21:9";
+  strength?: "less" | "normal" | "more";
   count?: number;
   /** CREATOR-16: 2 to 8 pictures that look like one family around the prompt as a theme. */
   set?: number;
@@ -39,8 +40,13 @@ export function readPictureMakeBody(raw: Record<string, unknown>): { ok: true; b
   }
   const shape = typeof raw.shape === "string" && !notGiven(raw.shape) ? raw.shape.trim().toLowerCase() : "";
   if (shape) {
-    if (!["square", "landscape", "portrait", "wide", "tall"].includes(shape)) return { ok: false, error: "Choose square, landscape, portrait, wide or tall for the shape, or leave it empty." };
+    if (!["square", "landscape", "portrait", "wide", "tall", "3:2", "4:5", "21:9"].includes(shape)) return { ok: false, error: "Choose a listed shape, or leave it empty." };
     body.shape = shape as PictureMakeBody["shape"];
+  }
+  const strength = typeof raw.strength === "string" && !notGiven(raw.strength) ? raw.strength.trim().toLowerCase() : "";
+  if (strength) {
+    if (!["less", "normal", "more"].includes(strength)) return { ok: false, error: "Choose Low, Medium or High for style strength." };
+    body.strength = strength as PictureMakeBody["strength"];
   }
   const countValue = raw.count === undefined || raw.count === "" ? undefined : typeof raw.count === "number" ? raw.count : typeof raw.count === "string" ? Number(raw.count) : NaN;
   if (countValue !== undefined) {
@@ -140,7 +146,7 @@ export async function makePictureFor(actor: PersonRow, body: PictureMakeBody): P
     }
   }
   const state = { actor, persona: null, conversationId: null, turnId: null, temporary: false, ephemeral: false, surface: "chat", speakerEvidence: null, deviceId: null, planBasis: { surfaceClass: "written" }, plan: null } as unknown as RunGenerateImageInput["state"];
-  const outcome = await runGenerateImage({ state, args: { ...submitted, ...(submitted.shape ? { size: submitted.shape } : {}) }, callId: "make", spoken: false });
+  const outcome = await runGenerateImage({ state, args: { ...submitted, ...(submitted.shape ? { size: submitted.shape } : {}) }, callId: "make", spoken: false, ...(body.strength ? { styleStrength: body.strength } : {}) });
   const data = outcome.result?.data as { pictureJobId?: string; pictureJobIds?: string[]; refused?: string; locked?: boolean } | undefined;
   if (outcome.status === "succeeded" && (data?.pictureJobId || data?.pictureJobIds?.length)) {
     const ids = data.pictureJobIds ?? [data.pictureJobId!];

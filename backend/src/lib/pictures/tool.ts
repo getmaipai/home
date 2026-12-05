@@ -52,6 +52,9 @@ export const PICTURE_SIZES: Record<string, string> = {
   landscape: "1152x896",
   wide: "1344x768",
   tall: "768x1344",
+  "3:2": "1152x768",
+  "4:5": "896x1120",
+  "21:9": "1344x576",
 };
 
 /** The audience a turn presents to the picture policy. */
@@ -96,6 +99,7 @@ export interface RunGenerateImageInput {
   scene?: { seed: number; detached: boolean };
   /** CREATOR-17 Next shot: the picture this new one follows. Its creation record becomes the new picture's parent (the same field Another take uses). */
   parentFileId?: string;
+  styleStrength?: "less" | "normal" | "more";
 }
 
 function failed(callId: string, args: Record<string, unknown>, code: string, kind: "unavailable" | "errored" | "bad_arguments", detail?: string): ToolExecutionOutcome {
@@ -303,7 +307,7 @@ export async function runGenerateImage(input: RunGenerateImageInput): Promise<To
   const wantedCount = typeof args.count === "number" && Number.isFinite(args.count) ? Math.max(1, Math.min(8, Math.round(args.count))) : 1;
   const totalCount = createPage ? (laneOf(audience) === "child" ? Math.min(wantedCount, KID_MAX_COUNT) : wantedCount) : clampCount(wantedCount, maxN);
   const count = clampCount(totalCount, maxN);
-  const aspectSize: Record<string, string> = { "1:1":"square", "3:2":"landscape", "2:3":"portrait", "16:9":"wide", "9:16":"tall" };
+  const aspectSize: Record<string, string> = { "1:1":"square", "3:2":"3:2", "2:3":"portrait", "4:5":"4:5", "16:9":"wide", "9:16":"tall", "21:9":"21:9" };
   const chosenAspect = template?.aspect ?? presetAspect;
   const shapeKey = chosenAspect ? aspectSize[chosenAspect] ?? "square" : typeof args.size === "string" ? args.size : "square";
   const size = PICTURE_SIZES[shapeKey] ?? PICTURE_SIZES.square!;
@@ -328,7 +332,7 @@ export async function runGenerateImage(input: RunGenerateImageInput): Promise<To
     ? (() => { const missing = adapter.trigger_words.filter((word) => !prompt.toLowerCase().includes(word.toLowerCase())); return missing.length ? `${prompt.trim()}, ${missing.join(", ")}` : prompt; })()
     : prompt;
   const plan = record
-    ? buildPromptPlan({ words: prompt, styles: [record], strength: undefined, negativePrompt: "none", media: "picture" })
+    ? buildPromptPlan({ words: prompt, styles: [record], strength: input.styleStrength, negativePrompt: "none", media: "picture" })
     : null;
   const sentPrompt = plan?.ok ? plan.prompt : fallbackPrompt;
   const subjectPromptBase = [...resolvedSubjects.map(({ subject }) => subject.look), sentPrompt].join(". ");

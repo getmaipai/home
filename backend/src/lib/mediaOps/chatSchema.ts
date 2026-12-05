@@ -48,6 +48,7 @@ export function generateImageSchema(args: Record<string, unknown>, description: 
     schema.properties ??= {};
     schema.required = (Array.isArray(schema.required) ? schema.required : []).filter((key: string) => key !== "prompt");
     schema.properties.template = { type: "string", enum: templates.map((row) => row.id), description: `Optional picture template id. Available to this person: ${templates.map((row) => `${row.id} (${row.title}; ${[...row.prompt.matchAll(/\{\{([a-z][a-z0-9_]*)\|([^|}]+)\|([^}]*)\}\}/g)].map((m) => `${m[1]}: ${m[2]} (example: ${m[3]})`).join(", ") || "no blanks"})`).join("; ")}` };
+    schema.properties.size = { type: "string", enum: ["square", "landscape", "portrait", "wide", "tall", "3:2", "4:5", "21:9"], description: "Optional shape: square, landscape, portrait, wide, tall, or the exact aspect ratio 3:2, 4:5 or 21:9." };
     schema.properties.blanks = { type: "object", additionalProperties: { type: "string" }, description: "Values for the named blanks shown in the selected template." };
     // CREATOR-13: one optional `presets` object, a key per family holding a record id (an enum of ids only, each id names its preset), so the schema stays
     // small and, being an object, is never read as free words by the grounding check.
