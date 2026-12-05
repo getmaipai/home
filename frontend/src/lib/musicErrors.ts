@@ -21,11 +21,16 @@ export function musicErrorLine(code: string | null | undefined, fallback: string
   }
 }
 
-/** A button that fixes the cause when the fix is a screen: a full disk opens Storage, a missing model opens the models settings. */
-export function musicRecovery(code: string | null | undefined): { label: string; to: string } | null {
+export type MusicRecovery = { label: string; to: string } | { label: string; remake: "quick" };
+
+/** A button that fixes the cause: a full disk opens Storage, a missing model opens the models settings, a song that was too long or too heavy for this computer is made again as a shorter one. */
+export function musicRecovery(code: string | null | undefined): MusicRecovery | null {
   switch (code) {
     case "storage_full": return { label: i18n._({ id: "Open storage", message: "Open storage" }), to: "/settings/home/storage" };
     case "not_installed": return { label: i18n._({ id: "Open model settings", message: "Open model settings" }), to: "/settings/models" };
+    case "too_long":
+    case "timeout":
+    case "no_memory": return { label: i18n._({ id: "Make a shorter song", message: "Make a shorter song" }), remake: "quick" };
     default: return null;
   }
 }

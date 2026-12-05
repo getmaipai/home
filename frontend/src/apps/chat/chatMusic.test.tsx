@@ -341,6 +341,15 @@ describe("MusicToolRender", () => {
     expect(again.queryByRole("button", { name: "Open storage" })).toBeNull();
   });
 
+  test("a song that timed out offers Make a shorter song, which asks for the quick length with the same words", async () => {
+    card = make({ state: "failed", error_code: "timeout", error_line: "x", title: "Paper Boat", description: "folk pop", lyrics: "[Verse]\nRain" });
+    const view = mount();
+    fireEvent.click(await view.findByRole("button", { name: "Make a shorter song" }));
+    await waitFor(() => expect(calls.some((call) => call.url === "/api/music/songs" && call.method === "POST")).toBe(true));
+    const sent = JSON.parse(calls.find((call) => call.url === "/api/music/songs" && call.method === "POST")!.body!);
+    expect(sent).toMatchObject({ idea: "folk pop", lyrics: "[Verse]\nRain", title: "Paper Boat", length: "quick" });
+  });
+
   test("a stopped song says so", async () => {
     card = make({ state: "cancelled" });
     const view = mount();

@@ -17,8 +17,10 @@ describe("musicErrorLine (R11b)", () => {
 describe("musicRecovery (R11c)", () => {
   test("a full disk and a missing model each get a button to the screen that fixes it; other codes get none", () => {
     expect(musicRecovery("storage_full")).toEqual({ label: "Open storage", to: "/settings/home/storage" });
-    expect(musicRecovery("not_installed")?.to).toBe("/settings/models");
-    expect(musicRecovery("timeout")).toBeNull();
+    expect((musicRecovery("not_installed") as { to: string }).to).toBe("/settings/models");
+    expect(musicRecovery("timeout")).toEqual({ label: "Make a shorter song", remake: "quick" });
+    expect(musicRecovery("too_long")).toEqual({ label: "Make a shorter song", remake: "quick" });
+    expect(musicRecovery("bad_file")).toBeNull();
     expect(musicRecovery(null)).toBeNull();
   });
 });

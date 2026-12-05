@@ -70,7 +70,11 @@ export function useMusicTrackProps({ card, owner = true, onRefresh, onStemsStart
   const title = card.task === "stems" && shown ? `${songTitle.replace(/ \([^)]*\)$/, "")} (${shown.label.toLowerCase()})` : songTitle;
   const ready = isScore ? scoreStatus === "ready" : status === "ready" && shown !== undefined;
   const recovery = navigate && card.state === "failed" ? musicRecovery(card.error_code) : null;
-  const recoveryActions = recovery ? <Button type="button" variant="outline" onClick={() => navigate!(recovery.to)}>{recovery.label}</Button> : undefined;
+  const remakeShorter = () => {
+    const words = card.lyrics?.trim() && card.lyrics.trim() !== "[Instrumental]" ? card.lyrics : undefined;
+    void musicApi.makeSong({ idea: card.description?.trim() || card.title || "A song", ...(words ? { lyrics: words } : { instrumental: true }), ...(card.title ? { title: card.title } : {}), length: "quick" }).then(() => navigate?.("/apps/audio/create")).catch(() => undefined);
+  };
+  const recoveryActions = recovery ? <Button type="button" variant="outline" onClick={() => { if ("remake" in recovery) remakeShorter(); else navigate!(recovery.to); }}>{recovery.label}</Button> : undefined;
   const scoreActions = isScore && card.score?.midi_url ? <Button asChild><a href={card.score.midi_url} download="score.mid">{i18n._({ id: "Download MIDI", message: "Download MIDI" })}</a></Button> : undefined;
   const prepared = useQuery({ queryKey: ["music-share", shown?.url], queryFn: ({ signal }) => prepareClip(shown!.url, signal, { type: "audio/mp4", name: musicFileName(title) }), enabled: ready && !onShare && !isSound && !isSpeech && !isScore, staleTime: Infinity, gcTime: 10 * 60_000, retry: false });
   // The edit dialog covers the card, so it closes once a change is sent and the card shows the new version being made.
