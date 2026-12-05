@@ -1,6 +1,6 @@
 import { i18n } from "@lingui/core";
 // The items of one section, drawn as the kit's tile grid or as the kit's table. Both open the same per-item menu.
-import { createElement, useMemo, useRef, useState, useEffect, type ReactElement } from "react";
+import { createElement, useMemo, type ReactElement } from "react";
 import { FileGrid } from "@maipai/ui/src/primitives/FileGrid";
 import type { FileTileData } from "@maipai/ui/src/primitives/FileTile";
 import { DataTable, type DataTableColumn, type DataTableSort } from "@maipai/ui/src/elements/data-table";
@@ -41,21 +41,21 @@ export function itemMenuModel(item: LibraryItem, me: Roster, actions: ItemAction
   const mine = item.owner.id === me.id;
   const ownerReason = i18n._({ id: "Only {owner} can change this file.", message: "Only {owner} can change this file.", values: { owner: item.owner.display_name } });
   const model: ContextMenuItem[] = [
-    { id: "open", label: i18n._({ id: "Open", message: "Open" }), icon: OpenIcon, shortcut: "Space", onSelect: () => actions.open(item) },
-    { id: "download", label: i18n._({ id: "Download", message: "Download" }), icon: DownloadIcon, onSelect: () => { window.location.href = api.fileContentUrl(item.id); } },
+    { id: "open", label: i18n._({ id: "Open", message: "Open" }), icon: <OpenIcon aria-hidden className="size-4" />, shortcut: "Space", onSelect: () => actions.open(item) },
+    { id: "download", label: i18n._({ id: "Download", message: "Download" }), icon: <DownloadIcon aria-hidden className="size-4" />, onSelect: () => { window.location.href = api.fileContentUrl(item.id); } },
   ];
-  if (mine && canShareFiles(me)) model.push({ id: "share", label: i18n._({ id: "Share", message: "Share" }), icon: ShareIcon, onSelect: () => actions.share(item) });
-  else if (!mine && canShareFiles(me)) model.push({ id: "share", label: i18n._({ id: "Share", message: "Share" }), icon: ShareIcon, disabledReason: ownerReason });
-  if (mine) model.push({ id: "rename", label: i18n._({ id: "Rename", message: "Rename" }), icon: PencilIcon, onSelect: () => actions.rename(item) });
-  else model.push({ id: "rename", label: i18n._({ id: "Rename", message: "Rename" }), icon: PencilIcon, disabledReason: ownerReason });
-  if (mine && item.retention !== "kept") model.push({ id: "keep", label: i18n._({ id: "Keep", message: "Keep" }), icon: PinIcon, onSelect: () => actions.keep(item) });
-  else if (!mine) model.push({ id: "keep", label: i18n._({ id: "Keep", message: "Keep" }), icon: PinIcon, disabledReason: ownerReason });
+  if (mine && canShareFiles(me)) model.push({ id: "share", label: i18n._({ id: "Share", message: "Share" }), icon: <ShareIcon aria-hidden className="size-4" />, onSelect: () => actions.share(item) });
+  else if (!mine && canShareFiles(me)) model.push({ id: "share", label: i18n._({ id: "Share", message: "Share" }), icon: <ShareIcon aria-hidden className="size-4" />, disabledReason: ownerReason });
+  if (mine) model.push({ id: "rename", label: i18n._({ id: "Rename", message: "Rename" }), icon: <PencilIcon aria-hidden className="size-4" />, onSelect: () => actions.rename(item) });
+  else model.push({ id: "rename", label: i18n._({ id: "Rename", message: "Rename" }), icon: <PencilIcon aria-hidden className="size-4" />, disabledReason: ownerReason });
+  if (mine && item.retention !== "kept") model.push({ id: "keep", label: i18n._({ id: "Keep", message: "Keep" }), icon: <PinIcon aria-hidden className="size-4" />, onSelect: () => actions.keep(item) });
+  else if (!mine) model.push({ id: "keep", label: i18n._({ id: "Keep", message: "Keep" }), icon: <PinIcon aria-hidden className="size-4" />, disabledReason: ownerReason });
   if (mine && isAdultRole(me) && item.kind === "image" && item.audience === "adult-only") model.push({ id: "recheck", label: i18n._({ id: "Mark all-ages", message: "Mark all-ages" }), onSelect: () => actions.recheck(item) });
-  if (mine && item.adult?.can_mark) model.push({ id: "lock", label: i18n._({ id: "Lock", message: "Lock" }), icon: LockIcon, onSelect: () => actions.adultMark(item) });
-  if (mine && item.adult?.can_clear) model.push({ id: "unlock", label: i18n._({ id: "Remove lock", message: "Remove lock" }), icon: OpenLockIcon, onSelect: () => actions.adultUnmark(item) });
+  if (mine && item.adult?.can_mark) model.push({ id: "lock", label: i18n._({ id: "Lock", message: "Lock" }), icon: <LockIcon aria-hidden className="size-4" />, onSelect: () => actions.adultMark(item) });
+  if (mine && item.adult?.can_clear) model.push({ id: "unlock", label: i18n._({ id: "Remove lock", message: "Remove lock" }), icon: <OpenLockIcon aria-hidden className="size-4" />, onSelect: () => actions.adultUnmark(item) });
   model.push({ separator: true });
-  if (mine) model.push({ id: "delete", label: i18n._({ id: "Delete", message: "Delete" }), icon: TrashIcon, shortcut: "Del", danger: true, onSelect: () => actions.trash(item) });
-  else model.push({ id: "delete", label: i18n._({ id: "Delete", message: "Delete" }), icon: TrashIcon, shortcut: "Del", danger: true, disabledReason: ownerReason });
+  if (mine) model.push({ id: "delete", label: i18n._({ id: "Delete", message: "Delete" }), icon: <TrashIcon aria-hidden className="size-4" />, shortcut: "Del", danger: true, onSelect: () => actions.trash(item) });
+  else model.push({ id: "delete", label: i18n._({ id: "Delete", message: "Delete" }), icon: <TrashIcon aria-hidden className="size-4" />, shortcut: "Del", danger: true, disabledReason: ownerReason });
   return model;
 }
 
@@ -102,8 +102,6 @@ interface ItemsProps {
   sort: SortId;
   onSort: (sort: SortId) => void;
 }
-interface OpenMenu { item: LibraryItem; point: { x: number; y: number } }
-
 const SORT_TO_TABLE: Record<SortId, DataTableSort> = {
   newest: { columnId: "modified", direction: "desc" }, oldest: { columnId: "modified", direction: "asc" },
   name: { columnId: "name", direction: "asc" }, size: { columnId: "size", direction: "desc" },
@@ -127,12 +125,9 @@ export function NameCell({ item }: { item: LibraryItem }) {
 export function LibraryItems({ items, me, layout, phone, selectedIds, onSelectionChange, selectionMode, onExitSelectionMode, actions, sort, onSort }: ItemsProps) {
   const byId = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const tiles = useMemo(() => items.map((item) => tileOf(item, me)), [items, me]);
-  const [openMenu, setOpenMenu] = useState<OpenMenu | null>(null);
-  const menuTrigger = useRef<HTMLButtonElement>(null);
-  useEffect(() => { if (openMenu) menuTrigger.current?.focus(); }, [openMenu]);
 
   if (layout === "grid") {
-    return <><FileGrid
+    return <FileGrid
       captionOnArt
       items={tiles}
       label={i18n._({ id: "Library files", message: "Library files" })}
@@ -141,7 +136,10 @@ export function LibraryItems({ items, me, layout, phone, selectedIds, onSelectio
       selectionMode={selectionMode}
       onExitSelectionMode={onExitSelectionMode}
       onOpen={(id) => { const item = byId.get(id); if (item) actions.open(item); }}
-      onTileContextMenu={(tile, point) => { const item = byId.get(tile.id); if (item && selectedIds.length === 0) setOpenMenu({ item, point }); }}
+      tileContextMenu={(tile) => {
+        const item = byId.get(tile.id);
+        return item && selectedIds.length === 0 ? itemMenuModel(item, me, actions) : [];
+      }}
       wrapActions={(id, button: ReactElement) => {
         const item = byId.get(id);
         return item ? <DropdownMenu><DropdownMenuTrigger asChild>{button}</DropdownMenuTrigger>{modelDropdown(itemMenuModel(item, me, actions))}</DropdownMenu> : button;
@@ -151,7 +149,7 @@ export function LibraryItems({ items, me, layout, phone, selectedIds, onSelectio
         return item ? <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label={`Actions for ${item.name}`}><MoreIcon aria-hidden className="size-4" /></Button></DropdownMenuTrigger>{modelDropdown(itemMenuModel(item, me, actions))}</DropdownMenu> : null;
       }}
       density={phone ? "compact" : "slider"}
-    />{openMenu ? <DropdownMenu open onOpenChange={(open) => { if (!open) setOpenMenu(null); }}><DropdownMenuTrigger asChild><button ref={menuTrigger} type="button" aria-label={i18n._({ id: "File menu", message: "File menu" })} style={{ position: "fixed", left: openMenu.point.x, top: openMenu.point.y, width: 1, height: 1, opacity: 0 }} /></DropdownMenuTrigger>{modelDropdown(itemMenuModel(openMenu.item, me, actions))}</DropdownMenu> : null}</>;
+    />;
   }
   const columns: DataTableColumn<LibraryItem>[] = [
     { id: "name", header: "Name", sortable: true, cell: (item) => <NameCell item={item} />, minWidth: 220 },

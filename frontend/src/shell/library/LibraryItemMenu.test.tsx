@@ -33,7 +33,13 @@ describe("Library item menu model", () => {
   test("right-clicking a tile opens the shared context menu", () => {
     const view = renderWithQueryClient(<LibraryItems items={[item()]} me={me} layout="grid" phone={false} selectedIds={[]} onSelectionChange={() => {}} selectionMode={false} onExitSelectionMode={() => {}} actions={actions} sort="newest" onSort={() => {}} />);
     fireEvent.contextMenu(view.container.querySelector('[data-slot="file-tile-main"]')!, { clientX: 20, clientY: 30 });
-    expect(view.getByRole("menuitem", { name: /Delete/ })).toBeInTheDocument();
-    expect(view.getByRole("menuitem", { name: /Open/ })).toBeInTheDocument();
+    expect(view.getByRole("menuitem", { name: /Delete.*Del/ })).toBeInTheDocument();
+    expect(view.getByRole("menuitem", { name: /Open.*Space/ })).toBeInTheDocument();
+  });
+
+  test("a selected tile does not offer the item context menu", () => {
+    const view = renderWithQueryClient(<LibraryItems items={[item()]} me={me} layout="grid" phone={false} selectedIds={["image-1"]} onSelectionChange={() => {}} selectionMode onExitSelectionMode={() => {}} actions={actions} sort="newest" onSort={() => {}} />);
+    fireEvent.contextMenu(view.container.querySelector('[data-slot="file-tile-main"]')!, { clientX: 20, clientY: 30 });
+    expect(view.queryByRole("menuitem", { name: /Delete/ })).toBeNull();
   });
 });
