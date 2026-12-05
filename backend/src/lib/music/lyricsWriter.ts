@@ -9,6 +9,7 @@ import { scoreDraft, type LyricProfile } from "./lyricProfile";
 import { buildReferenceProfile, genreKeyFor, ReferenceStore, type ReferenceDeps, type ReferenceProfile } from "./lyricReferences";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { dataDir } from "@/lib/paths";
+import { HOME_USER_AGENT } from "@/lib/outbound";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { lookupLyrics } from "@/lib/media/lyricsLookup";
@@ -28,7 +29,7 @@ export function referenceGuidance(profile: LyricProfile): string {
 
 export function realReferenceDeps(): ReferenceDeps {
   return {
-    fetchJson: async (url) => { const response = await fetch(url, { headers: { "user-agent": "MaiPaiHome/1 (privacy-first home hub)" }, signal: AbortSignal.timeout(10_000) }); if (!response.ok) throw new Error("reference fetch failed"); return response.json(); },
+    fetchJson: async (url) => { const response = await fetch(url, { headers: { "user-agent": HOME_USER_AGENT }, signal: AbortSignal.timeout(10_000) }); if (!response.ok) throw new Error("reference fetch failed"); return response.json(); },
     lookup: lookupLyrics,
     sleep: (ms) => Bun.sleep(ms),
     now: Date.now,
