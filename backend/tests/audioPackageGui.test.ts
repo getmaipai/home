@@ -3,10 +3,11 @@ import { readFileSync } from "node:fs";
 
 const read = (name: string) => JSON.parse(readFileSync(new URL(`../packages/audio/${name}`, import.meta.url), "utf8"));
 
-test("PAR1: Browse chips reach Genres and Downloads as well as the other music pages", () => {
+test("PAR1: Browse chips reach Downloads as well as the other music pages (Genres stays out until its page is more than a coming-soon stub)", () => {
   const groups = read("manifest.json").contributes.sidebar.groups as Array<{ mode: string; pages: string[] }>;
   const pages = groups.filter((group) => group.mode === "play").flatMap((group) => group.pages);
-  for (const page of ["songs", "albums", "artists", "playlists", "liked", "history", "genres", "downloads"]) expect(pages).toContain(page);
+  for (const page of ["songs", "albums", "artists", "playlists", "liked", "history", "downloads"]) expect(pages).toContain(page);
+  expect(pages).not.toContain("genres");
 });
 
 test("POL16: Library rows keep Pin, Save for offline and Open in the row's More menu, not as three buttons on every row", () => {

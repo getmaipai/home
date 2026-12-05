@@ -154,27 +154,19 @@ describe("expanded player", () => {
     expect(body().querySelector("[data-music-expanded]")).toBeNull();
   });
 
-  test("a phone drawer has a Close button", () => {
+  test("the phone Now playing sheet is the kit's own full sheet with its Close button, one dark theme", () => {
     stubMedia(true);
     const view = mount();
     expand(view);
-    const drawer = body().querySelector("[data-music-expanded]")!;
-    expect(drawer).not.toBeNull();
-    const close = drawer.querySelector<HTMLElement>('[data-slot="drawer-close"][aria-label="Close"]');
-    expect(close).not.toBeNull();
+    const sheet = body().querySelector<HTMLElement>("[data-music-expanded]")!;
+    expect(sheet).not.toBeNull();
+    expect(sheet.classList.contains("dark")).toBe(true);
+    expect(sheet.querySelector('[data-slot="player"]')).not.toBeNull();
+    const close = sheet.querySelector<HTMLElement>('[data-slot="player-close"]');
+    expect(close).toBeTruthy();
+    expect(sheet.querySelector('[data-slot="drawer-title"]')).toBeNull();
     fireEvent.click(close!);
-  });
-
-  // UF1: the phone sheet is one theme. The kit Player is dark on a phone, so the sheet (header, body and the fade at the bottom) carries the same
-  // token scope; a light sheet around a dark body looked half-themed.
-  test("the phone sheet is one dark token scope from header to body", () => {
-    stubMedia(true);
-    const view = mount();
-    expand(view);
-    const drawer = body().querySelector<HTMLElement>("[data-music-expanded]")!;
-    expect(drawer.classList.contains("dark")).toBe(true);
-    expect(drawer.querySelector('[data-slot="drawer-title"]')).not.toBeNull();
-    expect(drawer.querySelector('[data-slot="player"]')).not.toBeNull();
+    expect(body().querySelector("[data-music-expanded]")).toBeNull();
   });
 
   test("the desktop dialog keeps the page's theme", () => {

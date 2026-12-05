@@ -8,7 +8,7 @@ import { Link, useLocation } from "react-router-dom";
 import { Player } from "@maipai/ui/src/primitives/Player";
 import { Button } from "@maipai/ui/src/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@maipai/ui/src/ui/dialog";
-import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@maipai/ui/src/ui/drawer";
+import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@maipai/ui/src/ui/drawer";
 import { Slider } from "@maipai/ui/src/ui/slider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@maipai/ui/src/ui/tabs";
 import { Popover, PopoverContent, PopoverTrigger } from "@maipai/ui/src/ui/popover";
@@ -314,7 +314,7 @@ export function MusicPlayerBar() {
       {...(expanded
         ? { shuffle: mode.shuffle, repeat: mode.repeat, onShuffle: () => setPlayMode({ shuffle: !getPlayMode().shuffle }), onRepeat: () => setPlayMode({ repeat: nextRepeat(getPlayMode().repeat) }), lyricsBlur: true, artSpring: true, spectrum: { levels: spectrum.levels }, ...(lyrics ? { lyrics } : {}),
           ...likeSlot, onQueue: () => { setExpanded(false); pressQueue(); }, rate: musicRate, onRateChange: musicPlayer.setRate,
-          ...(phone ? {} : { audioLayout: "container" as const }),
+          ...(phone ? { size: "full" as const, onClose: () => setExpanded(false) } : { audioLayout: "container" as const }),
           actionsSlot: <>{equalizer}<VolumeControl />{downloadButton(track)}{shortcutsButton()}{studioButton(track)}</> }
         : { placement: "dock" as const, onClose: () => musicPlayer.stop(), onExpand: () => setExpanded(true), swipeUpToExpand: true, swipeToSkip: true,
           spectrum: { levels: spectrum.levels },
@@ -349,15 +349,7 @@ export function MusicPlayerBar() {
           </Tabs>
         </DrawerContent>
       </Drawer>
-      {expanded && phone ? <Drawer open onOpenChange={(open) => { if (!open) setExpanded(false); }}>
-        <DrawerContent data-testid="music-player-expanded" data-music-expanded className="dark">
-          <DrawerHeader>
-            <div className="flex items-center justify-between gap-2"><DrawerTitle>{title}</DrawerTitle><DrawerClose asChild><Button type="button" variant="ghost" size="icon" aria-label={i18n._({ id: "Close", message: "Close" })}>{icon("x")}</Button></DrawerClose></div>
-            <DrawerDescription className="sr-only">{lead}</DrawerDescription>
-          </DrawerHeader>
-          <div className="overflow-y-auto px-4 pb-6">{body}{follow}</div>
-        </DrawerContent>
-      </Drawer> : null}
+      {expanded && phone ? <div className="dark" data-testid="music-player-expanded" data-music-expanded>{body}{follow}</div> : null}
       {expanded && !phone ? <Dialog open onOpenChange={(open) => { if (!open) setExpanded(false); }}>
         <DialogContent size="xl" scroll="viewport" data-testid="music-player-expanded" data-music-expanded>
           <DialogHeader><DialogTitle>{title}</DialogTitle><DialogDescription className="sr-only">{lead}</DialogDescription></DialogHeader>
