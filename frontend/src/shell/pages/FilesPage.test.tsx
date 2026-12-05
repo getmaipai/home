@@ -25,7 +25,7 @@ function item(id: string, name: string, over: Partial<LibraryItem> = {}): Librar
 }
 const summary = (items: number, bytes = items * 2048, trash = 0): LibrarySummary => ({ items, bytes, per_kind: { image: { items, bytes }, video: { items: 0, bytes: 0 }, audio: { items: 0, bytes: 0 }, document: { items: 0, bytes: 0 }, story: { items: 0, bytes: 0 }, file: { items: 0, bytes: 0 } }, trash: { items: trash, bytes: 0 }, expiring: { items: 0, bytes: 0 } });
 
-interface Server { locked?: boolean; moreStatus?: number; items?: LibraryItem[]; next?: string | null; listStatus?: number; trash?: unknown[]; usage?: unknown; music?: unknown }
+interface Server { locked?: boolean; moreStatus?: number; items?: LibraryItem[]; favoriteIds?: { id: string }[]; next?: string | null; listStatus?: number; trash?: unknown[]; usage?: unknown; music?: unknown }
 function serve(server: Server = {}) {
   const original = globalThis.fetch;
   const calls: { url: string; method: string }[] = [];
@@ -46,6 +46,7 @@ function serve(server: Server = {}) {
     if (url === "/api/storage/usage") return Promise.resolve(Response.json(server.usage ?? { people: [{ personId: "person-me", displayName: "Nova", role: "owner", usageBytes: 3 * 1024 * 1024, capBytes: 20 * 1024 ** 3, byKind: [{ kind: "image", bytes: 2 * 1024 * 1024 }, { kind: "video", bytes: 1024 * 1024 }] }], household: null }));
     if (url === "/api/people") return Promise.resolve(Response.json([{ id: "person-me", display_name: "Nova", avatar_seed: "a" }, { id: "person-sage", display_name: "Sage", avatar_seed: "b" }]));
     if (url.startsWith("/api/plugins/image/data/library") && method === "POST") return Promise.resolve(Response.json({ items: [{ id: "c1", title: "Family" }] }));
+    if (/^\/api\/plugins\/(image|video)\/data\/favorites/.test(url) && method === "POST") return Promise.resolve(Response.json(server.favoriteIds ?? []));
     if (/^\/api\/files\/[^/]+$/.test(url) && method === "DELETE") return Promise.resolve(Response.json({ id: "x", deleted_at: "2026-10-18T00:00:00.000Z", trash_until: "2026-11-17T00:00:00.000Z" }));
     if (/^\/api\/files\/[^/]+$/.test(url) && method === "PATCH") return Promise.resolve(Response.json({ id: "x", name: null, retention: "kept" }));
     if (/^\/api\/files\/[^/]+$/.test(url)) return Promise.resolve(Response.json({ id: url.split("/").pop(), owner_person_id: "person-me", origin: "sent", kind: "audio", media_type: "audio/mp4", size: 10, sha256: "a", storage_path: "x", retention: "kept", provenance: {}, created_at: "2026-10-16T00:00:00.000Z", hlc: "h", ...(server.music ? { music: server.music } : {}) }));
@@ -320,6 +321,33 @@ describe("selection, batch actions and Trash", () => {
       fireEvent.click(within(document.body).getByRole("button", { name: "Select" })); fireEvent.click(tile("Clip")!);
       fireEvent.click(within(document.querySelector('[role="toolbar"]') as HTMLElement).getByRole("button", { name: "Favorite" }));
       await waitFor(() => expect(server.calls.some((call) => call.url === "/api/plugins/video/actions/favorite" && call.method === "POST")).toBe(true));
+    } finally { server.restore(); }
+  });
+  test("selecting two pictures offers Favorite and calls the image favorite route per item", async () => {
+    const server = serve({ items: [item("i1", "Fox"), item("i2", "Lake")] });
+    try {
+      page(); await waitFor(() => expect(tile("Fox")).toBeTruthy());
+      fireEvent.click(within(document.body).getByRole("button", { name: "Select" }));
+      fireEvent.click(tile("Fox")!); fireEvent.click(tile("Lake")!);
+      const bar = document.querySelector('[role="toolbar"]') as HTMLElement;
+      fireEvent.click(within(bar).getByRole("button", { name: "Favorite" }));
+      await waitFor(() => {
+        const calls = server.calls.filter((call) => call.url === "/api/plugins/image/actions/favorite" && call.method === "POST");
+        expect(calls).toHaveLength(2);
+      });
+      const bodies = ((globalThis.fetch as unknown as { mock: { calls: Array<[string, RequestInit?]> } }).mock.calls)
+        .filter(([url]) => url === "/api/plugins/image/actions/favorite")
+        .map(([, init]) => JSON.parse(String(init?.body)) as { id: string; favorite: boolean });
+      expect(bodies).toEqual([{ id: "i1", favorite: true }, { id: "i2", favorite: true }]);
+    } finally { server.restore(); }
+  });
+  test("all favorited selected pictures offer Unfavorite", async () => {
+    const server = serve({ items: [item("i1", "Fox"), item("i2", "Lake")], favoriteIds: [{ id: "i1" }, { id: "i2" }] });
+    try {
+      page(); await waitFor(() => expect(tile("Fox")).toBeTruthy());
+      fireEvent.click(within(document.body).getByRole("button", { name: "Select" }));
+      fireEvent.click(tile("Fox")!); fireEvent.click(tile("Lake")!);
+      expect(await within(document.body).findByRole("button", { name: "Unfavorite" })).toBeTruthy();
     } finally { server.restore(); }
   });
   test("Move to collection offers existing collections for selected pictures", async () => {

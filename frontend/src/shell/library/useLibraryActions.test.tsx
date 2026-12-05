@@ -56,3 +56,22 @@ test("bulk favorite and collection actions loop once per eligible owned item", a
     expect(action).toHaveBeenCalledWith("image", "add-to-collection", { collection_id: "c1", file_id: "i1" });
   } finally { api.appAction = original; }
 });
+
+test("bulk favorite sets image and video favorites through each app route", async () => {
+  const original = api.appAction;
+  const action = mock(async () => ({ ok: true }));
+  api.appAction = action as typeof api.appAction;
+  const wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={createQueryClient()}><ToastProvider>{children}</ToastProvider></QueryClientProvider>;
+  try {
+    const { result } = renderHook(() => useLibraryActions("me"), { wrapper });
+    await act(async () => { await result.current.favorite([
+      { id: "i1", kind: "image", owner: { id: "me" } },
+      { id: "i2", kind: "image", owner: { id: "me" } },
+    ] as never, true); });
+    expect(action).toHaveBeenNthCalledWith(1, "image", "favorite", { id: "i1", favorite: true });
+    expect(action).toHaveBeenNthCalledWith(2, "image", "favorite", { id: "i2", favorite: true });
+    action.mockClear();
+    await act(async () => { await result.current.favorite([{ id: "i1", kind: "image", owner: { id: "me" } }] as never, false); });
+    expect(action).toHaveBeenCalledWith("image", "favorite", { id: "i1", favorite: false });
+  } finally { api.appAction = original; }
+});

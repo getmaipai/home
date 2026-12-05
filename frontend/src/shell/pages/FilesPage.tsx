@@ -161,13 +161,30 @@ export function FilesPage({ person }: { person: Roster }) {
   const [sharing, setSharing] = useState<LibraryItem[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [collections, setCollections] = useState<Array<{ id: string; title: string }>>([]);
+  const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
   const selectedItems = items.filter((item) => selected.includes(item.id));
+  const selectedKindKey = selectedItems.map((item) => item.kind).join(",");
+  const selectedFavoriteKey = selectedItems.map((item) => `${item.kind}:${item.id}`).join(",");
   useEffect(() => {
     if (!selectedItems.some((item) => item.kind === "image")) { setCollections([]); return; }
     let active = true;
     void api.appData<unknown>("image", "library", { scope: "collections" }).then((value) => { if (active) setCollections(Array.isArray(value) ? value as Array<{ id: string; title: string }> : Array.isArray((value as { items?: unknown[] } | null)?.items) ? (value as { items: Array<{ id: string; title: string }> }).items : []); }).catch(() => { if (active) setCollections([]); });
     return () => { active = false; };
-  }, [selectedItems.map((item) => item.kind).join(",")]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the joined kinds are the effect's intended trigger.
+  }, [selectedKindKey]);
+  useEffect(() => {
+    const eligible = selectedItems.filter((item) => item.kind === "image" || item.kind === "video");
+    if (eligible.length === 0) { setFavoriteIds(new Set()); return; }
+    let active = true;
+    void Promise.all(eligible.map(async (item) => {
+      try {
+        const rows = await api.appData<Array<{ id: string }>>(item.kind, "favorites", { scope: "files" });
+        return Array.isArray(rows) && rows.some((row) => row.id === item.id) ? item.id : null;
+      } catch { return null; }
+    })).then((ids) => { if (active) setFavoriteIds(new Set(ids.filter((id): id is string => id !== null))); });
+    return () => { active = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the joined selected ids and kinds are the intended trigger.
+  }, [selectedFavoriteKey]);
   const leaveSelection = useCallback(() => { setSelecting(false); setSelected([]); }, []);
   useEffect(() => { leaveSelection(); }, [view.section, view.filter, view.q, leaveSelection]);
 
@@ -384,7 +401,7 @@ export function FilesPage({ person }: { person: Roster }) {
   const batchActions = (
     <>
       <Button type="button" variant="secondary" disabled={selectedItems.length === 0 || busy} onClick={() => { setBusy(true); void api.libraryDownloadZip(selectedItems.map((item) => item.id)).then((blob) => { const url = URL.createObjectURL(blob); const link = document.createElement("a"); link.href = url; link.download = "library.zip"; link.click(); URL.revokeObjectURL(url); leaveSelection(); }).catch((error: unknown) => setProblem(error instanceof ApiError ? error.message : i18n._({ id: "The download could not be made. Check that Home is running, then try again.", message: "The download could not be made. Check that Home is running, then try again." }))).finally(() => setBusy(false)); }}>{i18n._({ id: "Download as zip", message: "Download as zip" })}</Button>
-      {selectedItems.some((item) => item.kind === "video") ? <Button type="button" variant="secondary" disabled={selectedItems.length === 0 || busy} onClick={() => { setBusy(true); void actions.favorite(selectedItems).then((result) => { toast(batchSentence(result, (n) => `${n} favorited`, (n, reason) => `${n} could not be favorited: ${reason}`)); leaveSelection(); }).finally(() => setBusy(false)); }}>{i18n._({ id: "Favorite", message: "Favorite" })}</Button> : null}
+      {selectedItems.some((item) => item.kind === "image" || item.kind === "video") ? <Button type="button" variant="secondary" disabled={selectedItems.length === 0 || busy} onClick={() => { const unfavorite = selectedItems.filter((item) => item.kind === "image" || item.kind === "video").every((item) => favoriteIds.has(item.id)); setBusy(true); void actions.favorite(selectedItems, !unfavorite).then((result) => { toast(batchSentence(result, (n) => `${n} ${unfavorite ? "unfavorited" : "favorited"}`, (n, reason) => `${n} could not be updated: ${reason}`)); leaveSelection(); }).finally(() => setBusy(false)); }}>{i18n._(favoriteIds.size === selectedItems.filter((item) => item.kind === "image" || item.kind === "video").length && favoriteIds.size > 0 ? { id: "Unfavorite", message: "Unfavorite" } : { id: "Favorite", message: "Favorite" })}</Button> : null}
       {selectedItems.some((item) => item.kind === "image") ? <DropdownMenu>
         <DropdownMenuTrigger asChild><Button type="button" variant="secondary" disabled={selectedItems.length === 0 || busy}>{i18n._({ id: "Move to collection", message: "Move to collection" })}</Button></DropdownMenuTrigger>
         <DropdownMenuContent align="start">{collections.length === 0 ? <DropdownMenuItem disabled>{i18n._({ id: "No collections available", message: "No collections available" })}</DropdownMenuItem> : collections.map((collection) => <DropdownMenuItem key={collection.id} onSelect={() => { setBusy(true); void actions.moveToCollection(selectedItems, collection.id).then((result) => { toast(batchSentence(result, (n) => `${n} added to collection`, (n, reason) => `${n} could not be added: ${reason}`)); leaveSelection(); }).finally(() => setBusy(false)); }}>{collection.title}</DropdownMenuItem>)}</DropdownMenuContent>
