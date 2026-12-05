@@ -12,14 +12,15 @@ describe("film type guides", () => {
     expect(prompt).toContain("a wide-open mouth");
   });
   test("a doorbell clip prompt forbids the door and the doorbell", () => {
-    expect(clipPrompt("static frame", filmTypeGuide("doorbell-camera"))).toContain("Avoid: a video looking at a front door");
+    expect(clipPrompt("static frame", filmTypeGuide("doorbell-camera"))).toContain("Avoid: an open door in the frame");
   });
-  test("a doorbell look puts the camera beside the door facing straight out and keeps the door out of view", () => {
-    const prompt = clipPrompt("static frame", filmTypeGuide("doorbell-camera"));
-    expect(prompt).toContain("immediately beside the front door");
-    expect(prompt).toContain("perpendicular to the front door's surface");
-    expect(prompt).toContain("the doorbell itself in view");
-    expect(prompt).toContain("through an open doorway");
+  test("the doorbell look names no door, doorbell or camera device, and the Avoid list carries Jesse's exact negatives", () => {
+    const guide = filmTypeGuide("doorbell-camera")!;
+    expect(guide.look).not.toMatch(/\bdoor/i);
+    expect(guide.look).toContain("fixed vertically on the exterior wall, about four feet above the porch floor");
+    expect(guide.look).toContain("facing straight outward");
+    for (const negative of ["an open door in the frame", "door frame edges", "a hand on a door", "a doorbell, camera or any device visible", "filming from inside the house or through an open doorway", "the camera facing sideways across the doorway", "any visible interior of the house", "camera movement, zooming, tracking or angle changes"]) expect(guide.avoid).toContain(negative);
+    expect(clipPrompt("static frame", guide)).toContain("Avoid: an open door in the frame");
   });
   test("a type with no guide, or none at all, leaves the prompt as it was", () => {
     expect(clipPrompt("static frame", filmTypeGuide("drama"))).toBe("static frame");
