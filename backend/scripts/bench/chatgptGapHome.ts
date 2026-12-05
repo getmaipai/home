@@ -59,6 +59,8 @@ const stand = Bun.serve({
           if (b.tools?.length) toolsSeen++;
           const first = b.messages?.find((m) => m.role === "system");
           if (process.env.GAP_DUMP_SYSTEM) appendFileSync(process.env.GAP_DUMP_SYSTEM, JSON.stringify({ params: Object.fromEntries(Object.entries(b).filter(([k]) => k !== "messages" && k !== "tools")), system: b.messages?.filter((m) => m.role === "system").map((m) => m.content), tools: b.tools?.length ?? 0, max_tokens: (b as { max_tokens?: number }).max_tokens }) + "\n");
+          const TD = process.env.GAP_TOOL_DESC_SUFFIX;
+          if (TD) for (const t of (b.tools ?? []) as { function?: { name?: string; description?: string } }[]) if (t.function?.name && /search/i.test(t.function.name)) t.function.description = `${t.function.description ?? ""} ${TD}`;
           if (SUFFIX && first && typeof first.content === "string") first.content = `${first.content}\n\n${SUFFIX}`;
           body = JSON.stringify(b);
         } catch { /* forwarded as is */ }

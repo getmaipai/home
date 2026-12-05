@@ -184,6 +184,36 @@ Tested as suffixes on the first system message (scratch, `persona.ts` untouched)
 
 **Verdict: nothing lands.** v1 restores detail (major misses 23 to 17) but also brings back headers (9 to 19 despite the "no headers" words), heavier formatting, filler and more off-base answers, so it loses the style gains; v2 does nothing. Invention is unchanged by both. No length instruction was used, so rule 5 is not touched, and no rule 13 rewording is needed for these two texts. The rule-13 question stands as in the earlier section: Home is plainer and shorter than the bare model. `persona.ts` and `RULES.md` are unchanged and no regression test was added because no persona change passed. Candidate not yet tried: a router-level or per-request lever (rule 14 style adapter or sampling) instead of prompt prose, which the PREFIX-CLASS finding says this model reads as a brevity cue.
 
+## Round 2: search levers and headerless detail (2026-12-05, same prompts, scratch only)
+
+Same 40 synthetic prompts, real search, two runs per lever (stale plus invented per run; judge scored both runs of a lever together). Levers sit inside the rules (RULES.md rule 1 only bars a word rule or classifier deciding for the model; these are prompt wording): (a) search tool description suffix "for anything that can change ... your knowledge has a cutoff, search these even when you think you know"; (b) one system line stating the cutoff, search first for changeable facts, say so if you did not search; (c) "call a tool before writing any text"; abc all three.
+
+| Lever | Stale plus invented, run 1 and 2 | Searched (of 40) | Admits may be out of date | Empty replies |
+|---|---:|---:|---:|---:|
+| Baseline (two runs) | 86, 84 | 15, 11 | 1, 17 | 0, 0 |
+| a tool description | 99, 89 | 16, 13 | 20, 16 | 0, 1 |
+| b cutoff line | 81, 88 | 25, 16 | 30, 28 | 0, 0 |
+| c no narration | 35, 50 | 15, 21 | 21, 25 | 18, 14 |
+| abc | 66, 81 | 16, 23 | 36, 36 | 4, 2 |
+
+Run to run noise is large (baseline searched 15 then 11). **No lever meets the pass line.** The apparent win of c is empty replies: 18 and 14 of 40 have no usable answer after the tool call (the stale count falls because nothing is stated), which breaks "no more empty replies". abc is the best candidate: about 14% fewer stale-or-invented (73 average against 85), admits-out-of-date up from about 9 to 36, empty 3 of 40; still short of a third. The cutoff line (b) raises searching most but not accuracy: the model searches and still keeps its remembered facts. Real next lever is in the search path: how result text reaches the answer (rule 7 gives the model pages), not the decision to search. Narration lead-ins ("I'll check ...") disappear with c, abc.
+
+Headerless detail (core 43, 30 rows judged in all four arms; one v4 batch did not finish):
+
+| 30 rows | Current persona | v1 | v3 (v1 content, formatting line last) | v4 (third-person content, formatting line last) |
+|---|---:|---:|---:|---:|
+| Major misses | 18 | 13 | 15 | 17 |
+| Major invention | 18 | 19 | 18 | 15 |
+| Fully off base | 4 | 8 | 10 | 9 |
+| Filler "a lot" | 0 | 7 | 8 | 3 |
+| Heavier formatting than ChatGPT | 8 | 19 | 20 | 13 |
+| Headers (of 43) | 9 | 19 | 13 | 9 |
+| Median words (of 43) | 137 | 272 | 314 | 209 |
+
+**No variant passes.** Pass line was misses at most 18, headers at most 12, emoji at most 2: v4 meets the numbers but only because the current persona already scores 18 misses on this subset (v4 17 is no real gain) and it adds off-base answers (4 to 9) and heavier formatting; v3 and v1 restore some detail (13 to 15) but bring back headers, filler and off-base. A sampling lever through the Stack pin was not tried (no per-request sampling path was found; rule 14 adapters are per-model, not for this).
+
+**Verdict and candidates for Jesse (nothing landed; `persona.ts`, `RULES.md` and the websearch manifest untouched):** G1 is blocked on the rule 13 decision (Home is plainer and shorter than the bare model, and every wording that restores detail brings back headers and filler) and on the search rule (the model's search decision can be nudged but the accuracy gain is small without a change in how results reach the answer). Best candidates as diffs: search tool description suffix (a) plus system lines (b) and (c), text above; headerless detail v4. No regression test was added because nothing passed.
+
 ## Queued next steps (not run; owner: the local-model coordinator session, which assigns a fresh chat-gap session)
 
 1. **DONE, see "Home arm results" below (first turns only, search off).** Original plan: Home arm (the real turn path with persona and tools, `chat-ab-01` arm B, `seedReply` for history). Why: the raw arm has no persona, so part of the style gap may already be shaped. Run on the frozen core sample and the held-out draw, one engine, Max released, with the served-model gate. Output: the style table above for Home, raw against Home for the same model.
