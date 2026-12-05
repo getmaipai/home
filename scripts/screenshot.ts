@@ -10313,6 +10313,11 @@ async function captureDocsShots(browser: Browser, sessionValue: string): Promise
     await page.route("**/api/music/status", (route) => route.fulfill({ json: { can_make: true, engine_ready: true, engine_state: "ready", sound_model: true, can_make_sound: true, file_effects: true, tiers: ["standard"], limits: { min_seconds: 15, max_seconds: 180 } } }));
     await ready(page, "/apps/audio/create?make=song", "Make any song");
   });
+  await shot("music-voiceover", desktop, "light", async (page) => {
+    await engineNeedsReady(page);
+    await page.route("**/api/music/status", (route) => route.fulfill({ json: { can_make: true, engine_ready: true, engine_state: "ready", sound_model: true, can_make_sound: true, file_effects: true, tiers: ["standard"], limits: { min_seconds: 15, max_seconds: 180 } } }));
+    await ready(page, "/apps/audio/create?make=voice", "Make any voiceover");
+  });
   await shot("family-child-topics", desktop, "light", async (page) => {
     await ready(page, "/people", "Nova");
     await page.getByText("Nova", { exact: true }).first().click();

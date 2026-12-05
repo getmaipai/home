@@ -153,5 +153,10 @@
     "file": "docs-music-create.png",
     "alt": "The Create page in Audio with a box to describe a song, a Make a song button, and Custom lyrics, title and styles below",
     "caption": "Create: describe the song, open Custom for lyrics and styles, then press Make a song."
+  },
+  "music-voiceover": {
+    "file": "docs-music-voiceover.png",
+    "alt": "The Create page set to Voiceover, with a box to type what the voice should say and a Make voiceover button",
+    "caption": "Voiceover: type what the voice should say, pick a voice, then press Make voiceover."
   }
 }
