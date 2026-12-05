@@ -1,4 +1,5 @@
 import { recordRunJob, recordShotFailure, recordShotJob, recordShotNote } from "./progressStore";
+import { filmClipQuality } from "@/lib/films/clipTier";
 import { clipPrompt } from "@/lib/films/typeGuides";
 import sharp from "sharp";
 import { createHash } from "node:crypto";
@@ -188,7 +189,7 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
       const filmShot = { look: `${styleSentence ? `${styleSentence.trim()} ` : ""}${shot.still}${typeGuide ? ` ${typeGuide.look}` : ""}`.slice(0, 1200), ...(shot.keep_context === true ? { keep_context: true } : {}), ...(shot.sound?.trim() ? { sound: shot.sound.trim().slice(0, 240) } : {}), ...(lines.length ? { dialogue: lines.map((entry) => ({ speaker: entry.speaker, text: entry.text.slice(0, 160) })) } : {}) };
       // Another take of a shot (the repair): the first take's video job names it, so the Stack makes it with the same route and recipe and a new seed.
       const firstJob = takeOf ? getVideoJobByFileFor(actor, takeOf) : null;
-      const result = await runGenerateVideo({ filmShot, ...(firstJob ? { takeOf: firstJob.id, retakeOf: firstJob.id } : {}), state, args: { prompt, production: productionId, shot: shot.id, seconds: shot.seconds, ...(endStillFileId ? { end_frame: endStillFileId } : {}) }, callId: `film-${shot.id}`, spoken: false, audience: makeAudienceOf(actor) });
+      const result = await runGenerateVideo({ filmShot, ...(firstJob ? { takeOf: firstJob.id, retakeOf: firstJob.id } : {}), state, args: { prompt, production: productionId, shot: shot.id, seconds: shot.seconds, quality: filmClipQuality(), ...(endStillFileId ? { end_frame: endStillFileId } : {}) }, callId: `film-${shot.id}`, spoken: false, audience: makeAudienceOf(actor) });
       const jobId = (result.result?.data as { videoJobId?: string } | undefined)?.videoJobId;
       if (!jobId) {
         const why = JSON.stringify(result.result?.reply ?? result).slice(0, 500);

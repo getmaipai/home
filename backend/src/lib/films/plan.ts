@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { filmClipCeiling } from "@/lib/films/clipTier";
 import { spanLongLines } from "./spanLines";
 import { completeBackground, type LlmCompleteOptions, type LlmMessage } from "@/lib/llm";
 import { FILM_LOOK_PRESETS, filmOverhead, LETTERBOX_RATIOS, SEAM_SECONDS, titleCardText } from "@/lib/videos/editPlan";
@@ -300,7 +301,7 @@ async function planFilmUnheld(input: PlanFilmInput, complete: PlannerCompleter):
       const parsed = safeParsePlan(reply.text, schema);
       if (!parsed.success) { errors = validationLine(parsed.error); continue; }
       // A line longer than a shot can hold runs over consecutive shots of the same speaker and framing (the clip ceiling comes from the engine profile).
-      parsed.data.shots = markContinuity(spanLongLines(parsed.data.shots, input.clipCeiling ?? 8));
+      parsed.data.shots = markContinuity(spanLongLines(parsed.data.shots, input.clipCeiling ?? filmClipCeiling()));
       const problem = planProblem(parsed.data);
       if (problem) { errors = problem; limit = 3; continue; }
       if (!input.faceless) {
