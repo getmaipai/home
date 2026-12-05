@@ -10309,6 +10309,8 @@ async function captureDocsShots(browser: Browser, sessionValue: string): Promise
   // Music: the Create page where a song is written and made (demo household, no real artists or songs).
   await shot("music-create", desktop, "light", async (page) => {
     await engineNeedsReady(page);
+    // The throwaway backend has no music model; show the state a working home has.
+    await page.route("**/api/music/status", (route) => route.fulfill({ json: { can_make: true, engine_ready: true, engine_state: "ready", sound_model: true, can_make_sound: true, file_effects: true, tiers: ["standard"], limits: { min_seconds: 15, max_seconds: 180 } } }));
     await ready(page, "/apps/audio/create?make=song", "Make any song");
   });
   await shot("family-child-topics", desktop, "light", async (page) => {
