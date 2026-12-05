@@ -33,6 +33,9 @@ export async function voicesFor(actor: PersonRow): Promise<VoiceoverVoice[]> {
     const language = item.language && item.language !== "unknown" ? item.language : undefined;
     result.push({ id: item.id, label: item.name, kind: item.source === "cloned" ? "clip" : "preset", engine, tags: await tagsForEngine(engine), ...(description ? { description } : {}), ...(item.gender !== "unknown" ? { gender: item.gender } : {}), ...(language ? { language } : {}), ...(item.audience ? { audience: item.audience } : {}), ...(item.group ? { group: item.group } : {}) });
   }
+  // VOICES-09: the voice Home speaks with unless told otherwise is the first choice and has a plain name, not the engine's id.
+  const first = result.findIndex((one) => one.id === engineDefaultId);
+  if (first >= 0 && !householdDefault) { const [home] = result.splice(first, 1); result.unshift({ ...home!, label: "Standard voice" }); }
   return result;
 }
 

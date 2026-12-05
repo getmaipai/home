@@ -43,6 +43,13 @@ describe("recorded voiceover", () => {
     expect(list.find((v) => v.id === "preset-default")).toMatchObject({ description: "Preset", gender: "neutral", language: "en", audience: "everyone", group: "standard" });
   });
 
+  test("the first choice has a plain name, Standard voice, not the engine's id (VOICES-09)", async () => {
+    const { row } = await owner();
+    const list = await voicesFor(row);
+    expect(list[0]!.label).toBe("Standard voice");
+    expect(list.some((v) => /default$/i.test(v.label) && v.label !== "Default")).toBe(false);
+  });
+
   test("plans Fish only for a ready transcript-backed clip", async () => {
     expect(await plannedRecordedEngine(ref)).toBe("fish-audio-drama-3");
     ready = false;
