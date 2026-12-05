@@ -119,7 +119,7 @@ const musicCardSchema = z.object({
   score: z.object({ source_title: z.string(), notes: z.array(z.object({ start: z.number(), end: z.number(), pitch: z.number(), velocity: z.number() })), tempo_bpm: z.number(), note_count: z.number(), midi_url: z.string().nullable(), media_id: z.string().nullable() }).nullable().optional(),
   fit_ask: z.object({ job_id: z.string(), picked: z.string().nullable(), actual: z.string().nullable() }).nullable().describe("Set while this card is asking whether to make it now with the level it can run at (TIER-PRIO-07; `picked` and `actual` are the level names the buttons use) and this person may answer: POST /api/ai/jobs/{job_id}/fit-answer with allow or wait. Null otherwise."),
   cut: z.enum(["asked", "ceiling"]).nullable(), max_seconds: z.number().nullable(),
-  progress: z.number(), eta_seconds: z.number().nullable(), position: z.number().nullable(), error_line: z.string().nullable(),
+  progress: z.number(), eta_seconds: z.number().nullable(), position: z.number().nullable(), error_line: z.string().nullable(), error_code: z.string().nullable().optional().describe("Why a failed card failed, as a stable code (for example duration_too_long). Screens word it and offer the fix for the code; error_line is the plain sentence for clients that do not."),
   stages: musicStagesSchema, stage_index: z.number().int().min(0), started_at: z.number(),
   making_version: z.object({ stage_label: z.string(), progress: z.number(), eta_seconds: z.number().nullable(), position: z.number().nullable() }).nullable(),
   seed: z.number().nullable().describe("The seed of the take or version on show; the same seed with the same words makes a very similar song."),
@@ -260,7 +260,7 @@ export async function musicCardView(actor: PersonRow, input: Omit<MusicJob, "cov
     takes_stopped: takesStopped, takes_stopped_line: takesStopped ? takesStoppedLine(takesStopped, !!root.request.sound) : null,
     fit_ask: root.state === "queued" && laneOf(musicRouteAudience(actor)) !== "child" ? answerableFitAsk(actor, root.id) : null,
     cut: (current ?? root).request.cut ?? null, max_seconds: (current ?? root).request.max_seconds ?? null,
-    eta_seconds: root.etaSeconds, position: root.position, error_line: root.errorLine,
+    eta_seconds: root.etaSeconds, position: root.position, error_line: root.errorLine, error_code: root.errorCode ?? null,
     versions: versions.map((job, index) => {
       const open = !!job.fileId && !!openMusicFile(actor, job, job.fileId);
       const mediaId = open && job.fileId ? promoteMadeMusicFile(actor, job.fileId)?.id ?? null : null;
