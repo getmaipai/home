@@ -6644,11 +6644,6 @@ msgid "setting.ease.preset.label"
 msgstr "Comfort style"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:1967
-msgid "setting.ui.library_density.option_label.comfortable"
-msgstr "Comfortable"
-
-#. js-lingui-explicit-id
 #: src/shell/pages/FilesPage.tsx:436
 msgid "Comfortable"
 msgstr "Comfortable"
@@ -6656,6 +6651,11 @@ msgstr "Comfortable"
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:538
 msgid "setting.ease.preset.option_label.comfortable"
+msgstr "Comfortable"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:1967
+msgid "setting.ui.library_density.option_label.comfortable"
 msgstr "Comfortable"
 
 #. js-lingui-explicit-id
@@ -6681,13 +6681,13 @@ msgid "Commands the agent runs show here."
 msgstr "Commands the agent runs show here."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:1968
-msgid "setting.ui.library_density.option_label.compact"
+#: src/shell/pages/FilesPage.tsx:436
+msgid "Compact"
 msgstr "Compact"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:436
-msgid "Compact"
+#: src/lib/settingCopy.generated.ts:1968
+msgid "setting.ui.library_density.option_label.compact"
 msgstr "Compact"
 
 #. js-lingui-explicit-id
