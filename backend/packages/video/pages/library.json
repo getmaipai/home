@@ -97,6 +97,10 @@
               "density": "compact"
             },
             {
+              "type": "section",
+              "condition": "channel != ''",
+              "children": [
+            {
               "type": "picker",
               "state": "channel",
               "label": "Channel",
@@ -201,7 +205,10 @@
               },
               "card_radius": "soft",
               "item_avatar_field": "channel_avatar",
-              "look": "backdrop"
+              "look": "backdrop",
+              "hide_when_empty": true
+            }
+              ]
             }
           ]
         },
