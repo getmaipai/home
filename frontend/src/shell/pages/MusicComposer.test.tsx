@@ -58,6 +58,10 @@ describe("Create writes the sheet before it makes the song", () => {
     expect(chip).toBeTruthy();
     expect(chip!.className).toContain("h-11");
   });
+  test("the composer uses the bar's stickySubmit, so Make stays reachable on a phone while the long Custom form is scrolled (U2-7)", async () => {
+    const view = renderWithQueryClient(<Harness />); await open(view);
+    expect(view.container.querySelector('[data-slot="prompt-bar-sticky-host"]')).not.toBeNull();
+  });
   test("Surprise me sends an empty idea with a seed", async () => {
     const view = renderWithQueryClient(<Harness />); await open(view);
     fireEvent.click(view.getByRole("button", { name: "Surprise me" }));

@@ -266,6 +266,7 @@ export function MusicComposer({ search = "", tags, onTags, onMade, adult = true,
 
   return <>
     <PromptBar
+      stickySubmit
       label={make === "sound" ? i18n._({ id: "Describe the sound", message: "Describe the sound" }) : make === "voice" ? i18n._({ id: "Script", message: "Script" }) : recordKind ? i18n._({ id: "Name", message: "Name" }) : i18n._({ id: "Describe your song", message: "Describe your song" })}
       value={shown.value} onValueChange={setField} maxLength={make === "voice" ? 2000 : recordKind ? 200 : make === "sound" ? 600 : 1200}
       layout="chat" modes={modes} mode={make} onModeChange={(next) => { if (isMake(next)) { setMake(next); setProblem(""); } }} quality={make === "song" && !reference && composerRecords.find((record) => record.id === "song")?.quality ? musicQuality(input) : undefined}
