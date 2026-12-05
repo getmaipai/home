@@ -253,6 +253,8 @@ registerAppPageFill("image", "create", (person, page) => {
   const strengthChip = { state: "strength", label: "Strength", group: "Style", icon: "gauge", icon_only: false, variant: "tiles", presentation: "popover", default: "normal", quiet_value: "normal", options: [{ value: "less", label: "Low" }, { value: "normal", label: "Medium" }, { value: "more", label: "High" }] };
   if (call?.args && hasLooks) call.args.strength = "{strength}";
   bar.chips = [...existing, templateChip, ...chips.map((chip) => ({ state: chip.id, label: chip.label, group: chip.id.startsWith("look_") ? "Style" : "Advanced", fold: !chip.id.startsWith("look_"), icon: chip.id.startsWith("look_") ? "palette" : "sparkles", icon_only: chip.id.startsWith("look_") ? false : true, variant: "tiles", presentation: "popover", default: "none", quiet_value: "none", options: chip.options })), ...(hasLooks ? [strengthChip] : []), ...advancedPlaceholderChips()];
+  // The page schema allows at most 16 chips: keep real controls (Strength included) and trim the trailing placeholders.
+  if (Array.isArray(bar.chips) && bar.chips.length > 16) bar.chips = bar.chips.slice(0, 16);
   if (call?.args) for (const chip of chips) call.args[chip.id] = `{${chip.id}}`;
 });
 registerAppPageFill("image", "index", (_person, page) => {

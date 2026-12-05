@@ -127,6 +127,7 @@ test("Image Create submits to make, fills presets, and shows what was made on a 
   expect(bar.chips!.slice(0, 3).map((chip) => [chip.state, chip.group])).toEqual([["shape", "Frame"], ["count", "Frame"], ["set", "Frame"]]);
   expect(bar.chips!.slice(0, 3).every((chip) => chip.icon_only === false)).toBe(true);
   expect(bar.chips!.find((chip) => chip.state === "shape")).toMatchObject({ group_summary: "Frame: Square, 1" });
+  expect(bar.chips!.length).toBeLessThanOrEqual(16); // the page schema caps a prompt bar at 16 chips; 17 made the whole page fail to open
   expect(bar.chips![2]!.options!.map((option) => [option.value, option.label])).toEqual([[0, "1 picture"], [4, "A set of 4"], [6, "A set of 6"]]);
   expect(bar).toMatchObject({ placeholder: "Describe the picture. Quote exact words. Type @ for your cast." });
   expect((bar as unknown as { tier: { tiers: Array<{ id: string; hint: string }> } }).tier.tiers.map(({ id, hint }) => [id, hint])).toEqual([["standard", "Fast."], ["boost", "More detail."], ["max", "More detail."]]);
