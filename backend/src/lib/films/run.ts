@@ -33,7 +33,6 @@ export interface FilmEngines {
   verifyClip?(input: { shot: FilmPlan["shots"][number]; clipFileId: string; /** What the shot says, as one passage. */ text: string }, options: { signal: AbortSignal }): Promise<{ checked: boolean; faults?: import("./verifyFinished").FilmFault[] }>;
   /** Deterministic Stack take findings. Home classifies serious findings as problems and warnings as notes. */
   checkTake?(input: { shot: FilmPlan["shots"][number]; clipFileId: string }, options: { signal: AbortSignal }): Promise<{ checked: boolean; findings: Array<{ code: string; level: "serious" | "warning"; message: string; at_s?: number }> }>;
-  bestOfN?(input: { shot: FilmPlan["shots"][number]; stillFileId: string; firstClipFileId: string; lines?: import("./plan").FilmShotLine[] }, options: { signal: AbortSignal }): Promise<{ clipFileId: string; attempts: Array<{ clip_file_id: string; score: number; findings: Array<{ code: string; message: string; disposition: "problem" | "note" }> }> }>;
   /** Whether another take of this clip already exists, so the shot's one retry is spent (VF-REPAIR-01 slice 1; shared with the clip check's own retake). */
   retakeSpent?(clipFileId: string): boolean;
   /** A plain progress line for the film's own card while the run works (S6: the run's note). */
@@ -92,6 +91,26 @@ async function callEngine<T>(stage: FilmStage, shotId: string | undefined, engin
       throw new FilmStepError(stage, "I couldn't finish that part of the film. You can try again.", shotId, error);
     }
   }
+}
+
+export const TAKE_RETRIES = 2;
+type TakeFinding = { code: string; message: string; disposition: "problem" | "note" };
+/** BEST-OF-N: remakes a rejected take up to TAKE_RETRIES times and keeps the take with the fewest serious findings. A failed check or remake never loses the film: the best take so far stands. */
+export async function bestOfN(input: { actor: PersonRow; productionId: string; plan: FilmPlan; planned: FilmPlan["shots"][number]; stillFileId: string; firstClipFileId: string; firstProblems: number; engines: FilmEngines; signal: AbortSignal }): Promise<{ clipFileId: string; problems: number; findings: TakeFinding[]; attempts: Array<{ clip_file_id: string; problems: number }> }> {
+  const { planned, engines, signal } = input;
+  const attempts = [{ clip_file_id: input.firstClipFileId, problems: input.firstProblems }];
+  let best = { clipFileId: input.firstClipFileId, problems: input.firstProblems, findings: [] as TakeFinding[] };
+  for (let n = 0; n < TAKE_RETRIES && best.problems > 0 && engines.checkTake; n++) {
+    try {
+      const clipFileId = await callEngine("clips", planned.id, engines, signal, () => engines.makeClip({ shot: planned, stillFileId: input.stillFileId, lines: shotLines(input.plan, planned), takeOf: input.firstClipFileId }, { signal }));
+      const checked = await callEngine("clips", planned.id, engines, signal, () => engines.checkTake!({ shot: planned, clipFileId }, { signal }));
+      const findings = checked.checked ? checked.findings.map((f) => ({ code: f.code, message: f.message, disposition: f.level === "serious" ? "problem" as const : "note" as const })) : [];
+      const problems = findings.filter((f) => f.disposition === "problem").length;
+      attempts.push({ clip_file_id: clipFileId, problems });
+      if (problems < best.problems) best = { clipFileId, problems, findings };
+    } catch (error) { if (signal.aborted) throw error; break; }
+  }
+  return { ...best, attempts };
 }
 
 export async function runFilm(input: { actor: PersonRow; productionId: string; plan: FilmPlan; engines: FilmEngines; signal: AbortSignal; faceless?: boolean; /** FILM-ANIMATIC-01: make the cast and the stills, then stop so the person can play the animatic before any clip is rendered. */ stopAfterStills?: boolean }): Promise<Production> {
@@ -162,8 +181,27 @@ export async function runFilm(input: { actor: PersonRow; productionId: string; p
     if (!getTakeQaReceipt(productionId, planned.id) && take?.clip_file_id && engines.checkTake) {
       const checked = await callEngine("clips", planned.id, engines, signal, () => engines.checkTake!({ shot: planned, clipFileId: take.clip_file_id! }, { signal }));
       const findings = checked.checked ? checked.findings.map((finding) => ({ code: finding.code, message: finding.message, disposition: finding.level === "serious" ? "problem" as const : "note" as const, ...(typeof finding.at_s === "number" ? { at_s: finding.at_s } : {}) })) : [];
-      const receipt = recordTakeQaReceipt(productionId, planned.id, { clip_file_id: take.clip_file_id, decision: findings.some((finding) => finding.disposition === "problem") ? "rejected" : "accepted", findings, created_at: new Date().toISOString() });
-      // A failed judge is a flag, never a reason to lose the usable film.
+      const problems = findings.filter((finding) => finding.disposition === "problem").length;
+      if (problems > 0 && !faceless && take.picture_file_id) {
+        // Best of N: more takes of this shot (`takeOf` the first) up to TAKE_RETRIES times; keep the one with the fewest serious findings; every attempt is recorded in one receipt.
+        const best = await bestOfN({ actor, productionId, plan, planned, stillFileId: take.picture_file_id, firstClipFileId: take.clip_file_id, firstProblems: problems, engines, signal });
+        if (best.problems === 0) setShotClip(actor.id, productionId, planned.id, best.clipFileId);
+        const final = recordTakeQaReceipt(productionId, planned.id, { clip_file_id: best.clipFileId, decision: best.problems === 0 ? "accepted" : "rejected", findings: best.problems === 0 ? best.findings : findings, created_at: new Date().toISOString(), attempts: best.attempts } as never);
+        if (final?.decision === "rejected") {
+          const latest = getMediaProduction(actor, productionId)!;
+          const episodes = latest.episodes.map((episode) => ({ ...episode, scenes: episode.scenes.map((scene) => ({ ...scene, shots: scene.shots.map((shot) => shot.id === planned.id ? { ...shot, clip_file_id: null } : shot) })) }));
+          updateMediaProduction(actor, productionId, { episodes, clip_file_ids: latest.clip_file_ids.filter((id) => id !== best.clipFileId && id !== take.clip_file_id) });
+          throw new FilmStepError("clips", "A shot failed its picture check after more tries. Choose another take before finishing the film.", planned.id);
+        }
+      } else {
+  const receipt = recordTakeQaReceipt(productionId, planned.id, { clip_file_id: take.clip_file_id, decision: findings.some((finding) => finding.disposition === "problem") ? "rejected" : "accepted", findings, created_at: new Date().toISOString() });
+        if (receipt?.decision === "rejected") {
+          const latest = getMediaProduction(actor, productionId)!;
+          const episodes = latest.episodes.map((episode) => ({ ...episode, scenes: episode.scenes.map((scene) => ({ ...scene, shots: scene.shots.map((shot) => shot.id === planned.id ? { ...shot, clip_file_id: null } : shot) })) }));
+          updateMediaProduction(actor, productionId, { episodes, clip_file_ids: latest.clip_file_ids.filter((id) => id !== take.clip_file_id) });
+          throw new FilmStepError("clips", "A shot failed its picture check. Choose another take before finishing the film.", planned.id);
+        }
+      }
     }
     current = getMediaProduction(actor, productionId)!;
     engines.onProgress?.({ stage: "clips", done: faceless ? (i + 1) * 2 : i + 1, total: faceless ? plan.shots.length * 2 : plan.shots.length, shotId: planned.id });

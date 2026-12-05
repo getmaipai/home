@@ -50,11 +50,27 @@ describe("film runner", () => {
     const receipt = readProgress("film-qa-run").shots["shot-1"]?.take_qa;
     expect(receipt).toMatchObject({ clip_file_id: "clip:shot-1", decision: "rejected", findings: [{ code: "black", disposition: "problem" }, { code: "soft", disposition: "note" }] });
     expect(getMediaProduction(actor, production.id)?.episodes[0]?.scenes[0]?.shots[0]?.clip_file_id).toBeNull();
-    expect(checks).toBe(1);
+    expect(checks).toBe(3); // the first take and two more tries (best of N)
     calls.length = 0;
     await expect(runFilm(input)).rejects.toBeInstanceOf(FilmStepError);
-    expect(checks).toBe(1);
+    expect(checks).toBe(3);
     expect(calls).toEqual([]);
+  });
+  test("best of N: a second take that passes replaces a rejected first take and the film goes on", async () => {
+    const actor = person("film-bon-owner"); actorForEngines = actor;
+    const production = createMediaProduction(actor, { title: "Draft" }), calls: string[] = [], engines = fake(calls);
+    const now = new Date().toISOString();
+    db.insert(filmRuns).values({ id: "film-bon-run", personId: actor.id, productionId: production.id, idea: "Crossing", planJson: null, state: "running", stage: "Clips", doneSteps: 0, totalSteps: 3, filmFileId: null, note: null, errorLine: null, goAhead: true, parentId: null, sceneKey: null, createdAt: now, updatedAt: now }).run();
+    let made = 0;
+    const base = engines.makeClip.bind(engines);
+    engines.makeClip = async (args, opts) => { made++; return args.takeOf ? `retry:${args.shot.id}:${made}` : base(args, opts); };
+    (engines as FilmEngines & { checkTake?: (a: { clipFileId: string }) => Promise<{ checked: boolean; findings: Array<{ code: string; level: "serious" | "warning"; message: string }> }> }).checkTake = async ({ clipFileId }) => ({ checked: true, findings: clipFileId.startsWith("retry:") ? [] : [{ code: "black", level: "serious", message: "Black frames" }] });
+    const result = await runFilm({ actor, productionId: production.id, plan, engines, signal: new AbortController().signal });
+    const receipt = readProgress("film-bon-run").shots["shot-1"]?.take_qa as { decision: string; clip_file_id: string; attempts?: unknown[] } | undefined;
+    expect(receipt?.decision).toBe("accepted");
+    expect(receipt?.clip_file_id.startsWith("retry:")).toBe(true);
+    expect(receipt?.attempts?.length).toBe(2);
+    expect(result.finished_cut_file_ids.length).toBe(1);
   });
   test("runs in order, stores artifacts, then skips a completed film", async () => {
     const actor = person("film-owner"); actorForEngines = actor; const production = createMediaProduction(actor, { title: "Draft" }), calls: string[] = [], engines = fake(calls);
