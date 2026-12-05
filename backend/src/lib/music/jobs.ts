@@ -113,7 +113,7 @@ async function releaseMusic(job: MusicJob): Promise<void> {
     }
     const { source_ref: _ref, source: _legacy, ...rest } = storedBody ?? ({} as QueuedMusicBody);
     const submitted = sourceTask
-      ? { job: await submitStems(source, storedBody?.source_sha256 ?? "", storedBody?.origin), done: null }
+      ? { job: await submitStems(source, storedBody?.source_sha256 ?? "", storedBody?.origin, storedBody?.stem_model), done: null }
       : isSfx(job) ? await submitSound({ prompt: job.request.description, seconds: job.request.seconds, ...(job.request.seed !== undefined ? { seed: job.request.seed } : {}), timeout_ms: 1 })
       : await submitMusic({ ...slotBodyFor(job, await withCheckIfAvailable(storedBody ? (editTask ? { ...rest, source } : rest) as Omit<MusicBody, "timeout_ms"> : musicBody(job.request, "text2music"), job)), timeout_ms: 1 });
     if (job.state !== "queued" || !liveJobs.has(job.id)) { void dropStackJob(job, submitted.job); return; }
@@ -204,7 +204,7 @@ export async function resolveSongSource(actor: PersonRow, track: string, convers
     fileId: track, parentFileId: null, coverJobId: null, coverFileId: null, seed: null, durationS: owned.seconds, lrc: null,
     chosenAt: now, createdAt: now, updatedAt: now, temporary: false };
 }
-export async function prepareOwnedStemsJob(actor: PersonRow, fileId: string): Promise<{ ok: true; request: MusicRequest; body: QueuedMusicBody; name: string } | { ok: false; status: 404 | 413 | 422 | 503; line: string }> {
+export async function prepareOwnedStemsJob(actor: PersonRow, fileId: string, model?: string): Promise<{ ok: true; request: MusicRequest; body: QueuedMusicBody; name: string } | { ok: false; status: 404 | 413 | 422 | 503; line: string }> {
   const owned = await readOwnedAudio(actor, fileId);
   if (!owned.ok) {
     if (owned.reason === "generated") return { ok: false, status: 422, line: "That song was made in a chat. Open it there and choose Stems." };
@@ -215,7 +215,7 @@ export async function prepareOwnedStemsJob(actor: PersonRow, fileId: string): Pr
   const name = (owned.row.name ?? "Audio file").replace(/\.[A-Za-z0-9]{1,5}$/, "").trim().slice(0, 80) || "Audio file";
   return { ok: true, name,
     request: { description: "", instrumental: false, seconds: owned.seconds, title: name, ownedFile: true },
-    body: { task: "edit", caption: "", duration_s: owned.seconds, source_sha256: owned.sha256, origin: "owned_file", source_ref: { fileId } } };
+    body: { task: "edit", caption: "", duration_s: owned.seconds, source_sha256: owned.sha256, origin: "owned_file", source_ref: { fileId }, ...(model ? { stem_model: model } : {}) } };
 }
 export async function startMusicJob(input: StartMusicInput): Promise<MusicJob> {
   // The row never holds audio: a body carries a source_ref and the bytes are read from the stored file at release.

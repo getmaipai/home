@@ -248,6 +248,18 @@ describe("music routes", () => {
     expect(fake.stemsRouteBodies[0]).toMatchObject({ origin: "owned_file" });
     expect(Object.keys(fake.stemsRouteBodies[0]!).sort()).toEqual(["origin", "source", "source_sha256"]);
   });
+  test("splitting a file the person owns forwards a chosen split model id untouched and rejects a malformed one", async () => {
+    const { actor, client } = await owner(); fake.stems = true;
+    const file = await uploadAudio(client, "Garage Take 2.m4a");
+    const bad = await client.post("/api/music/stems/from-file", { file_id: file.id, model: "not a token!" });
+    expect(bad.status).toBe(400);
+    const response = await client.post("/api/music/stems/from-file", { file_id: file.id, model: "stack-given-id" });
+    expect(response.status).toBe(200);
+    const card = await response.json() as { id: string };
+    await waitForMusic(() => getMusicJobFor(actor, card.id)?.state === "done");
+    expect(fake.stemsRouteBodies).toHaveLength(1);
+    expect(fake.stemsRouteBodies[0]).toMatchObject({ origin: "owned_file", model: "stack-given-id" });
+  });
   test("stems availability follows the catalog's stems entry for each audience, and an unreadable catalog reads as not available", async () => {
     fake.stems = true;
     expect(await stemsAvailable("adult")).toBe(true);

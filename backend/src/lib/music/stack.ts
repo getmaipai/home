@@ -27,7 +27,7 @@ export interface MusicBody {
   /** Optional reference audio the Stack may steer the song by (additive; Home sends it only when a feature sets it). */ reference_audio?: { source: string; sha256: string; role: string };
   source?: string; source_sha256?: string; from_s?: number; to_s?: number; add_s?: number; at?: "start" | "end";
   strength?: number; edit?: { op: "trim" | "fade" | "loudness"; from_s?: number; to_s?: number; seconds?: number; where?: "in" | "out" | "both"; lufs?: number };
-  /** Stems only: an audio file the person owns, which the Stack may split and nothing else. */ origin?: "owned_file";
+  /** Stems only: an audio file the person owns, which the Stack may split and nothing else. */ origin?: "owned_file"; /** Stems only: an opaque split-model id the Stack listed; Home never interprets it. */ stem_model?: string;
   timeout_ms: number;
 }
 export function musicBody(request: MusicRequest, task: MusicBody["task"]): Omit<MusicBody, "timeout_ms"> {
@@ -130,9 +130,9 @@ const MAKE_UNAVAILABLE = new Set(["not_available", "not_on_this_model"]);
  * "owned_file"`) is split on the stems route itself, because the generic job takes only songs made here (docs/dev/modelpack-gaps.md); no part is named
  * either way.
  */
-export async function submitStems(source: string, source_sha256: string, origin?: "owned_file"): Promise<string> {
+export async function submitStems(source: string, source_sha256: string, origin?: "owned_file", model?: string): Promise<string> {
   if (origin === "owned_file") {
-    const res = await checked(await request("/v1/audio/stems", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ source, source_sha256, origin }) }, 60_000));
+    const res = await checked(await request("/v1/audio/stems", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ source, source_sha256, origin, ...(model ? { model } : {}) }) }, 60_000));
     const parsed = await res.json() as { job?: string };
     if (!parsed.job) throw new StackMusicError(502, "bad_reply");
     return parsed.job;

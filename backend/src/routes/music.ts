@@ -565,11 +565,11 @@ musicRoutes.openapi(stemsRoute, async (c) => {
 });
 // TIER-STEMS-02b: split an audio file the person owns in their Library. Same age and surface gate as every music action; the split is its own chat, named for the file.
 const stemsFromFileRoute = createRoute({ method: "post", path: "/stems/from-file", tags: ["Music"], summary: "Split an audio file in my Library into stems", middleware,
-  request: { body: { content: { "application/json": { schema: z.object({ file_id: z.string().min(1).max(80), temporary: z.boolean().optional() }) } } } },
+  request: { body: { content: { "application/json": { schema: z.object({ file_id: z.string().min(1).max(80), temporary: z.boolean().optional(), model: z.string().regex(/^[A-Za-z0-9._-]{1,64}$/).optional().describe("A split model id the Stack listed; left out, the Stack picks.") }) } } } },
   responses: { 200: { content: { "application/json": { schema: cardSchema } }, description: "The card with stems coming." }, 413: { description: "The file is too big." }, 422: { description: "The file cannot be split." }, ...refusals, ...errorResponses({ 503: "Stem splitting is unavailable" }) } });
 musicRoutes.openapi(stemsFromFileRoute, async (c) => {
-  const actor = c.get("person"); const { file_id, temporary = false } = c.req.valid("json");
-  const prepared = await prepareOwnedStemsJob(actor, file_id);
+  const actor = c.get("person"); const { file_id, temporary = false, model } = c.req.valid("json");
+  const prepared = await prepareOwnedStemsJob(actor, file_id, model);
   if (!prepared.ok) return c.json({ error: prepared.line }, prepared.status) as never;
   const conversation = resolveOrCreateConversation(actor, "chat", undefined, { temporary });
   if (!conversation.ok) return c.json({ error: plainMusicFailure("stems_unavailable") }, 503) as never;

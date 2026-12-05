@@ -140021,6 +140021,11 @@
                   },
                   "temporary": {
                     "type": "boolean"
+                  },
+                  "model": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9._-]{1,64}$",
+                    "description": "A split model id the Stack listed; left out, the Stack picks."
                   }
                 },
                 "required": [

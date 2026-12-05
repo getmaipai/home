@@ -168,3 +168,9 @@ tests changed here. They are left alone for the row that owns each cause.
 - `pictureTemplateCreate.test.ts` "fills every bundled picture template...": two bundled templates (`mtpl-nostalgia-80s`,
   `mtpl-productplacement`) have a `photo_*` slot (added in eb409b864). The test sends no photo, so the answer is "This template needs your own
   photo", not the cast line. The test needs to send a reference for those two or accept that line.
+
+## Stems: other split models (TIER-STEMS-03)
+
+Home's `POST /api/music/stems/from-file` takes an optional `model`, an opaque id (letters, digits, dot, dash, underscore, up to 64) that it forwards as `model` on the Stack's `POST /v1/audio/stems` and never interprets; left out, the Stack picks. Home names no splitter.
+
+Needed from the Stack: the jobs catalog `stems` entry lists the installed split models in `alternatives` (`{ part, label }`, with the extra parts such as guitar and piano in the label), and the generic make door accepts `part` for `stems`. Then the frontend can offer "More parts" from the catalog with no model name in Home.
