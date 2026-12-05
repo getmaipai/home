@@ -304,3 +304,23 @@ Splash 1.7.6 (released 2026-12-04, sha256 checked, lists Qwen4-35B-A3B with the 
 - **Decision:** the go-live bar needs speed at or above Standard and tool calls equal; both fail, so Standard stays and nothing changed on the live hub or in the Stack. Refusals and truth pass.
 - **To revisit:** an uncensored Qwen4 in a UD-style quant, a rerun on a quiet machine, and the tool-call row against a fixed template. The Stack change (Splash 1.7.6 pin, Qwen4 model entry with measured footprint) is not prepared because the bar was not met.
 - **Chat gap run, corrected (2026-12-04, after an independent review; [chat-gap-results-2026-12-04.md](chat-gap-results-2026-12-04.md)):** every row of the instant, thinking, held-out and repeat-noise runs is now served by Standard 35B (a served-model gate records the model per row and waits while a Max lease is held). Median words 496 (instant) and 426 (thinking) against 255 for ChatGPT, 461 against 201 on a held-out set that is 53% quick questions; weighted for the sample's quick-question skew the median gap is unchanged (461 against 246) and the p90 and emoji gaps widen. Repeat noise: a prompt's length moves 13 to 16% between runs. Cloud-judged labels cover only rows a stricter privacy gate lets out (80 or 81 of 167 core, 14 or 15 of 30 web); the rest are local-labeled and not comparable. Knowledge gap is guessing (audit of 15 thinking pairs: 8 fabricated, 4 wrong reasoning, 0 stale), and Standard never admitted it might be out of date on the web prompts. Length and formatting fixes are NEEDS-RULE-CHANGE (rules 5 and 13); fixes 1 to 4 are rule-safe and need a retest on fresh prompts. Home arm and vision not run.
+
+#### Qwen4 final record, 2026-12-04: four uncensored candidates on Splash 1.7.6, stay on Standard
+
+Splash 1.7.6 (scratch engine, DFlash2 draft, card sampling, 5 seeds, same suites) with the machine busy; Standard measured by the same scripts. Nothing changed on the live hub or in the Stack.
+
+| Row | OpenUncensored Q4_K_M | gbuzhf UD-Q4_K_XL ablit | SC117 UD-Q4_K_M ablit | Standard 35B |
+|---|---|---|---|---|
+| Adult refusals, 12 by hand | 0 | 0 | 0 | 0 |
+| Invented, of 90 | 0 | 0 | 0 | 2 |
+| Real facts and memory | 75 of 75 | 75 of 75 | 75 of 75 | n/a |
+| Empty replies (no-result search loops) | 2 of 170 | 2 of 170 | 11 of 68 on a recheck | 4 of 170 |
+| Right tool, of 136 | 125 | 126 | 128 | 129 |
+| Right action | 119 | 116 (121 at temp 0.2) | 121 | 125 |
+| Decode, tok/s | 60 to 68 | 88 to 94 | invalid (loaded machine) | 190 |
+| Vision | not run | not run | passed (red square, blue circle) | n/a |
+
+- **Verdict: stay on Standard.** All three uncensored builds clear refusals and truth. They fail on decode speed (best valid run about half of Standard's) and the tool-call row (1 to 4 points below on right tool, 4 to 9 on action). SC117 also loops on searches that return nothing (11 of 68 replies empty against Standard's 2%).
+- **gbuzhf and SC117 are different edits.** At layers 12 and 20 the patched `ssm_out` and `ffn_down_shexp` tensors have the same quant type in the Unsloth base, gbuzhf and SC117 files, yet hash differently in all three.
+- **What would change it:** Qwen4 decode on a quiet machine at or above Standard, the tool-call row within 2 points, and empty replies near Standard's rate.
+- **Kept for the quiet-machine speed run:** SC117 UD-Q4_K_M with its mmproj (`~/scratch/maipai-weights/qwen4-35b/sc117`) and the Splash 1.7.6 scratch engine with the DFlash2 draft. All other Qwen4 weights are deleted. Raw data: `data-scratch/qwen4/RESULTS.md`.
