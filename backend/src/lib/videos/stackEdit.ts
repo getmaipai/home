@@ -78,7 +78,7 @@ const ACTIVE = new Set(["queued", "running", "paused", "stalled", "waiting_for_y
 const PROCESS_STARTED_AT = Date.now();
 
 /** Stop edits in Home's folder that the previous process left active on the Stack. */
-export async function cancelStaleStackEdits(opts?: { bootedAt?: number }): Promise<number> {
+export async function cancelStaleStackEdits(opts?: { bootedAt?: number; keepJobIds?: ReadonlySet<string> }): Promise<number> {
   if (!isStackConfigured() || isRemoteStackSelected()) return 0;
   try {
     const root = `${resolve(dataDir, "video-edit")}${sep}`;
@@ -86,7 +86,7 @@ export async function cancelStaleStackEdits(opts?: { bootedAt?: number }): Promi
     const jobs = await getStackClient().jobs();
     const stale = jobs.filter((job) => {
       const dir = (job.input as { output?: { dir?: unknown } } | null)?.output?.dir;
-      return job.kind === "media.edit" && ACTIVE.has(job.state) && Date.parse(job.createdAt) < bootedAt && typeof dir === "string" && dir.startsWith(root);
+      return job.kind === "media.edit" && ACTIVE.has(job.state) && !opts?.keepJobIds?.has(job.id) && Date.parse(job.createdAt) < bootedAt && typeof dir === "string" && dir.startsWith(root);
     });
     let cancelled = 0;
     for (const job of stale) {
@@ -175,6 +175,7 @@ export async function runStackEdit(request: StackEditRequest): Promise<StackEdit
   const root = resolve(dataDir, "video-edit");
   const dir = join(root, newFileId());
   let stackJob: string | null = null;
+  let keepDir = false;
   try {
     // Private to this account: the Stack runs as the same user and needs no group or world access.
     mkdirSync(root, { recursive: true, mode: 0o700 });
@@ -189,6 +190,7 @@ export async function runStackEdit(request: StackEditRequest): Promise<StackEdit
     let job = await client.submitJob({ kind: "media.edit", input: { inputs: paths, ops: request.ops, output: { dir, name: request.name } } });
     stackJob = job.id;
     request.onSubmitted?.(job.id);
+    keepDir = true;
     const deadline = Date.now() + DEADLINE_MS;
     while (ACTIVE.has(job.state)) {
       if (request.signal?.aborted) { void client.cancelJob(job.id).catch(() => undefined); return { ok: false, code: "cancelled", line: EDIT_FAILED_LINE }; }
@@ -239,7 +241,7 @@ export async function runStackEdit(request: StackEditRequest): Promise<StackEdit
     if (stackJob && request.signal?.aborted) void getStackClient().cancelJob(stackJob).catch(() => undefined);
     return { ok: false, code: "unavailable", line: EDIT_UNAVAILABLE_LINE };
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    if (!keepDir) rmSync(dir, { recursive: true, force: true });
   }
 }
 

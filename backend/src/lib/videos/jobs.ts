@@ -39,9 +39,10 @@ import { attachmentFilePath } from "@/lib/attachments";
 import { updateCreationReview, creationOfFile } from "@/lib/creations/store";
 import { randomInt } from "node:crypto";
 import { captionMadeClip } from "@/lib/transcripts/madeClipCaptions";
-import { cancelStaleStackEdits } from "./stackEdit";
 import { typicalRunSeconds } from "./estimate";
 import { onTurnCompleted } from "@/lib/turnCompletion";
+import { getStackClient } from "@/lib/stackEngine";
+import { cancelStaleStackEdits } from "./stackEdit";
 
 export type VideoJobKind = "generate" | "animate" | "edit";
 export type VideoJobState = "queued" | "running" | "done" | "failed" | "cancelled";
@@ -1196,7 +1197,8 @@ export async function cancelVideoJob(actor: PersonRow, id: string): Promise<Vide
 
 /** Called once at boot: a job a restart interrupted either finishes now or is marked failed with an honest line. */
 export function resumeVideoJobs(): void {
-  void cancelStaleStackEdits();
+  const keepEditIds = new Set(db.select({ stackJob: videoJobs.stackJob }).from(videoJobs).where(and(eq(videoJobs.kind, "edit"), inArray(videoJobs.state, ["queued", "running"]))).all().flatMap((row) => row.stackJob ? [row.stackJob] : []));
+  void cancelStaleStackEdits({ keepJobIds: keepEditIds });
   const rows = db.select().from(videoJobs).where(inArray(videoJobs.state, ["queued", "running"])).all();
   for (const row of rows) {
     try {
@@ -1218,6 +1220,8 @@ async function resume(job: VideoJob): Promise<void> {
   const person = db.select().from(people).where(eq(people.id, job.personId)).get();
   if (!person) { job.state = "failed"; job.error = `${VIDEO_FAILED_PREFIX} It did not finish. Try again.`; saveVideoJob(job); return; }
   if (job.kind === "edit") {
+    liveJobs.set(job.id, job);
+    if (job.stackJob) { void watchStackEdit(job, person as PersonRow); return; }
     job.state = "failed";
     // REFVIDEO-STEPS-01: a video from pictures keeps its sheet once step 1 is done; Try again makes the video from it without new cut-outs.
     job.error = job.request.reference ? `${EDIT_RESTART_LINE.replace(/ Ask again\.$/, "")} Your ${job.request.reference.route === "first_frame" ? "first picture" : "reference sheet"} is kept: choose Try again to make the video from it.` : EDIT_RESTART_LINE;
@@ -1226,6 +1230,53 @@ async function resume(job: VideoJob): Promise<void> {
   liveJobs.set(job.id, job);
   if (!job.stackJob) return;
   void watch(job, person as PersonRow);
+}
+
+/** A persisted media.edit id is sufficient to reattach after Home restarts. The Stack owns its staged input and result folder. */
+async function watchStackEdit(job: VideoJob, actor: PersonRow): Promise<void> {
+  if (!job.stackJob || watching.has(job.id)) return;
+  const stackId = job.stackJob;
+  const controller = new AbortController();
+  watching.set(job.id, controller);
+  try {
+    while (!controller.signal.aborted) {
+      const status = await getStackClient().job(stackId);
+      if (status.state === "done") {
+        const result = (status.result ?? {}) as { path?: unknown; duration_s?: unknown; width?: unknown; height?: unknown; audio_codec?: unknown; elapsed_ms?: unknown };
+        const path = typeof result.path === "string" ? result.path : null;
+        if (!path) throw new Error("missing edit result");
+        const bytes = await Bun.file(path).bytes();
+        const webm = job.request.edit?.change === "remove_background" && job.request.background === "transparent";
+        if (webm ? !looksLikeWebm(bytes) : !looksLikeMp4(bytes)) throw new Error("invalid edit result");
+        const seconds = typeof result.duration_s === "number" ? Math.round(result.duration_s * 100) / 100 : null;
+        if (seconds !== null) job.request.seconds = Math.max(1, Math.round(seconds));
+        const source = job.request.edit?.from ? getVideoJobFor(actor, job.request.edit.from) : null;
+        const quality = job.request.quality === "detailed" ? "detailed" as const : "quick" as const;
+        await settleClip(job, actor, bytes, null, { seconds: seconds ?? undefined, width: typeof result.width === "number" ? result.width : undefined, height: typeof result.height === "number" ? result.height : undefined, seed: source?.request.seed ?? undefined, model: source?.files[0]?.model ?? undefined, ms: typeof result.elapsed_ms === "number" ? result.elapsed_ms : 0, quality, audio: typeof result.audio_codec === "string" && !!result.audio_codec }, controller.signal, "video-edit", webm ? "video/webm" : "video/mp4");
+        return;
+      }
+      if (status.state === "failed" || status.state === "cancelled") {
+        job.state = status.state === "cancelled" ? "cancelled" : "failed";
+        job.error = status.state === "cancelled" ? null : EDIT_RESTART_LINE;
+        saveVideoJob(job);
+        return;
+      }
+      job.state = status.state === "queued" ? "queued" : "running";
+      job.percent = Math.max(0, Math.min(99, status.percent));
+      job.phase = status.status;
+      persistVideoJob(job);
+      await sleep(POLL_MS, controller.signal);
+    }
+  } catch (error) {
+    logVideoFault("edit reattach failed", job.id, error);
+    job.state = "failed";
+    job.error = EDIT_RESTART_LINE;
+    saveVideoJob(job);
+  } finally {
+    watching.delete(job.id);
+    if (job.state !== "queued" && job.state !== "running") liveJobs.delete(job.id);
+    refreshHouseholdQueue();
+  }
 }
 
 /** The address of a job's clip or poster for its owner (Range-capable, see routes/videos.ts). */
