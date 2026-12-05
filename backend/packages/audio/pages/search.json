@@ -163,7 +163,9 @@
                         "type": "empty_state",
                         "icon": "music",
                         "text": "Nothing matches. Try other words."
-                      }
+                      },
+                      "fallback_art": "generated",
+                      "art_seed_field": "id"
                     }
                   ]
                 }
@@ -216,7 +218,9 @@
                         }
                       },
                       "play_label": "Play {title}",
-                      "art_shape": "circle"
+                      "art_shape": "circle",
+                      "fallback_art": "generated",
+                      "art_seed_field": "id"
                     }
                   ]
                 }
@@ -268,7 +272,9 @@
                           "media_id": "{id}"
                         }
                       },
-                      "play_label": "Play {title}"
+                      "play_label": "Play {title}",
+                      "fallback_art": "generated",
+                      "art_seed_field": "id"
                     }
                   ]
                 }
@@ -320,7 +326,9 @@
                           "media_id": "{id}"
                         }
                       },
-                      "play_label": "Play {title}"
+                      "play_label": "Play {title}",
+                      "fallback_art": "generated",
+                      "art_seed_field": "id"
                     }
                   ]
                 }
@@ -377,7 +385,9 @@
                               "media_id": "{id}"
                             }
                           },
-                          "play_label": "Play {title}"
+                          "play_label": "Play {title}",
+                          "fallback_art": "generated",
+                          "art_seed_field": "id"
                         }
                       ]
                     }

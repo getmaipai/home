@@ -5,7 +5,14 @@
   "body": [
     {
       "type": "billboard",
-      "bind": { "source": "package", "path": "radio", "params": { "scope": "station", "id": "$state.id" } },
+      "bind": {
+        "source": "package",
+        "path": "radio",
+        "params": {
+          "scope": "station",
+          "id": "$state.id"
+        }
+      },
       "label": "Radio",
       "size": "hero",
       "autoplay": false,
@@ -13,12 +20,27 @@
       "item_title_field": "title",
       "item_subtitle_field": "{summary}",
       "item_art_field": "thumbnail",
-      "primary": { "label": "Play", "icon": "play", "action": { "play": { "media_id": "{id}" } } }
+      "primary": {
+        "label": "Play",
+        "icon": "play",
+        "action": {
+          "play": {
+            "media_id": "{id}"
+          }
+        }
+      }
     },
     {
       "type": "media_shelf",
       "heading": "Station",
-      "bind": { "source": "package", "path": "radio", "params": { "scope": "station", "id": "$state.id" } },
+      "bind": {
+        "source": "package",
+        "path": "radio",
+        "params": {
+          "scope": "station",
+          "id": "$state.id"
+        }
+      },
       "item_key_field": "id",
       "item_label_field": "title",
       "item_subtitle_field": "{summary}",
@@ -27,23 +49,76 @@
       "variant": "plain",
       "hide_when_empty": true,
       "row_actions": [
-        { "icon": "mic", "label": "Record", "label_field": "record_label", "action": { "call": { "target": "/api/plugins/audio/radio/recordings/{id}/start", "args": { "length": "15" } } } },
-        { "icon": "trash", "label": "Remove", "label_field": "remove_label", "action": { "call": { "target": "/api/plugins/audio/radio/stations/{id}", "method": "DELETE" } } }
+        {
+          "icon": "mic",
+          "label": "Record",
+          "label_field": "record_label",
+          "action": {
+            "call": {
+              "target": "/api/plugins/audio/radio/recordings/{id}/start",
+              "args": {
+                "length": "15"
+              }
+            }
+          }
+        },
+        {
+          "icon": "trash",
+          "label": "Remove",
+          "label_field": "remove_label",
+          "action": {
+            "call": {
+              "target": "/api/plugins/audio/radio/stations/{id}",
+              "method": "DELETE"
+            }
+          }
+        }
       ],
-      "on_select": { "navigate": { "to": "/apps/audio/station", "state": { "id": "{id}" } } }
+      "on_select": {
+        "navigate": {
+          "to": "/apps/audio/station",
+          "state": {
+            "id": "{id}"
+          }
+        }
+      },
+      "fallback_art": "generated",
+      "art_seed_field": "id"
     },
     {
       "type": "player",
-      "bind": { "source": "package", "path": "item", "params": { "id": "$state.id" } },
+      "bind": {
+        "source": "package",
+        "path": "item",
+        "params": {
+          "id": "$state.id"
+        }
+      },
       "kind": "audio",
       "details": false,
       "layout": "audio",
-      "empty_state": { "type": "empty_state", "icon": "headphones", "text": "This station is not available right now. Open Radio to find it again.", "action": { "navigate": { "to": "/apps/audio/radio" } }, "action_label": "Open Radio" }
+      "empty_state": {
+        "type": "empty_state",
+        "icon": "headphones",
+        "text": "This station is not available right now. Open Radio to find it again.",
+        "action": {
+          "navigate": {
+            "to": "/apps/audio/radio"
+          }
+        },
+        "action_label": "Open Radio"
+      }
     },
     {
       "type": "media_shelf",
       "heading": "Recordings",
-      "bind": { "source": "package", "path": "radio", "params": { "scope": "recordings" } },
+      "bind": {
+        "source": "package",
+        "path": "radio",
+        "params": {
+          "scope": "recordings"
+        }
+      },
       "item_key_field": "id",
       "item_label_field": "title",
       "item_subtitle_field": "{channel}",
@@ -52,7 +127,13 @@
       "variant": "plain",
       "orientation": "vertical",
       "hide_when_empty": true,
-      "on_select": { "play": { "media_id": "{id}" } }
+      "on_select": {
+        "play": {
+          "media_id": "{id}"
+        }
+      },
+      "fallback_art": "generated",
+      "art_seed_field": "id"
     }
   ]
 }

@@ -9,7 +9,9 @@
       "bind": {
         "source": "package",
         "path": "sounds",
-        "params": { "scope": "library" }
+        "params": {
+          "scope": "library"
+        }
       },
       "item_key_field": "id",
       "item_label_field": "title",
@@ -36,7 +38,9 @@
           }
         },
         "action_label": "Make a sound"
-      }
+      },
+      "fallback_art": "generated",
+      "art_seed_field": "id"
     }
   ]
 }

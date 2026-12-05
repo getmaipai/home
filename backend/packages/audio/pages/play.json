@@ -202,7 +202,9 @@
           "variant": "plain",
           "orientation": "vertical",
           "density": "compact",
-          "hide_when_empty": true
+          "hide_when_empty": true,
+          "fallback_art": "generated",
+          "art_seed_field": "id"
         },
         {
           "type": "creation_header",
@@ -294,7 +296,9 @@
             "type": "empty_state",
             "icon": "music",
             "text": "Nothing is queued after this song."
-          }
+          },
+          "fallback_art": "generated",
+          "art_seed_field": "id"
         }
       ],
       "aside_label": "Up next",

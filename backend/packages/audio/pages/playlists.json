@@ -41,7 +41,9 @@
           }
         },
         "action_label": "New playlist"
-      }
+      },
+      "fallback_art": "generated",
+      "art_seed_field": "id"
     },
     {
       "type": "media_shelf",
@@ -66,7 +68,9 @@
           }
         }
       },
-      "hide_when_empty": true
+      "hide_when_empty": true,
+      "fallback_art": "generated",
+      "art_seed_field": "id"
     }
   ]
 }

@@ -51,7 +51,9 @@
             }
           }
         }
-      ]
+      ],
+      "fallback_art": "generated",
+      "art_seed_field": "id"
     }
   ]
 }

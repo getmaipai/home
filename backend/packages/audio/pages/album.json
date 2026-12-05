@@ -215,7 +215,9 @@
           "media_id": "{id}"
         }
       },
-      "play_label": "Play {title}"
+      "play_label": "Play {title}",
+      "fallback_art": "generated",
+      "art_seed_field": "id"
     }
   ]
 }

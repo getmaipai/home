@@ -131,7 +131,9 @@
           }
         },
         "action_label": "Make a song"
-      }
+      },
+      "fallback_art": "generated",
+      "art_seed_field": "pin_key"
     }
   ]
 }

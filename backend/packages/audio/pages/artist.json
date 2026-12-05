@@ -90,7 +90,9 @@
         "play": {
           "media_id": "{id}"
         }
-      }
+      },
+      "fallback_art": "generated",
+      "art_seed_field": "id"
     },
     {
       "type": "top_result",
@@ -172,7 +174,9 @@
                     "icon": "music",
                     "text": "No albums by this artist in your library."
                   },
-                  "layout": "grid"
+                  "layout": "grid",
+                  "fallback_art": "generated",
+                  "art_seed_field": "id"
                 }
               ]
             },
@@ -218,7 +222,9 @@
                     "icon": "music",
                     "text": "No singles or EPs by this artist in your library."
                   },
-                  "layout": "grid"
+                  "layout": "grid",
+                  "fallback_art": "generated",
+                  "art_seed_field": "id"
                 }
               ]
             },
@@ -264,7 +270,9 @@
                     "icon": "music",
                     "text": "This artist is not on anyone else's album in your library."
                   },
-                  "layout": "grid"
+                  "layout": "grid",
+                  "fallback_art": "generated",
+                  "art_seed_field": "id"
                 }
               ]
             }
@@ -379,7 +387,9 @@
         }
       },
       "play_label": "Play {title}",
-      "art_shape": "circle"
+      "art_shape": "circle",
+      "fallback_art": "generated",
+      "art_seed_field": "id"
     },
     {
       "type": "section",
