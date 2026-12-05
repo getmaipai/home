@@ -25,7 +25,7 @@ import { __setVideoStatusForTests, readyVideoStatusForTests } from "@/lib/videos
 import { __resetVideoAdapterCacheForTests } from "@/lib/videos/adapters";
 import { compileStudioPlan, studioPlanSchema, STUDIO_FILM_S, type StudioPlan, type StudioSources } from "@/lib/videos/studioPlan";
 import { startStudioExport, STUDIO_VOICE_GONE_LINE } from "@/lib/videos/studioExport";
-import { openStudioProject, saveStudioProject, studioAdd, studioHeaderRows, studioReadiness, studioRows, STUDIO_BUSY_LINE, STUDIO_LOCKED_LINE, STUDIO_NO_CLIP_LINE } from "@/lib/videos/studio";
+import { openStudioProject, plannedClipRows, saveStudioProject, studioAdd, studioHeaderRows, studioReadiness, studioRows, STUDIO_BUSY_LINE, STUDIO_LOCKED_LINE, STUDIO_NO_CLIP_LINE } from "@/lib/videos/studio";
 import { __resetStudioVoicesForTests, getStudioVoice, wavSeconds } from "@/lib/videos/studioVoices";
 import { feedRowById, feedRows } from "@/lib/videos/feed";
 import { CROSSFADE_IN_STACK, gainOps, fadeOps } from "@/lib/videos/editPlan";
@@ -555,6 +555,36 @@ describe("a temporary chat's clip", () => {
 });
 
 describe("the page's rows", () => {
+  test("plan-clips saves planned pieces in the caller's latest project and replaces them", async () => {
+    const owner = new TestClient();
+    await owner.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+    const made = await owner.post("/api/people", { displayName: "Marlow", role: "adult", secret: "0000" });
+    const personId = ((await made.json()) as { id: string }).id;
+    const adult = new TestClient();
+    await adult.post("/api/auth/verify-secret", { personId, secret: "0000" });
+    const otherMade = await owner.post("/api/people", { displayName: "Robin", role: "adult", secret: "0000" });
+    const otherId = ((await otherMade.json()) as { id: string }).id;
+    const other = new TestClient();
+    await other.post("/api/auth/verify-secret", { personId: otherId, secret: "0000" });
+    const { __setPlanClipsForTests } = await import("@/lib/videos/planClips");
+    __setPlanClipsForTests(async () => ({ ok: true, text: JSON.stringify({ clips: [{ title: "Opening", prompt: "A paper boat on a river", seconds: 4 }] }) }));
+    try {
+      const first = await adult.post("/api/plugins/video/actions/plan-clips", { script: "Scene one" });
+      expect(first.status).toBe(200);
+      const body = await first.json() as { plannedClips: unknown[]; projectId: string };
+      expect(body.plannedClips).toHaveLength(1);
+      const project = await adult.post("/api/plugins/video/actions/project", { id: body.projectId });
+      expect(await project.json()).toMatchObject({ title: "Planned clips", pieces: [{ kind: "clip", ref: "planned:0", state: "planned", data: { title: "Opening", prompt: "A paper boat on a river", seconds: 4 } }] });
+      expect(plannedClipRows(db.select().from(people).where(eq(people.id, personId)).get() as PersonRow)).toMatchObject([{ title: "Opening", prompt: "A paper boat on a river", seconds: 4 }]);
+      const replacement = await adult.post("/api/plugins/video/actions/plan-clips", { script: "Scene two" });
+      expect(replacement.status).toBe(200);
+      expect((await replacement.json() as { projectId: string }).projectId).toBe(body.projectId);
+      const madeClip = await adult.post("/api/plugins/video/actions/make-planned", { project_id: body.projectId, id: "planned:0" });
+      expect(madeClip.status).toBe(200);
+      expect(openStudioProject(db.select().from(people).where(eq(people.id, personId)).get() as PersonRow, body.projectId)?.pieces[0]).toMatchObject({ state: "started" });
+      expect((await other.post("/api/plugins/video/actions/project", { id: body.projectId })).status).toBe(404);
+    } finally { __setPlanClipsForTests(null); }
+  });
   test("no clip, a missing clip or another person's clip is no row; the header reads the plain title then", async () => {
     const owner = person("owner");
     const other = person("adult", "marlow");

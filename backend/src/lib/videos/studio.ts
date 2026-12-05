@@ -19,7 +19,7 @@ import { EDIT_REMOTE_LINE, EDIT_UNAVAILABLE_LINE } from "./stackEdit";
 import { isRemoteStackSelected, isStackConfigured } from "@/lib/stackEngine";
 import { laneOf } from "@/lib/pictures/lane";
 import type { PersonRow } from "@/types";
-import { createStudioProduction, listMediaProductions, readStudioProduction, updateStudioProduction, type StudioProject } from "@/lib/mediaProductions";
+import { createStudioProduction, latestStudioProduction, listMediaProductions, readStudioProduction, updateStudioProduction, type StudioPiece, type StudioProject } from "@/lib/mediaProductions";
 
 type Row = Record<string, unknown>;
 
@@ -34,6 +34,14 @@ export function saveStudioProject(person: PersonRow, input: { title: string; pie
   return readStudioProduction(person, production.id)!;
 }
 export function openStudioProject(person: PersonRow, id: string): StudioProject | null { return readStudioProduction(person, id); }
+export function latestStudioProject(person: PersonRow): StudioProject | null { return latestStudioProduction(person); }
+export function markStudioPieceStarted(person: PersonRow, projectId: string, ref: string): StudioProject | null {
+  const project = readStudioProduction(person, projectId);
+  if (!project) return null;
+  const pieces: StudioPiece[] = project.pieces.map((piece) => piece.ref === ref && piece.state === "planned" ? { ...piece, state: "started" } : piece);
+  if (!pieces.some((piece, index) => piece !== project.pieces[index])) return null;
+  return saveStudioProject(person, { id: project.id, title: project.title, pieces });
+}
 export function studioProjectRows(person: PersonRow, id?: string): Row[] {
   if (id) {
     const project = readStudioProduction(person, id);
@@ -46,6 +54,10 @@ export function studioProjectRows(person: PersonRow, id?: string): Row[] {
     const project = readStudioProduction(person, production.id);
     return project ? [{ ...project, project_id: project.id } as unknown as Row] : [];
   });
+}
+export function plannedClipRows(person: PersonRow): Row[] {
+  const project = latestStudioProduction(person);
+  return (project?.pieces ?? []).flatMap((piece) => piece.kind === "clip" && piece.state === "planned" && piece.data ? [{ id: piece.ref, title: piece.data.title, prompt: piece.data.prompt, seconds: piece.data.seconds, project_id: project!.id }] : []);
 }
 export const STUDIO_NO_CLIP_LINE = "That clip isn't available any more. Pick another one from My clips.";
 export const STUDIO_LOCKED_LINE = "That is locked. Unlock it with your passcode first, then try again.";

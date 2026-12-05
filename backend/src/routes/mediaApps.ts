@@ -50,7 +50,7 @@ import { isReshape, startReshape, startSharpen, startSplit, startClipCreation, s
 import { ceilingFor, resumeLongTake, startLongTake, takeProgress } from "@/lib/videos/longTake";
 import { startVoiceover } from "@/lib/videos/voiceoverStart";
 import { startSwap } from "@/lib/videos/swapStart";
-import { openStudioProject, saveStudioProject, studioAdd } from "@/lib/videos/studio";
+import { latestStudioProject, markStudioPieceStarted, openStudioProject, saveStudioProject, studioAdd } from "@/lib/videos/studio";
 import { FILM_PAGE_ACTIONS, filmPageAction } from "@/lib/films/pageFilm";
 import { deleteSavedTemplate, renameSavedTemplate, saveTemplate, shareSavedTemplate, SAVED_NOT_FOUND_LINE } from "@/lib/media/savedTemplateActions";
 import { templateNameFromWords } from "@/lib/media/templateName";
@@ -338,8 +338,32 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     if (appId !== "video" || !appRouteAllowed(person, appId, "actions", "plan-clips")) return next();
     const body = await jsonBody(c), script = typeof body.script === "string" ? body.script.trim() : "";
     if (!script || script.length > 4000) return c.json({ error: "Add a script of up to 4,000 characters.", code: "bad_arguments" }, 422);
-    try { return c.json({ plannedClips: await planClips(script) }, 200); }
+    try {
+      const plannedClips = await planClips(script);
+      const current = latestStudioProject(person);
+      const pieces = plannedClips.map((clip, index) => ({ kind: "clip", ref: `planned:${index}`, state: "planned", data: clip }));
+      const project = saveStudioProject(person, { title: current?.title ?? "Planned clips", pieces, ...(current ? { id: current.id } : {}) });
+      return c.json({ plannedClips, projectId: project.id }, 200);
+    }
     catch (error) { return c.json({ error: error instanceof Error ? error.message : "The clips could not be planned.", code: "planning_failed" }, 422); }
+  });
+
+  routes.post("/actions/make-planned", requireAuth, async (c, next) => {
+    const person = c.get("person");
+    if (appId !== "video" || !appRouteAllowed(person, appId, "actions", "plan-clips")) return next();
+    const body = await jsonBody(c);
+    const projectId = typeof body.project_id === "string" ? body.project_id : "";
+    const ref = typeof body.id === "string" ? body.id : "";
+    const project = openStudioProject(person, projectId);
+    const piece = project?.pieces.find((item) => item.kind === "clip" && item.ref === ref && item.state === "planned");
+    const data = piece?.data;
+    if (!data || typeof data.prompt !== "string" || typeof data.seconds !== "number") return c.json({ error: "That planned clip is unavailable." }, 404);
+    const makeBody = readMakeBody({ prompt: data.prompt, seconds: data.seconds });
+    if (!makeBody.ok) return c.json({ error: makeBody.error, code: "bad_arguments" }, 422);
+    const started = await makeTakesFor(person, makeBody.body);
+    if (!started.ok) return c.json({ error: started.error, code: started.code }, started.status as never);
+    markStudioPieceStarted(person, projectId, ref);
+    return c.json({ ok: true, id: started.job.id, state: started.job.state }, 200);
   });
 
   routes.post("/actions/project", requireAuth, async (c, next) => {
@@ -352,7 +376,8 @@ export function createMediaAppRoutes(appId: MediaAppId) {
         const project = openStudioProject(person, body.id);
         return project ? c.json(project, 200) : c.json({ error: "That Studio project is unavailable. Open a project you own, then try again." }, 404);
       }
-      if (typeof body.title !== "string" || !Array.isArray(body.pieces) || !body.pieces.every((piece) => piece && typeof piece === "object" && ["clip", "voice", "music"].includes(String((piece as Record<string, unknown>).kind)) && typeof (piece as Record<string, unknown>).ref === "string")) {
+      const pieceList = (value: unknown): value is Array<{ kind: string; ref: string }> => Array.isArray(value) && value.every((piece) => piece && typeof piece === "object" && ["clip", "voice", "music"].includes(String((piece as Record<string, unknown>).kind)) && typeof (piece as Record<string, unknown>).ref === "string");
+      if (typeof body.title !== "string" || !pieceList(body.pieces)) {
         return c.json({ error: "A project title and valid timeline pieces are required." }, 422);
       }
       return c.json(saveStudioProject(person, { title: body.title, pieces: body.pieces as Array<{ kind: string; ref: string }> }), 200);

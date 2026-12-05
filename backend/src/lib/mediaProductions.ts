@@ -34,7 +34,8 @@ export interface Production {
   show: Show | null;
   provenance: string; created_at: string; updated_at: string; hlc: string;
 }
-export interface StudioProject { id: string; title: string; pieces: Array<{ kind: string; ref: string }> }
+export interface StudioPiece { kind: string; ref: string; state?: string; data?: Record<string, unknown> }
+export interface StudioProject { id: string; title: string; pieces: StudioPiece[] }
 function parseShow(text: string | null | undefined): Show | null { try { return text ? (JSON.parse(text) as Show | null) : null; } catch { return null; } }
 const decode = (row: typeof mediaProductions.$inferSelect): Production => ({
   id: row.id, title: row.title, summary: row.summary, owner_person_id: row.ownerPersonId, shared_to: JSON.parse(row.sharedTo), cast: (JSON.parse(row.cast) as CastRole[]).map(castRole), sets: JSON.parse(row.sets), props: JSON.parse(row.props), episodes: JSON.parse(row.episodes),
@@ -103,6 +104,11 @@ export function readStudioProduction(actor: PersonRow, id: string): StudioProjec
   const row = raw(id);
   if (!row || row.ownerPersonId !== actor.id || actor.role === "guest" || !row.studioProject) return null;
   try { return JSON.parse(row.studioProject) as StudioProject; } catch { return null; }
+}
+export function latestStudioProduction(actor: PersonRow): StudioProject | null {
+  if (actor.role === "guest") return null;
+  const row = db.select().from(mediaProductions).all().filter((item) => item.ownerPersonId === actor.id && item.studioProject).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+  return row ? readStudioProduction(actor, row.id) : null;
 }
 export function updateStudioProduction(actor: PersonRow, id: string, title: string, pieces: StudioProject["pieces"]): StudioProject | null {
   const current = readStudioProduction(actor, id);

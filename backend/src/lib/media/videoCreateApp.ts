@@ -8,7 +8,7 @@ import { audienceBand, isGuestRole } from "@/lib/audience";
 import { lockedVideoTile } from "@/lib/videos/lock";
 import { feedRowById, feedRowOf, feedRows, levelOfJob } from "@/lib/videos/feed";
 import { favoriteFileIds } from "@/lib/videos/favorites";
-import { studioHeaderRows, studioLevelSteps, studioLimits, studioProjectRows, studioReadiness, studioRows } from "@/lib/videos/studio";
+import { plannedClipRows, studioHeaderRows, studioLevelSteps, studioLimits, studioProjectRows, studioReadiness, studioRows } from "@/lib/videos/studio";
 import { listLibrary } from "@/lib/library";
 import { suggestStyles } from "@/lib/loras/suggest";
 import { requestProof } from "@/lib/adultLock";
@@ -749,6 +749,7 @@ registerMediaAppData("video", (person, dataId, params) => {
     ];
     case "studio": return studioRows(person, params.id);
     case "studio-project": return studioProjectRows(person, params.id);
+    case "studio-planned": return plannedClipRows(person);
     case "studio-header": return studioHeaderRows(person, params.id);
     case "studio-picker": return params.id && !params.id.startsWith("$") ? [] : clipRows(person, "all", 60);
     // CAPTIONS-PAGE-01: the Captions page: the clip's caption lines, the one row that opens them as text, and the one row that makes them.
