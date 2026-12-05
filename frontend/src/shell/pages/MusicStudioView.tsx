@@ -21,7 +21,7 @@ import { BringSong } from "./BringSong";
 import { useMusicPlayer } from "@/shell/music/musicPlayer";
 import { trackOf } from "./musicLibraryModel";
 import { getIcon } from "@maipai/ui/src/icons";
-import { EFFECT_CHOICES, EFFECT_SLIDERS, EQ_PRESET_CHOICES, compressBody, currentVersion, effectBody, eqBody, nextVersionId, previousVersionId, studioLanes, type EffectChoice } from "./musicStudioFx";
+import { EFFECT_CHOICES, EFFECT_SLIDERS, EQ_PRESET_CHOICES, compressBody, currentVersion, effectBody, eqBody, laneDownloadUrl, nextVersionId, previousVersionId, studioLanes, type EffectChoice } from "./musicStudioFx";
 
 export const STEMS_UNAVAILABLE_LINE = () => i18n._({ id: "This computer has no stem model installed, so the song cannot be split. An admin can add one in Settings. The full song still plays here.", message: "This computer has no stem model installed, so the song cannot be split. An admin can add one in Settings. The full song still plays here." });
 export const EFFECT_FAILED_LINE = () => i18n._({ id: "The change could not be made. Try again, or try a different part of the song.", message: "The change could not be made. Try again, or try a different part of the song." });
@@ -171,7 +171,7 @@ export function MusicStudioView({ adult, search }: { adult: boolean; search: str
     {locked ? <TrackStudio lanes={[]} kind="audio" locked lockedMaking={isLockedCard(song.data) && song.data.making} /> : null}
     {!locked && !ready ? <p role="status" className="text-muted-foreground text-sm">{card?.state === "failed" ? i18n._({ id: "This song could not be made, so there is nothing to open.", message: "This song could not be made, so there is nothing to open." }) : i18n._({ id: "Opening your song. The Studio shows it as soon as it is made.", message: "Opening your song. The Studio shows it as soon as it is made." })}</p> : null}
     {ready ? <TrackStudio kind="audio" lanes={lanes} resetKey={`${songId}|${version?.id}|${hasStems ? stemsId : ""}`} title={card?.title ?? undefined} tools={[]}
-      effects={fx} onEffectsChange={(next) => setFx(next)} effectsDisabledReason={stopReason || undefined} onPanelChange={setPanel} selection={selection} onSelectionChange={setSelection} /> : null}
+      effects={fx} onEffectsChange={(next) => setFx(next)} effectsDisabledReason={stopReason || undefined} onPanelChange={setPanel} selection={selection} onSelectionChange={setSelection} onLaneDownload={(laneId) => { const url = laneDownloadUrl(lanes, laneId); if (!url) return; const link = document.createElement("a"); link.href = url; link.download = ""; link.click(); }} /> : null}
     {ready && selection ? <div className="flex flex-wrap items-end gap-3" data-testid="studio-redo-part">
       <label className="flex min-w-64 flex-1 flex-col gap-1 text-body" htmlFor="studio-redo-lyrics">{i18n._({ id: "Words for this part", message: "Words for this part" })}<textarea id="studio-redo-lyrics" rows={3} value={redoLyrics} placeholder={i18n._({ id: "Uses the words already sung in this section.", message: "Uses the words already sung in this section." })} onChange={(event) => setRedoLyrics(event.currentTarget.value)} className="bg-muted/40 w-full resize-y rounded-xl p-3 text-body outline-none" /></label>
       <Button type="button" disabled={!!stopReason || sending} onClick={redoPart}>{i18n._({ id: "Redo this part", message: "Redo this part" })}</Button>

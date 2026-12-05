@@ -27,6 +27,14 @@ export function studioLanes(song: MusicCard | undefined, stems: MusicCard | unde
   return lanes;
 }
 
+/** K2-4: the file behind one lane (the full song or a stem), for the lane's Download button. Null when the lane is unknown or has no piece. */
+export function laneDownloadUrl(lanes: unknown[], laneId: string): string | null {
+  for (const lane of lanes as Array<{ id?: string; pieces?: Array<{ src?: string }> }>) {
+    if (lane.id === laneId) return lane.pieces?.[0]?.src ?? null;
+  }
+  return null;
+}
+
 export type EffectChoice = "gain" | "speed" | "pitch" | "eq_preset" | "reverse" | "remove_silence" | "limit" | "echo" | "reverb" | "denoise";
 export const EQ_PRESET_CHOICES = ["bass_boost", "treble_boost", "vocal_clarity", "warm"] as const;
 export interface EffectSlider { min: number; max: number; step: number; unit: string; start: number }
