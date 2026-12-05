@@ -12,6 +12,7 @@ import { api, isOwnerOrAdminRole, type EnginesOverview, type StackRoleInfo, type
 import { useDataTableControls } from "@/shell/pages/useDataTableControls";
 import { useMutation } from "@tanstack/react-query";
 import { errorLine } from "@/lib/hubReachability";
+import { engineGroups, enginePlainName } from "@/shell/pages/enginesView";
 
 /** /engines: SHELL-06's own row - `GET /api/engines` and
  * `GET /api/engines/health`, through the kit DataTable and its slots. */
@@ -169,13 +170,13 @@ export function EnginesConsole({ person }: { person: Roster }) {
                     {i18n._({ id: "Installed engines", message: "Installed engines" })}
                   </span></CardTitle>
                 </CardHeader>
-                {overview.engines.length === 0 ? <p className="text-muted-foreground text-supporting">{i18n._({ id: "No engines are installed yet.", message: "No engines are installed yet." })}</p> : <div className="flex flex-col gap-3">
-                  {overview.engines.map((engine) => {
+                {engineGroups(overview.engines).length === 0 ? <p className="text-muted-foreground text-supporting">{i18n._({ id: "No engines are installed yet.", message: "No engines are installed yet." })}</p> : <div className="flex flex-col gap-3">
+                  {engineGroups(overview.engines).map(({ engine }) => {
                     const word = engineWord(engine);
                     const step = word === "stopped" ? { label: i18n._({ id: "Start", message: "Start" }), action: "start" as const }
                       : word === "notInstalled" ? { label: i18n._({ id: "Install", message: "Install" }), action: "install" as const }
                         : word === "needsRestart" ? { label: i18n._({ id: "Restart", message: "Restart" }), action: "restart" as const } : null;
-                    return <StatusCard key={engine.name} kind={word === "running" ? "done" : word === "needsRestart" ? "attention" : "waiting"} stateWord={engineWordLabel(word)} title={engine.label} line={engineLine(engine)}
+                    return <StatusCard key={engine.name} kind={word === "running" ? "done" : word === "needsRestart" ? "attention" : "waiting"} stateWord={engineWordLabel(word)} title={enginePlainName(engine.label)} line={engineLine(engine)}
                       action={step ? { label: step.label, onSelect: () => void runAction(engine.name, step.action) } : undefined} />;
                   })}
                 </div>}
@@ -186,8 +187,8 @@ export function EnginesConsole({ person }: { person: Roster }) {
                 </CollapsibleTrigger>
                 <CollapsibleContent>
                   <div className="flex flex-col gap-3 pt-2">
-                    {overview.engines.filter((engine) => engine.installed).map((engine) => <div key={engine.name} className="flex flex-wrap items-center gap-2">
-                      <span className="min-w-40 text-supporting">{engine.label}</span>
+                    {engineGroups(overview.engines).filter(({ engine }) => engine.installed).map(({ engine }) => <div key={engine.name} className="flex flex-wrap items-center gap-2">
+                      <span className="min-w-40 text-supporting">{enginePlainName(engine.label)}</span>
                       {engine.running !== null ? <Button type="button" variant="outline" disabled={busyNames.has(engine.name)} aria-label={i18n._({ id: "Stop {name}", message: "Stop {name}", values: { name: engine.label } })} onClick={() => void runAction(engine.name, "stop")}>{i18n._({ id: "Stop", message: "Stop" })}</Button> : null}
                       <Button type="button" variant="outline" disabled={busyNames.has(engine.name)} aria-label={i18n._({ id: "Restart {name}", message: "Restart {name}", values: { name: engine.label } })} onClick={() => void runAction(engine.name, "restart")}>{i18n._({ id: "Restart", message: "Restart" })}</Button>
                     </div>)}
