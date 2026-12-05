@@ -213,7 +213,7 @@ const NAMED_TYPES: ReadonlyArray<readonly [string, RegExp]> = [
 /** What a named type's shots must carry, said next to the data where a small model reads it (the system prompt alone left a talking head with no speech). */
 const TYPE_REQUIRED: Record<string, string> = {
   "doorbell-camera": "One stationary wide-angle frame from a camera mounted on the wall at the SIDE of the front door (a doorbell sits beside a door, never in the middle of it), about chest height, looking out and slightly across the porch steps, railings, walkway, driveway and yard. Never show the door, the door frame or the doorbell itself, and never look straight out from the door's centre; do not name the door in a still. The same framing in every shot, motion exactly \"static frame\": no pan, tilt, push in, close-up or change of angle. All the action happens inside that frame, in the order of the request, and the subject walks up to the lens.",
-  "talking-head": "Every shot has a line: the creator's spoken sentence, in the line field. Every shot's still begins with the creator's exact cast name. One person only.",
+  "talking-head": "Every shot has a line: the creator's spoken sentence, in the line field. Every shot's still begins with the creator's exact cast name and is the same centered, chest-up portrait: eye level, the whole head visible with space above it, soft even studio light, a simple neutral background, identical in every shot. One person only.",
 };
 export function explicitFilmType(idea: string): string | null {
   for (const [id, pattern] of NAMED_TYPES) if (pattern.test(idea) && getFilmTypeProfile(id)) return id;

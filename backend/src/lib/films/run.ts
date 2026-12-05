@@ -1,4 +1,5 @@
 import { getMediaProduction, setShotClip, setShotPicture, setShotVoiceLine, updateMediaProduction, clearShotArtifacts, type Production, type Shot } from "@/lib/mediaProductions";
+import { filmTypeGuide } from "@/lib/films/typeGuides";
 import { synthIdOfSubject } from "@/lib/mediaSubjects";
 import type { PersonRow } from "@/types";
 import { shotLines, shotText } from "./lines";
@@ -15,7 +16,7 @@ export class FilmStepError extends Error {
 export interface FilmEngines {
   ensureSubject(input: { name: string; kind: "character" | "place" | "prop"; locked: string; /** A cast member the person picked: its subject, used as it is. */ subjectId?: string }, options: { signal: AbortSignal }): Promise<string>;
   makeStill(input: { shot: FilmPlan["shots"][number]; castLocked: string[]; styleSentence?: string; /** The name of a supplied product kept hidden until this shot: its own picture is the still (a model redraws writing as nonsense). */ exactReference?: string }, options: { signal: AbortSignal }): Promise<string>;
-  makeClip(input: { shot: FilmPlan["shots"][number]; stillFileId: string; styleSentence?: string; /** What the shot says, line by line with its speaker (FILM-LINES-01; read through `shotLines`). */ lines?: import("./plan").FilmShotLine[]; /** Another take of this shot: the file id of the first take (VF-REPAIR-01 slice 1; the engine sends `take_of`). */ takeOf?: string; /** The exact picture this clip must end on (the closing product shot follows it). */ endStillFileId?: string }, options: { signal: AbortSignal }): Promise<string>;
+  makeClip(input: { shot: FilmPlan["shots"][number]; stillFileId: string; /** What this film type must look like and avoid (talking head, doorbell camera). */ typeGuide?: import("./typeGuides").FilmTypeGuide; styleSentence?: string; /** What the shot says, line by line with its speaker (FILM-LINES-01; read through `shotLines`). */ lines?: import("./plan").FilmShotLine[]; /** Another take of this shot: the file id of the first take (VF-REPAIR-01 slice 1; the engine sends `take_of`). */ takeOf?: string; /** The exact picture this clip must end on (the closing product shot follows it). */ endStillFileId?: string }, options: { signal: AbortSignal }): Promise<string>;
   /** FILM-REAL-05: how far a finished clip drifted from its starting picture (measure only; null when it cannot be measured). */
   measureClip?(input: { stillFileId: string; clipFileId: string; seconds: number }): Promise<{ first: number; middle: number; last: number } | null>;
   makeNarration?(input: { shot: FilmPlan["shots"][number]; /** What the shot says (the faceless narration). */ text: string }, options: { signal: AbortSignal }): Promise<{ fileId: string; seconds: number }>;
@@ -102,7 +103,7 @@ export async function bestOfN(input: { actor: PersonRow; productionId: string; p
   let best = { clipFileId: input.firstClipFileId, problems: input.firstProblems, findings: [] as TakeFinding[] };
   for (let n = 0; n < TAKE_RETRIES && best.problems > 0 && engines.checkTake; n++) {
     try {
-      const clipFileId = await callEngine("clips", planned.id, engines, signal, () => engines.makeClip({ shot: planned, stillFileId: input.stillFileId, lines: shotLines(input.plan, planned), takeOf: input.firstClipFileId }, { signal }));
+      const clipFileId = await callEngine("clips", planned.id, engines, signal, () => engines.makeClip({ shot: planned, stillFileId: input.stillFileId, lines: shotLines(input.plan, planned), takeOf: input.firstClipFileId, ...(filmTypeGuide(input.plan.preset) ? { typeGuide: filmTypeGuide(input.plan.preset)! } : {}) }, { signal }));
       const checked = await callEngine("clips", planned.id, engines, signal, () => engines.checkTake!({ shot: planned, clipFileId }, { signal }));
       const findings = checked.checked ? checked.findings.map((f) => ({ code: f.code, message: f.message, disposition: f.level === "serious" ? "problem" as const : "note" as const })) : [];
       const problems = findings.filter((f) => f.disposition === "problem").length;
@@ -172,7 +173,7 @@ export async function runFilm(input: { actor: PersonRow; productionId: string; p
         const last = plan.shots[plan.shots.length - 1]!, lastStored = productionShots(current).find((shot) => shot.id === last.id);
         const endsOnReveal = i === plan.shots.length - 2 && !!lastStored?.picture_file_id && plan.cast.some((member) => member.reveal_last === true && last.still.toLocaleLowerCase().includes(member.name.toLocaleLowerCase()));
         const styleSentence = (plan as FilmPlan & { style_sentence?: string }).style_sentence?.trim() || undefined;
-        fileId = await callEngine("clips", planned.id, engines, signal, () => engines.makeClip({ shot: planned, stillFileId: stored.picture_file_id!, styleSentence, lines: shotLines(plan, planned), ...(endsOnReveal ? { endStillFileId: lastStored!.picture_file_id! } : {}) }, { signal }));
+        fileId = await callEngine("clips", planned.id, engines, signal, () => engines.makeClip({ shot: planned, stillFileId: stored.picture_file_id!, styleSentence, lines: shotLines(plan, planned), ...(filmTypeGuide(plan.preset) ? { typeGuide: filmTypeGuide(plan.preset)! } : {}), ...(endsOnReveal ? { endStillFileId: lastStored!.picture_file_id! } : {}) }, { signal }));
       }
       setShotClip(actor.id, productionId, planned.id, fileId);
       if (!faceless && engines.measureClip) { const drift = await engines.measureClip({ stillFileId: stored.picture_file_id!, clipFileId: fileId, seconds: planned.seconds }).catch(() => null); if (drift) console.log(`[film] drift ${planned.id} first ${drift.first} middle ${drift.middle} last ${drift.last}`); }
