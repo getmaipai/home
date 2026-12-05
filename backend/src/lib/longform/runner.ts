@@ -31,9 +31,10 @@ export function planFor(chunk: ShotList["shots"], t: Treatment, bible: Bible, sc
   const cast = (named.length ? named : outlineCast.length ? outlineCast : bible.cast.slice(0, 1)).map((c) => ({ name: c.name, kind: "character" as const, locked: c.description.slice(0, 400), reveal_last: false }));
   return {
     title: `${t.title}: ${scene.title}${part}`.slice(0, 80), summary: scene.beat.slice(0, 400), cast,
-    shots: chunk.map((s) => ({ id: s.id, subject_ids: [], framing: s.framing, still: `${s.still} ${t.look}`.slice(0, 600), motion: s.motion, seconds: s.seconds, ...(s.line ? { line: s.line.slice(0, 160) } : {}) })),
+    style_sentence: t.look,
+    shots: chunk.map((s) => ({ id: s.id, subject_ids: [], framing: s.framing, still: `${s.still} ${t.look}`.slice(0, 600), motion: s.motion, seconds: s.seconds, ...(s.line ? { lines: [{ speaker: s.who?.trim() || "Narration", text: s.line.slice(0, 160) }] } : {}) })),
     music: bible.music[0]?.mood.slice(0, 300) ?? "soft underscore", credits: [], title_card: ends.first, credits_card: ends.last,
-  };
+  } as FilmPlan;
 }
 
 /** Runs of one scene that already finished are skipped, so Resume continues instead of repeating. */

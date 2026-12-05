@@ -71,6 +71,24 @@ describe("film engine entry", () => {
     } finally { delete process.env.MAIPAI_TEST_DOOR; }
   });
 
+  test("a cartoon type carries its style through every still and clip instruction", async () => {
+    process.env.MAIPAI_TEST_DOOR = "1";
+    try {
+    image = installFakeImageStack(); video = installFakeVideoStack(); __setVideoStatusForTests(readyVideoStatusForTests({ ltx25: "ready", ltx25Picture: true })); music = installFakeMusicStack(); edit = installFakeEditStack();
+    __setAgeCheckRunnerForTests(async (images) => images.map(() => ({ ok: true as const, verdict: { people_count: 0, apparent_min_age_estimate: null, label: "none" as const, is_nude_or_sexual: false, confidence: 1 } })));
+    __setKeyframesForTests(async () => [new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), new Uint8Array([0xff, 0xd8, 0xff, 0xe0])]);
+    const cartoon = { ...plan, preset: "tv-cartoon", shots: [1, 2, 3].map((n) => ({ id: `cartoon-${n}`, subject_ids: [], framing: "wide", still: `Pip in a tree, shot ${n}.`, motion: "Pip waves, shot ${n}.", seconds: 5 })) };
+    __setFilmPlanCompleterForTests(async () => ({ ok: true, text: JSON.stringify(cartoon) }));
+    const result = await makeFilm({ actor: person("person-cartoon01"), idea: "A cartoon episode", signal: new AbortController().signal });
+    expect("productionId" in result).toBe(true);
+    const instructions = [...image.submitted.filter((body) => body.size === "1024x576").map((body) => String(body.prompt)), ...video.makeRequests.filter((request) => request.operation === "clip_film_shot").map((request) => String(request.look))];
+    expect(instructions).toHaveLength(6);
+    expect(instructions.every((instruction) => instruction.includes("drawn cartoon style with bold outlines, flat color, held poses and snappy limited movement"))).toBe(true);
+    expect(instructions.some((instruction) => instruction.includes("Photorealistic photograph"))).toBe(false);
+    await waitForFake(() => edit.jobs.every((job) => job.state === "done"));
+    } finally { delete process.env.MAIPAI_TEST_DOOR; }
+  });
+
   test("FILM-LINES-01: a two-character shot sends every line, each with its speaker, as the clip request's dialogue", async () => {
     process.env.MAIPAI_TEST_DOOR = "1";
     try {

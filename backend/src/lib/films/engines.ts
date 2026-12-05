@@ -36,6 +36,7 @@ import { applyAssemblyPolicy, assemblyFor } from "@/lib/films/assemblyPolicy";
 import { DEFAULT_CROSSFADE_S, filmOps, filmOverhead, titleCardText, MAX_EDIT_OPS, MAX_EDIT_SECONDS, overlayOp, seamJoinOps, type JoinTransition } from "@/lib/videos/editPlan";
 import { captureLookCall } from "./captureLook";
 import { planFilm, type FilmPlan, type PlanFilmInput } from "./plan";
+import { getFilmTypeProfile } from "./reelFormats";
 import { verifyFinishedFilmBytes, verifyShotClipBytes } from "./verifyFinished";
 import { changeMusic, isTransientStackError, redoShot, runFilm, type FilmEngines, type FilmStage } from "./run";
 
@@ -73,11 +74,11 @@ export function backgroundTurn(actor: PersonRow) {
 /** How far a still may move away from a supplied character picture (0 keeps it, 1 ignores it). */
 const REFERENCE_STILL_STRENGTH = 0.6;
 /** FILM-COMPOSE-01: the place (else the person, else the object) is the picture the image engine edits; the others are its references (at most two). */
-export async function submitComposition(pictured: ReadonlyArray<{ subject: { name: string; kind: string }; picture: { bytes: Uint8Array; mediaType: string } }>, scene: string): Promise<{ job: string; done: null }> {
+export async function submitComposition(pictured: ReadonlyArray<{ subject: { name: string; kind: string }; picture: { bytes: Uint8Array; mediaType: string } }>, scene: string, styleSentence = ""): Promise<{ job: string; done: null }> {
   const order = ["place", "character", "prop"];
   const sorted = [...pictured].sort((a, b) => order.indexOf(a.subject.kind) - order.indexOf(b.subject.kind));
   const base = sorted[0]!, references = sorted.slice(1, 3);
-  const instruction = `${scene} Photorealistic photograph, natural light. This picture is the setting${base.subject.kind === "place" ? "" : " and the first subject"}. ${references.map((ref, i) => `Reference picture ${i + 1} shows ${ref.subject.name}: keep it exactly as it looks there${ref.subject.kind === "character" ? ", the person facing the camera and holding the object if there is one" : ", its shape and color; any writing or printing on it is turned away from the camera and not visible"}.`).join(" ")}`.slice(0, 1500);
+  const instruction = `${styleSentence ? `${styleSentence.trim()} ` : ""}${scene} This picture is the setting${base.subject.kind === "place" ? "" : " and the first subject"}. ${references.map((ref, i) => `Reference picture ${i + 1} shows ${ref.subject.name}: keep it exactly as it looks there${ref.subject.kind === "character" ? ", keeping the same pose and holding the object if there is one" : ", its shape and color; any writing or printing on it is turned away from the camera and not visible"}.`).join(" ")}`.slice(0, 1500);
   const form = new FormData();
   form.append("image", new File([new Uint8Array(base.picture.bytes)], "picture", { type: base.picture.mediaType }));
   form.append("operation", "edit");
@@ -117,7 +118,7 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
       try { const { captureLook } = await import("@/lib/castLook"); await captureLook(actor, subject.id, { filmCast: true }); } catch { /* Model sheets are optional; the saved subject remains usable. */ }
       return subject.id;
     },
-    async makeStill({ shot, castLocked, exactReference }) {
+    async makeStill({ shot, castLocked, exactReference, styleSentence }) {
       // A product that was held back and is shown now keeps its own picture: an image model redraws printed writing as nonsense (seen 2026-11-12:
       // "LITOKCUE RONHICSE"), and the writing is what the reveal is for. The picture is fitted to the film's frame on a soft copy of itself.
       const aloneNames = castLocked.map((line) => line.split(":")[0]!.trim()).filter((name) => subjectOf(name)?.references[0]);
@@ -140,7 +141,7 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
         const kept = storeFile(actor, { conversationId: null, turnId: null, mediaType: "image/png", bytes: fitted, provenance: `picture-gen:${JSON.stringify({ v: 1, audience: "all-ages", job: `reference-${shot.id}`, index: 0, seed: 0, width: 1024, height: 576 })}`, retention: "kept", name: `Film still ${shot.id}`, deduplicate: false });
         if (kept.ok) return kept.value.id;
       }
-      const prompt = [shot.still, ...castLocked].filter(Boolean).join(" ");
+      const prompt = [styleSentence, shot.still, ...castLocked].filter(Boolean).join(" ");
       const seed = stillSeed(shot.id, (shot as { redos?: number }).redos ?? 0);
       const view = fullViewForJob("adult", actor);
       // A character the person supplied pictures for starts the still from that picture, so the face carries through (retry from words alone if the Stack declines it).
@@ -149,7 +150,7 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
       // A shot that shows several supplied pictures together (the actor holding the product outside the factory) is composed from them: the place is the
       // picture that is edited and the person and the object ride along as references (the image engine takes two), so each keeps its own look.
       const pictured = castLocked.map((line) => line.split(":")[0]!.trim()).flatMap((name) => { const found = subjectOf(name); return found?.references[0] ? [{ subject: found.subject, picture: found.references[0] }] : []; });
-      const composed = pictured.length >= 2 ? await submitComposition(pictured, prompt).catch((error) => { if (isTransientStackError(error)) throw error; return null; }) : null;
+      const composed = pictured.length >= 2 ? await submitComposition(pictured, prompt, styleSentence).catch((error) => { if (isTransientStackError(error)) throw error; return null; }) : null;
       const submitted = composed ?? (starter
         ? await submitGeneration({ ...body, init_image: Buffer.from(starter.bytes).toString("base64"), image_source: "uploaded", strength: REFERENCE_STILL_STRENGTH }).catch(() => submitGeneration(body))
         : await submitGeneration(body));
@@ -176,12 +177,12 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
         return saved.value.id;
       } catch (error) { void cancelOrDelete(submitted.job); throw error; }
     },
-    async makeClip({ shot, endStillFileId, lines = [], takeOf }) {
+    async makeClip({ shot, endStillFileId, lines = [], takeOf, styleSentence }) {
       // The old door's sentence: today's generic Say for one line; an exchange names each speaker. No per-engine wording.
       const said = lines.length === 0 ? "" : lines.length === 1 ? ` Say "${lines[0]!.text}".` : lines.map((entry) => ` ${entry.speaker === "Narration" ? "A voice" : entry.speaker} says "${entry.text}".`).join("");
-      const prompt = `${shot.motion}${said}`;
+      const prompt = `${styleSentence ? `${styleSentence.trim()} ` : ""}${shot.motion}${said}`;
       // VF-ROUTE-01 follow-up: the shot goes to the generic door as a film shot (its look paragraph and its line as one dialogue entry; the Stack picks the recipe and the size). A Stack that does not list those keys, or refuses the shot, takes the old door with the prompt above, as before.
-      const filmShot = { look: shot.still.slice(0, 1200), ...(shot.sound?.trim() ? { sound: shot.sound.trim().slice(0, 240) } : {}), ...(lines.length ? { dialogue: lines.map((entry) => ({ speaker: entry.speaker, text: entry.text.slice(0, 160) })) } : {}) };
+      const filmShot = { look: `${styleSentence ? `${styleSentence.trim()} ` : ""}${shot.still}`.slice(0, 1200), ...(shot.sound?.trim() ? { sound: shot.sound.trim().slice(0, 240) } : {}), ...(lines.length ? { dialogue: lines.map((entry) => ({ speaker: entry.speaker, text: entry.text.slice(0, 160) })) } : {}) };
       // Another take of a shot (the repair): the first take's video job names it, so the Stack makes it with the same route and recipe and a new seed.
       const firstJob = takeOf ? getVideoJobByFileFor(actor, takeOf) : null;
       const result = await runGenerateVideo({ filmShot, ...(firstJob ? { takeOf: firstJob.id, retakeOf: firstJob.id } : {}), state, args: { prompt, production: productionId, shot: shot.id, seconds: shot.seconds, ...(endStillFileId ? { end_frame: endStillFileId } : {}) }, callId: `film-${shot.id}`, spoken: false, audience: makeAudienceOf(actor) });
@@ -383,13 +384,15 @@ export async function makeFilm(input: { actor: PersonRow; idea: string; shots?: 
   if (input.actor.role === "guest" || laneOfPerson(input.actor) !== "adult") return { line: "Making a film is for adults on their own written screen." };
   const made = await planFilm({ idea: input.idea, shots: input.shots, look: input.look, castHints: input.castHints, faceless: input.faceless });
   if (!made.ok) return { line: made.line };
+  const profileStyle = made.plan.preset === "tv-cartoon" ? getFilmTypeProfile(made.plan.preset)?.planner_text.split(/(?<=[.!?])\s/)[0] : undefined;
+  const plan = { ...made.plan, style_sentence: (made.plan as FilmPlan & { style_sentence?: string }).style_sentence?.trim() || profileStyle || "" } as FilmPlan;
   const production = createMediaProduction(input.actor, { title: made.plan.title, summary: made.plan.summary });
   const engines = realFilmEngines({ actor: input.actor, signal: input.signal, productionId: production.id, faceless: input.faceless });
   engines.onProgress = input.onProgress;
-  const completed = await runFilm({ actor: input.actor, productionId: production.id, plan: made.plan, faceless: input.faceless, engines, signal: input.signal });
+  const completed = await runFilm({ actor: input.actor, productionId: production.id, plan, faceless: input.faceless, engines, signal: input.signal });
   const filmFileId = completed.finished_cut_file_ids.at(-1);
   if (!filmFileId) throw new Error("The film did not finish.");
-  return { productionId: production.id, plan: made.plan, filmFileId, ...(engines.note ? { note: engines.note } : {}) };
+  return { productionId: production.id, plan, filmFileId, ...(engines.note ? { note: engines.note } : {}) };
 }
 
 export async function resumeFilm(input: { actor: PersonRow; productionId: string; plan: FilmPlan; faceless?: boolean; signal: AbortSignal; onProgress?: FilmEngines["onProgress"]; /** The engines whose `note` the caller will read afterwards (the film's card note); made here when absent. */ engines?: FilmEngines }) {

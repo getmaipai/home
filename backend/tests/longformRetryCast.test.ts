@@ -32,6 +32,20 @@ describe("long-form retry and cast matching", () => {
     expect(plan.cast.map((item) => item.name)).toEqual(["Iris"]);
   });
 
+  test("each shot's dialogue keeps its speaker and the treatment look becomes the film style", () => {
+    const shots = [
+      { ...shot("A wide shot of the tower.", "Marlow"), line: "Mind the step." },
+      { ...shot("A close shot of the door.", "Iris"), line: "I see it." },
+    ];
+    const plan = makePlan(shots, ["Marlow", "Iris"]);
+    expect((plan as typeof plan & { style_sentence?: string }).style_sentence).toBe("35mm");
+    expect(plan.shots.map((entry) => entry.lines)).toEqual([
+      [{ speaker: "Marlow", text: "Mind the step." }],
+      [{ speaker: "Iris", text: "I see it." }],
+    ]);
+    expect(plan.shots.every((entry) => !entry.line)).toBe(true);
+  });
+
   test("when no shot names anyone, the scene's outline cast is used, then the first character", () => {
     expect(makePlan([shot("A tower at dawn.")], ["Marlow", "Iris"], ["Iris"]).cast.map((item) => item.name)).toEqual(["Iris"]);
     expect(makePlan([shot("A tower at dawn.")], ["Marlow", "Iris"], []).cast.map((item) => item.name)).toEqual(["Marlow"]);
