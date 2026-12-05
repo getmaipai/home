@@ -129,3 +129,12 @@ describe("song title tag", () => {
     expect(musicBody(base, "text2music").title).toBeUndefined();
   });
 });
+
+describe("reference audio field", () => {
+  test("a body never carries reference_audio unless a caller sets it, and the type accepts the Stack's shape", () => {
+    const base = { description: "song", instrumental: true, seconds: 30 } as const;
+    expect(musicBody(base, "text2music").reference_audio).toBeUndefined();
+    const withRef: ReturnType<typeof musicBody> = { ...musicBody(base, "text2music"), reference_audio: { source: "data:audio/mp4;base64,AA==", sha256: "0".repeat(64), role: "style" } };
+    expect(withRef.reference_audio?.role).toBe("style");
+  });
+});

@@ -24,6 +24,7 @@ export interface MusicBody {
   /** Written into the file as its title tag, so a download carries the song's name (the Stack allows 200 characters). */ title?: string;
   bpm?: number; key?: string; language?: string; seed?: number; quality?: "quick" | "detailed" | "max";
   /** TIER-HOME-04: the level the song runs at, from the slot (`slotBodyFor` in lib/music/jobs.ts); left out at Standard. */ tier?: "boost" | "max";
+  /** Optional reference audio the Stack may steer the song by (additive; Home sends it only when a feature sets it). */ reference_audio?: { source: string; sha256: string; role: string };
   source?: string; source_sha256?: string; from_s?: number; to_s?: number; add_s?: number; at?: "start" | "end";
   strength?: number; edit?: { op: "trim" | "fade" | "loudness"; from_s?: number; to_s?: number; seconds?: number; where?: "in" | "out" | "both"; lufs?: number };
   /** Stems only: an audio file the person owns, which the Stack may split and nothing else. */ origin?: "owned_file";
