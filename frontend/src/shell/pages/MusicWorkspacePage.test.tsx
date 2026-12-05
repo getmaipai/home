@@ -40,7 +40,7 @@ beforeEach(() => {
     if (url === "/api/library/upload") return Promise.resolve(new Response(JSON.stringify(uploadStatus === 200 ? { id: "file-audio", name: "song.mp3", kind: "audio", media_type: "audio/mpeg", size_bytes: 5, duplicate: false } : { error: "plain upload refusal" }), { status: uploadStatus === 200 ? 201 : uploadStatus }));
     if (url === "/api/music/from-file/edit") return Promise.resolve(Response.json({ ...song, id: "mus-upload-edit" }));
     if (url.startsWith("/api/music/songs")) return Promise.resolve(Response.json({ ...song, id: "mus-new" }));
-    if (url.includes("/revise")) return Promise.resolve(Response.json({ ...song, id: "mus-rev" }));
+    if (url.includes("/revise") || url.includes("/restyle") || url.includes("/extend") || url.includes("/repaint")) return Promise.resolve(Response.json({ ...song, id: "mus-rev" }));
     if (url.endsWith("/delete")) return Promise.resolve(Response.json({ deleted: 1, trash_until: null }));
     if (url.startsWith("/api/music/jobs/mus-1")) return Promise.resolve(Response.json(song));
     if (url.startsWith("/api/music/jobs")) return Promise.resolve(Response.json([song]));
@@ -465,6 +465,15 @@ describe("Delete song", () => {
   });
 });
 
+describe("Song length actions", () => {
+  test("More has separate extend audio and make full version choices", async () => {
+    const view = open("?song=mus-1");
+    openMenu(within(await view.findByTestId("music-song-details")).getByRole("button", { name: "More about Neon Rain" }));
+    expect(await view.findByRole("menuitem", { name: "Make it longer" })).toBeTruthy();
+    expect(await view.findByRole("menuitem", { name: "Make the full version" })).toBeTruthy();
+  });
+});
+
 describe("Remix panel", () => {
   test("builds the request, shows it for review, and only the confirm button sends it", async () => {
     let closed = false;
@@ -476,13 +485,28 @@ describe("Remix panel", () => {
     expect((await view.findByTestId("music-remix-review")).textContent).toContain("slower, acoustic");
     expect(calls.some((call) => call.url.includes("/revise"))).toBe(false);
     fireEvent.click(view.getByRole("button", { name: "Make the remix" }));
-    await waitFor(() => expect(calls.some((call) => call.url.includes("/api/music/jobs/mus-1/revise") && call.method === "POST")).toBe(true));
+    await waitFor(() => expect(calls.some((call) => call.url.includes("/api/music/jobs/mus-1/restyle") && call.method === "POST")).toBe(true));
+    const restyle = calls.find((call) => call.url.includes("/api/music/jobs/mus-1/restyle"));
+    expect(restyle?.body).not.toContain("Use these lyrics");
     await waitFor(() => expect(closed).toBe(true));
   });
 
   test("remixRequest is empty until something is filled in", () => {
     expect(remixRequest({ style: "", lyrics: "", tempo: "", voice: "" })).toBe("");
     expect(remixRequest({ style: "jazz", lyrics: "", tempo: "90", voice: "" })).toContain("90 BPM");
+  });
+
+  test("lyrics longer than the old revise limit remain a real restyle field", async () => {
+    const view = renderWithQueryClient(<ToastProvider><RemixSong card={song} onClose={() => {}} /></ToastProvider>);
+    fireEvent.change(view.getByLabelText("Style"), { target: { value: "dream pop" } });
+    const longLyrics = "la ".repeat(250);
+    fireEvent.change(view.getByLabelText("New lyrics (optional)"), { target: { value: longLyrics } });
+    fireEvent.click(view.getByRole("button", { name: "Review the remix" }));
+    fireEvent.click(await view.findByRole("button", { name: "Make the remix" }));
+    await waitFor(() => expect(calls.some((call) => call.url.includes("/restyle"))).toBe(true));
+    const request = calls.find((call) => call.url.includes("/restyle"));
+    expect(request?.body).toContain(longLyrics.trim());
+    expect(request?.body).not.toContain("Use these lyrics:");
   });
 });
 

@@ -1971,7 +1971,7 @@ msgid "setting.ease.preset.help"
 msgstr "Un paquete de ajustes de comodidad: tamaño de texto, espaciado, tamaño de botones, contraste, calma y asistentes. Elige uno y luego cambia cualquier ajuste individual abajo. Se trata de comodidad, no de edad, y nunca cambia lo que es seguro o permitido."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:111
+#: src/shell/pages/MusicStudioView.tsx:112
 msgid "A change is being made. Wait for it to finish."
 msgstr ""
 
@@ -2202,7 +2202,7 @@ msgid "A new chat always uses one of your companions. Choose a companion to swit
 msgstr "Un chat nuevo siempre usa una de tus compañías. Elige una compañía para cambiar."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:92
+#: src/shell/pages/MusicSongDetails.tsx:94
 #, needs-review
 msgid "A new cover could not start. Try again."
 msgstr "No se pudo iniciar una nueva versión. Intenta de nuevo."
@@ -2700,8 +2700,14 @@ msgid "Add quick timer"
 msgstr "Añadir temporizador rápido"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:169
+#: src/shell/pages/MusicSongDetails.tsx:178
 msgid "Add Score transcription under Settings, AI and models"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MusicSongDetails.tsx:157
+#: src/shell/pages/MusicSongDetails.tsx:157
+msgid "Add seconds"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -2732,6 +2738,16 @@ msgstr "Añadir la música"
 #, needs-review
 msgid "Add this line"
 msgstr "Añade esta línea"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MusicWorkspacePage.tsx:89
+msgid "Add time to a song at its start or end."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MusicSongDetails.tsx:156
+msgid "Add time to this song at the start or end."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicLibrary.tsx:144
@@ -3892,12 +3908,12 @@ msgid "setting.reason.household_admin.admin.line"
 msgstr "Se aplica a todos en el hogar."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:114
+#: src/shell/pages/MusicStudioView.tsx:115
 msgid "Applies to the selection, {start} to {end}."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:115
+#: src/shell/pages/MusicStudioView.tsx:116
 msgid "Applies to the whole song. Drag on the ruler to pick a part."
 msgstr ""
 
@@ -3912,17 +3928,17 @@ msgid "Apply"
 msgstr "Aplicar"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:187
+#: src/shell/pages/MusicStudioView.tsx:202
 msgid "Apply compressor"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:181
+#: src/shell/pages/MusicStudioView.tsx:196
 msgid "Apply effect"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:186
+#: src/shell/pages/MusicStudioView.tsx:201
 msgid "Apply EQ"
 msgstr ""
 
@@ -4238,6 +4254,16 @@ msgid "setting.robot.initiative.max_offers_per_hour.help"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/MusicSongDetails.tsx:158
+msgid "At the end"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MusicSongDetails.tsx:158
+msgid "At the start"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/library/appPresentation.ts:18
 #, needs-review
 msgid "Attention"
@@ -4363,7 +4389,7 @@ msgstr "disponible"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:59
-#: src/shell/pages/MusicStudioView.tsx:147
+#: src/shell/pages/MusicStudioView.tsx:158
 #, needs-review
 msgid "Available once the song is finished."
 msgstr "Disponible cuando la canción termine."
@@ -4479,7 +4505,7 @@ msgid "Back to tasks"
 msgstr "Volver a tareas"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:148
+#: src/shell/pages/MusicStudioView.tsx:159
 #, needs-review
 msgid "Back to the song"
 msgstr "Volver a la canción"
@@ -4542,7 +4568,7 @@ msgstr "Límite de almacenamiento de copias de seguridad (GB)"
 #: src/apps/settings/AiModelsPage.tsx:33
 #: src/apps/settings/BackupsSection.tsx:204
 #: src/shell/pageHeaderTitle.tsx:104
-#: src/shell/Routes.tsx:253
+#: src/shell/Routes.tsx:254
 #, needs-review
 msgid "Backups"
 msgstr "Copias de seguridad"
@@ -5234,7 +5260,7 @@ msgid "setting.ease.targets.option.standard"
 msgstr "Botones de al menos 48 píxeles de ancho."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:132
+#: src/shell/pages/MusicSongDetails.tsx:134
 msgid "By {name}"
 msgstr ""
 
@@ -5584,6 +5610,11 @@ msgid "Change icon"
 msgstr "Cambiar icono"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/MusicRemix.tsx:53
+msgid "Change more"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/SignInSecretSection.tsx:74
 #, needs-review
 msgid "Change password"
@@ -5618,7 +5649,7 @@ msgid "Change the description or style and generate again until you're happy wit
 msgstr "Cambia la descripción o el estilo. Genera de nuevo hasta que te guste tu personaje."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicRemix.tsx:42
+#: src/shell/pages/MusicRemix.tsx:47
 #, needs-review
 msgid "Change the request"
 msgstr "Cambia la solicitud"
@@ -5687,7 +5718,7 @@ msgid "setting.music.eq_preset.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:157
+#: src/shell/pages/MusicStudioView.tsx:168
 msgid "Changing the sound"
 msgstr ""
 
@@ -5957,7 +5988,7 @@ msgstr "Configuración del chat"
 #: src/shell/pages/UiShowcasePage.tsx:132
 #: src/shell/pages/UiShowcasePage.tsx:167
 #: src/shell/pages/UiShowcasePage.tsx:170
-#: src/shell/Routes.tsx:256
+#: src/shell/Routes.tsx:257
 #, needs-review
 msgid "Chat showcase"
 msgstr "Demo de chat"
@@ -6466,7 +6497,7 @@ msgid "Choose an audio file or drop it here"
 msgstr "Elige un archivo de audio o suéltalo aquí"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:170
+#: src/shell/pages/MusicStudioView.tsx:185
 msgid "Choose an effect"
 msgstr ""
 
@@ -6477,7 +6508,7 @@ msgid "Choose an end date on or after the first maintenance date."
 msgstr "Elige una fecha final igual o posterior a la primera fecha de mantenimiento."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:178
+#: src/shell/pages/MusicStudioView.tsx:193
 msgid "Choose an EQ preset"
 msgstr ""
 
@@ -7171,7 +7202,7 @@ msgid "Close Now playing"
 msgstr "Cerrar Ahora suena"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:149
+#: src/shell/pages/MusicSongDetails.tsx:152
 msgid "Close the song details"
 msgstr ""
 
@@ -7428,7 +7459,7 @@ msgstr "Próximamente"
 #. js-lingui-explicit-id
 #: src/apps/settings/CommandsSection.tsx:105
 #: src/shell/pageHeaderTitle.tsx:106
-#: src/shell/Routes.tsx:254
+#: src/shell/Routes.tsx:255
 #, needs-review
 msgid "Commands"
 msgstr "Comandos"
@@ -8157,7 +8188,7 @@ msgid "Could not delete this voice. Try again."
 msgstr "No se pudo eliminar esta voz. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:551
+#: src/shell/Routes.tsx:556
 #, needs-review
 msgid "Could not discard Incognito chats. Try again."
 msgstr "No se pudieron descartar los chats Incógnito. Inténtalo de nuevo."
@@ -8724,7 +8755,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:317
-#: src/shell/Routes.tsx:453
+#: src/shell/Routes.tsx:458
 #, needs-review
 msgid "Could not reach {name}. Try again."
 msgstr "No se pudo contactar a {name}. Inténtalo de nuevo."
@@ -9256,7 +9287,7 @@ msgstr "Carátula"
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicStudioPages.tsx:183
 #: src/shell/pages/ProjectsPage.tsx:39
-#: src/shell/Routes.tsx:567
+#: src/shell/Routes.tsx:572
 #, needs-review
 msgid "Create"
 msgstr "Crear"
@@ -9400,7 +9431,7 @@ msgid "setting.music.crossfade_s.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:200
+#: src/shell/pages/MusicSongDetails.tsx:209
 #, needs-review
 msgid "Current"
 msgstr "Actual"
@@ -9947,7 +9978,7 @@ msgstr "Eliminar lista"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicLibrary.tsx:120
-#: src/shell/pages/MusicSongDetails.tsx:146
+#: src/shell/pages/MusicSongDetails.tsx:149
 #, needs-review
 msgid "Delete song"
 msgstr "Borrar canción"
@@ -10509,8 +10540,8 @@ msgstr "caído durante {time} ({percent}% de actividad)"
 #: src/shell/music/MusicPlayerBar.tsx:118
 #: src/shell/pages/MusicLibrary.tsx:117
 #: src/shell/pages/MusicLibrary.tsx:117
-#: src/shell/pages/MusicSongDetails.tsx:163
-#: src/shell/pages/MusicSongDetails.tsx:163
+#: src/shell/pages/MusicSongDetails.tsx:172
+#: src/shell/pages/MusicSongDetails.tsx:172
 #, needs-review
 msgid "Download"
 msgstr "Descargar"
@@ -10522,7 +10553,7 @@ msgid "Download {format}"
 msgstr "Descargar {format}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:201
+#: src/shell/pages/MusicSongDetails.tsx:210
 msgid "Download {label}"
 msgstr ""
 
@@ -10577,7 +10608,7 @@ msgid "Download table as CSV"
 msgstr "Descarga la tabla como CSV"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:198
+#: src/shell/pages/MusicStudioView.tsx:213
 msgid "Download this version"
 msgstr ""
 
@@ -10826,7 +10857,7 @@ msgid "Edit alarm"
 msgstr "Editar alarma"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:208
+#: src/shell/pages/MusicSongDetails.tsx:217
 msgid "Edit and play with the full player"
 msgstr ""
 
@@ -10861,12 +10892,12 @@ msgid "Edit profile"
 msgstr "Editar perfil"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:168
+#: src/shell/pages/MusicStudioView.tsx:183
 msgid "Effect"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:166
+#: src/shell/pages/MusicStudioView.tsx:181
 msgid "Effects"
 msgstr ""
 
@@ -11590,10 +11621,9 @@ msgid "Extend"
 msgstr "Extender"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:142
-#, needs-review
-msgid "Extend to full"
-msgstr "Extender a versión completa"
+#: src/shell/pages/MusicStudioPages.tsx:208
+msgid "Extend a song"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:592
@@ -11619,7 +11649,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicLibrary.tsx:115
-#: src/shell/pages/MusicSongDetails.tsx:168
+#: src/shell/pages/MusicSongDetails.tsx:177
 #, needs-review
 msgid "Extract stems"
 msgstr "Extraer elementos"
@@ -11820,7 +11850,7 @@ msgid "api.error.file_stays_until_deleted"
 msgstr "Los archivos que añadiste se quedan hasta que los borres."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicRemix.tsx:54
+#: src/shell/pages/MusicRemix.tsx:61
 #, needs-review
 msgid "Fill in at least one thing to change."
 msgstr "Rellena al menos un cambio."
@@ -11920,7 +11950,7 @@ msgstr "Encuentra todo en tu hogar."
 
 #. js-lingui-explicit-id
 #: src/shell/AmbientCompanionPane.tsx:273
-#: src/shell/Routes.tsx:453
+#: src/shell/Routes.tsx:458
 #, needs-review
 msgid "Find me"
 msgstr "Encuéntrame"
@@ -12321,10 +12351,15 @@ msgid "For example, whisper softly with a short pause."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicRemix.tsx:46
+#: src/shell/pages/MusicRemix.tsx:51
 #, needs-review
 msgid "For example: 96"
 msgstr "Por ejemplo: 96"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MusicRemix.tsx:52
+msgid "For example: D minor"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:1734
@@ -12333,7 +12368,7 @@ msgid "For example: make it night time, add a red hat"
 msgstr "Por ejemplo: hazlo de noche, añade un sombrero rojo"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicRemix.tsx:45
+#: src/shell/pages/MusicRemix.tsx:50
 #, needs-review
 msgid "For example: slower, acoustic, with a warm piano"
 msgstr "Por ejemplo: más lento, acústico, con un piano cálido"
@@ -12968,7 +13003,7 @@ msgid "Get Tailscale"
 msgstr "Obtener Tailscale"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:169
+#: src/shell/pages/MusicSongDetails.tsx:178
 msgid "Get the score"
 msgstr ""
 
@@ -13014,7 +13049,7 @@ msgid "Getting the camera and face models ready…"
 msgstr "Preparando la cámara y los modelos faciales…"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:90
+#: src/shell/pages/MusicSongDetails.tsx:91
 msgid "Getting the score. It will appear in Activity."
 msgstr ""
 
@@ -13481,7 +13516,7 @@ msgid "Hide sessions"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:208
+#: src/shell/pages/MusicSongDetails.tsx:217
 msgid "Hide the full player"
 msgstr ""
 
@@ -13632,8 +13667,8 @@ msgstr "Guarda lo que algunos descargados piden antes de comenzar."
 #: src/shell/pages/WikipediaPage.tsx:155
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
-#: src/shell/Routes.tsx:565
-#: src/shell/Routes.tsx:621
+#: src/shell/Routes.tsx:570
+#: src/shell/Routes.tsx:626
 #, needs-review
 msgid "Home"
 msgstr "Home"
@@ -15665,8 +15700,8 @@ msgid "Instrumental"
 msgstr "Instrumental"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:114
-#: src/shell/pages/MusicSongDetails.tsx:115
+#: src/shell/pages/MusicSongDetails.tsx:116
+#: src/shell/pages/MusicSongDetails.tsx:117
 msgid "Instrumental. No lyrics were written."
 msgstr ""
 
@@ -15783,7 +15818,7 @@ msgid "it"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:156
+#: src/shell/pages/MusicSongDetails.tsx:165
 #, needs-review
 msgid "It appears on this song when it is done. The earlier version stays."
 msgstr "Aparece en esta canción cuando termina. La versión anterior se queda."
@@ -16338,6 +16373,7 @@ msgstr "Guardado. Esta canción se queda en tu Biblioteca hasta que la borres."
 #. js-lingui-explicit-id
 #: src/shell/pages/MakeSongPage.tsx:174
 #: src/shell/pages/MusicComposer.tsx:345
+#: src/shell/pages/MusicRemix.tsx:52
 #: src/shell/pages/performance/LabelsBody.tsx:28
 #, needs-review
 msgid "Key"
@@ -17107,7 +17143,7 @@ msgstr "Nivel: {toFixed} por ciento"
 #: src/shell/pages/personAccessCopy.ts:10
 #: src/shell/pages/settings/settingsBackLink.ts:53
 #: src/shell/pages/status/StatusComponents.tsx:31
-#: src/shell/Routes.tsx:568
+#: src/shell/Routes.tsx:573
 #, needs-review
 msgid "Library"
 msgstr "Biblioteca"
@@ -17203,7 +17239,7 @@ msgstr ""
 #: src/shell/media/NowPlayingStage.tsx:195
 #: src/shell/music/MusicPlayerBar.tsx:235
 #: src/shell/pages/MusicLibrary.tsx:107
-#: src/shell/pages/MusicSongDetails.tsx:135
+#: src/shell/pages/MusicSongDetails.tsx:137
 msgid "Like"
 msgstr ""
 
@@ -17834,7 +17870,7 @@ msgid "Loading the privacy page"
 msgstr "Cargando la página de privacidad"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:102
+#: src/shell/pages/MusicSongDetails.tsx:104
 msgid "Loading the song"
 msgstr ""
 
@@ -17993,7 +18029,7 @@ msgid "Locked by rule"
 msgstr "Bloqueado por regla"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:145
+#: src/shell/pages/MusicStudioView.tsx:156
 msgid "Locked song"
 msgstr ""
 
@@ -18272,10 +18308,10 @@ msgstr ""
 #: src/shell/music/MusicPlayerBar.tsx:327
 #: src/shell/pages/MusicComposer.tsx:294
 #: src/shell/pages/MusicComposer.tsx:303
-#: src/shell/pages/MusicSongDetails.tsx:114
-#: src/shell/pages/MusicSongDetails.tsx:115
-#: src/shell/pages/MusicSongDetails.tsx:187
-#: src/shell/pages/MusicSongDetails.tsx:188
+#: src/shell/pages/MusicSongDetails.tsx:116
+#: src/shell/pages/MusicSongDetails.tsx:117
+#: src/shell/pages/MusicSongDetails.tsx:196
+#: src/shell/pages/MusicSongDetails.tsx:197
 #, needs-review
 msgid "Lyrics"
 msgstr "Letra"
@@ -18308,7 +18344,7 @@ msgid "Made from"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:179
+#: src/shell/pages/MusicSongDetails.tsx:188
 msgid "Made from: {style}"
 msgstr "Hecha a partir de: {style}"
 
@@ -18318,7 +18354,7 @@ msgid "Made in {app}."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:132
+#: src/shell/pages/MusicSongDetails.tsx:134
 msgid "Made on this Home"
 msgstr ""
 
@@ -18622,7 +18658,7 @@ msgstr "Hacer otro"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicLibrary.tsx:118
-#: src/shell/pages/MusicSongDetails.tsx:144
+#: src/shell/pages/MusicSongDetails.tsx:147
 msgid "Make another like this"
 msgstr ""
 
@@ -18649,6 +18685,11 @@ msgid "Make caption track"
 msgstr "Crear pista de subtítulos"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/MusicStudioPages.tsx:208
+msgid "Make cover art"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/AddVoiceForm.tsx:121
 msgid "Make Inspired voice"
 msgstr ""
@@ -18669,6 +18710,13 @@ msgstr ""
 #, needs-review
 msgid "Make it in chat"
 msgstr "Hacerlo en el chat"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MusicSongDetails.tsx:144
+#: src/shell/pages/MusicSongDetails.tsx:156
+#: src/shell/pages/MusicSongDetails.tsx:159
+msgid "Make it longer"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AssistantKeysSettings.tsx:98
@@ -18730,7 +18778,12 @@ msgid "Make the cut"
 msgstr "Hacer el corte"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicRemix.tsx:41
+#: src/shell/pages/MusicSongDetails.tsx:145
+msgid "Make the full version"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MusicRemix.tsx:45
 #, needs-review
 msgid "Make the remix"
 msgstr "Haz el remix"
@@ -18784,13 +18837,13 @@ msgid "Making a film"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:92
+#: src/shell/pages/MusicSongDetails.tsx:94
 #, needs-review
 msgid "Making a new cover."
 msgstr "Creando una nueva versión."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:157
+#: src/shell/pages/MusicStudioView.tsx:168
 msgid "Making a new version. The first one stays."
 msgstr ""
 
@@ -18805,6 +18858,11 @@ msgstr "Creando una imagen"
 #, needs-review
 msgid "Making animations"
 msgstr "Creando animaciones"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MusicSongDetails.tsx:93
+msgid "Making it longer. It appears on this song."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/activityRows.tsx:14
@@ -18824,7 +18882,7 @@ msgid "Making the expressions"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:91
+#: src/shell/pages/MusicSongDetails.tsx:92
 #, needs-review
 msgid "Making the full version. It appears on this song."
 msgstr "Creando la versión completa. Aparece en esta canción."
@@ -18879,13 +18937,13 @@ msgid "Making your character..."
 msgstr "Creando tu personaje..."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:154
+#: src/shell/pages/MusicSongDetails.tsx:163
 #, needs-review
 msgid "Making your new version: {stage}{progress}"
 msgstr "Creando tu nueva versión: {stage}{progress}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicRemix.tsx:30
+#: src/shell/pages/MusicRemix.tsx:32
 #, needs-review
 msgid "Making your remix. It appears on this song when it is done."
 msgstr "Haciendo tu remix. Aparecerá en esta canción cuando termine."
@@ -19205,8 +19263,8 @@ msgstr "Velocidad máxima usada para actualizaciones automáticas de la bibliote
 #: src/shell/pages/MediaHomePage.tsx:25
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
-#: src/shell/Routes.tsx:566
-#: src/shell/Routes.tsx:621
+#: src/shell/Routes.tsx:571
+#: src/shell/Routes.tsx:626
 #, needs-review
 msgid "Media"
 msgstr "Medios"
@@ -19674,7 +19732,7 @@ msgstr "Más"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicLibrary.tsx:111
-#: src/shell/pages/MusicSongDetails.tsx:140
+#: src/shell/pages/MusicSongDetails.tsx:142
 msgid "More about {title}"
 msgstr ""
 
@@ -19746,7 +19804,7 @@ msgid "More synths from the catalog are coming soon."
 msgstr "Pronto llegarán más synths del catálogo."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:166
+#: src/shell/pages/MusicSongDetails.tsx:175
 msgid "More ways to use this song"
 msgstr ""
 
@@ -19821,7 +19879,7 @@ msgid "Move {title} up"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:132
+#: src/shell/pages/MusicStudioView.tsx:143
 msgid "Move an EQ band in the EQ panel first."
 msgstr ""
 
@@ -20405,7 +20463,7 @@ msgid "New conversation"
 msgstr "Nueva conversación"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:143
+#: src/shell/pages/MusicSongDetails.tsx:146
 #, needs-review
 msgid "New cover art"
 msgstr "Nueva carátula"
@@ -20439,7 +20497,7 @@ msgid "New in your media"
 msgstr "Novedades en tu contenido multimedia"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicRemix.tsx:49
+#: src/shell/pages/MusicRemix.tsx:56
 #, needs-review
 msgid "New lyrics (optional)"
 msgstr "Letras nuevas (opcional)"
@@ -20483,7 +20541,7 @@ msgid "New synth"
 msgstr "Nuevo synth"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:155
+#: src/shell/pages/MusicSongDetails.tsx:164
 #, needs-review
 msgid "New version progress"
 msgstr "Progreso de la nueva versión"
@@ -22736,7 +22794,7 @@ msgid "Open a pull request?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:104
+#: src/shell/pages/MusicStudioView.tsx:105
 #, needs-review
 msgid "Open a song from your list, then choose Studio."
 msgstr "Abre una canción de tu lista y luego elige Estudio."
@@ -22763,8 +22821,8 @@ msgid "Open Chat"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:104
 #: src/shell/pages/MusicStudioView.tsx:105
+#: src/shell/pages/MusicStudioView.tsx:106
 #, needs-review
 msgid "Open Create"
 msgstr "Abrir Crear"
@@ -22811,7 +22869,7 @@ msgstr "Abrir en la administración del Stack"
 #: src/shell/music/MusicPlayerBar.tsx:97
 #: src/shell/pages/MakeSongPage.tsx:100
 #: src/shell/pages/MusicLibrary.tsx:113
-#: src/shell/pages/MusicSongDetails.tsx:161
+#: src/shell/pages/MusicSongDetails.tsx:170
 #, needs-review
 msgid "Open in Studio"
 msgstr "Abrir en Estudio"
@@ -22974,7 +23032,7 @@ msgid "Opening your song"
 msgstr "Abriendo tu canción"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:161
+#: src/shell/pages/MusicStudioView.tsx:172
 #, needs-review
 msgid "Opening your song. The Studio shows it as soon as it is made."
 msgstr "Abriendo tu canción. El Estudio la muestra en cuanto esté lista."
@@ -23321,21 +23379,21 @@ msgstr "Paul"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ReferenceLibrarySettings.tsx:276
-#: src/shell/pages/MusicStudioView.tsx:147
+#: src/shell/pages/MusicStudioView.tsx:158
 #: src/shell/tierLease/useTierLease.ts:33
 #, needs-review
 msgid "Pause"
 msgstr "Pausa"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:198
+#: src/shell/pages/MusicSongDetails.tsx:207
 msgid "Pause {label}"
 msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicLibrary.tsx:84
 #: src/shell/pages/MusicLibrary.tsx:135
-#: src/shell/pages/MusicSongDetails.tsx:122
+#: src/shell/pages/MusicSongDetails.tsx:124
 msgid "Pause {title}"
 msgstr ""
 
@@ -23451,7 +23509,7 @@ msgstr "Porcentaje del tamaño de texto normal. \"Predeterminado\" sigue tu elec
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:101
 #: src/shell/pages/PerformancePage.tsx:55
-#: src/shell/Routes.tsx:249
+#: src/shell/Routes.tsx:250
 #, needs-review
 msgid "Performance"
 msgstr "Rendimiento"
@@ -23703,6 +23761,16 @@ msgstr "Elige una persona para ver o cambiar su voz."
 #. js-lingui-explicit-id
 #: src/shell/pages/SoundExtras.tsx:73
 msgid "Pick a song and the second where the sound starts. Home makes a new version of the song and keeps the first one."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MusicStudioPages.tsx:208
+msgid "Pick a song for new cover art."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MusicStudioPages.tsx:208
+msgid "Pick a song to add time at the start or end."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -24218,7 +24286,7 @@ msgid "Play"
 msgstr "Reproducir"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:198
+#: src/shell/pages/MusicSongDetails.tsx:207
 msgid "Play {label}"
 msgstr ""
 
@@ -24230,7 +24298,7 @@ msgstr "Reproducir {name}"
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicLibrary.tsx:84
 #: src/shell/pages/MusicLibrary.tsx:135
-#: src/shell/pages/MusicSongDetails.tsx:122
+#: src/shell/pages/MusicSongDetails.tsx:124
 msgid "Play {title}"
 msgstr ""
 
@@ -24247,7 +24315,7 @@ msgid "Play all"
 msgstr "Reproducir todo"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:147
+#: src/shell/pages/MusicStudioView.tsx:158
 msgid "Play in the player"
 msgstr ""
 
@@ -24488,7 +24556,7 @@ msgid "Present"
 msgstr "Presente"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:176
+#: src/shell/pages/MusicStudioView.tsx:191
 msgid "Preset"
 msgstr ""
 
@@ -25239,10 +25307,15 @@ msgstr "Rojo"
 
 #. js-lingui-explicit-id
 #: src/shell/library/TranscriptPanel.tsx:420
-#: src/shell/pages/MusicStudioView.tsx:183
+#: src/shell/pages/MusicStudioView.tsx:198
 #, needs-review
 msgid "Redo"
 msgstr "Rehacer"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MusicStudioView.tsx:177
+msgid "Redo this part"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/library/TranscriptPanel.tsx:410
@@ -25396,7 +25469,7 @@ msgstr "Recordatorios"
 #: src/apps/chat/chatToolUis.tsx:781
 #: src/apps/chat/MusicCardView.tsx:93
 #: src/shell/pages/MusicLibrary.tsx:114
-#: src/shell/pages/MusicSongDetails.tsx:162
+#: src/shell/pages/MusicSongDetails.tsx:171
 #: src/shell/pages/MusicWorkspacePage.tsx:63
 #: src/shell/pages/MusicWorkspacePage.tsx:88
 #, needs-review
@@ -25404,7 +25477,7 @@ msgid "Remix"
 msgstr "Remix"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:213
+#: src/shell/pages/MusicSongDetails.tsx:222
 msgid "Remix ‘{title}’"
 msgstr ""
 
@@ -25421,8 +25494,8 @@ msgid "Remix this {kind}"
 msgstr "Remezclar este {kind}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicRemix.tsx:35
-#: src/shell/pages/MusicSongDetails.tsx:213
+#: src/shell/pages/MusicRemix.tsx:38
+#: src/shell/pages/MusicSongDetails.tsx:222
 #, needs-review
 msgid "Remix this song"
 msgstr "Remixa esta canción"
@@ -25723,7 +25796,7 @@ msgstr "Problemas de reparación"
 #: src/shell/pageHeaderTitle.tsx:103
 #: src/shell/pages/dashboard/Attention.tsx:25
 #: src/shell/pages/RepairsPage.tsx:60
-#: src/shell/Routes.tsx:251
+#: src/shell/Routes.tsx:252
 #, needs-review
 msgid "Repairs"
 msgstr "Reparaciones"
@@ -26058,6 +26131,12 @@ msgid "setting.generation.video.adult_adapters.option_label.restricted"
 msgstr "Restringido"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/MusicRemix.tsx:53
+#: src/shell/pages/MusicRemix.tsx:53
+msgid "Restyle strength"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MicTestPage.tsx:50
 #, needs-review
 msgid "Results copied."
@@ -26230,7 +26309,7 @@ msgid "Review task"
 msgstr "Revisar tarea"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicRemix.tsx:53
+#: src/shell/pages/MusicRemix.tsx:60
 #, needs-review
 msgid "Review the remix"
 msgstr "Revisa el remix"
@@ -26763,6 +26842,11 @@ msgid "setting.safety.alarm.volume.label"
 msgstr "Volumen de la alarma de seguridad"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/MusicRemix.tsx:41
+msgid "Same song, new sound. The tune stays, the style changes."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/clock/WorldClocksTab.tsx:30
 #, needs-review
 msgid "same time"
@@ -27088,7 +27172,7 @@ msgid "Say what to change, review it, then Home makes it."
 msgstr "Di qué cambiar, revísalo y luego Home lo crea."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:213
+#: src/shell/pages/MusicSongDetails.tsx:222
 #, needs-review
 msgid "Say what to change. You see the request before anything is made, and the earlier version is kept."
 msgstr "Di qué cambiar. Ves la solicitud antes de crear nada y se conserva la versión anterior."
@@ -27680,7 +27764,7 @@ msgid "Seed"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:199
+#: src/shell/pages/MusicSongDetails.tsx:208
 msgid "Seed {seed}"
 msgstr ""
 
@@ -27919,7 +28003,7 @@ msgid "Set a PIN"
 msgstr "Establecer un PIN"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:133
+#: src/shell/pages/MusicStudioView.tsx:144
 msgid "Set a ratio above 1 or some make-up gain in the Compressor panel first."
 msgstr ""
 
@@ -28250,7 +28334,7 @@ msgstr "Configurando tu IA"
 #: src/shell/pages/FilesPage.tsx:315
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:46
-#: src/shell/Routes.tsx:621
+#: src/shell/Routes.tsx:626
 #, needs-review
 msgid "Settings"
 msgstr "Ajustes"
@@ -28344,7 +28428,7 @@ msgstr ""
 #: src/shell/library/LibraryViewer.tsx:209
 #: src/shell/library/LibraryViewer.tsx:209
 #: src/shell/pages/FilesPage.tsx:364
-#: src/shell/pages/MusicSongDetails.tsx:164
+#: src/shell/pages/MusicSongDetails.tsx:173
 #: src/shell/pages/PersonProfilePage.tsx:234
 #, needs-review
 msgid "Share"
@@ -28562,7 +28646,7 @@ msgid "Show keyboard shortcuts"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/Routes.tsx:527
+#: src/shell/Routes.tsx:532
 #, needs-review
 msgid "Show me around"
 msgstr "Muéstrame por dónde"
@@ -29867,13 +29951,13 @@ msgstr "Separa una canción en voces, batería, bajo y el resto."
 #: src/shell/library/LibraryViewer.tsx:120
 #: src/shell/pages/BringSong.tsx:39
 #: src/shell/pages/musicComposerMode.ts:83
-#: src/shell/pages/MusicStudioView.tsx:150
+#: src/shell/pages/MusicStudioView.tsx:161
 #, needs-review
 msgid "Split into stems"
 msgstr "Separar en pistas"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:150
+#: src/shell/pages/MusicStudioView.tsx:161
 #, needs-review
 msgid "Split into stems (done)"
 msgstr "Dividir en componentes (hecho)"
@@ -29885,8 +29969,8 @@ msgid "Splitting a song into stems is not available on this Home yet."
 msgstr "Separar una canción en elementos aún no está disponible en este Home."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:150
-#: src/shell/pages/MusicStudioView.tsx:153
+#: src/shell/pages/MusicStudioView.tsx:161
+#: src/shell/pages/MusicStudioView.tsx:164
 #, needs-review
 msgid "Splitting into stems"
 msgstr "Dividiendo en componentes"
@@ -30148,6 +30232,11 @@ msgid "Start over"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/MusicRemix.tsx:46
+msgid "Start over with these words"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:16
 #, needs-review
 msgid "api.error.totp_restart_sign_in"
@@ -30220,7 +30309,7 @@ msgstr "Estilo inicial"
 
 #. js-lingui-explicit-id
 #: src/apps/setup/PlanStep.tsx:115
-#: src/shell/pages/MusicSongDetails.tsx:154
+#: src/shell/pages/MusicSongDetails.tsx:163
 #, needs-review
 msgid "starting"
 msgstr "iniciando"
@@ -30229,7 +30318,7 @@ msgstr "iniciando"
 #: src/apps/code/codeTranscript.ts:57
 #: src/apps/setup/SetupWizard.tsx:478
 #: src/apps/setup/SetupWizard.tsx:478
-#: src/shell/pages/MusicRemix.tsx:41
+#: src/shell/pages/MusicRemix.tsx:45
 #: src/shell/pages/status/StatusComponents.tsx:44
 #: src/shell/pages/status/StatusComponents.tsx:46
 #: src/shell/pages/status/StatusComponents.tsx:120
@@ -30256,7 +30345,12 @@ msgid "Starting chat…"
 msgstr "Iniciando chat…"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:169
+#: src/shell/pages/MusicRemix.tsx:36
+msgid "Starting over with these words. It appears on this song when it is done."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MusicSongDetails.tsx:178
 msgid "Starting score"
 msgstr ""
 
@@ -30333,7 +30427,7 @@ msgstr ""
 #: src/shell/pages/performance/EnginesHealthBody.tsx:37
 #: src/shell/pages/RepairsPage.tsx:67
 #: src/shell/pages/StatusPage.tsx:37
-#: src/shell/Routes.tsx:252
+#: src/shell/Routes.tsx:253
 #, needs-review
 msgid "Status"
 msgstr "Estado"
@@ -30349,6 +30443,11 @@ msgstr "Estado"
 #, needs-review
 msgid "Status page"
 msgstr "Página de estado"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MusicRemix.tsx:53
+msgid "Stay close"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicStudioPages.tsx:207
@@ -30606,7 +30705,7 @@ msgstr "Cronómetro en marcha"
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:27
 #: src/shell/pages/TrashPage.tsx:58
-#: src/shell/Routes.tsx:248
+#: src/shell/Routes.tsx:249
 #, needs-review
 msgid "Storage"
 msgstr "Almacenamiento"
@@ -30749,9 +30848,9 @@ msgstr "Stuart Bell"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicStudioPages.tsx:206
-#: src/shell/pages/MusicStudioView.tsx:143
-#: src/shell/pages/MusicStudioView.tsx:144
-#: src/shell/pages/MusicStudioView.tsx:145
+#: src/shell/pages/MusicStudioView.tsx:154
+#: src/shell/pages/MusicStudioView.tsx:155
+#: src/shell/pages/MusicStudioView.tsx:156
 #: src/shell/pages/MusicWorkspacePage.tsx:63
 #: src/shell/pages/MusicWorkspacePage.tsx:86
 #, needs-review
@@ -30762,14 +30861,14 @@ msgstr "Studio"
 #: src/apps/chat/MusicCardView.tsx:91
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:165
 #: src/shell/pages/musicComposerMode.ts:21
-#: src/shell/pages/MusicRemix.tsx:45
+#: src/shell/pages/MusicRemix.tsx:50
 #, needs-review
 msgid "Style"
 msgstr "Estilo"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:182
-#: src/shell/pages/MusicSongDetails.tsx:183
+#: src/shell/pages/MusicSongDetails.tsx:191
+#: src/shell/pages/MusicSongDetails.tsx:192
 msgid "Style and tags"
 msgstr ""
 
@@ -30957,12 +31056,12 @@ msgid "Take {number}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:192
+#: src/shell/pages/MusicSongDetails.tsx:201
 msgid "Takes"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:193
+#: src/shell/pages/MusicSongDetails.tsx:202
 msgid "Takes and versions"
 msgstr ""
 
@@ -31261,7 +31360,7 @@ msgid "Tempo (BPM)"
 msgstr "Tempo (BPM)"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicRemix.tsx:46
+#: src/shell/pages/MusicRemix.tsx:51
 #, needs-review
 msgid "Tempo in beats per minute"
 msgstr "Tempo en pulsos por minuto"
@@ -31427,7 +31526,7 @@ msgstr "Esa compañía no está disponible para ti. Elige otra de la lista."
 #: src/shell/music/MusicPlayerBar.tsx:259
 #: src/shell/music/MusicPlayerBar.tsx:309
 #: src/shell/music/MusicPlayerBar.tsx:323
-#: src/shell/pages/MusicSongDetails.tsx:136
+#: src/shell/pages/MusicSongDetails.tsx:138
 msgid "That could not be saved. Try again."
 msgstr ""
 
@@ -31442,7 +31541,8 @@ msgid "failure.disk.minor"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:91
+#: src/shell/pages/MusicSongDetails.tsx:92
+#: src/shell/pages/MusicSongDetails.tsx:93
 #, needs-review
 msgid "That could not start. Try again."
 msgstr "No se pudo iniciar. Intenta de nuevo."
@@ -31535,12 +31635,12 @@ msgstr "No se envió. Inténtalo de nuevo."
 #: src/shell/pages/FilesPage.tsx:428
 #: src/shell/pages/FilesPage.tsx:444
 #: src/shell/pages/MusicLibrary.tsx:241
-#: src/shell/pages/MusicRemix.tsx:39
+#: src/shell/pages/MusicRemix.tsx:43
 #: src/shell/pages/MusicSpeechPage.tsx:72
 #: src/shell/pages/MusicStudioPages.tsx:95
-#: src/shell/pages/MusicStudioView.tsx:155
-#: src/shell/pages/MusicStudioView.tsx:156
-#: src/shell/pages/MusicStudioView.tsx:159
+#: src/shell/pages/MusicStudioView.tsx:166
+#: src/shell/pages/MusicStudioView.tsx:167
+#: src/shell/pages/MusicStudioView.tsx:170
 #: src/shell/pages/PackageAppPage.tsx:342
 #: src/shell/pages/ProjectsPage.tsx:137
 #: src/shell/pages/RepairsPage.tsx:124
@@ -31559,7 +31659,7 @@ msgstr "No se envió. Inténtalo de nuevo."
 #: src/shell/pages/UpdatesPage.tsx:256
 #: src/shell/pages/UpdatesPage.tsx:287
 #: src/shell/pages/UpdatesPage.tsx:290
-#: src/shell/Routes.tsx:453
+#: src/shell/Routes.tsx:458
 #: src/shell/sessionLockContext.tsx:124
 #, needs-review
 msgid "That did not work"
@@ -31817,8 +31917,8 @@ msgstr "No se pudo borrar esa canción. Intenta de nuevo."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MakeSongPage.tsx:92
-#: src/shell/pages/MusicSongDetails.tsx:101
-#: src/shell/pages/MusicStudioView.tsx:105
+#: src/shell/pages/MusicSongDetails.tsx:103
+#: src/shell/pages/MusicStudioView.tsx:106
 #, needs-review
 msgid "That song is not here any more. It may have been removed from your Library."
 msgstr "Esa canción ya no está aquí. Puede que se haya eliminado de tu Biblioteca."
@@ -31888,7 +31988,7 @@ msgid "api.error.upload_busy"
 msgstr "Esa subida aún está en proceso. Espera a que termine e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:97
+#: src/shell/pages/MusicSongDetails.tsx:99
 msgid "That version could not be chosen. Try again."
 msgstr ""
 
@@ -32288,7 +32388,7 @@ msgid "The English Wikipedia."
 msgstr "Wikipedia en inglés."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:188
+#: src/shell/pages/MusicStudioView.tsx:203
 msgid "The EQ and Compressor panels let you listen first. Apply makes a new version; the earlier ones stay."
 msgstr ""
 
@@ -32824,7 +32924,12 @@ msgid "The reference sheet made from your pictures"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicRemix.tsx:31
+#: src/shell/pages/MusicRemix.tsx:36
+msgid "The remake could not start. Check your connection and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MusicRemix.tsx:33
 #, needs-review
 msgid "The remix could not start. Check your connection and try again."
 msgstr "El remix no pudo empezar. Revisa tu conexión e inténtalo de nuevo."
@@ -32947,7 +33052,7 @@ msgid "The sandbox is not ready yet. Wait a minute, then send your message again
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:90
+#: src/shell/pages/MusicSongDetails.tsx:91
 msgid "The score could not start. Add Score transcription under Settings, AI and models, then try again."
 msgstr ""
 
@@ -33542,12 +33647,12 @@ msgid "This is taking longer than usual. Home keeps trying."
 msgstr "Está tardando más de lo normal. Home sigue intentándolo."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:134
+#: src/shell/pages/MusicStudioView.tsx:145
 msgid "This is the first version. There is nothing to undo."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:135
+#: src/shell/pages/MusicStudioView.tsx:146
 msgid "This is the newest version. There is nothing to redo."
 msgstr ""
 
@@ -33558,7 +33663,7 @@ msgid "This is the only key. The tool lines below use this same key."
 msgstr "Esta es la única clave. Las líneas de herramienta de abajo usan esta misma clave."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicRemix.tsx:37
+#: src/shell/pages/MusicRemix.tsx:40
 #, needs-review
 msgid "This is what will be made:"
 msgstr "Esto es lo que se hará:"
@@ -33763,7 +33868,7 @@ msgid "api.error.passkey_signin_expired"
 msgstr "Este intento de inicio de sesión ha caducado. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:161
+#: src/shell/pages/MusicStudioView.tsx:172
 #, needs-review
 msgid "This song could not be made, so there is nothing to open."
 msgstr "Esta canción no se pudo crear, así que no hay nada que abrir."
@@ -33780,7 +33885,7 @@ msgid "This song could not be played. Check the file and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:149
+#: src/shell/pages/MusicStudioView.tsx:160
 msgid "This song is already split into stems."
 msgstr ""
 
@@ -33790,7 +33895,7 @@ msgid "This song is locked. Unlock it first."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:99
+#: src/shell/pages/MusicSongDetails.tsx:101
 msgid "This song is locked. Unlock it from the Library to open it."
 msgstr ""
 
@@ -34426,12 +34531,6 @@ msgid "Tune this computer"
 msgstr "Ajustar este equipo"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicWorkspacePage.tsx:89
-#, needs-review
-msgid "Turn a quick song into a full one, or back."
-msgstr "Convierte una canción corta en una completa, o al revés."
-
-#. js-lingui-explicit-id
 #: src/shell/pages/MusicSpeechPage.tsx:71
 msgid "Turn a script into spoken audio in a voice you can use."
 msgstr ""
@@ -34552,7 +34651,7 @@ msgstr "¿Apagar esta función?"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:405
-#: src/shell/Routes.tsx:300
+#: src/shell/Routes.tsx:301
 #, needs-review
 msgid "Turn trace"
 msgstr "Trazado de turnos"
@@ -34837,7 +34936,7 @@ msgstr "Entendió la solicitud"
 #: src/shell/library/TranscriptPanel.tsx:428
 #: src/shell/MediaPlayerRegistration.tsx:97
 #: src/shell/pages/MusicLibrary.tsx:188
-#: src/shell/pages/MusicStudioView.tsx:182
+#: src/shell/pages/MusicStudioView.tsx:197
 #: src/shell/skip/SkipControls.tsx:22
 #, needs-review
 msgid "Undo"
@@ -34881,7 +34980,7 @@ msgstr "Navegador desconocido"
 #: src/shell/media/NowPlayingStage.tsx:195
 #: src/shell/music/MusicPlayerBar.tsx:235
 #: src/shell/pages/MusicLibrary.tsx:107
-#: src/shell/pages/MusicSongDetails.tsx:135
+#: src/shell/pages/MusicSongDetails.tsx:137
 msgid "Unlike"
 msgstr ""
 
@@ -35023,9 +35122,9 @@ msgstr "Banda sin título"
 #: src/shell/pages/MusicLibrary.tsx:100
 #: src/shell/pages/MusicLibrary.tsx:174
 #: src/shell/pages/MusicLibrary.tsx:184
-#: src/shell/pages/MusicSongDetails.tsx:83
-#: src/shell/pages/MusicSongDetails.tsx:104
-#: src/shell/pages/MusicSongDetails.tsx:110
+#: src/shell/pages/MusicSongDetails.tsx:84
+#: src/shell/pages/MusicSongDetails.tsx:106
+#: src/shell/pages/MusicSongDetails.tsx:112
 #: src/shell/pages/MusicStudioView.tsx:62
 #: src/shell/pages/MusicWorkspacePage.tsx:53
 #: src/shell/pages/SoundExtras.tsx:78
@@ -35086,7 +35185,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:198
-#: src/shell/Routes.tsx:621
+#: src/shell/Routes.tsx:626
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
 msgstr ""
@@ -35135,7 +35234,7 @@ msgstr ""
 #: src/shell/pageHeaderTitle.tsx:102
 #: src/shell/pages/dashboard/Attention.tsx:26
 #: src/shell/pages/UpdatesPage.tsx:85
-#: src/shell/Routes.tsx:250
+#: src/shell/Routes.tsx:251
 #, needs-review
 msgid "Updates"
 msgstr "Actualizaciones"
@@ -35307,7 +35406,7 @@ msgstr "Usar las horas del hogar"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicLibrary.tsx:116
-#: src/shell/pages/MusicSongDetails.tsx:170
+#: src/shell/pages/MusicSongDetails.tsx:179
 #: src/shell/pages/MusicSpeechPage.tsx:108
 msgid "Use in a video"
 msgstr ""
@@ -35468,7 +35567,7 @@ msgid "Use this network now"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:200
+#: src/shell/pages/MusicSongDetails.tsx:209
 msgid "Use this one"
 msgstr ""
 
@@ -35500,7 +35599,7 @@ msgstr "Usado en el chat"
 #: src/apps/settings/UsersSection.tsx:180
 #: src/shell/pageHeaderTitle.tsx:108
 #: src/shell/pages/UsersPage.tsx:12
-#: src/shell/Routes.tsx:255
+#: src/shell/Routes.tsx:256
 #, needs-review
 msgid "Users"
 msgstr "Usuarios"
@@ -35568,6 +35667,11 @@ msgid "setting.coding.person.sandbox_size.option.standard"
 msgstr "Usa los límites de espacio de trabajo estándar."
 
 #. js-lingui-explicit-id
+#: src/shell/pages/MusicStudioView.tsx:176
+msgid "Uses the words already sung in this section."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1067
 #, needs-review
 msgid "setting.news.my_mix.help"
@@ -35608,9 +35712,9 @@ msgid "Version {tag}"
 msgstr "Versión {tag}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:192
-#: src/shell/pages/MusicSongDetails.tsx:193
-#: src/shell/pages/MusicStudioView.tsx:193
+#: src/shell/pages/MusicSongDetails.tsx:201
+#: src/shell/pages/MusicSongDetails.tsx:202
+#: src/shell/pages/MusicStudioView.tsx:208
 msgid "Versions"
 msgstr ""
 
@@ -35821,14 +35925,14 @@ msgid "Vocal clarity"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicRemix.tsx:47
-#: src/shell/pages/MusicRemix.tsx:47
+#: src/shell/pages/MusicRemix.tsx:54
+#: src/shell/pages/MusicRemix.tsx:54
 #, needs-review
 msgid "Vocals"
 msgstr "Voces"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicStudioView.tsx:154
+#: src/shell/pages/MusicStudioView.tsx:165
 msgid "Vocals, drums, bass and the rest. This takes a minute or two. The rows appear here when it is done."
 msgstr ""
 
@@ -37108,6 +37212,11 @@ msgid "Word meanings, origins and translations."
 msgstr "Significados, orígenes y traducciones de palabras."
 
 #. js-lingui-explicit-id
+#: src/shell/pages/MusicStudioView.tsx:176
+msgid "Words for this part"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/chat/chatToolUis.tsx:508
 #, needs-review
 msgid "Worked for {minutes, plural, one {# minute} other {# minutes}}, {steps, plural, one {# step} other {# steps}}{sites, plural, =0 {} one {, # site} other {, # sites}}"
@@ -37214,7 +37323,7 @@ msgid "Write something to speak."
 msgstr "Escribe algo para decirlo."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicRemix.tsx:50
+#: src/shell/pages/MusicRemix.tsx:57
 #, needs-review
 msgid "Write the new words with [Verse] and [Chorus] tags, or leave this empty."
 msgstr "Escribe las palabras nuevas con las etiquetas [Verso] y [Estribillo], o deja esto vacío."
@@ -37467,7 +37576,7 @@ msgid "You are responsible for having the right to use this voice."
 msgstr "Tú eres responsable de tener el derecho de usar esta voz."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:178
+#: src/shell/pages/MusicSongDetails.tsx:187
 msgid "You asked: {asked}"
 msgstr "Pediste: {asked}"
 
@@ -37940,7 +38049,7 @@ msgid "failure.composer.paused.teen"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSongDetails.tsx:154
+#: src/shell/pages/MusicSongDetails.tsx:163
 #, needs-review
 msgid "Your new version is waiting, number {position} in line"
 msgstr "Tu nueva versión está esperando, número {position} en la cola"

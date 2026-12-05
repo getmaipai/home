@@ -86,8 +86,8 @@ const TOOLS = () => ([
   { label: i18n._({ id: "Studio", message: "Studio" }), line: i18n._({ id: "Tracks, waveforms, mute and solo for any song.", message: "Tracks, waveforms, mute and solo for any song." }), to: "/apps/audio/studio" },
   { label: i18n._({ id: "Stems", message: "Stems" }), line: i18n._({ id: "Split a song into vocals, drums, bass and the rest.", message: "Split a song into vocals, drums, bass and the rest." }), to: "/apps/audio/stems" },
   { label: i18n._({ id: "Remix", message: "Remix" }), line: i18n._({ id: "Say what to change, review it, then Home makes it.", message: "Say what to change, review it, then Home makes it." }), to: "/apps/audio/remix" },
-  { label: i18n._({ id: "Extend", message: "Extend" }), line: i18n._({ id: "Turn a quick song into a full one, or back.", message: "Turn a quick song into a full one, or back." }), to: "/apps/audio/remix" },
-  { label: i18n._({ id: "Cover art", message: "Cover art" }), line: i18n._({ id: "Make a new picture for any song.", message: "Make a new picture for any song." }), to: "/apps/audio/remix" },
+  { label: i18n._({ id: "Extend", message: "Extend" }), line: i18n._({ id: "Add time to a song at its start or end.", message: "Add time to a song at its start or end." }), to: "/apps/audio/remix?mode=extend" },
+  { label: i18n._({ id: "Cover art", message: "Cover art" }), line: i18n._({ id: "Make a new picture for any song.", message: "Make a new picture for any song." }), to: "/apps/audio/remix?mode=cover" },
 ]);
 
 /** The top of Create: a readable headline, the prompt bar, and nothing drawn behind the text. */

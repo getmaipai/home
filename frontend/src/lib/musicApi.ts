@@ -94,6 +94,9 @@ export const musicApi = {
   /** Delete a song: it, its versions and its covers move to Trash together. */
   remove: (id: string) => requestJson<{ deleted: number; trash_until: string | null }>(`/api/music/jobs/${encodeURIComponent(id)}/delete`, { method: "POST" }),
   revise: (id: string, change: string, fileId?: string) => requestJson<MusicCard>(`/api/music/jobs/${encodeURIComponent(id)}/revise`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ change, ...(fileId ? { file_id: fileId } : {}) }) }),
+  extend: (id: string, body: { add_s: number; at: "start" | "end"; file_id?: string }) => requestJson<MusicCard>(`/api/music/jobs/${encodeURIComponent(id)}/extend`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
+  repaint: (id: string, body: { from_s: number; to_s: number; lyrics?: string; file_id?: string }) => requestJson<MusicCard>(`/api/music/jobs/${encodeURIComponent(id)}/repaint`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
+  restyle: (id: string, body: { style: string; strength?: number; lyrics?: string; file_id?: string }) => requestJson<MusicCard>(`/api/music/jobs/${encodeURIComponent(id)}/restyle`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
   /** Make a song from the Make a song page: the same path the generate_music tool runs. Answers with the card, still being made. */
   makeSong: (body: MakeSongBody) => requestJson<MusicCard>("/api/music/songs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
   /** Writes the title, words, style, tempo and key and stops: no song is started and nothing is saved. */

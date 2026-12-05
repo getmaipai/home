@@ -374,6 +374,31 @@ musicRoutes.openapi(reviseRoute, async (c) => {
     patch: (plan) => { plan.request.description = description; plan.body.caption = description; } });
   return result.ok ? c.json(await musicCardView(actor, result.root), 200) : refuseWith(c, result) as never;
 });
+
+const extendRoute = createRoute({ method: "post", path: "/jobs/{id}/extend", tags: ["Music"], summary: "Extend a song at its start or end", middleware,
+  request: { params, body: { content: { "application/json": { schema: z.object({ add_s: z.number().int().min(5).max(120), at: z.enum(["start", "end"]), file_id: z.string().min(1).max(80).optional() }) } } } },
+  responses: { 200: { content: { "application/json": { schema: cardSchema } }, description: "The extended song card." }, 422: { description: "The requested extension cannot be made." }, ...refusals } });
+musicRoutes.openapi(extendRoute, async (c) => {
+  const actor = c.get("person"), { add_s, at, file_id } = c.req.valid("json");
+  const result = await runSongEdit({ actor, jobId: c.req.valid("param").id, fileId: file_id, input: () => ({ change: "extend", seconds: add_s, at }) });
+  return result.ok ? c.json(await musicCardView(actor, result.root), 200) : refuseWith(c, result) as never;
+});
+const repaintRoute = createRoute({ method: "post", path: "/jobs/{id}/repaint", tags: ["Music"], summary: "Redo a selected part of a song", middleware,
+  request: { params, body: { content: { "application/json": { schema: z.object({ from_s: z.number().finite().min(0), to_s: z.number().finite().positive(), lyrics: z.string().max(4000).optional(), file_id: z.string().min(1).max(80).optional() }).refine((body) => body.to_s > body.from_s, "to_s must be after from_s") } } } },
+  responses: { 200: { content: { "application/json": { schema: cardSchema } }, description: "The repainted song card." }, 422: { description: "The requested edit cannot be made." }, ...refusals } });
+musicRoutes.openapi(repaintRoute, async (c) => {
+  const actor = c.get("person"), { from_s, to_s, lyrics, file_id } = c.req.valid("json");
+  const result = await runSongEdit({ actor, jobId: c.req.valid("param").id, fileId: file_id, input: () => ({ change: "rewrite_section", from_s, to_s, ...(lyrics !== undefined ? { lyrics: lyrics.slice(0, 1200) } : {}) }) });
+  return result.ok ? c.json(await musicCardView(actor, result.root), 200) : refuseWith(c, result) as never;
+});
+const restyleRoute = createRoute({ method: "post", path: "/jobs/{id}/restyle", tags: ["Music"], summary: "Restyle a song while keeping its tune", middleware,
+  request: { params, body: { content: { "application/json": { schema: z.object({ style: z.string().trim().min(1).max(200), strength: z.number().finite().min(0).max(1).optional(), lyrics: z.string().max(4000).optional(), file_id: z.string().min(1).max(80).optional() }) } } } },
+  responses: { 200: { content: { "application/json": { schema: cardSchema } }, description: "The restyled song card." }, 422: { description: "The requested edit cannot be made." }, ...refusals } });
+musicRoutes.openapi(restyleRoute, async (c) => {
+  const actor = c.get("person"), { style, strength, lyrics, file_id } = c.req.valid("json");
+  const result = await runSongEdit({ actor, jobId: c.req.valid("param").id, fileId: file_id, input: () => ({ change: "restyle", style, strength, ...(lyrics !== undefined ? { lyrics } : {}) }) });
+  return result.ok ? c.json(await musicCardView(actor, result.root), 200) : refuseWith(c, result) as never;
+});
 // MUSIC-STUDIO-SONG: the Make a song page. It runs the same runGenerateMusic path as the generate_music tool, in a chat of its own
 // (so the song shows in chat history like any song made there), and answers with the song card the page polls.
 const makeSongBody = z.object({
