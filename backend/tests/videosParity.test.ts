@@ -203,7 +203,7 @@ describe("apps parity: chips, sort and search filters", () => {
     }
     expect(index.some((node) => node.type === "picker" && node.state === "channel")).toBe(true);
     const allTab = ((pageOf("library").body as Array<Record<string, any>>)[0]!.tabs as Array<{ id: string; body: Array<Record<string, any>> }>).find((tab) => tab.id === "all")!;
-    const lib = allTab.body.find((node) => node.heading === "Library")!;
+    const lib = allTab.body.find((node) => node.heading === "Saved from channels")!;
     expect(lib.sort.options.map((option: { label: string }) => option.label)).toEqual(["Recents", "A to Z"]);
     expect(lib.bind.params.sort).toBe("$state.sort");
     const search = pageOf("search").body as Array<Record<string, any>>;
