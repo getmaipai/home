@@ -38,6 +38,14 @@ describe("Your songs row click", () => {
     fireEvent.click(await view.findByText("dreamy pop"));
     expect(opened).toEqual(["mus-1", "mus-1"]);
   });
+  test("each song row says where the song came from (PAR7a)", async () => {
+    cards = [song, { ...song, id: "mus-2", title: "Brought in", made_from_file: true }];
+    const view = mount(() => {});
+    await view.findAllByTestId("music-song-row");
+    const chips = (await view.findAllByTestId("music-song-provenance")).map((chip) => chip.textContent);
+    expect(chips).toEqual(["Made here", "From your file"]);
+  });
+
   test("the Open button opens the song once, not twice", async () => {
     const opened: Array<string | null> = [];
     const view = mount((id) => opened.push(id));

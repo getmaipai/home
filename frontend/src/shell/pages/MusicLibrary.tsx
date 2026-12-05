@@ -91,6 +91,7 @@ function SongRow({ card, selected, player, queue, take, onTake, actions }: { car
         <span className="flex min-w-0 items-center gap-2">
           <span className={`truncate text-body font-semibold ${here ? "text-primary" : ""}`}>{title}</span>
           {card.length === "full" ? <Badge variant="secondary">{i18n._({ id: "Full", message: "Full" })}</Badge> : null}
+          <Badge variant="outline" data-testid="music-song-provenance">{card.made_from_file ? i18n._({ id: "From your file", message: "From your file" }) : i18n._({ id: "Made here", message: "Made here" })}</Badge>
           {strip.length ? <Badge variant="outline">{i18n._({ id: "{count} takes", message: "{count} takes", values: { count: strip.length } })}</Badge> : null}
         </span>
         {tags.length ? <span className="text-muted-foreground line-clamp-2 text-badge">{tags.join(", ")}</span> : null}
