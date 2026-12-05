@@ -5,7 +5,7 @@ description: Open any of your pictures in the Studio to crop, fix the light, rem
 
 The Studio is where you change a picture you already have. Everything happens on your own computer. Nothing is sent to anyone.
 
-Image Create offers **3:2**, **4:5** and **21:9** shapes, a **Strength** choice (**Low**, **Medium** or **High**) for a look, and **Write it for me** to help with your prompt.
+Image Create offers **3:2**, **4:5** and **21:9** shapes, a **Strength** choice (**Low**, **Medium** or **High**) for a look, and **Write it for me**, which can enhance a short prompt into a fuller one.
 
 ## Open a picture
 

@@ -30,3 +30,7 @@ You will know it worked when you say the phrase and MaiPai answers or the device
 ## See and remove commands
 
 An owner or admin sees every command under **Settings**, then **Voice**, then **Commands**. Each row shows the phrase, what it does and who can use it. Choose **Delete** to remove one. You can delete a command you made yourself.
+
+## Other quick ways to run things
+
+A command is a spoken phrase. To run an action in Home from the keyboard instead, press **Ctrl+K** or **Cmd+K** and open the **Actions** tab. An action that cannot run right now is greyed out and tells you why. See [Home](home.md) for the full list.
