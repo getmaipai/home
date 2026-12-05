@@ -9,6 +9,8 @@ export interface MusicCard {
   id: string;
   task: string;
   state: "queued" | "running" | "done" | "failed" | "cancelled";
+  /** Why a failed card failed, as a stable code; null when it did not fail. */
+  error_code?: string | null;
   /** TIER-PRIO-07: set while the card asks whether to make it now with the level it can run at and this person may answer; null otherwise. */
   fit_ask?: { job_id: string; picked?: string | null; actual?: string | null } | null;
   stage: string | null;

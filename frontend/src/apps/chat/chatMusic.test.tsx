@@ -314,6 +314,16 @@ describe("MusicToolRender", () => {
     expect(view.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
+  test("a failed song with a known error code shows the worded line, an unknown code shows the Hub's line", async () => {
+    card = make({ state: "failed", error_code: "storage_full", error_line: "server words" });
+    const view = mount();
+    await waitFor(() => expect(view.getByRole("alert").textContent).toContain("Your storage is full"));
+    view.unmount();
+    card = make({ state: "failed", error_code: "brand_new_code", error_line: "Hub sentence." });
+    const again = mount();
+    await waitFor(() => expect(again.getByRole("alert").textContent).toContain("Hub sentence."));
+  });
+
   test("a stopped song says so", async () => {
     card = make({ state: "cancelled" });
     const view = mount();

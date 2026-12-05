@@ -429,8 +429,8 @@ msgid "{count} memories could not be forgotten: {reason}"
 msgstr "{count} memories could not be forgotten: {reason}"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/MusicCardView.tsx:105
-#: src/apps/chat/MusicCardView.tsx:111
+#: src/apps/chat/MusicCardView.tsx:106
+#: src/apps/chat/MusicCardView.tsx:112
 msgid "{count} notes at {tempo} beats per minute"
 msgstr "{count} notes at {tempo} beats per minute"
 
@@ -9020,8 +9020,8 @@ msgid "Describe the character you want to create..."
 msgstr "Describe the character you want to create..."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/MusicCardView.tsx:94
-#: src/apps/chat/MusicCardView.tsx:94
+#: src/apps/chat/MusicCardView.tsx:95
+#: src/apps/chat/MusicCardView.tsx:95
 msgid "Describe the new cover"
 msgstr "Describe the new cover"
 
@@ -9444,7 +9444,7 @@ msgid "Download episode"
 msgstr "Download episode"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/MusicCardView.tsx:71
+#: src/apps/chat/MusicCardView.tsx:72
 msgid "Download MIDI"
 msgstr "Download MIDI"
 
@@ -11310,7 +11310,7 @@ msgid "Full screen visualizer"
 msgstr "Full screen visualizer"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/MusicCardView.tsx:95
+#: src/apps/chat/MusicCardView.tsx:96
 #: src/shell/pages/musicStudioFx.ts:20
 #: src/shell/pages/musicStudioFx.ts:20
 msgid "Full song"
@@ -13384,8 +13384,8 @@ msgid "How should Home share this computer?"
 msgstr "How should Home share this computer?"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/MusicCardView.tsx:93
-#: src/apps/chat/MusicCardView.tsx:93
+#: src/apps/chat/MusicCardView.tsx:94
+#: src/apps/chat/MusicCardView.tsx:94
 msgid "How should it change? For example: heavy metal"
 msgstr "How should it change? For example: heavy metal"
 
@@ -13444,6 +13444,11 @@ msgstr "I agree to save my voice pattern on this Home."
 #: src/lib/settingCopy.generated.ts:1163
 msgid "setting.person.voice_print.enrollment.consent_teen_self"
 msgstr "I agree to save my voice pattern on this Home."
+
+#. js-lingui-explicit-id
+#: src/lib/musicErrors.ts:12
+msgid "I can only edit a song made here in this chat. Ask me to make one first."
+msgstr "I can only edit a song made here in this chat. Ask me to make one first."
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:146
@@ -13539,6 +13544,36 @@ msgstr "I couldn't check on that video"
 #: ../backend/src/lib/failureCopy.ts:154
 msgid "failure.context_too_large.adult"
 msgstr "I couldn't hold all of that in my head at once. Send it again and I'll try again."
+
+#. js-lingui-explicit-id
+#: src/lib/musicErrors.ts:15
+msgid "I couldn't make that song. It took longer than expected. Try again, or ask for a shorter song."
+msgstr "I couldn't make that song. It took longer than expected. Try again, or ask for a shorter song."
+
+#. js-lingui-explicit-id
+#: src/lib/musicErrors.ts:10
+msgid "I couldn't make that song. No music model is installed. An admin can add one in Settings, Pictures, videos and music."
+msgstr "I couldn't make that song. No music model is installed. An admin can add one in Settings, Pictures, videos and music."
+
+#. js-lingui-explicit-id
+#: src/lib/musicErrors.ts:13
+msgid "I couldn't make that song. That part is outside the song. Give the start and end in seconds."
+msgstr "I couldn't make that song. That part is outside the song. Give the start and end in seconds."
+
+#. js-lingui-explicit-id
+#: src/lib/musicErrors.ts:14
+msgid "I couldn't make that song. That song is too long for this computer. Ask for a shorter one."
+msgstr "I couldn't make that song. That song is too long for this computer. Ask for a shorter one."
+
+#. js-lingui-explicit-id
+#: src/lib/musicErrors.ts:11
+msgid "I couldn't make that song. This computer can't run the music model. Try on a computer that can."
+msgstr "I couldn't make that song. This computer can't run the music model. Try on a computer that can."
+
+#. js-lingui-explicit-id
+#: src/lib/musicErrors.ts:9
+msgid "I couldn't make that song. Your storage is full. Delete some files in Settings, Storage, then try again."
+msgstr "I couldn't make that song. Your storage is full. Delete some files in Settings, Storage, then try again."
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:439
@@ -16157,13 +16192,13 @@ msgid "area.Looks you add to pictures and video, and where their files live."
 msgstr "Looks you add to pictures and video, and where their files live."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/MusicCardView.tsx:111
+#: src/apps/chat/MusicCardView.tsx:112
 #: src/shell/pages/MusicLibrary.tsx:141
 msgid "Loop"
 msgstr "Loop"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/MusicCardView.tsx:111
+#: src/apps/chat/MusicCardView.tsx:112
 msgid "Loop is not seamless: this computer has no audio tool to blend the ends"
 msgstr "Loop is not seamless: this computer has no audio tool to blend the ends"
 
@@ -16178,7 +16213,7 @@ msgid "setting.network.lan_exposure.help"
 msgstr "Loopback keeps Home on this computer. LAN lets devices on your home network connect. Changing this needs a restart. Only an admin can change this."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/MusicCardView.tsx:111
+#: src/apps/chat/MusicCardView.tsx:112
 msgid "Loops without a seam"
 msgstr "Loops without a seam"
 
@@ -16299,7 +16334,7 @@ msgid "lyrics"
 msgstr "lyrics"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/MusicCardView.tsx:91
+#: src/apps/chat/MusicCardView.tsx:92
 #: src/shell/media/NowPlayingStage.tsx:148
 #: src/shell/media/NowPlayingStage.tsx:199
 #: src/shell/music/MusicPlayerBar.tsx:327
@@ -16526,7 +16561,7 @@ msgid "Make a new picture for any song."
 msgstr "Make a new picture for any song."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/MusicCardView.tsx:91
+#: src/apps/chat/MusicCardView.tsx:92
 msgid "Make a new version"
 msgstr "Make a new version"
 
@@ -16704,7 +16739,7 @@ msgid "Make me an album, with a cover and a first song. Ask me what sound I want
 msgstr "Make me an album, with a cover and a first song. Ask me what sound I want if you need to."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/MusicCardView.tsx:94
+#: src/apps/chat/MusicCardView.tsx:95
 msgid "Make new cover"
 msgstr "Make new cover"
 
@@ -21788,7 +21823,7 @@ msgid "setting.audio.speed.podcast.does"
 msgstr "Plays episodes faster or slower than normal."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/MusicCardView.tsx:111
+#: src/apps/chat/MusicCardView.tsx:112
 msgid "Plays once"
 msgstr "Plays once"
 
@@ -21909,7 +21944,7 @@ msgid "Posting…"
 msgstr "Posting…"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/MusicCardView.tsx:31
+#: src/apps/chat/MusicCardView.tsx:32
 msgid "Powered by Stability AI"
 msgstr "Powered by Stability AI"
 
@@ -22235,7 +22270,7 @@ msgstr "QR code for your Home address away from home"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatToolUis.tsx:780
-#: src/apps/chat/MusicCardView.tsx:96
+#: src/apps/chat/MusicCardView.tsx:97
 #: src/apps/settings/AddVoiceBox.tsx:60
 #: src/apps/settings/AddVoiceBox.tsx:60
 msgid "Quality"
@@ -22304,7 +22339,7 @@ msgid "setting.generation.picture_quick_model.label"
 msgstr "Quick picture model"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/MusicCardView.tsx:95
+#: src/apps/chat/MusicCardView.tsx:96
 msgid "Quick song"
 msgstr "Quick song"
 
@@ -22768,7 +22803,7 @@ msgstr "Reminders"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatToolUis.tsx:781
-#: src/apps/chat/MusicCardView.tsx:93
+#: src/apps/chat/MusicCardView.tsx:94
 #: src/shell/pages/MusicLibrary.tsx:114
 #: src/shell/pages/MusicSongDetails.tsx:175
 #: src/shell/pages/MusicWorkspacePage.tsx:63
@@ -24471,7 +24506,7 @@ msgid "Scope:"
 msgstr "Scope:"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/MusicCardView.tsx:68
+#: src/apps/chat/MusicCardView.tsx:69
 msgid "Score for {song}"
 msgstr "Score for {song}"
 
@@ -24820,12 +24855,12 @@ msgid "Seed {seed}"
 msgstr "Seed {seed}"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/MusicCardView.tsx:91
+#: src/apps/chat/MusicCardView.tsx:92
 msgid "Seed {seed}."
 msgstr "Seed {seed}."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/MusicCardView.tsx:91
+#: src/apps/chat/MusicCardView.tsx:92
 msgid "Seed {seed}. Take {index} of {total}."
 msgstr "Seed {seed}. Take {index} of {total}."
 
@@ -25908,7 +25943,7 @@ msgid "Sing it in another voice"
 msgstr "Sing it in another voice"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/MusicCardView.tsx:95
+#: src/apps/chat/MusicCardView.tsx:96
 msgid "Sings every verse"
 msgstr "Sings every verse"
 
@@ -26744,7 +26779,7 @@ msgid "Speech"
 msgstr "Speech"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/MusicCardView.tsx:111
+#: src/apps/chat/MusicCardView.tsx:112
 #: src/shell/pages/MusicSpeechPage.tsx:106
 msgid "Speech recording"
 msgstr "Speech recording"
@@ -26781,7 +26816,7 @@ msgid "Split a song into vocals, drums, bass and the rest."
 msgstr "Split a song into vocals, drums, bass and the rest."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/MusicCardView.tsx:97
+#: src/apps/chat/MusicCardView.tsx:98
 #: src/shell/library/LibraryViewer.tsx:120
 #: src/shell/pages/BringSong.tsx:39
 #: src/shell/pages/musicComposerMode.ts:83
@@ -27602,7 +27637,7 @@ msgid "Studio"
 msgstr "Studio"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/MusicCardView.tsx:91
+#: src/apps/chat/MusicCardView.tsx:92
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:165
 #: src/shell/pages/musicComposerMode.ts:21
 #: src/shell/pages/MusicRemix.tsx:50
@@ -29125,7 +29160,7 @@ msgid "setting.synths.real_people_allowed.does_teen"
 msgstr "The lookalikes you already have a yes for."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/MusicCardView.tsx:29
+#: src/apps/chat/MusicCardView.tsx:30
 msgid "The loop is not seamless: this computer has no audio tool to blend the ends. Install ffmpeg, then make it again."
 msgstr "The loop is not seamless: this computer has no audio tool to blend the ends. Install ffmpeg, then make it again."
 
@@ -29632,7 +29667,7 @@ msgid "setting.music.eq_preset.option.flat"
 msgstr "The sound as recorded."
 
 #. js-lingui-explicit-id
-#: src/apps/chat/MusicCardView.tsx:30
+#: src/apps/chat/MusicCardView.tsx:31
 msgid "The sound is longer than asked: this computer has no audio tool to cut it. Install ffmpeg, then make it again."
 msgstr "The sound is longer than asked: this computer has no audio tool to cut it. Install ffmpeg, then make it again."
 
@@ -29672,6 +29707,7 @@ msgid "The starter apps will be closed when a big job needs room. Review the lis
 msgstr "The starter apps will be closed when a big job needs room. Review the list, then turn Automatic on."
 
 #. js-lingui-explicit-id
+#: src/lib/musicErrors.ts:19
 #: src/shell/library/LibraryViewer.tsx:120
 msgid "The stems could not be made. Try again in a minute."
 msgstr "The stems could not be made. Try again in a minute."
@@ -29760,6 +29796,11 @@ msgstr "The voice Buddy speaks with on a robot that has no voice of its own. \"d
 #: src/apps/settings/VoiceManagerSection.tsx:116
 msgid "The voice built into Home's speech engine."
 msgstr "The voice built into Home's speech engine."
+
+#. js-lingui-explicit-id
+#: src/lib/musicErrors.ts:17
+msgid "The voice could not be changed. Try again in a minute."
+msgstr "The voice could not be changed. Try again in a minute."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1908
@@ -30490,7 +30531,7 @@ msgid "Timing"
 msgstr "Timing"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/MusicCardView.tsx:91
+#: src/apps/chat/MusicCardView.tsx:92
 #: src/shell/pages/MusicComposer.tsx:308
 #: src/shell/pages/MusicComposer.tsx:309
 #: src/shell/pages/RepairsPage.tsx:67
@@ -33627,6 +33668,11 @@ msgid "You"
 msgstr "You"
 
 #. js-lingui-explicit-id
+#: src/lib/musicErrors.ts:16
+msgid "You already have a song being made. Wait for it to finish, or stop it first."
+msgstr "You already have a song being made. Wait for it to finish, or stop it first."
+
+#. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:109
 msgid "api.error.upload_too_many"
 msgstr "You already have three uploads running. Finish or cancel one, then try again."
@@ -33981,7 +34027,7 @@ msgid "area.Your data"
 msgstr "Your data"
 
 #. js-lingui-explicit-id
-#: src/apps/chat/MusicCardView.tsx:91
+#: src/apps/chat/MusicCardView.tsx:92
 msgid "Your earlier version stays on this card."
 msgstr "Your earlier version stays on this card."
 
