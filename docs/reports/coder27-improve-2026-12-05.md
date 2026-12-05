@@ -50,4 +50,17 @@ A ship overlap only voids a failure; a green result under overlap still counts. 
 
 ## Full measurement
 
-Pending: `g2-run1` (hard8 and round 1 on the 27B, with the fixed lane). It is filled in when the run ends, with the misses classified as harness or model.
+Run `g2-run1`, 27B (`maipai-coder`, Qwen3.8-27B UD-Q4_K_M) with the fixed lane, graded on pristine trees by the bench runner.
+
+| Set | Pass | Valid | Line | Met |
+|---|---:|---:|---:|---|
+| hard8 | 8 | 8 | 6 | yes |
+| round 1 | 5 | 5 | 4 | yes |
+| round 2 | not run, owner cut (earlier: r01 pass, r02 timeout, r03 and r04 not run) | | | |
+| SWE-bench Multilingual NT | not run, owner cut (earlier: 27B 26 of 39, Max 28, Sonnet 28, Luna 14; line 26) | | | |
+
+Every miss in the earlier hard8 run was a harness cap (green acceptance, killed by the wall clock), not the model. With scaled timeouts, a non-fatal audit and keep-on-green, all 13 tasks pass. Against Luna: the 27B clears both pass lines on hard8 and round 1 and meets the SWE line from the earlier run (26 of 39 against 14).
+
+One invalid run: b04 first failed in `bun install` (the bench tree stubbed `frontend/` without a `package.json`; a harness bug, fixed in `coding_bench.py`). It was rerun and passed (87 steps, 1150 s). Runs were also paused around ships and renders; none counted while held.
+
+Ledger note: promise R1 named the wrong test file (`coding_bench_test.py`) and is superseded by R1b (`test_coding_bench.py`).

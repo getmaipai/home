@@ -97,8 +97,8 @@ def build_commit_tree(task, repo, dest, install_cmd="bun install", tags_dir=""):
         if c.returncode: raise RuntimeError(f"test file {f} not in {task['commit']}")
         open(os.path.join(dest, f), "wb").write(c.stdout)
     pj = os.path.join(dest, "package.json")
-    if os.path.isfile(pj) and "frontend" in open(pj).read() and not os.path.isdir(os.path.join(dest, "frontend")):
-        os.makedirs(os.path.join(dest, "frontend")); open(os.path.join(dest, "frontend", "package.json"), "w").write('{"name":"frontend","version":"0.0.0","private":true}')
+    if os.path.isfile(pj) and "frontend" in open(pj).read() and not os.path.isfile(os.path.join(dest, "frontend", "package.json")):
+        os.makedirs(os.path.join(dest, "frontend"), exist_ok=True); open(os.path.join(dest, "frontend", "package.json"), "w").write('{"name":"frontend","version":"0.0.0","private":true}')
     fix_pins(dest, tags_dir)
     if install_cmd:
         code, out = sh(install_cmd, cwd=os.path.join(dest, "backend") if os.path.isdir(os.path.join(dest, "backend")) else dest, timeout=900, shell=True)
