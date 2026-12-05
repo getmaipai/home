@@ -138,4 +138,16 @@ export const UI_SETTINGS_KEYS: SettingsKey[] = [
     lives_in: "profile.appearance.internal",
     honoured_by: ["home"],
   }),
+  SettingsKey.parse({
+    key: "ui.library_density",
+    scope: "person",
+    selector: "select",
+    range: { options: ["comfortable", "compact"] },
+    default: "comfortable",
+    label: "Library density",
+    help: "Controls the spacing of Library tiles and rows.",
+    level: "basic",
+    lives_in: "profile.appearance.internal",
+    honoured_by: ["home"],
+  }),
 ];

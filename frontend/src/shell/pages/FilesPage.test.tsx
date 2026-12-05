@@ -332,19 +332,30 @@ describe("selection, batch actions and Trash", () => {
       expect(await waitFor(() => within(document.body).getByText("Family"))).toBeTruthy();
     } finally { server.restore(); }
   });
-  test("View menu maps Comfortable and Compact to FileGrid density", async () => {
+  test("View density persists per person across remount and changes the grid density", async () => {
     const server = serve({ items: [item("f1", "Fox")] });
+    const original = globalThis.fetch;
+    const base = globalThis.fetch;
+    let saved: unknown = "comfortable";
+    globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input instanceof Request ? input.url : input.toString();
+      if (url.startsWith("/api/settings?") && new URL(url, "http://x").searchParams.get("scope") === "person:person-me") return Promise.resolve(Response.json([{ key: "ui.library_density", value: saved, source: "user" }]));
+      if (url === "/api/settings" && init?.method === "PUT") { saved = JSON.parse(String(init.body)).value; return Promise.resolve(Response.json({ key: "ui.library_density", value: saved, source: "user" })); }
+      return base(input as RequestInfo, init);
+    }) as unknown as typeof fetch;
     try {
-      page(); await waitFor(() => expect(tile("Fox")).toBeTruthy());
+      const first = page(); await waitFor(() => expect(tile("Fox")).toBeTruthy());
       { const trigger = within(document.body).getByRole("button", { name: "View density" }); fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false }); fireEvent.click(trigger); }
       fireEvent.click(await within(document.body).findByRole("menuitemradio", { name: "Compact" }));
-      await waitFor(() => expect(document.querySelector('[data-slot="file-grid"]')?.className).toContain("grid-cols-"));
-      expect(localStorage.getItem("maipai:library-density")).toBe("compact");
+      await waitFor(() => expect(saved).toBe("compact"));
+      const compactClasses = document.querySelector('[data-slot="file-grid"]')?.className;
+      expect(compactClasses).toContain("grid-cols-");
+      first.unmount();
+      page(); await waitFor(() => expect(tile("Fox")).toBeTruthy());
+      expect(document.querySelector('[data-slot="file-grid"]')?.className).toBe(compactClasses);
       { const trigger = within(document.body).getByRole("button", { name: "View density" }); fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false }); fireEvent.click(trigger); }
-      fireEvent.click(await within(document.body).findByRole("menuitemradio", { name: "Comfortable" }));
-      await waitFor(() => expect(document.querySelector('[data-slot="file-grid"]')?.className).toContain("grid-cols-"));
-      expect(localStorage.getItem("maipai:library-density")).toBe("comfortable");
-    } finally { server.restore(); }
+      expect((await within(document.body).findByRole("menuitemradio", { name: "Compact" })).getAttribute("aria-checked")).toBe("true");
+    } finally { server.restore(); globalThis.fetch = original; }
   });
   test("Select shows the batch bar; Delete asks first, then moves to Trash with the per-item result", async () => {
     const server = serve({ items: [item("f1", "Fox"), item("f2", "Garden", { owner: { id: "person-other", display_name: "Sage" } })] });

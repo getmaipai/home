@@ -3,7 +3,7 @@ import { i18n } from "@lingui/core";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { PageHeaderTitle } from "@/shell/pageHeaderTitle";
 import { PageHeading } from "@/shell/PageHeading";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { formatBytes } from "@maipai/ui/src/format";
@@ -93,7 +93,19 @@ export function FilesPage({ person }: { person: Roster }) {
   const wide = useWide();
   const phone = useIsPhoneLayout();
   const [cardSize, setCardSize] = useCardSize("library");
-  const [density, setDensity] = useState<"comfortable" | "compact">(() => localStorage.getItem("maipai:library-density") === "compact" ? "compact" : "comfortable");
+  const settingsKey = ["settings", "person", person.id, "ui.library_density"] as const;
+  const queryClient = useQueryClient();
+  const densityQuery = useQuery({ queryKey: settingsKey, queryFn: async () => {
+    const values = await api.settingsValues(`person:${person.id}`);
+    return values.find((item) => item.key === "ui.library_density")?.value === "compact" ? "compact" as const : "comfortable" as const;
+  } });
+  const density = densityQuery.data ?? "comfortable";
+  const densityMutation = useMutation({
+    mutationFn: (next: "comfortable" | "compact") => api.setSetting(`person:${person.id}`, "ui.library_density", next),
+    onMutate: async (next) => { await queryClient.cancelQueries({ queryKey: settingsKey }); const previous = queryClient.getQueryData(settingsKey); queryClient.setQueryData(settingsKey, next); return { previous }; },
+    onError: (_error, _next, context) => queryClient.setQueryData(settingsKey, context?.previous),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: settingsKey }),
+  });
   const actions = useLibraryActions(person.id);
   const [unmarkItem, setUnmarkItem] = useState<LibraryItem | null>(null);
   const canAdd = canAddFiles(person);
@@ -421,7 +433,7 @@ export function FilesPage({ person }: { person: Roster }) {
           <div className="flex flex-wrap items-center gap-3">
             {filterAllowed(view.section, "mine") ? <div role="group" aria-label={i18n._({ id: "Filters", message: "Filters" })}><Chip tone="surface" selectedTone="inverse" size="strip" selected={view.filter === "mine"} onClick={() => update({ filter: view.filter === "mine" ? "any" : "mine" })}>{i18n._({ id: "Mine", message: "Mine" })}</Chip></div> : null}
             <div className="sm:ml-auto"><Select aria-label={i18n._({ id: "Sort by", message: "Sort by" })} value={view.sort} onValueChange={(value) => update({ sort: value as SortId })} options={Object.keys(SORT_LABELS)} getLabel={(value) => SORT_LABELS[value as SortId]} /></div>
-            {view.layout === "grid" && !phone ? <><DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" aria-label={i18n._({ id: "View density", message: "View density" })}>{i18n._({ id: "View", message: "View" })}</Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem aria-checked={density === "comfortable"} role="menuitemradio" onSelect={() => { setDensity("comfortable"); localStorage.setItem("maipai:library-density", "comfortable"); }}>{i18n._({ id: "Comfortable", message: "Comfortable" })}</DropdownMenuItem><DropdownMenuItem aria-checked={density === "compact"} role="menuitemradio" onSelect={() => { setDensity("compact"); localStorage.setItem("maipai:library-density", "compact"); }}>{i18n._({ id: "Compact", message: "Compact" })}</DropdownMenuItem></DropdownMenuContent></DropdownMenu><CardSizeSlider size={cardSize} onChange={setCardSize} label={i18n._({ id: "Tile size", message: "Tile size" })} /></> : null}
+            {view.layout === "grid" && !phone ? <><DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" aria-label={i18n._({ id: "View density", message: "View density" })}>{i18n._({ id: "View", message: "View" })}</Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem aria-checked={density === "comfortable"} role="menuitemradio" onSelect={() => densityMutation.mutate("comfortable")}>{i18n._({ id: "Comfortable", message: "Comfortable" })}</DropdownMenuItem><DropdownMenuItem aria-checked={density === "compact"} role="menuitemradio" onSelect={() => densityMutation.mutate("compact")}>{i18n._({ id: "Compact", message: "Compact" })}</DropdownMenuItem></DropdownMenuContent></DropdownMenu>{view.layout === "grid" ? <CardSizeSlider size={cardSize} onChange={setCardSize} label={i18n._({ id: "Tile size", message: "Tile size" })} /> : null}</> : null}
             <div role="group" aria-label={i18n._({ id: "Layout", message: "Layout" })} className="flex gap-1">
               <Button type="button" variant={view.layout === "grid" ? "secondary" : "ghost"} size="icon" aria-pressed={view.layout === "grid"} aria-label={i18n._({ id: "Grid view", message: "Grid view" })} onClick={() => update({ layout: "grid" })}><GridIcon aria-hidden className="size-4" /></Button>
               <Button type="button" variant={view.layout === "list" ? "secondary" : "ghost"} size="icon" aria-pressed={view.layout === "list"} aria-label={i18n._({ id: "List view", message: "List view" })} onClick={() => update({ layout: "list" })}><ListIcon aria-hidden className="size-4" /></Button>
