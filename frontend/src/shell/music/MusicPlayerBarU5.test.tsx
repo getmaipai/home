@@ -196,6 +196,14 @@ describe("expanded player", () => {
     expect(musicPlayer.rate()).toBe(1.5);
   });
 
+  test("the expanded player has a labeled Visualizer control (PAR3a)", () => {
+    stubMedia(true);
+    const view = mount();
+    expand(view);
+    const sheet = body().querySelector<HTMLElement>("[data-music-expanded]")!;
+    expect(sheet.querySelector('[aria-label^="Visualizer"]')).not.toBeNull();
+  });
+
   test("the desktop dialog keeps the page's theme", () => {
     stubMedia(false);
     const view = mount();

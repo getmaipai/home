@@ -20,6 +20,8 @@ import { useAudioSession } from "@/shell/audioSessionContext";
 import { useMediaDock } from "@/shell/mediaHost";
 import { getPlayMode, nextRepeat, setPlayMode, usePlayMode } from "@/shell/media/playMode";
 import { clock } from "@/shell/media/NowPlayingStage";
+import { VisualizerMenu } from "@/shell/media/VisualizerMenu";
+import { useVisualizerEnabled } from "@/shell/media/AudioVisualizer";
 import { studioAddress } from "@/shell/pages/musicAddresses";
 import { musicPlayer, useMusicClock, useMusicPlayer, useMusicRate, useMusicVolume } from "./musicPlayer";
 import type { Track } from "./musicQueue";
@@ -247,6 +249,7 @@ export function MusicPlayerBar() {
     setDrawer((open) => (open ? null : QUEUE_TAB));
   };
   const insetForPane = pane.hosted && pane.tab !== null;
+  const vizOn = useVisualizerEnabled();
   const queueOpen = drawer !== null || (pane.hosted && !phone && pane.tab !== null);
   useEffect(() => {
     if (snap.notice) push(i18n._({ id: "This song could not be played. Check the file and try again.", message: "This song could not be played. Check the file and try again." }));
@@ -312,10 +315,10 @@ export function MusicPlayerBar() {
   const body = (
     <Player key={`${track.key}-${expanded ? "full" : "bar"}`} {...barCommon} layout={expanded ? "audio" : "mini"}
       {...(expanded
-        ? { shuffle: mode.shuffle, repeat: mode.repeat, onShuffle: () => setPlayMode({ shuffle: !getPlayMode().shuffle }), onRepeat: () => setPlayMode({ repeat: nextRepeat(getPlayMode().repeat) }), lyricsBlur: true, artSpring: true, spectrum: { levels: spectrum.levels }, ...(lyrics ? { lyrics } : {}),
+        ? { shuffle: mode.shuffle, repeat: mode.repeat, onShuffle: () => setPlayMode({ shuffle: !getPlayMode().shuffle }), onRepeat: () => setPlayMode({ repeat: nextRepeat(getPlayMode().repeat) }), lyricsBlur: true, artSpring: true, ...(vizOn ? { spectrum: { levels: spectrum.levels } } : {}), ...(lyrics ? { lyrics } : {}),
           ...likeSlot, onQueue: () => { setExpanded(false); pressQueue(); }, rate: musicRate, onRateChange: musicPlayer.setRate,
           ...(phone ? { size: "full" as const, rateVariant: "chips" as const, onClose: () => setExpanded(false) } : { audioLayout: "container" as const }),
-          actionsSlot: <>{equalizer}<VolumeControl />{downloadButton(track)}{shortcutsButton()}{studioButton(track)}</> }
+          actionsSlot: <>{equalizer}<VisualizerMenu /><VolumeControl />{downloadButton(track)}{shortcutsButton()}{studioButton(track)}</> }
         : { placement: "dock" as const, onClose: () => musicPlayer.stop(), onExpand: () => setExpanded(true), swipeUpToExpand: true, swipeToSkip: true,
           spectrum: { levels: spectrum.levels },
           actionsSlot: <>
