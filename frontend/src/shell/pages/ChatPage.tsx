@@ -95,7 +95,6 @@ import { CHAT_COLUMN_ID, CHAT_SETTINGS_PATH, chatColumnSheetContent, chatColumnS
 import { INCOGNITO_DISCARDED_EVENT, useIncognitoContext } from "@/shell/incognitoContext";
 import { useNotificationsQuery } from "@/shell/NotificationBell";
 import { AskHandoff } from "@/apps/chat/AskHandoff";
-import { ChatShortcutReference } from "@/shell/pages/ChatShortcutReference";
 import { selectedSpeakerFromCache } from "@/apps/chat/selectedSpeaker";
 import { incognitoHeaderCompanion } from "@/apps/chat/incognitoCompanion";
 import { useTierLease } from "@/shell/tierLease/useTierLease";
@@ -1703,7 +1702,6 @@ export function ChatPage({ person }: { person: Roster }) {
       <WakeWordPersonContext.Provider value={person}>
       <DictationLevelMeterProvider value={dictationLevelMeter}>
       <ChatColumnControlContext.Provider value={column.control}>
-        <ChatShortcutReference />
         <AskHandoff />
         {/* Keep the docked wake control when ambient mode is off; moving it to the top right is a later slice. */}
         {chatWake.indicator && !ambient ? <LauncherBubble docked open={false} unread={0} greeting="" prompts={[]} {...chatWake.indicator} /> : null}

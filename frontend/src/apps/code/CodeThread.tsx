@@ -5,7 +5,6 @@
 import { i18n } from "@lingui/core";
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
 import { AssistantRuntimeProvider, ComposerPrimitive, unstable_defaultDirectiveFormatter, useExternalStoreRuntime, type AppendMessage, type AttachmentAdapter, type ThreadMessageLike, type ToolCallMessagePartComponent } from "@assistant-ui/react";
 import { Thread, type ThreadComposerModes } from "@maipai/ui/src/elements/thread.aui";
 import { ComposerMentions } from "@maipai/ui/src/elements/composer-mentions.aui";
@@ -27,7 +26,6 @@ import { ChatComposerNotice, ComposerEngage } from "@/apps/chat/chatThreadSlots"
 import { ChatComposerNoticeContext } from "@/apps/chat/chatThreadContexts";
 import { ContextRing } from "./ContextRing";
 import { CodeComposerContexts } from "./codeShared";
-import { ChatShortcutReference } from "@/shell/pages/ChatShortcutReference";
 
 const ShieldIcon = getIcon("shield-check");
 
@@ -144,7 +142,6 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
 }) {
   const { session } = state;
   const sessionId = session.id;
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const attachments = useMemo<AttachmentAdapter>(() => ({
     accept: ".txt,.md,.json,.csv,.log,.yml,.yaml,.toml,.xml,.html,.css,.js,.jsx,.ts,.tsx,.py,.rb,.go,.rs,.java,.kt,.swift,.c,.h,.cpp,.cs,.php,.sh,.sql,.png,.jpg,.jpeg,.gif,.webp,.pdf",
@@ -170,7 +167,6 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   return <AssistantRuntimeProvider runtime={runtime}>
     <StateContext.Provider value={state}>
       <CodeComposerContexts draftId={`code-${sessionId}`} onRetry={() => { void queryClient.invalidateQueries({ queryKey: ["code-session", sessionId] }); void queryClient.invalidateQueries({ queryKey: ["code-messages", sessionId] }); }}>
-      <ChatShortcutReference onNew={() => navigate("/apps/code")} newLabel={i18n._({ id: "New session", message: "New session" })} description={i18n._({ id: "Shortcuts for coding and navigation.", message: "Shortcuts for coding and navigation." })} />
       <ComposerPrimitive.Unstable_TriggerPopoverRoot>
         <Thread tourId="code.thread" composerTourId="code.composer" components={{ ...THREAD_COMPONENTS, composerModes }} />
         {mentions.length > 0 ? <ComposerMentions items={mentions} formatter={unstable_defaultDirectiveFormatter} /> : null}

@@ -258,25 +258,16 @@ describe("the Code app page", () => {
     expect(read("../../shell/pages/ChatPage.tsx")).toContain("chatColumnSheetContent");
     expect(read("./SessionList.tsx")).not.toMatch(/primitives\/List|<List\b/);
   });
-  test("Code reuses Chat's shortcut reference, draft store, connection banner and error element", () => {
+  test("the shell owns the shortcut reference; Code reuses the draft store, connection banner and error element", () => {
     const read = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8");
     const all = ["./NewSession.tsx", "./CodeThread.tsx", "./codeShared.tsx", "./CodePage.tsx"].map(read).join("\n");
-    expect(all).toContain("ChatShortcutReference");
+    expect(all).not.toContain("ChatShortcutReference");
+    expect(read("../../shell/Routes.tsx")).toContain("<ChatShortcutReference />");
     expect(all).toContain("useComposerDraftRestore");
     expect(all).toContain("ChatConnectionBanner");
     expect(all).toContain("elements/error-state");
     expect(all).toContain("elements/draft-restore");
     expect(read("./ContextRing.tsx")).not.toContain("--primary");
-  });
-  test("Ctrl+Shift+O in a session starts a new session and Ctrl+/ opens the shortcut reference", async () => {
-    open("/apps/code/csess-abc123");
-    await waitFor(() => expect(document.querySelector('[data-slot="aui_composer-shell"]')).toBeTruthy());
-    fireEvent.keyDown(window, { key: "/", ctrlKey: true });
-    expect((await within(document.body).findAllByText("Keyboard shortcuts")).length).toBeGreaterThan(0);
-    expect(within(document.querySelector('[role="dialog"]') as HTMLElement).getAllByText("New session").length).toBeGreaterThan(0);
-    fireEvent.keyDown(window, { key: "Escape" });
-    fireEvent.keyDown(window, { key: "o", ctrlKey: true, shiftKey: true });
-    expect(await within(document.body).findByText("What should we build?")).toBeTruthy();
   });
   test("the first message of New session is kept as a draft and offered again on return", async () => {
     window.localStorage.clear();

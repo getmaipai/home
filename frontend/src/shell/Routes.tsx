@@ -94,6 +94,7 @@ import { routeTitle } from "@/shell/routeHeader";
 import { formatTime, formatUnit } from "@/lib/format";
 import { installRoutePreloadListeners, registerRoutePreloaders, preloadRoute } from "@/lib/routePreload";
 import { RouteScrollReset } from "@/shell/RouteScrollReset";
+import { ChatShortcutReference } from "@/shell/pages/ChatShortcutReference";
 
 // BUNDLE-SPLIT-01 (2026-10-17): every page but the two a person lands on (Home and Chat) loads on first visit, not
 // with the shell. The shell chunk had grown to 3.84 MB against the 4 MiB PWA precache ceiling; the pages below hold
@@ -713,6 +714,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
           </Route>
         </Route>
       </RouterRoutes>
+      <ChatShortcutReference />
       </WakeWordPersonContext.Provider>
       </AmbientHeaderProvider>
       </AmbientRingProvider>
