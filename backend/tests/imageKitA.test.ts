@@ -36,7 +36,8 @@ test("Create pages do not set aside_sheet: the panel composer docks itself on a 
     const page = getAppPage(row, app, "create");
     expect(page.ok).toBe(true);
     if (!page.ok) continue;
-    const split = all((page.value as { body: Node[] }).body).find((n) => n.type === "split_view")!;
-    expect(split.aside_sheet, app).toBeUndefined();
+    // Video Create no longer has a split view (its prompt console docks itself), so the rule is: no split view on a Create page sets aside_sheet.
+    const splits = all((page.value as { body: Node[] }).body).filter((n) => n.type === "split_view");
+    for (const split of splits) expect(split.aside_sheet, app).toBeUndefined();
   }
 });
