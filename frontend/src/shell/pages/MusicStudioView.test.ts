@@ -1,11 +1,22 @@
 import { describe, expect, test } from "bun:test";
 import { timeLabel } from "./MusicStudioView";
-import { compressBody, effectBody, eqBody, laneDownloadUrl, nextVersionId, previousVersionId, studioLanes } from "./musicStudioFx";
+import { compressBody, effectBody, eqBody, laneDownloadUrl, studioCompareTakes, nextVersionId, previousVersionId, studioLanes } from "./musicStudioFx";
 import { defaultEffects, makeSelection } from "@maipai/ui/src/elements/track-studio";
 import type { MusicCard } from "@/lib/musicApi";
 
 const card = (patch: Partial<MusicCard>): MusicCard => ({ state: "done", title: "Pancakes", current_id: "a", versions: [{ id: "a", label: "Version 1", url: "/a.m4a" }], ...patch }) as MusicCard;
 type Lane = { id: string; pieces: { ref: string; src: string; in_s: number; out_s: number }[] };
+
+describe("studioCompareTakes (PAR10a)", () => {
+  const withVersions = (current: string) => card({ current_id: current, versions: [{ id: "a", label: "Version 1", url: "/a.m4a", has_file: true }, { id: "b", label: "Volume changed", url: "/b.m4a", has_file: true }] });
+  test("after an effect the earlier and the new version are the two takes; the first version has none", () => {
+    const takes = studioCompareTakes(withVersions("b"));
+    expect(takes?.a).toMatchObject({ id: "a", url: "/a.m4a" });
+    expect(takes?.b).toMatchObject({ id: "b", url: "/b.m4a" });
+    expect(studioCompareTakes(withVersions("a"))).toBeNull();
+    expect(studioCompareTakes(card({}))).toBeNull();
+  });
+});
 
 describe("laneDownloadUrl (K2-4)", () => {
   test("the full song lane and a stem lane give their own file; an unknown lane gives null", () => {

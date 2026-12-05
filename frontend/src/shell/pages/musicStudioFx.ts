@@ -68,6 +68,15 @@ export function previousVersionId(song: MusicCard | undefined): string | null {
   const at = song.versions.findIndex((version) => version.id === (song.current_id ?? song.versions.at(-1)?.id));
   return at > 0 ? song.versions[at - 1]?.id ?? null : null;
 }
+/** PAR10a: the version before the one on show and the one on show, as the two takes the Compare player plays; null when there is no earlier version or either has no audio. */
+export function studioCompareTakes(song: MusicCard | undefined): { a: { id: string; url: string; label: string }; b: { id: string; url: string; label: string } } | null {
+  const earlier = previousVersionId(song);
+  if (!song || !earlier) return null;
+  const before = song.versions.find((version) => version.id === earlier);
+  const now = song.versions.find((version) => version.id === (song.current_id ?? song.versions.at(-1)?.id));
+  if (!before || !now || !before.has_file || !now.has_file) return null;
+  return { a: { id: before.id, url: before.url, label: before.label }, b: { id: now.id, url: now.url, label: now.label } };
+}
 /** The version after the one on show, for Redo; null on the newest. */
 export function nextVersionId(song: MusicCard | undefined): string | null {
   if (!song) return null;

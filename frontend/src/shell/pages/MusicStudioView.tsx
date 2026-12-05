@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@maipai/ui/src/ui/button";
+import { AudioCompare, type AudioCompareSide } from "@maipai/ui/src/elements/audio-compare";
 import { Slider } from "@maipai/ui/src/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@maipai/ui/src/ui/select";
 import { EmptyState } from "@maipai/ui/src/primitives/EmptyState";
@@ -21,7 +22,7 @@ import { BringSong } from "./BringSong";
 import { useMusicPlayer } from "@/shell/music/musicPlayer";
 import { trackOf } from "./musicLibraryModel";
 import { getIcon } from "@maipai/ui/src/icons";
-import { EFFECT_CHOICES, EFFECT_SLIDERS, EQ_PRESET_CHOICES, compressBody, currentVersion, effectBody, eqBody, laneDownloadUrl, nextVersionId, previousVersionId, studioLanes, type EffectChoice } from "./musicStudioFx";
+import { EFFECT_CHOICES, EFFECT_SLIDERS, EQ_PRESET_CHOICES, compressBody, currentVersion, effectBody, eqBody, laneDownloadUrl, nextVersionId, previousVersionId, studioCompareTakes, studioLanes, type EffectChoice } from "./musicStudioFx";
 
 export const STEMS_UNAVAILABLE_LINE = () => i18n._({ id: "This computer has no stem model installed, so the song cannot be split. An admin can add one in Settings. The full song still plays here.", message: "This computer has no stem model installed, so the song cannot be split. An admin can add one in Settings. The full song still plays here." });
 export const EFFECT_FAILED_LINE = () => i18n._({ id: "The change could not be made. Try again, or try a different part of the song.", message: "The change could not be made. Try again, or try a different part of the song." });
@@ -116,6 +117,7 @@ export function MusicStudioView({ adult, search }: { adult: boolean; search: str
     : i18n._({ id: "Applies to the whole song. Drag on the ruler to pick a part.", message: "Applies to the whole song. Drag on the ruler to pick a part." });
   const previous = previousVersionId(card); const next = nextVersionId(card);
 
+  const takes = studioCompareTakes(card);
   const refresh = (made: MusicCard) => queryClient.setQueryData(["studio-song", songId], made);
   const apply = (body: EffectBody, done?: () => void) => {
     if (stopReason || sending) return;
@@ -143,6 +145,7 @@ export function MusicStudioView({ adult, search }: { adult: boolean; search: str
   const eqReason = fx.eq.every((gain) => Math.abs(gain) < 1e-9) ? i18n._({ id: "Move an EQ band in the EQ panel first.", message: "Move an EQ band in the EQ panel first." }) : "";
   const compReason = fx.compressor.ratio <= 1 && Math.abs(fx.compressor.makeup_db) < 1e-9 ? i18n._({ id: "Set a ratio above 1 or some make-up gain in the Compressor panel first.", message: "Set a ratio above 1 or some make-up gain in the Compressor panel first." }) : "";
   const undoReason = !previous ? i18n._({ id: "This is the first version. There is nothing to undo.", message: "This is the first version. There is nothing to undo." }) : busyReason;
+  const compareView = takes ? <AudioCompare a={{ url: takes.a.url, label: i18n._({ id: "Before", message: "Before" }) }} b={{ url: takes.b.url, label: i18n._({ id: "After", message: "After" }) }} preferred="b" preferLabel={i18n._({ id: "Mark as preferred take", message: "Mark as preferred take" })} onPrefer={(side: AudioCompareSide) => { if (side === "a") switchTo(takes.a.id); }} actions={<Button type="button" variant="secondary" disabled={!!undoReason} title={undoReason || undefined} onClick={() => switchTo(takes.a.id)}>{i18n._({ id: "Undo", message: "Undo" })}</Button>} /> : null;
   const redoReason = !next ? i18n._({ id: "This is the newest version. There is nothing to redo.", message: "This is the newest version. There is nothing to redo." }) : busyReason;
   const reasons = [stopReason && stopReason, panel === "eq" && eqReason, panel === "compressor" && compReason].filter(Boolean) as string[];
 
@@ -197,6 +200,7 @@ export function MusicStudioView({ adult, search }: { adult: boolean; search: str
         <Button type="button" variant="secondary" disabled={!!undoReason} title={undoReason || undefined} onClick={() => previous && switchTo(previous)}>{i18n._({ id: "Undo", message: "Undo" })}</Button>
         <Button type="button" variant="secondary" disabled={!!redoReason} title={redoReason || undefined} onClick={() => next && switchTo(next)}>{i18n._({ id: "Redo", message: "Redo" })}</Button>
       </div>
+      {compareView}
       <div className="flex flex-wrap items-center gap-3">
         <Button type="button" variant="outline" disabled={!!stopReason || !!eqReason} title={stopReason || eqReason || undefined} onClick={() => apply(eqBody(fx, selection), () => setFx({ ...fx, eq: defaultEffects().eq }))}>{i18n._({ id: "Apply EQ", message: "Apply EQ" })}</Button>
         <Button type="button" variant="outline" disabled={!!stopReason || !!compReason} title={stopReason || compReason || undefined} onClick={() => apply(compressBody(fx, selection), () => setFx({ ...fx, compressor: defaultEffects().compressor }))}>{i18n._({ id: "Apply compressor", message: "Apply compressor" })}</Button>
