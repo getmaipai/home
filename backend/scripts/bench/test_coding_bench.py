@@ -70,6 +70,11 @@ class Bench(unittest.TestCase):
         finally: os.environ.pop("FAKE_FLAGS")
         self.assertEqual(run["results"][0]["state"], "invalid")
 
+    def test_resume_keeps_finished_tasks(self):
+        self.run_bench("r1")
+        rc, run = self.run_bench("r1")   # same tag again: the finished task is kept, not rerun
+        self.assertEqual(len(run["results"]), 1); self.assertFalse(os.path.isdir(os.path.join(os.environ["PI_LANE_RUNS"], "bench-r1-t1-2")))
+
     def test_wrong_served_model_is_invalid_not_a_failure(self):
         rc, run = self.run_bench("a3", served="some-other-model")
         self.assertEqual(run["results"][0]["state"], "invalid"); self.assertEqual(run["tally"]["hard8"]["valid"], 0)

@@ -295,14 +295,21 @@ def cmd_run(a):
     only = set(x for x in (a.tasks or "").split(",") if x)
     run_id = a.tag or datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     os.makedirs(a.out, exist_ok=True)
+    d = os.path.join(a.out, run_id); os.makedirs(d, exist_ok=True)
     results = []
-    todo = [(sn, t) for sn in sets for t in manifest["sets"][sn]["tasks"] if not only or t in only]
+    prev_part = os.path.join(d, "results.json")
+    if os.path.isfile(prev_part):   # resume: keep tasks already graded pass or fail in this run id
+        results = [r for r in json.load(open(prev_part)).get("results", []) if r["state"] in ("pass", "fail")]
+        print(f"resuming {run_id}: {len(results)} finished tasks kept", flush=True)
+    done = {(r["set"], r["id"]) for r in results}
+    todo = [(sn, t) for sn in sets for t in manifest["sets"][sn]["tasks"] if (not only or t in only) and (sn, t) not in done]
     if a.min_free_gb and not guard.wait_free(a.min_free_gb, 1800, 30, print): print("free memory stayed low; continuing", flush=True)
     arm(a, "claim", f"bench-{run_id}", str(os.getpid()))
     try:
         for sn, t in todo:
             print(f"[{sn}] {t} ...", flush=True)
             r = run_task(a, manifest, sn, t, run_id); results.append(r)
+            json.dump({"run_id": run_id, "partial": True, "results": results}, open(prev_part, "w"), indent=1)   # a killed run loses nothing finished
             print(f"  -> {r['state']} {r.get('why', '')[:100]}", flush=True)
     finally:
         arm(a, "release", f"bench-{run_id}")
@@ -311,7 +318,6 @@ def cmd_run(a):
     prev = json.load(open(a.baseline)) if a.baseline else latest_run(a.out, skip=run_id)
     cmp = compare_runs(prev, run) if prev else None
     run["compare"] = cmp
-    d = os.path.join(a.out, run_id); os.makedirs(d, exist_ok=True)
     json.dump(run, open(os.path.join(d, "results.json"), "w"), indent=1)
     open(os.path.join(d, "report.md"), "w").write(render_md(run, cmp))
     print(render_md(run, cmp))
