@@ -1826,7 +1826,7 @@ export function ChatPage({ person }: { person: Roster }) {
                   way Claude's is (owner, 2026-10-06): the controls just
                   sit at the top. While the history column is hidden, its
                   show control sits at this header's left edge, in flow. */}
-              {companionShells ? (chatColumnBreakpoint.atLeast(960) ? <ChatHeaderBar shells onCall={callReady ? openVoiceFromHeader : undefined} /> : null) : <header data-slot="chat-header" className="hidden h-13 shrink-0 items-center gap-1 ps-5 pe-28 lg:flex">
+              {companionShells ? (chatColumnBreakpoint.atLeast(960) ? <ChatHeaderBar shells onCall={callReady ? openVoiceFromHeader : undefined} /> : null) : <header data-slot="chat-header" className="hidden h-13 shrink-0 items-center gap-1 ps-5 pe-40 lg:flex">
                 {column.collapsed ? <SectionSidebarShowButton label={i18n._({ id: "Show conversations", message: "Show conversations" })} controls={CHAT_COLUMN_ID} onClick={() => column.setCollapsedPreference(false)} /> : null}
                 <ChatHeaderBar />
                 <ChatHeaderActions />
