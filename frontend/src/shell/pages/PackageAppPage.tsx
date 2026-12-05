@@ -28,7 +28,7 @@ import { navigateOf, useAppSidebar } from "@/shell/useAppSidebar";
 import { rememberMode, rememberedMode, resolveMode, sidebarInMode } from "@/shell/appHeaderModes";
 import { MediaHubFrame } from "@/shell/MediaHubFrame";
 import { useMediaHubActive } from "@/shell/mediaHubSession";
-import { PackageAppHeaderActions, PackageAppHeaderLeft, PackageHeaderTourPrompt, publishPackageAppHeader, usePackageHeaderTourData } from "@/shell/pages/packageAppHeaderBar";
+import { PackageAppHeaderActions, PackageAppHeaderLeft, PackageHeaderTourPrompt, publishPackageAppHeader, packageHeaderTourData } from "@/shell/pages/packageAppHeaderBar";
 import type { useTourRunner } from "@/shell/useTourRunner";
 import { MusicStudioPage, isStudioPage } from "@/shell/pages/MusicStudioPages";
 import { formatDate, formatTime } from "@/lib/format";
@@ -311,7 +311,7 @@ export function PackageAppPage({ person, tourRunner }: { person: Roster; tourRun
   const contextTitle = categoryTitle ?? (sidebarProps ? contextTitleFor(activeLabel, pageDoc?.title) : undefined);
   useEffect(() => {
     const headerState = app ? { to: app.to, label: app.label, detail, ...(shouldShowPackageBack(packageId, pageId, location.search, detail, controlsRow) ? { back: app.to } : {}), ...(phoneSearchTo ? { phoneSearchTo } : {}), ...(contextTitle ? { title: contextTitle } : {}), ...(app.settings_area?.id ? { settingsArea: app.settings_area.id } : {}), ...(app.header ? { header: app.header, ...(mode ? { mode, onMode } : {}), ...(searchTo ? { searchTo } : {}) } : {}) } : null;
-    publishPackageAppHeader(headerState ? { ...headerState, ...usePackageHeaderTourData(headerState, location.pathname, tourRunner) } : null);
+    publishPackageAppHeader(headerState ? { ...headerState, ...packageHeaderTourData(headerState, location.pathname, tourRunner) } : null);
     return () => publishPackageAppHeader(null);
   }, [app?.to, app?.label, app?.settings_area?.id, app?.header, contextTitle, mode, onMode, searchTo, detail, controlsRow, phoneSearchTo, packageId, pageId, location.search, location.pathname, tourRunner.availableTours, tourRunner.replay]); // eslint-disable-line react-hooks/exhaustive-deps -- app is read through its own fields
 

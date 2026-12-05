@@ -94,7 +94,7 @@ export function PackageHeaderTourPrompt({ state, person, pathname, availableTour
   </section>;
 }
 
-export function usePackageHeaderTourData(state: PackageAppHeaderState | null, pathname: string, runner: { availableTours: AvailableTour[]; replay: (packageId: string, tourId: string) => boolean }) {
+export function packageHeaderTourData(state: PackageAppHeaderState | null, pathname: string, runner: { availableTours: AvailableTour[]; replay: (packageId: string, tourId: string) => boolean }) {
   const enabled = state?.to === "/apps/video" && pathname.split("/").filter(Boolean).at(-1) === "create";
   return enabled ? { availableTours: runner.availableTours, replayTour: runner.replay } : {};
 }
