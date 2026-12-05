@@ -1,5 +1,7 @@
 import { recordRunJob, recordShotFailure, recordShotJob, recordShotNote } from "./progressStore";
-import { filmClipQuality, filmClipTier } from "@/lib/films/clipTier";
+import { filmFallbackNote, makeFilmClipWithFallback } from "@/lib/films/clipTier";
+import { featureLevel } from "@/lib/featureLevels";
+import { holdsMax } from "@/lib/tiers";
 import { measureClipDrift } from "@/lib/films/fidelity";
 import { clipPrompt } from "@/lib/films/typeGuides";
 import { whiteboxGuide } from "@/lib/films/whiteboxScene";
@@ -215,7 +217,18 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
       const firstJob = takeOf ? getVideoJobByFileFor(actor, takeOf) : null;
       const anchor = anchorStillFileId ? getAttachment(actor, anchorStillFileId) : null;
       const anchorPath = anchor?.ok ? attachmentFilePath(anchor.value.storage_path) : undefined;
-      const result = await runGenerateVideo({ filmShot, ...(firstJob ? { takeOf: firstJob.id, retakeOf: firstJob.id } : {}), state, args: { prompt, production: productionId, shot: shot.id, seconds: shot.seconds, quality: filmClipQuality(), ...(filmClipTier() ? { tier: filmClipTier() } : {}), ...(endStillFileId ? { end_frame: endStillFileId } : {}), ...(anchorPath ? { anchor_to_shot_1: true, anchor_image_path: anchorPath } : {}) }, callId: `film-${shot.id}`, spoken: false, audience: makeAudienceOf(actor) });
+      const householdLevel = featureLevel("video");
+      const clipAttempt = await makeFilmClipWithFallback({
+        householdLevel,
+        holdsMax: holdsMax(actor, "video"),
+        refusalCode: (error) => error && typeof error === "object" && "code" in error ? String((error as { code: unknown }).code) : null,
+        make: async (tier) => {
+          const attempt = await runGenerateVideo({ filmShot, ...(firstJob ? { takeOf: firstJob.id, retakeOf: firstJob.id } : {}), state, args: { prompt, production: productionId, shot: shot.id, seconds: shot.seconds, quality: tier === "standard" ? "quick" : "detailed", ...(tier !== "standard" ? { tier } : {}), ...(endStillFileId ? { end_frame: endStillFileId } : {}), ...(anchorPath ? { anchor_to_shot_1: true, anchor_image_path: anchorPath } : {}) }, callId: `film-${shot.id}`, spoken: false, audience: makeAudienceOf(actor) });
+          if (attempt.status === "failed" && attempt.errorCode) throw Object.assign(new Error(attempt.errorCode), { code: attempt.errorCode });
+          return attempt;
+        },
+      });
+      const result = clipAttempt.value;
       const jobId = (result.result?.data as { videoJobId?: string } | undefined)?.videoJobId;
       if (!jobId) {
         const why = JSON.stringify(result.result?.reply ?? result).slice(0, 500);
@@ -230,6 +243,8 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
       const job = await poll(() => getVideoJobFor(actor, jobId), signal, 25 * 60_000, (value) => value.state === "failed" || value.state === "cancelled" ? "The video did not finish." : null).catch((error) => { recordShotFailure(productionId, shot.id, error instanceof Error && error.message ? error.message : "This shot did not finish."); throw error; });
       const id = job.files[0]?.id;
       if (!id) throw new Error("The finished video is unavailable.");
+      const admittedSize = (job.request as { size?: string }).size;
+      if (clipAttempt.fellBack && admittedSize) recordShotNote(productionId, shot.id, { note: filmFallbackNote(admittedSize) });
       // At Max the Stack makes a film shot in full HD only when it is at most 5 seconds and this computer can hold it; its route line says when it did not. The plan's shot lengths decide, so say so once (no shot is split).
       const route = (job.request as { routeReason?: string; tier?: string }).routeReason;
       if (job.request.tier === "max" && route && !/full HD/i.test(route) && !engines.note?.includes(FULL_HD_NOTE)) engines.note = [engines.note, fullHdLine(route)].filter(Boolean).join(" ");

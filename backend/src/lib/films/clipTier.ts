@@ -20,3 +20,25 @@ export function filmClipCeiling(level: FeatureLevel = featureLevel("video")): nu
 export function filmClipTier(level: FeatureLevel = featureLevel("video")): "boost" | undefined {
   return filmClipQuality(level) === "detailed" ? "boost" : undefined;
 }
+
+export type FilmClipTier = "max" | "boost" | "standard";
+export const filmCapacityRefusals = new Set(["never_fits", "no_memory", "out_of_memory"]);
+export const filmFallbackNote = (size: string): string => `Made at ${size}; the Better level was not available right now.`;
+
+/** Retry a Max film clip down the existing tier ladder only for a Stack capacity refusal. */
+export async function makeFilmClipWithFallback<T>(input: {
+  householdLevel: FeatureLevel;
+  holdsMax: boolean;
+  make: (tier: FilmClipTier) => Promise<T>;
+  refusalCode: (error: unknown) => string | null;
+}): Promise<{ value: T; tier: FilmClipTier; fellBack: boolean }> {
+  const tiers: FilmClipTier[] = input.householdLevel === "max" && input.holdsMax ? ["max", "boost", "standard"] : ["boost"];
+  for (let index = 0; index < tiers.length; index++) {
+    const tier = tiers[index]!;
+    try { return { value: await input.make(tier), tier, fellBack: index > 0 }; }
+    catch (error) {
+      if (!filmCapacityRefusals.has(input.refusalCode(error) ?? "") || index === tiers.length - 1) throw error;
+    }
+  }
+  throw new Error("Film clip tier ladder was empty.");
+}
