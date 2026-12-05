@@ -5175,9 +5175,24 @@ async function captureUiFinishReview(browser: Browser, sessionValue: string): Pr
     { id: "EDIT-PROMPT", path: "/apps/image/studio", setup: async (page) => {
       page.on("request", (request) => { if (new URL(request.url()).pathname.startsWith("/api/")) console.log(`ui-finish EDIT-PROMPT request ${request.method()} ${request.url()}`); });
       await page.route("**/api/plugins/image/data/studio-tools", (route) => route.fulfill({ json: ["markup", "comment", "remove_background", "erase", "resize", "crop", "adjust"].map((tool) => ({ tool, enabled: true })) }));
+      let editPreview = 0;
+      await page.route("**/api/image-edit/pictures/*/versions?**", async (route) => {
+        const versions = [
+          { id: fileId, url: `/api/files/${fileId}/content`, label: "Original", created_at: "2026-12-05T12:00:00.000Z", op: "original", width: 1600, height: 1000, media_type: "image/png", source: null, source_sha256: null },
+          { id: `${fileId}-sky`, url: `/api/files/${fileId}/content`, label: "Make the sky blue", created_at: "2026-12-05T12:01:00.000Z", op: "edit", width: 640, height: 480, media_type: "image/svg+xml", source: fileId, source_sha256: null },
+          { id: `${fileId}-snow`, url: `/api/files/${fileId}/content`, label: "Add soft falling snow", created_at: "2026-12-05T12:02:00.000Z", op: "edit", width: 640, height: 480, media_type: "image/svg+xml", source: `${fileId}-sky`, source_sha256: null },
+        ];
+        await route.fulfill({ json: { versions } });
+      });
       await page.route("**/api/plugins/image/actions/studio-comment", async (route) => {
-        const reply = { message: "Here is the change. Apply it to keep it, or discard it.", preview: { token: "ui-finish-preview", preview_url: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='480'%3E%3Crect width='100%25' height='100%25' fill='%238bd3e6'/%3E%3C/svg%3E", width: 640, height: 480 } };
+        const reply = { message: "Here is the change. Apply it to keep it, or discard it.", preview: { token: `ui-finish-preview-${++editPreview}`, preview_url: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='480'%3E%3Crect width='100%25' height='100%25' fill='%238bd3e6'/%3E%3C/svg%3E", width: 640, height: 480 } };
         await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(reply) });
+      });
+      let keptVersion = 0;
+      await page.route("**/api/plugins/image/actions/studio-apply", async (route) => {
+        const label = String((route.request().postDataJSON() as { label?: unknown }).label ?? "Changed as described");
+        const id = `${fileId}-kept-${++keptVersion}`;
+        await route.fulfill({ json: { id, url: `/api/files/${fileId}/content`, label, width: 640, height: 480, created_at: `2026-12-05T12:0${keptVersion}:00.000Z` } });
       });
       const filesResponse = await fetch(`${BASE_URL}/api/library?type=image&owner=me&limit=60&sort=newest`, { headers: { Cookie: `session=${sessionValue}` } });
       console.log(`ui-finish EDIT-PROMPT files status=${filesResponse.status}`);
@@ -5188,7 +5203,11 @@ async function captureUiFinishReview(browser: Browser, sessionValue: string): Pr
       console.log(`ui-finish EDIT-PROMPT seeded picture=${JSON.stringify(file)}`);
       if (!fileId) throw new Error("seeded Fox in the snow file was not found in /api/library");
       await page.route("**/api/plugins/image/data/studio", async (route) => {
-        await route.fulfill({ json: [{ id: fileId, title: "Fox in the snow", url: `/api/files/${fileId}/content`, width: 1600, height: 1000, locked: false, versions: [{ id: fileId, url: `/api/files/${fileId}/content`, label: "Original", width: 1600, height: 1000, created_at: "2026-12-05T12:00:00.000Z" }] }] });
+        await route.fulfill({ json: [{ id: fileId, title: "Fox in the snow", url: `/api/files/${fileId}/content`, width: 1600, height: 1000, locked: false, versions: [
+          { id: fileId, url: `/api/files/${fileId}/content`, label: "Original", width: 1600, height: 1000, created_at: "2026-12-05T12:00:00.000Z" },
+          { id: `${fileId}-sky`, url: `/api/files/${fileId}/content`, label: "Make the sky blue", width: 640, height: 480, created_at: "2026-12-05T12:01:00.000Z" },
+          { id: `${fileId}-snow`, url: `/api/files/${fileId}/content`, label: "Add soft falling snow", width: 640, height: 480, created_at: "2026-12-05T12:02:00.000Z" },
+        ] }] });
       });
     }, act: async (page) => {
       // Keep the image editor in view on desktop; the library shelf otherwise pushes it below the fold.
@@ -5202,15 +5221,22 @@ async function captureUiFinishReview(browser: Browser, sessionValue: string): Pr
       await page.getByRole("button", { name: "Keep", exact: true }).waitFor({ state: "visible" });
       await page.getByRole("button", { name: "Try again", exact: true }).waitFor({ state: "visible" });
       await page.getByRole("button", { name: "Undo", exact: true }).waitFor({ state: "visible" });
+      await page.getByRole("button", { name: "Keep", exact: true }).click();
+      await page.getByPlaceholder(/Describe the change/i).first().fill("Add soft falling snow");
+      await page.getByRole("button", { name: "Make", exact: true }).evaluate((el) => (el as HTMLButtonElement).disabled = false);
+      await page.getByRole("button", { name: "Make", exact: true }).click();
+      await page.getByText(/Preview:/).waitFor({ state: "visible" });
+      await page.getByRole("button", { name: "Keep", exact: true }).waitFor({ state: "visible" });
+      await page.getByRole("button", { name: "Try again", exact: true }).waitFor({ state: "visible" });
+      await page.getByRole("button", { name: "Undo", exact: true }).waitFor({ state: "visible" });
+      await page.getByRole("button", { name: "Keep", exact: true }).click();
+      if (page.viewportSize()?.width === 1440) await page.screenshot({ path: join(outDir, "EDIT-PROMPT-box.png") });
+      const versionsButton = page.getByRole("button", { name: "Versions", exact: true });
+      await versionsButton.waitFor({ state: "visible" });
+      await versionsButton.click();
       if (page.viewportSize()?.width === 1440) {
-        await page.getByRole("button", { name: "Keep", exact: true }).click();
-        await page.getByPlaceholder(/Describe the change/i).first().fill("Add soft falling snow");
-        await page.getByRole("button", { name: "Make", exact: true }).evaluate((el) => (el as HTMLButtonElement).disabled = false);
-        await page.getByRole("button", { name: "Make", exact: true }).click();
-        await page.getByText(/Preview:/).waitFor({ state: "visible" });
-        await page.getByRole("button", { name: "Keep", exact: true }).waitFor({ state: "visible" });
-        await page.getByRole("button", { name: "Try again", exact: true }).waitFor({ state: "visible" });
-        await page.getByRole("button", { name: "Undo", exact: true }).waitFor({ state: "visible" });
+        await page.getByRole("button", { name: "Make the sky blue", exact: true }).last().waitFor({ state: "visible" });
+        await page.getByRole("button", { name: "Add soft falling snow", exact: true }).last().waitFor({ state: "visible" });
       }
     } },
     { id: "PLAN", path: "/apps/video/studio", setup: async (page) => {
