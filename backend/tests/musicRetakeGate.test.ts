@@ -119,3 +119,13 @@ describe("song transcript retake gate", () => {
     expect(calls.join(" ")).not.toContain("Morning light");
   });
 });
+
+describe("song title tag", () => {
+  test("the song title goes to the Stack for a song, and a sound or a blank title sends none", () => {
+    const base = { description: "song", instrumental: false, seconds: 30, lyrics: "hello" } as const;
+    expect(musicBody({ ...base, title: "  Pancakes  " }, "text2music").title).toBe("Pancakes");
+    expect(musicBody({ ...base, title: "x".repeat(300) }, "text2music").title).toHaveLength(200);
+    expect(musicBody({ ...base, title: "   " }, "text2music").title).toBeUndefined();
+    expect(musicBody(base, "text2music").title).toBeUndefined();
+  });
+});

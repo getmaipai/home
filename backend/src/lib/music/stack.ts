@@ -21,6 +21,7 @@ export interface MusicBody {
   task: "text2music" | "cover" | "repaint" | "extend" | "edit";
   caption: string; lyrics?: string; instrumental?: boolean; duration_s: number;
   transcribe?: boolean;
+  /** Written into the file as its title tag, so a download carries the song's name (the Stack allows 200 characters). */ title?: string;
   bpm?: number; key?: string; language?: string; seed?: number; quality?: "quick" | "detailed" | "max";
   /** TIER-HOME-04: the level the song runs at, from the slot (`slotBodyFor` in lib/music/jobs.ts); left out at Standard. */ tier?: "boost" | "max";
   source?: string; source_sha256?: string; from_s?: number; to_s?: number; add_s?: number; at?: "start" | "end";
@@ -31,6 +32,7 @@ export interface MusicBody {
 export function musicBody(request: MusicRequest, task: MusicBody["task"]): Omit<MusicBody, "timeout_ms"> {
   return { task, caption: request.description, lyrics: request.lyrics, instrumental: request.instrumental, duration_s: request.seconds,
     ...(task === "text2music" && !request.instrumental && !!request.lyrics?.trim() && request.lyrics.trim() !== "[Instrumental]" && !request.sound ? { transcribe: true } : {}),
+    ...(!request.sound && request.title?.trim() ? { title: request.title.trim().slice(0, 200) } : {}),
     bpm: request.bpm, key: request.key, language: request.language, quality: request.quality ?? "quick", seed: request.seed,
     from_s: request.from_s, to_s: request.to_s, add_s: request.add_s, at: request.at, strength: request.strength, edit: request.edit };
 }
