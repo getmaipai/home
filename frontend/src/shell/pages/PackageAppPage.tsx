@@ -336,7 +336,7 @@ export function PackageAppPage({ person, tourRunner }: { person: Roster; tourRun
         {(shown) => { let doc: unknown = phoneSearchTo && pageId !== "search" ? withoutSearchBox(shown) : shown;
           if (mediaDemo === "confirm" && packageId === "video" && pageId === "create" && doc && typeof doc === "object") {
             const pageDoc = doc as { body?: unknown[] };
-            doc = { ...pageDoc, body: (pageDoc.body ?? []).map((node) => node && typeof node === "object" && (node as { type?: string }).type === "prompt_bar" ? { ...(node as Record<string, unknown>), confirm: { when: { state: "length", gte: 8 }, title: "Start this video?", body: "This longer video may take a while to make. Start it now?", start_label: "Start", cancel_label: "Cancel" }, submit: { navigate: { to: "/apps/video/demo-started", state: { pageState: { title: "Your video is ready to start" } } } } } : node) };
+            doc = { ...pageDoc, body: (pageDoc.body ?? []).map((node) => node && typeof node === "object" && (node as { type?: string }).type === "prompt_bar" ? { ...(node as Record<string, unknown>), confirm: { when: [{ state: "seconds", gte: 0 }], title: "Start this video?", body: "This longer video may take a while to make. Start it now?", start_label: "Start", cancel_label: "Cancel" }, submit: { navigate: { to: "/apps/video/demo-started" } } } : node) };
           }
           if (mediaDemo === "confirm" && packageId === "video" && pageId === "demo-started") {
             doc = { type: "page", id: "demo-started", title: "Video demo", body: [{ type: "empty_state", icon: "film", text: "Demo complete. No video job was sent." }] };
