@@ -12213,7 +12213,7 @@ msgstr ""
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
 #: src/shell/Routes.tsx:571
-#: src/shell/Routes.tsx:627
+#: src/shell/Routes.tsx:630
 msgid "Home"
 msgstr ""
 
@@ -17159,7 +17159,7 @@ msgstr ""
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
 #: src/shell/Routes.tsx:572
-#: src/shell/Routes.tsx:627
+#: src/shell/Routes.tsx:630
 msgid "Media"
 msgstr ""
 
@@ -25297,7 +25297,7 @@ msgstr ""
 #: src/shell/pages/FilesPage.tsx:324
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:46
-#: src/shell/Routes.tsx:627
+#: src/shell/Routes.tsx:630
 msgid "Settings"
 msgstr ""
 
@@ -31444,7 +31444,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:198
-#: src/shell/Routes.tsx:627
+#: src/shell/Routes.tsx:630
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
 msgstr ""

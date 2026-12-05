@@ -13697,7 +13697,7 @@ msgstr "Guarda lo que algunos descargados piden antes de comenzar."
 #: src/shell/pages/WikipediaPage.tsx:179
 #: src/shell/routeHeader.ts:23
 #: src/shell/Routes.tsx:571
-#: src/shell/Routes.tsx:627
+#: src/shell/Routes.tsx:630
 #, needs-review
 msgid "Home"
 msgstr "Home"
@@ -19298,7 +19298,7 @@ msgstr "Velocidad máxima usada para actualizaciones automáticas de la bibliote
 #: src/shell/pages/MediaHomePage.tsx:58
 #: src/shell/pages/MediaSearchPage.tsx:17
 #: src/shell/Routes.tsx:572
-#: src/shell/Routes.tsx:627
+#: src/shell/Routes.tsx:630
 #, needs-review
 msgid "Media"
 msgstr "Medios"
@@ -28376,7 +28376,7 @@ msgstr "Configurando tu IA"
 #: src/shell/pages/FilesPage.tsx:324
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:46
-#: src/shell/Routes.tsx:627
+#: src/shell/Routes.tsx:630
 #, needs-review
 msgid "Settings"
 msgstr "Ajustes"
@@ -35221,7 +35221,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:198
-#: src/shell/Routes.tsx:627
+#: src/shell/Routes.tsx:630
 #: src/shell/usePendingUpdates.ts:18
 msgid "Update available"
 msgstr ""
