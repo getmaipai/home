@@ -351,6 +351,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/music/MusicPlayerBar.tsx` | LAST_SONG_LINE, keyBelongsToControl, useMusicKeys, MusicPlayerBar |
 | `frontend/src/shell/music/MusicQueuePane.tsx` | useTrackArtwork, musicPaneTabs, openMusicQueue |
 | `frontend/src/shell/music/WaveformSeek.tsx` | barsOf, usePeaks, WaveformSeek |
+| `frontend/src/shell/music/virtualRows.tsx` | VIRTUAL_MIN_ROWS, visibleRange, VirtualRows |
 | `frontend/src/shell/pageContext.tsx` | ambientPageContextForRoute, AmbientPageContextProvider, useAmbientPageContext, useSetPageContext |
 | `frontend/src/shell/pageHeaderTitle.tsx` | headerEntryFor, HeaderTitle, PageHeaderTitle, PageHeaderActions |
 | `frontend/src/shell/pages/ActivityPage.tsx` | groupByDay, ActivityPage |
