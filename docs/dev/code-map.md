@@ -714,7 +714,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/films/filmProgress.ts` | shotProgressRow, pageShotRow, filmProgressPageRows, filmProgressRows |
 | `backend/src/lib/films/filmTotal.ts` | filmTotalSeconds, filmTotalLine |
 | `backend/src/lib/films/junkCleanup.ts` | JUNK, deriveJunkRegion, JUNK_PROMPT, cleanJunk |
-| `backend/src/lib/films/lines.ts` | shotLines, shotText |
+| `backend/src/lib/films/lines.ts` | shotLines, shotText, shotSpeaks |
 | `backend/src/lib/films/mouthCheck.ts` | __setMouthVisionForTests, checkMouth |
 | `backend/src/lib/films/pageFilm.ts` | FILM_PAGE_ACTIONS, FILM_CAMERAS, pageFilmRun, filmPageAction, filmRows, filmRepairRows |
 | `backend/src/lib/films/pictures.ts` | prepareFilmPictures, pickStarter |
