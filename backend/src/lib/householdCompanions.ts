@@ -6,6 +6,8 @@ import { listPackageIds, loadManifestOnly } from "@/lib/plugins";
 import { deleteLook } from "@/lib/companionLook";
 import type { Synth } from "@maipai/spec/gen/ts/synth.js";
 import { nextHlc } from "@/lib/hlc";
+import { checkSpeechStyle } from "@maipai/spec/voice/ts/speechSounds.js";
+import { floorProblemsForStyle } from "@/lib/speechSounds";
 import { sqlite } from "@/db";
 import { tombstoneMemoryRecords } from "@/lib/memory";
 
@@ -65,6 +67,12 @@ function write(manifest: Manifest): WriteResult {
     }
     const messages = Object.values(fields);
     return { ok: false, error: messages.length ? `${messages.slice(0, 3).join(" ")}` : "The companion is not valid. Check the fields and try again.", ...(messages.length ? { fields } : {}) };
+  }
+  // SPEECH-STYLE-01: a household-written filler or interjection runs the output floor for every band before it is saved (rule 10); the entry's words are never logged.
+  const speechStyle = parsed.data.companion?.speech_style;
+  if (speechStyle) {
+    const problems = [...checkSpeechStyle(speechStyle), ...floorProblemsForStyle(speechStyle)];
+    if (problems.length) return { ok: false, error: problems.slice(0, 3).join(" "), fields: { speech_style: problems[0]! } };
   }
   try {
     mkdirSync(dir, { recursive: true });
@@ -136,7 +144,7 @@ export function createHouseholdCompanion(input: Companion, author: CompanionAuth
 }
 export function updateHouseholdCompanion(id: string, patch: Partial<Companion>): WriteResult {
   const current = read(id); if (!current?.companion) return { ok: false, error: "That household companion could not be found." };
-  const allowed = ["display_name", "pronouns", "tagline", "backstory", "interests", "formality", "complexity", "engagement", "filler_density", "clock_style", "hedging", "social", "behavior", "examples", "examples_child", "examples_teen", "examples_adult", "voice_id", "look_prompt"] as const;
+  const allowed = ["display_name", "pronouns", "tagline", "backstory", "interests", "formality", "complexity", "engagement", "filler_density", "clock_style", "hedging", "social", "behavior", "examples", "examples_child", "examples_teen", "examples_adult", "voice_id", "look_prompt", "speech_style"] as const;
   const fields = Object.fromEntries(allowed.filter((key) => Object.hasOwn(patch, key)).map((key) => [key, patch[key]]));
   return write({ ...current, companion: { ...current.companion, ...fields } });
 }
