@@ -42,9 +42,13 @@ A set counts as met only when every task ran validly and passes reach the line.
 | `--swe-dir`, `MAIPAI_SWE_DIR` | SWE-bench folder: `trees/<id>/{brief.md,meta.json,repo}` and `grade.py <id> --tree PATH` (exit 0 resolved, 2 harness error). It needs the `container` tool. Without it the `swe_nt` tasks are skipped. |
 | `--dry-run`, `--keep-trees` | List what would run; keep the work trees. |
 
+## Process guards
+
+Every command the runner starts (installs, the acceptance command, the grader, the lane itself) runs in its own process group with a wall limit and a resident-memory limit (`BENCH_RSS_GB`, default 4 GB for the group). The group is killed when the command ends, so nothing is left with parent pid 1. When a task ends, any process started since the task began whose working folder is inside the task tree is killed (`orphans_swept` in the result). Before the first task the runner waits until `--min-free-gb` (default 40, `BENCH_MIN_FREE_GB`) is free, up to 30 minutes.
+
 ## Test
 
-`python3 backend/scripts/bench/test_coding_bench.py` uses a fake lane and a throwaway repo: pristine grading, regression flag, served-model gate, test edits dropped, and a check that the shipped manifest is complete.
+`python3 backend/scripts/bench/test_coding_bench.py` uses a fake lane and a throwaway repo: pristine grading, regression flag, served-model gate, test edits dropped, an infinite-memory command killed, an orphan swept, and a check that the shipped manifest is complete.
 
 ## If a task shows invalid
 

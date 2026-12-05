@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests for coding_bench.py: a fake pi-lane and a throwaway git repo, no model call.
 Run: python3 -m unittest backend/scripts/bench/test_coding_bench.py  (or python3 backend/scripts/bench/test_coding_bench.py)"""
-import json, os, stat, subprocess, sys, tempfile, unittest
+import json, os, stat, subprocess, sys, tempfile, time, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import coding_bench as cb
@@ -49,7 +49,7 @@ class Bench(unittest.TestCase):
     def run_bench(self, tag, mode="fix", served="qwen-27b-test"):
         os.environ["FAKE_MODE"] = mode; os.environ["FAKE_SERVED"] = served
         argv = ["run", "--manifest", self.m, "--sets", "hard8", "--pi-lane", self.lane, "--home-repo", self.repo, "--out", self.out, "--work-root", os.path.join(self.tmp, "w"),
-                "--install-cmd", "", "--arm-status", "", "--tag", tag]
+                "--install-cmd", "", "--arm-status", "", "--min-free-gb", "0", "--tag", tag]
         rc = cb.main(argv)
         return rc, json.load(open(os.path.join(self.out, tag, "results.json")))
 
@@ -76,6 +76,16 @@ class Bench(unittest.TestCase):
         t = os.path.join(self.tmp, "tt"); cb.build_commit_tree(json.load(open(os.path.join(cb.BENCH, "tasks/hard8/t1/task.json"))), self.repo, t, "")
         open(os.path.join(t, "backend/src/x.txt"), "w").write("fixed\n"); os.makedirs(os.path.join(t, "backend/tests")); open(os.path.join(t, "backend/tests/cheat.test.ts"), "w").write("x")
         return t
+
+    def test_infinite_memory_test_command_is_killed(self):
+        code, out = cb.sh("python3 -c \"x=[]\nwhile True: x.append(bytearray(b'a')*(50*2**20))\"", cwd=self.tmp, timeout=120, env={"BENCH_RSS_GB": "0.5"})
+        self.assertEqual(code, 137); self.assertIn("memory", out)
+
+    def test_orphan_left_in_the_task_tree_is_swept(self):
+        import coding_bench_guard as g
+        d = os.path.realpath(os.path.join(self.tmp, "orph")); os.makedirs(d)
+        p = subprocess.Popen(["sleep", "300"], cwd=d, start_new_session=True); time.sleep(0.5)
+        self.assertIn(p.pid, g.sweep(d, since_s=60)); p.wait(timeout=5)
 
     def test_compare_ignores_invalid_runs(self):
         old = {"results": [{"set": "s", "id": "a", "state": "pass"}]}; new = {"results": [{"set": "s", "id": "a", "state": "invalid"}]}

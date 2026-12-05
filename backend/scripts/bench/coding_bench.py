@@ -11,6 +11,9 @@ every location comes from a flag or an environment variable (see `--help`).
 """
 import argparse, datetime, json, os, re, shutil, subprocess, sys, time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import coding_bench_guard as guard
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 BENCH = os.path.join(HERE, "coding-bench")
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
@@ -20,11 +23,10 @@ GIT = ["git", "-c", "user.name=bench", "-c", "user.email=bench@example.invalid"]
 
 
 def sh(cmd, cwd=None, timeout=1800, env=None, shell=False):
-    try:
-        p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, errors="replace", timeout=timeout, env=env, shell=shell)
-        return p.returncode, (p.stdout or "") + (p.stderr or "")
-    except subprocess.TimeoutExpired as e:
-        return 124, (e.stdout.decode(errors="replace") if isinstance(e.stdout, bytes) else (e.stdout or "")) + "\n(timed out)"
+    """Every command runs in its own process group with a wall limit and a resident-memory limit (BENCH_RSS_GB, default 4); the group dies with it."""
+    line = cmd if shell else " ".join(__import__("shlex").quote(c) for c in cmd)
+    code, out, reason = guard.run_limited(line, cwd or os.getcwd(), timeout=timeout, env=env)
+    return code, out
 
 
 def load_manifest(path=None):
@@ -203,6 +205,7 @@ def run_task(a, manifest, set_name, tid, run_id):
     except Exception as e:
         res["why"] = f"harness error: {e}"; return res
     finally:
+        res["orphans_swept"] = guard.sweep(work, since_s=int(time.time() - t0))   # test processes left running inside the task tree
         res["wall_s"] = int(time.time() - t0)
         if not a.keep_trees: shutil.rmtree(work, ignore_errors=True)
 
@@ -270,6 +273,7 @@ def cmd_run(a):
     os.makedirs(a.out, exist_ok=True)
     results = []
     todo = [(sn, t) for sn in sets for t in manifest["sets"][sn]["tasks"] if not only or t in only]
+    if a.min_free_gb and not guard.wait_free(a.min_free_gb, 1800, 30, print): print("free memory stayed low; continuing", flush=True)
     arm(a, "claim", f"bench-{run_id}", str(os.getpid()))
     try:
         for sn, t in todo:
@@ -314,7 +318,7 @@ def main(argv=None):
     r.add_argument("--out", default=os.path.join(REPO, "data-scratch", "coding-bench")); r.add_argument("--work-root", default=os.environ.get("BENCH_WORK", os.path.join(REPO, "data-scratch", "coding-bench-trees")))
     r.add_argument("--manifest"); r.add_argument("--baseline"); r.add_argument("--tag")
     r.add_argument("--install-cmd", default="bun install"); r.add_argument("--task-timeout", type=int, default=9000); r.add_argument("--grade-timeout", type=int, default=1800)
-    r.add_argument("--keep-trees", action="store_true"); r.add_argument("--dry-run", action="store_true")
+    r.add_argument("--min-free-gb", type=float, default=float(os.environ.get("BENCH_MIN_FREE_GB", "40"))); r.add_argument("--keep-trees", action="store_true"); r.add_argument("--dry-run", action="store_true")
     c = sub.add_parser("compare"); c.add_argument("old"); c.add_argument("new")
     p = sub.add_parser("report"); p.add_argument("dir")
     a = ap.parse_args(argv)
