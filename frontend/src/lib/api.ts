@@ -394,16 +394,18 @@ export interface SynthCredits { credits: SynthCreditItem[]; shows: Array<{ produ
 export interface SynthLifeBeat { id: string; text: string; at: string; valid_from: string | null; valid_to: string | null; source: string }
 export interface SynthLife { beats: SynthLifeBeat[] }
 export interface CompanionDetail extends CompanionCard {
-  about: string; pronouns: string | null; interests: string[]; examples: string[]; voice_value: string; voice_is_own: boolean; voice_setting: string | null;
+  about: string; pronouns: string | null; interests: string[]; examples: string[]; voice_value: string; voice_is_own: boolean; voice_setting: string | null; speech_rate: { key: string; value: string; label: string; options: Array<{ value: string; label: string; text: string }> } | null;
   used_by: { people: Array<{ id: string; name: string }>; robots: Array<{ id: string; name: string }> } | null;
 }
 export type CompanionPersonality = "friendly" | "funny" | "calm" | "professional" | "playful" | "custom";
 export type CompanionStatus = "draft" | "ready" | "rendering" | "needs_review";
+/** SPEECH-STYLE-03: the spoken-sounds style on a companion (the commons spec's `companion.speech_style`). */
+export interface SpeechStyle { rate?: "none" | "sparse" | "light" | "natural" | "lively"; sounds?: Array<{ id: string; weight: number }>; custom?: Array<{ id: string; kind: "filler" | "interjection"; text: string; where: Array<"start" | "inline" | "before" | "after">; on?: string[] }> }
 export interface CompanionEditable {
   id: string; name: string; pronouns: string | null; tagline: string; backstory: string; interests: string[];
   formality: "casual" | "neutral" | "formal"; complexity: "simple" | "standard" | "advanced"; engagement: "brief" | "balanced" | "curious"; filler_density: "none" | "light" | "frequent";
   clock_style?: "formal" | "plain" | "loose"; hedging?: "low" | "medium" | "high"; humor?: "low" | "medium" | "high"; warmth?: "low" | "medium" | "high"; initiative?: "low" | "medium" | "high";
-  behavior: string[]; examples: string[]; examples_child: string[]; examples_teen: string[]; examples_adult: string[]; voice_id: string; look_prompt: string; audience: "adult" | "teen" | "all"; status: CompanionStatus; review: unknown; can_edit: boolean; can_copy: boolean; can_set_audience: boolean; synth?: { pins: { dials: string[]; examples: string[] }; phrase_sources: Record<string, string> }; look: { versions: number; rest: string | null; sheet_state: "empty" | "making" | "needs_review" | "approved" }; states: { approved: number; total: number };
+  behavior: string[]; speech_style?: SpeechStyle; speech_style_editable?: boolean; examples: string[]; examples_child: string[]; examples_teen: string[]; examples_adult: string[]; voice_id: string; look_prompt: string; audience: "adult" | "teen" | "all"; status: CompanionStatus; review: unknown; can_edit: boolean; can_copy: boolean; can_set_audience: boolean; synth?: { pins: { dials: string[]; examples: string[] }; phrase_sources: Record<string, string> }; look: { versions: number; rest: string | null; sheet_state: "empty" | "making" | "needs_review" | "approved" }; states: { approved: number; total: number };
 }
 /** MAKER-D/D2: one stage of a talking-character job, in the order it runs. */
 export type CompanionPackStageName = "source" | "clips" | "track" | "shapes" | "emotion" | "assemble" | "validate" | "install";

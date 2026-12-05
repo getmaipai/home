@@ -652,6 +652,12 @@ const fields = z.object({
   clock_style: z.enum(["formal", "plain", "loose"]).optional(), hedging: z.enum(["low", "medium", "high"]).optional(),
   humor: z.enum(["low", "medium", "high"]).optional(), warmth: z.enum(["low", "medium", "high"]).optional(), initiative: z.enum(["low", "medium", "high"]).optional(),
   behavior: z.array(z.string()).optional(), examples: z.array(z.string()).optional(), examples_child: z.array(z.string()).optional(), examples_teen: z.array(z.string()).optional(), examples_adult: z.array(z.string()).optional(), voice_id: z.string().optional(), look_prompt: z.string().optional(),
+  // SPEECH-STYLE-03: the spoken-sounds style an adult picks in the form; the floor runs over every custom entry when it is saved (householdCompanions.write).
+  speech_style: z.object({
+    rate: z.enum(["none", "sparse", "light", "natural", "lively"]).optional(),
+    sounds: z.array(z.object({ id: z.string().max(40), weight: z.number().int().min(1).max(10) })).max(16).optional(),
+    custom: z.array(z.object({ id: z.string().max(40), kind: z.enum(["filler", "interjection"]), text: z.string().max(40), where: z.array(z.enum(["start", "inline", "before", "after"])).min(1).max(2), on: z.array(z.enum(["any", "surprise", "agreement", "humor", "sympathy", "excitement"])).max(5).optional() })).max(8).optional(),
+  }).optional(),
 });
 function normalizedFields(value: z.infer<typeof fields>) {
   const { name, humor, warmth, initiative, ...rest } = value;
@@ -1245,7 +1251,7 @@ companionsRoutes.openapi(editRoute, (c) => {
   if (!manifest?.companion || !mayEdit(actor, id)) return c.json({ error: "No companion you can edit." }, 404);
   const look = readLook(id);
   const synth = synthById(id);
-  return c.json({ id, ...manifest.companion, humor: manifest.companion.social?.humor ?? "medium", warmth: manifest.companion.social?.warmth ?? "medium", initiative: manifest.companion.social?.initiative ?? "medium", clock_style: manifest.companion.clock_style ?? "plain", hedging: manifest.companion.hedging ?? "medium", name: manifest.companion.display_name, audience: manifest.companion.audience ?? "adult", status: manifest.companion.status ?? "ready", review: manifest.companion.review ?? null, can_edit: true, can_copy: speakerAgeBand(actor, new Date()) === "adult" || isOwnerOrAdmin(actor), can_set_audience: isOwnerOrAdmin(actor), ...(synth ? { synth: { pins: synth.pins, phrase_sources: synth.phrase_sources } } : {}), look: { versions: look.versions.length, rest: look.rest, sheet_state: look.sheet?.state ?? "empty" }, states: { approved: Object.values(readStates(id).states).filter((s) => s?.approved).length, total: creatorStateRows().length } }, 200);
+  return c.json({ id, ...manifest.companion, humor: manifest.companion.social?.humor ?? "medium", warmth: manifest.companion.social?.warmth ?? "medium", initiative: manifest.companion.social?.initiative ?? "medium", clock_style: manifest.companion.clock_style ?? "plain", hedging: manifest.companion.hedging ?? "medium", name: manifest.companion.display_name, audience: manifest.companion.audience ?? "adult", status: manifest.companion.status ?? "ready", review: manifest.companion.review ?? null, can_edit: true, speech_style_editable: speakerAgeBand(actor, new Date()) === "adult", can_copy: speakerAgeBand(actor, new Date()) === "adult" || isOwnerOrAdmin(actor), can_set_audience: isOwnerOrAdmin(actor), ...(synth ? { synth: { pins: synth.pins, phrase_sources: synth.phrase_sources } } : {}), look: { versions: look.versions.length, rest: look.rest, sheet_state: look.sheet?.state ?? "empty" }, states: { approved: Object.values(readStates(id).states).filter((s) => s?.approved).length, total: creatorStateRows().length } }, 200);
 });
 
 const updateFields = fields.extend({ pins: z.object({ dials: z.array(z.string().max(60, "A pin must be 60 characters or shorter. Shorten it and try again.")).max(20, "You can pin up to 20 dials. Remove a pin and try again."), examples: z.array(z.string().max(60, "A pin must be 60 characters or shorter. Shorten it and try again.")).max(20, "You can pin up to 20 examples. Remove a pin and try again.") }).optional() });
@@ -1257,6 +1263,8 @@ companionsRoutes.openapi(updateRoute, (c) => {
   if (!getHouseholdCompanion(id)) return c.json({ error: "That household companion could not be found." }, 404);
   if (!mayEdit(actor, id)) return c.json({ error: "Only the author or an admin can edit this companion." }, 403);
   const body = c.req.valid("json");
+  // SPEECH-STYLE-03: a minor sees no speech-sound controls and cannot set them.
+  if (body.speech_style && speakerAgeBand(actor, new Date()) !== "adult") return c.json({ error: "Speech sounds can only be set by an adult. Ask an adult in your home to change them." }, 403);
   if (body.pins) {
     const result = updateSynth(actor, id, { pins: body.pins });
     if (!result.ok) return c.json({ error: result.error }, result.status ?? 400);

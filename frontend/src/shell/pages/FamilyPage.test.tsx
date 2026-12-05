@@ -48,7 +48,7 @@ test("the People tour validates and opens on the family directory", async () => 
 
 test("the family page shows each person and their assigned companion chip", async () => {
   const companion = { id: "c1", name: "Clover", type: "adult", type_label: "Adult", tagline: "A friend", who_can_use: "Everyone", dials: [], voice: "", is_default: true, is_household: true, portrait: null, status: "ready", chats: 0, can_edit: false, can_copy: false };
-  const detail = { ...companion, about: "", pronouns: null, interests: [], examples: [], voice_value: "", voice_is_own: false, voice_setting: null, used_by: { people: [{ id: "p1", name: "Sage" }], robots: [] } };
+  const detail = { ...companion, about: "", pronouns: null, interests: [], examples: [], voice_value: "", voice_is_own: false, voice_setting: null, speech_rate: null, used_by: { people: [{ id: "p1", name: "Sage" }], robots: [] } };
   const restore = mockFamilyFetch([entry(), entry({ id: "p2", display_name: "Marlow", role: "teen", age_band: "teen" })], [], [], [companion], detail);
   try {
     const view = render(makePerson());

@@ -34,6 +34,7 @@ import { ActivityFeed, type ActivityFeedGroup } from "@maipai/ui/src/elements/ac
 import { TaskBrowser } from "@maipai/ui/src/elements/task-browser";
 import { Card } from "@maipai/ui/src/primitives/Card";
 import { errorLine } from "@/lib/hubReachability";
+import { settingText } from "@/lib/settingCopy";
 import { formatDate, formatList } from "@/lib/format";
 import { MediaHostContext } from "@maipai/ui/src/schema/mediaHost";
 import { MediaShelf } from "@maipai/ui/src/primitives/MediaShelf";
@@ -359,7 +360,9 @@ function ProfileTabs({ companion, stills }: { companion: CompanionDetail; stills
       <Section heading={i18n._({ id: "How it talks", message: "How it talks" })}>
         <dl className="grid gap-3 sm:grid-cols-2">
           {companion.dials.map((dial) => (
-            <div key={dial.label}><dt className="text-sm font-medium">{dial.label}</dt><dd className="text-muted-foreground">{dial.value}</dd></div>
+            <div key={dial.label}><dt className="text-sm font-medium">{dial.label}</dt><dd className="text-muted-foreground">{dial.value}</dd>
+              {dial.label === "Casual chatter" && companion.speech_rate ? <SpeechRateRow companion={companion} /> : null}
+            </div>
           ))}
         </dl>
       </Section>
@@ -381,6 +384,28 @@ function ProfileTabs({ companion, stills }: { companion: CompanionDetail; stills
 }
 
 /** The voice this synth speaks in, with a Test button that plays the same preview Settings uses. */
+/** SPEECH-STYLE-03: how often this companion adds spoken-only sounds, on the same "Casual chatter" card. Adults who manage the home only; the copy is the spec's. */
+function SpeechRateRow({ companion }: { companion: CompanionDetail }) {
+  const rate = companion.speech_rate!;
+  const queryClient = useQueryClient();
+  const save = useMutation({ mutationFn: (value: string) => api.setSetting("household", rate.key, value), onSuccess: () => { void queryClient.invalidateQueries({ queryKey: [...listKey, companion.id] }); } });
+  const current = rate.options.find((option) => option.value === rate.value);
+  return (
+    <div className="mt-2 flex flex-col gap-1">
+      <Select
+        aria-label={settingText(rate.key, "label", rate.label)}
+        value={rate.value}
+        options={rate.options.map((option) => option.value)}
+        getLabel={(value) => { const option = rate.options.find((item) => item.value === value); return option ? settingText(rate.key, `option_label.${value}`, option.label) : value; }}
+        disabled={save.isPending}
+        onValueChange={(value) => save.mutate(value)}
+      />
+      {current?.text ? <p className="text-body text-muted-foreground">{settingText(rate.key, `option.${current.value}`, current.text)}</p> : null}
+      {save.isError ? <Alert variant="destructive"><AlertDescription>{errorLine(save.error, i18n._({ id: "Could not save this setting. Check your connection and try again.", message: "Could not save this setting. Check your connection and try again." }))}</AlertDescription></Alert> : null}
+    </div>
+  );
+}
+
 function VoiceRow({ companion }: { companion: CompanionDetail }) {
   const voices = useQuery({ queryKey: ["stack-voices"], queryFn: api.stackVoices, retry: false });
   const [preview, setPreview] = useState<VoicePreviewState>(voicePreviewPlayer.getState());

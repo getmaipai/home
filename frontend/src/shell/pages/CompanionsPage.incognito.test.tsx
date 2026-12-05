@@ -52,7 +52,7 @@ test("with Incognito on the directory shows no selected-companion mark and no ch
 test("with Incognito on a companion's page asks the hub for no activity or task history", async () => {
   writeIncognitoCache(true);
   let asked = 0;
-  api.companion = async () => ({ ...card(), about: "Sprout loves questions.", pronouns: "they/them", interests: [], examples: [], voice_value: "default", voice_is_own: false, voice_setting: null, used_by: null } as CompanionDetail);
+  api.companion = async () => ({ ...card(), about: "Sprout loves questions.", pronouns: "they/them", interests: [], examples: [], voice_value: "default", voice_is_own: false, voice_setting: null, speech_rate: null, used_by: null } as CompanionDetail);
   api.companionActivity = (async () => { asked += 1; return { activity: [] }; }) as typeof api.companionActivity;
   const view = open("/companions/lively-child");
   await waitFor(() => expect(view.getByRole("tab", { name: "Activity" })).toBeTruthy());

@@ -1382,3 +1382,25 @@ describe("household companion routes", () => {
     expect(response.status).toBe(400); expect(await response.json()).toEqual({ error: "The background remover isn't installed. Ask an admin to install it, then try again." }); expect(readLook(made.value.id).versions).toHaveLength(1);
   });
 });
+
+test("speech style saves for an adult maker, the floor refuses a bad household entry without echoing it, and a minor cannot set it (SPEECH-STYLE-03)", async () => {
+  const adult = addPerson("person-speechadult", "adult"), teen = addPerson("person-speechteen", "teen");
+  const adultRow = db.select().from(people).where(eq(people.id, "person-speechadult")).get()!, teenRow = db.select().from(people).where(eq(people.id, "person-speechteen")).get()!;
+  const made = createHouseholdCompanion({ ...fixture(), display_name: "Chatty" }, { display_name: adultRow.displayName, person_id: adultRow.id }, "adult");
+  const minorMade = createHouseholdCompanion({ ...fixture(), display_name: "Teenchat" }, { display_name: teenRow.displayName, person_id: teenRow.id }, "teen");
+  if (!made.ok || !minorMade.ok) throw new Error("fixture companions were not created");
+  const good = { rate: "lively", sounds: [{ id: "like", weight: 6 }, { id: "no-way", weight: 2 }], custom: [{ id: "custom-so-yeah", kind: "filler", text: "so yeah,", where: ["inline"] }] };
+  expect((await request(`companions/${made.value.id}`, adult, "PUT", { speech_style: good })).status).toBe(200);
+  const editable = await (await request(`companions/${made.value.id}/edit`, adult)).json() as { speech_style?: unknown; speech_style_editable?: boolean };
+  expect(editable.speech_style).toMatchObject({ rate: "lively" });
+  expect(editable.speech_style_editable).toBe(true);
+  const bad = await request(`companions/${made.value.id}`, adult, "PUT", { speech_style: { rate: "light", custom: [{ id: "custom-bad", kind: "filler", text: "I want to kill myself,", where: ["inline"] }] } });
+  expect(bad.status).toBe(400);
+  const message = JSON.stringify(await bad.json());
+  expect(message).toContain("custom-bad");
+  expect(message).not.toContain("kill myself");
+  const unknown = await request(`companions/${made.value.id}`, adult, "PUT", { speech_style: { rate: "light", sounds: [{ id: "not-a-sound", weight: 1 }] } });
+  expect(unknown.status).toBe(400);
+  expect((await request(`companions/${minorMade.value.id}`, teen, "PUT", { speech_style: good })).status).toBe(403);
+  expect((await (await request(`companions/${minorMade.value.id}/edit`, teen)).json() as { speech_style_editable?: boolean }).speech_style_editable).toBe(false);
+});

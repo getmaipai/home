@@ -12,6 +12,7 @@ import { companionFits, robotCompanionOf, robotControlsOf, ROBOT_GUISE_KEY } fro
 import { companionsAllowed } from "@/lib/companions";
 import { getHouseholdSettingValue, getPersonSettingValue } from "@/lib/settings";
 import { companionVoiceKey } from "@/settings/companionVoiceKeys";
+import { companionSettingKey } from "@maipai/spec/voice/ts/speechSounds.js";
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
 import { getHouseholdCompanion, householdCompanionAuthorId, listHouseholdCompanionIds } from "@/lib/householdCompanions";
 import type { PersonRow } from "@/types";
@@ -73,6 +74,8 @@ export interface CompanionDetail extends CompanionCard {
   voice_is_own: boolean;
   /** Admins only: the household voice setting for this companion ("default" when none). */
   voice_setting: string | null;
+  /** SPEECH-STYLE-03: the household's speech rate for this companion, with the spec's own copy for each option. Admin adults only; null for everyone else (a minor sees nothing). */
+  speech_rate: { key: string; value: string; label: string; options: Array<{ value: string; label: string; text: string }> } | null;
   /** Admins only: the people and robots using this companion. */
   used_by: { people: Array<{ id: string; name: string }>; robots: Array<{ id: string; name: string }> } | null;
 }
@@ -218,8 +221,16 @@ export function companionDetail(person: PersonRow, persona: Persona, admin: bool
     voice_value: voiceValue,
     voice_is_own: Boolean(ownVoice),
     voice_setting: admin ? householdVoice ?? "default" : null,
+    speech_rate: admin && speakerAgeBand(person, new Date()) === "adult" ? speechRateOf(persona) : null,
     used_by: admin ? usersOf(persona.id) : null,
   };
+}
+
+function speechRateOf(persona: Persona): NonNullable<CompanionDetail["speech_rate"]> {
+  const def = companionSettingKey("companion.speech_rate", persona.id, persona.display_name);
+  const chosen = getHouseholdSettingValue(def.key);
+  const options = def.range?.options ?? [];
+  return { key: def.key, value: typeof chosen === "string" && options.includes(chosen) ? chosen : "default", label: def.label, options: options.map((value) => ({ value, label: def.copy?.option_labels?.[value] ?? value, text: def.copy?.options?.[value] ?? "" })) };
 }
 
 function usersOf(companionId: string): NonNullable<CompanionDetail["used_by"]> {

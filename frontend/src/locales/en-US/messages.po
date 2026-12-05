@@ -99,7 +99,7 @@ msgid "‘{name}’ moved to Trash. Kept 30 days"
 msgstr "‘{name}’ moved to Trash. Kept 30 days"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:368
+#: src/shell/pages/CompanionsPage.tsx:371
 msgid "“{line}”"
 msgstr "“{line}”"
 
@@ -777,7 +777,7 @@ msgid "{length}, {ads} of ads"
 msgstr "{length}, {ads} of ads"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:209
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:240
 msgid "{made} is ready. Pick it from the list and press Preview to hear it."
 msgstr "{made} is ready. Pick it from the list and press Preview to hear it."
 
@@ -1142,7 +1142,7 @@ msgid "{name}, preview"
 msgstr "{name}, preview"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:188
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:219
 msgid "{name}, synth preview"
 msgstr "{name}, synth preview"
 
@@ -1494,7 +1494,7 @@ msgid "{what} for your animations..."
 msgstr "{what} for your animations..."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:100
+#: src/shell/pages/CompanionsPage.tsx:101
 msgid "{working} working · {waiting} waiting on you"
 msgstr "{working} working · {waiting} waiting on you"
 
@@ -2202,9 +2202,9 @@ msgid "setting.robot.face.color.option.peach"
 msgstr "A warm soft orange."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:333
-#: src/shell/pages/CompanionsPage.tsx:340
-#: src/shell/pages/CompanionsPage.tsx:353
+#: src/shell/pages/CompanionsPage.tsx:334
+#: src/shell/pages/CompanionsPage.tsx:341
+#: src/shell/pages/CompanionsPage.tsx:354
 msgid "About"
 msgstr "About"
 
@@ -2312,8 +2312,8 @@ msgstr "Active"
 #: src/shell/InstallDock.tsx:293
 #: src/shell/pages/ActivityPage.tsx:36
 #: src/shell/pages/ActivityPage.tsx:75
-#: src/shell/pages/CompanionsPage.tsx:333
-#: src/shell/pages/CompanionsPage.tsx:335
+#: src/shell/pages/CompanionsPage.tsx:334
+#: src/shell/pages/CompanionsPage.tsx:336
 msgid "Activity"
 msgstr "Activity"
 
@@ -2374,8 +2374,8 @@ msgstr "Ad time could not be loaded. Check your connection and reload to try aga
 #: src/apps/chat/composerAddMenu.tsx:315
 #: src/apps/reminders/ListMain.tsx:77
 #: src/apps/settings/AddVoiceBox.tsx:69
-#: src/shell/pages/CompanionsPage.tsx:177
-#: src/shell/pages/CompanionsPage.tsx:350
+#: src/shell/pages/CompanionsPage.tsx:178
+#: src/shell/pages/CompanionsPage.tsx:351
 msgid "Add"
 msgstr "Add"
 
@@ -2457,7 +2457,7 @@ msgid "Add a title."
 msgstr "Add a title."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:206
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:237
 msgid "Add a voice"
 msgstr "Add a voice"
 
@@ -3082,7 +3082,7 @@ msgstr "Alerts"
 #: src/shell/pages/AllAppsPage.tsx:27
 #: src/shell/pages/AllAppsPage.tsx:42
 #: src/shell/pages/AllAppsPage.tsx:44
-#: src/shell/pages/CompanionsPage.tsx:173
+#: src/shell/pages/CompanionsPage.tsx:174
 #: src/shell/reader/SearchResults.tsx:40
 msgid "All"
 msgstr "All"
@@ -3136,7 +3136,7 @@ msgid "All good"
 msgstr "All good"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:201
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:232
 msgid "All settings can be changed later."
 msgstr "All settings can be changed later."
 
@@ -3146,7 +3146,7 @@ msgid "All speakers"
 msgstr "All speakers"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:247
+#: src/shell/pages/CompanionsPage.tsx:248
 msgid "All synths"
 msgstr "All synths"
 
@@ -3961,7 +3961,7 @@ msgid "Attention needed"
 msgstr "Attention needed"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:82
+#: src/shell/pages/CompanionsPage.tsx:83
 msgid "Audience"
 msgstr "Audience"
 
@@ -4103,7 +4103,7 @@ msgstr "Azelma"
 #: src/shell/ImmersivePlayerBack.tsx:35
 #: src/shell/pageHeaderTitle.tsx:149
 #: src/shell/pages/companionFlow/AnimateStep.tsx:155
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:200
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:231
 #: src/shell/pages/packageAppHeaderBar.tsx:158
 #: src/shell/pages/PackageAppPage.tsx:326
 #: src/shell/pages/settings/settingsBackLink.ts:51
@@ -4123,7 +4123,7 @@ msgid "Back to current line"
 msgstr "Back to current line"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:81
+#: src/shell/pages/CompanionsPage.tsx:82
 msgid "Back to draft"
 msgstr "Back to draft"
 
@@ -4161,7 +4161,7 @@ msgid "Back to Settings"
 msgstr "Back to Settings"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:338
+#: src/shell/pages/CompanionsPage.tsx:339
 msgid "Back to tasks"
 msgstr "Back to tasks"
 
@@ -4201,8 +4201,8 @@ msgid "Backing up…"
 msgstr "Backing up…"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:181
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:182
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:212
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:213
 msgid "Backstory"
 msgstr "Backstory"
 
@@ -4262,7 +4262,7 @@ msgid "Band"
 msgstr "Band"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:346
+#: src/shell/pages/CompanionsPage.tsx:347
 #: src/shell/pages/MusicStudioPages.tsx:143
 msgid "Bands"
 msgstr "Bands"
@@ -4292,8 +4292,8 @@ msgid "Based on"
 msgstr "Based on"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:94
-#: src/shell/pages/CompanionsPage.tsx:256
+#: src/shell/pages/CompanionsPage.tsx:95
+#: src/shell/pages/CompanionsPage.tsx:257
 msgid "Based on {name}"
 msgstr "Based on {name}"
 
@@ -4795,7 +4795,7 @@ msgid "Built in"
 msgstr "Built in"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:247
+#: src/shell/pages/CompanionsPage.tsx:248
 msgid "Built-in synth"
 msgstr "Built-in synth"
 
@@ -4855,7 +4855,7 @@ msgid "Calls {service} on {entityId}"
 msgstr "Calls {service} on {entityId}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:22
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:24
 msgid "Calm"
 msgstr "Calm"
 
@@ -4937,7 +4937,7 @@ msgstr "Can use it now"
 #: src/shell/pages/ChatPage.tsx:1721
 #: src/shell/pages/ChatPage.tsx:1737
 #: src/shell/pages/CompanionAudienceDialog.tsx:64
-#: src/shell/pages/CompanionsPage.tsx:187
+#: src/shell/pages/CompanionsPage.tsx:188
 #: src/shell/pages/FilesPage.tsx:492
 #: src/shell/pages/MusicSongDetails.tsx:144
 #: src/shell/pages/PodcastSegmentsPage.tsx:45
@@ -5300,8 +5300,8 @@ msgstr "Charles"
 #: src/shell/coreLabels.ts:8
 #: src/shell/pageHeaderTitle.tsx:96
 #: src/shell/pages/ChatPage.tsx:1791
-#: src/shell/pages/CompanionsPage.tsx:168
-#: src/shell/pages/CompanionsPage.tsx:173
+#: src/shell/pages/CompanionsPage.tsx:169
+#: src/shell/pages/CompanionsPage.tsx:174
 #: src/shell/pages/personAccessCopy.ts:7
 #: src/shell/pages/settings/settingsBackLink.ts:52
 #: src/shell/pages/UiShowcasePage.tsx:90
@@ -5510,7 +5510,7 @@ msgid "Chat window: {tokens} tokens per slot ({slots, plural, one {# slot} other
 msgstr "Chat window: {tokens} tokens per slot ({slots, plural, one {# slot} other {# slots}})."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:249
+#: src/shell/pages/CompanionsPage.tsx:250
 msgid "Chat with {name}"
 msgstr "Chat with {name}"
 
@@ -5899,7 +5899,7 @@ msgid "Choose a style"
 msgstr "Choose a style"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:338
+#: src/shell/pages/CompanionsPage.tsx:339
 msgid "Choose a task to see its details."
 msgstr "Choose a task to see its details."
 
@@ -6090,7 +6090,7 @@ msgid "Choose up to six videos, in the order you pick them."
 msgstr "Choose up to six videos, in the order you pick them."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:139
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:160
 msgid "Choose Voice"
 msgstr "Choose Voice"
 
@@ -6525,7 +6525,7 @@ msgid "Clock sections"
 msgstr "Clock sections"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:89
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:109
 msgid "Clock style"
 msgstr "Clock style"
 
@@ -6900,12 +6900,12 @@ msgid "Compare with the bare model"
 msgstr "Compare with the bare model"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:338
+#: src/shell/pages/CompanionsPage.tsx:339
 msgid "Completed"
 msgstr "Completed"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:86
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:106
 msgid "Complexity"
 msgstr "Complexity"
 
@@ -7092,7 +7092,7 @@ msgstr "Continual"
 #: src/apps/setup/SetupWizard.tsx:499
 #: src/shell/AmbientCompanionPane.tsx:273
 #: src/shell/pages/companionFlow/AnimateStep.tsx:156
-#: src/shell/pages/CompanionsPage.tsx:168
+#: src/shell/pages/CompanionsPage.tsx:169
 #: src/shell/pages/dashboard/HomeShelves.tsx:46
 #: src/shell/pages/dashboard/HomeShelves.tsx:86
 #: src/shell/pages/SignInPage.tsx:164
@@ -7167,8 +7167,8 @@ msgid "setting.companions.allowed.does"
 msgstr "Controls who can see and use the available companions."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:315
-#: src/shell/pages/CompanionsPage.tsx:321
+#: src/shell/pages/CompanionsPage.tsx:316
+#: src/shell/pages/CompanionsPage.tsx:322
 msgid "Conversation"
 msgstr "Conversation"
 
@@ -7278,12 +7278,12 @@ msgid "Could not add that person. Check your connection and try again."
 msgstr "Could not add that person. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:287
+#: src/shell/pages/CompanionsPage.tsx:288
 msgid "Could not add this life beat. Check your connection and try again."
 msgstr "Could not add this life beat. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:124
+#: src/shell/pages/CompanionsPage.tsx:125
 msgid "Could not add this synth. Check your connection and try again."
 msgstr "Could not add this synth. Check your connection and try again."
 
@@ -7384,7 +7384,7 @@ msgid "Could not change this chat's companion."
 msgstr "Could not change this chat's companion."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:132
+#: src/shell/pages/CompanionsPage.tsx:133
 msgid "Could not change this synth's status. Check your connection and try again."
 msgstr "Could not change this synth's status. Check your connection and try again."
 
@@ -7483,7 +7483,7 @@ msgid "Could not delete this session."
 msgstr "Could not delete this session."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:123
+#: src/shell/pages/CompanionsPage.tsx:124
 msgid "Could not delete this synth. Check your connection and try again."
 msgstr "Could not delete this synth. Check your connection and try again."
 
@@ -7522,7 +7522,7 @@ msgid "Could not fix that repair."
 msgstr "Could not fix that repair."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:288
+#: src/shell/pages/CompanionsPage.tsx:289
 msgid "Could not forget this life beat. Check your connection and try again."
 msgstr "Could not forget this life beat. Check your connection and try again."
 
@@ -7554,7 +7554,7 @@ msgid "Could not load access rules. Check your connection and try again."
 msgstr "Could not load access rules. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:335
+#: src/shell/pages/CompanionsPage.tsx:336
 msgid "Could not load activity. Check your connection and try again."
 msgstr "Could not load activity. Check your connection and try again."
 
@@ -7700,12 +7700,12 @@ msgid "Could not load storage."
 msgstr "Could not load storage."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:341
+#: src/shell/pages/CompanionsPage.tsx:342
 msgid "Could not load synth credits or life. Check your connection and try again."
 msgstr "Could not load synth credits or life. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:338
+#: src/shell/pages/CompanionsPage.tsx:339
 msgid "Could not load tasks. Check your connection and try again."
 msgstr "Could not load tasks. Check your connection and try again."
 
@@ -7767,7 +7767,7 @@ msgid "Could not load the robots."
 msgstr "Could not load the robots."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:148
+#: src/shell/pages/CompanionsPage.tsx:149
 msgid "Could not load the synths. Check your connection and try again."
 msgstr "Could not load the synths. Check your connection and try again."
 
@@ -7787,7 +7787,7 @@ msgid "Could not load this robot's companion. Check the connection and try again
 msgstr "Could not load this robot's companion. Check the connection and try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:213
+#: src/shell/pages/CompanionsPage.tsx:214
 msgid "Could not load this synth. Check your connection and try again."
 msgstr "Could not load this synth. Check your connection and try again."
 
@@ -7897,7 +7897,7 @@ msgid "Could not log out. Try again."
 msgstr "Could not log out. Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:131
+#: src/shell/pages/CompanionsPage.tsx:132
 msgid "Could not make a copy. Check your connection and try again."
 msgstr "Could not make a copy. Check your connection and try again."
 
@@ -7918,17 +7918,17 @@ msgid "Could not make this voice. Try again."
 msgstr "Could not make this voice. Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:122
+#: src/shell/pages/CompanionsPage.tsx:123
 msgid "Could not make this your companion. Check your connection and try again."
 msgstr "Could not make this your companion. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:126
+#: src/shell/pages/CompanionsPage.tsx:127
 msgid "Could not make this your companion. Try again from the Synths list."
 msgstr "Could not make this your companion. Try again from the Synths list."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:60
+#: src/shell/pages/CompanionsPage.tsx:61
 msgid "Could not open a chat. Check your connection and try again."
 msgstr "Could not open a chat. Check your connection and try again."
 
@@ -7996,7 +7996,7 @@ msgstr "Could not reach {name}. Try again."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/errors.ts:4
-#: src/shell/pages/CompanionsPage.tsx:255
+#: src/shell/pages/CompanionsPage.tsx:256
 #: src/shell/pages/useCompanionStates.ts:9
 msgid "Could not reach Home. Check your connection and try again."
 msgstr "Could not reach Home. Check your connection and try again."
@@ -8027,7 +8027,7 @@ msgid "Could not remove this place."
 msgstr "Could not remove this place."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:125
+#: src/shell/pages/CompanionsPage.tsx:126
 msgid "Could not remove this synth. Check your connection and try again."
 msgstr "Could not remove this synth. Check your connection and try again."
 
@@ -8202,7 +8202,12 @@ msgid "Could not save this sample."
 msgstr "Could not save this sample."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:420
+#: src/shell/pages/CompanionsPage.tsx:404
+msgid "Could not save this setting. Check your connection and try again."
+msgstr "Could not save this setting. Check your connection and try again."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/CompanionsPage.tsx:445
 msgid "Could not save this voice. Check your connection and try again."
 msgstr "Could not save this voice. Check your connection and try again."
 
@@ -8213,7 +8218,7 @@ msgstr "Could not save this. Check the connection and try again."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/SignInSecretSection.tsx:52
-#: src/shell/pages/CompanionsPage.tsx:253
+#: src/shell/pages/CompanionsPage.tsx:254
 msgid "Could not save this. Check your connection and try again."
 msgstr "Could not save this. Check your connection and try again."
 
@@ -8275,7 +8280,7 @@ msgid "Could not send your answer. Try again."
 msgstr "Could not send your answer. Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:127
+#: src/shell/pages/CompanionsPage.tsx:128
 msgid "Could not share this synth. Try again from the Synths list."
 msgstr "Could not share this synth. Try again from the Synths list."
 
@@ -8300,7 +8305,7 @@ msgid "Could not start a new chat from this reply."
 msgstr "Could not start a new chat from this reply."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:128
+#: src/shell/pages/CompanionsPage.tsx:129
 msgid "Could not start fresh from the base. Try again from the Synths list."
 msgstr "Could not start fresh from the base. Try again from the Synths list."
 
@@ -8470,7 +8475,7 @@ msgid "Create"
 msgstr "Create"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:140
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:161
 msgid "Create / Clone"
 msgstr "Create / Clone"
 
@@ -8574,7 +8579,7 @@ msgid "setting.music.library_sort.option_label.creator"
 msgstr "Creator"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:343
+#: src/shell/pages/CompanionsPage.tsx:344
 msgid "Credits"
 msgstr "Credits"
 
@@ -8605,8 +8610,8 @@ msgid "Current PIN or password"
 msgstr "Current PIN or password"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:335
-#: src/shell/pages/CompanionsPage.tsx:335
+#: src/shell/pages/CompanionsPage.tsx:336
+#: src/shell/pages/CompanionsPage.tsx:336
 msgid "Current work"
 msgstr "Current work"
 
@@ -8615,7 +8620,7 @@ msgstr "Current work"
 #: src/apps/settings/ReferenceLibrarySettings.tsx:207
 #: src/apps/settings/VoiceManagerSection.tsx:112
 #: src/apps/settings/VoiceManagerSection.tsx:119
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:23
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:25
 #: src/shell/pages/MusicComposer.tsx:284
 msgid "Custom"
 msgstr "Custom"
@@ -8637,7 +8642,7 @@ msgid "Customize"
 msgstr "Customize"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:250
+#: src/shell/pages/CompanionsPage.tsx:251
 msgid "Customize a copy"
 msgstr "Customize a copy"
 
@@ -8755,7 +8760,7 @@ msgid "area.Data and privacy"
 msgstr "Data and privacy"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:350
+#: src/shell/pages/CompanionsPage.tsx:351
 msgid "Date"
 msgstr "Date"
 
@@ -9063,8 +9068,8 @@ msgstr "Degrees Fahrenheit, like 72 F."
 #: src/shell/library/LibraryItems.tsx:58
 #: src/shell/library/LibraryViewer.tsx:212
 #: src/shell/library/LibraryViewer.tsx:212
-#: src/shell/pages/CompanionsPage.tsx:84
-#: src/shell/pages/CompanionsPage.tsx:187
+#: src/shell/pages/CompanionsPage.tsx:85
+#: src/shell/pages/CompanionsPage.tsx:188
 #: src/shell/pages/FilesPage.tsx:419
 #: src/shell/pages/MusicStudioPages.tsx:189
 #: src/shell/pages/SoundExtras.tsx:47
@@ -9079,7 +9084,7 @@ msgstr "Delete ‘{name}’?"
 #. js-lingui-explicit-id
 #: src/apps/clock/TimersTab.tsx:184
 #: src/apps/reminders/RemindersPage.tsx:184
-#: src/shell/pages/CompanionsPage.tsx:186
+#: src/shell/pages/CompanionsPage.tsx:187
 msgid "Delete {name}?"
 msgstr "Delete {name}?"
 
@@ -9393,7 +9398,7 @@ msgid "Diagnostics key. "
 msgstr "Diagnostics key. "
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:167
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:188
 msgid "Dials"
 msgstr "Dials"
 
@@ -9474,7 +9479,7 @@ msgid "Discarding"
 msgstr "Discarding"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:162
+#: src/shell/pages/CompanionsPage.tsx:163
 msgid "Discover"
 msgstr "Discover"
 
@@ -9747,9 +9752,9 @@ msgid "setting.storage.critical_free_gb.help"
 msgstr "A Repairs item is raised once free space on the hub's own disk drops below this."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:168
-#: src/shell/pages/CompanionsPage.tsx:177
-#: src/shell/pages/CompanionsPage.tsx:247
+#: src/shell/pages/CompanionsPage.tsx:169
+#: src/shell/pages/CompanionsPage.tsx:178
+#: src/shell/pages/CompanionsPage.tsx:248
 msgid "Draft · needs a portrait"
 msgstr "Draft · needs a portrait"
 
@@ -9884,8 +9889,8 @@ msgstr "Echo"
 #: src/shell/library/TranscriptPanel.tsx:288
 #: src/shell/library/TranscriptPanel.tsx:554
 #: src/shell/pages/AllAppsPage.tsx:118
-#: src/shell/pages/CompanionsPage.tsx:75
-#: src/shell/pages/CompanionsPage.tsx:251
+#: src/shell/pages/CompanionsPage.tsx:76
+#: src/shell/pages/CompanionsPage.tsx:252
 msgid "Edit"
 msgstr "Edit"
 
@@ -10036,7 +10041,7 @@ msgid "Ends"
 msgstr "Ends"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:87
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:107
 msgid "Engagement"
 msgstr "Engagement"
 
@@ -10522,7 +10527,7 @@ msgid "Everything, with pictures"
 msgstr "Everything, with pictures"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:172
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:193
 msgid "Examples"
 msgstr "Examples"
 
@@ -10795,7 +10800,7 @@ msgid "Filler"
 msgstr "Filler"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:88
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:108
 msgid "Filler density"
 msgstr "Filler density"
 
@@ -10815,12 +10820,12 @@ msgid "Filling in the parts that were cut off..."
 msgstr "Filling in the parts that were cut off..."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:264
+#: src/shell/pages/CompanionsPage.tsx:265
 msgid "Film"
 msgstr "Film"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:345
+#: src/shell/pages/CompanionsPage.tsx:346
 msgid "Filmography"
 msgstr "Filmography"
 
@@ -10967,8 +10972,8 @@ msgid "Finish your character on the first screen before making animations."
 msgstr "Finish your character on the first screen before making animations."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:315
-#: src/shell/pages/CompanionsPage.tsx:330
+#: src/shell/pages/CompanionsPage.tsx:316
+#: src/shell/pages/CompanionsPage.tsx:331
 msgid "Finished"
 msgstr "Finished"
 
@@ -11271,7 +11276,7 @@ msgstr "For the household"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotWifi.tsx:56
-#: src/shell/pages/CompanionsPage.tsx:349
+#: src/shell/pages/CompanionsPage.tsx:350
 msgid "Forget"
 msgstr "Forget"
 
@@ -11324,7 +11329,7 @@ msgid "Forgetting…"
 msgstr "Forgetting…"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:85
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:105
 msgid "Formality"
 msgstr "Formality"
 
@@ -11460,7 +11465,7 @@ msgid "Fri"
 msgstr "Fri"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:22
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:24
 msgid "Friendly"
 msgstr "Friendly"
 
@@ -11545,7 +11550,7 @@ msgid "Fun and announcements"
 msgstr "Fun and announcements"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:22
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:24
 msgid "Funny"
 msgstr "Funny"
 
@@ -11657,7 +11662,7 @@ msgid "area.General"
 msgstr "General"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:181
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:212
 msgid "Generate"
 msgstr "Generate"
 
@@ -11667,7 +11672,7 @@ msgid "Generate a picture"
 msgstr "Generate a picture"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:183
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:214
 msgid "Generate a suggested backstory or write your own. You can edit it anytime."
 msgstr "Generate a suggested backstory or write your own. You can edit it anytime."
 
@@ -12023,12 +12028,12 @@ msgid "Go back to {tag}?"
 msgstr "Go back to {tag}?"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:195
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:226
 msgid "Go to Animate Character"
 msgstr "Go to Animate Character"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:195
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:226
 msgid "Go to Create Character"
 msgstr "Go to Create Character"
 
@@ -12190,7 +12195,7 @@ msgid "setting.engines.wakeword.choice.help"
 msgstr "Choose the model for the Wakeword role. Auto follows the selected setup plan. Only an admin can change this."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:90
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:110
 msgid "Hedging"
 msgstr "Hedging"
 
@@ -12532,7 +12537,7 @@ msgstr "Home can't hear you right now. Type your message instead, or open Repair
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceBrowserSection.tsx:95
 #: src/apps/settings/VoiceManagerSection.tsx:103
-#: src/shell/pages/CompanionsPage.tsx:424
+#: src/shell/pages/CompanionsPage.tsx:449
 msgid "Home can't reach its voice service. Check Repairs, then come back."
 msgstr "Home can't reach its voice service. Check Repairs, then come back."
 
@@ -13277,7 +13282,7 @@ msgid "setting.storage.household.cap_bytes.label"
 msgstr "Household storage cap (bytes)"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:247
+#: src/shell/pages/CompanionsPage.tsx:248
 msgid "Household synth"
 msgstr "Household synth"
 
@@ -13382,7 +13387,7 @@ msgid "setting.resources.preset.help"
 msgstr "How Home shares the computer when a big job needs more room. A preset sets the quiet time, the wait and whether Home asks before lowering a job. Changing one of those by hand shows Custom."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:359
+#: src/shell/pages/CompanionsPage.tsx:360
 msgid "How it talks"
 msgstr "How it talks"
 
@@ -13578,6 +13583,11 @@ msgid "How much to keep"
 msgstr "How much to keep"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:204
+msgid "How often"
+msgstr "How often"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/RoutingStatsSection.tsx:30
 msgid "How often a chat message matches a plugin directly versus falling through to the model."
 msgstr "How often a chat message matches a plugin directly versus falling through to the model."
@@ -13704,7 +13714,7 @@ msgid "How should it change? For example: heavy metal"
 msgstr "How should it change? For example: heavy metal"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:159
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:180
 msgid "How should your synth behave, speak, and interact? (Optional)"
 msgstr "How should your synth behave, speak, and interact? (Optional)"
 
@@ -13745,7 +13755,7 @@ msgid "Hugging Face token (for voice cloning)"
 msgstr "Hugging Face token (for voice cloning)"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:91
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:111
 msgid "Humor"
 msgstr "Humor"
 
@@ -14206,7 +14216,7 @@ msgid "Inheriting household hours"
 msgstr "Inheriting household hours"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:93
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:113
 msgid "Initiative"
 msgstr "Initiative"
 
@@ -14524,7 +14534,7 @@ msgid "Its chats stay."
 msgstr "Its chats stay."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:404
+#: src/shell/pages/CompanionsPage.tsx:429
 msgid "Its own voice"
 msgstr "Its own voice"
 
@@ -14962,7 +14972,7 @@ msgid "area.Keyboard shortcuts"
 msgstr "Keyboard shortcuts"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:173
+#: src/shell/pages/CompanionsPage.tsx:174
 msgid "Kids"
 msgstr "Kids"
 
@@ -15121,7 +15131,7 @@ msgid "Last 90 days: no data yet."
 msgstr "Last 90 days: no data yet."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:102
+#: src/shell/pages/CompanionsPage.tsx:103
 msgid "Last active {when} · {chats, plural, one {# chat} other {# chats}}"
 msgstr "Last active {when} · {chats, plural, one {# chat} other {# chats}}"
 
@@ -15673,12 +15683,12 @@ msgid "area.Licences"
 msgstr "Licences"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:348
+#: src/shell/pages/CompanionsPage.tsx:349
 msgid "Life"
 msgstr "Life"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:350
+#: src/shell/pages/CompanionsPage.tsx:351
 msgid "Life beat"
 msgstr "Life beat"
 
@@ -15771,7 +15781,7 @@ msgid "Like or unlike"
 msgstr "Like or unlike"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:356
+#: src/shell/pages/CompanionsPage.tsx:357
 msgid "Likes: {list}."
 msgstr "Likes: {list}."
 
@@ -16096,7 +16106,7 @@ msgid "Loading activity"
 msgstr "Loading activity"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:335
+#: src/shell/pages/CompanionsPage.tsx:336
 msgid "Loading activity…"
 msgstr "Loading activity…"
 
@@ -16337,19 +16347,19 @@ msgstr "Loading styles"
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CompanionFlowPage.tsx:22
 #: src/shell/pages/companionFlow/CompanionFlowPage.tsx:23
-#: src/shell/pages/CompanionsPage.tsx:214
+#: src/shell/pages/CompanionsPage.tsx:215
 msgid "Loading synth"
 msgstr "Loading synth"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CompanionFlowPage.tsx:17
 #: src/shell/pages/companionFlow/CompanionFlowPage.tsx:18
-#: src/shell/pages/CompanionsPage.tsx:149
+#: src/shell/pages/CompanionsPage.tsx:150
 msgid "Loading synths"
 msgstr "Loading synths"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:338
+#: src/shell/pages/CompanionsPage.tsx:339
 msgid "Loading tasks…"
 msgstr "Loading tasks…"
 
@@ -16392,9 +16402,9 @@ msgstr "Loading voice samples"
 #: src/apps/settings/AddVoiceBox.tsx:65
 #: src/apps/settings/VoiceBrowserSection.tsx:95
 #: src/apps/settings/VoiceManagerSection.tsx:104
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:143
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:162
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:162
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:164
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:183
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:183
 msgid "Loading voices"
 msgstr "Loading voices"
 
@@ -16972,7 +16982,7 @@ msgid "Make a character that moves its mouth and face when it talks. It starts f
 msgstr "Make a character that moves its mouth and face when it talks. It starts from your approved picture, shown above."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:79
+#: src/shell/pages/CompanionsPage.tsx:80
 msgid "Make a copy"
 msgstr "Make a copy"
 
@@ -17062,7 +17072,7 @@ msgstr "Make a voice from a WAV, MP3 or FLAC recording of 6 to 30 seconds. A par
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceBrowserSection.tsx:112
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:207
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:238
 msgid "Make a voice from a WAV, MP3 or FLAC recording of 6 to 30 seconds. Everyone in the home can pick it, and so can a robot."
 msgstr "Make a voice from a WAV, MP3 or FLAC recording of 6 to 30 seconds. Everyone in the home can pick it, and so can a robot."
 
@@ -17215,8 +17225,8 @@ msgid "Make the remix"
 msgstr "Make the remix"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:76
-#: src/shell/pages/CompanionsPage.tsx:76
+#: src/shell/pages/CompanionsPage.tsx:77
+#: src/shell/pages/CompanionsPage.tsx:77
 msgid "Make this my companion"
 msgstr "Make this my companion"
 
@@ -17535,7 +17545,7 @@ msgid "Mark as preferred take"
 msgstr "Mark as preferred take"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:80
+#: src/shell/pages/CompanionsPage.tsx:81
 msgid "Mark ready"
 msgstr "Mark ready"
 
@@ -17719,7 +17729,7 @@ msgid "setting.robot.dance.auto_sensitivity.option.medium"
 msgstr "Medium, fits most rooms"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:139
+#: src/shell/pages/CompanionsPage.tsx:140
 msgid "Meet the synths in your home. Chat with one, or pick yours."
 msgstr "Meet the synths in your home. Chat with one, or pick yours."
 
@@ -18128,7 +18138,7 @@ msgid "More snooze options"
 msgstr "More snooze options"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:179
+#: src/shell/pages/CompanionsPage.tsx:180
 msgid "More synths from the catalog are coming soon."
 msgstr "More synths from the catalog are coming soon."
 
@@ -18644,15 +18654,15 @@ msgstr "Needs setup"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:59
-#: src/shell/pages/CompanionsPage.tsx:335
-#: src/shell/pages/CompanionsPage.tsx:338
-#: src/shell/pages/CompanionsPage.tsx:338
+#: src/shell/pages/CompanionsPage.tsx:336
+#: src/shell/pages/CompanionsPage.tsx:339
+#: src/shell/pages/CompanionsPage.tsx:339
 msgid "Needs you"
 msgstr "Needs you"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:329
-#: src/shell/pages/CompanionsPage.tsx:335
+#: src/shell/pages/CompanionsPage.tsx:330
+#: src/shell/pages/CompanionsPage.tsx:336
 msgid "Needs your choice"
 msgstr "Needs your choice"
 
@@ -18844,7 +18854,7 @@ msgid "New speaker name"
 msgstr "New speaker name"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:141
+#: src/shell/pages/CompanionsPage.tsx:142
 msgid "New synth"
 msgstr "New synth"
 
@@ -19029,7 +19039,7 @@ msgid "No active sessions."
 msgstr "No active sessions."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:335
+#: src/shell/pages/CompanionsPage.tsx:336
 msgid "No activity for {name} yet."
 msgstr "No activity for {name} yet."
 
@@ -19145,7 +19155,7 @@ msgid "No chat turns yet."
 msgstr "No chat turns yet."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:103
+#: src/shell/pages/CompanionsPage.tsx:104
 msgid "No chats yet"
 msgstr "No chats yet"
 
@@ -19527,7 +19537,7 @@ msgid "api.error.no_such_session"
 msgstr "No such session"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:156
+#: src/shell/pages/CompanionsPage.tsx:157
 msgid "No synths are installed yet."
 msgstr "No synths are installed yet."
 
@@ -19597,7 +19607,7 @@ msgid "Nobody"
 msgstr "Nobody"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:374
+#: src/shell/pages/CompanionsPage.tsx:377
 msgid "nobody yet"
 msgstr "nobody yet"
 
@@ -19688,7 +19698,7 @@ msgid "api.error.list_move_none"
 msgstr "None of those items are on the list any more. Refresh the list and try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:375
+#: src/shell/pages/CompanionsPage.tsx:378
 msgid "none yet"
 msgstr "none yet"
 
@@ -19923,7 +19933,7 @@ msgid "Nothing can be cleared right now."
 msgstr "Nothing can be cleared right now."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:338
+#: src/shell/pages/CompanionsPage.tsx:339
 msgid "Nothing has finished yet."
 msgstr "Nothing has finished yet."
 
@@ -19969,7 +19979,7 @@ msgstr "Nothing is running or waiting."
 
 #. js-lingui-explicit-id
 #: src/shell/ActivityBell.tsx:119
-#: src/shell/pages/CompanionsPage.tsx:338
+#: src/shell/pages/CompanionsPage.tsx:339
 msgid "Nothing is running."
 msgstr "Nothing is running."
 
@@ -19989,7 +19999,7 @@ msgid "Nothing needs clearing. No picture was locked by Home on its own."
 msgstr "Nothing needs clearing. No picture was locked by Home on its own."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:338
+#: src/shell/pages/CompanionsPage.tsx:339
 msgid "Nothing needs you right now."
 msgstr "Nothing needs you right now."
 
@@ -20622,7 +20632,7 @@ msgid "setting.search.web.teen_mode.option_label.on"
 msgstr "On"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:96
+#: src/shell/pages/CompanionsPage.tsx:97
 msgid "On {titles}"
 msgstr "On {titles}"
 
@@ -20638,7 +20648,7 @@ msgid "On a phone, join the robot's Wi-Fi hotspot and choose your home Wi-Fi. Ho
 msgstr "On a phone, join the robot's Wi-Fi hotspot and choose your home Wi-Fi. Home never asks for the Wi-Fi password."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:352
+#: src/shell/pages/CompanionsPage.tsx:353
 msgid "On air"
 msgstr "On air"
 
@@ -21007,7 +21017,7 @@ msgid "settings.attention.apps.open"
 msgstr "Open apps and devices"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:321
+#: src/shell/pages/CompanionsPage.tsx:322
 msgid "Open chat"
 msgstr "Open chat"
 
@@ -21110,7 +21120,7 @@ msgid "Open Repairs"
 msgstr "Open Repairs"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:338
+#: src/shell/pages/CompanionsPage.tsx:339
 msgid "Open result"
 msgstr "Open result"
 
@@ -21121,7 +21131,7 @@ msgid "Open Settings"
 msgstr "Open Settings"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:338
+#: src/shell/pages/CompanionsPage.tsx:339
 msgid "Open source conversation"
 msgstr "Open source conversation"
 
@@ -21161,7 +21171,7 @@ msgid "Open the Stack admin sign-in page"
 msgstr "Open the Stack admin sign-in page"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:423
+#: src/shell/pages/CompanionsPage.tsx:448
 msgid "Open Voices"
 msgstr "Open Voices"
 
@@ -21592,7 +21602,7 @@ msgid "People with access can use Coding again."
 msgstr "People with access can use Coding again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:374
+#: src/shell/pages/CompanionsPage.tsx:377
 msgid "People: {list}."
 msgstr "People: {list}."
 
@@ -21675,9 +21685,9 @@ msgid "setting.person.quiet_hours.from.label"
 msgstr "Personal quiet hours start"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:152
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:153
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:158
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:173
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:174
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:179
 msgid "Personality"
 msgstr "Personality"
 
@@ -21692,7 +21702,7 @@ msgid "area.Personality"
 msgstr "Personality"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:157
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:178
 msgid "Personality notes"
 msgstr "Personality notes"
 
@@ -22102,7 +22112,7 @@ msgid "picture"
 msgstr "picture"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:264
+#: src/shell/pages/CompanionsPage.tsx:265
 #: src/shell/pages/FilesPage.tsx:205
 msgid "Picture"
 msgstr "Picture"
@@ -22233,12 +22243,12 @@ msgid "Pin a feature to a level and it stays there until you release it. A featu
 msgstr "Pin a feature to a level and it stays there until you release it. A feature offers only the levels it really has. A feature without a pin is automatic."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:170
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:191
 msgid "Pin dial: {dial}"
 msgstr "Pin dial: {dial}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:175
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:196
 msgid "Pin example: {phrase}"
 msgstr "Pin example: {phrase}"
 
@@ -22369,7 +22379,7 @@ msgid "Play {title}"
 msgstr "Play {title}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:407
+#: src/shell/pages/CompanionsPage.tsx:432
 msgid "Play a sample"
 msgstr "Play a sample"
 
@@ -22409,7 +22419,7 @@ msgid "Player options"
 msgstr "Player options"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:23
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:25
 msgid "Playful"
 msgstr "Playful"
 
@@ -22675,7 +22685,7 @@ msgstr "Pretend the next Tailscale step is done"
 #: src/apps/settings/AddVoiceForm.tsx:89
 #: src/shell/library/TranscriptFindReplace.tsx:107
 #: src/shell/pages/companionFlow/AnimateStep.tsx:115
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:144
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:165
 #: src/shell/pages/settings/ClockCardRenderer.tsx:20
 msgid "Preview"
 msgstr "Preview"
@@ -22740,7 +22750,7 @@ msgid "setting.resources.quiet_timeout.option_label.proceed"
 msgstr "Proceed"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:23
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:25
 msgid "Professional"
 msgstr "Professional"
 
@@ -22762,8 +22772,8 @@ msgstr "Profile not found"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/AnimateStep.tsx:131
-#: src/shell/pages/CompanionsPage.tsx:338
-#: src/shell/pages/CompanionsPage.tsx:338
+#: src/shell/pages/CompanionsPage.tsx:339
+#: src/shell/pages/CompanionsPage.tsx:339
 msgid "Progress"
 msgstr "Progress"
 
@@ -22789,7 +22799,7 @@ msgid "setting.media.brief.prefs.label"
 msgstr "Prompt preferences"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:355
+#: src/shell/pages/CompanionsPage.tsx:356
 msgid "Pronouns: {pronouns}"
 msgstr "Pronouns: {pronouns}"
 
@@ -23155,7 +23165,7 @@ msgstr "Ready"
 #: src/apps/setup/CheckGrid.tsx:31
 #: src/apps/setup/SetupWizard.tsx:476
 #: src/shell/pages/companionFlow/AnimateStep.tsx:31
-#: src/shell/pages/CompanionsPage.tsx:247
+#: src/shell/pages/CompanionsPage.tsx:248
 #: src/shell/pages/EnginesPage.tsx:25
 #: src/shell/skip/SkipPrepStatus.tsx:17
 msgid "Ready"
@@ -23295,7 +23305,7 @@ msgid "Reduced"
 msgstr "Reduced"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:265
+#: src/shell/pages/CompanionsPage.tsx:266
 msgid "Reel"
 msgstr "Reel"
 
@@ -23527,7 +23537,7 @@ msgid "Remove from queue"
 msgstr "Remove from queue"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:83
+#: src/shell/pages/CompanionsPage.tsx:84
 msgid "Remove from Yours"
 msgstr "Remove from Yours"
 
@@ -23843,7 +23853,7 @@ msgid "setting.chat.search_assist.option_label.rescue"
 msgstr "Rescue"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:173
+#: src/shell/pages/CompanionsPage.tsx:174
 msgid "Research"
 msgstr "Research"
 
@@ -24140,12 +24150,12 @@ msgstr "Reverting"
 
 #. js-lingui-explicit-id
 #: src/shell/activityRows.tsx:26
-#: src/shell/pages/CompanionsPage.tsx:321
+#: src/shell/pages/CompanionsPage.tsx:322
 msgid "Review"
 msgstr "Review"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:335
+#: src/shell/pages/CompanionsPage.tsx:336
 msgid "Review task"
 msgstr "Review task"
 
@@ -24443,7 +24453,7 @@ msgid "settings.attention.robots.off"
 msgstr "Robots off"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:375
+#: src/shell/pages/CompanionsPage.tsx:378
 msgid "Robots: {list}."
 msgstr "Robots: {list}."
 
@@ -24585,7 +24595,7 @@ msgstr "Rung:"
 #: src/apps/settings/CodingSettings.tsx:101
 #: src/apps/settings/CodingSettings.tsx:101
 #: src/apps/setup/SetupWizard.tsx:479
-#: src/shell/pages/CompanionsPage.tsx:338
+#: src/shell/pages/CompanionsPage.tsx:339
 #: src/shell/pages/EnginesPage.tsx:60
 #: src/shell/pages/status/StatusComponents.tsx:40
 #: src/shell/pages/status/StatusComponents.tsx:50
@@ -24754,7 +24764,7 @@ msgid "Save on the hub"
 msgstr "Save on the hub"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:191
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:222
 msgid "Save Synth"
 msgstr "Save Synth"
 
@@ -24877,7 +24887,7 @@ msgstr "Saves the StackChan's whole memory, then installs. About 6 minutes longe
 #: src/apps/setup/SetupReviewPage.tsx:66
 #: src/apps/setup/SetupWizard.tsx:478
 #: src/shell/pages/CompanionAudienceDialog.tsx:65
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:191
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:222
 msgid "Saving"
 msgstr "Saving"
 
@@ -25293,8 +25303,8 @@ msgid "setting.search.source_mode.label"
 msgstr "Search sources"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:164
-#: src/shell/pages/CompanionsPage.tsx:164
+#: src/shell/pages/CompanionsPage.tsx:165
+#: src/shell/pages/CompanionsPage.tsx:165
 msgid "Search synths"
 msgstr "Search synths"
 
@@ -26121,7 +26131,7 @@ msgid "Share {title}"
 msgstr "Share {title}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:77
+#: src/shell/pages/CompanionsPage.tsx:78
 msgid "Share with the household"
 msgstr "Share with the household"
 
@@ -26157,7 +26167,7 @@ msgstr "Shelves"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/reminderTypes.ts:16
-#: src/shell/pages/CompanionsPage.tsx:173
+#: src/shell/pages/CompanionsPage.tsx:174
 msgid "Shopping"
 msgstr "Shopping"
 
@@ -26187,7 +26197,7 @@ msgid "setting.ease.reading_level.option.plain"
 msgstr "Shorter sentences and everyday words."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:265
+#: src/shell/pages/CompanionsPage.tsx:266
 #: src/shell/pages/EpisodeHeaderBar.tsx:23
 #: src/shell/pages/MusicLibrary.tsx:222
 msgid "Show"
@@ -26388,7 +26398,7 @@ msgid "setting.ease.word_help.option.on"
 msgstr "Shown."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:344
+#: src/shell/pages/CompanionsPage.tsx:345
 msgid "Shows"
 msgstr "Shows"
 
@@ -26965,6 +26975,11 @@ msgid "setting.coding.person.sandbox_size.help"
 msgstr "Small gives 2 CPUs, 2 GB of memory and 5 GB of storage. Standard gives 4 CPUs and 4 GB within the home storage cap."
 
 #. js-lingui-explicit-id
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:203
+msgid "Small sounds like \"um\" or \"no way\" added when this synth speaks aloud. The written chat never shows them, and children and teens never hear them."
+msgstr "Small sounds like \"um\" or \"no way\" added when this synth speaks aloud. The written chat never shows them, and children and teens never hear them."
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1959
 msgid "setting.tools.house.mode.label"
 msgstr "Smart home actions"
@@ -27214,7 +27229,7 @@ msgstr "Something went wrong. Try asking again."
 
 #. js-lingui-explicit-id
 #: src/shell/library/LibraryViewer.tsx:138
-#: src/shell/pages/CompanionsPage.tsx:265
+#: src/shell/pages/CompanionsPage.tsx:266
 #: src/shell/pages/FilesPage.tsx:205
 #: src/shell/pages/musicComposerMode.ts:19
 #: src/shell/pages/PersonProfilePage.tsx:204
@@ -27313,7 +27328,7 @@ msgstr "Sort songs"
 #. js-lingui-explicit-id
 #: src/apps/clock/AlarmEditor.tsx:94
 #: src/apps/clock/AlarmEditor.tsx:96
-#: src/shell/pages/CompanionsPage.tsx:265
+#: src/shell/pages/CompanionsPage.tsx:266
 #: src/shell/pages/MusicLibrary.tsx:142
 msgid "Sound"
 msgstr "Sound"
@@ -27337,6 +27352,11 @@ msgstr "Sound preset"
 #: src/shell/pages/MusicLibrary.tsx:150
 msgid "Sounds {count}"
 msgstr "Sounds {count}"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:207
+msgid "Sounds it may say"
+msgstr "Sounds it may say"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicWorkspacePage.tsx:150
@@ -27497,6 +27517,11 @@ msgstr "Speech"
 #: src/shell/pages/MusicSpeechPage.tsx:107
 msgid "Speech recording"
 msgstr "Speech recording"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:202
+msgid "Speech sounds"
+msgstr "Speech sounds"
 
 #. js-lingui-explicit-id
 #: src/apps/setup/preview/SetupPreviewBar.tsx:39
@@ -27769,7 +27794,7 @@ msgid "setting.voice.speculative_start.label"
 msgstr "Start answering early"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:78
+#: src/shell/pages/CompanionsPage.tsx:79
 msgid "Start fresh from the base"
 msgstr "Start fresh from the base"
 
@@ -27887,7 +27912,7 @@ msgid "Starting branch"
 msgstr "Starting branch"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:249
+#: src/shell/pages/CompanionsPage.tsx:250
 msgid "Starting chat…"
 msgstr "Starting chat…"
 
@@ -28080,9 +28105,9 @@ msgstr "Stone"
 #: src/shell/pages/companionFlow/AnimateStep.tsx:139
 #: src/shell/pages/companionFlow/AnimateStep.tsx:148
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:310
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:144
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:165
 #: src/shell/pages/companionFlow/PackSection.tsx:80
-#: src/shell/pages/CompanionsPage.tsx:407
+#: src/shell/pages/CompanionsPage.tsx:432
 #: src/shell/pages/EnginesPage.tsx:191
 #: src/shell/pages/musicSongStatus.tsx:43
 #: src/shell/pages/status/StatusComponents.tsx:136
@@ -28142,8 +28167,8 @@ msgid "Stop this robot's installation."
 msgstr "Stop this robot's installation."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:315
-#: src/shell/pages/CompanionsPage.tsx:330
+#: src/shell/pages/CompanionsPage.tsx:316
+#: src/shell/pages/CompanionsPage.tsx:331
 #: src/shell/pages/EnginesPage.tsx:60
 #: src/shell/pages/musicSongStatus.tsx:14
 #: src/shell/pages/musicSongStatus.tsx:37
@@ -28257,7 +28282,7 @@ msgid "Storage usage by person"
 msgstr "Storage usage by person"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:173
+#: src/shell/pages/CompanionsPage.tsx:174
 msgid "Stories"
 msgstr "Stories"
 
@@ -28358,7 +28383,7 @@ msgstr "Studio"
 
 #. js-lingui-explicit-id
 #: src/apps/chat/MusicCardView.tsx:106
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:165
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:186
 #: src/shell/pages/musicComposerMode.ts:21
 #: src/shell/pages/MusicRemix.tsx:50
 msgid "Style"
@@ -28458,12 +28483,12 @@ msgid "Switching. This takes a few minutes."
 msgstr "Switching. This takes a few minutes."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:205
+#: src/shell/pages/CompanionsPage.tsx:206
 msgid "Synth"
 msgstr "Synth"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:72
+#: src/shell/pages/CompanionsPage.tsx:73
 msgid "Synth actions"
 msgstr "Synth actions"
 
@@ -28473,18 +28498,18 @@ msgid "area.Synth controls"
 msgstr "Synth controls"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:186
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:217
 msgid "Synth Preview"
 msgstr "Synth Preview"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:375
+#: src/shell/pages/CompanionsPage.tsx:378
 msgid "Synth settings"
 msgstr "Synth settings"
 
 #. js-lingui-explicit-id
 #: src/shell/coreLabels.ts:15
-#: src/shell/pages/CompanionsPage.tsx:109
+#: src/shell/pages/CompanionsPage.tsx:110
 #: src/shell/phoneMenuLinks.tsx:16
 msgid "Synths"
 msgstr "Synths"
@@ -28578,13 +28603,13 @@ msgid "Tap to turn the sound on"
 msgstr "Tap to turn the sound on"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:321
+#: src/shell/pages/CompanionsPage.tsx:322
 msgid "Task"
 msgstr "Task"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:333
-#: src/shell/pages/CompanionsPage.tsx:338
+#: src/shell/pages/CompanionsPage.tsx:334
+#: src/shell/pages/CompanionsPage.tsx:339
 msgid "Tasks"
 msgstr "Tasks"
 
@@ -28864,7 +28889,7 @@ msgid "Test connection"
 msgstr "Test connection"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:190
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:221
 msgid "Test Conversation"
 msgstr "Test Conversation"
 
@@ -29061,10 +29086,10 @@ msgstr "That did not send. Try again."
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:271
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:290
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:317
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:146
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:149
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:178
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:194
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:167
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:170
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:199
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:225
 #: src/shell/pages/companionFlow/KeyframeEditor.tsx:95
 #: src/shell/pages/companionFlow/PackSection.tsx:70
 #: src/shell/pages/EnginesPage.tsx:111
@@ -29330,7 +29355,7 @@ msgid "That song is not here any more. It may have been removed from your Librar
 msgstr "That song is not here any more. It may have been removed from your Library."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:213
+#: src/shell/pages/CompanionsPage.tsx:214
 msgid "That synth is not on your list. Go back and pick one from the gallery."
 msgstr "That synth is not on your list. Go back and pick one from the gallery."
 
@@ -29556,7 +29581,7 @@ msgid "The bare reply was refused by the same safety pass a real turn uses."
 msgstr "The bare reply was refused by the same safety pass a real turn uses."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:128
+#: src/shell/pages/CompanionsPage.tsx:129
 msgid "The base synth is missing. Refresh the Synths list and try again."
 msgstr "The base synth is missing. Refresh the Synths list and try again."
 
@@ -30664,7 +30689,7 @@ msgid "setting.robot.voice.id.help"
 msgstr "The voice this robot speaks with. \"default\" keeps the voice Home uses for it today."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:404
+#: src/shell/pages/CompanionsPage.tsx:429
 msgid "The voice you chose in Settings"
 msgstr "The voice you chose in Settings"
 
@@ -30724,7 +30749,7 @@ msgid "They lose access now."
 msgstr "They lose access now."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:366
+#: src/shell/pages/CompanionsPage.tsx:369
 msgid "Things it might say"
 msgstr "Things it might say"
 
@@ -30913,7 +30938,7 @@ msgid "This episode is ready. Press Play to listen without ads."
 msgstr "This episode is ready. Press Play to listen without ads."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:176
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:197
 msgid "This example is too long to pin. Shorten it to 60 characters or fewer."
 msgstr "This example is too long to pin. Shorten it to 60 characters or fewer."
 
@@ -31063,7 +31088,7 @@ msgid "api.error.passkey_registration_expired"
 msgstr "This registration attempt has expired. Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:186
+#: src/shell/pages/CompanionsPage.tsx:187
 msgid "This removes it for the whole home."
 msgstr "This removes it for the whole home."
 
@@ -31193,7 +31218,7 @@ msgid "This step used up its time. Send a message to carry on, or break the task
 msgstr "This step used up its time. Send a message to carry on, or break the task into smaller parts."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:257
+#: src/shell/pages/CompanionsPage.tsx:258
 msgid "This synth comes with Home, so it can't be changed. Make a copy and edit that."
 msgstr "This synth comes with Home, so it can't be changed. Make a copy and edit that."
 
@@ -31204,12 +31229,12 @@ msgid "this voice"
 msgstr "this voice"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:148
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:169
 msgid "This voice engine has one built-in voice. To give this synth another voice, choose Create / Clone and add one from a short recording."
 msgstr "This voice engine has one built-in voice. To give this synth another voice, choose Create / Clone and add one from a short recording."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:423
+#: src/shell/pages/CompanionsPage.tsx:448
 msgid "This voice engine has one built-in voice. To give this synth another, add a voice from a short recording in Settings, Voices."
 msgstr "This voice engine has one built-in voice. To give this synth another, add a voice from a short recording in Settings, Voices."
 
@@ -31366,7 +31391,7 @@ msgstr "To skip SearXNG, leave the address empty and press Continue. That turns 
 #: src/apps/reminders/SmartListView.tsx:14
 #: src/i18n.chain.test.tsx:96
 #: src/i18n.test.tsx:53
-#: src/shell/pages/CompanionsPage.tsx:311
+#: src/shell/pages/CompanionsPage.tsx:312
 #: src/shell/pages/dashboard/TodaySection.tsx:122
 #: src/shell/pages/dashboard/TodaySection.tsx:166
 #: src/shell/pages/dashboard/TodaySection.tsx:167
@@ -32074,7 +32099,7 @@ msgid "Understanding"
 msgstr "Understanding"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:330
+#: src/shell/pages/CompanionsPage.tsx:331
 msgid "Understood the request"
 msgstr "Understood the request"
 
@@ -32826,7 +32851,7 @@ msgstr "Very Simple"
 #. js-lingui-explicit-id
 #: src/apps/settings/AiFeatureModes.tsx:21
 #: src/apps/settings/performanceModel.ts:9
-#: src/shell/pages/CompanionsPage.tsx:264
+#: src/shell/pages/CompanionsPage.tsx:265
 #: src/shell/pages/FilesPage.tsx:205
 #: src/shell/pages/PersonProfilePage.tsx:204
 msgid "Video"
@@ -32939,7 +32964,7 @@ msgid "setting.access.tier.max.option.video"
 msgstr "Videos with full power."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:321
+#: src/shell/pages/CompanionsPage.tsx:322
 #: src/shell/pages/FilesPage.tsx:453
 msgid "View"
 msgstr "View"
@@ -32950,7 +32975,7 @@ msgid "View density"
 msgstr "View density"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:168
+#: src/shell/pages/CompanionsPage.tsx:169
 msgid "View page"
 msgstr "View page"
 
@@ -33006,10 +33031,10 @@ msgstr "Vocals, drums, bass and the rest. This takes a minute or two. The rows a
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:106
 #: src/shell/AmbientCompanionPane.tsx:184
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:137
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:161
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:161
-#: src/shell/pages/CompanionsPage.tsx:371
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:158
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:182
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:182
+#: src/shell/pages/CompanionsPage.tsx:374
 #: src/shell/pages/musicComposerMode.ts:136
 #: src/shell/pages/settings/settingsViews.tsx:176
 #: src/shell/pages/status/StatusComponents.tsx:30
@@ -33077,7 +33102,7 @@ msgid "Voice for {who}"
 msgstr "Voice for {who}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:413
+#: src/shell/pages/CompanionsPage.tsx:438
 msgid "Voice for this synth"
 msgstr "Voice for this synth"
 
@@ -33123,7 +33148,7 @@ msgid "Voice sample saved."
 msgstr "Voice sample saved."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:138
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:159
 msgid "Voice source"
 msgstr "Voice source"
 
@@ -33244,7 +33269,7 @@ msgid "Waiting for the robot to report its networks."
 msgstr "Waiting for the robot to report its networks."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:315
+#: src/shell/pages/CompanionsPage.tsx:316
 msgid "Waiting for you"
 msgstr "Waiting for you"
 
@@ -33254,7 +33279,7 @@ msgid "Waiting for your answer"
 msgstr "Waiting for your answer"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:330
+#: src/shell/pages/CompanionsPage.tsx:331
 msgid "Waiting for your choice"
 msgstr "Waiting for your choice"
 
@@ -33330,7 +33355,7 @@ msgid "Warm: watching less often"
 msgstr "Warm: watching less often"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:92
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:112
 msgid "Warmth"
 msgstr "Warmth"
 
@@ -34017,7 +34042,7 @@ msgid "Who is {name} for?"
 msgstr "Who is {name} for?"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:182
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:213
 msgid "Who is your synth? Describe their history, experiences, interests, occupation, relationships, and personal story..."
 msgstr "Who is your synth? Describe their history, experiences, interests, occupation, relationships, and personal story..."
 
@@ -34032,7 +34057,7 @@ msgid "Who may hear this"
 msgstr "Who may hear this"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:373
+#: src/shell/pages/CompanionsPage.tsx:376
 msgid "Who uses it"
 msgstr "Who uses it"
 
@@ -34157,9 +34182,9 @@ msgstr "Worked for {seconds, plural, one {# second} other {# seconds}}, {steps, 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:58
 #: src/apps/settings/CodingSettings.tsx:101
-#: src/shell/pages/CompanionsPage.tsx:315
-#: src/shell/pages/CompanionsPage.tsx:330
-#: src/shell/pages/CompanionsPage.tsx:335
+#: src/shell/pages/CompanionsPage.tsx:316
+#: src/shell/pages/CompanionsPage.tsx:331
+#: src/shell/pages/CompanionsPage.tsx:336
 #: src/shell/pages/status/StatusApps.tsx:51
 #: src/shell/pages/status/StatusComponents.tsx:159
 #: src/shell/pages/StatusPage.tsx:26
@@ -34226,7 +34251,7 @@ msgid "Write a note first."
 msgstr "Write a note first."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:160
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:181
 msgid "Write backstory"
 msgstr "Write backstory"
 
@@ -34262,8 +34287,8 @@ msgstr "Writes the newest MaiPai firmware, about 1 to 2 minutes. The StackChan k
 
 #. js-lingui-explicit-id
 #: src/apps/settings/StackChanInstallDialog.tsx:20
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:160
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:181
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:212
 msgid "Writing"
 msgstr "Writing"
 
@@ -34439,7 +34464,7 @@ msgstr "Yes, sign it out"
 
 #. js-lingui-explicit-id
 #: src/apps/clock/WorldClocksTab.tsx:49
-#: src/shell/pages/CompanionsPage.tsx:312
+#: src/shell/pages/CompanionsPage.tsx:313
 msgid "Yesterday"
 msgstr "Yesterday"
 
@@ -34758,10 +34783,10 @@ msgid "Your coding sessions"
 msgstr "Your coding sessions"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:93
-#: src/shell/pages/CompanionsPage.tsx:168
-#: src/shell/pages/CompanionsPage.tsx:177
-#: src/shell/pages/CompanionsPage.tsx:247
+#: src/shell/pages/CompanionsPage.tsx:94
+#: src/shell/pages/CompanionsPage.tsx:169
+#: src/shell/pages/CompanionsPage.tsx:178
+#: src/shell/pages/CompanionsPage.tsx:248
 #: src/shell/pages/dashboard/HomeHero.tsx:22
 #: src/shell/pages/dashboard/HomeHero.tsx:22
 #: src/shell/VoiceStage.tsx:26
@@ -34914,6 +34939,16 @@ msgstr "Your message is saved. Back soon."
 #: src/shell/pages/MusicSongDetails.tsx:177
 msgid "Your new version is waiting, number {position} in line"
 msgstr "Your new version is waiting, number {position} in line"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:210
+msgid "Your own filler word"
+msgstr "Your own filler word"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:210
+msgid "Your own filler, like \"so yeah,\" (optional)"
+msgstr "Your own filler, like \"so yeah,\" (optional)"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/ListMain.tsx:31
@@ -35098,13 +35133,13 @@ msgid "Your storage is almost full. Delete some files, or raise the limit in Set
 msgstr "Your storage is almost full. Delete some files, or raise the limit in Settings, Storage."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:187
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:188
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:218
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:219
 msgid "Your synth"
 msgstr "Your synth"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/companionFlow/CustomizeStep.tsx:188
+#: src/shell/pages/companionFlow/CustomizeStep.tsx:219
 msgid "Your synth will appear here"
 msgstr "Your synth will appear here"
 
@@ -35135,7 +35170,7 @@ msgid "Your video is ready."
 msgstr "Your video is ready."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:161
+#: src/shell/pages/CompanionsPage.tsx:162
 msgid "Yours"
 msgstr "Yours"
 
@@ -35145,7 +35180,7 @@ msgid "area.Yours"
 msgstr "Yours"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/CompanionsPage.tsx:95
+#: src/shell/pages/CompanionsPage.tsx:96
 msgid "Yours, from {name}"
 msgstr "Yours, from {name}"
 

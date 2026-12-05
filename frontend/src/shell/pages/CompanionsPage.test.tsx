@@ -17,7 +17,7 @@ function card(overrides: Partial<CompanionCard> = {}): CompanionCard {
   };
 }
 function detail(overrides: Partial<CompanionDetail> = {}): CompanionDetail {
-  return { ...card(), about: "Sprout loves questions.", pronouns: "they/them", interests: ["animals"], examples: ["Wow, a slushie? What flavor?"], voice_value: "default", voice_is_own: false, voice_setting: null, used_by: null, ...overrides };
+  return { ...card(), about: "Sprout loves questions.", pronouns: "they/them", interests: ["animals"], examples: ["Wow, a slushie? What flavor?"], voice_value: "default", voice_is_own: false, voice_setting: null, speech_rate: null, used_by: null, ...overrides };
 }
 function open(path: string, preview = false, viewer = { id: "viewer" } as never) {
   api.stackVoices = async () => ({ voices: [] });
@@ -503,4 +503,30 @@ test("with the preview setting off, New synth and the card menu Edit still open 
   await openCardActions(view);
   fireEvent.click(await view.findByRole("menuitem", { name: "Edit" }));
   await waitFor(() => expect(view.getByTestId("location").textContent).toBe("/companions/lively-child/create?step=3"));
+});
+
+const SPEECH_RATE = { key: "companion.speech_rate.lively_child", value: "default", label: "How often Sprout adds speech sounds", options: ["default", "none", "sparse", "light", "natural", "lively"].map((value) => ({ value, label: value.charAt(0).toUpperCase() + value.slice(1), text: `${value} text` })) };
+
+test("an adult admin sets the speech rate on the Casual chatter card and it saves to the household setting (SPEECH-STYLE-03)", async () => {
+  api.companion = async () => detail({ speech_rate: SPEECH_RATE, used_by: { people: [], robots: [] } });
+  const saved: Array<[string, string, unknown]> = [];
+  api.setSetting = (async (scope: string, key: string, value: unknown) => { saved.push([scope, key, value]); return {} as never; }) as typeof api.setSetting;
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const view = render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/companions/lively-child"]}><Routes><Route path="/companions/:id" element={<CompanionDetailPage />} /></Routes></MemoryRouter></QueryClientProvider>);
+  await waitFor(() => expect(view.getByRole("tab", { name: "Activity" })).toBeTruthy());
+  fireEvent.mouseDown(view.getByRole("tab", { name: "About" }), { button: 0 });
+  const picker = await view.findByLabelText("How often Sprout adds speech sounds");
+  expect(saved).toEqual([]);
+  fireEvent.click(picker);
+  fireEvent.click(await view.findByRole("option", { name: "Lively" }));
+  await waitFor(() => expect(saved).toEqual([["household", "companion.speech_rate.lively_child", "lively"]]));
+});
+
+test("a person without the speech rate (a minor or a non-admin) sees no speech control (SPEECH-STYLE-03)", async () => {
+  api.companion = async () => detail({ speech_rate: null });
+  const view = open("/companions/lively-child");
+  await waitFor(() => expect(view.getByRole("tab", { name: "Activity" })).toBeTruthy());
+  fireEvent.mouseDown(view.getByRole("tab", { name: "About" }), { button: 0 });
+  await view.findByText("Casual chatter");
+  expect(view.queryByLabelText("How often Sprout adds speech sounds")).toBeNull();
 });

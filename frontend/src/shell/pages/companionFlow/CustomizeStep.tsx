@@ -6,11 +6,13 @@ import { Button } from "@maipai/ui/src/ui/button";
 import { DialogBody, DialogFooter, DialogSection, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@maipai/ui/src/ui/dialog";
 import { Textarea } from "@maipai/ui/src/ui/textarea";
 import { Switch } from "@maipai/ui/src/ui/switch";
+import { Input } from "@maipai/ui/src/ui/input";
+import { SPEECH_RATES, SPEECH_SOUNDS } from "@maipai/spec/voice/ts/speechSounds.js";
 import { ToggleGroup, ToggleGroupItem } from "@maipai/ui/src/ui/toggle-group";
 import { PromptBar } from "@maipai/ui/src/elements/prompt-bar";
 import { CompanionStage } from "@maipai/ui/src/elements/companion-stage";
 import { getIcon } from "@maipai/ui/src/icons";
-import { api, ApiError, type CompanionEditable, type CompanionPersonality } from "@/lib/api";
+import { api, ApiError, type CompanionEditable, type CompanionPersonality, type SpeechStyle } from "@/lib/api";
 import { AddVoiceForm } from "@/apps/settings/AddVoiceForm";
 import { playableVoices, previewIdFor, voiceChoices } from "@/lib/voice/voiceBrowserRows";
 import { voicePreviewPlayer, type VoicePreviewState } from "@/lib/voice/voicePreviewPlayer";
@@ -37,6 +39,17 @@ export function guessPersonality(saved: Pick<CompanionEditable, "formality" | "c
 export const NOTES_MAX = 300;
 export const BACKSTORY_MAX = 400;
 
+/** SPEECH-STYLE-03: the style the form saves. A household-written filler becomes one custom entry; the hub runs the content check when it is saved. */
+export function speechStyleOf(rate: string, sounds: string[], custom: string, before?: SpeechStyle): SpeechStyle {
+  const text = custom.trim();
+  const weights = new Map((before?.sounds ?? []).map((sound) => [sound.id, sound.weight]));
+  return {
+    ...(rate ? { rate: rate as NonNullable<SpeechStyle["rate"]> } : {}),
+    sounds: sounds.map((id) => ({ id, weight: weights.get(id) ?? 3 })),
+    custom: text ? [{ id: "custom-filler", kind: "filler", text, where: ["inline", "start"] }] : [],
+  };
+}
+
 /** Screen 3, Customize Companion. Back and the way-back button on a save error are the dialog's. */
 export function CustomizeStep({ companionId, name, onBack, onGoTo }: { companionId: string; name: string; onBack: () => void; onGoTo: (step: 0 | 1) => void }) {
   const navigate = useNavigate();
@@ -50,6 +63,10 @@ export function CustomizeStep({ companionId, name, onBack, onGoTo }: { companion
   const [backstory, setBackstory] = useState("");
   const [pins, setPins] = useState<{ dials: string[]; examples: string[] }>({ dials: [], examples: [] });
   const [pinError, setPinError] = useState("");
+  // SPEECH-STYLE-03: the spoken sounds (rate, master-list picks, one household-written filler). Adults only; a minor's form never shows them.
+  const [speechRate, setSpeechRate] = useState<string>("");
+  const [speechSounds, setSpeechSounds] = useState<string[]>([]);
+  const [customSound, setCustomSound] = useState("");
   const [cloning, setCloning] = useState(false);
   const [cloneBusy, setCloneBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -71,6 +88,9 @@ export function CustomizeStep({ companionId, name, onBack, onGoTo }: { companion
     setNotes(behavior.join(" ").slice(0, NOTES_MAX));
     setBackstory(text.slice(0, BACKSTORY_MAX));
     setPins(data.synth?.pins ?? { dials: [], examples: [] });
+    setSpeechRate(data.speech_style?.rate ?? "");
+    setSpeechSounds((data.speech_style?.sounds ?? []).map((sound) => sound.id));
+    setCustomSound(data.speech_style?.custom?.[0]?.text ?? "");
   }, [saved.data]);
   useEffect(() => { const unsubscribe = voicePreviewPlayer.subscribe(setPreview); return () => { unsubscribe(); voicePreviewPlayer.stop(); }; }, []);
 
@@ -121,6 +141,7 @@ export function CustomizeStep({ companionId, name, onBack, onGoTo }: { companion
   async function save() {
     setError({ text: "", back: null }); setSaving(true);
     try {
+      if (saved.data?.speech_style_editable) await api.updateCompanion(companionId, { speech_style: speechStyleOf(speechRate, speechSounds, customSound, saved.data.speech_style) });
       await api.saveCompanion(companionId, { voice_id: selectedValue, personality, ...(notes.trim() ? { style_notes: notes.trim() } : {}), ...(backstory.trim() ? { backstory: backstory.trim() } : {}) });
       await Promise.all([client.invalidateQueries({ queryKey: ["companions"] }), client.invalidateQueries({ queryKey: ["companions", companionId, "edit"] })]);
       navigate("/companions");
@@ -178,6 +199,16 @@ export function CustomizeStep({ companionId, name, onBack, onGoTo }: { companion
             {pinError ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={pinError} /> : null}
           </div>
         </DialogSection>
+        {saved.data?.speech_style_editable ? <DialogSection title={i18n._({ id: "Speech sounds", message: "Speech sounds" })} icon={<Mic aria-hidden="true" />}>
+          <p className="text-body text-muted-foreground">{i18n._({ id: "Small sounds like \"um\" or \"no way\" added when this synth speaks aloud. The written chat never shows them, and children and teens never hear them.", message: "Small sounds like \"um\" or \"no way\" added when this synth speaks aloud. The written chat never shows them, and children and teens never hear them." })}</p>
+          <ToggleGroup type="single" variant="chip" wrap value={speechRate} onValueChange={(next) => setSpeechRate(next)} aria-label={i18n._({ id: "How often", message: "How often" })}>
+            {SPEECH_RATES.map((rate) => <ToggleGroupItem key={rate} value={rate}>{rate.charAt(0).toUpperCase() + rate.slice(1)}</ToggleGroupItem>)}
+          </ToggleGroup>
+          <ToggleGroup type="multiple" variant="chip" wrap value={speechSounds} onValueChange={setSpeechSounds} aria-label={i18n._({ id: "Sounds it may say", message: "Sounds it may say" })}>
+            {SPEECH_SOUNDS.map((sound) => <ToggleGroupItem key={sound.id} value={sound.id}>{sound.kind === "tag" ? sound.text : sound.text.replace(/[,.!?]+$/, "")}</ToggleGroupItem>)}
+          </ToggleGroup>
+          <Input aria-label={i18n._({ id: "Your own filler word", message: "Your own filler word" })} maxLength={40} value={customSound} onChange={(event) => setCustomSound(event.target.value)} placeholder={i18n._({ id: "Your own filler, like \"so yeah,\" (optional)", message: "Your own filler, like \"so yeah,\" (optional)" })} />
+        </DialogSection> : null}
         <DialogSection title={i18n._({ id: "Backstory", message: "Backstory" })} icon={<Book aria-hidden="true" />} aside={<Button variant="secondary" shape="pill" disabled={generating || loading} onClick={() => void generate()}><Sparkles aria-hidden="true" />{generating ? i18n._({ id: "Writing", message: "Writing" }) : i18n._({ id: "Generate", message: "Generate" })}</Button>}>
           <Textarea aria-label={i18n._({ id: "Backstory", message: "Backstory" })} shape="rounded" maxLength={BACKSTORY_MAX} value={backstory} onChange={(e) => setBackstory(e.target.value)} placeholder={i18n._({ id: "Who is your synth? Describe their history, experiences, interests, occupation, relationships, and personal story...", message: "Who is your synth? Describe their history, experiences, interests, occupation, relationships, and personal story..." })} />
           <p className="text-sm text-muted-foreground">{i18n._({ id: "Generate a suggested backstory or write your own. You can edit it anytime.", message: "Generate a suggested backstory or write your own. You can edit it anytime." })}</p>
