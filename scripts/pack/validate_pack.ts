@@ -24,6 +24,12 @@ function specDir(): string {
   for (let d = import.meta.dir; dirname(d) !== d; d = dirname(d)) {
     const c = join(d, "commons-tags", SPEC_TAG, "spec");
     if (has(c)) return c;
+    // The pinned tag's folder is gone once old tag checkouts are cleaned up: the newest spec checkout that has the validator serves as well (the schema only grew).
+    const tags = join(d, "commons-tags");
+    if (existsSync(tags)) {
+      const newest = readdirSync(tags).filter((name) => /^spec-spec-v0\.1\.\d+$/.test(name)).sort((a, b) => Number(b.split(".").pop()) - Number(a.split(".").pop()));
+      for (const name of newest) if (has(join(tags, name, "spec"))) return join(tags, name, "spec");
+    }
   }
   throw new Error("Cannot find @maipai/spec with companion-pack: pin spec-v0.1.360 or set MAIPAI_SPEC_DIR to its spec folder.");
 }
