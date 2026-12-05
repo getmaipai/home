@@ -76,6 +76,21 @@ describe("Create writes missing lyrics", () => {
     expect(options.response_format.json_schema.schema.required).toEqual(["title", "caption", "lyrics", "instrumental", "language", "bpm", "key"]);
     expect(asUser(0)).toMatchObject({ idea: "a gentle song about rain", seconds: 45, lines: 6 });
   });
+  test("keeps style words out of the idea and sends a short genre", async () => {
+    model(); const { client } = await owner();
+    await make(client, { idea: "a worker finds a hidden danger. Style: heavy metal, palm-muted riffs, double bass" });
+    const user = asUser(0);
+    expect(user.idea).toBe("a worker finds a hidden danger.");
+    expect(JSON.stringify(user)).not.toMatch(/palm|double bass/i);
+    expect(String(user.genre).split(/\s+/).length).toBeLessThanOrEqual(3);
+  });
+  test("retries music words and accepts a still-imperfect plainness draft after three calls", async () => {
+    const aboutRiffs = "[Verse]\nI play my guitar\nThe riff is loud\nI strum each day\n[Chorus]\nI love my guitar\nI hear that riff";
+    model(JSON.stringify(draft({ lyrics: aboutRiffs })), JSON.stringify(draft({ lyrics: aboutRiffs })), JSON.stringify(draft({ lyrics: aboutRiffs })));
+    const { client } = await owner(); const response = await make(client, {});
+    expect(response.status).toBe(201); expect(completeSpy).toHaveBeenCalledTimes(3);
+    expect(lastUser(1)).toContain("wrote about instruments");
+  });
   test("full song asks for 28 lines and keeps the bridge", async () => {
     model(JSON.stringify(draft({ lyrics: fullLyrics }))); const { client, actor } = await owner();
     const response = await make(client, { length: "full" });

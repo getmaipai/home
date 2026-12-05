@@ -4,6 +4,7 @@
 import { complete, type LlmMessage } from "@/lib/llm";
 import { visibleText } from "@/lib/wellFormed";
 import { MUSIC_REFUSAL_LINE, refuseMusicPrompt } from "./policy";
+import { clicheHits, rhymeTail } from "./lyricProfile";
 
 export interface WrittenSong { title: string; caption: string; lyrics: string; instrumental: boolean; language: string; bpm?: number; key?: string }
 export interface WriteSongInput { idea: string; seconds: number; language?: string; title?: string; lyrics?: string; bpm?: number; key?: string; instrumental?: boolean }
@@ -32,6 +33,39 @@ const QUICK_SECONDS = 60;
 export function lineTarget(seconds: number): number { return Math.max(4, Math.round((seconds - 10) / 6)); }
 const range = (n: number) => ({ lo: Math.ceil(n * 0.8), hi: Math.floor(n * 1.2) });
 
+export function splitIdea(idea: string): { topic: string; style: string } {
+  const marker = /\s+style\s*:/ig;
+  let match: RegExpExecArray | null, last: RegExpExecArray | null = null;
+  while ((match = marker.exec(idea))) last = match;
+  if (!last) return { topic: idea.trim(), style: "" };
+  return { topic: idea.slice(0, last.index).trim(), style: idea.slice(last.index + last[0].length).trim() };
+}
+
+const MUSIC_WORDS = /\b(?:riff|guitar|drum|bass|chord|melody|beat|rhythm|palm|mute|amp|solo|scream|growl|string|verse|chorus)\b/i;
+const lyricRows = (lyrics: string) => lyrics.split(/\r?\n/).map((row) => row.trim()).filter((row) => row && !isTag(row));
+export function plainFailure(lyrics: string, topic: string): string | null {
+  const lines = lyricRows(lyrics);
+  const lyricText = lines.join("\n");
+  if (MUSIC_WORDS.test(lyricText) && !MUSIC_WORDS.test(topic)) return "Your last answer wrote about instruments; keep the lyrics about the person's idea, not music itself.";
+  const wordCount = (lyricText.match(/[a-z]+(?:'[a-z]+)?/gi) ?? []).length;
+  if (wordCount && clicheHits(lyricText) > 1.5) return "Your last answer used too many stock phrases; use fresh, plain words.";
+  const simileLines = lines.filter((line) => /\blike\s+a\b|\bas\s+if\b|\bas\s+\w+\s+as\b/i.test(line)).length;
+  if (lines.length && simileLines / lines.length > 0.1) return "Your last answer used too many similes; say what happens in plain words.";
+  const sections: string[][] = [];
+  let section: string[] = [];
+  for (const raw of lyrics.split(/\r?\n/)) {
+    if (isTag(raw.trim())) { if (section.length) sections.push(section); section = []; }
+    else if (raw.trim()) section.push(raw.trim());
+  }
+  if (section.length) sections.push(section);
+  for (const sectionLines of sections) if (sectionLines.length >= 4) {
+    const tails = sectionLines.map((line) => rhymeTail((line.match(/[a-z]+(?:'[a-z]+)?/gi) ?? []).at(-1) ?? ""));
+    const paired = tails.filter((tail, index) => tail && tails.some((other, otherIndex) => otherIndex !== index && other === tail)).length;
+    if (paired < Math.ceil(sectionLines.length / 2)) return "Your last answer forced or missed the rhymes; use simple rhymes or near rhymes, or reorder the line.";
+  }
+  return null;
+}
+
 const NAME_TO_CODE = (() => {
   const map = new Map<string, string>();
   try {
@@ -57,6 +91,8 @@ export function languageName(code: string | undefined): string {
 }
 
 export function songPrompt(input: WriteSongInput, n: number, language: string, failure?: string, lastAnswer?: string): LlmMessage[] {
+  const { topic, style } = splitIdea(input.idea);
+  const genre = style.split(",")[0]!.trim().split(/\s+/).filter(Boolean).slice(0, 3).join(" ");
   const system = "You write one original song for a family music app and reply with JSON only. Write the lyrics and the title in {language}. "
     + "The caption is always in English: 12 to 50 comma-separated descriptors in this order: vocal language, genre, lead vocal or instrumental, instruments and textures, mood and melody, then the tempo as a number followed by BPM, last. "
     + "A caption is a list of descriptors, never an instruction to a model. "
@@ -65,11 +101,12 @@ export function songPrompt(input: WriteSongInput, n: number, language: string, f
     + "Write {n} sung lines in all, about two to three sung words per second, with verses of four to eight lines, a chorus that repeats word for word, and similar syllable counts within a section. "
     + "Do not write stage directions, chords, singer names or text in parentheses. Use a duet only when the idea asks for one. Never use real artists' names, lyrics or melodies. "
     + "The title is two to five words in the lyric language. "
+    + "Talk like a person in a conversation. Use everyday words a 12-year-old knows and say what happens. Use at most one figure of speech in the whole song. Do not make objects act like people or pair abstract nouns. Make rhymes natural and simple; when a rhyme would force an odd phrase, use a near rhyme or reorder the line. Verses say what happens; the chorus says the feeling in plain words. Never write about music itself (riffs, guitars, drums, songs, singing or beats) unless the idea is about music. "
     + "If the idea asks for no singing, set instrumental to true and lyrics to the single tag [Instrumental]. "
     + "If the person gave words, tempo, key or title, keep them exactly and fill only what is missing. "
     + "Set language to the lyric language's two-letter ISO 639-1 code, for example en or es. "
     + "Before answering, check the tag set, the line count, the language and that the caption ends with the BPM.";
-  const user = { idea: input.idea, language, seconds: input.seconds, lines: n,
+  const user = { idea: topic, ...(genre ? { genre } : {}), language, seconds: input.seconds, lines: n,
     ...(input.instrumental ? { instrumental: true } : {}),
     ...(input.lyrics?.trim() ? { lyrics: input.lyrics } : {}), ...(input.title?.trim() ? { title: input.title.trim() } : {}),
     ...(input.bpm !== undefined ? { bpm: input.bpm } : {}), ...(input.key?.trim() ? { key: input.key.trim() } : {}) };
@@ -181,7 +218,9 @@ export async function writeSong(input: WriteSongInput): Promise<WriteSongResult>
       ...((input.key?.trim() || draft.key) ? { key: input.key?.trim() || draft.key } : {}) };
     return { ok: true, song };
   };
-  for (const retry of [false, true]) {
+  let plainOnlyFailure = false;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const retry = attempt > 0;
     let result;
     try { result = await complete("chat", songPrompt(input, n, language, retry ? failure : undefined, lastText), { temperature: 0.9, response_format: { type: "json_schema", json_schema: SONG_SCHEMA } }); }
     catch { return { ok: false, code: "model_unavailable", line: SONG_MODEL_LINE }; }
@@ -192,9 +231,15 @@ export async function writeSong(input: WriteSongInput): Promise<WriteSongResult>
     if (refuseMusicPrompt([visibleText(lastText), draft?.title, draft?.caption, draft?.lyrics].join("\n"))) return { ok: false, code: "refused", line: MUSIC_REFUSAL_LINE.minor_sexual };
     if (!draft) { failure = "Your last answer was not the JSON object asked for."; continue; }
     if (input.instrumental || draft.instrumental || given) return finish(draft);
-    failure = lyricsFailure(draft.lyrics, input, n) ?? undefined;
+    const validityFailure = lyricsFailure(draft.lyrics, input, n);
+    if (validityFailure && attempt >= 1) { failure = validityFailure; break; }
+    failure = validityFailure ?? plainFailure(draft.lyrics, splitIdea(input.idea).topic) ?? undefined;
+    plainOnlyFailure = !validityFailure && !!failure;
     if (!failure) return finish(draft);
+    if (validityFailure) plainOnlyFailure = false;
   }
+  if (last && !last.instrumental && failure && !lyricsFailure(last.lyrics, input, n)) return finish(last);
+  if (last && plainOnlyFailure && !last.instrumental && !lyricsFailure(last.lyrics, input, n)) return finish(last);
   // Both answers failed. A too-long answer may still be trimmed at a line boundary, and only when its tags and language are valid.
   if (last && !last.instrumental) {
     const trimmed = trimTo(last.lyrics, n);
