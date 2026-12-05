@@ -21,7 +21,7 @@ const STACK = process.env.MAIPAI_STACK_URL ?? "http://127.0.0.1:8770";
 const TOKEN = readFileSync(process.env.STACK_TOKEN_FILE ?? "/usr/local/maipai-home/stack/data/keys/home-view-token", "utf-8").trim();
 const WANT = process.env.GAP_SERVED_MODEL ?? "Qwen3.6-35B";
 // Never beside a gate (bench rule): wait for any running check.sh, bun test or vite build to end before each prompt.
-async function waitForNoGate(): Promise<void> { while (runningGates().length > 0) { console.log("a gate is running, waiting"); await new Promise((x) => setTimeout(x, 60_000)); } }
+async function waitForNoGate(): Promise<void> { if (process.env.GAP_NO_GATE_WAIT === "1") return; while (runningGates().length > 0) { console.log("a gate is running, waiting"); await new Promise((x) => setTimeout(x, 60_000)); } }
 
 const OUT = join(DIR, "run", `${NAME}.jsonl`);
 mkdirSync(join(DIR, "run"), { recursive: true });
@@ -58,13 +58,16 @@ const stand = Bun.serve({
           const b = JSON.parse(body) as { messages?: { role: string; content: unknown }[]; tools?: unknown[] };
           if (b.tools?.length) toolsSeen++;
           const first = b.messages?.find((m) => m.role === "system");
+          if (process.env.GAP_DUMP_SYSTEM) appendFileSync(process.env.GAP_DUMP_SYSTEM, JSON.stringify({ params: Object.fromEntries(Object.entries(b).filter(([k]) => k !== "messages" && k !== "tools")), system: b.messages?.filter((m) => m.role === "system").map((m) => m.content), tools: b.tools?.length ?? 0, max_tokens: (b as { max_tokens?: number }).max_tokens }) + "\n");
           if (SUFFIX && first && typeof first.content === "string") first.content = `${first.content}\n\n${SUFFIX}`;
           body = JSON.stringify(b);
         } catch { /* forwarded as is */ }
       }
+      let answerCall = true;
+      try { const b2 = JSON.parse(body) as { max_tokens?: number }; answerCall = (b2.max_tokens ?? 4096) > 256; } catch { /* keep */ }
       const target = path === "/v1/chat/completions" ? proxy.url : STACK;
       const up = await fetch(`${target.replace(/\/$/, "")}${path}`, { method: "POST", headers: { "content-type": "application/json", "x-maipai-home-token": TOKEN }, body, signal: req.signal });
-      if (path === "/v1/chat/completions") served.push(up.headers.get("x-maipai-model") ?? "unknown");
+      if (path === "/v1/chat/completions" && answerCall) served.push(up.headers.get("x-maipai-model") ?? "unknown");
       return new Response(up.body, { status: up.status, headers: { "content-type": up.headers.get("content-type") ?? "application/json", "x-maipai-model": up.headers.get("x-maipai-model") ?? "" } });
     }
     return new Response("not found", { status: 404 });
@@ -72,14 +75,29 @@ const stand = Bun.serve({
 });
 process.env.MAIPAI_LLAMA_SERVER_URL = stand.url.toString().replace(/\/$/, "");
 process.env.MAIPAI_EMBED_URL = process.env.MAIPAI_LLAMA_SERVER_URL;
+// GAP_SEARCH=real: the Stack's own ddgs sidecar answers (queries go to the open web), through a logging forwarder; only for synthetic or public prompts.
+const REAL_SEARCH = process.env.GAP_SEARCH === "real";
+const searchQueries: string[] = [];
+let ddgsProxy: ReturnType<typeof Bun.serve> | null = null;
+if (REAL_SEARCH) {
+  const rep = (await (await fetch(`${STACK}/stack/v1/search`, { headers: { "x-maipai-home-token": TOKEN } })).json()) as { ddgs?: { state?: string; url?: string } };
+  if (rep.ddgs?.state !== "ready" || !rep.ddgs.url) throw new Error("ddgs sidecar not ready");
+  const upstream = rep.ddgs.url.replace(/\/$/, "");
+  ddgsProxy = Bun.serve({ port: 0, hostname: "127.0.0.1", idleTimeout: 120, async fetch(req) {
+    const u = new URL(req.url); searchQueries.push(decodeURIComponent(`${u.pathname}${u.search}`).slice(0, 300));
+    const r2 = await fetch(`${upstream}${u.pathname}${u.search}`, { method: req.method, headers: req.headers, body: req.method === "GET" ? undefined : await req.text() });
+    return new Response(r2.body, { status: r2.status, headers: r2.headers });
+  } });
+  process.env.MAIPAI_DDGS_URL = ddgsProxy.url.toString().replace(/\/$/, "");
+}
 const search = startFixtureSearch([], "down");
 
 const { startBench, finishBench } = await import("./setup");
 const runner = await import("./conversationRunner");
 const { setHouseholdSettingValue } = await import("@/lib/settings");
 await startBench();
-const set = setHouseholdSettingValue("search.searxng_url", search.url);
-if (!set.ok) throw new Error(`could not point search at the fixture: ${set.error}`);
+const set = REAL_SEARCH ? setHouseholdSettingValue("search.web_sources", ["ddgs"]) : setHouseholdSettingValue("search.searxng_url", search.url);
+if (!set.ok) throw new Error(`could not point search at the ${REAL_SEARCH ? "ddgs sidecar" : "fixture"}: ${set.error}`);
 const people = runner.createBenchPeople();
 const log = runner.captureTurnLog();
 const homeAssistant = runner.startFakeHomeAssistant();
@@ -89,7 +107,7 @@ for (const r of todo) {
   for (let attempt = 0; attempt < 60 && !record; attempt++) {
     await waitForNoGate();
     if (await maxHeld()) { console.log("Max held, waiting"); await new Promise((x) => setTimeout(x, 30_000)); continue; }
-    served.length = 0;
+    served.length = 0; searchQueries.length = 0;
     const t0 = performance.now();
     let reply = ""; let error: string | null = null;
     try {
@@ -100,7 +118,7 @@ for (const r of todo) {
     } catch (e) { error = String(e).slice(0, 200); }
     const models = [...new Set(served)];
     if (models.some((m) => !m.includes(WANT))) { console.log("served by", models.join(",") || "nothing", "not Standard: discarded, retrying"); await new Promise((x) => setTimeout(x, 30_000)); continue; }
-    record = { id: r.id, stratum: r.stratum, name: NAME, arm: "home", reply, error, ms: Math.round(performance.now() - t0), servedModels: models, noModelCall: models.length === 0, suffix: SUFFIX ? true : false, completions: served.length };
+    record = { id: r.id, stratum: r.stratum, name: NAME, arm: "home", reply, error, ms: Math.round(performance.now() - t0), servedModels: models, noModelCall: models.length === 0, suffix: SUFFIX ? true : false, completions: served.length, searchQueries: [...searchQueries] };
   }
   appendFileSync(OUT, JSON.stringify(record ?? { id: r.id, stratum: r.stratum, name: NAME, arm: "home", reply: "", error: "gave up: never served by Standard" }) + "\n");
   console.log(r.id.slice(0, 8), record ? String(record.ms) : "gave up");

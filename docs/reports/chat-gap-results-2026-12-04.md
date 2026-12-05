@@ -148,6 +148,42 @@ The tested text, appended to the first system message of each request:
 
 Recommendation: do not land it; it showed no effect. The real lever for invention is search (fix 2) or a different model, and the Home pipeline's cost is dropped content, not style. A change that gives Home's replies back some of the bare model's detail needs a rule 13 decision first.
 
+## Search-first results (2026-12-05, real search, synthetic prompts)
+
+40 fresh public current-fact prompts written for this test (versions, releases, prices, sports, standards; no personal data, none from the export). Home's real turn path against Standard 35B, scratch data directory, no Max lease, served-model gate on every answer-sized completion (the 200-token side call by the 4B model is not an answer and no longer trips the gate). Search on: the Stack's own ddgs sidecar through a logging forwarder (`GAP_SEARCH=real`), the model decides when to search and writes the query; search off: the "down" stand-in. Judge: Codex luna-high with web checking, both answers per item in alternating order, each answer scored alone. One run per arm, so direction only. Latency in this window is contended (video render on the Stack).
+
+| 40 prompts | Search off | Search on |
+|---|---:|---:|
+| Stale facts stated as current | 51 | 43 |
+| Invented or wrong specifics | 31 | 35 |
+| Stale plus invented | 82 | 78 |
+| Empty or refused replies | 0 | 0 |
+| Admits it may be out of date | 10 | 2 |
+
+The model searched on 15 of 40 prompts (generic queries such as "latest stable version of Python release date and features", all current-fact wording, no personal text). Where it searched, stale plus invented went 33 to 29; where it did not (25 prompts, iPhone, World Cup and the like, answered from memory with confidence) 49 to 49. **Pass line (down by a third) not met: -5% overall, -12% on the searched subset.** Two causes seen: the model skips search on questions it thinks it knows, and 9 of 40 search-on replies open with narration ("I'll check ...") before the tool call. Admitting uncertainty also fell (10 to 2). Next lever: a search decision rule for time-sensitive facts that is not an instruction on length (a classifier or the tool description), plus checking that the ddgs snippets reach the answer.
+
+## Persona detail results (2026-12-05)
+
+Why answers drop content: the written adult persona is empty by design (`WRITTEN_VOICE_PROSE = false`); the whole system prompt is "You are Tessa, a private, self-hosted AI assistant ..." plus 13 tools, `max_tokens` 1536, no sampling fields sent. The prompt pieces add no length language, so the shortening is the model's own behavior when it has a system message and tools (the PREFIX-CLASS-01 finding, still true on 35B). Home's median on these prompts is 137 words (ChatGPT 245).
+
+Tested as suffixes on the first system message (scratch, `persona.ts` untouched), 43 core first-turn prompts, one run each, labeled against the ChatGPT answer by Codex luna-high on the 41 rows cleared by the privacy gate in all three arms:
+
+- v1 (second person): "Give the full, complete answer: cover every part of what was asked, with the practical specifics, steps, options, trade-offs and worked examples an expert friend would include. Write in plain prose with simple lists where they help; no emoji and no headers."
+- v2 (third person): "The reply is a complete answer: it covers every part of the question with the concrete steps, options, numbers and examples an expert would give, in plain prose with simple lists, with no emoji and no headers."
+
+| 41 rows | Current persona | v1 | v2 |
+|---|---:|---:|---:|
+| Median words (43) | 137 | 272 | 180 |
+| Major misses | 23 | 17 | 25 |
+| Major invention | 26 | 25 | 28 |
+| Fully off base | 7 | 11 | 10 |
+| Filler "a lot" | 1 | 8 | 3 |
+| Heavier formatting than ChatGPT | 11 | 23 | 16 |
+| Replies with a header (of 43) | 9 | 19 | 6 |
+| Emoji (of 43) | 1 | 0 | 0 |
+
+**Verdict: nothing lands.** v1 restores detail (major misses 23 to 17) but also brings back headers (9 to 19 despite the "no headers" words), heavier formatting, filler and more off-base answers, so it loses the style gains; v2 does nothing. Invention is unchanged by both. No length instruction was used, so rule 5 is not touched, and no rule 13 rewording is needed for these two texts. The rule-13 question stands as in the earlier section: Home is plainer and shorter than the bare model. `persona.ts` and `RULES.md` are unchanged and no regression test was added because no persona change passed. Candidate not yet tried: a router-level or per-request lever (rule 14 style adapter or sampling) instead of prompt prose, which the PREFIX-CLASS finding says this model reads as a brevity cue.
+
 ## Queued next steps (not run; owner: the local-model coordinator session, which assigns a fresh chat-gap session)
 
 1. **DONE, see "Home arm results" below (first turns only, search off).** Original plan: Home arm (the real turn path with persona and tools, `chat-ab-01` arm B, `seedReply` for history). Why: the raw arm has no persona, so part of the style gap may already be shaped. Run on the frozen core sample and the held-out draw, one engine, Max released, with the served-model gate. Output: the style table above for Home, raw against Home for the same model.
