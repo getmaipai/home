@@ -16,6 +16,7 @@ import { Skeleton } from "@maipai/ui/src/ui/skeleton";
 import { EmptyState } from "@maipai/ui/src/primitives/EmptyState";
 import { useToast } from "@maipai/ui/src/primitives/Toast";
 import { LyricsList } from "@maipai/ui/src/elements/lyrics-list";
+import { AudioCompare, type AudioCompareSide } from "@maipai/ui/src/elements/audio-compare";
 import { getIcon } from "@maipai/ui/src/icons";
 import { api } from "@/lib/api";
 import { errorLine } from "@/lib/hubReachability";
@@ -71,6 +72,7 @@ export function SongDetails({ id, player, remix, onClose, onDelete, onLikeThis, 
   const queryClient = useQueryClient();
   const [remixing, setRemixing] = useState(remix);
   const [editing, setEditing] = useState(false);
+  const [compareId, setCompareId] = useState<string | null>(null);
   const [extending, setExtending] = useState(false); const [extendSeconds, setExtendSeconds] = useState(20); const [extendAt, setExtendAt] = useState<"start" | "end">("end");
   const me = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 60_000 });
   const card = useQuery({ queryKey: ["music-song", id], queryFn: ({ signal }) => musicApi.card(id, signal), staleTime: 0,
@@ -118,6 +120,8 @@ export function SongDetails({ id, player, remix, onClose, onDelete, onLikeThis, 
   const Icon = (name: string) => { const One = getIcon(name); return <One aria-hidden="true" />; };
   const Heart = getIcon("heart");
 
+  const compared = compareId ? song.versions.find((take) => take.id === compareId && take.has_file && take.media_type?.startsWith("audio/")) : undefined;
+  const compareView = compared && version ? <AudioCompare a={{ url: version.url, label: i18n._({ id: "Current", message: "Current" }) }} b={{ url: compared.url, label: compared.label || i18n._({ id: "Version {number}", message: "Version {number}", values: { number: song.versions.indexOf(compared) + 1 } }) }} preferred="a" onPrefer={(side: AudioCompareSide) => { chooseVersion(side === "a" ? version.id : compared.id); setCompareId(null); }} preferLabel={i18n._({ id: "Use this version", message: "Use this version" })} actions={<Button type="button" variant="ghost" size="sm" onClick={() => setCompareId(null)}>{i18n._({ id: "Close", message: "Close" })}</Button>} /> : null;
   return <div className="flex flex-col gap-5 p-4 pb-8" data-testid="music-song-details">
     <div className="group relative aspect-square w-full max-w-80 shrink-0 self-center overflow-hidden rounded-2xl">
       <Cover id={song.id} title={title} url={song.cover_url} big />
@@ -206,13 +210,16 @@ export function SongDetails({ id, player, remix, onClose, onDelete, onLikeThis, 
           return <li key={one.id} className="flex min-w-0 items-center gap-2">
             <Button type="button" variant="ghost" size="icon-sm" aria-label={now ? i18n._({ id: "Pause {label}", message: "Pause {label}", values: { label: one.label } }) : i18n._({ id: "Play {label}", message: "Play {label}", values: { label: one.label } })} disabled={!ready} onClick={() => { const made = trackOf(song, one.id, title); if (made) player.toggle(made, player.queue); }}><Row aria-hidden="true" /></Button>
             <span className="min-w-0 flex-1 truncate text-supporting">{one.label}{typeof one.seed === "number" ? <span className="text-muted-foreground"> · {i18n._({ id: "Seed {seed}", message: "Seed {seed}", values: { seed: one.seed } })}</span> : null}</span>
-            {one.id === song.current_id ? <Badge variant="outline">{i18n._({ id: "Current", message: "Current" })}</Badge> : <Button type="button" variant="ghost" size="sm" disabled={!ready} onClick={() => chooseVersion(one.id)}>{i18n._({ id: "Use this one", message: "Use this one" })}</Button>}
+            {one.id === song.current_id ? <Badge variant="outline">{i18n._({ id: "Current", message: "Current" })}</Badge> : <>
+              <Button type="button" variant="ghost" size="sm" disabled={!ready} onClick={() => chooseVersion(one.id)}>{i18n._({ id: "Use this one", message: "Use this one" })}</Button>
+              {song.versions.filter((take) => take.has_file && take.media_type?.startsWith("audio/")).length >= 2 ? <Button type="button" variant="ghost" size="sm" disabled={!ready} onClick={() => setCompareId(one.id)}>{i18n._({ id: "Compare", message: "Compare" })}</Button> : null}
+            </>}
             <Button asChild variant="ghost" size="icon-sm"><a href={one.url} download aria-label={i18n._({ id: "Download {label}", message: "Download {label}", values: { label: one.label } })}>{Icon("download")}</a></Button>
           </li>;
         })}
       </ul>
     </section> : null}
-
+    {compareView}
     {ready ? <Collapsible open={editing} onOpenChange={setEditing}>
       <CollapsibleTrigger asChild><Button type="button" variant="outline" aria-expanded={editing}>{editing ? i18n._({ id: "Hide the full player", message: "Hide the full player" }) : i18n._({ id: "Edit and play with the full player", message: "Edit and play with the full player" })}</Button></CollapsibleTrigger>
       <CollapsibleContent><div className="flex flex-col gap-3 pt-3"><SongResult key={id} id={id} onAnother={onClose} inWorkspace /></div></CollapsibleContent>

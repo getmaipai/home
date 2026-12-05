@@ -12,7 +12,7 @@ let baseFetch: typeof fetch;
 let calls: string[];
 const song = {
   id: "mus-1", title: "Neon Rain", state: "done", progress: 1, current_id: "v1", length: "short",
-  versions: [{ id: "v1", label: "Version 1", url: "/f/1", has_file: true, media_type: "audio/mp4" }],
+  versions: [{ id: "v1", label: "Version 1", url: "/f/1", has_file: true, media_type: "audio/mp4" }, { id: "v2", label: "Version 2", url: "/f/2", has_file: true, media_type: "audio/mp4" }],
   timed_lyrics: [{ t: 0, line: "First line", section: null }, { t: 4, line: "Second line", section: null }],
 } as unknown as MusicCard;
 let seeks: number[];
@@ -34,6 +34,17 @@ const openMenu = (trigger: HTMLElement) => { fireEvent.pointerDown(trigger, { bu
 const show = () => renderWithQueryClient(<ToastProvider><MemoryRouter><SongDetails id="mus-1" player={player} remix={false} onDelete={() => {}} onLikeThis={() => {}} onVideo={() => {}} /></MemoryRouter></ToastProvider>);
 
 describe("song details", () => {
+  test("compares another version and chooses it from AudioCompare", async () => {
+    const view = show();
+    await view.findByTestId("music-song-actions");
+    expect(view.queryByRole("radiogroup", { name: "Version to hear" })).toBeNull();
+    fireEvent.click(view.getByRole("button", { name: "Compare" }));
+    expect(await view.findByRole("radiogroup", { name: "Version to hear" })).toBeTruthy();
+    fireEvent.click(view.getByRole("button", { name: "Use this version" }));
+    await view.findByRole("button", { name: "Compare" });
+    expect(calls.some((url) => url === "/api/music/jobs/mus-1/use")).toBe(true);
+  });
+
   test("shows four primary actions and the rest in the menu", async () => {
     const view = show();
     const actions = await view.findByTestId("music-song-actions");
