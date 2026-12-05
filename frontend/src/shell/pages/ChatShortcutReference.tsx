@@ -18,43 +18,41 @@ const tabs: ShortcutSheetTab[] = [
   { id: "chat", label: "Chat", groups: [{ heading: "Chat", rows: CHAT_SHORTCUTS.map(([label, keys]) => ({ label, keys })) }] },
 ];
 
-/** The single shell-wide keyboard reference. */
-export function ChatShortcutReference() {
+export const OPEN_SHORTCUTS_EVENT = "maipai:open-shortcuts";
+
+/** The one keyboard reference sheet. The shell mounts it for "?"; Chat and Code mount their own with their words (Code says "New session") and the shell one steps aside. */
+export function ChatShortcutReference({ newLabel, scope = "shell" }: { newLabel?: string; scope?: "shell" | "page"; description?: string } = {}) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
+    if (scope !== "page") return undefined;
+    pageSheets += 1;
+    return () => { pageSheets -= 1; };
+  }, [scope]);
+  useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (pageSheets > 0 || event.key !== "?" || event.metaKey || event.ctrlKey || event.altKey) return;
+      if ((scope === "shell" && pageSheets > 0) || event.key !== "?" || event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target as HTMLElement | null;
       if (target?.closest("input, textarea, select, [contenteditable='true'], [role='textbox']")) return;
       setOpen(true);
     };
+    const onOpen = () => { if (scope === "page" || pageSheets === 0) setOpen(true); };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
-  return <ShortcutSheet open={open} onOpenChange={setOpen} tabs={tabs} title={i18n._({ id: "Keyboard shortcuts", message: "Keyboard shortcuts" })} />;
+    window.addEventListener(OPEN_SHORTCUTS_EVENT, onOpen);
+    return () => { window.removeEventListener("keydown", onKeyDown); window.removeEventListener(OPEN_SHORTCUTS_EVENT, onOpen); };
+  }, [scope]);
+  const shown = !newLabel ? tabs : [
+    ...tabs.filter((tab) => tab.id === "chat").map((tab) => ({ ...tab, groups: tab.groups.map((group) => ({ ...group, rows: group.rows.map((row) => row.label === "New chat" ? { ...row, label: newLabel } : row) })) })),
+    ...tabs.filter((tab) => tab.id !== "chat"),
+  ];
+  return <ShortcutSheet open={open} onOpenChange={setOpen} tabs={shown} title={i18n._({ id: "Keyboard shortcuts", message: "Keyboard shortcuts" })} />;
 }
 
-/** Chat and Code keep their own sheet and keyboard shortcuts (new chat or new session, hide the column, stop). Code passes its own "new" word. */
-export function ChatShortcutReferenceInPage({ onNew, newLabel }: { onNew?: () => void; newLabel?: string; description?: string } = {}) {
+/** The Chat and Code keyboard shortcuts (new chat or session, hide the column, stop, and the rest). Draws nothing; Ctrl+/ asks the sheet above to open. */
+export function ChatShortcutRegistration({ onNew }: { onNew?: () => void } = {}) {
   const aui = useAui();
   const isRunning = useAuiState((state) => state.thread.isRunning);
   const availability = useContext(ChatAvailabilityContext);
-  const [open, setOpen] = useState(false);
   const chatColumn = useContext(ChatColumnControlContext);
-  useEffect(() => { pageSheets += 1; return () => { pageSheets -= 1; }; }, []);
-  useEffect(() => registerChatShortcuts({ aui, isRunning, unavailable: availability === "unavailable", setReferenceOpen: setOpen, toggleSidebar: chatColumn?.toggle, onNew }), [aui, availability, isRunning, chatColumn, onNew]);
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "?" || event.metaKey || event.ctrlKey || event.altKey) return;
-      const target = event.target as HTMLElement | null;
-      if (target?.closest("input, textarea, select, [contenteditable='true'], [role='textbox']")) return;
-      setOpen(true);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
-  const chatTab = tabs.find((tab) => tab.id === "chat");
-  const pageTabs = tabs.map((tab) => tab.id === "chat" && newLabel ? { ...tab, groups: tab.groups.map((group) => ({ ...group, rows: group.rows.map((row) => row.label === "New chat" ? { ...row, label: newLabel } : row) })) } : tab);
-  const ordered = newLabel && chatTab ? [pageTabs.find((tab) => tab.id === "chat")!, ...pageTabs.filter((tab) => tab.id !== "chat")] : pageTabs;
-  return <ShortcutSheet open={open} onOpenChange={setOpen} tabs={ordered} title={i18n._({ id: "Keyboard shortcuts", message: "Keyboard shortcuts" })} />;
+  useEffect(() => registerChatShortcuts({ aui, isRunning, unavailable: availability === "unavailable", setReferenceOpen: () => { window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT)); }, toggleSidebar: chatColumn?.toggle, onNew }), [aui, availability, isRunning, chatColumn, onNew]);
+  return null;
 }

@@ -27,7 +27,7 @@ import { ChatComposerNotice, ComposerEngage } from "@/apps/chat/chatThreadSlots"
 import { ChatComposerNoticeContext } from "@/apps/chat/chatThreadContexts";
 import { ContextRing } from "./ContextRing";
 import { CodeComposerContexts } from "./codeShared";
-import { ChatShortcutReferenceInPage as ChatShortcutReference } from "@/shell/pages/ChatShortcutReference";
+import { ChatShortcutReference, ChatShortcutRegistration } from "@/shell/pages/ChatShortcutReference";
 
 const ShieldIcon = getIcon("shield-check");
 
@@ -170,7 +170,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   return <AssistantRuntimeProvider runtime={runtime}>
     <StateContext.Provider value={state}>
       <CodeComposerContexts draftId={`code-${sessionId}`} onRetry={() => { void queryClient.invalidateQueries({ queryKey: ["code-session", sessionId] }); void queryClient.invalidateQueries({ queryKey: ["code-messages", sessionId] }); }}>
-      <ChatShortcutReference onNew={() => navigate("/apps/code")} newLabel={i18n._({ id: "New session", message: "New session" })} description={i18n._({ id: "Shortcuts for coding and navigation.", message: "Shortcuts for coding and navigation." })} />
+      <ChatShortcutRegistration onNew={() => navigate("/apps/code")} /><ChatShortcutReference scope="page" newLabel={i18n._({ id: "New session", message: "New session" })} />
       <ComposerPrimitive.Unstable_TriggerPopoverRoot>
         <Thread tourId="code.thread" composerTourId="code.composer" components={{ ...THREAD_COMPONENTS, composerModes }} />
         {mentions.length > 0 ? <ComposerMentions items={mentions} formatter={unstable_defaultDirectiveFormatter} /> : null}

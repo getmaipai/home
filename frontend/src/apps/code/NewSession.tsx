@@ -24,7 +24,7 @@ import { codeApi, type CodeSession, type CodeTier } from "./codeApi";
 import { tierWord } from "./codeTranscript";
 import { codeComposerModes } from "./CodeThread";
 import { CodeComposerContexts, codeErrorLine } from "./codeShared";
-import { ChatShortcutReferenceInPage as ChatShortcutReference } from "@/shell/pages/ChatShortcutReference";
+import { ChatShortcutReference, ChatShortcutRegistration } from "@/shell/pages/ChatShortcutReference";
 
 export const CODE_TIERS_KEY = ["code-tiers"];
 export const CODE_SESSIONS_KEY = ["code-sessions"];
@@ -130,7 +130,7 @@ export function NewSession() {
       <ChatComposerNoticeContext.Provider value={readiness.notice ?? lease.notice}>
       <ProblemContext.Provider value={problem}>
         <CodeComposerContexts draftId="code-new">
-        <ChatShortcutReference onNew={() => navigate("/apps/code")} newLabel={i18n._({ id: "New session", message: "New session" })} description={i18n._({ id: "Shortcuts for coding and navigation.", message: "Shortcuts for coding and navigation." })} />
+        <ChatShortcutRegistration onNew={() => navigate("/apps/code")} /><ChatShortcutReference scope="page" newLabel={i18n._({ id: "New session", message: "New session" })} />
         <Thread tourId="code.new" composerTourId="code.new-composer" components={{ composerDensity: THREAD_SLOTS.composerDensity, WelcomeContent: welcome, BelowComposerContent: choices, ComposerQueue: Problem, ComposerNotice: ChatComposerNotice, composerNoticeReserve: true, composerNoticeLayout: "wrap" as const, composerPlaceholder: i18n._({ id: "Describe the task, for example: fix the failing test in the thermostat code.", message: "Describe the task, for example: fix the failing test in the thermostat code." }), composerModes }} />
         </CodeComposerContexts>
       </ProblemContext.Provider>
