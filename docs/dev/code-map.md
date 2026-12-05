@@ -1415,6 +1415,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/stackUpdates.ts` | getStackUpdatesState, checkStackUpdates, applyStackEngineUpdate, rollbackStackEngine, sweepStackStorage, runStackReadinessCheck |
 | `backend/src/lib/stackWarmup.ts` | WARM_POLL_MS, WARM_MAX_MS, warmupInFlight, __resetWarmupForTests, warmStack |
 | `backend/src/lib/stackchanInstall.ts` | FLASH_BACKUP_BYTES, FLASH_BACKUP_MAX_BYTES, verifyStackChanManifest, verifiedStackChanManifest, verifiedFlashPart, saveEncryptedFlashBackup |
+| `backend/src/lib/starterVoices.ts` | STARTER_VOICES_PACK, isStarterVoice, isPlayableVoiceSource, childMayHearVoice |
 | `backend/src/lib/startupUrls.ts` | startupUrls |
 | `backend/src/lib/statusApps.ts` | componentForNeed, deriveAppState, needStates, unionRequiredDowntime, buildAppHistory, currentNeedStates |
 | `backend/src/lib/statusBoard.ts` | StatusBoardError, postNote, clearNote, getActiveNote, createMaintenance, cancelMaintenance |
