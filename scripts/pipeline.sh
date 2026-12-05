@@ -574,7 +574,44 @@ PY
     stack_label="${MAIPAI_STACK_LABEL:-com.maipai.stack}"; stack_plist="${MAIPAI_STACK_PLIST:-$agents_dir/com.maipai.stack.plist}"; stack_uid="$(id -u)"
     stack_loaded() { "$launchctl_cmd" print "gui/$stack_uid/$stack_label" >/dev/null 2>&1; }
     case "${2:-status}" in
-      off) if stack_loaded; then "$launchctl_cmd" bootout "gui/$stack_uid/$stack_label" && echo "stack stopped; bring it back with: bash scripts/pipeline.sh stack on"; else echo "stack already stopped"; fi ;;
+      off)
+        # OPS-STACK-1: stopping the Stack drops whatever it is doing (a chat, a coding task, a render). It is refused unless the Stack's own
+        # status shows nothing running or waiting and no role holding a job; an unreadable or unexpected status is "no clean signal" and refuses.
+        # Every attempt (allowed, refused, already stopped) is appended to data-scratch/ops/stack-stops.log with who asked.
+        # Seams for tests: MAIPAI_STACK_STATUS_CMD (a command printing the status JSON), MAIPAI_STACK_STOP_LOG (the log path).
+        stop_log="${MAIPAI_STACK_STOP_LOG:-$main/data-scratch/ops/stack-stops.log}"
+        asker="$(id -un 2>/dev/null || echo unknown)"; parent_cmd="$(ps -o command= -p "$PPID" 2>/dev/null | head -c 200 | tr '\t\n' '  ')"; [[ -n "$parent_cmd" ]] || parent_cmd="unknown"
+        stop_note() { mkdir -p "$(dirname "$stop_log")" 2>/dev/null || true; printf '%s\t%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$asker" "$parent_cmd" "$1" >> "$stop_log" 2>/dev/null || true; }
+        echo "stack off asked by $asker (parent: $parent_cmd)"
+        if ! stack_loaded; then stop_note "already stopped"; echo "stack already stopped"; exit 0; fi
+        status_json=""
+        if [[ -n "${MAIPAI_STACK_STATUS_CMD:-}" ]]; then status_json="$(bash -c "$MAIPAI_STACK_STATUS_CMD" 2>/dev/null)" || status_json=""
+        else
+          key_file="${MAIPAI_STACK_TOKEN_FILE:-${MAIPAI_STACK_DATA_DIR:-/usr/local/maipai-home/stack/data}/keys/home-view-token}"
+          if [[ -r "$key_file" ]]; then
+            hdr="$(mktemp)"; chmod 600 "$hdr"; printf 'x-maipai-home-token: %s\n' "$(tr -d '\n' < "$key_file")" > "$hdr"
+            status_json="$(curl -fsS -m 6 -H @"$hdr" "http://127.0.0.1:8770/stack/v1/status" 2>/dev/null)" || status_json=""
+            rm -f "$hdr"
+          fi
+        fi
+        verdict="$(printf '%s' "$status_json" | python3 -c '
+import json, sys
+try:
+    j = json.load(sys.stdin)
+    running = j["busy"]["running"]; waiting = j["busy"]["waiting"]; using = j["using"]
+    if not (isinstance(running, int) and isinstance(waiting, int) and isinstance(using, list)): raise ValueError("shape")
+except Exception:
+    print("refused: no clean signal from the Stack status (unreadable or unexpected); try again when it answers"); sys.exit(0)
+held = [u.get("part_id", "?") for u in using if isinstance(u, dict) and u.get("job_id")]
+if running > 0: print("refused: %d job(s) running" % running)
+elif waiting > 0: print("refused: %d job(s) waiting" % waiting)
+elif held: print("refused: role(s) holding a job: " + ", ".join(held))
+else: print("allowed")
+' 2>/dev/null)"
+        [[ -n "$verdict" ]] || verdict="refused: no clean signal from the Stack status"
+        stop_note "$verdict"
+        if [[ "$verdict" != allowed ]]; then error "stack off $verdict"; exit 1; fi
+        "$launchctl_cmd" bootout "gui/$stack_uid/$stack_label" && echo "stack stopped; bring it back with: bash scripts/pipeline.sh stack on" ;;
       on) if stack_loaded; then echo "stack already running"; else "$launchctl_cmd" bootstrap "gui/$stack_uid" "$stack_plist" && echo "stack started"; fi ;;
       status) if stack_loaded; then echo "stack: running"; else echo "stack: stopped"; fi ;;
       *) error "usage: bash scripts/pipeline.sh stack off | on | status"; exit 2 ;;
