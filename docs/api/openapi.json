@@ -143842,7 +143842,8 @@
                       "reverb",
                       "eq",
                       "denoise",
-                      "compress"
+                      "compress",
+                      "pan"
                     ]
                   },
                   "amount": {
