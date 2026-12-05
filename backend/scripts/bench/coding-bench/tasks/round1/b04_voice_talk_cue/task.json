@@ -1,0 +1,42 @@
+{
+ "id": "b04_voice_talk_cue",
+ "repo": "home",
+ "commit": "aea91568f517dbb84d0609b0635e85f1ab2e35ee",
+ "parent": "fce4c80b5a366665144a303288f3f2606c0c9b3f",
+ "test_cmd": "cd backend && bun test tests/retireTalkOverMigration.test.ts tests/talkOverRegistryAbsent.test.ts tests/turnEnd.test.ts",
+ "test_files": [
+  "backend/src/lib/voiceTiming.test.ts",
+  "backend/tests/retireTalkOverMigration.test.ts",
+  "backend/tests/sttSession.test.ts",
+  "backend/tests/talkOverRegistryAbsent.test.ts",
+  "backend/tests/turnEnd.test.ts",
+  "frontend/src/apps/chat/liveVoiceSession.test.tsx",
+  "frontend/src/lib/sentenceSpeechScheduler.test.ts"
+ ],
+ "source_files_changed": [
+  "backend/scripts/bench/talk-over.ts",
+  "backend/src/db/migrations/0203_retire_talk_over.sql",
+  "backend/src/db/migrations/meta/_journal.json",
+  "backend/src/lib/fillerEvents.ts",
+  "backend/src/lib/quickReaction.ts",
+  "backend/src/lib/replyVariation.ts",
+  "backend/src/lib/sttSession.ts",
+  "backend/src/lib/talkOver.ts",
+  "backend/src/lib/turnEnd.ts",
+  "backend/src/lib/voiceTiming.ts",
+  "backend/src/routes/stt.ts",
+  "backend/src/routes/turn.ts",
+  "backend/src/settings/voiceKeys.ts",
+  "frontend/src/apps/chat/chatModelAdapter.ts",
+  "frontend/src/apps/chat/liveVoiceSession.tsx",
+  "frontend/src/apps/chat/useChatVoiceTurnState.ts",
+  "frontend/src/lib/api.ts",
+  "frontend/src/lib/sentenceSpeechScheduler.ts",
+  "frontend/src/lib/settingCopy.generated.ts",
+  "frontend/src/lib/voice/ackClip.ts",
+  "frontend/src/lib/voice/sttContract.ts",
+  "frontend/src/lib/voice/talkOver.ts",
+  "frontend/src/shell/pages/ChatPage.tsx"
+ ],
+ "difficulty": "Remove Talk before I finish completely; 13 files, six test files."
+}

@@ -1,0 +1,19 @@
+{
+ "id": "h06_close_apps_ladder",
+ "repo": "home",
+ "commit": "7cf850db2dd20454029cdb23ccd1632992af4647",
+ "parent": "e78bdfe9bad35a23fea3e73c9941ca4ab0c79f79",
+ "test_cmd": "cd backend && bun test tests/closeApps.test.ts",
+ "test_files": [
+  "backend/tests/closeApps.test.ts"
+ ],
+ "source_files_changed": [
+  "backend/src/lib/appHelperClient.ts",
+  "backend/src/lib/jobs/admissionFit.ts",
+  "backend/src/lib/jobs/closeApps.ts",
+  "backend/src/lib/jobs/householdQueue.ts",
+  "backend/src/lib/jobs/liveFit.ts",
+  "backend/src/lib/jobs/profileSource.ts"
+ ],
+ "difficulty": "New module with selection rules, an admission-ladder integration (close before lowering chat, reopen at job end), a helper client extension and admin status lines; one test file drives the whole flow."
+}

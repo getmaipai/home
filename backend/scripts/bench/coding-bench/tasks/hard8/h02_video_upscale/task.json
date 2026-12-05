@@ -1,0 +1,20 @@
+{
+ "id": "h02_video_upscale",
+ "repo": "home",
+ "commit": "8da2548509fe0f00de08fc498cdba1a52669a05d",
+ "parent": "9ce6030e4d6793ede310a5e802d4fca3879e150d",
+ "test_cmd": "cd backend && bun test tests/videoEdit.test.ts tests/videoUpscale.test.ts",
+ "test_files": [
+  "backend/tests/videoEdit.test.ts",
+  "backend/tests/videoEditStackFixture.ts",
+  "backend/tests/videoUpscale.test.ts"
+ ],
+ "source_files_changed": [
+  "backend/packages/edit_video/manifest.json",
+  "backend/src/lib/videos/editPlan.ts",
+  "backend/src/lib/videos/editTool.ts",
+  "backend/src/lib/videos/jobs.ts",
+  "backend/src/lib/videos/stackEdit.ts"
+ ],
+ "difficulty": "A new edit_video change needs the closed enum, a manifest entry, plan, tool guard rails (length, width), a job phase and progress mapping, all agreeing with a shared fake Stack fixture."
+}

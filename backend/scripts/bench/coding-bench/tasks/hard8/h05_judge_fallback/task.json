@@ -1,0 +1,17 @@
+{
+ "id": "h05_judge_fallback",
+ "repo": "home",
+ "commit": "56c1f4ce9833a8a1114d3fd2421d31d5721ba7c9",
+ "parent": "02e233bfd9d489cb9b8dba285885134b827a24f9",
+ "test_cmd": "cd backend && bun test tests/judgeFallback.test.ts tests/talentShows.test.ts",
+ "test_files": [
+  "backend/tests/judgeFallback.test.ts",
+  "backend/tests/talentShows.test.ts"
+ ],
+ "source_files_changed": [
+  "backend/src/lib/judgeFallback.ts",
+  "backend/src/lib/talent/scriptedBriefing.ts",
+  "backend/src/lib/talent/shows.ts"
+ ],
+ "difficulty": "New fallback helper with timeouts that never throws, plus a scripted offline episode path in the show maker that must record how it was generated."
+}

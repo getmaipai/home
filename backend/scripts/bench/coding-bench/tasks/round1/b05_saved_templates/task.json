@@ -1,0 +1,27 @@
+{
+ "id": "b05_saved_templates",
+ "repo": "home",
+ "commit": "134c8f022393f66cafcbf3bd0b67f34c0cf7ae03",
+ "parent": "da6388806494aa18e8060607a587dfa72a2a55e4",
+ "test_cmd": "cd backend && bun test tests/savedTemplates.test.ts",
+ "test_files": [
+  "backend/tests/reset-db.ts",
+  "backend/tests/savedTemplates.test.ts"
+ ],
+ "source_files_changed": [
+  "backend/src/db/migrations/0202_saved_templates.sql",
+  "backend/src/db/migrations/meta/0202_snapshot.json",
+  "backend/src/db/migrations/meta/_journal.json",
+  "backend/src/db/schema.ts",
+  "backend/src/lib/hlc.ts",
+  "backend/src/lib/media/savedTemplateActions.ts",
+  "backend/src/lib/media/savedTemplates.ts",
+  "backend/src/lib/media/templates.ts",
+  "backend/src/lib/personLifecycle.ts",
+  "backend/src/lib/pictures/make.ts",
+  "backend/src/lib/pictures/tool.ts",
+  "backend/src/lib/videos/make.ts",
+  "backend/src/routes/mediaTemplates.ts"
+ ],
+ "difficulty": "Saved templates table, save and use routes; 13 files, one test file."
+}

@@ -1,0 +1,27 @@
+{
+ "id": "b02_film_lines",
+ "repo": "home",
+ "commit": "ce08111ce196c6eb9995ae1bf5ef37bad1bd68f6",
+ "parent": "35ea97eaa618d03019d42744ae331da8be102e5b",
+ "test_cmd": "cd backend && bun test tests/filmEngines.test.ts tests/filmLines.test.ts tests/filmLinesReader.test.ts tests/filmPlan.test.ts tests/filmRoughCut.test.ts",
+ "test_files": [
+  "backend/tests/filmEngines.test.ts",
+  "backend/tests/filmLines.test.ts",
+  "backend/tests/filmLinesReader.test.ts",
+  "backend/tests/filmPlan.test.ts",
+  "backend/tests/filmRoughCut.test.ts"
+ ],
+ "source_files_changed": [
+  "backend/src/lib/films/background.ts",
+  "backend/src/lib/films/engines.ts",
+  "backend/src/lib/films/lines.ts",
+  "backend/src/lib/films/plan.ts",
+  "backend/src/lib/films/repair.ts",
+  "backend/src/lib/films/roughCut.ts",
+  "backend/src/lib/films/run.ts",
+  "backend/src/lib/films/storyboardRows.ts",
+  "backend/src/lib/films/verifyFinished.ts",
+  "backend/src/lib/films/voicedRows.ts"
+ ],
+ "difficulty": "A film shot carries up to 3 spoken lines by named speaker; 10 files, five test files."
+}

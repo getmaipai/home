@@ -1,0 +1,19 @@
+{
+ "id": "s01_splash_memory_cap",
+ "repo": "stack",
+ "commit": "60ae280bdc3524ab360fe5d2782679593fe09ada",
+ "parent": "faa85db536c6714dba8c1eecb09e0e42d9e7a9c2",
+ "test_cmd": "cd backend && bun test tests/memoryWatchdog.test.ts tests/splashChat.test.ts tests/supervisor.test.ts",
+ "test_files": [
+  "backend/tests/memoryWatchdog.test.ts",
+  "backend/tests/splashChat.test.ts",
+  "backend/tests/supervisor.test.ts"
+ ],
+ "source_files_changed": [
+  "backend/src/lib/jobs.ts",
+  "backend/src/lib/memoryWatchdog.ts",
+  "backend/src/lib/supervisor.ts",
+  "backend/src/settings.ts"
+ ],
+ "difficulty": "Memory cap argument for the chat engine plus a watchdog with rate limits (two looks, quiet window, one per hour, four per day) and three new settings; time-dependent logic across supervisor, watchdog, jobs and settings."
+}

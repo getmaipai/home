@@ -1,0 +1,19 @@
+{
+ "id": "s02_tier_room_reduced",
+ "repo": "stack",
+ "commit": "9272fb750713d5427d4625bf1832495e70ed3618",
+ "parent": "7fe2082c11f4a27ee02048c8505c8993eafe7262",
+ "test_cmd": "cd backend && bun test tests/governorTiers.test.ts tests/tierRoom.test.ts tests/tiers.test.ts",
+ "test_files": [
+  "backend/tests/governorTiers.test.ts",
+  "backend/tests/tierRoom.test.ts",
+  "backend/tests/tiers.test.ts"
+ ],
+ "source_files_changed": [
+  "backend/src/lib/governor.ts",
+  "backend/src/lib/tiers.ts",
+  "backend/src/routes/capabilities.ts",
+  "backend/src/routes/tiers.ts"
+ ],
+ "difficulty": "The room arithmetic gains a 'max' mode that adds what Reduced would free from the live ledger or the catalogued profile; governor, tiers and two routes must all read it, and canAdmit must agree."
+}

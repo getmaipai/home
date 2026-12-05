@@ -1,0 +1,20 @@
+{
+ "id": "h04_fpcalc_discovery",
+ "repo": "home",
+ "commit": "f05d125d1b81e83e0ce975364c16b43dfc1972fb",
+ "parent": "3722bda6f0f17abf35448c35357549d4cfb8238b",
+ "test_cmd": "cd backend && bun test ./src/lib/fpcalcPath.test.ts tests/identifyCore.test.ts tests/identifyRoute.test.ts",
+ "test_files": [
+  "backend/src/lib/fpcalcPath.test.ts",
+  "backend/tests/identifyCore.test.ts",
+  "backend/tests/identifyRoute.test.ts"
+ ],
+ "source_files_changed": [
+  "backend/src/lib/diskPlan.ts",
+  "backend/src/lib/fpcalcPath.ts",
+  "backend/src/lib/installActions.ts",
+  "backend/src/lib/music/identifyAudio.ts",
+  "backend/src/lib/music/identifyCore.ts"
+ ],
+ "difficulty": "New discovery module plus a disk-plan row, install action wiring and two changed user-facing strings; needs reading the disk plan and identify code to place each change."
+}

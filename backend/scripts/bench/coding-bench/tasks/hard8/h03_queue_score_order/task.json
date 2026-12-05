@@ -1,0 +1,21 @@
+{
+ "id": "h03_queue_score_order",
+ "repo": "home",
+ "commit": "cc32b9ca2c375e1be8c2158ab03fa1a1b8e2746a",
+ "parent": "57c8ed0ab7ee890161a903d7a1fb65819cfabf20",
+ "test_cmd": "cd backend && bun test tests/householdQueue.test.ts tests/jobQueueCopy.test.ts tests/jobScore.test.ts",
+ "test_files": [
+  "backend/tests/householdQueue.test.ts",
+  "backend/tests/jobQueueCopy.test.ts",
+  "backend/tests/jobScore.test.ts"
+ ],
+ "source_files_changed": [
+  "backend/src/lib/jobQueueCopy.ts",
+  "backend/src/lib/jobs/householdQueue.ts",
+  "backend/src/lib/jobs/jobScore.ts",
+  "backend/src/lib/music/jobs.ts",
+  "backend/src/lib/pictures/jobs.ts",
+  "backend/src/lib/videos/jobs.ts"
+ ],
+ "difficulty": "Replaces round-robin queue ordering with a score (class weight, smooth aging, fair share) and renames explanation reasons across three job stores and the copy table; many existing expectations flip."
+}

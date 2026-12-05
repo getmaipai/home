@@ -1,0 +1,26 @@
+{
+ "id": "b03_film_repair",
+ "repo": "home",
+ "commit": "c88afd4cb469f8cfffa755783b0fa12a7ab881c8",
+ "parent": "e238751cc0c6eb454682f8ea90288d80bfa00c69",
+ "test_cmd": "cd backend && bun test tests/filmRepair.test.ts tests/filmVerify.test.ts",
+ "test_files": [
+  "backend/tests/filmRepair.test.ts",
+  "backend/tests/filmVerify.test.ts",
+  "backend/tests/pageFilm.test.ts"
+ ],
+ "source_files_changed": [
+  "backend/src/lib/films/background.ts",
+  "backend/src/lib/films/engines.ts",
+  "backend/src/lib/films/pageFilm.ts",
+  "backend/src/lib/films/plan.ts",
+  "backend/src/lib/films/repair.ts",
+  "backend/src/lib/films/review.ts",
+  "backend/src/lib/films/run.ts",
+  "backend/src/lib/films/verifyFinished.ts",
+  "backend/src/lib/media/videoCreateApp.ts",
+  "backend/src/lib/videos/jobs.ts",
+  "backend/src/lib/videos/tool.ts"
+ ],
+ "difficulty": "Bounded repair of the finished film; 11 files, three test files."
+}

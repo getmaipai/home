@@ -1,0 +1,56 @@
+{
+ "description": "Fixed coding set for the default coding tier. hard8 and round1 tasks are mined from Home and Stack history (task.json + brief.md under tasks/); swe_nt tasks are SWE-bench Multilingual ids built by an external swe-dir.",
+ "sets": {
+  "hard8": {
+   "kind": "commit",
+   "dir": "tasks/hard8",
+   "tasks": [
+    "h01_alarm_cancel_list",
+    "h02_video_upscale",
+    "h03_queue_score_order",
+    "h04_fpcalc_discovery",
+    "h05_judge_fallback",
+    "h06_close_apps_ladder",
+    "s01_splash_memory_cap",
+    "s02_tier_room_reduced"
+   ],
+   "pass_line": 6,
+   "of": 8
+  },
+  "round1": {
+   "kind": "commit",
+   "dir": "tasks/round1",
+   "tasks": [
+    "b01_rough_cut",
+    "b02_film_lines",
+    "b03_film_repair",
+    "b04_voice_talk_cue",
+    "b05_saved_templates"
+   ],
+   "pass_line": 4,
+   "of": 5
+  },
+  "swe_nt": {
+   "kind": "swe",
+   "tasks": [
+    "axios__axios-4731",
+    "axios__axios-5892",
+    "facebook__docusaurus-9897",
+    "preactjs__preact-2896",
+    "preactjs__preact-3454",
+    "preactjs__preact-3763",
+    "preactjs__preact-4316",
+    "vuejs__core-11870",
+    "axios__axios-6539",
+    "babel__babel-15649",
+    "facebook__docusaurus-8927",
+    "immutable-js__immutable-js-2005",
+    "mrdoob__three.js-25687",
+    "preactjs__preact-2927"
+   ],
+   "pass_line": 8,
+   "of": 14,
+   "note": "first 8 ids were resolved by the 27B in the 2026-12-05 baseline, the last 6 were not; the line is the baseline count"
+  }
+ }
+}

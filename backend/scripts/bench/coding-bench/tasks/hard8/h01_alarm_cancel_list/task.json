@@ -1,0 +1,19 @@
+{
+ "id": "h01_alarm_cancel_list",
+ "repo": "home",
+ "commit": "6908a21f3c2a5af63db48bad06867541b3e3610a",
+ "parent": "580b20f924d930f7cefa7842de94c2dd5574a07e",
+ "test_cmd": "cd backend && bun test tests/alarm.test.ts",
+ "test_files": [
+  "backend/packages/alarm/tests/smoke.json",
+  "backend/tests/alarm.test.ts"
+ ],
+ "source_files_changed": [
+  "backend/packages/alarm/manifest.json",
+  "backend/packages/alarm/recipe.json",
+  "backend/src/lib/packageBlocks.ts",
+  "backend/src/lib/packageHost.ts",
+  "backend/src/lib/turnMachine/nodes/commands.ts"
+ ],
+ "difficulty": "Tool contract change spans a package manifest, its recipe, the host's reminder wrapper and the command-pattern node; per-person visibility and ambiguous-cancel rules must be inferred from tests."
+}

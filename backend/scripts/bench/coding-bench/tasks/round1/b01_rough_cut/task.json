@@ -1,0 +1,22 @@
+{
+ "id": "b01_rough_cut",
+ "repo": "home",
+ "commit": "c95491eab4f9a6d45c1390291a8675e0b0517ad6",
+ "parent": "985c6f8a7f6bf567a24baf713d01305bd9f58747",
+ "test_cmd": "cd backend && bun test tests/filmRoughCut.test.ts",
+ "test_files": [
+  "backend/tests/filmAnimatic.test.ts",
+  "backend/tests/filmRoughCut.test.ts",
+  "backend/tests/pageFilm.test.ts"
+ ],
+ "source_files_changed": [
+  "backend/src/lib/films/animatic.ts",
+  "backend/src/lib/films/pageFilm.ts",
+  "backend/src/lib/films/roughCut.ts",
+  "backend/src/lib/films/verifyFinished.ts",
+  "backend/src/lib/films/voicedPreview.ts",
+  "backend/src/lib/films/voicedRows.ts",
+  "backend/src/lib/media/videoCreateApp.ts"
+ ],
+ "difficulty": "One shared rough-cut module replaces per-caller logic across 7 source files."
+}
