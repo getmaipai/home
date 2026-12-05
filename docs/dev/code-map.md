@@ -160,7 +160,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/chat/AskHandoff.tsx` | ASK_HANDOFF_MAX, askFromSearch, AskHandoff |
 | `frontend/src/apps/chat/ChatThread.tsx` | ChatExtrasContext, ChatThread |
 | `frontend/src/apps/chat/ChatThreadExtras.tsx` | ChatThreadExtras |
-| `frontend/src/apps/chat/MusicCardView.tsx` | musicFileName, musicHint, soundHintOf, soundCardCopy, speechCardCopy, useMusicTrackProps |
+| `frontend/src/apps/chat/MusicCardView.tsx` | musicFileName, musicHint, soundHintOf, soundCardCopy, speechCardCopy, soundDescription |
 | `frontend/src/apps/chat/branchInNewChatMenuItem.tsx` | BranchInNewChatMenuItem |
 | `frontend/src/apps/chat/chatActionBar.tsx` | useFeedbackFormStore, createChatFeedbackAdapter, clearSubmittedFeedback |
 | `frontend/src/apps/chat/chatAnswerBlocks.tsx` | ANSWER_BLOCK_PART, placeParts, drawableBlocks, textWithAnswerParts, AnswerBlockDataRender |
