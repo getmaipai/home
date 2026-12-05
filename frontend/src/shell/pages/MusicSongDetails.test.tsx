@@ -44,6 +44,14 @@ describe("song details", () => {
     await view.findByRole("button", { name: "Compare" });
     expect(calls.some((url) => url === "/api/music/jobs/mus-1/use")).toBe(true);
   });
+  test("Make it again exactly calls the rerender route for the shown version", async () => {
+    const view = show();
+    await view.findByTestId("music-song-actions");
+    openMenu(await view.findByRole("button", { name: "More about Neon Rain" }));
+    fireEvent.click(await view.findByText("Make it again exactly"));
+    await view.findByText("Making it again. The new version appears here when it is ready.");
+    expect(calls).toContain("/api/music/jobs/mus-1/rerender");
+  });
   test("version Play uses the large icon target", async () => {
     const view = show();
     const play = await view.findByRole("button", { name: "Play Version 2" });
