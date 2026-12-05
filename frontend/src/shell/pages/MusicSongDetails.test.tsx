@@ -52,6 +52,18 @@ describe("song details", () => {
     await view.findByText("Making it again. The new version appears here when it is ready.");
     expect(calls).toContain("/api/music/jobs/mus-1/rerender");
   });
+  test("Rename in the More menu edits the title in place and posts it, without a new version (PAR8a)", async () => {
+    const view = show();
+    await view.findByTestId("music-song-actions");
+    openMenu(await view.findByRole("button", { name: "More about Neon Rain" }));
+    fireEvent.click(await view.findByText("Rename"));
+    const field = await view.findByLabelText("Song title") as HTMLInputElement;
+    expect(field.value).toBe("Neon Rain");
+    fireEvent.change(field, { target: { value: "Neon Snow" } });
+    fireEvent.click(view.getByRole("button", { name: "Save" }));
+    await view.findByRole("heading", { name: "Neon Rain" });
+    expect(calls).toContain("/api/music/jobs/mus-1/rename");
+  });
   test("version Play uses the large icon target", async () => {
     const view = show();
     const play = await view.findByRole("button", { name: "Play Version 2" });

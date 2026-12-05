@@ -28,7 +28,7 @@ import { musicDenial, musicViewDenial, MUSIC_DENIAL_LINE } from "@/lib/music/pol
 import { jobQueueCopy } from "@/lib/jobQueueCopy";
 import { laneOf } from "@/lib/pictures/lane";
 import { soundEngineStatus, soundStatusReady, musicEngineStatus, musicStatusReady, musicMaxOffered, musicMaxInstalled, musicQualityFor, musicTierOf, MUSIC_MAX_NOT_INSTALLED_LINE } from "@/lib/music/ready";
-import { cancelMusicJob, getMusicJobFor, jobsForConversation, jobsForPerson, musicVersions, openMusicFile, plainMusicFailure, preloadMusicCards, prepareOwnedStemsJob, prepareStemsJob, readMusicFile, resolveSongSource, soundWording, startMusicJob, useMusicVersion, type MusicCardPreload, type MusicFileHandle, type MusicJob, type QueuedMusicBody } from "@/lib/music/jobs";
+import { cancelMusicJob, getMusicJobFor, jobsForConversation, jobsForPerson, musicVersions, openMusicFile, plainMusicFailure, preloadMusicCards, prepareOwnedStemsJob, prepareStemsJob, readMusicFile, resolveSongSource, soundWording, startMusicJob, renameMusicSong, useMusicVersion, type MusicCardPreload, type MusicFileHandle, type MusicJob, type QueuedMusicBody } from "@/lib/music/jobs";
 import { authorizeTier, maxOffered } from "@/lib/tiers";
 import { REFUSED_PREFIX, generateMusicArgs, lengthOf, musicRefusalFor, prepareOwnedMusicEdit, runGenerateMusic, sizeSong, songSecondsFor, startOwnedMusicPartsJob, type MusicToolInput } from "@/lib/music/tool";
 import { resolveSound } from "@/lib/music/sound";
@@ -683,6 +683,16 @@ musicRoutes.openapi(deleteSongRoute, async (c) => {
   if (deleted === 0 && !root.fileId) { dropMusicJob(root); db.delete(musicJobs).where(and(eq(musicJobs.id, root.id), eq(musicJobs.personId, actor.id))).run(); }
   else if (deleted === 0 && !db.select({ id: attachments.id }).from(attachments).where(and(eq(attachments.id, root.fileId!), isNotNull(attachments.deletedAt))).get()) return c.json({ error: "That song could not be moved to Trash. Refresh the page and try again." }, 409) as never;
   return c.json({ deleted, trash_until: trashUntil }, 200);
+});
+const renameRoute = createRoute({ method: "post", path: "/jobs/{id}/rename", tags: ["Music"], summary: "Change a song's title without making a new version", middleware: viewMiddleware,
+  request: { params, body: { content: { "application/json": { schema: z.object({ title: z.string().trim().min(1).max(200) }) } } } },
+  responses: { 200: { content: { "application/json": { schema: cardSchema } }, description: "The card with the new title." }, ...refusals } });
+musicRoutes.openapi(renameRoute, async (c) => {
+  const actor = c.get("person"); const root = getMusicJobFor(actor, c.req.valid("param").id);
+  if (root && lockedJob(actor, root)) return hiddenSong(c) as never;
+  if (!root) return c.json({ error: "That song isn't here any more." }, 404) as never;
+  renameMusicSong(actor, root, c.req.valid("json").title);
+  return c.json(await musicCardView(actor, root), 200);
 });
 const useRoute = createRoute({ method: "post", path: "/jobs/{id}/use", tags: ["Music"], summary: "Use a version for the next edit", middleware: viewMiddleware,
   request: { params, body: { content: { "application/json": { schema: z.object({ file_id: z.string().min(1).max(80) }) } } } },

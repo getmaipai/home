@@ -783,6 +783,13 @@ export function musicVersions(actor: PersonRow, root: MusicJob, pre?: MusicCardP
   }
   return songs.filter((j) => ids.has(j.fileId!)).sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
 }
+/** Rename a song (PAR8a): the title on the root and on every version of it, no new version. Stems keep their own "(Vocals)" suffix. */
+export function renameMusicSong(actor: PersonRow, root: MusicJob, title: string): void {
+  const clean = title.trim();
+  const jobs = new Map<string, MusicJob>([[root.id, root]]);
+  for (const version of musicVersions(actor, root)) jobs.set(version.id, version);
+  for (const job of jobs.values()) { job.request.title = clean; saveMusicJob(job); }
+}
 export function useMusicVersion(actor: PersonRow, root: MusicJob, fileId: string): MusicJob | null {
   const selected = musicVersions(actor, root).find((j) => j.fileId === fileId);
   if (!selected) return null;

@@ -122,6 +122,8 @@ export const musicApi = {
   stemsFromFile: (fileId: string) => requestJson<MusicCard>("/api/music/stems/from-file", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ file_id: fileId }) }),
   editFromFile: (body: FileEditBody) => requestJson<MusicCard>("/api/music/from-file/edit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
   newCover: (id: string, prompt: string) => requestJson<MusicCard>(`/api/music/jobs/${encodeURIComponent(id)}/cover`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prompt }) }),
+  /** PAR8a: change the song's title only; no new version. */
+  rename: (id: string, title: string) => requestJson<MusicCard>(`/api/music/jobs/${encodeURIComponent(id)}/rename`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ title }) }),
   /** R8: make the shown version again from its saved recipe (same seed and length); 422 when the song has none. */
   rerender: (id: string, fileId?: string) => requestJson<MusicCard>(`/api/music/jobs/${encodeURIComponent(id)}/rerender`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(fileId ? { file_id: fileId } : {}) }),
   useVersion: (id: string, fileId: string) => requestJson<MusicCard>(`/api/music/jobs/${encodeURIComponent(id)}/use`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ file_id: fileId }) }),

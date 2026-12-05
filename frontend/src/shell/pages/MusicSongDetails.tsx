@@ -8,6 +8,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@maipai/ui/src/ui/badge";
 import { Button } from "@maipai/ui/src/ui/button";
+import { Input } from "@maipai/ui/src/ui/input";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@maipai/ui/src/ui/collapsible";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@maipai/ui/src/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@maipai/ui/src/ui/dropdown-menu";
@@ -72,6 +73,7 @@ export function SongDetails({ id, player, remix, onClose, onDelete, onLikeThis, 
   const queryClient = useQueryClient();
   const [remixing, setRemixing] = useState(remix);
   const [editing, setEditing] = useState(false);
+  const [renaming, setRenaming] = useState<string | null>(null);
   const [compareId, setCompareId] = useState<string | null>(null);
   const [extending, setExtending] = useState(false); const [extendSeconds, setExtendSeconds] = useState(20); const [extendAt, setExtendAt] = useState<"start" | "end">("end");
   const me = useQuery({ queryKey: ["me"], queryFn: () => api.me(), staleTime: 60_000 });
@@ -91,6 +93,7 @@ export function SongDetails({ id, player, remix, onClose, onDelete, onLikeThis, 
   const scoreStatus = useQuery({ queryKey: ["music-score-status"], queryFn: musicApi.scoreStatus, staleTime: 30_000, enabled: ready });
   const [scoring, setScoring] = useState(false);
   const getScore = () => { if (!version || scoring) return; setScoring(true); void musicApi.score(id, version.id).then(() => { push(i18n._({ id: "Getting the score. It will appear in Activity.", message: "Getting the score. It will appear in Activity." })); refresh(); }).catch((error: unknown) => fail(error, i18n._({ id: "The score could not start. Add Score transcription under Settings, AI and models, then try again.", message: "The score could not start. Add Score transcription under Settings, AI and models, then try again." }))).finally(() => setScoring(false)); };
+  const saveTitle = () => { const next = (renaming ?? "").trim(); if (!next) return; void musicApi.rename(id, next).then(() => { setRenaming(null); refresh(); }).catch((error: unknown) => fail(error, i18n._({ id: "That title could not be saved. Try again.", message: "That title could not be saved. Try again." }))); };
   const rerender = () => { void musicApi.rerender(id, version?.id).then(() => { push(i18n._({ id: "Making it again. The new version appears here when it is ready.", message: "Making it again. The new version appears here when it is ready." })); refresh(); }).catch((error: unknown) => fail(error, i18n._({ id: "That could not be made again. Try again in a minute.", message: "That could not be made again. Try again in a minute." }))); };
   const extend = () => { void musicApi.setLength(id, "full", version?.id).then(() => { push(i18n._({ id: "Making the full version. It appears on this song.", message: "Making the full version. It appears on this song." })); refresh(); }).catch((error: unknown) => fail(error, i18n._({ id: "That could not start. Try again.", message: "That could not start. Try again." }))); };
   const addTime = () => { void musicApi.extend(id, { add_s: extendSeconds, at: extendAt, ...(version ? { file_id: version.id } : {}) }).then(() => { setExtending(false); push(i18n._({ id: "Making it longer. It appears on this song.", message: "Making it longer. It appears on this song." })); refresh(); }).catch((error: unknown) => fail(error, i18n._({ id: "That could not start. Try again.", message: "That could not start. Try again." }))); };
@@ -135,7 +138,11 @@ export function SongDetails({ id, player, remix, onClose, onDelete, onLikeThis, 
 
     <div className="flex items-start justify-between gap-3">
       <div className="flex min-w-0 flex-col gap-1">
-        <h2 className="text-title truncate">{title}</h2>
+        {renaming === null ? <h2 className="text-title truncate">{title}</h2> : <div className="flex items-center gap-2" data-testid="music-rename">
+          <Input aria-label={i18n._({ id: "Song title", message: "Song title" })} value={renaming} maxLength={200} onChange={(event) => setRenaming(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") saveTitle(); if (event.key === "Escape") setRenaming(null); }} />
+          <Button type="button" size="sm" disabled={!renaming.trim()} onClick={saveTitle}>{i18n._({ id: "Save", message: "Save" })}</Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => setRenaming(null)}>{i18n._({ id: "Cancel", message: "Cancel" })}</Button>
+        </div>}
         <p className="text-muted-foreground text-supporting">{me.data?.display_name ? i18n._({ id: "By {name}", message: "By {name}", values: { name: me.data.display_name } }) : i18n._({ id: "Made on this Home", message: "Made on this Home" })}{made ? ` · ${made}` : ""}</p>
       </div>
       <div className="flex shrink-0 items-center gap-1">
@@ -148,6 +155,7 @@ export function SongDetails({ id, player, remix, onClose, onDelete, onLikeThis, 
           <DropdownMenuContent align="end">
             <DropdownMenuItem disabled={!ready} onSelect={() => setExtending(true)}>{Icon("clock")}{i18n._({ id: "Make it longer", message: "Make it longer" })}</DropdownMenuItem>
             <DropdownMenuItem disabled={!ready || song.length === "full"} onSelect={extend}>{Icon("sparkles")}{i18n._({ id: "Make the full version", message: "Make the full version" })}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setRenaming(title)}>{Icon("pencil")}{i18n._({ id: "Rename", message: "Rename" })}</DropdownMenuItem>
             <DropdownMenuItem disabled={!ready || isMaking(song)} onSelect={rerender}>{Icon("repeat")}{i18n._({ id: "Make it again exactly", message: "Make it again exactly" })}</DropdownMenuItem>
             <DropdownMenuItem disabled={!ready} onSelect={newCover}>{Icon("wand-sparkles")}{i18n._({ id: "New cover art", message: "New cover art" })}</DropdownMenuItem>
             <DropdownMenuItem disabled={!ready} onSelect={() => onLikeThis(song)}>{Icon("repeat")}{i18n._({ id: "Make another like this", message: "Make another like this" })}</DropdownMenuItem>
