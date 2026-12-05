@@ -1051,7 +1051,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/music/lyricProfile.ts` | syllables, rhymeTail, CLICHES, measureLyricProfile, scoreDraft, clicheHits |
 | `backend/src/lib/music/lyricsAlign.ts` | buildLines, keepOrdered, spaceUnanchored, reconcile |
 | `backend/src/lib/music/lyricsTranslate.ts` | sourceHash, translateLines, cachedTranslation, fillTranslation, translationLanguage, cachedMadeTranslation |
-| `backend/src/lib/music/lyricsWriter.ts` | SONG_MODEL_LINE, SONG_BAD_OUTPUT_LINE, lineTarget, splitIdea, plainFailure, languageCode |
+| `backend/src/lib/music/lyricsWriter.ts` | guessLyricsLanguage, applyWrittenSong, SONG_MODEL_LINE, SONG_BAD_OUTPUT_LINE, lineTarget, splitIdea |
 | `backend/src/lib/music/m4a.ts` | m4aSeconds |
 | `backend/src/lib/music/madeRecords.ts` | MADE_KINDS, listMade, getMade, createMade, updateMade, deleteMade |
 | `backend/src/lib/music/mixParts.ts` | __setMusicMixRunnerForTests, __setMusicMixToolsForTests, SAMPLE_RATE, parseWav, mixPcmWav, run |
@@ -1078,7 +1078,6 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/music/store.ts` | TEMP_MS, memory, liveJobs, watching, temporarySongs, storedMusicState |
 | `backend/src/lib/music/studioTools.ts` | EDIT_BAND_TOOL_ID, STUDIO_TOOL_IDS, isStudioTool, EDIT_TOOL_OBJECT, runStudioTool |
 | `backend/src/lib/music/styleCard.ts` | MAKE_SONG_STYLE_TOOL_ID, EDIT_SONG_STYLE_TOOL_ID, STYLE_NOT_HERE_LINE, STYLE_BAD_LINE, styleProvenance, styleBlock |
-| `backend/src/lib/music/styleLint.ts` | styleLint |
 | `backend/src/lib/music/timedWords.ts` | __setAlignPollMsForTests, __resetWordTimingForTests, alignPaused, pauseAlign, isAlignSkipCode, sungLinesForTiming |
 | `backend/src/lib/music/tool.ts` | REFUSED_PREFIX, GENERATE_MUSIC_TOOL_ID, EDIT_MUSIC_TOOL_ID, musicAudienceOf, generateMusicArgs, editMusicArgs |
 | `backend/src/lib/music/trackItem.ts` | readMusicTrack |
