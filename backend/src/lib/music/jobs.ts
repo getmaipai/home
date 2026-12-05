@@ -9,7 +9,7 @@ import { checkStorageCap } from "@/lib/storage/usage";
 import { newFileId, newMusicJobId } from "@/lib/id";
 import type { PersonRow } from "@/types";
 import { cancelOrDeleteMusic, cancelOrDeleteSound, fetchSound, getSoundJob, submitSound, deleteStemsJob, deleteVoiceConvertJob, musicBody, fetchSong, getMusicJob, StackMusicError, submitMusic, type MusicBody, type StackSong, submitStems, getStemsJob, fetchStem, type StackStem, stemsAvailable, submitVoiceConvert, getVoiceConvertJob, fetchConverted } from "./stack";
-import { needsRetake, wordsHeardShare } from "./lyricMatch";
+import { betterTake, needsRetake, wordsHeardShare } from "./lyricMatch";
 import { fallbackSongTitle } from "./songTitle";
 import { MUSIC_NOTE, generationOf, type GenerationProvenance, type MusicJob, type MusicRequest, type MusicTask } from "./types";
 import { musicEngineStatus } from "./ready";
@@ -352,8 +352,9 @@ async function finish(job: MusicJob, actor: PersonRow, songs: StackSong[], signa
   if (job.request.voiceSwap) return finishVoiceSwap(job, actor, songs as unknown as StackStem[], signal);
   if (job.request.parts) return finishParts(job, actor, songs as unknown as StackStem[], signal);
   if (job.task === "stems") return finishStems(job, actor, songs as unknown as StackStem[], signal);
-  const song = songs[0];
-  if (!song || !Number.isFinite(song.duration_s) || !Number.isFinite(song.seed)) { fail(job, "bad_reply"); return; }
+  const firstSong = songs[0];
+  if (!firstSong || !Number.isFinite(firstSong.duration_s) || !Number.isFinite(firstSong.seed)) { fail(job, "bad_reply"); return; }
+  let song: StackSong = firstSong;
   if (!job.request.retried && ["text2music", "remake", "variation"].includes(job.task) && song.lrc
     && sungLyricsFromLrc(song.lrc, song.duration_s).length < sungLyricsFromLrc(song.lrc, null, { keepSqueezed: true }).length) {
     const ceiling = (await musicEngineStatus())?.limits.max_seconds ?? job.request.max_seconds;
@@ -381,21 +382,32 @@ async function finish(job: MusicJob, actor: PersonRow, songs: StackSong[], signa
     && job.request.lyrics.trim() !== "[Instrumental]" && !job.request.retaken && typeof song.transcript === "string"
     && needsRetake(wordsHeardShare(job.request.lyrics, song.transcript))) {
     if (signal.aborted || stopped(job)) return;
+    // The first take stays on the Stack with its score until the second one is judged; the better one is delivered.
     const previous = job.stackJob!;
     const seed = ((job.seed ?? job.request.seed ?? 0) % 2_147_483_646) + 1;
     job.request.retaken = true; job.request.seed = seed;
+    job.request.firstTake = { stackJob: previous, heard: wordsHeardShare(job.request.lyrics!, song.transcript), song };
     const stored = (job.request as MusicRequest & { stackBody?: Omit<MusicBody, "timeout_ms"> }).stackBody;
     const retryBody = { ...(stored ?? musicBody(job.request, "text2music")), seed };
     if (stored) stored.seed = seed;
     job.stage = "retake"; job.state = "running"; job.progress = 0; job.etaSeconds = null; job.position = null;
     saveMusicJob(job);
-    await cancelOrDeleteMusic(previous);
     if (signal.aborted || stopped(job)) return;
     const submitted = await submitMusic({ ...slotBodyFor(job, retryBody), timeout_ms: 1 });
     if (signal.aborted || stopped(job)) { await cancelOrDeleteMusic(submitted.job); return; }
     job.stackJob = submitted.job; saveMusicJob(job);
     if (submitted.done) return finish(job, actor, submitted.done, signal);
     return false;
+  }
+  const first = job.request.firstTake;
+  if (first) {
+    const secondHeard = typeof song.transcript === "string" && job.request.lyrics ? wordsHeardShare(job.request.lyrics, song.transcript) : 0;
+    const keepFirst = betterTake({ id: "first", heard: first.heard }, { id: "second", heard: secondHeard }) === "first";
+    const loser = keepFirst ? job.stackJob! : first.stackJob;
+    if (keepFirst) { job.stackJob = first.stackJob; song = first.song; job.request.seed = first.song.seed; }
+    delete job.request.firstTake;
+    saveMusicJob(job);
+    await cancelOrDeleteMusic(loser);
   }
   const bytes = isSfx(job) ? await fetchSound(job.stackJob!) : await fetchSong(job.stackJob!);
   if (signal.aborted) return;

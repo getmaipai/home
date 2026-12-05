@@ -73,6 +73,27 @@ describe("song transcript retake gate", () => {
     expect(getMusicJobFor(actor, id)?.request.retaken).toBe(true);
   });
 
+  test("the first take is kept and delivered when the retake hears worse", async () => {
+    const actor = await owner();
+    const words = LYRICS.replace(/\[[^\]]+\]/g, "").split(/\s+/).filter(Boolean);
+    fake.transcript = (i) => words.slice(0, Math.floor(words.length * (i === 0 ? 0.3 : 0.1))).join(" ");
+    const id = await make(actor);
+    await waitForMusic(() => getMusicJobFor(actor, id)?.state === "done");
+    expect(fake.submitted.map((b) => b.seed)).toEqual([100, 101]);
+    const job = getMusicJobFor(actor, id)!;
+    expect(job.seed).toBe(100);
+    expect(fake.deleted[0]).toBe("mjob-2");
+    expect((job.request as { firstTake?: unknown }).firstTake).toBeUndefined();
+  });
+
+  test("the retake is delivered when it hears better, and the first take is deleted", async () => {
+    const actor = await owner(); fake.transcript = (i) => i === 0 ? "morning light" : LYRICS.replace(/\[[^\]]+\]/g, "");
+    const id = await make(actor);
+    await waitForMusic(() => getMusicJobFor(actor, id)?.state === "done");
+    expect(getMusicJobFor(actor, id)!.seed).toBe(101);
+    expect(fake.deleted[0]).toBe("mjob-1");
+  });
+
   test("matching transcript and missing transcript do not retake", async () => {
     const actor = await owner(); fake.transcript = () => LYRICS.replace(/\[[^\]]+\]/g, "");
     let id = await make(actor); await waitForMusic(() => getMusicJobFor(actor, id)?.state === "done");
