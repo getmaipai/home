@@ -973,6 +973,13 @@ msgid "{n} min"
 msgstr "{n} min"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/MusicSongDetails.tsx:157
+#: src/shell/pages/MusicSongDetails.tsx:157
+#: src/shell/pages/MusicSongDetails.tsx:157
+msgid "{n} seconds"
+msgstr "{n} segundos"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/settings/SettingsHomePage.tsx:54
 msgid "{name} · checked just now"
 msgstr ""
