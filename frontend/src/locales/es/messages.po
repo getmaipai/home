@@ -37842,6 +37842,12 @@ msgid "Your AI"
 msgstr "Tu IA"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/AllAppsPage.tsx:116
+#: src/shell/pages/AllAppsPage.tsx:124
+msgid "Your apps"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:45
 #, needs-review
 msgid "failure.voice.microphone_setup.adult"

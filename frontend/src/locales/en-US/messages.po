@@ -33800,6 +33800,12 @@ msgid "Your AI"
 msgstr "Your AI"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/AllAppsPage.tsx:116
+#: src/shell/pages/AllAppsPage.tsx:124
+msgid "Your apps"
+msgstr "Your apps"
+
+#. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:45
 msgid "failure.voice.microphone_setup.adult"
 msgstr "Your browser could not start the microphone. Tap the waveform to try again, or copy the details below."
