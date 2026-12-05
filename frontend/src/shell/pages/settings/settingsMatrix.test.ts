@@ -69,10 +69,11 @@ const OLD_TEEN = new Set([...OLD_CHILD, "chat.photo_uploads"]);
 
 describe("which Settings pages and keys each role sees", () => {
   test.each(ROLES)("the column groups pages by audience for %s", (role) => {
-    const personal = ["profile", "appearance", "chat", "voice", "notifications"];
+    // The column is Yours, Use, The home, Maintenance (2bfba51e6): the person's voice page sits under Use with Media and Search.
+    const yours = ["profile", "appearance", "chat", "notifications", "data"];
     const expected = role === "owner" || role === "admin"
-      ? [...personal, "data", "household", "privacy", "stack", "media", "home-voice", "search", "apps", "backups", "advanced"]
-      : [...personal, "data"];
+      ? [...yours, "voice", "media", "home-voice", "search", "household", "privacy", "stack", "apps", "backups", "advanced"]
+      : [...yours, "voice"];
     expect(sectionIds("settings", viewerFor(role, EMPTY_HOME))).toEqual(expected);
     expect(sectionIds("settings", viewerFor(role, FULL_HOME))).toEqual(expected);
   });

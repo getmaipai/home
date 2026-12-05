@@ -59,7 +59,7 @@ describe("ActivityPage", () => {
       expect(text.indexOf("A red fox")).toBeLessThan(text.indexOf("Rain on a tin roof"));
       expect(text).toContain("I couldn't make that video. Try again, or ask for something simpler.");
       expect(within(view.getByText("Rain on a tin roof").closest("section")!).getByRole("button", { name: "Try again" })).toBeTruthy();
-      expect(view.getByRole("heading", { name: "Activity" }).parentElement).toBe(view.getByRole("button", { name: "Clear all" }).parentElement);
+      expect(view.getByRole("heading", { name: "Activity" }).parentElement?.parentElement).toBe(view.getByRole("button", { name: "Clear all" }).parentElement);
       expect(view.getByText("42%")).toBeTruthy();
       expect(text).toContain("Made in Pictures.");
     } finally { api.restore(); }
