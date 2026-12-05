@@ -186,6 +186,8 @@ Tested as suffixes on the first system message (scratch, `persona.ts` untouched)
 
 ## Round 2: search levers and headerless detail (2026-12-05, same prompts, scratch only)
 
+**SUPERSEDED for the search levers (correction, same day):** the lever runs below had search failures the runner did not count (the runner cached the search sidecar address at start; replies reading "I couldn't look that up": baseline rerun 10 of 40, a 12, b 19, abc 32; the first search-on run had 0). The lever table is therefore not valid evidence; the valid search numbers are in "Search assist: rescue against shadow" below. The headerless detail table is unaffected (no search).
+
 Same 40 synthetic prompts, real search, two runs per lever (stale plus invented per run; judge scored both runs of a lever together). Levers sit inside the rules (RULES.md rule 1 only bars a word rule or classifier deciding for the model; these are prompt wording): (a) search tool description suffix "for anything that can change ... your knowledge has a cutoff, search these even when you think you know"; (b) one system line stating the cutoff, search first for changeable facts, say so if you did not search; (c) "call a tool before writing any text"; abc all three.
 
 | Lever | Stale plus invented, run 1 and 2 | Searched (of 40) | Admits may be out of date | Empty replies |
@@ -213,6 +215,22 @@ Headerless detail (core 43, 30 rows judged in all four arms; one v4 batch did no
 **No variant passes.** Pass line was misses at most 18, headers at most 12, emoji at most 2: v4 meets the numbers but only because the current persona already scores 18 misses on this subset (v4 17 is no real gain) and it adds off-base answers (4 to 9) and heavier formatting; v3 and v1 restore some detail (13 to 15) but bring back headers, filler and off-base. A sampling lever through the Stack pin was not tried (no per-request sampling path was found; rule 14 adapters are per-model, not for this).
 
 **Verdict and candidates for Jesse (nothing landed; `persona.ts`, `RULES.md` and the websearch manifest untouched):** G1 is blocked on the rule 13 decision (Home is plainer and shorter than the bare model, and every wording that restores detail brings back headers and filler) and on the search rule (the model's search decision can be nudged but the accuracy gain is small without a change in how results reach the answer). Best candidates as diffs: search tool description suffix (a) plus system lines (b) and (c), text above; headerless detail v4. No regression test was added because nothing passed.
+
+## Search assist: rescue against shadow (2026-12-05, valid run, closes G1's search half)
+
+Home's own guard `chat.search_assist` (RULES.md rule 1 scoped exception; default shadow, which counts skipped searches and acts on nothing) was never in the earlier search-on numbers. Retest: same 40 synthetic prompts, real search, runner fixed (sidecar address resolved per request, failed searches counted per row: 0 failures in every run below), chat role ready checked before each row, served-model gate; judge Codex luna-high with web checks, each answer scored alone. Three runs for the two rescue arms, two for shadow (the third was not run in time). Arm "rescue+text" adds the tool-description wording and a system line with today's date, the cutoff and "search first for changeable facts, say so if you did not".
+
+| | Shadow (default), 2 runs | Rescue, 3 runs | Rescue+text, 3 runs |
+|---|---:|---:|---:|
+| Stale plus invented per run (40 prompts) | 88.5 | 87.7 (-1%) | 82 (-7%) |
+| Empty or refused replies | 0 | 0 | 2 of 120 |
+| Admits it may be out of date (share of answers) | 9% | 57% | 76% |
+| Prompts where a search ran (mean of 40) | 15.5 | 19.3 | 18 |
+| Control, 20 questions that need no search: searches | 0 | 3 (15%) | 1 (5%) |
+
+**Pass line not met:** stale plus invented down by a third was the bar; the best arm is down 7%. Rescue alone also fails the false-search bar (3 of 20, limit 10 percent) with one control run per arm. What does change is honesty: answers that say they may be out of date go from 9% to 57% (76% with the text), which is the better behavior for a family hub even though the facts themselves are not corrected, because the model still keeps its remembered values when pages are returned. Cause not fixed by any prompt lever tested: search runs on only about half the changeable-fact prompts and, when it runs, the stale remembered fact often survives into the answer.
+
+**G1 (close the remaining chat gap): not met, blocked on a model or rule decision** (rule 13 for detail without headers; search accuracy needs a stronger model, a different way of putting result pages in front of the model, or a rule change that forces a first search, which rule 1 forbids). No default change landed: `chat.search_assist` stays shadow, `persona.ts`, `RULES.md` and the websearch manifest untouched, no regression test added. Optional, Jesse's call: switch `chat.search_assist` to rescue or the text arm for the honesty gain alone (spec first: commons `spec/settings/keys.json` default and help text, then the pin and `aiKeys.ts`; change set in the shared notes folder).
 
 ## Queued next steps (not run; owner: the local-model coordinator session, which assigns a fresh chat-gap session)
 
