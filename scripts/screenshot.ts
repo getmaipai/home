@@ -5156,7 +5156,7 @@ async function captureUiFinishReview(browser: Browser, sessionValue: string): Pr
   const outDir = join(ROOT, "data-scratch", "ui-finish", "shots");
   mkdirSync(outDir, { recursive: true });
   const sizes = [{ slug: "desktop", width: 1440, height: 900, suffix: "" }, { slug: "phone", width: 390, height: 844, suffix: "-phone" }];
-  const shots: Array<{ id: string; path: string; act?: (page: Page) => Promise<void> }> = [
+  const shots: Array<{ id: string; path: string; setup?: (page: Page) => Promise<void>; act?: (page: Page) => Promise<void> }> = [
     { id: "CONF", path: "/apps/video/create", act: async (page) => {
       const length = page.locator('button[data-chip="seconds"]');
       await length.click();
@@ -5172,21 +5172,32 @@ async function captureUiFinishReview(browser: Browser, sessionValue: string): Pr
       await page.getByRole("button", { name: "Start", exact: true }).waitFor({ state: "visible" });
       await page.getByRole("button", { name: "Cancel", exact: true }).waitFor({ state: "visible" });
     } },
-    { id: "EDIT-PROMPT", path: "/apps/image/studio", act: async (page) => {
-      await page.route("**/api/image-edit/status", (route) => route.fulfill({ json: { state: "ready", tools: { markup: { enabled: true }, comment: { enabled: true }, remove_background: { enabled: true }, erase: { enabled: true }, resize: { enabled: true } }, note: null } }));
-      await page.route("**/stack/v1/image", (route) => route.fulfill({ json: { image: { available: true, edit: { generative: true, masked: true }, models: [{ id: "ui-finish-edit", installed: true, edit: true }] } } }));
-      await page.route("**/api/plugins/image/data/studio-tools", (route) => route.fulfill({ json: [{ id: "picture.change", tool: "comment", enabled: true }, { id: "picture.remove_background", tool: "remove_background", enabled: true }, { id: "picture.erase", tool: "erase", enabled: true }, { id: "picture.resize", tool: "resize", enabled: true }] }));
+    { id: "EDIT-PROMPT", path: "/apps/image/studio", setup: async (page) => {
+      page.on("request", (request) => { if (new URL(request.url()).pathname.startsWith("/api/")) console.log(`ui-finish EDIT-PROMPT request ${request.method()} ${request.url()}`); });
+      await page.route("**/api/plugins/image/data/studio-tools", (route) => route.fulfill({ json: ["markup", "comment", "remove_background", "erase", "resize", "crop", "adjust"].map((tool) => ({ tool, enabled: true })) }));
       await page.route("**/api/plugins/image/actions/studio-comment", async (route) => {
-        await route.fulfill({ json: { message: "Here is the change. Apply it to keep it, or discard it.", preview: { token: "ui-finish-preview", preview_url: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='480'%3E%3Crect width='100%25' height='100%25' fill='%238bd3e6'/%3E%3C/svg%3E", width: 640, height: 480 } } });
+        const reply = { message: "Here is the change. Apply it to keep it, or discard it.", preview: { token: "ui-finish-preview", preview_url: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='480'%3E%3Crect width='100%25' height='100%25' fill='%238bd3e6'/%3E%3C/svg%3E", width: 640, height: 480 } };
+        await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(reply) });
       });
-      const picture = page.getByRole("button", { name: /Garden at dawn/ }).first();
-      await picture.waitFor({ state: "visible" });
-      await picture.click();
-      await page.locator('[data-tool="comment"]').click();
+      const filesResponse = await fetch(`${BASE_URL}/api/library?type=image&owner=me&limit=60&sort=newest`, { headers: { Cookie: `session=${sessionValue}` } });
+      console.log(`ui-finish EDIT-PROMPT files status=${filesResponse.status}`);
+      const filesBody = await filesResponse.json() as { items?: Array<Record<string, unknown>> };
+      const files = filesBody.items ?? [];
+      const file = files.find((entry) => String(entry.name ?? "").includes("Fox in the snow"));
+      const fileId = String(file?.id ?? "");
+      console.log(`ui-finish EDIT-PROMPT seeded picture=${JSON.stringify(file)}`);
+      if (!fileId) throw new Error("seeded Fox in the snow file was not found in /api/library");
+      await page.route("**/api/plugins/image/data/studio", async (route) => {
+        await route.fulfill({ json: [{ id: fileId, title: "Fox in the snow", url: `/api/files/${fileId}/content`, width: 1600, height: 1000, locked: false, versions: [{ id: fileId, url: `/api/files/${fileId}/content`, label: "Original", width: 1600, height: 1000, created_at: "2026-12-05T12:00:00.000Z" }] }] });
+      });
+    }, act: async (page) => {
+      if (await page.locator('[data-slot="image-editor-pending-bar"]').count() > 0) return;
+      if (await page.getByPlaceholder(/Describe the change/i).count() === 0) await page.locator('[data-tool="comment"]').click();
       await page.getByPlaceholder(/Describe the change/i).first().fill("Make the sky blue");
-      await page.locator('[data-slot="image-editor-comment-card"]').getByRole("button", { name: "Send", exact: true }).click();
-      await page.getByRole("button", { name: "Apply", exact: true }).waitFor({ state: "visible" });
-      await page.getByRole("status").filter({ hasText: "Here is the change" }).waitFor({ state: "visible" });
+      await page.getByRole("button", { name: "Make", exact: true }).click();
+      await page.locator('[data-slot="image-editor-pending-bar"]').waitFor({ state: "visible" });
+      await page.getByRole("button", { name: "Keep", exact: true }).waitFor({ state: "visible" });
+      await page.getByRole("button", { name: "Try again", exact: true }).waitFor({ state: "visible" });
       await page.getByRole("button", { name: "Undo", exact: true }).waitFor({ state: "visible" });
     } },
     { id: "PLAN", path: "/apps/video/studio", act: async (page) => {
@@ -5209,6 +5220,7 @@ async function captureUiFinishReview(browser: Browser, sessionValue: string): Pr
         const page = await context.newPage();
         page.setDefaultTimeout(PAGE_VISIT_TIMEOUT_MS);
         try {
+          if (shot.setup) await shot.setup(page);
           // The seeded server has no model: these lane-local readiness mocks let the built pages expose their real controls.
           await page.route(/\/api\/health(\?.*)?$/, async (route) => {
             const response = await route.fetch();
