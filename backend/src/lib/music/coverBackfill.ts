@@ -1,7 +1,7 @@
 // COVER-BACKFILL-01: songs and sounds finished before covers existed get a title (songs) and a cover, lazily, on their owner's read.
 // Backfill is gentle: it runs for the person who reads, touches only their own finished jobs, starts at most two low priority
 // covers a run, and never retries a refused or failed attempt within a day.
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { musicJobs } from "@/db/schema";
 import { getPictureJob } from "@/lib/pictures/jobs";
@@ -17,6 +17,8 @@ import type { PersonRow } from "@/types";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_CANDIDATES = 20;
 const MAX_IN_FLIGHT = 2;
+/** Rows read per run: the newest ones that lack a cover or a title. */
+const MAX_ROWS = 200;
 /** Reads at most once every 10 minutes per person and read. */
 const TRIGGER_MS = 10 * 60 * 1000;
 
@@ -33,7 +35,10 @@ function jobFromRow(row: typeof musicJobs.$inferSelect): MusicJob | null {
 
 /** The actor's finished jobs that a backfill may touch: not stem splits, speech or later takes, with a file and an open lock. */
 function ownFinishedJobs(actor: PersonRow): MusicJob[] {
-  const rows = db.select().from(musicJobs).where(and(eq(musicJobs.personId, actor.id), eq(musicJobs.state, "done"))).all();
+  // Only rows that still need something: no cover yet, or no title. Newest first, bounded.
+  const rows = db.select().from(musicJobs)
+    .where(and(eq(musicJobs.personId, actor.id), eq(musicJobs.state, "done"), or(isNull(musicJobs.coverFileId), sql`coalesce(trim(json_extract(${musicJobs.request}, '$.title')), '') = ''`)))
+    .orderBy(desc(musicJobs.createdAt)).limit(MAX_ROWS).all();
   return rows
     .map(jobFromRow)
     .filter((job): job is MusicJob => !!job)
@@ -41,10 +46,17 @@ function ownFinishedJobs(actor: PersonRow): MusicJob[] {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
+/** Forget throttle entries whose window has passed, so the maps do not grow for the life of the process. */
+function pruneThrottles(now: number): void {
+  for (const [id, at] of refusedAttempts) if (now - at >= DAY_MS) refusedAttempts.delete(id);
+  for (const [key, at] of lastTrigger) if (now - at >= TRIGGER_MS) lastTrigger.delete(key);
+}
+
 export async function backfillMissingCovers(actor: PersonRow, options: { now?: number } = {}): Promise<{ titled: number; started: number; considered: number }> {
   const counts = { titled: 0, started: 0, considered: 0 };
   try {
     const now = options.now ?? Date.now();
+    pruneThrottles(now);
     const jobs = ownFinishedJobs(actor);
     // Titles need no engine, so an untitled song is fixed even when no picture can start at all.
     for (const job of jobs) {
@@ -94,6 +106,7 @@ const backfillCode = (error: unknown): string => (error instanceof StackMusicErr
 export function maybeBackfillCovers(actor: PersonRow, scope: "songs" | "sounds"): void {
   const key = `${actor.id}:${scope}`;
   const now = Date.now();
+  pruneThrottles(now);
   const last = lastTrigger.get(key);
   if (last !== undefined && now - last < TRIGGER_MS) return;
   lastTrigger.set(key, now);

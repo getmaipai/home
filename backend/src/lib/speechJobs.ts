@@ -18,6 +18,8 @@ function finishFailed(job: MusicJob, code: string, line: string): void {
   job.state = "failed"; job.stage = "failed"; job.errorCode = code; job.errorLine = line;
   saveMusicJob(job); liveJobs.delete(job.id);
 }
+/** People with a speech start between the admission check and the job being registered. */
+const reservedPeople = new Set<string>();
 const speechState = (job: MusicJob): MusicJob["state"] => job.state;
 
 async function runSpeech(job: MusicJob, actor: PersonRow): Promise<void> {
@@ -32,7 +34,9 @@ async function runSpeech(job: MusicJob, actor: PersonRow): Promise<void> {
       await new Promise<void>((resolve) => { setTimeout(() => resolve(), 250); });
     }
     if (!turnExists) { finishFailed(job, "lost_turn", "The recording did not finish. Ask for it again."); return; }
-    const spoken = await speakToBytes(speech.script, speech.voice);
+    const stop = new AbortController();
+    const watcher = setInterval(() => { if (speechState(job) === "cancelled") stop.abort(); }, 250);
+    const spoken = await speakToBytes(speech.script, speech.voice, stop.signal).finally(() => clearInterval(watcher));
     if (speechState(job) === "cancelled") return;
     if (!spoken.ok) { finishFailed(job, "speech_unavailable", spoken.line); return; }
     const stored = createAttachment(actor, {
@@ -53,18 +57,23 @@ export async function startSpeechJob(input: { actor: PersonRow; conversationId: 
   if (!script || script.length > 4000) return { ok: false, status: 400, line: "Write a script from 1 to 4000 characters." };
   const refusal = videoRefusalFor(makeAudienceOf(input.actor), { prompt: script });
   if (refusal) return { ok: false, status: 403, line: refusal.line };
-  if ([...liveJobs.values()].some((job) => job.personId === input.actor.id && ["queued", "running"].includes(job.state)) || db.select({ id: musicJobs.id }).from(musicJobs).where(and(eq(musicJobs.personId, input.actor.id), eq(musicJobs.state, "running"))).get()) {
+  if (reservedPeople.has(input.actor.id) || [...liveJobs.values()].some((job) => job.personId === input.actor.id && ["queued", "running"].includes(job.state)) || db.select({ id: musicJobs.id }).from(musicJobs).where(and(eq(musicJobs.personId, input.actor.id), eq(musicJobs.state, "running"))).get()) {
     return { ok: false, status: 409, line: "A recording is already being made. Wait for it to finish, then try again." };
   }
-  const options = await voicesFor(input.actor);
-  const voice = options.find((item) => item.id === (input.args.voice ?? ""));
-  if (!voice) return { ok: false, status: 422, line: "Choose a voice from the list, then try again." };
+  // Reserve the person's one slot before the first await, so two starts cannot both pass the check above.
+  reservedPeople.add(input.actor.id);
+  let voice: Awaited<ReturnType<typeof voicesFor>>[number] | undefined;
+  try {
+    const options = await voicesFor(input.actor);
+    voice = options.find((item) => item.id === (input.args.voice ?? ""));
+  } catch (error) { reservedPeople.delete(input.actor.id); throw error; }
+  if (!voice) { reservedPeople.delete(input.actor.id); return { ok: false, status: 422, line: "Choose a voice from the list, then try again." }; }
   const plan = planDelivery(script, delivery, voice.tags);
   const note = deliveryNote(plan.unmatched);
   const now = new Date().toISOString();
   const request: MusicRequest = { description: "", instrumental: false, seconds: Math.max(1, Math.ceil(script.length / 14)), speech: { script: plan.text, voice: voice.id, voiceName: voice.label, delivery, tags: plan.tags, kind: voice.kind, ...(note ? { note } : {}) } };
   const job: MusicJob = { id: newMusicJobId(), personId: input.actor.id, conversationId: input.conversationId, turnId: input.turnId, companionId: input.companionId ?? null, task: "text2music", request, stackJob: null, state: "queued", stage: "queued", progress: 0, etaSeconds: null, position: null, errorCode: null, errorLine: null, fileId: null, parentFileId: null, coverJobId: null, coverFileId: null, seed: null, durationS: null, lrc: null, timedWords: null, chosenAt: null, createdAt: now, updatedAt: now, temporary: false };
-  liveJobs.set(job.id, job); saveMusicJob(job); void runSpeech(job, input.actor);
+  liveJobs.set(job.id, job); saveMusicJob(job); reservedPeople.delete(input.actor.id); void runSpeech(job, input.actor);
   return { ok: true, job };
 }
 

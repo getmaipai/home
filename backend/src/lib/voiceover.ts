@@ -58,10 +58,13 @@ export type SpokenFileResult = { ok: true; file_id: string; bytes: Uint8Array; s
 
 export type SpokenBytesResult = { ok: true; bytes: Uint8Array; seconds: number | null; engine: RecordedSpeechEngine; revision?: string } | { ok: false; status: 503; line: string };
 
-export async function speakToBytes(text: string, voiceId: string): Promise<SpokenBytesResult> {
+export async function speakToBytes(text: string, voiceId: string, signal?: AbortSignal): Promise<SpokenBytesResult> {
   try {
+    // Stop is noticed before the audio is made, and again before it is read out.
+    if (signal?.aborted) return { ok: false, status: 503, line: "That recording was stopped." };
     const spoken = await synthesizeRecordedSpeech(text, voiceId);
     if (!spoken.ok) return { ok: false, status: 503, line: "Home can't speak right now. Try again in a minute." };
+    if (signal?.aborted) return { ok: false, status: 503, line: "That recording was stopped." };
     const bytes = new Uint8Array(await new Response(spoken.value.stream).arrayBuffer());
     if (!bytes.length) return { ok: false, status: 503, line: "Home can't speak right now. Try again in a minute." };
     return { ok: true, bytes, seconds: audioSeconds(bytes), engine: spoken.engine, ...(spoken.revision ? { revision: spoken.revision } : {}) };

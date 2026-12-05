@@ -168,7 +168,7 @@ describe("radio recordings", () => {
     expect(db.select().from(radioRecordings).all()).toHaveLength(0);
   });
 
-  test("the test reset clears recordings held in memory", async () => {
+  test("the test reset clears recordings, the finishing set, the rootsLock chain and watchers held in memory", async () => {
     const { row } = await owner();
     const station = await stationFor(row);
     await startRadioRecording(row, station, "15");

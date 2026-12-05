@@ -1,5 +1,5 @@
 // RADIO-05: recordings are Stack media.fetch jobs. Home submits only a guarded public address; it never carries station audio.
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, like } from "drizzle-orm";
 import { copyFileSync, createReadStream, existsSync, rmSync, statSync, unlinkSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { db } from "@/db";
@@ -233,8 +233,10 @@ export async function stopRadioRecording(person: PersonRow, stationId: string): 
 
 export function radioRecordingRows(person: PersonRow): Array<{ id: string; title: string; channel: string | null; summary: string; kind: "track"; thumbnail: null; backdrop: null; duration_s: number | null; copy_label: string }> {
   // Completed jobs are finalized on stop or by the watcher; this shelf lists only the person's own file backed items.
-  return db.select().from(mediaItems).where(and(eq(mediaItems.kind, "track"), isNull(mediaItems.deletedAt))).all()
-    .filter((item) => item.provenance.startsWith("radio:recording:") && item.sourceId && db.select({ id: mediaSources.id }).from(mediaSources).where(and(eq(mediaSources.id, item.sourceId), eq(mediaSources.ownerPersonId, person.id))).get())
+  return db.select({ item: mediaItems }).from(mediaItems)
+    .innerJoin(mediaSources, and(eq(mediaSources.id, mediaItems.sourceId), eq(mediaSources.ownerPersonId, person.id)))
+    .where(and(eq(mediaItems.kind, "track"), isNull(mediaItems.deletedAt), like(mediaItems.provenance, "radio:recording:%"))).all()
+    .map(({ item }) => item)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((item) => ({ id: item.id, title: item.title, channel: item.subtitle, summary: item.subtitle ?? "Radio recording", kind: "track" as const, thumbnail: null, backdrop: null, duration_s: item.durationS, copy_label: "Saved" }));
 }
 
