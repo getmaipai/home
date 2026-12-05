@@ -17,3 +17,8 @@ export function shotLines(plan: Pick<FilmPlan, "cast">, shot: ShotLike): FilmSho
 export function shotText(plan: Pick<FilmPlan, "cast">, shot: ShotLike): string {
   return shotLines(plan, shot).map((entry) => entry.text).join(" ");
 }
+
+/** True when the shot says anything (a non-blank `line` or at least one non-blank entry of `lines`); needs no plan, so a take check can ask it. */
+export function shotSpeaks(shot: ShotLike): boolean {
+  return Boolean(shot.lines?.some((entry) => entry.text.trim() !== "") || shot.line?.trim());
+}

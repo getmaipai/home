@@ -19,7 +19,7 @@ import { filmCreditLines, storedFilmCredits } from "@/lib/creations/credits";
 import { resolveOrCreateConversation, logTurn } from "@/lib/conversationHistory";
 import { newConversationTurnId } from "@/lib/id";
 import { runGenerateMusic } from "@/lib/music/tool";
-import { shotLines } from "@/lib/films/lines";
+import { shotLines, shotSpeaks } from "@/lib/films/lines";
 import { runMakeSound } from "@/lib/music/soundMaker";
 import { getMusicJobFor } from "@/lib/music/jobs";
 import { musicJobLockState, LOCKED_MUSIC_START_LINE } from "@/lib/music/lock";
@@ -229,7 +229,7 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
         const check = await checkClipFile(file);
         const findings: Array<{ code: string; level: "serious" | "warning"; message: string }> = check.findings.map((f) => ({ code: f.code, level: f.level, message: f.message }));
         let checked = check.checked;
-        if (shot.lines?.length || shot.line) {
+        if (shotSpeaks(shot)) {
           const frames = await extractKeyframes(clip.value.bytes, null, 4);
           if (frames?.length) {
             const cast = (getMediaProduction(actor, productionId)?.cast ?? []).flatMap((member) => {
