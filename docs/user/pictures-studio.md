@@ -5,6 +5,8 @@ description: Open any of your pictures in the Studio to crop, fix the light, rem
 
 The Studio is where you change a picture you already have. Everything happens on your own computer. Nothing is sent to anyone.
 
+Image Create offers **3:2**, **4:5** and **21:9** shapes, a **Strength** choice (**Low**, **Medium** or **High**) for a look, and **Write it for me** to help with your prompt.
+
 ## Open a picture
 
 - In the **Image** app, choose **Studio** under **Edit**, then tap one of your pictures.
@@ -16,6 +18,8 @@ The Studio is where you change a picture you already have. Everything happens on
 You only see your own pictures. A locked picture shows a lock until you unlock it. If you have no pictures yet, the Studio offers **Add a picture** and **Make a picture**. Adding a picture follows the same rules as adding to the Library, so a profile that may not add pictures is told so.
 
 ## The tools
+
+When you open a picture in the **Edit** page, it opens with a **Describe the change** box and example requests: “Make the sky blue,” “Make her dress clearer” and “Remove the background.” Describe your change and press **Make**. Then choose **Keep**, **Try again** or **Undo**. You can keep editing the result.
 
 - **Comment.** Tell Home what to change, like "make the sky pink". Tap or drag a box on the picture, or choose **Brush** and paint the part to change. Only that part changes. Press **Add a reference picture** to show Home a second picture to draw on, such as a dog to add. Pick one of your own open pictures. If Home cannot use a second picture yet, it says so. Children use words only, so they get no reference.
 - **Erase.** Paint over something and Home fills the hole.
