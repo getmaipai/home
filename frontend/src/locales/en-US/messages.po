@@ -950,6 +950,11 @@ msgid "{name} is listening"
 msgstr "{name} is listening"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AddVoiceForm.tsx:100
+msgid "{name} is made. Listen to it say a sentence, then keep it or remove it."
+msgstr "{name} is made. Listen to it say a sentence, then keep it or remove it."
+
+#. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:69
 msgid "{name} is now Home's default voice."
 msgstr "{name} is now Home's default voice."
@@ -1535,7 +1540,7 @@ msgid "setting.generation.kids_daily_videos.help"
 msgstr "0 means none."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:111
+#: src/apps/settings/AddVoiceForm.tsx:140
 msgid "0.1 to 2. Higher is livelier and also raises the pitch."
 msgstr "0.1 to 2. Higher is livelier and also raises the pitch."
 
@@ -3016,7 +3021,7 @@ msgid "settings.attention.install.title"
 msgstr "AI setup needs attention."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:85
+#: src/apps/settings/AddVoiceForm.tsx:114
 msgid "Aim for 20 to 28 seconds of clear speech in total, with no music. Up to 3 normal clips are joined into one."
 msgstr "Aim for 20 to 28 seconds of clear speech in total, with no music. Up to 3 normal clips are joined into one."
 
@@ -3430,7 +3435,7 @@ msgid "setting.podcasts.skip.mode.label"
 msgstr "Prepare followed shows for ad skipping"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:101
+#: src/apps/settings/AddVoiceForm.tsx:130
 msgid "Angry recording (optional)"
 msgstr "Angry recording (optional)"
 
@@ -4452,8 +4457,8 @@ msgid "Bio must be 160 characters or less."
 msgstr "Bio must be 160 characters or less."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:93
-#: src/apps/settings/AddVoiceForm.tsx:94
+#: src/apps/settings/AddVoiceForm.tsx:122
+#: src/apps/settings/AddVoiceForm.tsx:123
 msgid "Blend with (optional)"
 msgstr "Blend with (optional)"
 
@@ -4916,7 +4921,7 @@ msgstr "Can use it now"
 #: src/apps/people/ProfileForm.tsx:200
 #: src/apps/reminders/RemindersPage.tsx:188
 #: src/apps/settings/AddRobotSection.tsx:258
-#: src/apps/settings/AddVoiceForm.tsx:121
+#: src/apps/settings/AddVoiceForm.tsx:150
 #: src/apps/settings/AiLevelAccess.tsx:67
 #: src/apps/settings/AssistantKeysSettings.tsx:98
 #: src/apps/settings/AutoLocksSection.tsx:83
@@ -6370,7 +6375,7 @@ msgid "Cleaning"
 msgstr "Cleaning"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:108
+#: src/apps/settings/AddVoiceForm.tsx:137
 msgid "Cleans every recording above before the voice is made. When you edit a voice and add no new recording, it cleans the one it has. If the echo remover is not installed, a lighter fix is used. A recording made in a quiet, soft room still works best."
 msgstr "Cleans every recording above before the voice is made. If the echo remover is not installed, a lighter fix is used. A recording made in a quiet, soft room still works best."
 
@@ -7913,7 +7918,7 @@ msgid "Could not make this key. Try again."
 msgstr "Could not make this key. Try again."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:75
+#: src/apps/settings/AddVoiceForm.tsx:80
 msgid "Could not make this voice. Try again."
 msgstr "Could not make this voice. Try again."
 
@@ -7973,7 +7978,7 @@ msgid "Could not pin or unpin this session."
 msgstr "Could not pin or unpin this session."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:51
+#: src/apps/settings/AddVoiceForm.tsx:54
 #: src/lib/householdVoicesApi.ts:56
 msgid "Could not play a sample. Try again."
 msgstr "Could not play a sample. Try again."
@@ -8030,6 +8035,11 @@ msgstr "Could not remove this place."
 #: src/shell/pages/CompanionsPage.tsx:126
 msgid "Could not remove this synth. Check your connection and try again."
 msgstr "Could not remove this synth. Check your connection and try again."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/AddVoiceForm.tsx:95
+msgid "Could not remove this voice. Try again."
+msgstr "Could not remove this voice. Try again."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/UsersSection.tsx:158
@@ -9418,7 +9428,7 @@ msgid "Different"
 msgstr "Different"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:89
+#: src/apps/settings/AddVoiceForm.tsx:118
 msgid "Different sounds like a relative of the voice. Very different sounds like someone else with a similar feel. Lower and Much lower make the voice deeper."
 msgstr "Different sounds like a relative of the voice. Very different sounds like someone else with a similar feel. Lower and Much lower make the voice deeper."
 
@@ -10087,7 +10097,7 @@ msgid "Engine computer: {state}"
 msgstr "Engine computer: {state}"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:111
+#: src/apps/settings/AddVoiceForm.tsx:140
 msgid "Engine default"
 msgstr "Engine default"
 
@@ -13316,8 +13326,8 @@ msgid "setting.robot.brightness.help"
 msgstr "How bright this robot's screen is by default, from 10 to 100 percent. You can also tell it 'brightness to 50'. At night it dims and goes back to this level in the morning."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:87
-#: src/apps/settings/AddVoiceForm.tsx:88
+#: src/apps/settings/AddVoiceForm.tsx:116
+#: src/apps/settings/AddVoiceForm.tsx:117
 msgid "How different from the original"
 msgstr "How different from the original"
 
@@ -14448,7 +14458,7 @@ msgid "area.Is there enough memory?"
 msgstr "Is there enough memory?"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:105
+#: src/apps/settings/AddVoiceForm.tsx:134
 msgid "Isolate the voice (remove music and other sounds)"
 msgstr "Isolate the voice (remove music and other sounds)"
 
@@ -14835,6 +14845,11 @@ msgstr "Keep uploads, or warn when total storage is full. After a day, remove th
 #: src/lib/settingCopy.generated.ts:1907
 msgid "setting.storage.library.videos.mode.help"
 msgstr "Keep videos, or warn when total storage is full. After a day, remove the oldest unpinned items Home made. Pinned items always stay."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/AddVoiceForm.tsx:105
+msgid "Keep voice"
+msgstr "Keep voice"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/PerformanceCustomize.tsx:73
@@ -16000,7 +16015,7 @@ msgid "Live view stops by itself after 10 minutes. Nothing is recorded."
 msgstr "Live view stops by itself after 10 minutes. Nothing is recorded."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:111
+#: src/apps/settings/AddVoiceForm.tsx:140
 msgid "Liveliness (optional)"
 msgstr "Liveliness (optional)"
 
@@ -17133,7 +17148,7 @@ msgid "Make cover art"
 msgstr "Make cover art"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:122
+#: src/apps/settings/AddVoiceForm.tsx:151
 msgid "Make Inspired voice"
 msgstr "Make Inspired voice"
 
@@ -17236,7 +17251,7 @@ msgid "Make transcript"
 msgstr "Make transcript"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:122
+#: src/apps/settings/AddVoiceForm.tsx:151
 msgid "Make voice"
 msgstr "Make voice"
 
@@ -17335,12 +17350,12 @@ msgid "Making the sound"
 msgstr "Making the sound"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:119
+#: src/apps/settings/AddVoiceForm.tsx:148
 msgid "Making the voice"
 msgstr "Making the voice"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:119
+#: src/apps/settings/AddVoiceForm.tsx:148
 msgid "Making the voice. This can take up to a minute the first time."
 msgstr "Making the voice. This can take up to a minute the first time."
 
@@ -18001,7 +18016,7 @@ msgid "setting.search.source_mode.wikimedia.option_label.mix"
 msgstr "Mix"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:95
+#: src/apps/settings/AddVoiceForm.tsx:124
 msgid "Mixes the new voice with a voice already made at home."
 msgstr "Mixes the new voice with a voice already made at home."
 
@@ -18422,7 +18437,7 @@ msgstr "My styles"
 #: src/apps/people/ProfileForm.tsx:172
 #: src/apps/reminders/CreateListSheet.tsx:33
 #: src/apps/reminders/ListMenu.tsx:45
-#: src/apps/settings/AddVoiceForm.tsx:81
+#: src/apps/settings/AddVoiceForm.tsx:110
 #: src/apps/settings/AssistantKeysSettings.tsx:83
 #: src/apps/settings/CodingSettings.tsx:160
 #: src/apps/settings/CodingSettings.tsx:166
@@ -19328,7 +19343,7 @@ msgid "No one to enroll"
 msgstr "No one to enroll"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:38
+#: src/apps/settings/AddVoiceForm.tsx:41
 msgid "No other voice"
 msgstr "No other voice"
 
@@ -20954,7 +20969,7 @@ msgid "Only this computer will be able to reach Home."
 msgstr "Only this computer will be able to reach Home."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:117
+#: src/apps/settings/AddVoiceForm.tsx:146
 msgid "Only use your own voice, or the voice of someone who said yes."
 msgstr "Only use your own voice, or the voice of someone who said yes."
 
@@ -22297,7 +22312,7 @@ msgid "Pitch"
 msgstr "Pitch"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:112
+#: src/apps/settings/AddVoiceForm.tsx:141
 msgid "Pitch (optional)"
 msgstr "Pitch (optional)"
 
@@ -22385,6 +22400,11 @@ msgid "Play a sample"
 msgstr "Play a sample"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/AddVoiceForm.tsx:103
+msgid "Play again"
+msgstr "Play again"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/UiShowcasePage.tsx:95
 msgid "Play all"
 msgstr "Play all"
@@ -22425,7 +22445,7 @@ msgid "Playful"
 msgstr "Playful"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:90
+#: src/apps/settings/AddVoiceForm.tsx:119
 msgid "Playing a sample"
 msgstr "Playing a sample"
 
@@ -22683,7 +22703,7 @@ msgid "Pretend the next Tailscale step is done"
 msgstr "Pretend the next Tailscale step is done"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:90
+#: src/apps/settings/AddVoiceForm.tsx:119
 #: src/shell/library/TranscriptFindReplace.tsx:107
 #: src/shell/pages/companionFlow/AnimateStep.tsx:115
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:165
@@ -23533,12 +23553,12 @@ msgid "Remove and apply"
 msgstr "Remove and apply"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:106
+#: src/apps/settings/AddVoiceForm.tsx:135
 msgid "Remove background noise"
 msgstr "Remove background noise"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:107
+#: src/apps/settings/AddVoiceForm.tsx:136
 msgid "Remove echo and room sound (uses the echo remover model)"
 msgstr "Remove echo and room sound (uses the echo remover model)"
 
@@ -23602,6 +23622,11 @@ msgstr "Remove this robot from the household."
 #: src/apps/settings/HuggingFaceTokenSection.tsx:112
 msgid "Remove token"
 msgstr "Remove token"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/AddVoiceForm.tsx:104
+msgid "Remove voice"
+msgstr "Remove voice"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/SafetyChangesSection.tsx:23
@@ -24749,7 +24774,7 @@ msgid "settings.attention.backup_key.action"
 msgstr "Save backup key"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:122
+#: src/apps/settings/AddVoiceForm.tsx:151
 msgid "Save changes"
 msgstr "Save changes"
 
@@ -25434,7 +25459,7 @@ msgid "SearXNG is a search service you run yourself. It searches many sites at o
 msgstr "SearXNG is a search service you run yourself. It searches many sites at once and keeps no record of who asked."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:84
+#: src/apps/settings/AddVoiceForm.tsx:113
 msgid "Second recording (optional)"
 msgstr "Second recording (optional)"
 
@@ -25587,7 +25612,7 @@ msgid "setting.podcasts.skip.selfpromo.shows.label"
 msgstr "selfpromo show overrides"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:112
+#: src/apps/settings/AddVoiceForm.tsx:141
 msgid "Semitones, -12 to 12. A negative number lowers the voice."
 msgstr "Semitones, -12 to 12. A negative number lowers the voice."
 
@@ -29049,7 +29074,8 @@ msgstr "That did not send. Try again."
 #: src/apps/people/ProfileForm.tsx:191
 #: src/apps/people/VoiceEnrollmentBody.tsx:103
 #: src/apps/reminders/RemindersPage.tsx:193
-#: src/apps/settings/AddVoiceForm.tsx:118
+#: src/apps/settings/AddVoiceForm.tsx:101
+#: src/apps/settings/AddVoiceForm.tsx:147
 #: src/apps/settings/AssistantKeysSettings.tsx:74
 #: src/apps/settings/AutoLocksSection.tsx:77
 #: src/apps/settings/AutoLocksSection.tsx:78
@@ -30803,7 +30829,7 @@ msgid "Thinking:"
 msgstr "Thinking:"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:84
+#: src/apps/settings/AddVoiceForm.tsx:113
 msgid "Third recording (optional)"
 msgstr "Third recording (optional)"
 
@@ -31025,7 +31051,7 @@ msgid "This MaiPai Home itself."
 msgstr "This MaiPai Home itself."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:116
+#: src/apps/settings/AddVoiceForm.tsx:145
 msgid "This makes a new voice based on the recording. It is not a copy of the voice."
 msgstr "This makes a new voice based on the recording. It is not a copy of the voice."
 
@@ -33972,12 +33998,12 @@ msgid "setting.voice.speculative_start.help"
 msgstr "While you are still finishing a sentence, Home begins working out its answer from what it has heard so far. If the words change, the early start is thrown away and nothing is kept. Adults only. Off until it is measured."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:102
+#: src/apps/settings/AddVoiceForm.tsx:131
 msgid "Whisper and angry recordings, 10 to 25 seconds each, are the voice's own styles. Without a whisper one, Home makes it for you."
 msgstr "Whisper and angry recordings, 10 to 25 seconds each, are the voice's own styles. Without a whisper one, Home makes it for you."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:100
+#: src/apps/settings/AddVoiceForm.tsx:129
 msgid "Whisper recording (optional)"
 msgstr "Whisper recording (optional)"
 
@@ -34517,7 +34543,7 @@ msgid "You are on the latest version of everything. We check again every day."
 msgstr "You are on the latest version of everything. We check again every day."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceForm.tsx:117
+#: src/apps/settings/AddVoiceForm.tsx:146
 msgid "You are responsible for having the right to use this voice."
 msgstr "You are responsible for having the right to use this voice."
 
