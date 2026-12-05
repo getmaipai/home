@@ -48,5 +48,6 @@
   "ui.rail_expanded",
   "video.end_anchor",
   "podcasts.skip.local",
-  "notifications.browser.needs_you.telegram"
+  "notifications.browser.needs_you.telegram",
+  "ui.library_density"
 ]
