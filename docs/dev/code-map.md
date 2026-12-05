@@ -635,6 +635,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/companionPersonalityDials.ts` | COMPANION_DIAL_OPTIONS |
 | `backend/src/lib/companionPortrait.ts` | portraitPath, readRetainedPortrait, retainCompanionPortrait, voiceVersion, companionVoiceVersion |
 | `backend/src/lib/companionPromptPack.ts` | picturePromptPack, clipPromptPack |
+| `backend/src/lib/companionSpeechStyle.ts` | speechStyleForCompanion |
 | `backend/src/lib/companionStates.ts` | TAKE_LIMIT_LINE, CLIP_MISSING_LINE, FINISH_POLL_MS, MEDIA_ROOT_REMOTE_LINE, keyframePath, keyframeMetaPath |
 | `backend/src/lib/companionTakes.ts` | TAKE_RUN_BUSY_LINE, TAKE_QUICK_NOT_READY_LINE, TAKE_RUN_TIMEOUT_LINE, TAKE_RETRY_WAIT_MS, TAKE_POLL_MS, TAKE_NEGATIVE_PROMPT |
 | `backend/src/lib/companionTalkAnchors.ts` | TALK_ANCHORS_UNAVAILABLE, __setTalkAnchorCompletionForTests, padAnchor, detectTalkAnchors |
@@ -1377,6 +1378,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/speechDictionary.ts` | speechDictionary |
 | `backend/src/lib/speechJobs.ts` | startSpeechJob, resumeSpeechJob |
 | `backend/src/lib/speechSounds.ts` | floorProblemsForSound, floorProblemsForStyle |
+| `backend/src/lib/speechStyle.ts` | resolveSpeechStyle, effectiveRate, pickWeighted, noteSpeechRule, speechRuleCounts, __resetSpeechRuleCountsForTests |
 | `backend/src/lib/spokenArg.ts` | wantsSpoken |
 | `backend/src/lib/spokenText.ts` | toSpokenText |
 | `backend/src/lib/spokenTextEs.ts` | spanishNumber, spanishSpoken, SPOKEN_LINES_ES |
