@@ -40,6 +40,8 @@ export function useLibraryActions(meId: string) {
       return result;
     },
     keep: (items: readonly LibraryItem[]) => each(items, (item) => item.retention === "kept" ? Promise.resolve() : api.updateLibraryFile(item.id, { keep: true })),
+    favorite: (items: readonly LibraryItem[]) => each(items.filter((item) => item.kind === "video"), (item) => api.appAction("video", "favorite", { id: item.id, favorite: true })),
+    moveToCollection: (items: readonly LibraryItem[], collectionId: string) => each(items.filter((item) => item.kind === "image"), (item) => api.appAction("image", "add-to-collection", { collection_id: collectionId, file_id: item.id })),
     restore: async (ids: readonly string[]) => {
       const result: BatchResult = { done: [], refused: [] };
       for (const id of ids) {

@@ -39,3 +39,20 @@ test("trash offers an eight second Undo that restores the same ids", async () =>
     api.restoreLibraryFile = originalRestore;
   }
 });
+
+test("bulk favorite and collection actions loop once per eligible owned item", async () => {
+  const original = api.appAction;
+  const action = mock(async () => ({ ok: true }));
+  api.appAction = action as typeof api.appAction;
+  const queryClient = createQueryClient();
+  const wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={queryClient}><ToastProvider>{children}</ToastProvider></QueryClientProvider>;
+  try {
+    const { result } = renderHook(() => useLibraryActions("me"), { wrapper });
+    await act(async () => { await result.current.favorite([{ id: "v1", kind: "video", owner: { id: "me" } }, { id: "i1", kind: "image", owner: { id: "me" } }] as never); });
+    expect(action).toHaveBeenNthCalledWith(1, "video", "favorite", { id: "v1", favorite: true });
+    action.mockClear();
+    await act(async () => { await result.current.moveToCollection([{ id: "i1", kind: "image", owner: { id: "me" } }, { id: "v1", kind: "video", owner: { id: "me" } }] as never, "c1"); });
+    expect(action).toHaveBeenCalledTimes(1);
+    expect(action).toHaveBeenCalledWith("image", "add-to-collection", { collection_id: "c1", file_id: "i1" });
+  } finally { api.appAction = original; }
+});

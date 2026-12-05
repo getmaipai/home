@@ -15,6 +15,7 @@ import { DestructiveConfirm } from "@maipai/ui/src/primitives/DestructiveConfirm
 import { EmptyState } from "@maipai/ui/src/primitives/EmptyState";
 import { Select } from "@maipai/ui/src/primitives/Select";
 import { Button } from "@maipai/ui/src/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@maipai/ui/src/ui/dropdown-menu";
 import { Input } from "@maipai/ui/src/ui/input";
 import { Alert, AlertDescription } from "@maipai/ui/src/ui/alert";
 import { StatusCard } from "@maipai/ui/src/elements/status-card";
@@ -91,6 +92,7 @@ export function FilesPage({ person }: { person: Roster }) {
   const wide = useWide();
   const phone = useIsPhoneLayout();
   const [cardSize, setCardSize] = useCardSize("library");
+  const [density, setDensity] = useState<"comfortable" | "compact">(() => localStorage.getItem("maipai:library-density") === "compact" ? "compact" : "comfortable");
   const actions = useLibraryActions(person.id);
   const [unmarkItem, setUnmarkItem] = useState<LibraryItem | null>(null);
   const canAdd = canAddFiles(person);
@@ -145,7 +147,14 @@ export function FilesPage({ person }: { person: Roster }) {
   const [renameText, setRenameText] = useState("");
   const [sharing, setSharing] = useState<LibraryItem[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const [collections, setCollections] = useState<Array<{ id: string; title: string }>>([]);
   const selectedItems = items.filter((item) => selected.includes(item.id));
+  useEffect(() => {
+    if (!selectedItems.some((item) => item.kind === "image")) { setCollections([]); return; }
+    let active = true;
+    void api.appData<unknown>("image", "library", { scope: "collections" }).then((value) => { if (active) setCollections(Array.isArray(value) ? value as Array<{ id: string; title: string }> : Array.isArray((value as { items?: unknown[] } | null)?.items) ? (value as { items: Array<{ id: string; title: string }> }).items : []); }).catch(() => { if (active) setCollections([]); });
+    return () => { active = false; };
+  }, [selectedItems.map((item) => item.kind).join(",")]);
   const leaveSelection = useCallback(() => { setSelecting(false); setSelected([]); }, []);
   useEffect(() => { leaveSelection(); }, [view.section, view.filter, view.q, leaveSelection]);
 
@@ -351,7 +360,7 @@ export function FilesPage({ person }: { person: Roster }) {
     return (
       <div className="flex flex-col gap-4" style={{ "--maipai-card-size": `${cardSize}px` } as CSSProperties}>
         {lockTile}
-        <LibraryItems items={items} me={person} layout={view.layout} phone={phone} selectedIds={selected} onSelectionChange={setSelected} selectionMode={selecting}
+        <LibraryItems items={items} me={person} layout={view.layout} phone={phone} density={density} selectedIds={selected} onSelectionChange={setSelected} selectionMode={selecting}
           onExitSelectionMode={leaveSelection} actions={itemActions} sort={view.sort} onSort={(sort) => update({ sort })} />
         {list.isFetchNextPageError ? loadError(i18n._({ id: "Home could not load more files. Check that Home is running, then try again.", message: "Home could not load more files. Check that Home is running, then try again." }), () => void fetchNextPage()) : null}
         {hasNextPage ? <div ref={sentinel} className="flex justify-center"><Button type="button" variant="secondary" disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>{isFetchingNextPage ? i18n._({ id: "Loading more files", message: "Loading more files" }) : i18n._({ id: "Show more files", message: "Show more files" })}</Button></div> : null}
@@ -361,6 +370,11 @@ export function FilesPage({ person }: { person: Roster }) {
 
   const batchActions = (
     <>
+      {selectedItems.some((item) => item.kind === "video") ? <Button type="button" variant="secondary" disabled={selectedItems.length === 0 || busy} onClick={() => { setBusy(true); void actions.favorite(selectedItems).then((result) => { toast(batchSentence(result, (n) => `${n} favorited`, (n, reason) => `${n} could not be favorited: ${reason}`)); leaveSelection(); }).finally(() => setBusy(false)); }}>{i18n._({ id: "Favorite", message: "Favorite" })}</Button> : null}
+      {selectedItems.some((item) => item.kind === "image") ? <DropdownMenu>
+        <DropdownMenuTrigger asChild><Button type="button" variant="secondary" disabled={selectedItems.length === 0 || busy}>{i18n._({ id: "Move to collection", message: "Move to collection" })}</Button></DropdownMenuTrigger>
+        <DropdownMenuContent align="start">{collections.length === 0 ? <DropdownMenuItem disabled>{i18n._({ id: "No collections available", message: "No collections available" })}</DropdownMenuItem> : collections.map((collection) => <DropdownMenuItem key={collection.id} onSelect={() => { setBusy(true); void actions.moveToCollection(selectedItems, collection.id).then((result) => { toast(batchSentence(result, (n) => `${n} added to collection`, (n, reason) => `${n} could not be added: ${reason}`)); leaveSelection(); }).finally(() => setBusy(false)); }}>{collection.title}</DropdownMenuItem>)}</DropdownMenuContent>
+      </DropdownMenu> : null}
       {canShare ? <Button type="button" variant="secondary" disabled={selectedItems.length === 0} onClick={() => setSharing(selectedItems)}>{i18n._({ id: "Share", message: "Share" })}</Button> : null}
       <Button type="button" variant="secondary" disabled={!selectedItems.some((item) => item.kind === "image" || item.kind === "video") || busy} onClick={() => {
         const chosen = selectedItems.filter((item) => item.kind === "image" || item.kind === "video");
@@ -405,7 +419,7 @@ export function FilesPage({ person }: { person: Roster }) {
           <div className="flex flex-wrap items-center gap-3">
             {filterAllowed(view.section, "mine") ? <div role="group" aria-label={i18n._({ id: "Filters", message: "Filters" })}><Chip tone="surface" selectedTone="inverse" size="strip" selected={view.filter === "mine"} onClick={() => update({ filter: view.filter === "mine" ? "any" : "mine" })}>{i18n._({ id: "Mine", message: "Mine" })}</Chip></div> : null}
             <div className="sm:ml-auto"><Select aria-label={i18n._({ id: "Sort by", message: "Sort by" })} value={view.sort} onValueChange={(value) => update({ sort: value as SortId })} options={Object.keys(SORT_LABELS)} getLabel={(value) => SORT_LABELS[value as SortId]} /></div>
-            {view.layout === "grid" && !phone ? <CardSizeSlider size={cardSize} onChange={setCardSize} label={i18n._({ id: "Tile size", message: "Tile size" })} /> : null}
+            {view.layout === "grid" && !phone ? <><DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" aria-label={i18n._({ id: "View density", message: "View density" })}>{i18n._({ id: "View", message: "View" })}</Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem aria-checked={density === "comfortable"} role="menuitemradio" onSelect={() => { setDensity("comfortable"); localStorage.setItem("maipai:library-density", "comfortable"); }}>{i18n._({ id: "Comfortable", message: "Comfortable" })}</DropdownMenuItem><DropdownMenuItem aria-checked={density === "compact"} role="menuitemradio" onSelect={() => { setDensity("compact"); localStorage.setItem("maipai:library-density", "compact"); }}>{i18n._({ id: "Compact", message: "Compact" })}</DropdownMenuItem></DropdownMenuContent></DropdownMenu><CardSizeSlider size={cardSize} onChange={setCardSize} label={i18n._({ id: "Tile size", message: "Tile size" })} /></> : null}
             <div role="group" aria-label={i18n._({ id: "Layout", message: "Layout" })} className="flex gap-1">
               <Button type="button" variant={view.layout === "grid" ? "secondary" : "ghost"} size="icon" aria-pressed={view.layout === "grid"} aria-label={i18n._({ id: "Grid view", message: "Grid view" })} onClick={() => update({ layout: "grid" })}><GridIcon aria-hidden className="size-4" /></Button>
               <Button type="button" variant={view.layout === "list" ? "secondary" : "ghost"} size="icon" aria-pressed={view.layout === "list"} aria-label={i18n._({ id: "List view", message: "List view" })} onClick={() => update({ layout: "list" })}><ListIcon aria-hidden className="size-4" /></Button>

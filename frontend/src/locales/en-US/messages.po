@@ -79,22 +79,22 @@ msgid ", or cancel to leave things as they are"
 msgstr ", or cancel to leave things as they are"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:204
+#: src/shell/pages/FilesPage.tsx:213
 msgid "‘{name}’ is kept until you delete it."
 msgstr "‘{name}’ is kept until you delete it."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:212
+#: src/shell/pages/FilesPage.tsx:221
 msgid "‘{name}’ is locked."
 msgstr "‘{name}’ is locked."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:209
+#: src/shell/pages/FilesPage.tsx:218
 msgid "‘{name}’ is now marked all-ages."
 msgstr "‘{name}’ is now marked all-ages."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:188
+#: src/shell/pages/FilesPage.tsx:197
 msgid "‘{name}’ moved to Trash. Kept 30 days"
 msgstr "‘{name}’ moved to Trash. Kept 30 days"
 
@@ -197,27 +197,27 @@ msgid "{count, plural, one {# companion} other {# companions}}"
 msgstr "{count, plural, one {# companion} other {# companions}}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:340
+#: src/shell/pages/FilesPage.tsx:349
 msgid "{count, plural, one {# could not be deleted: {reason}.} other {# could not be deleted: {reason}.}}"
 msgstr "{count, plural, one {# could not be deleted: {reason}.} other {# could not be deleted: {reason}.}}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:78
+#: src/shell/pages/FilesPage.tsx:79
 msgid "{count, plural, one {# could not be kept: {reason}.} other {# could not be kept: {reason}.}}"
 msgstr "{count, plural, one {# could not be kept: {reason}.} other {# could not be kept: {reason}.}}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:188
+#: src/shell/pages/FilesPage.tsx:197
 msgid "{count, plural, one {# could not be moved to Trash: {reason}.} other {# could not be moved to Trash: {reason}.}}"
 msgstr "{count, plural, one {# could not be moved to Trash: {reason}.} other {# could not be moved to Trash: {reason}.}}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:188
+#: src/shell/pages/FilesPage.tsx:197
 msgid "{count, plural, one {# could not be moved: {reason}.} other {# could not be moved: {reason}.}}"
 msgstr "{count, plural, one {# could not be moved: {reason}.} other {# could not be moved: {reason}.}}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:77
+#: src/shell/pages/FilesPage.tsx:78
 msgid "{count, plural, one {# could not be restored: {reason}.} other {# could not be restored: {reason}.}}"
 msgstr "{count, plural, one {# could not be restored: {reason}.} other {# could not be restored: {reason}.}}"
 
@@ -252,12 +252,12 @@ msgid "{count, plural, one {# file} other {# files}}"
 msgstr "{count, plural, one {# file} other {# files}}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:73
+#: src/shell/pages/FilesPage.tsx:74
 msgid "{count, plural, one {# item} other {# items}}"
 msgstr "{count, plural, one {# item} other {# items}}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:373
+#: src/shell/pages/FilesPage.tsx:387
 msgid "{count, plural, one {# kept until you delete it} other {# kept until you delete them}}"
 msgstr "{count, plural, one {# kept until you delete it} other {# kept until you delete them}}"
 
@@ -267,7 +267,7 @@ msgid "{count, plural, one {# line will be cut.} other {# lines will be cut.}}"
 msgstr "{count, plural, one {# line will be cut.} other {# lines will be cut.}}"
 
 #. js-lingui-explicit-id
-#: src/shell/library/LibraryItems.tsx:159
+#: src/shell/library/LibraryItems.tsx:160
 #: src/shell/pages/FamilyPage.tsx:35
 msgid "{count, plural, one {# person} other {# people}}"
 msgstr "{count, plural, one {# person} other {# people}}"
@@ -349,12 +349,12 @@ msgid "{count, plural, one {Delete # file forever?} other {Delete # files foreve
 msgstr "{count, plural, one {Delete # file forever?} other {Delete # files forever?}}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:340
+#: src/shell/pages/FilesPage.tsx:349
 msgid "{count, plural, one {File deleted forever} other {# files deleted forever}}"
 msgstr "{count, plural, one {File deleted forever} other {# files deleted forever}}"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:339
+#: src/shell/pages/FilesPage.tsx:348
 msgid "{count, plural, one {File restored} other {# files restored}}"
 msgstr "{count, plural, one {File restored} other {# files restored}}"
 
@@ -419,7 +419,7 @@ msgid "{count} episodes are ready. New ones are prepared as they come out; the r
 msgstr "{count} episodes are ready. New ones are prepared as they come out; the rest play live."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:188
+#: src/shell/pages/FilesPage.tsx:197
 msgid "{count} files moved to Trash. Kept 30 days"
 msgstr "{count} files moved to Trash. Kept 30 days"
 
@@ -1301,7 +1301,7 @@ msgid "{saved} of {total} MB saved. The backup takes about 6 minutes; keep the c
 msgstr "{saved} of {total} MB saved. The backup takes about 6 minutes; keep the cable in and this tab open."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:421
+#: src/shell/pages/FilesPage.tsx:435
 msgid "{shared}{access}You can get it back from Trash for 30 days."
 msgstr "{shared}{access}You can get it back from Trash for 30 days."
 
@@ -4788,7 +4788,7 @@ msgstr "Can use it now"
 #: src/shell/pages/ChatPage.tsx:1734
 #: src/shell/pages/CompanionAudienceDialog.tsx:64
 #: src/shell/pages/CompanionsPage.tsx:187
-#: src/shell/pages/FilesPage.tsx:447
+#: src/shell/pages/FilesPage.tsx:461
 #: src/shell/pages/PodcastSegmentsPage.tsx:45
 #: src/shell/pages/settings/SettingField.tsx:149
 #: src/shell/pages/settings/SettingField.tsx:268
@@ -5510,7 +5510,7 @@ msgid "Checking the connection"
 msgstr "Checking the connection"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:208
+#: src/shell/pages/FilesPage.tsx:217
 msgid "Checking the picture. This can take a minute."
 msgstr "Checking the picture. This can take a minute."
 
@@ -5829,7 +5829,7 @@ msgid "Choose companion"
 msgstr "Choose companion"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:393
+#: src/shell/pages/FilesPage.tsx:407
 msgid "Choose files to add"
 msgstr "Choose files to add"
 
@@ -6286,7 +6286,7 @@ msgid "Clear done"
 msgstr "Clear done"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:347
+#: src/shell/pages/FilesPage.tsx:356
 msgid "Clear filters"
 msgstr "Clear filters"
 
@@ -6643,6 +6643,11 @@ msgid "setting.ease.preset.label"
 msgstr "Comfort style"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/FilesPage.tsx:422
+msgid "Comfortable"
+msgstr "Comfortable"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:538
 msgid "setting.ease.preset.option_label.comfortable"
 msgstr "Comfortable"
@@ -6668,6 +6673,11 @@ msgstr "Commands"
 #: src/apps/code/SessionTabs.tsx:73
 msgid "Commands the agent runs show here."
 msgstr "Commands the agent runs show here."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/FilesPage.tsx:422
+msgid "Compact"
+msgstr "Compact"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:993
@@ -6834,12 +6844,12 @@ msgid "area.Connections"
 msgstr "Connections"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:372
+#: src/shell/pages/FilesPage.tsx:386
 msgid "Contact sheet"
 msgstr "Contact sheet"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:369
+#: src/shell/pages/FilesPage.tsx:383
 msgid "Contact sheet saved to your Library"
 msgstr "Contact sheet saved to your Library"
 
@@ -8835,14 +8845,14 @@ msgstr "Degrees Fahrenheit, like 72 F."
 #: src/shell/library/LibraryViewer.tsx:212
 #: src/shell/pages/CompanionsPage.tsx:84
 #: src/shell/pages/CompanionsPage.tsx:187
-#: src/shell/pages/FilesPage.tsx:374
+#: src/shell/pages/FilesPage.tsx:388
 #: src/shell/pages/MusicStudioPages.tsx:189
 #: src/shell/pages/SoundExtras.tsx:47
 msgid "Delete"
 msgstr "Delete"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:420
+#: src/shell/pages/FilesPage.tsx:434
 msgid "Delete ‘{name}’?"
 msgstr "Delete ‘{name}’?"
 
@@ -9288,7 +9298,7 @@ msgstr "Do"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:1960
-#: src/shell/pages/FilesPage.tsx:166
+#: src/shell/pages/FilesPage.tsx:175
 msgid "Document"
 msgstr "Document"
 
@@ -9549,7 +9559,7 @@ msgid "area.Drives"
 msgstr "Drives"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:427
+#: src/shell/pages/FilesPage.tsx:441
 msgid "Drop to add to your Library"
 msgstr "Drop to add to your Library"
 
@@ -10493,6 +10503,11 @@ msgid "Faster, about 1 to 2 minutes. The firmware now on the StackChan is replac
 msgstr "Faster, about 1 to 2 minutes. The firmware now on the StackChan is replaced and cannot be restored from Home."
 
 #. js-lingui-explicit-id
+#: src/shell/pages/FilesPage.tsx:373
+msgid "Favorite"
+msgstr "Favorite"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/AllAppsPage.tsx:119
 msgid "Favorite apps"
 msgstr "Favorite apps"
@@ -10519,8 +10534,8 @@ msgid "setting.music.album_art_online.label"
 msgstr "Fetch album covers from the Cover Art Archive"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:166
-#: src/shell/pages/FilesPage.tsx:188
+#: src/shell/pages/FilesPage.tsx:175
+#: src/shell/pages/FilesPage.tsx:197
 msgid "File"
 msgstr "File"
 
@@ -10600,7 +10615,7 @@ msgid "Filter results by book"
 msgstr "Filter results by book"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:406
+#: src/shell/pages/FilesPage.tsx:420
 msgid "Filters"
 msgstr "Filters"
 
@@ -11850,7 +11865,7 @@ msgid "Got it"
 msgstr "Got it"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:410
+#: src/shell/pages/FilesPage.tsx:424
 msgid "Grid view"
 msgstr "Grid view"
 
@@ -12477,7 +12492,7 @@ msgid "Home could not load coding setup. Refresh this page and try again."
 msgstr "Home could not load coding setup. Refresh this page and try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:356
+#: src/shell/pages/FilesPage.tsx:365
 msgid "Home could not load more files. Check that Home is running, then try again."
 msgstr "Home could not load more files. Check that Home is running, then try again."
 
@@ -12497,12 +12512,12 @@ msgid "Home could not load Trash. Try again."
 msgstr "Home could not load Trash. Try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:342
+#: src/shell/pages/FilesPage.tsx:351
 msgid "Home could not load your Library. Check that Home is running, then try again."
 msgstr "Home could not load your Library. Check that Home is running, then try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:337
+#: src/shell/pages/FilesPage.tsx:346
 msgid "Home could not load your Trash. Check that Home is running, then try again."
 msgstr "Home could not load your Trash. Check that Home is running, then try again."
 
@@ -14091,7 +14106,7 @@ msgid "It is easy to feel close to a chatbot or companion, so keep real relation
 msgstr "It is easy to feel close to a chatbot or companion, so keep real relationships first and talk with children about it. In Home settings, under Users, you can turn off AI companions for one person or for the household."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:421
+#: src/shell/pages/FilesPage.tsx:435
 msgid "It is shared with everyone in the home."
 msgstr "It is shared with everyone in the home."
 
@@ -14226,7 +14241,7 @@ msgstr "Just started"
 #: src/shell/library/LibraryItems.tsx:51
 #: src/shell/library/LibraryItems.tsx:52
 #: src/shell/library/LibraryViewer.tsx:118
-#: src/shell/pages/FilesPage.tsx:373
+#: src/shell/pages/FilesPage.tsx:387
 msgid "Keep"
 msgstr "Keep"
 
@@ -14302,7 +14317,7 @@ msgstr "Keep installing"
 #: src/apps/settings/DevicesSection.tsx:142
 #: src/apps/settings/DevicesSection.tsx:223
 #: src/apps/settings/HouseholdRobotsSection.tsx:217
-#: src/shell/pages/FilesPage.tsx:422
+#: src/shell/pages/FilesPage.tsx:436
 #: src/shell/pages/MusicStudioPages.tsx:189
 #: src/shell/pages/settings/WebSearchSettings.tsx:129
 #: src/shell/pages/status/StatusBoard.tsx:73
@@ -14852,12 +14867,12 @@ msgid "Layers"
 msgstr "Layers"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:409
+#: src/shell/pages/FilesPage.tsx:423
 msgid "Layout"
 msgstr "Layout"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:443
+#: src/shell/pages/FilesPage.tsx:457
 msgid "Leave it empty to go back to the name Home chose."
 msgstr "Leave it empty to go back to the name Home chose."
 
@@ -15243,7 +15258,7 @@ msgid "Level: {toFixed} percent"
 msgstr "Level: {toFixed} percent"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:88
+#: src/shell/pages/FilesPage.tsx:89
 #: src/shell/pages/MusicStudioPages.tsx:141
 #: src/shell/pages/personAccessCopy.ts:10
 #: src/shell/pages/settings/settingsBackLink.ts:53
@@ -15258,8 +15273,8 @@ msgid "Library counts"
 msgstr "Library counts"
 
 #. js-lingui-explicit-id
-#: src/shell/library/LibraryItems.tsx:133
-#: src/shell/library/LibraryItems.tsx:167
+#: src/shell/library/LibraryItems.tsx:134
+#: src/shell/library/LibraryItems.tsx:168
 msgid "Library files"
 msgstr "Library files"
 
@@ -15269,7 +15284,7 @@ msgid "Library only"
 msgstr "Library only"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:398
+#: src/shell/pages/FilesPage.tsx:412
 msgid "Library sections"
 msgstr "Library sections"
 
@@ -15428,7 +15443,7 @@ msgid "List options"
 msgstr "List options"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:411
+#: src/shell/pages/FilesPage.tsx:425
 msgid "List view"
 msgstr "List view"
 
@@ -15753,7 +15768,7 @@ msgid "Loading memories"
 msgstr "Loading memories"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:357
+#: src/shell/pages/FilesPage.tsx:366
 msgid "Loading more files"
 msgstr "Loading more files"
 
@@ -15946,8 +15961,8 @@ msgid "Loading your cast"
 msgstr "Loading your cast"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:338
-#: src/shell/pages/FilesPage.tsx:343
+#: src/shell/pages/FilesPage.tsx:347
+#: src/shell/pages/FilesPage.tsx:352
 msgid "Loading your files"
 msgstr "Loading your files"
 
@@ -17386,7 +17401,7 @@ msgid "setting.content.own_ceiling.web.option.PG"
 msgstr "Mild, with a little that is grown-up."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:406
+#: src/shell/pages/FilesPage.tsx:420
 msgid "Mine"
 msgstr "Mine"
 
@@ -17669,7 +17684,7 @@ msgid "motors"
 msgstr "motors"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:420
+#: src/shell/pages/FilesPage.tsx:434
 msgid "Move {count} files to Trash?"
 msgstr "Move {count} files to Trash?"
 
@@ -17713,7 +17728,12 @@ msgid "Move section {title} up"
 msgstr "Move section {title} up"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:422
+#: src/shell/pages/FilesPage.tsx:375
+msgid "Move to collection"
+msgstr "Move to collection"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/FilesPage.tsx:436
 msgid "Move to Trash"
 msgstr "Move to Trash"
 
@@ -17733,7 +17753,7 @@ msgid "setting.news.default_topics.teen.option.entertainment"
 msgstr "Movies, television, music, books, games, celebrities and the arts."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:422
+#: src/shell/pages/FilesPage.tsx:436
 msgid "Moving"
 msgstr "Moving"
 
@@ -17909,7 +17929,7 @@ msgstr "My styles"
 #: src/apps/settings/CodingSettings.tsx:168
 #: src/apps/settings/HouseholdRobotsSection.tsx:216
 #: src/shell/library/useSaveAsCharacter.tsx:52
-#: src/shell/pages/FilesPage.tsx:445
+#: src/shell/pages/FilesPage.tsx:459
 #: src/shell/pages/MusicComposer.tsx:273
 #: src/shell/pages/ProjectsPage.tsx:160
 msgid "Name"
@@ -18593,6 +18613,11 @@ msgid "No chats yet"
 msgstr "No chats yet"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/FilesPage.tsx:376
+msgid "No collections available"
+msgstr "No collections available"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/CommandsSection.tsx:192
 msgid "No commands yet."
 msgstr "No commands yet."
@@ -18710,7 +18735,7 @@ msgid "No matches for \"{q}\". Try another word."
 msgstr "No matches for \"{q}\". Try another word."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:347
+#: src/shell/pages/FilesPage.tsx:356
 msgid "No matches. Try a different word or clear a filter."
 msgstr "No matches. Try a different word or clear a filter."
 
@@ -19325,7 +19350,7 @@ msgid "Nothing here yet. Add music, videos, shows, podcasts or books to your lib
 msgstr "Nothing here yet. Add music, videos, shows, podcasts or books to your library and they show up here."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:348
+#: src/shell/pages/FilesPage.tsx:357
 msgid "Nothing here yet. Pictures, videos and songs you make in chat land here, along with files you upload. Drop a file anywhere on this page to add it."
 msgstr "Nothing here yet. Pictures, videos and songs you make in chat land here, along with files you upload. Drop a file anywhere on this page to add it."
 
@@ -19340,7 +19365,7 @@ msgid "Nothing idle to unload right now."
 msgstr "Nothing idle to unload right now."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:349
+#: src/shell/pages/FilesPage.tsx:358
 msgid "Nothing in {label} yet."
 msgstr "Nothing in {label} yet."
 
@@ -20305,7 +20330,7 @@ msgstr "Only when I ask"
 #: src/shell/library/LibraryItems.tsx:44
 #: src/shell/library/useSaveAsCharacter.tsx:63
 #: src/shell/pages/dashboard/HomeHero.tsx:22
-#: src/shell/pages/FilesPage.tsx:369
+#: src/shell/pages/FilesPage.tsx:383
 #: src/shell/pages/musicSongStatus.tsx:44
 #: src/shell/pages/performance/EnginesHealthBody.tsx:30
 msgid "Open"
@@ -21412,7 +21437,7 @@ msgstr "picture"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:264
-#: src/shell/pages/FilesPage.tsx:166
+#: src/shell/pages/FilesPage.tsx:175
 msgid "Picture"
 msgstr "Picture"
 
@@ -22955,7 +22980,7 @@ msgid "Rename conversation"
 msgstr "Rename conversation"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:443
+#: src/shell/pages/FilesPage.tsx:457
 msgid "Rename file"
 msgstr "Rename file"
 
@@ -22980,7 +23005,7 @@ msgid "Rename session"
 msgstr "Rename session"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:441
+#: src/shell/pages/FilesPage.tsx:455
 msgid "Renamed."
 msgstr "Renamed."
 
@@ -24035,7 +24060,7 @@ msgstr "Save element"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:152
-#: src/shell/pages/FilesPage.tsx:447
+#: src/shell/pages/FilesPage.tsx:461
 msgid "Save name"
 msgstr "Save name"
 
@@ -24628,9 +24653,9 @@ msgid "Search Wikipedia"
 msgstr "Search Wikipedia"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:325
-#: src/shell/pages/FilesPage.tsx:325
-#: src/shell/pages/FilesPage.tsx:385
+#: src/shell/pages/FilesPage.tsx:334
+#: src/shell/pages/FilesPage.tsx:334
+#: src/shell/pages/FilesPage.tsx:399
 msgid "Search your Library"
 msgstr "Search your Library"
 
@@ -24791,7 +24816,7 @@ msgid "Seek 5 seconds"
 msgstr "Seek 5 seconds"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:413
+#: src/shell/pages/FilesPage.tsx:427
 msgid "Select"
 msgstr "Select"
 
@@ -25275,7 +25300,7 @@ msgstr "Setting up your AI"
 #: src/shell/AmbientCompanionPane.tsx:338
 #: src/shell/coreLabels.ts:13
 #: src/shell/pageHeaderTitle.tsx:98
-#: src/shell/pages/FilesPage.tsx:315
+#: src/shell/pages/FilesPage.tsx:324
 #: src/shell/pages/PersonProfilePage.tsx:236
 #: src/shell/pages/settings/SettingsHomePage.tsx:46
 #: src/shell/Routes.tsx:627
@@ -25360,7 +25385,7 @@ msgstr "Shapes the music sound. Flat leaves it as recorded; the others lift bass
 #: src/shell/library/LibraryItems.tsx:48
 #: src/shell/library/LibraryViewer.tsx:209
 #: src/shell/library/LibraryViewer.tsx:209
-#: src/shell/pages/FilesPage.tsx:364
+#: src/shell/pages/FilesPage.tsx:378
 #: src/shell/pages/MusicSongDetails.tsx:173
 #: src/shell/pages/PersonProfilePage.tsx:234
 msgid "Share"
@@ -25485,7 +25510,7 @@ msgid "setting.notifications.browser.enabled.label"
 msgstr "Show alerts on this device"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:349
+#: src/shell/pages/FilesPage.tsx:358
 msgid "Show all files"
 msgstr "Show all files"
 
@@ -25553,7 +25578,7 @@ msgid "Show me around"
 msgstr "Show me around"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:357
+#: src/shell/pages/FilesPage.tsx:366
 msgid "Show more files"
 msgstr "Show more files"
 
@@ -26345,7 +26370,7 @@ msgid "setting.content.own_ceiling.web.option.PG-13"
 msgstr "Some grown-up themes, nothing explicit."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:421
+#: src/shell/pages/FilesPage.tsx:435
 msgid "Some of it is shared with people in your home."
 msgstr "Some of it is shared with people in your home."
 
@@ -26396,7 +26421,7 @@ msgid "setting.synths.real_people.does_teen"
 msgstr "Someone at home says yes, for all of them or one at a time."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:168
+#: src/shell/pages/FilesPage.tsx:177
 msgid "Someone in your home"
 msgstr "Someone in your home"
 
@@ -26465,7 +26490,7 @@ msgstr "Something went wrong. Try asking again."
 #. js-lingui-explicit-id
 #: src/shell/library/LibraryViewer.tsx:138
 #: src/shell/pages/CompanionsPage.tsx:265
-#: src/shell/pages/FilesPage.tsx:166
+#: src/shell/pages/FilesPage.tsx:175
 #: src/shell/pages/musicComposerMode.ts:19
 #: src/shell/pages/PersonProfilePage.tsx:204
 #: src/shell/pages/SoundExtras.tsx:75
@@ -26546,7 +26571,7 @@ msgid "Songs to make"
 msgstr "Songs to make"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:407
+#: src/shell/pages/FilesPage.tsx:421
 msgid "Sort by"
 msgstr "Sort by"
 
@@ -28249,8 +28274,8 @@ msgstr "That did not send. Try again."
 #: src/shell/pages/EnginesPage.tsx:137
 #: src/shell/pages/FamilyPage.tsx:49
 #: src/shell/pages/FamilyPage.tsx:50
-#: src/shell/pages/FilesPage.tsx:428
-#: src/shell/pages/FilesPage.tsx:444
+#: src/shell/pages/FilesPage.tsx:442
+#: src/shell/pages/FilesPage.tsx:458
 #: src/shell/pages/MusicLibrary.tsx:241
 #: src/shell/pages/MusicRemix.tsx:43
 #: src/shell/pages/MusicSpeechPage.tsx:72
@@ -28315,7 +28340,7 @@ msgid "api.error.upload_file_empty"
 msgstr "That file is empty. Choose a file with something in it."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:175
+#: src/shell/pages/FilesPage.tsx:184
 msgid "That file is not available to you. Ask the person who added it to share it again."
 msgstr "That file is not available to you. Ask the person who added it to share it again."
 
@@ -28325,7 +28350,7 @@ msgid "api.error.file_not_in_library"
 msgstr "That file is not in your Library. Refresh the page and try again."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:195
+#: src/shell/pages/FilesPage.tsx:204
 msgid "That file is not yours to delete. Ask the person who added it."
 msgstr "That file is not yours to delete. Ask the person who added it."
 
@@ -28834,7 +28859,7 @@ msgid "the connection is unavailable."
 msgstr "the connection is unavailable."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:370
+#: src/shell/pages/FilesPage.tsx:384
 msgid "The contact sheet could not be made. Check that Home is running, then try again."
 msgstr "The contact sheet could not be made. Check that Home is running, then try again."
 
@@ -29831,7 +29856,7 @@ msgid "These instructions shape answers in this project."
 msgstr "These instructions shape answers in this project."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:421
+#: src/shell/pages/FilesPage.tsx:435
 msgid "They lose access now."
 msgstr "They lose access now."
 
@@ -30381,7 +30406,7 @@ msgid "setting.robot.initiative.tiers_spoken.help"
 msgstr "Tier 1 may speak; tiers 2 and 3 ask first by default."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:408
+#: src/shell/pages/FilesPage.tsx:422
 msgid "Tile size"
 msgstr "Tile size"
 
@@ -30789,7 +30814,7 @@ msgstr "Trim the list to about 8 descriptors."
 #: src/shell/pages/EnginesPage.tsx:137
 #: src/shell/pages/FamilyPage.tsx:49
 #: src/shell/pages/FamilyPage.tsx:50
-#: src/shell/pages/FilesPage.tsx:332
+#: src/shell/pages/FilesPage.tsx:341
 #: src/shell/pages/MusicLibrary.tsx:202
 #: src/shell/pages/musicSongStatus.tsx:44
 #: src/shell/pages/PackageAppPage.tsx:333
@@ -31517,7 +31542,7 @@ msgid "Updating..."
 msgstr "Updating..."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/FilesPage.tsx:54
+#: src/shell/pages/FilesPage.tsx:55
 msgid "Upload"
 msgstr "Upload"
 
@@ -31932,7 +31957,7 @@ msgstr "Very Simple"
 #: src/apps/settings/AiFeatureModes.tsx:21
 #: src/apps/settings/performanceModel.ts:9
 #: src/shell/pages/CompanionsPage.tsx:264
-#: src/shell/pages/FilesPage.tsx:166
+#: src/shell/pages/FilesPage.tsx:175
 #: src/shell/pages/PersonProfilePage.tsx:204
 msgid "Video"
 msgstr "Video"
@@ -32045,8 +32070,14 @@ msgstr "Videos with full power."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:321
+#: src/shell/pages/FilesPage.tsx:422
 msgid "View"
 msgstr "View"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/FilesPage.tsx:422
+msgid "View density"
+msgstr "View density"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:168

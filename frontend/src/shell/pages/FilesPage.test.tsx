@@ -45,6 +45,7 @@ function serve(server: Server = {}) {
     if (url.startsWith("/api/trash/file/")) return Promise.resolve(Response.json({ success: true }));
     if (url === "/api/storage/usage") return Promise.resolve(Response.json(server.usage ?? { people: [{ personId: "person-me", displayName: "Nova", role: "owner", usageBytes: 3 * 1024 * 1024, capBytes: 20 * 1024 ** 3, byKind: [{ kind: "image", bytes: 2 * 1024 * 1024 }, { kind: "video", bytes: 1024 * 1024 }] }], household: null }));
     if (url === "/api/people") return Promise.resolve(Response.json([{ id: "person-me", display_name: "Nova", avatar_seed: "a" }, { id: "person-sage", display_name: "Sage", avatar_seed: "b" }]));
+    if (url.startsWith("/api/plugins/image/data/library") && method === "POST") return Promise.resolve(Response.json({ items: [{ id: "c1", title: "Family" }] }));
     if (/^\/api\/files\/[^/]+$/.test(url) && method === "DELETE") return Promise.resolve(Response.json({ id: "x", deleted_at: "2026-10-18T00:00:00.000Z", trash_until: "2026-11-17T00:00:00.000Z" }));
     if (/^\/api\/files\/[^/]+$/.test(url) && method === "PATCH") return Promise.resolve(Response.json({ id: "x", name: null, retention: "kept" }));
     if (/^\/api\/files\/[^/]+$/.test(url)) return Promise.resolve(Response.json({ id: url.split("/").pop(), owner_person_id: "person-me", origin: "sent", kind: "audio", media_type: "audio/mp4", size: 10, sha256: "a", storage_path: "x", retention: "kept", provenance: {}, created_at: "2026-10-16T00:00:00.000Z", hlc: "h", ...(server.music ? { music: server.music } : {}) }));
@@ -298,6 +299,39 @@ describe("layout by screen", () => {
 });
 
 describe("selection, batch actions and Trash", () => {
+  test("bulk Favorite is offered for videos and calls each file action", async () => {
+    const server = serve({ items: [item("v1", "Clip", { kind: "video", media_type: "video/mp4" })] });
+    try {
+      page(); await waitFor(() => expect(tile("Clip")).toBeTruthy());
+      fireEvent.click(within(document.body).getByRole("button", { name: "Select" })); fireEvent.click(tile("Clip")!);
+      fireEvent.click(within(document.querySelector('[role="toolbar"]') as HTMLElement).getByRole("button", { name: "Favorite" }));
+      await waitFor(() => expect(server.calls.some((call) => call.url === "/api/plugins/video/actions/favorite" && call.method === "POST")).toBe(true));
+    } finally { server.restore(); }
+  });
+  test("Move to collection offers existing collections for selected pictures", async () => {
+    const server = serve({ items: [item("f1", "Fox")] });
+    try {
+      page(); await waitFor(() => expect(tile("Fox")).toBeTruthy());
+      fireEvent.click(within(document.body).getByRole("button", { name: "Select" })); fireEvent.click(tile("Fox")!);
+      await waitFor(() => expect(server.calls.some((call) => call.url === "/api/plugins/image/data/library" && call.method === "POST")).toBe(true));
+      { const trigger = within(document.querySelector('[role="toolbar"]') as HTMLElement).getByRole("button", { name: "Move to collection" }); fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false }); fireEvent.click(trigger); }
+      expect(await waitFor(() => within(document.body).getByText("Family"))).toBeTruthy();
+    } finally { server.restore(); }
+  });
+  test("View menu maps Comfortable and Compact to FileGrid density", async () => {
+    const server = serve({ items: [item("f1", "Fox")] });
+    try {
+      page(); await waitFor(() => expect(tile("Fox")).toBeTruthy());
+      { const trigger = within(document.body).getByRole("button", { name: "View density" }); fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false }); fireEvent.click(trigger); }
+      fireEvent.click(await within(document.body).findByRole("menuitemradio", { name: "Compact" }));
+      await waitFor(() => expect(document.querySelector('[data-slot="file-grid"]')?.className).toContain("grid-cols-"));
+      expect(localStorage.getItem("maipai:library-density")).toBe("compact");
+      { const trigger = within(document.body).getByRole("button", { name: "View density" }); fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false }); fireEvent.click(trigger); }
+      fireEvent.click(await within(document.body).findByRole("menuitemradio", { name: "Comfortable" }));
+      await waitFor(() => expect(document.querySelector('[data-slot="file-grid"]')?.className).toContain("grid-cols-"));
+      expect(localStorage.getItem("maipai:library-density")).toBe("comfortable");
+    } finally { server.restore(); }
+  });
   test("Select shows the batch bar; Delete asks first, then moves to Trash with the per-item result", async () => {
     const server = serve({ items: [item("f1", "Fox"), item("f2", "Garden", { owner: { id: "person-other", display_name: "Sage" } })] });
     try {

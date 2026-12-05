@@ -94,6 +94,7 @@ interface ItemsProps {
   me: Roster;
   layout: "grid" | "list";
   phone: boolean;
+  density?: "comfortable" | "compact";
   selectedIds: readonly string[];
   onSelectionChange: (ids: string[]) => void;
   selectionMode: boolean;
@@ -122,7 +123,7 @@ export function NameCell({ item }: { item: LibraryItem }) {
   );
 }
 
-export function LibraryItems({ items, me, layout, phone, selectedIds, onSelectionChange, selectionMode, onExitSelectionMode, actions, sort, onSort }: ItemsProps) {
+export function LibraryItems({ items, me, layout, phone, density = "comfortable", selectedIds, onSelectionChange, selectionMode, onExitSelectionMode, actions, sort, onSort }: ItemsProps) {
   const byId = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const tiles = useMemo(() => items.map((item) => tileOf(item, me)), [items, me]);
 
@@ -148,7 +149,7 @@ export function LibraryItems({ items, me, layout, phone, selectedIds, onSelectio
         const item = byId.get(tile.id);
         return item ? <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label={`Actions for ${item.name}`}><MoreIcon aria-hidden className="size-4" /></Button></DropdownMenuTrigger>{modelDropdown(itemMenuModel(item, me, actions))}</DropdownMenu> : null;
       }}
-      density={phone ? "compact" : "slider"}
+      density={phone ? "compact" : density === "compact" ? "compact" : "default"}
     />;
   }
   const columns: DataTableColumn<LibraryItem>[] = [

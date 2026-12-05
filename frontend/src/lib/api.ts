@@ -1787,6 +1787,8 @@ export const api = {
   // `/media/<id>` link is read from its kind).
   appData: <T>(pkg: string, dataId: string, body: Record<string, unknown> = {}) =>
     request<T>(`/api/plugins/${encodeURIComponent(pkg)}/data/${encodeURIComponent(dataId)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
+  appAction: <T = unknown>(pkg: string, action: string, body: Record<string, unknown> = {}) =>
+    request<T>(`/api/plugins/${encodeURIComponent(pkg)}/actions/${encodeURIComponent(action)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
   podcastSegments: (id: string) => request<{ state: string; reason?: string | null; record_id?: string; ranges?: Array<{ id: string; kind: string; startSec: number; endSec: number; mode?: string }>; segments: Array<{ id: string; kind: string; start: number; end: number; source: string; confidence: number; status: string }> }>(`/api/plugins/podcasts/segments/${encodeURIComponent(id)}`),
   // AD-STATS-01: `played` is the ad time players really skipped (household, summed); `found` is the ad time the Stack detected in analysed episodes.
   podcastSegmentsSummary: () => request<{ played: { this_week: number; this_month: number; all_time: number; episodes: number }; found: { seconds: number; episodes: number }; this_week: number; this_month: number; household_seconds: number; shows: Array<{ show: string; show_id: string; ads_skipped: number; seconds_saved: number; played_seconds: number }>; episodes: Array<{ id: string; show: string; show_id: string; updated_at: string; ads_skipped: number; seconds_saved: number }> }>("/api/plugins/podcasts/segments-summary"),
