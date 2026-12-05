@@ -93,6 +93,7 @@ import { AmbientPageContextProvider, ambientPageContextForRoute } from "@/shell/
 import { routeTitle } from "@/shell/routeHeader";
 import { formatTime, formatUnit } from "@/lib/format";
 import { installRoutePreloadListeners, registerRoutePreloaders, preloadRoute } from "@/lib/routePreload";
+import { RouteScrollReset } from "@/shell/RouteScrollReset";
 
 // BUNDLE-SPLIT-01 (2026-10-17): every page but the two a person lands on (Home and Chat) loads on first visit, not
 // with the shell. The shell chunk had grown to 3.84 MB against the 4 MiB PWA precache ceiling; the pages below hold
@@ -320,6 +321,10 @@ function ShellInstallStrip({ person }: { person: Roster }) {
 // which needs to return `<ThemeProvider>` before anything inside it
 // can call a hook that reads from it.
 function RoutesInner({ person, onPersonChange, onSignedOut }: { person: Roster; onPersonChange: () => void | Promise<void>; onSignedOut: () => void }) {
+  return <><RouteScrollReset /><RoutesInnerContent person={person} onPersonChange={onPersonChange} onSignedOut={onSignedOut} /></>;
+}
+
+function RoutesInnerContent({ person, onPersonChange, onSignedOut }: { person: Roster; onPersonChange: () => void | Promise<void>; onSignedOut: () => void }) {
   useEffect(() => installRoutePreloadListeners(preloadRoute), []);
   useReportNowPlaying();
   const location = useLocation();
