@@ -87,6 +87,13 @@ class Bench(unittest.TestCase):
         p = subprocess.Popen(["sleep", "300"], cwd=d, start_new_session=True); time.sleep(0.5)
         self.assertIn(p.pid, g.sweep(d, since_s=60)); p.wait(timeout=5)
 
+    def test_pins_point_at_an_existing_tag_folder(self):
+        tags = os.path.join(self.tmp, "ct"); os.makedirs(os.path.join(tags, "spec-spec-v0.1.9", "spec")); os.makedirs(os.path.join(tags, "spec-spec-v0.1.10", "spec"))
+        d = os.path.join(self.tmp, "pt"); os.makedirs(os.path.join(d, "backend"))
+        open(os.path.join(d, "backend/package.json"), "w").write('{"dependencies":{"@maipai/spec":"file:../../commons-tags/spec-spec-v0.1.2/spec"}}')
+        cb.fix_pins(d, tags)
+        self.assertIn(os.path.join(tags, "spec-spec-v0.1.10", "spec"), open(os.path.join(d, "backend/package.json")).read())
+
     def test_compare_ignores_invalid_runs(self):
         old = {"results": [{"set": "s", "id": "a", "state": "pass"}]}; new = {"results": [{"set": "s", "id": "a", "state": "invalid"}]}
         c = cb.compare_runs(old, new); self.assertEqual(c["regressions"], []); self.assertEqual(c["not_comparable"], ["a"])

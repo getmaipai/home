@@ -62,7 +62,27 @@ def repo_for(task, a):
     return None
 
 
-def build_commit_tree(task, repo, dest, install_cmd="bun install"):
+def fix_pins(dest, tags_dir):
+    """Old commits pin shared packages by a local tag folder (file:../../commons-tags/<pkg>-v1.2.3/<pkg>) that may be gone or relative to another layout.
+    Point each pin at an absolute folder in tags_dir: the pinned version when it exists, else the newest one of the same package."""
+    if not tags_dir or not os.path.isdir(tags_dir): return
+    pat = re.compile(r"file:(?:\.\./)+commons-tags/((?:[a-z]+)-(?:[a-z]+))-v([0-9.]+)/([a-z]+)")
+    def ver(v): return tuple(int(x) for x in v.split(".") if x.isdigit())
+    for rel in ("package.json", "backend/package.json", "frontend/package.json"):
+        f = os.path.join(dest, rel)
+        if not os.path.isfile(f): continue
+        txt = open(f).read()
+        def sub(m):
+            pkg, v, leaf = m.group(1), m.group(2), m.group(3)
+            want = os.path.join(tags_dir, f"{pkg}-v{v}", leaf)
+            if os.path.isdir(want): return "file:" + want
+            cands = sorted((d for d in os.listdir(tags_dir) if d.startswith(pkg + "-v") and os.path.isdir(os.path.join(tags_dir, d, leaf))), key=lambda d: ver(d.rsplit("-v", 1)[1]))
+            return "file:" + os.path.join(tags_dir, cands[-1], leaf) if cands else m.group(0)
+        new = pat.sub(sub, txt)
+        if new != txt: open(f, "w").write(new)
+
+
+def build_commit_tree(task, repo, dest, install_cmd="bun install", tags_dir=""):
     """The red tree: the commit's parent source plus only the commit's test files, one git commit, dependencies installed."""
     if os.path.exists(dest): shutil.rmtree(dest)
     os.makedirs(dest)
@@ -79,6 +99,7 @@ def build_commit_tree(task, repo, dest, install_cmd="bun install"):
     pj = os.path.join(dest, "package.json")
     if os.path.isfile(pj) and "frontend" in open(pj).read() and not os.path.isdir(os.path.join(dest, "frontend")):
         os.makedirs(os.path.join(dest, "frontend")); open(os.path.join(dest, "frontend", "package.json"), "w").write('{"name":"frontend","version":"0.0.0","private":true}')
+    fix_pins(dest, tags_dir)
     if install_cmd:
         code, out = sh(install_cmd, cwd=os.path.join(dest, "backend") if os.path.isdir(os.path.join(dest, "backend")) else dest, timeout=900, shell=True)
         if code: raise RuntimeError("install failed: " + out[-300:])
@@ -165,7 +186,7 @@ def run_task(a, manifest, set_name, tid, run_id):
                 res["why"] = f"no {info['repo']} checkout (set --{info['repo']}-repo)"; res["state"] = "skipped"; return res
             pristine = os.path.join(work, "pristine")
             if a.dry_run: res["state"] = "dry"; return res
-            build_commit_tree(info, repo, pristine, a.install_cmd)
+            build_commit_tree(info, repo, pristine, a.install_cmd, a.commons_tags)
             agent = os.path.join(work, "agent"); clone_tree(pristine, agent)
             edit, new = [], []
             for f in info["source_files_changed"]:
@@ -317,7 +338,7 @@ def main(argv=None):
     r.add_argument("--swe-dir", default=os.environ.get("MAIPAI_SWE_DIR", ""))
     r.add_argument("--out", default=os.path.join(REPO, "data-scratch", "coding-bench")); r.add_argument("--work-root", default=os.environ.get("BENCH_WORK", os.path.join(REPO, "data-scratch", "coding-bench-trees")))
     r.add_argument("--manifest"); r.add_argument("--baseline"); r.add_argument("--tag")
-    r.add_argument("--install-cmd", default="bun install"); r.add_argument("--task-timeout", type=int, default=9000); r.add_argument("--grade-timeout", type=int, default=1800)
+    r.add_argument("--commons-tags", default=os.environ.get("BENCH_COMMONS_TAGS", os.path.join(os.path.dirname(REPO), "commons-tags")), help="folder holding the shared-package tag checkouts that old commits pin"); r.add_argument("--install-cmd", default="bun install"); r.add_argument("--task-timeout", type=int, default=9000); r.add_argument("--grade-timeout", type=int, default=1800)
     r.add_argument("--min-free-gb", type=float, default=float(os.environ.get("BENCH_MIN_FREE_GB", "40"))); r.add_argument("--keep-trees", action="store_true"); r.add_argument("--dry-run", action="store_true")
     c = sub.add_parser("compare"); c.add_argument("old"); c.add_argument("new")
     p = sub.add_parser("report"); p.add_argument("dir")
