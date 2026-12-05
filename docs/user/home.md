@@ -29,6 +29,10 @@ Open **Settings**, then **Look and ease**, and find **Home layout** on the **App
 
 Use the ask box, or open **Chat** in the navigation.
 
+## Keyboard shortcuts
+
+Press **?** anywhere outside a text box to open the keyboard shortcut sheet. Press **Ctrl+K** on Windows or Linux, or **Cmd+K** on a Mac, to search. The **Actions** tab includes **New chat**, **Open Library**, **Open Activity**, **Open Settings**, **Undo** and **Redo**. An action you cannot use now is greyed out and says why.
+
 ## Something not working?
 
 | What you see | Why | What to do |
