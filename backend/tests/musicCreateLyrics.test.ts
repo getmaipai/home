@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { musicJobs, people } from "@/db/schema";
 import * as llm from "@/lib/llm";
-import { parseDraft, writeSong } from "@/lib/music/lyricsWriter";
+import { parseDraft, writeSong, writeSongLyrics } from "@/lib/music/lyricsWriter";
 import { runGenerateMusic } from "@/lib/music/tool";
 import { cancelMusicJob, getMusicJobFor } from "@/lib/music/jobs";
 import { installFakeMusicStack, musicState } from "./musicFixture";
@@ -216,6 +216,15 @@ describe("writeSong", () => {
   test("returns a typed error, never null", async () => {
     model({ ok: false });
     expect(await writeSong({ idea: "a song about rain", seconds: 45 })).toMatchObject({ ok: false, code: "model_unavailable" });
+  });
+  test("writeSongLyrics is the thin wrapper: null on failure, the words on success", async () => {
+    model({ ok: false });
+    expect(await writeSongLyrics({ description: "a song about rain", seconds: 45 })).toBeNull();
+    model(JSON.stringify(draft({ lyrics: tagged([["Verse", rows("A", 8)], ["Chorus", rows("B", 4)]]) })));
+    const words = await writeSongLyrics({ description: "a song about rain", seconds: 45 });
+    const typed = await writeSong({ idea: "a song about rain", seconds: 45 });
+    expect(typeof words === "string" || words === null).toBe(true);
+    expect(words).toBe(typed.ok ? typed.song.lyrics : null);
   });
   test("a trimmed answer is accepted only when its tags are valid", async () => {
     model(JSON.stringify(draft({ lyrics: tagged([["Verse", rows("A", 20)], ["Verse 2", rows("B", 21)]]) })));

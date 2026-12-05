@@ -331,3 +331,9 @@ export async function writeSong(input: WriteSongInput): Promise<WriteSongResult>
   return { ok: false, code: "bad_output", line: SONG_BAD_OUTPUT_LINE };
 }
 
+
+/** For callers that want only the words; null for any failure. New code calls `writeSong` and shows its line. */
+export async function writeSongLyrics(input: { description: string; seconds: number; language?: string; title?: string }): Promise<string | null> {
+  const written = await writeSong({ idea: input.description, seconds: input.seconds, language: input.language, title: input.title });
+  return written.ok ? written.song.lyrics : null;
+}
