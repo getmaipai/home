@@ -53,7 +53,7 @@ export type EditOp =
 
 /** One file the Stack reads: its bytes and the extension it is staged with (the Stack looks at the content, not the name). */
 export interface EditFile { bytes: Uint8Array; ext: string }
-export interface StackEditRequest { inputs: EditFile[]; ops: EditOp[]; name: string; signal?: AbortSignal; onProgress?: (progress: number) => void }
+export interface StackEditRequest { inputs: EditFile[]; ops: EditOp[]; name: string; signal?: AbortSignal; onProgress?: (progress: number) => void; onSubmitted?: (id: string) => void }
 export type StackEditResult =
   | { ok: true; bytes: Uint8Array; seconds: number | null; width: number | null; height: number | null; audio: boolean; ms: number;
       /** SPATIAL-04: the 5.1 file a `spatial_sound` step with `surround` wrote beside the stereo clip (the stereo clip is `bytes`). */
@@ -188,6 +188,7 @@ export async function runStackEdit(request: StackEditRequest): Promise<StackEdit
     const client = getStackClient();
     let job = await client.submitJob({ kind: "media.edit", input: { inputs: paths, ops: request.ops, output: { dir, name: request.name } } });
     stackJob = job.id;
+    request.onSubmitted?.(job.id);
     const deadline = Date.now() + DEADLINE_MS;
     while (ACTIVE.has(job.state)) {
       if (request.signal?.aborted) { void client.cancelJob(job.id).catch(() => undefined); return { ok: false, code: "cancelled", line: EDIT_FAILED_LINE }; }

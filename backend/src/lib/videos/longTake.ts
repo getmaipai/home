@@ -16,7 +16,7 @@ import { extractKeyframes } from "@/lib/pictures/keyframes";
 import { backgroundTurn } from "@/lib/films/engines";
 import { runGenerateVideo } from "./tool";
 import { makeAudienceOf, MINOR_MAKE_LINE } from "./make";
-import { getVideoJobFor, type VideoJob } from "./jobs";
+import { getVideoJobFor, waitForVideoJobCompletion, type VideoJob } from "./jobs";
 import { prepareContinueFrame } from "./editTool";
 import { checkClipFrames } from "./frameCheck";
 import { runStackEdit } from "./stackEdit";
@@ -34,7 +34,7 @@ export const CONTINUITY = "The same scene, the same people and light, a moment l
 export const TAKE_TOO_MUCH_LINE = "That is too much to say in one take. Shorten the words or the beats.";
 
 export type TakeTier = "standard" | "boost" | "max";
-export interface TakeParams { v: 1; prompt: string; beats: string[]; tier: TakeTier; orientation?: "landscape" | "portrait"; parts: number; per_part: number; seed?: number; styles?: string[] }
+export interface TakeParams { v: 1; prompt: string; beats: string[]; tier: TakeTier; orientation?: "landscape" | "portrait"; parts: number; per_part: number; seed?: number; styles?: string[]; part_jobs?: Record<string, string> }
 
 /** One part's ceiling at a level (a Stack profile that lowers it makes that part shorter, never longer). */
 export function ceilingFor(tier: TakeTier): number {
@@ -73,7 +73,6 @@ export interface TakeProgress { id: string; state: TakeState; parts_done: number
 const running = new Map<string, AbortController>();
 const failures = new Map<string, string>();
 const partId = (n: number) => `part-${n + 1}`;
-const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, reject) => { const t = setTimeout(resolve, ms); signal.addEventListener("abort", () => { clearTimeout(t); reject(signal.reason ?? new Error("Aborted")); }, { once: true }); });
 
 function ownTake(actor: PersonRow, id: string): { production: Production; params: TakeParams } | null {
   const production = getMediaProduction(actor, id);
@@ -129,10 +128,17 @@ export function cancelLongTake(actor: PersonRow, id: string): TakeProgress | nul
 }
 
 function partJob(actor: PersonRow, productionId: string, shot: string): VideoJob | null {
-  const rows = db.select().from(videoJobs).where(and(eq(videoJobs.personId, actor.id), eq(videoJobs.state, "done"))).orderBy(desc(videoJobs.updatedAt)).limit(300).all();
+  const production = getMediaProduction(actor, productionId);
+  const params = decodeParams(production?.summary ?? "");
+  const id = params?.part_jobs?.[shot];
+  if (id) return getVideoJobFor(actor, id);
+  // Upgrade old takes once: search the owner's full history, then persist the link so later resumes are direct.
+  const rows = db.select().from(videoJobs).where(and(eq(videoJobs.personId, actor.id), eq(videoJobs.state, "done"))).orderBy(desc(videoJobs.updatedAt)).all();
   for (const row of rows) {
     let request: { production_id?: string; shot_id?: string }; try { request = JSON.parse(row.request) as typeof request; } catch { continue; }
-    if (request.production_id === productionId && request.shot_id === shot) return getVideoJobFor(actor, row.id);
+    if (request.production_id !== productionId || request.shot_id !== shot) continue;
+    if (production && params) updateMediaProduction(actor, productionId, { summary: JSON.stringify({ ...params, part_jobs: { ...params.part_jobs, [shot]: row.id } }) });
+    return getVideoJobFor(actor, row.id);
   }
   return null;
 }
@@ -166,15 +172,15 @@ async function makePart(input: { actor: PersonRow; id: string; shot: string; par
   });
   const jobId = (result.result?.data as { videoJobId?: string } | undefined)?.videoJobId;
   if (!jobId) throw new Error((result.result?.reply?.text ?? "").replace(/^No (?:new )?video was (?:made|started)\. Say this to the person in your own words and keep its meaning:\s*/, "").trim() || "A part of the long take could not be started.");
-  const deadline = Date.now() + 25 * 60_000;
-  while (Date.now() < deadline) {
-    if (signal.aborted) throw signal.reason ?? new Error("Aborted");
-    const job = getVideoJobFor(actor, jobId);
-    if (job?.state === "done") return job;
-    if (job && (job.state === "failed" || job.state === "cancelled")) throw new Error("A part of the long take did not finish. Press Resume to try that part again.");
-    await sleep(500, signal);
+  const production = getMediaProduction(actor, input.id);
+  if (production) {
+    const params = decodeParams(production.summary);
+    if (params) updateMediaProduction(actor, input.id, { summary: JSON.stringify({ ...params, part_jobs: { ...params.part_jobs, [input.shot]: jobId } }) });
   }
-  throw new Error("A part of the long take took too long. Press Resume to try again.");
+  const job = await waitForVideoJobCompletion(actor, jobId, signal);
+  if (signal.aborted) throw signal.reason ?? new Error("Aborted");
+  if (job?.state === "done") return job;
+  throw new Error("A part of the long take did not finish. Press Resume to try that part again.");
 }
 
 async function seriousFindings(actor: PersonRow, job: VideoJob): Promise<number> {

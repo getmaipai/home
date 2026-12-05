@@ -2,6 +2,7 @@ import { trackBackgroundWork } from "@/lib/backgroundWork";
 import { sentUserMessageFor } from "./sentUserMessages";
 import { setBounded } from "@/lib/boundedMap";
 import { runLibraryRetention } from "@/lib/libraryRetention";
+import { turnCompleted } from "@/lib/turnCompletion";
 import { deleteMusicJobsForConversation, musicJobStateByTurnId } from "@/lib/music/store";
 import { musicJobIdsByTurnRedacted } from "@/lib/music/lock";
 // Conversation history (platform plan 4.14, split): "conversations are
@@ -451,6 +452,7 @@ const insertTurnAndBumpConversation = sqlite.transaction((row: ConversationTurnR
   // the turn's row is the moment it can be attached, so nothing a person waited for is lost.
   sqlite.prepare(`UPDATE attachments SET turn_id = ?, conversation_id = ?, retention = 'conversation' WHERE turn_id IS NULL AND conversation_id IS NULL AND deleted_at IS NULL AND provenance LIKE ?`)
     .run(row.id, conversationId, `%"pendingTurnId":"${row.id.replace(/[%_"\\]/g, "")}"%`);
+  turnCompleted(row.id);
   return storedRow;
 });
 

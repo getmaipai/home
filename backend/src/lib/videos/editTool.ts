@@ -835,14 +835,14 @@ async function editFinishedClips(input: RunEditVideoInput, value: EditArgs, acto
   }
 
   const edit: NonNullable<VideoRequest["edit"]> = { from: first.id, change: value.change as NonNullable<VideoRequest["edit"]>["change"], ...((value.change === "join" || value.change === "film") ? { with: sources.slice(1).map((job) => job.id) } : value.change === "effect" && value.effect === "pip" ? { with: [value.with_clip!] } : {}) };
-  const run: EditRun = async (signal, onProgress) => {
+  const run: EditRun = async (signal, onProgress, hooks) => {
     const files = [...inputs];
     if (spoken) {
       const line = await speakLine(spoken.line, spoken.voice);
       if (!line) return { ok: false, line: SPEECH_FAILED_LINE };
       files.push(line);
     }
-    const made = await runStackEdit({ inputs: files, ops: ops!, name: value.change === "remove_background" && background === "transparent" ? "edited.webm" : "edited.mp4", signal, onProgress });
+    const made = await runStackEdit({ inputs: files, ops: ops!, name: value.change === "remove_background" && background === "transparent" ? "edited.webm" : "edited.mp4", signal, onProgress, onSubmitted: hooks?.stackJob });
     if (!made.ok) return { ok: false, line: made.line };
     // SPATIAL-04: the 5.1 file (if asked) and the one muted line, from the Stack's own words.
     const spatial = value.change === "spatial_sound" ? { ...(made.surround ? { surround: made.surround } : {}), note: spatialNote({ applied: made.spatial?.applied, reason: made.spatial?.reason ?? null, notes: made.spatial?.notes, sources: made.spatial?.sources, surround: value.surround === true }) } : {};

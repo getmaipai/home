@@ -41,6 +41,7 @@ import { randomInt } from "node:crypto";
 import { captionMadeClip } from "@/lib/transcripts/madeClipCaptions";
 import { cancelStaleStackEdits } from "./stackEdit";
 import { typicalRunSeconds } from "./estimate";
+import { onTurnCompleted } from "@/lib/turnCompletion";
 
 export type VideoJobKind = "generate" | "animate" | "edit";
 export type VideoJobState = "queued" | "running" | "done" | "failed" | "cancelled";
@@ -88,6 +89,8 @@ export interface EditHooks {
   recipe(recipe: ReferenceRecipe): void;
   /** REFVIDEO-FIRSTFRAME-01: the run learned what the clip really is (its size, length, kind and level); the job's request takes it. */
   request(patch: Partial<VideoRequest>): void;
+  /** The Stack edit was submitted; persist its id before any watcher work begins. */
+  stackJob(id: string): void;
 }
 
 /** What the person asked for, kept on their own job record (never in a log). */
@@ -238,6 +241,9 @@ const watching = new Map<string, AbortController>();
 const explicitlyStopped = new Set<string>();
 // The one object a watcher and a Stop both act on, so neither saves a stale copy over the other.
 const liveJobs = new Map<string, VideoJob>();
+// Parsed persisted rows are reused by queue refreshes; updatedAt is the row version.
+const queueRows = new Map<string, { updatedAt: string; job: VideoJob }>();
+const completionListeners = new Map<string, Set<(job: VideoJob) => void>>();
 const videoReservations = new Set<string>();
 
 type Row = typeof videoJobs.$inferSelect;
@@ -284,7 +290,12 @@ function saveVideoJob(job: VideoJob): void {
 registerQueueProvider(() => {
   const jobs = new Map<string, VideoJob>();
   for (const job of [...memory.values(), ...liveJobs.values()]) if (job.state === "queued" || job.state === "running") jobs.set(job.id, job);
-  for (const row of db.select().from(videoJobs).where(inArray(videoJobs.state, ["queued", "running"])).all()) if (!jobs.has(row.id) && !liveJobs.has(row.id)) jobs.set(row.id, fromRow(row));
+  for (const row of db.select().from(videoJobs).where(inArray(videoJobs.state, ["queued", "running"])).all()) if (!jobs.has(row.id) && !liveJobs.has(row.id)) {
+    let cached = queueRows.get(row.id);
+    if (!cached || cached.updatedAt !== row.updatedAt) { cached = { updatedAt: row.updatedAt, job: fromRow(row) }; queueRows.set(row.id, cached); }
+    jobs.set(row.id, cached.job);
+  }
+  for (const id of queueRows.keys()) if (!jobs.has(id) && !liveJobs.has(id)) queueRows.delete(id);
   return [...jobs.values()].map((job) => {
     const phaseHold = PERSISTED_HOLDS.find((reason) => job.phase === `held:${reason}`) as QueueJob["riseReason"] | undefined;
     const queued: QueueJob = { id: job.id, personId: job.personId, jobClass: "video", state: job.state, tier: requestTier(job.request), createdAt: job.createdAt,
@@ -813,26 +824,45 @@ async function watch(job: VideoJob, actor: PersonRow, early: StackClip[] | null 
     job.state = "failed";
     job.error = plainVideoFailure(null);
     try { saveVideoJob(job); } catch (error) { logVideoFault("watch save failed", job.id, error); }
+    if (job.stackJob) void cancelOrDeleteVideo(job.stackJob);
   } finally {
     watching.delete(job.id);
     runningSince.delete(job.id);
     lastWatchSave.delete(job.id);
     clearLive(job.id);
     if (job.state !== "running" && job.state !== "queued") { liveJobs.delete(job.id); explicitlyStopped.delete(job.id); }
+    if (job.state !== "running" && job.state !== "queued") notifyVideoJobCompletion(job);
     refreshHouseholdQueue();
   }
 }
 
 let TURN_END_WAIT_MS = 15 * 60_000;
 export function __setVideoTurnWaitForTests(ms: number | null): void { TURN_END_WAIT_MS = ms ?? 15 * 60_000; }
+export function notifyVideoJobCompletion(job: VideoJob): void { const listeners = completionListeners.get(job.id); if (!listeners) return; completionListeners.delete(job.id); for (const listener of listeners) listener(job); }
+export function waitForVideoJobCompletion(actor: PersonRow, id: string, signal?: AbortSignal): Promise<VideoJob | null> {
+  const current = getVideoJobFor(actor, id);
+  if (!current || ["done", "failed", "cancelled"].includes(current.state)) return Promise.resolve(current);
+  return new Promise((resolve) => {
+    const listeners = completionListeners.get(id) ?? new Set<(job: VideoJob) => void>();
+    const finish = (job: VideoJob) => { listeners.delete(finish); if (!listeners.size) completionListeners.delete(id); signal?.removeEventListener("abort", aborted); resolve(job); };
+    const aborted = () => { listeners.delete(finish); if (!listeners.size) completionListeners.delete(id); resolve(null); };
+    listeners.add(finish); completionListeners.set(id, listeners); signal?.addEventListener("abort", aborted, { once: true });
+    const latest = getVideoJobFor(actor, id); if (latest && ["done", "failed", "cancelled"].includes(latest.state)) finish(latest);
+  });
+}
 async function waitForTurnRow(turnId: string): Promise<boolean> {
   // The turn's row is written when the reply ends; the clip arrives minutes later, but a restart-resumed job can come sooner.
-  const deadline = Date.now() + TURN_END_WAIT_MS;
-  while (Date.now() < deadline) {
-    if (db.select({ id: conversationTurns.id }).from(conversationTurns).where(and(eq(conversationTurns.id, turnId), eq(conversationTurns.status, "done"))).get()) return true;
-    await new Promise((resolve) => setTimeout(resolve, Math.min(500, Math.max(1, deadline - Date.now()))));
-  }
-  return false;
+  if (db.select({ id: conversationTurns.id }).from(conversationTurns).where(and(eq(conversationTurns.id, turnId), eq(conversationTurns.status, "done"))).get()) return true;
+  return new Promise((resolve) => {
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let unsubscribe = () => {};
+    const finish = (value: boolean) => { if (settled) return; settled = true; if (timer) clearTimeout(timer); unsubscribe(); resolve(value); };
+    unsubscribe = onTurnCompleted(turnId, () => finish(true));
+    timer = setTimeout(() => finish(false), TURN_END_WAIT_MS);
+    // Close the registration race with a single second read.
+    if (db.select({ id: conversationTurns.id }).from(conversationTurns).where(and(eq(conversationTurns.id, turnId), eq(conversationTurns.status, "done"))).get()) finish(true);
+  });
 }
 
 /** SPATIAL-04: the Library name of the 5.1 file of a spatial-sound clip. */
@@ -1084,6 +1114,7 @@ async function runEdit(job: VideoJob, actor: PersonRow, run: EditRun, source: Vi
         saveVideoJob(job);
       },
       request: (patch) => { Object.assign(job.request, patch); saveVideoJob(job); },
+      stackJob: (id) => { job.stackJob = id; saveVideoJob(job); },
     };
     const made = await run(controller.signal, (percent) => { job.percent = Math.max(0, Math.min(99, Math.round(percent))); saveVideoJob(job); }, hooks);
     if (controller.signal.aborted || explicitlyStopped.has(job.id)) return;

@@ -322,6 +322,7 @@ async function watch(job: PictureJob, actor: PersonRow, early: StackPic[] | null
       job.state = "failed";
       job.error = plainFailure(null);
       try { savePictureJob(job); } catch { /* the job ends here either way */ }
+      if (job.stackJob) void cancelOrDelete(job.stackJob);
     }
   } finally {
     watching.delete(job.id);
