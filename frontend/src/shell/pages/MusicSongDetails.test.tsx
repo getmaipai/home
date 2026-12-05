@@ -64,6 +64,11 @@ describe("song details", () => {
     await view.findByRole("heading", { name: "Neon Rain" });
     expect(calls).toContain("/api/music/jobs/mus-1/rename");
   });
+  test("a version's Download link uses the same large icon target as its Play button (U4-5)", async () => {
+    const view = show();
+    const download = await view.findByRole("link", { name: "Download Version 2" });
+    expect(download.closest("[data-size]")?.getAttribute("data-size") ?? download.getAttribute("data-size")).toBe("icon");
+  });
   test("version Play uses the large icon target", async () => {
     const view = show();
     const play = await view.findByRole("button", { name: "Play Version 2" });

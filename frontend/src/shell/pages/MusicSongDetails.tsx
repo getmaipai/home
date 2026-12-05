@@ -224,7 +224,7 @@ export function SongDetails({ id, player, remix, onClose, onDelete, onLikeThis, 
               <Button type="button" variant="ghost" size="sm" disabled={!ready} onClick={() => chooseVersion(one.id)}>{i18n._({ id: "Use this one", message: "Use this one" })}</Button>
               {song.versions.filter((take) => take.has_file && take.media_type?.startsWith("audio/")).length >= 2 ? <Button type="button" variant="ghost" size="sm" disabled={!ready} onClick={() => setCompareId(one.id)}>{i18n._({ id: "Compare", message: "Compare" })}</Button> : null}
             </>}
-            <Button asChild variant="ghost" size="icon-sm"><a href={one.url} download aria-label={i18n._({ id: "Download {label}", message: "Download {label}", values: { label: one.label } })}>{Icon("download")}</a></Button>
+            <Button asChild variant="ghost" size="icon"><a href={one.url} download aria-label={i18n._({ id: "Download {label}", message: "Download {label}", values: { label: one.label } })}>{Icon("download")}</a></Button>
           </li>;
         })}
       </ul>
