@@ -372,7 +372,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
   // On a phone the chat header already shows the companion's picture; a second round avatar at the top right repeats it.
   const onPhone = useBreakpoint().tier === "phone";
   const phoneChat = onChatPage && onPhone;
-  const onStudio = onPhone && /^\/apps\/(video|image)\/studio(\/|$)/.test(location.pathname) && new URLSearchParams(location.search).has("clip");
+  const onStudio = /^\/apps\/(video|image)\/studio(\/|$)/.test(location.pathname) && new URLSearchParams(location.search).has("clip");
   const legacySettingsQuery = new URLSearchParams(location.search).has("tab") || new URLSearchParams(location.search).has("section");
   const ambient = useAmbientCompanion(person);
   const [ring, setRing] = useState<AmbientRing>(null);

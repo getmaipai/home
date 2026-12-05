@@ -11,7 +11,7 @@ import { TooltipProvider } from "@maipai/ui/src/ui/tooltip";
 import weatherCard from "@maipai/spec/fixtures/answer-block/valid-weather_card.json";
 import { createQueryClient } from "@maipai/ui/src/queryClient";
 import { Routes } from "@/shell/Routes";
-import { audioSidebarActivePage } from "./PackageAppPage";
+import { audioSidebarActivePage, shouldShowPackageBack } from "./PackageAppPage";
 import { mockHome, makePerson, type HomeFixture } from "@/shell/pages/settings/settingsTestKit";
 import { render } from "@testing-library/react";
 import type { AppRow } from "@/lib/api";
@@ -253,6 +253,11 @@ describe("a package app at /apps/<id>", () => {
     view = open("/apps/news/story?id=story-1", 402);
     await view.findByText("This story is not available.");
     expect(view.queryByTestId("page-controls")).toBeNull();
+  });
+
+  test("the shell back arrow is hidden only for an open Studio clip", () => {
+    expect(shouldShowPackageBack("video", "studio", "?clip=clip-1", true, false)).toBe(false);
+    expect(shouldShowPackageBack("video", "studio", "", true, false)).toBe(true);
   });
 
   test("Back uses the app home at history index zero and browser back otherwise", async () => {

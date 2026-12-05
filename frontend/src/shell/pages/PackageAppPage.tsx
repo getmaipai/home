@@ -128,6 +128,11 @@ export function contextTitleFor(activeLabel: string | undefined, pageTitle: stri
   return pageTitle && !GENERIC_PAGE_TITLES.has(pageTitle) ? pageTitle : undefined;
 }
 
+export function shouldShowPackageBack(packageId: string, pageId: string, search: string, detail: boolean, controlsRow: boolean): boolean {
+  const openStudioClip = /^(video|image)$/.test(packageId) && pageId === "studio" && new URLSearchParams(search).has("clip");
+  return detail && !controlsRow && !openStudioClip;
+}
+
 function appPageQuery(packageId: string, pageId: string) {
   return {
     queryKey: ["app-page", packageId, pageId],
@@ -302,9 +307,9 @@ export function PackageAppPage({ person }: { person: Roster }) {
   const categoryTitle = packageId === "podcasts" && pageId === "search" && typeof arrivedState.category === "string" ? arrivedState.category : undefined;
   const contextTitle = categoryTitle ?? (sidebarProps ? contextTitleFor(activeLabel, pageDoc?.title) : undefined);
   useEffect(() => {
-    publishPackageAppHeader(app ? { to: app.to, label: app.label, detail, ...(detail && !controlsRow ? { back: app.to } : {}), ...(phoneSearchTo ? { phoneSearchTo } : {}), ...(contextTitle ? { title: contextTitle } : {}), ...(app.settings_area?.id ? { settingsArea: app.settings_area.id } : {}), ...(app.header ? { header: app.header, ...(mode ? { mode, onMode } : {}), ...(searchTo ? { searchTo } : {}) } : {}) } : null);
+    publishPackageAppHeader(app ? { to: app.to, label: app.label, detail, ...(shouldShowPackageBack(packageId, pageId, location.search, detail, controlsRow) ? { back: app.to } : {}), ...(phoneSearchTo ? { phoneSearchTo } : {}), ...(contextTitle ? { title: contextTitle } : {}), ...(app.settings_area?.id ? { settingsArea: app.settings_area.id } : {}), ...(app.header ? { header: app.header, ...(mode ? { mode, onMode } : {}), ...(searchTo ? { searchTo } : {}) } : {}) } : null);
     return () => publishPackageAppHeader(null);
-  }, [app?.to, app?.label, app?.settings_area?.id, app?.header, contextTitle, mode, onMode, searchTo, detail, controlsRow, phoneSearchTo]); // eslint-disable-line react-hooks/exhaustive-deps -- app is read through its own fields
+  }, [app?.to, app?.label, app?.settings_area?.id, app?.header, contextTitle, mode, onMode, searchTo, detail, controlsRow, phoneSearchTo, packageId, pageId, location.search]); // eslint-disable-line react-hooks/exhaustive-deps -- app is read through its own fields
 
   if (packageId === "" || (page.error instanceof ApiError && page.error.status === 404)) return <NotFoundPage />;
 
