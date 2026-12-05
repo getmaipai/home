@@ -33,7 +33,6 @@ let inFlight: Promise<unknown> = Promise.resolve();
 /** One request per second at most, and one at a time: a person's pace, not a crawler's. */
 const sharedLimiter = new RateLimiter(1, () => Date.now());
 export function __resetShazamForTests(): void { quietUntil = 0; inFlight = Promise.resolve(); }
-export function shazamQuietUntil(): number { return quietUntil; }
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);

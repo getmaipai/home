@@ -141,7 +141,6 @@ export type BandResult = { ok: true; bandId: string; line: string; musicJobId: s
 /** The answer block's picture reference: the file id in hex, because a block image must read `hubimg-` and hex digits. The chat card turns it back into the file's own address. */
 export const hubImageRef = (fileId: string): string => `hubimg-${Buffer.from(fileId, "utf8").toString("hex")}`;
 /** The file id a `hubimg-` reference names, or null (the reverse of hubImageRef; the chat card decodes the same format). */
-export const fileIdOfHubImage = (src: string): string | null => /^hubimg-([a-f0-9]{8,})$/.test(src) ? Buffer.from(src.slice(7), "hex").toString("utf8") : null;
 /** `make_band:<band id>:<conversation id>:<turn id>`. The band id is what the card's buttons send back; the other two are where a new picture is filed. */
 export const bandProvenance = (bandId: string, where: { conversationId: string | null; turnId: string | null }): string => `make_band:${bandId}:${where.conversationId ?? "-"}:${where.turnId ?? "-"}`;
 // The card spec allows four buttons; a new picture or logo is asked for in the card's edit panel (remake_portrait, remake_logo).

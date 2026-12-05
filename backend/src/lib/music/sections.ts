@@ -128,12 +128,3 @@ export function withoutLastLines(words: string, drop: number): string {
   while (rows.length && (!rows.at(-1)!.trim() || isTag(rows.at(-1)!))) rows.pop();
   return rows.join("\n");
 }
-/** Plain lyrics for the card from the sung lines, one section header before each section's first line. */
-export function lyricsTextOf(lines: TimedLyric[]): string {
-  const parts: string[] = []; let last: string | null | undefined;
-  for (const row of lines) {
-    if (row.section !== last) { if (parts.length) parts.push(""); if (row.section) parts.push(`[${row.section}]`); last = row.section; }
-    parts.push(row.line);
-  }
-  return parts.join("\n");
-}

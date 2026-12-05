@@ -371,7 +371,7 @@ async function finish(job: MusicJob, actor: PersonRow, songs: StackSong[], signa
       saveMusicJob(job);
       await cancelOrDeleteMusic(previous);
       if (signal.aborted || stopped(job)) return;
-      const submitted = await submitMusic({ ...slotBodyFor(job, retryBody), timeout_ms: 1 });
+      const submitted = await submitMusic({ ...slotBodyFor(job, await withCheckIfAvailable(retryBody, job)), timeout_ms: 1 });
       if (signal.aborted || stopped(job)) { await cancelOrDeleteMusic(submitted.job); return; }
       job.stackJob = submitted.job; saveMusicJob(job);
       if (submitted.done) return finish(job, actor, submitted.done, signal);
@@ -393,7 +393,7 @@ async function finish(job: MusicJob, actor: PersonRow, songs: StackSong[], signa
     job.stage = "retake"; job.state = "running"; job.progress = 0; job.etaSeconds = null; job.position = null;
     saveMusicJob(job);
     if (signal.aborted || stopped(job)) return;
-    const submitted = await submitMusic({ ...slotBodyFor(job, retryBody), timeout_ms: 1 });
+    const submitted = await submitMusic({ ...slotBodyFor(job, await withCheckIfAvailable(retryBody, job)), timeout_ms: 1 });
     if (signal.aborted || stopped(job)) { await cancelOrDeleteMusic(submitted.job); return; }
     job.stackJob = submitted.job; saveMusicJob(job);
     if (submitted.done) return finish(job, actor, submitted.done, signal);

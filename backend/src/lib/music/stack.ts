@@ -7,7 +7,6 @@ export type MusicState = "queued" | "running" | "done" | "failed" | "cancelled";
 export interface StackSong { url?: string; duration_s: number; seed: number; lrc?: string; /** Local transcription returned with a finished song; consumed once by the quality gate. */ transcript?: string; bpm?: number; key?: string; model?: string; /** YUE2-STACK-01: the pinned revision and licence of that model, as the Stack declares them. */ revision?: string; licence?: string }
 /** What the Stack lists for a finished split: each stem by name, fetched at its url; every stem is as long as the song. */
 export interface StackStem { url: string; stem: "vocals" | "drums" | "bass" | "other" }
-export interface StackVoiceConvertStatus { available: boolean; state: string; ready?: boolean; install?: unknown }
 export interface StackVoiceConvertData { url: string; content_type: "audio/mp4"; bytes: number; sha256: string }
 export interface StackVoiceConvertJob { state: MusicState; stage?: string | null; stage_label?: string | null; progress_fraction?: number | null; eta_seconds?: number | null; position?: number | null; code?: string | null; data?: StackVoiceConvertData | null }
 export interface StackMusicStatus {

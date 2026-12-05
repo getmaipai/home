@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { storeFile } from "@/lib/attachments";
 import { db } from "@/db";
 import { madeArtists, mediaItems, mediaSources, people } from "@/db/schema";
-import { BAND_NOT_HERE_LINE, bandBlock, bandProvenance, bandPrompt, briefFor, copiesSeed, fileIdOfHubImage, finishBandPicture, hubImageRef, makeBand, parseDraft } from "@/lib/music/band";
+import { BAND_NOT_HERE_LINE, bandBlock, bandProvenance, bandPrompt, briefFor, copiesSeed, finishBandPicture, hubImageRef, makeBand, parseDraft } from "@/lib/music/band";
 import { BAND_ACTION_NAMES, runBandAction } from "@/lib/music/bandActions";
 import { deleteMade } from "@/lib/music/madeRecords";
 import { createMade, getMade } from "@/lib/music/madeRecords";
@@ -152,8 +152,7 @@ describe("the band card", () => {
   test("a file id survives the picture reference the block carries", () => {
     const ref = hubImageRef("file-abc123XYZ");
     expect(ref).toMatch(/^hubimg-[a-f0-9]{8,}$/);
-    expect(fileIdOfHubImage(ref)).toBe("file-abc123XYZ");
-    expect(fileIdOfHubImage("https://example.com/x.png")).toBeNull();
+    expect(hubImageRef("file-abc123XYZ")).toBe(ref);
   });
   test("the block is a band with unique, known actions, its pictures by reference, and the band and turn in its provenance", () => {
     const block = bandBlock("mband-test0000001", where, brief, draft as never, { portrait: "file-portrait1" }) as { kind: string; provenance: string; props: Record<string, unknown> };
@@ -163,7 +162,7 @@ describe("the band card", () => {
     expect(new Set(actions).size).toBe(actions.length);
     expect(actions).toEqual(["make_album", "keep", "remake", "discard"]);
     expect(block.props.logo).toBeUndefined();
-    expect(fileIdOfHubImage((block.props.portrait as { src: string }).src)).toBe("file-portrait1");
+    expect((block.props.portrait as { src: string }).src).toBe(hubImageRef("file-portrait1"));
     expect(block.props.inspiredBy).toBe("Paper Boats by Rivet Row");
   });
 });

@@ -57,7 +57,6 @@ export function findHeardCandidate(deviceId: string, query: string, now = Date.n
   const candidate = (song.candidates ?? []).filter((c) => normalize(c.title).includes(q) || q.includes(normalize(c.title))).sort((a, b) => (b.suggestedBy?.length ?? 0) - (a.suggestedBy?.length ?? 0))[0];
   return candidate ? { candidate: { ...candidate }, alsoSuggested: (candidate.suggestedBy?.length ?? 0) > 1 } : null;
 }
-export function clearHeardSong(deviceId: string): void { heard.delete(deviceId); }
 export function __resetHeardSongsForTests(): void { heard.clear(); }
 export function heardSongContextLine(song: HeardSong, now = Date.now()): string {
   const clean = (value: string | undefined) => value?.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029<>\[\]{}|]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80).trim();

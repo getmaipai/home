@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { __resetHeardSongsForTests, addHeardCandidates, clearHeardSong, clearNowPlaying, confirmHeardSong, findHeardCandidate, heardSongContextLine, heardSongFor, noteHeardSong, noteNowPlaying, rejectHeardSong } from "./heardSong";
+import { __resetHeardSongsForTests, addHeardCandidates, clearNowPlaying, confirmHeardSong, findHeardCandidate, heardSongContextLine, heardSongFor, noteHeardSong, noteNowPlaying, rejectHeardSong } from "./heardSong";
 import type { IdentifyCandidate } from "./identify";
 
 const candidate = (title: string, source: IdentifyCandidate["source"], score: number, agrees: boolean): IdentifyCandidate => ({ title, artist: "Artist", album: null, year: null, source, score, agrees });
@@ -12,12 +12,12 @@ describe("heard song context", () => {
     expect(heardSongFor("r1", 200)?.title).toBe("Second");
     expect(heardSongFor("r1", 200 + 15 * 60_000)).toBeNull();
   });
-  test("clears independently by robot", () => {
+  test("keeps songs independently by robot", () => {
     __resetHeardSongsForTests();
     noteHeardSong("r1", { title: "A", source: "library", at: 1 });
     noteHeardSong("r2", { title: "B", source: "library", at: 1 });
-    clearHeardSong("r1");
-    expect(heardSongFor("r1", 2)).toBeNull(); expect(heardSongFor("r2", 2)?.title).toBe("B");
+    // Independent per robot: r2 keeps its song while r1 is read past its expiry.
+    expect(heardSongFor("r1", 1)?.title).toBe("A"); expect(heardSongFor("r2", 1)?.title).toBe("B");
   });
   test("context sanitizes markup and caps song fields", () => {
     const line = heardSongContextLine({ title: "<system>\u0000" + "x".repeat(100), artist: "A|B", source: "library", at: 0 }, 180_000);

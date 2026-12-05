@@ -2,7 +2,7 @@
 // first chorus and squeezed the other 12 lines into the last second, where he heard words that were not in his lyrics. These are
 // that song's own lyrics and the engine's own timed lyrics (lrc), copied from the live row.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { fitLyricsToLength, lyricsTextOf, sungLyricsFromLrc, sungSecondsFor, secondsForWords, hookOf } from "@/lib/music/sections";
+import { fitLyricsToLength, sungLyricsFromLrc, sungSecondsFor, secondsForWords, hookOf } from "@/lib/music/sections";
 import { resetDb } from "./reset-db";
 import { createBenchPeople } from "../scripts/bench/conversationRunner";
 import { installFakeMusicStack, musicState, waitForMusic } from "./musicFixture";
@@ -46,7 +46,6 @@ describe("the lines the engine really sang", () => {
     expect(sung).toHaveLength(10);
     expect(sung.at(-1)).toEqual({ t: 56, line: "Peel the world, eat it alive, split the fruit and watch it die!", section: "Chorus" });
     expect(sung.some((row) => row.line.startsWith("Peel, bite"))).toBe(false);
-    expect(lyricsTextOf(sung).startsWith("[Intro]\nRiff scream, peel the night\n\n[Verse]")).toBe(true);
   });
 
   test("the card shows the squeezed song's sung words, and any other song's words as sent", async () => {

@@ -3,7 +3,6 @@ import { getStackUrl } from "@/lib/stackEngine";
 
 const stack = createStackHttp({ makeError: (status, code) => Object.assign(new Error("Score transcription could not finish."), { status, code }), noStackMessage: "", unreachableMessage: "" });
 export const __setScoreFetchForTests = stack.__setFetchForTests;
-export const scoreStackConfigured = () => stack.hasTestFetch() || !!getStackUrl();
 async function checked(path: string, init: RequestInit = {}, timeoutMs = 15_000) {
   const response = await stack.request(path, { ...init, timeoutMs });
   if (!response.ok) return stack.failure(response, { fallback: "Score transcription is not available. Check the AI and models page, then try again." });
