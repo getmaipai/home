@@ -99,3 +99,39 @@ def wait_free(min_gb=40.0, max_s=1800, poll=30, log=None):
         if log: log(f"free memory {free_gb():.0f} GB < {min_gb:.0f} GB, waiting")
         time.sleep(poll)
     return True
+
+
+def pressure_level():
+    """macOS memory pressure: 1 normal, 2 warning, 4 critical. 1 when the sysctl is missing (not macOS)."""
+    r = subprocess.run(["sysctl", "-n", "kern.memorystatus_vm_pressure_level"], capture_output=True, text=True)
+    try: return int(r.stdout.strip())
+    except ValueError: return 1
+
+
+def loadavg():
+    try: return round(os.getloadavg()[0], 2)
+    except OSError: return None
+
+
+def ready(min_gb=40.0, health_url=""):
+    """Why the machine is not ready for the next task, or '' when it is: memory pressure above normal, free memory under min_gb, or the health URL not answering 200."""
+    lvl = pressure_level()
+    if lvl > 1: return f"memory pressure level {lvl}"
+    if min_gb and free_gb() < min_gb: return f"free memory {free_gb():.0f} GB under {min_gb:.0f} GB"
+    if health_url:
+        try:
+            import urllib.request
+            with urllib.request.urlopen(health_url, timeout=10) as r:
+                if r.status != 200: return f"health {r.status}"
+        except Exception as e: return f"health check failed: {str(e)[:60]}"
+    return ""
+
+
+def wait_ready(min_gb=40.0, health_url="", max_s=3600, poll=30, log=None):
+    """Hold until ready() is empty; gives up after max_s and returns the last reason (the caller records it and goes on)."""
+    t0 = time.time(); why = ready(min_gb, health_url)
+    while why:
+        if time.time() - t0 > max_s: return why
+        if log: log("not ready: " + why)
+        time.sleep(poll); why = ready(min_gb, health_url)
+    return ""

@@ -202,6 +202,10 @@ def run_task(a, manifest, set_name, tid, run_id):
             agent = os.path.join(work, "agent"); clone_tree(pristine, agent)
             edit, new, test_cmd, extra = [], [], "true", ["--allow-green", "--no-red-first", "--no-audit", "--no-install"]
         name = f"bench-{run_id}-{tid}"
+        if a.min_free_gb or a.health_url:   # before every task: memory pressure normal, enough free memory, the Stack answering
+            why = guard.wait_ready(a.min_free_gb, a.health_url, 3600, 30, lambda m: print("  " + m, flush=True))
+            if why: res["ready_timeout"] = why
+        res["loadavg"] = guard.loadavg(); res["free_gb"] = round(guard.free_gb(), 1); res["pressure"] = guard.pressure_level()
         arm(a, "gate", f"bench-{run_id}", tid, "900")
         try:
             rec, out = run_lane(a, info, agent, name, edit, new, test_cmd, extra)
@@ -303,7 +307,6 @@ def cmd_run(a):
         print(f"resuming {run_id}: {len(results)} finished tasks kept", flush=True)
     done = {(r["set"], r["id"]) for r in results}
     todo = [(sn, t) for sn in sets for t in manifest["sets"][sn]["tasks"] if (not only or t in only) and (sn, t) not in done]
-    if a.min_free_gb and not guard.wait_free(a.min_free_gb, 1800, 30, print): print("free memory stayed low; continuing", flush=True)
     arm(a, "claim", f"bench-{run_id}", str(os.getpid()))
     try:
         for sn, t in todo:
@@ -348,7 +351,7 @@ def main(argv=None):
     r.add_argument("--out", default=os.path.join(REPO, "data-scratch", "coding-bench")); r.add_argument("--work-root", default=os.environ.get("BENCH_WORK", os.path.join(REPO, "data-scratch", "coding-bench-trees")))
     r.add_argument("--manifest"); r.add_argument("--baseline"); r.add_argument("--tag")
     r.add_argument("--commons-tags", default=os.environ.get("BENCH_COMMONS_TAGS", os.path.join(os.path.dirname(REPO), "commons-tags")), help="folder holding the shared-package tag checkouts that old commits pin"); r.add_argument("--install-cmd", default="bun install"); r.add_argument("--task-timeout", type=int, default=9000); r.add_argument("--grade-timeout", type=int, default=1800)
-    r.add_argument("--min-free-gb", type=float, default=float(os.environ.get("BENCH_MIN_FREE_GB", "40"))); r.add_argument("--keep-trees", action="store_true"); r.add_argument("--dry-run", action="store_true")
+    r.add_argument("--min-free-gb", type=float, default=float(os.environ.get("BENCH_MIN_FREE_GB", "40"))); r.add_argument("--health-url", default=os.environ.get("BENCH_HEALTH_URL", ""), help="URL that must answer 200 before each task (the Stack /healthz)"); r.add_argument("--keep-trees", action="store_true"); r.add_argument("--dry-run", action="store_true")
     c = sub.add_parser("compare"); c.add_argument("old"); c.add_argument("new")
     p = sub.add_parser("report"); p.add_argument("dir")
     a = ap.parse_args(argv)

@@ -44,7 +44,7 @@ A set counts as met only when every task ran validly and passes reach the line.
 
 ## Process guards
 
-Every command the runner starts (installs, the acceptance command, the grader, the lane itself) runs in its own process group with a wall limit and a resident-memory limit (`BENCH_RSS_GB`, default 4 GB for the group). The group is killed when the command ends, so nothing is left with parent pid 1. When a task ends, any process started since the task began whose working folder is inside the task tree is killed (`orphans_swept` in the result). Before the first task the runner waits until `--min-free-gb` (default 40, `BENCH_MIN_FREE_GB`) is free, up to 30 minutes.
+Every command the runner starts (installs, the acceptance command, the grader, the lane itself) runs in its own process group with a wall limit and a resident-memory limit (`BENCH_RSS_GB`, default 4 GB for the group). The group is killed when the command ends, so nothing is left with parent pid 1. When a task ends, any process started since the task began whose working folder is inside the task tree is killed (`orphans_swept` in the result). Before every task the runner waits (up to an hour, then goes on and records `ready_timeout`) until macOS memory pressure is normal, at least `--min-free-gb` (default 40, `BENCH_MIN_FREE_GB`) is free, and `--health-url` (for example the Stack `/healthz`, `BENCH_HEALTH_URL`) answers 200. Each result records `loadavg`, `free_gb` and `pressure`. A run can be stopped at any point: results are written after every task, and starting again with the same `--tag` resumes.
 
 ## Test
 

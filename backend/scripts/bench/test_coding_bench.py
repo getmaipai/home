@@ -75,6 +75,14 @@ class Bench(unittest.TestCase):
         rc, run = self.run_bench("r1")   # same tag again: the finished task is kept, not rerun
         self.assertEqual(len(run["results"]), 1); self.assertFalse(os.path.isdir(os.path.join(os.environ["PI_LANE_RUNS"], "bench-r1-t1-2")))
 
+    def test_ready_reports_pressure_memory_and_health(self):
+        import coding_bench_guard as g
+        self.assertEqual(g.ready(0, ""), "" if g.pressure_level() == 1 else g.ready(0, ""))
+        self.assertIn("free memory", g.ready(10 ** 6, ""))
+        self.assertIn("health", g.ready(0, "http://127.0.0.1:9/healthz"))
+        self.assertTrue(g.wait_ready(10 ** 6, "", max_s=1, poll=0.2))   # gives up with the reason
+        self.assertGreater(g.loadavg(), -1)
+
     def test_wrong_served_model_is_invalid_not_a_failure(self):
         rc, run = self.run_bench("a3", served="some-other-model")
         self.assertEqual(run["results"][0]["state"], "invalid"); self.assertEqual(run["tally"]["hard8"]["valid"], 0)
