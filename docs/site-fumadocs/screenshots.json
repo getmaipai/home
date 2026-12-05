@@ -168,5 +168,10 @@
     "file": "docs-music-studio.png",
     "alt": "The Studio for Neon Rain with a waveform track, Play, Loop, an Effects list with a Volume slider and a Split into stems button",
     "caption": "The Studio: play and trim the song, apply effects, or press Split into stems."
+  },
+  "music-library": {
+    "file": "docs-music-library.png",
+    "alt": "The Library in Audio listing songs and artists with cover art, each with a More button",
+    "caption": "Your Library lists the songs and artists in your music folder."
   }
 }

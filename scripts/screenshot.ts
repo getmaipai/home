@@ -46,6 +46,7 @@
 // `--chat-stats-review` runs one dedicated adult-only chat capture with the
 // advanced reply-details popover open, plus the normal chat accessibility
 // checks; it is intentionally separate from the ordinary matrix shots.
+import { writeDemoMusic } from "./seedMusic";
 import { chromium, firefox, webkit, type Browser, type BrowserContext, type Locator, type Page } from "playwright";
 import { assistantStreamBody } from "../frontend/tests/assistantStreamBody";
 import { findClippedStrips, findOverflowingPanels } from "./panelOverflow";
@@ -10311,6 +10312,18 @@ async function captureDocsShots(browser: Browser, sessionValue: string): Promise
     const seeded = Bun.spawnSync(["bun", join(ROOT, "scripts", "seedSongs.ts"), "--data-dir", DATA_DIR], { env: { ...process.env, MAIPAI_SEED_SONGS_FORCE: "1" }, stdout: "pipe", stderr: "pipe" });
     console.log(`docs song seed: exit ${seeded.exitCode} ${seeded.stdout.toString().trim().slice(0, 120)}${seeded.exitCode === 0 ? "" : seeded.stderr.toString().slice(0, 300)}`);
   }
+  // Generated demo tunes (persona-style artists, no real recordings) added as a library folder, so Browse Library lists tracks.
+  {
+    const folder = join(DATA_DIR, "demo-music");
+    writeDemoMusic(folder);
+    const added = await fetch(`${BASE_URL}/api/media/sources`, { method: "POST", headers: { "Content-Type": "application/json", ...cookie }, body: JSON.stringify({ label: "Demo music", path: folder, kinds: ["track"], prune: false }) });
+    console.log(`docs music folder: ${added.status}`);
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const page = await fetch(`${BASE_URL}/api/media/items?kind=track&limit=5`, { headers: cookie });
+      if (page.ok && ((await page.json()) as { items: unknown[] }).items.length > 0) break;
+      await Bun.sleep(500);
+    }
+  }
   // The throwaway backend has no music model; show the state a working home has.
   const musicReady = async (page: import("playwright").Page) => {
     await engineNeedsReady(page);
@@ -10322,6 +10335,10 @@ async function captureDocsShots(browser: Browser, sessionValue: string): Promise
     // The throwaway backend has no music model; show the state a working home has.
     await musicReady(page);
     await ready(page, "/apps/audio/create?make=song", "Make any song");
+  });
+  await shot("music-library", desktop, "light", async (page) => {
+    await musicReady(page);
+    await ready(page, "/apps/audio/library", "Porch Light");
   });
   await shot("music-song-details", { ...desktop, height: 1500 }, "light", async (page) => {
     await musicReady(page);
