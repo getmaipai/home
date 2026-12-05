@@ -53,6 +53,12 @@ describe("Create writes the sheet before it makes the song", () => {
     expect(draft.method).toBe("POST"); expect(JSON.parse(draft.body)).toEqual({ idea: "a song about a paper boat" });
     expect(songCalls()).toHaveLength(0);
   });
+  test("the lyric-structure chips are 44 px tall touch chips (POL2)", async () => {
+    const view = renderWithQueryClient(<Harness />); await open(view);
+    const chip = view.getAllByRole("button").find((one) => one.textContent === "[Verse]");
+    expect(chip).toBeTruthy();
+    expect(chip!.className).toContain("h-11");
+  });
   test("Surprise me sends an empty idea with a seed", async () => {
     const view = renderWithQueryClient(<Harness />); await open(view);
     fireEvent.click(view.getByRole("button", { name: "Surprise me" }));

@@ -298,7 +298,7 @@ export function MusicComposer({ search = "", tags, onTags, onMade, adult = true,
             <DraftControls busy={draft.busy} undoAvailable={draft.undoAvailable} disabled={draftOff} buttons={false} noteTestId="music-draft-note" onWrite={writeDraft} onSurprise={() => void draft.surprise()} onUndo={draft.undo}>
             </DraftControls>
             <div className="flex flex-wrap gap-2" role="group" aria-label={i18n._({ id: "Add a part", message: "Add a part" })}>
-              {STRUCTURE_TAGS.map((tag) => <Chip key={tag} tone="quiet" onClick={() => addStructure(tag)}>{`[${tag}]`}</Chip>)}
+              {STRUCTURE_TAGS.map((tag) => <Chip key={tag} tone="quiet" size="touch" onClick={() => addStructure(tag)}>{`[${tag}]`}</Chip>)}
             </div>
             <Textarea ref={lyricsRef} aria-label={i18n._({ id: "Lyrics", message: "Lyrics" })} fill="surface" rows={8} maxLength={4000} disabled={form.instrumental} value={form.lyrics} onChange={(event) => setLyrics(event.currentTarget.value)}
               placeholder={form.instrumental ? i18n._({ id: "Instrumental", message: "Instrumental" }) : i18n._({ id: "[Verse]\nWrite your own words here, a line at a time.\n\n[Chorus]\nOr leave this empty and Home writes them.", message: "[Verse]\nWrite your own words here, a line at a time.\n\n[Chorus]\nOr leave this empty and Home writes them." })} />
@@ -311,8 +311,8 @@ export function MusicComposer({ search = "", tags, onTags, onMade, adult = true,
             <Block title={i18n._({ id: "Styles", message: "Styles" })} hint={i18n._({ id: "Genre, mood, the voice, instruments and tempo. Home reads it word for word.", message: "Genre, mood, the voice, instruments and tempo. Home reads it word for word." })} testId="music-styles-panel"
               actions={fieldActions("styles", tags.join(", "), false, () => onTags([]))}>
               <div className="flex flex-wrap gap-2" role="group" aria-label={i18n._({ id: "Styles", message: "Styles" })}>
-                {tags.filter((name) => !(STARTER_STYLE_CHIPS as readonly string[]).includes(name)).map((name) => <Chip key={name} selected onClick={() => onTags(toggleTag(tags, name))}>{name}</Chip>)}
-                {STARTER_STYLE_CHIPS.slice(0, 8).map((name) => <Chip key={name} selected={tags.includes(name)} onClick={() => onTags(toggleTag(tags, name))}>{name}</Chip>)}
+                {tags.filter((name) => !(STARTER_STYLE_CHIPS as readonly string[]).includes(name)).map((name) => <Chip key={name} selected size="touch" onClick={() => onTags(toggleTag(tags, name))}>{name}</Chip>)}
+                {STARTER_STYLE_CHIPS.slice(0, 8).map((name) => <Chip key={name} selected={tags.includes(name)} size="touch" onClick={() => onTags(toggleTag(tags, name))}>{name}</Chip>)}
               </div>
               {tips.length ? <Collapsible open={tipsOpen} onOpenChange={setTipsOpen} data-testid="music-style-tips">
                 <CollapsibleTrigger asChild>
