@@ -208,7 +208,7 @@ export function SongDetails({ id, player, remix, onClose, onDelete, onLikeThis, 
         {song.versions.map((one) => {
           const now = player.track?.key === one.id && player.playing; const Row = getIcon(now ? "pause" : "play");
           return <li key={one.id} className="flex min-w-0 items-center gap-2">
-            <Button type="button" variant="ghost" size="icon-sm" aria-label={now ? i18n._({ id: "Pause {label}", message: "Pause {label}", values: { label: one.label } }) : i18n._({ id: "Play {label}", message: "Play {label}", values: { label: one.label } })} disabled={!ready} onClick={() => { const made = trackOf(song, one.id, title); if (made) player.toggle(made, player.queue); }}><Row aria-hidden="true" /></Button>
+            <Button type="button" variant="ghost" size="icon" aria-label={now ? i18n._({ id: "Pause {label}", message: "Pause {label}", values: { label: one.label } }) : i18n._({ id: "Play {label}", message: "Play {label}", values: { label: one.label } })} disabled={!ready} onClick={() => { const made = trackOf(song, one.id, title); if (made) player.toggle(made, player.queue); }}><Row aria-hidden="true" /></Button>
             <span className="min-w-0 flex-1 truncate text-supporting">{one.label}{typeof one.seed === "number" ? <span className="text-muted-foreground"> · {i18n._({ id: "Seed {seed}", message: "Seed {seed}", values: { seed: one.seed } })}</span> : null}</span>
             {one.id === song.current_id ? <Badge variant="outline">{i18n._({ id: "Current", message: "Current" })}</Badge> : <>
               <Button type="button" variant="ghost" size="sm" disabled={!ready} onClick={() => chooseVersion(one.id)}>{i18n._({ id: "Use this one", message: "Use this one" })}</Button>

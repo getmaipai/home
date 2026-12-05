@@ -44,6 +44,11 @@ describe("song details", () => {
     await view.findByRole("button", { name: "Compare" });
     expect(calls.some((url) => url === "/api/music/jobs/mus-1/use")).toBe(true);
   });
+  test("version Play uses the large icon target", async () => {
+    const view = show();
+    const play = await view.findByRole("button", { name: "Play Version 2" });
+    expect(play.getAttribute("data-size")).toBe("icon");
+  });
 
   test("shows four primary actions and the rest in the menu", async () => {
     const view = show();

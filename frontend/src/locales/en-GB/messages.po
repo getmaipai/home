@@ -8965,7 +8965,7 @@ msgid "setting.notifications.time_sensitive.robot.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSpeechPage.tsx:89
+#: src/shell/pages/MusicSpeechPage.tsx:90
 msgid "Delivery"
 msgstr ""
 
@@ -11019,7 +11019,7 @@ msgid "For example, make the smile bigger"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSpeechPage.tsx:89
+#: src/shell/pages/MusicSpeechPage.tsx:90
 msgid "For example, whisper softly with a short pause."
 msgstr ""
 
@@ -12586,7 +12586,7 @@ msgid "Home could not save this choice. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSpeechPage.tsx:67
+#: src/shell/pages/MusicSpeechPage.tsx:68
 msgid "Home could not start that recording. Check the script and try again."
 msgstr ""
 
@@ -13067,7 +13067,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/musicComposerMode.ts:129
-#: src/shell/pages/MusicSpeechPage.tsx:83
+#: src/shell/pages/MusicSpeechPage.tsx:84
 msgid "Household voice"
 msgstr ""
 
@@ -16711,7 +16711,7 @@ msgid "Make picture"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSpeechPage.tsx:90
+#: src/shell/pages/MusicSpeechPage.tsx:91
 msgid "Make speech"
 msgstr ""
 
@@ -19015,8 +19015,13 @@ msgid "No vocals"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSpeechPage.tsx:78
+#: src/shell/pages/MusicSpeechPage.tsx:79
 msgid "No voice matches that search. Clear the search to see all voices."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/MusicSpeechPage.tsx:95
+msgid "No voiceovers yet. Write a line above and press Make speech to hear it."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -19347,11 +19352,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/FilesPage.tsx:357
 msgid "Nothing here yet. Pictures, videos and songs you make in chat land here, along with files you upload. Drop a file anywhere on this page to add it."
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/shell/pages/MusicSpeechPage.tsx:94
-msgid "Nothing here yet. Write a script above and press Make speech."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -21263,7 +21263,7 @@ msgid "Pick a video for this song"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSpeechPage.tsx:77
+#: src/shell/pages/MusicSpeechPage.tsx:78
 msgid "Pick a voice. Press play to hear it say a line."
 msgstr ""
 
@@ -21703,7 +21703,7 @@ msgid "Play {label}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSpeechPage.tsx:85
+#: src/shell/pages/MusicSpeechPage.tsx:86
 msgid "Play {name}"
 msgstr ""
 
@@ -24000,7 +24000,7 @@ msgid "Sample {number}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSpeechPage.tsx:87
+#: src/shell/pages/MusicSpeechPage.tsx:88
 msgid "Sample: {name}"
 msgstr ""
 
@@ -24029,7 +24029,7 @@ msgstr ""
 #: src/apps/settings/CodingSettings.tsx:168
 #: src/apps/settings/HuggingFaceTokenSection.tsx:108
 #: src/apps/settings/PersonMore.tsx:86
-#: src/shell/pages/MusicSpeechPage.tsx:108
+#: src/shell/pages/MusicSpeechPage.tsx:109
 #: src/shell/pages/settings/SettingField.tsx:138
 #: src/shell/pages/settings/WebSearchSettings.tsx:104
 msgid "Save"
@@ -24104,7 +24104,7 @@ msgid "Save your backup key"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSpeechPage.tsx:108
+#: src/shell/pages/MusicSpeechPage.tsx:109
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:126
 #: src/shell/pages/settings/HouseSettings.tsx:47
 #: src/shell/pages/WikipediaPage.tsx:91
@@ -24234,7 +24234,7 @@ msgstr ""
 #: src/apps/settings/HuggingFaceTokenSection.tsx:108
 #: src/apps/settings/SignInSecretSection.tsx:74
 #: src/shell/pages/MusicComposer.tsx:159
-#: src/shell/pages/MusicSpeechPage.tsx:108
+#: src/shell/pages/MusicSpeechPage.tsx:109
 #: src/shell/pages/settings/SettingField.tsx:138
 #: src/shell/pages/status/StatusBoard.tsx:114
 msgid "Saving…"
@@ -24469,7 +24469,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicComposer.tsx:273
-#: src/shell/pages/MusicSpeechPage.tsx:74
+#: src/shell/pages/MusicSpeechPage.tsx:75
 msgid "Script"
 msgstr ""
 
@@ -24531,7 +24531,7 @@ msgid "Search articles"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSpeechPage.tsx:76
+#: src/shell/pages/MusicSpeechPage.tsx:77
 msgid "Search by name"
 msgstr ""
 
@@ -24656,7 +24656,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddVoiceBox.tsx:56
-#: src/shell/pages/MusicSpeechPage.tsx:75
+#: src/shell/pages/MusicSpeechPage.tsx:76
 msgid "Search voices"
 msgstr ""
 
@@ -24874,7 +24874,7 @@ msgid "Select people"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSpeechPage.tsx:83
+#: src/shell/pages/MusicSpeechPage.tsx:84
 msgid "Selected"
 msgstr ""
 
@@ -26726,13 +26726,13 @@ msgid "Speaks through Home"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSpeechPage.tsx:71
+#: src/shell/pages/MusicSpeechPage.tsx:72
 msgid "Speech"
 msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/MusicCardView.tsx:111
-#: src/shell/pages/MusicSpeechPage.tsx:105
+#: src/shell/pages/MusicSpeechPage.tsx:106
 msgid "Speech recording"
 msgstr ""
 
@@ -27139,7 +27139,7 @@ msgid "Starting soon"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSpeechPage.tsx:90
+#: src/shell/pages/MusicSpeechPage.tsx:91
 msgid "Starting speech…"
 msgstr ""
 
@@ -28291,7 +28291,7 @@ msgstr ""
 #: src/shell/pages/FilesPage.tsx:458
 #: src/shell/pages/MusicLibrary.tsx:241
 #: src/shell/pages/MusicRemix.tsx:43
-#: src/shell/pages/MusicSpeechPage.tsx:72
+#: src/shell/pages/MusicSpeechPage.tsx:73
 #: src/shell/pages/MusicStudioPages.tsx:95
 #: src/shell/pages/MusicStudioView.tsx:166
 #: src/shell/pages/MusicStudioView.tsx:167
@@ -28611,7 +28611,7 @@ msgid "api.error.voice_not_on_hub"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSpeechPage.tsx:57
+#: src/shell/pages/MusicSpeechPage.tsx:58
 msgid "That voice sample is not available right now."
 msgstr ""
 
@@ -30884,7 +30884,7 @@ msgid "Tune this computer"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSpeechPage.tsx:71
+#: src/shell/pages/MusicSpeechPage.tsx:72
 msgid "Turn a script into spoken audio in a voice you can use."
 msgstr ""
 
@@ -31666,7 +31666,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicLibrary.tsx:116
 #: src/shell/pages/MusicSongDetails.tsx:183
-#: src/shell/pages/MusicSpeechPage.tsx:108
+#: src/shell/pages/MusicSpeechPage.tsx:109
 msgid "Use in a video"
 msgstr ""
 
@@ -32289,7 +32289,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:105
-#: src/shell/pages/MusicSpeechPage.tsx:80
+#: src/shell/pages/MusicSpeechPage.tsx:81
 #: src/shell/pages/settings/settingsViews.tsx:95
 #: src/shell/pages/VoicesPage.tsx:14
 #: src/shell/pages/VoicesPage.tsx:18
@@ -33400,7 +33400,7 @@ msgid "Write the new words with [Verse] and [Chorus] tags, or leave this empty."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSpeechPage.tsx:74
+#: src/shell/pages/MusicSpeechPage.tsx:75
 msgid "Write the words to speak."
 msgstr ""
 
@@ -34216,12 +34216,12 @@ msgid "Your sounds could not be loaded."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSpeechPage.tsx:92
+#: src/shell/pages/MusicSpeechPage.tsx:93
 msgid "Your speech"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/MusicSpeechPage.tsx:93
+#: src/shell/pages/MusicSpeechPage.tsx:94
 msgid "Your speech could not be loaded."
 msgstr ""
 

@@ -8,6 +8,7 @@ import { stubMatchMedia } from "../../../tests/stubMatchMedia";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 import { MusicLibrary } from "./MusicLibrary";
 import { musicPlayer } from "@/shell/music/musicPlayer";
+import { readFileSync } from "node:fs";
 
 let baseFetch: typeof fetch;
 let cards: unknown[];
@@ -25,6 +26,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); musicPlayer.stop(); globalThis.fetch = baseFetch; });
 
 const mount = (onSelect: (id: string | null) => void, firstSteps?: string) => renderWithQueryClient(<ToastProvider><MemoryRouter><MusicLibrary selected={null} remix={false} onSelect={onSelect} {...(firstSteps ? { firstSteps } : {})} /></MemoryRouter></ToastProvider>);
+const viewSourceForSheetDescription = () => /<span className="sr-only"><DrawerDescription>/.test(readFileSync(new URL("./MusicLibrary.tsx", import.meta.url), "utf8"));
 
 describe("Your songs row click", () => {
   test("clicking the row's empty space or its style line opens the song", async () => {
@@ -41,6 +43,9 @@ describe("Your songs row click", () => {
     const view = mount((id) => opened.push(id));
     fireEvent.click(await view.findByRole("button", { name: "Open Neon Rain" }));
     expect(opened).toEqual(["mus-1"]);
+  });
+  test("the song sheet description is screen-reader only", async () => {
+    expect(viewSourceForSheetDescription()).toBe(true);
   });
   test("the play, like, share and More buttons do not open the song", async () => {
     const opened: Array<string | null> = [];

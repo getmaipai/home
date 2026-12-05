@@ -22,6 +22,11 @@ beforeEach(() => {
 afterEach(() => { cleanup(); globalThis.fetch = originalFetch; });
 
 describe("MusicSpeechPage", () => {
+  test("shows the voiceover empty state when there are no speeches", async () => {
+    const view = renderWithQueryClient(<MusicSpeechPage />);
+    expect(await view.findByText("No voiceovers yet. Write a line above and press Make speech to hear it.")).toBeTruthy();
+  });
+
   test("lists voices with a play button per row and no native audio", async () => {
     const view = renderWithQueryClient(<MusicSpeechPage />);
     expect(await view.findByRole("button", { name: "Play Preset A" })).toBeTruthy();

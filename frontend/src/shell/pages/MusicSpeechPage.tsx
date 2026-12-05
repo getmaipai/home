@@ -8,6 +8,7 @@ import { Label } from "@maipai/ui/src/ui/label";
 import { Avatar, AvatarFallback } from "@maipai/ui/src/ui/avatar";
 import { Textarea } from "@maipai/ui/src/ui/textarea";
 import { Player } from "@maipai/ui/src/primitives/Player";
+import { EmptyState } from "@maipai/ui/src/primitives/EmptyState";
 import { Chip } from "@maipai/ui/src/primitives/Chip";
 import { List } from "@maipai/ui/src/primitives/List";
 import { getIcon } from "@maipai/ui/src/icons";
@@ -68,7 +69,7 @@ export function MusicSpeechPage() {
     finally { setBusy(false); }
   };
   return <section className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-4 lg:px-0" data-testid="music-speech-page">
-    <header className="flex flex-col gap-2"><h1 className="text-title">{i18n._({ id: "Speech", message: "Speech" })}</h1><p className="text-supporting text-muted-foreground max-w-xl">{i18n._({ id: "Turn a script into spoken audio in a voice you can use.", message: "Turn a script into spoken audio in a voice you can use." })}</p></header>
+    <header className="flex shrink-0 flex-col gap-6 pt-4 sm:pt-8"><div className="mx-auto flex w-full max-w-4xl flex-col gap-2"><h1 className="text-title">{i18n._({ id: "Speech", message: "Speech" })}</h1><p className="text-supporting text-muted-foreground max-w-xl">{i18n._({ id: "Turn a script into spoken audio in a voice you can use.", message: "Turn a script into spoken audio in a voice you can use." })}</p></div></header>
     {problem ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={problem} /> : null}
     <div className="flex w-full flex-col gap-4">
       <div className="grid gap-2"><Label htmlFor="speech-script">{i18n._({ id: "Script", message: "Script" })}</Label><Textarea id="speech-script" rows={8} maxLength={4000} value={script} onChange={(event) => setScript(event.currentTarget.value)} placeholder={i18n._({ id: "Write the words to speak.", message: "Write the words to speak." })} /></div>
@@ -91,7 +92,7 @@ export function MusicSpeechPage() {
     </div>
     <div className="flex flex-col gap-3" data-testid="your-speech"><h2 className="text-section">{i18n._({ id: "Your speech", message: "Your speech" })}</h2>
       {speeches.isError ? <p role="alert">{i18n._({ id: "Your speech could not be loaded.", message: "Your speech could not be loaded." })}</p> : null}
-      {!speeches.data?.length && !speeches.isLoading ? <p className="text-muted-foreground">{i18n._({ id: "Nothing here yet. Write a script above and press Make speech.", message: "Nothing here yet. Write a script above and press Make speech." })}</p> : null}
+      {!speeches.data?.length && !speeches.isLoading ? <EmptyState icon="music" text={i18n._({ id: "No voiceovers yet. Write a line above and press Make speech to hear it.", message: "No voiceovers yet. Write a line above and press Make speech to hear it." })} /> : null}
       {speeches.data?.map((card) => <SpeechResult key={card.id} card={card} onSave={async () => { await musicApi.saveSpeech(card.id); await client.invalidateQueries({ queryKey: ["music-speeches"] }); }} />)}
     </div>
   </section>;
