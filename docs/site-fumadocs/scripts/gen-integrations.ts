@@ -28,7 +28,7 @@ const docExists = (p: string) => {
   const base = join(root, 'content/docs', p);
   return existsSync(base + '.mdx') || existsSync(join(base, 'index.mdx'));
 };
-const BAD = /—|[\u{1F300}-\u{1FAFF}☀-➿]|!|\b(seamless|seamlessly|robust|leverage|empower|streamline|game-changer|delve)\b/iu;
+const BAD = /\u2014|[\u{1F300}-\u{1FAFF}☀-➿]|!|\b(seamless|seamlessly|robust|leverage|empower|streamline|game-changer|delve)\b/iu;
 const text = (where: string, s: string) => { if (BAD.test(s)) err(`${where}: banned character or word in "${s}"`); };
 
 const cats = new Set(data.categories.map((c) => c.id));

@@ -5791,7 +5791,7 @@ OBSOLETE: Landed but never ticked: commits 7efc3cfd (chat: render inline source 
       per `getmaipai/.github`, not carried): a fixed `SOURCE_TOOLS`
       allowlist (search/news/youtube/where-to-watch/holidays/contentRating)
       produced a `Source[]`; `companionTurn.ts` appended a numbered
-      `Sources:\n[1] Title — url` block to the prompt and instructed the
+      `Sources:\n[1] Title  -  url` block to the prompt and instructed the
       model to cite inline as `[1]`, `[2]`; an SSE `sources` event carried
       the list to the client, persisted to a `messages.sources` column so
       chips survived a reload; the frontend rewrote `[1]` into a
