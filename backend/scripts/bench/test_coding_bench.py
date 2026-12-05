@@ -14,7 +14,7 @@ mode = os.environ.get("FAKE_MODE", "fix")
 if mode == "fix": open(os.path.join(w, "backend/src/x.txt"), "w").write("fixed\n")
 if mode == "edit-test": os.makedirs(os.path.join(w, "backend/tests"), exist_ok=True); open(os.path.join(w, "backend/tests/cheat.test.ts"), "w").write("x")
 d = os.path.join(os.environ["PI_LANE_RUNS"], name); os.makedirs(d)
-json.dump({"verdict": "DONE" if mode == "fix" else "FAILED", "steps": 7, "seconds": 3, "flags": [], "served": {"body_model": os.environ.get("FAKE_SERVED", "qwen-27b-test")}}, open(os.path.join(d, "receipt.json"), "w"))
+json.dump({"verdict": "DONE" if mode == "fix" else "FAILED", "steps": 7, "seconds": 3, "flags": [x for x in os.environ.get("FAKE_FLAGS", "").split(",") if x], "served": {"body_model": os.environ.get("FAKE_SERVED", "qwen-27b-test")}}, open(os.path.join(d, "receipt.json"), "w"))
 print("DONE" if mode == "fix" else "FAILED")
 '''
 
@@ -63,6 +63,12 @@ class Bench(unittest.TestCase):
         self.run_bench("a1")
         rc, run = self.run_bench("a2", mode="none")
         self.assertEqual(run["results"][0]["state"], "fail"); self.assertEqual(run["compare"]["regressions"], ["t1"]); self.assertEqual(rc, 1)
+
+    def test_failure_under_ship_overlap_is_invalid(self):
+        os.environ["FAKE_FLAGS"] = "SHIP-OVERLAP"
+        try: rc, run = self.run_bench("a4", mode="none")
+        finally: os.environ.pop("FAKE_FLAGS")
+        self.assertEqual(run["results"][0]["state"], "invalid")
 
     def test_wrong_served_model_is_invalid_not_a_failure(self):
         rc, run = self.run_bench("a3", served="some-other-model")

@@ -213,7 +213,7 @@ def run_task(a, manifest, set_name, tid, run_id):
             res["why"] = "no receipt from pi-lane"; return res
         if not ok:
             res["why"] = f"served model {body or 'unknown'} is not {a.expect_model}: not a valid run"; return res
-        if res["pi"]["verdict"] in ("BLOCKED", "REFUSED"):
+        if res["pi"]["verdict"] in ("BLOCKED", "REFUSED", "ENV"):
             res["why"] = "harness: " + res["pi"]["reason"]; return res
         patch, files = patch_of(agent, set(info.get("test_files", [])))
         res["files"] = files
@@ -222,6 +222,9 @@ def run_task(a, manifest, set_name, tid, run_id):
         else:
             state, tail = grade_swe(a, tid, pristine, patch, work)
         res["state"] = state; res["why"] = tail if state != "pass" else ""
+        flags = res["pi"].get("flags") or []
+        if state == "fail" and ("SHIP-OVERLAP" in flags or res["pi"]["verdict"] == "ENV"):
+            res["state"] = "invalid"; res["why"] = "a ship or hub restart overlapped this run; a failure under overlap is not a model result, rerun it"
         return res
     except Exception as e:
         res["why"] = f"harness error: {e}"; return res
