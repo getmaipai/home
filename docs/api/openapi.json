@@ -100294,6 +100294,102 @@
                   "look_prompt": {
                     "type": "string"
                   },
+                  "speech_style": {
+                    "type": "object",
+                    "properties": {
+                      "rate": {
+                        "type": "string",
+                        "enum": [
+                          "none",
+                          "sparse",
+                          "light",
+                          "natural",
+                          "lively"
+                        ]
+                      },
+                      "sounds": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "maxLength": 40
+                            },
+                            "weight": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 10
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "weight"
+                          ]
+                        },
+                        "maxItems": 16
+                      },
+                      "custom": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "maxLength": 40
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "filler",
+                                "interjection"
+                              ]
+                            },
+                            "text": {
+                              "type": "string",
+                              "maxLength": 40
+                            },
+                            "where": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "start",
+                                  "inline",
+                                  "before",
+                                  "after"
+                                ]
+                              },
+                              "minItems": 1,
+                              "maxItems": 2
+                            },
+                            "on": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "any",
+                                  "surprise",
+                                  "agreement",
+                                  "humor",
+                                  "sympathy",
+                                  "excitement"
+                                ]
+                              },
+                              "maxItems": 5
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "kind",
+                            "text",
+                            "where"
+                          ]
+                        },
+                        "maxItems": 8
+                      }
+                    }
+                  },
                   "status": {
                     "type": "string",
                     "enum": [
@@ -102799,6 +102895,102 @@
                   },
                   "look_prompt": {
                     "type": "string"
+                  },
+                  "speech_style": {
+                    "type": "object",
+                    "properties": {
+                      "rate": {
+                        "type": "string",
+                        "enum": [
+                          "none",
+                          "sparse",
+                          "light",
+                          "natural",
+                          "lively"
+                        ]
+                      },
+                      "sounds": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "maxLength": 40
+                            },
+                            "weight": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 10
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "weight"
+                          ]
+                        },
+                        "maxItems": 16
+                      },
+                      "custom": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "maxLength": 40
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "filler",
+                                "interjection"
+                              ]
+                            },
+                            "text": {
+                              "type": "string",
+                              "maxLength": 40
+                            },
+                            "where": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "start",
+                                  "inline",
+                                  "before",
+                                  "after"
+                                ]
+                              },
+                              "minItems": 1,
+                              "maxItems": 2
+                            },
+                            "on": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "any",
+                                  "surprise",
+                                  "agreement",
+                                  "humor",
+                                  "sympathy",
+                                  "excitement"
+                                ]
+                              },
+                              "maxItems": 5
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "kind",
+                            "text",
+                            "where"
+                          ]
+                        },
+                        "maxItems": 8
+                      }
+                    }
                   },
                   "pins": {
                     "type": "object",
