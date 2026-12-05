@@ -21,9 +21,7 @@
       }
     },
     {
-      "type": "media_shelf",
-      "heading": "Planned clips",
-      "heading_style": "eyebrow",
+      "type": "list",
       "bind": {
         "source": "package",
         "path": "recipes",
@@ -33,29 +31,23 @@
       },
       "item_key_field": "id",
       "item_label_field": "title",
-      "item_subtitle_field": "{prompt} \u00b7 {seconds} seconds",
-      "item_media_field": "film",
-      "aspect": "wide",
-      "variant": "plain",
-      "layout": "grid",
+      "item_subtitle_field": "{prompt} · {seconds} seconds",
       "hide_when_empty": true,
-      "row_actions": [
-        {
-          "icon": "play",
-          "label": "Make",
-          "action": {
-            "call": {
-              "target": "/api/plugins/video/actions/make-planned",
-              "method": "POST",
-              "args": {
-                "id": "{id}",
-                "project_id": "{project_id}"
-              },
-              "success_label": "Started"
-            }
+      "row_action": {
+        "icon": "play",
+        "label": "Make",
+        "action": {
+          "call": {
+            "target": "/api/plugins/video/actions/make-planned",
+            "method": "POST",
+            "args": {
+              "id": "{id}",
+              "project_id": "{project_id}"
+            },
+            "success_label": "Started"
           }
         }
-      ]
+      }
     },
     {
       "type": "action_bar",
