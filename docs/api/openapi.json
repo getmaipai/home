@@ -129038,6 +129038,11 @@
                             "type": "string",
                             "nullable": true
                           },
+                          "error_code": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Why a failed card failed, as a stable code (for example duration_too_long). Screens word it and offer the fix for the code; error_line is the plain sentence for clients that do not."
+                          },
                           "stages": {
                             "type": "array",
                             "items": {
@@ -129655,6 +129660,11 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "error_code": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Why a failed card failed, as a stable code (for example duration_too_long). Screens word it and offer the fix for the code; error_line is the plain sentence for clients that do not."
+                        },
                         "stages": {
                           "type": "array",
                           "items": {
@@ -130268,6 +130278,11 @@
                         "error_line": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "error_code": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Why a failed card failed, as a stable code (for example duration_too_long). Screens word it and offer the fix for the code; error_line is the plain sentence for clients that do not."
                         },
                         "stages": {
                           "type": "array",
@@ -130903,6 +130918,11 @@
                         "error_line": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "error_code": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Why a failed card failed, as a stable code (for example duration_too_long). Screens word it and offer the fix for the code; error_line is the plain sentence for clients that do not."
                         },
                         "stages": {
                           "type": "array",
@@ -131614,6 +131634,11 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "error_code": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Why a failed card failed, as a stable code (for example duration_too_long). Screens word it and offer the fix for the code; error_line is the plain sentence for clients that do not."
+                        },
                         "stages": {
                           "type": "array",
                           "items": {
@@ -132253,6 +132278,11 @@
                         "error_line": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "error_code": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Why a failed card failed, as a stable code (for example duration_too_long). Screens word it and offer the fix for the code; error_line is the plain sentence for clients that do not."
                         },
                         "stages": {
                           "type": "array",
@@ -132904,6 +132934,11 @@
                         "error_line": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "error_code": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Why a failed card failed, as a stable code (for example duration_too_long). Screens word it and offer the fix for the code; error_line is the plain sentence for clients that do not."
                         },
                         "stages": {
                           "type": "array",
@@ -133557,6 +133592,11 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "error_code": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Why a failed card failed, as a stable code (for example duration_too_long). Screens word it and offer the fix for the code; error_line is the plain sentence for clients that do not."
+                        },
                         "stages": {
                           "type": "array",
                           "items": {
@@ -134208,6 +134248,11 @@
                         "error_line": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "error_code": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Why a failed card failed, as a stable code (for example duration_too_long). Screens word it and offer the fix for the code; error_line is the plain sentence for clients that do not."
                         },
                         "stages": {
                           "type": "array",
@@ -134899,6 +134944,11 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "error_code": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Why a failed card failed, as a stable code (for example duration_too_long). Screens word it and offer the fix for the code; error_line is the plain sentence for clients that do not."
+                        },
                         "stages": {
                           "type": "array",
                           "items": {
@@ -135551,6 +135601,11 @@
                         "error_line": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "error_code": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Why a failed card failed, as a stable code (for example duration_too_long). Screens word it and offer the fix for the code; error_line is the plain sentence for clients that do not."
                         },
                         "stages": {
                           "type": "array",
@@ -136373,6 +136428,11 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "error_code": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Why a failed card failed, as a stable code (for example duration_too_long). Screens word it and offer the fix for the code; error_line is the plain sentence for clients that do not."
+                        },
                         "stages": {
                           "type": "array",
                           "items": {
@@ -136996,6 +137056,11 @@
                           "error_line": {
                             "type": "string",
                             "nullable": true
+                          },
+                          "error_code": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Why a failed card failed, as a stable code (for example duration_too_long). Screens word it and offer the fix for the code; error_line is the plain sentence for clients that do not."
                           },
                           "stages": {
                             "type": "array",
@@ -137848,6 +137913,11 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "error_code": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Why a failed card failed, as a stable code (for example duration_too_long). Screens word it and offer the fix for the code; error_line is the plain sentence for clients that do not."
+                        },
                         "stages": {
                           "type": "array",
                           "items": {
@@ -138517,6 +138587,11 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "error_code": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Why a failed card failed, as a stable code (for example duration_too_long). Screens word it and offer the fix for the code; error_line is the plain sentence for clients that do not."
+                        },
                         "stages": {
                           "type": "array",
                           "items": {
@@ -139151,6 +139226,11 @@
                         "error_line": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "error_code": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Why a failed card failed, as a stable code (for example duration_too_long). Screens word it and offer the fix for the code; error_line is the plain sentence for clients that do not."
                         },
                         "stages": {
                           "type": "array",
@@ -139790,6 +139870,11 @@
                         "error_line": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "error_code": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Why a failed card failed, as a stable code (for example duration_too_long). Screens word it and offer the fix for the code; error_line is the plain sentence for clients that do not."
                         },
                         "stages": {
                           "type": "array",
@@ -140477,6 +140562,11 @@
                         "error_line": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "error_code": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Why a failed card failed, as a stable code (for example duration_too_long). Screens word it and offer the fix for the code; error_line is the plain sentence for clients that do not."
                         },
                         "stages": {
                           "type": "array",
@@ -141290,6 +141380,11 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "error_code": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Why a failed card failed, as a stable code (for example duration_too_long). Screens word it and offer the fix for the code; error_line is the plain sentence for clients that do not."
+                        },
                         "stages": {
                           "type": "array",
                           "items": {
@@ -141931,6 +142026,11 @@
                         "error_line": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "error_code": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Why a failed card failed, as a stable code (for example duration_too_long). Screens word it and offer the fix for the code; error_line is the plain sentence for clients that do not."
                         },
                         "stages": {
                           "type": "array",
@@ -142577,6 +142677,11 @@
                         "error_line": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "error_code": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Why a failed card failed, as a stable code (for example duration_too_long). Screens word it and offer the fix for the code; error_line is the plain sentence for clients that do not."
                         },
                         "stages": {
                           "type": "array",
@@ -143276,6 +143381,11 @@
                         "error_line": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "error_code": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Why a failed card failed, as a stable code (for example duration_too_long). Screens word it and offer the fix for the code; error_line is the plain sentence for clients that do not."
                         },
                         "stages": {
                           "type": "array",
