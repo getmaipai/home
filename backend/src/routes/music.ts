@@ -56,6 +56,7 @@ import { scoreEngineReady } from "@/lib/music/scoreStack";
 import { addSoundToSong, soundTakesOf } from "@/lib/music/soundTakes";
 import { musicJobLockState, lockedMusicTile, LOCKED_MUSIC_START_LINE } from "@/lib/music/lock";
 import { applyWrittenSong, writeSong } from "@/lib/music/lyricsWriter";
+import { mediaBandOf } from "@/lib/media/band";
 import { MAX_CLIP_BYTES, MAX_CLIP_SECONDS, deviceGate, identifySong, type IdentifyOutcome } from "@/lib/music/identify";
 import { recordIdentifyOutcome } from "@/lib/music/identifyLast";
 import { resolveListen } from "@/lib/music/listenRequests";
@@ -427,7 +428,7 @@ musicRoutes.openapi(makeSongRoute, async (c) => {
   if (refusal) return c.json({ error: refusal.line }, 403) as never;
   let asked: string | undefined;
   if (!body.instrumental && !body.lyrics?.trim()) {
-    const written = await writeSong({ idea: body.idea, seconds: (body.length ?? householdSongLength()) === "quick" ? 45 : 180, language: body.language, title: body.title, bpm: body.bpm, key: body.key?.trim() || undefined });
+    const written = await writeSong({ idea: body.idea, seconds: (body.length ?? householdSongLength()) === "quick" ? 45 : 180, language: body.language, title: body.title, bpm: body.bpm, key: body.key?.trim() || undefined, allowReferences: mediaBandOf(actor) === "adult" });
     if (!written.ok) return c.json({ error: written.line }, written.code === "refused" ? 422 : 503) as never;
     const applied = applyWrittenSong(args as typeof args & { description: string; lyrics?: string; instrumental?: boolean; title?: string; language?: string; bpm?: number; key?: string }, written.song, body.idea);
     Object.assign(args, applied.value);
@@ -917,7 +918,7 @@ musicRoutes.openapi(draftRoute, async (c) => {
   const refusal = musicRefusalFor(musicRouteAudience(actor), { description, language: body.language });
   if (refusal) return c.json({ error: refusal.line }, 403) as never;
   const length: SongLength = body.length ?? householdSongLength();
-  const written = await writeSong({ idea: description, seconds: length === "quick" ? 45 : 180, language: body.language, instrumental: body.instrumental });
+  const written = await writeSong({ idea: description, seconds: length === "quick" ? 45 : 180, language: body.language, instrumental: body.instrumental, allowReferences: mediaBandOf(actor) === "adult" });
   if (!written.ok) return written.code === "refused" ? c.json({ error: written.line }, 403) as never : c.json({ error: DRAFT_FAILED_LINE }, 422) as never;
   const song = written.song;
   const after = musicRefusalFor(musicRouteAudience(actor), { description: song.caption, lyrics: song.lyrics, title: song.title, key: song.key, language: song.language });

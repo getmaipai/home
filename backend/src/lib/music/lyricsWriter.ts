@@ -5,9 +5,47 @@ import { complete, type LlmMessage } from "@/lib/llm";
 import { visibleText } from "@/lib/wellFormed";
 import { MUSIC_REFUSAL_LINE, refuseMusicPrompt } from "./policy";
 import { clicheHits, rhymeTail } from "./lyricProfile";
+import { scoreDraft, type LyricProfile } from "./lyricProfile";
+import { buildReferenceProfile, genreKeyFor, ReferenceStore, type ReferenceDeps, type ReferenceProfile } from "./lyricReferences";
+import { getHouseholdSettingValue } from "@/lib/settings";
+import { dataDir } from "@/lib/paths";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { lookupLyrics } from "@/lib/media/lyricsLookup";
 
 export interface WrittenSong { title: string; caption: string; lyrics: string; instrumental: boolean; language: string; bpm?: number; key?: string }
-export interface WriteSongInput { idea: string; seconds: number; language?: string; title?: string; lyrics?: string; bpm?: number; key?: string; instrumental?: boolean }
+export interface WriteSongInput { idea: string; seconds: number; language?: string; title?: string; lyrics?: string; bpm?: number; key?: string; instrumental?: boolean; allowReferences?: boolean; referenceDeps?: ReferenceDeps }
+
+export function referenceGuidance(profile: LyricProfile): string {
+  const sections = Object.entries(profile.sections).filter(([name, section]) => /verse|chorus/i.test(name) && section.lines > 0);
+  const verse = sections.filter(([name]) => /verse/i.test(name)).reduce((sum, [, section]) => sum + section.lines, 0);
+  const chorus = sections.filter(([name]) => /chorus/i.test(name)).reduce((sum, [, section]) => sum + section.lines, 0);
+  const syllables = sections.length ? Math.round(sections.reduce((sum, [, section]) => sum + section.syllMean, 0) / sections.length) : 0;
+  const rhymeDensity = sections.length ? sections.reduce((sum, [, section]) => sum + section.rhymeDensity, 0) / sections.length : 0;
+  const rhyme = rhymeDensity >= 0.6 ? "most lines rhyme in pairs" : rhymeDensity >= 0.3 ? "some lines rhyme" : "light rhyme";
+  return `Use about ${verse} verse lines and ${chorus} chorus lines, with about ${syllables} syllables per line; ${rhyme}.`;
+}
+
+export function realReferenceDeps(): ReferenceDeps {
+  return {
+    fetchJson: async (url) => { const response = await fetch(url, { headers: { "user-agent": "MaiPaiHome/1 (privacy-first home hub)" }, signal: AbortSignal.timeout(10_000) }); if (!response.ok) throw new Error("reference fetch failed"); return response.json(); },
+    lookup: lookupLyrics,
+    sleep: (ms) => Bun.sleep(ms),
+    now: Date.now,
+  };
+}
+
+const referenceStores = new Map<string, ReferenceStore>();
+function referenceStoreFor(directory: string): ReferenceStore {
+  const existing = referenceStores.get(directory);
+  if (existing) return existing;
+  const store = new ReferenceStore({
+    read: () => { const path = join(directory, "lyric-references.json"); return existsSync(path) ? readFileSync(path, "utf8") : null; },
+    write: (text) => { mkdirSync(directory, { recursive: true }); writeFileSync(join(directory, "lyric-references.json"), text, "utf8"); },
+  });
+  referenceStores.set(directory, store);
+  return store;
+}
 /** Best-effort language for typed lyrics. Script wins; Latin text needs a clear stop-word vote. */
 export function guessLyricsLanguage(lyrics: string): string {
   const scripts: Array<[RegExp, string]> = [[/[\u3040-\u30ff]/u, "ja"], [/\p{Script=Hangul}/u, "ko"], [/\p{Script=Han}/u, "zh"], [/\p{Script=Cyrillic}/u, "ru"], [/\p{Script=Arabic}/u, "ar"], [/\p{Script=Hebrew}/u, "he"], [/\p{Script=Devanagari}/u, "hi"], [/\p{Script=Thai}/u, "th"]];
@@ -113,7 +151,7 @@ export function languageName(code: string | undefined): string {
   try { return new Intl.DisplayNames(["en"], { type: "language" }).of(code) ?? code; } catch { return code; }
 }
 
-export function songPrompt(input: WriteSongInput, n: number, language: string, failure?: string, lastAnswer?: string): LlmMessage[] {
+export function songPrompt(input: WriteSongInput, n: number, language: string, failure?: string, lastAnswer?: string, guidance?: string): LlmMessage[] {
   const { topic, style } = splitIdea(input.idea);
   const genre = style.split(",")[0]!.trim().split(/\s+/).filter(Boolean).slice(0, 3).join(" ");
   const system = "You write one original song for a family music app and reply with JSON only. Write the lyrics and the title in {language}. "
@@ -128,7 +166,8 @@ export function songPrompt(input: WriteSongInput, n: number, language: string, f
     + "If the idea asks for no singing, set instrumental to true and lyrics to the single tag [Instrumental]. "
     + "If the person gave words, tempo, key or title, keep them exactly and fill only what is missing. "
     + "Set language to the lyric language's two-letter ISO 639-1 code, for example en or es. "
-    + "Before answering, check the tag set, the line count, the language and that the caption ends with the BPM.";
+    + "Before answering, check the tag set, the line count, the language and that the caption ends with the BPM."
+    + (guidance ? ` ${guidance}` : "");
   const user = { idea: topic, ...(genre ? { genre } : {}), language, seconds: input.seconds, lines: n,
     ...(input.instrumental ? { instrumental: true } : {}),
     ...(input.lyrics?.trim() ? { lyrics: input.lyrics } : {}), ...(input.title?.trim() ? { title: input.title.trim() } : {}),
@@ -231,6 +270,23 @@ export async function writeSong(input: WriteSongInput): Promise<WriteSongResult>
   const n = lineTarget(input.seconds);
   const given = input.lyrics?.trim() || "";
   const language = languageName(input.language);
+  let reference: ReferenceProfile | null = null;
+  try {
+    if (input.allowReferences === true && getHouseholdSettingValue("music.lyric_references_online") === true) {
+      const { topic, style } = splitIdea(input.idea);
+      const genre = genreKeyFor(`${topic} ${style}`);
+      if (genre) {
+        const deps = input.referenceDeps ?? realReferenceDeps();
+        const store = referenceStoreFor(dataDir);
+        reference = store.get(genre, deps.now());
+        if (!reference) {
+          reference = await buildReferenceProfile(genre, deps);
+          if (reference) store.put(genre, reference, deps.now());
+        }
+      }
+    }
+  } catch { reference = null; }
+  const guidance = reference ? referenceGuidance(reference.profile) : undefined;
   let failure: string | undefined, lastText = "", last: WrittenSong | null = null;
   const finish = (draft: WrittenSong): WriteSongResult => {
     const instrumental = !!input.instrumental || draft.instrumental;
@@ -245,7 +301,7 @@ export async function writeSong(input: WriteSongInput): Promise<WriteSongResult>
   for (let attempt = 0; attempt < 3; attempt++) {
     const retry = attempt > 0;
     let result;
-    try { result = await complete("chat", songPrompt(input, n, language, retry ? failure : undefined, lastText), { temperature: 0.9, response_format: { type: "json_schema", json_schema: SONG_SCHEMA } }); }
+    try { result = await complete("chat", songPrompt(input, n, language, retry ? failure : undefined, lastText, guidance), { temperature: 0.9, response_format: { type: "json_schema", json_schema: SONG_SCHEMA } }); }
     catch { return { ok: false, code: "model_unavailable", line: SONG_MODEL_LINE }; }
     if (!result.ok) return { ok: false, code: "model_unavailable", line: SONG_MODEL_LINE };
     lastText = result.value.text;
@@ -257,6 +313,10 @@ export async function writeSong(input: WriteSongInput): Promise<WriteSongResult>
     const validityFailure = lyricsFailure(draft.lyrics, input, n);
     if (validityFailure && attempt >= 1) { failure = validityFailure; break; }
     failure = validityFailure ?? plainFailure(draft.lyrics, splitIdea(input.idea).topic) ?? undefined;
+    if (!failure && reference) {
+      const score = scoreDraft(draft.lyrics, [reference.profile]).overall;
+      if (score < 0.45 && attempt < 2) failure = `Your last answer's line lengths and rhymes were far from this style; match about ${Math.round(Object.values(reference.profile.sections).filter((section) => section.lines > 0).reduce((sum, section) => sum + section.syllMean, 0) / Math.max(1, Object.values(reference.profile.sections).filter((section) => section.lines > 0).length))} syllables per line.`;
+    }
     plainOnlyFailure = !validityFailure && !!failure;
     if (!failure) return finish(draft);
     if (validityFailure) plainOnlyFailure = false;
