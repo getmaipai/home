@@ -65,7 +65,7 @@ import { seedChoicesView } from "../frontend/node_modules/@maipai/ui/src/stack/f
 // compile time and never read at runtime.
 type StubServerModule = typeof import("../../commons/spec/llm/ts/stubServer");
 import AxeBuilder from "@axe-core/playwright";
-import { rmSync, mkdirSync, existsSync, writeFileSync, readFileSync } from "node:fs";
+import { rmSync, mkdirSync, existsSync, writeFileSync, readFileSync, chmodSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { Database } from "bun:sqlite";
 import { spawnSync } from "node:child_process";
@@ -223,6 +223,7 @@ const chatSearchReview = process.argv.includes("--chat-search-review");
 const chatPaletteReview = process.argv.includes("--chat-palette-review");
 const chatMobileSheetReview = process.argv.includes("--chat-mobile-sheet-review");
 const searchModalSizeReview = process.argv.includes("--search-modal-size-review");
+const uiFinishReview = process.argv.includes("--ui-finish-review");
 const chatShortcutsReview = process.argv.includes("--chat-shortcuts-review");
 const chatFindHeaderAlignmentReview = process.argv.includes("--chat-find-header-alignment-review");
 const chatFindBubbleHoverWidthReview = process.argv.includes("--chat-find-bubble-hover-width-review");
@@ -5134,6 +5135,50 @@ async function captureChatMobileSheetReview(browser: Browser, sessionValue: stri
 /** SEARCH-MODAL-SIZE-01: the Cmd/Ctrl+K command palette dialog at the kit's
  * large size. Measures the real dialog box against the viewport (the proof
  * happy-dom cannot give) and throws on a mismatch, then captures it. */
+/** UI-FINISH review lane (2026-12-05): the headings, the confirm card and the edit-by-prompt states, at 1440 and 390, on this run's own seeded server
+ * (no dev lease). Files go to data-scratch/ui-finish/shots as <ID>.png (desktop) and <ID>-phone.png. */
+async function captureUiFinishReview(browser: Browser, sessionValue: string): Promise<void> {
+  const outDir = join(ROOT, "data-scratch", "ui-finish", "shots");
+  mkdirSync(outDir, { recursive: true });
+  const sizes = [{ slug: "desktop", width: 1440, height: 900, suffix: "" }, { slug: "phone", width: 390, height: 844, suffix: "-phone" }];
+  const shots: Array<{ id: string; path: string; act?: (page: Page) => Promise<void> }> = [
+    { id: "HEAD", path: "/apps/video" },
+    { id: "HEAD-SETTINGS", path: "/settings" },
+    { id: "CONF", path: "/apps/video/create?demo=confirm", act: async (page) => {
+      await page.getByPlaceholder(/Describe the video/).fill("A calm lake at sunrise").catch(() => {});
+      await page.getByRole("button", { name: "Generate" }).click({ timeout: 3000 }).catch(() => {});
+    } },
+    { id: "EDIT-PROMPT", path: "/apps/image/studio?demo=edit-result", act: async (page) => {
+      await page.getByRole("button", { name: /Demo picture/ }).first().click().catch(() => {});
+      await page.waitForTimeout(3000);
+      await page.getByPlaceholder(/Describe the change/i).first().fill("Make the sky blue").catch(() => {});
+      await page.getByRole("button", { name: "Make", exact: true }).first().click({ timeout: 3000 }).catch(() => {});
+      await page.waitForTimeout(3000);
+    } },
+    { id: "PLAN", path: "/apps/video/studio" },
+  ];
+  for (const size of sizes) {
+    const context = await newContext(browser, { slug: size.slug, width: size.width, height: size.height }, "light", sessionValue);
+    try {
+      for (const shot of shots) {
+        const page = await context.newPage();
+        page.setDefaultTimeout(PAGE_VISIT_TIMEOUT_MS);
+        try {
+          await page.goto(`${BASE_URL}${shot.path}`);
+          await page.waitForTimeout(3500);
+          if (shot.act) await shot.act(page);
+          await settleAnimations(page);
+          const file = join(outDir, `${shot.id}${size.suffix}.png`);
+          try { chmodSync(file, 0o644); } catch {}
+          await page.screenshot({ path: file, fullPage: false });
+          console.log(`Wrote ${file}`);
+        } catch (err) { console.log(`ui-finish ${shot.id} ${size.slug} failed: ${err instanceof Error ? err.message : err}`); }
+        finally { await page.close(); }
+      }
+    } finally { await context.close(); }
+  }
+}
+
 async function captureSearchModalSizeReview(browser: Browser, sessionValue: string): Promise<void> {
   const outDir = join(ROOT, "data-scratch", "screenshots");
   mkdirSync(outDir, { recursive: true });
@@ -11411,6 +11456,12 @@ async function main() {
         }
       }
       console.log(`Wrote setup Checks review captures to ${outDir}`);
+      return;
+    }
+
+    if (!a11yOnly && uiFinishReview) {
+      await captureUiFinishReview(browser, sessionValue);
+      console.log("completed named review: --ui-finish-review");
       return;
     }
 
