@@ -15,7 +15,7 @@ The **Studio** is a page for adults who want to cut and mix a video themselves. 
 
 You end with a new clip in **My clips**. The first clip is not changed.
 
-On a phone the preview comes first, then the play bar, then the tracks and the sound panels. **Export as a new clip** stays in one bar above the bottom buttons, so you never have to scroll to find it.
+On a phone the preview comes first, then the play bar, then the tracks and the sound panels. The Studio hides the bottom tab bar and keeps one back arrow. Its toolbar sits at the bottom, with **Export as a new clip** easy to reach.
 
 Add up to six titles with a start time, end time and screen position. At a cut, a sound lead moves the next clip's sound earlier for a J cut, or lets the previous sound continue for an L cut.
 
