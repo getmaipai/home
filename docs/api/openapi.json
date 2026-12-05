@@ -129218,6 +129218,34 @@
                             "type": "string",
                             "nullable": true
                           },
+                          "genre_check": {
+                            "type": "object",
+                            "nullable": true,
+                            "properties": {
+                              "on_genre": {
+                                "type": "boolean",
+                                "nullable": true
+                              },
+                              "tempo_kept": {
+                                "type": "boolean",
+                                "nullable": true
+                              },
+                              "key_kept": {
+                                "type": "boolean",
+                                "nullable": true
+                              },
+                              "score": {
+                                "type": "number",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "on_genre",
+                              "tempo_kept",
+                              "key_kept",
+                              "score"
+                            ]
+                          },
                           "id": {
                             "type": "string"
                           },
@@ -129840,6 +129868,34 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "genre_check": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "on_genre": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "tempo_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "key_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "score": {
+                              "type": "number",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "on_genre",
+                            "tempo_kept",
+                            "key_kept",
+                            "score"
+                          ]
+                        },
                         "id": {
                           "type": "string"
                         },
@@ -130458,6 +130514,34 @@
                         "note": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "genre_check": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "on_genre": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "tempo_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "key_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "score": {
+                              "type": "number",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "on_genre",
+                            "tempo_kept",
+                            "key_kept",
+                            "score"
+                          ]
                         },
                         "id": {
                           "type": "string"
@@ -131098,6 +131182,34 @@
                         "note": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "genre_check": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "on_genre": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "tempo_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "key_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "score": {
+                              "type": "number",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "on_genre",
+                            "tempo_kept",
+                            "key_kept",
+                            "score"
+                          ]
                         },
                         "id": {
                           "type": "string"
@@ -131814,6 +131926,34 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "genre_check": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "on_genre": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "tempo_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "key_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "score": {
+                              "type": "number",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "on_genre",
+                            "tempo_kept",
+                            "key_kept",
+                            "score"
+                          ]
+                        },
                         "id": {
                           "type": "string"
                         },
@@ -132458,6 +132598,34 @@
                         "note": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "genre_check": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "on_genre": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "tempo_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "key_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "score": {
+                              "type": "number",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "on_genre",
+                            "tempo_kept",
+                            "key_kept",
+                            "score"
+                          ]
                         },
                         "id": {
                           "type": "string"
@@ -133114,6 +133282,34 @@
                         "note": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "genre_check": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "on_genre": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "tempo_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "key_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "score": {
+                              "type": "number",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "on_genre",
+                            "tempo_kept",
+                            "key_kept",
+                            "score"
+                          ]
                         },
                         "id": {
                           "type": "string"
@@ -133772,6 +133968,34 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "genre_check": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "on_genre": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "tempo_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "key_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "score": {
+                              "type": "number",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "on_genre",
+                            "tempo_kept",
+                            "key_kept",
+                            "score"
+                          ]
+                        },
                         "id": {
                           "type": "string"
                         },
@@ -134428,6 +134652,34 @@
                         "note": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "genre_check": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "on_genre": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "tempo_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "key_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "score": {
+                              "type": "number",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "on_genre",
+                            "tempo_kept",
+                            "key_kept",
+                            "score"
+                          ]
                         },
                         "id": {
                           "type": "string"
@@ -135124,6 +135376,34 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "genre_check": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "on_genre": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "tempo_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "key_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "score": {
+                              "type": "number",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "on_genre",
+                            "tempo_kept",
+                            "key_kept",
+                            "score"
+                          ]
+                        },
                         "id": {
                           "type": "string"
                         },
@@ -135781,6 +136061,34 @@
                         "note": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "genre_check": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "on_genre": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "tempo_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "key_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "score": {
+                              "type": "number",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "on_genre",
+                            "tempo_kept",
+                            "key_kept",
+                            "score"
+                          ]
                         },
                         "id": {
                           "type": "string"
@@ -136608,6 +136916,34 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "genre_check": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "on_genre": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "tempo_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "key_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "score": {
+                              "type": "number",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "on_genre",
+                            "tempo_kept",
+                            "key_kept",
+                            "score"
+                          ]
+                        },
                         "id": {
                           "type": "string"
                         },
@@ -137236,6 +137572,34 @@
                           "note": {
                             "type": "string",
                             "nullable": true
+                          },
+                          "genre_check": {
+                            "type": "object",
+                            "nullable": true,
+                            "properties": {
+                              "on_genre": {
+                                "type": "boolean",
+                                "nullable": true
+                              },
+                              "tempo_kept": {
+                                "type": "boolean",
+                                "nullable": true
+                              },
+                              "key_kept": {
+                                "type": "boolean",
+                                "nullable": true
+                              },
+                              "score": {
+                                "type": "number",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "on_genre",
+                              "tempo_kept",
+                              "key_kept",
+                              "score"
+                            ]
                           },
                           "id": {
                             "type": "string"
@@ -138093,6 +138457,34 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "genre_check": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "on_genre": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "tempo_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "key_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "score": {
+                              "type": "number",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "on_genre",
+                            "tempo_kept",
+                            "key_kept",
+                            "score"
+                          ]
+                        },
                         "id": {
                           "type": "string"
                         },
@@ -138767,6 +139159,34 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "genre_check": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "on_genre": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "tempo_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "key_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "score": {
+                              "type": "number",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "on_genre",
+                            "tempo_kept",
+                            "key_kept",
+                            "score"
+                          ]
+                        },
                         "id": {
                           "type": "string"
                         },
@@ -139406,6 +139826,34 @@
                         "note": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "genre_check": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "on_genre": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "tempo_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "key_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "score": {
+                              "type": "number",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "on_genre",
+                            "tempo_kept",
+                            "key_kept",
+                            "score"
+                          ]
                         },
                         "id": {
                           "type": "string"
@@ -140055,6 +140503,34 @@
                         "note": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "genre_check": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "on_genre": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "tempo_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "key_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "score": {
+                              "type": "number",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "on_genre",
+                            "tempo_kept",
+                            "key_kept",
+                            "score"
+                          ]
                         },
                         "id": {
                           "type": "string"
@@ -140747,6 +141223,34 @@
                         "note": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "genre_check": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "on_genre": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "tempo_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "key_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "score": {
+                              "type": "number",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "on_genre",
+                            "tempo_kept",
+                            "key_kept",
+                            "score"
+                          ]
                         },
                         "id": {
                           "type": "string"
@@ -141565,6 +142069,34 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "genre_check": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "on_genre": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "tempo_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "key_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "score": {
+                              "type": "number",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "on_genre",
+                            "tempo_kept",
+                            "key_kept",
+                            "score"
+                          ]
+                        },
                         "id": {
                           "type": "string"
                         },
@@ -142204,6 +142736,34 @@
                         "note": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "genre_check": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "on_genre": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "tempo_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "key_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "score": {
+                              "type": "number",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "on_genre",
+                            "tempo_kept",
+                            "key_kept",
+                            "score"
+                          ]
                         },
                         "id": {
                           "type": "string"
@@ -142851,6 +143411,34 @@
                         "note": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "genre_check": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "on_genre": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "tempo_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "key_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "score": {
+                              "type": "number",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "on_genre",
+                            "tempo_kept",
+                            "key_kept",
+                            "score"
+                          ]
                         },
                         "id": {
                           "type": "string"
@@ -143591,6 +144179,34 @@
                           "type": "string",
                           "nullable": true
                         },
+                        "genre_check": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "on_genre": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "tempo_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "key_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "score": {
+                              "type": "number",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "on_genre",
+                            "tempo_kept",
+                            "key_kept",
+                            "score"
+                          ]
+                        },
                         "id": {
                           "type": "string"
                         },
@@ -144241,6 +144857,34 @@
                         "note": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "genre_check": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "on_genre": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "tempo_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "key_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "score": {
+                              "type": "number",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "on_genre",
+                            "tempo_kept",
+                            "key_kept",
+                            "score"
+                          ]
                         },
                         "id": {
                           "type": "string"
@@ -144946,6 +145590,34 @@
                         "note": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "genre_check": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "on_genre": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "tempo_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "key_kept": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "score": {
+                              "type": "number",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "on_genre",
+                            "tempo_kept",
+                            "key_kept",
+                            "score"
+                          ]
                         },
                         "id": {
                           "type": "string"
