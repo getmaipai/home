@@ -29,7 +29,7 @@ export function splitSpoken(text: string, maxWords: number): string[] {
   return out;
 }
 
-type SpanShot = { seconds: number; line?: string; lines?: unknown; transition?: string };
+type SpanShot = { id?: string; seconds: number; line?: string; lines?: unknown; transition?: string };
 
 /** Replaces each shot whose single line needs more seconds than `ceiling` with consecutive shots of the same framing, still and motion. */
 export function spanLongLines<T extends SpanShot>(shots: T[], ceiling: number): T[] {
@@ -40,6 +40,8 @@ export function spanLongLines<T extends SpanShot>(shots: T[], ceiling: number): 
       ...shot,
       line: part,
       seconds: Math.max(1, Math.min(ceiling, Math.ceil(wordCount(part) * SECONDS_PER_WORD))),
+      // Every shot of a film has its own id (the stored clips, stills and receipts are keyed by it): the first keeps the planned id, the rest get -2, -3.
+      ...(shot.id && i > 0 ? { id: `${shot.id}-${i + 1}` } : {}),
       ...(i > 0 ? { transition: "cut" } : {}),
     }) as T);
   });

@@ -16,6 +16,11 @@ describe("spanLongLines", () => {
       expect(s.seconds).toBeGreaterThanOrEqual(Math.ceil(words * 0.4));
     }
   });
+  test("every spanned shot has its own id (the first keeps the planned one)", () => {
+    const out = spanLongLines([{ id: "shot-1", framing: "medium", seconds: 10, line: sentence }], 8);
+    expect(out[0]!.id).toBe("shot-1");
+    expect(new Set(out.map((s) => s.id)).size).toBe(out.length);
+  });
   test("breaks at the comma when one is near the middle", () => {
     expect(splitSpoken(sentence, 16)[0]!.endsWith("calmer,")).toBe(true);
   });
