@@ -19,7 +19,8 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses, idParamSchema, refuseWith } from "@/lib/openapi";
 import { requireAuth, requireRole } from "@/middleware/auth";
-import { install, rollback, uninstall, setChannel, type StoreResult } from "@/lib/store";
+import { install, rollback, uninstall, setChannel, fetchVerifiedIndex, type StoreResult } from "@/lib/store";
+import { voicePackRows } from "@/lib/voicePack";
 import { getActiveInstall } from "@/lib/packageResolve";
 import { isOwnerOrAdminRole } from "@/wire";
 
@@ -190,4 +191,25 @@ storeRoutes.openapi(channelRoute, (c) => {
   // as uninstallRoute above.
   if (!result.ok) return c.json({ error: result.error }, 404);
   return c.json({ ok: true as const }, 200);
+});
+
+// VOICES-05: the owner and admin Install list of voice packs. Same `source` and `trust` fields as install; lists only
+// the `voices/` targets of the verified index, with whether each is installed here.
+const voicePackListRoute = createRoute({
+  method: "post",
+  path: "/voice-packs",
+  tags: ["Store"],
+  summary: "The voice packs a signed catalog index offers",
+  middleware: [requireRole("owner", "admin")] as const,
+  request: { body: { content: { "application/json": { schema: z.object({ source: IndexSourceSchema, trust: TrustConfigSchema }) } } } },
+  responses: {
+    200: { content: { "application/json": { schema: z.object({ packs: z.array(z.object({ id: z.string(), version: z.string(), targetPath: z.string(), channel: z.enum(["stable", "beta"]), installed: z.boolean() })) }) } }, description: "Newest version of each voice pack." },
+    ...errorResponses({ 400: "The index could not be verified", 403: "Not owner/admin" }),
+  },
+});
+storeRoutes.openapi(voicePackListRoute, async (c) => {
+  const body = c.req.valid("json");
+  const result = await fetchVerifiedIndex(body.source, body.trust);
+  if (!result.ok) return c.json({ error: result.error }, 400);
+  return c.json({ packs: voicePackRows(result.value.targets.targets, (id) => getActiveInstall(id) !== null) }, 200);
 });
