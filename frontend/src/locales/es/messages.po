@@ -21948,6 +21948,24 @@ msgid "Node"
 msgstr "Nodo"
 
 #. js-lingui-explicit-id
+#: src/apps/clock/AlarmEditor.tsx:98
+#: src/apps/clock/AlarmRecordRow.tsx:34
+#: src/shell/media/VisualizerMenu.tsx:23
+#: src/shell/pages/musicComposerMode.ts:163
+#: src/shell/pages/musicComposerMode.ts:165
+#: src/shell/pages/settings/HouseSettings.tsx:49
+#: src/shell/pages/settings/HouseSettings.tsx:50
+#, needs-review
+msgid "None"
+msgstr "Ninguna"
+
+#. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:48
+#, needs-review
+msgid "setting.alarms.sound.option_label.none"
+msgstr "Ninguno"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:220
 msgid "setting.companion.speech_rate.buddy.option_label.none"
 msgstr ""
@@ -21991,24 +22009,6 @@ msgstr ""
 #: src/lib/settingCopy.generated.ts:340
 msgid "setting.companion.speech_rate.tutor.option_label.none"
 msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/clock/AlarmEditor.tsx:98
-#: src/apps/clock/AlarmRecordRow.tsx:34
-#: src/shell/media/VisualizerMenu.tsx:23
-#: src/shell/pages/musicComposerMode.ts:163
-#: src/shell/pages/musicComposerMode.ts:165
-#: src/shell/pages/settings/HouseSettings.tsx:49
-#: src/shell/pages/settings/HouseSettings.tsx:50
-#, needs-review
-msgid "None"
-msgstr "Ninguna"
-
-#. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:48
-#, needs-review
-msgid "setting.alarms.sound.option_label.none"
-msgstr "Ninguno"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:635
