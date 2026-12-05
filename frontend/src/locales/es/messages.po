@@ -21670,7 +21670,7 @@ msgid "Nothing is running or waiting."
 msgstr "No hay nada en marcha ni en espera."
 
 #. js-lingui-explicit-id
-#: src/shell/ActivityBell.tsx:89
+#: src/shell/ActivityBell.tsx:118
 #: src/shell/pages/CompanionsPage.tsx:338
 #, needs-review
 msgid "Nothing is running."
@@ -27652,7 +27652,7 @@ msgid "See"
 msgstr "Ver"
 
 #. js-lingui-explicit-id
-#: src/shell/ActivityBell.tsx:91
+#: src/shell/ActivityBell.tsx:120
 #: src/shell/pages/PersonProfilePage.tsx:206
 msgid "See all"
 msgstr ""
