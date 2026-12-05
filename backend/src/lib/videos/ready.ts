@@ -4,6 +4,7 @@
 // 20 seconds.
 import { plainEngineLine } from "@/lib/pictures/plainLine";
 import { isStackConfigured } from "@/lib/stackEngine";
+import { roleHealth } from "@/lib/roleHealth";
 import { videoStatus, type StackVideoStatus } from "./stack";
 import { h3VideoReady, ltx25MaxReady, ltx25VideoReady, quickVideoReady } from "./quality";
 
@@ -52,6 +53,13 @@ export function videoStatusReady(status: StackVideoStatus | null, adult = false)
 
 export async function videoEngineReady(adult = false): Promise<boolean> {
   return videoStatusReady(await videoEngineStatus(), adult);
+}
+
+/** The Stack itself cannot be contacted (separate from a reachable Stack with no video engine). */
+export async function videoStackReachable(): Promise<boolean> {
+  if (!isStackConfigured()) return false;
+  try { return (await roleHealth("video", { live: true, fresh: true })).reason !== "stack_unreachable"; }
+  catch { return false; }
 }
 
 

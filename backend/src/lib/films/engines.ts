@@ -25,6 +25,8 @@ import { getMusicJobFor } from "@/lib/music/jobs";
 import { musicJobLockState, LOCKED_MUSIC_START_LINE } from "@/lib/music/lock";
 import { fileLockState } from "@/lib/adultLock";
 import { runGenerateVideo } from "@/lib/videos/tool";
+import { VIDEO_STACK_UNREACHABLE_LINE } from "@/lib/videos/tool";
+import { videoStackReachable } from "@/lib/videos/ready";
 import { makeAudienceOf } from "@/lib/videos/make";
 import { getVideoJobByFileFor, getVideoJobFor, videoJobHasAnotherTake } from "@/lib/videos/jobs";
 import { runEditVideo } from "@/lib/videos/editTool";
@@ -53,16 +55,32 @@ const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, r
   signal.addEventListener("abort", abort, { once: true });
 });
 
+let filmPollTimingForTests: { intervalMs: number; unreachableIntervalMs: number } | null = null;
+export function __setFilmPollTimingForTests(timing: { intervalMs: number; unreachableIntervalMs: number } | null): void { filmPollTimingForTests = timing; }
 async function poll<T>(read: () => T | null, signal: AbortSignal, timeout: number, failed: (job: T) => string | null): Promise<T> {
   const deadline = Date.now() + timeout;
+  let unreachablePolls = 0;
   while (Date.now() < deadline) {
     if (signal.aborted) throw signal.reason ?? new Error("Aborted");
+    let reachable = false;
+    try { reachable = await (filmStackReachableForTests ?? videoStackReachable)(); } catch { reachable = false; }
+    if (!reachable) {
+      unreachablePolls++;
+      if (unreachablePolls >= 3) throw new Error(VIDEO_STACK_UNREACHABLE_LINE);
+      await sleep(filmPollTimingForTests?.unreachableIntervalMs ?? 5_000, signal);
+      continue;
+    }
+    unreachablePolls = 0;
     const job = read();
     if (job) { const issue = failed(job); if (issue) throw new Error(issue); if ((job as { state?: string }).state === "done") return job; }
-    await sleep(250, signal);
+    await sleep(filmPollTimingForTests?.intervalMs ?? 250, signal);
   }
   throw new Error("The job took too long. Try again.");
 }
+export async function __pollFilmJobForTests<T>(read: () => T | null, signal: AbortSignal, timeout: number, failed: (job: T) => string | null): Promise<T> { return poll(read, signal, timeout, failed); }
+/** Test seam for the film video poll's reachability loop; production calls videoStackReachable. */
+let filmStackReachableForTests: (() => Promise<boolean>) | null = null;
+export function __setFilmStackReachableForTests(reader: (() => Promise<boolean>) | null): void { filmStackReachableForTests = reader; }
 
 /** The picture seed for a shot: the same for the first draft (the shot id alone), a new one for each "make this shot again" so a redo is a different picture. */
 export function stillSeed(shotId: string, redos: number): number {
@@ -125,6 +143,7 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
       return subject.id;
     },
     async makeStill({ shot, castLocked, exactReference, styleSentence }) {
+      if (!(await videoStackReachable())) throw new Error(VIDEO_STACK_UNREACHABLE_LINE);
       // A product that was held back and is shown now keeps its own picture: an image model redraws printed writing as nonsense (seen 2026-11-12:
       // "LITOKCUE RONHICSE"), and the writing is what the reveal is for. The picture is fitted to the film's frame on a soft copy of itself.
       const aloneNames = castLocked.map((line) => line.split(":")[0]!.trim()).filter((name) => subjectOf(name)?.references[0]);
@@ -185,6 +204,7 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
       } catch (error) { void cancelOrDelete(submitted.job); throw error; }
     },
     async makeClip({ shot, endStillFileId, anchorStillFileId, lines = [], takeOf, styleSentence, typeGuide }) {
+      if (!(await videoStackReachable())) throw new Error(VIDEO_STACK_UNREACHABLE_LINE);
       // The old door's sentence: today's generic Say for one line; an exchange names each speaker. No per-engine wording.
       const said = lines.length === 0 ? "" : lines.length === 1 ? ` Say "${lines[0]!.text}".` : lines.map((entry) => ` ${entry.speaker === "Narration" ? "A voice" : entry.speaker} says "${entry.text}".`).join("");
       const blocking = (shot as typeof shot & { blocking?: string }).blocking || whiteboxGuide(shot);

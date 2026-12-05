@@ -31,7 +31,7 @@ import type { PromptRefusal } from "@/lib/pictures/policy";
 import { promptCheck } from "@/lib/pictures/promptDoor";
 import { rewriteForChild } from "@/lib/pictures/childRewrite";
 import { legacyDoorForced } from "./doorClip";
-import { NO_PICTURE_START_LINE, videoEngineStatus, videoNotReadyReason, videoStatusReady } from "./ready";
+import { NO_PICTURE_START_LINE, videoEngineStatus, videoNotReadyReason, videoStatusReady, videoStackReachable } from "./ready";
 import { allowedQuality, jobTier, tierArgument } from "@/lib/tiers";
 import { householdVideoQuality } from "./policy";
 import { DETAILED_MAX_SECONDS, H3_MODEL, LTX25_MAX_MODEL, LTX25_MODEL, chooseVideoQuality, h3EndPictureReady, ltx25MaxReady, ltx25VideoReady, ltx25EndPictureReady, etaWords, isVideoQuality, qualityOfBase, VIDEO_QUALITY_NOTE_LINE, videoSizeFor } from "./quality";
@@ -41,6 +41,7 @@ import { subjectsForNames } from "@/lib/mediaSubjects";
 import { getMediaProduction } from "@/lib/mediaProductions";
 
 export const GENERATE_VIDEO_TOOL_ID = "generate_video";
+export const VIDEO_STACK_UNREACHABLE_LINE = "The video engine is not running right now. Start the MaiPai Stack, then try again.";
 
 
 /** The audience a turn presents to the video policy. */
@@ -121,6 +122,10 @@ function failed(callId: string, args: Record<string, unknown>, code: string, kin
   return outcomeOf({ callId, packageId: GENERATE_VIDEO_TOOL_ID, status: "failed", via: "tool_call", args, errorCode: code, failureKind: kind, durationMs: 0, ...(detail ? { detail } : {}) });
 }
 
+function unreachable(callId: string, args: Record<string, unknown>): ToolExecutionOutcome {
+  return outcomeOf({ callId, packageId: GENERATE_VIDEO_TOOL_ID, status: "failed", via: "tool_call", args, errorCode: "unavailable", failureKind: "unavailable", durationMs: 0, result: { reply: { text: VIDEO_STACK_UNREACHABLE_LINE }, data: { unavailable: "stack" }, actions: [] } });
+}
+
 /** The line the model relays after a refusal (a policy refusal is not a failed tool: it keeps its own fixed reply). */
 function refused(callId: string, args: Record<string, unknown>, refusal: VideoCallRefusal): ToolExecutionOutcome {
   return outcomeOf({
@@ -152,6 +157,8 @@ export async function runGenerateVideo(input: RunGenerateVideoInput): Promise<To
     }
   }
   if (refusal) return refused(callId, args, refusal);
+
+  if (!(await videoStackReachable())) return unreachable(callId, args);
 
   const prompt = typeof args.prompt === "string" ? args.prompt.trim() : "";
   if (prompt.length < 3) return failed(callId, args, "bad_arguments", "bad_arguments");
