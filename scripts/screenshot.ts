@@ -10306,16 +10306,39 @@ async function captureDocsShots(browser: Browser, sessionValue: string): Promise
   await shot("family", desktop, "light", async (page) => {
     await ready(page, "/people", "Nova");
   });
+  // Demo songs for the Library, song details and Studio pictures: the dev seeder's persona-only songs (Neon Rain, Night Bus ...), the first with a stem split.
+  {
+    const seeded = Bun.spawnSync(["bun", join(ROOT, "scripts", "seedSongs.ts"), "--data-dir", DATA_DIR], { env: { ...process.env, MAIPAI_SEED_SONGS_FORCE: "1" }, stdout: "pipe", stderr: "pipe" });
+    console.log(`docs song seed: exit ${seeded.exitCode} ${seeded.stdout.toString().trim().slice(0, 120)}${seeded.exitCode === 0 ? "" : seeded.stderr.toString().slice(0, 300)}`);
+  }
+  // The throwaway backend has no music model; show the state a working home has.
+  const musicReady = async (page: import("playwright").Page) => {
+    await engineNeedsReady(page);
+    await page.route("**/api/music/status", (route) => route.fulfill({ json: { can_make: true, engine_ready: true, engine_state: "ready", sound_model: true, can_make_sound: true, file_effects: true, tiers: ["standard"], limits: { min_seconds: 15, max_seconds: 180 } } }));
+  };
   // Music: the Create page where a song is written and made (demo household, no real artists or songs).
   await shot("music-create", desktop, "light", async (page) => {
     await engineNeedsReady(page);
     // The throwaway backend has no music model; show the state a working home has.
-    await page.route("**/api/music/status", (route) => route.fulfill({ json: { can_make: true, engine_ready: true, engine_state: "ready", sound_model: true, can_make_sound: true, file_effects: true, tiers: ["standard"], limits: { min_seconds: 15, max_seconds: 180 } } }));
+    await musicReady(page);
     await ready(page, "/apps/audio/create?make=song", "Make any song");
+  });
+  await shot("music-song-details", { ...desktop, height: 1500 }, "light", async (page) => {
+    await musicReady(page);
+    await ready(page, "/apps/audio/create?make=song", "Neon Rain");
+    await page.getByText("Neon Rain", { exact: true }).first().click();
+    await page.getByText("Lyrics", { exact: true }).locator("visible=true").first().waitFor({ timeout: 15000 });
+  });
+  await shot("music-studio", { ...desktop, height: 1500 }, "light", async (page) => {
+    await musicReady(page);
+    await ready(page, "/apps/audio/create?make=song", "Neon Rain");
+    await page.getByText("Neon Rain", { exact: true }).first().click();
+    await page.getByText("Open in Studio", { exact: true }).locator("visible=true").first().click();
+    await page.getByText("Back to the song").locator("visible=true").first().waitFor({ timeout: 15000 });
   });
   await shot("music-voiceover", desktop, "light", async (page) => {
     await engineNeedsReady(page);
-    await page.route("**/api/music/status", (route) => route.fulfill({ json: { can_make: true, engine_ready: true, engine_state: "ready", sound_model: true, can_make_sound: true, file_effects: true, tiers: ["standard"], limits: { min_seconds: 15, max_seconds: 180 } } }));
+    await musicReady(page);
     await ready(page, "/apps/audio/create?make=voice", "Make any voiceover");
   });
   await shot("family-child-topics", desktop, "light", async (page) => {

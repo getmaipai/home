@@ -158,5 +158,15 @@
     "file": "docs-music-voiceover.png",
     "alt": "The Create page set to Voiceover, with a box to type what the voice should say and a Make voiceover button",
     "caption": "Voiceover: type what the voice should say, pick a voice, then press Make voiceover."
+  },
+  "music-song-details": {
+    "file": "docs-music-song-details.png",
+    "alt": "A song's details panel for Neon Rain with Open in Studio, Remix and Download buttons, its lyrics and a Versions list",
+    "caption": "Pick a song to see Open in Studio, Remix, Download, its words and its versions."
+  },
+  "music-studio": {
+    "file": "docs-music-studio.png",
+    "alt": "The Studio for Neon Rain with a waveform track, Play, Loop, an Effects list with a Volume slider and a Split into stems button",
+    "caption": "The Studio: play and trim the song, apply effects, or press Split into stems."
   }
 }
