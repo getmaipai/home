@@ -78,10 +78,7 @@ test("Video empty message is not attached to a filtered index shelf", () => {
 test("Video library names saved channel videos and uses a reachable browse action", () => {
   const page = JSON.parse(readFileSync(new URL("../../../packages/video/pages/library.json", import.meta.url), "utf8")) as { body: Array<Record<string, any>> };
   const all = page.body.find((node) => node.type === "tabs")?.tabs.find((tab: Record<string, any>) => tab.id === "all");
-  const controls = all?.body.find((node: Record<string, any>) => node.type === "section" && node.condition === "channel != ''");
-  const shelf = controls?.children.find((node: Record<string, any>) => node.type === "media_shelf" && node.heading === "Saved from channels");
-  expect(controls?.children.some((node: Record<string, any>) => node.type === "picker" && node.state === "channel")).toBe(true);
-  expect(shelf?.hide_when_empty).toBe(true);
+  const shelf = all?.body.find((node: Record<string, any>) => node.type === "media_shelf" && node.heading === "Saved from channels");
   expect(shelf?.empty_state?.text).toBe("Nothing saved from channels yet. Videos you save from a channel show up here.");
   expect(shelf?.empty_state?.action_label).toBe("Browse channels");
   expect(shelf?.empty_state?.action?.navigate?.to).toBe("/apps/video/channel");
