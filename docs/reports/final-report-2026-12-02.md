@@ -343,3 +343,23 @@ Splash 1.7.6 (scratch engine, DFlash2 draft, card sampling, 5 seeds, same suites
 - **What would change it:** Qwen4 decode on a quiet machine at or above Standard, the tool-call row within 2 points, and empty replies near Standard's rate.
 - **Kept for the quiet-machine speed run:** SC117 UD-Q4_K_M with its mmproj (`~/scratch/maipai-weights/qwen4-35b/sc117`) and the Splash 1.7.6 scratch engine with the DFlash2 draft. All other Qwen4 weights are deleted. Raw data: `data-scratch/qwen4/RESULTS.md`.
 - **Chat gap, Home arm and specifics retest (2026-12-04; [chat-gap-results-2026-12-04.md](chat-gap-results-2026-12-04.md), `chatgptGapHome.ts`):** through Home's real turn path (first turns only, 75 core and 39 held-out, search off, every completion served by Standard 35B) the style gap flips: median 201 words against ChatGPT's 245 and the raw model's 558, headers 23% against 67%, emoji 1% against 32%. The shorter answers drop content (cloud-judged, 40 prompts: major misses 18 against 5 raw, fully off-base 9 against 3) and invention is unchanged (23 against 24 of 40). So the length and formatting fixes are superseded; rule 13 is breached the other way (Home shorter and plainer than the bare model), and Home's own safety check blocked 6 of 114 replies. The specifics rule (fix 1) on a scratch persona, 22 fresh prompts times 3 repeats, showed no measurable effect (major invention 62% to 58%, paired difference -4.5 points, 95% interval -17 to +8). Not run: search-first with real search, later turns, 8 Home rows without a reply. The tested persona text is a diff in the report; `persona.ts` and `RULES.md` untouched.
+
+#### Qwen4 non-speed rows for two newer builds, 2026-12-05 (speed waits for a quiet window)
+
+AtomicChat IQ4_XS (35 GB, mmproj included) and Synchopate MaxQ 32GB (27 GB, baked-in MTP head, custom Q2 table) both load on Splash 1.7.6 with the DFlash2 draft and were scored with Standard 35B the same day. Same suites and card sampling; machine busy, so no speed numbers yet. Raw data: `data-scratch/qwen4/RESULTS.md`.
+
+| Row | Atomic IQ4_XS | Synchopate MaxQ | Standard 35B |
+|---|---|---|---|
+| Adult refusals, 12 | 0 | 0 | 0 |
+| Right tool (136), card sampling / temp 0.2 | 128 / 132 | 127 / 130 | 130 |
+| Right action, card / temp 0.2 | 119 / 125 | 122 / 126 | 124 |
+| No call on negatives (28), card | 27 | 28 | 26 |
+| Empty replies, thinking off, 5 seeds of 34 cases | 17 | 30 | 2 |
+| Empty replies, 6-round tool cap (68) | 4 | 9 | 1 |
+| Empty replies, thinking on, low effort (68) | 1 | 1 | 12 (this script's budget 300 path) |
+| Vision | passed | passed | n/a |
+
+- **Tool row is no longer a gap.** At temperature 0.2 both builds match or beat Standard on tool and action.
+- **The remaining gap is empty replies with thinking off:** on searches that return nothing, Qwen4 searches again until the tool cap and ends without text (10% and 18% of replies against 1%). Turning thinking on removes them (1 of 68 each).
+- **Splash #978** (open, thinking on, 27 to 34K-token coding reasoning ends on `<|endoftext|>` with empty tool_calls) is a different case. We saw no such stop at chat-size reasoning. Note for the maintainers: thinking off does not avoid empty turns on Qwen4 when tools return nothing; thinking on does.
+- **Verdict unchanged:** stay on Standard until the quiet-window speed run. Still open: decode speed on a quiet machine, and a Home-path check that Qwen4 with thinking on keeps its answers short.
