@@ -5,10 +5,11 @@ import { getHouseholdSettingValue } from "@/lib/settings";
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { getTtsTags } from "@/lib/ttsCapabilities";
+import { speechStyleForCompanion } from "@/lib/companionSpeechStyle";
 import { DEFAULT_HESITATION_LEVEL, HESITATION_LEVELS, hasWhisperTag, isProtectedSentence, planForPerson, sentenceIndexFor, type HesitationLevel } from "@/lib/voiceCues";
 import type { AppEnv } from "@/types";
 import { apiRouter, errorResponses } from "@/lib/openapi";
-import { isOwnedStaleTurnGeneration, turnAllowsVoiceCues, turnConversationId, turnUtterance, voiceForActiveChat, voiceForTurn } from "@/routes/turn";
+import { isOwnedStaleTurnGeneration, turnAllowsVoiceCues, turnCompanionId, turnConversationId, turnUtterance, voiceForActiveChat, voiceForTurn } from "@/routes/turn";
 import { chooseDelivery } from "@/lib/deliveryChoice";
 import { abortConversationPrewarm } from "@/lib/prefixPrewarm";
 import { isWhisperMode, isWhisperTurn, noteWhisperTag } from "@/lib/whisperTurns";
@@ -95,9 +96,11 @@ ttsRoutes.openapi(ttsSynthesizeRoute, async (c) => {
     if (level !== "off") {
       const band = speakerAgeBand(actor, new Date()), supportedTags = await getTtsTags(), blocked = !turnAllowsVoiceCues(body.turn_id, actor.id);
       // VOICE-DELIVERY-01: from a turn's second sentence on, the small model chooses the delivery (never the first: it would delay the first sound).
-      const choice = band === "adult" && !blocked && supportedTags.length > 0 && sentenceIndexFor(actor.id, body.turn_id) >= 1 && !isProtectedSentence(body.text.trim())
+      // SPEECH-STYLE-02: the companion's own style (a rate and its sounds) replaces the small model's choice and the household presets.
+      const style = speechStyleForCompanion(turnCompanionId(body.turn_id, actor.id));
+      const choice = !style && band === "adult" && !blocked && supportedTags.length > 0 && sentenceIndexFor(actor.id, body.turn_id) >= 1 && !isProtectedSentence(body.text.trim())
         ? await chooseDelivery(body.text, turnUtterance(body.turn_id, actor.id), supportedTags) : undefined;
-      spoken = planForPerson(actor.id, { text: body.text, turnId: body.turn_id, level, band, supportedTags, blocked, choice }).text;
+      spoken = planForPerson(actor.id, { text: body.text, turnId: body.turn_id, level, band, supportedTags, blocked, choice, style }).text;
     }
   }
   const prepMs = Math.max(0, Math.round(performance.now() - prepStarted));

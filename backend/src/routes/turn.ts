@@ -256,6 +256,14 @@ export function voiceForTurn(turnId: string, ownerId: string): string | undefine
   return voiceForSpeech({ actor: session.viewer, ...(session.deviceId ? { deviceId: session.deviceId } : {}), ...(companionVoice ? { companionVoice } : {}) });
 }
 
+/** SPEECH-STYLE-02: the companion in this turn's chat, or null (the default voice, a robot turn). */
+export function turnCompanionId(turnId: string, ownerId: string): string | null {
+  const session = inFlightTurns.get(turnId);
+  if (!session || session.ownerId !== ownerId || session.deviceId) return null;
+  const conversation = getConversation(session.viewer, session.conversationId);
+  return conversation.ok ? conversation.value.companion_id ?? null : null;
+}
+
 /** WHISPER-01: the conversation an in-flight turn belongs to (the speech route asks whether it is in whisper mode). */
 export function turnConversationId(turnId: string, ownerId: string): string | undefined {
   const session = inFlightTurns.get(turnId);

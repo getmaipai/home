@@ -17,6 +17,9 @@
 // that advertises none (Pocket TTS) gets no nonverbal tag; the optional
 // spoken filler ("Hmm,") is plain text any engine can say.
 
+import type { SpeechRate } from "@maipai/spec/voice/ts/speechSounds.js";
+import { effectiveRate, noteSpeechRule, pickWeighted, type ResolvedSpeechStyle, type StyledSound } from "@/lib/speechStyle";
+
 export type HesitationLevel = "off" | "light" | "natural";
 export type CueBand = "child" | "teen" | "adult";
 
@@ -55,10 +58,12 @@ export interface CueState {
   lastInsertedSentence: number | null;
   /** Whole turns since the last insertion; Infinity before the first. */
   turnsSinceInsert: number;
+  /** SPEECH-STYLE-02: sentence index of the last inline filler in this turn (never two sentences in a row). */
+  lastInlineSentence?: number | null;
 }
 
 export function freshCueState(): CueState {
-  return { turnId: null, sentences: 0, insertedThisTurn: 0, lastInsertedSentence: null, turnsSinceInsert: Number.POSITIVE_INFINITY };
+  return { turnId: null, sentences: 0, insertedThisTurn: 0, lastInsertedSentence: null, turnsSinceInsert: Number.POSITIVE_INFINITY, lastInlineSentence: null };
 }
 
 export interface CuePolicy {
@@ -72,15 +77,20 @@ export interface CuePolicy {
   /** Chance that an opener gets a spoken filler. */
   fillerChance: number;
   allowOpenerTag: boolean;
+  /** SPEECH-STYLE-02: chance that an eligible sentence of a companion that lists inline fillers gets one. Zero for the household presets. */
+  inlineChance: number;
 }
 
-export const CUE_POLICIES: Record<Exclude<HesitationLevel, "off">, CuePolicy> = {
-  light: { maxPerTurn: 1, minGapSentences: 3, cooldownTurns: 3, cueChance: 0.6, fillerChance: 0.2, allowOpenerTag: false },
-  natural: { maxPerTurn: 2, minGapSentences: 3, cooldownTurns: 1, cueChance: 0.9, fillerChance: 0.4, allowOpenerTag: true },
+// The rates of docs/design/companion-speech-style-2026-10-25.md section 2. `light` and `natural` are today's household presets.
+export const CUE_POLICIES: Record<Exclude<SpeechRate, "none">, CuePolicy> = {
+  sparse: { maxPerTurn: 1, minGapSentences: 4, cooldownTurns: 5, cueChance: 0.4, fillerChance: 0.1, allowOpenerTag: false, inlineChance: 0 },
+  light: { maxPerTurn: 1, minGapSentences: 3, cooldownTurns: 3, cueChance: 0.6, fillerChance: 0.2, allowOpenerTag: false, inlineChance: 0 },
+  natural: { maxPerTurn: 2, minGapSentences: 3, cooldownTurns: 1, cueChance: 0.9, fillerChance: 0.4, allowOpenerTag: true, inlineChance: 0.3 },
+  lively: { maxPerTurn: 4, minGapSentences: 1, cooldownTurns: 0, cueChance: 0.9, fillerChance: 0.5, allowOpenerTag: true, inlineChance: 0.6 },
 };
 
 /** VOICE-DELIVERY-01: when the small model chooses, it already decides how often; these are only the outer limits. */
-const MODEL_POLICY: CuePolicy = { maxPerTurn: 2, minGapSentences: 2, cooldownTurns: 0, cueChance: 1, fillerChance: 0, allowOpenerTag: false };
+const MODEL_POLICY: CuePolicy = { maxPerTurn: 2, minGapSentences: 2, cooldownTurns: 0, cueChance: 1, fillerChance: 0, allowOpenerTag: false, inlineChance: 0 };
 
 export interface CueInput {
   /** One sentence (or short run) about to be spoken. */
@@ -97,6 +107,10 @@ export interface CueInput {
   roll?: number;
   /** VOICE-DELIVERY-01: what the small model chose for this sentence. undefined means it gave no answer (the keyword rules decide); null or a tag-less choice means "play it plain". */
   choice?: { tag: string | null; place: "before" | "after" } | null;
+  /** SPEECH-STYLE-02: the companion's resolved style. Absent keeps the household presets exactly as they were. */
+  style?: ResolvedSpeechStyle | null;
+  /** Test hook: replaces the seeded roll for the inline filler. */
+  inlineRoll?: number;
   state: CueState;
 }
 
@@ -104,7 +118,9 @@ export interface CueResult {
   text: string;
   state: CueState;
   /** What was added: a tag name, a filler word, or null. */
-  inserted: { kind: "tag"; name: string } | { kind: "filler"; word: string } | null;
+  inserted: { kind: "tag"; name: string } | { kind: "filler"; word: string } | { kind: "interjection"; id: string } | null;
+  /** SPEECH-STYLE-02: the inline filler added inside the sentence, when one was. */
+  inline?: string | null;
 }
 
 /** FNV-1a hash to a stable number in [0, 1): the same turn and sentence
@@ -162,7 +178,7 @@ function withState(state: CueState, turnId: string): CueState {
   // unless it inserted something (then the cooldown restarts at zero).
   const turnsSinceInsert = state.turnId === null ? state.turnsSinceInsert
     : state.insertedThisTurn > 0 ? 1 : state.turnsSinceInsert + 1;
-  return { turnId, sentences: 0, insertedThisTurn: 0, lastInsertedSentence: null, turnsSinceInsert };
+  return { turnId, sentences: 0, insertedThisTurn: 0, lastInsertedSentence: null, turnsSinceInsert, lastInlineSentence: null };
 }
 
 function plain(text: string, state: CueState): CueResult {
@@ -184,6 +200,8 @@ export function planVoiceCues(input: CueInput): CueResult {
   if (input.blocked) return plain(text, state);
   const trimmed = text.trim();
   if (!trimmed || isProtectedSentence(trimmed)) return plain(text, state);
+
+  if (input.style) return planStyled(input, state, index, trimmed);
 
   const policy = input.choice !== undefined ? MODEL_POLICY : CUE_POLICIES[level];
   if (state.insertedThisTurn >= policy.maxPerTurn) return plain(text, state);
@@ -240,6 +258,143 @@ export function planVoiceCues(input: CueInput): CueResult {
   }
 
   return plain(text, state);
+}
+
+
+// SPEECH-STYLE-02: the companion's own sounds. The situation each interjection or tag answers is read from Home's own sentence by these
+// fixed patterns (the three new ones are rules with a counter and a test case that fires them: docs/design/companion-speech-style-2026-10-25.md section 4).
+interface Situation { name: string; rule: string; pattern: RegExp }
+const SITUATIONS: Situation[] = [
+  { name: "humor", rule: "speech.on.humor", pattern: TRIGGERS[0]!.pattern },
+  { name: "surprise", rule: "speech.on.surprise", pattern: TRIGGERS[1]!.pattern },
+  { name: "sympathy", rule: "speech.on.sympathy", pattern: TRIGGERS[2]!.pattern },
+  // rule: speech.on.agreement (docs/design/companion-speech-style-2026-10-25.md section 4)
+  { name: "agreement", rule: "speech.on.agreement", pattern: /\b(exactly|absolutely|you're right|that's right|good point|makes sense|agreed|of course|definitely|for sure)\b/i },
+  // rule: speech.on.excitement (docs/design/companion-speech-style-2026-10-25.md section 4)
+  { name: "excitement", rule: "speech.on.excitement", pattern: /\b(awesome|fantastic|amazing|congratulations|congrats|great news|so exciting|can't wait|well done|nice work)\b/i },
+];
+
+/** A fresh capital letter at the start of a sentence that now follows a sound ending in a comma ("Oh my gosh, the ..."). */
+function lowerAfterComma(text: string, sound: string): string {
+  if (!sound.endsWith(",")) return text;
+  const first = text.split(/\s+/)[0]!.replace(/[^\w']/g, "");
+  return LOWERCASE_SAFE.test(first) ? text.charAt(0).toLowerCase() + text.slice(1) : text;
+}
+
+function capitalize(text: string): string { return text.charAt(0).toUpperCase() + text.slice(1); }
+
+const TITLE_WORD = /^(mr|mrs|ms|miss|dr|prof|professor|sir|dame|captain|doctor|mister|madam)\.?,?$/i;
+const CONJUNCTION = /^(and|but|so)$/i;
+
+/** Positions between words where an inline filler may go: right after a comma or a coordinating conjunction, never inside the first or last two
+ * words, never next to a title and a name, never beside a digit. Index p means the filler goes before words[p]. */
+export function inlineBoundaries(words: readonly string[]): number[] {
+  const out: number[] = [];
+  for (let p = 3; p <= words.length - 3; p += 1) {
+    const before = words[p - 1]!, after = words[p]!;
+    if (!(before.endsWith(",") || CONJUNCTION.test(before))) continue;
+    if (TITLE_WORD.test(before) || TITLE_WORD.test(after) || /\d/.test(before) || /\d/.test(after)) continue;
+    if (/^[A-Z]/.test(after) && TITLE_WORD.test(words[p - 2] ?? "")) continue;
+    out.push(p);
+  }
+  return out;
+}
+
+function hasFiller(sentence: string, filler: string): boolean {
+  const core = filler.replace(/[,.!?]+$/, "").trim();
+  return new RegExp(`(^|[^\\w'])${core.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^\\w']|$)`, "i").test(sentence);
+}
+
+/** One inline filler for a sentence of eight or more words, or null. The text is unchanged otherwise. */
+function placeInline(text: string, style: ResolvedSpeechStyle, policy: CuePolicy, state: CueState, index: number, roll: number): { text: string; word: string } | null {
+  if (policy.inlineChance <= 0 || roll >= policy.inlineChance) return null;
+  if (state.lastInlineSentence !== null && state.lastInlineSentence !== undefined && index - state.lastInlineSentence < 2) return null;
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length < 8) return null;
+  const fillers = style.sounds.filter((sound) => sound.kind === "filler" && sound.where.includes("inline") && !hasFiller(text, sound.text));
+  const spots = inlineBoundaries(words);
+  if (fillers.length === 0 || spots.length === 0) return null;
+  const sound = pickWeighted(fillers, seededRoll(`${roll}:inline-pick`))!;
+  const at = spots[Math.floor(seededRoll(`${roll}:inline-spot`) * spots.length)]!;
+  const composed = [...words.slice(0, at), sound.text, ...words.slice(at)].join(" ");
+  return { text: composed, word: sound.text };
+}
+
+/** The whole line checked once more: a sound never sits beside a digit, and a sentence that is protected stays plain. */
+function stillClean(original: string, composed: string, sounds: readonly string[]): boolean {
+  if (isProtectedSentence(original)) return false;
+  return !sounds.some((sound) => composed.includes(`${sound} `) && new RegExp(`\\d\\s*${sound.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}|${sound.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\d`).test(composed));
+}
+
+function planStyled(input: CueInput, state: CueState, index: number, trimmed: string): CueResult {
+  const { text, style } = input;
+  const rate = effectiveRate(input.level, style!.rate);
+  if (rate === "off" || rate === "none") return plain(text, state);
+  const policy = CUE_POLICIES[rate];
+
+  const roll = input.roll ?? seededRoll(`${input.turnId}:${index}`);
+  const supported = normalizeTagList(input.supportedTags).filter((t) => (KNOWN_CUE_TAGS as readonly string[]).includes(t));
+  const withinBudget = state.insertedThisTurn < policy.maxPerTurn
+    && (state.lastInsertedSentence === null || index - state.lastInsertedSentence >= policy.minGapSentences)
+    && !(state.insertedThisTurn === 0 && state.turnsSinceInsert < policy.cooldownTurns);
+
+  let body = trimmed;
+  let prefix = "", suffix = "";
+  let inserted: CueResult["inserted"] = null;
+
+  // 1. Sentence-edge sounds: an interjection or a tag the situation asks for, else a start filler.
+  if (withinBudget && roll < policy.cueChance) {
+    const situation = SITUATIONS.find((entry) => entry.pattern.test(trimmed));
+    if (situation) {
+      const candidates = style!.sounds.filter((sound) => (sound.kind === "interjection" || sound.kind === "tag") && sound.on.includes(situation.name)
+        && (sound.kind !== "tag" || supported.includes(sound.text)) && edgePlace(sound, trimmed) !== null);
+      const pick = pickWeighted(candidates, seededRoll(`${input.turnId}:${index}:pick`));
+      if (pick) {
+        const place = edgePlace(pick, trimmed)!;
+        const spoken = pick.kind === "tag" ? `[${pick.text}]` : pick.text;
+        if (place === "after") suffix = ` ${spoken}`; else { prefix = `${spoken} `; body = pick.kind === "tag" ? body : lowerAfterComma(body, pick.text); }
+        inserted = pick.kind === "tag" ? { kind: "tag", name: pick.text } : { kind: "interjection", id: pick.id };
+        noteSpeechRule(situation.rule);
+      }
+    } else if (policy.allowOpenerTag && index === 0 && roll < 0.12 && trimmed.length >= 80) {
+      const opener = pickWeighted(style!.sounds.filter((sound) => sound.kind === "tag" && sound.on.includes("opener") && supported.includes(sound.text)), seededRoll(`${input.turnId}:opener`));
+      if (opener) { prefix = `[${opener.text}] `; inserted = { kind: "tag", name: opener.text }; }
+    }
+  }
+  if (!inserted && withinBudget && index === 0 && trimmed.length >= 30 && !LEADING_FILLER.test(trimmed) && !trimmed.endsWith("?") && roll < policy.fillerChance) {
+    const starts = style!.sounds.filter((sound) => sound.kind === "filler" && sound.where.includes("start") && !hasFiller(trimmed, sound.text));
+    const pick = pickWeighted(starts, seededRoll(`${input.turnId}:filler`));
+    if (pick) {
+      prefix = `${capitalize(pick.text)} `;
+      body = lowerAfterComma(body, pick.text);
+      inserted = { kind: "filler", word: capitalize(pick.text) };
+    }
+  }
+
+  // 2. Inline filler, after the edge sounds are decided. Its own roll; it does not use the cue budget.
+  const inlineRoll = input.inlineRoll ?? seededRoll(`${input.turnId}:${index}:inline`);
+  const inline = placeInline(body, style!, policy, state, index, inlineRoll);
+
+  const composedBody = inline ? inline.text : body;
+  const composed = `${prefix}${composedBody}${suffix}`;
+  const added = [inserted?.kind === "filler" ? inserted.word : "", inline?.word ?? ""].filter(Boolean);
+  // 3. The protected check once more over the whole line. A failure drops the inline filler first, then every sound.
+  if (!stillClean(trimmed, composed, added)) return plain(text, state);
+
+  if (inline) state.lastInlineSentence = index;
+  if (inserted) {
+    state.insertedThisTurn += 1;
+    state.lastInsertedSentence = index;
+    state.turnsSinceInsert = 0;
+  }
+  if (!inserted && !inline) return plain(text, state);
+  return { text: composed, state, inserted, inline: inline?.word ?? null };
+}
+
+function edgePlace(sound: StyledSound, trimmed: string): "before" | "after" | null {
+  const order = sound.where.includes("after") && endsSentence(trimmed) ? ["after", "before"] : ["before", "after"];
+  for (const place of order) if (sound.where.includes(place) && (place === "before" || endsSentence(trimmed))) return place as "before" | "after";
+  return null;
 }
 
 const KNOWN_TAG_PATTERN = new RegExp(`\\s*\\[\\s*(?:${KNOWN_CUE_TAGS.map((t) => t.replace(" ", "\\s+")).join("|")})\\s*\\](?!\\()`, "gi");
