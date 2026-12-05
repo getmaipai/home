@@ -42,6 +42,16 @@ The Create level segment shows Max ready with its hint. A person who holds Max, 
 
 The older words Quick and Detailed remain in `quality.ts` as the internal model families. `generate_video` still accepts `quality`: detailed means Boost, quick means Standard.
 
+## Film clip level and ceiling
+
+Films request the Boost tier when the household video level is Standard, and use the Reduced level only when the household chose Reduced. `films/clipTier.ts` sets both the internal quality and the tier. Quality alone does not set the job's level: `jobTier` keeps Standard when no tier is named, while the generic video door reads the level from `body.tier` (`videos/doorClip.ts`). The film planner gets the engine ceiling and spreads a long spoken line across shots that fit it. It splits at sentence or clause ends where it can, keeps the same framing, and gives each added shot a unique id (`films/spanLines.ts`, `films/plan.ts`).
+
+For consecutive shots in the same place, the planner sets `keep_context` when speaker or framing matches and the transition is a straight cut (`films/plan.ts`). The clip engine sends this flag with `anchor_to_shot_1` and `anchor_image_path` when it has the first shot's picture (`films/engines.ts`, `videos/tool.ts`).
+
+After a take, `films/run.ts` can keep the best result and retry up to `TAKE_RETRIES` when checks find problems. The engine check combines the Stack's whole-clip frame check with Home's local mouth and face check (`films/engines.ts`, `films/mouthCheck.ts`). The local check samples four frames. It reports a mouth problem after more than one sample looks unnatural, and checks face match when a cast reference is available. Missing check evidence skips that check.
+
+Film type guides add a look paragraph and an `Avoid` list to the clip prompt. The built-in guides cover talking head and doorbell camera clips (`films/typeGuides.ts`). In adult written chat, `video.frame_to_picture` can save a frame from a finished video in that chat to the Library. The tool defaults to the middle frame, checks the picture, and is gated in `turnMachine/toolGates.ts`; it is unavailable in temporary chats.
+
 ## Pages
 
 Two Create pages, both `min_role: "adult"`, in `backend/packages/video/pages/` (manifest 0.2.0; the sidebar group `create` lists `["create", "clips"]`; the Browse and Create mode switch and Search Video are the manifest's `header`):

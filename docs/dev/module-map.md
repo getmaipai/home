@@ -23,6 +23,9 @@ Rules that override everything: [../design/RULES.md](../design/RULES.md).
 | Tier leases (Boost, Max) | `lib/tierLease/policy.ts`, `routes/aiTiers.ts`, `routes/codeGateway.ts` |
 | Coding mode | `routes/codingSessions.ts`, `lib/codingTurns.ts`, `lib/stackCoding*.ts` |
 | Media: pictures, video, music, films | `lib/pictures/`, `lib/videos/`, `lib/films/`, `lib/music/`, `lib/media/`, `lib/imaging/` |
+| Video clips from films | `lib/films/clipTier.ts` (film level and engine ceiling), `spanLines.ts` (long dialogue across shots), `typeGuides.ts` (talking head and doorbell camera prompts), `mouthCheck.ts` (local mouth and face check), `run.ts` and `engines.ts` (take checks and best result); `lib/videos/frameToPicture.ts` (chat frame-to-picture tool) |
+| Film production state | `lib/films/productionReducer.ts` (production event reducer), `lib/films/store.ts` |
+| Turn completion callbacks | `lib/turnCompletion.ts` (completion listeners used by conversation history and video jobs) |
 | Music songs: lyric writer, restyle, quality gate | `lib/music/lyricsWriter.ts` (writer), `lyricProfile.ts` and `lyricReferences.ts` (style checks, `music.lyric_references_online`), `restyleLyrics.ts` and `restyleLayout.ts` (restyle words and phrasing), `lyricMatch.ts` (words-heard score, one retake), `jobs.ts` (stages, unchecked fallback). The Stack picks the engine and sets loudness. |
 | Settings keys (declared here, registry generated from spec) | `settings/*Keys.ts`; `bun run gen:settings` in `backend/` |
 | Database | `db/schema.ts`, `db/migrations/NNNN_*.sql`, `db/migrate.ts` (`bun run db:generate` makes a migration) |
