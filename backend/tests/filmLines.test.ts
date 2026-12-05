@@ -20,7 +20,7 @@ describe("FILM-LINES-01 plan schema", () => {
     expect(filmPlanSchema.safeParse(plan([shot("a", { lines: four }), shot("b")])).success).toBe(false);
     expect(filmPlanSchema.safeParse(plan([shot("a", { line: "Hi.", lines: [{ speaker: "Willow", text: "Hi." }] }), shot("b")])).success).toBe(false);
     expect(filmPlanSchema.safeParse(plan([shot("a", { lines: [{ speaker: "Nobody", text: "Hi." }] }), shot("b")])).success).toBe(false);
-    expect(filmPlanSchema.safeParse(plan([shot("a", { lines: [{ speaker: "Willow", text: "x".repeat(161) }] }), shot("b")])).success).toBe(false);
+    expect(filmPlanSchema.safeParse(plan([shot("a", { lines: [{ speaker: "Willow", text: "x".repeat(601) }] }), shot("b")])).success).toBe(false);
     expect(filmPlanSchema.safeParse(plan([shot("a"), shot("b")], [...cast, { name: "Narration", kind: "character", locked: "A voice.", reveal_last: false }])).success).toBe(false);
   });
   test("a faceless film has no lines", () => {

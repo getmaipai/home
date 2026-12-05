@@ -27,8 +27,7 @@ import { laneOf } from "@/lib/pictures/lane";
 import { refuseVideoPrompt, videoDenial, VIDEO_DENIAL_LINE, VIDEO_REFUSAL_LINE } from "./policy";
 
 export const MAX_PARTS = 12;
-/** A continuous take is capped here (drift builds with every part); a longer ask is a scene with cuts, which the Film maker makes. */
-export const MAX_TAKE_SECONDS = 40;
+export const MAX_TAKE_SECONDS = 120;
 export const MIN_PART_SECONDS = 3;
 export const SUMMARY_LIMIT = 2000;
 export const CONTINUITY = "The same scene, the same people and light, a moment later.";

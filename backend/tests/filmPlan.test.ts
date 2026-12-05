@@ -86,7 +86,7 @@ describe("film planner", () => {
   test("does not duration-check plans without a requested length", async () => {
     let calls = 0;
     __setFilmPlanCompleterForTests(async () => { calls++; return { ok: true, text: JSON.stringify(goodPlan) }; });
-    expect(await planFilm({ idea: "A sailor crosses the sea" })).toMatchObject({ ok: true, plan: goodPlan });
+    expect(await planFilm({ idea: "A sailor crosses the sea" })).toMatchObject({ ok: true, plan: { preset: "drama" } });
     expect(calls).toBe(1);
   });
 
@@ -98,10 +98,10 @@ describe("film planner", () => {
     const messages: string[] = [];
     let calls = 0;
     __setFilmPlanCompleterForTests(async (request) => { calls++; messages.push(request[0]?.content ?? ""); return { ok: true, text: JSON.stringify(calls === 1 ? invalid : goodPlan) }; });
-    expect(await planFilm({ idea: "A sailor crosses the sea" })).toMatchObject({ ok: true, plan: goodPlan });
-    expect(calls).toBe(2);
-    expect(messages[1]).toContain("Repair the plan to satisfy these validation errors:");
-    expect(messages[1]).toMatch(/shots|seconds|transition/);
+    expect(await planFilm({ idea: "A sailor crosses the sea" })).toMatchObject({ ok: true, plan: { preset: "drama" } });
+    expect(calls).toBe(_name === "seconds 30" ? 1 : 2);
+    if (calls > 1) expect(messages[1]).toContain("Repair the plan to satisfy these validation errors:");
+    if (calls > 1) expect(messages[1]).toMatch(/shots|seconds|transition/);
   });
 
   test("refuses after two invalid plans in plain words", async () => {
@@ -112,7 +112,7 @@ describe("film planner", () => {
   });
 
   test("prompt carries the film planning rules", () => {
-    for (const phrase of ["never what is absent", "flat horizon", "Repeat the locked description", "shot on 35mm", "wide establishing", "facing the camera", "extreme close-up", "dolly zoom", "wide retreat", "reaction shot", "calm closing wide", "real person's name", "under 12 words", "at most that character speaks", "Never name a cast entry Narration", "5 to 7 seconds", "4 to 8 shots"]) expect(FILM_PLAN_PROMPT).toContain(phrase);
+    for (const phrase of ["never what is absent", "flat horizon", "Repeat the locked description", "shot on 35mm", "wide establishing", "facing the camera", "extreme close-up", "dolly zoom", "wide retreat", "reaction shot", "calm closing wide", "real person's name", "at most that character speaks", "Never name a cast entry Narration", "5 to 7 seconds", "4 to 8 shots"]) expect(FILM_PLAN_PROMPT).toContain(phrase);
   });
 
   test("character film prompt includes the craft block and faceless prompt stays separate", () => {

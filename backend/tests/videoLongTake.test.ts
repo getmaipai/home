@@ -29,7 +29,7 @@ describe("planParts and partPrompt", () => {
   test("more than one unbroken take allows is refused and points to a film", () => {
     const r = planParts(MAX_TAKE_SECONDS + 1, "standard"); expect(r.ok).toBe(false);
     if (!r.ok) { expect(r.line).toContain(String(MAX_TAKE_SECONDS)); expect(r.line).toContain("film"); }
-    expect(planParts(MAX_TAKE_SECONDS, "standard")).toEqual({ ok: true, parts: 4, perPart: 10 });
+    expect(planParts(MAX_TAKE_SECONDS, "standard")).toEqual({ ok: true, parts: 12, perPart: 10 });
   });
   test("part 1 is the words as written; later parts add the continuity sentence and their beat", () => {
     const p = { prompt: "A fox walks through snow.", beats: ["It stops at a frozen stream.", "It drinks."] };

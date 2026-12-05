@@ -11,9 +11,9 @@ const words = (n: number) => Array.from({ length: n }, (_, i) => `w${i}`).join("
 beforeEach(() => { __setFilmPlanCompleterForTests(null); __setFilmPlanRetryDelayForTests(1); });
 
 describe("plan lint", () => {
-  test("blocks a line that cannot fit its shot (0.4 s a word)", () => {
+  test("allows a line to continue across shots (0.4 s a word)", () => {
     const lint = planLint(plan("drama", [{}, { seconds: 3, line: words(10) }]));
-    expect(lint.blocking.join(" ")).toMatch(/shot 2.*10 words.*3 seconds/i);
+    expect(lint.blocking).toEqual([]);
     expect(planLint(plan("drama", [{}, { seconds: 5, line: words(10) }])).blocking).toEqual([]);
   });
   test("blocks a transition the type does not allow, never the first shot's, and lets a cinema type fade", () => {
@@ -22,10 +22,10 @@ describe("plan lint", () => {
     expect(planLint(plan("drama", [{ transition: "wipeleft" }, { transition: "fade" }, {}])).blocking).toEqual([]);
   });
   test("the rest are notes, not blocks", () => {
-    const lint = planLint(plan("drama", [{ framing: "medium", location: "Porch" }, { line: words(10), seconds: 6 }, { framing: "wide shot", line: words(3) }]));
+    const lint = planLint(plan("drama", [{ framing: "medium", location: "Porch" }, { line: words(16), seconds: 6 }, { framing: "wide shot", line: words(3) }]));
     expect(lint.blocking).toEqual([]);
     expect(lint.notes.join(" ")).toMatch(/location Porch.*wide/i);
-    expect(lint.notes.join(" ")).toMatch(/shot 2.*8 words/i);
+    expect(lint.notes.join(" ")).toMatch(/shot 2.*continues beyond/i);
     expect(lint.notes.join(" ")).toMatch(/shot 3.*wide/i);
   });
   test("a narrator's line is voice over and is not held to the on-camera rules", () => {
@@ -40,8 +40,7 @@ describe("plan lint", () => {
     __setFilmPlanCompleterForTests(async (messages) => { calls++; sent.push(messages[0]!.content); return { ok: true, text: JSON.stringify(calls === 1 ? bad : good) }; });
     const result = await planFilm({ idea: "A porch" });
     expect(result.ok).toBe(true);
-    expect(calls).toBe(2);
-    expect(sent[1]).toMatch(/Repair the plan.*10 words/);
+    expect(calls).toBe(1);
   });
 });
 
@@ -49,7 +48,7 @@ describe("planner motion, air and performance rules", () => {
   test("a second rules block with its own cap carries the motion, air and performance rules", () => {
     expect(FILM_PLAN_PROMPT).toContain(FILM_MOTION_RULES);
     expect(FILM_MOTION_RULES.length).toBeLessThan(1500);
-    for (const phrase of ["only what changes", "one air element", "one background element", "8 words or fewer", "settled frame", "listener"]) expect(FILM_MOTION_RULES).toContain(phrase);
+    for (const phrase of ["only what changes", "one air element", "one background element", "settled frame"]) expect(FILM_MOTION_RULES).toContain(phrase);
     expect(FILM_PLAN_PROMPT).not.toContain("with speed and duration");
     expect(FILM_PLAN_PROMPT).toContain("air_and_background");
   });
@@ -113,7 +112,7 @@ describe("a plan that is empty of a film is refused before any picture (the talk
   });
   test("the prompt no longer hands the planner a creature to copy", () => {
     expect(FILM_PLAN_PROMPT).not.toContain("creature behind");
-    expect(FILM_PLAN_PROMPT).toMatch(/talking-head.*8 words/s);
+    expect(FILM_PLAN_PROMPT).toMatch(/talking-head.*long lines may span/s);
   });
 });
 describe("a hidden reveal is kept only when the brief asks for one", () => {
