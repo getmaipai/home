@@ -697,6 +697,22 @@
         },
 {
           "type": "prompt_bar",
+          "confirm": {
+            "when": [
+              {
+                "state": "seconds",
+                "gte": 10
+              },
+              {
+                "state": "tier",
+                "eq": "max"
+              }
+            ],
+            "title": "Start this video?",
+            "body": "A long or Max-quality video takes a while on this computer. You can keep using Home while it works.",
+            "start_label": "Start",
+            "cancel_label": "Cancel"
+          },
           "placement": "console",
           "changed_count_chip": "fold",
           "label": "Describe a video",

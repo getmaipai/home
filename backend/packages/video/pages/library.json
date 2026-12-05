@@ -106,7 +106,8 @@
                 "path": "channels"
               },
               "item_key_field": "id",
-              "item_label_field": "label"
+              "item_label_field": "label",
+              "hide_when_empty": true
             },
             {
               "type": "media_shelf",
@@ -167,7 +168,10 @@
               "variant": "plain",
               "layout": "grid",
               "group_by_field": "created_at",
-              "group_noun": { "one": "video", "other": "videos" },
+              "group_noun": {
+                "one": "video",
+                "other": "videos"
+              },
               "size_control": true,
               "on_select": {
                 "play": {
@@ -180,7 +184,7 @@
                 "text": "Nothing saved from channels yet. Videos you save from a channel show up here.",
                 "action": {
                   "navigate": {
-                  "to": "/apps/video/channel"
+                    "to": "/apps/video/channel"
                   }
                 },
                 "action_label": "Browse channels"
