@@ -9,4 +9,10 @@ describe("PageHeading", () => {
     expect(view.getByRole("heading", { level: 1, name: "All apps" }).className).toContain("text-section");
     expect(view.container.querySelector(".text-title, .text-hero")).toBeNull();
   });
+
+  test("renders a section heading without an eyebrow at the same scale", () => {
+    const view = render(<PageHeading level={2}>Yours</PageHeading>);
+    expect(view.getByRole("heading", { level: 2, name: "Yours" }).className).toBe("text-section font-semibold");
+    expect(view.queryByText("Your apps")).toBeNull();
+  });
 });

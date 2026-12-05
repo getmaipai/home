@@ -2,6 +2,7 @@
 // now, the SearXNG address (Test, then Save), the source switches, and the DuckDuckGo choice for teens and children.
 // The Test result is the same component the setup screen uses.
 import { i18n } from "@lingui/core";
+import { PageHeading } from "@/shell/PageHeading";
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getIcon } from "@maipai/ui/src/icons";
@@ -88,7 +89,7 @@ export function WebSearchSettings({ load = api.searchWeb, test = (url) => api.se
   const only = data.sources.length === 1 ? data.sources[0] : null;
   return (
     <section aria-label={i18n._({ id: "Web search", message: "Web search" })} className="flex flex-col gap-6">
-      <h2 className="text-lg font-semibold text-foreground">{i18n._({ id: "Web search", message: "Web search" })}</h2>
+      <PageHeading level={2}>{i18n._({ id: "Web search", message: "Web search" })}</PageHeading>
       <p role="status" data-testid="web-search-status" className="text-base text-foreground">{webSearchStatusLine(data)}</p>
       <p className="text-base text-muted-foreground">{i18n._({ id: "SearXNG is a search service you run yourself. It is private, keeps no record of who asked, and searches many sites at once.", message: "SearXNG is a search service you run yourself. It is private, keeps no record of who asked, and searches many sites at once." })}</p>
       <Field>

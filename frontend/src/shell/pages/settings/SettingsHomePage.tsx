@@ -16,6 +16,7 @@ import { useBreakpoint } from "@maipai/ui/src/hooks/useBreakpoint";
 import { settingsArea } from "@/shell/pages/settings/settingsAreas";
 import { Fragment, useState } from "react";
 import { formatDate } from "@/lib/format";
+import { PageHeading } from "@/shell/PageHeading";
 
 const emptyArea: SettingsAreaDef = { id: "settings", title: "Settings", audience: { min_role: "child" }, groups: [], sections: [] };
 
@@ -53,7 +54,7 @@ export function SettingsHomePage({ person }: { person: Roster }) {
     <div className="flex flex-col gap-6">
       <header><p className="text-supporting text-muted-foreground">{isOwnerOrAdminRole(person.role) ? i18n._({ id: "{name}, {role} · checked just now", message: "{name}, {role} · checked just now", values: { name: person.display_name, role: person.role } }) : i18n._({ id: "{name} · checked just now", message: "{name} · checked just now", values: { name: person.display_name } })}</p></header>
       <section aria-labelledby="settings-attention" className="flex flex-col gap-2">
-        <h2 id="settings-attention" className="text-section font-semibold">{i18n._({ id: "Needs attention · {count}", message: "Needs attention · {count}", values: { count: summary?.items.length ?? 0 } })}</h2>
+        <PageHeading level={2}>{i18n._({ id: "Needs attention · {count}", message: "Needs attention · {count}", values: { count: summary?.items.length ?? 0 } })}</PageHeading>
         <ItemGroup variant="card">
           {attention.isLoading ? null : (summary?.items.length ?? 0) === 0
             ? <Item size="setting"><ItemContent><ItemTitle>{i18n._({ id: "Everything is fine.", message: "Everything is fine." })}</ItemTitle><ItemDescription>{i18n._({ id: "Checked just now.", message: "Checked just now." })}</ItemDescription></ItemContent></Item>
@@ -72,7 +73,7 @@ export function SettingsHomePage({ person }: { person: Roster }) {
           ? i18n._({ id: "Show fewer", message: "Show fewer" })
           : i18n._({ id: "Show {n} more", message: "Show {n} more", values: { n: hiddenAttentionCount } })}</Button> : null}
       </section>
-      {shownGroups.map(([title, sections]) => sections.length ? <section key={title} className="flex flex-col gap-2"><h2 className="text-section font-semibold">{title}</h2><ItemGroup variant="card" role="list" aria-label={title}>
+      {shownGroups.map(([title, sections]) => sections.length ? <section key={title} className="flex flex-col gap-2"><PageHeading level={2}>{title}</PageHeading><ItemGroup variant="card" role="list" aria-label={title}>
         {sections.map((section, index) => {
           const state = rows[section.id];
           const Icon = getIcon(section.icon ?? "settings");

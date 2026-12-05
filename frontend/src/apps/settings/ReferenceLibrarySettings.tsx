@@ -2,6 +2,7 @@
 // version picker when the source comes in several sizes, and Minimum, Moderate and Full as one parent choice that sets the rows. Choices are staged in the page and written only by Apply, with the same
 // storage bar and action bar as AI and models (AiGlance).
 import { i18n } from "@lingui/core";
+import { PageHeading } from "@/shell/PageHeading";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@maipai/ui/src/dashboard/components/ui/alert-dialog";
@@ -198,7 +199,7 @@ export function ReferenceLibrarySettings() {
       </ItemGroup>
 
       <section aria-label={i18n._({ id: "Library size", message: "Library size" })} className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">{i18n._({ id: "How much to keep", message: "How much to keep" })}</h2>
+        <PageHeading level={2}>{i18n._({ id: "How much to keep", message: "How much to keep" })}</PageHeading>
         <div className="flex flex-wrap items-center gap-2">
           <ToggleGroup type="single" variant="chip" wrap value={activePreset ?? ""} onValueChange={(next) => { if (next) choosePreset(next); }} aria-label={i18n._({ id: "Library size", message: "Library size" })}>
             {presets.map((preset) => <ToggleGroupItem key={preset.id} value={preset.id}>{preset.label}</ToggleGroupItem>)}
@@ -211,7 +212,7 @@ export function ReferenceLibrarySettings() {
       {catalog.isLoading || state.isLoading ? <RouteSkeleton label={i18n._({ id: "Loading offline books", message: "Loading offline books" })} /> : null}
       {sourceRows(sets).map((group) => (
         <section key={group.topic} aria-label={group.topic} className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">{group.topic}</h2>
+          <PageHeading level={2}>{group.topic}</PageHeading>
           <ItemGroup variant="card" role="group" aria-label={group.topic}>
             {group.rows.map((row) => rowOf({ row, wanted: wantedFor(row.source), installed: installedFor(row.source), jobFor, rates, onChoose: (id) => choose(row.source, id), onJob: (job, action) => jobAction.mutate({ job, action }) }))}
           </ItemGroup>
