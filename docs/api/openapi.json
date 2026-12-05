@@ -11522,6 +11522,200 @@
         }
       }
     },
+    "/api/voiceover/translate": {
+      "post": {
+        "tags": [
+          "Voice"
+        ],
+        "summary": "Dub an owned Library audio or video file into another language in a household voice",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file_id": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "language": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 10,
+                    "description": "A language code such as es, fr or ja"
+                  },
+                  "voice": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "file_id",
+                  "language"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The dubbed Library file.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "file_id": {
+                      "type": "string"
+                    },
+                    "kind_of_source": {
+                      "type": "string",
+                      "enum": [
+                        "audio",
+                        "video"
+                      ]
+                    },
+                    "seconds": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "spoken_seconds": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "source_seconds": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "difference_seconds": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "engine": {
+                      "type": "string",
+                      "enum": [
+                        "fish-audio-drama-3",
+                        "chatterbox-turbo"
+                      ]
+                    },
+                    "revision": {
+                      "type": "string"
+                    },
+                    "voice": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "preset",
+                        "clip"
+                      ]
+                    },
+                    "language": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "file_id",
+                    "kind_of_source",
+                    "seconds",
+                    "spoken_seconds",
+                    "source_seconds",
+                    "difference_seconds",
+                    "engine",
+                    "voice",
+                    "kind",
+                    "language"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The request is refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such file.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The file, language or voice cannot be used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Transcribing, translating or speaking is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/turn/{turn_id}/cancel": {
       "post": {
         "tags": [

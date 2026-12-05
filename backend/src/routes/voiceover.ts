@@ -3,6 +3,7 @@ import { requireAuth } from "@/middleware/auth";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { makeVoiceover, voicesFor } from "@/lib/voiceover";
 import { changeVoice } from "@/lib/changeVoice";
+import { translateDub } from "@/lib/videos/translateDub";
 
 export const voiceoverRoutes = apiRouter();
 const voice = z.object({ id: z.string(), label: z.string(), kind: z.enum(["preset", "clip"]), engine: z.enum(["fish-audio-drama-3", "chatterbox-turbo"]), tags: z.array(z.string()), description: z.string().optional(), gender: z.enum(["female", "male", "neutral"]).optional(), language: z.string().optional(), audience: z.string().optional().describe("Who the Stack offers this voice to."), group: z.string().optional().describe("The picker group this voice belongs to.") });
@@ -27,6 +28,17 @@ voiceoverRoutes.openapi(createRoute({ method: "post", path: "/change", tags: ["V
   responses: { 200: { content: { "application/json": { schema: changed } }, description: "The changed voice Library file." }, 403: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "The request is refused." }, 404: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "The owned audio or video file was not found." }, 422: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "Speech or voice is not usable." }, 503: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "Speech or video editing is unavailable." }, ...errorResponses({ 401: "Not signed in" }) },
 }), async (c) => {
   const made = await changeVoice(c.get("person"), c.req.valid("json"));
+  if (!made.ok) return c.json({ error: made.line }, made.status);
+  const { ok: _ok, ...body } = made;
+  return c.json(body, 200);
+});
+
+const dubbed = changed.extend({ language: z.string() });
+voiceoverRoutes.openapi(createRoute({ method: "post", path: "/translate", tags: ["Voice"], summary: "Dub an owned Library audio or video file into another language in a household voice", middleware: [requireAuth] as const,
+  request: { body: { content: { "application/json": { schema: z.object({ file_id: z.string().max(80), language: z.string().min(2).max(10).describe("A language code such as es, fr or ja"), voice: z.string().max(500).optional() }) } } } },
+  responses: { 200: { content: { "application/json": { schema: dubbed } }, description: "The dubbed Library file." }, 403: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "The request is refused." }, 404: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "No such file." }, 422: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "The file, language or voice cannot be used." }, 503: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "Transcribing, translating or speaking is unavailable." }, ...errorResponses({ 401: "Not signed in" }) },
+}), async (c) => {
+  const made = await translateDub(c.get("person"), c.req.valid("json"));
   if (!made.ok) return c.json({ error: made.line }, made.status);
   const { ok: _ok, ...body } = made;
   return c.json(body, 200);
