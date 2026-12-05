@@ -23,3 +23,11 @@ test("POL16: Library rows keep Pin, Save for offline and Open in the row's More 
   expect(rowActions.map((action) => action.label)).toEqual(["Pin", "Save for offline", "Open"]);
   for (const action of rowActions) expect(action.group).toBe("More");
 });
+
+test("POL16: the Bands page is not offered in the sidebar or the nav until it works", () => {
+  const manifest = read("manifest.json");
+  const sidebarPages = (manifest.contributes.sidebar.groups as Array<{ pages: string[] }>).flatMap((group) => group.pages);
+  expect(sidebarPages).not.toContain("bands");
+  const bands = (manifest.contributes.pages as Array<{ id: string; nav: boolean }>).find((page) => page.id === "bands");
+  expect(bands?.nav).toBe(false);
+});
