@@ -20,6 +20,8 @@ import { readClonedVoiceClip } from "@/lib/clonedVoices";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { companionVoiceKey } from "@/settings/companionVoiceKeys";
 import { VOICE_ENGINE_DEFAULT } from "@/settings/voiceKeys";
+import { layoutRestyleLines } from "@/lib/music/restyleLayout";
+import type { TimedLine } from "@/lib/media/lyricsLookup";
 /** What a refused song's reply starts with; the Make a song page strips it to show the person the plain line. */
 export const REFUSED_PREFIX = "No song was made. Say this to the person and keep its meaning: ";
 export const GENERATE_MUSIC_TOOL_ID = "generate_music";
@@ -53,8 +55,17 @@ export const editMusicArgs = z.object({
   /** MP-04 `compress`: any field left out takes the Studio panel's default; bounds are checked by checkEffect. */ compressor: z.object({ threshold_db: z.number().finite().optional(), ratio: z.number().finite().optional(), attack_ms: z.number().finite().optional(), release_ms: z.number().finite().optional(), makeup_db: z.number().finite().optional() }).optional(),
 }).superRefine((value, ctx) => { if (value.change === "voice_swap" && !value.voice) ctx.addIssue({ code: "custom", path: ["voice"], message: "Choose a voice." }); });
 /** Shared attached-file edit preparation used by the tool and Music Create. */
-export function prepareOwnedMusicEdit(source: MusicJob, args: { change: "restyle" | "instrumental" | "parts" | "stems" | "voice_swap"; style?: string; lyrics?: string; strength?: number; parts?: { keep?: string[]; drop?: string[] } }, limits: { min_seconds: number; max_seconds: number }) {
+export function prepareOwnedMusicEdit(source: MusicJob, args: { change: "restyle" | "instrumental" | "parts" | "stems" | "voice_swap"; style?: string; lyrics?: string; timedLines?: TimedLine[]; newSong?: boolean; strength?: number; parts?: { keep?: string[]; drop?: string[] } }, limits: { min_seconds: number; max_seconds: number }) {
   if (args.change === "stems") return { ok: true as const, task: "stems" as const, request: source.request, body: musicBody(source.request, "edit") };
+  if (args.change === "restyle" && ((args.timedLines?.length ?? 0) >= 8 || args.newSong)) {
+    const explicitlyTagged = !!args.lyrics && /\[[^\]\r\n]+\]/.test(args.lyrics);
+    const lines = args.timedLines?.length ? args.timedLines : (args.lyrics ?? "").split(/\r?\n/).filter((line) => line.trim() && !/^\[[^\]]+\]$/.test(line.trim())).map((line, i) => ({ t: i * 3, line: line.trim() }));
+    const lyrics = explicitlyTagged ? args.lyrics! : layoutRestyleLines(lines, { durationS: source.durationS ?? source.request.seconds, style: "phrase" }).lyrics;
+    const seconds = Math.max(limits.min_seconds, Math.min(limits.max_seconds, source.durationS ?? source.request.seconds));
+    const request: MusicRequest = { description: args.style ?? "", lyrics, instrumental: false, seconds, max_seconds: limits.max_seconds, ownedFile: true,
+      note: "Made as a new version from the song's words in your chosen style." };
+    return { ok: true as const, task: "text2music" as const, request, body: musicBody(request, "text2music") };
+  }
   const plan = prepareMusicEdit(source, { track: source.fileId!, change: args.change, ...(args.style ? { description: args.style } : {}), ...(args.lyrics ? { lyrics: args.lyrics } : {}), ...(args.strength !== undefined ? { strength: args.strength } : {}), ...(args.parts ? { parts: args.parts } : {}) }, limits);
   return plan;
 }

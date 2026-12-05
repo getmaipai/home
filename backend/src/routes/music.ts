@@ -40,7 +40,7 @@ import { newConversationTurnId } from "@/lib/id";
 import { sungLyricsFromLrc, withoutLastLines } from "@/lib/music/sections";
 import type { MusicRequest, SongLength } from "@/lib/music/types";
 import { timedLyricsFor } from "@/lib/music/timedWords";
-import { storedLyricsFor, NO_WORDS_NOTE } from "@/lib/music/restyleLyrics";
+import { storedLyricsFor, storedTimedLinesFor, NO_WORDS_NOTE } from "@/lib/music/restyleLyrics";
 import { requestRealign } from "@/lib/music/libraryAlign";
 import { cachedMadeTranslation, fillMadeTranslation, translationLanguage } from "@/lib/music/lyricsTranslate";
 import { commercialUseOf, COMMERCIAL_REFUSAL_LINE } from "@/lib/music/commercial";
@@ -274,6 +274,7 @@ export async function musicCardView(actor: PersonRow, input: Omit<MusicJob, "cov
     description: current?.request.description ?? root.request.description ?? null,
     asked: (current ?? root).request.asked ?? null,
     timed_lyrics: (() => {
+      if (root.request.ownedFile) return null;
       const timed = timedLyricsFor(shown);
       const language = translationLanguage(actor);
       if (!timed || !language || !shown.fileId) return timed;
@@ -282,7 +283,7 @@ export async function musicCardView(actor: PersonRow, input: Omit<MusicJob, "cov
       if (shown.state === "done") void fillMadeTranslation(shown.fileId, language, timed.map((line) => line.line), [current?.request.title ?? root.request.title].filter((t): t is string => !!t?.trim())).catch(() => {});
       return timed;
     })(),
-    lyrics: cardLyricsOf(shown), duration_s: current?.durationS ?? root.durationS,
+    lyrics: root.request.ownedFile ? null : cardLyricsOf(shown), duration_s: current?.durationS ?? root.durationS,
   };
 }
 /** Why the next take of a multi-take request was not made, in plain words; a sound says "sound" where the song wording says "song". */
@@ -575,12 +576,13 @@ musicRoutes.openapi(fromFileEditRoute, async c => {
   const prompt = args.style ?? "";
   const refusal = refuseMusicPrompt(prompt);
   if (refusal) return c.json({ error: MUSIC_REFUSAL_LINE[refusal] }, 403) as never;
-  const restyleWords = args.change === "restyle" ? (args.lyrics?.trim() ? args.lyrics.trim() : storedLyricsFor(actor, args.file_id)) : "";
+  const timedLines = args.change === "restyle" && !args.lyrics?.trim() ? storedTimedLinesFor(actor, args.file_id) : [];
+  const restyleWords = args.change === "restyle" ? (args.lyrics?.trim() ? args.lyrics : timedLines.length >= 8 ? "" : storedLyricsFor(actor, args.file_id)) : "";
   if (restyleWords) { const bad = refuseMusicPrompt(restyleWords); if (bad) return c.json({ error: MUSIC_REFUSAL_LINE[bad] }, 403) as never; }
-  const sharedPlan = prepareOwnedMusicEdit(source, { change: args.change, ...(args.style ? { style: args.style } : {}), ...(restyleWords ? { lyrics: restyleWords } : {}), ...(args.strength !== undefined ? { strength: args.strength } : {}), ...(args.parts ? { parts: args.parts } : {}) }, engine!.limits);
+  const sharedPlan = prepareOwnedMusicEdit(source, { change: args.change, ...(args.style ? { style: args.style } : {}), ...(restyleWords ? { lyrics: restyleWords } : {}), ...(args.lyrics?.trim() ? { newSong: true } : {}), ...(timedLines.length >= 8 ? { timedLines } : {}), ...(args.strength !== undefined ? { strength: args.strength } : {}), ...(args.parts ? { parts: args.parts } : {}) }, engine!.limits);
   const plan = sharedPlan;
   if (!plan.ok) return c.json({ error: plan.line }, 422) as never;
-  if (args.change === "restyle" && !restyleWords) plan.request.note = NO_WORDS_NOTE;
+  if (args.change === "restyle" && !args.lyrics?.trim() && timedLines.length < 8) plan.request.note = NO_WORDS_NOTE;
   const conversation = resolveOrCreateConversation(actor, "chat", undefined, {});
   if (!conversation.ok) return c.json({ error: plainMusicFailure("failed") }, 503) as never;
   const turnId = newConversationTurnId();
@@ -608,6 +610,8 @@ musicRoutes.openapi(fromFileEditRoute, async c => {
     const prepared = await prepareOwnedStemsJob(actor, args.file_id);
     if (!prepared.ok) return c.json({ error: prepared.line }, prepared.status) as never;
     body = prepared.body;
+  } else if (plan.task === "text2music" && args.change === "restyle") {
+    body.origin = "owned_file";
   } else {
     const read = readMusicFile(actor, source, args.file_id);
     if (!read) return c.json({ error: "That file isn't available any more." }, 404) as never;

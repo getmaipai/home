@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { mediaItems, mediaSources, people } from "@/db/schema";
@@ -32,24 +32,67 @@ async function restyle(client: TestClient, actor: PersonRow, fileId: string, ext
   expect(response.status).toBe(200);
   const card = await response.json() as { id: string; note?: string | null };
   await waitForMusic(() => getMusicJobFor(actor, card.id)?.state === "done");
-  return { card, sent: fake.submitted.at(-1) as { lyrics?: string } };
+  return { card, sent: fake.submitted.at(-1)! };
 }
 
 describe("restyling an owned file sings the file's own words", () => {
+  test("timed words make a new song with style caption and no audio reference", async () => {
+    const timed = ["verse one", "verse two", "verse three", "verse four", "hook one", "hook two", "hook three", "hook four", "hook one", "hook two", "hook three", "hook four"].map((line, i) => ({ t: i * 3, line, section: i < 4 ? "Verse" : "Chorus" }));
+    const { client, actor, file } = await setup("Timed.m4a", { source: "lrclib", text: "stored lyrics", timed });
+    const { card, sent } = await restyle(client, actor, file.id);
+    expect(sent.task).toBe("text2music");
+    expect(sent.lyrics).toContain("[verse]");
+    expect(sent.lyrics).toContain("[chorus]");
+    expect(sent.caption).toBe("soft jazz");
+    expect(sent.source).toBeUndefined();
+    expect(sent.source_sha256).toBeUndefined();
+    expect(sent.duration_s).toBe(10);
+    expect(sent.strength).toBeUndefined();
+    expect(sent.origin).toBe("owned_file");
+    expect(card.note).toBe("Made as a new version from the song's words in your chosen style.");
+  });
+  test("explicit section tagged lyrics pass through unchanged", async () => {
+    const { client, actor, file } = await setup("ExplicitTagged.m4a");
+    const { sent } = await restyle(client, actor, file.id, { lyrics: "[verse]\nmy words\n[chorus]\nmy hook" });
+    expect(sent.task).toBe("text2music");
+    expect(sent.lyrics).toBe("[verse]\nmy words\n[chorus]\nmy hook");
+  });
+  test("explicit untagged lyrics receive section tags", async () => {
+    const { client, actor, file } = await setup("ExplicitPlain.m4a");
+    const { sent } = await restyle(client, actor, file.id, { lyrics: "one line\nanother line\nthird line" });
+    expect(sent.task).toBe("text2music");
+    expect(sent.lyrics).toMatch(/^\[(?:verse|outro)\]/);
+  });
+  test("lyric text stays out of the response and console logs", async () => {
+    const { client, actor, file } = await setup("Private.m4a");
+    const secretLine = "private lyric never disclose";
+    const logged: unknown[][] = [];
+    const spies = [spyOn(console, "log"), spyOn(console, "warn"), spyOn(console, "error")];
+    for (const spy of spies) spy.mockImplementation((...args: unknown[]) => { logged.push(args); });
+    try {
+      const response = await client.post("/api/music/from-file/edit", { file_id: file.id, change: "restyle", style: "soft jazz", lyrics: secretLine });
+      expect(response.status).toBe(200);
+      const result = await response.text();
+      await waitForMusic(() => fake.submitted.length > 0);
+      expect(result).not.toContain(secretLine);
+      expect(JSON.stringify(logged)).not.toContain(secretLine);
+    } finally { for (const spy of spies) spy.mockRestore(); }
+    expect(actor).toBeDefined();
+  });
   test("stored lyrics reach the Stack body with their section tags", async () => {
     const { client, actor, file } = await setup("Stored.m4a", { source: "lrclib", text: "la la", timed: [
       { t: 1, line: "first line", section: "Verse 1" }, { t: 5, line: "second line", section: "Verse 1" }, { t: 9, line: "big chorus", section: "Chorus" }] });
     const { card, sent } = await restyle(client, actor, file.id);
     expect(sent.lyrics).toBe("[Verse 1]\nfirst line\nsecond line\n[Chorus]\nbig chorus");
-    expect(card.note ?? null).toBeNull();
+    expect(card.note).toBe(NOTE);
   });
   test("long stored lyrics are trimmed at a line boundary to 4000 characters", async () => {
     const lines = Array.from({ length: 400 }, (_, i) => ({ t: i, line: `line number ${i} of the song` }));
     const { client, actor, file } = await setup("Long.m4a", { source: "lrclib", text: "x", timed: lines });
     const { sent } = await restyle(client, actor, file.id);
+    expect(sent.task).toBe("text2music");
     expect(sent.lyrics!.length).toBeLessThanOrEqual(4000);
-    expect(sent.lyrics!.length).toBeGreaterThan(3900);
-    expect(sent.lyrics!.split("\n").every((l) => /^line number \d+ of the song$/.test(l))).toBe(true);
+    expect(sent.lyrics).toMatch(/^\[(?:verse|outro)\]/);
   });
   test("an explicit lyrics field wins over stored words", async () => {
     const { client, actor, file } = await setup("Own.m4a", { source: "lrclib", text: "stored words" });

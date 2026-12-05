@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { mediaItems } from "@/db/schema";
 import { readableIn } from "@/lib/media/appHost";
 import type { PersonRow } from "@/types";
+import type { TimedLine } from "@/lib/media/lyricsLookup";
 
 export const STACK_LYRICS_MAX = 4000;
 export const NO_WORDS_NOTE = "No words were found for this file, so the new version has no singer. Add the lyrics to sing them.";
@@ -37,4 +38,15 @@ export function storedLyricsFor(person: PersonRow, fileId: string): string {
     return trimAtLine(out.join("\n"));
   }
   return trimAtLine((stored.text ?? "").trim());
+}
+
+/** Timed words already held by the readable Library item; lyric text is never logged. */
+export function storedTimedLinesFor(person: PersonRow, fileId: string): TimedLine[] {
+  const row = db.select({ id: mediaItems.id, lyrics: mediaItems.lyrics }).from(mediaItems).where(or(eq(mediaItems.locFileId, fileId), eq(mediaItems.id, fileId))).get();
+  if (!row?.lyrics || !readableIn(person, "audio", row.id)) return [];
+  try {
+    const stored = JSON.parse(row.lyrics) as { timed?: { t?: number; line?: string; section?: string | null }[] };
+    return (stored.timed ?? []).filter((r): r is { t: number; line: string; section?: string | null } => Number.isFinite(r.t) && typeof r.line === "string" && !!r.line.trim())
+      .map((r) => ({ t: r.t, line: r.line.trim(), ...(r.section ? { section: r.section } : {}) }));
+  } catch { return []; }
 }
