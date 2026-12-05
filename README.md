@@ -23,7 +23,7 @@
   </picture>
 </p>
 
-- **Start with chat.** Turn on voice, pictures, video, music and more only when you want them.
+- **Start with chat.** Turn on voice, pictures, video, music and more only when you want them. Videos can be Talking head or Doorbell camera films, and clips have sound.
 - **Songs at home.** Write the words or let Home write them, and a sung track is made on your own computer.
 - **Private.** No subscriptions, no ads, no tracking.
 - **For a household.** Child, teen, adult and guest profiles.

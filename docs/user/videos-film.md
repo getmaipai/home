@@ -7,6 +7,22 @@ description: Ask chat for a short film, check the plan, press Go, and redo a sho
 
 A film is several shots joined with music. Home plans it, draws each shot, turns the shots into clips, adds music and puts it together. Adults can make films on their own screen, in a written chat. Spoken answers, shared screens, teens, children and guests cannot.
 
+## Talking head
+
+Talking head films show one person speaking quietly to the camera in a close-up, against one simple background. When a line is too long for one shot, Home spreads it over several shots in the same place.
+
+## Doorbell camera
+
+Doorbell camera films use a fixed, wide view from a camera on the wall beside the door. The picture shows the outside area, not the door or the doorbell. One person walks at a calm, ordinary pace.
+
+## Lip sync
+
+Lip sync is available only when the Max video pack and its extra model are installed on this computer. Home makes the speech first, then the mouth follows it. Without those parts, the mouth follows the words, but does not match the sound.
+
+## Same place, same person
+
+The first shot's picture anchors later shots in the same scene, helping keep the place and people alike.
+
 ## Make one
 
 1. Open a chat.

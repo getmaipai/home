@@ -29,6 +29,14 @@ These times come from tests on a Mac with 128 GB. Your computer may be a little 
 
 Children and teens always get Standard. They do not choose a level, and their clips are short and have no sound.
 
+## Quality levels and sizes
+
+**Standard** is the small, fast size, such as 768x448. It makes clips with sound up to 10 seconds. **Boost** makes bigger, sharper clips, such as 1024x576, up to 5 seconds. Films ask for Boost by default unless the household uses Reduced. Reduced is also available as a household level.
+
+## Short prompts get filled in
+
+When you press **Generate** with a short description, Home fills in missing details such as the camera, light and look. If that step fails, Home uses your words. The **Write it for me** button works the same way when you ask for it.
+
 ## Make a video in the Video app
 
 Open **Video**, then **Create**. Create is for adults. Its prompt input follows the Chat composer: a growing text field, a start-frame attachment control, compact visible choices and quality levels in one toolbar, and a round Generate button. Shape, Length, Style, Camera, Voices and the available levels stay visible with the prompt. A small **Inspiration** row with four examples sits below it, followed by **Your clips**, newest first. If video generation is unavailable, you can still type and choose settings; Generate shows why it cannot start.

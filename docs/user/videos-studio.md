@@ -17,6 +17,10 @@ You end with a new clip in **My clips**. The first clip is not changed.
 
 On a phone the preview comes first, then the play bar, then the tracks and the sound panels. The Studio hides the bottom tab bar and keeps one back arrow. Its toolbar sits at the bottom, with **Export as a new clip** easy to reach.
 
+## Autosave and shortcuts
+
+Your Studio changes are kept in this browser for each clip. If you leave with unsaved work, Home warns you first. Press **Shortcuts** to see the available keys. The editor's playback keys are Space to play or pause, and the arrow keys to move through the clip.
+
 Add up to six titles with a start time, end time and screen position. At a cut, a sound lead moves the next clip's sound earlier for a J cut, or lets the previous sound continue for an L cut.
 
 ## Split into two clips
