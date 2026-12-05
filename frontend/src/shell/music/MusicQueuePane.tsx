@@ -19,6 +19,7 @@ import { musicPlayer, useMusicPlayer } from "./musicPlayer";
 import { paneModel, sourceLabelOf, trackIsPlayable, trackUnavailableLine, type Track } from "./musicQueue";
 import { saveQueueAsPlaylist } from "./musicQueueSave";
 import { playedAgo, say } from "./MusicQueuePane.helpers";
+import { VirtualRows } from "./virtualRows";
 import { musicPane, QUEUE_TAB, RECENT_TAB, type MusicPaneTab } from "./musicPane";
 
 const icon = (name: string) => { const One = getIcon(name); return <One aria-hidden="true" />; };
@@ -36,6 +37,8 @@ function Cover({ url }: { url?: string | null }) {
   return <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-muted text-muted-foreground">{url ? <SafeImage src={url} alt="" draggable={false} className="size-full object-cover" /> : icon("music")}</span>;
 }
 
+/** A queue row is fixed: a 36 px cover plus 4 px padding either side, and the 2 px gap. The windowed list relies on it. */
+const QUEUE_ROW_PX = 46;
 interface RowProps { track: Track; current?: boolean; tier?: "play-next" | "next-up"; first?: boolean; last?: boolean; dragKey: string | null; onDragKey: (key: string | null) => void }
 
 /** One song in the queue. Next up and Play next rows drag, and every control also has a keyboard path (the row menu moves a song up or down). */
@@ -95,9 +98,8 @@ function Section({ title, tier, tracks, dragKey, onDragKey, action }: { title: s
   return (
     <section aria-label={title} className="flex flex-col gap-1">
       <div className="flex items-center justify-between px-1"><h3 className="text-body font-semibold text-foreground">{title}</h3>{action}</div>
-      <ul className="flex list-none flex-col gap-0.5 p-0" data-testid={`music-queue-${tier}`}>
-        {tracks.map((track) => <QueueRow key={track.key} track={track} tier={tier} first={track.key === firstKey} last={track.key === lastKey} dragKey={dragKey} onDragKey={onDragKey} />)}
-      </ul>
+      <VirtualRows rows={tracks} rowHeight={QUEUE_ROW_PX} className="flex list-none flex-col gap-0.5 p-0" data-testid={`music-queue-${tier}`}
+        renderRow={(track) => <QueueRow key={track.key} track={track} tier={tier} first={track.key === firstKey} last={track.key === lastKey} dragKey={dragKey} onDragKey={onDragKey} />} />
     </section>
   );
 }
