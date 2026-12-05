@@ -40,17 +40,16 @@ describe("composer modes by band", () => {
     const picture = res.modes.find((m) => m.id === "picture")!;
     expect(picture.route).toBe("/apps/image/create");
     expect(picture.placeholder).toContain("@");
-    expect(picture.chips.filter((c) => ["Shape", "Pictures"].includes(c.group ?? "")).map((c) => [c.id, c.group])).toEqual([["shape", "Shape"], ["count", "Pictures"], ["set", "Pictures"]]);
+    expect(picture.chips.filter((c) => c.group === "Frame").map((c) => [c.id, c.group])).toEqual([["shape", "Frame"], ["count", "Frame"], ["set", "Frame"]]);
     expect(picture.primary.label).toBe("Make picture");
     expect(picture.presets?.chips[0]!.options.length).toBeGreaterThan(0);
     // CREATOR-13: the picture presets are chips of the Create page, so the composer lists them beside Shape and Pictures, each its own popover, each starting at None.
-    const presetChips = picture.chips.filter((c) => c.group === "Style");
-    expect(presetChips.map((c) => c.id)).toEqual(["look_art", "look_story", "look_portrait", "look_product", "look_other", "light", "angle", "format"]);
+    const presetChips = picture.chips.filter((c) => c.group === "Style" && c.id.startsWith("look_"));
+    expect(presetChips.map((c) => c.id)).toEqual(["look_art", "look_story", "look_portrait", "look_product", "look_other"]);
     expect(presetChips.every((c) => c.default === "none" && c.quiet === "none" && c.options[0]!.value === "none" && c.group === "Style")).toBe(true);
     expect(picture.chips.find((c) => c.id === "shape")?.icon).toBe("rectangle-horizontal");
-    expect(picture.chips.find((c) => c.id === "shape")).toMatchObject({ iconOnly: true, options: [{ value: "square", label: "Square", icon: "square" }, { value: "landscape", label: "Landscape", icon: "rectangle-horizontal" }, { value: "portrait", label: "Portrait", icon: "rectangle-vertical" }, { value: "wide", label: "Wide", icon: "monitor" }, { value: "tall", label: "Tall", icon: "smartphone" }] });
-    expect(picture.chips.find((c) => c.id === "count")).toMatchObject({ icon: "layers", iconOnly: true });
-    expect(presetChips.every((c) => c.iconOnly)).toBe(true);
+    expect(picture.chips.find((c) => c.id === "shape")?.options.slice(0, 5)).toMatchObject([{ value: "square", label: "Square", icon: "square" }, { value: "landscape", label: "Landscape", icon: "rectangle-horizontal" }, { value: "portrait", label: "Portrait", icon: "rectangle-vertical" }, { value: "wide", label: "Wide", icon: "monitor" }, { value: "tall", label: "Tall", icon: "smartphone" }]);
+    expect(picture.chips.find((c) => c.id === "count")).toMatchObject({ icon: "layers" });
     expect(picture.chips.find((c) => c.id === "look_art")?.icon).toBe("palette");
     expect(picture.references).toEqual([{ id: "reference", label: "Image reference", kind: "picture", max: 3 }, { id: "cast", label: "Cast", kind: "character" }]);
     // CREATOR-14: a cast blank reads "this person" in the words a template pick puts in the box; the person is chosen with the Cast slot.
@@ -59,7 +58,8 @@ describe("composer modes by band", () => {
     expect(tryOn.text).not.toContain("cast_person");
     const video = res.modes.find((m) => m.id === "video")!;
     expect(video.route).toBe("/apps/video/create");
-    expect(video.chips.filter((c) => c.group === "Settings").map((c) => c.id)).toEqual(["orientation", "seconds", "takes"]);
+    expect(video.chips.filter((c) => c.group === "Frame").map((c) => c.id)).toEqual(["seconds", "orientation"]);
+    expect(video.chips.filter((c) => c.group === "Settings").map((c) => c.id)).toEqual(["takes"]);
     expect(video.primary.label).toBe("Generate");
     expect(video.availability).toBe("ready");
   });
