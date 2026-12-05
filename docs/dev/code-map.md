@@ -1591,7 +1591,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/videos/musicBed.ts` | __setMusicBedPollMsForTests, startMusicBed, whenMusicDone, setPendingMix, takePendingMix |
 | `backend/src/lib/videos/nleExport.ts` | writeEdl, writeFcpxml, writeZip |
 | `backend/src/lib/videos/phaseLabel.ts` | REFERENCE_PHASE, FIRST_FRAME_PHASE, SWAP_PHASE, phaseLabel |
-| `backend/src/lib/videos/planClips.ts` | planClips |
+| `backend/src/lib/videos/planClips.ts` | __setPlanClipsForTests, planClips |
 | `backend/src/lib/videos/playlistData.ts` | SUGGEST_MAX, SUGGEST_MIN_CHARS, videoSuggestions, channelStrip, withChannelAvatars, videoScopedData |
 | `backend/src/lib/videos/playlists.ts` | GONE, VIDEO_GONE, ownVideoPlaylists, memberVideoPlaylists, videoPlaylistFor, resolveEntries |
 | `backend/src/lib/videos/policy.ts` | VIDEO_ENABLED_KEY, VIDEO_END_ANCHOR_KEY, endAnchorEnabled, VIDEO_DENIAL_LINE, VIDEO_NOT_HERE_LINE, householdAllowsVideo |
@@ -1613,7 +1613,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/videos/stackClipCheck.ts` | checkClipFile |
 | `backend/src/lib/videos/stackEdit.ts` | EDIT_UNAVAILABLE_LINE, EDIT_REMOTE_LINE, EDIT_FAILED_LINE, EDIT_TIMEOUT_LINE, EDIT_MISSING_LINE, __setStackEditTimingForTests |
 | `backend/src/lib/videos/stackSwap.ts` | __setSwapFetchForTests, __setStackSwapTimingForTests, runStackSwap |
-| `backend/src/lib/videos/studio.ts` | STUDIO_TITLE, saveStudioProject, openStudioProject, studioProjectRows, STUDIO_NO_CLIP_LINE, STUDIO_LOCKED_LINE |
+| `backend/src/lib/videos/studio.ts` | STUDIO_TITLE, saveStudioProject, openStudioProject, latestStudioProject, markStudioPieceStarted, studioProjectRows |
 | `backend/src/lib/videos/studioExport.ts` | STUDIO_VOICE_GONE_LINE, resolveStudioPlan, studioRun, startStudioExport |
 | `backend/src/lib/videos/studioNleExport.ts` | makeStudioNleExport |
 | `backend/src/lib/videos/studioPlan.ts` | STUDIO_VIDEO_PIECES, STUDIO_AUDIO_PIECES, STUDIO_FILM_S, STUDIO_MIN_PIECE_S, studioPlanSchema, STUDIO_PLAN_LINE |
