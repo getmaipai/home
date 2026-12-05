@@ -44,6 +44,14 @@ const descriptionOf = (card: MusicCard) => {
 };
 
 /** The one rendering of Home's song player, shared by chat and the Library viewer. */
+/** P4-B1: a sound made from a short request says both what the person asked and what it was made from; otherwise just what it was made from. */
+export function soundDescription(card: MusicCard): string | undefined {
+  const made = (card.description ?? "").replace(/^sound effect, no melody, no singing: /, "").replace(/, seamless loop$/, "").trim();
+  const asked = card.sound?.asked?.trim();
+  if (asked && made && asked !== made) return i18n._({ id: "You asked: {asked}. Made from: {made}", message: "You asked: {asked}. Made from: {made}", values: { asked, made } });
+  return made || undefined;
+}
+
 export function useMusicTrackProps({ card, owner = true, onRefresh, onStemsStarted, onStop, onShare, navigate }: { card: MusicCard; owner?: boolean; onRefresh?: () => void; onStemsStarted?: () => void; onStop?: () => void; onShare?: () => void; navigate?: (path: string) => void }): ComponentProps<typeof MusicTrack> {
   const [now, setNow] = useState(() => Date.now());
   const generating = card.state === "running";
@@ -109,7 +117,7 @@ export function useMusicTrackProps({ card, owner = true, onRefresh, onStemsStart
   const lyrics = card.lyrics?.trim() === "[Instrumental]" ? undefined : card.lyrics ?? undefined;
   const pendingActions = status === "queued" ? fitAskActions(card.fit_ask, refresh) : undefined;
   return { status: scoreStatus, width: "full", ...(pendingActions ? { pendingActions } : {}), ...(editModes ? { editModes, editLabel: "Edit", editPanelLabel: "Edit song", editOpen, onEditOpenChange: setEditOpen } : {}), title: isSpeech ? (card.title ?? "Your speech") : isSound ? (card.title ?? "Your sound") : title,
-    ...(!isSound && !isSpeech && !isScore && card.cover_url ? { cover: card.cover_url, coverAlt: `Cover art for ${title}` } : {}), ...(isSpeech ? { description: card.speech?.voice_name ? `Spoken by ${card.speech.voice_name}` : undefined } : isSound ? { description: (card.description ?? "").replace(/^sound effect, no melody, no singing: /, "").replace(/, seamless loop$/, "") || undefined } : isScore && card.score ? { description: i18n._({ id: "{count} notes at {tempo} beats per minute", message: "{count} notes at {tempo} beats per minute", values: { count: card.score.note_count, tempo: card.score.tempo_bpm } }) } : descriptionOf(card) ? { description: descriptionOf(card) } : {}), ...(!isScore && ready ? { src: shown!.url } : {}),
+    ...(!isSound && !isSpeech && !isScore && card.cover_url ? { cover: card.cover_url, coverAlt: `Cover art for ${title}` } : {}), ...(isSpeech ? { description: card.speech?.voice_name ? `Spoken by ${card.speech.voice_name}` : undefined } : isSound ? { description: soundDescription(card) } : isScore && card.score ? { description: i18n._({ id: "{count} notes at {tempo} beats per minute", message: "{count} notes at {tempo} beats per minute", values: { count: card.score.note_count, tempo: card.score.tempo_bpm } }) } : descriptionOf(card) ? { description: descriptionOf(card) } : {}), ...(!isScore && ready ? { src: shown!.url } : {}),
     stages: card.stages, currentStage: card.stage_index, progress: card.progress, ...(generating && elapsedSeconds !== undefined ? { elapsedSeconds } : {}), ...(card.eta_seconds !== null ? { etaSeconds: card.eta_seconds } : {}),
     ...(card.stage_label ? { phaseLabel: card.stage_label } : {}), waitingForMemory: card.state === "queued" && card.stage !== "longer",
     queuePosition: card.state === "queued" && card.stage !== "longer" ? null : card.position, ...(card.error_line ? { error: musicErrorLine(card.error_code, card.error_line) ?? card.error_line } : {}), ...(recoveryActions ? { errorActions: recoveryActions } : {}), downloadName: isSound ? "sound.m4a" : musicFileName(title), timedLyrics: isSound ? undefined : card.timed_lyrics ?? undefined,

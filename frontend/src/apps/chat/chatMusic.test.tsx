@@ -350,6 +350,12 @@ describe("MusicToolRender", () => {
     expect(sent).toMatchObject({ idea: "folk pop", lyrics: "[Verse]\nRain", title: "Paper Boat", length: "quick" });
   });
 
+  test("a sound made from a short request shows what was asked and what it was made from (P4-B1)", async () => {
+    card = make({ task: "text2music", state: "done", stage: "ready", progress: 1, versions: [{ id: "v1", label: "Sound", url: "/api/music/jobs/mus-1/files/v1", has_file: true, media_type: "audio/mp4" }] as never, current_id: "v1", description: "sound effect, no melody, no singing: a wooden door creaking slowly open in a quiet stone hallway, seamless loop", sound: { loop: true, surprise: false, asked: "creaky door" } as never });
+    const view = mount();
+    await waitFor(() => expect(view.container.textContent).toContain("You asked: creaky door. Made from: a wooden door creaking slowly open in a quiet stone hallway"));
+  });
+
   test("a stopped song says so", async () => {
     card = make({ state: "cancelled" });
     const view = mount();
