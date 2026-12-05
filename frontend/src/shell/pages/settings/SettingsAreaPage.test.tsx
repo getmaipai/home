@@ -131,7 +131,7 @@ describe("the settings route", () => {
   test("an owner opens Settings and sees the personal and household pages together", async () => {
     const view = open(makePerson("owner"), "/settings/home");
     await waitFor(() => expect(where(view)).toBe("/settings/household"));
-    expect(rows(view)).toEqual(["Profile", "Look and ease", "Chat", "Voice and robot", "Notifications", "Your data", "Household", "Privacy and safety", "Stack", "Media", "Voices", "Search and web", "Apps and devices", "Backups and updates", "Advanced"]);
+    expect(rows(view)).toEqual(["Profile", "Look and ease", "Chat", "Notifications", "Your data", "Voice and robot", "Media", "Voices", "Search and web", "Household", "Privacy and safety", "Stack", "Apps and devices", "Backups and updates", "Advanced"]);
     expect(view.getByRole("heading", { level: 1, name: /^Household$/ })).toBeTruthy();
   });
 
