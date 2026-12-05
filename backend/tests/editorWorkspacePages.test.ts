@@ -18,7 +18,15 @@ test("the Video Studio page is one workspace and passes the schema", () => {
 test("the Image Edit page uses the workspace layout and passes the schema", () => {
   const page = load("../packages/image/pages/studio.json");
   expect(PageNodeSchema.safeParse(page).success).toBe(true);
-  expect(page.body.find((n) => n.type === "image_editor")?.layout).toBe("workspace");
+  const editor = page.body.find((n) => n.type === "image_editor");
+  expect(editor?.layout).toBe("workspace");
+  expect(editor?.default_tool).toBe("comment");
+  expect(editor?.comment_examples).toEqual([
+    "Make the sky blue",
+    "Make her dress clearer",
+    "Remove the background",
+    "Make it brighter",
+  ]);
 });
 
 // The hub validates every page against the UI JSON schema when it loads an app; a field the pinned spec does not list makes the whole app refuse.

@@ -60,6 +60,13 @@
         "markup",
         "more"
       ],
+      "default_tool": "comment",
+      "comment_examples": [
+        "Make the sky blue",
+        "Make her dress clearer",
+        "Remove the background",
+        "Make it brighter"
+      ],
       "compare": true,
       "comment_brush": true,
       "resize_upscale": false,
