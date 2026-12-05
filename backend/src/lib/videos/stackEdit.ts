@@ -175,7 +175,6 @@ export async function runStackEdit(request: StackEditRequest): Promise<StackEdit
   const root = resolve(dataDir, "video-edit");
   const dir = join(root, newFileId());
   let stackJob: string | null = null;
-  let keepDir = false;
   try {
     // Private to this account: the Stack runs as the same user and needs no group or world access.
     mkdirSync(root, { recursive: true, mode: 0o700 });
@@ -190,7 +189,6 @@ export async function runStackEdit(request: StackEditRequest): Promise<StackEdit
     let job = await client.submitJob({ kind: "media.edit", input: { inputs: paths, ops: request.ops, output: { dir, name: request.name } } });
     stackJob = job.id;
     request.onSubmitted?.(job.id);
-    keepDir = true;
     const deadline = Date.now() + DEADLINE_MS;
     while (ACTIVE.has(job.state)) {
       if (request.signal?.aborted) { void client.cancelJob(job.id).catch(() => undefined); return { ok: false, code: "cancelled", line: EDIT_FAILED_LINE }; }
@@ -241,7 +239,7 @@ export async function runStackEdit(request: StackEditRequest): Promise<StackEdit
     if (stackJob && request.signal?.aborted) void getStackClient().cancelJob(stackJob).catch(() => undefined);
     return { ok: false, code: "unavailable", line: EDIT_UNAVAILABLE_LINE };
   } finally {
-    if (!keepDir) rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true });
   }
 }
 
