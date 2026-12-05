@@ -5242,13 +5242,12 @@ async function captureUiFinishReview(browser: Browser, sessionValue: string): Pr
       await page.route("**/api/plugins/video/pages/studio", async (route) => {
         const response = await route.fetch();
         const landedPage = await Bun.file(join(ROOT, "backend/packages/video/pages/studio.json")).json();
-        // Isolate the planned shelf for this named review, so its cards and
+        // Isolate the planned clips list for this named review, so its cards and
         // per-card Make actions are visible without unrelated Studio panels.
-        landedPage.body = landedPage.body.filter((node: { type?: string; heading?: string }) => node.type === "prompt_bar" || node.heading === "Planned clips");
+        landedPage.body = landedPage.body.filter((node: { type?: string; heading?: string }) => node.type === "prompt_bar" || (node.type === "list" && JSON.stringify(node).includes("studio-planned")));
         await route.fulfill({ response, json: landedPage });
       });
     }, act: async (page) => {
-      await page.getByRole("heading", { name: "Planned clips", exact: true }).waitFor({ state: "visible" });
       await page.getByText("Paper boat in the rain", { exact: true }).waitFor({ state: "visible" });
       await page.getByText("The boat reaches the pond", { exact: true }).waitFor({ state: "visible" });
       const makeButtons = page.getByRole("button", { name: "Make", exact: true });
