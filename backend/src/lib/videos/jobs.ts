@@ -846,6 +846,8 @@ export function notifyVideoJobCompletion(job: VideoJob): void { const listeners 
 export function waitForVideoJobCompletion(actor: PersonRow, id: string, signal?: AbortSignal): Promise<VideoJob | null> {
   const current = getVideoJobFor(actor, id);
   if (!current || ["done", "failed", "cancelled"].includes(current.state)) return Promise.resolve(current);
+  // An abort that fired before this wait began never reaches the listener below: answer at once, or a stopped long take would wait for ever.
+  if (signal?.aborted) return Promise.resolve(null);
   return new Promise((resolve) => {
     const listeners = completionListeners.get(id) ?? new Set<(job: VideoJob) => void>();
     const finish = (job: VideoJob) => { listeners.delete(finish); if (!listeners.size) completionListeners.delete(id); signal?.removeEventListener("abort", aborted); resolve(job); };
