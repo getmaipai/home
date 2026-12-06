@@ -4,7 +4,7 @@
 // byte-identical with the step on and off.
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { eq } from "drizzle-orm";
-import { resetDb } from "./reset-db";
+import { resetDb, restoreSearchAssistDefaultForTests } from "./reset-db";
 import { sqlite, db } from "@/db";
 import { conversationTurns, people as peopleTable } from "@/db/schema";
 import * as llm from "@/lib/llm";
@@ -48,6 +48,7 @@ async function manifestForStubSpace(): Promise<SearchAssistManifest> {
 
 beforeEach(async () => {
   resetDb();
+  restoreSearchAssistDefaultForTests(); // these tests are about the key's own default
   useDefaultScriptedStack();
   __resetSearchAssistCountersForTests();
   people = createBenchPeople();

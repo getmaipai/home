@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { TestClient } from "./client";
-import { resetDb } from "./reset-db";
+import { resetDb, restoreSearchAssistDefaultForTests } from "./reset-db";
 import { __resetThrottleForTests } from "@/lib/secretThrottle";
 import { getHouseholdSettingValue, listValues, setValue } from "@/lib/settings";
 import { getRegistry } from "@/lib/settingsRegistry";
@@ -12,6 +12,7 @@ import { people } from "@/db/schema";
 
 beforeEach(() => {
   resetDb();
+  restoreSearchAssistDefaultForTests(); // these tests are about the key's own default
   __resetThrottleForTests();
 });
 

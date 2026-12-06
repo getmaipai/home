@@ -4,7 +4,7 @@ import { savedTemplates, musicJobs } from "@/db/schema";
 import { tmpdir } from "node:os";
 import { db } from "@/db";
 import { dataDir } from "@/lib/paths";
-import { __resetSettingsCacheForTests } from "@/lib/settings";
+import { __resetSettingsCacheForTests, setHouseholdSettingValue } from "@/lib/settings";
 import { quietHoursAwayFromNow } from "./support/quietHours";
 import { __resetDeviceCommandsForTests } from "@/lib/deviceCommands";
 import { __resetRobotSelfTestsForTests } from "@/lib/robotSelfTestRuns";
@@ -375,4 +375,12 @@ export function resetDb(): void {
   db.delete(savedTemplates).run(); // TEMPLATE-02: owner_person_id references people
   db.delete(activityDismissals).run(); // ACTIVITY-CLEAR-01: person_id references people
   db.delete(people).run();
+  // Turn tests measure the plain written-reply path. The default Rescue search assist holds an adult reply for its 16-token lookup-claim check (its own tests set it back), which broke dozens of turn tests (2026-12-06).
+  setHouseholdSettingValue("chat.search_assist", "off");
+}
+
+/** For the few tests of the search assist's own default: undo resetDb()'s Off pin so the key reads its registered default (Rescue). */
+export function restoreSearchAssistDefaultForTests(): void {
+  db.delete(settingsValues).run();
+  __resetSettingsCacheForTests();
 }
