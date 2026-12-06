@@ -43,7 +43,7 @@ describe("song transcript retake gate", () => {
     expect(fake.submitted[0]!.transcribe).toBeUndefined();
     fake.submitted.length = 0; resetDb();
     const second = await owner();
-    __setMusicStatusForTests(readyMusicStatusForTests({ transcribe: { available: true } }));
+    __setMusicStatusForTests(readyMusicStatusForTests({ transcribe: { available: true, instrumental: true } }));
     await make(second);
     await waitForMusic(() => fake.submitted.length >= 1);
     expect(fake.submitted[0]!.transcribe).toBe(true);
@@ -52,7 +52,7 @@ describe("song transcript retake gate", () => {
 
   test("a song the Stack's check cannot hear is made again once without the check and delivered", async () => {
     const actor = await owner();
-    __setMusicStatusForTests(readyMusicStatusForTests({ transcribe: { available: true } }));
+    __setMusicStatusForTests(readyMusicStatusForTests({ transcribe: { available: true, instrumental: true } }));
     // The Stack's check fails the first submission only (a getter, so no race with the poll).
     Object.defineProperty(fake, "fail", { configurable: true, get: () => fake.submitted.length < 2 ? { code: "transcript_unavailable", error: "The song could not be checked. Make it again." } : null });
     const id = await make(actor);

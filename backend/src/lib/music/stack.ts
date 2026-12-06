@@ -15,12 +15,13 @@ export interface StackMusicStatus {
   /** MUSIC-MAX-01: the Max maker. The Stack lists `max` in `quality` as soon as it offers it; without its parts installed it runs the song as Boost. Stays until the make door picks a song's part by level (docs/dev/modelpack-gaps.md). */
   max_model?: { id: string; installed: boolean; models?: unknown[]; remaining_bytes?: number | null } | null;
   /** Whether the Stack can check a finished song's sung words locally (its whisper model and library are ready). */
-  transcribe?: { available: boolean };
+  transcribe?: { available: boolean; /** True on a Stack that also transcribes an instrumental when asked (transcribe_instrumental); an older one answers it unheard. */ instrumental?: boolean };
 }
 export interface MusicBody {
   task: "text2music" | "cover" | "repaint" | "extend" | "edit";
   caption: string; lyrics?: string; instrumental?: boolean; duration_s: number;
   transcribe?: boolean;
+  /** A minor's song: the Stack also runs its speech model on an instrumental, so any word heard in a song that should have none withholds it. */ transcribe_instrumental?: boolean;
   /** Written into the file as its title tag, so a download carries the song's name (the Stack allows 200 characters). */ title?: string;
   bpm?: number; key?: string; language?: string; seed?: number; quality?: "quick" | "detailed" | "max";
   /** TIER-HOME-04: the level the song runs at, from the slot (`slotBodyFor` in lib/music/jobs.ts); left out at Standard. */ tier?: "boost" | "max";
@@ -33,6 +34,7 @@ export interface MusicBody {
 export function musicBody(request: MusicRequest, task: MusicBody["task"]): Omit<MusicBody, "timeout_ms"> {
   return { task, caption: request.description, lyrics: request.lyrics, instrumental: request.instrumental, duration_s: request.seconds,
     ...(task === "text2music" && !request.sound && (request.minor || (!request.instrumental && !!request.lyrics?.trim() && request.lyrics.trim() !== "[Instrumental]")) ? { transcribe: true } : {}),
+    ...(task === "text2music" && !request.sound && request.minor ? { transcribe_instrumental: true } : {}),
     ...(!request.sound && request.title?.trim() ? { title: request.title.trim().slice(0, 200) } : {}),
     bpm: request.bpm, key: request.key, language: request.language, quality: request.quality ?? "quick", seed: request.seed,
     from_s: request.from_s, to_s: request.to_s, add_s: request.add_s, at: request.at, strength: request.strength, edit: request.edit };

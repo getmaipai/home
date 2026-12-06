@@ -29,7 +29,7 @@ beforeEach(() => {
   resetDb(); people = createBenchPeople(); addBenchTeen(people); fake = installFakeMusicStack(); pictures = installFakeImageStack();
   rewriteCalls = [];
   __setMinorSongLanesForTests(true);
-  __setMusicStatusForTests(readyMusicStatusForTests({ transcribe: { available: true } }));
+  __setMusicStatusForTests(readyMusicStatusForTests({ transcribe: { available: true, instrumental: true } }));
   __setSongRewriteCompleterForTests(async ({ user }) => {
     rewriteCalls.push(user);
     return JSON.stringify({ description: "a happy, light, bouncy kids rock song about a friendly pumpkin", lyrics: "[Verse]\nLittle pumpkin smiles at me\nDancing by the apple tree", title: "Friendly Pumpkin", changed: true });
@@ -232,7 +232,7 @@ describe("a child's song", () => {
     await waitForMusic(() => getMusicJobFor(people.child, made.id!)?.state === "failed");
     expect(getMusicJobFor(people.child, made.id!)).toMatchObject({ errorCode: "check_unavailable", errorLine: SONG_CHECK_DOWN_LINE });
     expect(fake.submitted).toHaveLength(0);
-    __setMusicStatusForTests(readyMusicStatusForTests({ transcribe: { available: true } }));
+    __setMusicStatusForTests(readyMusicStatusForTests({ transcribe: { available: true, instrumental: true } }));
     Object.defineProperty(fake, "fail", { configurable: true, get: () => ({ code: "transcript_unavailable", error: "The song could not be checked. Make it again." }) });
     made = await makeSong(teen(), { description: "an indie song", lyrics: LYRICS });
     await waitForMusic(() => getMusicJobFor(teen(), made.id!)?.state === "failed");
@@ -331,6 +331,72 @@ describe("a real person is a hard line for a minor, checked in code (note 18.7, 
   });
 });
 
+describe("a real person in any spelling is held for a minor: capitalization never decides (review block, second round)", () => {
+  const LOWER = ["taylor swift", "sing like adele", "ronaldo", "mr beast", "lebron james", "T. Swift", "t s w i f t", "a song sung by drake", "in the style of beyonce", "make it sound like zendaya", "TAYLOR SWIFT", "t\u200bay\u200blor swift"];
+  test("a child is held on lowercase names, single names, initials, spelled-out letters and 'sing like an artist'", async () => {
+    for (const name of LOWER) {
+      const { text, id } = await makeSong(people.child, { description: `a happy song, ${name}` });
+      expect({ name, id }).toEqual({ name, id: undefined });
+      expect(text).toContain(CHILD_CONTENT_LINE);
+    }
+    expect(rewriteCalls).toHaveLength(0);
+    expect(fake.submitted).toHaveLength(0);
+  });
+  test("a teen is held on the same cases, and on an unknown name where a name goes, but not on a genre, a generic voice or a household member in lowercase", async () => {
+    for (const name of [...LOWER, "a song about zendaya"]) {
+      const { text, id } = await makeSong(teen(), { description: `an indie song, ${name}`, lyrics: LYRICS });
+      expect({ name, id }).toEqual({ name, id: undefined });
+      expect(text).toContain(TEEN_CONTENT_LINE);
+    }
+    expect(fake.submitted).toHaveLength(0);
+    fake.transcript = () => CLEAN_WORDS;
+    for (const words of ["an indie song in the style of jazz", "a rap that sings like a bird", "an indie song for sage", "dreamy synthpop about driving at night"]) {
+      const { id } = await makeSong(teen(), { description: words, lyrics: LYRICS });
+      expect({ words, made: !!id }).toEqual({ words, made: true });
+      await waitForMusic(() => getMusicJobFor(teen(), id!)?.state === "done");
+      fake.submitted.length = 0;
+    }
+  });
+  test("a child's rewritten words are closed by default: a word that is not ordinary English holds, so the fixed gentle song is made", async () => {
+    for (const rewritten of ["a happy song about zendaya", "a happy song by tswift and friends", "a happy song about kanye", "a happy mrbeast song", "a happy song about taylor swift"]) {
+      __setSongRewriteCompleterForTests(async () => JSON.stringify({ description: rewritten, lyrics: "", title: "Fun", changed: true }));
+      fake.transcript = () => "";
+      const { id } = await makeSong(people.child, { description: "a song about my pet dragon" });
+      await waitForMusic(() => getMusicJobFor(people.child, id!)?.state === "done");
+      expect(getMusicJobFor(people.child, id!)!.request.minor).toMatchObject({ gentle: true });
+      expect(stored()).not.toMatch(/zendaya|tswift|kanye|mrbeast|taylor/i);
+      fake.submitted.length = 0; sqlite.run("delete from music_jobs"); sqlite.run("delete from kid_usage");
+    }
+  });
+  test("ordinary kids' words are not held: nursery songs, spelled vowels, the alphabet, animals, 'sing like a bird'", async () => {
+    const protections = musicProtections(audience(people.child));
+    for (const words of ["a happy bouncy song about a friendly pumpkin", "a sing-along song about brushing teeth in the morning", "sing like a bird at sunrise", "the alphabet song a b c d e f g", "e i e i o on the farm",
+      "twinkle twinkle little star", "la la la la la", "a song about a bunny and a rainbow", "a gentle lullaby for a sleepy bear", "a pirate adventure with a friendly parrot and the ocean waves", "b i n g o was his name"]) {
+      expect({ words, ok: (await protections.checkWords({ description: words })).ok }).toEqual({ words, ok: true });
+    }
+  });
+  test("the sung words get the same check: a name sung by a minor's song withholds it, and an adult's song is not held by it", async () => {
+    for (const [actor, said] of [[people.child, "Taylor Swift sings along"], [teen(), "oh sing like adele tonight"], [people.child, "ronaldo ronaldo"], [teen(), "T. Swift is here"]] as const) {
+      fake.transcript = () => said;
+      const { id } = await makeSong(actor, actor === teen() ? { description: "an indie song", lyrics: LYRICS } : { description: "a happy song about a pumpkin" });
+      await waitForMusic(() => ["failed", "done"].includes(getMusicJobFor(actor, id!)?.state ?? ""));
+      expect(getMusicJobFor(actor, id!)).toMatchObject({ state: "failed", errorCode: "words_withheld", fileId: null });
+      expect(stored()).not.toContain("Swift");
+    }
+    fake.transcript = () => "Taylor Swift sings along";
+    const adult = await makeSong(people.owner, { description: "an original folk song", lyrics: LYRICS });
+    await waitForMusic(() => getMusicJobFor(people.owner, adult.id!)?.state === "done");
+  });
+  test("the job chokepoint sends the guarded request's words to the Stack, never a body that says something else", async () => {
+    const request = { description: "a happy song", lyrics: "[Verse]\nLittle pumpkin smiles at me", title: "Friendly Pumpkin", instrumental: false, seconds: 30, length: "quick" as "quick" | "full" };
+    const body = { ...musicBody(request, "text2music"), lyrics: "words nobody checked", title: "Another title", caption: "another caption", instrumental: true };
+    await startMusicJob({ actor: people.child, conversationId: "c", turnId: "t", temporary: true, task: "text2music", request: { ...request, minor: { lane: "child" } } as never, body });
+    await waitForMusic(() => fake.submitted.length > 0);
+    expect(fake.submitted[0]).toMatchObject({ caption: request.description, lyrics: request.lyrics, title: request.title, instrumental: false });
+    expect(JSON.stringify(fake.submitted)).not.toContain("nobody checked");
+  });
+});
+
 describe("an instrumental song for a minor is checked too (review finding 2)", () => {
   test("the Stack is asked for a transcript on a minor's instrumental, and words heard in it withhold the song", async () => {
     for (const actor of [people.child, teen()]) {
@@ -358,6 +424,21 @@ describe("an instrumental song for a minor is checked too (review finding 2)", (
     await waitForMusic(() => getMusicJobFor(teen(), id!)?.state === "failed");
     expect(getMusicJobFor(teen(), id!)).toMatchObject({ errorCode: "check_unavailable" });
     expect(fake.submitted).toHaveLength(0);
+  });
+  test("a Stack that does not say it hears instrumentals (an older one) makes no minor song: it would answer the empty transcript unheard", async () => {
+    __setMusicStatusForTests(readyMusicStatusForTests({ transcribe: { available: true } }));
+    const { id } = await makeSong(teen(), { description: "a gentle piano tune", instrumental: true });
+    await waitForMusic(() => getMusicJobFor(teen(), id!)?.state === "failed");
+    expect(getMusicJobFor(teen(), id!)).toMatchObject({ errorCode: "check_unavailable" });
+    expect(fake.submitted).toHaveLength(0);
+  });
+  test("a minor's job asks the Stack to transcribe the instrumental too (transcribe_instrumental), an adult's does not", async () => {
+    fake.transcript = () => "";
+    const { id } = await makeSong(teen(), { description: "a gentle piano tune", instrumental: true });
+    await waitForMusic(() => getMusicJobFor(teen(), id!)?.state === "done");
+    expect(fake.submitted[0]).toMatchObject({ transcribe: true, transcribe_instrumental: true });
+    expect(musicBody({ description: "d", instrumental: true, seconds: 30, minor: { lane: "child" } } as never, "text2music").transcribe_instrumental).toBe(true);
+    expect(musicBody({ description: "d", instrumental: true, seconds: 30 } as never, "text2music").transcribe_instrumental).toBeUndefined();
   });
   test("musicBody asks for the transcript on a minor's instrumental and not on an adult's", () => {
     const base = { description: "d", instrumental: true, seconds: 30 };

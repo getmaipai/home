@@ -102,7 +102,7 @@ test("guests, spoken turns, glance screens and TVs never earn the music offer, a
 });
 test("CONTENT-POLICY-04: a child's live turn is offered the song tool and no other music tool; the song is made from the rewrite, Quick, with the sung-word check", async () => {
   __setMinorSongLanesForTests(true);
-  __setMusicStatusForTests(readyMusicStatusForTests({ transcribe: { available: true } }));
+  __setMusicStatusForTests(readyMusicStatusForTests({ transcribe: { available: true, instrumental: true } }));
   __setSongRewriteCompleterForTests(async () => JSON.stringify({ description: "a happy, light, bouncy kids song about a friendly pumpkin", lyrics: "[Verse]\nLittle pumpkin smiles at me\nDancing by the apple tree", title: "Friendly Pumpkin", changed: true }));
   fake.transcript = () => "little pumpkin smiles at me dancing by the apple tree";
   const call = { id: "kidsong", name: "generate_music", args: JSON.stringify({ description: "a loud heavy rock song about a haunted pumpkin", lyrics: "[Verse]\nThe haunted pumpkin screams" }) };
@@ -125,7 +125,7 @@ test("CONTENT-POLICY-04: a child's live turn is offered the song tool and no oth
 });
 test("CONTENT-POLICY-04: a forged edit, sound or band call in a child's turn is refused by the policy node and starts nothing", async () => {
   __setMinorSongLanesForTests(true);
-  __setMusicStatusForTests(readyMusicStatusForTests({ transcribe: { available: true } }));
+  __setMusicStatusForTests(readyMusicStatusForTests({ transcribe: { available: true, instrumental: true } }));
   const calls = [{ id: "f1", name: "make_sound", args: JSON.stringify({ description: "a door", seconds: 3 }) }, { id: "f2", name: "make_band", args: JSON.stringify({ description: "a band" }) }];
   try {
     for (const call of calls) {

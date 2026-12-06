@@ -30,7 +30,7 @@ beforeEach(() => {
   resetDb(); people = createBenchPeople(); addBenchTeen(people); fake = installFakeMusicStack(); pictures = installFakeImageStack();
   rewriteCalls = [];
   __setMinorSongLanesForTests(true);
-  __setMusicStatusForTests(readyMusicStatusForTests({ transcribe: { available: true } }));
+  __setMusicStatusForTests(readyMusicStatusForTests({ transcribe: { available: true, instrumental: true } }));
   __setSongRewriteCompleterForTests(async ({ user }) => {
     rewriteCalls.push(user);
     return JSON.stringify({ description: "a happy, light, bouncy kids song about a friendly pumpkin", lyrics: "[Verse]\nLittle pumpkin smiles at me\nDancing by the apple tree", title: "Friendly Pumpkin", changed: true });

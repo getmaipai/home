@@ -31,7 +31,7 @@ let fake: ReturnType<typeof installFakeMusicStack>;
 beforeEach(() => {
   resetDb(); people = createBenchPeople(); addBenchTeen(people); fake = installFakeMusicStack(); __resetToolGateLatchForTests();
   __setMinorSongLanesForTests(true);
-  __setMusicStatusForTests(readyMusicStatusForTests({ transcribe: { available: true } }));
+  __setMusicStatusForTests(readyMusicStatusForTests({ transcribe: { available: true, instrumental: true } }));
   __setSongRewriteCompleterForTests(async () => JSON.stringify({ description: "a happy, light, bouncy kids song about rain", lyrics: "", title: "Rain Song", changed: true }));
 });
 afterEach(() => { __setMinorSongLanesForTests(null); __setSongRewriteCompleterForTests(null); fake.restore(); __resetStackEngineForTests(); __resetMakingHealthForTests(); __setMusicStatusForTests(undefined); });

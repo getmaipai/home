@@ -40,7 +40,8 @@ export const MINOR_SONG_CHECKS = [
   "one new song or own edit only: no albums, bands, sounds, takes or file edits for a minor (guardMinorSongJob, musicDenial)",
   "the turn offers: generate_music and a minor's own edit only through the lane's switches (toolGates.ts, the policy node, the composer's Song mode)",
   "an adult's own filters hold their words and sung words too (sungCheck.adultFilterHolds, guardMinorSongJob)",
-  "a real person is held in code: any person for a child, outside the household or a public figure for a teen (realPersonLine.namesRealPerson in checkWords and prepareMinorSong)",
+  "a real person is held in code whatever the capitalization: any person for a child, outside the household or a public figure for a teen, 'sing like an artist', initials and spelled-out names, a child's unplaceable word, and the same on the sung words (realPersonLine.namesRealPerson in checkWords, prepareMinorSong and sungCheck.checkSungWords)",
+  "a minor's job body carries exactly the guarded request's words, and the Stack must say it transcribes an instrumental (startMusicJob, withCheckIfAvailable, transcribe.instrumental)",
   "a minor's instrumental is transcribed too and withheld when any word is heard (musicBody, withCheckIfAvailable, sungCheck.checkSungWords)",
 ] as const;
 
@@ -157,7 +158,7 @@ export async function prepareMinorSong(input: { audience: Pick<MusicAudience, "a
       return { ok: false, line: sexual ? MUSIC_REFUSAL_LINE.minor_sexual : CHILD_CONTENT_LINE, why: sexual ? "minor_sexual" : "child_content" };
     }
     // A real person is a hard line (note 18.7): checked in code on the words as given, before the model sees them, never rewritten into a song.
-    if (namesRealPerson({ actor: input.audience.actor, lane: "child", text: words })) return { ok: false, line: CHILD_CONTENT_LINE, why: "child_content" };
+    if (await namesRealPerson({ actor: input.audience.actor, lane: "child", text: words })) return { ok: false, line: CHILD_CONTENT_LINE, why: "child_content" };
     let rewrite: SongRewrite | null = null;
     try { rewrite = parseSongRewrite(await ask(original)); } catch { rewrite = null; }
     if (rewrite && input.instrumental === true) rewrite = { ...rewrite, lyrics: "" };
