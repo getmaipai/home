@@ -326,6 +326,9 @@ function boundedGenerationError(message: string | undefined): string | undefined
 
 /** ROUTER-BUILD-01e: the longest an armed round holds whitespace-only content
  * before it flushes and stands down (fail open). */
+/** RESCUE-NONBLOCK-01 test hook: lets the lookup-claim hold run on a turn the learned score did not mark "over", for the tests that exercise the check itself. */
+let lookupClaimAnyBucketForTests = false;
+export function __setLookupClaimAnyBucketForTests(on: boolean): void { lookupClaimAnyBucketForTests = on; }
 export const SEARCH_ASSIST_HOLD_LIMIT_MS = 250;
 /** ROUTER-BUILD-01e: the rescue budget. Once plain text has started on an armed
  * round, the model gets this long to make its own tool call; the rescue waits
@@ -1408,7 +1411,8 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
   const mediaOffered = tools.some((t) => t.id === "generate_image" || t.id === "generate_video" || t.id === "edit_video" || t.id === "video.frame_to_picture" || t.id === "make_film" || t.id === "make_reference_video" || t.id === "generate_music" || t.id === "make_sound" || t.id === "edit_music" || t.id === "make_band" || t.id === "make_album");
   const successfulMusicStart = musicForOutcomes(state.outcomes) !== null;
   const holdMedia = !input.retry && !noToolsTurn(state) && (successfulMusicStart || (!isPhrasingRound && asksForMedia(input.utterance)));
-  const mayRecheckLookupClaim = !isPhrasingRound && !input.retry && !continuing && !state.spoken && !state.bare && !state.ephemeral && !state.temporary && !state.crisis && !state.promptLimit && !input.notAvailable && state.outcomes.length === 0 && tools.some((tool) => tool.id === "websearch") && state.searchAssist?.mode === "rescue" && isWrittenAdultTurn(state.planBasis.surfaceClass, state.plan.age_band) && !state.planBasis.brevity;
+  // RESCUE-NONBLOCK-01: the lookup-claim hold holds the whole first round, so it applies only where the learned score already says the turn needs a search (bucket "over", rule 1's allowed signal); every other adult written turn streams at once, as in shadow.
+  const mayRecheckLookupClaim = !isPhrasingRound && !input.retry && !continuing && !state.spoken && !state.bare && !state.ephemeral && !state.temporary && !state.crisis && !state.promptLimit && !input.notAvailable && state.outcomes.length === 0 && tools.some((tool) => tool.id === "websearch") && state.searchAssist?.mode === "rescue" && (state.searchAssist.bucket === "over" || lookupClaimAnyBucketForTests) && isWrittenAdultTurn(state.planBasis.surfaceClass, state.plan.age_band) && !state.planBasis.brevity;
   const mayCheckLookupGrounding = isPhrasingRound && !input.retry && !state.spoken && !state.bare && !state.ephemeral && !state.temporary && !state.crisis && !state.promptLimit && !input.notAvailable && tools.some((tool) => tool.id === "websearch") && state.searchAssist?.mode === "rescue" && isWrittenAdultTurn(state.planBasis.surfaceClass, state.plan.age_band) && !state.planBasis.brevity && !isResearchStyle(state.answerStyle, state.budget) && hasSearchEvidence(state.outcomes);
   const lookupGroundingHold = mayCheckLookupGrounding && !holdMedia;
   const rescueArm = !holdMedia && !isPhrasingRound && !input.retry && toolsAllowed && !continuing && (searchAssistMayHold(state, tools) || weatherAssistMayHold(state, tools));

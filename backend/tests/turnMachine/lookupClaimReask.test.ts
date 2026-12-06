@@ -8,6 +8,7 @@ import { __resetLlmSupervisorForTests } from "@/lib/llmSupervisor";
 import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
 import { __resetPortOwnershipForTests } from "@/lib/sidecars";
 import { setHouseholdSettingValue } from "@/lib/settings";
+import { __setLookupClaimAnyBucketForTests } from "@/lib/turnMachine/nodes/model";
 import { runTurnNext } from "@/lib/turnMachine/turnNext";
 import { __setToolOfferOverridesForTests } from "@/lib/turnMachine/budget";
 import { createBenchPeople, type BenchPeople } from "../../scripts/bench/conversationRunner";
@@ -31,9 +32,11 @@ beforeEach(() => {
   setHouseholdSettingValue("chat.model_id", "qwen3-8b-instruct-q4-k-m");
   setHouseholdSettingValue("chat.search_assist", "rescue");
   __setToolOfferOverridesForTests(["websearch"]);
+  __setLookupClaimAnyBucketForTests(true);
 });
 
 afterEach(() => {
+  __setLookupClaimAnyBucketForTests(false);
   __setToolOfferOverridesForTests(null);
   __resetLlmSupervisorForTests();
   __resetPortOwnershipForTests();
@@ -64,6 +67,18 @@ function foundSearch() {
 }
 
 describe("lookup claim recheck", () => {
+  test("RESCUE-NONBLOCK-01: a turn the score did not mark over is not held and runs no check", async () => {
+    __setLookupClaimAnyBucketForTests(false);
+    await withStub({
+      calls: () => undefined,
+      reply: (request) => (isCheck(request) ? "yes" : INCIDENT),
+    }, async (seen) => {
+      const turn = await runTurnNext(people.owner, "chat", "Did the film open in 2024?");
+      expect(turn.ok).toBe(true);
+      expect(seen.filter(isCheck)).toHaveLength(0);
+    });
+  });
+
   test("a claim with no call is rechecked, recovered through search, and phrased from its result", async () => {
     const search = foundSearch();
     await withStub({
