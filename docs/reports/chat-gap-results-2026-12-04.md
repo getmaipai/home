@@ -258,3 +258,17 @@ Rule 13 now follows mainstream assistants (12896be09). Standard 35B through Home
 | v5 (complete answer, formatting where it helps) | 378 | 27 of 42 | 16 | 19 | 8 |
 
 ChatGPT's profile is about 245 words and headers in about 67 percent. v5 matches the header rate (64 percent) and cuts major misses 18 to 16, but runs longer than ChatGPT and invents two more in 40 (within one run's noise). Adopted as `WRITTEN_ANSWER_GUIDANCE` (one sentence, no word count). No date line: the per-turn Clock block already carries the date and the search-first rule. Direction, not precision: one run per arm.
+
+## Search assist: final result (2026-12-06)
+
+G1 (search honesty) closes as not met. The setting `chat.search_assist` keeps all three modes; the default stays `shadow`.
+
+| Mode | Admits "may be out of date" (40 prompts x 3) | First text, ordinary prompts (median) |
+|---|---|---|
+| Shadow (default) | 5 to 9 percent | 0.17 s |
+| Rescue, blocking (before 2026-12-06) | 57 percent | 3.4 s (+3.2 s, every adult written turn held) |
+| Rescue, non-blocking (hold only when the embedding score says "over") | 18 percent | 0.18 s (+7 ms) |
+
+The blocking hold bought the honesty and broke rule 13's first-text bar; the non-blocking form keeps speed and falls below the 35 percent bar. Judges: Codex luna-high for the earlier shadow and blocking figures; a Claude agent, blind to the arm, for the non-blocking comparison (Codex was out of usage; shadow rejudged the same way: 5 percent). Contended timings (gates running), but the arms were interleaved. Bench: `chat-ab-01.ts --group ttft`.
+
+Ledger note: DEFAULT-1 (default rescue) and LIVE-1 (live hub on rescue) are superseded by the revert (Home 364e4bd07, spec 0.1.550); REG-1 is met by `backend/tests/writtenAnswerGuidance.test.ts` (CHAT-PERSONA-02).
