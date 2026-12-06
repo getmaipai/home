@@ -52,8 +52,7 @@ export function musicViewDenial(audience: MusicAudience): Exclude<MusicDenial, "
  * and only once the lanes are open; every other door (edits, albums, bands, style cards, the Create routes) stays adult only (18.7 edits are not built).
  */
 export function musicDenial(audience: MusicAudience, options: { newSong?: boolean } = {}): MusicDenial | null {
-  if (audience.actor.role === "guest") return "guest";
-  if (laneOf(audience) !== "adult" && options.newSong !== true) return "minor";
+  if (laneOf(audience) !== "adult" && options.newSong !== true) return musicViewDenial(audience) === "guest" ? "guest" : "minor";
   return musicViewDenial(audience) ?? (householdAllowsMusic() ? null : "household_off");
 }
 export function musicsAllowed(audience: MusicAudience): boolean { return musicDenial(audience) === null; }

@@ -9,7 +9,7 @@ import { RATERS } from "@/lib/filter/raters";
 import { completeViaStackRequest } from "@/lib/llm";
 import { audienceBand, stricterBand } from "@/lib/audience";
 import { CHILD_CONTENT_LINE, TEEN_CONTENT_LINE, childPromptClass, reserveKid, type Lane } from "@/lib/pictures/lane";
-import { MUSIC_DENIAL_LINE, MUSIC_REFUSAL_LINE, minorSongLanesOpen, musicProtections, type MusicAudience } from "./policy";
+import { MUSIC_DENIAL_LINE, MUSIC_REFUSAL_LINE, minorSongLanesOpen, musicProtections, musicViewDenial, type MusicAudience } from "./policy";
 import { SONG_CHECK_DOWN_LINE } from "./sungCheck";
 import { StackMusicError } from "./stack";
 import { db } from "@/db";
@@ -153,7 +153,11 @@ export async function prepareMinorSong(input: { audience: Pick<MusicAudience, "a
       return { ok: true, lane, description: GENTLE_SONG.description, lyrics: GENTLE_SONG.lyrics, title: GENTLE_SONG.title, instrumental: true, minor: { lane, rewritten: true, gentle: true }, childNote: GENTLE_NOTE };
     }
     return { ok: false, line: CHILD_CONTENT_LINE, why: "child_content" };
-  } catch { return { ok: false, line: input.audience.band === "teen" ? TEEN_CONTENT_LINE : CHILD_CONTENT_LINE, why: input.audience.band === "teen" ? "teen_content" : "child_content" }; }
+  } catch {
+    // Fail closed in the stricter lane the turn names (a teen's line for a teen turn, the child's for anything else).
+    const failed = { teen: { line: TEEN_CONTENT_LINE, why: "teen_content" }, adult: { line: CHILD_CONTENT_LINE, why: "child_content" }, child: { line: CHILD_CONTENT_LINE, why: "child_content" } } as const;
+    return { ok: false, ...failed[input.audience.band] };
+  }
 }
 
 // ---------------------------------------------------------------- the job chokepoint
@@ -179,7 +183,7 @@ export async function guardMinorSongJob(input: { actor: PersonRow; task: string;
   const lane = stricterBand(audienceBand(input.actor), request.minor?.lane ?? "adult");
   if (lane === "adult") return { reservation: null };
   const refuse: (code: string, status?: number) => never = (code, status = 403) => { throw new StackMusicError(status, code); };
-  if (!minorSongLanesOpen() || input.actor.role === "guest") refuse("minor_not_here");
+  if (!minorSongLanesOpen() || musicViewDenial({ actor: input.actor, band: lane, surface: "chat", surfaceClass: "written", spoken: false }) === "guest") refuse("minor_not_here");
   const marked = request.minor;
   if (!marked || marked.lane !== lane) refuse("minor_not_here");
   if (input.task !== "text2music" || request.sound || request.score || request.speech || request.ownedFile || request.parts || request.effect || request.voiceSwap || request.band || request.album || request.takes || request.stemsOf || request.unchecked) refuse("minor_not_here");
