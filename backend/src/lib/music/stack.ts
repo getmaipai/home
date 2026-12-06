@@ -32,7 +32,7 @@ export interface MusicBody {
 }
 export function musicBody(request: MusicRequest, task: MusicBody["task"]): Omit<MusicBody, "timeout_ms"> {
   return { task, caption: request.description, lyrics: request.lyrics, instrumental: request.instrumental, duration_s: request.seconds,
-    ...(task === "text2music" && !request.instrumental && !!request.lyrics?.trim() && request.lyrics.trim() !== "[Instrumental]" && !request.sound ? { transcribe: true } : {}),
+    ...(task === "text2music" && !request.sound && (request.minor || (!request.instrumental && !!request.lyrics?.trim() && request.lyrics.trim() !== "[Instrumental]")) ? { transcribe: true } : {}),
     ...(!request.sound && request.title?.trim() ? { title: request.title.trim().slice(0, 200) } : {}),
     bpm: request.bpm, key: request.key, language: request.language, quality: request.quality ?? "quick", seed: request.seed,
     from_s: request.from_s, to_s: request.to_s, add_s: request.add_s, at: request.at, strength: request.strength, edit: request.edit };

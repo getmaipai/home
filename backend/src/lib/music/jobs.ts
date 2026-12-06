@@ -96,8 +96,8 @@ async function loadStoredSource(job: MusicJob, actor: PersonRow): Promise<string
 async function withCheckIfAvailable(body: Omit<MusicBody, "timeout_ms">, job?: MusicJob): Promise<Omit<MusicBody, "timeout_ms">> {
   if (job?.request.minor) {
     // MUSIC-GEN-15: a teen's or child's song is never made without the sung-word check. The check is not dropped when the Stack cannot do it and
-    // the song is not made unchecked (an instrumental sings nothing, so the Stack answers it without its speech model).
-    if (body.instrumental === true || (await musicEngineStatus())?.transcribe?.available === true) return { ...body, transcribe: true };
+    // the song is not made unchecked. An instrumental is checked too: it should transcribe to nothing, and any word heard in it withholds it.
+    if ((await musicEngineStatus())?.transcribe?.available === true) return { ...body, transcribe: true };
     throw new StackMusicError(503, "check_unavailable");
   }
   if (!body.transcribe) return body;

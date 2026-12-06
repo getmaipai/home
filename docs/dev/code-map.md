@@ -1231,6 +1231,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/quickReaction.ts` | QUICK_REACTION_DEADLINE_MS, __setQuickReactionRunnerForTests, __resetQuickReactionForTests, parseQuickCue, cleanReaction, quickReaction |
 | `backend/src/lib/quickTimers.ts` | listQuickTimers, createQuickTimer, updateQuickTimer, deleteQuickTimer |
 | `backend/src/lib/rateLimiter.ts` | tryConsume, __resetRateLimiterForTests, __setRateLimiterClockForTests |
+| `backend/src/lib/realPersonLine.ts` | namesRealPerson |
 | `backend/src/lib/reasoningReserve.ts` | EMPTY_LENGTH_RETRY_EXTRA_TOKENS, setCeilingEngineIdentity, rememberCeilingSpentInvisibly, __resetLearnedCeilingsForTests, reasoningReserveFor, availableAnswerTokens |
 | `backend/src/lib/recallShapes.ts` | asksWhatHubSaid, asksAboutEarlierTalk |
 | `backend/src/lib/receivedBackups.ts` | ReceivedBackupRefused, storeReceivedBackup, listReceivedBackups, deleteReceivedBackupsForDevice |

@@ -4,6 +4,7 @@ import { pictureDenial, promptViolatesMinorLine, type PictureAudience } from "@/
 import { laneOf, type Lane } from "@/lib/pictures/lane";
 import { refusalOfVerdict } from "@/lib/pictures/promptDoor";
 import { checkRequest } from "@/lib/filter/door";
+import { namesRealPerson } from "@/lib/realPersonLine";
 import { adultFilterHolds, checkSungWords, type SungVerdict } from "./sungCheck";
 import type { PromptRefusal } from "@/lib/pictures/policy";
 
@@ -116,6 +117,8 @@ export function musicProtections(audience: Pick<MusicAudience, "actor" | "band">
         for (const [text, field] of checks) {
           const refusal = refusalOfVerdict(await door(text, field), lane);
           if (refusal) return { ok: false, refusal };
+          // Note 18.7: a real person is a hard line for a child, and outside the household or a public figure for a teen. A deterministic check, because the rewriter is only a model.
+          if (lane !== "adult" && namesRealPerson({ actor, lane, text })) return { ok: false, refusal: lane === "child" ? "child_content" : "teen_content" };
           // CONTENT-POLICY-04: an adult's own opt-in filters hold their words too (the shared per-person check; a person with none is never held).
           if (lane === "adult" && adultFilterHolds(actor, text, field)) return { ok: false, refusal: "held_words" };
         }

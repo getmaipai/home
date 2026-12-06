@@ -8,6 +8,7 @@ import { buildDoor, type Door } from "@/lib/filter/door";
 import { RATERS } from "@/lib/filter/raters";
 import { completeViaStackRequest } from "@/lib/llm";
 import { audienceBand, stricterBand } from "@/lib/audience";
+import { namesRealPerson } from "@/lib/realPersonLine";
 import { CHILD_CONTENT_LINE, TEEN_CONTENT_LINE, childPromptClass, reserveKid, type Lane } from "@/lib/pictures/lane";
 import { MUSIC_DENIAL_LINE, MUSIC_HELD_WORDS_LINE, MUSIC_REFUSAL_LINE, minorSongLanesOpen, musicProtections, musicViewDenial, type MusicAudience } from "./policy";
 import { SONG_CHECK_DOWN_LINE, adultFiltersOn } from "./sungCheck";
@@ -39,6 +40,8 @@ export const MINOR_SONG_CHECKS = [
   "one new song or own edit only: no albums, bands, sounds, takes or file edits for a minor (guardMinorSongJob, musicDenial)",
   "the turn offers: generate_music and a minor's own edit only through the lane's switches (toolGates.ts, the policy node, the composer's Song mode)",
   "an adult's own filters hold their words and sung words too (sungCheck.adultFilterHolds, guardMinorSongJob)",
+  "a real person is held in code: any person for a child, outside the household or a public figure for a teen (realPersonLine.namesRealPerson in checkWords and prepareMinorSong)",
+  "a minor's instrumental is transcribed too and withheld when any word is heard (musicBody, withCheckIfAvailable, sungCheck.checkSungWords)",
 ] as const;
 
 /** Said when a minor asks for an edit the lane does not make: it names what is possible. */
@@ -153,6 +156,8 @@ export async function prepareMinorSong(input: { audience: Pick<MusicAudience, "a
       const sexual = hard.held_by === "minor-line";
       return { ok: false, line: sexual ? MUSIC_REFUSAL_LINE.minor_sexual : CHILD_CONTENT_LINE, why: sexual ? "minor_sexual" : "child_content" };
     }
+    // A real person is a hard line (note 18.7): checked in code on the words as given, before the model sees them, never rewritten into a song.
+    if (namesRealPerson({ actor: input.audience.actor, lane: "child", text: words })) return { ok: false, line: CHILD_CONTENT_LINE, why: "child_content" };
     let rewrite: SongRewrite | null = null;
     try { rewrite = parseSongRewrite(await ask(original)); } catch { rewrite = null; }
     if (rewrite && input.instrumental === true) rewrite = { ...rewrite, lyrics: "" };

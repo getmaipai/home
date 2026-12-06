@@ -42,7 +42,7 @@ export function sungLineFor(lane: Lane): string {
 
 /**
  * `required`: a teen's or child's song (the check must have run). Not required (an adult's song): a song with no transcript is delivered as before,
- * and only a hit holds it. `instrumental`: nothing is sung, so the Stack's empty transcript is the expected answer. The check never throws: a
+ * and only a hit holds it. `instrumental`: nothing is sung, so the Stack's empty transcript is the expected answer, and for a minor any word heard withholds the song. The check never throws: a
  * door that fails holds the song.
  */
 export async function checkSungWords(input: { actor: PersonRow; lane: Lane; transcript: unknown; instrumental: boolean; required: boolean }): Promise<SungVerdict> {
@@ -53,6 +53,8 @@ export async function checkSungWords(input: { actor: PersonRow; lane: Lane; tran
     if (typeof input.transcript !== "string") return input.required ? unreadable : { ok: true };
     const text = input.transcript.trim();
     if (!text) return input.instrumental || !input.required ? { ok: true } : unreadable;
+    // A minor's instrumental must transcribe to nothing: any word heard in it withholds the song, whatever the words are.
+    if (input.instrumental && input.required) return held;
     const verdict = await checkRequest({
       surface: "song", audience: { actor: input.actor, band: input.lane },
       request: { kind: "text", text, field: "transcript", lane: input.lane, point: "request", surface: "song" },

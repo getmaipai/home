@@ -117,7 +117,7 @@ export interface BenchPeople {
 }
 
 /** The bench's own two people, inserted the way the memory bench does. */
-function insertBenchPerson(displayName: string, role: string): PersonRow {
+export function insertBenchPerson(displayName: string, role: string): PersonRow {
   const nowIso = new Date().toISOString();
   const id = newPersonId();
   sqlite
