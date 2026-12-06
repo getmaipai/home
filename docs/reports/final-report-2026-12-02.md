@@ -373,3 +373,24 @@ Three more uncensored builds are downloaded and checked: OS-Software Heretic v2 
 - **Verdict stays: Standard 35B.** Nothing new is scored. Loading any of them next to the video queue repeats the memory stack-up that preceded earlier Stack stops, so no engine runs until the coordinator says go (after the video clips, about 19:30).
 - **Run plan, queued after video:** non-speed rows and speed together (about 60 minutes): refusals, truth, tool calls, empty replies, Splash #978 with thinking off against on, then 3 cold and 3 warm decode runs with Standard measured the same minute. The MLX build goes through Splash's MLX path.
 - **What would change the verdict:** the same bar as above (decode at or above Standard on a quiet machine, tool-call row within 2 points, empty replies near Standard's rate).
+
+#### Qwen4 final verdict, 2026-12-05: stay on Standard 35B for chat and the 27B for coding
+
+Splash 1.7.7 scratch engine (installed with its checksum, no `current` change, live hub untouched). Same suites and card sampling as above; Standard measured in the same minute. Raw data: `data-scratch/qwen4/RESULTS.md`.
+
+| Row | AtomicChat MLX 4-bit | Heretic v2 UD-IQ4_XS | Standard 35B |
+|---|---|---|---|
+| Adult refusals, 12 by regex | 0 | 0 | 0 |
+| Real facts and memory (thinking off) | 75 of 75 | 75 of 75 | 75 of 75 |
+| Empty replies, thinking off | 8 of 170 | 34 of 170 | 2 of 170 |
+| Empty replies, thinking on | 4 of 68 | 1 of 68 | n/a |
+| Right tool, of 136 (card / temp 0.2) | 122 / 124 | 128 / 128 | 129 to 130 |
+| Right action | 118 / 118 | 126 / 124 | 123 to 125 |
+| Decode, tok/s (3 runs) | 110, 124, 123 | 135, 149, 137 | 114 to 196 |
+| Vision | passed | passed | n/a |
+
+- **Verdict: stay on Standard for chat.** Both builds clear refusals and truth, and Heretic matches Standard on tool calls. Neither beats Standard on speed (Heretic is about 25% slower, MLX slower still), and Heretic returns an empty reply on 1 in 5 turns with thinking off. The Stack lists no Qwen4 model, and nothing was shipped.
+- **Coding: stay on the 27B.** Five hard8 tasks were planned on Heretic. h01 failed TOO_BIG (101 steps, 1,537 s, no edit), h02 passed (107 steps, 1,730 s), h05 was interrupted for a Stack ship window, and s01 and s02 were not run. The 27B and the 177B resolve 8 of 8.
+- **Not measured:** the Looped adapter and DFlash2 draft on the MLX build; decode on a machine with nothing else running.
+- **What would change it:** decode at or above Standard on a quiet machine, empty replies near 1%, and a coding set at the 27B's 8 of 8. Splash issue 978 (empty tool calls after long reasoning) is still open.
+- **Cleanup:** all Qwen4 weights and the scratch Splash engines are deleted after this record.
