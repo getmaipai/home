@@ -88,17 +88,26 @@ Home's half is the listing and the gate. The Stack lists each starter voice with
 starter voice unless it is marked `adult`, and never a voice made from a recording. The voice schema now keeps `audience` and `group`
 (before, the parser dropped them). The eleven clips, the listening gate and the Models row for the pack are Stack and catalog work.
 
-## Starter voices on VoxCPM2 (2026-12-06)
+## Starter voices on VoxCPM2 (2026-12-06, designed voices)
 
-The eleven starter voices (VOICES-02b) are Standard plus ten voices that VoxCPM2 clones from reference clips. They do not use Chatterbox. Jesse heard the first set
+The eleven starter voices (VOICES-02b) are Standard plus ten voices that VoxCPM2 designs from written descriptions. They do not use Chatterbox. Jesse heard the first set
 (Chatterbox, donated clips) and said they all had Indian accents. An accent classifier agreed on three of the six donation clones (0.99 "indian" each), so that set is retired and
-its votes are archived.
+its votes are archived. A second set cloned VCTK studio clips; Jesse then asked why VoxCPM2's own voices were not used, and that set was replaced the same day.
 
-- **Sources.** Clean studio clips from the VCTK corpus (CC-BY-4.0, attribution on the voice row): five American and five British, five female-sounding and five male-sounding.
-  VCTK labels every speaker's accent, so the accent is known before the clone is made. A voice carries only the corpus speaker code, never a name. The clips are read aloud,
-  not casual talk, so the clones say casual sentences and the listening page plays each clone next to its plain reference.
+- **Source.** VoxCPM2 has no named built-in voices. Its Voice Design takes a description in parentheses at the start of the text (gender, age, accent, tone, pace) and no
+  reference audio. Each description names a neutral American or British accent and a casual register. No recording of a real person is behind a starter voice, so the pack carries
+  no corpus attribution; Home's browsable Voice library still uses VCTK and keeps its CC-BY-4.0 attribution.
+- **Design once, then clone.** A design is a new voice on every render, so the Stack designs each slot once in a single render of the three casual sentences, saves that clip as the
+  voice's reference (pinned by sha256 when the voice passes), and clones it on every later request. Measured: clones from the saved clip scored 0.93 to 0.99 speaker similarity
+  to it (mean 0.98) and two renders of a new sentence agreed at 0.98 to 0.99; designing the same description again scored 0.73 to 0.95 (mean 0.88).
 - **Engine.** The Stack lists the starter voices only with the two VoxCPM2 engines (bf16 and the 4-bit Reduced build). With Chatterbox or Pocket in effect the list does not
-  include them. A listed voice names the engine in effect, and its tag list is empty because VoxCPM2 renders no sound tags.
-- **Accent check.** The classifier runs on each clip and on its clone. All ten clones kept their reference's accent group and scored 0.001 to 0.003 "indian". That is a signal,
-  not a pass: no voice is `passed` until Jesse or a parent listens, and the Stack lists none today.
-- **Not covered.** Same-person similarity and word accuracy were not measured. Chatterbox Turbo remains in the Stack as a selectable engine for a household's own clip voices.
+  include them. A listed voice names the engine in effect, carries no licence (nothing third-party to attribute), and its tag list is empty because VoxCPM2 renders no sound tags.
+- **Accent check.** The classifier runs on each designed clip and on its clone. Indian scored 0.001 to 0.003 everywhere. American voices stayed in the North American group.
+  Two first designs read as the wrong accent (Lively storyteller as North American, Crisp and neutral as Australian) and were re-designed; Crisp and neutral still drifts to
+  Australian on its clone (england 0.98 on the clip, australia 0.87 on the clone), and Lively storyteller's clone fell to england 0.80. That is a signal, not a pass: no voice is `passed`
+  until Jesse or a parent listens, and the Stack lists none today.
+- **Words.** A speech-to-text read-back found a mean word error of 0.002 on the designed clips and clones. The description is never spoken.
+- **Not covered.** How the voices sound to a person; whether the live Stack saves and pins the designed clip (that step is still to build). Chatterbox Turbo remains in the Stack as a
+  selectable engine for a household's own clip voices.
+
+Measurements and the listening page: `data-scratch/voices-rework/RESULTS-design.md`.
