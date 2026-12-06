@@ -139,7 +139,7 @@ describe("cover backfill", () => {
     for (const job of theirs) { delete job.request.title; saveMusicJob(job); }
     await backfillMissingCovers(actor);
     for (const job of theirs) {
-      const row = getMusicJobFor({ id: "person-marlow000001" }, job.id)!;
+      const row = getMusicJobFor({ id: "person-marlow000001", role: "adult" }, job.id)!;
       expect(row.coverJobId).toBeNull(); expect(row.request.title).toBeUndefined();
     }
   });

@@ -57,14 +57,14 @@ export function pruneMusicJobs(now = Date.now()): void {
   for (const [id, song] of temporarySongs) if (now - song.createdAt >= TEMP_MS) temporarySongs.delete(id);
 }
 /**
- * CONTENT-POLICY-04: a teen or child (by the person's own band; a caller that passes only an id has no band and is an internal one) reaches only the songs the
+ * CONTENT-POLICY-04: a teen or child (by the person's own band; the caller must pass the person, never a bare id) reaches only the songs the
  * minor lane made. A song made before the person was a minor (a role changed) or by any other path is not theirs to open here.
  */
-function hiddenFromMinor(actor: { id: string; role?: string }, job: MusicJob): boolean {
-  if (actor.role === undefined || job.request.minor) return false;
+function hiddenFromMinor(actor: { id: string; role: string }, job: MusicJob): boolean {
+  if (job.request.minor) return false;
   try { return audienceBand(actor as never) !== "adult"; } catch { return true; }
 }
-export function getMusicJobFor(actor: { id: string; role?: string }, id: string): MusicJob | null {
+export function getMusicJobFor(actor: { id: string; role: string }, id: string): MusicJob | null {
   pruneMusicJobs();
   const live = memory.get(id) ?? liveJobs.get(id);
   if (live) return live.personId === actor.id && !hiddenFromMinor(actor, live) ? live : null;

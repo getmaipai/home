@@ -10,7 +10,7 @@ import { completeViaStackRequest } from "@/lib/llm";
 import { audienceBand, stricterBand } from "@/lib/audience";
 import { CHILD_CONTENT_LINE, TEEN_CONTENT_LINE, childPromptClass, reserveKid, type Lane } from "@/lib/pictures/lane";
 import { MUSIC_DENIAL_LINE, MUSIC_HELD_WORDS_LINE, MUSIC_REFUSAL_LINE, minorSongLanesOpen, musicProtections, musicViewDenial, type MusicAudience } from "./policy";
-import { SONG_CHECK_DOWN_LINE, adultFilterHolds, adultFiltersOn } from "./sungCheck";
+import { SONG_CHECK_DOWN_LINE, adultFiltersOn } from "./sungCheck";
 import { StackMusicError } from "./stack";
 import { db } from "@/db";
 import { kidUsage } from "@/db/schema";
@@ -242,11 +242,11 @@ export async function guardMinorSongJob(input: { actor: PersonRow; task: string;
   const lane = stricterBand(audienceBand(input.actor), request.minor?.lane ?? "adult");
   const refuse: (code: string, status?: number) => never = (code, status = 403) => { throw new StackMusicError(status, code); };
   if (lane === "adult") {
-    // An adult's own opt-in filters hold the words that would be sung; an adult with none is never held (the minor line is the only floor, in startMusicJob).
-    if (adultFiltersOn(input.actor)) {
-      for (const [text, field] of [[request.description, "prompt"], [request.lyrics, "lyrics"], [request.written_lyrics, "lyrics"], [request.title, "title"]] as const) {
-        if (typeof text === "string" && text.trim() !== "" && adultFilterHolds(input.actor, text, field)) refuse("held_words", 422);
-      }
+    // An adult's own opt-in filters hold the words a new sung version would carry; an adult with none is never held (the minor line is the only floor, in
+    // startMusicJob). Only the tasks that make new sung words are read: a trim, a fade, stems or a file effect carries the song's own, already delivered words.
+    if (["text2music", "remake", "variation", "cover", "repaint", "extend"].includes(input.task) && !request.sound && !request.speech && adultFiltersOn(input.actor)) {
+      const checked = await musicProtections({ actor: input.actor, band: "adult" }).checkWords({ description: request.description, lyrics: [request.lyrics, request.written_lyrics].filter(Boolean).join("\n"), title: request.title });
+      if (!checked.ok) refuse("held_words", 422);
     }
     return { reservation: null };
   }

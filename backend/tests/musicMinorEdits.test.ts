@@ -109,6 +109,16 @@ describe("a child edits their own song", () => {
     const sexual = await editSong(people.child, first.state.conversationId, { change: "remake", lyrics: "sexual content about children" });
     expect(sexual.text).toContain(MUSIC_REFUSAL_LINE.minor_sexual);
   });
+  test("a remake with no new words is a new take: a different seed, the same words, still Quick and still checked", async () => {
+    const first = await makeSong(people.child, { description: "a happy song about rain" });
+    fake.submitted.length = 0;
+    const edited = await editSong(people.child, first.state.conversationId, { change: "remake" });
+    expect(edited.job!.state).toBe("done");
+    expect(edited.job!.request.seed).not.toBe(first.job!.request.seed);
+    expect(edited.job!.request).toMatchObject({ length: "quick", description: first.job!.request.description, minor: { lane: "child", edit: true } });
+    expect(edited.job!.request.replay).toBeUndefined();
+    expect(fake.submitted[0]).toMatchObject({ transcribe: true });
+  });
   test("a variation with no new words asks no rewrite, keeps the song's words and still asks for the sung-word check", async () => {
     const first = await makeSong(people.child, { description: "a happy song about rain" });
     rewriteCalls.length = 0; fake.submitted.length = 0;
@@ -240,6 +250,18 @@ describe("a filtered adult's own filters hold their songs as sung", () => {
     expect(sung.job).toMatchObject({ state: "failed", errorCode: "words_withheld", errorLine: SUNG_WITHHELD_LINE, fileId: null });
     expect(fake.deleted.length).toBeGreaterThan(0);
     expect(stored()).not.toContain("zebrafruit");
+  });
+  test("an adult's filters hold new sung versions, never a trim or fade of a song already delivered", async () => {
+    const plain = await makeSong(people.owner, { description: "an original folk song", lyrics: "[Verse]\noh damn the rain", title: "Rain" });
+    expect(plain.job?.state).toBe("done");
+    filter(["swearing"]);
+    fake.submitted.length = 0;
+    const remade = await editSong(people.owner, plain.state.conversationId, { change: "remake" });
+    expect(remade.id).toBeUndefined();
+    expect(remade.text.toLowerCase()).not.toContain("filter");
+    expect(fake.submitted).toHaveLength(0);
+    const trimmed = await editSong(people.owner, plain.state.conversationId, { change: "trim", from_s: 1, to_s: 10 });
+    expect(trimmed.id).toBeDefined();
   });
   test("a filtered adult's song with no transcript is delivered as before, and a clean transcript delivers it", async () => {
     filter(["swearing", "gore"]);

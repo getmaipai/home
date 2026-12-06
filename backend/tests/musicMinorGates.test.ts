@@ -201,6 +201,7 @@ describe("the Make a song route", () => {
       expect(made.status).toBe(201);
       const refused = await client.post("/api/music/songs", { idea: "a happy song about rain", instrumental: true, band: "mband-abcdef" });
       expect(refused.status).toBe(422);
+      for (const extra of [{ takes: 2 }, { tier: "max" }, { song_style: "sstyle-abcdef" }]) expect((await client.post("/api/music/songs", { idea: "a happy song about rain", instrumental: true, ...extra })).status).toBe(422);
       expect((await client.post("/api/music/sounds", { description: "a door", seconds: 3 })).status).toBe(403);
       expect((await client.post("/api/music/jobs/nope/restyle", { style: "jazz" })).status).toBe(403);
     }

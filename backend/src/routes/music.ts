@@ -446,6 +446,8 @@ musicRoutes.openapi(makeSongRoute, async (c) => {
     ...(body.title ? { title: body.title } : {}), ...(body.length ? { length: body.length } : {}), ...(body.language ? { language: body.language } : {}), ...(body.bpm !== undefined ? { bpm: body.bpm } : {}),
     ...(body.key?.trim() ? { key: body.key.trim() } : {}), ...(body.takes && body.takes > 1 ? { takes: body.takes } : {}), ...(body.seed ? { seed: body.seed } : {}), ...(body.tier && body.tier !== "standard" ? { tier: body.tier } : {}), ...(body.song_style ? { song_style: body.song_style } : {}), ...(body.band ? { band: body.band } : {}) };
   if (!generateMusicArgs.safeParse(args).success) return c.json({ error: "That song request is not valid. Check the tempo, the key and the style, then try again." }, 422) as never;
+  // A teen or child makes one plain song: no saved style, band, extra takes or higher level, refused here before anything of theirs is looked up.
+  if (laneOf(musicRouteAudience(actor)) !== "adult" && (body.song_style || body.band || (body.takes ?? 1) > 1 || (body.tier && body.tier !== "standard"))) return c.json({ error: MUSIC_DENIAL_LINE.minor }, 422) as never;
   const refusal = musicRefusalFor(musicRouteAudience(actor), args, { newSong: true });
   if (refusal) return c.json({ error: refusal.line }, 403) as never;
   let asked: string | undefined;

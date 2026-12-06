@@ -25,7 +25,7 @@ import { m4aSeconds } from "./m4a";
 import { mixMusicParts } from "./mixParts";
 import { shapeSoundM4a } from "./soundAudio";
 import { readClonedVoiceClip } from "@/lib/clonedVoices";
-import { musicProtections, refuseMusicPrompt } from "./policy";
+import { MUSIC_HELD_WORDS_LINE, musicProtections, refuseMusicPrompt } from "./policy";
 import { SONG_CHECK_DOWN_LINE, songLaneFor } from "./sungCheck";
 import { guardMinorSongJob, refundChildSong } from "./minorSong";
 import { attachKid, markKidWithheld, releaseKid } from "@/lib/pictures/lane";
@@ -141,6 +141,7 @@ export function plainMusicFailure(code: string): string {
   if (code === "stems_failed") return "The stems could not be made. Try again in a minute.";
   const prefix = "I couldn't make that song.";
   switch (code) {
+    case "held_words": return MUSIC_HELD_WORDS_LINE;
     case "coding_mode": return "Pictures, videos and songs will be back in a little while. Please try again later.";
     case "already_making": return "You already have a song being made. Wait for it to finish, or stop it first.";
     case "storage_full": return `${prefix} Your storage is full. Delete some files in Settings, Storage, then try again.`;
@@ -256,7 +257,7 @@ export async function startMusicJob(input: StartMusicInput): Promise<MusicJob> {
   starting.add(input.actor.id);
   // MUSIC-GEN-22: a teen's or child's job must have been made ready (rewrite, floors, Quick) and takes a child's allowance; an adult's job passes untouched.
   let kidSlot: string | null = null;
-  try { kidSlot = (await guardMinorSongJob(input, input.parentFileId ? sourceMusicJob(input.actor, input.conversationId, input.parentFileId, input.temporary) : null)).reservation; } catch (error) { starting.delete(input.actor.id); throw error; }
+  try { kidSlot = (await guardMinorSongJob(input, input.request.minor?.edit && input.parentFileId ? sourceMusicJob(input.actor, input.conversationId, input.parentFileId, input.temporary) : null)).reservation; } catch (error) { starting.delete(input.actor.id); throw error; }
   (job.request as MusicRequest & { stackBody?: QueuedMusicBody }).stackBody = input.body;
   // Reserve before the network await: forgetting the turn during submit can abort admission too.
   liveJobs.set(job.id, job);

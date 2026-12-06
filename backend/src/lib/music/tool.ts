@@ -304,8 +304,11 @@ async function runMusic(input: MusicToolInput, editing: boolean): Promise<ToolEx
     const plan = prepareMusicEdit(source, { ...change, description: undefined, lyrics: undefined, title: undefined, seconds: undefined }, engine!.limits);
     if (!plan.ok) return refused(plan.line, "section_or_range");
     ({ request, task } = plan); parentFileId = source.fileId;
-    delete request.unchecked; delete request.firstTake; delete request.retaken; delete request.checkRetried; delete request.asked;
+    // Nothing of the source song's own run is carried: its retry marks, replay recipe, genre check and note belong to that version. A remake is a new take (new seed).
+    delete request.unchecked; delete request.firstTake; delete request.retaken; delete request.checkRetried; delete request.asked; delete request.replay; delete request.genreCheck; delete request.note;
+    if (change.change === "remake") request.seed = newSeed(source.seed);
     request.minor = prepared.minor; childNote = prepared.childNote;
+    if (minorLane === "child") request.length = "quick";
     if (!prepared.reuse) {
       request.description = prepared.description; request.title = prepared.title; request.instrumental = prepared.instrumental;
       request.lyrics = prepared.instrumental ? "[Instrumental]" : prepared.lyrics; delete request.written_lyrics;
