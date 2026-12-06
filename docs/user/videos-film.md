@@ -50,13 +50,13 @@ When nearby shots share a location and keep the same speaker or framing, with a 
 
 ## Talking head
 
-A talking head film shows one calm person who talks to the camera. Home asks for a close-up, with the person in the middle and one plain wall behind them. It asks for a quiet face and a small mouth. It tells the engine to skip wide shots, busy rooms, big hand moves and a wide-open mouth. A long sentence is fine. Home splits it over a few shots so each clip stays short.
+A talking head film shows one calm person who talks to the camera. Home asks for a steady shot from the chest up, with the person in the middle, eyes on the lens, and one plain, softly lit wall behind them. It describes a small relaxed mouth, a still head and hands out of the picture. It does not list what to avoid, because the engine reads every word it is given as something to draw. A long sentence is fine. Home splits it over a few shots so each clip stays short.
 
-In one checked clip, the words came out just as written: 26 of 26 words. The mouth was not always calm. A few frames show a wide-open mouth, so watch the clip before you share it.
+In one checked clip, the words came out just as written: 26 of 26 words. With the older wording the mouth was often wide open and the hands moved a lot. With the plain wording the person was much calmer, though a few frames still show a round "O" mouth. Watch the clip before you share it.
 
 ## Doorbell camera
 
-A doorbell film looks out from a camera on the wall beside the front door. The camera sits about four feet up and points at the path. You never see the door, the doorbell or the inside of the house. Home asks for one delivery person who walks up and leaves a package. The package stays where it is put. Home skips a second person, a stiff walk and a package that vanishes.
+A doorbell film shows the view from a spot on the wall beside the front door, about four feet up, looking at the path. You never see the door, the doorbell or the inside of the house. Home asks for one delivery person who walks forward up the path and leaves a package. The package stays where it is put. After each take Home asks a picture reader whether the person walks forward and steps on the ground. If not, it makes another take.
 
 ## Same place, same person
 
@@ -64,4 +64,4 @@ A film can have several shots. Home makes the first shot's picture first. It the
 
 ## Speech and lips
 
-The engine makes the sound and the mouth movement together, from the line in your request. It can't yet fit the lips to a voice you recorded. That isn't available today.
+The engine makes the sound and the mouth movement together, from the line in your request. Home cannot yet fit the lips to a voice you recorded or to the voice you pick. We tried it with a spoken line, and the mouth stayed closed while the voice played, so it is not available today.
