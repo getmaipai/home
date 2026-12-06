@@ -48,7 +48,7 @@ import { verifyFinishedFilmBytes, verifyShotClipBytes } from "./verifyFinished";
 import { changeMusic, isTransientStackError, redoShot, runFilm, type FilmEngines, type FilmStage } from "./run";
 import { tmpdir } from "node:os";
 import { checkClipFile } from "@/lib/videos/stackClipCheck";
-import { checkMouth } from "@/lib/films/mouthCheck";
+// FILM-MOUTH-FACE-01 (architect APPROVED, fix A): the mouth check reaches face code, so it is loaded only when a take is checked; the chat picture path must not reach face code statically (tests/turnMachine/pictureParts.test.ts).
 
 const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, reject) => {
   if (signal.aborted) return reject(signal.reason ?? new Error("Aborted"));
@@ -273,6 +273,7 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
               const references = loadSubjectReferences(actor, [subject])?.[0]?.references;
               return references?.[0] ? [{ reference: references[0].bytes }] : [];
             });
+            const { checkMouth } = await import("@/lib/films/mouthCheck");
             const mouth = await checkMouth(frames, cast);
             checked ||= mouth.checked;
             findings.push(...mouth.findings);
