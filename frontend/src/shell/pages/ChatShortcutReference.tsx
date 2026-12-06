@@ -31,7 +31,7 @@ export function ChatShortcutReference({ newLabel, scope = "shell" }: { newLabel?
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((scope === "shell" && pageSheets > 0) || event.key !== "?" || event.metaKey || event.ctrlKey || event.altKey) return;
-      const target = event.target as HTMLElement | null;
+      const target = event.target instanceof Element ? event.target : null;
       if (target?.closest("input, textarea, select, [contenteditable='true'], [role='textbox']")) return;
       setOpen(true);
     };

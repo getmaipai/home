@@ -19,4 +19,10 @@ describe("Studio Shortcuts button reaches the shell sheet", () => {
     await act(async () => { window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT)); });
     expect(document.body.textContent ?? "").toContain("Keyboard shortcuts");
   });
+
+  test("a ? key press whose target is not an element (the window or document) opens the sheet and throws nothing", async () => {
+    render(<ChatShortcutReference />);
+    await act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "?" })); });
+    expect(document.body.textContent ?? "").toContain("Keyboard shortcuts");
+  });
 });
