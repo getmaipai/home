@@ -9,6 +9,7 @@ import { resetDb } from "./reset-db";
 import { addBenchTeen, createBenchPeople } from "../scripts/bench/conversationRunner";
 import { installFakeMusicStack, musicState, waitForMusic } from "./musicFixture";
 import { sqlite } from "@/db";
+import { listConversationTurns } from "@/lib/conversationHistory";
 import { child as childAuth, owner as ownerAuth, teen as teenAuth } from "./support/testAuth";
 import { __setSongRewriteCompleterForTests } from "@/lib/music/minorSong";
 import { __setMinorSongLanesForTests, musicDenial, musicNewSongAllowed, musicOwnEditAllowed, type MusicAudience } from "@/lib/music/policy";
@@ -209,6 +210,19 @@ describe("the Make a song route", () => {
     await waitForMusic(() => fake.submitted.length >= 2);
     expect(sqlite.query("select count(*) as n from music_jobs").get()).toEqual({ n: 2 });
     expect(fake.submitted.map((body) => body.duration_s)).toEqual(expect.arrayContaining([expect.any(Number)]));
+  });
+  test("a minor's own title and idea are never copied into the chat record the page writes", async () => {
+    const { client: ownerClient } = await ownerAuth();
+    const { client: childClient, row } = await childAuth(ownerClient);
+    const made = await childClient.post("/api/music/songs", { idea: "a heavy rock song about a haunted pumpkin", title: "Haunted Pumpkin Metal", instrumental: true });
+    expect(made.status).toBe(201);
+    const card = await made.json() as { conversation_id?: string | null };
+    expect(card.conversation_id).toBeTruthy();
+    const turns = listConversationTurns(row as PersonRow, card.conversation_id!);
+    expect(turns.ok).toBe(true);
+    const stored = JSON.stringify(turns.ok ? turns.value : []) + JSON.stringify(sqlite.query("select * from music_jobs").all()) + JSON.stringify(fake.submitted);
+    expect(stored).not.toContain("Haunted Pumpkin Metal");
+    expect(stored).not.toContain("haunted");
   });
   test("with the lanes closed the route refuses a minor", async () => {
     __setMinorSongLanesForTests(false);

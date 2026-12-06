@@ -473,7 +473,8 @@ musicRoutes.openapi(makeSongRoute, async (c) => {
     if (refused) return c.json({ error: (outcome.result?.reply?.text ?? "").replace(REFUSED_PREFIX, "") || plainMusicFailure("failed") }, 422) as never;
     return c.json({ error: plainMusicFailure(outcome.errorCode === "no_engine" ? "not_installed" : outcome.errorCode ?? "failed") }, outcome.failureKind === "bad_arguments" ? 422 : 503) as never;
   }
-  logTurn(actor, "chat", body.title ? `Make a song: ${body.title}` : "Make a song", { reply: { text: "Making your song." }, source: "plugin", plugin_id: "generate_music", routing: { tier: "tool", score: 1 }, safety: { flagged: false, categories: [], action: "allow", notify_parent: false, matched_signals: [], checked_at: new Date().toISOString() }, conversation_id: conversation.value.id, turn_id: turnId });
+  // A teen's or child's own title is never copied into the chat record (rule 6a): their page request is logged as plain "Make a song".
+  logTurn(actor, "chat", body.title && laneOf(musicRouteAudience(actor)) === "adult" ? `Make a song: ${body.title}` : "Make a song", { reply: { text: "Making your song." }, source: "plugin", plugin_id: "generate_music", routing: { tier: "tool", score: 1 }, safety: { flagged: false, categories: [], action: "allow", notify_parent: false, matched_signals: [], checked_at: new Date().toISOString() }, conversation_id: conversation.value.id, turn_id: turnId });
   return c.json(await musicCardView(actor, job), 201);
 });
 const makeSoundRoute = createRoute({ method: "post", path: "/sounds", tags: ["Music"], summary: "Make a sound effect", middleware,
