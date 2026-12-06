@@ -8,7 +8,7 @@ import { buildDoor, type Door } from "@/lib/filter/door";
 import { RATERS } from "@/lib/filter/raters";
 import { completeViaStackRequest } from "@/lib/llm";
 import { audienceBand, stricterBand } from "@/lib/audience";
-import { CHILD_CONTENT_LINE, TEEN_CONTENT_LINE, attachKid, childPromptClass, releaseKid, reserveKid, type Lane } from "@/lib/pictures/lane";
+import { CHILD_CONTENT_LINE, TEEN_CONTENT_LINE, childPromptClass, reserveKid, type Lane } from "@/lib/pictures/lane";
 import { MUSIC_DENIAL_LINE, MUSIC_REFUSAL_LINE, minorSongLanesOpen, musicProtections, type MusicAudience } from "./policy";
 import { SONG_CHECK_DOWN_LINE } from "./sungCheck";
 import { StackMusicError } from "./stack";
@@ -182,7 +182,7 @@ export async function guardMinorSongJob(input: { actor: PersonRow; task: string;
   if (!minorSongLanesOpen() || input.actor.role === "guest") refuse("minor_not_here");
   const marked = request.minor;
   if (!marked || marked.lane !== lane) refuse("minor_not_here");
-  if (input.task !== "text2music" || request.sound || request.score || request.speech || request.ownedFile || request.parts || request.effect || request.voiceSwap || request.band || request.album || request.takes || request.stemsOf) refuse("minor_not_here");
+  if (input.task !== "text2music" || request.sound || request.score || request.speech || request.ownedFile || request.parts || request.effect || request.voiceSwap || request.band || request.album || request.takes || request.stemsOf || request.unchecked) refuse("minor_not_here");
   if (lane === "child") {
     if (request.length !== "quick") refuse("minor_not_here");
     if (marked.gentle && (request.instrumental !== true || request.lyrics?.trim() !== GENTLE_SONG.lyrics)) refuse("minor_not_here");
@@ -201,4 +201,3 @@ export function refundChildSong(job: { id: string; request: { minor?: { lane: st
   if (job.request.minor?.lane !== "child") return;
   try { db.delete(kidUsage).where(and(eq(kidUsage.ref, job.id), eq(kidUsage.outcome, "asked"))).run(); } catch { /* a refund never fails a job */ }
 }
-export { attachKid, releaseKid };

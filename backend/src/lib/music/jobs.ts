@@ -25,11 +25,10 @@ import { m4aSeconds } from "./m4a";
 import { mixMusicParts } from "./mixParts";
 import { shapeSoundM4a } from "./soundAudio";
 import { readClonedVoiceClip } from "@/lib/clonedVoices";
-import { refuseMusicPrompt } from "./policy";
-import { SONG_CHECK_DOWN_LINE, checkSungWords, songLaneFor } from "./sungCheck";
-import { guardMinorSongJob } from "./minorSong";
+import { musicProtections, refuseMusicPrompt } from "./policy";
+import { SONG_CHECK_DOWN_LINE, songLaneFor } from "./sungCheck";
+import { guardMinorSongJob, refundChildSong } from "./minorSong";
 import { attachKid, markKidWithheld, releaseKid } from "@/lib/pictures/lane";
-import { refundChildSong } from "./minorSong";
 import { musicJobLockState } from "./lock";
 import { jobQueueCopy } from "@/lib/jobQueueCopy";
 import { passForPerson } from "@/lib/filter/pass";
@@ -374,7 +373,7 @@ async function finish(job: MusicJob, actor: PersonRow, songs: StackSong[], signa
   // MUSIC-GEN-15: the words as sung. A teen's or child's song must have been checked (its lane's floor on the Stack's transcript); an adult's is checked when
   // the Stack returned a transcript. The transcript is read here and dropped: nothing below stores, logs or returns it.
   const lane = songLaneFor(actor, job.request);
-  const sung = (transcript: unknown) => checkSungWords({ actor, lane, transcript, instrumental: job.request.instrumental === true, required: lane !== "adult" });
+  const sung = (transcript: unknown) => musicProtections({ actor, band: lane }).checkSung(transcript, { instrumental: job.request.instrumental === true });
   if (!job.request.retried && ["text2music", "remake", "variation"].includes(job.task) && song.lrc
     && sungLyricsFromLrc(song.lrc, song.duration_s).length < sungLyricsFromLrc(song.lrc, null, { keepSqueezed: true }).length) {
     const ceiling = (await musicEngineStatus())?.limits.max_seconds ?? job.request.max_seconds;
@@ -425,7 +424,7 @@ async function finish(job: MusicJob, actor: PersonRow, songs: StackSong[], signa
   let checkedAlready = false;
   if (first) {
     const secondHeard = typeof song.transcript === "string" && job.request.lyrics ? wordsHeardShare(job.request.lyrics, song.transcript) : 0;
-    const keepFirst = first.sung !== false && betterTake({ id: "first", heard: first.heard }, { id: "second", heard: secondHeard }) === "first";
+    const keepFirst = first.sung === true && betterTake({ id: "first", heard: first.heard }, { id: "second", heard: secondHeard }) === "first";
     checkedAlready = keepFirst;
     const loser = keepFirst ? job.stackJob! : first.stackJob;
     if (keepFirst) { job.stackJob = first.stackJob; song = first.song; job.request.seed = first.song.seed; }
@@ -439,7 +438,7 @@ async function finish(job: MusicJob, actor: PersonRow, songs: StackSong[], signa
       if (signal.aborted || stopped(job)) return;
       // Withheld, like a withheld picture: the card shows the lane's fixed line, no file is stored, and the Stack's copy is deleted when the watch ends.
       job.state = "failed"; job.errorCode = verdict.reason === "held" ? "words_withheld" : "words_unchecked"; job.errorLine = verdict.line;
-      if (lane === "child" && verdict.reason === "held") markKidWithheld(job.id);
+      if (lane === "child" && verdict.reason === "held") markKidWithheld(job.id); else refundChildSong(job);
       saveMusicJob(job);
       return;
     }

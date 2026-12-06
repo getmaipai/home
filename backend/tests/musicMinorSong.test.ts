@@ -231,6 +231,8 @@ describe("a child's song", () => {
     const { id } = await makeSong(people.child, { description: "a happy song about rain" });
     await waitForMusic(() => getMusicJobFor(people.child, id!)?.state === "failed");
     expect(getMusicJobFor(people.child, id!)).toMatchObject({ errorCode: "words_unchecked", errorLine: SONG_CHECK_DOWN_LINE, fileId: null });
+    // The song never reached a verdict on its words: the day's allowance is given back.
+    expect(sqlite.query("select count(*) as n from kid_usage").get()).toEqual({ n: 0 });
   });
   test("a Stack that cannot check sung words makes no sung song for a minor; its check failing never falls back to an unchecked remake", async () => {
     __setMusicStatusForTests(readyMusicStatusForTests({ transcribe: { available: false } }));
