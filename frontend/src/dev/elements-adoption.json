@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T05:53:06.010Z",
+  "generatedAt": "2026-12-06T06:00:01.896Z",
   "kitTag": "ui-v0.5.946",
   "items": [
     {
@@ -1119,7 +1119,7 @@
       "group": "equalizer",
       "verdict": "later",
       "verdictReason": "New in ui-v0.5.884; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
-      "implemented": false
+      "implemented": true
     },
     {
       "file": "error-state.tsx",
