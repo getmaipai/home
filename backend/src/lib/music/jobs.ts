@@ -26,6 +26,7 @@ import { mixMusicParts } from "./mixParts";
 import { shapeSoundM4a } from "./soundAudio";
 import { readClonedVoiceClip } from "@/lib/clonedVoices";
 import { refuseMusicPrompt } from "./policy";
+import { checkSungWords, songLaneFor } from "./sungCheck";
 import { musicJobLockState } from "./lock";
 import { jobQueueCopy } from "@/lib/jobQueueCopy";
 import { passForPerson } from "@/lib/filter/pass";
@@ -356,6 +357,10 @@ async function finish(job: MusicJob, actor: PersonRow, songs: StackSong[], signa
   const firstSong = songs[0];
   if (!firstSong || !Number.isFinite(firstSong.duration_s) || !Number.isFinite(firstSong.seed)) { fail(job, "bad_reply"); return; }
   let song: StackSong = firstSong;
+  // MUSIC-GEN-15: the words as sung. A teen's or child's song must have been checked (its lane's floor on the Stack's transcript); an adult's is checked when
+  // the Stack returned a transcript. The transcript is read here and dropped: nothing below stores, logs or returns it.
+  const lane = songLaneFor(actor, job.request);
+  const sung = (transcript: unknown) => checkSungWords({ actor, lane, transcript, instrumental: job.request.instrumental === true, required: lane !== "adult" });
   if (!job.request.retried && ["text2music", "remake", "variation"].includes(job.task) && song.lrc
     && sungLyricsFromLrc(song.lrc, song.duration_s).length < sungLyricsFromLrc(song.lrc, null, { keepSqueezed: true }).length) {
     const ceiling = (await musicEngineStatus())?.limits.max_seconds ?? job.request.max_seconds;
@@ -387,7 +392,9 @@ async function finish(job: MusicJob, actor: PersonRow, songs: StackSong[], signa
     const previous = job.stackJob!;
     const seed = ((job.seed ?? job.request.seed ?? 0) % 2_147_483_646) + 1;
     job.request.retaken = true; job.request.seed = seed;
-    job.request.firstTake = { stackJob: previous, heard: wordsHeardShare(job.request.lyrics!, song.transcript), song };
+    // The first take is kept with its check result and without its words (rule 6a): a held first take is never the one kept.
+    const { transcript: _firstWords, ...firstWithoutWords } = song;
+    job.request.firstTake = { stackJob: previous, heard: wordsHeardShare(job.request.lyrics!, song.transcript), song: firstWithoutWords, sung: (await sung(song.transcript)).ok };
     const stored = (job.request as MusicRequest & { stackBody?: Omit<MusicBody, "timeout_ms"> }).stackBody;
     const retryBody = { ...(stored ?? musicBody(job.request, "text2music")), seed };
     if (stored) stored.seed = seed;
@@ -401,14 +408,26 @@ async function finish(job: MusicJob, actor: PersonRow, songs: StackSong[], signa
     return false;
   }
   const first = job.request.firstTake;
+  let checkedAlready = false;
   if (first) {
     const secondHeard = typeof song.transcript === "string" && job.request.lyrics ? wordsHeardShare(job.request.lyrics, song.transcript) : 0;
-    const keepFirst = betterTake({ id: "first", heard: first.heard }, { id: "second", heard: secondHeard }) === "first";
+    const keepFirst = first.sung !== false && betterTake({ id: "first", heard: first.heard }, { id: "second", heard: secondHeard }) === "first";
+    checkedAlready = keepFirst;
     const loser = keepFirst ? job.stackJob! : first.stackJob;
     if (keepFirst) { job.stackJob = first.stackJob; song = first.song; job.request.seed = first.song.seed; }
     delete job.request.firstTake;
     saveMusicJob(job);
     await cancelOrDeleteMusic(loser);
+  }
+  if (!checkedAlready && job.task !== "effect" && !isSfx(job) && !job.request.sound) {
+    const verdict = await sung(song.transcript);
+    if (!verdict.ok) {
+      if (signal.aborted || stopped(job)) return;
+      // Withheld, like a withheld picture: the card shows the lane's fixed line, no file is stored, and the Stack's copy is deleted when the watch ends.
+      job.state = "failed"; job.errorCode = verdict.reason === "held" ? "words_withheld" : "words_unchecked"; job.errorLine = verdict.line;
+      saveMusicJob(job);
+      return;
+    }
   }
   const bytes = isSfx(job) ? await fetchSound(job.stackJob!) : await fetchSong(job.stackJob!);
   if (signal.aborted) return;
