@@ -106,7 +106,8 @@ describe("T5 / THIN-2G: one retry round after every call in a round failed", () 
           const result = await runTurnNext(people.owner, "chat", "what shows has kevin bacon been in");
           expect(result.ok).toBe(true);
           expect(seen.filter(isRetryRound)).toHaveLength(1);
-          const phrasing = seen.filter((r) => r.messages.some((m) => m.role === "tool"));
+          // The 16-token yes/no "do the results support this reply" check also carries the tool messages; it is not the phrasing round.
+          const phrasing = seen.filter((r) => r.max_tokens !== 16 && r.messages.some((m) => m.role === "tool"));
           expect(phrasing).toHaveLength(1);
           const prompt = JSON.stringify(phrasing[0]!.messages);
           expect(prompt).not.toContain("did not happen");

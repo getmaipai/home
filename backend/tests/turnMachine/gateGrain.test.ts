@@ -37,6 +37,8 @@ beforeEach(() => {
   __resetRateLimiterForTests();
   people = createBenchPeople();
   setHouseholdSettingValue("chat.model_id", "qwen3-8b-instruct-q4-k-m");
+  // These tests measure the output gate's grain; the default Rescue search assist holds a written adult reply for its lookup-claim check, which is a different path.
+  setHouseholdSettingValue("chat.search_assist", "off");
 });
 
 afterEach(() => {
