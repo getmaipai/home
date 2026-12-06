@@ -26,9 +26,10 @@ import { mixMusicParts } from "./mixParts";
 import { shapeSoundM4a } from "./soundAudio";
 import { readClonedVoiceClip } from "@/lib/clonedVoices";
 import { refuseMusicPrompt } from "./policy";
-import { checkSungWords, songLaneFor, sungLineFor } from "./sungCheck";
+import { SONG_CHECK_DOWN_LINE, checkSungWords, songLaneFor } from "./sungCheck";
 import { guardMinorSongJob } from "./minorSong";
 import { attachKid, markKidWithheld, releaseKid } from "@/lib/pictures/lane";
+import { refundChildSong } from "./minorSong";
 import { musicJobLockState } from "./lock";
 import { jobQueueCopy } from "@/lib/jobQueueCopy";
 import { passForPerson } from "@/lib/filter/pass";
@@ -245,10 +246,6 @@ export async function startMusicJob(input: StartMusicInput): Promise<MusicJob> {
   if (!cap.ok) throw new StackMusicError(403, "storage_full");
   if (refuseMusicPrompt([input.request.description, input.request.lyrics, input.request.written_lyrics, input.request.title, input.request.key, input.request.language].join(" "))) throw new StackMusicError(422, "minor_sexual");
   if (starting.has(input.actor.id) || activeMusicJobsFor(input.actor)) throw new StackMusicError(429, "already_making");
-  starting.add(input.actor.id);
-  // MUSIC-GEN-22: a teen's or child's job must have been made ready (rewrite, floors, Quick) and takes a child's allowance; an adult's job passes untouched.
-  let kidSlot: string | null = null;
-  try { kidSlot = (await guardMinorSongJob(input)).reservation; } catch (error) { starting.delete(input.actor.id); throw error; }
   const priorAt = jobsForConversation(input.actor, input.conversationId, input.temporary).reduce((at, j) => Math.max(at, Date.parse(j.chosenAt ?? j.createdAt)), 0);
   const now = new Date(Math.max(Date.now(), priorAt + 1)).toISOString();
   const job: MusicJob = {
@@ -257,6 +254,10 @@ export async function startMusicJob(input: StartMusicInput): Promise<MusicJob> {
     coverJobId: null, coverFileId: null, errorCode: null, errorLine: null, fileId: null, parentFileId: input.parentFileId ?? null,
     seed: null, durationS: null, lrc: null, timedWords: null, chosenAt: null, createdAt: now, updatedAt: now, temporary: input.temporary,
   };
+  starting.add(input.actor.id);
+  // MUSIC-GEN-22: a teen's or child's job must have been made ready (rewrite, floors, Quick) and takes a child's allowance; an adult's job passes untouched.
+  let kidSlot: string | null = null;
+  try { kidSlot = (await guardMinorSongJob(input)).reservation; } catch (error) { starting.delete(input.actor.id); throw error; }
   (job.request as MusicRequest & { stackBody?: QueuedMusicBody }).stackBody = input.body;
   // Reserve before the network await: forgetting the turn during submit can abort admission too.
   liveJobs.set(job.id, job);
@@ -287,7 +288,7 @@ export function plainSoundFailure(code: string): string {
     default: return `${prefix} It did not finish. Try again or change the description.`;
   }
 }
-function fail(job: MusicJob, code: string): void { job.state = "failed"; job.errorCode = code; job.errorLine = job.request.minor && (code === "transcript_unavailable" || code === "check_unavailable") ? sungLineFor(job.request.minor.lane) : job.request.voiceSwap ? plainMusicFailure("voice_swap") : job.request.parts || job.task === "stems" ? plainMusicFailure("stems_failed") : job.request.sound?.engine === "sfx" ? plainSoundFailure(code) : job.request.sound ? soundWording(plainMusicFailure(code)) : plainMusicFailure(code); saveMusicJob(job); }
+function fail(job: MusicJob, code: string): void { refundChildSong(job); job.state = "failed"; job.errorCode = code; job.errorLine = job.request.minor && (code === "transcript_unavailable" || code === "check_unavailable") ? SONG_CHECK_DOWN_LINE : job.request.voiceSwap ? plainMusicFailure("voice_swap") : job.request.parts || job.task === "stems" ? plainMusicFailure("stems_failed") : job.request.sound?.engine === "sfx" ? plainSoundFailure(code) : job.request.sound ? soundWording(plainMusicFailure(code)) : plainMusicFailure(code); saveMusicJob(job); }
 const stopped = (job: MusicJob): boolean => job.state === "cancelled";
 /** A best-effort follow-up (cover, word timing, next take) that failed: log the job id and the code only, never the prompt, lyrics or bytes. Never throws. */
 function logFollowUp(what: string, job: MusicJob, error: unknown): void {
@@ -340,7 +341,7 @@ async function watch(job: MusicJob, actor: PersonRow, early: StackSong[] | null 
         continue;
       }
       if (status.state === "failed") { fail(job, status.code ?? "failed"); return; }
-      if (status.state === "cancelled") { job.state = "cancelled"; saveMusicJob(job); return; }
+      if (status.state === "cancelled") { refundChildSong(job); job.state = "cancelled"; saveMusicJob(job); return; }
       const before = [job.state, job.stage, job.progress];
       job.state = status.state === "queued" ? "queued" : "running";
       // Stage labels come from a closed map at the card boundary, never from arbitrary Stack text.
@@ -432,13 +433,13 @@ async function finish(job: MusicJob, actor: PersonRow, songs: StackSong[], signa
     saveMusicJob(job);
     await cancelOrDeleteMusic(loser);
   }
-  if (!checkedAlready && job.task !== "effect" && !isSfx(job) && !job.request.sound) {
+  if (!checkedAlready && ["text2music", "remake", "variation"].includes(job.task) && !isSfx(job) && !job.request.sound) {
     const verdict = await sung(song.transcript);
     if (!verdict.ok) {
       if (signal.aborted || stopped(job)) return;
       // Withheld, like a withheld picture: the card shows the lane's fixed line, no file is stored, and the Stack's copy is deleted when the watch ends.
       job.state = "failed"; job.errorCode = verdict.reason === "held" ? "words_withheld" : "words_unchecked"; job.errorLine = verdict.line;
-      if (lane === "child") markKidWithheld(job.id);
+      if (lane === "child" && verdict.reason === "held") markKidWithheld(job.id);
       saveMusicJob(job);
       return;
     }
@@ -692,7 +693,7 @@ export async function cancelMusicJob(actor: PersonRow, id: string): Promise<Musi
   if (!job || !["queued", "running"].includes(job.state)) return job;
   // Drop it from the live set first: a submit still in flight sees the stop when it returns and frees the Stack's copy.
   watching.get(job.id)?.abort(); liveJobs.delete(job.id);
-  job.state = "cancelled"; job.errorCode = null; job.errorLine = null; saveMusicJob(job);
+  refundChildSong(job); job.state = "cancelled"; job.errorCode = null; job.errorLine = null; saveMusicJob(job);
   if (job.stackJob) await dropStackJob(job, job.stackJob);
   return job;
 }

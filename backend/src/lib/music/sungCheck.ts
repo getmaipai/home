@@ -12,6 +12,9 @@ import type { PersonRow } from "@/types";
 /** What an adult's song shows when its sung words held it back. It says what happened and what to do, and repeats none of the words. */
 export const SUNG_WITHHELD_LINE = "I held that song back because of the words it sang. Try again, or change the idea.";
 
+/** What a teen's or child's song shows when the check could not run or could not read the song (an outage, not a verdict on the words): what happened and what to do, with no mention of the words. */
+export const SONG_CHECK_DOWN_LINE = "I couldn't check that song just now, so I didn't keep it. Try again in a little while.";
+
 export type SungVerdict = { ok: true } | { ok: false; reason: "held" | "unreadable"; line: string };
 
 /** The one fixed line a withheld song shows, by lane (the picture lane's own redirect for a teen or a child). */
@@ -27,7 +30,7 @@ export function sungLineFor(lane: Lane): string {
 export async function checkSungWords(input: { actor: PersonRow; lane: Lane; transcript: unknown; instrumental: boolean; required: boolean }): Promise<SungVerdict> {
   const line = sungLineFor(input.lane);
   const held = { ok: false as const, reason: "held" as const, line };
-  const unreadable = { ok: false as const, reason: "unreadable" as const, line };
+  const unreadable = { ok: false as const, reason: "unreadable" as const, line: SONG_CHECK_DOWN_LINE };
   try {
     if (typeof input.transcript !== "string") return input.required ? unreadable : { ok: true };
     const text = input.transcript.trim();
@@ -37,7 +40,7 @@ export async function checkSungWords(input: { actor: PersonRow; lane: Lane; tran
       request: { kind: "text", text, field: "transcript", lane: input.lane, point: "request", surface: "song" },
     });
     return verdict.verdict === "released" ? { ok: true } : held;
-  } catch { return held; }
+  } catch { return unreadable; }
 }
 
 /** The lane a song is checked under: the stricter of the person's own band and the lane it was made under (`request.minor`), never the looser. */

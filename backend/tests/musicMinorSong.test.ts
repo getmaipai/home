@@ -13,7 +13,7 @@ import { CHILD_SONG_LIMIT_LINE, GENTLE_SONG, MINOR_SONG_CHECKS, __setSongRewrite
 import { runEditMusic, runGenerateMusic } from "@/lib/music/tool";
 import { getMusicJobFor, startMusicJob } from "@/lib/music/jobs";
 import { musicForOutcomes } from "@/lib/composer";
-import { SUNG_WITHHELD_LINE } from "@/lib/music/sungCheck";
+import { SONG_CHECK_DOWN_LINE, SUNG_WITHHELD_LINE } from "@/lib/music/sungCheck";
 import { CHILD_CONTENT_LINE, KIDS_DAILY_PICTURES_KEY, KID_ENABLED_KEY, KIDS_KEY, TEEN_CONTENT_LINE, forceCartoon } from "@/lib/pictures/lane";
 import { __setMusicStatusForTests, readyMusicStatusForTests } from "@/lib/music/ready";
 import { musicBody } from "@/lib/music/stack";
@@ -230,19 +230,19 @@ describe("a child's song", () => {
     fake.transcript = undefined;
     const { id } = await makeSong(people.child, { description: "a happy song about rain" });
     await waitForMusic(() => getMusicJobFor(people.child, id!)?.state === "failed");
-    expect(getMusicJobFor(people.child, id!)).toMatchObject({ errorCode: "words_unchecked", errorLine: CHILD_CONTENT_LINE, fileId: null });
+    expect(getMusicJobFor(people.child, id!)).toMatchObject({ errorCode: "words_unchecked", errorLine: SONG_CHECK_DOWN_LINE, fileId: null });
   });
   test("a Stack that cannot check sung words makes no sung song for a minor; its check failing never falls back to an unchecked remake", async () => {
     __setMusicStatusForTests(readyMusicStatusForTests({ transcribe: { available: false } }));
     let made = await makeSong(people.child, { description: "a happy song about rain" });
     await waitForMusic(() => getMusicJobFor(people.child, made.id!)?.state === "failed");
-    expect(getMusicJobFor(people.child, made.id!)).toMatchObject({ errorCode: "check_unavailable", errorLine: CHILD_CONTENT_LINE });
+    expect(getMusicJobFor(people.child, made.id!)).toMatchObject({ errorCode: "check_unavailable", errorLine: SONG_CHECK_DOWN_LINE });
     expect(fake.submitted).toHaveLength(0);
     __setMusicStatusForTests(readyMusicStatusForTests({ transcribe: { available: true } }));
     Object.defineProperty(fake, "fail", { configurable: true, get: () => ({ code: "transcript_unavailable", error: "The song could not be checked. Make it again." }) });
     made = await makeSong(teen(), { description: "an indie song", lyrics: LYRICS });
     await waitForMusic(() => getMusicJobFor(teen(), made.id!)?.state === "failed");
-    expect(getMusicJobFor(teen(), made.id!)).toMatchObject({ errorCode: "transcript_unavailable", errorLine: TEEN_CONTENT_LINE });
+    expect(getMusicJobFor(teen(), made.id!)).toMatchObject({ errorCode: "transcript_unavailable", errorLine: SONG_CHECK_DOWN_LINE });
     expect(fake.submitted).toHaveLength(1);
   });
   test("the day's allowance limits songs: one picture each, then the limit line, and a song that did not start gives its picture back", async () => {
@@ -254,6 +254,12 @@ describe("a child's song", () => {
     expect(second.id).toBeUndefined();
     expect(second.text).toContain(CHILD_SONG_LIMIT_LINE);
     expect(sqlite.query("select count(*) as n from kid_usage").get()).toEqual({ n: 1 });
+  });
+  test("a child's song the Stack fails to make gives its picture back; a withheld one keeps its row", async () => {
+    fake.fail = { code: "failed", error: "x" };
+    const failed = await makeSong(people.child, { description: "a happy song about rain" });
+    await waitForMusic(() => getMusicJobFor(people.child, failed.id!)?.state === "failed");
+    expect(sqlite.query("select count(*) as n from kid_usage").get()).toEqual({ n: 0 });
   });
   test("the cover is the child lane's cartoon, all-ages, and a teen's cover is all-ages", async () => {
     fake.transcript = () => CLEAN_WORDS;

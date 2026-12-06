@@ -1093,7 +1093,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/music/store.ts` | TEMP_MS, memory, liveJobs, watching, temporarySongs, storedMusicState |
 | `backend/src/lib/music/studioTools.ts` | EDIT_BAND_TOOL_ID, STUDIO_TOOL_IDS, isStudioTool, EDIT_TOOL_OBJECT, runStudioTool |
 | `backend/src/lib/music/styleCard.ts` | MAKE_SONG_STYLE_TOOL_ID, EDIT_SONG_STYLE_TOOL_ID, STYLE_NOT_HERE_LINE, STYLE_BAD_LINE, styleProvenance, styleBlock |
-| `backend/src/lib/music/sungCheck.ts` | SUNG_WITHHELD_LINE, sungLineFor, checkSungWords, songLaneFor |
+| `backend/src/lib/music/sungCheck.ts` | SUNG_WITHHELD_LINE, SONG_CHECK_DOWN_LINE, sungLineFor, checkSungWords, songLaneFor |
 | `backend/src/lib/music/timedWords.ts` | __setAlignPollMsForTests, __resetWordTimingForTests, alignPaused, pauseAlign, isAlignSkipCode, sungLinesForTiming |
 | `backend/src/lib/music/tool.ts` | REFUSED_PREFIX, GENERATE_MUSIC_TOOL_ID, EDIT_MUSIC_TOOL_ID, musicAudienceOf, generateMusicArgs, editMusicArgs |
 | `backend/src/lib/music/trackItem.ts` | readMusicTrack |

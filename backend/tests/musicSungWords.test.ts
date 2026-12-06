@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { sqlite } from "@/db";
 import { resetDb } from "./reset-db";
 import { addBenchTeen, createBenchPeople } from "../scripts/bench/conversationRunner";
-import { checkSungWords, SUNG_WITHHELD_LINE } from "@/lib/music/sungCheck";
+import { checkSungWords, SONG_CHECK_DOWN_LINE, SUNG_WITHHELD_LINE } from "@/lib/music/sungCheck";
 import { CHILD_CONTENT_LINE, TEEN_CONTENT_LINE } from "@/lib/pictures/lane";
 import { runGenerateMusic } from "@/lib/music/tool";
 import { getMusicJobFor } from "@/lib/music/jobs";
@@ -43,7 +43,7 @@ describe("checkSungWords", () => {
   });
   test("a transcript a required check cannot read is withheld, never passed", async () => {
     for (const transcript of [undefined, null, 5, {}]) {
-      expect(await checkSungWords({ actor: people.child, lane: "child", transcript, instrumental: false, required: true })).toEqual({ ok: false, reason: "unreadable", line: CHILD_CONTENT_LINE });
+      expect(await checkSungWords({ actor: people.child, lane: "child", transcript, instrumental: false, required: true })).toEqual({ ok: false, reason: "unreadable", line: SONG_CHECK_DOWN_LINE });
     }
     // Nothing heard in a song with words is unreadable; nothing heard in an instrumental is the expected answer.
     expect(await checkSungWords({ actor: people.child, lane: "child", transcript: "  ", instrumental: false, required: true })).toMatchObject({ ok: false, reason: "unreadable" });

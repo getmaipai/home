@@ -10,7 +10,11 @@ import { completeViaStackRequest } from "@/lib/llm";
 import { audienceBand, stricterBand } from "@/lib/audience";
 import { CHILD_CONTENT_LINE, TEEN_CONTENT_LINE, attachKid, childPromptClass, releaseKid, reserveKid, type Lane } from "@/lib/pictures/lane";
 import { MUSIC_DENIAL_LINE, MUSIC_REFUSAL_LINE, minorSongLanesOpen, musicProtections, type MusicAudience } from "./policy";
+import { SONG_CHECK_DOWN_LINE } from "./sungCheck";
 import { StackMusicError } from "./stack";
+import { db } from "@/db";
+import { kidUsage } from "@/db/schema";
+import { and, eq } from "drizzle-orm";
 import type { MusicRequest } from "./types";
 import type { PersonRow } from "@/types";
 
@@ -159,7 +163,7 @@ export function minorSongLineFor(code: string, lane: Lane): string | null {
   if (code === "kid_limit") return CHILD_SONG_LIMIT_LINE;
   if (code === "minor_not_here") return MUSIC_DENIAL_LINE.minor;
   if (code === "minor_words") return lane === "child" ? CHILD_CONTENT_LINE : TEEN_CONTENT_LINE;
-  if (code === "check_unavailable") return lane === "child" ? CHILD_CONTENT_LINE : TEEN_CONTENT_LINE;
+  if (code === "check_unavailable") return SONG_CHECK_DOWN_LINE;
   return null;
 }
 
@@ -170,7 +174,7 @@ export function minorSongLineFor(code: string, lane: Lane): string | null {
  * the rewrite or fixed the words afterwards is still held), the Stack is asked for the sung-word check, and a child's song takes one picture from
  * the day's allowance. Returns the allowance row to attach to the job (or release when it did not start).
  */
-export async function guardMinorSongJob(input: { actor: PersonRow; task: string; request: MusicRequest; body: { transcribe?: boolean; tier?: unknown } }): Promise<{ reservation: string | null }> {
+export async function guardMinorSongJob(input: { actor: PersonRow; task: string; request: MusicRequest }): Promise<{ reservation: string | null }> {
   const request = input.request;
   const lane = stricterBand(audienceBand(input.actor), request.minor?.lane ?? "adult");
   if (lane === "adult") return { reservation: null };
@@ -187,10 +191,14 @@ export async function guardMinorSongJob(input: { actor: PersonRow; task: string;
   }
   const checked = await musicProtections({ actor: input.actor, band: lane }).checkWords({ description: request.description, lyrics: [request.lyrics, request.written_lyrics].filter(Boolean).join("\n"), title: request.title });
   if (!checked.ok) refuse("minor_words", 422);
-  input.body.transcribe = true;
   if (lane !== "child") return { reservation: null };
   const reservation = reserveKid(input.actor, "picture", 1, request.description);
   if (!reservation) refuse("kid_limit", 429);
   return { reservation };
+}
+/** A child's song that never reached a verdict on its words (the Stack failed, it was stopped) gives its picture back; a withheld song keeps its row, marked withheld. Never throws. */
+export function refundChildSong(job: { id: string; request: { minor?: { lane: string } } }): void {
+  if (job.request.minor?.lane !== "child") return;
+  try { db.delete(kidUsage).where(and(eq(kidUsage.ref, job.id), eq(kidUsage.outcome, "asked"))).run(); } catch { /* a refund never fails a job */ }
 }
 export { attachKid, releaseKid };

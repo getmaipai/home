@@ -374,7 +374,7 @@ async function runMusic(input: MusicToolInput, editing: boolean): Promise<ToolEx
       // The rewrite is the request from here on; the person's own words go no further than their chat (rule 6a).
       value = { ...value, description: prepared.description, lyrics: prepared.lyrics, title: prepared.title, instrumental: prepared.instrumental || undefined };
       minorMarker = prepared.minor; childNote = prepared.childNote;
-      input = { ...input, asked: undefined };
+      if (minorLane === "child") input = { ...input, asked: undefined };
     }
     // P1: a sung song never goes to the engine without words. An instrumental ask is detected; any other song with blank words gets them written here.
     if (value.instrumental === undefined && !value.lyrics && detectInstrumental(value.description)) { value = { ...value, instrumental: true }; detected = true; }
@@ -394,7 +394,7 @@ async function runMusic(input: MusicToolInput, editing: boolean): Promise<ToolEx
     request = { description: value.description, lyrics, title: value.title,
       instrumental: value.instrumental ?? false, seconds: songSecondsFor(length, value.seconds, value.instrumental ? undefined : value.lyrics, engine!.limits.max_seconds),
       bpm: value.bpm, key: value.key, language: value.language ?? (!value.instrumental && value.lyrics ? guessLyricsLanguage(value.lyrics) : "unknown"), quality: defaultQualityOf(engine!), seed: value.seed ?? newSeed(), length };
-    if (input.asked?.trim() && !minor) request.asked = input.asked.trim().slice(0, 1200);
+    if (input.asked?.trim() && minorLane !== "child") request.asked = input.asked.trim().slice(0, 1200);
     if (minorMarker) request.minor = minorMarker;
     if ((value.takes ?? 1) > 1) request.takes = { group: `tks-${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`, index: 0, total: value.takes! };
     const band = input.band ?? sound.value.band;
