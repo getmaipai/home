@@ -404,13 +404,13 @@ describe("scope templates with filter inspiration: the Inspiration rail (TEMPLAT
     const page = await (await adult.client.get("/api/plugins/video/pages/create")).json() as { body: Array<Row> };
     expect(PageNodeSchema.safeParse(page).success).toBe(true); // the page the kit opens (a Template chip of more than 24 options made "Could not open this app")
     // The page is the prompt bar, the newest take on the stage, the Templates shelf, the Inspiration rail, then the feed.
-    expect(flatBody(page.body).map((node) => node.type)).toEqual(["prompt_bar", "media_stage", "media_shelf", "media_shelf", "section"]);
-    expect(flatBody(page.body)[0]).toMatchObject({ type: "prompt_bar", layout: "panel" });
+    expect(flatBody(page.body).map((node) => node.type)).toEqual(["media_stage", "media_shelf", "media_shelf", "section", "prompt_bar"]);
+    expect(flatBody(page.body).find((node) => node.type === "prompt_bar")).toMatchObject({ type: "prompt_bar", placement: "console" }); // the composer is the docked console since U3 (it was a side panel)
     const shelf = flatBody(page.body).find((node) => node.heading === "Inspiration")!;
     expect(shelf).toMatchObject({ heading: "Inspiration", aspect: "wide", layout: "rail", variant: "plain", press_scale: true, item_media_field: "thumbnail", media_loop: true, item_loop_field: "loop", bind: { path: "recipes", params: { scope: "templates", filter: "inspiration", limit: 4 } } });
     expect(shelf.on_select).toEqual({ navigate: { to: "/apps/video/create", state: { prompt: "{prompt}", look: "{look}", camera: "{camera}" } } });
     expect(JSON.stringify(shelf)).not.toContain("call");
-    expect(flatBody(page.body)[4]!.children[0].empty_state.text).toBe("Your clips show here. Pick an idea below or describe a video above and press Generate.");
+    expect(flatBody(page.body).find((node) => node.type === "section")!.children[0].empty_state.text).toBe("Your clips show here. Pick an idea below or describe a video above and press Generate.");
   });
 });
 
@@ -418,7 +418,7 @@ describe("the Template chip (TEMPLATE-01)", () => {
   test("it lists the starters, never the Inspiration ideas, and holds at most 24 options so the page the kit opens stays valid", async () => {
     const { adult } = await household();
     const page = await (await adult.client.get("/api/plugins/video/pages/create")).json() as { body: Array<Row> };
-    const chip = flatBody(page.body)[0]!.chips.find((c: { state: string }) => c.state === "template");
+    const chip = flatBody(page.body).find((node) => node.type === "prompt_bar")!.chips.find((c: { state: string }) => c.state === "template");
     expect(chip.options.length).toBeLessThanOrEqual(24);
     expect(chip.options[0]).toMatchObject({ value: "none" });
     expect(chip.options.some((o: { value: string }) => o.value.startsWith("mtpl-inspiration"))).toBe(false);
@@ -449,7 +449,7 @@ describe("the Create feed's clip menu (VF-EDIT-04)", () => {
   test("Lock (Remove lock on a locked clip) is first, then Another take, Edit and make again, Open in Studio and How it was made; every other item is still there", async () => {
     const { adult } = await household();
     const page = await (await adult.client.get("/api/plugins/video/pages/create")).json() as { body: Array<Row> };
-    const feed = flatBody(page.body)[flatBody(page.body).length - 1]!.children[0];
+    const feed = flatBody(page.body).find((node) => node.type === "section")!.children[0];
     const labels = feed.actions.map((action: { label: string }) => action.label);
     expect(labels.slice(0, 7)).toEqual(["Remove lock", "Lock", "Another take", "Edit and make again", "Open in Studio", "How it was made", "Save as a template"]);
     expect(labels).toEqual(expect.arrayContaining(["Make it vertical", "Sharpen 2x", "Spatial sound", "Next shot", "Extend", "Colorize", "Hide or show again"]));
@@ -486,7 +486,7 @@ describe("the manifest of three pages", () => {
   test("the served My clips page is three tabs of day-grouped grids with a size slider; only All and Favorites carry the heart; no page links to a removed page", async () => {
     const { adult, teen } = await household();
     const page = await (await adult.client.get("/api/plugins/video/pages/clips")).json() as { body: Array<Row> };
-    const tabs = flatBody(page.body)[0]!;
+    const tabs = page.body[0]!; // the My clips page is itself a tabs page: read it as served, not unwrapped
     expect(tabs.type).toBe("tabs");
     expect(tabs.tabs.map((tab: Row) => tab.id)).toEqual(["all", "favorites", "uploaded"]);
     for (const tab of tabs.tabs as Row[]) {

@@ -18,7 +18,7 @@ describe("Video shot card chips", () => {
     expect(page.ok).toBe(true);
     if (!page.ok) return;
     const bar = ((page.value as { body: Array<{ type: string; chips?: Array<{ state: string; label: string; group: string; icon: string; options: Array<{ value: string; label: string }> }> }> }).body.flatMap((n: any) => n.type === "split_view" ? [...n.aside, ...n.main.flatMap((m: any) => m.type === "tabs" ? m.tabs[0].body : [m])] : [n]) as any[]).find((item: any) => item.type === "prompt_bar") as { chips: Array<AnyChip & { options: Array<{ value: string | number; label: string; icon?: string }> }> };
-    const expected = { framing: ["Framing", 9], camera: ["Camera", 7], lens: ["Lens", 8], light: ["Light", 17], film_stock: ["Film stock", 6], look: ["Look", 8], grade: ["Grade", 7] } as const;
+    const expected = { framing: ["Framing", 9], camera: ["Camera", 7], lens: ["Lens", 8], light: ["Light", 17], film_stock: ["Film stock", 6], look: ["Look", 8] } as const; // capChips drops the Grade card first when the bar is over the 16 chip cap (videoCreateApp.ts), so it is not served
     for (const [group, count] of Object.entries(expected)) {
       const chip = bar.chips!.find((item) => item.state === `card_${group}`)!;
       expect(chip.label).toBe(count[0]);
@@ -28,6 +28,7 @@ describe("Video shot card chips", () => {
       expect(chip.options.slice(1)).toHaveLength(count[1]);
     }
     expect(bar.chips!.filter((item) => item.state.startsWith("card_") && item.group === "Shot").length).toBe(Object.keys(expected).length);
+    expect(bar.chips!.filter((item) => item.state.startsWith("card_") && item.group === "Details").map((item) => item.state)).toEqual(["card_atmosphere", "card_pace"]);
     expect(bar.chips!.length).toBeLessThanOrEqual(16); // the kit page schema's limit
   });
 
@@ -41,8 +42,10 @@ describe("Video shot card chips", () => {
     const registry = new Set<string>(iconNames);
     expect(bar.chips!.length).toBeLessThanOrEqual(16);
     for (const chip of bar.chips!) {
-      if ((chip as { group?: string }).group !== "Advanced") expect(chip.icon_only, chip.state).toBe(true); // Advanced rows keep their names visible inside the popover
-      expect(registry.has(chip.icon ?? ""), `${chip.state} icon ${chip.icon}`).toBe(true);
+      // Advanced rows keep their names visible inside the popover, and since U5 the Frame and Style chips and Sound read as named chips ("Length 5 seconds", "Look Auto"); every other chip stays icon-only.
+      const named = ["Advanced", "Frame", "Style"].includes((chip as { group?: string }).group ?? "") || chip.state === "voices";
+      if (!named) expect(chip.icon_only, chip.state).toBe(true);
+      if (!named || chip.icon) expect(registry.has(chip.icon ?? ""), `${chip.state} icon ${chip.icon}`).toBe(true);
       for (const option of chip.options) if (option.icon) expect(registry.has(option.icon), `${chip.state}/${option.value}`).toBe(true);
     }
     const orientation = bar.chips!.find((chip) => chip.state === "orientation")!;
