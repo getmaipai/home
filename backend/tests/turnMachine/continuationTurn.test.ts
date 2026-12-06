@@ -75,7 +75,8 @@ describe("THIN-7C: continuation on the default path", () => {
     const { conversationId } = await stoppedShort();
     await withEngine(() => "Okay.", async (seen) => {
       await drainStream(await runTurnNextStream(people.owner, "chat", "thanks", { conversationId }));
-      expect((seen.at(-1)!.tools ?? []).length).toBeGreaterThan(0);
+      // The last request can be the 16-token yes/no lookup-claim check, which carries no tools; the answer round is the last longer one.
+      expect((seen.filter((r) => r.max_tokens !== 16).at(-1)!.tools ?? []).length).toBeGreaterThan(0);
     });
   });
 
