@@ -1,6 +1,8 @@
+import { EQ_ISO_BANDS_HZ } from "@maipai/ui/src/elements/equalizer";
 import { EQ_PRESETS, setPlayerEq, type EqPreset } from "@/lib/media/audioGraph";
 
-export const EQ_FREQUENCIES = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000] as const;
+/** The ten octave bands: the kit Equalizer's own list, so the player and the studio share one definition. */
+export const EQ_FREQUENCIES = EQ_ISO_BANDS_HZ;
 export const EQ_STORAGE_KEY = "music.player.eq";
 export const LIMITER_SETTINGS = { threshold: -1, knee: 2, ratio: 20, attack: 0.0015, release: 0.1 } as const;
 export const clampLoudnessGainDb = (gain: number): number => Math.min(9, Math.max(-9, Number.isFinite(gain) ? gain : 0));

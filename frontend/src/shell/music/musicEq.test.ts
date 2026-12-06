@@ -1,10 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { EQ_PRESETS, scheduleAudioRamp } from "@/lib/media/audioGraph";
+import { EQ_ISO_BANDS_HZ } from "@maipai/ui/src/elements/equalizer";
 import { boundedBandGains, clampLoudnessGainDb, EQ_FREQUENCIES, LIMITER_SETTINGS, loudnessGainDb, presetGains } from "./musicEq";
 
 describe("music listening chain", () => {
   test("has ten octave-spaced bands and bounded gains", () => {
     expect(EQ_FREQUENCIES).toEqual([31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]);
+    expect(EQ_FREQUENCIES).toBe(EQ_ISO_BANDS_HZ);
     expect(boundedBandGains([100, -100])).toEqual([12, -12, 0, 0, 0, 0, 0, 0, 0, 0]);
   });
   test("ships named ten-band presets", () => {

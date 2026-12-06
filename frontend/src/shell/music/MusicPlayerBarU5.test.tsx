@@ -226,19 +226,42 @@ describe("dark scope surfaces", () => {
 });
 
 describe("EQ popover", () => {
-  test("readout is nowrap and the row has min-h-12", () => {
+  const openEq = () => {
     (window as unknown as { AudioContext: unknown }).AudioContext = class {};
     const view = mount();
     act(() => musicPlayer.toggle({ ...song, artworkUrl: "/x.png" }));
     fireEvent.click(view.container.querySelector('[data-testid="music-bar-lyrics"]')!);
     fireEvent.click(byLabel(body(), "Equalizer")!);
-    const readout = [...body().querySelectorAll("span")].find((one) => one.textContent === "0 dB")!;
+    return view;
+  };
+  const saved = () => JSON.parse(localStorage.getItem("music.player.eq") ?? "null") as { preset: string; gains: number[]; preampDb: number };
+
+  test("the popover renders the kit Equalizer: ten one-line bands, the preamp, the presets menu", () => {
+    openEq();
+    const eq = body().querySelector("[data-slot=equalizer]")!;
+    expect(eq).not.toBeNull();
+    expect(eq.querySelectorAll("[data-eq-band]")).toHaveLength(10);
+    const readout = eq.querySelector("[data-eq-value]")!;
+    expect(readout.textContent).toBe("0 dB");
     expect(readout.className).toContain("whitespace-nowrap");
-    expect(readout.className).toContain("w-14");
-    expect(readout.closest("label")!.className).toContain("min-h-12");
-    expect(readout.closest("[data-slot=popover-content]")!.querySelector(".w-80")).not.toBeNull();
-    // U5-5: the 12 rows are taller than a short window, so the panel scrolls inside the space the popover has instead of running off the top.
-    expect(readout.closest("[data-slot=popover-content]")!.querySelector(".w-80")!.className).toContain("overflow-y-auto");
+    expect(eq.querySelector("[data-eq-band]")!.className).toContain("min-h-12");
+    expect(eq.querySelector("[data-eq-preamp-value]")!.textContent).toBe("0 dB");
+    expect(byLabel(eq, "Equalizer preset")).not.toBeNull();
+    // U5-5: the rows are taller than a short window, so the panel scrolls inside the space the popover has instead of running off the top.
+    const panel = eq.closest("[data-slot=popover-content]")!.querySelector<HTMLElement>(".w-80")!;
+    expect(panel.className).toContain("overflow-y-auto");
+    // Rule 9: the kit Element is used as shipped, with no wrapper around it and no className on it.
+    expect(eq.parentElement).toBe(panel);
+  });
+
+  test("moving a band or the preamp saves the same EqSettings shape", () => {
+    openEq();
+    fireEvent.keyDown(body().querySelector('[aria-label="EQ 1 kHz, gain in decibels"]')!, { key: "ArrowRight" });
+    expect(saved().gains[5]).toBe(0.5);
+    expect(saved().gains).toHaveLength(10);
+    fireEvent.keyDown(body().querySelector('[aria-label="Preamp, gain in decibels"]')!, { key: "ArrowLeft" });
+    expect(saved().preampDb).toBe(-0.5);
+    expect(Object.keys(saved()).sort()).toEqual(["gains", "preampDb", "preset"]);
   });
 });
 

@@ -9,6 +9,7 @@ import { Player } from "@maipai/ui/src/primitives/Player";
 import { Button } from "@maipai/ui/src/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@maipai/ui/src/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@maipai/ui/src/ui/drawer";
+import { Equalizer } from "@maipai/ui/src/elements/equalizer";
 import { Slider } from "@maipai/ui/src/ui/slider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@maipai/ui/src/ui/tabs";
 import { Popover, PopoverContent, PopoverTrigger } from "@maipai/ui/src/ui/popover";
@@ -289,14 +290,22 @@ export function MusicPlayerBar() {
   const eqReason = i18n._({ id: "This browser cannot run the Equalizer because Web Audio is unavailable. Use a browser with Web Audio support.", message: "This browser cannot run the Equalizer because Web Audio is unavailable. Use a browser with Web Audio support." });
   const equalizer = <Popover open={eqOpen} onOpenChange={setEqOpen}>
     <PopoverTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label={i18n._({ id: "Equalizer", message: "Equalizer" })} title={eqSupported ? i18n._({ id: "Equalizer", message: "Equalizer" }) : eqReason} disabled={!eqSupported}>{icon("sliders-horizontal")}</Button></PopoverTrigger>
-    <PopoverContent align="end" aria-label={i18n._({ id: "Equalizer settings", message: "Equalizer settings" })}>
-      <div className="flex max-h-[calc(var(--radix-popover-content-available-height,100dvh)-2rem)] w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto">
-        <Select value={eqSettings.preset} onValueChange={(value) => { const preset = value as keyof typeof EQ_PRESETS; setEqSettings({ preset, gains: [...EQ_PRESETS[preset]], preampDb: eqSettings.preampDb }); }}>
-          <SelectTrigger aria-label={i18n._({ id: "Equalizer preset", message: "Equalizer preset" })}><SelectValue /></SelectTrigger>
-          <SelectContent>{Object.keys(EQ_PRESETS).map((preset) => <SelectItem key={preset} value={preset}>{EQ_NAMES[preset as keyof typeof EQ_PRESETS]}</SelectItem>)}</SelectContent>
-        </Select>
-        <label className="flex min-h-12 items-center gap-3 text-supporting">{i18n._({ id: "Preamp", message: "Preamp" })}<Slider aria-label={i18n._({ id: "Preamp", message: "Preamp" })} min={-12} max={12} step={1} value={[eqSettings.preampDb]} onValueChange={(value) => { const n = Array.isArray(value) ? value[0] : value; if (typeof n === "number") setEqSettings({ ...eqSettings, preset: "flat", preampDb: n }); }} /><span className="w-14 shrink-0 whitespace-nowrap text-end tabular-nums">{`${eqSettings.preampDb} dB`}</span></label>
-        {EQ_FREQUENCIES.map((frequency, index) => <label key={frequency} className="flex min-h-12 items-center gap-3 text-supporting"><span className="w-10 shrink-0">{frequency >= 1000 ? `${frequency / 1000}k` : frequency}</span><Slider aria-label={i18n._({ id: "{frequency} Hz", message: "{frequency} Hz", values: { frequency } })} min={-12} max={12} step={1} value={[eqSettings.gains[index] ?? 0]} onValueChange={(value) => { const n = Array.isArray(value) ? value[0] : value; if (typeof n === "number") { const gains = [...eqSettings.gains]; gains[index] = n; setEqSettings({ ...eqSettings, preset: "flat", gains: boundedBandGains(gains) }); } }} /><span className="w-14 shrink-0 whitespace-nowrap text-end tabular-nums">{eqSettings.gains[index] ?? 0}</span></label>)}
+    <PopoverContent align="end" width="auto" aria-label={i18n._({ id: "Equalizer settings", message: "Equalizer settings" })}>
+      <div className="flex max-h-[calc(var(--radix-popover-content-available-height,100dvh)-2rem)] w-80 max-w-[calc(100vw-4rem)] flex-col gap-3 overflow-y-auto">
+        <Equalizer
+          bandsHz={EQ_FREQUENCIES}
+          gains={eqSettings.gains}
+          onChange={(gains) => setEqSettings((current) => ({ ...current, preset: "flat", gains: boundedBandGains(gains) }))}
+          preampDb={eqSettings.preampDb}
+          onPreampChange={(preampDb) => setEqSettings((current) => ({ ...current, preset: "flat", preampDb }))}
+          orientation="horizontal"
+          showCurve={false}
+          label={i18n._({ id: "Equalizer", message: "Equalizer" })}
+          presets={<Select value={eqSettings.preset} onValueChange={(value) => { const preset = value as keyof typeof EQ_PRESETS; setEqSettings({ preset, gains: [...EQ_PRESETS[preset]], preampDb: eqSettings.preampDb }); }}>
+            <SelectTrigger aria-label={i18n._({ id: "Equalizer preset", message: "Equalizer preset" })}><SelectValue /></SelectTrigger>
+            <SelectContent>{Object.keys(EQ_PRESETS).map((preset) => <SelectItem key={preset} value={preset}>{EQ_NAMES[preset as keyof typeof EQ_PRESETS]}</SelectItem>)}</SelectContent>
+          </Select>}
+        />
       </div>
     </PopoverContent>
   </Popover>;
