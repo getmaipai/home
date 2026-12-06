@@ -89,6 +89,8 @@ beforeEach(() => {
   // select it by id so `resolveTurnBudget()` reads the same record
   // production does, never a hand-built test-only shape.
   setHouseholdSettingValue("chat.model_id", "qwen3-8b-instruct-q4-k-m");
+  // These tests measure the plain written-reply path; the default Rescue search assist holds an adult reply for its lookup-claim check, a different path.
+  setHouseholdSettingValue("chat.search_assist", "off");
 });
 
 afterEach(() => {

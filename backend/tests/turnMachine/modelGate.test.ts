@@ -26,6 +26,8 @@ let people: BenchPeople;
 beforeEach(() => {
   resetDb();
   useDefaultScriptedStack();
+  // These tests measure the plain written-reply path; the default Rescue search assist holds an adult reply for its lookup-claim check, a different path.
+  setHouseholdSettingValue("chat.search_assist", "off");
   __resetThrottleForTests();
   __resetLlmSupervisorForTests();
   __resetRateLimiterForTests();

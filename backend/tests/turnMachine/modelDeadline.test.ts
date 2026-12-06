@@ -50,6 +50,8 @@ beforeEach(() => {
   __resetStackEngineForTests();
   people = createBenchPeople();
   setHouseholdSettingValue("chat.model_id", MODEL_ID);
+  // These tests measure the plain written-reply path; the default Rescue search assist holds an adult reply for its lookup-claim check, a different path.
+  setHouseholdSettingValue("chat.search_assist", "off");
   saved = { ...deadlines() };
 });
 
