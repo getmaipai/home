@@ -23,8 +23,8 @@ describe("restyle card line", () => {
     const source = getMusicJobFor(actor, id)!;
     const limits = { min_seconds: 10, max_seconds: 240 };
     const restyle = prepareMusicEdit(source, { track: source.fileId!, change: "restyle", description: "soft jazz" } as never, limits);
-    expect(restyle.ok && restyle.request.note).toBe("Same song, new sound.");
+    expect(restyle.ok && restyle.request.note).toBe("Restyled: same song, new sound.");
     const remake = prepareMusicEdit(source, { track: source.fileId!, change: "remake" } as never, limits);
-    expect(remake.ok && remake.request.note).not.toBe("Same song, new sound.");
+    expect(remake.ok && remake.request.note).not.toBe("Restyled: same song, new sound.");
   });
 });
