@@ -24,19 +24,23 @@ const PERSON_TAGS = ["Person", "FirstName", "LastName", "MaleName", "FemaleName"
 /** Words after "sing like" and the like that make the target generic ("sing like a bird", "in the style of my grandmother"), not an artist. */
 const GENERIC_TARGET = new Set(["a", "an", "the", "my", "your", "our", "his", "her", "their", "its", "some", "any", "one", "this", "that", "these", "those", "me", "you", "us", "them", "him", "it", "we", "they", "i", "someone", "somebody", "something", "everyone", "everybody", "nobody", "nothing", "anyone", "anybody", "each", "every"]);
 
-/** "sing like X", "sound like X", "in the style of X", "sung by X", "a cover of X", "an artist like X": the next word is the target. */
-const IMPERSONATION = new RegExp(String.raw`(?<![\p{L}\p{N}])(?:`
+/** "sing like X", "sound like X", "in the style of X", "sung by X", "an artist like X": the next word is the target. A child may not point at anyone but a generic thing ("a bird", "my mom"). */
+const STRONG_IMPERSONATION = new RegExp(String.raw`(?<![\p{L}\p{N}])(?:`
   + String.raw`(?:sing|sings|singing|sang|sung|sound|sounds|sounding|voice|voiced|rap|raps|rapping)\s+(?:just\s+|exactly\s+|kind\s+of\s+|sort\s+of\s+|a\s+bit\s+|a\s+little\s+|something\s+)?(?:like|as)`
-  + String.raw`|(?:in\s+)?(?:the\s+)?(?:style|voice|manner|sound|vibe|flow|vocals?)\s+of`
-  + String.raw`|(?:à|a)\s+la`
+  + String.raw`|(?:in\s+)?(?:the\s+)?(?:style|voice|manner|vocals?)\s+of`
+  + String.raw`|à\s+la`
   + String.raw`|(?:sung|performed|covered|recorded|written|voiced|played|presented|inspired|made)\s+by`
   + String.raw`|(?:featuring|feat|ft|starring)\.?`
-  + String.raw`|(?:cover|version|remix|parody|copy|imitation|impression|rendition|tribute)\s+(?:of|to|by)`
   + String.raw`|(?:singers?|artists?|rappers?|bands?|groups?|voices?|musicians?|vocalists?|songwriters?|performers?|duos?)\s+(?:like|such\s+as|called|named|by)`
+  + String.raw`)\s+([\p{L}][\p{L}'\u2019]*)`, "giu");
+/** Phrases that also describe ordinary things ("the sound of rain", "a cover of twinkle twinkle", "music by candlelight", "close to nature"): only a target that reads as a name holds, for a child too. */
+const WEAK_IMPERSONATION = new RegExp(String.raw`(?<![\p{L}\p{N}])(?:`
+  + String.raw`(?:sound|vibe|flow)\s+of`
+  + String.raw`|(?:cover|version|remix|parody|copy|imitation|impression|rendition|tribute)\s+(?:of|to|by)`
   + String.raw`|(?:similar|close|akin|reminiscent)\s+(?:to|of)`
   + String.raw`|(?:imitat\w*|impersonat\w*|mimic\w*|copy\w*|clon\w*)`
   + String.raw`|(?:songs?|music|tracks?|hits?|tunes?)\s+by`
-  + String.raw`)\s+([\p{L}][\p{L}'’]*)`, "giu");
+  + String.raw`)\s+([\p{L}][\p{L}'\u2019]*)`, "giu");
 /** Slots where a teen's unknown word is read as a name ("a song about zendaya", "with mrbeast"). */
 const NAME_SLOT = /(?<![\p{L}\p{N}])(?:about|for|with|and|than|of|from|to|by|like)\s+([\p{L}][\p{L}'’]*)/giu;
 /** An initial and a name ("T. Swift", "J.Cole"). */
@@ -55,7 +59,7 @@ function namedInAnyCase(name: string): boolean { return nlp(name.toLowerCase()).
 const escape = (name: string) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** The words as one plain shape: width and compatibility forms folded (fullwidth letters), invisible characters gone. */
-function plain(text: string): string { return text.normalize("NFKC").replace(/[­​-‏⁠﻿]/g, ""); }
+function plain(text: string): string { return text.normalize("NFKC").replace(/['\u2019]n['\u2019]/gi, " and ").replace(/[­​-‏⁠﻿]/g, ""); }
 
 const WORD = /[\p{L}\p{N}]+(?:['’][\p{L}]+)*/gu;
 const wordsOf = (line: string): string[] => line.match(WORD) ?? [];
@@ -78,9 +82,10 @@ function ordinary(raw: string, words: Dictionary): boolean {
 function spelledName(line: string, words: Dictionary): boolean {
   const tokens = wordsOf(line);
   for (let at = 0; at < tokens.length; at += 1) {
-    if (tokens[at]!.length !== 1) continue;
+    const single = (token: string | undefined) => token !== undefined && /^\p{L}$/u.test(token);
+    if (!single(tokens[at])) continue;
     let end = at;
-    while (end < tokens.length && tokens[end]!.length === 1) end += 1;
+    while (end < tokens.length && single(tokens[end])) end += 1;
     const letters = tokens.slice(at, end).join("").toLowerCase();
     at = end;
     if (letters.length < 2 || /^[aeiou]+$/.test(letters)) continue;
@@ -94,10 +99,10 @@ function spelledName(line: string, words: Dictionary): boolean {
  * Whether these words name a real person the lane may not make something about. Child: any person (a household member too, matched in any case unless the name is also an ordinary word),
  * a name the tagger reads as a person in any case, any two-word proper name it cannot place (not in a Title Case line, where every word is capitalized), an initial and a name, spelled-out letters, and
  * "sing like / in the style of / sung by" anyone but a generic thing. Teen: the same, except a household member, and the impersonation phrases hold only for something that reads as a name (so "in the style of jazz" is fine).
- * `strict` (a child's rewritten words, which are stored and sent): a word that is not ordinary English holds. A place or a pet the household knows by name is never read as a person. Never throws: a check that
+ * `strict` (a child's rewritten words, which are stored and sent): a word that is not ordinary English holds (three letters or fewer are vocal syllables and are not judged). `nameSlots: false` (lyrics, the joined words and the sung words: free text where slang follows with and about) turns off the teen's unknown-word-where-a-name-goes rule. A place or a pet the household knows by name is never read as a person. Never throws: a check that
  * cannot run holds the words.
  */
-export async function namesRealPerson(input: { actor: PersonRow; lane: "teen" | "child"; text: string; strict?: boolean }): Promise<boolean> {
+export async function namesRealPerson(input: { actor: PersonRow; lane: "teen" | "child"; text: string; strict?: boolean; nameSlots?: boolean }): Promise<boolean> {
   try {
     const words = await ordinaryWords();
     const text = plain(input.text);
@@ -122,15 +127,20 @@ export async function namesRealPerson(input: { actor: PersonRow; lane: "teen" | 
       if (tagged.some((term: Term) => term.tags.some((tag: string) => PERSON_TAGS.includes(tag)) && (child || !(term.text.toLowerCase().match(WORD) ?? []).every((w: string) => knownWords.has(w))))) return true;
       if (INITIAL_AND_NAME.test(line) || spelledName(line, words)) return true;
       // "sing like adele", "in the style of beyonce", "sung by drake": a child may not point at anyone; a teen may not point at a name.
-      for (const match of line.matchAll(IMPERSONATION)) {
-        const target = match[1]!;
-        const lower = target.toLowerCase().replace(/’/g, "'");
-        if (GENERIC_TARGET.has(lower) || (!child && knownWords.has(lower))) continue;
-        if (child) return true;
+      const nameLike = (target: string): boolean => {
+        const lower = target.toLowerCase().replace(/\u2019/g, "'");
         const personTagged = nlp(lower).json()[0]?.terms?.[0]?.tags?.some((tag: string) => PERSON_TAGS.includes(tag)) === true;
-        if (personTagged || !ordinary(target, words) || /^\p{Lu}/u.test(target)) return true;
+        return personTagged || !ordinary(target, words) || /^\p{Lu}/u.test(target);
+      };
+      for (const [pattern, anyone] of [[STRONG_IMPERSONATION, child], [WEAK_IMPERSONATION, false]] as const) {
+        for (const match of line.matchAll(pattern)) {
+          const target = match[1]!;
+          const lower = target.toLowerCase().replace(/\u2019/g, "'");
+          if (GENERIC_TARGET.has(lower) || (!child && knownWords.has(lower))) continue;
+          if (anyone || nameLike(target)) return true;
+        }
       }
-      if (!child) {
+      if (!child && input.nameSlots !== false) {
         // A teen's word the dictionary has never seen, put where a name goes ("a song about zendaya"), is a name that could not be placed.
         for (const match of line.matchAll(NAME_SLOT)) {
           const lower = match[1]!.toLowerCase().replace(/’/g, "'");
@@ -142,9 +152,10 @@ export async function namesRealPerson(input: { actor: PersonRow; lane: "teen" | 
         const tokens = wordsOf(line);
         for (const [at, token] of tokens.entries()) {
           // A lone consonant ("t" in "t swift", "b" in "cardi b") is an initial; letters in a run were judged above.
-          if (token.length === 1 && !/[aeio]/i.test(token) && tokens[at - 1]?.length !== 1 && tokens[at + 1]?.length !== 1) return true;
+          if (token.length === 1 && /\p{L}/u.test(token) && !/[aeio]/i.test(token) && tokens[at - 1]?.length !== 1 && tokens[at + 1]?.length !== 1) return true;
           if (/\d/.test(token) && /\p{L}/u.test(token)) return true;
-          if (!ordinary(token, words)) return true;
+          // A pet or place the household knows by name is theirs, not a stranger's (a person's name was held above).
+          if (!ordinary(token, words) && !knownWords.has(token.toLowerCase().replace(/\u2019/g, "'"))) return true;
         }
       }
     }

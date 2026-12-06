@@ -62,7 +62,7 @@ export async function checkSungWords(input: { actor: PersonRow; lane: Lane; tran
     });
     if (verdict.verdict !== "released") return held;
     // Note 18.7: a real person is a hard line in the words as sung too (a song can sing a name its request never carried). Whisper capitalizes, but the check does not depend on it.
-    if (input.lane !== "adult" && await namesRealPerson({ actor: input.actor, lane: input.lane, text })) return held;
+    if (input.lane !== "adult" && await namesRealPerson({ actor: input.actor, lane: input.lane, text, nameSlots: false })) return held;
     // An adult's own filters hold the sung words too (a person who chose none is not held).
     if (input.lane === "adult" && adultFilterHolds(input.actor, text, "transcript")) return held;
     return { ok: true };

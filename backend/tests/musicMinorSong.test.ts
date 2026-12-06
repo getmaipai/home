@@ -18,6 +18,7 @@ import { CHILD_CONTENT_LINE, KIDS_DAILY_PICTURES_KEY, KID_ENABLED_KEY, KIDS_KEY,
 import { __setMusicStatusForTests, readyMusicStatusForTests } from "@/lib/music/ready";
 import { musicBody } from "@/lib/music/stack";
 import { setHouseholdSettingValue, setValue } from "@/lib/settings";
+import { createEntity } from "@/lib/entities";
 import type { PersonRow } from "@/types";
 
 let people: ReturnType<typeof createBenchPeople>;
@@ -374,6 +375,32 @@ describe("a real person in any spelling is held for a minor: capitalization neve
       "twinkle twinkle little star", "la la la la la", "a song about a bunny and a rainbow", "a gentle lullaby for a sleepy bear", "a pirate adventure with a friendly parrot and the ocean waves", "b i n g o was his name"]) {
       expect({ words, ok: (await protections.checkWords({ description: words })).ok }).toEqual({ words, ok: true });
     }
+  });
+  test("second look: ordinary wording that only resembles an artist phrase is not held, for a child or a teen", async () => {
+    const child = musicProtections(audience(people.child));
+    const young = musicProtections(audience(teen()));
+    for (const words of ["sing a la la la song", "the sound of rain on the roof", "a cover of twinkle twinkle little star", "music by candlelight", "close to nature", "countdown 3 2 1 go", "ready 5 4 3 2 1 blast off", "a rock 'n' roll song about a friendly robot"]) {
+      expect({ words, ok: (await child.checkWords({ description: words })).ok }).toEqual({ words, ok: true });
+      expect({ words, ok: (await young.checkWords({ description: words })).ok }).toEqual({ words, ok: true });
+    }
+  });
+  test("second look: a teen's slang lyrics and an apostrophe-dropped word are not read as a name; only the description's name slot is", async () => {
+    const young = musicProtections(audience(teen()));
+    expect((await young.checkWords({ lyrics: "[Verse]\ndreamin with ya tonight\nand ooh like tiktok\nwith you, about nothin" })).ok).toBe(true);
+    expect((await young.checkWords({ description: "an indie song about zendaya" })).ok).toBe(false);
+    expect((await young.checkWords({ title: "For Zendaya" })).ok).toBe(false);
+  });
+  test("second look: a pet or place the household knows by name is not held in a child's rewritten words", async () => {
+    createEntity(people.child, { kind: "pet", name: "Mochi", scope: "household" });
+    expect((await musicProtections(audience(people.child)).checkWords({ description: "a happy song about mochi the puppy" })).ok).toBe(true);
+    expect((await musicProtections(audience(people.child)).checkWords({ description: "a happy song about zendaya the puppy" })).ok).toBe(false);
+  });
+  test("second look: an untitled minor song still gets its fallback title in the body the Stack receives", async () => {
+    const request = { description: "a happy song about a pumpkin", lyrics: "[Verse]\nLittle pumpkin smiles at me", instrumental: false, seconds: 30, length: "quick" as "quick" | "full" };
+    await startMusicJob({ actor: people.child, conversationId: "c", turnId: "t", temporary: true, task: "text2music", request: { ...request, minor: { lane: "child" } } as never, body: musicBody(request, "text2music") });
+    await waitForMusic(() => fake.submitted.length > 0);
+    expect(typeof fake.submitted[0]!.title).toBe("string");
+    expect(String(fake.submitted[0]!.title).trim().length).toBeGreaterThan(0);
   });
   test("the sung words get the same check: a name sung by a minor's song withholds it, and an adult's song is not held by it", async () => {
     for (const [actor, said] of [[people.child, "Taylor Swift sings along"], [teen(), "oh sing like adele tonight"], [people.child, "ronaldo ronaldo"], [teen(), "T. Swift is here"]] as const) {

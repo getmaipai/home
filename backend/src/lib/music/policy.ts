@@ -112,13 +112,13 @@ export function musicProtections(audience: Pick<MusicAudience, "actor" | "band">
         const fields = [["prompt", words.description], ["lyrics", words.lyrics], ["title", words.title]] as const;
         const present = fields.filter((entry): entry is readonly ["prompt" | "lyrics" | "title", string] => typeof entry[1] === "string" && entry[1].trim() !== "");
         // Each field alone, then everything together (a floor can span fields, as the minor line already does).
-        const checks: Array<[string, "prompt" | "lyrics" | "title"]> = present.map(([field, text]) => [text, field]);
-        if (present.length > 1) checks.push([present.map(([, text]) => text).join("\n"), "prompt"]);
-        for (const [text, field] of checks) {
+        const checks: Array<[string, "prompt" | "lyrics" | "title", boolean]> = present.map(([field, text]) => [text, field, field !== "lyrics"]);
+        if (present.length > 1) checks.push([present.map(([, text]) => text).join("\n"), "prompt", false]);
+        for (const [text, field, slots] of checks) {
           const refusal = refusalOfVerdict(await door(text, field), lane);
           if (refusal) return { ok: false, refusal };
           // Note 18.7: a real person is a hard line for a child, and outside the household or a public figure for a teen. A deterministic check, because the rewriter is only a model.
-          if (lane !== "adult" && await namesRealPerson({ actor, lane, text, strict: lane === "child" })) return { ok: false, refusal: lane === "child" ? "child_content" : "teen_content" };
+          if (lane !== "adult" && await namesRealPerson({ actor, lane, text, strict: lane === "child", nameSlots: slots })) return { ok: false, refusal: lane === "child" ? "child_content" : "teen_content" };
           // CONTENT-POLICY-04: an adult's own opt-in filters hold their words too (the shared per-person check; a person with none is never held).
           if (lane === "adult" && adultFilterHolds(actor, text, field)) return { ok: false, refusal: "held_words" };
         }

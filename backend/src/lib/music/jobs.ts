@@ -98,8 +98,8 @@ async function withCheckIfAvailable(body: Omit<MusicBody, "timeout_ms">, job?: M
     // MUSIC-GEN-15: a teen's or child's song is never made without the sung-word check. The check is not dropped when the Stack cannot do it and
     // the song is not made unchecked. An instrumental is checked too: it should transcribe to nothing, and any word heard in it withholds it.
     const status = (await musicEngineStatus())?.transcribe;
-    // A Stack that does not say it hears instrumentals would answer a minor's instrumental with an empty transcript, unheard: no song is made on it.
-    if (status?.available === true && status.instrumental === true) return { ...body, transcribe: true, transcribe_instrumental: true };
+    // A new song's Stack that does not say it hears instrumentals would answer a minor's instrumental with an empty transcript, unheard: no song is made on it.
+    if (status?.available === true && (body.task !== "text2music" || status.instrumental === true)) return { ...body, transcribe: true, ...(body.task === "text2music" ? { transcribe_instrumental: true } : {}) };
     throw new StackMusicError(503, "check_unavailable");
   }
   if (!body.transcribe) return body;
@@ -239,16 +239,16 @@ export async function startMusicJob(input: StartMusicInput): Promise<MusicJob> {
     // The persisted request is authoritative. Keep the submitted caption in sync with it.
     input.body.caption = input.request.description;
   }
-  // MUSIC-GEN-22: a minor's body carries exactly the words the guard checks (the stored request): lyrics, title and instrumental follow it too, never a body that says something else.
+  // AUDIO-TITLE-01: an untitled new song gets a real title from its lyrics or description before the refusal check screens it.
+  if (input.task === "text2music" && !input.request.sound && !input.request.score && !input.request.speech && !input.request.ownedFile && !input.request.title?.trim()) {
+    input.request.title = fallbackSongTitle(input.request);
+  }
+  // MUSIC-GEN-22: a minor's body carries exactly the words the guard checks (the stored request): lyrics, title and instrumental follow it too, never a body that says something else (after the fallback title, so it is in the body too).
   if (input.request.minor && input.task === "text2music") {
     const { lyrics, title, instrumental } = input.request;
     if (lyrics !== undefined) input.body.lyrics = lyrics; else delete input.body.lyrics;
     if (!input.request.sound && title?.trim()) input.body.title = title.trim().slice(0, 200); else delete input.body.title;
     input.body.instrumental = instrumental;
-  }
-  // AUDIO-TITLE-01: an untitled new song gets a real title from its lyrics or description before the refusal check screens it.
-  if (input.task === "text2music" && !input.request.sound && !input.request.score && !input.request.speech && !input.request.ownedFile && !input.request.title?.trim()) {
-    input.request.title = fallbackSongTitle(input.request);
   }
   // Charge storage before admission, then check actual bytes again when saving. Temporary audio is memory only.
   const cap = checkStorageCap(input.actor.role, input.actor.id, Math.ceil(input.request.seconds * 32_000));
