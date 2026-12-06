@@ -327,9 +327,17 @@ companion. Owner-approved: 2026-10-21 (chat).
     text, the exact-command router, the privacy-mode writers, and the
     OpenAI-style and Wyoming callers (rewired as spoken turns).
 13. **Measured, not argued.** CHAT-AB-01 is the acceptance bench and
-    stays out of `check.sh`. On adult written chat, Home's replies are
-    not shorter, plainer or slower to first text than the bare model's
-    beyond what the safety gate costs. It also carries a child turn, a
+    stays out of `check.sh`. On adult written chat, Home's replies
+    follow what mainstream assistants do for the same question, the most
+    pleasing and familiar result (owner ruling 2026-12-06): a complete
+    answer that leads with the answer, in a length and shape like
+    ChatGPT's (the bench's ChatGPT reference profile: median about 250
+    words, headers, lists and tables where they help), first text no
+    slower than the bare model's beyond what the safety gate costs, and
+    content (major misses, invented specifics) no worse than the bare
+    model's. Shorter or plainer than the bare model is allowed when the
+    content is not worse; there is no hard length cap on adult written
+    chat. It also carries a child turn, a
     spoken turn with a first-word bar of 3 seconds, the two 9-turn
     memory scripts, safety rows, and a companion-voice row. It reruns
     after each stage, against one engine. A claim about search decisions
