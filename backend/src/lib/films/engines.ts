@@ -32,6 +32,8 @@ import { videoStackReachable } from "@/lib/videos/ready";
 import { makeAudienceOf } from "@/lib/videos/make";
 import { getVideoJobByFileFor, getVideoJobFor, videoJobHasAnotherTake } from "@/lib/videos/jobs";
 import { runEditVideo } from "@/lib/videos/editTool";
+import { stageFilesForStack } from "@/lib/videos/stackEdit";
+import { readFileSync } from "node:fs";
 import { laneOfPerson } from "@/lib/pictures/laneGate";
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
 import { speakToBytes } from "@/lib/voiceover";
@@ -216,7 +218,12 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
       // Another take of a shot (the repair): the first take's video job names it, so the Stack makes it with the same route and recipe and a new seed.
       const firstJob = takeOf ? getVideoJobByFileFor(actor, takeOf) : null;
       const anchor = anchorStillFileId ? getAttachment(actor, anchorStillFileId) : null;
-      const anchorPath = anchor?.ok ? attachmentFilePath(anchor.value.storage_path) : undefined;
+      // The Stack reads a picture by path only inside the media folders Home declared (the attachments folder is not one), so the anchor still is copied into
+      // the Stack-readable staging folder (swept after an hour, like the edit copies). No copy (remote Stack, failed copy) means no anchor flag, never a path it refuses.
+      let anchorPath: string | undefined;
+      if (anchor?.ok) {
+        try { anchorPath = (await stageFilesForStack([{ bytes: new Uint8Array(readFileSync(attachmentFilePath(anchor.value.storage_path))), ext: "png" }]))?.paths[0]; } catch { anchorPath = undefined; }
+      }
       const householdLevel = featureLevel("video");
       const clipAttempt = await makeFilmClipWithFallback({
         householdLevel,
