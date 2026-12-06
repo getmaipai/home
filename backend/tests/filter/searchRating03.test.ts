@@ -124,7 +124,7 @@ describe("the engine mode follows the web ceiling", () => {
   });
   test("the registry copy equals the pinned spec's, names the level and never the age", () => {
     const def = getRegistry().find((k) => k.key === "search.safe_search")! as unknown as { help: string; copy: { does: string; options: Record<string, string> } };
-    const spec = (JSON.parse(readFileSync(`${import.meta.dir}/../../../../commons-tags/spec-spec-v0.1.421/spec/settings/keys.json`, "utf8")) as Array<{ key: string }>).find((k) => k.key === "search.safe_search") as unknown as typeof def | undefined;
+    const spec = (JSON.parse(readFileSync(`${import.meta.dir}/../../node_modules/@maipai/spec/settings/keys.json`, "utf8")) as Array<{ key: string }>).find((k) => k.key === "search.safe_search") as unknown as typeof def | undefined;
     if (spec) expect({ help: def.help, copy: def.copy }).toEqual({ help: spec.help, copy: spec.copy });
     expect(def.help).toContain("Default means the mode your content level gives: strict at G, moderate from PG to R, off at X.");
     expect(JSON.stringify(def)).not.toMatch(/\bage\b/i);
