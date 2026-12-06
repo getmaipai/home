@@ -1068,6 +1068,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/music/lyricsWriter.ts` | referenceGuidance, realReferenceDeps, guessLyricsLanguage, applyWrittenSong, SONG_MODEL_LINE, SONG_BAD_OUTPUT_LINE |
 | `backend/src/lib/music/m4a.ts` | m4aSeconds |
 | `backend/src/lib/music/madeRecords.ts` | MADE_KINDS, listMade, getMade, createMade, updateMade, deleteMade |
+| `backend/src/lib/music/minorSong.ts` | MINOR_SONG_CHECKS, CHILD_SONG_LIMIT_LINE, GENTLE_SONG, SONG_REWRITE_SYSTEM_PROMPT, SONG_REWRITE_SCHEMA, __setSongRewriteCompleterForTests |
 | `backend/src/lib/music/mixParts.ts` | __setMusicMixRunnerForTests, __setMusicMixToolsForTests, SAMPLE_RATE, parseWav, mixPcmWav, run |
 | `backend/src/lib/music/models.ts` | MUSIC_ENGINE, KNOWN_MUSIC_MODELS, modelStampFor |
 | `backend/src/lib/music/nowPlaying.ts` | robotsFor, titleAllowedFor, reportNowPlaying, sweepNowPlaying, __resetNowPlayingForTests |
@@ -1092,6 +1093,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/music/store.ts` | TEMP_MS, memory, liveJobs, watching, temporarySongs, storedMusicState |
 | `backend/src/lib/music/studioTools.ts` | EDIT_BAND_TOOL_ID, STUDIO_TOOL_IDS, isStudioTool, EDIT_TOOL_OBJECT, runStudioTool |
 | `backend/src/lib/music/styleCard.ts` | MAKE_SONG_STYLE_TOOL_ID, EDIT_SONG_STYLE_TOOL_ID, STYLE_NOT_HERE_LINE, STYLE_BAD_LINE, styleProvenance, styleBlock |
+| `backend/src/lib/music/sungCheck.ts` | SUNG_WITHHELD_LINE, sungLineFor, checkSungWords, songLaneFor |
 | `backend/src/lib/music/timedWords.ts` | __setAlignPollMsForTests, __resetWordTimingForTests, alignPaused, pauseAlign, isAlignSkipCode, sungLinesForTiming |
 | `backend/src/lib/music/tool.ts` | REFUSED_PREFIX, GENERATE_MUSIC_TOOL_ID, EDIT_MUSIC_TOOL_ID, musicAudienceOf, generateMusicArgs, editMusicArgs |
 | `backend/src/lib/music/trackItem.ts` | readMusicTrack |

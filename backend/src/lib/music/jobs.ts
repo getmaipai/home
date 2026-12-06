@@ -26,7 +26,9 @@ import { mixMusicParts } from "./mixParts";
 import { shapeSoundM4a } from "./soundAudio";
 import { readClonedVoiceClip } from "@/lib/clonedVoices";
 import { refuseMusicPrompt } from "./policy";
-import { checkSungWords, songLaneFor } from "./sungCheck";
+import { checkSungWords, songLaneFor, sungLineFor } from "./sungCheck";
+import { guardMinorSongJob } from "./minorSong";
+import { attachKid, markKidWithheld, releaseKid } from "@/lib/pictures/lane";
 import { musicJobLockState } from "./lock";
 import { jobQueueCopy } from "@/lib/jobQueueCopy";
 import { passForPerson } from "@/lib/filter/pass";
@@ -92,6 +94,12 @@ async function loadStoredSource(job: MusicJob, actor: PersonRow): Promise<string
 }
 /** The sung-word check is asked for only when the Stack says it can do it; a Stack without it would fail the song outright. */
 async function withCheckIfAvailable(body: Omit<MusicBody, "timeout_ms">, job?: MusicJob): Promise<Omit<MusicBody, "timeout_ms">> {
+  if (job?.request.minor) {
+    // MUSIC-GEN-15: a teen's or child's song is never made without the sung-word check. The check is not dropped when the Stack cannot do it and
+    // the song is not made unchecked (an instrumental sings nothing, so the Stack answers it without its speech model).
+    if (body.instrumental === true || (await musicEngineStatus())?.transcribe?.available === true) return { ...body, transcribe: true };
+    throw new StackMusicError(503, "check_unavailable");
+  }
   if (!body.transcribe) return body;
   if (job?.request.unchecked) { const { transcribe: _skip, ...plain } = body; return plain; }
   if ((await musicEngineStatus())?.transcribe?.available === true) return body;
@@ -123,7 +131,8 @@ async function releaseMusic(job: MusicJob): Promise<void> {
     if (storedBody) delete storedBody.source;
     saveMusicJob(job);
     void watch(job, actor, submitted.done);
-    if (job.task !== "stems") void startSongCover(actor, job).catch((error) => logFollowUp("cover", job, error));
+    // A minor's cover waits until the song has passed the sung-word check (finish), so a withheld song leaves no cover behind.
+    if (job.task !== "stems" && !job.request.minor) void startSongCover(actor, job).catch((error) => logFollowUp("cover", job, error));
   } catch (error) { if (error instanceof StackMusicError && (error.code === "queue_full" || (error.code === "no_memory" && holdMaxAfterMemoryRefusal(job.request)))) { job.stage = "queued"; persistMusicJob(job); return; } fail(job, error instanceof StackMusicError ? error.code : "failed"); }
 }
 export function plainMusicFailure(code: string): string {
@@ -237,6 +246,9 @@ export async function startMusicJob(input: StartMusicInput): Promise<MusicJob> {
   if (refuseMusicPrompt([input.request.description, input.request.lyrics, input.request.written_lyrics, input.request.title, input.request.key, input.request.language].join(" "))) throw new StackMusicError(422, "minor_sexual");
   if (starting.has(input.actor.id) || activeMusicJobsFor(input.actor)) throw new StackMusicError(429, "already_making");
   starting.add(input.actor.id);
+  // MUSIC-GEN-22: a teen's or child's job must have been made ready (rewrite, floors, Quick) and takes a child's allowance; an adult's job passes untouched.
+  let kidSlot: string | null = null;
+  try { kidSlot = (await guardMinorSongJob(input)).reservation; } catch (error) { starting.delete(input.actor.id); throw error; }
   const priorAt = jobsForConversation(input.actor, input.conversationId, input.temporary).reduce((at, j) => Math.max(at, Date.parse(j.chosenAt ?? j.createdAt)), 0);
   const now = new Date(Math.max(Date.now(), priorAt + 1)).toISOString();
   const job: MusicJob = {
@@ -250,9 +262,10 @@ export async function startMusicJob(input: StartMusicInput): Promise<MusicJob> {
   liveJobs.set(job.id, job);
   try {
     saveMusicJob(job);
+    attachKid(kidSlot, job.id);
     void releaseHouseholdQueue();
     return job;
-  } catch (error) { liveJobs.delete(job.id); forgetRemovedMusicJob(job.id); throw error; }
+  } catch (error) { releaseKid(kidSlot); liveJobs.delete(job.id); forgetRemovedMusicJob(job.id); throw error; }
   finally { starting.delete(input.actor.id); }
 }
 
@@ -274,7 +287,7 @@ export function plainSoundFailure(code: string): string {
     default: return `${prefix} It did not finish. Try again or change the description.`;
   }
 }
-function fail(job: MusicJob, code: string): void { job.state = "failed"; job.errorCode = code; job.errorLine = job.request.voiceSwap ? plainMusicFailure("voice_swap") : job.request.parts || job.task === "stems" ? plainMusicFailure("stems_failed") : job.request.sound?.engine === "sfx" ? plainSoundFailure(code) : job.request.sound ? soundWording(plainMusicFailure(code)) : plainMusicFailure(code); saveMusicJob(job); }
+function fail(job: MusicJob, code: string): void { job.state = "failed"; job.errorCode = code; job.errorLine = job.request.minor && (code === "transcript_unavailable" || code === "check_unavailable") ? sungLineFor(job.request.minor.lane) : job.request.voiceSwap ? plainMusicFailure("voice_swap") : job.request.parts || job.task === "stems" ? plainMusicFailure("stems_failed") : job.request.sound?.engine === "sfx" ? plainSoundFailure(code) : job.request.sound ? soundWording(plainMusicFailure(code)) : plainMusicFailure(code); saveMusicJob(job); }
 const stopped = (job: MusicJob): boolean => job.state === "cancelled";
 /** A best-effort follow-up (cover, word timing, next take) that failed: log the job id and the code only, never the prompt, lyrics or bytes. Never throws. */
 function logFollowUp(what: string, job: MusicJob, error: unknown): void {
@@ -315,7 +328,7 @@ async function watch(job: MusicJob, actor: PersonRow, early: StackSong[] | null 
         if (requeueAfterCritical({ requeues: retries }) === "requeue_head") { request.memoryRequeues = retries + 1; job.state = "queued"; job.stackJob = null; job.stage = "requeued_memory"; job.progress = 0; saveMusicJob(job); return; }
         fail(job, "no_memory"); return;
       }
-      if (status.state === "failed" && status.code === "transcript_unavailable" && job.task === "text2music" && !job.request.unchecked) {
+      if (status.state === "failed" && status.code === "transcript_unavailable" && job.task === "text2music" && !job.request.unchecked && !job.request.minor) {
         // The Stack's sung-word check heard nothing (a soft or odd vocal). A song the check cannot hear is delivered unchecked, never failed by the check: make it once more without asking for it.
         const request = job.request as MusicRequest & { stackBody?: Omit<MusicBody, "timeout_ms"> };
         request.unchecked = true; if (request.stackBody) delete request.stackBody.transcribe;
@@ -425,6 +438,7 @@ async function finish(job: MusicJob, actor: PersonRow, songs: StackSong[], signa
       if (signal.aborted || stopped(job)) return;
       // Withheld, like a withheld picture: the card shows the lane's fixed line, no file is stored, and the Stack's copy is deleted when the watch ends.
       job.state = "failed"; job.errorCode = verdict.reason === "held" ? "words_withheld" : "words_unchecked"; job.errorLine = verdict.line;
+      if (lane === "child") markKidWithheld(job.id);
       saveMusicJob(job);
       return;
     }

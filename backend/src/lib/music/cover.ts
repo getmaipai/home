@@ -6,7 +6,7 @@ import { listVersions } from "@/lib/imageEdit";
 import { routeAudience } from "@/lib/pictures/audience";
 import { musicViewDenial } from "./policy";
 import { adultStylesAllowed, pictureDenial, refusePrompt } from "@/lib/pictures/policy";
-import { laneOf } from "@/lib/pictures/lane";
+import { CHILD_NEGATIVE_PROMPT, forceCartoon, laneOf } from "@/lib/pictures/lane";
 import { pictureEngineReady } from "@/lib/pictures/ready";
 import { startPictureJob, getPictureJob, type PictureJob } from "@/lib/pictures/jobs";
 import { getMusicJobFor, saveMusicJob } from "./store";
@@ -53,7 +53,8 @@ export async function startSongCover(actor: PersonRow, job: MusicJob, options: {
     if (musicJobLockState(job, actor) !== "open") return;
     if (job.personId !== actor.id || !["queued", "running", "done"].includes(job.state) || job.temporary || !job.conversationId || !job.turnId || musicViewDenial(audience) || pictureDenial(audience)) return;
     const prompt = options.prompt?.trim() || coverPromptFor(job.request);
-    if (refusePrompt(prompt, { lane: laneOf(audience) }) || !(await pictureEngineReady())) return;
+    const lane = laneOf(audience);
+    if (refusePrompt(prompt, { lane }) || !(await pictureEngineReady())) return;
     const current = getMusicJobFor(actor, job.id);
     if (!current) return;
     const previous = current.coverJobId ? getPictureJob(actor, current.coverJobId) : null;
@@ -63,7 +64,9 @@ export async function startSongCover(actor: PersonRow, job: MusicJob, options: {
     const source = versions.at(-1)?.id;
     // Covers stay conversation attachments so Files shows them like any made picture.
     const picture = await startPictureJob({ actor, conversationId: job.conversationId, turnId: job.turnId, temporary: false,
-      purpose: "cover", kind: "generate", prompt, body: { prompt, size: "1024x1024", n: 1, seed, audience: adultStylesAllowed() ? "adult" : "all-ages" },
+      purpose: "cover", kind: "generate", prompt, // MUSIC-GEN-22: a child's cover is the child lane's cartoon (the look forced, as pictures do) and a teen's is all-ages; the picture job's own finished check
+      // holds the cover to the person's lane. A cover never takes from a child's daily allowance (the song itself took one).
+      body: { prompt: lane === "child" ? forceCartoon(prompt) : prompt, size: "1024x1024", n: 1, seed, audience: lane === "adult" && adultStylesAllowed() ? "adult" : "all-ages", ...(lane === "child" ? { negative_prompt: CHILD_NEGATIVE_PROMPT } : {}) },
       ...(options.lowPriority ? { lowPriority: true } : {}),
       ...(source ? { edit: { sourceId: source, label: "New cover", method: "instruct" as const } } : {}),
     });
