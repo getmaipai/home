@@ -5,7 +5,10 @@ import { api, ApiError, type CompanionPackJob } from "@/lib/api";
 import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 
 // The kit player is mocked so the test sees its props; the real player is checked in WebKit.
+// The cue builders stay real (packSpeech imports them from the same entry): a mock that kept only the player left every later file in the process without them.
+const realKit = await import("@maipai/ui/src/elements/companion-pack");
 mock.module("@maipai/ui/src/elements/companion-pack", () => ({
+  ...realKit,
   CompanionPackPlayer: (props: { baseUrl: string; state: string }) => <div data-testid="pack-player" data-base={props.baseUrl} data-state={props.state} />,
 }));
 const { PackSection } = await import("@/shell/pages/companionFlow/PackSection");
