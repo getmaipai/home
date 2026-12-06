@@ -36,6 +36,10 @@ const initial = new Set<string>();
 export function registerLegacyLoras(media: "video" | "picture", provider: (() => LegacyLora[]) | null): void {
   if (provider) { legacy[media] = provider; for (const l of provider()) initial.add(l.id); } else delete legacy[media];
 }
+/** A file that installs a per-media fake and never calls its `restore()` would leave its styles in the next file's library (one process runs many files in a shard); the preload's afterAll calls this. */
+export function resetLegacyLoras(): void { delete legacy.video; delete legacy.picture; }
+export function legacyLoraCountForTests(): number { return (["video", "picture"] as const).reduce((n, media) => n + (legacy[media]?.().length ?? 0), 0); }
+(globalThis as { __maipaiResetLegacyLoras?: () => void }).__maipaiResetLegacyLoras = resetLegacyLoras;
 const overlays = new Map<string, { who?: string; removed_at?: string | null; trash_until?: string | null; home?: Record<string, unknown> }>();
 
 function legacyView(media: "video" | "picture", l: LegacyLora): StackLoraView {

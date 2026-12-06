@@ -6,7 +6,7 @@ import "../../scripts/runTemp";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach } from "bun:test";
+import { afterAll, afterEach, beforeEach } from "bun:test";
 
 // getmaipai/home#216: the gate's 20 s per-test timeout is the --timeout
 // flag scripts/gate/shardTests.ts passes, not a setDefaultTimeout() here:
@@ -230,3 +230,7 @@ afterEach(() => __setHomeViewTokenForTests(DEFAULT_TEST_VIEW_TOKEN));
 
 const { __resetLearnedCeilingsForTests } = await import("@/lib/reasoningReserve");
 afterEach(__resetLearnedCeilingsForTests);
+
+// The per-media fakes register their styles in the fake Stack's library (tests/helpers/fakeLoraStack.ts). A file that never restores them leaked a style into the
+// next file in the same shard (lorasStack04 saw lora-1111111111111111). The helper hangs its reset on globalThis when a file loads it; every file ends by calling it.
+afterAll(() => { (globalThis as { __maipaiResetLegacyLoras?: () => void }).__maipaiResetLegacyLoras?.(); });
