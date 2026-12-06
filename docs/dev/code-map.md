@@ -1527,7 +1527,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/nodes/commands.ts` | commandsNode |
 | `backend/src/lib/turnMachine/nodes/context.ts` | MEMORY_CONTEXT_MIN_SCORE, TOOL_ROUND_SHARE, sceneSpeakerForTurn, fitSceneBlock, renderScene, decideReasoning |
 | `backend/src/lib/turnMachine/nodes/lookupFallback.ts` | lookupMissed, lookupMissKind, lookupFailureKind, lookupMissedClause, lookupMissedInstruction, retryEligible |
-| `backend/src/lib/turnMachine/nodes/model.ts` | NOT_AVAILABLE_NOTE, toolSpecFor, replyMaxTokensFor, rememberCeilingSpentInvisibly, __resetLearnedCeilingsForTests, SEARCH_ASSIST_HOLD_LIMIT_MS |
+| `backend/src/lib/turnMachine/nodes/model.ts` | NOT_AVAILABLE_NOTE, toolSpecFor, replyMaxTokensFor, rememberCeilingSpentInvisibly, __resetLearnedCeilingsForTests, __setLookupClaimAnyBucketForTests |
 | `backend/src/lib/turnMachine/nodes/outputGate.ts` | gateGrainFor, StreamGate, outputGateNode |
 | `backend/src/lib/turnMachine/nodes/policy.ts` | argsGrounded, policyNode |
 | `backend/src/lib/turnMachine/nodes/safety.ts` | safetyNode, safetyRoute, inputSafetyAfterFailure, applySafety |
