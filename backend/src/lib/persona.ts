@@ -508,6 +508,12 @@ function examplesBlock(examples: readonly string[] | undefined): string {
  * composePersonaPrompt never reaches them while it's false. */
 export const WRITTEN_VOICE_PROSE = false;
 
+/** CHAT-PERSONA-02 (2026-12-06): the written-adult answer guidance. One sentence, no persona voice, no word count or length target
+ * (rules 5 and 13): complete answer first, formatting where it helps. No date or cutoff line: the per-turn Clock block already carries the date and the search-first rule. Measured on the 43-prompt core sample (Standard 35B, docs/reports/
+ * chat-gap-results-2026-12-04.md): major misses 16 vs 18 for no guidance, headers in 27 of 42 answers (ChatGPT about 67 percent). */
+export const WRITTEN_ANSWER_GUIDANCE =
+  "Give the complete answer first: cover every part of what was asked, with the practical specifics, steps, options, trade-offs and worked examples an expert friend would include. Use plain prose, with lists, headers and tables where they help the reader.";
+
 export function composePersonaPrompt(persona: Persona, surfaceClass: SurfaceClass = "spoken"): string {
   const written = surfaceClass === "written";
   if (written && !WRITTEN_VOICE_PROSE) return "";

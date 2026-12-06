@@ -23,7 +23,7 @@ import { db } from "@/db";
 import { people, settingsValues } from "@/db/schema";
 import { resolveLocale, householdLocale } from "@/lib/locale";
 import { __resetSettingsCacheForTests } from "@/lib/settings";
-import { DEFAULT_PERSONA } from "@/lib/persona";
+import { DEFAULT_PERSONA, WRITTEN_ANSWER_GUIDANCE } from "@/lib/persona";
 import { buildStablePrefix } from "@/lib/turnShared";
 
 async function owner() {
@@ -86,7 +86,7 @@ describe("resolveLocale against the database", () => {
     expect(resolveLocale(row)).toBe("es");
     const after = buildStablePrefix(DEFAULT_PERSONA, "written");
     expect(after).toBe(before);
-    expect(after).toBe("You are MaiPai, a private, self-hosted AI assistant for this household. Nothing you say leaves this house. You cannot tell who a person in a photo is.");
+    expect(after).toBe(`You are MaiPai, a private, self-hosted AI assistant for this household. Nothing you say leaves this house. You cannot tell who a person in a photo is. ${WRITTEN_ANSWER_GUIDANCE}`);
     expect(buildStablePrefix(DEFAULT_PERSONA, "spoken")).not.toMatch(/Spanish|español|language is/i);
   });
 });

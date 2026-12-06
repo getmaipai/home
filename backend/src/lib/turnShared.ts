@@ -17,7 +17,7 @@ import { hubTimeZone } from "@/lib/news/dayParts";
 import { promptNow } from "@/lib/benchSampling";
 import { pickRefusalVariant, varyKnownConstant } from "@/lib/replyVariation";
 import { StatusChannel } from "@/lib/statusChannel";
-import { composePersonaPrompt, DEFAULT_PERSONA, INFORMATION_HANDLING_POLICY, NATURALNESS_POLICY, type Persona } from "@/lib/persona";
+import { composePersonaPrompt, DEFAULT_PERSONA, WRITTEN_ANSWER_GUIDANCE, INFORMATION_HANDLING_POLICY, NATURALNESS_POLICY, type Persona } from "@/lib/persona";
 import { normalizeForSpeech } from "@maipai/spec/voice/ts/normalizeForSpeech.js";
 import type { SurfaceClass } from "@/lib/surfaceClass";
 import type { PersonRow } from "@/types";
@@ -374,7 +374,7 @@ export function buildStablePrefix(persona: Persona = DEFAULT_PERSONA, surfaceCla
 
 function stablePrefixBody(persona: Persona, surfaceClass: SurfaceClass, identityName?: string): string {
   if (surfaceClass === "written") {
-    const base = `${identityLine(persona, identityName)} ${stableSuffixFor("written")}`;
+    const base = `${identityLine(persona, identityName)} ${stableSuffixFor("written")} ${WRITTEN_ANSWER_GUIDANCE}`;
     const voiceSection = capSection(composePersonaPrompt(persona, "written"), MAX_WRITTEN_VOICE_SECTION_CHARS);
     return voiceSection.length > 0 ? `${base} ${voiceSection}` : base;
   }

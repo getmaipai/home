@@ -246,3 +246,15 @@ Home's own guard `chat.search_assist` (RULES.md rule 1 scoped exception; default
 - Judge labels come from one cloud family plus a weaker local judge; the audit covers 15 pairs. Treat counts as direction.
 - Held-out set has no writing prompts and was run for style numbers only (no diagnostic labels).
 - The local judge's web rows lack the search fields, so they are left out of the web table.
+
+## Persona v5 against the ChatGPT profile (2026-12-06)
+
+Rule 13 now follows mainstream assistants (12896be09). Standard 35B through Home, 43 core prompts, one run per arm, judged blind against the ChatGPT answers by a Claude sonnet agent (the Codex judge is out of usage until 2026-12-10, so all three arms were rejudged the same way; 40 prompts common to all).
+
+| Arm | Median words | Headers | Major misses | Major invented | Off base (full) |
+|---|---|---|---|---|---|
+| No guidance (current) | 137 | 9 of 43 | 18 | 17 | 7 |
+| v1 (no headers, no emoji) | 272 | 19 of 43 | 13 | 18 | 8 |
+| v5 (complete answer, formatting where it helps) | 378 | 27 of 42 | 16 | 19 | 8 |
+
+ChatGPT's profile is about 245 words and headers in about 67 percent. v5 matches the header rate (64 percent) and cuts major misses 18 to 16, but runs longer than ChatGPT and invents two more in 40 (within one run's noise). Adopted as `WRITTEN_ANSWER_GUIDANCE` (one sentence, no word count). No date line: the per-turn Clock block already carries the date and the search-first rule. Direction, not precision: one run per arm.
