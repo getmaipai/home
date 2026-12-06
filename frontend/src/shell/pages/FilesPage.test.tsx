@@ -1,11 +1,11 @@
-import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { FilesPage } from "@/shell/pages/FilesPage";
 import { ToastProvider } from "@maipai/ui/src/primitives/Toast";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 import { stubMatchMedia } from "../../../tests/stubMatchMedia";
-import type { LibraryItem, LibrarySummary, Roster } from "@/lib/api";
+import { api, type LibraryItem, type LibrarySummary, type Roster } from "@/lib/api";
 
 const PHONE = "(max-width: 639.98px)";
 const WIDE = "(min-width: 1024px)";
@@ -362,15 +362,10 @@ describe("selection, batch actions and Trash", () => {
   });
   test("View density persists per person across remount and changes the grid density", async () => {
     const server = serve({ items: [item("f1", "Fox")] });
-    const original = globalThis.fetch;
-    const base = globalThis.fetch;
     let saved: unknown = "comfortable";
-    globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
-      const url = typeof input === "string" ? input : input instanceof Request ? input.url : input.toString();
-      if (url.startsWith("/api/settings?") && new URL(url, "http://x").searchParams.get("scope") === "person:person-me") return Promise.resolve(Response.json([{ key: "ui.library_density", value: saved, source: "user" }]));
-      if (url === "/api/settings" && init?.method === "PUT") { saved = JSON.parse(String(init.body)).value; return Promise.resolve(Response.json({ key: "ui.library_density", value: saved, source: "user" })); }
-      return base(input as RequestInfo, init);
-    }) as unknown as typeof fetch;
+    // The person's density setting is read and written through the settings api; spying on it keeps this test off the shared fetch.
+    const read = spyOn(api, "settingsValues").mockImplementation(async () => [{ key: "ui.library_density", value: saved, source: "user" }] as never);
+    const write = spyOn(api, "setSetting").mockImplementation(async (_scope: string, _key: string, value: unknown) => { saved = value; return { key: "ui.library_density", value, source: "user" } as never; });
     try {
       const first = page(); await waitFor(() => expect(tile("Fox")).toBeTruthy());
       { const trigger = within(document.body).getByRole("button", { name: "View density" }); fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false }); fireEvent.click(trigger); }
@@ -383,7 +378,7 @@ describe("selection, batch actions and Trash", () => {
       expect(document.querySelector('[data-slot="file-grid"]')?.className).toBe(compactClasses);
       { const trigger = within(document.body).getByRole("button", { name: "View density" }); fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false }); fireEvent.click(trigger); }
       expect((await within(document.body).findByRole("menuitemradio", { name: "Compact" })).getAttribute("aria-checked")).toBe("true");
-    } finally { server.restore(); globalThis.fetch = original; }
+    } finally { server.restore(); read.mockRestore(); write.mockRestore(); }
   });
   test("Select shows the batch bar; Delete asks first, then moves to Trash with the per-item result", async () => {
     const server = serve({ items: [item("f1", "Fox"), item("f2", "Garden", { owner: { id: "person-other", display_name: "Sage" } })] });

@@ -93,6 +93,8 @@ describe("VoiceManagerSection", () => {
   });
 
   test("Add voice opens a dialog: Make voice needs a name and a recording, then sends the numbers as numbers", async () => {
+    // The proof preview that starts after a made voice builds an AudioContext, which the test DOM does not have.
+    spyOn(voicePreviewPlayer, "start").mockResolvedValue(undefined);
     const make = spyOn(householdVoicesApi, "make").mockResolvedValue(made("voice-new", { label: "Fresh" }));
     const view = render([builtIn]);
     fireEvent.click(await view.findByRole("button", { name: "+ Add voice" }));
@@ -109,6 +111,8 @@ describe("VoiceManagerSection", () => {
     fireEvent.submit(document.getElementById("add-voice-form")!);
     // The payload now also carries the cleaning options (VOICE-ISOLATE-01, VOICE-CLEAN-01, VOICE-ECHO-01): noise removal starts on, isolating and echo removal start off; the numbers still go as numbers.
     await waitFor(() => expect(make).toHaveBeenCalledWith(expect.objectContaining({ name: "Fresh", clip, temperature: 1.05, pitchSemitones: -1, isolateVoice: false, reduceNoise: true, reduceEcho: false })));
+    // A made voice now shows a proof step first (Keep voice or Remove it); keeping it closes the dialog and posts the notice.
+    fireEvent.click(await within(document.body).findByRole("button", { name: "Keep voice" }));
     await view.findByText("Fresh is ready. Test it here, then pick it for a person or a robot.");
     await waitFor(() => expect(view.queryByRole("dialog")).toBeNull());
   });
