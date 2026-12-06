@@ -1,6 +1,6 @@
 {
   "id": "edit_music",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "kind": "plugin",
   "category": "Media",
   "display": "Edit a Song",
@@ -223,7 +223,7 @@
   "platforms": [
     "home"
   ],
-  "min_role": "adult",
+  "min_role": "child",
   "consequential": false,
   "offline": "full",
   "config": [],

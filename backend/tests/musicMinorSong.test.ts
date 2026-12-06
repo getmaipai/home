@@ -8,8 +8,8 @@ import { resetDb } from "./reset-db";
 import { addBenchTeen, createBenchPeople } from "../scripts/bench/conversationRunner";
 import { installFakeMusicStack, musicState, waitForMusic, LYRICS } from "./musicFixture";
 import { installFakeImageStack, until } from "./pictureFixture";
-import { MINOR_SONG_LANES_OPEN, MUSIC_DENIAL_LINE, MUSIC_REFUSAL_LINE, __setMinorSongLanesForTests, minorSongLanesOpen, musicDenial, musicViewDenial, musicProtections, type MusicAudience } from "@/lib/music/policy";
-import { CHILD_SONG_LIMIT_LINE, GENTLE_SONG, MINOR_SONG_CHECKS, __setSongRewriteCompleterForTests, guardMinorSongJob, parseSongRewrite, prepareMinorSong } from "@/lib/music/minorSong";
+import { MUSIC_DENIAL_LINE, MUSIC_REFUSAL_LINE, __setMinorSongLanesForTests, minorSongLanesOpen, musicDenial, musicViewDenial, musicProtections, type MusicAudience } from "@/lib/music/policy";
+import { CHILD_SONG_LIMIT_LINE, GENTLE_SONG, __setSongRewriteCompleterForTests, guardMinorSongJob, parseSongRewrite, prepareMinorSong } from "@/lib/music/minorSong";
 import { runEditMusic, runGenerateMusic } from "@/lib/music/tool";
 import { getMusicJobFor, startMusicJob } from "@/lib/music/jobs";
 import { musicForOutcomes } from "@/lib/composer";
@@ -45,12 +45,10 @@ async function makeSong(actor: PersonRow, args: Record<string, unknown>) {
 }
 const stored = () => JSON.stringify(sqlite.query("select * from music_jobs").all()) + JSON.stringify(fake.submitted);
 
-describe("the lanes are closed until CONTENT-POLICY-04 opens them", () => {
-  test("the constant is false, the checklist is pinned, and a minor is refused everywhere with the lanes closed", async () => {
-    __setMinorSongLanesForTests(null);
-    expect(MINOR_SONG_LANES_OPEN).toBe(false);
+describe("the lanes' switch (the lanes themselves are open: CONTENT-POLICY-04)", () => {
+  test("with the lanes closed (the test seam), a minor is refused everywhere", async () => {
+    __setMinorSongLanesForTests(false);
     expect(minorSongLanesOpen()).toBe(false);
-    expect(MINOR_SONG_CHECKS).toHaveLength(8);
     for (const actor of [people.child, teen()]) {
       expect(musicViewDenial(audience(actor))).toBe("minor");
       expect(musicDenial(audience(actor), { newSong: true })).toBe("minor");
@@ -59,12 +57,6 @@ describe("the lanes are closed until CONTENT-POLICY-04 opens them", () => {
       expect(text).toContain(MUSIC_DENIAL_LINE.minor);
     }
     expect(fake.submitted).toHaveLength(0);
-  });
-  test("the test seam is a no-op outside bun test", () => {
-    __setMinorSongLanesForTests(null);
-    const was = process.env.NODE_ENV;
-    process.env.NODE_ENV = "production";
-    try { __setMinorSongLanesForTests(true); expect(minorSongLanesOpen()).toBe(false); } finally { process.env.NODE_ENV = was; }
   });
   test("a job for a teen or child that skipped the preparation is refused at the one chokepoint, lanes closed or open", async () => {
     const request = { description: "a happy song", lyrics: LYRICS, instrumental: false, seconds: 30, length: "quick" as "quick" | "full" };
@@ -83,7 +75,7 @@ describe("the lanes are closed until CONTENT-POLICY-04 opens them", () => {
     // The words about to be stored meet the lane's floors once more.
     await expect(start(people.child, { ...request, minor: { lane: "child" }, lyrics: "oh damn" })).rejects.toMatchObject({ code: "minor_words" });
     expect(fake.submitted).toHaveLength(0);
-    __setMinorSongLanesForTests(null);
+    __setMinorSongLanesForTests(false);
     await expect(start(people.child, { ...request, minor: { lane: "child" } })).rejects.toMatchObject({ code: "minor_not_here" });
   });
 });
@@ -115,10 +107,10 @@ describe("who may make a song, and where", () => {
     expect(musicDenial(audience(teen()), { newSong: true })).toBe("household_off");
     expect(musicDenial(audience(people.child), { newSong: true })).toBe("household_off");
   });
-  test("a minor cannot edit a song, make a sound, a band or an album, or take extra takes", async () => {
+  test("a minor cannot make a sound, a band or an album, take extra takes, or change a song in any way but a remake or a variation of their own", async () => {
     for (const actor of [people.child, teen()]) {
-      const edit = await runEditMusic({ state: musicState(actor), args: { track: "x", change: "remake" }, callId: "e", spoken: false });
-      expect(JSON.stringify(edit)).toContain(MUSIC_DENIAL_LINE.minor);
+      const edit = await runEditMusic({ state: musicState(actor), args: { track: "x", change: "restyle", description: "jazz" }, callId: "e", spoken: false });
+      expect(JSON.stringify(edit)).toContain("Other changes aren't available here");
       for (const extra of [{ takes: 2 }, { kind: "sound" }, { band: "mband-abcdef" }, { album: "malbum-abcdef" }, { song_style: "sstyle-abcdef" }]) {
         const { text, id } = await makeSong(actor, { description: "a happy song", lyrics: LYRICS, ...extra });
         expect(id).toBeUndefined();
@@ -245,7 +237,9 @@ describe("a child's song", () => {
     made = await makeSong(teen(), { description: "an indie song", lyrics: LYRICS });
     await waitForMusic(() => getMusicJobFor(teen(), made.id!)?.state === "failed");
     expect(getMusicJobFor(teen(), made.id!)).toMatchObject({ errorCode: "transcript_unavailable", errorLine: SONG_CHECK_DOWN_LINE });
-    expect(fake.submitted).toHaveLength(1);
+    // One automatic retry with the check still asked for (never an unchecked take), then the plain check line.
+    expect(fake.submitted).toHaveLength(2);
+    expect(fake.submitted.every((body) => body.transcribe === true)).toBe(true);
   });
   test("the day's allowance limits songs: one picture each, then the limit line, and a song that did not start gives its picture back", async () => {
     setHouseholdSettingValue(KIDS_DAILY_PICTURES_KEY, 1);

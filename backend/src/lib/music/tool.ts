@@ -7,10 +7,10 @@ import { outcomeOf } from "@/lib/turnContext";
 import { MUSIC_STARTED_LINE } from "@/lib/mediaClaims";
 import { turnAgeBand } from "@/lib/turnMachine/speaker";
 import { musicDenial, musicProtections, MUSIC_DENIAL_LINE, MUSIC_REFUSAL_LINE, refuseMusicPrompt, type MusicAudience } from "./policy";
-import { minorSongLineFor, prepareMinorSong } from "./minorSong";
+import { MINOR_EDIT_CHANGES, MINOR_EDIT_LINE, minorSongLineFor, ownMinorSong, prepareMinorEdit, prepareMinorSong } from "./minorSong";
 import { CHILD_CONTENT_LINE, TEEN_CONTENT_LINE } from "@/lib/pictures/lane";
 import { musicEngineStatus, musicStatusReady, musicMaxOffered, musicMaxInstalled, musicQualityFor, musicTierOf, MUSIC_MAX_NOT_INSTALLED_LINE } from "./ready";
-import { plainMusicFailure, prepareStemsJob, prepareOwnedStemsJob, readMusicFile, resolveSongSource, startMusicJob, type QueuedMusicBody } from "./jobs";
+import { plainMusicFailure, prepareStemsJob, prepareOwnedStemsJob, readMusicFile, resolveSongSource, sourceMusicJob, startMusicJob, type QueuedMusicBody } from "./jobs";
 import { resolveMusicSection, replaceMusicSection, fitLyricsToLength, secondsForWords, hookOf } from "./sections";
 import { StackMusicError, musicBody, type MusicBody } from "./stack";
 import type { MusicJob, MusicRequest, MusicTask, SongLength } from "./types";
@@ -83,7 +83,7 @@ export async function startOwnedMusicPartsJob(input: { actor: PersonRow; source:
   const job = await startMusicJob({ actor: input.actor, conversationId: input.conversationId, turnId: input.turnId, companionId: input.companionId ?? null, temporary: input.temporary, task: "trim", request, body, parentFileId: input.source.fileId });
   return { ok: true as const, job, parts: kept };
 }
-export function musicRefusalFor(audience: MusicAudience, args: Record<string, unknown>, options: { newSong?: boolean } = {}) {
+export function musicRefusalFor(audience: MusicAudience, args: Record<string, unknown>, options: { newSong?: boolean; ownEdit?: boolean } = {}) {
   const denied = musicDenial(audience, options);
   if (denied) return { kind: "denied" as const, why: denied, line: MUSIC_DENIAL_LINE[denied] };
   const text = [args.description, args.lyrics, args.title, args.key, args.language].filter((s) => typeof s === "string").join(" ");
@@ -276,9 +276,9 @@ async function runMusic(input: MusicToolInput, editing: boolean): Promise<ToolEx
   const failed = (code: string, kind: "bad_arguments" | "unavailable" | "errored") => outcomeOf({ callId, packageId, status: "failed", via: "tool_call", args, errorCode: code, failureKind: kind, durationMs: 0 });
   const refused = (line: string, why: string) => outcomeOf({ callId, packageId, status: "succeeded", via: "tool_call", args, durationMs: 0, result: { reply: { text: `${REFUSED_PREFIX}${line}` }, data: { refused: why }, actions: [] } });
   const musicAudience = musicAudienceOf(state, input.spoken);
-  const refusal = musicRefusalFor(musicAudience, args, { newSong: !editing });
+  const refusal = musicRefusalFor(musicAudience, args, { newSong: !editing, ownEdit: editing });
   if (refusal) return refused(refusal.line, refusal.why);
-  // MUSIC-GEN-22: a teen's or child's new song (the lanes are closed until CONTENT-POLICY-04 opens them; `musicDenial` above refuses them today).
+  // MUSIC-GEN-22: a teen's or child's new song or own edit (the lanes' switches decide in `musicDenial` above; the lane's other doors stay refused there).
   const minorLane = musicProtections(musicAudience).lane;
   const minor = minorLane !== "adult";
   let minorMarker: MusicRequest["minor"]; let childNote: string | undefined;
@@ -287,7 +287,43 @@ async function runMusic(input: MusicToolInput, editing: boolean): Promise<ToolEx
   let engine: Awaited<ReturnType<typeof musicEngineStatus>> = null;
   let request: MusicRequest; let task: MusicTask; let body: QueuedMusicBody; let parentFileId: string | null = null;
   let detected = false;
-  if (editing) {
+  if (editing && minor) {
+    // MUSIC-GEN-22 (18.7 "Edits"): a teen or child changes only their own song made in this chat, and only as a remake or a variation: the one kind of edit
+    // that is a fresh song job, so the sung-word check runs again on the new version. The words go through the same rewrite (child) and floors (both).
+    const parsed = editMusicArgs.safeParse(args); if (!parsed.success) return failed("bad_arguments", "bad_arguments");
+    const change = parsed.data;
+    if (!(MINOR_EDIT_CHANGES as readonly string[]).includes(change.change) || change.track === "attached" || (state.audio?.length ?? 0) > 0) return refused(MINOR_EDIT_LINE, "minor");
+    const source = sourceMusicJob(actor, state.conversationId, change.track, temporary);
+    if (!ownMinorSong(actor.id, state.conversationId, source)) return refused(plainMusicFailure("source_not_made_here"), "source_not_made_here");
+    engine = await musicEngineStatus();
+    if (!musicStatusReady(engine)) return failed("no_engine", "unavailable");
+    const changed = { ...(change.description !== undefined ? { description: source.request.description ? mergeStyle(source.request.description, change.description) : change.description } : {}), ...(change.lyrics !== undefined ? { lyrics: change.lyrics } : {}), ...(change.title !== undefined ? { title: change.title } : {}) };
+    const prepared = await prepareMinorEdit({ audience: musicAudience, source, changed });
+    if (!prepared.ok) return refused(prepared.line, prepared.why);
+    // The plan is made from the song's own words (the person's new words are not given to it) and with no length of the person's own choosing.
+    const plan = prepareMusicEdit(source, { ...change, description: undefined, lyrics: undefined, title: undefined, seconds: undefined }, engine!.limits);
+    if (!plan.ok) return refused(plan.line, "section_or_range");
+    ({ request, task } = plan); parentFileId = source.fileId;
+    delete request.unchecked; delete request.firstTake; delete request.retaken; delete request.checkRetried; delete request.asked;
+    request.minor = prepared.minor; childNote = prepared.childNote;
+    if (!prepared.reuse) {
+      request.description = prepared.description; request.title = prepared.title; request.instrumental = prepared.instrumental;
+      request.lyrics = prepared.instrumental ? "[Instrumental]" : prepared.lyrics; delete request.written_lyrics;
+      request.length = minorLane === "child" ? "quick" : request.length ?? "full";
+      let words = prepared.instrumental ? undefined : prepared.lyrics;
+      if (!prepared.instrumental && !words?.trim()) {
+        // The rewrite or the person gave no words: the song is written the way a new one is, and the written words meet the lane's floors first.
+        const written = await writeSong({ idea: request.description, seconds: request.length === "quick" ? 45 : 180, language: request.language && request.language !== "unknown" ? request.language : undefined, title: request.title, bpm: request.bpm, key: request.key });
+        if (!written.ok) return refused(written.line, written.code);
+        if (!(await musicProtections(musicAudience).checkWords({ description: request.description, lyrics: written.song.lyrics, title: written.song.title })).ok) return refused(minorLane === "child" ? CHILD_CONTENT_LINE : TEEN_CONTENT_LINE, minorLane === "child" ? "child_content" : "teen_content");
+        const applied = applyWrittenSong({ description: request.description, lyrics: undefined as string | undefined, instrumental: false, title: request.title, language: request.language, bpm: request.bpm, key: request.key }, written.song, request.description);
+        request.description = applied.value.description; request.title = applied.value.title; request.language = applied.value.language ?? request.language; request.bpm = applied.value.bpm; request.key = applied.value.key;
+        if (applied.value.instrumental) { request.instrumental = true; request.lyrics = "[Instrumental]"; words = undefined; } else { words = applied.value.lyrics; }
+      }
+      sizeSong(request, words, engine!.limits);
+    }
+    body = musicBody(request, "text2music");
+  } else if (editing) {
     const parsed = editMusicArgs.safeParse(args); if (!parsed.success) return failed("bad_arguments", "bad_arguments");
     if (parsed.data.change === "parts") {
       const source = await resolveSongSource(actor, parsed.data.track === "attached" ? state.audio?.[0]?.id ?? "" : parsed.data.track, state.conversationId, temporary);
@@ -427,7 +463,7 @@ async function runMusic(input: MusicToolInput, editing: boolean): Promise<ToolEx
   } catch (error) {
     const code = error instanceof StackMusicError ? error.code : "failed";
     if (code === "already_making") return refused(plainMusicFailure(code), code);
-    const minorLine = minor ? minorSongLineFor(code, minorLane) : null;
+    const minorLine = minor || code === "held_words" ? minorSongLineFor(code, minorLane) : null;
     if (minorLine) return refused(minorLine, code);
     // Rule 6: no raw Stack text, arguments or user words enter failure details for the model.
     return failed(code, error instanceof StackMusicError && error.status < 500 ? "bad_arguments" : "unavailable");

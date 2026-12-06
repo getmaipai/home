@@ -81,7 +81,7 @@ describe("Max music (MUSIC-MAX-01)", () => {
     const out = await ask(teen, "max");
     // Whether the teen's song is made or refused at the door, the Max maker is never asked for.
     const made = musicForOutcomes([out]);
-    if (made) { expect(getMusicJobFor(teen, made.id)!.request).toMatchObject({ quality: "quick", tier: "standard" }); await waitForMusic(() => getMusicJobFor(teen, made.id)?.state === "done"); }
+    if (made) { expect(getMusicJobFor(teen, made.id)!.request).toMatchObject({ quality: "quick", tier: "standard" }); await waitForMusic(() => ["done", "failed"].includes(getMusicJobFor(teen, made.id)?.state ?? "")); }
     expect(fake.submitted.some((body) => (body as { quality?: string }).quality === "max")).toBe(false);
   });
   test("a Max job whose level was switched off before it was sent goes to the Stack as Boost", async () => {

@@ -8,7 +8,7 @@
       "page": "create",
       "route": "/apps/audio/create",
       "engine": "music",
-      "gate": "music",
+      "gate": "music_song",
       "tier_category": "music",
       "tools": [
         "clear"

@@ -17,6 +17,7 @@ import { MUSIC_NOTE, generationOf } from "@/lib/music/types";
 import { COMMERCIAL_REFUSAL_LINE } from "@/lib/music/commercial";
 import { invalidateSessionCacheForPerson } from "@/middleware/auth";
 import { setHouseholdSettingValue } from "@/lib/settings";
+import { __setMinorSongLanesForTests } from "@/lib/music/policy";
 import { __setMusicStatusForTests, __setSoundStatusForTests, readyMusicStatusForTests, readySoundStatusForTests } from "@/lib/music/ready";
 import { attachmentFilePath } from "@/lib/attachments";
 import { existsSync, readFileSync, truncateSync, unlinkSync, writeFileSync } from "node:fs";
@@ -29,7 +30,7 @@ import type { PersonRow } from "@/types";
 function pcmFixture(samples: number[]): Uint8Array { const output = new Uint8Array(44 + samples.length * 2); const view = new DataView(output.buffer); const text = (at: number, value: string) => { for (let i = 0; i < value.length; i++) output[at + i] = value.charCodeAt(i); }; text(0, "RIFF"); view.setUint32(4, output.length - 8, true); text(8, "WAVE"); text(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 2, true); view.setUint32(24, 44100, true); view.setUint32(28, 176400, true); view.setUint16(32, 4, true); view.setUint16(34, 16, true); text(36, "data"); view.setUint32(40, samples.length * 2, true); samples.forEach((sample, i) => view.setInt16(44 + i * 2, sample, true)); return output; }
 let fake: ReturnType<typeof installFakeMusicStack>;
 beforeEach(() => { resetDb(); __resetThrottleForTests(); fake = installFakeMusicStack(); __setMusicMixToolsForTests({ afconvert: "/usr/bin/afconvert", ffmpeg: null }); __setMusicMixRunnerForTests(async (command) => { const output = command.at(-1)!; if (command.includes("WAVE")) writeFileSync(output, pcmFixture([12000, -12000])); else writeFileSync(output, new Uint8Array([0, 0, 0, 28, 0x66, 0x74, 0x79, 0x70, 0x4d, 0x34, 0x41, 0x20])); return true; }); });
-afterEach(() => { fake.restore(); __setMusicMixRunnerForTests(null); __setMusicMixToolsForTests(null); });
+afterEach(() => { __setMinorSongLanesForTests(null); fake.restore(); __setMusicMixRunnerForTests(null); __setMusicMixToolsForTests(null); });
 async function owner() {
   const client = new TestClient(); expect((await client.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" })).status).toBe(201);
   return { client, actor: db.select().from(people).where(eq(people.displayName, "Sage")).get()! };
@@ -521,7 +522,20 @@ describe("music routes", () => {
   test("every route requires authentication, and refuses a child, teen or guest even when they own the song", async () => {
     const { client, actor } = await owner(); const { job } = await song(actor);
     for (const route of entrances(job)) expect((await new TestClient().request(route.path, route)).status).toBe(401);
+    __setMinorSongLanesForTests(true);
     for (const role of ["child", "teen", "guest"] as const) {
+      db.update(people).set({ role }).where(eq(people.id, actor.id)).run(); invalidateSessionCacheForPerson(actor.id);
+      for (const route of entrances(job)) {
+        // CONTENT-POLICY-04: with the lanes open a teen or child reaches only the doors that show their own songs, and not a song the lane did not make
+        // (this one was made as an adult): that is a 404, never the audio. Every other door is still closed to them.
+        const own = role !== "guest" && /^\/api\/music\/jobs\/[^/]+(\/files\/[^/]+)?$/.test(route.path.split("?")[0]!) && ["GET", "DELETE"].includes(route.method);
+        const status = route.path === "/api/music/status" && role !== "guest";
+        expect((await client.request(route.path, route)).status).toBe(status ? 200 : own ? 404 : 403);
+      }
+    }
+    // With the lanes closed (the seam) a minor is refused at every door, as before.
+    __setMinorSongLanesForTests(false);
+    for (const role of ["child", "teen"] as const) {
       db.update(people).set({ role }).where(eq(people.id, actor.id)).run(); invalidateSessionCacheForPerson(actor.id);
       for (const route of entrances(job)) expect((await client.request(route.path, route)).status).toBe(403);
     }
@@ -666,10 +680,14 @@ describe("Make a song page routes", () => {
     expect((await response.json() as { error: string }).error).toContain("No music model is installed");
     __setMusicStatusForTests(undefined);
   });
-  test("a teen cannot make one from the page", async () => {
+  test("a teen cannot make one from the page with the lanes closed; with them open the page makes one song through the lane's chokepoint", async () => {
     const { client, actor } = await owner();
     db.update(people).set({ role: "teen" }).where(eq(people.id, actor.id)).run(); invalidateSessionCacheForPerson(actor.id);
+    __setMinorSongLanesForTests(false);
     expect((await client.post("/api/music/songs", { idea: "a song about rain" })).status).toBe(403);
+    __setMinorSongLanesForTests(true);
+    const refused = await client.post("/api/music/songs", { idea: "a song about rain", instrumental: true, takes: 2 });
+    expect(refused.status).toBe(422);
   });
   test("the edit_music chat tool renames a song too (the same change the page's Edit tab makes)", async () => {
     const { actor } = await owner(); const { job } = await song(actor);

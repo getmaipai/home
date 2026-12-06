@@ -15,7 +15,8 @@ import { runTurnNext } from "@/lib/turnMachine/turnNext";
 import { installFakeImageStack, until } from "./pictureFixture";
 import { listConversationTurns } from "@/lib/conversationHistory";
 import { getMusicJobFor } from "@/lib/music/jobs";
-import { householdAllowsMusic } from "@/lib/music/policy";
+import { householdAllowsMusic, __setMinorSongLanesForTests } from "@/lib/music/policy";
+import { __setSongRewriteCompleterForTests } from "@/lib/music/minorSong";
 import { createAttachment } from "@/lib/attachments";
 import { insertProvisionalTurn, resolveOrCreateConversation } from "@/lib/conversationHistory";
 import { MEDIA_NOT_STARTED_LINE, MUSIC_STARTED_LINE, SOUND_STARTED_LINE, SONG_LYRICS_ONLY_NOTE, SONG_LYRICS_REASK_INSTRUCTION } from "@/lib/mediaClaims";
@@ -82,18 +83,61 @@ test("a successful music start replaces completion claims with only the started 
     });
   }
 });
-test("children, teens, guests, spoken turns, glance screens and TVs never earn the music offer", async () => {
+test("guests, spoken turns, glance screens and TVs never earn the music offer, and neither does a minor with the lanes closed", async () => {
   await withStub({ calls: () => undefined, reply: () => "Hello." }, async (seen) => {
-    for (const [actor, surface, options] of [
-      [people.child, "chat", {}], [{ ...people.owner, role: "teen" }, "chat", {}], [{ ...people.owner, role: "guest" }, "chat", {}],
-      [people.owner, "chat", { spoken: true }], [people.owner, "overlay", {}], [people.owner, "tv", {}],
+    for (const [actor, surface, options, lanes] of [
+      [{ ...people.owner, role: "guest" }, "chat", {}, true],
+      [people.owner, "chat", { spoken: true }, true], [people.owner, "overlay", {}, true], [people.owner, "tv", {}, true],
+      [people.child, "chat", { spoken: true }, true], [people.child, "tv", {}, true],
+      [people.child, "chat", {}, false], [{ ...people.owner, role: "teen" }, "chat", {}, false],
     ] as const) {
+      __setMinorSongLanesForTests(lanes);
       const before = seen.length;
       await runTurnNext(actor, surface, "hello", options);
       const offered = seen.slice(before).flatMap(names);
       expect(offered).not.toContain("generate_music"); expect(offered).not.toContain("edit_music");
     }
+    __setMinorSongLanesForTests(null);
   });
+});
+test("CONTENT-POLICY-04: a child's live turn is offered the song tool and no other music tool; the song is made from the rewrite, Quick, with the sung-word check", async () => {
+  __setMinorSongLanesForTests(true);
+  __setMusicStatusForTests(readyMusicStatusForTests({ transcribe: { available: true } }));
+  __setSongRewriteCompleterForTests(async () => JSON.stringify({ description: "a happy, light, bouncy kids song about a friendly pumpkin", lyrics: "[Verse]\nLittle pumpkin smiles at me\nDancing by the apple tree", title: "Friendly Pumpkin", changed: true }));
+  fake.transcript = () => "little pumpkin smiles at me dancing by the apple tree";
+  const call = { id: "kidsong", name: "generate_music", args: JSON.stringify({ description: "a loud heavy rock song about a haunted pumpkin", lyrics: "[Verse]\nThe haunted pumpkin screams" }) };
+  try {
+    await withStub({ calls: (r) => r.tool_choice === "none" || isPhrasing(r) ? undefined : [call], reply: () => "Your song is on its way." }, async (seen) => {
+      const result = await runTurnNext(people.child, "chat", "make a heavy rock song about a haunted pumpkin");
+      if (!result.ok) throw new Error("turn failed");
+      const offered = names(seen.find((r) => (r.tools?.length ?? 0) > 0));
+      expect(offered).toContain("generate_music");
+      for (const id of ["edit_music", "make_sound", "make_band", "make_album", "make_song_style", "get_score"]) expect(offered).not.toContain(id);
+      const id = result.value.music?.id; expect(id).toBeDefined();
+      await waitForMusic(() => getMusicJobFor(people.child, id!)?.state === "done");
+      const job = getMusicJobFor(people.child, id!)!;
+      expect(job.request).toMatchObject({ length: "quick", minor: { lane: "child", rewritten: true } });
+      expect(job.request.description).toContain("friendly pumpkin");
+      expect(JSON.stringify(fake.submitted)).not.toContain("haunted");
+      expect(fake.submitted[0]).toMatchObject({ transcribe: true });
+    });
+  } finally { __setMinorSongLanesForTests(null); __setSongRewriteCompleterForTests(null); __setMusicStatusForTests(undefined); }
+});
+test("CONTENT-POLICY-04: a forged edit, sound or band call in a child's turn is refused by the policy node and starts nothing", async () => {
+  __setMinorSongLanesForTests(true);
+  __setMusicStatusForTests(readyMusicStatusForTests({ transcribe: { available: true } }));
+  const calls = [{ id: "f1", name: "make_sound", args: JSON.stringify({ description: "a door", seconds: 3 }) }, { id: "f2", name: "make_band", args: JSON.stringify({ description: "a band" }) }];
+  try {
+    for (const call of calls) {
+      fake.submitted.length = 0;
+      await withStub({ calls: (r) => r.tool_choice === "none" || isPhrasing(r) ? undefined : [call], reply: () => "Sorry." }, async () => {
+        const result = await runTurnNext(people.child, "chat", "make something");
+        if (!result.ok) throw new Error("turn failed");
+        expect(result.value.music).toBeUndefined();
+      });
+      expect(fake.submitted).toHaveLength(0);
+    }
+  } finally { __setMinorSongLanesForTests(null); __setMusicStatusForTests(undefined); }
 });
 test("the music household switch and Stack readiness close the live turn gate", async () => {
   for (const off of ["switch", "engine"]) {

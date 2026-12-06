@@ -256,7 +256,7 @@ export async function startMusicJob(input: StartMusicInput): Promise<MusicJob> {
   starting.add(input.actor.id);
   // MUSIC-GEN-22: a teen's or child's job must have been made ready (rewrite, floors, Quick) and takes a child's allowance; an adult's job passes untouched.
   let kidSlot: string | null = null;
-  try { kidSlot = (await guardMinorSongJob(input)).reservation; } catch (error) { starting.delete(input.actor.id); throw error; }
+  try { kidSlot = (await guardMinorSongJob(input, input.parentFileId ? sourceMusicJob(input.actor, input.conversationId, input.parentFileId, input.temporary) : null)).reservation; } catch (error) { starting.delete(input.actor.id); throw error; }
   (job.request as MusicRequest & { stackBody?: QueuedMusicBody }).stackBody = input.body;
   // Reserve before the network await: forgetting the turn during submit can abort admission too.
   liveJobs.set(job.id, job);
@@ -327,6 +327,25 @@ async function watch(job: MusicJob, actor: PersonRow, early: StackSong[] | null 
         const retries = request.memoryRequeues ?? 0;
         if (requeueAfterCritical({ requeues: retries }) === "requeue_head") { request.memoryRequeues = retries + 1; job.state = "queued"; job.stackJob = null; job.stage = "requeued_memory"; job.progress = 0; saveMusicJob(job); return; }
         fail(job, "no_memory"); return;
+      }
+      if (status.state === "failed" && status.code === "transcript_unavailable" && job.request.minor && ["text2music", "remake", "variation"].includes(job.task) && !job.request.checkRetried) {
+        // MUSIC-GEN-22: a teen's or child's song the Stack's sung-word check heard nothing in is made once more (a fresh seed), with the check still asked for.
+        // It is never made unchecked: a second failure ends the song with the plain check line (`fail`).
+        const request = job.request as MusicRequest & { stackBody?: Omit<MusicBody, "timeout_ms"> };
+        request.checkRetried = true;
+        const previous = job.stackJob!;
+        const seed = ((job.seed ?? request.seed ?? 0) % 2_147_483_646) + 1;
+        request.seed = seed;
+        const retryBody = { ...(request.stackBody ?? musicBody(job.request, "text2music")), seed };
+        if (request.stackBody) request.stackBody.seed = seed;
+        job.stage = "retake"; job.state = "running"; job.progress = 0; job.etaSeconds = null; job.position = null; saveMusicJob(job);
+        await cancelOrDeleteMusic(previous);
+        if (controller.signal.aborted || stopped(job)) return;
+        const submitted = await submitMusic({ ...slotBodyFor(job, await withCheckIfAvailable(retryBody, job)), timeout_ms: 1 });
+        if (controller.signal.aborted || stopped(job)) { await cancelOrDeleteMusic(submitted.job); return; }
+        job.stackJob = submitted.job; saveMusicJob(job);
+        if (submitted.done && await finish(job, actor, submitted.done, controller.signal) !== false) return;
+        continue;
       }
       if (status.state === "failed" && status.code === "transcript_unavailable" && job.task === "text2music" && !job.request.unchecked && !job.request.minor) {
         // The Stack's sung-word check heard nothing (a soft or odd vocal). A song the check cannot hear is delivered unchecked, never failed by the check: make it once more without asking for it.

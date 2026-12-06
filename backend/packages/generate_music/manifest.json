@@ -1,15 +1,15 @@
 {
   "id": "generate_music",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "kind": "plugin",
   "category": "Media",
   "display": "Make a Song",
   "description": "Make a song or sound effect, kind sound.",
   "offer": {
     "mode": "conditional",
-    "gate": "musicAllowed",
+    "gate": "musicSongAllowed",
     "bench_row": "music-tool",
-    "reason": "adult on their own written screen with music enabled and an available Stack music model"
+    "reason": "a person on their own written screen with music enabled and an available Stack music model (a teen or child where the picture lane allows it)"
   },
   "author": "MaiPai",
   "license": "AGPL-3.0",
@@ -169,7 +169,7 @@
   "platforms": [
     "home"
   ],
-  "min_role": "adult",
+  "min_role": "child",
   "consequential": false,
   "offline": "full",
   "config": [],

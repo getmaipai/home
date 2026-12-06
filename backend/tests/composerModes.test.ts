@@ -9,6 +9,7 @@ import { __resetStackEngineForTests, __setStackClientForTests } from "@/lib/stac
 import { __resetMakingHealthForTests } from "@/lib/roleHealth";
 import { __resetChatPauseTrackingForTests } from "@/lib/healthSnapshot";
 import { __setMusicStatusForTests } from "@/lib/music/ready";
+import { __setMinorSongLanesForTests } from "@/lib/music/policy";
 import { roleHealth } from "@/lib/roleHealth";
 import { VIDEO_ENABLED_KEY } from "@/lib/videos/policy";
 import { eq } from "drizzle-orm";
@@ -27,7 +28,7 @@ function stack(roles: Row[]) {
 const all: Row[] = [{ id: "chat", state: { state: "ready" } }, { id: "image", state: { state: "installed" } }, { id: "video", state: { state: "loaded" } }, { id: "tts", state: { state: "ready" } }];
 
 beforeEach(() => { resetDb(); setHouseholdSettingValue("engines.stack.url", "http://127.0.0.1:8770"); __resetMakingHealthForTests(); __resetChatPauseTrackingForTests(); __setMusicStatusForTests(null); });
-afterEach(() => { __resetStackEngineForTests(); __resetMakingHealthForTests(); __setMusicStatusForTests(undefined); });
+afterEach(() => { __setMinorSongLanesForTests(null); __resetStackEngineForTests(); __resetMakingHealthForTests(); __setMusicStatusForTests(undefined); });
 
 const ids = (r: { modes: Array<{ id: string }> }) => r.modes.map((m) => m.id);
 
@@ -84,12 +85,15 @@ describe("composer modes by band", () => {
   });
 
   test("a child gets no video mode, and no mode names a model or a resource word", async () => {
+    __setMinorSongLanesForTests(true);
     stack(all);
     const { client } = await owner();
     const kid = (await child(client)).row as PersonRow;
     const res = await composerModesFor(kid);
     expect(ids(res)).not.toContain("video");
-    expect(ids(res)).not.toContain("song");
+    // CONTENT-POLICY-04: a child's Song mode follows the picture lane's switches; the Sound mode stays adult only.
+    expect(ids(res)).toContain("song");
+    expect(ids(res)).not.toContain("sound");
     const personFacing = res.modes.map(({ label, placeholder, primary }) => ({ label, placeholder, primary }));
     expect(JSON.stringify(personFacing)).not.toMatch(/credit|price|memory|\bRAM\b|model/i);
   });

@@ -7,6 +7,7 @@
 import { checkRequest } from "@/lib/filter/door";
 import { CHILD_CONTENT_LINE, TEEN_CONTENT_LINE, type Lane } from "@/lib/pictures/lane";
 import { audienceBand, stricterBand } from "@/lib/audience";
+import { contentPolicyFor, filtersFor } from "@/lib/contentPolicy";
 import type { PersonRow } from "@/types";
 
 /** What an adult's song shows when its sung words held it back. It says what happened and what to do, and repeats none of the words. */
@@ -14,6 +15,23 @@ export const SUNG_WITHHELD_LINE = "I held that song back because of the words it
 
 /** What a teen's or child's song shows when the check could not run or could not read the song (an outage, not a verdict on the words): what happened and what to do, with no mention of the words. */
 export const SONG_CHECK_DOWN_LINE = "I couldn't check that song just now, so I didn't keep it. Try again in a little while.";
+
+/**
+ * CONTENT-POLICY-04: an adult's own opt-in filters (`content.filters`, CONTENT-POLICY-05) hold their songs too. This is the shared per-person text check
+ * (`contentPolicyFor`), not a song word list: it reads the person's filters and holds the text only for a kind they chose. An adult with no filters is
+ * never held here (the door's minor line is the only adult floor). Never throws: a check that cannot run holds the text, as the shared check does.
+ */
+/** Whether this adult chose any content filter at all (cheap: read from the person's pass, never the settings store). */
+export function adultFiltersOn(actor: PersonRow): boolean {
+  try { return [...filtersFor(actor)].some((kind) => kind !== "minor_line"); } catch { return true; }
+}
+export function adultFilterHolds(actor: PersonRow, text: string, field: "prompt" | "lyrics" | "title" | "transcript"): boolean {
+  try {
+    const kinds = [...filtersFor(actor)].filter((kind) => kind !== "minor_line");
+    if (kinds.length === 0) return false;
+    return contentPolicyFor({ actor, band: "adult", surface: "chat", surfaceClass: "written", spoken: false }).check(text, field) !== null;
+  } catch { return true; }
+}
 
 export type SungVerdict = { ok: true } | { ok: false; reason: "held" | "unreadable"; line: string };
 
@@ -39,7 +57,10 @@ export async function checkSungWords(input: { actor: PersonRow; lane: Lane; tran
       surface: "song", audience: { actor: input.actor, band: input.lane },
       request: { kind: "text", text, field: "transcript", lane: input.lane, point: "request", surface: "song" },
     });
-    return verdict.verdict === "released" ? { ok: true } : held;
+    if (verdict.verdict !== "released") return held;
+    // An adult's own filters hold the sung words too (a person who chose none is not held).
+    if (input.lane === "adult" && adultFilterHolds(input.actor, text, "transcript")) return held;
+    return { ok: true };
   } catch { return unreadable; }
 }
 

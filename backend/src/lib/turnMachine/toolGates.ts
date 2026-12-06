@@ -2,7 +2,7 @@ import type { PersonRow } from "@/types";
 import type { Surface } from "@/lib/turnShared";
 import type { SurfaceClass } from "@/lib/surfaceClass";
 import type { AgeBand } from "@/lib/ageBand";
-import { musicsAllowed } from "@/lib/music/policy";
+import { musicNewSongAllowed, musicOwnEditAllowed, musicsAllowed } from "@/lib/music/policy";
 import { musicEngineReady } from "@/lib/music/ready";
 import { picturesAllowed } from "@/lib/pictures/policy";
 import { pictureEngineReady } from "@/lib/pictures/ready";
@@ -85,6 +85,10 @@ export interface TurnToolGateResult {
   videosOk: boolean;
   musicOk: boolean;
   musicEditOk: boolean;
+  /** CONTENT-POLICY-04: a teen or child may start a song on this turn (`musicOk` stays false for them). */
+  musicSongOk: boolean;
+  /** CONTENT-POLICY-04: a teen or child may remake or vary a song of their own on this turn. */
+  musicMinorEditOk: boolean;
   videoEditOk: boolean;
   videoFrameToPictureOk: boolean;
   filmOk: boolean;
@@ -121,10 +125,14 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
   const pictureEligible = !input.bare && safeGate(() => picturesAllowed(audience));
   const videoEligible = !input.bare && safeGate(() => videosAllowed(audience));
   const musicEligible = !input.bare && safeGate(() => musicsAllowed(audience));
+  // CONTENT-POLICY-04: a teen or child (or an adult on their turn) is offered the song tool, and only that, where the picture lane's switches allow a new
+  // song; `musicEligible` above stays the adult's whole music set. The same function the composer and the route read (`musicNewSongAllowed`).
+  const minorSongEligible = !input.bare && !musicEligible && safeGate(() => musicNewSongAllowed(audience));
+  const minorEditEligible = minorSongEligible && safeGate(() => musicOwnEditAllowed(audience));
   const [pictureReadyNow, videoReadyNow, musicReadyNow] = await Promise.all([
     pictureEligible ? readiness(pictureEngineReady) : false,
     videoEligible ? readiness(() => videoEngineReady(laneOf(audience) === "adult")) : false,
-    musicEligible ? readiness(musicEngineReady) : false,
+    musicEligible || minorSongEligible ? readiness(musicEngineReady) : false,
   ]);
   const latchKey = input.conversationId ? `${input.actor.id}\u0000${input.conversationId}` : undefined;
   const latch = latchKey ? getConversationLatch(latchKey) : null;
@@ -136,16 +144,21 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
   const editPictureIds = editPictureOk && input.conversationId ? pictureIdsInConversation(input.actor, input.conversationId, input.temporary || input.ephemeral) : [];
   const videosOk = videoEligible && (videoReadyNow || latch?.videoEngineReady === true);
   const musicOk = musicEligible && (musicReadyNow || latch?.musicEngineReady === true);
+  const musicSongOk = minorSongEligible && (musicReadyNow || latch?.musicEngineReady === true);
   if (latch) {
     latch.pictureEngineReady ||= pictureEligible && pictureReadyNow;
     latch.videoEngineReady ||= videoEligible && videoReadyNow;
-    latch.musicEngineReady ||= musicEligible && musicReadyNow;
+    latch.musicEngineReady ||= (musicEligible || minorSongEligible) && musicReadyNow;
   }
 
   const musicEditPermission = musicOk && musicEligible;
   const musicEditAvailable = musicEditPermission && safeGate(input.musicEditAvailable);
   if (latch && musicEditAvailable) latch.musicEditOk = true;
   const musicEditOk = musicEditPermission && (musicEditAvailable || latch?.musicEditOk === true);
+  // A minor's own edit: the same "the chat holds a song" test as an adult's; the tool itself refuses a song that is not the minor's own.
+  const minorEditAvailable = musicSongOk && minorEditEligible && safeGate(input.musicEditAvailable);
+  if (latch && minorEditAvailable) latch.musicEditOk = true;
+  const musicMinorEditOk = musicSongOk && minorEditEligible && (minorEditAvailable || latch?.musicEditOk === true);
 
   // Adults only: a teen or child can make a clip but never edit one (makeVideoFor refuses them), so the tool is not offered to them.
   const videoEditPermission = videosOk && videoEligible && input.band === "adult";
@@ -196,7 +209,7 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
   // person's wording is never read (rule 1). budget.ts keeps it past the sixteen-tool cap.
   // REFVIDEO-01: a short video from the person's pictures: the film floor (adult, own written chat screen, video on) and pictures attached, or an earlier video of this chat made from sheets.
   const referenceVideoOk = filmOk && ((input.imageCount ?? 0) > 0 || safeGate(input.referenceVideoAvailable ?? (() => false)));
-  const gated = withTurnToolGates(input.budget, answerImagesOk, picturesOk, videosOk, musicOk, musicEditOk, itemRefOk, musicBandOk, videoEditOk, musicObject, writingFormatOk, editPictureOk, voiceoverOk, filmOk, houseOk, uptimeOk, inspiredVoiceOk, referenceVideoOk, sceneOk, songNameOk, impressionOk, videoFrameToPictureOk);
+  const gated = withTurnToolGates(input.budget, answerImagesOk, picturesOk, videosOk, musicOk, musicEditOk, itemRefOk, musicBandOk, videoEditOk, musicObject, writingFormatOk, editPictureOk, voiceoverOk, filmOk, houseOk, uptimeOk, inspiredVoiceOk, referenceVideoOk, sceneOk, songNameOk, impressionOk, videoFrameToPictureOk, musicSongOk, musicMinorEditOk);
   // FILM-ROUTING-02: one clip starts from one picture and refuses several (found 2026-11-12: the model kept choosing it for a commercial from four
   // photos). With several pictures attached and the film tool on offer, the single-clip tool is not offered, so the film tool is the video tool.
   const severalPictures = (input.imageCount ?? 0) > 1 && filmOk;
@@ -220,6 +233,8 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
     videosOk,
     musicOk,
     musicEditOk,
+    musicSongOk,
+    musicMinorEditOk,
     videoEditOk,
     videoFrameToPictureOk,
     filmOk,

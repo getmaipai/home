@@ -280,6 +280,10 @@ export interface TurnState {
   /** MUSIC-GEN-03: age, surface, household switch and Stack readiness; edits also need a made-here song in this chat. */
   musicAllowed?: boolean;
   musicEditAllowed?: boolean;
+  /** CONTENT-POLICY-04: a teen or child may start a song here (the picture lane's switches, written own screen, music model ready); an adult's turn sets `musicAllowed` instead. */
+  musicSongAllowed?: boolean;
+  /** CONTENT-POLICY-04: a teen or child may remake or vary a song of their own made in this chat (offered only when the chat holds a song). */
+  musicMinorEditAllowed?: boolean;
   /** NEWS-DISCUSS-TOOL-2026-10-27: the person's own message holds a maipai:// reference they may read; `read_item` is offered only then. */
   itemReferenceAllowed?: boolean;
   /** WRITING-FORMATS-03: a written, non-bare turn with an installed writing format the person's role may use; `writing_format` is offered only then. */

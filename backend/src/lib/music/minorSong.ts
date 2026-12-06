@@ -9,31 +9,42 @@ import { RATERS } from "@/lib/filter/raters";
 import { completeViaStackRequest } from "@/lib/llm";
 import { audienceBand, stricterBand } from "@/lib/audience";
 import { CHILD_CONTENT_LINE, TEEN_CONTENT_LINE, childPromptClass, reserveKid, type Lane } from "@/lib/pictures/lane";
-import { MUSIC_DENIAL_LINE, MUSIC_REFUSAL_LINE, minorSongLanesOpen, musicProtections, musicViewDenial, type MusicAudience } from "./policy";
-import { SONG_CHECK_DOWN_LINE } from "./sungCheck";
+import { MUSIC_DENIAL_LINE, MUSIC_HELD_WORDS_LINE, MUSIC_REFUSAL_LINE, minorSongLanesOpen, musicProtections, musicViewDenial, type MusicAudience } from "./policy";
+import { SONG_CHECK_DOWN_LINE, adultFilterHolds, adultFiltersOn } from "./sungCheck";
 import { StackMusicError } from "./stack";
 import { db } from "@/db";
 import { kidUsage } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import type { MusicRequest } from "./types";
+import type { MusicJob } from "./jobs";
 import type { PersonRow } from "@/types";
 
 export type MinorLane = "teen" | "child";
 
 /**
  * The checks that must exist before the lanes open (design note 18.7 and CONTENT-POLICY-04's acceptance text). A test pins that every entry names a
- * module that exports what it says and that the lanes are still closed; CONTENT-POLICY-04 flips the constant only when this list is complete.
+ * module that exports what it says and that the lanes are open only with the whole list; the lanes open (`MINOR_SONG_LANES_OPEN`) in the commit that
+ * made this list complete.
  */
 export const MINOR_SONG_CHECKS = [
   "words floors through the door (musicProtections.checkWords)",
   "as-sung check withholds a hit or an unreadable transcript (sungCheck.checkSungWords, jobs.finish)",
+  "one retry when the Stack hears nothing, never an unchecked take (jobs.watch)",
   "child request rewritten with a fixed gentle fallback (prepareMinorSong)",
   "Quick only for children (guardMinorSongJob)",
   "cartoon cover for a child, all-ages for a teen (cover.startSongCover)",
-  "daily allowance: a song takes one picture (guardMinorSongJob)",
-  "surface and switch lines: written chat on the person's own screen, the picture lane's switches (musicViewDenial)",
-  "one new song only: no edits, albums, bands, sounds or takes for a minor (guardMinorSongJob, musicDenial)",
+  "daily allowance: a song or an edit takes one picture (guardMinorSongJob)",
+  "surface and switch lines: written chat on the person's own screen, the picture lane's switches (musicViewDenial, musicNewSongAllowed, musicOwnEditAllowed)",
+  "edits: only a remake or a variation of the minor's own song made in this chat, through the same rewrite and floors, checked as sung again (prepareMinorEdit, guardMinorSongJob)",
+  "one new song or own edit only: no albums, bands, sounds, takes or file edits for a minor (guardMinorSongJob, musicDenial)",
+  "the turn offers: generate_music and a minor's own edit only through the lane's switches (toolGates.ts, the policy node, the composer's Song mode)",
+  "an adult's own filters hold their words and sung words too (sungCheck.adultFilterHolds, guardMinorSongJob)",
 ] as const;
+
+/** Said when a minor asks for an edit the lane does not make: it names what is possible. */
+export const MINOR_EDIT_LINE = "I can make this song again with a new idea, or make another version of it. Other changes aren't available here.";
+/** The only changes a teen or a child may make to a song: a fresh song of the same lane's kind (a remake with new words or style, or a variation), checked as sung again. */
+export const MINOR_EDIT_CHANGES = ["remake", "variation"] as const;
 
 export const CHILD_SONG_LIMIT_LINE = "That's all the songs for today. Let's make more tomorrow!";
 
@@ -112,6 +123,7 @@ export type MinorSong = {
   childNote?: string;
 };
 export type MinorSongRefusal = { ok: false; line: string; why: "minor_sexual" | "child_content" | "teen_content" | "not_here" };
+export type MinorEdit = MinorSong & { /** The words are the source song's own (no new idea): nothing was rewritten and the request keeps what it has. */ reuse: boolean };
 
 const REWRITTEN_NOTE = "The child's request was made into a happy, kid-friendly song. Tell the child in one kid-friendly sentence, for example \"I made it a happy, not-too-scary song.\" Never repeat the child's own words or any unsafe wording.";
 const GENTLE_NOTE = "The words could not be checked, so the song has music only. Tell the child in one kid-friendly sentence that it is a happy, gentle song without words. Never repeat the child's own words.";
@@ -131,7 +143,7 @@ export async function prepareMinorSong(input: { audience: Pick<MusicAudience, "a
     const original = { description: input.description, lyrics: input.lyrics, title: input.title };
     if (lane === "teen") {
       const verdict = await protections.checkWords(original);
-      if (!verdict.ok) return { ok: false, line: verdict.refusal === "minor_sexual" ? MUSIC_REFUSAL_LINE.minor_sexual : TEEN_CONTENT_LINE, why: verdict.refusal };
+      if (!verdict.ok) return { ok: false, line: verdict.refusal === "minor_sexual" ? MUSIC_REFUSAL_LINE.minor_sexual : TEEN_CONTENT_LINE, why: verdict.refusal === "minor_sexual" ? "minor_sexual" : "teen_content" };
       return { ok: true, lane, ...original, instrumental: input.instrumental === true, minor: { lane } };
     }
     // Child. Hard lines first, on the words as given.
@@ -160,6 +172,50 @@ export async function prepareMinorSong(input: { audience: Pick<MusicAudience, "a
   }
 }
 
+// ---------------------------------------------------------------- edits of a minor's own song
+
+/** A minor's own finished song made in this chat by a song job of the lane: the only kind of song a teen or a child may change. */
+export function ownMinorSong(actorId: string, conversationId: string, source: MusicJob | null | undefined): source is MusicJob {
+  if (!source || source.personId !== actorId || source.conversationId !== conversationId || source.state !== "done" || !source.fileId || !source.request.minor) return false;
+  if (!["text2music", "remake", "variation"].includes(source.task)) return false;
+  const r = source.request;
+  return !(r.ownedFile || r.sound || r.score || r.speech || r.parts || r.effect || r.voiceSwap || r.band || r.album || r.stemsOf);
+}
+
+/**
+ * A teen's or child's change to their own song (design note 18.7 "Edits"), made ready for a song job or the lane's fixed line. Never throws. With no new
+ * words the song's own words are checked again by the floors and kept (nothing is rewritten). With a new idea, lyrics or title the whole request goes
+ * through `prepareMinorSong`: a teen's words meet the floors, a child's are rewritten first (hard lines never rewritten) and fall back to the gentle song.
+ * The lane is the stricter of the turn's and the person's own; a song made in a looser lane is rewritten as new words when the lane is stricter now.
+ */
+export async function prepareMinorEdit(input: { audience: Pick<MusicAudience, "actor" | "band">; source: MusicJob; changed: { description?: string; lyrics?: string; title?: string } }): Promise<MinorEdit | MinorSongRefusal> {
+  try {
+    const protections = musicProtections(input.audience);
+    const lane = protections.lane;
+    const made = input.source.request;
+    if (lane === "adult" || !made.minor) return { ok: false, line: MUSIC_DENIAL_LINE.minor, why: "not_here" };
+    const changed = input.changed;
+    const sameLane = made.minor.lane === lane;
+    if (changed.description === undefined && changed.lyrics === undefined && changed.title === undefined && sameLane) {
+      const whole = [made.description, made.written_lyrics ?? made.lyrics, made.title].filter((text): text is string => typeof text === "string" && text.trim() !== "");
+      if (whole.length === 0) return { ok: false, line: lane === "child" ? CHILD_CONTENT_LINE : TEEN_CONTENT_LINE, why: lane === "child" ? "child_content" : "teen_content" };
+      const verdict = await protections.checkWords({ description: made.description, lyrics: made.written_lyrics ?? made.lyrics, title: made.title });
+      if (!verdict.ok) return { ok: false, line: verdict.refusal === "minor_sexual" ? MUSIC_REFUSAL_LINE.minor_sexual : lane === "child" ? CHILD_CONTENT_LINE : TEEN_CONTENT_LINE, why: verdict.refusal === "minor_sexual" ? "minor_sexual" : lane === "child" ? "child_content" : "teen_content" };
+      const instrumental = made.instrumental === true;
+      return { ok: true, lane, reuse: true, description: made.description, ...(!instrumental && made.lyrics ? { lyrics: made.lyrics } : {}), ...(made.title ? { title: made.title } : {}), instrumental,
+        minor: { lane, ...(made.minor.rewritten ? { rewritten: true } : {}), ...(made.minor.gentle ? { gentle: true } : {}), edit: true } };
+    }
+    const instrumental = changed.lyrics !== undefined ? false : made.instrumental === true;
+    const prepared = await prepareMinorSong({ audience: input.audience, description: changed.description ?? made.description,
+      lyrics: changed.lyrics ?? (instrumental ? undefined : made.written_lyrics ?? made.lyrics), title: changed.title ?? made.title, instrumental });
+    if (!prepared.ok) return prepared;
+    return { ...prepared, reuse: false, minor: { ...prepared.minor, edit: true } };
+  } catch {
+    const failed = { teen: { line: TEEN_CONTENT_LINE, why: "teen_content" }, adult: { line: CHILD_CONTENT_LINE, why: "child_content" }, child: { line: CHILD_CONTENT_LINE, why: "child_content" } } as const;
+    return { ok: false, ...failed[input.audience.band] };
+  }
+}
+
 // ---------------------------------------------------------------- the job chokepoint
 
 /** The plain line for a code a teen's or child's job can fail to start with; null for any other code. */
@@ -167,26 +223,41 @@ export function minorSongLineFor(code: string, lane: Lane): string | null {
   if (code === "kid_limit") return CHILD_SONG_LIMIT_LINE;
   if (code === "minor_not_here") return MUSIC_DENIAL_LINE.minor;
   if (code === "minor_words") return lane === "child" ? CHILD_CONTENT_LINE : TEEN_CONTENT_LINE;
+  if (code === "held_words") return MUSIC_HELD_WORDS_LINE;
   if (code === "check_unavailable") return SONG_CHECK_DOWN_LINE;
   return null;
 }
 
 /**
  * Every song job passes here before it exists (jobs.ts `startMusicJob`). An adult's job (the person's own band and the request's lane both adult)
- * is untouched. Otherwise the lanes must be open, the job must be one new song that `prepareMinorSong` made ready (the request carries its marker),
- * a child's song must be Quick with no extra takes, the words that are about to be stored meet the lane's floors once more (so a path that skipped
- * the rewrite or fixed the words afterwards is still held), the Stack is asked for the sung-word check, and a child's song takes one picture from
- * the day's allowance. Returns the allowance row to attach to the job (or release when it did not start).
+ * is untouched, except that an adult's own filters hold the words they would sing (CONTENT-POLICY-04). Otherwise the lanes must be open, the job must be
+ * one new song that `prepareMinorSong` made ready, or one remake or variation of the minor's own song (`prepareMinorEdit`: the request carries its
+ * marker with `edit` and the parent is that minor's finished song of this chat), a child's song must be Quick with no extra takes, the words that are
+ * about to be stored meet the lane's floors once more (so a path that skipped the rewrite or fixed the words afterwards is still held), the Stack is
+ * asked for the sung-word check, and a child's song or edit takes one picture from the day's allowance. Returns the allowance row to attach to the job
+ * (or release when it did not start). `parent` is the job that owns `input.parentFileId`, read by the caller.
  */
-export async function guardMinorSongJob(input: { actor: PersonRow; task: string; request: MusicRequest }): Promise<{ reservation: string | null }> {
+export async function guardMinorSongJob(input: { actor: PersonRow; task: string; request: MusicRequest; conversationId?: string; parentFileId?: string | null }, parent: MusicJob | null = null): Promise<{ reservation: string | null }> {
   const request = input.request;
   const lane = stricterBand(audienceBand(input.actor), request.minor?.lane ?? "adult");
-  if (lane === "adult") return { reservation: null };
   const refuse: (code: string, status?: number) => never = (code, status = 403) => { throw new StackMusicError(status, code); };
+  if (lane === "adult") {
+    // An adult's own opt-in filters hold the words that would be sung; an adult with none is never held (the minor line is the only floor, in startMusicJob).
+    if (adultFiltersOn(input.actor)) {
+      for (const [text, field] of [[request.description, "prompt"], [request.lyrics, "lyrics"], [request.written_lyrics, "lyrics"], [request.title, "title"]] as const) {
+        if (typeof text === "string" && text.trim() !== "" && adultFilterHolds(input.actor, text, field)) refuse("held_words", 422);
+      }
+    }
+    return { reservation: null };
+  }
   if (!minorSongLanesOpen() || musicViewDenial({ actor: input.actor, band: lane, surface: "chat", surfaceClass: "written", spoken: false }) === "guest") refuse("minor_not_here");
   const marked = request.minor;
   if (!marked || marked.lane !== lane) refuse("minor_not_here");
-  if (input.task !== "text2music" || request.sound || request.score || request.speech || request.ownedFile || request.parts || request.effect || request.voiceSwap || request.band || request.album || request.takes || request.stemsOf || request.unchecked) refuse("minor_not_here");
+  const edit = marked.edit === true;
+  if (edit ? !(MINOR_EDIT_CHANGES as readonly string[]).includes(input.task) : input.task !== "text2music") refuse("minor_not_here");
+  if (edit && (!input.parentFileId || !input.conversationId || !parent || parent.fileId !== input.parentFileId || !ownMinorSong(input.actor.id, input.conversationId, parent))) refuse("minor_not_here");
+  if (!edit && input.parentFileId) refuse("minor_not_here");
+  if (request.sound || request.score || request.speech || request.ownedFile || request.parts || request.effect || request.voiceSwap || request.band || request.album || request.takes || request.stemsOf || request.unchecked) refuse("minor_not_here");
   if (lane === "child") {
     if (request.length !== "quick") refuse("minor_not_here");
     if (marked.gentle && (request.instrumental !== true || request.lyrics?.trim() !== GENTLE_SONG.lyrics)) refuse("minor_not_here");

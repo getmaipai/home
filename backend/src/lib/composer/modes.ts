@@ -16,7 +16,7 @@ import { speakerAgeBand, type AgeBand } from "@/lib/ageBand";
 import { getAppPage } from "@/lib/apps";
 import { collectHealth } from "@/lib/healthSnapshot";
 import { listTemplates } from "@/lib/media/templates";
-import { musicsAllowed } from "@/lib/music/policy";
+import { musicNewSongAllowed, musicsAllowed } from "@/lib/music/policy";
 import { routeAudience } from "@/lib/pictures/audience";
 import { picturesAllowed } from "@/lib/pictures/policy";
 import { resolvePackageDir } from "@/lib/packageResolve";
@@ -52,7 +52,7 @@ export interface ComposerModesResponse { band: AgeBand; modes: ComposerModeRecor
 
 interface Descriptor {
   id: string; label: string; icon: string; page: string; route: string; engine: ComposerEngine;
-  gate: "pictures" | "videos" | "music"; tier_category?: TierCategory; tools?: ComposerTool[];
+  gate: "pictures" | "videos" | "music" | "music_song"; tier_category?: TierCategory; tools?: ComposerTool[];
   presets?: { label?: string; source: "templates"; kind: "picture" | "video" };
   fallback?: { placeholder?: string; primary?: string };
   /** Chips and reference slots for a page that is not a schema page (Music's Create page is built by hand and has no `prompt_bar`): the same node shape a `prompt_bar` carries, defined once here and read by every composer. A `prompt_bar` on the page wins. */
@@ -143,6 +143,8 @@ function buildModes(person: PersonRow, health: EngineHealth | null): { band: Age
     pictures: picturesAllowed(audience),
     videos: videosAllowed(audience),
     music: musicsAllowed(audience),
+    // CONTENT-POLICY-04: the Song mode (one new song) follows the picture lane's switches for a teen and a child; every other music mode stays adult only.
+    music_song: musicNewSongAllowed(audience),
   };
   const modes: ComposerModeRecord[] = [CHAT_MODE];
   const descriptors = new Map<string, Descriptor>();

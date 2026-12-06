@@ -4,6 +4,7 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { attachments, musicJobs } from "@/db/schema";
 import { nextHlc } from "@/lib/hlc";
+import { audienceBand } from "@/lib/audience";
 import { cancelOrDeleteMusic } from "./stack";
 import type { MusicJob, GenerationProvenance } from "./types";
 export const TEMP_MS = 2 * 60 * 60 * 1000;
@@ -55,12 +56,21 @@ export function pruneMusicJobs(now = Date.now()): void {
   for (const job of memory.values()) if (now - Date.parse(job.createdAt) >= TEMP_MS) dropMusicJob(job);
   for (const [id, song] of temporarySongs) if (now - song.createdAt >= TEMP_MS) temporarySongs.delete(id);
 }
-export function getMusicJobFor(actor: { id: string }, id: string): MusicJob | null {
+/**
+ * CONTENT-POLICY-04: a teen or child (by the person's own band; a caller that passes only an id has no band and is an internal one) reaches only the songs the
+ * minor lane made. A song made before the person was a minor (a role changed) or by any other path is not theirs to open here.
+ */
+function hiddenFromMinor(actor: { id: string; role?: string }, job: MusicJob): boolean {
+  if (actor.role === undefined || job.request.minor) return false;
+  try { return audienceBand(actor as never) !== "adult"; } catch { return true; }
+}
+export function getMusicJobFor(actor: { id: string; role?: string }, id: string): MusicJob | null {
   pruneMusicJobs();
   const live = memory.get(id) ?? liveJobs.get(id);
-  if (live) return live.personId === actor.id ? live : null;
+  if (live) return live.personId === actor.id && !hiddenFromMinor(actor, live) ? live : null;
   const row = db.select().from(musicJobs).where(and(eq(musicJobs.id, id), eq(musicJobs.personId, actor.id))).get();
-  return row ? fromRow(row) : null;
+  const job = row ? fromRow(row) : null;
+  return job && !hiddenFromMinor(actor, job) ? job : null;
 }
 export function jobsForConversation(actor: { id: string }, conversationId: string, temporary = false): MusicJob[] {
   pruneMusicJobs();

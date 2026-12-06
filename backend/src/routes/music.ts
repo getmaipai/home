@@ -24,7 +24,7 @@ import { requireAuth } from "@/middleware/auth";
 import { speakerAgeBand } from "@/lib/ageBand";
 import type { PersonRow } from "@/types";
 import type { AppEnv } from "@/types";
-import { musicDenial, musicViewDenial, MUSIC_DENIAL_LINE } from "@/lib/music/policy";
+import { musicAdultViewDenial, musicDenial, musicViewDenial, MUSIC_DENIAL_LINE } from "@/lib/music/policy";
 import { jobQueueCopy } from "@/lib/jobQueueCopy";
 import { laneOf } from "@/lib/pictures/lane";
 import { soundEngineStatus, soundStatusReady, musicEngineStatus, musicStatusReady, musicMaxOffered, musicMaxInstalled, musicQualityFor, musicTierOf, MUSIC_MAX_NOT_INSTALLED_LINE } from "@/lib/music/ready";
@@ -72,12 +72,28 @@ const gate = createMiddleware<AppEnv>(async (c, next) => {
   await next();
 });
 const viewGate = createMiddleware<AppEnv>(async (c, next) => {
-  const denial = musicViewDenial(musicRouteAudience(c.get("person")));
+  const denial = musicAdultViewDenial(musicRouteAudience(c.get("person")));
+  if (denial) return c.json({ error: MUSIC_DENIAL_LINE[denial], code: denial }, 403);
+  await next();
+});
+// CONTENT-POLICY-04: the Make a song route is the one Create door a teen or child may use, for one new song only (the picture lane's switches; the tool's own
+// chokepoint rewrites a child's words and refuses everything else). Every other route below keeps the adult-only `gate`.
+const newSongGate = createMiddleware<AppEnv>(async (c, next) => {
+  const denial = musicDenial(musicRouteAudience(c.get("person")), { newSong: true });
   if (denial) return c.json({ error: MUSIC_DENIAL_LINE[denial], code: denial }, 403);
   await next();
 });
 const middleware = [requireAuth, gate] as [typeof requireAuth, typeof gate];
+const newSongMiddleware = [requireAuth, newSongGate] as [typeof requireAuth, typeof newSongGate];
 const viewMiddleware = [requireAuth, viewGate] as [typeof requireAuth, typeof viewGate];
+// CONTENT-POLICY-04: the four doors that show a teen's or child's own finished song (the list, the card, stop, and the audio). They follow the picture lane's
+// switches; the songs a minor can reach through them are only the ones the lane made (`getMusicJobFor` and the list below). Every other view door stays adult only.
+const ownSongViewGate = createMiddleware<AppEnv>(async (c, next) => {
+  const denial = musicViewDenial(musicRouteAudience(c.get("person")));
+  if (denial) return c.json({ error: MUSIC_DENIAL_LINE[denial], code: denial }, 403);
+  await next();
+});
+const ownSongViewMiddleware = [requireAuth, ownSongViewGate] as [typeof requireAuth, typeof ownSongViewGate];
 
 const nowPlayingRoute = createRoute({ method: "post", path: "/now-playing", tags: ["Music"], summary: "Report the Home music player's current track", middleware: [requireAuth], request: { body: { content: { "application/json": { schema: z.object({ state: z.enum(["playing", "stopped"]), song_id: z.string().max(80).optional(), key: z.string().max(120).optional(), title: z.string().max(120).optional(), artist: z.string().max(120).optional(), album: z.string().max(120).optional(), year: z.number().int().min(1000).max(2999).optional() }) } } } }, responses: { 200: { content: { "application/json": { schema: z.object({ ok: z.literal(true), pushed: z.number().int() }) } }, description: "Current player state accepted." }, ...errorResponses({ 400: "Bad body", 401: "Not signed in" }) } });
 musicRoutes.openapi(nowPlayingRoute, (c) => {
@@ -305,7 +321,7 @@ function musicEngineState(engine: Awaited<ReturnType<typeof musicEngineStatus>>,
   if (!engine) return "unreachable";
   return engine.state === "not-installed" || engine.state === "off" || engine.state === "unsupported" ? "not_installed" : "starting";
 }
-const statusRoute = createRoute({ method: "get", path: "/status", tags: ["Music"], summary: "Whether this person can make songs now", middleware,
+const statusRoute = createRoute({ method: "get", path: "/status", tags: ["Music"], summary: "Whether this person can make songs now", middleware: newSongMiddleware,
   responses: { 200: { content: { "application/json": { schema: z.object({ can_make: z.boolean(), engine_ready: z.boolean(), engine_state: z.enum(["ready", "starting", "not_installed", "unreachable"]).describe("Why songs can or cannot be made: ready, the engine is loading (starting), no music model is installed (not_installed), or the engine does not answer (unreachable)."), sound_model: z.boolean().describe("The sound-effects model (Powered by Stability AI) is installed and ready, so sounds up to 47 seconds are made with it."), can_make_sound: z.boolean().describe("A sound can be made now, with the sound-effects model or the music model."), limits: z.object({ min_seconds: z.number(), max_seconds: z.number() }).nullable(), file_effects: z.boolean().describe("Whether this computer has the audio tool (ffmpeg) the Studio effects and wav/flac downloads need."), tiers: z.array(z.enum(["standard", "boost", "max"])).describe("The quality levels this person can ask for now (Standard always; Boost and Max follow the song card's gates).") }) } }, description: "Music capability." }, ...refusals } });
 musicRoutes.openapi(statusRoute, async (c) => {
   const actor = c.get("person");
@@ -315,22 +331,24 @@ musicRoutes.openapi(statusRoute, async (c) => {
   const max = maxOffered(actor, "music", undefined, musicMaxOffered(engine));
   const tiers: Array<"standard" | "boost" | "max"> = ["standard", ...(boost ? ["boost" as const] : []), ...(max ? ["max" as const] : [])];
   const soundModel = soundStatusReady(await soundEngineStatus());
+  // A teen or child (the one other person this door admits, for one new song) is told only about songs at Standard: no sounds, no file effects, no higher level.
+  if (laneOf(musicRouteAudience(actor)) !== "adult") return c.json({ can_make: ready, engine_ready: ready, engine_state: musicEngineState(engine, ready), sound_model: false, can_make_sound: false, limits: engine?.limits ?? null, file_effects: false, tiers: ["standard" as const] }, 200);
   return c.json({ can_make: ready, engine_ready: ready, engine_state: musicEngineState(engine, ready), sound_model: soundModel, can_make_sound: ready || soundModel, limits: engine?.limits ?? null, file_effects: musicAudioTools().ffmpeg !== null, tiers }, 200);
 });
-const listRoute = createRoute({ method: "get", path: "/jobs", tags: ["Music"], summary: "The owner's songs, newest first", middleware: viewMiddleware,
+const listRoute = createRoute({ method: "get", path: "/jobs", tags: ["Music"], summary: "The owner's songs, newest first", middleware: ownSongViewMiddleware,
   responses: { 200: { content: { "application/json": { schema: z.array(cardSchema) } }, description: "Up to 40 song cards." }, ...refusals } });
 musicRoutes.openapi(listRoute, async (c) => {
   const actor = c.get("person");
   maybeBackfillCovers(actor, "songs");
   const trashed = new Set(db.select({ id: attachments.id }).from(attachments).where(and(eq(attachments.ownerPersonId, actor.id), isNotNull(attachments.deletedAt))).all().map((r) => r.id));
-  const jobs = jobsForPerson(actor, 40, "song").filter((job) => !job.request.sound && !job.request.speech && !(job.request.takes && job.request.takes.index > 0) && (!job.fileId || !trashed.has(job.fileId)));
+  const jobs = jobsForPerson(actor, 40, "song").filter((job) => (laneOf(musicRouteAudience(actor)) === "adult" || !!job.request.minor) && !job.request.sound && !job.request.speech && !(job.request.takes && job.request.takes.index > 0) && (!job.fileId || !trashed.has(job.fileId)));
   const locks = new Map(jobs.map((job) => [job.id, lockedJob(actor, job)] as const));
   const visible = jobs.filter((job) => !locks.get(job.id));
   const locked = jobs.filter((job) => locks.get(job.id));
   const pre = { ...preloadMusicCards(actor, visible), pictureReady: visible.length ? await pictureEngineReady() : false };
   return c.json([...(locked.length ? [lockedMusicTile(locked[0]!)] : []), ...await Promise.all(visible.map((job) => musicCardView(actor, job, pre)))], 200);
 });
-const getRoute = createRoute({ method: "get", path: "/jobs/{id}", tags: ["Music"], summary: "The owner's song card", middleware: viewMiddleware, request: { params },
+const getRoute = createRoute({ method: "get", path: "/jobs/{id}", tags: ["Music"], summary: "The owner's song card", middleware: ownSongViewMiddleware, request: { params },
   responses: { 200: { content: { "application/json": { schema: cardSchema } }, description: "Progress and versions." }, ...refusals } });
 musicRoutes.openapi(getRoute, async (c) => {
   const actor = c.get("person"); const job = getMusicJobFor(actor, c.req.valid("param").id);
@@ -417,7 +435,7 @@ const makeSongBody = z.object({
   tier: z.enum(["standard", "boost", "max"]).optional().describe("The quality level; the same gate as the generate_music tool applies. Leave out for Standard."),
   song_style: z.string().optional().describe("A saved song style's id (starter or the person's own)."), band: z.string().optional().describe("A made band's id: make the song in that band's sound."),
 });
-const makeSongRoute = createRoute({ method: "post", path: "/songs", tags: ["Music"], summary: "Make a song from the Make a song page", middleware,
+const makeSongRoute = createRoute({ method: "post", path: "/songs", tags: ["Music"], summary: "Make a song from the Make a song page", middleware: newSongMiddleware,
   request: { body: { content: { "application/json": { schema: makeSongBody } } } },
   responses: { 201: { content: { "application/json": { schema: cardSchema } }, description: "The song card, still being made." }, 422: { description: "The song cannot be made as asked." }, ...refusals, ...errorResponses({ 503: "No music model is installed or the computer cannot make songs now" }) } });
 musicRoutes.openapi(makeSongRoute, async (c) => {
@@ -428,10 +446,11 @@ musicRoutes.openapi(makeSongRoute, async (c) => {
     ...(body.title ? { title: body.title } : {}), ...(body.length ? { length: body.length } : {}), ...(body.language ? { language: body.language } : {}), ...(body.bpm !== undefined ? { bpm: body.bpm } : {}),
     ...(body.key?.trim() ? { key: body.key.trim() } : {}), ...(body.takes && body.takes > 1 ? { takes: body.takes } : {}), ...(body.seed ? { seed: body.seed } : {}), ...(body.tier && body.tier !== "standard" ? { tier: body.tier } : {}), ...(body.song_style ? { song_style: body.song_style } : {}), ...(body.band ? { band: body.band } : {}) };
   if (!generateMusicArgs.safeParse(args).success) return c.json({ error: "That song request is not valid. Check the tempo, the key and the style, then try again." }, 422) as never;
-  const refusal = musicRefusalFor(musicRouteAudience(actor), args);
+  const refusal = musicRefusalFor(musicRouteAudience(actor), args, { newSong: true });
   if (refusal) return c.json({ error: refusal.line }, 403) as never;
   let asked: string | undefined;
-  if (!body.instrumental && !body.lyrics?.trim()) {
+  // A teen's or child's words are written inside the tool, after the child's rewrite and under the lane's floors, never here on the person's own words.
+  if (!body.instrumental && !body.lyrics?.trim() && laneOf(musicRouteAudience(actor)) === "adult") {
     const written = await writeSong({ idea: body.idea, seconds: (body.length ?? householdSongLength()) === "quick" ? 45 : 180, language: body.language, title: body.title, bpm: body.bpm, key: body.key?.trim() || undefined, allowReferences: mediaBandOf(actor) === "adult" });
     if (!written.ok) return c.json({ error: written.line }, written.code === "refused" ? 422 : 503) as never;
     const applied = applyWrittenSong(args as typeof args & { description: string; lyrics?: string; instrumental?: boolean; title?: string; language?: string; bpm?: number; key?: string }, written.song, body.idea);
@@ -657,7 +676,7 @@ musicRoutes.openapi(lyricsRealignRoute, (c) => {
   const { result } = requestRealign(actor, c.req.valid("param").id);
   return result.ok ? c.json({ ok: true as const, state: "queued" as const }, 202) : refuseWith(c, result) as never;
 });
-const cancelRoute = createRoute({ method: "delete", path: "/jobs/{id}", tags: ["Music"], summary: "Stop a song being made", middleware: viewMiddleware, request: { params },
+const cancelRoute = createRoute({ method: "delete", path: "/jobs/{id}", tags: ["Music"], summary: "Stop a song being made", middleware: ownSongViewMiddleware, request: { params },
   responses: { 200: { content: { "application/json": { schema: cardSchema } }, description: "The stopped card." }, ...refusals } });
 musicRoutes.openapi(cancelRoute, async (c) => {
   const actor = c.get("person"), existing = getMusicJobFor(actor, c.req.valid("param").id);
@@ -823,7 +842,7 @@ musicRoutes.openapi(exportAsRoute, async (c) => {
 function audioResponse(file: MusicFileHandle, rangeHeader?: string, allowed: () => boolean = () => true): Response {
   return serveBytes({ size: file.size, slice: (start = 0, end = file.size) => allowed() ? file.read(start, end) as never : new Uint8Array() }, file.mediaType, rangeHeader);
 }
-const fileRoute = createRoute({ method: "get", path: "/jobs/{id}/files/{fileId}", tags: ["Music"], summary: "The owner's audio with Range support", middleware: viewMiddleware,
+const fileRoute = createRoute({ method: "get", path: "/jobs/{id}/files/{fileId}", tags: ["Music"], summary: "The owner's audio with Range support", middleware: ownSongViewMiddleware,
   request: { params: params.extend({ fileId: z.string().min(1).max(80) }) },
   responses: { 200: { content: { "audio/mp4": { schema: z.string() } }, description: "Audio bytes." }, 206: { description: "A Range slice." }, 416: { description: "Range outside the file." }, ...refusals } });
 musicRoutes.openapi(fileRoute, (c) => {

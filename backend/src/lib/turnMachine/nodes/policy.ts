@@ -1,6 +1,7 @@
 import { MAKE_BAND_TOOL_ID } from "@/lib/music/band";
 import { EDIT_TOOL_OBJECT, isStudioTool } from "@/lib/music/studioTools";
 import { GENERATE_MUSIC_TOOL_ID, EDIT_MUSIC_TOOL_ID, musicAudienceOf, musicRefusalFor } from "@/lib/music/tool";
+import { laneOf } from "@/lib/pictures/lane";
 import { MAKE_SOUND_TOOL_ID } from "@/lib/music/soundMaker";
 // U2c, the `policy` node (turn-machine-state-record-2026-09-22.md's
 // state table): each ActionProposal against the manifest's min_role,
@@ -586,8 +587,14 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
     if (call.tool === GENERATE_MUSIC_TOOL_ID || call.tool === EDIT_MUSIC_TOOL_ID || call.tool === MAKE_SOUND_TOOL_ID) {
       const callArgs = (call.args ?? {}) as Record<string, unknown>;
       const musicProposal: ActionProposal = { kind: "read_only", request: { tool: call.tool, args: callArgs, callId: call.id ?? call.tool } };
-      const offered = call.tool === EDIT_MUSIC_TOOL_ID ? state.musicEditAllowed : state.musicAllowed;
-      const refusal = !offered ? { kind: "denied" as const } : musicRefusalFor(musicAudienceOf(state, false), callArgs);
+      // CONTENT-POLICY-04: a teen or child (the stricter lane of the turn's band and the person's own) is offered only the song tool and, with a song of
+      // their own in the chat, the edit tool, each by its own flag; a forged call to any other music tool is refused whatever flags are set.
+      const musicAudience = musicAudienceOf(state, false);
+      const minorLane = laneOf(musicAudience) !== "adult";
+      const offered = minorLane
+        ? (call.tool === GENERATE_MUSIC_TOOL_ID ? state.musicSongAllowed : call.tool === EDIT_MUSIC_TOOL_ID ? state.musicMinorEditAllowed : false)
+        : call.tool === EDIT_MUSIC_TOOL_ID ? state.musicEditAllowed : state.musicAllowed;
+      const refusal = !offered ? { kind: "denied" as const } : musicRefusalFor(musicAudience, callArgs, { newSong: call.tool === GENERATE_MUSIC_TOOL_ID, ownEdit: call.tool === EDIT_MUSIC_TOOL_ID });
       if (refusal) {
         const reason = refusal.kind === "denied" ? "music_not_here" as const : "music_refused_minor" as const;
         noteRefusal(reason);
