@@ -5,7 +5,8 @@ import { SetupState } from "@maipai/spec/gen/ts/setup-state.js";
 import { scenarioList } from "./scenarios";
 import { installFetchHandlers } from "./handlers";
 
-const commons = resolve("../../commons-tags/spec-spec-v0.1.136/spec");
+// The pinned spec package, as installed (the sibling commons-tags folder is not beside a worktree, and the pin moves).
+const commons = resolve(import.meta.dir, "../../../../node_modules/@maipai/spec");
 const stackJobSchema = JSON.parse(readFileSync(resolve(commons, "schemas/stack-job.schema.json"), "utf8")) as object;
 const healthSchema = JSON.parse(readFileSync(resolve(commons, "schemas/health-item.schema.json"), "utf8")) as object;
 const openapi = JSON.parse(readFileSync(resolve("../docs/api/openapi.json"), "utf8")) as Record<string, unknown>;
