@@ -1,5 +1,5 @@
 // ROUTER-BUILD-01a: the chat.search_assist key is registered once, defaults to
-// rescue, offers off/shadow/rescue, and only an owner or admin can change it.
+// shadow, offers off/shadow/rescue, and only an owner or admin can change it.
 import { beforeEach, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { TestClient } from "./client";
@@ -40,19 +40,19 @@ describe("chat.search_assist", () => {
   test("is registered exactly once with the declared options and default", () => {
     const hits = getRegistry().filter((k) => k.key === KEY);
     expect(hits).toHaveLength(1);
-    expect(hits[0]).toMatchObject({ scope: "household", selector: "select", default: "rescue", level: "advanced", lives_in: "household.ai_advanced" });
+    expect(hits[0]).toMatchObject({ scope: "household", selector: "select", default: "shadow", level: "advanced", lives_in: "household.ai_advanced" });
     expect(hits[0]!.range).toEqual({ options: ["off", "shadow", "rescue"] });
     expect(hits[0]!.help).toContain("The model decides when to search the web");
   });
 
-  test("getHouseholdSettingValue returns rescue by default", () => {
-    expect(getHouseholdSettingValue(KEY)).toBe("rescue");
+  test("getHouseholdSettingValue returns shadow by default", () => {
+    expect(getHouseholdSettingValue(KEY)).toBe("shadow");
   });
 
   test("only an owner or admin can change it; adult, teen and child are refused", async () => {
     const { ownerRow, row, ids } = await household();
     const read = listValues(ownerRow, "household");
-    expect(read.ok && read.value.find((v) => v.key === KEY)?.value).toBe("rescue");
+    expect(read.ok && read.value.find((v) => v.key === KEY)?.value).toBe("shadow");
     for (const role of ["adult", "teen", "child"] as const) {
       const r = setValue(row(ids[role]!), "household", KEY, "off");
       expect(r.ok).toBe(false);
