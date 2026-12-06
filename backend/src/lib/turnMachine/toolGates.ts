@@ -3,7 +3,7 @@ import type { Surface } from "@/lib/turnShared";
 import type { SurfaceClass } from "@/lib/surfaceClass";
 import type { AgeBand } from "@/lib/ageBand";
 import { musicNewSongAllowed, musicOwnEditAllowed, musicsAllowed } from "@/lib/music/policy";
-import { musicEngineReady } from "@/lib/music/ready";
+import { musicEngineReady, musicEngineReadyForMinor } from "@/lib/music/ready";
 import { picturesAllowed } from "@/lib/pictures/policy";
 import { pictureEngineReady } from "@/lib/pictures/ready";
 import { listMediaOps } from "@/lib/mediaOps/registry";
@@ -132,7 +132,7 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
   const [pictureReadyNow, videoReadyNow, musicReadyNow] = await Promise.all([
     pictureEligible ? readiness(pictureEngineReady) : false,
     videoEligible ? readiness(() => videoEngineReady(laneOf(audience) === "adult")) : false,
-    musicEligible || minorSongEligible ? readiness(musicEngineReady) : false,
+    musicEligible ? readiness(musicEngineReady) : minorSongEligible ? readiness(musicEngineReadyForMinor) : false,
   ]);
   const latchKey = input.conversationId ? `${input.actor.id}\u0000${input.conversationId}` : undefined;
   const latch = latchKey ? getConversationLatch(latchKey) : null;
@@ -144,11 +144,12 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
   const editPictureIds = editPictureOk && input.conversationId ? pictureIdsInConversation(input.actor, input.conversationId, input.temporary || input.ephemeral) : [];
   const videosOk = videoEligible && (videoReadyNow || latch?.videoEngineReady === true);
   const musicOk = musicEligible && (musicReadyNow || latch?.musicEngineReady === true);
-  const musicSongOk = minorSongEligible && (musicReadyNow || latch?.musicEngineReady === true);
+  // A minor is offered the song tool only on a fresh ready read (no latch from earlier in the conversation): a Stack rolled back since must not keep it on offer.
+  const musicSongOk = minorSongEligible && musicReadyNow;
   if (latch) {
     latch.pictureEngineReady ||= pictureEligible && pictureReadyNow;
     latch.videoEngineReady ||= videoEligible && videoReadyNow;
-    latch.musicEngineReady ||= (musicEligible || minorSongEligible) && musicReadyNow;
+    latch.musicEngineReady ||= musicEligible && musicReadyNow;
   }
 
   const musicEditPermission = musicOk && musicEligible;

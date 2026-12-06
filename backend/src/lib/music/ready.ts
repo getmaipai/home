@@ -18,23 +18,62 @@ export function settleMusicStatus(read: StackMusicStatus | null, previous: { at:
 }
 let forTests: StackMusicStatus | null | undefined;
 const TTL_MS = 20_000;
+let clockForTests: (() => number) | null = null;
+let probeForTests: (() => Promise<StackMusicStatus | null>) | null = null;
+const clock = (): number => (clockForTests ?? Date.now)();
+const probe = (): Promise<StackMusicStatus | null> => (probeForTests ?? musicStatus)();
+/** Test seams: the clock the cache reads, and the Stack read itself (null restores each). */
+export function __setMusicClockForTests(fn: (() => number) | null): void { clockForTests = fn; }
+export function __setMusicProbeForTests(fn: (() => Promise<StackMusicStatus | null>) | null): void { probeForTests = fn; }
 
 /** Test seam: the Stack's music status (null: no engine), or undefined to read for real. */
-export function __setMusicStatusForTests(status: StackMusicStatus | null | undefined): void { forTests = status; cached = null; }
+export function __setMusicStatusForTests(status: StackMusicStatus | null | undefined): void { forTests = status; cached = null; lastRead = null; }
+
+// The last real read, as the Stack answered it (a failed read is null here, never papered over by `lastReady`). A minor's song reads this and nothing older.
+let lastRead: { at: number; status: StackMusicStatus | null } | null = null;
+/** A teen's or child's song needs the Stack to really have the sung-word check; a status older than this is read again, never served. */
+export const MINOR_STATUS_MAX_AGE_MS = 30_000;
+/** Whether a remembered read can still be used for a minor: only inside the limit (a failed read counts: it stays "not ready"). */
+export function minorStatusIfFresh(memory: { at: number; status: StackMusicStatus | null } | null, now: number): { fresh: true; status: StackMusicStatus | null } | { fresh: false } {
+  return memory && now >= memory.at && now - memory.at <= MINOR_STATUS_MAX_AGE_MS ? { fresh: true, status: memory.status } : { fresh: false };
+}
+
+// One Stack read at a time: the turn's offer, the song tool and the job chokepoint ask within the same moment, and they share the answer.
+let inflight: Promise<{ read: StackMusicStatus | null; settled: StackMusicStatus | null }> | null = null;
+function readNow(): Promise<{ read: StackMusicStatus | null; settled: StackMusicStatus | null }> {
+  inflight ??= (async () => {
+    const read = await probe();
+    const settled = settleMusicStatus(read, lastReady, clock());
+    lastRead = { at: clock(), status: read };
+    if (read && musicStatusReady(read)) lastReady = { at: clock(), status: read };
+    else if (read) lastReady = null;
+    cached = { at: clock(), status: settled };
+    return { read, settled };
+  })().finally(() => { inflight = null; });
+  return inflight;
+}
 
 export async function musicEngineStatus(): Promise<StackMusicStatus | null> {
   if (forTests !== undefined) return forTests;
-  if (!isStackConfigured()) return null;
-  if (cached && Date.now() - cached.at < TTL_MS) return cached.status;
-  const read = await musicStatus();
-  const status = settleMusicStatus(read, lastReady, Date.now());
-  if (read && musicStatusReady(read)) lastReady = { at: Date.now(), status: read };
-  else if (read) lastReady = null;
-  cached = { at: Date.now(), status };
-  return status;
+  if (!isStackConfigured() && !probeForTests) return null;
+  if (cached && clock() - cached.at < TTL_MS) return cached.status;
+  return (await readNow()).settled;
 }
 
-export function dropMusicStatusCache(): void { cached = null; lastReady = null; soundCached = null; }
+/**
+ * The same status for a teen's or child's song, failing closed: the last real read when it is at most 30 seconds old, otherwise a new read; a failed read is
+ * null (not ready), never the five-minute grace the adult path keeps. After a Stack rollback a cached "ready" must not claim the check is still there.
+ */
+export async function musicEngineStatusForMinor(): Promise<StackMusicStatus | null> {
+  if (forTests !== undefined) return forTests;
+  if (!isStackConfigured() && !probeForTests) return null;
+  const known = minorStatusIfFresh(lastRead, clock());
+  if (known.fresh) return known.status;
+  return (await readNow()).read;
+}
+export async function musicEngineReadyForMinor(): Promise<boolean> { return musicStatusReady(await musicEngineStatusForMinor()); }
+
+export function dropMusicStatusCache(): void { cached = null; lastReady = null; lastRead = null; inflight = null; soundCached = null; }
 
 /** The engine is installed and able to take a job (setting up, idle or running all count: the job queues). */
 export function musicStatusReady(status: StackMusicStatus | null): boolean {

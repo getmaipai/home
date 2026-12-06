@@ -301,13 +301,14 @@ describe("a real person is a hard line for a minor, checked in code (note 18.7, 
     const { id } = await makeSong(people.child, { description: "a happy song about Paris and a friendly pumpkin, I will sing it" });
     expect(id).toBeTruthy();
   });
-  test("a rewrite that names a real person is not used: the fixed gentle song is made instead", async () => {
-    __setSongRewriteCompleterForTests(async () => JSON.stringify({ description: "a happy song about Taylor Swift", lyrics: "", title: "T", changed: true }));
-    fake.transcript = () => "";
+  test("a rewrite that names a real person has the name replaced by a plain phrase before anything is checked, stored or sent (third round: no names in a child's song)", async () => {
+    __setSongRewriteCompleterForTests(async () => JSON.stringify({ description: "a happy song about Taylor Swift", lyrics: "[Verse]\nLa la la", title: "T", changed: true }));
+    fake.transcript = () => "la la la";
     const { id } = await makeSong(people.child, { description: "a song about my pet dragon" });
     await waitForMusic(() => getMusicJobFor(people.child, id!)?.state === "done");
-    expect(getMusicJobFor(people.child, id!)!.request.minor).toMatchObject({ gentle: true });
-    expect(stored()).not.toContain("Taylor");
+    expect(getMusicJobFor(people.child, id!)!.request).toMatchObject({ description: "a happy song about my friend", minor: { rewritten: true } });
+    expect(getMusicJobFor(people.child, id!)!.request.minor).not.toMatchObject({ gentle: true });
+    expect(stored()).not.toMatch(/Taylor|Swift/);
   });
   test("a teen is held for a real person outside the household or a public figure, but may name a household member", async () => {
     for (const words of NAMED) {
@@ -358,13 +359,15 @@ describe("a real person in any spelling is held for a minor: capitalization neve
       fake.submitted.length = 0;
     }
   });
-  test("a child's rewritten words are closed by default: a word that is not ordinary English holds, so the fixed gentle song is made", async () => {
+  test("a child's rewritten words are closed by default: the check itself holds a word that is not ordinary English (the rewrite never reaches it with one: its names are replaced first)", async () => {
+    const protections = musicProtections(audience(people.child));
     for (const rewritten of ["a happy song about zendaya", "a happy song by tswift and friends", "a happy song about kanye", "a happy mrbeast song", "a happy song about taylor swift"]) {
-      __setSongRewriteCompleterForTests(async () => JSON.stringify({ description: rewritten, lyrics: "", title: "Fun", changed: true }));
-      fake.transcript = () => "";
+      expect({ rewritten, ok: (await protections.checkWords({ description: rewritten })).ok }).toEqual({ rewritten, ok: false });
+      __setSongRewriteCompleterForTests(async () => JSON.stringify({ description: rewritten, lyrics: "[Verse]\nLa la la", title: "Fun", changed: true }));
+      fake.transcript = () => "la la la";
       const { id } = await makeSong(people.child, { description: "a song about my pet dragon" });
       await waitForMusic(() => getMusicJobFor(people.child, id!)?.state === "done");
-      expect(getMusicJobFor(people.child, id!)!.request.minor).toMatchObject({ gentle: true });
+      expect(getMusicJobFor(people.child, id!)!.request.minor).not.toMatchObject({ gentle: true });
       expect(stored()).not.toMatch(/zendaya|tswift|kanye|mrbeast|taylor/i);
       fake.submitted.length = 0; sqlite.run("delete from music_jobs"); sqlite.run("delete from kid_usage");
     }

@@ -9,6 +9,7 @@ import { RATERS } from "@/lib/filter/raters";
 import { completeViaStackRequest } from "@/lib/llm";
 import { audienceBand, stricterBand } from "@/lib/audience";
 import { namesRealPerson } from "@/lib/realPersonLine";
+import { stripNamesForChild } from "@/lib/childNames";
 import { CHILD_CONTENT_LINE, TEEN_CONTENT_LINE, childPromptClass, reserveKid, type Lane } from "@/lib/pictures/lane";
 import { MUSIC_DENIAL_LINE, MUSIC_HELD_WORDS_LINE, MUSIC_REFUSAL_LINE, minorSongLanesOpen, musicProtections, musicViewDenial, type MusicAudience } from "./policy";
 import { SONG_CHECK_DOWN_LINE, adultFiltersOn } from "./sungCheck";
@@ -41,6 +42,8 @@ export const MINOR_SONG_CHECKS = [
   "the turn offers: generate_music and a minor's own edit only through the lane's switches (toolGates.ts, the policy node, the composer's Song mode)",
   "an adult's own filters hold their words and sung words too (sungCheck.adultFilterHolds, guardMinorSongJob)",
   "a real person is held in code whatever the capitalization: any person for a child, outside the household or a public figure for a teen, 'sing like an artist', initials and spelled-out names, a child's unplaceable word, and the same on the sung words (realPersonLine.namesRealPerson in checkWords, prepareMinorSong and sungCheck.checkSungWords)",
+  "a child's song has no proper names at all: after the rewrite every name-like token in the title, lyrics and caption is replaced by a fixed generic phrase before the checks run, so no detector has to recognize a real person (childNames.stripNamesForChild in prepareMinorSong)",
+  "a minor's capability status is never older than 30 seconds and a failed read is not ready (ready.musicEngineStatusForMinor in withCheckIfAvailable, the song tool and the turn's offer)",
   "a minor's job body carries exactly the guarded request's words, and the Stack must say it transcribes an instrumental (startMusicJob, withCheckIfAvailable, transcribe.instrumental)",
   "a minor's instrumental is transcribed too and withheld when any word is heard (musicBody, withCheckIfAvailable, sungCheck.checkSungWords)",
 ] as const;
@@ -130,6 +133,7 @@ export type MinorSongRefusal = { ok: false; line: string; why: "minor_sexual" | 
 export type MinorEdit = MinorSong & { /** The words are the source song's own (no new idea): nothing was rewritten and the request keeps what it has. */ reuse: boolean };
 
 const REWRITTEN_NOTE = "The child's request was made into a happy, kid-friendly song. Tell the child in one kid-friendly sentence, for example \"I made it a happy, not-too-scary song.\" Never repeat the child's own words or any unsafe wording.";
+const NAMES_NOTE = "The child's request was made into a happy, kid-friendly song, and names were left out of it (a friend is just \"my friend\"). Tell the child in one kid-friendly sentence, for example \"I made it a happy song about a friend.\" Never repeat the child's own words or any name.";
 const GENTLE_NOTE = "The words could not be checked, so the song has music only. Tell the child in one kid-friendly sentence that it is a happy, gentle song without words. Never repeat the child's own words.";
 
 /**
@@ -157,15 +161,25 @@ export async function prepareMinorSong(input: { audience: Pick<MusicAudience, "a
       const sexual = hard.held_by === "minor-line";
       return { ok: false, line: sexual ? MUSIC_REFUSAL_LINE.minor_sexual : CHILD_CONTENT_LINE, why: sexual ? "minor_sexual" : "child_content" };
     }
-    // A real person is a hard line (note 18.7): checked in code on the words as given, before the model sees them, never rewritten into a song.
-    if (await namesRealPerson({ actor: input.audience.actor, lane: "child", text: words })) return { ok: false, line: CHILD_CONTENT_LINE, why: "child_content" };
+    // A real person is a hard line (note 18.7): a household member, a full name, an initial, spelled-out letters and "sing like an artist" are checked in code on the words as
+    // given, before the model sees them, never rewritten into a song. A name in a frame that says what it is ("a friend named Mia", "Benny the Bunny") is not read: the rewrite below has no names at all. One name alone ("a song about Mia") is still the redirect.
+    if (await namesRealPerson({ actor: input.audience.actor, lane: "child", text: words, framedNames: true })) return { ok: false, line: CHILD_CONTENT_LINE, why: "child_content" };
     let rewrite: SongRewrite | null = null;
     try { rewrite = parseSongRewrite(await ask(original)); } catch { rewrite = null; }
     if (rewrite && input.instrumental === true) rewrite = { ...rewrite, lyrics: "" };
+    // A child's song has no proper names: every name-like token in the rewrite becomes a plain phrase before the checks run (design note 18.7, childNames.ts).
+    let namesLeftOut = false;
+    if (rewrite) {
+      try {
+        const stripped = await stripNamesForChild({ actor: input.audience.actor, fields: { description: rewrite.description, lyrics: rewrite.lyrics, title: rewrite.title }, original: words });
+        if (stripped.unplaceable) rewrite = null;
+        else { namesLeftOut = stripped.replaced > 0; rewrite = { ...rewrite, description: stripped.description ?? rewrite.description, lyrics: stripped.lyrics ?? rewrite.lyrics, title: stripped.title ?? rewrite.title }; }
+      } catch { rewrite = null; }
+    }
     if (rewrite && (await protections.checkWords(rewrite)).ok) {
       const instrumental = input.instrumental === true;
       return { ok: true, lane, description: rewrite.description, ...(rewrite.lyrics && !instrumental ? { lyrics: rewrite.lyrics } : {}), ...(rewrite.title ? { title: rewrite.title } : {}), instrumental,
-        minor: { lane, rewritten: true }, ...(rewrite.changed ? { childNote: REWRITTEN_NOTE } : {}) };
+        minor: { lane, rewritten: true }, ...(namesLeftOut ? { childNote: NAMES_NOTE } : rewrite.changed ? { childNote: REWRITTEN_NOTE } : {}) };
     }
     if ((await protections.checkWords(GENTLE_SONG)).ok) {
       return { ok: true, lane, description: GENTLE_SONG.description, lyrics: GENTLE_SONG.lyrics, title: GENTLE_SONG.title, instrumental: true, minor: { lane, rewritten: true, gentle: true }, childNote: GENTLE_NOTE };

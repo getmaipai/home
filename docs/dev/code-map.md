@@ -585,6 +585,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/chatTransitions.ts` | DEFAULT_TRANSITION_SECONDS, RUNNING_LONG_FACTOR, RUNNING_LONG_LINE, __resetTransitionsForTests, recordTransition, estimateSeconds |
 | `backend/src/lib/childDisclosure.ts` | hasAdultToTellCue, defaultChildDisclosure |
 | `backend/src/lib/childLinks.ts` | stripLinksForChild, sourcesForChild, sourcesForBand, stripLinksDeep, blocksForBand, structuredPartForBand |
+| `backend/src/lib/childNames.ts` | capitalWordsOf, titleFromBody, stripNamesForChild |
+| `backend/src/lib/childSongWords.ts` | ORDINARY_NAME_WORDS, allowedSpans, maskAllowedForChild, CAP_OK, isChildNoun, maskFramedNames |
 | `backend/src/lib/choiceSettings.ts` | writeChoiceSetting |
 | `backend/src/lib/clipVoiceEngine.ts` | CLIP_VOICE_ENGINES, liveClipEngine |
 | `backend/src/lib/clonedVoiceTranscript.ts` | __setClonedVoiceTranscriberForTests, normalizeVoiceTranscript, updateClonedVoiceTranscript, transcribeClonedVoiceOnce |
@@ -1075,7 +1077,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/music/objects.ts` | isMusicObjectRef, musicObjectOf, cardProvenance, threadMusicObject, readMusicBand, readMusicAlbum |
 | `backend/src/lib/music/peaks.ts` | PEAK_COUNT, PEAKS_NO_FFMPEG_LINE, PEAKS_FAILED_LINE, __setPeaksDecoderForTests, bucketPeaks, computePeaks |
 | `backend/src/lib/music/policy.ts` | MUSIC_ENABLED_KEY, MUSIC_DENIAL_LINE, MUSIC_NOT_HERE_LINE, MUSIC_LENGTH_KEY, householdSongLength, householdAllowsMusic |
-| `backend/src/lib/music/ready.ts` | settleMusicStatus, __setMusicStatusForTests, musicEngineStatus, dropMusicStatusCache, musicStatusReady, musicEngineReady |
+| `backend/src/lib/music/ready.ts` | settleMusicStatus, __setMusicClockForTests, __setMusicProbeForTests, __setMusicStatusForTests, MINOR_STATUS_MAX_AGE_MS, minorStatusIfFresh |
 | `backend/src/lib/music/restyleLayout.ts` | layoutRestyleLines |
 | `backend/src/lib/music/restyleLyrics.ts` | STACK_LYRICS_MAX, NO_WORDS_NOTE, trimAtLine, ensureStoredWords, storedLyricsFor, storedTimedLinesFor |
 | `backend/src/lib/music/scoreStack.ts` | __setScoreFetchForTests, scoreEngineReady, submitScore, getScore, fetchScoreFile |
@@ -1231,7 +1233,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/quickReaction.ts` | QUICK_REACTION_DEADLINE_MS, __setQuickReactionRunnerForTests, __resetQuickReactionForTests, parseQuickCue, cleanReaction, quickReaction |
 | `backend/src/lib/quickTimers.ts` | listQuickTimers, createQuickTimer, updateQuickTimer, deleteQuickTimer |
 | `backend/src/lib/rateLimiter.ts` | tryConsume, __resetRateLimiterForTests, __setRateLimiterClockForTests |
-| `backend/src/lib/realPersonLine.ts` | namesRealPerson |
+| `backend/src/lib/realPersonLine.ts` | ordinaryWords, PERSON_TAGS, titleCased, namedInAnyCase, escape, plain |
 | `backend/src/lib/reasoningReserve.ts` | EMPTY_LENGTH_RETRY_EXTRA_TOKENS, setCeilingEngineIdentity, rememberCeilingSpentInvisibly, __resetLearnedCeilingsForTests, reasoningReserveFor, availableAnswerTokens |
 | `backend/src/lib/recallShapes.ts` | asksWhatHubSaid, asksAboutEarlierTalk |
 | `backend/src/lib/receivedBackups.ts` | ReceivedBackupRefused, storeReceivedBackup, listReceivedBackups, deleteReceivedBackupsForDevice |

@@ -9,7 +9,7 @@ import { turnAgeBand } from "@/lib/turnMachine/speaker";
 import { musicDenial, musicProtections, MUSIC_DENIAL_LINE, MUSIC_REFUSAL_LINE, refuseMusicPrompt, type MusicAudience } from "./policy";
 import { MINOR_EDIT_CHANGES, MINOR_EDIT_LINE, minorSongLineFor, ownMinorSong, prepareMinorEdit, prepareMinorSong } from "./minorSong";
 import { CHILD_CONTENT_LINE, TEEN_CONTENT_LINE } from "@/lib/pictures/lane";
-import { musicEngineStatus, musicStatusReady, musicMaxOffered, musicMaxInstalled, musicQualityFor, musicTierOf, MUSIC_MAX_NOT_INSTALLED_LINE } from "./ready";
+import { musicEngineStatus, musicEngineStatusForMinor, musicStatusReady, musicMaxOffered, musicMaxInstalled, musicQualityFor, musicTierOf, MUSIC_MAX_NOT_INSTALLED_LINE } from "./ready";
 import { plainMusicFailure, prepareStemsJob, prepareOwnedStemsJob, readMusicFile, resolveSongSource, sourceMusicJob, startMusicJob, type QueuedMusicBody } from "./jobs";
 import { resolveMusicSection, replaceMusicSection, fitLyricsToLength, secondsForWords, hookOf } from "./sections";
 import { StackMusicError, musicBody, type MusicBody } from "./stack";
@@ -295,7 +295,7 @@ async function runMusic(input: MusicToolInput, editing: boolean): Promise<ToolEx
     if (!(MINOR_EDIT_CHANGES as readonly string[]).includes(change.change) || change.track === "attached" || (state.audio?.length ?? 0) > 0) return refused(MINOR_EDIT_LINE, "minor");
     const source = sourceMusicJob(actor, state.conversationId, change.track, temporary);
     if (!ownMinorSong(actor.id, state.conversationId, source)) return refused(plainMusicFailure("source_not_made_here"), "source_not_made_here");
-    engine = await musicEngineStatus();
+    engine = minor ? await musicEngineStatusForMinor() : await musicEngineStatus();
     if (!musicStatusReady(engine)) return failed("no_engine", "unavailable");
     const changed = { ...(change.description !== undefined ? { description: source.request.description ? mergeStyle(source.request.description, change.description) : change.description } : {}), ...(change.lyrics !== undefined ? { lyrics: change.lyrics } : {}), ...(change.title !== undefined ? { title: change.title } : {}) };
     const prepared = await prepareMinorEdit({ audience: musicAudience, source, changed });
@@ -399,7 +399,7 @@ async function runMusic(input: MusicToolInput, editing: boolean): Promise<ToolEx
       if (source.request.ownedFile) body.origin = "owned_file";
     }
   } else {
-    engine = await musicEngineStatus();
+    engine = minor ? await musicEngineStatusForMinor() : await musicEngineStatus();
     if (!musicStatusReady(engine)) return failed("no_engine", "unavailable");
     const parsed = generateMusicArgs.safeParse(args); if (!parsed.success) return failed("bad_arguments", "bad_arguments");
     // A minor makes one plain song: no saved style, band, album or extra takes, and never a higher level than the household's own default.

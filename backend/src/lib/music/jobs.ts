@@ -12,7 +12,7 @@ import { cancelOrDeleteMusic, cancelOrDeleteSound, fetchSound, getSoundJob, subm
 import { betterTake, needsRetake, wordsHeardShare } from "./lyricMatch";
 import { fallbackSongTitle } from "./songTitle";
 import { MUSIC_NOTE, generationOf, type GenerationProvenance, type MusicJob, type MusicRequest, type MusicTask } from "./types";
-import { musicEngineStatus } from "./ready";
+import { musicEngineStatus, musicEngineStatusForMinor } from "./ready";
 import { partsDoneLine, prepareMusicEdit } from "./tool";
 import { sungLyricsFromLrc } from "./sections";
 import { startSongCover } from "./cover";
@@ -97,7 +97,8 @@ async function withCheckIfAvailable(body: Omit<MusicBody, "timeout_ms">, job?: M
   if (job?.request.minor) {
     // MUSIC-GEN-15: a teen's or child's song is never made without the sung-word check. The check is not dropped when the Stack cannot do it and
     // the song is not made unchecked. An instrumental is checked too: it should transcribe to nothing, and any word heard in it withholds it.
-    const status = (await musicEngineStatus())?.transcribe;
+    // Read fresh (at most 30 s old, a failed read is "not ready"): after a Stack rollback a cached "ready" must not claim the check is still there.
+    const status = (await musicEngineStatusForMinor())?.transcribe;
     // A new song's Stack that does not say it hears instrumentals would answer a minor's instrumental with an empty transcript, unheard: no song is made on it.
     if (status?.available === true && (body.task !== "text2music" || status.instrumental === true)) return { ...body, transcribe: true, ...(body.task === "text2music" ? { transcribe_instrumental: true } : {}) };
     throw new StackMusicError(503, "check_unavailable");

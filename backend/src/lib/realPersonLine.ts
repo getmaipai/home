@@ -13,14 +13,15 @@ import { listActivePeople } from "@/lib/access";
 import nlp from "compromise";
 import { properNounsIn } from "@/lib/unknownNames";
 import { registryNamesFor } from "@/lib/subjects";
+import { maskAllowedForChild, maskFramedNames } from "@/lib/childSongWords";
 import type { PersonRow } from "@/types";
 
 type Dictionary = Record<string, string>;
 let cmu: Dictionary | null = null;
 /** The English pronouncing dictionary (already a dependency, read lazily so only a minor's song pays for it). */
-async function ordinaryWords(): Promise<Dictionary> { return cmu ??= (await import("cmu-pronouncing-dictionary")).dictionary as Dictionary; }
+export async function ordinaryWords(): Promise<Dictionary> { return cmu ??= (await import("cmu-pronouncing-dictionary")).dictionary as Dictionary; }
 
-const PERSON_TAGS = ["Person", "FirstName", "LastName", "MaleName", "FemaleName"];
+export const PERSON_TAGS = ["Person", "FirstName", "LastName", "MaleName", "FemaleName"];
 /** Words after "sing like" and the like that make the target generic ("sing like a bird", "in the style of my grandmother"), not an artist. */
 const GENERIC_TARGET = new Set(["a", "an", "the", "my", "your", "our", "his", "her", "their", "its", "some", "any", "one", "this", "that", "these", "those", "me", "you", "us", "them", "him", "it", "we", "they", "i", "someone", "somebody", "something", "everyone", "everybody", "nobody", "nothing", "anyone", "anybody", "each", "every"]);
 
@@ -46,26 +47,28 @@ const NAME_SLOT = /(?<![\p{L}\p{N}])(?:about|for|with|and|than|of|from|to|by|lik
 /** An initial and a name ("T. Swift", "J.Cole"). */
 const INITIAL_AND_NAME = /(?<![\p{L}\p{N}])\p{L}\.\s*\p{L}{2,}/u;
 
-/** A line where every long word is capitalized (a title: "Gentle Piano Tune"): the tagger reads such a line as one long proper name, so only a name it tags as a person counts there. */
-function titleCased(line: string): boolean {
+/** Small words a Title Case line leaves short or lowercase ("My Happy Dog", "Mia and Me"). */
+const TITLE_SMALL = new Set("a an the of and in on at to for my me is are with by from or but we you i it our your us".split(" "));
+/** A line where every word but the small ones is capitalized (a title: "Gentle Piano Tune", "My Happy Dog"): the tagger reads such a line as one long proper name, so only a name it tags as a person counts there. */
+export function titleCased(line: string): boolean {
   const words = line.match(/\p{L}[\p{L}'’-]*/gu) ?? [];
-  const long = words.filter((w) => w.length >= 4);
-  return words.length >= 2 && long.length >= 2 && long.every((w) => /^\p{Lu}/u.test(w));
+  const content = words.filter((w) => !TITLE_SMALL.has(w.toLowerCase()));
+  return content.length >= 2 && content.every((w) => /^\p{Lu}/u.test(w));
 }
 
 /** A household name that is also an ordinary word (Will, Max, Rose, Bear) only counts when it is capitalized; a name the tagger reads as a person in any case (Emma, Oliver) counts in any case. */
-function namedInAnyCase(name: string): boolean { return nlp(name.toLowerCase()).json()[0]?.terms?.[0]?.tags?.includes("Person") === true; }
+export function namedInAnyCase(name: string): boolean { return nlp(name.toLowerCase()).json()[0]?.terms?.[0]?.tags?.includes("Person") === true; }
 
-const escape = (name: string) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export const escape = (name: string) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** The words as one plain shape: width and compatibility forms folded (fullwidth letters), invisible characters gone. */
-function plain(text: string): string { return text.normalize("NFKC").replace(/['\u2019]n['\u2019]/gi, " and ").replace(/[­​-‏⁠﻿]/g, ""); }
+export function plain(text: string): string { return text.normalize("NFKC").replace(/['\u2019]n['\u2019]/gi, " and ").replace(/[­​-‏⁠﻿]/g, ""); }
 
-const WORD = /[\p{L}\p{N}]+(?:['’][\p{L}]+)*/gu;
+export const WORD = /[\p{L}\p{N}]+(?:['’][\p{L}]+)*/gu;
 const wordsOf = (line: string): string[] => line.match(WORD) ?? [];
 
 /** Whether a word is ordinary English: in the dictionary, or an inflection of a word that is (plural, possessive, -ing, -ed, -ly, -er), or a short vocal syllable ("la", "doo"), or a repeated one ("lalala"). */
-function ordinary(raw: string, words: Dictionary): boolean {
+export function ordinary(raw: string, words: Dictionary): boolean {
   const word = raw.toLowerCase().replace(/’/g, "'");
   if (/^\d+$/.test(word) || word.length <= 3) return !/\d/.test(word) || /^\d+$/.test(word);
   if (words[word]) return true;
@@ -78,7 +81,13 @@ function ordinary(raw: string, words: Dictionary): boolean {
   return stems.some((stem) => stem !== word && stem.length > 3 && words[stem] !== undefined);
 }
 
-/** Runs of single letters ("t s w i f t", "b-i-n-g-o"): held unless only vowels (Old MacDonald's "e i e i o"), a stretch of the alphabet ("a b c"), or letters that spell a dictionary word. */
+/** Letters spelled out that are not a name: only vowels (Old MacDonald's "e i e i o"), a stretch of the alphabet ("a b c"), a very short word ("c a t"), or the one classic "b i n g o". A longer dictionary word ("t r u m p") is held: a name is also a dictionary word. */
+export function spelledOk(letters: string, words: Dictionary): boolean {
+  if (letters.length < 2 || /^[aeiou]+$/.test(letters)) return true;
+  if (letters.length >= 3 && [...letters].every((ch, i) => i === 0 || ch.charCodeAt(0) === letters.charCodeAt(i - 1) + 1)) return true;
+  return letters === "bingo" || (letters.length <= 3 && words[letters] !== undefined);
+}
+/** Runs of single letters ("t s w i f t", "b-i-n-g-o"), held unless `spelledOk`. */
 function spelledName(line: string, words: Dictionary): boolean {
   const tokens = wordsOf(line);
   for (let at = 0; at < tokens.length; at += 1) {
@@ -88,33 +97,41 @@ function spelledName(line: string, words: Dictionary): boolean {
     while (end < tokens.length && single(tokens[end])) end += 1;
     const letters = tokens.slice(at, end).join("").toLowerCase();
     at = end;
-    if (letters.length < 2 || /^[aeiou]+$/.test(letters)) continue;
-    const alphabet = letters.length >= 3 && [...letters].every((ch, i) => i === 0 || ch.charCodeAt(0) === letters.charCodeAt(i - 1) + 1);
-    if (!alphabet && !words[letters]) return true;
+    if (!spelledOk(letters, words)) return true;
   }
   return false;
+}
+
+/** The household's own names for this person's turn: its people (and their registry people), and the pets, places and things it knows by name. */
+export function householdNamesFor(actor: PersonRow): { knownPeople: string[]; knownOther: string[]; knownWords: Set<string> } {
+  const household = listActivePeople();
+  const members = household.flatMap((p) => [p.displayName, p.nickname ?? ""]).map((n) => n.trim()).filter((n) => n.length > 1);
+  const registry = registryNamesFor(actor);
+  const knownPeople = [...members, ...registry.filter((r) => r.kind === "person").map((r) => r.name.trim()).filter((n) => n.length > 1)];
+  const knownOther = registry.filter((r) => r.kind !== "person").map((r) => r.name.trim()).filter((n) => n.length > 1);
+  const knownWords = new Set([...knownPeople, ...knownOther].flatMap((n) => n.toLowerCase().match(WORD) ?? []));
+  return { knownPeople, knownOther, knownWords };
 }
 
 /**
  * Whether these words name a real person the lane may not make something about. Child: any person (a household member too, matched in any case unless the name is also an ordinary word),
  * a name the tagger reads as a person in any case, any two-word proper name it cannot place (not in a Title Case line, where every word is capitalized), an initial and a name, spelled-out letters, and
  * "sing like / in the style of / sung by" anyone but a generic thing. Teen: the same, except a household member, and the impersonation phrases hold only for something that reads as a name (so "in the style of jazz" is fine).
- * `strict` (a child's rewritten words, which are stored and sent): a word that is not ordinary English holds (three letters or fewer are vocal syllables and are not judged). `nameSlots: false` (lyrics, the joined words and the sung words: free text where slang follows with and about) turns off the teen's unknown-word-where-a-name-goes rule. A place or a pet the household knows by name is never read as a person. Never throws: a check that
+ * A child's words first lose the curated allowlist (`childSongWords.ts`: "Old MacDonald", "teddy bear"), which no name check reads.
+ * `strict` (a child's rewritten words, which are stored and sent): a word that is not ordinary English holds (three letters or fewer are vocal syllables and are not judged). `nameSlots: false` (lyrics, the joined words and the sung words: free text where slang follows with and about) turns off the teen's unknown-word-where-a-name-goes rule. A place or a pet the household knows by name is never read as a person.
+ * `framedNames` (a child's request as given, before the rewrite): a name in a frame that says what it is ("a friend named Mia", "my dog Rex", "Benny the Bunny") is not read, because the rewrite replaces every name with a plain phrase (`childNames.ts`);
+ * a household member, one name alone ("a song about Mia"), two names together, an initial, spelled-out letters and "sing like" still hold. Never throws: a check that
  * cannot run holds the words.
  */
-export async function namesRealPerson(input: { actor: PersonRow; lane: "teen" | "child"; text: string; strict?: boolean; nameSlots?: boolean }): Promise<boolean> {
+export async function namesRealPerson(input: { actor: PersonRow; lane: "teen" | "child"; text: string; strict?: boolean; nameSlots?: boolean; framedNames?: boolean }): Promise<boolean> {
   try {
     const words = await ordinaryWords();
-    const text = plain(input.text);
     const child = input.lane === "child";
-    const household = listActivePeople();
-    const members = household.flatMap((p) => [p.displayName, p.nickname ?? ""]).map((n) => n.trim()).filter((n) => n.length > 1);
-    const registry = registryNamesFor(input.actor);
-    const knownPeople = [...members, ...registry.filter((r) => r.kind === "person").map((r) => r.name.trim()).filter((n) => n.length > 1)];
-    const knownOther = registry.filter((r) => r.kind !== "person").map((r) => r.name.trim()).filter((n) => n.length > 1);
-    const knownWords = new Set([...knownPeople, ...knownOther].flatMap((n) => n.toLowerCase().match(WORD) ?? []));
+    let text = child ? maskAllowedForChild(plain(input.text)) : plain(input.text);
+    const { knownPeople, knownOther, knownWords } = householdNamesFor(input.actor);
     if (child) {
       for (const name of knownPeople) if (new RegExp(`(?<![\\p{L}\\p{N}])${escape(name)}(?![\\p{L}\\p{N}])`, namedInAnyCase(name) ? "iu" : "u").test(text)) return true;
+      if (input.framedNames) text = maskFramedNames(text);
     }
     // One lyric line (or one [Section] tag) at a time: the tagger would otherwise join the last name of one line to the first word of the next.
     for (const line of text.split(/[\r\n\[\]]+/)) {
