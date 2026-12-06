@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
-import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { act, cleanup, configure, fireEvent, waitFor } from "@testing-library/react";
 import * as fs from "node:fs";
 import { useState } from "react";
 import { VoiceSessionProvider } from "@/apps/chat/voiceSessionContext";
@@ -10,6 +10,9 @@ import { Button } from "@maipai/ui/src/ui/button";
 import { emitWakeDetected } from "@/lib/voice/wake-word-events";
 import type { Roster, ResolvedSetting } from "@/lib/api";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
+
+// These waits depend on timers and a mocked engine; the default 1 s is too short when eight test shards share one machine.
+configure({ asyncUtilTimeout: 5000 });
 
 afterEach(() => {
   cleanup();

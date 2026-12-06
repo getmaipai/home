@@ -1,4 +1,5 @@
-import { afterEach, expect, mock, test } from "bun:test";
+import { afterEach, expect, mock, spyOn, test } from "bun:test";
+import { api } from "@/lib/api";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ToastProvider } from "@maipai/ui/src/primitives/Toast";
@@ -46,12 +47,13 @@ function Probe({ id }: { id: string }) {
 
 test("the plan is read once; while the Stack works only the watch line keeps updating, and the plan never switches mid-listen", async () => {
   let reads = 0;
-  globalThis.fetch = mock(async () => {
+  // The two reads go through the api method the hook calls; spying on it keeps the test off the shared fetch, which other test files replace.
+  const spy = spyOn(api, "requestSkipPlan").mockImplementation((async () => {
     reads++;
-    return new Response(JSON.stringify(reads === 1
+    return reads === 1
       ? { state: "not_processed", ranges: [], watch: { phase: "listening", label: "x", percent: 10, can_retry: false, reason: null } }
-      : { state: "ready", ranges: [{ id: "r", kind: "ad", startSec: 1, endSec: 2 }], watch: { phase: "ready", label: "Ready", percent: 100, can_retry: false, reason: null } }), { status: 200 });
-  }) as unknown as typeof fetch;
+      : { state: "ready", ranges: [{ id: "r", kind: "ad", startSec: 1, endSec: 2 }], watch: { phase: "ready", label: "Ready", percent: 100, can_retry: false, reason: null } };
+  }) as never);
   const realSetInterval = globalThis.setInterval;
   // Every interval registered while this renders (other code may register one too): the poll is one of them, so fire them all.
   const ticks: Array<() => void> = [];
@@ -59,10 +61,10 @@ test("the plan is read once; while the Stack works only the watch line keeps upd
   try {
     const view = render(<QueryClientProvider client={new QueryClient()}><Probe id="e1" /></QueryClientProvider>);
     await view.findByText("not_processed|listening");
-    await act(async () => { for (const tick of ticks) tick(); });
-    // The second read answers a moment later under load: wait for it instead of one zero-delay turn.
-    await waitFor(() => expect(view.getByTestId("probe").textContent).toBe("not_processed|ready"));
-  } finally { globalThis.setInterval = realSetInterval; }
+    // Under load the poll registers its interval a moment after the first read lands, and the second read answers later still:
+    // fire what is registered on every retry until the watch line turns ready (the plan must stay not_processed).
+    await waitFor(() => { act(() => { for (const tick of ticks) tick(); }); expect(view.getByTestId("probe").textContent).toBe("not_processed|ready"); }, { timeout: 5000 });
+  } finally { globalThis.setInterval = realSetInterval; spy.mockRestore(); }
 });
 
 test("the episode page says nothing for a show with ad skipping Off", async () => {
