@@ -585,8 +585,9 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/chatTransitions.ts` | DEFAULT_TRANSITION_SECONDS, RUNNING_LONG_FACTOR, RUNNING_LONG_LINE, __resetTransitionsForTests, recordTransition, estimateSeconds |
 | `backend/src/lib/childDisclosure.ts` | hasAdultToTellCue, defaultChildDisclosure |
 | `backend/src/lib/childLinks.ts` | stripLinksForChild, sourcesForChild, sourcesForBand, stripLinksDeep, blocksForBand, structuredPartForBand |
-| `backend/src/lib/childNames.ts` | capitalWordsOf, titleFromBody, stripNamesForChild |
+| `backend/src/lib/childNames.ts` | capitalWordsOf, titleFromBody, stripNamesForChild, outsideChildVocabulary |
 | `backend/src/lib/childSongWords.ts` | ORDINARY_NAME_WORDS, allowedSpans, maskAllowedForChild, CAP_OK, isChildNoun, maskFramedNames |
+| `backend/src/lib/childVocabulary.ts` | PROPER_OK, isBlockedWord, blockedPhraseSpans, EXTRA_NOUNS, VOCAL, inVocabulary |
 | `backend/src/lib/choiceSettings.ts` | writeChoiceSetting |
 | `backend/src/lib/clipVoiceEngine.ts` | CLIP_VOICE_ENGINES, liveClipEngine |
 | `backend/src/lib/clonedVoiceTranscript.ts` | __setClonedVoiceTranscriberForTests, normalizeVoiceTranscript, updateClonedVoiceTranscript, transcribeClonedVoiceOnce |

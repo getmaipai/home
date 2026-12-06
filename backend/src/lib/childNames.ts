@@ -1,3 +1,8 @@
+// Note 18.7 (fourth review round): the detector below could not be made complete (a famous name that is also an ordinary word, typed in lowercase or at the
+// start of a line, passed as a word), so for a child it is now an ALLOWLIST. A word is kept only when it is on the children's vocabulary
+// (`childVocabulary.ts`: common English words and hand-written kids' words, no names), the household's own pet and place names or the curated characters; the
+// blocklist of famous names is consulted first. Every other token, in the title, lyrics and caption, becomes a plain phrase ("my friend"). The same function
+// reads the writer's output and the sung transcript (`outsideChildVocabulary`). The text below describes the name rules that still run on top of that.
 // Note 18.7 (third review round): a child's song contains no proper names at all. A detector that recognizes every real person kept failing (a famous single
 // name the pronouncing dictionary lists passes as an ordinary word; an invented "Benny the Bunny" is held as a first name), so for a CHILD the possibility is
 // removed instead: after the kid-friendly rewrite, every name-like token in the title, lyrics and caption is replaced by a fixed generic phrase, and only then
@@ -11,7 +16,8 @@
 // in a title, in words that never carried a capital anywhere ("trump" alone), is read as the word it also is.
 import nlp from "compromise";
 import { ORDINARY_NAME_WORDS, CAP_OK, allowedSpans, isChildNoun } from "@/lib/childSongWords";
-import { householdNamesFor, namedInAnyCase, ordinary, ordinaryWords, plain, PERSON_TAGS, spelledOk, titleCased } from "@/lib/realPersonLine";
+import { VOCAL, blockedPhraseSpans, inVocabulary, isBlockedWord } from "@/lib/childVocabulary";
+import { householdNamesFor, namedInAnyCase, ordinaryWords, plain, PERSON_TAGS, spelledOk, titleCased } from "@/lib/realPersonLine";
 import type { PersonRow } from "@/types";
 
 export type StripFields = { description?: string; lyrics?: string; title?: string };
@@ -26,14 +32,15 @@ const TOKEN = /[\p{L}\p{N}]+(?:['’][\p{L}]+)*/gu;
 const SPELLED = /(?<![\p{L}\p{N}])\p{L}(?:[\s.\-·]+\p{L})+(?![\p{L}\p{N}'’])/gu;
 const INITIAL_AND_NAME = /(?<![\p{L}\p{N}])\p{L}\.\s*\p{L}{2,}/gu;
 const PLACE_TAGS = ["Place", "City", "Country", "Region"];
-/** Sounds a song makes that no dictionary lists. */
-const VOCAL = /^(?:o+h+|a+h+|e+h+|u+h+|m{2,}|h+m+|w+o+h?o*|y+e+a+h*|yay|hey|hoo+ray|ha+|he+|ho+|oo+|ee+|ah+|la+|na+|da+|do+|doo+|ding|dong|tra|fa|sh+)$/;
+const HANDLE = /@[\p{L}\p{N}_.]+/gu;
 
 type Kind = "name" | "place" | "org" | "miss" | "lower";
 type Item = { start: number; end: number; kind: Kind; possessive: boolean };
 const RELATION_NOUNS = new Set("friend friends buddy buddies pal pals cousin cousins sister sisters brother brothers dog cat puppy kitten pet bunny rabbit hamster fish bird horse teacher neighbor baby doll".split(" "));
 const DETERMINERS = new Set("my our your his her their the a an".split(" "));
 
+/** A common noun a child's song is about that is also on the vocabulary (a capitalized "the Bunny" is that noun, not a name). */
+const childNoun = (lower: string) => isChildNoun(lower) && inVocabulary(lower);
 const norm = (token: string) => token.toLowerCase().replace(/’/g, "'");
 const personTagged = (tags: readonly string[]) => tags.some((tag) => PERSON_TAGS.includes(tag));
 
@@ -57,6 +64,8 @@ type Context = { words: Record<string, string>; peopleAny: Set<string>; peopleCa
 function classify(token: string, start: number, text: string, titleMode: boolean, personTerms: Set<string>, ctx: Context): Kind | "keep" {
   const lower = norm(token);
   const bare = lower.replace(/'s$/, "");
+  // The blocklist of famous names comes first: a name that is also an ordinary word ("trump", "bush", "ninja", "pope") is a name here.
+  if (isBlockedWord(bare)) return "name";
   if (CAP_OK.has(bare) || /^\d+$/.test(token) || (bare === "eve" && /(?:christmas|halloween|easter|year['\u2019]?s|new\s+year)\s+$/i.test(text.slice(0, start)))) return "keep";
   const capital = token.length > 1 && /^\p{Lu}/u.test(token);
   if (ctx.peopleAny.has(bare) || (capital && ctx.peopleCapOnly.has(bare))) return "name";
@@ -68,16 +77,16 @@ function classify(token: string, start: number, text: string, titleMode: boolean
     const tags = (nlp(token[0]!.toUpperCase() + token.slice(1).toLowerCase()).json()[0]?.terms?.[0]?.tags ?? []) as string[];
     return PLACE_TAGS.some((t) => tags.includes(t)) && !personTagged(tags) ? "place" : tags.includes("Organization") ? "org" : "name";
   };
-  if (capital && !initial && !titleMode) return isChildNoun(bare) ? "lower" : casing();
+  if (capital && !initial && !titleMode) return childNoun(bare) ? "lower" : casing();
   if (capital) {
-    if (isChildNoun(bare)) return "keep";
+    if (childNoun(bare)) return "keep";
     // A short first name ("Kim", "Sue", "Jo") is "ordinary" to a dictionary of short words, so the tagger reads the word alone as well.
     if (personTerms.has(bare) || (bare.length <= 3 && personTagged((nlp(token).json()[0]?.terms?.[0]?.tags ?? []) as string[]))) return "name";
-    return ordinary(token, ctx.words) || VOCAL.test(bare) ? "keep" : "miss";
+    return inVocabulary(bare) || VOCAL.test(bare) ? "keep" : "miss";
   }
-  if (personTerms.has(bare) && !ORDINARY_NAME_WORDS.has(bare) && !isChildNoun(bare)) return "name";
+  if (personTerms.has(bare) && !ORDINARY_NAME_WORDS.has(bare) && !childNoun(bare)) return "name";
   if (/\d/.test(token) && /\p{L}/u.test(token)) return "miss";
-  return ordinary(token, ctx.words) || VOCAL.test(bare) ? "keep" : "miss";
+  return inVocabulary(bare) || VOCAL.test(bare) ? "keep" : "miss";
 }
 
 /** One stretch of words (a line, or the text beside a [Section] tag) with every name-like token replaced. */
@@ -95,14 +104,21 @@ function stripSegment(raw: string, ctx: Context): string {
   const covered: Array<[number, number]> = [];
   const claim = (start: number, end: number, kind: Kind) => { items.push({ start, end, kind, possessive: false }); covered.push([start, end]); };
   // Spelled-out letters ("t r u m p", "B-I-D-E-N") and an initial and a name ("T. Swift"): a name, except the alphabet, vowels and the classic "b-i-n-g-o".
+  const spelledKept: Array<[number, number]> = [];
   for (const match of text.matchAll(SPELLED)) {
     const letters = (match[0].match(/\p{L}/gu) ?? []).join("").toLowerCase();
     if (!spelledOk(letters, ctx.words) && !inAllowed(match.index!)) claim(match.index!, match.index! + match[0].length, "name");
+    else spelledKept.push([match.index!, match.index! + match[0].length]);
   }
+  // A handle ("@sunny_day") and a famous two-word name ("bill gates") are names whatever words they are made of.
+  for (const match of text.matchAll(HANDLE)) if (!covered.some(([s, e]) => match.index! < e && match.index! + match[0].length > s)) claim(match.index!, match.index! + match[0].length, "name");
+  for (const span of blockedPhraseSpans(text)) if (!inAllowed(span.start) && !covered.some(([s, e]) => span.start < e && span.end > s)) claim(span.start, span.end, "name");
   for (const match of text.matchAll(INITIAL_AND_NAME)) if (!inAllowed(match.index!) && !covered.some(([s, e]) => match.index! < e && match.index! + match[0].length > s)) claim(match.index!, match.index! + match[0].length, "name");
   for (const match of text.matchAll(TOKEN)) {
     const at = match.index!;
     if (inAllowed(at) || covered.some(([s, e]) => at >= s && at < e)) continue;
+    // Spelled vowels, the alphabet and "b i n g o" were judged as a whole above.
+    if (spelledKept.some(([s, e]) => at >= s && at < e)) { ctx.stats.total += 1; continue; }
     const kind = classify(match[0], at, text, titleMode, personTerms, ctx);
     if (kind === "keep") { ctx.stats.total += 1; continue; }
     ctx.stats.total += 1;
@@ -171,7 +187,9 @@ function stripText(text: string, ctx: Context): string {
 }
 
 const TITLE_SMALL = new Set("a an the of and in on at to for my me is are with by from or but we you i it our your us".split(" "));
-const TITLE_OK = new Set("song songs tune tunes lullaby story adventure time day party dance fun little big happy gentle friendly sleepy".split(" "));
+const TITLE_OK = new Set("song songs tune tunes lullaby story adventure time day party dance fun little big happy gentle friendly sleepy trip walk ride journey show parade game camping".split(" "));
+/** The words a replaced name leaves in a title: they are not title words of their own. */
+const GENERIC_REPLACEMENT = new Set(["friend", "place", "shop", "faraway"]);
 const stem = (word: string) => word.toLowerCase().replace(/['\u2019]s$/, "").replace(/ies$/, "y").replace(/([^s])s$/, "$1").replace(/e$/, "").replace(/ing$/, "");
 /**
  * A title is cosmetic and capitalized in every word, so capitalization cannot tell a name there. It keeps only words the song's own stripped description and lyrics
@@ -179,7 +197,7 @@ const stem = (word: string) => word.toLowerCase().replace(/['\u2019]s$/, "").rep
  */
 export function titleFromBody(title: string, body: Array<string | undefined>, fallback = "A Happy Little Song"): string {
   const seen = new Set((body.join("\n").match(TOKEN) ?? []).map((w) => stem(w)));
-  const unknown = (title.match(TOKEN) ?? []).filter((w) => !TITLE_SMALL.has(w.toLowerCase()) && !TITLE_OK.has(w.toLowerCase()) && !seen.has(stem(w)) && !allowedSpans(title).some((span) => title.slice(span.start, span.end).toLowerCase().includes(w.toLowerCase())));
+  const unknown = (title.match(TOKEN) ?? []).filter((w) => !TITLE_SMALL.has(w.toLowerCase()) && !TITLE_OK.has(w.toLowerCase()) && !(childNoun(w.toLowerCase().replace(/[\u2019]s$/, "").replace(/s$/, "")) && !GENERIC_REPLACEMENT.has(stem(w))) && !seen.has(stem(w)) && !allowedSpans(title).some((span) => title.slice(span.start, span.end).toLowerCase().includes(w.toLowerCase())));
   return unknown.length > 0 ? fallback : title;
 }
 
@@ -214,4 +232,42 @@ export async function stripNamesForChild(input: { actor: PersonRow; fields: Stri
   const { misses, total } = ctx.stats;
   out.unplaceable = (misses >= 4 && misses / Math.max(total, 1) >= 0.4) || (misses >= 2 && misses / Math.max(total, 1) >= 0.6);
   return out;
+}
+
+const SINGLE_RUN_SEPARATOR = /^[\s.,\-\u00b7]*$/;
+/**
+ * Whether a child's text (the stored title, lyrics and caption, the writer's words, or the sung transcript) has any word outside the allowlist: a word on the
+ * blocklist of famous names, a handle, a famous two-word name, a word that is not on the children's vocabulary, spelled-out letters that spell a word. Case is
+ * ignored (a transcript capitalizes by its own rules). Not counted: the curated characters and songs (`childSongWords.ts`), the household's own pet and place
+ * names, numbers, vocal sounds, spelled vowels, the alphabet and "b i n g o". A household person's name is outside. Never throws: a check that cannot run holds.
+ */
+export async function outsideChildVocabulary(actor: PersonRow, rawText: string): Promise<boolean> {
+  try {
+    const words = await ordinaryWords();
+    const household = new Set<string>();
+    for (const name of householdNamesFor(actor).knownOther) for (const w of name.toLowerCase().match(TOKEN) ?? []) household.add(norm(w));
+    const text = plain(rawText);
+    if (/@[\p{L}\p{N}_]/u.test(text)) return true;
+    let masked = ""; let at = 0;
+    for (const span of allowedSpans(text)) { masked += text.slice(at, span.start) + " ".repeat(span.end - span.start); at = span.end; }
+    masked += text.slice(at);
+    if (blockedPhraseSpans(text).length > 0) return true;
+    const tokens = [...masked.matchAll(TOKEN)].map((m) => ({ word: norm(m[0]), start: m.index!, end: m.index! + m[0].length }));
+    for (let i = 0; i < tokens.length; i += 1) {
+      const token = tokens[i]!;
+      if (/^\p{L}$/u.test(token.word)) {
+        // A run of single letters is spelled out ("e i e i o", "a b c"); a lone letter is only "a", "i" or "o".
+        let end = i;
+        while (end + 1 < tokens.length && /^\p{L}$/u.test(tokens[end + 1]!.word) && SINGLE_RUN_SEPARATOR.test(masked.slice(tokens[end]!.end, tokens[end + 1]!.start))) end += 1;
+        if (end === i) { if (!["a", "i", "o"].includes(token.word)) return true; continue; }
+        if (!spelledOk(tokens.slice(i, end + 1).map((t) => t.word).join(""), words)) return true;
+        i = end; continue;
+      }
+      const bare = token.word.replace(/'s$/, "");
+      if (isBlockedWord(bare)) return true;
+      if (household.has(bare) || /^\d+$/.test(bare)) continue;
+      if (!inVocabulary(token.word) && !VOCAL.test(bare)) return true;
+    }
+    return false;
+  } catch { return true; }
 }

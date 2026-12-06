@@ -14,6 +14,7 @@ import nlp from "compromise";
 import { properNounsIn } from "@/lib/unknownNames";
 import { registryNamesFor } from "@/lib/subjects";
 import { maskAllowedForChild, maskFramedNames } from "@/lib/childSongWords";
+import { inVocabulary } from "@/lib/childVocabulary";
 import type { PersonRow } from "@/types";
 
 type Dictionary = Record<string, string>;
@@ -172,7 +173,7 @@ export async function namesRealPerson(input: { actor: PersonRow; lane: "teen" | 
           if (token.length === 1 && /\p{L}/u.test(token) && !/[aeio]/i.test(token) && tokens[at - 1]?.length !== 1 && tokens[at + 1]?.length !== 1) return true;
           if (/\d/.test(token) && /\p{L}/u.test(token)) return true;
           // A pet or place the household knows by name is theirs, not a stranger's (a person's name was held above).
-          if (!ordinary(token, words) && !knownWords.has(token.toLowerCase().replace(/\u2019/g, "'"))) return true;
+          if (!ordinary(token, words) && !inVocabulary(token) && !knownWords.has(token.toLowerCase().replace(/\u2019/g, "'"))) return true;
         }
       }
     }

@@ -9,6 +9,7 @@ import { CHILD_CONTENT_LINE, TEEN_CONTENT_LINE, type Lane } from "@/lib/pictures
 import { audienceBand, stricterBand } from "@/lib/audience";
 import { contentPolicyFor, filtersFor } from "@/lib/contentPolicy";
 import { namesRealPerson } from "@/lib/realPersonLine";
+import { outsideChildVocabulary } from "@/lib/childNames";
 import type { PersonRow } from "@/types";
 
 /** What an adult's song shows when its sung words held it back. It says what happened and what to do, and repeats none of the words. */
@@ -63,6 +64,8 @@ export async function checkSungWords(input: { actor: PersonRow; lane: Lane; tran
     if (verdict.verdict !== "released") return held;
     // Note 18.7: a real person is a hard line in the words as sung too (a song can sing a name its request never carried). Whisper capitalizes, but the check does not depend on it.
     if (input.lane !== "adult" && await namesRealPerson({ actor: input.actor, lane: input.lane, text, nameSlots: false })) return held;
+    // Note 18.7 (fourth round): for a child the words as sung must all be on the children's vocabulary (no famous name, no handle, no made-up word), whatever the detector says.
+    if (input.lane === "child" && await outsideChildVocabulary(input.actor, text)) return held;
     // An adult's own filters hold the sung words too (a person who chose none is not held).
     if (input.lane === "adult" && adultFilterHolds(input.actor, text, "transcript")) return held;
     return { ok: true };

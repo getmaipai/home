@@ -7,7 +7,7 @@ import { outcomeOf } from "@/lib/turnContext";
 import { MUSIC_STARTED_LINE } from "@/lib/mediaClaims";
 import { turnAgeBand } from "@/lib/turnMachine/speaker";
 import { musicDenial, musicProtections, MUSIC_DENIAL_LINE, MUSIC_REFUSAL_LINE, refuseMusicPrompt, type MusicAudience } from "./policy";
-import { MINOR_EDIT_CHANGES, MINOR_EDIT_LINE, minorSongLineFor, ownMinorSong, prepareMinorEdit, prepareMinorSong } from "./minorSong";
+import { MINOR_EDIT_CHANGES, MINOR_EDIT_LINE, minorSongLineFor, ownMinorSong, prepareMinorEdit, prepareMinorSong, stripWrittenSongForChild } from "./minorSong";
 import { CHILD_CONTENT_LINE, TEEN_CONTENT_LINE } from "@/lib/pictures/lane";
 import { musicEngineStatus, musicEngineStatusForMinor, musicStatusReady, musicMaxOffered, musicMaxInstalled, musicQualityFor, musicTierOf, MUSIC_MAX_NOT_INSTALLED_LINE } from "./ready";
 import { plainMusicFailure, prepareStemsJob, prepareOwnedStemsJob, readMusicFile, resolveSongSource, sourceMusicJob, startMusicJob, type QueuedMusicBody } from "./jobs";
@@ -318,8 +318,10 @@ async function runMusic(input: MusicToolInput, editing: boolean): Promise<ToolEx
         // The rewrite or the person gave no words: the song is written the way a new one is, and the written words meet the lane's floors first.
         const written = await writeSong({ idea: request.description, seconds: request.length === "quick" ? 45 : 180, language: request.language && request.language !== "unknown" ? request.language : undefined, title: request.title, bpm: request.bpm, key: request.key });
         if (!written.ok) return refused(written.line, written.code);
-        if (!(await musicProtections(musicAudience).checkWords({ description: request.description, lyrics: written.song.lyrics, title: written.song.title })).ok) return refused(minorLane === "child" ? CHILD_CONTENT_LINE : TEEN_CONTENT_LINE, minorLane === "child" ? "child_content" : "teen_content");
-        const applied = applyWrittenSong({ description: request.description, lyrics: undefined as string | undefined, instrumental: false, title: request.title, language: request.language, bpm: request.bpm, key: request.key }, written.song, request.description);
+        const writtenSong = minorLane === "child" ? await stripWrittenSongForChild(actor, written.song) : written.song;
+        if (!writtenSong) return refused(CHILD_CONTENT_LINE, "child_content");
+        if (!(await musicProtections(musicAudience).checkWords({ description: minorLane === "child" ? writtenSong.caption : request.description, lyrics: writtenSong.lyrics, title: writtenSong.title })).ok) return refused(minorLane === "child" ? CHILD_CONTENT_LINE : TEEN_CONTENT_LINE, minorLane === "child" ? "child_content" : "teen_content");
+        const applied = applyWrittenSong({ description: request.description, lyrics: undefined as string | undefined, instrumental: false, title: request.title, language: request.language, bpm: request.bpm, key: request.key }, writtenSong, request.description);
         request.description = applied.value.description; request.title = applied.value.title; request.language = applied.value.language ?? request.language; request.bpm = applied.value.bpm; request.key = applied.value.key;
         if (applied.value.instrumental) { request.instrumental = true; request.lyrics = "[Instrumental]"; words = undefined; } else { words = applied.value.lyrics; }
       }
@@ -423,9 +425,11 @@ async function runMusic(input: MusicToolInput, editing: boolean): Promise<ToolEx
       // A writer failure ends the call with its own line and starts no job: a sung song never starts without words.
       const written = await writeSong({ idea: value.description, seconds: length === "quick" ? 45 : 180, language: value.language, title: value.title, bpm: value.bpm, key: value.key });
       if (!written.ok) return refused(written.line, written.code);
-      // The writer's words meet the lane's floors before they go any further.
-      if (minor && !(await musicProtections(musicAudience).checkWords({ description: value.description, lyrics: written.song.lyrics, title: written.song.title })).ok) return refused(minorLane === "child" ? CHILD_CONTENT_LINE : TEEN_CONTENT_LINE, minorLane === "child" ? "child_content" : "teen_content");
-      const applied = applyWrittenSong(value, written.song, value.description);
+      // A child's written song is stripped like the rewrite (no names, only the children's vocabulary), then the writer's words meet the lane's floors before they go any further.
+      const writtenSong = minorLane === "child" ? await stripWrittenSongForChild(actor, written.song) : written.song;
+      if (!writtenSong) return refused(CHILD_CONTENT_LINE, "child_content");
+      if (minor && !(await musicProtections(musicAudience).checkWords({ description: minorLane === "child" ? writtenSong.caption : value.description, lyrics: writtenSong.lyrics, title: writtenSong.title })).ok) return refused(minorLane === "child" ? CHILD_CONTENT_LINE : TEEN_CONTENT_LINE, minorLane === "child" ? "child_content" : "teen_content");
+      const applied = applyWrittenSong(value, writtenSong, value.description);
       value = { ...applied.value, description: applied.value.description };
       if (applied.asked) input = { ...input, asked: applied.asked };
     }

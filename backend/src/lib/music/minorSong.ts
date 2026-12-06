@@ -10,6 +10,7 @@ import { completeViaStackRequest } from "@/lib/llm";
 import { audienceBand, stricterBand } from "@/lib/audience";
 import { namesRealPerson } from "@/lib/realPersonLine";
 import { stripNamesForChild } from "@/lib/childNames";
+import type { WrittenSong } from "./lyricsWriter";
 import { CHILD_CONTENT_LINE, TEEN_CONTENT_LINE, childPromptClass, reserveKid, type Lane } from "@/lib/pictures/lane";
 import { MUSIC_DENIAL_LINE, MUSIC_HELD_WORDS_LINE, MUSIC_REFUSAL_LINE, minorSongLanesOpen, musicProtections, musicViewDenial, type MusicAudience } from "./policy";
 import { SONG_CHECK_DOWN_LINE, adultFiltersOn } from "./sungCheck";
@@ -43,6 +44,7 @@ export const MINOR_SONG_CHECKS = [
   "an adult's own filters hold their words and sung words too (sungCheck.adultFilterHolds, guardMinorSongJob)",
   "a real person is held in code whatever the capitalization: any person for a child, outside the household or a public figure for a teen, 'sing like an artist', initials and spelled-out names, a child's unplaceable word, and the same on the sung words (realPersonLine.namesRealPerson in checkWords, prepareMinorSong and sungCheck.checkSungWords)",
   "a child's song has no proper names at all: after the rewrite every name-like token in the title, lyrics and caption is replaced by a fixed generic phrase before the checks run, so no detector has to recognize a real person (childNames.stripNamesForChild in prepareMinorSong)",
+  "a child's words are allowlisted: only words from the children's vocabulary (a blocklist of famous names first), in the stored words, the writer's words (stripWrittenSongForChild) and the sung transcript (childNames.outsideChildVocabulary in musicProtections.checkWords and sungCheck.checkSungWords)",
   "a minor's capability status is never older than 30 seconds and a failed read is not ready (ready.musicEngineStatusForMinor in withCheckIfAvailable, the song tool and the turn's offer)",
   "a minor's job body carries exactly the guarded request's words, and the Stack must say it transcribes an instrumental (startMusicJob, withCheckIfAvailable, transcribe.instrumental)",
   "a minor's instrumental is transcribed too and withheld when any word is heard (musicBody, withCheckIfAvailable, sungCheck.checkSungWords)",
@@ -190,6 +192,18 @@ export async function prepareMinorSong(input: { audience: Pick<MusicAudience, "a
     const failed = { teen: { line: TEEN_CONTENT_LINE, why: "teen_content" }, adult: { line: CHILD_CONTENT_LINE, why: "child_content" }, child: { line: CHILD_CONTENT_LINE, why: "child_content" } } as const;
     return { ok: false, ...failed[input.audience.band] };
   }
+}
+
+/**
+ * A child's written song (the writer's words when the rewrite had none): the same strip as the rewrite, on the title, the caption and the lyrics, before the floors
+ * and before anything is stored or sent. Null when the words cannot be placed (another language): the caller gives the child's redirect. Never throws.
+ */
+export async function stripWrittenSongForChild(actor: PersonRow, song: WrittenSong): Promise<WrittenSong | null> {
+  try {
+    const stripped = await stripNamesForChild({ actor, fields: { description: song.caption, lyrics: song.lyrics, title: song.title } });
+    if (stripped.unplaceable) return null;
+    return { ...song, caption: stripped.description ?? song.caption, lyrics: stripped.lyrics ?? song.lyrics, title: stripped.title ?? song.title };
+  } catch { return null; }
 }
 
 // ---------------------------------------------------------------- edits of a minor's own song

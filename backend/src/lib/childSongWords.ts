@@ -3,6 +3,8 @@
 // songs and characters, words that are also first names to a tagger ("teddy"), and capitalized words that are never a person ("Monday", "Halloween", "Grandma").
 // Not a list of people: nothing here names a real person, and nothing is a word list for a content floor (the filter door owns those).
 
+import { EXTRA_NOUNS, PROPER_OK } from "@/lib/childVocabulary";
+
 /** [pattern, the neutral plain words a check reads instead]. Matched whole-word, any case, spaces or hyphens between the words. */
 const PHRASES: ReadonlyArray<readonly [string, string]> = [
   [String.raw`old\s+m[a]?c\s?donald`, "the farmer"],
@@ -41,6 +43,8 @@ const PHRASES: ReadonlyArray<readonly [string, string]> = [
   [String.raw`t[\s-]?rex`, "dinosaur"],
   [String.raw`bingo`, "game"],
   [String.raw`teddy[\s-]bears?`, "toy"],
+  [String.raw`mamm?a\s+mia`, "oh my"],
+  [String.raw`(?:round\s+)?the\s+mulberry\s+bush`, "the garden"],
 ];
 /** Words a tagger reads as a first name that are ordinary words; allowed only as the plain lowercase word (a capitalized "Teddy" in a line is a name). */
 export const ORDINARY_NAME_WORDS: ReadonlySet<string> = new Set(["teddy", "buddy", "honey", "sunny", "rose", "daisy"]);
@@ -65,12 +69,12 @@ export function maskAllowedForChild(text: string): string {
 }
 
 /** Capitalized words that are never a person's name (lowercase form): days, months, holidays, family words, titles. Possessives are matched without the 's. */
-export const CAP_OK: ReadonlySet<string> = new Set(`i
+export const CAP_OK: ReadonlySet<string> = new Set([...PROPER_OK, ...`i
 monday tuesday wednesday thursday friday saturday sunday
 january february march april may june july august september october november december
 halloween christmas easter thanksgiving hanukkah diwali kwanzaa ramadan eid passover new year valentine valentines valentine's fourth independence
 mom mommy mama mum mummy dad daddy papa grandma grandpa granny grandad nana nanna grandmother grandfather mother father aunt auntie uncle
-mr mrs ms miss dr sir`.split(/\s+/));
+mr mrs ms miss dr sir`.split(/\s+/)]);
 
 /** Common nouns a child's song is about, in lowercase: a capitalized one in the middle of a line ("the Bunny", "a Dinosaur") is a noun typed with a capital, not a name. Plurals are read too. */
 const NOUNS = `dog puppy cat kitten bunny rabbit bear lion tiger elephant monkey giraffe zebra frog duck duckling chick chicken hen rooster cow pig piggy sheep lamb horse pony donkey goat mouse mice hamster fish shark whale dolphin octopus turtle snail snake spider bee butterfly ladybug ant worm bird owl parrot penguin fox wolf deer squirrel hedgehog raccoon panda koala kangaroo camel crocodile alligator hippo hippopotamus rhino bat swan goose turkey peacock robin crow eagle seal crab lobster jellyfish starfish dragon unicorn fairy robot monster ghost pirate princess prince king queen knight wizard witch mermaid elf giant gnome clown farmer cowboy firefighter doctor nurse teacher baker driver pilot astronaut chef
@@ -83,7 +87,9 @@ head hand hands foot feet toes nose eyes ears mouth tummy belly teeth hair face 
 morning afternoon evening night day days week weekend bedtime birthday summer winter spring autumn fall season
 friend friends mommy daddy baby brother sister family kids children
 rhyme lullaby song`.split(/\s+/);
-const NOUN_SET = new Set(NOUNS);
+/** Nouns of the hand-written list that a tagger also reads as a first name when capitalized ("Teddy", "Carol", "Joey"): typed with a capital in a song they are a name, not a noun. */
+const NAME_LIKE_NOUNS = new Set("stew buddy teddy joey savanna carol blossom garland harmony lesson honey sunny rose daisy".split(" "));
+const NOUN_SET = new Set([...NOUNS, ...[...EXTRA_NOUNS].filter((word) => !NAME_LIKE_NOUNS.has(word))]);
 /** A common noun a child's song is about (the word itself, or its plural). */
 export function isChildNoun(lower: string): boolean {
   const word = lower.replace(/['’]s$/, "");
