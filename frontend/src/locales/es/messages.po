@@ -10789,6 +10789,7 @@ msgstr "caído durante {time} ({percent}% de actividad)"
 #: src/shell/library/LibraryItems.tsx:45
 #: src/shell/library/LibraryViewer.tsx:211
 #: src/shell/library/LibraryViewer.tsx:211
+#: src/shell/music/MusicPendingBar.tsx:39
 #: src/shell/music/MusicPlayerBar.tsx:121
 #: src/shell/pages/MusicLibrary.tsx:118
 #: src/shell/pages/MusicLibrary.tsx:118
@@ -17698,6 +17699,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/media/NowPlayingStage.tsx:195
+#: src/shell/music/MusicPendingBar.tsx:24
 #: src/shell/music/MusicPlayerBar.tsx:238
 #: src/shell/pages/MusicLibrary.tsx:108
 #: src/shell/pages/MusicSongDetails.tsx:149
@@ -18062,7 +18064,6 @@ msgstr "Cargado"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotPasswordSection.tsx:138
-#: src/shell/music/MusicPendingBar.tsx:14
 msgid "Loading"
 msgstr ""
 
@@ -20584,6 +20585,7 @@ msgid "mute"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/music/MusicPendingBar.tsx:35
 #: src/shell/music/MusicPlayerBar.tsx:160
 msgid "Mute"
 msgstr ""
@@ -25074,6 +25076,8 @@ msgid "Play this range"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/music/MusicPendingBar.tsx:38
+#: src/shell/music/MusicPendingBar.tsx:38
 #: src/shell/music/MusicPlayerBar.tsx:107
 msgid "Playback speed"
 msgstr "Velocidad de reproducción"
@@ -25628,6 +25632,7 @@ msgstr "Preguntas y respuestas sobre cocina, Reparaciones, jardines y ordenadore
 
 #. js-lingui-explicit-id
 #: src/apps/settings/PerformanceCustomize.tsx:80
+#: src/shell/music/MusicPendingBar.tsx:33
 #: src/shell/music/MusicPlayerBar.tsx:270
 #, needs-review
 msgid "Queue"
@@ -26588,6 +26593,7 @@ msgstr "Fin de la repetición"
 
 #. js-lingui-explicit-id
 #: src/shell/media/NowPlayingStage.tsx:125
+#: src/shell/music/MusicPendingBar.tsx:32
 #: src/shell/music/MusicPlayerBar.tsx:127
 msgid "Repeat off"
 msgstr ""
@@ -28541,6 +28547,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/GlobalMiniPlayer.tsx:174
 #: src/shell/media/NowPlayingStage.tsx:179
+#: src/shell/music/MusicPendingBar.tsx:28
 #: src/shell/music/MusicPlayerBar.tsx:176
 #, needs-review
 msgid "Seek"
@@ -29311,6 +29318,7 @@ msgid "setting.generation.music.length.option.quick"
 msgstr "Corto: el gancho, el primer verso y el coro."
 
 #. js-lingui-explicit-id
+#: src/shell/music/MusicPendingBar.tsx:40
 #: src/shell/music/MusicPlayerBar.tsx:322
 msgid "Shortcuts"
 msgstr "Atajos"
@@ -29675,6 +29683,7 @@ msgstr "Muestra a tu compañero arriba a la derecha de cada página. Pasa el cur
 
 #. js-lingui-explicit-id
 #: src/shell/media/NowPlayingStage.tsx:184
+#: src/shell/music/MusicPendingBar.tsx:31
 #: src/shell/music/MusicPlayerBar.tsx:129
 msgid "Shuffle"
 msgstr ""
@@ -37100,6 +37109,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/media/MusicVisualizerSection.tsx:71
+#: src/shell/music/MusicPendingBar.tsx:36
 #: src/shell/music/MusicPlayerBar.tsx:161
 #: src/shell/pages/MusicStudioView.tsx:35
 #, needs-review
