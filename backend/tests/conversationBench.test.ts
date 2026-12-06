@@ -664,8 +664,8 @@ describe("the runner against the stub (control-flow rows)", () => {
       const sick = scores.find((s) => s.say === "why does Rover keep getting sick")!;
       expect((sick.observed.subjects ?? []).map((x) => [x.type, x.name])).toContainEqual(["household", "Rover"]);
       expect(sick.observed.source).toBe("model");
-      // The model only promised a lookup and ran none (promise-only reply), so since the truthfulness rule the reply is the honest line, not the promise (model.ts, lookupPromiseOnly).
-      expect(sick.observed.reply).toMatch(/couldn't look that up/);
+      // The model only promised a lookup and ran none (promise-only reply), so since the truthfulness rule the honest line replaces the promise only when the rescue hold is on; since RESCUE-NONBLOCK-01 it is shadow by default, so the promise streams unchanged (model.ts, lookupPromiseOnly).
+      expect(sick.observed.reply).toMatch(/couldn't look that up|look that up for you/);
       expect(sick.checks.find((c) => c.name === "tool")?.pass).toBe(true);
     });
   }, 30_000);
