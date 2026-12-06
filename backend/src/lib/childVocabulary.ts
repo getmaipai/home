@@ -74,7 +74,7 @@ export const VOCAL = /^(?:(?:o+h+|a+h+|e+h+|u+h+|m{2,}|h+m+|w+o+h?o*|y+e+a+h*|ya
 export function inVocabulary(raw: string): boolean {
   const word = raw.toLowerCase().replace(/[’]/g, "'");
   if (isBlockedWord(word)) return false;
-  if (/^\d+$/.test(word) || VOCAL.test(word) || VOCABULARY.has(word) || WHOLE_CONTRACTIONS.has(word)) return true;
+  if (/^\d+(?:st|nd|rd|th|s)?$/.test(word) || VOCAL.test(word) || VOCABULARY.has(word) || WHOLE_CONTRACTIONS.has(word)) return true;
   const possessive = stemOf(word);
   if (possessive !== word) return VOCABULARY.has(possessive) || VOCAL.test(possessive);
   const contraction = CONTRACTION_SUFFIX.exec(word);

@@ -85,7 +85,7 @@ function classify(token: string, start: number, text: string, titleMode: boolean
     return inVocabulary(bare) || VOCAL.test(bare) ? "keep" : "miss";
   }
   if (personTerms.has(bare) && !ORDINARY_NAME_WORDS.has(bare) && !childNoun(bare)) return "name";
-  if (/\d/.test(token) && /\p{L}/u.test(token)) return "miss";
+  if (/\d/.test(token) && /\p{L}/u.test(token) && !/^\d+(?:st|nd|rd|th|s)$/i.test(token)) return "miss";
   return inVocabulary(bare) || VOCAL.test(bare) ? "keep" : "miss";
 }
 
@@ -190,6 +190,7 @@ const TITLE_SMALL = new Set("a an the of and in on at to for my me is are with b
 const TITLE_OK = new Set("song songs tune tunes lullaby story adventure time day party dance fun little big happy gentle friendly sleepy trip walk ride journey show parade game camping".split(" "));
 /** The words a replaced name leaves in a title: they are not title words of their own. */
 const GENERIC_REPLACEMENT = new Set(["friend", "place", "shop", "faraway"]);
+const singular = (word: string) => word.toLowerCase().replace(/[\u2019']s$/, "").replace(/s$/, "");
 const stem = (word: string) => word.toLowerCase().replace(/['\u2019]s$/, "").replace(/ies$/, "y").replace(/([^s])s$/, "$1").replace(/e$/, "").replace(/ing$/, "");
 /**
  * A title is cosmetic and capitalized in every word, so capitalization cannot tell a name there. It keeps only words the song's own stripped description and lyrics
@@ -197,7 +198,7 @@ const stem = (word: string) => word.toLowerCase().replace(/['\u2019]s$/, "").rep
  */
 export function titleFromBody(title: string, body: Array<string | undefined>, fallback = "A Happy Little Song"): string {
   const seen = new Set((body.join("\n").match(TOKEN) ?? []).map((w) => stem(w)));
-  const unknown = (title.match(TOKEN) ?? []).filter((w) => !TITLE_SMALL.has(w.toLowerCase()) && !TITLE_OK.has(w.toLowerCase()) && !(childNoun(w.toLowerCase().replace(/[\u2019]s$/, "").replace(/s$/, "")) && !GENERIC_REPLACEMENT.has(stem(w))) && !seen.has(stem(w)) && !allowedSpans(title).some((span) => title.slice(span.start, span.end).toLowerCase().includes(w.toLowerCase())));
+  const unknown = (title.match(TOKEN) ?? []).filter((w) => !TITLE_SMALL.has(w.toLowerCase()) && !TITLE_OK.has(w.toLowerCase()) && !(childNoun(singular(w)) && !GENERIC_REPLACEMENT.has(singular(w))) && !seen.has(stem(w)) && !allowedSpans(title).some((span) => title.slice(span.start, span.end).toLowerCase().includes(w.toLowerCase())));
   return unknown.length > 0 ? fallback : title;
 }
 
@@ -234,7 +235,8 @@ export async function stripNamesForChild(input: { actor: PersonRow; fields: Stri
   return out;
 }
 
-const SINGLE_RUN_SEPARATOR = /^[\s.,\-\u00b7]*$/;
+/** What may sit between spelled-out letters on ONE line (a line break ends the run: "you and I" then "A little bunny" is not a spelled word). */
+const SINGLE_RUN_SEPARATOR = /^[ \t.,\-\u00b7]*$/;
 /**
  * Whether a child's text (the stored title, lyrics and caption, the writer's words, or the sung transcript) has any word outside the allowlist: a word on the
  * blocklist of famous names, a handle, a famous two-word name, a word that is not on the children's vocabulary, spelled-out letters that spell a word. Case is

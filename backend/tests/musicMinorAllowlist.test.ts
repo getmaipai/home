@@ -116,6 +116,12 @@ describe("the sung words and the stored words meet the same allowlist", () => {
     for (const text of ["Trump loves to dance", "trump loves to dance", "I like biden", "my friend lebron", "the pope waves", "follow @sunny_day", "zorblax is here", "bill gates waves", "t r u m p"]) expect({ text, outside: await outsideChildVocabulary(people.child, text) }).toEqual({ text, outside: true });
     for (const text of ["my dog is soft and brown, he runs all through the town", "Old MacDonald had a farm, E I E I O", "a b c d e f g", "b i n g o was his name", "la la la, na na na, doo doo doo", "Jupiter and Mars are bright", "stomp stomp stomp the dinosaurs go big green t rex says roar"]) expect({ text, outside: await outsideChildVocabulary(people.child, text) }).toEqual({ text, outside: false });
   });
+  test("single letters on different lines are not a spelled-out word, and ordinals, cruise and a hardy sailor are ordinary", async () => {
+    for (const text of ["you and me and I\nA little bunny hops", "we are one, I\nI like to play", "the 1st day and the 2nd day", "we go on a cruise on the 4th of July", "a hardy little sailor", "hmm ooooh yeah"]) expect({ text, outside: await outsideChildVocabulary(people.child, text) }).toEqual({ text, outside: false });
+    const out = await strip({ lyrics: "you and I\nA little bunny hops\nthe 1st day and the 2nd day" });
+    expect(out.lyrics).toBe("you and I\nA little bunny hops\nthe 1st day and the 2nd day");
+    for (const text of ["tom hardy waves", "Tom Cruise waves", "dolly parton sings"]) expect({ text, outside: await outsideChildVocabulary(people.child, text) }).toEqual({ text, outside: true });
+  });
   test("a household pet's name is allowed in the sung words; a household person's is not", async () => {
     createEntity(people.child, { kind: "pet", name: "Mochi", scope: "household" });
     expect(await outsideChildVocabulary(people.child, "Mochi runs in the park")).toBe(false);
