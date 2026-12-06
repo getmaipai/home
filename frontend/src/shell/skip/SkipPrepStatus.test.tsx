@@ -53,12 +53,13 @@ test("the plan is read once; while the Stack works only the watch line keeps upd
       : { state: "ready", ranges: [{ id: "r", kind: "ad", startSec: 1, endSec: 2 }], watch: { phase: "ready", label: "Ready", percent: 100, can_retry: false, reason: null } }), { status: 200 });
   }) as unknown as typeof fetch;
   const realSetInterval = globalThis.setInterval;
-  let tick: (() => void) | null = null;
-  globalThis.setInterval = ((fn: () => void) => { tick = fn; return 1 as unknown as ReturnType<typeof setInterval>; }) as typeof setInterval;
+  // Every interval registered while this renders (other code may register one too): the poll is one of them, so fire them all.
+  const ticks: Array<() => void> = [];
+  globalThis.setInterval = ((fn: () => void) => { ticks.push(fn); return 1 as unknown as ReturnType<typeof setInterval>; }) as typeof setInterval;
   try {
     const view = render(<QueryClientProvider client={new QueryClient()}><Probe id="e1" /></QueryClientProvider>);
     await view.findByText("not_processed|listening");
-    await act(async () => { tick?.(); });
+    await act(async () => { for (const tick of ticks) tick(); });
     // The second read answers a moment later under load: wait for it instead of one zero-delay turn.
     await waitFor(() => expect(view.getByTestId("probe").textContent).toBe("not_processed|ready"));
   } finally { globalThis.setInterval = realSetInterval; }
