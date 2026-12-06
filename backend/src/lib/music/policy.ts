@@ -34,7 +34,7 @@ export function householdAllowsMusic(read: (key: string) => unknown = getHouseho
  * `generate_music` and `musicOwnEditAllowed` for `edit_music` only: studio, band, album, sound and Create-page tools still call `musicDenial` with no option and
  * stay adult only. No setting opens a lane; the picture lane's switches (`kidLaneOn`) and the household music switch close it again.
  */
-export const MINOR_SONG_LANES_OPEN = false;
+export const MINOR_SONG_LANES_OPEN = true;
 let minorLanesForTests: boolean | null = null;
 /** Test seam: opens or closes the lanes inside `bun test` only; ignored everywhere else. */
 export function __setMinorSongLanesForTests(open: boolean | null): void { if (process.env.NODE_ENV === "test") minorLanesForTests = open; }

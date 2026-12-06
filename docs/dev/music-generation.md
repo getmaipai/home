@@ -9,7 +9,7 @@ code map for working on it.
 |---|---|
 | Gate (adults only, own adult lane, surface lines, household switch `generation.music.enabled`) | `backend/src/lib/music/policy.ts`, `backend/src/settings/musicKeys.ts` |
 | Tools (`generate_music`, `edit_music`) and the change map (remake, restyle, instrumental, rewrite_section, extend, variation, trim, fade, loudness) | `backend/src/lib/music/tool.ts`, `backend/src/lib/music/sections.ts`, `backend/packages/generate_music/`, `backend/packages/edit_music/` |
-| Turn wiring (offer gates `musicAllowed` and `musicEditAllowed`, policy node, tool node, ghost-claim guard) | `backend/src/lib/turnMachine/budget.ts`, `nodes/policy.ts`, `nodes/tool.ts`, `backend/src/lib/mediaClaims.ts` |
+| Turn wiring (offer gates `musicSongAllowed`, `musicAllowed` and `musicEditAllowed`, policy node, tool node, ghost-claim guard) | `backend/src/lib/turnMachine/budget.ts`, `nodes/policy.ts`, `nodes/tool.ts`, `backend/src/lib/mediaClaims.ts` |
 | Jobs, watcher, stored versions, provenance | `backend/src/lib/music/jobs.ts`, `store.ts`, `types.ts`, `models.ts` (Stack model id to licence and commercial clearance) |
 | Stack client (`GET /stack/v1/music` is wrapped as `{ music }`) | `backend/src/lib/music/stack.ts`, `ready.ts` |
 | Commercial export check | `backend/src/lib/music/commercial.ts` |
@@ -20,7 +20,7 @@ code map for working on it.
 
 ## Rules to keep
 
-- Music never follows the picture lanes: a teen or child is refused in `musicViewDenial` before the picture gate is consulted.
+- A teen or child follows the picture lane for one new song and a remake or variation of their own song (`musicNewSongAllowed`, `musicOwnEditAllowed`, `MINOR_SONG_LANES_OPEN`; design note 18.7); every other music door refuses them.
 - The description, lyrics and title live only on the person's `music_jobs` row; never in provenance, a log line or an error.
 - An edit's source is a song this person made in this conversation; its bytes go to the Stack unchanged with their sha256 (the Stack refuses
   anything it did not make).
