@@ -1,17 +1,33 @@
 import { i18n } from "@lingui/core";
+import { Player } from "@maipai/ui/src/primitives/Player";
+import { Button } from "@maipai/ui/src/ui/button";
+import { Slider } from "@maipai/ui/src/ui/slider";
+import { useIsPhoneLayout } from "@maipai/ui/src/hooks/useIsPhoneLayout";
+import { getIcon } from "@maipai/ui/src/icons";
 import type { PendingTrack } from "./musicHandoff";
 
-/** The mini player while the clicked song loads: the pressed row's title, artist line and artwork with a loading status,
- * so the press feels instant even though the first byte has not arrived yet. */
+const icon = (name: string) => { const One = getIcon(name); return <One aria-hidden="true" />; };
+const noop = () => {};
+
+/** The mini player while the clicked song loads: the playing bar's own kit Player (`mini`, docked) fed with the pressed row's art, title and
+ * artist line, its transport, like, queue and volume drawn but disabled, and the kit's indeterminate loading line. The press feels instant,
+ * and the bar keeps its place and shape when the real track arrives. */
 export function MusicPendingBar({ pending }: { pending: PendingTrack }) {
+  const phone = useIsPhoneLayout();
+  const label = (id: string) => i18n._({ id, message: id });
   return (
-    <div data-testid="music-player-pending" className="flex items-center gap-3">
-      {pending.artworkUrl ? <img src={pending.artworkUrl} alt="" className="size-10 shrink-0 rounded-md object-cover" /> : null}
-      <div className="flex min-w-0 flex-col">
-        <span className="truncate text-row">{pending.title}</span>
-        {pending.subtitle ? <span className="truncate text-supporting text-muted-foreground">{pending.subtitle}</span> : null}
-      </div>
-      <span role="status" className="text-supporting text-muted-foreground">{i18n._({ id: "Loading", message: "Loading" })}</span>
-    </div>
+    <Player kind="audio" layout="mini" placement="dock" loading title={pending.title} onNext={noop} {...(phone ? {} : { onPrevious: noop })}
+      {...(pending.subtitle ? { subtitle: pending.subtitle } : {})} {...(pending.artworkUrl ? { poster: pending.artworkUrl } : {})}
+      onExpand={noop}
+      actionsSlot={<>
+        <Button type="button" variant="ghost" size="icon" disabled aria-label={label("Like")} title={label("Like")}>{icon("heart")}</Button>
+        <span className="hidden lg:contents">
+          <Button type="button" variant="ghost" size="icon" disabled aria-label={label("Queue")} title={label("Queue")}>{icon("list-music")}</Button>
+          <span className="flex items-center">
+            <Button type="button" variant="ghost" size="icon" disabled aria-label={label("Mute")}>{icon("volume-2")}</Button>
+            <span className="w-20 max-xl:hidden"><Slider aria-label={label("Volume")} min={0} max={100} step={1} value={[100]} disabled /></span>
+          </span>
+        </span>
+      </>} />
   );
 }
