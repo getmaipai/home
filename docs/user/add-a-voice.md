@@ -10,4 +10,4 @@ Your new voice appears with the other voices. A parent or admin can help choose 
 
 ## Voice packs
 
-An owner or admin can install a voice pack from the catalog. Each pack lists who made its voices, their licence and, for a real person's voice, a consent file; a pack without these is not published. The starter voices have plain names like "Warm and calm" and show up in the list only after someone has listened to them. Children hear the starter voices not marked adult, and never a voice made from a recording.
+An owner or admin can install a voice pack from the catalog. Each pack lists who made its voices, their licence and, for a real person's voice, a consent file; a pack without these is not published. The starter voices are made by VoxCPM2 from studio recordings of real readers (VCTK, University of Edinburgh, CC-BY-4.0). They have plain names like "Warm and calm" and show up in the list only after someone has listened to them. Children hear the starter voices not marked adult, and never a voice made from a recording.

@@ -40,6 +40,8 @@ An owner or admin can choose a voice for a child. A teen or adult chooses their 
 
 On a computer with 64 GB of memory or more, like the Mac Studio, Home speaks with **Chatterbox Turbo**. It was picked by ear. On smaller computers Home uses **Pocket TTS**, a smaller voice that runs on any machine. If Chatterbox cannot start, Home falls back to Pocket TTS.
 
+The starter voices, like "Warm and calm", are made by **VoxCPM2**. Each one copies a clean studio recording of a real reader (five American and five British), and **Standard** is VoxCPM2's own voice with no recording. The recordings come from the VCTK collection of the University of Edinburgh, shared under the CC-BY-4.0 licence. Chatterbox Turbo stays available as a choice for voices your household makes from its own recordings.
+
 ## Natural speech sounds
 
 An owner or admin can let spoken replies include a small human touch, like "hmm," or a laugh. Open **Settings**, **Stack**, then the **Maintain** tab, and find **Natural speech sounds**.
