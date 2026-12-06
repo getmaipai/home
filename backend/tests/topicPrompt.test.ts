@@ -189,6 +189,7 @@ const EXEMPT: Record<string, string> = {
   "lib/pictures/pose.ts": "returns pose labels and normalized image boxes as JSON for image composition; no text reaches the person as a reply",
   "lib/pictures/wordsQuestion.ts": "returns exact requested picture words as JSON for image generation; no text reaches the person as a reply",
   "lib/videos/referenceSheetCheck.ts": "reads one attached picture and answers in JSON whether it is already a reference sheet and what its panels show; the person never sees the model's words",
+  "lib/films/motionCheck.ts": "a judge reads four time-ordered frames of one finished clip of a walking shot and answers in JSON whether the mover walks forward and steps; the person sees only the plain finding line, and the clip already passed the make tool gates",
   "lib/films/mouthCheck.ts": "a judge reads a few frames of one finished clip and answers in JSON whether the mouth looks natural; the person sees only the plain finding line, and the clip already passed the make tool gates",
   "lib/media/brief/fill.ts": "fills in a short prompt into a fuller description for the same make tool; the person sees the filled text and can use their own words exactly, it never runs for a child or teen profile, and the clip made from it passes the same finished-video gates as any other",
   "lib/videos/planClips.ts": "turns a script the person typed into clip rows for their own Studio; shown only to that person, nothing is searched or sent, and every clip made from a row still passes the make tool gates",

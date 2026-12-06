@@ -286,6 +286,18 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
             findings.push(...mouth.findings);
           }
         }
+        // A shot that walks gets one question over four time-ordered frames: forward, and feet that step. A serious finding makes best-of-N take another take.
+        const motionText = `${shot.still} ${shot.motion}`;
+        const { WALKING_SHOT } = await import("@/lib/films/motionCheck");
+        if (!shotSpeaks(shot) && WALKING_SHOT.test(motionText)) {
+          const frames = await extractKeyframes(clip.value.bytes, null, 4);
+          if (frames?.length) {
+            const { checkMotion } = await import("@/lib/films/motionCheck");
+            const motion = await checkMotion(frames, motionText);
+            checked ||= motion.checked;
+            findings.push(...motion.findings);
+          }
+        }
         return { checked, findings };
       } catch { return { checked: false, findings: [] }; }
       finally { await Bun.file(file).delete().catch(() => undefined); }
