@@ -67,6 +67,8 @@ describe("settings registry and the spec's areas", () => {
       if (key.level === "expert" || key.selector === "location" || !key.honoured_by.includes("home")) continue;
       const id = `${key.scope}:${key.lives_in}`;
       if (notPlaced.has(id)) continue;
+      // SPEECH-STYLE-03: the per-companion speech rate is drawn on that companion's own Casual chatter card in the Companions app (a page per companion, not a settings-area card).
+      if (key.key.startsWith("companion.speech_rate.")) continue;
       expect({ id, cards: cards.get(`${id}:${key.level}`) ?? cards.get(`${id}:*`) ?? 0 }).toEqual({ id, cards: 1 });
     }
   });

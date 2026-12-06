@@ -108,9 +108,9 @@ describe("the Images Create page", () => {
     const frame = node.chips.filter((c: { group: string }) => c.group === "Frame");
     expect(frame.map((c: { state: string }) => c.state)).toEqual(["shape", "count", "set"]);
     const styles = node.chips.filter((c: { group: string }) => c.group === "Style");
-    expect(styles.map((c: { state: string }) => c.state)).toEqual(["template", "look_art", "look_story", "look_portrait", "look_product", "look_other"]);
-    expect(node.chips.filter((c: { group: string }) => c.group === "Advanced").map((c: { state: string }) => c.state)).toEqual(["light", "angle", "format", "adv_model", "adv_size", "adv_steps", "adv_seed"]);
-    expect(presets.filter((c: { group: string }) => c.group === "Advanced").map((c: { state: string }) => c.state)).toEqual(["light", "angle", "format", "adv_model", "adv_size", "adv_steps", "adv_seed"]);
+    expect(styles.map((c: { state: string }) => c.state)).toEqual(["template", "look_art", "look_story", "look_portrait", "look_product", "look_other", "strength"]);
+    expect(node.chips.filter((c: { group: string }) => c.group === "Advanced").map((c: { state: string }) => c.state)).toEqual(["light", "angle", "format", "adv_model", "adv_size", "adv_steps"]);
+    expect(presets.filter((c: { group: string }) => c.group === "Advanced").map((c: { state: string }) => c.state)).toEqual(["light", "angle", "format", "adv_model", "adv_size", "adv_steps"]);
     expect(node.chips.length).toBeLessThanOrEqual(16);
     const args = node.submit.call.args as Record<string, unknown>;
     expect(Object.keys(args).filter((key) => styles.some((c: { state: string }) => c.state === key)).sort()).toEqual(styles.map((c: { state: string }) => c.state).sort());

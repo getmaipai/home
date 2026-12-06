@@ -248,7 +248,8 @@ describe("the Videos pages", () => {
   });
 
   test("the shelves use the soft card radius", () => {
-    for (const page of ["index", "library", "search", "history", "liked", "watch-later", "channel", "playlists", "playlist"]) {
+    // The Browse page (index) deliberately uses the tight radius (W3-E, videoIndexPage.test.ts); the others stay soft.
+    for (const page of ["library", "search", "history", "liked", "watch-later", "channel", "playlists", "playlist"]) {
       for (const shelf of shelves(page)) expect(shelf.card_radius).toBe("soft");
     }
   });
