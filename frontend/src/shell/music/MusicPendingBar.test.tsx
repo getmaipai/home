@@ -14,7 +14,6 @@ describe("the mini player while the clicked song loads", () => {
     expect(bar.textContent).toContain("Pancakes");
     expect(bar.textContent).toContain("Sage");
     expect(bar.querySelector("img")?.getAttribute("src")).toBe("/thumb");
-    expect(view.queryByRole("button", { name: /Open the player/ })).toBeNull();
   });
 
   test("shows the transport, like, queue and volume, all disabled, and an indeterminate loading line", () => {
@@ -23,6 +22,7 @@ describe("the mini player while the clicked song loads", () => {
     expect(view.container.querySelector('[data-slot="player-play"]')?.hasAttribute("disabled")).toBe(true);
     expect(disabled(/^Next$/)).toBe(true);
     expect(disabled(/^Close player/)).toBe(true);
+    expect(disabled(/^Open the player/)).toBe(true);
     expect(disabled(/^Like$/)).toBe(true);
     expect(disabled(/^Queue$/)).toBe(true);
     expect(disabled(/^Mute$/)).toBe(true);

@@ -18,7 +18,7 @@ const off = (label: string, name: string) => <Button type="button" variant="ghos
 export function MusicPendingBar({ pending }: { pending: PendingTrack }) {
   const phone = useIsPhoneLayout();
   return (
-    <Player kind="audio" layout="mini" placement="dock" loading title={pending.title} onNext={noop} onClose={noop} {...(phone ? {} : { onPrevious: noop })}
+    <Player kind="audio" layout="mini" placement="dock" loading title={pending.title} onNext={noop} onClose={noop} onExpand={noop} {...(phone ? {} : { onPrevious: noop })}
       {...(pending.subtitle ? { subtitle: pending.subtitle } : {}) } {...(pending.artworkUrl ? { poster: pending.artworkUrl } : {})}
       actionsSlot={<>
         {off(i18n._({ id: "Like", message: "Like" }), "heart")}
