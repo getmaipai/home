@@ -29358,7 +29358,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ClipRecorder.tsx:38
-msgid "That recording could not be read. Record it again."
+msgid "That recording did not load. Record it again."
 msgstr ""
 
 #. js-lingui-explicit-id

@@ -35,7 +35,7 @@ export function ClipRecorder({ onClip, disabled = false, convert = audioBlobToWa
           const wav = await convert(new Blob(chunksRef.current, { type: recorder.mimeType }), CLIP_RATE);
           onClip(new File([wav], "recording.wav", { type: "audio/wav" }));
           setMessage(i18n._({ id: "Recording ready.", message: "Recording ready." }));
-        } catch { setMessage(i18n._({ id: "That recording could not be read. Record it again.", message: "That recording could not be read. Record it again." })); }
+        } catch { setMessage(i18n._({ id: "That recording did not load. Record it again.", message: "That recording did not load. Record it again." })); }
         finally { setConverting(false); }
       };
       recorder.start();
