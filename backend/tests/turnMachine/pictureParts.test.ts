@@ -298,7 +298,7 @@ describe("VISION-02c: review fixes", () => {
       await drainStream(await runTurnNextStream(people.owner, "chat", "thanks", { conversationId: conversation.id }));
       const messages = JSON.stringify(seen.at(-1)!.messages);
       expect(messages).toContain("pictures shown to you with this message, not shown again: red-square.jpg, blue-square.jpg");
-      expect(messages).toContain("pictures attached, not seen: unsent.jpg");
+      expect(messages).toContain("The person attached 1 picture to this message: unsent.jpg. You cannot see pictures yet");
       expect(messages).not.toContain("image_url");
     });
   });
@@ -338,7 +338,7 @@ describe("VISION-02c: review fixes", () => {
       const first = await drainStream(await runTurnNextStream(people.owner, "chat", "here", { conversationId: conversation.id, turnId: "turn-pictures07", images: [claimed] }));
       expect(first.value.images?.[0]?.shown_to_model).toBeUndefined();
       await drainStream(await runTurnNextStream(people.owner, "chat", "again", { conversationId: conversation.id }));
-      expect(JSON.stringify(seen.at(-1)!.messages)).toContain("pictures attached, not seen: claimed.jpg");
+      expect(JSON.stringify(seen.at(-1)!.messages)).toContain("The person attached 1 picture to this message: claimed.jpg. You cannot see pictures yet");
     });
   });
 });
