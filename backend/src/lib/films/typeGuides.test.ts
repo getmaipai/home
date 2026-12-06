@@ -1,29 +1,31 @@
 import { describe, expect, test } from "bun:test";
 import { clipPrompt, filmTypeGuide } from "./typeGuides";
 
+// The engines have no negative prompt: a noun in the prompt is something to draw. These words must never reach a clip prompt.
+const NEVER: Record<string, RegExp[]> = {
+  "talking-head": [/avoid/i, /teeth/i, /distort/i, /warp/i, /wide[- ]open/i, /exaggerat/i, /shout/i, /never opening/i, /\bmerged\b/i],
+  "doorbell-camera": [/avoid/i, /\bdoor/i, /doorbell/i, /\bdevice/i, /gliding/i, /vanish/i, /\binterior\b/i, /doorway/i],
+};
+
 describe("film type guides", () => {
-  test("a talking head clip prompt carries the look paragraph and the Avoid list", () => {
-    const prompt = clipPrompt('static frame, slight natural head movement Say "Hello."', filmTypeGuide("talking-head"));
-    expect(prompt).toContain("close-up or medium close-up, head and shoulders");
-    expect(prompt).toContain("Avoid: camera movement");
-    expect(prompt).toContain("cropping any part of the head");
-    expect(prompt).toContain("speaks quietly and calmly");
-    expect(prompt).toContain("the mouth never opening wide");
-    expect(prompt).toContain("a wide-open mouth");
+  test("a clip prompt says only what is in the frame: none of the avoided nouns, no Avoid list", () => {
+    for (const [type, words] of Object.entries(NEVER)) {
+      const prompt = clipPrompt('static frame Say "Hello."', filmTypeGuide(type));
+      for (const word of words) expect(prompt).not.toMatch(word);
+    }
   });
-  test("a doorbell clip prompt forbids the door and the doorbell", () => {
-    expect(clipPrompt("static frame", filmTypeGuide("doorbell-camera"))).toContain("Avoid: an open door in the frame");
+  test("a talking head is a steady chest-up medium close-up, centered, one take, a small relaxed mouth", () => {
+    const prompt = clipPrompt('static frame Say "Hello."', filmTypeGuide("talking-head"));
+    for (const phrase of ["chest up", "centered", "eyes on the lens", "small relaxed mouth", "one continuous take in one place", "hands out of frame"]) expect(prompt).toContain(phrase);
   });
-  test("the doorbell look names no door, doorbell or camera device, and the Avoid list carries Jesse's exact negatives", () => {
+  test("the doorbell look is the porch view only, with Jesse's geometry and one forward-walking person", () => {
     const guide = filmTypeGuide("doorbell-camera")!;
+    for (const phrase of ["about four feet above the porch floor", "angled slightly toward the centre of the front walkway", "One delivery person only", "the porch floor in the foreground", "a narrow strip of plain pale wall at the far left edge", "walking forward"]) expect(guide.look).toContain(phrase);
     expect(guide.look).not.toMatch(/\bdoor/i);
-    expect(guide.look).toContain("fixed flat on an exterior wall about four feet above the porch floor");
-    expect(guide.look).toContain("angled slightly toward the centre of the front walkway");
-    expect(guide.look).toContain("One delivery person only");
-    expect(guide.look).toContain("the porch floor in the foreground");
-    expect(guide.look).toContain("a narrow strip of plain pale wall at the far left edge");
-    for (const negative of ["an open door in the frame", "door frame edges", "a hand on a door", "a doorbell, camera or any device visible", "filming from inside the house or through an open doorway", "the camera facing sideways across the doorway", "any visible interior of the house", "the camera on the right side, or on a side or perpendicular wall", "wall surfaces or a doorway frame filling the sides of the picture", "a package that vanishes", "a second person, a duplicate of the delivery person", "a stiff, gliding, jerky or running walk", "camera movement, zooming, tracking or angle changes"]) expect(guide.avoid).toContain(negative);
-    expect(clipPrompt("static frame", guide)).toContain("Avoid: an open door in the frame");
+  });
+  test("the owner's avoid intent stays in the guide, unsent", () => {
+    expect(filmTypeGuide("doorbell-camera")!.avoid).toContain("a doorbell, camera or any device visible");
+    expect(filmTypeGuide("talking-head")!.avoid).toContain("a wide-open mouth");
   });
   test("a type with no guide, or none at all, leaves the prompt as it was", () => {
     expect(clipPrompt("static frame", filmTypeGuide("drama"))).toBe("static frame");
