@@ -28,15 +28,15 @@ When you submit a video request, Home checks which details your words already in
 
 ## Clip quality and size
 
-Film clips use Boost quality unless the household video level is Reduced. Reduced uses Quick. The usual landscape sizes are:
+A film asks for a quality level, and the video engine reports the size it can make at that level. On the setup these notes were measured on, the sizes were:
 
-| Level | Usual size | Portrait size |
+| Level | Size made | Longest clip |
 | --- | --- | --- |
-| Quick | 832 × 480 | 480 × 832 |
-| Boost | 1024 × 576 | 576 × 1024 |
-| Max | 1024 × 576 | 576 × 1024 |
+| Standard (no level named) | 512 × 256 | not measured |
+| Boost | 768 × 448 | 5 seconds |
+| Max | 1024 × 576 | 10 seconds |
 
-The video engine can report its own size, so the size may differ. Film clips are limited to 5 seconds at Boost and up to 10 seconds at Max. Quick clips are limited to 5 seconds.
+These are what one engine reported, so yours can differ. Full HD (1920 × 1088) came out only when a 5 second Max clip was asked for directly; the film route does not ask for it, so films do not get it.
 
 If a Max clip cannot run because the engine has a capacity problem, Home tries Boost and then Standard. The shot note says, “Made at [size]; the Better level was not available right now.”
 
