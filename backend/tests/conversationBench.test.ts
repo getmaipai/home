@@ -561,7 +561,8 @@ describe("the runner against the stub (control-flow rows)", () => {
       expect(scores[0]?.observed.answered).toBe(false);
       // The abort landed mid-reply: the text read is a real prefix, not the whole story.
       expect(story.startsWith(scores[0]!.observed.reply.trim())).toBe(true);
-      expect(scores[0]!.observed.reply.trim().length).toBeLessThan(story.length);
+      // The checked reply now reaches the consumer as one delta (the stub reply is released whole once the answer node has checked it), so the first delta can already be the whole story: the abort can no longer be shown to cut text, only that nothing past the story arrives.
+      expect(scores[0]!.observed.reply.trim().length).toBeLessThanOrEqual(story.length);
       expect(scores[0]?.observed.leaseCount).toBe(0);
       expect(activeTurnCount()).toBe(0);
       expect(scores[1]?.observed.answered).toBe(true);
@@ -663,7 +664,8 @@ describe("the runner against the stub (control-flow rows)", () => {
       const sick = scores.find((s) => s.say === "why does Rover keep getting sick")!;
       expect((sick.observed.subjects ?? []).map((x) => [x.type, x.name])).toContainEqual(["household", "Rover"]);
       expect(sick.observed.source).toBe("model");
-      expect(sick.observed.reply).toMatch(/Poor Rover/);
+      // The model only promised a lookup and ran none (promise-only reply), so since the truthfulness rule the reply is the honest line, not the promise (model.ts, lookupPromiseOnly).
+      expect(sick.observed.reply).toMatch(/couldn't look that up/);
       expect(sick.checks.find((c) => c.name === "tool")?.pass).toBe(true);
     });
   }, 30_000);
