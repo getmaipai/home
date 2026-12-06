@@ -1,5 +1,5 @@
 import { afterEach, expect, mock, test } from "bun:test";
-import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ToastProvider } from "@maipai/ui/src/primitives/Toast";
 import { EpisodeSkipPrep, SkipPrepStatus, skipWatchLabel } from "./SkipPrepStatus";
@@ -58,8 +58,9 @@ test("the plan is read once; while the Stack works only the watch line keeps upd
   try {
     const view = render(<QueryClientProvider client={new QueryClient()}><Probe id="e1" /></QueryClientProvider>);
     await view.findByText("not_processed|listening");
-    await act(async () => { tick?.(); await new Promise((resolve) => setTimeout(resolve, 0)); });
-    expect(view.getByTestId("probe").textContent).toBe("not_processed|ready");
+    await act(async () => { tick?.(); });
+    // The second read answers a moment later under load: wait for it instead of one zero-delay turn.
+    await waitFor(() => expect(view.getByTestId("probe").textContent).toBe("not_processed|ready"));
   } finally { globalThis.setInterval = realSetInterval; }
 });
 
