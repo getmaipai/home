@@ -4,6 +4,11 @@
 everyone not just adult". Decision 7 and the minor rule below are replaced as marked; the rest of this note stands. See
 [audio-parity-2026-11-05.md](audio-parity-2026-11-05.md) (V4).
 
+**Amended 2026-12-06 (VOICES-02b, engine).** The voice engine for everything below is VoxCPM2, not Chatterbox Turbo: Jesse ruled it by blind listening on
+2026-11-19 (VoxCPM2 first, Chatterbox Turbo fourth; see "Starter voices on VoxCPM2" at the end). Chatterbox Turbo is the older engine this note was first
+written against; its numbers under "Verified" stay as history, and the Stack keeps it as a selectable engine for a household's own clip voices only.
+The eleven starter voices never use it.
+
 Design note for the minimum of VOICES-02, VOICES-03 and VOICES-04. Owner ruling (Jesse, 2026-10-18): "Admin can create a voice
 with whatever they want, no limitations." Rules in [RULES.md](RULES.md) govern; nothing here asks for a rule change (age and surface
 gates outrank everything: ~~a child or teen never lists, picks or hears a clip voice~~ (replaced 2026-11-05: every member but a guest may make, list, hear
@@ -14,8 +19,8 @@ and pick a clip voice), and the text floors apply to everything any voice says).
 An owner or admin makes a voice from one recording of 6 to 30 seconds, names it, optionally sets a sampling temperature
 (0.1 to 2.0) and a pitch offset (-12 to 12 semitones, formants kept), and can hear it at once. Everyone can pick it for
 themselves (Voices) and for a robot (Home settings, Devices, the robot, "This robot" card, `robot.voice.id`). The robot then speaks
-in it. The engine is Chatterbox Turbo (`mlx-community/chatterbox-turbo-fp16` through mlx-audio 0.5.9); Pocket TTS cannot clone with
-the installed model and ignores all of it.
+in it. The engine is VoxCPM2 (`mlx-community/VoxCPM2-bf16`, or the 4-bit build on the Reduced setup), which encodes the clip itself; Pocket TTS
+cannot clone and ignores all of it. (First written for Chatterbox Turbo, `mlx-community/chatterbox-turbo-fp16`; see the amendment above.)
 
 ## Decisions
 
@@ -34,7 +39,7 @@ the installed model and ignores all of it.
 4. **Pitch.** After generation, on the engine's output audio, by a formant-preserving shift written with numpy and scipy (both already
    in the engine's pinned environment, so no new dependency). A voice with no pitch (or 0) skips the step entirely. See
    "Pitch, same as the robot" below.
-5. **The clip tokenizer** (S3TokenizerV2, 495 MB, `mlx-community/S3TokenizerV2` at one commit, sha256 pinned) is fetched on the first
+5. **The clip tokenizer, Chatterbox only** (VoxCPM2 needs none; S3TokenizerV2, 495 MB, `mlx-community/S3TokenizerV2` at one commit, sha256 pinned) is fetched on the first
    clip voice, not with the first-run plan, so a household that never makes a voice never pays the disk. The engine loads it
    lazily and says so in `/health` (`cloning`).
 6. **Audit.** One line in the hub log per voice made, renamed or removed: the maker's role and the settings (2026-11-05: no person id and no voice id, rule 6a); never the voice's name or the
@@ -82,3 +87,18 @@ Home's half is the listing and the gate. The Stack lists each starter voice with
 (pack id `starter-voices`, `backend/src/lib/starterVoices.ts`). Starter voices are offered in every voice picker beside the presets. A child hears a
 starter voice unless it is marked `adult`, and never a voice made from a recording. The voice schema now keeps `audience` and `group`
 (before, the parser dropped them). The eleven clips, the listening gate and the Models row for the pack are Stack and catalog work.
+
+## Starter voices on VoxCPM2 (2026-12-06)
+
+The eleven starter voices (VOICES-02b) are Standard plus ten voices that VoxCPM2 clones from reference clips. They do not use Chatterbox. Jesse heard the first set
+(Chatterbox, donated clips) and said they all had Indian accents. An accent classifier agreed on three of the six donation clones (0.99 "indian" each), so that set is retired and
+its votes are archived.
+
+- **Sources.** Clean studio clips from the VCTK corpus (CC-BY-4.0, attribution on the voice row): five American and five British, five female-sounding and five male-sounding.
+  VCTK labels every speaker's accent, so the accent is known before the clone is made. A voice carries only the corpus speaker code, never a name. The clips are read aloud,
+  not casual talk, so the clones say casual sentences and the listening page plays each clone next to its plain reference.
+- **Engine.** The Stack lists the starter voices only with the two VoxCPM2 engines (bf16 and the 4-bit Reduced build). With Chatterbox or Pocket in effect the list does not
+  include them. A listed voice names the engine in effect, and its tag list is empty because VoxCPM2 renders no sound tags.
+- **Accent check.** The classifier runs on each clip and on its clone. All ten clones kept their reference's accent group and scored 0.001 to 0.003 "indian". That is a signal,
+  not a pass: no voice is `passed` until Jesse or a parent listens, and the Stack lists none today.
+- **Not covered.** Same-person similarity and word accuracy were not measured. Chatterbox Turbo remains in the Stack as a selectable engine for a household's own clip voices.
