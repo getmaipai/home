@@ -190,7 +190,7 @@ describe("a child's song", () => {
   });
   test("a model that is late, unreadable or answers anything but the JSON gives the fixed gentle song: music only, none of the child's words", async () => {
     for (const answer of [async () => { throw new Error("timeout"); }, async () => "sure! here is a song", async () => JSON.stringify({ description: "x" }), async () => JSON.stringify({ description: "a song", lyrics: "", title: "t", changed: "yes" })]) {
-      resetDb(); people = createBenchPeople(); fake.submitted.length = 0;
+      fake.submitted.length = 0;
       __setSongRewriteCompleterForTests(answer);
       fake.transcript = () => "";
       const { text, id } = await makeSong(people.child, { description: "a rock song about my pet dragon" });
