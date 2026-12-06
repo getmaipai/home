@@ -138,7 +138,8 @@ describe("LAT-00: a hidden second generation is recorded, not overwritten", () =
       await readNdjson(await client.post("/api/turn/stream", { text: "hi", thinking: false }));
       await readNdjson(await client.post("/api/turn/stream", { text: "hi", thinking: true }));
       // The thinking turn also sends the pipeline's own non-streamed requests; the answer is the streamed one.
-      const requests = stub.requests().filter((r) => r.stream === true);
+      // The one-word yes/no lookup-claim checks (16 tokens) also stream when search assist is in rescue mode; they are not the answer.
+      const requests = stub.requests().filter((r) => r.stream === true && r.max_tokens !== 16);
       expect(requests).toHaveLength(2);
       const withoutThinking = requests[0]!.max_tokens;
       const withThinking = requests[1]!.max_tokens;
