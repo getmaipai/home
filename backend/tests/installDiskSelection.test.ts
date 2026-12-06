@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { __resetStackEngineForTests, __setStackClientForTests } from "@/lib/stackEngine";
 import { resetInstallStatusCache } from "@/lib/installStatus";
 import { getInstallSelection } from "@/lib/setupState";
-import { shippedDiskPlan } from "@/lib/diskPlan";
+import { __setDiskIoForTests, shippedDiskPlan } from "@/lib/diskPlan";
 import { beginInstall, sanitizeSelection } from "@/lib/installActions";
 import { __setComponentsFetchForTests } from "@/lib/stackComponents";
 import { selectionTotals } from "../../shared/diskPlanMath";
@@ -36,8 +36,8 @@ function ltxStack() {
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 describe("install with a choice of components", () => {
-  beforeEach(() => { resetDb(); resetInstallStatusCache(); });
-  afterEach(() => { __resetStackEngineForTests(); __setComponentsFetchForTests(null); });
+  beforeEach(() => { resetDb(); resetInstallStatusCache(); __setDiskIoForTests({ freeBytes: () => 10 ** 13, device: () => 1 }); });
+  afterEach(() => { __setDiskIoForTests(null); __resetStackEngineForTests(); __setComponentsFetchForTests(null); });
 
   test("the rows left off are not pulled, the picture row turned on is, and the choice is saved", async () => {
     const pulls: string[] = [];

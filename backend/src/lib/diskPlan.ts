@@ -105,12 +105,15 @@ export interface DiskPaths {
 export function defaultDiskPaths(): DiskPaths {
   return { program: repoRoot, data: dataDir, ai: process.env.STACK_DATA_DIR ?? join(repoRoot, "stack", "data") };
 }
+let diskIoForTests: DiskIo | null = null;
+/** Test seam: the free space and device readings every plan uses unless a caller passes its own, so a test never depends on this machine's disk (null restores). */
+export function __setDiskIoForTests(io: DiskIo | null): void { diskIoForTests = io; }
 export interface DiskIo { freeBytes?: (path: string) => number | null; device?: (path: string) => number | string | null }
 
 /** The places the plan's files land, grouped by the disk they are on: a program, data and AI folder on one disk are one volume that must hold all three; on three disks, three volumes. `aiFreeBytes` is the Stack's own reading of its data disk when it has answered (the Stack may be on another computer). */
 export function planVolumes(paths: DiskPaths, io: DiskIo = {}, options: { aiFreeBytes?: number | null; aiOnAnotherComputer?: boolean } = {}): DiskVolume[] {
-  const free = io.freeBytes ?? freeBytesAt;
-  const device = io.device ?? deviceAt;
+  const free = io.freeBytes ?? diskIoForTests?.freeBytes ?? freeBytesAt;
+  const device = io.device ?? diskIoForTests?.device ?? deviceAt;
   const places: Array<{ need: "home" | "ai" | "data"; path: string }> = [{ need: "home", path: paths.program }, { need: "data", path: paths.data }, { need: "ai", path: paths.ai }];
   const volumes: Array<{ id: string; freeBytes: number | null; needs: Array<"home" | "ai" | "data"> }> = [];
   for (const place of places) {
