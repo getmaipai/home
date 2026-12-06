@@ -65,8 +65,8 @@ const ONLY = (() => {
 const GROUP = (() => {
   const at = process.argv.indexOf("--group");
   const g = at < 0 ? "adult" : (process.argv[at + 1] ?? "adult");
-  if (!["adult", "child", "spoken", "fresh"].includes(g)) throw new Error(`--group must be adult, child, spoken or fresh (got ${g})`);
-  return g as "adult" | "child" | "spoken" | "fresh";
+  if (!["adult", "child", "spoken", "fresh", "ttft"].includes(g)) throw new Error(`--group must be adult, child, spoken, fresh or ttft (got ${g})`);
+  return g as "adult" | "child" | "spoken" | "fresh" | "ttft";
 })();
 // THIN-Q2 / BENCH-AB-02: --arms A2,AP,AT,APT,APM,B picks the adult arms (default
 // A,A2,B) and runs them in BLOCKS (arm, then item, then run), so the engine
@@ -270,6 +270,8 @@ if (realSearxng && !fixtureSearch) refuseRealSearxngWithoutClearance("chat-ab-01
 // recording proxy (so the requests of each turn can be read), which only
 // forwards.
 const directUrl = chatUrl.replace(/\/$/, "");
+// The Stack refuses a program that is not Home without a key; the bench presents Home's own view token (MAIPAI_STACK_HOME_TOKEN or its key file), when one exists.
+const stackAuth: Record<string, string> = (() => { try { const t = process.env.MAIPAI_STACK_HOME_TOKEN ?? readFileSync(process.env.MAIPAI_STACK_HOME_TOKEN_FILE ?? "/usr/local/maipai-home/stack/data/keys/home-view-token", "utf-8").trim(); return t ? { "x-maipai-home-token": t } as Record<string, string> : {} as Record<string, string>; } catch { return {} as Record<string, string>; } })();
 const embedUrl = (process.env.MAIPAI_EMBED_URL ?? "").replace(/\/$/, "");
 if (!embedUrl) {
   console.error("chat-ab-01 refused: MAIPAI_EMBED_URL is not set.");
@@ -289,7 +291,7 @@ const proxy = startRecordingProxy(chatUrl);
 // the same llama-server the bare arms hit.
 // The Stack has no /props; the engine build and model file come from the
 // response headers of one tiny completion (x-maipai-engine, x-maipai-model).
-const probe = await fetch(`${directUrl}/v1/chat/completions`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ model: STACK_CHAT_MODEL, messages: [{ role: "user", content: "Say hi" }], max_tokens: 4, stream: false, chat_template_kwargs: { enable_thinking: false } }), signal: AbortSignal.timeout(240_000) });
+const probe = await fetch(`${directUrl}/v1/chat/completions`, { method: "POST", headers: { "content-type": "application/json", ...stackAuth }, body: JSON.stringify({ model: STACK_CHAT_MODEL, messages: [{ role: "user", content: "Say hi" }], max_tokens: 4, stream: false, chat_template_kwargs: { enable_thinking: false } }), signal: AbortSignal.timeout(240_000) });
 if (!probe.ok) {
   console.error(`chat-ab-01 refused: the Stack's chat role answered ${probe.status}: ${(await probe.text()).slice(0, 300)}`);
   process.exit(2);
@@ -356,7 +358,7 @@ const stackStandIn = Bun.serve({
           sentBody = JSON.stringify(parsed);
         } catch { /* not JSON: forwarded as is */ }
       }
-      const upstream = await fetch(`${target.replace(/\/$/, "")}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: sentBody, signal: req.signal });
+      const upstream = await fetch(`${target.replace(/\/$/, "")}${path}`, { method: "POST", headers: { "content-type": "application/json", ...stackAuth }, body: sentBody, signal: req.signal });
       if (process.env.MAIPAI_AB_TRACE === "1") console.log(`[stand-in] ${path} headers after ${Math.round(performance.now() - sentAt)} ms, status ${upstream.status}`);
       return new Response(upstream.body, { status: upstream.status, headers: { "content-type": upstream.headers.get("content-type") ?? "application/json", ...engineHeaders } });
     }
@@ -454,7 +456,7 @@ async function bareCompletion(messages: { role: string; content: string }[], sam
   try {
     const res = await fetch(`${directUrl}/v1/chat/completions`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...stackAuth },
       // Thinking off is also the engine's launch default (--reasoning off);
       // sent per request too so the arm does not depend on that.
       body: JSON.stringify({ model: STACK_CHAT_MODEL, messages, max_tokens: MAX_TOKENS, stream: true, stream_options: { include_usage: true }, chat_template_kwargs: { enable_thinking: false }, ...sampling, ...extra }),
@@ -646,7 +648,7 @@ async function pacedBeforeSearchTurn(): Promise<void> {
 // ==== the run ====
 
 async function environment(): Promise<Record<string, unknown>> {
-  const roles = (await (await fetch(`${directUrl}/stack/v1/roles`)).json()) as { roles?: { id: string; model?: { id?: string; sizeBytes?: number; measuredContextLength?: number } | null }[] };
+  const roles = (await (await fetch(`${directUrl}/stack/v1/roles`, { headers: stackAuth })).json()) as { roles?: { id: string; model?: { id?: string; sizeBytes?: number; measuredContextLength?: number } | null }[] };
   const chatRole = roles.roles?.find((r) => r.id === "chat");
   const sh = (cmd: string) => {
     try {
@@ -739,6 +741,23 @@ async function main(): Promise<void> {
     save(runs, finalEnv); writeFileSync(SIDE_BY_SIDE, render(runs, finalEnv));
     console.log(`wrote ${runs.length} fresh rows to ${RESULTS}`);
     runner.cleanupBenchPeople(people); finishBench({ executed: runs.length, engine: String(benchEnv.engineBuild) });
+    return;
+  }
+
+  // RESCUE-TTFT-01: first streamed text of the adult written turn through the route's own stream, for prompts in a JSON file
+  // (MAIPAI_AB_TTFT_PROMPTS: [{id, kind, prompt}]); the setting under test comes from MAIPAI_AB_SETTINGS. Records first text, total and searches.
+  if (GROUP === "ttft") {
+    const rows = JSON.parse(readFileSync(process.env.MAIPAI_AB_TTFT_PROMPTS ?? "", "utf-8")) as { id: string; kind: string; prompt: string }[];
+    for (const row of rows.filter((r) => wanted(r.id))) for (let rep = 1; rep <= SINGLE_RUNS; rep++) {
+      console.log(`[chat-ab-01] ttft ${row.id} rep ${rep}`);
+      const mark = tee.queries.length;
+      proxy.reset();
+      const r = await streamTurn(people.owner, "chat", row.prompt, false, true);
+      const queries = tee.queries.slice(mark);
+      runs.push({ ...base, arm: "B", item: row.id, category: row.kind as Category, rep, turn: null, prompt: row.prompt, reply: r.error ? "" : r.reply, words: r.error ? 0 : words(r.reply), ttftMs: r.firstWordMs, totalMs: r.totalMs, promptTokens: null, completionTokens: null, finishReason: r.error, searched: queries.length > 0, engineRequests: proxy.requests.length } as unknown as RunRecord);
+      save(runs, env);
+    }
+    runner.cleanupBenchPeople(people); finishBench({ executed: runs.length, engine: String(env.engineBuild) });
     return;
   }
 
