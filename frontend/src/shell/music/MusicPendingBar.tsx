@@ -9,10 +9,8 @@ import type { PendingTrack } from "./musicHandoff";
 const icon = (name: string) => { const One = getIcon(name); return <One aria-hidden="true" />; };
 const noop = () => {};
 
-/** One disabled icon button, labeled like the playing bar's own. */
-function Off({ label, name }: { label: string; name: string }) {
-  return <Button type="button" variant="ghost" size="icon" disabled aria-label={label} title={label}>{icon(name)}</Button>;
-}
+/** One disabled icon button, labeled like the playing bar's own (a value, not a component: the Button is drawn where it is used). */
+const off = (label: string, name: string) => <Button type="button" variant="ghost" size="icon" disabled aria-label={label} title={label}>{icon(name)}</Button>;
 
 /** The mini player while the clicked song loads: the playing bar's own kit Player (`mini`, docked) fed with the pressed row's art, title and
  * artist line, the same controls the playing bar draws (transport, like, seek, shuffle, repeat, queue, volume, speed, download, shortcuts) all
@@ -23,23 +21,23 @@ export function MusicPendingBar({ pending }: { pending: PendingTrack }) {
     <Player kind="audio" layout="mini" placement="dock" loading title={pending.title} onNext={noop} onClose={noop} {...(phone ? {} : { onPrevious: noop })}
       {...(pending.subtitle ? { subtitle: pending.subtitle } : {}) } {...(pending.artworkUrl ? { poster: pending.artworkUrl } : {})}
       actionsSlot={<>
-        <Off label={i18n._({ id: "Like", message: "Like" })} name="heart" />
+        {off(i18n._({ id: "Like", message: "Like" }), "heart")}
         <span className="hidden lg:contents">
           <span className="flex items-center gap-2 pe-2 text-supporting tabular-nums text-muted-foreground">
             <span>0:00</span>
             <span className="w-24 lg:w-48 xl:w-72"><Slider aria-label={i18n._({ id: "Seek", message: "Seek" })} min={0} max={1} step={1} value={[0]} disabled /></span>
             <span>0:00</span>
           </span>
-          <Off label={i18n._({ id: "Shuffle", message: "Shuffle" })} name="shuffle" />
-          <Off label={i18n._({ id: "Repeat off", message: "Repeat off" })} name="repeat" />
-          <Off label={i18n._({ id: "Queue", message: "Queue" })} name="list-music" />
+          {off(i18n._({ id: "Shuffle", message: "Shuffle" }), "shuffle")}
+          {off(i18n._({ id: "Repeat off", message: "Repeat off" }), "repeat")}
+          {off(i18n._({ id: "Queue", message: "Queue" }), "list-music")}
           <span className="flex items-center">
-            <Off label={i18n._({ id: "Mute", message: "Mute" })} name="volume-2" />
+            {off(i18n._({ id: "Mute", message: "Mute" }), "volume-2")}
             <span className="w-20 max-xl:hidden"><Slider aria-label={i18n._({ id: "Volume", message: "Volume" })} min={0} max={100} step={1} value={[100]} disabled /></span>
           </span>
           <span className="max-lg:hidden"><Button type="button" variant="ghost" size="sm" disabled aria-label={i18n._({ id: "Playback speed", message: "Playback speed" })} title={i18n._({ id: "Playback speed", message: "Playback speed" })}>1x</Button></span>
-          <span className="max-lg:hidden"><Off label={i18n._({ id: "Download", message: "Download" })} name="download" /></span>
-          <span className="max-xl:hidden"><Off label={i18n._({ id: "Shortcuts", message: "Shortcuts" })} name="keyboard" /></span>
+          <span className="max-lg:hidden">{off(i18n._({ id: "Download", message: "Download" }), "download")}</span>
+          <span className="max-xl:hidden">{off(i18n._({ id: "Shortcuts", message: "Shortcuts" }), "keyboard")}</span>
         </span>
       </>} />
   );
