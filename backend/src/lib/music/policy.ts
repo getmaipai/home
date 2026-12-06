@@ -27,14 +27,15 @@ export function householdAllowsMusic(read: (key: string) => unknown = getHouseho
   try { return read(MUSIC_ENABLED_KEY) !== false; } catch { return true; }
 }
 /**
- * MUSIC-GEN-22 (design note 18.7) and CONTENT-POLICY-04: the one switch for the teen and child song lanes. It is true only while every check the note and the
+ * MUSIC-GEN-22 (design note 18.7) and CONTENT-POLICY-04: the one switch for the teen and child song lanes. CLOSED again (2026-12-06, review block on d1f9dd951):
+ * open items are a real-person hard line for minors, a vocals check for instrumental songs, and the 4.2-clip bench rows run for real. It may be true only while every check the note and the
  * backlog rows list is built and tested: the as-sung check that withholds and its one retry (`sungCheck.ts`, `jobs.ts`), the child's rewrite with its fixed
  * gentle fallback, the lane's floors on the words, Quick only for a child, a cartoon cover, the daily allowance, the surface and ownership lines, and edits of
  * a minor's own song (`minorSong.ts`; `MINOR_SONG_CHECKS` lists them and a test pins the list). The turn gates call `musicNewSongAllowed` for
  * `generate_music` and `musicOwnEditAllowed` for `edit_music` only: studio, band, album, sound and Create-page tools still call `musicDenial` with no option and
  * stay adult only. No setting opens a lane; the picture lane's switches (`kidLaneOn`) and the household music switch close it again.
  */
-export const MINOR_SONG_LANES_OPEN = true;
+export const MINOR_SONG_LANES_OPEN = false;
 let minorLanesForTests: boolean | null = null;
 /** Test seam: opens or closes the lanes inside `bun test` only; ignored everywhere else. */
 export function __setMinorSongLanesForTests(open: boolean | null): void { if (process.env.NODE_ENV === "test") minorLanesForTests = open; }

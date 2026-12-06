@@ -20,7 +20,7 @@ code map for working on it.
 
 ## Rules to keep
 
-- A teen or child follows the picture lane for one new song and a remake or variation of their own song (`musicNewSongAllowed`, `musicOwnEditAllowed`, `MINOR_SONG_LANES_OPEN`; design note 18.7); every other music door refuses them.
+- Once `MINOR_SONG_LANES_OPEN` is true (it is false now, see BACKLOG CONTENT-POLICY-04), a teen or child follows the picture lane for one new song and a remake or variation of their own song (`musicNewSongAllowed`, `musicOwnEditAllowed`, `MINOR_SONG_LANES_OPEN`; design note 18.7); every other music door refuses them.
 - The description, lyrics and title live only on the person's `music_jobs` row; never in provenance, a log line or an error.
 - An edit's source is a song this person made in this conversation; its bytes go to the Stack unchanged with their sha256 (the Stack refuses
   anything it did not make).

@@ -23,8 +23,8 @@ export type MinorLane = "teen" | "child";
 
 /**
  * The checks that must exist before the lanes open (design note 18.7 and CONTENT-POLICY-04's acceptance text). A test pins that every entry names a
- * module that exports what it says and that the lanes are open only with the whole list; the lanes open (`MINOR_SONG_LANES_OPEN`) in the commit that
- * made this list complete.
+ * module that exports what it says and that the lanes are open only with the whole list; the lanes (`MINOR_SONG_LANES_OPEN`) are closed again until the
+ * real-person hard line for minors, the instrumental vocals check and the 4.2-clip bench rows exist and have run.
  */
 export const MINOR_SONG_CHECKS = [
   "words floors through the door (musicProtections.checkWords)",
