@@ -513,6 +513,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/contactsWriteCloud.ts` | GOOGLE_GROUPS_RESTORE, setGoogleContactGroups, googleGroupsRestoreRunner, setGraphContactCategories, setGraphContactNote |
 | `backend/src/lib/accounts/denyMemo.ts` | DENY_TTL_MS, PARK_TTL_MS, denyHash, recordAskAnswer, isDenied, parkAsk |
 | `backend/src/lib/accounts/google.ts` | GOOGLE_IMAP_PRESET, GOOGLE_SMTP_PRESET, GOOGLE_CALDAV_PRESET, GOOGLE_SCOPES, googleTokenSource, gmailRawQuery |
+| `backend/src/lib/accounts/googlePeopleGroups.ts` | PEOPLE_BASE, googlePeopleGroups |
 | `backend/src/lib/accounts/graphCal.ts` | GRAPH_HOST, graphCalendarScopes, openGraphCalendarSession |
 | `backend/src/lib/accounts/graphContacts.ts` | GRAPH_HOST, GRAPH_CONTACTS_SCOPES, graphContactsScopes, openGraphContactsSession |
 | `backend/src/lib/accounts/graphMail.ts` | GRAPH_BASE, graphScopes, microsoftTokenSource, openGraphMailSession |

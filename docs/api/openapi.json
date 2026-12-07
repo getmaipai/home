@@ -9552,7 +9552,8 @@
                         "mail_send",
                         "calendar_read",
                         "calendar_write",
-                        "contacts_read"
+                        "contacts_read",
+                        "contacts_write"
                       ]
                     },
                     "default": [
@@ -9758,7 +9759,8 @@
                         "mail_send",
                         "calendar_read",
                         "calendar_write",
-                        "contacts_read"
+                        "contacts_read",
+                        "contacts_write"
                       ]
                     },
                     "default": [
@@ -9925,7 +9927,8 @@
                               "mail_send",
                               "calendar_read",
                               "calendar_write",
-                              "contacts_read"
+                              "contacts_read",
+                              "contacts_write"
                             ]
                           }
                         },
@@ -10080,7 +10083,8 @@
                                 "mail_send",
                                 "calendar_read",
                                 "calendar_write",
-                                "contacts_read"
+                                "contacts_read",
+                                "contacts_write"
                               ]
                             }
                           },
@@ -10190,7 +10194,8 @@
                         "mail_send",
                         "calendar_read",
                         "calendar_write",
-                        "contacts_read"
+                        "contacts_read",
+                        "contacts_write"
                       ]
                     },
                     "default": [
@@ -10249,7 +10254,8 @@
                               "mail_send",
                               "calendar_read",
                               "calendar_write",
-                              "contacts_read"
+                              "contacts_read",
+                              "contacts_write"
                             ]
                           }
                         },
@@ -10406,7 +10412,8 @@
                               "mail_send",
                               "calendar_read",
                               "calendar_write",
-                              "contacts_read"
+                              "contacts_read",
+                              "contacts_write"
                             ]
                           }
                         },
