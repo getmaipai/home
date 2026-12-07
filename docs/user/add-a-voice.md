@@ -2,7 +2,7 @@
 
 Open **Settings**, then **Voices**, and choose **+ Add voice**. Pick a tab:
 
-- **Download** to browse voices. Narrow the list with the gender, country and tone buttons, or type a word in the search box. Press **Play** to hear a voice, then **Add** to use it. You can change it later. Press **Source** on a voice to see where it comes from and who gets the credit.
+- **Download** to browse voices. Four recommended voices come first: a US woman, a US man, a British woman and a British man. Press the round play button to hear one, and press it again to stop. Press **Use** on the one you like. You can change it later. Below them, type in the search box or use the **Gender**, **Accent** and **Tone** buttons to narrow the list. Voices are grouped by accent and show 12 at a time; press **Show more** for 12 more. Press the three dots on a voice for **About this voice**, which says where it comes from and who gets the credit.
 - **Clone** to make a voice from a 6 to 30 second recording of your own voice, or one you have permission to use. Give it a name, then either press **Record a clip** and talk (it stops by itself at 30 seconds) or choose a WAV, MP3 or FLAC file. Only an owner or admin sees this tab.
 - **Inspired** to make a new voice that has a similar feel to a recording. It is not a copy. Choose how different it should sound, then add the recording.
 
@@ -18,11 +18,11 @@ The **Voice library** pack adds about 150 real voices to the Download tab, so yo
 
 1. Open **Settings**, then **AI and models**, and install **Voice library**.
 2. Open **Settings**, then **Voices**, and choose **+ Add voice**.
-3. Press **Play** on a few voices. The ones marked **Recommended** are at the top.
-4. Press **Add** on the one you like.
+3. Press the play button on a few voices. The four at the top are the recommended ones.
+4. Press **Use** on the one you like. It shows **In use** from then on.
 
-You'll know it worked when the voice shows up in your voice list. Playing a voice never uses the internet, because the clips are stored on your computer once you install the pack.
+You'll know it worked when the voice shows up in your voice list. To change how lively it sounds or how high it is, press the three dots on the voice, then **Fine-tune**. Leave a box empty to keep the original. Playing a voice never uses the internet, because the clips are stored on your computer once you install the pack.
 
-If a voice says **Accent unverified**, we could not confirm its accent, so treat the accent as a guess. The voice still works.
+Some voices are hidden at first because we could not confirm their accent. Turn on **Show voices with an accent we could not confirm** at the bottom of the list to see them. They still work, but treat the accent as a guess.
 
 Still need help? See [Fix a problem](fix-a-problem.md).

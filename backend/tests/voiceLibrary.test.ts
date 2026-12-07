@@ -50,6 +50,12 @@ describe("voice library builder", () => {
     expect(searchVoiceLibrary(voices, { tone: "deep" })).toHaveLength(0);
     expect(searchVoiceLibrary(voices, { q: "calm" })).toHaveLength(1);
   });
+
+  test("a search word also matches the accent word (VOICE-BROWSER-02), same as the browser's filter", () => {
+    const [first, ...rest] = buildVoiceLibrary(entries).map(vctkEntry);
+    const voices = [{ ...first!, accent: { label: "Zorbian", verified: true } }, ...rest.map((v) => ({ ...v, accent: { label: "Other", verified: true } }))];
+    expect(searchVoiceLibrary(voices, { q: "zorbian" }).map((v) => v.id)).toEqual([first!.id]);
+  });
 });
 
 describe("voice library routes", () => {

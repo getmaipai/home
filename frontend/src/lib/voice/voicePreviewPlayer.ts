@@ -3,7 +3,8 @@ import { errorLine } from "@/lib/hubReachability";
 import { StreamingWavPlayer } from "@/lib/streamingWavPlayer";
 import { BufferedClipPlayer } from "@/lib/voice/bufferedClipPlayer";
 
-export interface VoicePreviewState { voiceId: string | null; busy: boolean; error: string | null }
+/** `startedAt` (ms since the epoch) is set only while a whole clip plays, when its length is known, so a screen can draw a progress line. */
+export interface VoicePreviewState { voiceId: string | null; busy: boolean; error: string | null; startedAt?: number }
 type Listener = (state: VoicePreviewState) => void;
 interface Player { onEnded?: () => void; addChunk(chunk: Uint8Array): void; finish(): void | Promise<void>; stop(): void }
 type PreviewRequest = (id: string, signal?: AbortSignal) => Promise<Response>;
@@ -43,7 +44,8 @@ export class VoicePreviewController {
       onResponse?.();
       // A WAV streams as it arrives. A packaged library clip is FLAC or MP3, which the browser decodes whole (VOICES-10).
       const type = response.headers.get("content-type") ?? "";
-      player = /^audio\/(flac|x-flac|mpeg|mp3|ogg)/i.test(type) ? this.makeClipPlayer() : this.makePlayer();
+      const isClip = /^audio\/(flac|x-flac|mpeg|mp3|ogg)/i.test(type);
+      player = isClip ? this.makeClipPlayer() : this.makePlayer();
       this.player = player;
       player.onEnded = () => { if (this.generation === generation) this.stop(); };
       const reader = response.body?.getReader();
@@ -56,6 +58,7 @@ export class VoicePreviewController {
         if (done) break;
         player.addChunk(value);
       }
+      if (isClip) this.update({ voiceId: id, busy: false, error: null, startedAt: Date.now() });
       await player.finish();
     } catch (error) {
       if (generation !== this.generation) return;

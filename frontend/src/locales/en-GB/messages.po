@@ -471,7 +471,7 @@ msgid "{count} updates ready"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:68
+#: src/apps/settings/VoiceLibraryBrowser.tsx:212
 msgid "{count} voices"
 msgstr ""
 
@@ -951,13 +951,13 @@ msgid "{name} is now Home's default voice."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:45
+#: src/apps/settings/VoiceLibraryBrowser.tsx:165
 msgid "{name} is now your voice. You can change it any time."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:92
-#: src/apps/settings/AddVoiceBox.tsx:93
+#: src/apps/settings/AddVoiceBox.tsx:25
+#: src/apps/settings/AddVoiceBox.tsx:26
 msgid "{name} is ready. Test it here, then pick it for a person or a robot."
 msgstr ""
 
@@ -1236,11 +1236,6 @@ msgid "{problem} Select Retry, or open Engines and AI and select Check the conne
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:80
-msgid "{quality} quality"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/apps/clock/AlarmsTab.tsx:23
 msgid "{remainder} min"
 msgstr ""
@@ -1500,7 +1495,7 @@ msgid "{working} working · {waiting} waiting on you"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:51
+#: src/apps/settings/AddVoiceBox.tsx:14
 msgid "+ Add voice"
 msgstr ""
 
@@ -1537,6 +1532,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddVoiceForm.tsx:140
+#: src/apps/settings/VoiceLibraryBrowser.tsx:242
 msgid "0.1 to 2. Higher is livelier and also raises the pitch."
 msgstr ""
 
@@ -2260,8 +2256,19 @@ msgid "About a minute"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/VoiceLibraryBrowser.tsx:79
+#: src/apps/settings/VoiceLibraryBrowser.tsx:255
+msgid "About this voice"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/setup/AwayFromHome.tsx:144
 msgid "About your address"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/VoiceLibraryBrowser.tsx:151
+msgid "Accent"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -2271,8 +2278,8 @@ msgid "Accent color"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:77
-msgid "Accent unverified"
+#: src/apps/settings/VoiceLibraryBrowser.tsx:216
+msgid "Accent not stated"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -2379,7 +2386,6 @@ msgstr ""
 #: src/apps/chat/composerAddMenu.tsx:306
 #: src/apps/chat/composerAddMenu.tsx:315
 #: src/apps/reminders/ListMain.tsx:77
-#: src/apps/settings/AddVoiceBox.tsx:81
 #: src/shell/pages/CompanionsPage.tsx:178
 #: src/shell/pages/CompanionsPage.tsx:351
 msgid "Add"
@@ -2617,12 +2623,12 @@ msgid "Add user"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:54
+#: src/apps/settings/AddVoiceBox.tsx:17
 msgid "Add voice"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:56
+#: src/apps/settings/AddVoiceBox.tsx:19
 msgid "Add voice method"
 msgstr ""
 
@@ -2632,7 +2638,6 @@ msgid "Add world clock"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:81
 #: src/shell/library/LibraryUploads.tsx:72
 msgid "Added"
 msgstr ""
@@ -3197,6 +3202,12 @@ msgid "All voice samples deleted."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/VoiceLibraryBrowser.tsx:190
+#: src/apps/settings/VoiceLibraryBrowser.tsx:192
+msgid "All voices"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/setup/SetupWizard.tsx:461
 msgid "Allow"
 msgstr ""
@@ -3584,6 +3595,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/setup/SetupWizard.tsx:480
 msgid "ANTHROPIC_BASE_URL={codingHome}/code/v1 ANTHROPIC_API_KEY=maipai_key_...{hint} claude"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/VoiceLibraryBrowser.tsx:199
+msgid "Any"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -5197,6 +5213,11 @@ msgid "Change a voice"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/VoiceLibraryBrowser.tsx:235
+msgid "Change how this voice sounds. You can leave a box empty to keep it as it is."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/reminders/ListMenu.tsx:37
 #: src/apps/reminders/ListMenu.tsx:52
 msgid "Change icon"
@@ -5972,7 +5993,7 @@ msgid "Choose a voice for {who}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:54
+#: src/apps/settings/AddVoiceBox.tsx:17
 msgid "Choose a voice to download, clone or make inspired by a recording."
 msgstr ""
 
@@ -6443,8 +6464,6 @@ msgid "Cleanup list did not load"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:68
-#: src/apps/settings/AddVoiceBox.tsx:73
 #: src/shell/pages/status/StatusBoard.tsx:45
 #: src/shell/pages/UiShowcasePage.tsx:97
 msgid "Clear"
@@ -6467,6 +6486,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:442
+#: src/apps/settings/VoiceLibraryBrowser.tsx:204
 #: src/shell/pages/ActivityPage.tsx:76
 #: src/shell/pages/ActivityPage.tsx:127
 #: src/shell/pages/StoragePage.tsx:227
@@ -6593,7 +6613,7 @@ msgid "Clock style"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:58
+#: src/apps/settings/AddVoiceBox.tsx:21
 msgid "Clone"
 msgstr ""
 
@@ -6837,7 +6857,7 @@ msgid "setting.access.tier.max.option.coding"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:83
+#: src/apps/settings/VoiceLibraryBrowser.tsx:257
 msgid "Collection"
 msgstr ""
 
@@ -7356,7 +7376,7 @@ msgid "Could not add this synth. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:46
+#: src/apps/settings/VoiceLibraryBrowser.tsx:166
 msgid "Could not add this voice. Try again."
 msgstr ""
 
@@ -7891,7 +7911,7 @@ msgid "Could not load voice samples."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:72
+#: src/apps/settings/VoiceLibraryBrowser.tsx:183
 msgid "Could not load voices. Try again."
 msgstr ""
 
@@ -8243,6 +8263,11 @@ msgid "Could not save that token."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/VoiceLibraryBrowser.tsx:178
+msgid "Could not save that. Try again."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/UsersSection.tsx:124
 #: src/apps/settings/UsersSection.tsx:138
 msgid "Could not save the AI companions setting. Check your connection and try again."
@@ -8534,12 +8559,6 @@ msgid "Counted from the ads found in saved episodes, whether or not anyone playe
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:65
-#: src/apps/settings/AddVoiceBox.tsx:65
-msgid "Country"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/shell/media/NowPlayingStage.tsx:137
 msgid "Cover"
 msgstr ""
@@ -8663,7 +8682,7 @@ msgid "setting.music.library_sort.option_label.creator"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:86
+#: src/apps/settings/VoiceLibraryBrowser.tsx:260
 msgid "Credit"
 msgstr ""
 
@@ -9709,7 +9728,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatToolUis.tsx:109
-#: src/apps/settings/AddVoiceBox.tsx:57
+#: src/apps/settings/AddVoiceBox.tsx:20
 #: src/apps/settings/BackupsSection.tsx:98
 #: src/apps/setup/SetupWizard.tsx:488
 #: src/shell/library/LibraryItems.tsx:45
@@ -10194,6 +10213,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddVoiceForm.tsx:140
+#: src/apps/settings/VoiceLibraryBrowser.tsx:241
 msgid "Engine default"
 msgstr ""
 
@@ -10967,6 +10987,11 @@ msgid "Filters"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/VoiceLibraryBrowser.tsx:206
+msgid "Filters in use"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/library/TranscriptFindReplace.tsx:89
 #: src/shell/library/TranscriptFindReplace.tsx:89
 msgid "Find"
@@ -11060,6 +11085,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2239
 msgid "area.Fine tuning. The defaults are fine for most people."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/VoiceLibraryBrowser.tsx:78
+msgid "Fine-tune"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -11481,6 +11511,11 @@ msgid "failure.tool.found_nothing.verb"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/VoiceLibraryBrowser.tsx:186
+msgid "Four voices to start with. Tap play to hear one."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/people/NewPersonForm.tsx:120
 msgid "Frank answers on every subject. Replies are still checked as they arrive and crisis help is always offered."
 msgstr ""
@@ -11772,8 +11807,7 @@ msgid "setting.news.default_topics.teen.option.sports"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:64
-#: src/apps/settings/AddVoiceBox.tsx:64
+#: src/apps/settings/VoiceLibraryBrowser.tsx:150
 #: src/apps/settings/VoiceManagerSection.tsx:106
 msgid "Gender"
 msgstr ""
@@ -12299,6 +12333,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/StatusPage.tsx:91
 msgid "Health checks"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/VoiceLibraryBrowser.tsx:251
+msgid "Hear it"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -14214,6 +14253,8 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/AiFeatureModes.tsx:43
 #: src/apps/settings/MicrophoneSection.tsx:82
+#: src/apps/settings/VoiceLibraryBrowser.tsx:73
+#: src/apps/settings/VoiceLibraryBrowser.tsx:105
 msgid "In use"
 msgstr ""
 
@@ -14353,7 +14394,7 @@ msgid "Initiative"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:59
+#: src/apps/settings/AddVoiceBox.tsx:22
 msgid "Inspired"
 msgstr ""
 
@@ -15820,7 +15861,7 @@ msgid "area.Licences"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:85
+#: src/apps/settings/VoiceLibraryBrowser.tsx:259
 msgid "License"
 msgstr ""
 
@@ -16143,6 +16184,11 @@ msgid "Live view stops by itself after 10 minutes. Nothing is recorded."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/VoiceLibraryBrowser.tsx:240
+msgid "Liveliness"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/AddVoiceForm.tsx:140
 msgid "Liveliness (optional)"
 msgstr ""
@@ -16240,6 +16286,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotPasswordSection.tsx:138
 msgid "Loading"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/VoiceLibraryBrowser.tsx:57
+msgid "Loading {name}"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -16546,8 +16597,8 @@ msgid "Loading voice samples"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:72
 #: src/apps/settings/VoiceBrowserSection.tsx:95
+#: src/apps/settings/VoiceLibraryBrowser.tsx:183
 #: src/apps/settings/VoiceManagerSection.tsx:104
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:164
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:183
@@ -17555,7 +17606,7 @@ msgid "setting.search.blocklists.teen.option_label.blp-malware"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:64
+#: src/apps/settings/VoiceLibraryBrowser.tsx:150
 msgid "Man"
 msgstr ""
 
@@ -18238,6 +18289,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/musicComposerMode.ts:92
 msgid "More detail"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/VoiceLibraryBrowser.tsx:76
+msgid "More for {name}"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -19721,8 +19777,13 @@ msgid "No voices are ready yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:73
-msgid "No voices match. Clear a filter or try another word."
+#: src/apps/settings/VoiceLibraryBrowser.tsx:214
+msgid "No voices match. Clear the search or a filter and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/VoiceLibraryBrowser.tsx:184
+msgid "No voices to browse yet. Install the Voice library from Apps, or make a voice from a recording on the Clone tab."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -22440,6 +22501,7 @@ msgid "Pinned. Stays until released."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/VoiceLibraryBrowser.tsx:245
 #: src/shell/pages/MusicStudioView.tsx:35
 msgid "Pitch"
 msgstr ""
@@ -22504,7 +22566,6 @@ msgid "planned maintenance for {time}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:81
 #: src/shell/pages/companionFlow/AnimateStep.tsx:45
 #: src/shell/pages/MediaHomePage.tsx:67
 msgid "Play"
@@ -22516,6 +22577,7 @@ msgid "Play {label}"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/VoiceLibraryBrowser.tsx:53
 #: src/shell/pages/MusicSpeechPage.tsx:87
 msgid "Play {name}"
 msgstr ""
@@ -22577,6 +22639,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:25
 msgid "Playful"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/VoiceLibraryBrowser.tsx:57
+msgid "Playing {name}"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -23037,8 +23104,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/chatToolUis.tsx:780
 #: src/apps/chat/MusicCardView.tsx:111
-#: src/apps/settings/AddVoiceBox.tsx:67
-#: src/apps/settings/AddVoiceBox.tsx:67
 msgid "Quality"
 msgstr ""
 
@@ -23394,7 +23459,8 @@ msgid "setting.videos.library_sort.option_label.recents"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:76
+#: src/apps/settings/VoiceLibraryBrowser.tsx:185
+#: src/apps/settings/VoiceLibraryBrowser.tsx:186
 #: src/apps/setup/HostTuneStep.tsx:99
 msgid "Recommended"
 msgstr ""
@@ -23643,6 +23709,7 @@ msgstr ""
 #: src/apps/settings/CloseAppsSettings.tsx:65
 #: src/apps/settings/DevicesSection.tsx:148
 #: src/apps/settings/PersonMore.tsx:110
+#: src/apps/settings/VoiceLibraryBrowser.tsx:207
 #: src/shell/pages/MakeSongPage.tsx:150
 #: src/shell/pages/MusicComposer.tsx:278
 msgid "Remove {name}"
@@ -24873,6 +24940,7 @@ msgstr ""
 #: src/apps/settings/CodingSettings.tsx:168
 #: src/apps/settings/HuggingFaceTokenSection.tsx:108
 #: src/apps/settings/PersonMore.tsx:86
+#: src/apps/settings/VoiceLibraryBrowser.tsx:252
 #: src/shell/pages/MusicSongDetails.tsx:143
 #: src/shell/pages/MusicSpeechPage.tsx:110
 #: src/shell/pages/settings/SettingField.tsx:138
@@ -25040,6 +25108,11 @@ msgstr ""
 #: src/apps/settings/PersonAccessEditor.tsx:57
 #: src/apps/settings/VoiceBrowserSection.tsx:105
 msgid "Saved."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/VoiceLibraryBrowser.tsx:176
+msgid "Saved. {name} now sounds the way you set it."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -25381,6 +25454,11 @@ msgid "Search by name"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/VoiceLibraryBrowser.tsx:193
+msgid "Search by name, accent or tone"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:1539
 #: src/shell/pages/ChatPage.tsx:1947
 msgid "Search chats"
@@ -25414,11 +25492,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/library/TranscriptPanel.tsx:141
 msgid "Search lines"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:62
-msgid "Search name, country or tone"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -25500,7 +25573,7 @@ msgid "Search transcript"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:62
+#: src/apps/settings/VoiceLibraryBrowser.tsx:193
 #: src/shell/pages/MusicSpeechPage.tsx:77
 msgid "Search voices"
 msgstr ""
@@ -25747,6 +25820,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddVoiceForm.tsx:141
+#: src/apps/settings/VoiceLibraryBrowser.tsx:247
 msgid "Semitones, -12 to 12. A negative number lowers the voice."
 msgstr ""
 
@@ -26484,6 +26558,11 @@ msgid "Show me around"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/VoiceLibraryBrowser.tsx:219
+msgid "Show more ({count} left)"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/FilesPage.tsx:396
 msgid "Show more files"
 msgstr ""
@@ -26521,6 +26600,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1189
 msgid "setting.news.images.help"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/VoiceLibraryBrowser.tsx:222
+msgid "Show voices with an accent we could not confirm ({count})"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -27536,7 +27620,6 @@ msgid "Sounds you have saved."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:81
 #: src/apps/settings/VoiceManagerSection.tsx:106
 #: src/shell/pages/StoragePage.tsx:52
 msgid "Source"
@@ -27609,9 +27692,9 @@ msgid "Speak my words"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:84
 #: src/apps/settings/capabilityLabels.ts:11
 #: src/apps/settings/RobotSelfTests.tsx:9
+#: src/apps/settings/VoiceLibraryBrowser.tsx:258
 msgid "Speaker"
 msgstr ""
 
@@ -28276,9 +28359,9 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/clock/StopwatchTab.tsx:66
 #: src/apps/code/SessionView.tsx:108
-#: src/apps/settings/AddVoiceBox.tsx:81
 #: src/apps/settings/StackChanInstallDialog.tsx:146
 #: src/apps/settings/VoiceBrowserSection.tsx:99
+#: src/apps/settings/VoiceLibraryBrowser.tsx:251
 #: src/apps/settings/VoiceManagerSection.tsx:123
 #: src/shell/InstallDock.tsx:293
 #: src/shell/pages/companionFlow/AnimateStep.tsx:139
@@ -28295,6 +28378,7 @@ msgid "Stop"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/VoiceLibraryBrowser.tsx:53
 #: src/shell/pages/EnginesPage.tsx:192
 msgid "Stop {name}"
 msgstr ""
@@ -29248,6 +29332,9 @@ msgstr ""
 #: src/apps/settings/StackChanInstallDialog.tsx:128
 #: src/apps/settings/UndoHistorySection.tsx:61
 #: src/apps/settings/UsersSection.tsx:166
+#: src/apps/settings/VoiceLibraryBrowser.tsx:210
+#: src/apps/settings/VoiceLibraryBrowser.tsx:211
+#: src/apps/settings/VoiceLibraryBrowser.tsx:249
 #: src/apps/settings/VoiceManagerSection.tsx:101
 #: src/apps/settings/VoiceManagerSection.tsx:102
 #: src/shell/AmbientCompanionPane.tsx:181
@@ -31626,8 +31713,7 @@ msgid "Tomorrow, {range}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:66
-#: src/apps/settings/AddVoiceBox.tsx:66
+#: src/apps/settings/VoiceLibraryBrowser.tsx:152
 msgid "Tone"
 msgstr ""
 
@@ -32681,6 +32767,7 @@ msgid "Urgent"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/VoiceLibraryBrowser.tsx:106
 #: src/shell/pages/MusicWorkspacePage.tsx:154
 msgid "Use"
 msgstr ""
@@ -32688,6 +32775,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2318
 msgid "area.Use"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/VoiceLibraryBrowser.tsx:106
+msgid "Use {name}"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -32914,6 +33006,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/KeyframeEditor.tsx:90
 msgid "Use this picture"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/VoiceLibraryBrowser.tsx:78
+msgid "Use this voice"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -34045,8 +34142,13 @@ msgid "area.Where the Stack keeps its files, and how full each drive is."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:82
+#: src/apps/settings/VoiceLibraryBrowser.tsx:256
 msgid "Where this voice comes from"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/VoiceLibraryBrowser.tsx:235
+msgid "Where this voice comes from."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -34385,7 +34487,7 @@ msgid "setting.reference.download.when.option_label.window"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/AddVoiceBox.tsx:64
+#: src/apps/settings/VoiceLibraryBrowser.tsx:150
 msgid "Woman"
 msgstr ""
 

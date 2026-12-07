@@ -185,7 +185,7 @@ describe("Add voice box: Download tab", () => {
     return dialog;
   }
 
-  test("three tabs with Download first, plain names, search narrows, Clear resets", async () => {
+  test("three tabs with Download first, plain names, search narrows, Clear all resets", async () => {
     const view = open();
     const dialog = await dialogOf(view);
     expect(within(dialog).getAllByRole("tab").map((t) => t.textContent)).toEqual(["Download", "Clone", "Inspired"]);
@@ -194,48 +194,40 @@ describe("Add voice box: Download tab", () => {
     expect(within(dialog).queryByText("Calm, warm - UK woman")).toBeNull();
     within(dialog).getByText("Bright - US man");
     fireEvent.change(within(dialog).getByLabelText("Search voices"), { target: { value: "zzz" } });
-    within(dialog).getByText("No voices match. Clear a filter or try another word.");
-    fireEvent.click(within(dialog).getAllByRole("button", { name: "Clear" })[0]!);
+    within(dialog).getByText("No voices match. Clear the search or a filter and try again.");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Clear all" }));
     await within(dialog).findByText("Bright - US man");
   });
 
-  test("a recommended voice lists first and carries the Recommended tag, whatever its source", async () => {
+  test("a recommended voice leads in its own row and is not listed a second time, whatever its source", async () => {
     const view = open();
     const dialog = await dialogOf(view);
-    const names = within(dialog).getAllByRole("listitem").map((li) => li.querySelector("p.font-medium")?.textContent);
-    expect(names[0]).toBe("Clear - UK man");
-    expect(names).toHaveLength(4);
-    expect(within(dialog).getAllByText("Recommended")).toHaveLength(1);
+    const row = within(dialog).getByRole("region", { name: "Recommended" });
+    expect(within(row).getAllByRole("listitem").map((li) => li.querySelector("[data-voice-name]")?.textContent)).toEqual(["British man"]);
+    expect(within(dialog).queryByText("Clear - UK man")).toBeNull();
   });
 
-  test("the tone filter lists the tones the entries carry and narrows to them", async () => {
+  test("an accent the source could not confirm waits behind a toggle, and the voice stays once it is on", async () => {
     const view = open();
     const dialog = await dialogOf(view);
-    const toneGroup = within(dialog).getByRole("radiogroup", { name: "Tone" });
-    expect(within(toneGroup).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Warm", "Bright", "Calm", "Clear", "Deep"]);
-    fireEvent.click(within(toneGroup).getByRole("radio", { name: "Warm" }));
-    expect(within(dialog).getAllByRole("listitem")).toHaveLength(2);
-    expect(within(dialog).queryByText("Bright - US man")).toBeNull();
+    expect(within(dialog).queryByText("Deep - man")).toBeNull();
+    fireEvent.click(within(dialog).getByRole("switch", { name: "Show voices with an accent we could not confirm (1)" }));
+    await within(dialog).findByText("Deep - man");
   });
 
-  test("an accent the source could not confirm is marked, and the voice stays", async () => {
-    const view = open();
-    const dialog = await dialogOf(view);
-    const card = within(dialog).getByText("Deep - man").closest("li")!;
-    within(card).getByText("Accent unverified");
-    expect(within(dialog).getAllByText("Accent unverified")).toHaveLength(1);
-  });
-
-  test("Source shows the collection, speaker id, licence and credit; the footer credits each source", async () => {
+  test("About this voice shows the collection, speaker id, licence and credit; the footer credits each source", async () => {
     const view = open();
     const dialog = await dialogOf(view);
     const card = within(dialog).getByText("Calm, warm - UK woman").closest("li")!;
-    expect(within(card).queryByText("spk-a")).toBeNull();
-    fireEvent.click(within(card).getByRole("button", { name: "Source" }));
-    within(card).getByText("Fake corpus of readers");
-    within(card).getByText("spk-a");
-    within(card).getByText("CC0-1.0");
-    expect(within(dialog).getAllByText("Fake corpus credit line.").length).toBeGreaterThan(1);
+    expect(within(dialog).queryByText("spk-a")).toBeNull();
+    const more = within(card).getByRole("button", { name: "More for Calm, warm - UK woman" });
+    fireEvent.pointerDown(more, { button: 0, ctrlKey: false }); fireEvent.click(more);
+    fireEvent.click(await view.findByRole("menuitem", { name: "About this voice" }));
+    const drawer = await view.findByRole("dialog", { name: "Calm, warm - UK woman" });
+    within(drawer).getByText("Fake corpus of readers");
+    within(drawer).getByText("spk-a");
+    within(drawer).getByText("CC0-1.0");
+    expect(within(dialog).getAllByText("Fake corpus credit line.").length).toBeGreaterThan(0);
     within(dialog).getByText("Another credit line.");
   });
 
@@ -243,18 +235,19 @@ describe("Add voice box: Download tab", () => {
     const start = spyOn(voicePreviewPlayer, "start").mockImplementation(async () => {});
     const view = open();
     const dialog = await dialogOf(view);
-    const card = within(dialog).getByText("Bright - US man").closest("li")!;
-    fireEvent.click(within(card).getByRole("button", { name: "Play" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Play Bright - US man" }));
     expect(start).toHaveBeenCalledWith("/api/voice/library/sample?path=fake-corpus/b");
   });
 
-  test("Add sends the voice id to the select endpoint and the card shows Added", async () => {
-    const select = spyOn(api, "selectCatalogVoice").mockResolvedValue(undefined as never);
+  test("Use sends the voice id to the select endpoint and the card shows In use", async () => {
+    const select = spyOn(api, "selectCatalogVoice").mockResolvedValue({ key: "tts.voice_id", value: "voice-made1" } as never);
     const view = open();
     const dialog = await dialogOf(view);
     const card = within(dialog).getByText("Bright - US man").closest("li")!;
-    fireEvent.click(within(card).getByRole("button", { name: "Add" }));
+    const more = within(card).getByRole("button", { name: "More for Bright - US man" });
+    fireEvent.pointerDown(more, { button: 0, ctrlKey: false }); fireEvent.click(more);
+    fireEvent.click(await view.findByRole("menuitem", { name: "Use this voice" }));
     await waitFor(() => expect(select).toHaveBeenCalledWith("fake-corpus/b"));
-    await within(card).findByRole("button", { name: "Added" });
+    await within(card).findByText("In use");
   });
 });

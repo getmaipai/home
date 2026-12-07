@@ -65,7 +65,7 @@ export interface VoiceLibraryFilters { q?: string; gender?: string; language?: s
 /** Filters entries of any source. The browser's `filterVoiceLibrary` (frontend/src/lib/voice/voiceLibraryFilter.ts) applies the same rules to the same shape. */
 export function searchVoiceLibrary(voices: VoiceLibraryEntry[], filters: VoiceLibraryFilters): VoiceLibraryEntry[] {
   const q = filters.q?.trim().toLocaleLowerCase();
-  return voices.filter((v) => (!q || [v.name, v.detail ?? "", v.country_name ?? "", v.language_name ?? "", ...v.tone_tags].some((s) => s.toLocaleLowerCase().includes(q)))
+  return voices.filter((v) => (!q || [v.name, v.detail ?? "", v.country_name ?? "", v.language_name ?? "", v.accent.label, ...v.tone_tags].some((s) => s.toLocaleLowerCase().includes(q)))
     && (!filters.gender || filters.gender === v.gender)
     && (!filters.language || filters.language === v.language)
     && (!filters.country || filters.country === v.country)
