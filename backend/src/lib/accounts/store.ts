@@ -8,7 +8,7 @@ import { newLinkedAccountId } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
 import { encryptSecret, decryptSecret } from "@/lib/secrets";
 
-export type LinkedAccountVerb = "mail_read" | "mail_send" | "calendar_read" | "calendar_write" | "contacts_read";
+export type LinkedAccountVerb = "mail_read" | "mail_send" | "calendar_read" | "calendar_write" | "contacts_read" | "contacts_write";
 export type LinkedAccountAuth = "password" | "oauth";
 export type LinkedAccountStatus = "active" | "failing" | "expired" | "revoked";
 type Row = typeof linkedAccounts.$inferSelect;

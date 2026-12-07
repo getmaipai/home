@@ -14,6 +14,7 @@ import {
   ContactsSession,
   matchesName,
 } from "./contactsSession";
+import type { DavContactsWriteLike } from "./contactsSnapshot";
 import type { TokenSource } from "./mailSession";
 
 export interface CarddavPreset {
@@ -150,6 +151,31 @@ export function toContactsError(err: unknown): ContactsError {
     return new ContactsError("failed");
   }
   return new ContactsError(classifyContactsError(err));
+}
+
+/** Open a CardDAV client with the write calls the snapshot restore needs, built exactly like
+ * openCarddavSession: Basic for a password, a Custom bearer through the token source for OAuth.
+ * Login happens lazily on first use; callers (or the restore runner) call login(). */
+export async function openCarddavWriteClient(
+  creds: { user: string; secret: string },
+  preset: CarddavPreset,
+  tokenSource?: TokenSource,
+): Promise<DavContactsWriteLike> {
+  const auth = tokenSource
+    ? {
+        authMethod: "Custom" as const,
+        authFunction: async () => ({ Authorization: "Bearer " + (await tokenSource()) }),
+        credentials: { username: creds.user },
+      }
+    : {
+        authMethod: "Basic" as const,
+        credentials: { username: creds.user, password: creds.secret },
+      };
+  return new DAVClient({
+    serverUrl: preset.serverUrl,
+    ...auth,
+    defaultAccountType: "carddav",
+  }) as unknown as DavContactsWriteLike;
 }
 
 /** Stop reading once this many cards have been parsed, whatever matched. */

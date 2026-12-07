@@ -26,11 +26,12 @@ const MAX_FILTER_CHARS = 60;
 /** Pages followed through @odata.nextLink, beyond the first response. */
 const MAX_PAGES = 2;
 
-/** OAuth scopes for the contacts connection. */
+/** OAuth scopes for the contacts connection; read-only base list. */
 export const GRAPH_CONTACTS_SCOPES = ["offline_access", "Contacts.Read"];
 
-export function graphContactsScopes(): string[] {
-  return [...GRAPH_CONTACTS_SCOPES];
+/** Read-only by default; write adds Contacts.ReadWrite alongside it, each named once. */
+export function graphContactsScopes(write = false): string[] {
+  return write ? [...GRAPH_CONTACTS_SCOPES, "Contacts.ReadWrite"] : [...GRAPH_CONTACTS_SCOPES];
 }
 
 interface GraphEmailAddress {

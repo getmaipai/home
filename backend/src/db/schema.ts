@@ -179,7 +179,7 @@ export const linkedAccounts = sqliteTable("linked_accounts", {
   account: text("account").notNull(),
   label: text("label"),
   auth: text("auth", { enum: ["password", "oauth"] }).notNull(),
-  verbs: text("verbs", { mode: "json" }).$type<("mail_read" | "mail_send" | "calendar_read" | "calendar_write" | "contacts_read")[]>().notNull(),
+  verbs: text("verbs", { mode: "json" }).$type<("mail_read" | "mail_send" | "calendar_read" | "calendar_write" | "contacts_read" | "contacts_write")[]>().notNull(),
   grantedScopes: text("granted_scopes", { mode: "json" }).$type<string[]>().notNull().default([]),
   status: text("status", { enum: ["active", "failing", "expired", "revoked"] }).notNull(),
   expiresAt: text("expires_at"),
