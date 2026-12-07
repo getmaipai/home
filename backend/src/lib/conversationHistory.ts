@@ -38,6 +38,7 @@ import { musicJobIdsByTurnRedacted } from "@/lib/music/lock";
 import { CRISIS_RESOURCES_TEXT, CRISIS_STATE_TURNS, crisisSupportFor } from "@/lib/failureCopy";
 import { eq, and, or, not, ne, lt, gt, gte, isNull, isNotNull, inArray, asc, desc, sql } from "drizzle-orm";
 import { redactCredentials, detectCredential, CREDENTIAL_REDACTION, CREDENTIAL_SAFE_MESSAGE } from "@/lib/memoryContentPolicy";
+import { mailStubOutcome } from "@/lib/accounts/mailTool";
 import { withoutBankLines, bankLineNote, bankLinesOf, splitIntoSentences } from "@/lib/guards";
 import { archiveByProvenance } from "@/lib/memory";
 import { deleteAttachmentsForTurns } from "@/lib/attachments";
@@ -217,6 +218,8 @@ const OUTCOME_ROW_BUDGET = 8_192;
  * already pass, and a package result that would swell the row is
  * trimmed to what the composer reads (reply, data, the citation). */
 function outcomeForRow(actor: PersonRow, o: ToolExecutionOutcome): ToolExecutionOutcome {
+  // MAIL-READ-01 rule 4: the row never keeps mail text; an older turn's mail result is stored as the cleared stub.
+  if (o.packageId === "mail") return mailStubOutcome(o);
   const redactDeep = (value: unknown): unknown => {
     if (typeof value === "string") return redactCredentials(value);
     if (Array.isArray(value)) return value.map(redactDeep);
