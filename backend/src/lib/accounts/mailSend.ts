@@ -243,6 +243,45 @@ export function mailCardPrompt(i: {
   return `${lines.join("\n")}\n${i.body}`;
 }
 
+/** MAIL-SEND-ALLOWLIST-01: parse the person's send allowlist setting into entries.
+ * Accepts a string split on newlines and commas, or an array of strings. Lowercased,
+ * trimmed, deduplicated in first-seen order. Keeps full addresses (exactly one "@"
+ * with a dot after it) and domain entries stored as "@domain"; drops everything else. */
+export function parseSendAllowlist(raw: unknown): string[] {
+  const items = typeof raw === "string" ? raw.split(/[\n,]+/) : Array.isArray(raw) ? raw.filter((item): item is string => typeof item === "string") : [];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const item of items) {
+    const entry = item.trim().toLowerCase();
+    if (entry === "") continue;
+    let kept: string | null = null;
+    if (entry.startsWith("@")) {
+      if (isDomainEntry(entry.slice(1))) kept = entry;
+    } else if (entry.includes("@")) {
+      const [local, domain] = entry.split("@");
+      if (entry.indexOf("@") === entry.lastIndexOf("@") && local !== undefined && domain !== undefined
+        && /^[A-Za-z0-9._%+-]+$/.test(local) && isDomainEntry(domain)) kept = entry;
+    } else if (isDomainEntry(entry)) kept = `@${entry}`;
+    if (kept !== null && !seen.has(kept)) { seen.add(kept); out.push(kept); }
+  }
+  return out;
+}
+
+/** A bare domain for an allowlist entry: dots allowed, no spaces or symbols, at least one dot. */
+function isDomainEntry(value: string): boolean {
+  return /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(value);
+}
+
+/** True when this recipient passes the allowlist: an empty list allows everyone, a full
+ * address matches exactly (case-insensitive), a "@domain" entry matches only that exact domain, never a subdomain. */
+export function isAllowedRecipient(address: string, list: readonly string[]): boolean {
+  if (list.length === 0) return true;
+  const lower = address.trim().toLowerCase();
+  const at = lower.indexOf("@");
+  const domain = at === -1 ? "" : lower.slice(at + 1);
+  return list.some((entry) => entry.startsWith("@") ? entry.slice(1) === domain : entry === lower);
+}
+
 export type PlanMailWriteInput = {
   args: Record<string, unknown>;
   typedTexts: readonly string[];
@@ -256,10 +295,12 @@ export type PlanMailWriteInput = {
   resumedYes: boolean;
   run: object;
   mode: BrakeMode;
+  /** MAIL-SEND-ALLOWLIST-01: this person's parsed send allowlist; empty or absent means no extra limit. */
+  sendAllowlist?: readonly string[];
 };
 
 export type PlanMailWriteResult =
-  | { kind: "refuse"; reason: "bad_args" | "no_account" | "budget" | "no_recipient" | "ungrounded" | "bad_address" | "too_many" | "unknown_reply"; arg?: string }
+  | { kind: "refuse"; reason: "bad_args" | "no_account" | "budget" | "no_recipient" | "ungrounded" | "bad_address" | "too_many" | "unknown_reply" | "not_allowed"; arg?: string }
   | { kind: "never"; reason: string }
   | { kind: "allow"; args: Record<string, unknown> }
   | { kind: "ask"; prompt: string; args: Record<string, unknown> };
@@ -292,6 +333,11 @@ export function planMailWrite(i: PlanMailWriteInput): PlanMailWriteResult {
     typedTexts: i.typedTexts,
   });
   if (!resolved.ok) return { kind: "refuse", reason: resolved.reason, arg: "to" };
+  // MAIL-SEND-ALLOWLIST-01: a send to anyone off the list is refused here, before the card exists: nothing parked, nothing counted.
+  const allowlist = i.sendAllowlist ?? [];
+  if (action === "send" && allowlist.length > 0 && resolved.to.some((addr) => !isAllowedRecipient(addr, allowlist))) {
+    return { kind: "refuse", reason: "not_allowed", arg: "to" };
+  }
   const decided = decideMailWrite({
     action,
     actor: i.actor,

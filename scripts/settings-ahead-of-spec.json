@@ -4,6 +4,7 @@
   "alarms.volume",
   "companions.preview_shells",
   "integrations.undo_retention_days",
+  "mail.send_allowlist",
   "media.brief.prefs",
   "news.default_topics.adult",
   "news.default_topics.child",

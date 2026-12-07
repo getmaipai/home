@@ -38,7 +38,7 @@ import { FRAME_TO_PICTURE_TOOL_ID } from "@/lib/videos/frameToPicture";
 import { decide } from "@/lib/gate/decide";
 import type { Role } from "@/middleware/auth";
 import { brakeFor, backgroundToolDecision, type BrakeTool, type BrakeMode } from "@/lib/toolBrake";
-import { getHouseholdSettingValue } from "@/lib/settings";
+import { getHouseholdSettingValue, getPersonSettingValue } from "@/lib/settings";
 import { recordToolAudit } from "@/lib/toolAudit";
 import { isDenied, parkAsk } from "@/lib/accounts/denyMemo";
 import { LIST_ACTIONS } from "@/lib/listActions";
@@ -48,7 +48,8 @@ import { UPTIME_TOOL_ID } from "@/lib/uptime/ids";
 import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
 import { BROWSER_TOOL_ID, browserOutboundPrompt } from "@/lib/stack/browserTool";
 import { MAIL_TOOL_ID, mailEnvelopeFor } from "@/lib/accounts/mailTool";
-import { planMailWrite } from "@/lib/accounts/mailSend";
+import { parseSendAllowlist, planMailWrite } from "@/lib/accounts/mailSend";
+import { MAIL_SEND_ALLOWLIST_KEY } from "@/settings/mailSendKeys";
 import { resolveNamedRecipients, type ResolveNamedFailure } from "@/lib/accounts/contactsResolve";
 import { listAccounts } from "@/lib/accounts/store";
 import { houseAnyConnected } from "@/lib/house/connection";
@@ -610,9 +611,17 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         resumedYes,
         run: state,
         mode: "do",
+        // MAIL-SEND-ALLOWLIST-01: this person's recipient allowlist; a send off the list is refused before the card.
+        sendAllowlist: parseSendAllowlist(getPersonSettingValue(state.actor, MAIL_SEND_ALLOWLIST_KEY)),
       });
       if (planned.kind === "refuse") {
         // An address the person never typed, or one that is not an address at all, is the model's to fix; the reason code names which.
+        // MAIL-SEND-ALLOWLIST-01: an off-list address is blocked by the person's send list; trying another address will not help.
+        if (planned.reason === "not_allowed") {
+          noteRefusal("ungrounded_args", "to", "That address is not on this person's send list. Tell the person it is blocked by their send list and do not try another address.");
+          entries.push({ proposal, decision: { allow: false, reason: mailRefusalReason(planned.reason) } });
+          continue;
+        }
         noteRefusal(planned.reason === "ungrounded" || planned.reason === "no_recipient" || planned.reason === "bad_address" || planned.reason === "too_many" || planned.reason === "unknown_reply" ? "ungrounded_args" : "format_not_here", "to");
         entries.push({ proposal, decision: { allow: false, reason: mailRefusalReason(planned.reason) } });
       } else if (planned.kind === "never") {

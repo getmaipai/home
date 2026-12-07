@@ -4,18 +4,23 @@
 // inbound redactor, carries both taint bits, and the audit row keeps only the action name and a count: never an id,
 // address or subject (C3).
 import { z } from "zod";
+import { eq } from "drizzle-orm";
 import type { ToolSpec } from "@/lib/llm";
 import type { ContactsSession } from "./contactsSession";
 import { contactsAccountFor, findContacts } from "./contactsResolve";
 import { outcomeOf, type FailureKind, type ToolExecutionOutcome } from "@/lib/turnContext";
 import { recordToolAudit } from "@/lib/toolAudit";
 import type { BrakeMode } from "@/lib/toolBrake";
+import { getPersonSettingValue } from "@/lib/settings";
+import { MAIL_SEND_ALLOWLIST_KEY } from "@/settings/mailSendKeys";
+import { db } from "@/db";
+import { people } from "@/db/schema";
 import { defaultAccountFor, listAccounts, secretFor, type LinkedAccountVerb, type LinkedAccountWire } from "./store";
 import { capOutput, checkAddress, MailError, type MailCreds, type MailRow, type MailSearch, type MailSession } from "./mailSession";
 import { openMailSessionFor } from "./sessions";
 import { runTaint, type RunTaint } from "./taint";
 import { createInboundRedactor } from "./redact";
-import { createSendIntentStore, decideMailWrite, MAIL_WRITE_BUDGET, mailWriteBudgetFor, performMailWrite, sendArgsHash } from "./mailSend";
+import { createSendIntentStore, decideMailWrite, isAllowedRecipient, MAIL_WRITE_BUDGET, mailWriteBudgetFor, parseSendAllowlist, performMailWrite, sendArgsHash } from "./mailSend";
 import { sharedKeyFor } from "./runMemory";
 import { isBlocked, markBlocked, withFix } from "./toolFix";
 import type { PersonRow } from "@/types";
@@ -64,7 +69,19 @@ export type MailToolDeps = {
   hasContacts?: (personId: string) => boolean;
   /** The address-book open a `who` uses; default openContactsSessionFor with verb contacts_read. */
   openContacts?: (account: LinkedAccountWire) => Promise<ContactsSession>;
+  /** MAIL-SEND-ALLOWLIST-01: this person's recipient allowlist; empty means no extra limit. */
+  sendAllowlist?: (personId: string) => readonly string[];
 };
+
+/** Default allowlist reader: this person's mail.send_allowlist setting through getPersonSettingValue; [] when unreadable. */
+function defaultSendAllowlist(personId: string): readonly string[] {
+  try {
+    const row = db.select().from(people).where(eq(people.id, personId)).get();
+    return row === undefined ? [] : parseSendAllowlist(getPersonSettingValue(row, MAIL_SEND_ALLOWLIST_KEY));
+  } catch {
+    return [];
+  }
+}
 
 type GateInput = { actor: { id: string; role: string }; band: string; surface?: string; surfaceClass: string; spoken: boolean; bare: boolean };
 
@@ -327,6 +344,13 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
     } catch (err) {
       if (err instanceof MailError && err.kind === "bad_address") return done(fail(callId, withFix(KIND_SENTENCE.bad_address, "bad_address"), "bad_arguments", "rejected", action), false, 0);
       throw err;
+    }
+    // MAIL-SEND-ALLOWLIST-01: defense in depth for an approved or resumed send: an off-list address never opens a session.
+    if (action === "send") {
+      const allowlist = (deps.sendAllowlist ?? defaultSendAllowlist)(actor.id);
+      if (allowlist.length > 0 && to.some((addr) => !isAllowedRecipient(addr, allowlist))) {
+        return done(fail(callId, "That address is not on your send list, so I did not send it.", "bad_arguments", "rejected", action), false, 0);
+      }
     }
     if (typeof input.subject !== "string" || input.subject.length < 1 || input.subject.length > SUBJECT_MAX) return done(fail(callId, "A draft or send needs a subject of at most 120 characters.", "bad_arguments", "rejected", action), false, 0);
     if (typeof input.body !== "string" || input.body.length < 1 || input.body.length > 4000) return done(fail(callId, "A draft or send needs a body of at most 4000 characters.", "bad_arguments", "rejected", action), false, 0);
