@@ -21,7 +21,14 @@
 // and no release can ever touch another turn. The timer is gone as a
 // correctness mechanism; a lease held past MAX_TURN_DURATION_MS is a
 // diagnostic (logged once), never a decrement.
+import { AsyncLocalStorage } from "node:async_hooks";
 let lastTurnStartedAt = 0;
+// memory-r4 B6: the hub's own health probe runs a chat turn; it must not count as household activity, or the memory judge
+// (which waits for quiet) is starved for as long as the probes keep running.
+const noLease = new AsyncLocalStorage<boolean>();
+export function withoutTurnLease<T>(fn: () => T): T {
+  return noLease.run(true, fn);
+}
 // getmaipai/home#63: `lastTurnStartedAt` alone only measures from a
 // turn's START - a live diagnosis (2026-09-07) measured the judge's own
 // extraction call adding 2 to 4.7 seconds to a chat reply that started
@@ -96,6 +103,7 @@ const held = new Set<LeaseState>();
  * when the generator finishes, throws, or is returned from (a client
  * disconnect included). */
 export function acquireTurnLease(): TurnLease {
+  if (noLease.getStore()) return { engage() {}, release() {}, get released() { return true; } };
   const state: LeaseState = { acquiredAt: now(), engaged: false, released: false, staleReported: false };
   held.add(state);
   return {

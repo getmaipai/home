@@ -1,5 +1,6 @@
 // CANARY-01: the real probes. The chat probes run the production pipeline (runTurnNextStream and the wire event
 // generator the chat route uses) as the health actor in temporary mode, then discard the session: nothing is stored.
+import { withoutTurnLease } from "@/lib/turnActivity";
 import sharp from "sharp";
 import { cpus, loadavg } from "node:os";
 import { fileRestartBudget } from "./restartBudget";
@@ -32,6 +33,10 @@ async function testPicture(): Promise<Uint8Array> {
 }
 
 export async function chatProbe(request: ChatProbeRequest): Promise<ChatProbe> {
+  return withoutTurnLease(() => chatProbeInner(request));
+}
+
+async function chatProbeInner(request: ChatProbeRequest): Promise<ChatProbe> {
   const actor = healthActor();
   const started = performance.now();
   const probe: ChatProbe = { ok: false, text: "", toolCalls: [], toolErrors: [], cue: false, firstTokenMs: null, totalMs: 0, error: null };

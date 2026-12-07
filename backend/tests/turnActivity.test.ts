@@ -152,3 +152,21 @@ describe("LISTEN-GATE-01: an open voice call keeps background model work gated",
     expect(turnActiveWithin(5_000)).toBe(false);
   });
 });
+
+describe("withoutTurnLease (memory-r4 B6)", () => {
+  test("a health probe's turn holds no lease and leaves no cooldown, so the judge is not starved", async () => {
+    const { withoutTurnLease } = await import("@/lib/turnActivity");
+    await withoutTurnLease(async () => {
+      const lease = acquireTurnLease();
+      lease.engage();
+      await Promise.resolve();
+      expect(turnActiveWithin(DEFAULT_IDLE_WINDOW_MS)).toBe(false);
+      lease.release();
+    });
+    expect(turnActiveWithin(DEFAULT_IDLE_WINDOW_MS)).toBe(false);
+    const real = acquireTurnLease();
+    real.engage();
+    expect(turnActiveWithin(DEFAULT_IDLE_WINDOW_MS)).toBe(true);
+    real.release();
+  });
+});
