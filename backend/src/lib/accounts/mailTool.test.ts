@@ -64,6 +64,7 @@ type Fake = { session: MailSession; searches: MailSearch[]; reads: Array<{ id: s
 function fakeSession(over: { searchRows?: MailRow[]; readText?: (offset: number) => string; throwOn?: "search" | "read"; error?: () => Error } = {}): Fake {
   const fake: Fake = { searches: [], reads: [], closed: 0, session: null as unknown as MailSession };
   fake.session = {
+    async send() { throw new Error("send is not used by the mail tool"); },
     async search(q: MailSearch) {
       if (over.throwOn === "search") throw over.error === undefined ? new MailError("failed") : over.error();
       fake.searches.push(q);

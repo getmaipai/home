@@ -125,6 +125,8 @@ const KIND_SENTENCE: Record<MailError["kind"], string> = {
   not_connected: "I could not sign in to that mail account. Reconnect it in Settings.",
   timed_out: "The mail server took too long.",
   failed: "I could not reach the mail account.",
+  bad_address: "That address does not look right. Check it and try again.",
+  unknown_outcome: "I cannot tell whether that went through. Check the Sent folder before trying again.",
 };
 
 /** One field of a result line: through the redactor, then cut short. */
