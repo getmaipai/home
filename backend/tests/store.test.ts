@@ -58,7 +58,7 @@ afterEach(() => {
  * package) or the same id ("weather" - an update to a bundled default,
  * this step's own acceptance scenario) are both real, tested cases. */
 async function buildInstallableFixture(
-  opts: { id: string; version?: string; permissions?: string[]; requires?: string[]; sourcePackageId?: string; pathPrefix?: string; dir?: string; mutateManifest?: (manifest: Record<string, unknown>) => void; files?: Record<string, string> } = {
+  opts: { id: string; version?: string; permissions?: string[]; requires?: string[]; sourcePackageId?: string; pathPrefix?: string; dir?: string; mutateManifest?: (manifest: Record<string, unknown>) => void; files?: Record<string, string>; omit?: string[] } = {
     id: "weather",
   },
 ): Promise<{
@@ -77,6 +77,7 @@ async function buildInstallableFixture(
   if (opts.requires) manifest.requires = opts.requires;
   opts.mutateManifest?.(manifest);
   writeFileSync(join(stagingSrc, "manifest.json"), JSON.stringify(manifest));
+  for (const name of opts.omit ?? []) rmSync(join(stagingSrc, name), { recursive: true, force: true });
   for (const [name, content] of Object.entries(opts.files ?? {})) {
     mkdirSync(join(stagingSrc, name, ".."), { recursive: true });
     writeFileSync(join(stagingSrc, name), content);
@@ -164,6 +165,58 @@ describe("install, app pages (APP-KIND-03)", () => {
       if (!result.ok) expect(result.error).toContain("app pages were refused");
       expect(getActiveInstall(id)).toBeNull();
     }
+  });
+});
+
+// VOICES-10: a store-installed voice pack ships voices.json and clips, no recipe. Its smoke check used to load it as a recipe package and answer
+// "no bundled package voice-library" with smokeOk false, a scary line about a pack that was fine.
+describe("install, voice packs (VOICES-10)", () => {
+  const voiceRow = (stem: string) => ({
+    id: `voice-zero/${stem}`, name: "Calm - UK woman", detail: "Woman, United Kingdom", gender: "woman", language: "en", language_name: "English", country: "GB", country_name: "United Kingdom",
+    accent: { label: "British", verified: true }, tone_tags: ["calm"], source: { id: "voice-zero", corpus: "Fake corpus", speaker_id: stem },
+    licence: "CC0-1.0", attribution: "Fake credit.", clip: { address: `clips/${stem}.flac`, media_type: "audio/flac", duration_seconds: 4, bytes: 4 }, render: { kind: "clip" },
+  });
+  const voicePack = (id: string, rows: unknown[], clips: string[]) => ({
+    id,
+    omit: ["recipe.json", "tests", "handler.ts", "pages"],
+    mutateManifest: (m: Record<string, unknown>) => { m.kind = "voice"; m.smoke = { kind: "recipe_fixture", fixture: "tests/smoke.json" }; m.permissions = []; m.requires = []; m.config = []; m.data_sources = []; m.notifications = []; m.contributes = {}; },
+    files: {
+      "voices.json": JSON.stringify({ source: { id: "voice-zero" }, voices: rows }),
+      "tests/smoke.json": JSON.stringify({ description: "voice pack", inputs: {}, host_setup: {}, expected: { reply: null, actions: [], scheduled_jobs: [], home_calls: [] } }),
+      ...Object.fromEntries(clips.map((c) => [`clips/${c}.flac`, "FLAC"])),
+    },
+    pathPrefix: "voices",
+    permissions: [] as string[],
+  });
+
+  test("a store-installed voice pack reports smokeOk true, counting its clips, and is not a Repairs item", async () => {
+    const { targetPath } = await buildInstallableFixture(voicePack("test-voice-pack", [voiceRow("a"), voiceRow("b")], ["a", "b"]));
+    const result = await install({ id: "test-voice-pack", targetPath, source: { kind: "dir", dir: indexDir }, trust: trust() });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.smokeMessage).not.toContain("no bundled package");
+    expect(result.value.smokeOk).toBe(true);
+    expect(result.value.smokeMessage).toContain("2 voice clips");
+  });
+
+  test("a voice pack with a clip file missing fails its smoke and the message names the voice and the next step", async () => {
+    const { targetPath } = await buildInstallableFixture(voicePack("test-voice-gap", [voiceRow("a"), voiceRow("b")], ["a"]));
+    const result = await install({ id: "test-voice-gap", targetPath, source: { kind: "dir", dir: indexDir }, trust: trust() });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.smokeOk).toBe(false);
+    expect(result.value.smokeMessage).toContain("voice-zero/b");
+    expect(result.value.smokeMessage).toContain("Reinstall");
+  });
+
+  test("a row the library cannot list is named in the smoke message but does not fail the pack", async () => {
+    const { targetPath } = await buildInstallableFixture(voicePack("test-voice-skip", [voiceRow("a"), voiceRow("o'b")], ["a", "o'b"]));
+    const result = await install({ id: "test-voice-skip", targetPath, source: { kind: "dir", dir: indexDir }, trust: trust() });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.smokeOk).toBe(true);
+    expect(result.value.smokeMessage).toContain("1 voice clip");
+    expect(result.value.smokeMessage).toContain("voice-zero/o'b");
   });
 });
 
@@ -628,6 +681,21 @@ describe("the /api/store routes", () => {
     expect((await client.post("/api/store/installs/never-installed-at-all/rollback", {})).status).toBe(404);
     expect((await client.post("/api/store/installs/never-installed-at-all/uninstall", {})).status).toBe(404);
     expect((await client.post("/api/store/installs/never-installed-at-all/channel", { channel: "beta" })).status).toBe(404);
+  });
+
+  // A POST with no body and no content type used to reach the validator's own HTTPException-less failure and come back as a 500
+  // "Home hit a problem". Every store POST that takes a body must answer a plain 400 that says what to send.
+  test("a POST with no body at all is a 400 that names the missing fields, never a 500", async () => {
+    const { client } = await owner();
+    for (const path of ["/api/store/voice-packs", "/api/store/installs/weather", "/api/store/installs/weather/channel"]) {
+      const res = await client.request(path, { method: "POST" });
+      expect(res.status).toBe(400);
+      const body = (await res.json()) as { error: string; next?: string };
+      expect(body.error).not.toContain("Home hit a problem");
+      expect(body.error.length).toBeGreaterThan(10);
+    }
+    const res = await client.request("/api/store/voice-packs", { method: "POST", headers: { "content-type": "application/json" } });
+    expect(res.status).toBe(400);
   });
 
   test("GET returns null for a package with no active install", async () => {

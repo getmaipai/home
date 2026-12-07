@@ -17,7 +17,7 @@
 // route can fall back to it when the request omits these; nothing here
 // forecloses that.
 import { createRoute, z } from "@hono/zod-openapi";
-import { apiRouter, errorResponses, idParamSchema, refuseWith } from "@/lib/openapi";
+import { apiRouter, emptyJsonBodyAsObject, errorResponses, idParamSchema, refuseWith } from "@/lib/openapi";
 import { requireAuth, requireRole } from "@/middleware/auth";
 import { install, rollback, uninstall, setChannel, fetchVerifiedIndex, type StoreResult } from "@/lib/store";
 import { voicePackRows } from "@/lib/voicePack";
@@ -87,8 +87,8 @@ const installRoute = createRoute({
   tags: ["Store"],
   summary: "Install or update a package from a signed index",
   description: "Verifies the index and the package's own tarball hash, unpacks it, and runs its smoke test. An update that adds permissions beyond what's already installed is refused with requiresConfirmation until re-sent with confirmed: true.",
-  middleware: [requireRole("owner", "admin")] as const,
-  request: { params: IdParamSchema, body: { content: { "application/json": { schema: InstallBodySchema } } } },
+  middleware: [emptyJsonBodyAsObject, requireRole("owner", "admin")] as const,
+  request: { params: IdParamSchema, body: { required: true, content: { "application/json": { schema: InstallBodySchema } } } },
   responses: {
     200: { content: { "application/json": { schema: InstallOutcomeSchema } }, description: "Installed (or updated); smokeOk says whether it's actually enabled." },
     409: {
@@ -176,8 +176,8 @@ const channelRoute = createRoute({
   path: "/installs/{id}/channel",
   tags: ["Store"],
   summary: "Set a store-installed package's update channel",
-  middleware: [requireRole("owner", "admin")] as const,
-  request: { params: IdParamSchema, body: { content: { "application/json": { schema: ChannelBodySchema } } } },
+  middleware: [emptyJsonBodyAsObject, requireRole("owner", "admin")] as const,
+  request: { params: IdParamSchema, body: { required: true, content: { "application/json": { schema: ChannelBodySchema } } } },
   responses: {
     200: { content: { "application/json": { schema: z.object({ ok: z.literal(true) } ) } }, description: "Set." },
     ...errorResponses({ 404: "No active store install to set a channel on", 403: "Not owner/admin" }),
@@ -200,8 +200,8 @@ const voicePackListRoute = createRoute({
   path: "/voice-packs",
   tags: ["Store"],
   summary: "The voice packs a signed catalog index offers",
-  middleware: [requireRole("owner", "admin")] as const,
-  request: { body: { content: { "application/json": { schema: z.object({ source: IndexSourceSchema, trust: TrustConfigSchema }) } } } },
+  middleware: [emptyJsonBodyAsObject, requireRole("owner", "admin")] as const,
+  request: { body: { required: true, content: { "application/json": { schema: z.object({ source: IndexSourceSchema, trust: TrustConfigSchema }) } } } },
   responses: {
     200: { content: { "application/json": { schema: z.object({ packs: z.array(z.object({ id: z.string(), version: z.string(), targetPath: z.string(), channel: z.enum(["stable", "beta"]), installed: z.boolean() })) }) } }, description: "Newest version of each voice pack." },
     ...errorResponses({ 400: "The index could not be verified", 403: "Not owner/admin" }),

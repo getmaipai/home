@@ -42,6 +42,7 @@ import { raiseIssue, resolveIssue } from "@/lib/issues";
 import { invalidatePass } from "@/lib/filter/passCache";
 import { isValidPackageId } from "@/lib/paths";
 import { resolvePackageDir } from "@/lib/packageResolve";
+import { verifyVoicePack } from "@/lib/voiceSources/packSource";
 import { HostEmulator } from "@maipai/spec/emulators/ts/host-emulator.js";
 import { runRecipe } from "@maipai/spec/interpreters/ts/recipe-interpreter.js";
 
@@ -247,6 +248,11 @@ export async function runSmoke(id: string): Promise<SmokeResult> {
     manifestJson = JSON.parse(readFileSync(join(resolvePackageDir(id), "manifest.json"), "utf-8"));
   } catch (err) {
     return recordResult(id, { ok: false, message: `manifest.json failed to load: ${(err as Error).message}` });
+  }
+
+  // A voice pack (VOICES-10) ships voices.json and clips, no recipe, so the recipe and fixture loaders below would call it missing.
+  if (manifestJson.kind === "voice") {
+    return recordResult(id, verifyVoicePack(id, resolvePackageDir(id)));
   }
 
   const smoke = manifestJson.smoke;
