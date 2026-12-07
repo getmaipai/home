@@ -40,6 +40,8 @@ import { eq, and, or, not, ne, lt, gt, gte, isNull, isNotNull, inArray, asc, des
 import { redactCredentials, detectCredential, CREDENTIAL_REDACTION, CREDENTIAL_SAFE_MESSAGE } from "@/lib/memoryContentPolicy";
 import { mailStubOutcome } from "@/lib/accounts/mailTool";
 import { calendarStubOutcome } from "@/lib/accounts/calendarTool";
+import { isHouseholdTool } from "@/lib/household";
+import { householdStubOutcome } from "@/lib/household/registry";
 import { withoutBankLines, bankLineNote, bankLinesOf, splitIntoSentences } from "@/lib/guards";
 import { archiveByProvenance } from "@/lib/memory";
 import { deleteAttachmentsForTurns } from "@/lib/attachments";
@@ -224,6 +226,8 @@ function outcomeForRow(actor: PersonRow, o: ToolExecutionOutcome): ToolExecution
   if (o.packageId === "mail") return mailStubOutcome(o);
   // CAL-TOOL-01 rule 4: the row never keeps event titles or locations either.
   if (o.packageId === "calendar") return calendarStubOutcome(o);
+  // HOUSEHOLD-TOOLS-00 rule 4: photos, media, files, camera and place text is stored as the cleared stub too.
+  if (isHouseholdTool(o.packageId)) return householdStubOutcome(o);
   const redactDeep = (value: unknown): unknown => {
     if (typeof value === "string") return redactCredentials(value);
     if (Array.isArray(value)) return value.map(redactDeep);

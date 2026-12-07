@@ -1,0 +1,77 @@
+// HOUSEHOLD-TOOLS-00: the one seam every household service tool (photos, media, camera events, family files, places,
+// printer) plugs into. A tool is one entry here: its gate, spec, runner and which actions only read. The turn machine
+// wires the registry once (offer gate, spec, dispatch, policy), so a new service adds a module and one array line.
+// Rule 1 (2026-12-07 amendment): each tool is one `action` enum, offered only when the household linked the service and
+// the person's role and age allow it; the cap of 16 offered tools holds; each tool has its own bench row.
+import type { ToolSpec } from "@/lib/llm";
+import { outcomeOf, type FailureKind, type ToolExecutionOutcome } from "@/lib/turnContext";
+import type { PersonRow } from "@/types";
+import type { RunTaint } from "@/lib/accounts/taint";
+
+/** What a gate sees of the turn: who is speaking and on what surface. Same fields the account tools' gates take. */
+export type HouseholdGateInput = {
+  actor: Pick<PersonRow, "id" | "role">;
+  band: string;
+  surface?: string;
+  surfaceClass: string;
+  spoken: boolean;
+  bare: boolean;
+};
+
+export type HouseholdRunInput = {
+  actor: Pick<PersonRow, "id" | "role">;
+  band: string;
+  args: Record<string, unknown>;
+  callId: string;
+  run: object;
+  context: readonly { source: string }[];
+  conversationTaint?: RunTaint;
+  turnId?: string;
+  /** True for the call the person just said yes to (an id the engine built as `resumed:`). */
+  approved: boolean;
+};
+
+export type HouseholdRun = { outcome: ToolExecutionOutcome; parked?: { prompt: string } };
+
+export interface HouseholdTool {
+  id: string;
+  /** The bench row that measures this tool's offer and calls (rule 1). */
+  benchRow: string;
+  /** The closed list of `action` values; the audit row takes the action name only from here. */
+  actions: readonly string[];
+  /** The subset of actions that change nothing. Everything else is side-effecting in the policy node. */
+  readActions: readonly string[];
+  /** Offer gate: role, age band, surface and "the household linked the service". Never reads the person's wording. */
+  allowed(input: HouseholdGateInput): boolean;
+  spec(input: { actor: Pick<PersonRow, "id" | "role">; band: string }): ToolSpec;
+  run(input: HouseholdRunInput): Promise<HouseholdRun>;
+}
+
+/** Roles that may use any household tool at all. Each tool narrows this further (adult only for locks, cameras). */
+export function householdSurfaceOk(input: HouseholdGateInput): boolean {
+  if (input.bare || input.spoken || input.surfaceClass !== "written" || input.surface === "robot") return false;
+  return input.actor.role !== "guest" && input.actor.role !== "unknown" && input.actor.role !== "";
+}
+
+export function isAdultBandName(band: string): boolean { return band === "adult"; }
+
+/** A failed or refused tool call, with one plain sentence for the person. */
+export function householdFail(toolId: string, callId: string, line: string, failureKind: FailureKind, status: "failed" | "rejected", action: string): ToolExecutionOutcome {
+  return outcomeOf({ callId, packageId: toolId, status, via: "tool_call", args: { action }, durationMs: 0, errorCode: "household_tool", failureKind, userMessage: line } as Parameters<typeof outcomeOf>[0]);
+}
+
+/** A good read or write. `taint` rides in the data so stampAccountRead can mark the chat. */
+export function householdOk(toolId: string, callId: string, text: string, action: string, data: Record<string, unknown>): ToolExecutionOutcome {
+  return outcomeOf({ callId, packageId: toolId, status: "succeeded", via: "tool_call", args: { action }, durationMs: 0, result: { reply: { text }, data, actions: [] } });
+}
+
+/** Rule 4: an older household result is stored as a cleared stub: no names, titles or captions, only how many rows came back. */
+export function householdStubOutcome(outcome: ToolExecutionOutcome): ToolExecutionOutcome {
+  const data = outcome.result?.data as { rows?: unknown } | undefined;
+  const sourceCount = Array.isArray(data?.rows) ? data.rows.length : 1;
+  const reply = { ...(outcome.result?.reply ?? {}), text: JSON.stringify({ results_cleared: true, source_count: sourceCount }) };
+  const result = outcome.result === undefined ? undefined : { ...outcome.result, reply };
+  if (result !== undefined) delete result.data;
+  const action = (outcome.args as { action?: unknown } | undefined)?.action;
+  return { ...outcome, ...(typeof action === "string" ? { args: { action } } : {}), ...(result === undefined ? {} : { result }) };
+}

@@ -46,6 +46,7 @@ import { isAlarmActionCall } from "@/lib/alarmCalls";
 import { HOUSE_TOOL_ID, planHouseCall, safeHouseAction } from "@/lib/house/tool";
 import { UPTIME_TOOL_ID } from "@/lib/uptime/ids";
 import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
+import { householdActionKind, householdToolFor } from "@/lib/household";
 import { BROWSER_TOOL_ID, browserOutboundPrompt } from "@/lib/stack/browserTool";
 import { MAIL_TOOL_ID, mailEnvelopeFor } from "@/lib/accounts/mailTool";
 import { parseSendAllowlist, planMailWrite } from "@/lib/accounts/mailSend";
@@ -638,6 +639,17 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         rewriteArgs(args, planned.args);
         entries.push({ proposal, decision: { allow: true } });
       }
+      continue;
+    }
+
+    // HOUSEHOLD-TOOLS-00: a household tool reads or changes by its action; the tool itself parks its asks (print, start, request), so an allowed call is never confirmed twice here.
+    if (householdToolFor(call.tool) !== undefined) {
+      const args = (call.args ?? {}) as Record<string, unknown>;
+      const proposal: ActionProposal = { kind: householdActionKind(call.tool, args.action), request: { tool: call.tool, args, callId: call.id ?? call.tool } };
+      if (!state.householdAllowed?.includes(call.tool)) {
+        noteRefusal("format_not_here");
+        entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
+      } else entries.push({ proposal, decision: { allow: true } });
       continue;
     }
 

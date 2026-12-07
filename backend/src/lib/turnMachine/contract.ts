@@ -314,6 +314,8 @@ export interface TurnState {
   mailAllowed?: boolean;
   /** CAL-TOOL-01: an allowed-role speaker (adults, or teens where the household opens it) with a linked calendar_read account. */
   calendarAllowed?: boolean;
+  /** HOUSEHOLD-TOOLS-00: the household service tools (lib/household) this turn may offer: role, age and a linked service decided each one. */
+  householdAllowed?: readonly string[];
   houseContext?: { visible: import("@/lib/house/registry").HouseEntity[]; areas: import("@/lib/house/registry").HouseArea[] };
   /** MUSIC-LIKE-01: the message holds a maipai://audio/track reference on a turn that may make music; `make_band` is offered only then. */
   musicBandAllowed?: boolean;

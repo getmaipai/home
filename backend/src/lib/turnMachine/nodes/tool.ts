@@ -27,6 +27,7 @@ import { CALENDAR_TOOL_ID, runCalendarTool } from "@/lib/accounts/calendarTool";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { BROWSER_TOOL_ID, runBrowserTool } from "@/lib/stack/browserTool";
 import { getConversationTaint, stampAccountRead } from "@/lib/accounts/taintConversation";
+import { householdToolFor } from "@/lib/household";
 import { outcomeOf, type FailureKind } from "@/lib/turnContext";
 // LOOP-LADDER-01: the graded repeat detector - counters and structure only, never a word rule.
 import { ladderCheckFor } from "@/lib/agentRun/progress";
@@ -527,6 +528,19 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
+      continue;
+    }
+
+    // HOUSEHOLD-TOOLS-00: a household service tool (photos, media, camera events, family files, places, printer). The tool decides
+    // its own gate again, parks its own asks and marks the chat's taint rows the way the account tools do.
+    const householdTool = householdToolFor(tool);
+    if (householdTool !== undefined) {
+      const { outcome, parked } = await householdTool.run({ actor: state.actor, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), args: args as Record<string, unknown>, callId, run: state, context: state.context, ...(state.conversationTaint ? { conversationTaint: state.conversationTaint } : {}), turnId: state.turnId, approved: callId.startsWith("resumed:") });
+      outcomes.push(outcome);
+      if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
+      else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
+      if (state.conversationId) { stampAccountRead(state.conversationId, outcome); state.conversationTaint = getConversationTaint(state.conversationId); }
+      if (parked) state.ask = { kind: "confirm", prompt: parked.prompt, packageId: tool, args: args as Record<string, unknown>, capabilities: [], consequential: true };
       continue;
     }
 
