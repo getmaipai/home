@@ -45,6 +45,10 @@ const PHRASES: ReadonlyArray<readonly [string, string]> = [
   [String.raw`teddy[\s-]bears?`, "toy"],
   [String.raw`mamm?a\s+mia`, "oh my"],
   [String.raw`(?:round\s+)?the\s+mulberry\s+bush`, "the garden"],
+  [String.raw`london\s+bridge`, "the bridge"],
+  [String.raw`pat[\s-]a[\s-]cake`, "clap a cake"],
+  [String.raw`ring[\s-]a?round\s+the\s+ros(?:ie|y)`, "round and round"],
+  [String.raw`(?:yes|no),?\s+sir`, "yes"],
 ];
 /** Words a tagger reads as a first name that are ordinary words; allowed only as the plain lowercase word (a capitalized "Teddy" in a line is a name). */
 export const ORDINARY_NAME_WORDS: ReadonlySet<string> = new Set(["teddy", "buddy", "honey", "sunny", "rose", "daisy"]);

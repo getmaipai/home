@@ -1,5 +1,5 @@
 {
- "about": "A child's song may not contain these words, in any capitalization, as a plural or with 's: the single-word names, surnames and handles of the most famous real people (politicians, royals, athletes, singers, actors and streamers, tech leaders, thinkers and artists), plus two-word names. It is consulted first, before the vocabulary and before the capital-letter rules, so a name that is also an ordinary word (trump, bush, ninja, pope, washington) is a name for a child's song. It is a safety net behind the allowlist (childVocabulary.json plus childVocabularyExtra.json): a name that is not on this list is not a vocabulary word either, so it is replaced anyway. Words that are only sometimes a name (will, bill, mark, king, queen, prince, swift, gates, jobs, rock, mars, venus, mercury) are left out of the single words on purpose, because a child sings them as ordinary words; the two-word names above catch the famous pairs. Written for this repo.",
+ "about": "A child's song may not contain these words, in any capitalization, as a plural or with 's: the single-word names, surnames and handles of the most famous real people (politicians, royals, athletes, singers, actors and streamers, tech leaders, thinkers and artists), plus two-word names. It is consulted first, before the vocabulary and before the capital-letter rules, so a name that is also an ordinary word (trump, bush, ninja, pope, washington) is a name for a child's song. It is a safety net behind the allowlist (childVocabulary.json plus childVocabularyExtra.json): a name that is not on this list is not a vocabulary word either, so it is replaced anyway. Words that are only sometimes a name (will, bill, mark, king, queen, prince, swift, gates, jobs, rock, mars, venus, mercury) are left out of the single words on purpose, because a child sings them as ordinary words; the two-word names above catch the famous pairs. Written for this repo. `orderedPhrases` are titled or plain-word names that only read as a person in this order and with nothing between (\"Mr Bean\", \"Dr. King\"); `capitalPhrases` are names made of ordinary words that only read as a person when typed with capitals (\"Ice Cube\", \"Vanilla Ice\", \"the Rock\"): a lowercase \"ice cube\" or \"rock the boat\" stays. Plain single words (pink, seal, cash, ice, rock) stay: one plain word alone is never read as a person.",
  "words": {
   "politicians": "trump biden obama clinton bush reagan nixon carter kennedy lincoln washington jefferson roosevelt truman eisenhower hoover harris pence pelosi mcconnell schumer sanders desantis haley cortez aoc djt potus flotus putin zelensky jinping modi trudeau macron merkel scholz sunak starmer blair thatcher churchill gandhi mandela castro chavez erdogan netanyahu lula bolsonaro milei orban meloni vance walz rubio romney mccain palin gingrich cheney rumsfeld kissinger fauci hitler stalin mussolini lenin franco napoleon caesar cleopatra genghis attila hamilton madison monroe coolidge garfield taft",
   "royals": "camilla meghan windsor kardashian middleton markle",
@@ -111,6 +111,37 @@
   "travis scott",
   "lil nas",
   "bad bunny",
-  "tom hardy"
+  "tom hardy",
+  "dr dre",
+  "50 cent",
+  "flo rida",
+  "kid cudi",
+  "young thug",
+  "queen latifah"
+ ],
+ "orderedPhrases": [
+  "mr bean",
+  "mister bean",
+  "dr king",
+  "doctor king",
+  "martin luther king",
+  "mr rogers",
+  "mister rogers"
+ ],
+ "capitalPhrases": [
+  {
+   "phrase": "ice cube"
+  },
+  {
+   "phrase": "vanilla ice",
+   "notBefore": "cream creams cone cones pop pops sandwich sandwiches"
+  },
+  {
+   "phrase": "kid rock"
+  },
+  {
+   "phrase": "the rock",
+   "ordered": true
+  }
  ]
 }

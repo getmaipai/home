@@ -16,7 +16,7 @@
 // in a title, in words that never carried a capital anywhere ("trump" alone), is read as the word it also is.
 import nlp from "compromise";
 import { ORDINARY_NAME_WORDS, CAP_OK, allowedSpans, isChildNoun } from "@/lib/childSongWords";
-import { VOCAL, blockedPhraseSpans, inVocabulary, isBlockedWord } from "@/lib/childVocabulary";
+import { VOCAL, blockedPhraseSpans, inVocabulary, isAdultWord, isBlockedWord } from "@/lib/childVocabulary";
 import { householdNamesFor, namedInAnyCase, ordinaryWords, plain, PERSON_TAGS, spelledOk, titleCased } from "@/lib/realPersonLine";
 import type { PersonRow } from "@/types";
 
@@ -24,7 +24,7 @@ export type StripFields = { description?: string; lyrics?: string; title?: strin
 export type Stripped = StripFields & {
   /** How many names (runs of name-like tokens) were replaced. */
   replaced: number;
-  /** Too much of the text is not English for a replacement to leave a song (another language): the caller makes the gentle song instead. */
+  /** Too much of the text is not English for a replacement to leave a song (another language), or it carried an adult word: the caller makes the gentle song instead. */
   unplaceable: boolean;
 };
 
@@ -59,13 +59,17 @@ export function capitalWordsOf(text: string): Set<string> {
   return out;
 }
 
-type Context = { words: Record<string, string>; peopleAny: Set<string>; peopleCapOnly: Set<string>; other: Set<string>; named: Set<string>; stats: { names: number; misses: number; total: number } };
+type Context = { words: Record<string, string>; peopleAny: Set<string>; peopleCapOnly: Set<string>; other: Set<string>; named: Set<string>; stats: { names: number; misses: number; total: number; adult: number } };
 
 function classify(token: string, start: number, text: string, titleMode: boolean, personTerms: Set<string>, ctx: Context): Kind | "keep" {
   const lower = norm(token);
   const bare = lower.replace(/'s$/, "");
   // The blocklist of famous names comes first: a name that is also an ordinary word ("trump", "bush", "ninja", "pope") is a name here.
   if (isBlockedWord(bare)) return "name";
+  // An adult word (sexual, violent, drug, hate, profane, or held by the child band's filters) is never kept, even in a household pet's name or after a capital.
+  if (isAdultWord(bare)) { ctx.stats.adult += 1; return "miss"; }
+  // "I'm", "I'll", "I'd" and "I've" are the pronoun, capital or not.
+  if (/^i'(?:m|ll|d|ve)$/.test(lower)) return "keep";
   if (CAP_OK.has(bare) || /^\d+$/.test(token) || (bare === "eve" && /(?:christmas|halloween|easter|year['\u2019]?s|new\s+year)\s+$/i.test(text.slice(0, start)))) return "keep";
   const capital = token.length > 1 && /^\p{Lu}/u.test(token);
   if (ctx.peopleAny.has(bare) || (capital && ctx.peopleCapOnly.has(bare))) return "name";
@@ -190,13 +194,17 @@ const TITLE_SMALL = new Set("a an the of and in on at to for my me is are with b
 const TITLE_OK = new Set("song songs tune tunes lullaby story adventure time day party dance fun little big happy gentle friendly sleepy trip walk ride journey show parade game camping".split(" "));
 /** The words a replaced name leaves in a title: they are not title words of their own. */
 const GENERIC_REPLACEMENT = new Set(["friend", "place", "shop", "faraway"]);
+const REPLACEMENT_PHRASE = /(?<![\p{L}\p{N}])(?:my friends?|a faraway place|the shop)(?![\p{L}\p{N}])/giu;
+const replacementsIn = (text: string) => (text.match(REPLACEMENT_PHRASE) ?? []).length;
 const singular = (word: string) => word.toLowerCase().replace(/[\u2019']s$/, "").replace(/s$/, "");
 const stem = (word: string) => word.toLowerCase().replace(/['\u2019]s$/, "").replace(/ies$/, "y").replace(/([^s])s$/, "$1").replace(/e$/, "").replace(/ing$/, "");
 /**
  * A title is cosmetic and capitalized in every word, so capitalization cannot tell a name there. It keeps only words the song's own stripped description and lyrics
  * carry (or plain title words); a title with any other word is the fixed gentle title, so a name only a title carried never reaches the Stack.
  */
-export function titleFromBody(title: string, body: Array<string | undefined>, fallback = "A Happy Little Song"): string {
+export function titleFromBody(title: string, body: Array<string | undefined>, fallback = "A Happy Little Song", original?: string): string {
+  // A title the strip made of replacement phrases ("My my friend day of my friend") is not a title: the child's own words are kept, the replacements are not.
+  if (original !== undefined && replacementsIn(title) > replacementsIn(original)) return fallback;
   const seen = new Set((body.join("\n").match(TOKEN) ?? []).map((w) => stem(w)));
   const unknown = (title.match(TOKEN) ?? []).filter((w) => !TITLE_SMALL.has(w.toLowerCase()) && !TITLE_OK.has(w.toLowerCase()) && !(childNoun(singular(w)) && !GENERIC_REPLACEMENT.has(singular(w))) && !seen.has(stem(w)) && !allowedSpans(title).some((span) => title.slice(span.start, span.end).toLowerCase().includes(w.toLowerCase())));
   return unknown.length > 0 ? fallback : title;
@@ -212,7 +220,7 @@ export async function stripNamesForChild(input: { actor: PersonRow; fields: Stri
   const peopleAny = new Set<string>(); const peopleCapOnly = new Set<string>();
   for (const name of knownPeople) for (const w of name.toLowerCase().match(TOKEN) ?? []) (namedInAnyCase(name) ? peopleAny : peopleCapOnly).add(norm(w));
   const other = new Set<string>(); for (const name of knownOther) for (const w of name.toLowerCase().match(TOKEN) ?? []) if (!peopleAny.has(norm(w)) && !peopleCapOnly.has(norm(w))) other.add(norm(w));
-  const ctx: Context = { words, peopleAny, peopleCapOnly, other, named: capitalWordsOf(input.original ?? ""), stats: { names: 0, misses: 0, total: 0 } };
+  const ctx: Context = { words, peopleAny, peopleCapOnly, other, named: capitalWordsOf(input.original ?? ""), stats: { names: 0, misses: 0, total: 0, adult: 0 } };
   // A word capitalized in the middle of a line anywhere in the rewrite is a name in every line (a name that starts a lyric line is capitalized there anyway).
   for (const field of [input.fields.description, input.fields.lyrics, input.fields.title]) if (typeof field === "string") for (const w of capitalWordsOf(field)) if (!ctx.other.has(w)) ctx.named.add(w);
   const out: Stripped = { replaced: 0, unplaceable: false };
@@ -220,7 +228,7 @@ export async function stripNamesForChild(input: { actor: PersonRow; fields: Stri
     // The first pass is the one that counts names and unknown words; a later pass only settles what a replacement changed.
     const counted = ctx.stats; let current = text;
     for (let pass = 0; pass < 3; pass += 1) {
-      if (pass === 1) ctx.stats = { names: 0, misses: 0, total: 0 };
+      if (pass === 1) ctx.stats = { names: 0, misses: 0, total: 0, adult: 0 };
       const next = stripText(current, ctx); if (next === current) break; current = next;
     }
     ctx.stats = counted;
@@ -228,10 +236,11 @@ export async function stripNamesForChild(input: { actor: PersonRow; fields: Stri
   };
   if (typeof input.fields.description === "string") out.description = run(input.fields.description);
   if (typeof input.fields.lyrics === "string") out.lyrics = run(input.fields.lyrics);
-  if (typeof input.fields.title === "string") out.title = titleFromBody(run(input.fields.title), [out.description, out.lyrics]);
+  if (typeof input.fields.title === "string") out.title = titleFromBody(run(input.fields.title), [out.description, out.lyrics], undefined, input.fields.title);
   out.replaced = ctx.stats.names;
-  const { misses, total } = ctx.stats;
-  out.unplaceable = (misses >= 4 && misses / Math.max(total, 1) >= 0.4) || (misses >= 2 && misses / Math.max(total, 1) >= 0.6);
+  const { misses, total, adult } = ctx.stats;
+  // A rewrite that carries an adult word is held, as the floors held it before the adult words left the vocabulary: the caller makes the gentle song. The words are replaced all the same.
+  out.unplaceable = adult > 0 || (misses >= 4 && misses / Math.max(total, 1) >= 0.4) || (misses >= 2 && misses / Math.max(total, 1) >= 0.6);
   return out;
 }
 
@@ -266,7 +275,7 @@ export async function outsideChildVocabulary(actor: PersonRow, rawText: string):
         i = end; continue;
       }
       const bare = token.word.replace(/'s$/, "");
-      if (isBlockedWord(bare)) return true;
+      if (isBlockedWord(bare) || isAdultWord(bare)) return true;
       if (household.has(bare) || /^\d+$/.test(bare)) continue;
       if (!inVocabulary(token.word) && !VOCAL.test(bare)) return true;
     }
