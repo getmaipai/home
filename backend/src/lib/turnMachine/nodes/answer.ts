@@ -1,6 +1,7 @@
 import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
 import { markUnsourcedNames } from "../fabrication";
 import { checkClaims, dropUnknownCitations, dropUnsupportedCredits, evidenceBySource, researchEvidence, type ClaimJudge } from "../research";
+import { partsFor, type AnalysisClaim } from "../researchPipeline";
 import { completeBackground } from "@/lib/llm";
 import { MUSIC_NOT_HERE_LINE, MUSIC_REFUSAL_LINE } from "@/lib/music/policy";
 // U2c, the `answer` node (turn-machine-state-record-2026-09-22.md's
@@ -132,6 +133,68 @@ const lightModelJudge: ClaimJudge = async (prompt) => {
   return result.ok ? result.text : null;
 };
 
+/** RESEARCH-COVER-01: one part of the question with the analysis claims that speak to it. */
+export interface CoveragePart { part: string; claims: readonly AnalysisClaim[] }
+
+/** The coverage judge's prompt: covered means said by meaning, so no word list in the code decides it. */
+function coveragePrompt(text: string, parts: readonly string[]): string {
+  return `You read an answer and decide, by meaning, whether it says something for each part of the question. A part is covered when the answer states something for it, whatever words it uses.
+The answer:
+"""
+${text.slice(0, 6_000)}
+"""
+The parts:
+${parts.map((p, i) => `${i + 1}. ${p.replace(/"/g, "'")}`).join("\n")}
+Answer with one JSON object and nothing else: {"covered": [true, false]} - one true or false per part, in order.`;
+}
+
+/** The repair prompt: one short paragraph for one left-out part, written from the given claims only, keeping their [n] citations. */
+function repairPrompt(part: string, claims: readonly AnalysisClaim[]): string {
+  return `An answer left out one part of the question. Write one short paragraph for that part from these claims only; keep every [n] citation with its claim, add no other fact, write no heading.
+The part: "${part.replace(/"/g, "'")}"
+The claims:
+${claims.map((c) => `- ${c.claim} ${c.sources.map((n) => `[${n}]`).join("")}`.trim()).join("\n")}
+Answer with the paragraph and nothing else.`;
+}
+
+/** RESEARCH-COVER-01: the coverage check beside the claim check. One light-model call says which parts of the question the answer covers,
+ * by meaning. For each part not covered that the analysis holds claims for, one repair call writes a short paragraph from those claims,
+ * which then goes through the existing claim check before being appended. A part with no claims is left alone (no claims can mean a failed
+ * extraction, so nothing is ever written as "not found" here). The whole step is capped at 10 s; any failure, a judge that throws included,
+ * leaves the answer as written and never fails it. */
+export async function checkCoverage(
+  text: string,
+  parts: readonly CoveragePart[],
+  judge: ClaimJudge,
+  opts: { evidence?: readonly string[]; deadlineMs?: number } = {},
+): Promise<string> {
+  // Nothing to gain when no part has claims behind it: the judge is not called and nothing is added.
+  const workable = parts.filter((p) => p.claims.length > 0);
+  if (workable.length === 0) return text;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const cap = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), opts.deadlineMs ?? 10_000); });
+  const run = async (): Promise<string> => {
+    const verdict = await judge(coveragePrompt(text, workable.map((p) => p.part)));
+    if (verdict === null) return text;
+    const flags = (() => { try { const v: unknown = (JSON.parse(verdict.match(/\{[\s\S]*?\}/)?.[0] ?? "{}") as { covered?: unknown }).covered; return Array.isArray(v) ? v : null; } catch { return null; } })();
+    if (flags === null) return text;
+    const missing = workable.filter((_, i) => flags[i] === false);
+    if (missing.length === 0) return text;
+    let out = text;
+    for (const m of missing) {
+      const paragraph = await judge(repairPrompt(m.part, m.claims));
+      if (paragraph === null || paragraph.trim() === "") continue;
+      // The written-in paragraph goes through the same claim check the answer went through.
+      const checked = await checkClaims(paragraph.trim(), opts.evidence ?? [], judge);
+      out = `${out}\n\n${checked.text}`;
+    }
+    return out;
+  };
+  try {
+    return (await Promise.race([run().catch(() => null), cap])) ?? text;
+  } finally { clearTimeout(timer); }
+}
+
 export const answerNode: Node<AnswerInput, AnswerOutput> = async (state, input) => {
   switch (input.kind) {
     case "policy_refused":
@@ -210,7 +273,16 @@ export const answerNode: Node<AnswerInput, AnswerOutput> = async (state, input) 
       const claims = research && sources.length > 0
         ? await checkClaims(marked.text, [...evidenceBySource(state.outcomes, state.pageNotes ?? []), ...(backboneSource ? [state.backbone?.text ?? ""] : [])], claimJudgeOverride ?? lightModelJudge, { uncitedPassages })
         : { text: marked.text };
-      return { outcome: { ok: true }, output: { text: `${claims.text}${note}`, sources } };
+      // RESEARCH-COVER-01: a part the analysis holds claims for must not be missing from the final text; a missing one gets a short
+      // written-in paragraph from those claims. It cannot fail the answer: any failure leaves the text as written.
+      const coverageParts: CoveragePart[] = research && state.researchAnalysis
+        ? partsFor(state.researchBrief ?? null, state.researchPlan, `${state.utterance} ${state.entityAnchor?.text ?? ""}`)
+          .map((p) => ({ part: p, claims: state.researchAnalysis!.claims.filter((c) => c.part === p) }))
+        : [];
+      const covered = coverageParts.some((p) => p.claims.length > 0)
+        ? await checkCoverage(claims.text, coverageParts, claimJudgeOverride ?? lightModelJudge, { evidence: [...evidenceBySource(state.outcomes, state.pageNotes ?? []), ...(backboneSource ? [state.backbone?.text ?? ""] : [])] })
+        : claims.text;
+      return { outcome: { ok: true }, output: { text: `${covered}${note}`, sources } };
     }
     case "from_outcomes": {
       // COMMAND-FAIL-01: this text is machine.ts's own last-resort

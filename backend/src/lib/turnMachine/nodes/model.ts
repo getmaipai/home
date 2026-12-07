@@ -1137,7 +1137,8 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
     // For the bench's fabrication check: everything the searches returned, page text included (the stored outcomes keep none of it).
     if (researching) noteResearchText(state, "search evidence", researchEvidence(state.outcomes));
     const parts = partsFor(brief, state.researchPlan, `${rq} ${state.entityAnchor?.text ?? ""}`);
-    const wordTarget = state.answerStyle === "max" ? ANSWER_WORDS.max : ANSWER_WORDS.thinking;
+    // RESEARCH-COVER-01: the word target grows with the parts so it never competes with them; a cap keeps one long question from setting the length.
+    const wordTarget = Math.max(state.answerStyle === "max" ? ANSWER_WORDS.max : ANSWER_WORDS.thinking, 90 * parts.length);
     // RESEARCH-COVERAGE-01: after the analysis, every part the answer must cover is either backed by the notes or the article, or read for
     // once more by heading from the sections not yet read (no new search), or the writer is told to say it was not found in the sources.
     const coverageFor = async (): Promise<ReplyCoverage> => {

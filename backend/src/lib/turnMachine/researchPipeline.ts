@@ -365,7 +365,7 @@ export function filterFindings(notes: readonly PageNote[], numberOf: ReadonlyMap
 // ---------------------------------------------------------------- stage 4: the analysis
 
 export type ClaimStatus = "established" | "reported" | "inferred" | "contested";
-export interface AnalysisClaim { claim: string; status: ClaimStatus; sources: number[] }
+export interface AnalysisClaim { claim: string; status: ClaimStatus; sources: number[]; /** RESEARCH-COVER-01: the part of the question this claim answers, copied as written from the parts list (kept only when it matches one of them). */ part?: string }
 export interface AnalysisGuess { guess: string; because: string[]; confidence: "low" | "medium" | "high"; sources: number[] }
 export interface Analysis { claims: AnalysisClaim[]; conflicts: string[]; gaps: string[]; guesses: AnalysisGuess[]; /** Parts of the question the notes and the article did not cover (the analysis's own report). */ uncovered: string[] }
 
@@ -407,8 +407,8 @@ ${brief ? `${briefBlock(brief)}\n` : ""}
 ${backbone ? `${backbone}\n\n` : ""}${ledger}
 
 Work from these notes and the article only. Answer with one JSON object and nothing else:
-{"claims": [{"claim": "one plain sentence", "status": "established", "sources": [1]}],${parts.length > 0 ? ' "parts": [{"part": "the part, copied as written below", "covered": true}],' : ""} "conflicts": ["where notes disagree, in one sentence each"], "gaps": ["what the question needs that no note covers"], "guesses": [{"guess": "a likely answer to the part nothing settles", "because": ["the notes it rests on, in your words"], "confidence": "low", "sources": [1]}]}
-"status" is "established" when a primary or reputable note states it, "reported" when only a fan page or a single secondhand note does, "contested" when notes disagree, and "inferred" when it follows from notes but none says it. "sources" are the [n] numbers of the notes. Every guess must rest on at least one note and say how sure you are ("low", "medium" or "high"). ${parts.length > 0 ? `\nThe parts a good answer must cover:\n${parts.map((p, i) => `${i + 1}. ${p}`).join("\n")}\nIn "parts" list every one; "covered" is true only when a claim above states something for that part from the notes or the article, false when nothing there speaks to it.\n` : ""}Write the claims part by part: for every part listed above that the notes or the article speak to, first one claim stating what they say for it, in the part's own words; only then add further claims. Read the article to its end, later sections included, before marking a part not covered. Use at most ${claimCap(parts.length)} claims and 4 guesses, each in one short sentence. Name no person, title, number or detail that the notes and the article do not contain.`;
+{"claims": [{"claim": "one plain sentence",${parts.length > 0 ? ' "part": "the part this claim answers, copied as written from the list below",' : ""} "status": "established", "sources": [1]}],${parts.length > 0 ? ' "parts": [{"part": "the part, copied as written below", "covered": true}],' : ""} "conflicts": ["where notes disagree, in one sentence each"], "gaps": ["what the question needs that no note covers"], "guesses": [{"guess": "a likely answer to the part nothing settles", "because": ["the notes it rests on, in your words"], "confidence": "low", "sources": [1]}]}
+"status" is "established" when a primary or reputable note states it, "reported" when only a fan page or a single secondhand note does, "contested" when notes disagree, and "inferred" when it follows from notes but none says it. "sources" are the [n] numbers of the notes. Every guess must rest on at least one note and say how sure you are ("low", "medium" or "high"). ${parts.length > 0 ? `\nThe parts a good answer must cover:\n${parts.map((p, i) => `${i + 1}. ${p}`).join("\n")}\nIn "parts" list every one; "covered" is true only when a claim above states something for that part from the notes or the article, false when nothing there speaks to it.\n` : ""}Write the claims part by part: for every part listed above that the notes or the article speak to, first one claim stating what they say for it, in the part's own words; only then add further claims. Give every claim the "part" it answers, copied as written from the list; a claim answering none of them gives "". Read the article to its end, later sections included, before marking a part not covered. Use at most ${claimCap(parts.length)} claims and 4 guesses, each in one short sentence. Name no person, title, number or detail that the notes and the article do not contain.`;
 }
 
 export function parseAnalysis(text: string | null, valid: ReadonlySet<number>, asked: readonly string[] = []): Analysis | null {
@@ -418,11 +418,14 @@ export function parseAnalysis(text: string | null, valid: ReadonlySet<number>, a
   const statuses: ClaimStatus[] = ["established", "reported", "inferred", "contested"];
   const claims: AnalysisClaim[] = [];
   for (const raw of Array.isArray(data.claims) ? data.claims.slice(0, claimCap(asked.length)) : []) {
-    const r = (raw ?? {}) as { claim?: unknown; status?: unknown; sources?: unknown };
+    const r = (raw ?? {}) as { claim?: unknown; status?: unknown; sources?: unknown; part?: unknown };
     const claim = typeof r.claim === "string" ? r.claim.trim().slice(0, 260) : "";
     const status = statuses.find((s) => s === r.status) ?? "reported";
     const sources = nums(r.sources);
-    if (claim && (sources.length > 0 || status === "inferred")) claims.push({ claim, status: sources.length === 0 ? "inferred" : status, sources });
+    // RESEARCH-COVER-01: a claim names the part it answers; kept only when it matches one of the parts asked for, so the report carries the question's own wording.
+    const rawPart = typeof r.part === "string" ? r.part.trim() : "";
+    const part = rawPart !== "" ? asked.find((a) => a === rawPart || samePart(a, rawPart)) : undefined;
+    if (claim && (sources.length > 0 || status === "inferred")) claims.push({ claim, status: sources.length === 0 ? "inferred" : status, sources, ...(part !== undefined ? { part } : {}) });
   }
   const guesses: AnalysisGuess[] = [];
   for (const raw of Array.isArray(data.guesses) ? data.guesses.slice(0, 4) : []) {
@@ -483,8 +486,18 @@ export function replyBrief(brief: Brief | null, analysis: Analysis | null, ledge
   const analysed = !!analysis && (analysis.claims.length > 0 || analysis.guesses.length > 0);
   if (analysis && analysed) {
     lines.push("Analysis of the notes (write the answer from it):");
+    // RESEARCH-COVER-01: when the parts are known and the claims name them, the analysis is listed part by part, so a part the notes hold
+    // cannot be dropped for want of room: each part is a numbered line with its claims (status word kept) under it.
+    const listed = coverage.parts ?? [];
+    const parted = listed.length > 0 && analysis.claims.some((c) => c.part !== undefined);
+    if (parted) {
+      listed.forEach((p, i) => {
+        const group = analysis.claims.filter((c) => c.part === p);
+        if (group.length > 0) lines.push(`${i + 1}. ${p}\n${group.map((c) => `- ${c.status}: ${c.claim} ${cites(c.sources)}`.trim()).join("\n")}`);
+      });
+    }
     for (const status of ["established", "reported", "contested", "inferred"] as const) {
-      const group = analysis.claims.filter((c) => c.status === status);
+      const group = analysis.claims.filter((c) => c.status === status && (!parted || c.part === undefined));
       if (group.length > 0) lines.push(`${status}:\n${group.map((c) => `- ${c.claim} ${cites(c.sources)}`.trim()).join("\n")}`);
     }
     if (analysis.conflicts.length > 0) lines.push(`Where the notes disagree:\n${analysis.conflicts.map((c) => `- ${c}`).join("\n")}`);

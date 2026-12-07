@@ -859,7 +859,8 @@ describe("every part the answer must cover is backed, read for once more, or sai
     searxQueries = [];
     setup(true);
     const thinking = await turn("owner", 1, { thinking: true, utterance: "what happened to the handbook" });
-    expect(lastInstruction(thinking.requests)).toContain("about 300 words");
+    // RESEARCH-COVER-01: the target is max(300, 90 per part), so a many-part question gets more than 300.
+    expect(lastInstruction(thinking.requests)).toMatch(/about (3\d\d|4\d\d) words/);
   });
 });
 
