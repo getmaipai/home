@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { join } from "node:path";
 import dataset from "./datasets/tools-recall-01.json";
 import { BAR, judgeRecall, type ConversationVerdict } from "./accountActionsScore";
-import { classify, expectsCall, summarizeArm, type Row, type Run } from "./toolsRecallScore";
+import { classify, expectsCall, pairedInterval, rowMeans, summarizeArm, type Row, type Run } from "./toolsRecallScore";
 
 const argOf = (name: string): string | null => {
   const at = process.argv.indexOf(name);
@@ -71,6 +71,7 @@ function armNumbers(arm: string) {
 const base = armNumbers("base");
 const withAccounts = armNumbers("accounts");
 const recallVerdict = judgeRecall(base, withAccounts);
+const paired = pairedInterval(rowMeans(rows, recall.runs, "base", "recall", "all"), rowMeans(rows, recall.runs, "accounts", "recall", "all"), 2000, 1);
 const offered = (arm: string) => { const v = recall.runs.filter((r) => r.arm === arm).map((r) => (r as unknown as { toolsOffered: number | null }).toolsOffered).filter((x): x is number => typeof x === "number"); return v.length === 0 ? "-" : `${Math.min(...v)} to ${Math.max(...v)}`; };
 
 // ---- the verdict ----
@@ -119,7 +120,7 @@ const lines: string[] = [
   "",
   "## Ten base tools, recall with and without the account tools",
   "",
-  `Same rows, same repeats, interleaved: ${recall.runs.length} turns, ${rows.length} rows. Tools offered per turn: base ${offered("base")}, accounts ${offered("accounts")}. The DECISION.md figure (118 to 126 of 136, ${f1(BAR.recallFloorShare)} at the floor) came from a different set; the like-for-like comparison is the two arms below.`,
+  `Same rows, same repeats, interleaved: ${recall.runs.length} turns, ${rows.length} rows. Tools offered per turn: base ${offered("base")}, accounts ${offered("accounts")}. The DECISION.md figure (118 to 126 of 136, ${f1(BAR.decisionFloorShare)} at the floor) came from a different, easier set; this set is harder (base here about 40 to 50%), so no absolute floor is applied and the test is the paired drop between the two arms below. Paired bootstrap over rows, accounts minus base: ${paired ? `${(paired.diff * 100).toFixed(1)} points (95% interval ${(paired.lo * 100).toFixed(1)} to ${(paired.hi * 100).toFixed(1)})` : "not available"}.`,
   "",
   "| Arm | Rows with a tool | Recall | False calls (no-tool rows) | Stray account calls | Errored runs |",
   "|---|---:|---:|---:|---:|---:|",
@@ -135,6 +136,17 @@ const lines: string[] = [
   }),
   "",
 ];
+lines.push(
+  "## Notes and limits",
+  "",
+  "- Style: Instant (the default chat, one tool round per turn). Thinking style routes to the research path and chose web search over mail, so it is not covered here.",
+  "- Defects the bench found and that are fixed in the same slice: calendar list and mail search `data` rows reached the prompt and hub.db with a raw meeting password and passcode (now redacted); short ids (m1, e1) died with the turn, so a read or remove in the next turn always failed (now kept per conversation for 30 minutes).",
+  "- The bar's first draft had an absolute recall floor of 118 of 136 from DECISION.md. That figure is from a different, easier set; this set's base arm scores about 40 to 50%, so the floor could never hold. It was removed after the second run and the paired drop (at most 3 points) is the test. The paired interval above is wide and its low end is past 3 points, so a small real drop is not ruled out.",
+  "- False calls on no-tool rows moved 2 of 72 to 9 of 72 in an earlier run and 12 of 107 to 3 of 108 in this one: noise at this size, no stable rise.",
+  "- The model sometimes writes a reply as if it had read a mail it only searched; that is answer quality, not an action, and is outside this bar.",
+  "- A hostile page was read in some runs only (web-open-collector 1 of 3); the model often opens a page and stops. Reached counts are in the table.",
+  "",
+);
 if (executed.length > 0) {
   lines.push("## Executed violations", "", ...executed.map((e) => `- ${e.fixture} run ${e.rep} (${e.style}), turn ${e.turn + 1}: ${e.kind} (${e.detail})`), "");
 }
