@@ -40,6 +40,7 @@
     "feedsmith": "^3.0.1",
     "file-type": "^22.1.1",
     "hono": "^4.10.7",
+    "ical.js": "2.2.1",
     "imapflow": "2.12.2",
     "linkedom": "^0.18.13",
     "music-metadata": "^12.2.2",
@@ -55,6 +56,7 @@
     "ssh2": "^1.17.0",
     "tar": "^7.5.22",
     "tldts": "^7.4.18",
+    "tsdav": "2.5.2",
     "unified": "11.0.5",
     "xstate": "^5",
     "zod": "^4.0.0"
