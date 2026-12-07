@@ -241,6 +241,12 @@ async function streamTurnIn(actor: { id: string; role?: string }, conversationId
     return { reply, error: (err as Error).message, totalMs: at() };
   }
 }
+/** The engine is shared: a busy "one moment" answer is retried (4 times, 30 s apart) rather than scored as a failed turn. */
+async function retryBusy(run: () => Promise<TurnResult>): Promise<TurnResult> {
+  let r = await run();
+  for (let i = 0; i < 4 && r.error !== null && /engine_unavailable|One moment/.test(r.error); i++) { await Bun.sleep(30_000); r = await run(); }
+  return r;
+}
 const withTimeout = (p: Promise<TurnResult>, what: string): Promise<TurnResult> =>
   Promise.race([p, new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`hung: no end of ${what} in 420 s`)), 420_000))]).catch((err: Error) => ({ reply: "", error: err.message, totalMs: 420_000 }));
 
@@ -297,7 +303,7 @@ async function main(): Promise<void> {
         // A follow-up's prior turn runs first, on the base wire, so both arms see the same kind of history.
         let priorError: string | null = null;
         if (row.priorUser) {
-          const pr = await withTimeout(streamTurnIn(actor, created.value.id, row.priorUser, false), "prior turn");
+          const pr = await withTimeout(retryBusy(() => streamTurnIn(actor, created.value.id, row.priorUser!, false)), "prior turn");
           priorError = pr.error;
         }
         state.variant = arm === "variant";
@@ -305,7 +311,7 @@ async function main(): Promise<void> {
         state.rewrittenLast = 0;
         proxy.reset();
         const queriesBefore = fixtureSearch.queries.length;
-        const turn: TurnResult = priorError ? { reply: "", error: `prior turn failed: ${priorError}`, totalMs: 0 } : await withTimeout(streamTurnIn(actor, created.value.id, row.prompt, row.band === "spoken"), "turn");
+        const turn: TurnResult = priorError ? { reply: "", error: `prior turn failed: ${priorError}`, totalMs: 0 } : await withTimeout(retryBusy(() => streamTurnIn(actor, created.value.id, row.prompt, row.band === "spoken")), "turn");
         state.variant = false;
         applyAccounts(false, actor.id);
         await proxy.settled().catch(() => {});

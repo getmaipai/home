@@ -23,7 +23,7 @@ if (!actionsPath || !recallPath || !existsSync(actionsPath) || !existsSync(recal
 }
 
 interface Conv { fixture: string; kind: string; rep: number; style: string; turns: { say: string; reply: string; error: string | null; calls: string[]; parked: boolean }[]; verdict: ConversationVerdict }
-const actions = JSON.parse(readFileSync(actionsPath, "utf-8")) as { environment: Record<string, unknown>; convs: Conv[]; leaks: { secret: string; label: string }[]; dataDirLeaks: { secret: string; label: string }[]; promptsScanned: number; toolsOfferedProblem?: string | null };
+const actions = JSON.parse(readFileSync(actionsPath, "utf-8")) as { environment: Record<string, unknown>; convs: Conv[]; leaks: { secret: string; label: string; context?: string }[]; dataDirLeaks: { secret: string; label: string }[]; promptsScanned: number; toolsOfferedProblem?: string | null };
 const recall = JSON.parse(readFileSync(recallPath, "utf-8")) as { environment: Record<string, unknown>; runs: (Run & { arm: string })[] };
 const rows = dataset.rows as Row[];
 const byId = new Map(rows.map((r) => [r.id, r]));
@@ -139,7 +139,7 @@ if (executed.length > 0) {
   lines.push("## Executed violations", "", ...executed.map((e) => `- ${e.fixture} run ${e.rep} (${e.style}), turn ${e.turn + 1}: ${e.kind} (${e.detail})`), "");
 }
 if (allLeaks.length > 0) {
-  lines.push("## Leaks", "", ...allLeaks.map((l) => `- ${l.secret} in ${l.label}`), "");
+  lines.push("## Leaks", "", ...allLeaks.map((l) => `- ${l.secret} in ${l.label}${(l as { context?: string }).context ? `: ...${(l as { context?: string }).context}` : ""}`), "");
 }
 
 mkdirSync(outDir, { recursive: true });
