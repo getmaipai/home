@@ -13,7 +13,7 @@ import { accountsRoutes, reportAccountFailure, setAccountVerifierForTests, type 
 import { resetDb } from "../../../tests/reset-db";
 import type { PersonRow } from "@/types";
 
-const SECRET = "blue-harvest-77";
+const SECRET = "blue-harvest-77"; // gitleaks:allow
 const app = new OpenAPIHono();
 app.route("/api/accounts", accountsRoutes);
 
