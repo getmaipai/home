@@ -184,3 +184,62 @@ describe("runHindsightBatch", () => {
     });
   });
 });
+
+describe("hindsight keeps the first pass and the person's last word (memory-r2 D14, D6, D13)", () => {
+  test("a new fact from the second look does not retire the first pass's facts", async () => {
+    const { actor } = await owner();
+    const turn = makeTurn(actor, "Marlow dislikes anchovies and Marlow plays the cello and Marlow wants short answers", "chat", true);
+    const first = [
+      { text: "Marlow dislikes anchovies", category: "preference", scope: "person", importance: 0.7 },
+      { text: "Marlow plays the cello", category: "fact", scope: "person", importance: 0.7 },
+    ];
+    await withScriptedChat((schema) => schema === "memory_extraction" ? { facts: first } : { action: "ADD" }, async () => {
+      expect((await judgeTurn(turn)).factsWritten).toBe(2);
+    });
+    await withScriptedChat((schema) => schema === "memory_extraction"
+      ? { facts: [...first, { text: "Marlow wants short answers", category: "instruction", scope: "person", importance: 0.8 }] } : { action: "ADD" }, async () => {
+      await runHindsightBatch();
+    });
+    const active = db.select().from(memoryRecords).where(eq(memoryRecords.status, "active")).all().map((r) => r.text).sort();
+    expect(active).toContain("Marlow dislikes anchovies");
+    expect(active).toContain("Marlow plays the cello");
+    expect(active).toContain("Marlow wants short answers");
+  });
+
+  test("a fact the person forgot is not written again", async () => {
+    const { actor } = await owner();
+    const turn = makeTurn(actor, "My truck is a 2019 Rivian R1T", "chat", true);
+    const fact = { facts: [{ text: "My truck is a 2019 Rivian R1T", category: "fact", scope: "person", importance: 0.7 }] };
+    await withScriptedChat((schema) => schema === "memory_extraction" ? fact : { action: "ADD" }, async () => { await judgeTurn(turn); });
+    const row = db.select().from(memoryRecords).where(eq(memoryRecords.source, turn.id)).get()!;
+    const { forgetByIds } = await import("@/lib/memory");
+    forgetByIds(actor, [row.id]);
+    await withScriptedChat((schema) => schema === "memory_extraction" ? fact : { action: "ADD" }, async () => { await runHindsightBatch(); });
+    expect(db.select().from(memoryRecords).where(eq(memoryRecords.status, "active")).all()).toHaveLength(0);
+  });
+
+  test("a fact the person archived is not written again", async () => {
+    const { actor } = await owner();
+    const turn = makeTurn(actor, "My truck is a 2019 Rivian R1T", "chat", true);
+    const fact = { facts: [{ text: "My truck is a 2019 Rivian R1T", category: "fact", scope: "person", importance: 0.7 }] };
+    await withScriptedChat((schema) => schema === "memory_extraction" ? fact : { action: "ADD" }, async () => { await judgeTurn(turn); });
+    const row = db.select().from(memoryRecords).where(eq(memoryRecords.source, turn.id)).get()!;
+    const { archive } = await import("@/lib/memory");
+    expect(archive(actor, row.id).ok).toBe(true);
+    await withScriptedChat((schema) => schema === "memory_extraction" ? fact : { action: "ADD" }, async () => { await runHindsightBatch(); });
+    expect(db.select().from(memoryRecords).where(eq(memoryRecords.status, "active")).all()).toHaveLength(0);
+  });
+
+  test("a fact the person edited is not restored beside the edit", async () => {
+    const { actor } = await owner();
+    const turn = makeTurn(actor, "My truck is a 2019 Rivian R1T", "chat", true);
+    const fact = { facts: [{ text: "My truck is a 2019 Rivian R1T", category: "fact", scope: "person", importance: 0.7 }] };
+    await withScriptedChat((schema) => schema === "memory_extraction" ? fact : { action: "ADD" }, async () => { await judgeTurn(turn); });
+    const row = db.select().from(memoryRecords).where(eq(memoryRecords.source, turn.id)).get()!;
+    const { supersede } = await import("@/lib/memory");
+    expect(supersede(actor, row.id, { text: "My truck is a 2022 Ford F-150 Lightning", source: `api:${actor.id}` }).ok).toBe(true);
+    await withScriptedChat((schema) => schema === "memory_extraction" ? fact : { action: "ADD" }, async () => { await runHindsightBatch(); });
+    const active = db.select().from(memoryRecords).where(eq(memoryRecords.status, "active")).all();
+    expect(active.map((r) => r.text)).toEqual(["My truck is a 2022 Ford F-150 Lightning"]);
+  });
+});

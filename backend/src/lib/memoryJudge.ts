@@ -1695,7 +1695,8 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
     // candidate `decideDedupe()` will find and SUPERSEDE onto rather
     // than duplicate.
     if (turnActiveWithin(JUDGE_IDLE_WINDOW_MS)) {
-      return { ok: true, factsWritten: written };
+      // memory-r2 D13: an interrupted pass is not a finished one; hindsight must not stamp the turn as reviewed.
+      return { ok: true, factsWritten: written, retryable: true };
     }
     // #88: per fact, not once: an edit can land between one fact's
     // write and the next (each embed plus dedupe takes seconds).
@@ -1800,11 +1801,13 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
       .where(and(eq(memoryRecords.source, turn.id), eq(memoryRecords.status, "active"), eq(memoryRecords.person, speaker.id)))
       .all()
       .filter((row) => !writtenIds.includes(row.id));
-    const ownWrites: { record: { id: string; source: string | null } }[] = [
+    // memory-r2 D14: on a hindsight pass (opts.model set) rows from this turn are the first pass's facts, not the remember
+    // package's write; they are ordinary dedupe candidates and are never retired in favor of a new fact.
+    const ownWrites: { record: { id: string; source: string | null } }[] = opts.model ? [] : [
       ...candidates.filter((c) => c.record.source === turn.id),
       ...ownBySource.filter((row) => !candidates.some((c) => c.record.id === row.id)).map((row) => ({ record: row })),
     ];
-    const olderCandidates = candidates.filter((c) => c.record.source !== turn.id);
+    const olderCandidates = opts.model ? candidates : candidates.filter((c) => c.record.source !== turn.id);
     let decision = await decideDedupe(fact.text, olderCandidates);
     if (decision.action === "ADD" && ownWrites.length > 0) {
       decision = { action: "SUPERSEDE", id: ownWrites[0]!.record.id, mergedText: fact.text, contradiction: false };

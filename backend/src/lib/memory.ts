@@ -1140,6 +1140,7 @@ export function archive(actor: PersonRow, id: string): MemoryOpResult<MemoryReco
   }
   if (found.value.scope === "person" && !canWritePersonMemory(actor, found.value.person ?? "")) return { ok: false, status: 403, error: "Only the person can change their person-scope memories." };
   const now = new Date().toISOString();
+  markTurnReviewed(found.value.source);
   db.update(memoryRecords).set({ status: "archived", archivedReason: "person", expiredAt: now, hlc: nextHlc() }).where(eq(memoryRecords.id, id)).run();
   const updated = db.select().from(memoryRecords).where(eq(memoryRecords.id, id)).get()!;
   return { ok: true, value: toMemoryRecord(updated) };
@@ -1300,6 +1301,16 @@ export interface SupersedeOptions {
   enforcePrivilegedRoute?: boolean;
 }
 
+/** memory-r2 D6: a person's forget, archive or edit of a fact made from a turn is final. Stamping the turn as already
+ * reviewed keeps the idle second look from writing the fact again. Stores no text. */
+function markTurnReviewed(source: string | null | undefined): void {
+  if (!source) return;
+  const turnId = source.replace(/^saved:/, "");
+  if (turnId.startsWith("api:")) return;
+  sqlite.query("UPDATE conversation_turns SET stats = json_set(coalesce(stats, '{}'), '$.memory_hindsight_at', ?) WHERE id = ? AND json_extract(coalesce(stats, '{}'), '$.memory_hindsight_at') IS NULL")
+    .run(new Date().toISOString(), turnId);
+}
+
 /** Replace an active record with a new one carrying forward its scope and
  * person: the old record is retired (status superseded, expired_at
  * stamped, superseded_by pointing at the new row), never deleted. */
@@ -1327,6 +1338,8 @@ export function supersede(
     const same = toMemoryRecord(db.select().from(memoryRecords).where(eq(memoryRecords.id, oldId)).get()!);
     return { ok: true, value: { old: same, created: same } };
   }
+
+  if (input.source?.startsWith("api:")) markTurnReviewed(old.source);
 
   const created = remember(actor, {
     record_kind: old.recordKind as RememberInput["record_kind"],
@@ -1391,6 +1404,7 @@ export const TOMBSTONE_TEXT = "[forgotten]";
 /** Apply the durable erasure shape to one record. The id, tombstone time,
  * and fresh HLC remain so synced devices cannot restore the erased row. */
 function tombstoneMemoryRecordInTransaction(id: string, at: string): void {
+  markTurnReviewed((sqlite.query("SELECT source FROM memory_records WHERE id = ?").get(id) as { source: string | null } | null)?.source);
   sqlite.query("UPDATE memory_records SET status = 'archived', archived_reason = 'forgotten', text = ?, embedding_space = NULL, deleted_at = ?, source = '', confidence_evidence = '[]', subject_id = NULL, conflicts_with = '[]', hlc = ? WHERE id = ?")
     .run(TOMBSTONE_TEXT, at, nextHlc(), id);
   sqlite.query("DELETE FROM memory_embeddings WHERE memory_id = ?").run(id);
