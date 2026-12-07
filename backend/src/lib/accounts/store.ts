@@ -73,6 +73,16 @@ export function replaceSecret(personId: string, id: string, update: { secret: st
   return row ? wire(row) : null;
 }
 
+/** Marks one live account the person owns as expired: the provider said its secret no longer works (an OAuth refresh token the
+ * provider refused). statusOf then reports "expired" and secretFor returns null for it. True when a row changed. */
+export function markExpired(personId: string, id: string): boolean {
+  const at = new Date().toISOString();
+  return db.update(linkedAccounts)
+    .set({ status: "expired", expiresAt: at, lastCheckedAt: at, updatedAt: at, hlc: nextHlc() })
+    .where(and(eq(linkedAccounts.personId, personId), eq(linkedAccounts.id, id), sql`(${linkedAccounts.revokedAt} is null and ${linkedAccounts.status} != 'revoked')`))
+    .returning({ id: linkedAccounts.id }).all().length > 0;
+}
+
 /** Revokes one account and wipes the stored secret. True when the person had it. The provider stays; the account name does not. */
 export function revokeAccount(personId: string, id: string): boolean {
   const at = new Date().toISOString();
