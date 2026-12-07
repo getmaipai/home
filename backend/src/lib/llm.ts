@@ -31,7 +31,7 @@ import type { RoleRequest } from "@/lib/stack/types";
 
 import { cachedRoleHealth } from "@/lib/roleHealth";
 import { getActiveChatEngineIdentity } from "@/lib/stackEngine";
-import { chatCatalogEntry } from "@/lib/modelCatalog";
+import { chatCatalogEntry, strictToolArgsFor } from "@/lib/modelCatalog";
 import { chatSamplingOf } from "@/lib/llmSampling";
 import { availableAnswerTokens, ContextTooLargeError, setCeilingEngineIdentity, reasoningReserveFor, rememberCeilingSpentInvisibly, EmptyLengthError, logEmptyLengthRetry, type ReasoningContext } from "@/lib/reasoningReserve";
 
@@ -236,6 +236,14 @@ export interface ToolCall {
 
 export function toToolDefinition(spec: ToolSpec): ToolDefinition {
   return { type: "function", function: { name: spec.id, description: spec.description, parameters: spec.args } };
+}
+
+/** STRICT-ARGS-01: the tool definitions one request sends. For a model whose record says its engine enforces argument schemas at sample time
+ * (`strictToolArgsFor`), every definition carries `strict: true`; every other model gets the definitions unchanged. One function for the request
+ * body, the token count and the warm-up, so all three render the same tools block (a byte difference would cost the prompt cache). */
+export function toolDefinitionsFor(specs: readonly ToolSpec[], modelId: string | undefined): ToolDefinition[] {
+  const strict = strictToolArgsFor(modelId);
+  return specs.map((spec) => { const def = toToolDefinition(spec); return strict ? { ...def, function: { ...def.function, strict: true } } : def; });
 }
 
 /** The model's own JSON-encoded `arguments` string, parsed once here so
@@ -480,7 +488,7 @@ function chatRequestBody(messages: LlmMessage[], opts: LlmCompleteOptions) {
       ...chatSamplingFor(rest),
       ...seedFields(),
       response_format: offering ? undefined : rest.response_format,
-      tools: offering ? tools!.map(toToolDefinition) : undefined,
+      tools: offering ? toolDefinitionsFor(tools!, rest.model && !['chat', 'judge'].includes(rest.model) ? rest.model : getActiveChatEngineIdentity()?.model ?? undefined) : undefined,
       tool_choice: offering ? (tool_choice ?? "auto") : undefined,
       chat_template_kwargs: { enable_thinking: !!thinking && !dropReasoning },
       // ENGINE-CONTRACT-01 (dev.md 2026-09-23): GROUND-01's own live

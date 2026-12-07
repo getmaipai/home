@@ -2,7 +2,8 @@
 // one turn path sends first, so the primed cache is the one a real turn
 // reuses. Replaces the retired turn engine's own prefix and tool set
 // (THIN-7D, rule 12).
-import { toToolDefinition, type ToolSpec } from "@/lib/llm";
+import { toolDefinitionsFor, type ToolSpec } from "@/lib/llm";
+import { getActiveChatEngineIdentity } from "@/lib/stackEngine";
 import type { WarmupPrompt } from "@/lib/llmSupervisor";
 import { buildStablePrefix } from "@/lib/turnShared";
 import { DEFAULT_PERSONA } from "@/lib/persona";
@@ -15,7 +16,7 @@ import { toolSpecFor } from "@/lib/turnMachine/nodes/model";
 
 export async function turnWarmupPrompt(surfaceClass: "written" | "spoken" = "written"): Promise<WarmupPrompt> {
   const { system, specs } = await warmupParts(surfaceClass);
-  return { system, tools: specs.map(toToolDefinition) };
+  return { system, tools: toolDefinitionsFor(specs, getActiveChatEngineIdentity()?.model ?? undefined) };
 }
 
 /** The same prompt as ToolSpec objects, for the request the prefix prewarm sends (lib/prefixPrewarm.ts). */

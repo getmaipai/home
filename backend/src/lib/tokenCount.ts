@@ -14,7 +14,8 @@
 import { createHash } from "node:crypto";
 import { isStackRoleEnabled, getStackClient } from "@/lib/stackEngine";
 import { getChatClient } from "@/lib/llmSupervisor";
-import { toToolDefinition, type LlmMessage, type ToolSpec } from "@/lib/llm";
+import { toolDefinitionsFor, type LlmMessage, type ToolSpec } from "@/lib/llm";
+import { getActiveChatEngineIdentity } from "@/lib/stackEngine";
 import { foldLateSystemMessages } from "@/lib/systemFold";
 import { formatEngineIdentity } from "@/lib/engineIdentity";
 
@@ -101,7 +102,7 @@ async function countTextTokens(raw: readonly LlmMessage[], opts: { tools?: reado
     return cached;
   }
   if (Date.now() < failedUntil) return null;
-  const tools = opts.tools && opts.tools.length > 0 ? opts.tools.map(toToolDefinition) : undefined;
+  const tools = opts.tools && opts.tools.length > 0 ? toolDefinitionsFor(opts.tools, getActiveChatEngineIdentity()?.model ?? undefined) : undefined;
   const signal = opts.signal ? AbortSignal.any([opts.signal, AbortSignal.timeout(COUNT_TIMEOUT_MS)]) : AbortSignal.timeout(COUNT_TIMEOUT_MS);
   try {
     let count: number;

@@ -669,6 +669,13 @@ export function chatCatalogEntry(modelId: string | undefined): ModelCapabilities
   return catalogEntries().find((model) => model.role === "chat" && model.id === id);
 }
 
+/** STRICT-ARGS-01: whether this chat model's engine holds a tool call to its argument schema at sample time when the tool definition
+ * carries `strict: true`, from its record (`turn_budget.strict_tool_args`), never its id (rule 8). A model with no record, or a record
+ * that does not say, is sent no flag (it fails safe: Home validates every call's arguments as before). */
+export function strictToolArgsFor(modelId: string | undefined): boolean {
+  return chatCatalogEntry(modelId)?.turn_budget?.strict_tool_args === true;
+}
+
 /** VISION-02a/02d: whether a chat model can reason before it answers, from
  * its record, never its id (rule 8). A record that predates the field
  * reads its turn budget (a toggled budget above 0 is switchable); a model

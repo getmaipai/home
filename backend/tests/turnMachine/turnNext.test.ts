@@ -801,7 +801,7 @@ describe("turnNext.ts: the wider explicit-save phrasings reach the remember pack
 
 describe("turnNext.ts: budget.model_transitions false", () => {
   test("no tool call is ever offered, whatever the model would otherwise choose", async () => {
-    const noToolsBudget = { ...NO_RECORD_BUDGET, background_turns: false, always_search: false, model_transitions: false, rounds: 0 as const };
+    const noToolsBudget = { ...NO_RECORD_BUDGET, background_turns: false, strict_tool_args: false, always_search: false, model_transitions: false, rounds: 0 as const };
     const original = CATALOG.find((m) => m.id === "qwen3-8b-instruct-q4-k-m")!.turn_budget;
     CATALOG.find((m) => m.id === "qwen3-8b-instruct-q4-k-m")!.turn_budget = noToolsBudget;
     let sawTools = false;
