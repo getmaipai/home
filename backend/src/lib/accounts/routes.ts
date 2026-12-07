@@ -5,6 +5,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { listAccounts, linkAccount, replaceSecret, revokeAccount, markAccountFailing, AccountStoreError, type LinkedAccountVerb } from "./store";
+import { revokeAtProvider, type OAuthDeps } from "./oauth";
 import { createLinkVerifier } from "./linkVerify";
 import { trigger } from "@/lib/notifications";
 
@@ -21,6 +22,20 @@ let verifier: AccountVerifier = defaultVerifier;
 /** Installs a verifier for tests, or restores the real default with null. */
 export function setAccountVerifierForTests(v: AccountVerifier | null): void {
   verifier = v ?? defaultVerifier;
+}
+
+// OAUTH-ROUTES-01: the seam's dependencies (fake fetch and client credentials in tests, nothing in production). Held here so
+// both this file's disconnect route and ./oauthRoutes share one injected seam; null restores the real defaults.
+let oauthDeps: OAuthDeps | undefined;
+
+/** Installs the OAuth seam's deps for tests, or restores the real defaults with null. */
+export function setOAuthDepsForTests(d: OAuthDeps | null): void {
+  oauthDeps = d ?? undefined;
+}
+
+/** The deps every OAuth call runs with: whatever the tests installed, otherwise the real provider calls. */
+export function oauthDepsInUse(): OAuthDeps {
+  return oauthDeps ?? {};
 }
 
 const VerbSchema = z.enum(["mail_read", "mail_send", "calendar_read", "calendar_write"]);
@@ -114,11 +129,26 @@ accountsRoutes.openapi(createRoute({
   summary: "Disconnect one of the signed-in person's accounts and wipe its secret",
   middleware: [requireAuth] as const,
   request: { params: idParam },
-  responses: { 200: { content: { "application/json": { schema: z.object({ success: z.literal(true) }) } }, description: "Disconnected." },
+  responses: { 200: { content: { "application/json": { schema: z.object({ success: z.literal(true), note: z.string().optional() }) } }, description: "Disconnected. For an OAuth account, note says what happened at the provider." },
     ...errorResponses({ 401: "Not signed in", 404: "No such account" }) },
-}), (c) => revokeAccount(c.get("person").id, c.req.valid("param").id)
-  ? c.json({ success: true as const }, 200)
-  : c.json({ error: "No such account. Reload the list and try again." }, 404));
+}), async (c) => {
+  const actorId = c.get("person").id;
+  const id = c.req.valid("param").id;
+  const row = listAccounts(actorId).find((a) => a.id === id);
+  // Revoke at the provider BEFORE the row is wiped: revokeAccount clears the secret, and the refresh token is what the call needs.
+  const verb = row && row.auth === "oauth" ? row.verbs[0] : undefined;
+  const outcome = verb ? await revokeAtProvider({ id: actorId }, id, verb, oauthDepsInUse()) : undefined;
+  if (!revokeAccount(actorId, id)) return c.json({ error: "No such account. Reload the list and try again." }, 404);
+  return c.json({ success: true as const, ...(outcome ? { note: revokeNote(outcome) } : {}) }, 200);
+});
+
+/** Plain words for what revoking at the provider did, so the Settings page can say whether the person still has to click
+ * anything on the provider's own site. */
+function revokeNote(outcome: "revoked" | "unsupported" | "failed"): string {
+  if (outcome === "revoked") return "Access was removed at the provider.";
+  if (outcome === "unsupported") return "Microsoft has no remove button we can press. Remove MaiPai at account.microsoft.com under Apps and services.";
+  return "We could not reach the provider. Remove MaiPai from the provider's account page to be sure.";
+}
 
 /** Called by whatever uses an account when the provider refuses its secret: the row turns failing (once) and the OWNER gets
  * the declared notification - the person, never Repairs. Fire-and-forget like shares.ts: this must never fail or gain
