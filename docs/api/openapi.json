@@ -53929,6 +53929,245 @@
         }
       }
     },
+    "/api/change-journal": {
+      "get": {
+        "tags": [
+          "Change journal"
+        ],
+        "summary": "This person's recent journalled changes, newest first",
+        "responses": {
+          "200": {
+            "description": "The newest 100 entries. No restore recipe, no snapshot text.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "entries": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "batchId": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "tool": {
+                            "type": "string"
+                          },
+                          "at": {
+                            "type": "string"
+                          },
+                          "what": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "applied"
+                            ]
+                          },
+                          "usedAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "expiresAt": {
+                            "type": "string"
+                          },
+                          "undoable": {
+                            "type": "boolean"
+                          },
+                          "cannotBeUndone": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "batchId",
+                          "tool",
+                          "at",
+                          "what",
+                          "status",
+                          "usedAt",
+                          "expiresAt",
+                          "undoable",
+                          "cannotBeUndone"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "entries"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/change-journal/{id}/undo": {
+      "post": {
+        "tags": [
+          "Change journal"
+        ],
+        "summary": "Undo one journalled change",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "journal-entry-id"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Undone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such journal entry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already used, expired, or the state changed since",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/change-journal/batch/{batchId}/undo": {
+      "post": {
+        "tags": [
+          "Change journal"
+        ],
+        "summary": "Undo every entry of one journalled batch, newest first",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "journal-batch-id"
+            },
+            "required": true,
+            "name": "batchId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Undone; the count says how many entries went back.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "undone": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "undone"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such batch for this person",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An entry inside the batch refused the undo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/world-places": {
       "get": {
         "tags": [

@@ -266,6 +266,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/StackChanInstallDialog.tsx` | StackChanInstallDialog |
 | `frontend/src/apps/settings/StagedApplyBar.tsx` | StagedApplyBar |
 | `frontend/src/apps/settings/TwoStepSignInSection.tsx` | TwoStepSignInSection |
+| `frontend/src/apps/settings/UndoHistorySection.tsx` | UndoHistorySection |
 | `frontend/src/apps/settings/UsersSection.tsx` | UsersSection |
 | `frontend/src/apps/settings/VoiceBrowserSection.tsx` | VoiceBrowserSection |
 | `frontend/src/apps/settings/VoiceManagerSection.tsx` | VoiceManagerSection |
@@ -494,11 +495,11 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 |---|---|
 | `backend/src/lib/access.ts` | isOwnerOrAdmin, COMPANION_BAND_LINE, canMakeCompanion, canHaveTemporaryChat, mayUseClipVoices, rolesById |
 | `backend/src/lib/accessView.ts` | personAccessView |
-| `backend/src/lib/accounts/calWrite.ts` | calendarEffect, decideCalendarWrite, performCalendarWrite, undoCalendar |
+| `backend/src/lib/accounts/calWrite.ts` | calendarEffect, decideCalendarWrite, performCalendarWrite, undoCalendar, undoLatestCalendarWrite |
 | `backend/src/lib/accounts/caldav.ts` | ICLOUD_CALDAV_PRESET, isReadOnly, expandEvents, classifyError, toCalendarError, buildEventIcs |
 | `backend/src/lib/accounts/calendarSession.ts` | CalendarError, EVENT_LIMIT |
 | `backend/src/lib/accounts/calendarTool.ts` | CALENDAR_TOOL_ID, CALENDAR_ACTIONS, CALENDAR_BUDGET, CALENDAR_ROLE_DEFAULTS, calendarAllowed, calendarToolSpec |
-| `backend/src/lib/accounts/changeJournal.ts` | JournalError, withJournal, readJournalEntry, undoJournalEntry, purgeExpiredJournal |
+| `backend/src/lib/accounts/changeJournal.ts` | journalRetentionDays, JournalError, withJournal, readJournalEntry, undoJournalEntry, listJournal |
 | `backend/src/lib/accounts/contactsDav.ts` | ICLOUD_CARDDAV_PRESET, FASTMAIL_CARDDAV_PRESET, GOOGLE_CARDDAV_PRESET, carddavPresetFor, parseVCard, classifyContactsError |
 | `backend/src/lib/accounts/contactsResolve.ts` | contactsAccountFor, findContacts, resolveNamedRecipients |
 | `backend/src/lib/accounts/contactsSession.ts` | ContactsError, CONTACTS_FIND_MAX, matchesName |
@@ -507,6 +508,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/graphContacts.ts` | GRAPH_HOST, GRAPH_CONTACTS_SCOPES, graphContactsScopes, openGraphContactsSession |
 | `backend/src/lib/accounts/graphMail.ts` | GRAPH_BASE, graphScopes, microsoftTokenSource, openGraphMailSession |
 | `backend/src/lib/accounts/imap.ts` | ICLOUD_PRESET, ICLOUD_SMTP_PRESET, createSmtpTransport, searchCriteria, toMailError, toMailErrorFromToken |
+| `backend/src/lib/accounts/journalRunners.ts` | journalRunnersFor |
 | `backend/src/lib/accounts/linkVerify.ts` | createLinkVerifier |
 | `backend/src/lib/accounts/mailSend.ts` | MAIL_WRITE_BUDGET, MAIL_MAX_RECIPIENTS, mailWriteBudgetFor, parkedFor, resolveRecipients, sendArgsHash |
 | `backend/src/lib/accounts/mailSession.ts` | MailError, capOutput, checkAddress |
