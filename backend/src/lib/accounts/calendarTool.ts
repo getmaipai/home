@@ -14,14 +14,14 @@ import type { PersonRow } from "@/types";
 import { defaultAccountFor, listAccounts, secretFor, type LinkedAccountVerb, type LinkedAccountWire } from "./store";
 import { CalendarError, EVENT_LIMIT, type CalendarCreds, type CalendarEvent, type CalendarEventRef, type CalendarSession } from "./calendarSession";
 import { openCalendarSessionFor } from "./sessions";
-import { performCalendarWrite, type CalendarOp, type CalendarWriteOutcome } from "./calWrite";
+import { performCalendarWrite, undoLatestCalendarWrite, type CalendarOp, type CalendarWriteOutcome } from "./calWrite";
 import { runTaint, type RunTaint } from "./taint";
 import { createInboundRedactor } from "./redact";
 
 /** The tool id the model calls and the audit row names. */
 export const CALENDAR_TOOL_ID = "calendar";
-/** The four things this tool does; list is a query, the rest are writes. */
-export const CALENDAR_ACTIONS = ["list", "add", "change", "remove"] as const;
+/** The five things this tool does; list is a query, the rest are writes (undo only restores an approved write). */
+export const CALENDAR_ACTIONS = ["list", "add", "change", "remove", "undo"] as const;
 /** Per run object: at most this many lists and this many writes, so one question cannot churn the calendar. */
 export const CALENDAR_BUDGET = { queries: 5, writes: 10 } as const;
 /** Admin-overridable defaults (the wiring supplies the household setting through deps.roleAllowed). Unknown roles are false. */
@@ -240,7 +240,8 @@ export async function runCalendarTool({ actor, band, args, callId, run, deps = {
       return done(fail(callId, UNKNOWN_EVENT_SENTENCE, "found_nothing", "rejected", safeAction), false, 0);
     }
     // Past the soft cap, writes run only after one batch yes for this run; the 11th write above fails on budget.
-    if (!isQuery && used.writes >= BATCH_AT && batchApprovals.get(run) !== true) {
+    // An undo never parks: it only restores what the person already approved.
+    if (!isQuery && input.action !== "undo" && used.writes >= BATCH_AT && batchApprovals.get(run) !== true) {
       if (resumed) batchApprovals.set(run, true);
       else {
         const remaining = CALENDAR_BUDGET.writes - used.writes;
@@ -293,6 +294,20 @@ export async function runCalendarTool({ actor, band, args, callId, run, deps = {
           cell(redactor, event.location ?? ""),
         ].join(" | "));
         return done(success(callId, lines.join("\n"), safeAction, { rows: found, taint }), true, found.length);
+      }
+
+      // ACTION-UNDO-03 part B: "undo that" reverses this person's newest undoable calendar journal entry. It runs
+      // no brake and never parks: the original write was already approved. No arguments are recorded in the audit row.
+      if (input.action === "undo") {
+        used.writes += 1;
+        const undone = await undoLatestCalendarWrite({ session, personId: actor.id });
+        const sentence = undone.ok
+          ? `Undone: ${cell(redactor, undone.what)}.`
+          : undone.reason === "nothing_to_undo"
+            ? "There is nothing recent to undo."
+            : "That event changed since, so I left it as it is.";
+        audit({ personId: actor.id, tool: CALENDAR_TOOL_ID, action: safeAction, decision: "do", band, count: 1 });
+        return { outcome: success(callId, sentence, safeAction, {}) };
       }
 
       const calendars = await session.calendars();

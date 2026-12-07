@@ -268,6 +268,11 @@ export function canBeUndone(effect: string): boolean {
 /** The label the UI shows next to an effect canBeUndone() returns false for. */
 export const CANNOT_UNDO_LABEL = "cannot be undone";
 
+/** The card label for an effect: the cannot-undo warning when no restore recipe can reverse it, null when it can. */
+export function approvalLabel(effect: string): string | null {
+  return canBeUndone(effect) ? null : CANNOT_UNDO_LABEL;
+}
+
 /** Delete the journal rows whose expiry has passed. Returns how many went. */
 export function purgeExpiredJournal(now: Date = new Date()): number {
   return db.delete(changeJournal).where(lt(changeJournal.expiresAt, now.toISOString())).returning({ id: changeJournal.id }).all().length;

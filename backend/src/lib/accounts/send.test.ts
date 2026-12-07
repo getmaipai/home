@@ -136,6 +136,8 @@ describe("mail send policy", () => {
     expect(card).toInclude(RECIPIENT);
     expect(card).toInclude(LONG_BODY);
     expect(card.endsWith(LONG_BODY)).toBe(true);
+    // ACTION-UNDO-03 part B: a send card warns that sent mail cannot come back, right under the head line.
+    expect(card.split("\n")[1]).toBe("Sent mail cannot be undone.");
 
     expect(decideMailWrite({ action: "send", actor: TEEN, context: CLEAN, mode: "do" })).toMatchObject({ decision: "never", effect: "send", reason: "parent_required" });
   });
@@ -384,6 +386,8 @@ describe("mail send policy", () => {
     if (asked.kind !== "ask") throw new Error("unreachable");
     expect(asked.prompt.startsWith(`Save this draft in Mail ${SEND_ACCT.id}?`)).toBe(true);
     expect(asked.prompt).not.toInclude("This is a different account than the one I read.");
+    // A draft can still be undone, so its card never carries the send warning.
+    expect(asked.prompt).not.toInclude("cannot be undone");
     expect(parkedFor(dirtyRun).n).toBe(1);
   });
 

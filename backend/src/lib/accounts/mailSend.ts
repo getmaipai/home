@@ -12,6 +12,7 @@ import { brakeFor, type BrakeMode } from "@/lib/toolBrake";
 import { recordToolAudit, recordToolIntent, recordToolResult } from "@/lib/toolAudit";
 import { purgeExpiredUndo, recordUndo } from "@/lib/toolUndo";
 import { runTaint, type RunTaint } from "./taint";
+import { CANNOT_UNDO_LABEL } from "./changeJournal";
 import { checkAddress, MailError, type MailFailureKind, type MailSession, type SendIntentStore } from "./mailSession";
 import type { LinkedAccountWire } from "./store";
 
@@ -232,7 +233,10 @@ export function mailCardPrompt(i: {
 }): string {
   const action = i.action ?? "send";
   const head = action === "draft" ? `Save this draft in ${i.account}?` : `Send this email from ${i.account}?`;
-  const lines = [head, `To: ${i.to.join(", ")}`];
+  const lines = [head];
+  // A sent mail has left the account: no restore recipe can call it back, so the card says so up front.
+  if (action === "send") lines.push(`Sent mail ${CANNOT_UNDO_LABEL}.`);
+  lines.push(`To: ${i.to.join(", ")}`);
   for (const address of i.firstTime) lines.push(`First email to: ${address}`);
   if (i.crossAccount && action !== "draft") lines.push("This is a different account than the one I read.");
   lines.push(`Subject: ${i.subject}`, "");

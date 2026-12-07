@@ -9,7 +9,8 @@ import { brakeFor, type BrakeMode } from "@/lib/toolBrake";
 import { recordToolAudit, recordToolIntent, recordToolResult } from "@/lib/toolAudit";
 import { purgeExpiredUndo, recordUndo } from "@/lib/toolUndo";
 import { runTaint } from "./taint";
-import { JournalError, withJournal, type JournalRestore } from "./changeJournal";
+import { JournalError, listJournal, undoJournalEntry, withJournal, type JournalRestore } from "./changeJournal";
+import { buildRestoreRunners, isRestoreConflict } from "./restoreRecipes";
 import { CalendarError, type CalendarEventInput, type CalendarEventPatch, type CalendarEventRef, type CalendarSession, type CalendarUndo } from "./calendarSession";
 
 export type CalendarEffect = "write_own" | "write_shared" | "destructive" | "send";
@@ -180,4 +181,26 @@ export async function undoCalendar(i: { session: CalendarSession; personId: stri
   const person = db.select({ role: people.role }).from(people).where(eq(people.id, i.personId)).get();
   recordToolAudit({ personId: i.personId, tool: "calendar", action: row.action, decision: "undo", band: person?.role ?? "unknown" });
   return { ok: true };
+}
+
+export type UndoLatestResult = { ok: true; what: string } | { ok: false; reason: "nothing_to_undo" | "conflict" | "failed" };
+
+/** ACTION-UNDO-03 part B: chat's "undo that". Undoes this person's newest undoable calendar journal entry through
+ * the shared journal runners, so only their own rows are ever touched (listJournal and undoJournalEntry both scope
+ * by personId). A restore that finds the event changed under it maps to "conflict"; no qualifying entry is
+ * "nothing_to_undo". Returns the journal summary text so the caller can name what went away. */
+export async function undoLatestCalendarWrite(i: { session: CalendarSession; personId: string; now?: Date }): Promise<UndoLatestResult> {
+  const entry = listJournal(i.personId).find((row) => row.tool === "calendar" && row.undoable);
+  if (entry === undefined) return { ok: false, reason: "nothing_to_undo" };
+  let res: Awaited<ReturnType<typeof undoJournalEntry>>;
+  try {
+    res = await undoJournalEntry({ personId: i.personId, entryId: entry.id, runners: buildRestoreRunners({ calendar: i.session }), ...(i.now === undefined ? {} : { now: i.now }) });
+  } catch (err) {
+    // The runner threw: a conflict gave the entry back unclaimed, anything else left it claimed but unreverted.
+    return { ok: false, reason: isRestoreConflict(err) ? "conflict" : "failed" };
+  }
+  if (res.ok) return { ok: true, what: entry.what };
+  if (res.status === 404) return { ok: false, reason: "nothing_to_undo" };
+  // 409 here means the entry changed under the undo (used, expired or the event itself): leave it as it is.
+  return { ok: false, reason: "conflict" };
 }
