@@ -41,6 +41,7 @@ import { speakerAgeBand } from "@/lib/ageBand";
 import { promptNow } from "@/lib/benchSampling";
 import { MAX_MEMORY_SNIPPETS } from "@/lib/turnShared";
 import { recentChatsBlock } from "@/lib/recentChats";
+import { isAdultBand } from "@/lib/audience";
 import { recallEpisodes, formatEpisodesForPrompt, episodeQueryEligible, asksWhatHubSaid, earliestDroppedTurn, contentTerms, PROMPT_BLOCK_MAX_LINES, EARLIER_HEADER, ASKS_ABOUT_START_RE, type EpisodeMatch } from "@/lib/episodes";
 import { isBareSocialTurn } from "@/lib/guards";
 import { sanitizeForPrompt } from "@/lib/promptSanitize";
@@ -649,7 +650,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     // child, a teen, an unknown speaker, a dictated turn and every spoken
     // surface get nothing (rule 0). A temporary chat never reaches this
     // branch at all (this whole block sits inside `!temporary`).
-    if (!anonymous && ageBand === "adult" && state.surface === "chat" && surfaceClassOf(state.surface, state.spoken) === "written") {
+    if (!anonymous && isAdultBand(ageBand) && state.surface === "chat" && surfaceClassOf(state.surface, state.spoken) === "written") {
       const chatsBlock = recentChatsBlock(state.actor, { now, excludeConversationId: conversation.id });
       if (chatsBlock) items.push({ id: "recent-chats", text: chatsBlock, source: "episode", subjects: [], disclosure: "adult_only" });
     }
