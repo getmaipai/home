@@ -93,7 +93,6 @@ describe("recentChatsBlock: the person's own recent chat titles", () => {
       { title: "Temporary side note", mode: "temporary" },
       { title: "With the companion", companionId: "companion-marlow" },
       { title: "Robot corner report", deviceId: robot.id },
-      { title: "Already closed chat", status: "closed" },
       { title: "The chat being answered now" },
     ]);
     chats(people.child, [{ title: "Bramble's guitar practice" }]);
@@ -129,6 +128,39 @@ describe("recentChatsBlock: the person's own recent chat titles", () => {
     expect(longLine).toContain("(20");
   });
 });
+
+describe("recentChatsBlock: real chats (memory-r2 D3)", () => {
+  test("a closed chat that carries the person's persona is listed, dated by its newest turn", () => {
+    const first = createDirect("Garden plans");
+    const second = createConversation(people.owner, { surface: "chat" });
+    if (!second.ok) throw new Error("setup failed");
+    const row = sqlite.query("SELECT status, companion_id FROM conversations WHERE id = ?").get(first) as { status: string; companion_id: string | null };
+    expect(row.status).toBe("closed");
+    expect(row.companion_id).toBeTruthy();
+    sqlite.query("UPDATE conversations SET updated_at = ? WHERE id = ?").run(new Date().toISOString(), first);
+    sqlite.query("INSERT INTO conversation_turns (id, person_id, conversation_id, surface, user_text, reply_text, source, safety_action, created_at, hlc) VALUES ('turn-d3', ?, ?, 'chat', 'hi', 'hello', 'model', 'allow', ?, 'h')").run(people.owner.id, first, dayIso(5));
+    expect(blockOf(people.owner, second.value.id)).toBe(`${HEADER}\n(${dayIso(5).slice(0, 10)}) Garden plans`);
+  });
+
+  test("an archived chat and a chat marked private or untrusted are left out", () => {
+    const a = createDirect("Archived plan");
+    const b = createDirect("Private plan");
+    const c = createDirect("Untrusted plan");
+    const current = createConversation(people.owner, { surface: "chat" });
+    if (!current.ok) throw new Error("setup failed");
+    sqlite.query("UPDATE conversations SET archived = 1 WHERE id = ?").run(a);
+    sqlite.query("UPDATE conversations SET private = 1 WHERE id = ?").run(b);
+    sqlite.query("UPDATE conversations SET untrusted = 1 WHERE id = ?").run(c);
+    expect(blockOf(people.owner, current.value.id)).toBeNull();
+  });
+});
+
+function createDirect(title: string): string {
+  const made = createConversation(people.owner, { surface: "chat" });
+  if (!made.ok) throw new Error(`chat setup failed: ${made.error}`);
+  sqlite.query("UPDATE conversations SET title = ? WHERE id = ?").run(title, made.value.id);
+  return made.value.id;
+}
 
 describe("contextNode: T5, recent chats ride the volatile block", () => {
   test("an adult's new durable written chat carries yesterday's title with its date", async () => {

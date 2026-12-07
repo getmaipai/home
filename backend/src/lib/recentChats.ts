@@ -5,9 +5,10 @@
 // `episode` item (rule 4), the same slot the recalled turns use. Titles
 // only: no turns, no summaries, nothing but the person's own chat titles,
 // so the block stays small and holds no other person's words.
-import { and, desc, eq, isNotNull, isNull, ne } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { conversations } from "@/db/schema";
+import { PERSONAS } from "@/lib/persona";
 import { sanitizeForPrompt } from "@/lib/promptSanitize";
 import { detectCredential } from "@/lib/memoryContentPolicy";
 
@@ -27,13 +28,17 @@ const RECENT_CHAT_TITLE_MAX_CHARS = 60;
  * bounds the list: a row stamped after it has no date worth printing. */
 export function recentChatsBlock(person: { id: string; displayName: string }, opts: { now: Date; excludeConversationId: string }): string | null {
   const rows = db
-    .select({ title: conversations.title, updatedAt: conversations.updatedAt })
+    .select({ title: conversations.title, updatedAt: sql<string>`coalesce((SELECT MAX(t.created_at) FROM conversation_turns AS t WHERE t.conversation_id = conversations.id), conversations.updated_at)` })
     .from(conversations)
     .where(and(
       eq(conversations.personId, person.id),
-      eq(conversations.status, "open"),
+      // memory-r2 D3: a real chat is closed when the next one starts and carries the person's persona id.
+      ne(conversations.status, "deleted"),
+      eq(conversations.archived, false),
+      eq(conversations.untrusted, false),
+      eq(conversations.private, false),
       ne(conversations.mode, "temporary"),
-      isNull(conversations.companionId),
+      or(isNull(conversations.companionId), inArray(conversations.companionId, PERSONAS.map((p) => p.id))),
       isNull(conversations.deviceId),
       isNotNull(conversations.title),
       ne(conversations.id, opts.excludeConversationId),
