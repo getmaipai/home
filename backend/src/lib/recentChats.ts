@@ -41,6 +41,9 @@ export function recentChatsBlock(person: { id: string; displayName: string }, op
       or(isNull(conversations.companionId), inArray(conversations.companionId, PERSONAS.map((p) => p.id))),
       isNull(conversations.deviceId),
       isNotNull(conversations.title),
+      // memory-r4 C1: a title nobody decided yet is only the first question cut short.
+      isNotNull(conversations.titleSource),
+      ne(conversations.titleSource, "skipped"),
       ne(conversations.id, opts.excludeConversationId),
     ))
     .orderBy(desc(conversations.updatedAt))

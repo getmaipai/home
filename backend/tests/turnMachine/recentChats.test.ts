@@ -55,7 +55,7 @@ function chats(person: PersonRow, specs: ChatSpec[]): string[] {
     return made.value.id;
   });
   specs.forEach((spec, index) => {
-    sqlite.query("UPDATE conversations SET title = ?, status = ?, mode = ?, companion_id = ?, device_id = ?, updated_at = ?, surface = ? WHERE id = ?").run(
+    sqlite.query("UPDATE conversations SET title = ?, title_source = 'model', status = ?, mode = ?, companion_id = ?, device_id = ?, updated_at = ?, surface = ? WHERE id = ?").run(
       spec.title ?? null,
       spec.status ?? "open",
       spec.mode ?? "chat",
@@ -158,9 +158,17 @@ describe("recentChatsBlock: real chats (memory-r2 D3)", () => {
 function createDirect(title: string): string {
   const made = createConversation(people.owner, { surface: "chat" });
   if (!made.ok) throw new Error(`chat setup failed: ${made.error}`);
-  sqlite.query("UPDATE conversations SET title = ? WHERE id = ?").run(title, made.value.id);
+  sqlite.query("UPDATE conversations SET title = ?, title_source = 'model' WHERE id = ?").run(title, made.value.id);
   return made.value.id;
 }
+
+describe("recentChatsBlock: titles not decided yet (memory-r4 C1)", () => {
+  test("a chat whose title is still the cut-off first question is left out", () => {
+    const ids = chats(people.owner, [{ title: "Garden plans", updatedAt: dayIso(2) }, { title: "Which steakhouse should I take my", updatedAt: dayIso(1) }, {}]);
+    sqlite.query("UPDATE conversations SET title_source = NULL WHERE id = ?").run(ids[1]!);
+    expect(blockOf(people.owner, last(ids))).toBe(`${HEADER}\n(${dayIso(2).slice(0, 10)}) Garden plans`);
+  });
+});
 
 describe("contextNode: T5, recent chats ride the volatile block", () => {
   test("an adult's new durable written chat carries yesterday's title with its date", async () => {
