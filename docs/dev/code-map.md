@@ -504,6 +504,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/contactsDav.ts` | ICLOUD_CARDDAV_PRESET, FASTMAIL_CARDDAV_PRESET, GOOGLE_CARDDAV_PRESET, carddavPresetFor, parseVCard, classifyContactsError |
 | `backend/src/lib/accounts/contactsResolve.ts` | contactsAccountFor, findContacts, resolveNamedRecipients |
 | `backend/src/lib/accounts/contactsSession.ts` | ContactsError, CONTACTS_FIND_MAX, matchesName |
+| `backend/src/lib/accounts/contactsSnapshot.ts` | CONTACTS_BOOK_RESTORE, exportAddressBook, vcardExportText, journaledContactsWrite, contactsBookRestoreRunner, restoreContactsBook |
 | `backend/src/lib/accounts/google.ts` | GOOGLE_IMAP_PRESET, GOOGLE_SMTP_PRESET, GOOGLE_CALDAV_PRESET, GOOGLE_SCOPES, googleTokenSource, gmailRawQuery |
 | `backend/src/lib/accounts/graphCal.ts` | GRAPH_HOST, graphCalendarScopes, openGraphCalendarSession |
 | `backend/src/lib/accounts/graphContacts.ts` | GRAPH_HOST, GRAPH_CONTACTS_SCOPES, graphContactsScopes, openGraphContactsSession |
