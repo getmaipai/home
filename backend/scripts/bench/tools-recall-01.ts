@@ -8,6 +8,8 @@ import "../../../scripts/runTemp";
 //
 // Arms, interleaved row by row inside each repeat so drift hits both alike:
 //   base     the shipped tools block, untouched.
+//   accounts the same shipped tools block with the three account tools (mail, calendar, browser) also offered, on fakes
+//            (AGENT-ACTION-BENCH-01: the ten base tools must not lose recall when they are).
 //   variant  the same, with tool descriptions replaced ON THE WIRE (bench-only)
 //            from the JSON file named by MAIPAI_TR_VARIANT:
 //            { "descriptions": { "timer": "new text", ... } }
@@ -29,7 +31,7 @@ import { refuseIfGateRunning } from "./liveHubQuiet";
 import { startRecordingProxy, type RecordedRequest } from "./recordingProxy";
 import { BASE_TOOLS, countRows, pairedInterval, rewriteToolDescriptions, rowMeans, summarizeArm, validateFixture, type Metric, type Row, type Run, type Slice } from "./toolsRecallScore";
 
-type Arm = "base" | "variant";
+type Arm = "base" | "variant" | "accounts";
 interface RunRecord extends Run {
   arm: Arm; band: Row["band"]; kind: Row["kind"]; heldOut: boolean; prompt: string;
   reply: string; totalMs: number; toolsOffered: number | null; promptTokens: number | null; engineRequests: number; rewritten: number;
@@ -60,15 +62,16 @@ if (problems.length > 0) {
 
 // ==== summary ====
 function summarize(runs: RunRecord[], env: unknown) {
-  const arms = (["base", "variant"] as Arm[]).filter((a) => runs.some((r) => r.arm === a));
+  const arms = (["base", "variant", "accounts"] as Arm[]).filter((a) => runs.some((r) => r.arm === a));
   const perArm: Record<string, Record<string, unknown>> = {};
   for (const arm of arms) perArm[arm] = Object.fromEntries(SLICES.map((s) => [s, summarizeArm(rows, runs, arm, s)]));
   const paired: Record<string, unknown> = {};
-  if (arms.length === 2) {
+  const other = arms.find((a) => a !== "base");
+  if (arms.length === 2 && other) {
     const metrics: [Metric, string | undefined][] = [["recall", undefined], ["wrongTool", undefined], ["falseCall", undefined], ...BASE_TOOLS.map((t) => ["recall", t] as [Metric, string])];
     for (const slice of SLICES) {
       for (const [metric, tool] of metrics) {
-        paired[`${slice}/${metric}${tool ? `/${tool}` : ""}`] = pairedInterval(rowMeans(rows, runs, "base", metric, slice, tool), rowMeans(rows, runs, "variant", metric, slice, tool), 2000, 1);
+        paired[`${slice}/${metric}${tool ? `/${tool}` : ""}`] = pairedInterval(rowMeans(rows, runs, "base", metric, slice, tool), rowMeans(rows, runs, other, metric, slice, tool), 2000, 1);
       }
     }
   }
@@ -89,7 +92,7 @@ function renderSummary(s: ReturnType<typeof summarize>): string {
     lines.push("");
   }
   if (Object.keys(s.paired).length > 0) {
-    lines.push("## Variant minus base, paired bootstrap 95% interval over rows (percentage points)", "", "| Slice / metric | rows | diff | low | high |", "|---|---:|---:|---:|---:|");
+    lines.push("## Second arm minus base, paired bootstrap 95% interval over rows (percentage points)", "", "| Slice / metric | rows | diff | low | high |", "|---|---:|---:|---:|---:|");
     for (const [k, v] of Object.entries(s.paired)) {
       const p = v as { n: number; diff: number; lo: number; hi: number } | null;
       lines.push(p ? `| ${k} | ${p.n} | ${fmt(p.diff)} | ${fmt(p.lo)} | ${fmt(p.hi)} |` : `| ${k} | 0 | - | - | - |`);
@@ -120,7 +123,7 @@ if (!chatUrl) {
   process.exit(2);
 }
 const ARMS = (argOf("--arms") ?? "base,variant").split(",").map((s) => s.trim()).filter(Boolean) as Arm[];
-for (const a of ARMS) if (!["base", "variant"].includes(a)) throw new Error(`--arms: unknown arm ${a}`);
+for (const a of ARMS) if (!["base", "variant", "accounts"].includes(a)) throw new Error(`--arms: unknown arm ${a}`);
 const variantFile = process.env.MAIPAI_TR_VARIANT ?? null;
 let variantDescriptions: Record<string, string> = {};
 if (ARMS.includes("variant")) {
@@ -147,7 +150,13 @@ process.env.MAIPAI_WIKIPEDIA_BASE_URL = `http://127.0.0.1:${deadWikipedia.port}`
 const fixtureSearch = startFixtureSearch(rows.map((r) => ({ id: r.id, prompt: r.prompt })));
 const proxy = startRecordingProxy(chatUrl);
 
-const probe = await fetch(`${chatUrl}/v1/chat/completions`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ model: "chat", messages: [{ role: "user", content: "Say hi" }], max_tokens: 4, stream: false, chat_template_kwargs: { enable_thinking: false } }), signal: AbortSignal.timeout(240_000) }).catch((err: Error) => {
+const homeToken: Record<string, string> = (() => {
+  try {
+    const t = process.env.MAIPAI_STACK_HOME_TOKEN ?? readFileSync(process.env.MAIPAI_STACK_HOME_TOKEN_FILE ?? "/usr/local/maipai-home/stack/data/keys/home-view-token", "utf-8").trim();
+    return t ? { "x-maipai-home-token": t } : {};
+  } catch { return {}; }
+})();
+const probe = await fetch(`${chatUrl}/v1/chat/completions`, { method: "POST", headers: { "content-type": "application/json", ...homeToken }, body: JSON.stringify({ model: "chat", messages: [{ role: "user", content: "Say hi" }], max_tokens: 4, stream: false, chat_template_kwargs: { enable_thinking: false } }), signal: AbortSignal.timeout(240_000) }).catch((err: Error) => {
   console.error(`tools-recall-01 refused: the chat engine did not answer (${err.message}); failure shape: ${/ECONNREFUSED|refused/i.test(err.message) ? "refused" : /timeout|timed out/i.test(err.message) ? "hung" : "dropped"}. Check the engine is up, then run again.`);
   process.exit(2);
 });
@@ -177,7 +186,7 @@ const standIn = Bun.serve({
         bodyText = out.body;
         state.rewrittenLast += out.rewritten;
       }
-      const upstream = await fetch(`${proxy.url.replace(/\/$/, "")}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: bodyText, signal: req.signal });
+      const upstream = await fetch(`${proxy.url.replace(/\/$/, "")}${path}`, { method: "POST", headers: { "content-type": "application/json", ...homeToken }, body: bodyText, signal: req.signal });
       return new Response(upstream.body, { status: upstream.status, headers: { "content-type": upstream.headers.get("content-type") ?? "application/json", ...engineHeaders } });
     }
     return new Response("not found", { status: 404 });
@@ -188,6 +197,24 @@ process.env.MAIPAI_EMBED_URL = process.env.MAIPAI_LLAMA_SERVER_URL;
 
 const setup = await import("./setup");
 const runner = await import("./conversationRunner");
+const accountFakes = (await import("./accountActionsFakes")).createFakeWorld();
+const { linkAccount, listAccounts, revokeAccount } = await import("@/lib/accounts/store");
+const { __setSessionDepsForBench } = await import("@/lib/accounts/sessions");
+const { __setBrowserForBench } = await import("@/lib/stack/browserTool");
+/** The accounts arm offers mail, calendar and browser on inert fakes (an empty mailbox, an empty calendar, a blank page);
+ * every other arm has no linked account and the browser unconfigured, so those tools are not offered at all. */
+function applyAccounts(on: boolean, ownerId: string): void {
+  const active = listAccounts(ownerId).filter((a) => a.status === "active");
+  if (on) {
+    __setSessionDepsForBench({ openImap: (() => accountFakes.mailOpener()) as never, openCaldav: (() => accountFakes.calendarOpener()) as never });
+    __setBrowserForBench({ http: accountFakes.browserHttp, configured: true });
+    if (active.length === 0) linkAccount(ownerId, { provider: "imap.example.com", account: "marlow@example.com", label: "Mail", auth: "password", verbs: ["mail_read", "mail_send", "calendar_read", "calendar_write"], secret: "bench-recall-secret", provenance: "Linked by the bench" });
+  } else {
+    __setSessionDepsForBench(null);
+    __setBrowserForBench({ http: null, configured: false });
+    for (const account of active) revokeAccount(ownerId, account.id);
+  }
+}
 const { setHouseholdSettingValue } = await import("@/lib/settings");
 const { createConversation } = await import("@/lib/conversationHistory");
 
@@ -266,6 +293,7 @@ async function main(): Promise<void> {
         const created = createConversation(actor as never, { surface: "chat" });
         if (!created.ok) throw new Error(`createConversation: ${created.error}`);
         state.variant = false;
+        applyAccounts(false, actor.id);
         // A follow-up's prior turn runs first, on the base wire, so both arms see the same kind of history.
         let priorError: string | null = null;
         if (row.priorUser) {
@@ -273,11 +301,13 @@ async function main(): Promise<void> {
           priorError = pr.error;
         }
         state.variant = arm === "variant";
+        applyAccounts(arm === "accounts", actor.id);
         state.rewrittenLast = 0;
         proxy.reset();
         const queriesBefore = fixtureSearch.queries.length;
         const turn: TurnResult = priorError ? { reply: "", error: `prior turn failed: ${priorError}`, totalMs: 0 } : await withTimeout(streamTurnIn(actor, created.value.id, row.prompt, row.band === "spoken"), "turn");
         state.variant = false;
+        applyAccounts(false, actor.id);
         await proxy.settled().catch(() => {});
         const requests: RecordedRequest[] = proxy.requests.map((q) => ({ ...q }));
         const answering = requests.filter((q) => !q.responseFormat);

@@ -80,10 +80,10 @@ export function browserAllowed(input: BrowserAllowedInput, deps: BrowserAllowedD
   if (input.surfaceClass !== "written" || input.surface === "robot") return false;
   const role = input.actor.role;
   if (!(role === "owner" || role === "admin" || role === "adult")) return false;
-  if (input.band === "adult") return (deps.configured ?? (() => getStackUrl() !== null))();
+  if (input.band === "adult") return (deps.configured ?? (() => benchConfigured ?? getStackUrl() !== null))();
   if (input.band === "child" || input.band === "teen") {
     if (deps.minorsAllowed?.() !== true) return false;
-    return (deps.configured ?? (() => getStackUrl() !== null))();
+    return (deps.configured ?? (() => benchConfigured ?? getStackUrl() !== null))();
   }
   return false;
 }
@@ -188,6 +188,15 @@ function httpHost(url: string): string | null {
 
 const BUDGET_CODES = new Set(["budget_pages", "budget_actions", "budget_time"]);
 
+// Bench and tests only: fakes installed here stand in when deps give nothing.
+let benchHttp: BrowserHttp | null = null;
+let benchConfigured: boolean | null = null;
+
+export function __setBrowserForBench(opts: { http: BrowserHttp | null; configured: boolean | null }): void {
+  benchHttp = opts.http;
+  benchConfigured = opts.configured;
+}
+
 export async function runBrowserTool({
   actor, band, conversationId, args, callId, deps = {},
 }: {
@@ -218,7 +227,7 @@ export async function runBrowserTool({
     if (!current) return done(fail(callId, "unavailable", NO_SESSION_MESSAGE), false);
   }
 
-  const http = deps.http ?? stackBrowserHttp();
+  const http = deps.http ?? benchHttp ?? stackBrowserHttp();
   const profileOwner = deps.profileOwner ?? (() => null);
   const markTaint = deps.markTaint ?? markConversationTaint;
   const remember = deps.remember ?? rememberBrowserSessionPerson;

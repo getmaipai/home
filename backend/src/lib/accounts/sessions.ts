@@ -50,6 +50,13 @@ export interface OpenContactsOptions {
   deps?: SessionDeps;
 }
 
+// Bench and tests only: an opener set here stands in for the real adapters when the caller passes no deps.
+let benchDeps: SessionDeps | null = null;
+
+export function __setSessionDepsForBench(deps: SessionDeps | null): void {
+  benchDeps = deps;
+}
+
 /** The preset store to read from when a caller gives none. */
 function presetStore(deps: SessionDeps): PresetStore {
   return deps.presets ?? defaultStore;
@@ -75,7 +82,7 @@ export async function openMailSessionFor(
   verb: LinkedAccountVerb,
   opts?: OpenMailOptions,
 ): Promise<MailSession> {
-  const deps: SessionDeps = opts?.deps ?? {};
+  const deps: SessionDeps = opts?.deps ?? benchDeps ?? {};
   try {
     if (!pairingOk(account)) throw new MailError("not_connected");
     const creds: MailCreds = { user: account.account, secret: "" };
@@ -113,7 +120,7 @@ export async function openCalendarSessionFor(
   verb: LinkedAccountVerb,
   opts?: OpenCalendarOptions,
 ): Promise<CalendarSession> {
-  const deps: SessionDeps = opts?.deps ?? {};
+  const deps: SessionDeps = opts?.deps ?? benchDeps ?? {};
   try {
     if (!pairingOk(account)) throw new CalendarError("not_connected");
     const creds = { user: account.account, secret: "" };
