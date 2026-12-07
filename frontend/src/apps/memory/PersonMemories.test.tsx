@@ -108,6 +108,31 @@ describe("OwnMemories", () => {
     }
   });
 
+  test("editing a memory saves the new text and refreshes the list", async () => {
+    let edited = false;
+    let submitted = "";
+    const original = globalThis.fetch;
+    globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (init?.method === "POST" && url.endsWith("/mem1042-a1b2c3/edit")) {
+        submitted = JSON.parse(String(init.body)).text;
+        edited = true;
+        return Promise.resolve(new Response(JSON.stringify(record({ text: submitted })), { status: 200 }));
+      }
+      if (url.includes("/api/memory")) return Promise.resolve(new Response(JSON.stringify(page([record(edited ? { text: submitted } : {})])), { status: 200 }));
+      throw new Error(`unstubbed fetch: ${url}`);
+    }) as unknown as typeof fetch;
+    try {
+      const { findByRole, findByLabelText, findByText } = renderWithQueryClient(<OwnMemories filterIds={null} actorIsAdult={false} />);
+      fireEvent.click(await findByRole("button", { name: 'Edit "Riff prefers oat milk in coffee"' }));
+      const input = await findByLabelText("Edit memory");
+      fireEvent.change(input, { target: { value: "Riff prefers almond milk" } });
+      fireEvent.click(await findByRole("button", { name: "Save" }));
+      await findByText("Riff prefers almond milk");
+      expect(submitted).toBe("Riff prefers almond milk");
+    } finally { globalThis.fetch = original; }
+  });
+
   test("household memories show their author or the legacy null label", async () => {
     const rows = [
       record({ id: "household-authored", scope: "household", person: null, created_by: "person-sage01" }),

@@ -1,7 +1,7 @@
 import { Hono, type Context } from "hono";
 import { createRoute, z } from "@hono/zod-openapi";
 import { requireAuth, requireRole } from "@/middleware/auth";
-import { hasDeclaredCredentialField, CREDENTIAL_SAFE_MESSAGE } from "@/lib/memoryContentPolicy";
+import { hasDeclaredCredentialField, detectCredential, CREDENTIAL_SAFE_MESSAGE } from "@/lib/memoryContentPolicy";
 import {
   remember,
   list,
@@ -10,6 +10,7 @@ import {
   restore,
   forget,
   forgetByIds,
+  supersede,
   exportPerson,
   setChildDisclosure,
   runMaintenance,
@@ -282,6 +283,34 @@ const batchForgetRoute = createRoute({
     },
     ...errorResponses({ 400: "ids is missing, empty, or not a list of strings", 401: "Not signed in" }),
   },
+});
+
+const memoryEditRoute = createRoute({
+  method: "post",
+  path: "/{id}/edit",
+  tags: ["Memory"],
+  summary: "Edit a memory while keeping its history",
+  middleware: [requireAuth] as const,
+  request: {
+    params: z.object({ id: z.string() }),
+    body: { content: { "application/json": { schema: z.object({
+      text: z.string().min(1, "Enter the memory text you want to keep.").max(500, "Keep memory text to 500 characters or fewer."),
+    }) } } },
+  },
+  responses: {
+    200: { content: { "application/json": { schema: MemoryRecord } }, description: "The replacement memory record." },
+    ...errorResponses({ 400: "Text is invalid or contains a credential", 401: "Not signed in", 403: "This memory cannot be edited by you", 404: "Memory not found" }),
+  },
+});
+memoryRoutes.openapi(memoryEditRoute, (c) => {
+  const actor = c.get("person");
+  const { text } = c.req.valid("json");
+  if (hasDeclaredCredentialField({ text }) || detectCredential(text).detected) {
+    return c.json({ error: CREDENTIAL_SAFE_MESSAGE }, 400);
+  }
+  const result = supersede(actor, c.req.valid("param").id, { text, source: `api:${actor.id}` }, { enforcePrivilegedRoute: true });
+  if (!result.ok) return refuseWith(c, result);
+  return c.json(result.value.created, 200);
 });
 memoryRoutes.openapi(batchForgetRoute, (c) => {
   const actor = c.get("person");

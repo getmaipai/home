@@ -10,6 +10,7 @@ import { BatchBar, SelectModeToggle } from "@maipai/ui/src/primitives/BatchBar";
 import { useSelectMode } from "@/kit/hooks/useSelectMode";
 import { Checkbox } from "@maipai/ui/src/ui/checkbox";
 import { Button } from "@maipai/ui/src/dashboard/components/ui/button";
+import { Input } from "@maipai/ui/src/ui/input";
 import { getIcon } from "@maipai/ui/src/icons";
 import { api, type MemoryRecordWithDevice as MemoryRecord, type PersonRosterEntry } from "@/lib/api";
 import { errorLine } from "@/lib/hubReachability";
@@ -51,6 +52,7 @@ function MemoryRows({
   selected,
   onToggle,
   onArchive,
+  onEdit,
   archivingId,
   subtitle = subtitleFor,
   actorIsAdult = false,
@@ -63,6 +65,7 @@ function MemoryRows({
   selected: Set<string>;
   onToggle: (id: string) => void;
   onArchive: (id: string) => void;
+  onEdit: (id: string, text: string) => Promise<void>;
   archivingId: string | null;
   /** Defaults to the own-list's "{category} · {scope} · Pinned" line.
    * `OtherPersonMemories` passes its own, unchanged-from-before-this-
@@ -78,6 +81,14 @@ function MemoryRows({
   people?: PersonRosterEntry[];
   onSetAudience?: (id: string, value: "child_ok" | "teen_ok" | "adult_only") => void;
 }) {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [savingId, setSavingId] = useState<string | null>(null);
+  async function saveEdit(id: string) {
+    setSavingId(id);
+    try { await onEdit(id, draft); setEditingId(null); } catch { /* parent shows the one-line error */ }
+    finally { setSavingId(null); }
+  }
   return (
     <List
       items={records}
@@ -94,7 +105,7 @@ function MemoryRows({
             />
           ) : null}
           <div className="flex min-w-0 flex-col">
-            <span className="truncate text-base">{m.text}</span>
+            {editingId === m.id ? <Input aria-label={i18n._({ id: "Edit memory", message: "Edit memory" })} value={draft} maxLength={500} onChange={(event) => setDraft(event.target.value)} /> : <span className="truncate text-base">{m.text}</span>}
             <span className="text-sm text-muted-foreground">{subtitle(m)}{m.scope === "household" ? ` · ${m.created_by ? i18n._({ id: "Added by {name}", message: "Added by {name}", values: { name: people.find((p) => p.id === m.created_by)?.display_name ?? i18n._({ id: "someone", message: "someone" }) } }) : i18n._({ id: "Added before authors were kept", message: "Added before authors were kept" })}` : ""}</span>
           </div>
         </div>
@@ -104,6 +115,10 @@ function MemoryRows({
           ? undefined
           : (m) => (
               <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1">
+                {editingId === m.id ? <>
+                  <Button size="row" variant="secondary" disabled={!draft.trim() || draft.length > 500 || savingId === m.id} onClick={() => void saveEdit(m.id)}>{i18n._({ id: "Save", message: "Save" })}</Button>
+                  <Button size="row" variant="ghost" disabled={savingId === m.id} onClick={() => setEditingId(null)}>{i18n._({ id: "Cancel", message: "Cancel" })}</Button>
+                </> : <Button size="row" variant="ghost" aria-label={i18n._({ id: "Edit \"{text}\"", message: "Edit \"{text}\"", values: { text: m.text } })} onClick={() => { setDraft(m.text); setEditingId(m.id); }}>{i18n._({ id: "Edit", message: "Edit" })}</Button>}
                 {actorIsAdult && m.scope === "household" && onSetAudience ? (
                   <Select
                     value={m.child_disclosure ?? "child_ok"}
@@ -118,7 +133,7 @@ function MemoryRows({
                   variant="ghost"
                   size="icon"
                   aria-label={i18n._({ id: "Archive \"{text}\"", message: "Archive \"{text}\"", values: { text: m.text } })}
-                  disabled={archivingId === m.id}
+                  disabled={archivingId === m.id || editingId === m.id}
                   onClick={() => onArchive(m.id)}
                 >
                   <ArchiveIcon className="h-5 w-5" aria-hidden />
@@ -215,6 +230,12 @@ export function OtherPersonMemories({ personId, personName }: { personId: string
     }
   }
 
+  async function handleEdit(id: string, text: string) {
+    setActionError(null);
+    try { await api.editMemory(id, text); await query.refetch(); }
+    catch (err) { setActionError(errorLine(err, i18n._({ id: "Could not edit that memory. Check the text and try again.", message: "Could not edit that memory. Check the text and try again." }))); throw err; }
+  }
+
   return (
     <div className="flex flex-col gap-4">
       {actionError ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={actionError} /> : null}
@@ -256,6 +277,7 @@ export function OtherPersonMemories({ personId, personName }: { personId: string
                 selected={new Set()}
                 onToggle={() => {}}
                 onArchive={handleArchive}
+                onEdit={handleEdit}
                 archivingId={archivingId}
                 subtitle={(m) => m.category}
               />
@@ -379,6 +401,12 @@ export function OwnMemories({ filterIds, actorIsAdult }: { filterIds: Set<string
     }
   }
 
+  async function handleEdit(id: string, text: string) {
+    setActionError(null);
+    try { await api.editMemory(id, text); await query.refetch(); }
+    catch (err) { setActionError(errorLine(err, i18n._({ id: "Could not edit that memory. Check the text and try again.", message: "Could not edit that memory. Check the text and try again." }))); throw err; }
+  }
+
   async function handleRestore(id: string) {
     setRestoringId(id);
     setActionError(null);
@@ -470,6 +498,7 @@ export function OwnMemories({ filterIds, actorIsAdult }: { filterIds: Set<string
                 selected={selectMode.selected}
                 onToggle={selectMode.toggle}
                 onArchive={handleArchive}
+                onEdit={handleEdit}
                 archivingId={archivingId}
                 actorIsAdult={actorIsAdult}
                 audienceId={audienceId}
