@@ -1242,7 +1242,7 @@ describe("POST /api/memory/maintenance/run", () => {
     const record = (await created.json()) as MemoryRecord;
 
     const staleDate = new Date(Date.now() - 200 * 24 * 60 * 60 * 1000).toISOString();
-    db.update(memoryRecords).set({ lastUsedAt: staleDate }).where(eq(memoryRecords.id, record.id)).run();
+    db.update(memoryRecords).set({ lastUsedAt: staleDate, source: "test" }).where(eq(memoryRecords.id, record.id)).run();
 
     const res = await owner.post("/api/memory/maintenance/run", {});
     expect(res.status).toBe(200);

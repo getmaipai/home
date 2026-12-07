@@ -26,6 +26,7 @@ import { deleteEpisodesForPerson, deleteEpisodesForTurns } from "@/lib/episodes"
 import { retireOrphanSubjects } from "@/lib/subjects";
 import { MemoryRecord } from "@maipai/spec/gen/ts/memory-record.js";
 import { ingestMemory } from "@/lib/memoryIngestion";
+import { explicitSaveIds } from "@/lib/memoryVoice";
 import type { PersonRow, MemoryRecordRow } from "@/types";
 import type { Result } from "@/lib/result";
 
@@ -1573,12 +1574,21 @@ export function runMaintenance(): { archived: number } {
   const minAgeCutoff = new Date(now.getTime() - ARCHIVE_MIN_AGE_DAYS * 86_400_000).toISOString();
   let archived = 0;
 
-  const decaying = db
+  // T1 (saved facts never fade): a record the person explicitly asked
+  // for - `remember`, "Remember this" off a reply, the Memory page - is
+  // exempt from decay by provenance alone, whatever category or tier it
+  // carries now (the judge may re-stamp a saved fact as `project` or
+  // `goal`). Only this decay pass skips them: the `valid_to`,
+  // passed-event and stale-state passes below are unchanged, so a dated
+  // save still ends on its own date.
+  const decayCandidates = db
     .select()
     .from(memoryRecords)
     .where(and(eq(memoryRecords.status, "active"), eq(memoryRecords.pinned, false)))
     .all()
     .filter((r) => (r.tier === "episodic" || r.tier === "observation") && !DURABLE_CATEGORIES.includes(r.category));
+  const savedIds = explicitSaveIds(decayCandidates);
+  const decaying = decayCandidates.filter((r) => !savedIds.has(r.id));
 
   const byScope = new Map<string, MemoryRecordRow[]>();
   for (const row of decaying) {
@@ -1765,12 +1775,15 @@ const DURABLE_CATEGORIES: readonly string[] = ["identity", "relationship", "pers
 
 /** Demotes every unpinned, never-recalled (uses = 0) durable record
  * older than NEVER_RECALLED_DEMOTE_DAYS to episodic, except the standing
- * categories above. Returns the count demoted, the same "what did this
- * sweep actually do" shape runMaintenance() returns. */
+ * categories above and except an explicit save (T1: a fact the person
+ * asked the hub to remember is never mis-tiered junk, so it keeps its
+ * durable tier and never reaches the decay path). Returns the count
+ * demoted, the same "what did this sweep actually do" shape
+ * runMaintenance() returns. */
 export function demoteNeverRecalledDurables(now: Date = new Date()): number {
   const cutoff = new Date(now.getTime() - NEVER_RECALLED_DEMOTE_DAYS * 86_400_000).toISOString();
-  const stale = db
-    .select({ id: memoryRecords.id })
+  const candidates = db
+    .select({ id: memoryRecords.id, source: memoryRecords.source })
     .from(memoryRecords)
     .where(
       and(
@@ -1785,6 +1798,8 @@ export function demoteNeverRecalledDurables(now: Date = new Date()): number {
       ),
     )
     .all();
+  const savedIds = explicitSaveIds(candidates);
+  const stale = candidates.filter((row) => !savedIds.has(row.id));
   for (const row of stale) {
     db.update(memoryRecords).set({ tier: "episodic", hlc: nextHlc() }).where(eq(memoryRecords.id, row.id)).run();
   }
