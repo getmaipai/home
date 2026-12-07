@@ -9651,7 +9651,9 @@
                     "type": "string",
                     "enum": [
                       "icloud",
-                      "imap"
+                      "fastmail",
+                      "imap",
+                      "other"
                     ]
                   },
                   "account": {
