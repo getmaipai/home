@@ -98,10 +98,18 @@ function tikaJarPath(): string {
   return jar;
 }
 
+/**
+ * The java argv that runs Tika (jar lookup and checksum check included).
+ * Exported so the mail attachment extractor reuses one jar policy.
+ */
+export function tikaCommand(): string[] {
+  return ["java", "-jar", tikaJarPath()];
+}
+
 async function runTikaProcess(bytes: Uint8Array): Promise<string> {
   // Tika receives bytes on stdin and the literal '-' means "read stdin";
   // no path, URL, or remote parser target crosses this boundary.
-  const process = Bun.spawn(atBackgroundPriority(["java", "-jar", tikaJarPath(), "--text", "-"]), {
+  const process = Bun.spawn(atBackgroundPriority([...tikaCommand(), "--text", "-"]), {
     stdin: "pipe",
     stdout: "pipe",
     stderr: "pipe",

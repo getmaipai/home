@@ -79,6 +79,14 @@ export interface MailSendResult {
   sentCopy: "appended" | "server_saved" | "append_failed";
 }
 
+/** One attachment a message carries. part is 1-based, in the order the server lists them. */
+export interface MailAttachment {
+  part: number;
+  name: string;
+  size: number;
+  type: string;
+}
+
 export interface MailSession {
   /** At most 10 rows, newest first. */
   search(q: MailSearch): Promise<MailRow[]>;
@@ -90,6 +98,10 @@ export interface MailSession {
   deleteDraft(draftId: string): Promise<void>;
   /** Text capped at maxBytes (default 20000), output at 6000 chars from offset (default 0). */
   read(id: string, opts?: { maxBytes?: number; offset?: number }): Promise<{ text: string; truncated: boolean }>;
+  /** List attachments for one of this session's own message ids. Optional: adapters without support omit it. */
+  attachments?(id: string): Promise<MailAttachment[]>;
+  /** Fetch one attachment's bytes by part number, for one of this session's own message ids. Must stop reading at maxBytes. Optional like attachments. */
+  readAttachment?(id: string, part: number, opts?: { maxBytes?: number }): Promise<{ bytes: Uint8Array; type: string; name: string }>;
   close(): Promise<void>;
 }
 

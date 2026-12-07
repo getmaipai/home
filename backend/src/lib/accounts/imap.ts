@@ -9,6 +9,7 @@ import MailComposer from "nodemailer/lib/mail-composer";
 import { randomUUID } from "node:crypto";
 
 import {
+  MailAttachment,
   MailCreds,
   MailError,
   MailFailureKind,
@@ -110,6 +111,10 @@ export interface ImapBodyNode {
   type: string;
   subtype: string;
   parts?: ImapBodyNode[];
+  size?: number;
+  disposition?: string;
+  dispositionParameters?: Record<string, string>;
+  parameters?: Record<string, string>;
 }
 
 export interface ImapEnvelope {
@@ -227,6 +232,45 @@ function contentToString(content: Buffer): string {
 
 const MAX_ROW_COUNT = 10;
 const MAX_RECIPIENTS = 10;
+const MAX_ATTACHMENT_NAME = 120;
+const DEFAULT_ATTACHMENT_MAX_BYTES = 5 * 1024 * 1024 + 1;
+
+/** The file name an attachment node carries: disposition filename, else the type parameter name. */
+function attachmentFileName(node: ImapBodyNode): string | undefined {
+  const name = node.dispositionParameters?.filename ?? node.parameters?.name;
+  return typeof name === "string" && name !== "" ? name : undefined;
+}
+
+/** Walk BODYSTRUCTURE depth-first and list the named non-text leaf nodes in server order. */
+function attachmentEntries(nodes: ImapBodyNode[] | undefined): { node: ImapBodyNode; attachment: MailAttachment }[] {
+  const leaves: ImapBodyNode[] = [];
+  const walk = (list: ImapBodyNode[] | undefined): void => {
+    if (!list) return;
+    for (const node of list) {
+      // a multipart node is never a leaf with content
+      if (node.parts?.length) {
+        walk(node.parts);
+        continue;
+      }
+      const type = node.type.toLowerCase();
+      const subtype = node.subtype.toLowerCase();
+      if (type === "text" && (subtype === "plain" || subtype === "html")) continue;
+      const name = attachmentFileName(node);
+      if (name === undefined) continue;
+      leaves.push(node);
+    }
+  };
+  walk(nodes);
+  return leaves.map((node, i) => ({
+    node,
+    attachment: {
+      part: i + 1,
+      name: (attachmentFileName(node) as string).slice(0, MAX_ATTACHMENT_NAME),
+      size: node.size ?? 0,
+      type: `${node.type}/${node.subtype}`.toLowerCase(),
+    },
+  }));
+}
 const DEFAULT_DRAFTS_FOLDER = "Drafts";
 
 interface ValidatedMail {
@@ -435,6 +479,40 @@ export function openImapSession(
           let text = contentToString(downloaded.content);
           if (part.type === "text" && part.subtype === "html") text = stripTags(text);
           return capOutput(text, offset);
+        } catch (err) {
+          if (err instanceof MailError) throw err;
+          throw toMailError(err);
+        }
+      },
+
+      async attachments(id: string): Promise<MailAttachment[]> {
+        if (closed) throw new MailError("not_connected");
+        const uid = uidById.get(id);
+        if (uid === undefined) throw new MailError("failed");
+        try {
+          const msg = await client.fetchOne("INBOX", uid, ["BODYSTRUCTURE"], { uid: true });
+          return attachmentEntries(msg.bodyStructure).map((entry) => entry.attachment);
+        } catch (err) {
+          if (err instanceof MailError) throw err;
+          throw toMailError(err);
+        }
+      },
+
+      async readAttachment(id: string, part: number, opts?: { maxBytes?: number }): Promise<{ bytes: Uint8Array; type: string; name: string }> {
+        if (closed) throw new MailError("not_connected");
+        const uid = uidById.get(id);
+        if (uid === undefined) throw new MailError("failed");
+        try {
+          const msg = await client.fetchOne("INBOX", uid, ["BODYSTRUCTURE"], { uid: true });
+          const entries = attachmentEntries(msg.bodyStructure);
+          const entry = entries.find((e) => e.attachment.part === part);
+          if (!entry) throw new MailError("failed"); // unknown part: fail before any download
+          const maxBytes = opts?.maxBytes ?? DEFAULT_ATTACHMENT_MAX_BYTES;
+          const downloaded = await client.download("INBOX", uid, entry.node.part, { maxBytes });
+          let bytes = new Uint8Array(downloaded.content);
+          // second guard: never hand back more than the caller capped at
+          if (bytes.byteLength > maxBytes) bytes = bytes.subarray(0, maxBytes);
+          return { bytes, type: entry.attachment.type, name: entry.attachment.name };
         } catch (err) {
           if (err instanceof MailError) throw err;
           throw toMailError(err);

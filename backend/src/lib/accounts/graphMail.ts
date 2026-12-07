@@ -9,6 +9,7 @@ import { randomUUID } from "node:crypto";
 import { accessTokenFor, type OAuthDeps } from "./oauth";
 import type { LinkedAccountVerb } from "./store";
 import {
+  MailAttachment,
   MailCreds,
   MailError,
   MailRow,
@@ -30,6 +31,8 @@ const MAX_ROW_COUNT = 10;
 const MAX_RECIPIENTS = 10;
 const DEFAULT_MAX_BYTES = 20_000;
 const REQUEST_TIMEOUT_MS = 30_000;
+const MAX_ATTACHMENT_NAME = 120;
+const DEFAULT_ATTACHMENT_MAX_BYTES = 5 * 1024 * 1024 + 1;
 
 /** Scopes Home asks Graph for at link time: refresh always, mail read on
  * mail_read, send plus read-write on mail_send (a draft write rides with
@@ -80,6 +83,15 @@ interface GraphMessage {
   from?: { emailAddress?: { address?: unknown; name?: unknown } };
   body?: { content?: unknown };
   uniqueBody?: { content?: unknown };
+}
+
+interface GraphAttachment {
+  id?: unknown;
+  name?: unknown;
+  size?: unknown;
+  contentType?: unknown;
+  isInline?: unknown;
+  contentBytes?: unknown;
 }
 
 function str(value: unknown): string {
@@ -154,6 +166,8 @@ export async function openGraphMailSession(
   const doFetch = deps.fetch ?? globalThis.fetch;
   const intents = deps.intents;
   const shortToGraphId = new Map<string, string>();
+  // Graph attachment ids per short message id, in listed order.
+  const graphAttachmentIds = new Map<string, string[]>();
   let closed = false;
 
   /** A token failure is a MailError: timed_out stays, everything else says the
@@ -261,6 +275,55 @@ export async function openGraphMailSession(
     return capOutput(capBytes(text, opts?.maxBytes ?? DEFAULT_MAX_BYTES), opts?.offset ?? 0);
   }
 
+  /** List a message's file attachments (inline parts stay out) and remember the Graph attachment ids per part. */
+  async function listAttachments(id: string): Promise<{ attachments: MailAttachment[]; ids: string[] }> {
+    const graphId = shortToGraphId.get(id);
+    if (graphId === undefined) throw new MailError("failed");
+    const params = new URLSearchParams({ $select: "id,name,size,contentType,isInline", $top: "20" });
+    const reply = await call({
+      method: "GET",
+      path: `/me/messages/${encodeURIComponent(graphId)}/attachments?${params.toString()}`,
+    });
+    requireOk(reply, [200]);
+    const values = Array.isArray((reply.json as { value?: unknown })?.value)
+      ? ((reply.json as { value: unknown[] }).value as GraphAttachment[])
+      : [];
+    const kept = values.filter((att) => str(att.name) !== "" && att.isInline !== true);
+    const ids = kept.map((att) => str(att.id));
+    graphAttachmentIds.set(id, ids);
+    const attachments = kept.map((att, i) => ({
+      part: i + 1,
+      name: str(att.name).slice(0, MAX_ATTACHMENT_NAME),
+      size: typeof att.size === "number" ? att.size : 0,
+      type: str(att.contentType) || "application/octet-stream",
+    }));
+    return { attachments, ids };
+  }
+
+  async function attachments(id: string): Promise<MailAttachment[]> {
+    return (await listAttachments(id)).attachments;
+  }
+
+  async function readAttachment(id: string, part: number, opts?: { maxBytes?: number }): Promise<{ bytes: Uint8Array; type: string; name: string }> {
+    const { attachments: list, ids } = await listAttachments(id);
+    const index = list.findIndex((att) => att.part === part);
+    if (index < 0) throw new MailError("failed");
+    const att = list[index];
+    if (!att) throw new MailError("failed");
+    const maxBytes = opts?.maxBytes ?? DEFAULT_ATTACHMENT_MAX_BYTES;
+    // refuse an oversized attachment before its content is ever requested
+    if (att.size > maxBytes) throw new MailError("failed");
+    const attId = ids[index];
+    const reply = await call({
+      method: "GET",
+      path: `/me/messages/${encodeURIComponent(shortToGraphId.get(id) ?? "")}/attachments/${encodeURIComponent(attId ?? "")}`,
+    });
+    requireOk(reply, [200]);
+    const raw = (reply.json ?? {}) as GraphAttachment;
+    if (typeof raw.contentBytes !== "string") throw new MailError("failed");
+    return { bytes: new Uint8Array(Buffer.from(raw.contentBytes, "base64")), type: att.type, name: att.name };
+  }
+
   async function saveDraft(mail: OutgoingMail): Promise<{ draftId: string }> {
     const prepared = prepareMail(creds, mail);
     const reply = await call({
@@ -354,6 +417,8 @@ export async function openGraphMailSession(
   return {
     search: (q) => guard(() => search(q)),
     read: (id, opts) => guard(() => read(id, opts)),
+    attachments: (id) => guard(() => attachments(id)),
+    readAttachment: (id, part, opts) => guard(() => readAttachment(id, part, opts)),
     saveDraft: (mail) => guard(() => saveDraft(mail)),
     deleteDraft: (draftId) => guard(() => deleteDraft(draftId)),
     send: (mail) => guard(() => send(mail)),
