@@ -4,6 +4,9 @@
  * only the kind string: never server text, never the secret, no logging. */
 
 import { ImapFlow } from "imapflow";
+import nodemailer from "nodemailer";
+import MailComposer from "nodemailer/lib/mail-composer";
+import { randomUUID } from "node:crypto";
 
 import {
   MailCreds,
@@ -11,8 +14,13 @@ import {
   MailFailureKind,
   MailRow,
   MailSearch,
+  MailSendResult,
   MailSession,
+  OutgoingMail,
+  SendIntentStore,
+  SendOutcome,
   capOutput,
+  checkAddress,
 } from "./mailSession";
 
 export interface ImapPreset {
@@ -22,6 +30,47 @@ export interface ImapPreset {
 }
 
 export const ICLOUD_PRESET: ImapPreset = { host: "imap.mail.me.com", port: 993, secure: true };
+
+/** SMTP send preset. secure: true = implicit TLS, false = STARTTLS required. */
+export interface SmtpPreset {
+  host: string;
+  port: number;
+  secure: boolean;
+  smtpSavesSent: boolean;
+  sentFolder: string;
+  rejectUnauthorized?: boolean;
+}
+
+export const ICLOUD_SMTP_PRESET: SmtpPreset = {
+  host: "smtp.mail.me.com",
+  port: 587,
+  secure: false,
+  smtpSavesSent: false,
+  sentFolder: "Sent Messages",
+};
+
+/** The transport surface send() uses: prebuilt raw bytes plus the envelope. */
+export interface SmtpTransportLike {
+  sendMail(msg: { envelope: { from: string; to: string[] }; raw: Buffer }): Promise<unknown>;
+}
+
+/** Default password-auth transport. No logging, ever. */
+export function createSmtpTransport(preset: SmtpPreset, creds: MailCreds): SmtpTransportLike {
+  const transport = nodemailer.createTransport({
+    host: preset.host,
+    port: preset.port,
+    secure: preset.secure,
+    requireTLS: !preset.secure,
+    auth: { user: creds.user, pass: creds.secret },
+    connectionTimeout: 15000,
+    greetingTimeout: 15000,
+    socketTimeout: 30000,
+    tls: { rejectUnauthorized: preset.rejectUnauthorized ?? true },
+  });
+  return {
+    sendMail: (msg) => transport.sendMail({ envelope: msg.envelope, raw: msg.raw }).then(() => undefined),
+  };
+}
 
 /** The imapflow search object we build for a MailSearch. */
 export type ImapSearchCriteria = {
@@ -74,6 +123,8 @@ export interface ImapLike {
   fetch(name: string, uids: number[], req: readonly string[], opts?: { uid?: boolean }): Promise<Map<number, ImapFetchedMessage>>;
   fetchOne(name: string, uid: number, req: readonly string[], opts?: { uid?: boolean }): Promise<ImapFetchedMessage>;
   download(name: string, uid: number, part: string, opts?: { maxBytes?: number }): Promise<{ content: Buffer }>;
+  // Optional so pre-send fakes stay valid; send() treats a missing append as append_failed.
+  append?(path: string, content: string | Buffer, flags?: string[]): Promise<unknown>;
   logout(): Promise<void>;
 }
 
@@ -150,12 +201,82 @@ function contentToString(content: Buffer): string {
 }
 
 const MAX_ROW_COUNT = 10;
+const MAX_RECIPIENTS = 10;
+
+/** Codes that mean the message never reached the data phase (pre-connect refusals). */
+const PRE_DATA_CODES = new Set(["ECONNECTION", "ETIMEDOUT", "ECONNREFUSED", "ENOTFOUND", "EDNS", "ESOCKET"]);
+
+interface RawSmtpError {
+  code?: unknown;
+  command?: unknown;
+  responseCode?: unknown;
+  response?: unknown;
+}
+
+/**
+ * Classify a transport error. Returns a failure kind when the message was
+ * definitely not handed over (settle "failed"), or undefined when the outcome
+ * is unclear (settle "unknown", never resend).
+ */
+export function classifySendError(err: unknown): MailFailureKind | undefined {
+  const e = (err ?? {}) as RawSmtpError;
+  if (e.code === "EAUTH") return "not_connected";
+  const responseCode = typeof e.responseCode === "number" ? e.responseCode : 0;
+  const command = typeof e.command === "string" ? e.command : "";
+  if (responseCode >= 500 && responseCode <= 599 && (command === "MAIL FROM" || command === "RCPT TO")) {
+    return "failed";
+  }
+  if (
+    typeof e.code === "string" &&
+    PRE_DATA_CODES.has(e.code) &&
+    e.response === undefined &&
+    // a socket error during or after DATA has an unclear outcome
+    !/^DATA$/i.test(command)
+  ) {
+    return "timed_out";
+  }
+  return undefined;
+}
+
+/** Build the raw RFC 822 message so the sent bytes equal the appended bytes. */
+export function buildRawMessage(message: {
+  from: string;
+  to: string[];
+  subject: string;
+  text: string;
+  messageId: string;
+}): Promise<Buffer> {
+  const composer = new MailComposer({
+    from: message.from,
+    to: message.to,
+    subject: message.subject,
+    text: message.text,
+    messageId: message.messageId,
+  });
+  return composer.compile().build();
+}
+
+export interface SmtpSessionConfig {
+  preset: SmtpPreset;
+  intents: SendIntentStore;
+  createTransport?: (preset: SmtpPreset, creds: MailCreds) => SmtpTransportLike;
+}
 
 export function openImapSession(
   creds: MailCreds,
   preset: ImapPreset,
   deps?: { createClient?: (opts: { host: string; port: number; secure: boolean; auth: { user: string; pass: string } }) => ImapLike },
+  smtp?: SmtpSessionConfig,
 ): Promise<MailSession> {
+  // A settle failure must not change what send() reports about the send itself.
+  async function settleQuietly(store: SendIntentStore, id: string, outcome: SendOutcome): Promise<void> {
+    try {
+      await store.settle(id, outcome);
+    } catch {
+      // the send outcome stands on its own
+    }
+  }
+
   return (async (): Promise<MailSession> => {
     const connectOpts = {
       host: preset.host,
@@ -187,6 +308,7 @@ export function openImapSession(
     // uid remembered per short id; ids are assigned at search time.
     const uidById = new Map<string, number>();
     let closed = false;
+    const transport = smtp ? (smtp.createTransport ?? createSmtpTransport)(smtp.preset, creds) : undefined;
 
     const session: MailSession = {
       async search(q: MailSearch): Promise<MailRow[]> {
@@ -235,6 +357,63 @@ export function openImapSession(
           if (err instanceof MailError) throw err;
           throw toMailError(err);
         }
+      },
+
+      async send(mail: OutgoingMail): Promise<MailSendResult> {
+        if (closed) throw new MailError("not_connected");
+        if (!smtp || !transport) throw new MailError("failed");
+
+        // Validate everything before any store or network touch.
+        if (!Array.isArray(mail.to) || mail.to.length < 1 || mail.to.length > MAX_RECIPIENTS) {
+          throw new MailError("bad_address");
+        }
+        const to = mail.to.map((addr) => checkAddress(addr));
+        const from = checkAddress(creds.user);
+        if (mail.subject.includes("\0") || mail.text.includes("\0")) throw new MailError("bad_address");
+        const subject = mail.subject.replace(/[\r\n]/g, " ");
+
+        const domain = from.slice(from.indexOf("@") + 1);
+        const messageId = `<${randomUUID()}@${domain}>`;
+        const raw = await buildRawMessage({ from, to, subject, text: mail.text, messageId });
+
+        const intentId = randomUUID();
+        try {
+          await smtp.intents.begin({
+            id: intentId,
+            messageId,
+            from,
+            to,
+            subject,
+            startedAt: new Date().toISOString(),
+          });
+        } catch {
+          throw new MailError("failed");
+        }
+
+        try {
+          await transport.sendMail({ envelope: { from, to }, raw });
+        } catch (err) {
+          const kind = classifySendError(err);
+          if (kind === undefined) {
+            await settleQuietly(smtp.intents, intentId, "unknown");
+            throw new MailError("unknown_outcome");
+          }
+          await settleQuietly(smtp.intents, intentId, "failed");
+          throw new MailError(kind);
+        }
+        await settleQuietly(smtp.intents, intentId, "sent");
+
+        // The mail is out. A failed Sent append must not undo that.
+        if (smtp.preset.smtpSavesSent) {
+          return { messageId, sentCopy: "server_saved" };
+        }
+        try {
+          if (!client.append) throw new MailError("failed");
+          await client.append(smtp.preset.sentFolder, raw, ["\\Seen"]);
+        } catch {
+          return { messageId, sentCopy: "append_failed" };
+        }
+        return { messageId, sentCopy: "appended" };
       },
 
       async close(): Promise<void> {

@@ -3,7 +3,12 @@
  * implementation. Errors crossing the seam are MailError with a kind, and the
  * message is only the kind string: never server text, never the secret. */
 
-export type MailFailureKind = "not_connected" | "timed_out" | "failed";
+export type MailFailureKind =
+  | "not_connected"
+  | "timed_out"
+  | "failed"
+  | "bad_address"
+  | "unknown_outcome";
 
 export class MailError extends Error {
   kind: MailFailureKind;
@@ -36,9 +41,40 @@ export interface MailCreds {
   secret: string;
 }
 
+/** Mail to send. 1 to 10 recipients; no Cc, Bcc, attachments or HTML in v1. */
+export interface OutgoingMail {
+  to: string[];
+  subject: string;
+  text: string;
+}
+
+/** Written to the intent store before the transport is called (slice 10 backs it with a table). */
+export interface SendIntent {
+  id: string;
+  messageId: string;
+  from: string;
+  to: string[];
+  subject: string;
+  startedAt: string;
+}
+
+export type SendOutcome = "sent" | "unknown" | "failed";
+
+export interface SendIntentStore {
+  begin(intent: SendIntent): Promise<void>;
+  settle(id: string, outcome: SendOutcome): Promise<void>;
+}
+
+export interface MailSendResult {
+  messageId: string;
+  sentCopy: "appended" | "server_saved" | "append_failed";
+}
+
 export interface MailSession {
   /** At most 10 rows, newest first. */
   search(q: MailSearch): Promise<MailRow[]>;
+  /** Send one outgoing mail. Never retries: an unclear failure is "unknown_outcome". */
+  send(mail: OutgoingMail): Promise<MailSendResult>;
   /** Text capped at maxBytes (default 20000), output at 6000 chars from offset (default 0). */
   read(id: string, opts?: { maxBytes?: number; offset?: number }): Promise<{ text: string; truncated: boolean }>;
   close(): Promise<void>;
@@ -52,4 +88,34 @@ export function capOutput(text: string, offset = 0): { text: string; truncated: 
   const out = text.slice(start, start + OUTPUT_LIMIT);
   const truncated = text.length - start > OUTPUT_LIMIT;
   return { text: out, truncated };
+}
+
+const LOCAL_PART_RE = /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*$/;
+const DOMAIN_LABEL_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/;
+
+/** Strict bare address `local@domain`. Returns the trimmed address or throws MailError("bad_address"). */
+export function checkAddress(addr: string): string {
+  const trimmed = addr.trim();
+  if (
+    trimmed === "" ||
+    trimmed.length > 254 ||
+    /[\r\n\0]/.test(trimmed) ||
+    /[^\x21-\x7e]/.test(trimmed)
+  ) {
+    throw new MailError("bad_address");
+  }
+  const at = trimmed.indexOf("@");
+  if (at <= 0 || at !== trimmed.lastIndexOf("@") || at === trimmed.length - 1) {
+    throw new MailError("bad_address");
+  }
+  const local = trimmed.slice(0, at);
+  const domain = trimmed.slice(at + 1);
+  if (!LOCAL_PART_RE.test(local)) {
+    throw new MailError("bad_address");
+  }
+  const labels = domain.split(".");
+  if (labels.length < 2 || !labels.every((l) => DOMAIN_LABEL_RE.test(l))) {
+    throw new MailError("bad_address");
+  }
+  return trimmed;
 }
