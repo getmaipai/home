@@ -44,6 +44,7 @@ import { LIST_ACTIONS } from "@/lib/listActions";
 import { isAlarmActionCall } from "@/lib/alarmCalls";
 import { HOUSE_TOOL_ID, planHouseCall, safeHouseAction } from "@/lib/house/tool";
 import { UPTIME_TOOL_ID } from "@/lib/uptime/ids";
+import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
 import { BROWSER_TOOL_ID, browserOutboundPrompt } from "@/lib/stack/browserTool";
 import { MAIL_TOOL_ID, mailEnvelopeFor } from "@/lib/accounts/mailTool";
 import { planMailWrite } from "@/lib/accounts/mailSend";
@@ -575,6 +576,18 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         rewriteArgs(args, planned.args);
         entries.push({ proposal, decision: { allow: true } });
       }
+      continue;
+    }
+
+    // CAL-TOOL-01: a list is read-only; add, change and remove are side-effecting. The tool itself parks its asks,
+    // so an allowed call is never confirmed twice here.
+    if (call.tool === CALENDAR_TOOL_ID) {
+      const args = (call.args ?? {}) as Record<string, unknown>;
+      const proposal: ActionProposal = { kind: args.action === "list" ? "read_only" : "side_effecting", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
+      if (!state.calendarAllowed) {
+        noteRefusal("format_not_here");
+        entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
+      } else entries.push({ proposal, decision: { allow: true } });
       continue;
     }
 

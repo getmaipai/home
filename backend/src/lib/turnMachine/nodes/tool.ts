@@ -23,6 +23,8 @@ import { HOUSE_TOOL_ID, runHouseTool } from "@/lib/house/tool";
 import { isScheduleAction } from "@/lib/house/scheduleTool";
 import { UPTIME_TOOL_ID, runUptimeTool } from "@/lib/uptime/tool";
 import { MAIL_TOOL_ID, runMailTool } from "@/lib/accounts/mailTool";
+import { CALENDAR_TOOL_ID, runCalendarTool } from "@/lib/accounts/calendarTool";
+import { getHouseholdSettingValue } from "@/lib/settings";
 import { BROWSER_TOOL_ID, runBrowserTool } from "@/lib/stack/browserTool";
 import { getConversationTaint, stampAccountRead } from "@/lib/accounts/taintConversation";
 import { outcomeOf, type FailureKind } from "@/lib/turnContext";
@@ -511,6 +513,21 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
+      continue;
+    }
+
+    // CAL-TOOL-01: the calendar tool; the write brake mode comes from the household setting. A list reads untrusted
+    // private data, so refresh the chat's taint rows after every call the way the browser branch does. A parked write
+    // becomes the confirm the person answers.
+    if (tool === CALENDAR_TOOL_ID) {
+      const rawMode = getHouseholdSettingValue("tools.remind.mode");
+      const mode = rawMode === "ask" || rawMode === "never" ? rawMode : "do";
+      const { outcome, parked } = await runCalendarTool({ actor: state.actor, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), args: args as Record<string, unknown>, callId, run: state, deps: { mode, context: state.context, conversationTaint: state.conversationTaint, turnId: state.turnId } });
+      outcomes.push(outcome);
+      if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
+      else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
+      if (state.conversationId) state.conversationTaint = getConversationTaint(state.conversationId);
+      if (parked) state.ask = { kind: "confirm", prompt: parked.prompt, packageId: CALENDAR_TOOL_ID, args: args as Record<string, unknown>, capabilities: [], consequential: true };
       continue;
     }
 

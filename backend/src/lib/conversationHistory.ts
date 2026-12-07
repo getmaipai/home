@@ -39,6 +39,7 @@ import { CRISIS_RESOURCES_TEXT, CRISIS_STATE_TURNS, crisisSupportFor } from "@/l
 import { eq, and, or, not, ne, lt, gt, gte, isNull, isNotNull, inArray, asc, desc, sql } from "drizzle-orm";
 import { redactCredentials, detectCredential, CREDENTIAL_REDACTION, CREDENTIAL_SAFE_MESSAGE } from "@/lib/memoryContentPolicy";
 import { mailStubOutcome } from "@/lib/accounts/mailTool";
+import { calendarStubOutcome } from "@/lib/accounts/calendarTool";
 import { withoutBankLines, bankLineNote, bankLinesOf, splitIntoSentences } from "@/lib/guards";
 import { archiveByProvenance } from "@/lib/memory";
 import { deleteAttachmentsForTurns } from "@/lib/attachments";
@@ -220,6 +221,8 @@ const OUTCOME_ROW_BUDGET = 8_192;
 function outcomeForRow(actor: PersonRow, o: ToolExecutionOutcome): ToolExecutionOutcome {
   // MAIL-READ-01 rule 4: the row never keeps mail text; an older turn's mail result is stored as the cleared stub.
   if (o.packageId === "mail") return mailStubOutcome(o);
+  // CAL-TOOL-01 rule 4: the row never keeps event titles or locations either.
+  if (o.packageId === "calendar") return calendarStubOutcome(o);
   const redactDeep = (value: unknown): unknown => {
     if (typeof value === "string") return redactCredentials(value);
     if (Array.isArray(value)) return value.map(redactDeep);
