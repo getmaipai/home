@@ -179,6 +179,8 @@ export interface TurnState {
   background?: { grants: () => readonly string[] };
   /** RESEARCH-TIER-01: the answer style the person picked for this message (research.ts). Absent reads as instant. */
   answerStyle?: import("./research").AnswerStyle;
+  /** RESEARCH-AUTO-01 (escalation): this turn was PROMOTED by a websearch call's depth "deep" (machine.ts's promoteDeep), not picked as Thinking or Max; only such a turn may grow from the Thinking rounds to the Max ones. */
+  deepPromoted?: boolean;
   /** RESEARCH-TIER-01: the page budget the rounds of a Thinking or Max turn share (created by the tool node on its first round). */
   researchBudget?: import("@/lib/researchBudget").ResearchRunBudget;
   /** RESEARCH-NOTES-01: the notes written from the pages of a research turn, set when the answering round is built; the claim check reads their quotes. */

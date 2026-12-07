@@ -5,7 +5,8 @@
 // per row, invoke wraps the node call (runNode() below owns the
 // deadline and the trace entry, both section 11's own requirements),
 // and every transition matches the table's own "Exits" column.
-import { isResearchStyle, researchNoNewRound, roundAddedNothing, deepEligible, promoteToDeep, claimDeepRun } from "./research";
+import { isResearchStyle, researchNoNewRound, roundAddedNothing, deepEligible, promoteToDeep, claimDeepRun, budgetForStyle } from "./research";
+import { interimUncovered } from "./deepCheck";
 import { RESEARCH_SEARCHES_MAX } from "@/lib/researchBudget";
 import { setup, fromPromise, assign } from "xstate";
 import type { TurnState, NodeName, NodeOutcome, ActionProposal } from "./contract";
@@ -195,6 +196,17 @@ export const turnMachine = setup({
         outputGateNode,
       ),
     ),
+    // RESEARCH-AUTO-01 (escalation): the interim uncovered check on a promoted deep turn's own notes so far
+    // (deepCheck.ts). Run outside runNode (no NodeName for it: wire.ts's stored-node union is fixed), but
+    // under the same per-node deadline signal; its own markResearch lines carry the trace.
+    deepCheck: fromPromise<string[], MachineContext>(async ({ input }) => {
+      const { signal, clear } = nodeSignal(input.abortSignal, input.turnState.budget.deadlines_ms.model);
+      try {
+        return await interimUncovered(input.turnState, signal);
+      } finally {
+        clear();
+      }
+    }),
   },
   guards: {
     // A guard on an actor's own `onDone` evaluates BEFORE that
@@ -292,6 +304,24 @@ export const turnMachine = setup({
       return claimDeepRun(state.turnId, Date.now());
     },
     moreRoundsAvailable: ({ context }) => context.turnState.budget.model_transitions && context.roundsUsed < context.turnState.budget.rounds,
+    // RESEARCH-AUTO-01 (escalation): a turn PROMOTED by depth (never a picked Thinking or Max turn) that has just
+    // finished its last Thinking round may grow to the Max rounds: this round found a new source, the research clock
+    // still allows a new round and the search cap is not reached. The interim analysis of the notes decides (deepCheck).
+    deepExtendWanted: ({ context, event }) => {
+      const state = context.turnState;
+      if (state.deepPromoted !== true || state.answerStyle !== "thinking") return false;
+      if (context.roundsUsed + 1 < state.budget.rounds) return false;
+      const roundOutcomes = (event as unknown as { output: ToolOutput }).output.outcomes;
+      return !roundAddedNothing(state.outcomes, roundOutcomes) && !researchNoNewRound(state) && (state.researchBudget?.searches ?? 0) < RESEARCH_SEARCHES_MAX;
+    },
+    // RESEARCH-AUTO-01 (escalation): the escalated Max phase of a promoted deep run keeps going while the rounds,
+    // the clock and the twelve-search cap allow; anything else falls through to the ordinary round transitions.
+    escalatedDeepRun: ({ context }) => {
+      const state = context.turnState;
+      if (state.deepPromoted !== true || state.answerStyle !== "max") return false;
+      if (context.roundsUsed + 1 >= state.budget.rounds) return false;
+      return !researchNoNewRound(state) && (state.researchBudget?.searches ?? 0) < RESEARCH_SEARCHES_MAX;
+    },
     // THIN-1B (rule 6) removed SEARCH-EMPTY-01's `toolAllFailed` guard
     // here: it sent a round whose every outcome failed straight to
     // `answer` with a deterministic outage line. A failed tool never fails
@@ -363,6 +393,8 @@ export const turnMachine = setup({
     toolParkedForm: ({ context }) => context.turnState.ask?.fields !== undefined,
     outputRefused: ({ event }) => ((event as unknown as { output: OutputGateOutput }).output).refused === true,
     hasPreConfirmed: ({ context }) => context.preConfirmed !== undefined,
+    // RESEARCH-AUTO-01 (escalation): the interim analysis reported parts of the question the notes do not cover.
+    hasUncovered: ({ event }) => ((event as unknown as { output: string[] | undefined }).output?.length ?? 0) > 0,
     // THIN-7C: bare mode and a continuation skip the command router; every other node, the
     // safety node and the output gate included, runs as for any turn.
     bareTurn: ({ context }) => context.turnState.bare === true || context.turnState.continuation !== undefined,
@@ -455,6 +487,23 @@ export const turnMachine = setup({
       const promoted = promoteToDeep({ budget: context.turnState.budget });
       context.turnState.answerStyle = promoted.answerStyle;
       context.turnState.budget = promoted.budget;
+      context.turnState.deepPromoted = true;
+    },
+    // RESEARCH-AUTO-01 (escalation): the interim analysis found an uncovered part while the last promoted round was
+    // still adding sources: the turn takes the Max style and rounds (budgetForStyle plus the toggled reasoning room,
+    // the same line promoteToDeep applies), so the machine goes on with the next research round under the max rules.
+    escalateToTwelve: ({ context }) => {
+      const budget = budgetForStyle(context.turnState.budget, "max");
+      context.turnState.answerStyle = "max";
+      context.turnState.budget = { ...budget, thinking_budget_tokens: budget.thinking_budget_tokens_toggled };
+    },
+    // RESEARCH-AUTO-01 (escalation): an escalated round keeps its findings in the notes and the source ledger and
+    // clears the round window, and the search cache starts fresh: the phase re-asks the open question, and neither
+    // the turn's repeat screen nor a cached answer for an earlier query may send it away.
+    startFreshEscalatedRound: ({ context }) => {
+      const { __resetSearchCacheForTests } = require("@/lib/packageHost") as { __resetSearchCacheForTests: () => void };
+      __resetSearchCacheForTests();
+      context.turnState.outcomes = [];
     },
     applyReasoningTrace: ({ context }) => {
       const output = context.step as OutputGateOutput;
@@ -528,7 +577,7 @@ export const turnMachine = setup({
           // output directly (never carried over from an earlier round -
           // a real model call or a plain builder row both leave it
           // undefined/false, matching ModelOutput's own optional field).
-          { guard: "modelIsToolCalls", actions: assign(({ event }) => ({ step: event.output, modelReasoning: event.output.reasoning, queryWriterUsed: (event.output as ModelOutput & { kind: "tool_calls" }).queryWriterUsed === true, modelDraft: (event.output as ModelOutput & { kind: "tool_calls" }).draft })), target: "policy" },
+          { guard: "modelIsToolCalls", actions: [assign(({ event }) => ({ step: event.output, modelReasoning: event.output.reasoning, queryWriterUsed: (event.output as ModelOutput & { kind: "tool_calls" }).queryWriterUsed === true, modelDraft: (event.output as ModelOutput & { kind: "tool_calls" }).draft }))], target: "policy" },
           { actions: assign(({ event }) => ({ step: event.output, modelReasoning: event.output.reasoning })), target: "answer" },
         ],
       },
@@ -618,6 +667,20 @@ export const turnMachine = setup({
             actions: [assign(({ event }) => ({ step: event.output, retryUsed: true })), "recordOutcomes", "derivePlanFromEvidence"],
             target: "model",
           },
+          // RESEARCH-AUTO-01 (escalation): before `moreRoundsAvailable` - a promoted deep turn on its last Thinking
+          // round asks the interim analysis first; the round is recorded exactly as that entry records it.
+          {
+            guard: "deepExtendWanted",
+            actions: [assign(({ event }) => ({ step: event.output })), "recordOutcomes", "derivePlanFromEvidence"],
+            target: "deepCheck",
+          },
+          // RESEARCH-AUTO-01 (escalation): an escalated round hands its findings to the notes and the source ledger,
+          // clears the round window and starts the next round against a fresh search cache.
+          {
+            guard: "escalatedDeepRun",
+            actions: [assign(({ event }) => ({ step: event.output })), "recordOutcomes", "derivePlanFromEvidence", "startFreshEscalatedRound", assign({ roundsUsed: ({ context }) => context.roundsUsed + 1 })],
+            target: "model",
+          },
           {
             guard: "moreRoundsAvailable",
             actions: [
@@ -639,6 +702,20 @@ export const turnMachine = setup({
         src: "answer",
         input: ({ context }) => ({ ...context, step: answerInputFrom(context) }),
         onDone: { actions: assign(({ event }) => ({ step: event.output })), target: "output_gate" },
+      },
+    },
+    // RESEARCH-AUTO-01 (escalation): the interim uncovered check for a promoted deep turn. Uncovered parts grow the
+    // turn to the Max style and the machine goes on with the next research round (roundsUsed + 1); anything else
+    // (covered, no notes, a failed or timed-out check) sends the turn straight to the answering round as today.
+    deepCheck: {
+      invoke: {
+        src: "deepCheck",
+        input: ({ context }) => context,
+        onDone: [
+          { guard: "hasUncovered", actions: ["escalateToTwelve", assign({ roundsUsed: ({ context }) => context.roundsUsed + 1 })], target: "model" },
+          { actions: assign({ roundsUsed: ({ context }) => context.turnState.budget.rounds }), target: "model" },
+        ],
+        onError: { target: "model", actions: assign({ roundsUsed: ({ context }) => context.turnState.budget.rounds }) },
       },
     },
     output_gate: {

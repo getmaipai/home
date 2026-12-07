@@ -15,7 +15,7 @@ import { runTurnNext } from "@/lib/turnMachine/turnNext";
 import { __setChatWindowContextForTests } from "@/lib/roleHealth";
 import { __setPageReaderForTests, __resetSearchCacheForTests } from "@/lib/packageHost";import { __setToolOfferOverridesForTests } from "@/lib/turnMachine/budget";
 import { registerActiveChatLease } from "@/lib/chatLease";
-import { __setEvidenceFloorOffForTests, claimDeepRun, releaseDeepRun, __resetDeepRunForTests } from "@/lib/turnMachine/research";
+import { __setEvidenceFloorOffForTests, __setResearchCapForTests, claimDeepRun, releaseDeepRun, __resetDeepRunForTests } from "@/lib/turnMachine/research";
 import { __setClaimJudgeForTests } from "@/lib/turnMachine/nodes/answer";
 import { __setQueryWriterForTests } from "@/lib/turnMachine/nodes/model";
 import { __setNoteWriterForTests } from "@/lib/turnMachine/pageNotes";
@@ -26,6 +26,7 @@ import { __setBackboneWriterForTests } from "@/lib/turnMachine/backbone";
 let people: BenchPeople;
 let searx: ReturnType<typeof Bun.serve>;
 let searxQueries: string[] = [];
+let newSitesUntil = Infinity; // search number after which SearXNG repeats the earlier sites
 
 const UTTERANCE = "the 1980s TV series V only had one season, tell me why the series was cancelled and what happened after";
 const QUERIES = [
@@ -53,6 +54,7 @@ beforeEach(() => {
   setHouseholdSettingValue("chat.model_id", "qwen3-8b-instruct-q4-k-m");
   __setToolOfferOverridesForTests(["websearch"]);
   searxQueries = [];
+  newSitesUntil = Infinity;
   __setClaimJudgeForTests(async () => '{"supported": true}');
   __setQueryWriterForTests(async () => null);
   __setEvidenceFloorOffForTests(true); // the scripted harness writes no notes, so every turn is thin; the floor's own tests switch it on
@@ -67,7 +69,7 @@ beforeEach(() => {
       if (url.pathname === "/config") return Response.json({ engines: [] });
       const q = url.searchParams.get("q") ?? "";
       searxQueries.push(q);
-      const n = searxQueries.length;
+      const n = Math.min(searxQueries.length, newSitesUntil);
       return Response.json({ results: [1, 2, 3].map((i) => ({ title: `Page ${n}.${i} about ${q}`, url: `https://site${n}x${i}.example/page`, content: `Snippet ${n}.${i} for ${q}` })) });
     },
   });
@@ -193,5 +195,51 @@ describe("the model's depth argument opens the research rounds", () => {
       expect(searxQueries.length).toBe(1);
       expect(answerStyleOf(out)).toBeUndefined();
     }
+  });
+});
+
+// RESEARCH-AUTO-01 (escalation): a deep turn grows from four rounds to twelve only while the interim analysis still lists an
+// uncovered part AND the fourth round found a new source. A picked Thinking turn never grows.
+const PART = "why the series was cancelled";
+function scriptResearch(uncovered: boolean): void {
+  __setPageReaderForTests(async (url) => ({ type: "document", file_id: "f", url, title: "A page", text: `Text of ${url} about the series.`, chunks: [], links: [], sections: [] }));
+  __setNoteWriterForTests(async (prompt) => {
+    const m = prompt.match(/Text of \S+ about the series\./);
+    return JSON.stringify({ kind: "reputable", notes: m ? [{ topic: PART, note: "The page says something.", quote: m[0], weight: 3 }] : [] });
+  });
+  __setStageWritersForTests({
+    brief: async () => JSON.stringify({ subject: "the series", answer_type: "an explanation", must_contain: [PART], ambiguous: false, options: [], question: "", assumption: "" }),
+    analysis: async () => JSON.stringify({ claims: [{ claim: "The page says something.", status: "established", sources: [1] }], conflicts: [], gaps: [], guesses: [], parts: [{ part: PART, covered: !uncovered }] }),
+  });
+  __setResearchCapForTests({ thinking: 600_000, max: 600_000 });
+}
+
+describe("a deep turn escalates from four rounds to twelve on evidence", () => {
+  afterEach(() => { __setResearchCapForTests(undefined); });
+
+  test("escalates to twelve", async () => {
+    scriptResearch(true);
+    const out = await turn("owner", 13, { deep: true });
+    expect(searxQueries.length).toBe(12);
+    expect(out.result.value.reply.text.length).toBeGreaterThan(0);
+  });
+
+  test("stays at four when covered", async () => {
+    scriptResearch(false);
+    await turn("owner", 13, { deep: true });
+    expect(searxQueries.length).toBe(4);
+  });
+
+  test("stays at four when the last round adds nothing", async () => {
+    scriptResearch(true);
+    newSitesUntil = 3; // searches 4 and later return the sites searches 1 to 3 already gave
+    await turn("owner", 13, { deep: true });
+    expect(searxQueries.length).toBe(4);
+  });
+
+  test("a picked Thinking turn never escalates", async () => {
+    scriptResearch(true);
+    await turn("owner", 13, { thinking: true });
+    expect(searxQueries.length).toBe(4);
   });
 });
