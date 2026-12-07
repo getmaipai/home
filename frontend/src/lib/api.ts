@@ -524,6 +524,22 @@ export interface SessionInfo {
   expiresAt: string;
   isCurrent: boolean;
 }
+// ACTION-UNDO-03 part D: hand-typed to match backend/src/routes/changeJournal.ts's
+// JournalEntrySchema, same reasoning as SessionInfo above (inline zod, no
+// @/wire export yet). The listing never carries the restore recipe or the
+// snapshot text, so this type has no field for either.
+export interface JournalEntryInfo {
+  id: string;
+  batchId: string | null;
+  tool: string;
+  at: string;
+  what: string;
+  status: "pending" | "applied";
+  usedAt: string | null;
+  expiresAt: string;
+  undoable: boolean;
+  cannotBeUndone: boolean;
+}
 // Hand-typed for the same reason as DeviceInfo/SessionInfo above:
 // backend/src/routes/updates.ts's own UpdateProjectionSchema, not
 // imported from @/wire - the real UpdateProjection interface
@@ -1318,6 +1334,13 @@ export const api = {
   awaySessions: () => request<SessionInfo[]>("/api/auth/sessions/away"),
   revokeSession: (id: string) =>
     request<{ success: true }>(`/api/auth/sessions/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  // ACTION-UNDO-03 part D: the change journal listing is wrapped in
+  // { entries }, unlike the bare-array listings above, matching the route.
+  changeJournal: () => request<{ entries: JournalEntryInfo[] }>("/api/change-journal"),
+  undoJournalEntry: (id: string) =>
+    request<{ ok: true }>(`/api/change-journal/${encodeURIComponent(id)}/undo`, { method: "POST" }),
+  undoJournalBatch: (batchId: string) =>
+    request<{ ok: true; undone: number }>(`/api/change-journal/batch/${encodeURIComponent(batchId)}/undo`, { method: "POST" }),
   // GET /api/conversations/turns, not the bare /api/conversations - a
   // real, LIVE bug fixed here (backend/src/routes/conversations.ts's own
   // comment already named it): session A step 3 repointed GET

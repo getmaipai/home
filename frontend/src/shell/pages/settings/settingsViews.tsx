@@ -10,6 +10,7 @@ import { VoiceEnrollmentBody } from "@/apps/people/VoiceEnrollmentBody";
 import { ProfileForm } from "@/apps/people/ProfileForm";
 import { DevicesSection } from "@/apps/settings/DevicesSection";
 import { AwaySessionsSection } from "@/apps/settings/AwaySessionsSection";
+import { UndoHistorySection } from "@/apps/settings/UndoHistorySection";
 import { SignInSecretSection } from "@/apps/settings/SignInSecretSection";
 import { TwoStepSignInSection } from "@/apps/settings/TwoStepSignInSection";
 import { ChatSkillsSection } from "@/shell/pages/settings/ChatSkillsSection";
@@ -73,6 +74,7 @@ function AccountProfile({ person, onPersonChange }: SettingsViewProps) {
       </Card>
       {(person.role === "owner" || person.role === "admin") ? <Card><CardHeader><CardTitle>{i18n._({ id: "Two-step sign-in", message: "Two-step sign-in" })}</CardTitle></CardHeader><CardContent><TwoStepSignInSection person={person} /></CardContent></Card> : null}
       <AwaySessionsSection />
+      <UndoHistorySection />
       <DevicesSection />
       {canViewFaceEnrollment(person, person) ? <Card><VoiceEnrollmentBody profile={person} viewer={person} /></Card> : null}
     </>
