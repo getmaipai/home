@@ -317,3 +317,34 @@ describe("hindsight pass shape (HINDSIGHT-LEARN-01)", () => {
     expect(hindsightMarker(turn.id)).toBeTruthy();
   });
 });
+
+describe("first pass keeps every fact of a multi-fact turn (memory-r4 A1)", () => {
+  test("three facts from one turn all stay active, and a rewrite of the turn does not retire the first", async () => {
+    const { actor } = await owner();
+    const turn = makeTurn(actor, "Marlow plays the trumpet and Marlow loves dinosaurs and Marlow is 15", "chat", true);
+    const facts = [
+      { text: "Marlow plays the trumpet", category: "preference", scope: "person", importance: 0.7 },
+      { text: "Marlow loves dinosaurs", category: "preference", scope: "person", importance: 0.7 },
+      { text: "Marlow is 15", category: "identity", scope: "person", importance: 0.9 },
+    ];
+    await withScriptedChat((schema) => schema === "memory_extraction" ? { facts } : { action: "ADD" }, async () => {
+      expect((await judgeTurn(turn)).factsWritten).toBe(3);
+    });
+    const active = db.select().from(memoryRecords).where(eq(memoryRecords.status, "active")).all().map((r) => r.text).sort();
+    expect(active).toEqual(["Marlow is 15", "Marlow loves dinosaurs", "Marlow plays the trumpet"]);
+  });
+});
+
+describe("splitOwnWrites (memory-r4 A1)", () => {
+  test("a sibling the loop already wrote is not the turn's own write and not a merge target", async () => {
+    const { splitOwnWrites } = await import("@/lib/memoryJudge");
+    const sibling = { record: { id: "mem1-aaaaaa", source: "turn-x" } };
+    const older = { record: { id: "mem2-bbbbbb", source: "turn-old" } };
+    const split = splitOwnWrites([sibling, older], [], "turn-x", ["mem1-aaaaaa"], false);
+    expect(split.ownWrites).toEqual([]);
+    expect(split.olderCandidates).toEqual([older]);
+    // the package's own write (not written by this loop) still is one
+    const pkg = { record: { id: "mem3-cccccc", source: "turn-x" } };
+    expect(splitOwnWrites([pkg, older], [], "turn-x", [], false).ownWrites).toEqual([pkg]);
+  });
+});

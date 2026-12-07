@@ -1209,6 +1209,25 @@ function logExtractionFailure(turnId: string, failure: { kind: string; httpStatu
   console.warn(`[memory.judge] turn ${turnId}: extraction failed, ${failure.kind}${where}${detail}. ${next}`);
 }
 
+/** memory-r4 A1: which same-turn rows are the remember package's own write of the fact being judged. A row this loop already
+ * wrote for an earlier fact of the turn is a sibling, never the "own write": it is neither retired in favor of the next fact
+ * nor offered to the dedupe as the thing to merge into. On a hindsight pass (D14) no same-turn row is an own write. */
+export function splitOwnWrites<C extends { record: { id: string; source: string | null } }>(
+  candidates: C[],
+  ownBySource: { id: string; source: string | null }[],
+  turnId: string,
+  writtenIds: string[],
+  hindsight: boolean,
+): { ownWrites: { record: { id: string; source: string | null } }[]; olderCandidates: C[] } {
+  const fresh = candidates.filter((c) => !writtenIds.includes(c.record.id));
+  if (hindsight) return { ownWrites: [], olderCandidates: fresh };
+  const ownWrites = [
+    ...fresh.filter((c) => c.record.source === turnId),
+    ...ownBySource.filter((row) => !fresh.some((c) => c.record.id === row.id)).map((row) => ({ record: row })),
+  ];
+  return { ownWrites, olderCandidates: fresh.filter((c) => c.record.source !== turnId) };
+}
+
 /** HINDSIGHT-LEARN-01: the second look's prompt. The same rules, no worked examples (a model shown one saves the example),
  * the signals for an instruction row, and "update before add". */
 export function buildExtractionPrompt(speakerName: string, turnTimestamp: string, opts: { hindsight?: boolean } = {}): string {
@@ -1820,11 +1839,7 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
       .filter((row) => !writtenIds.includes(row.id));
     // memory-r2 D14: on a hindsight pass (opts.model set) rows from this turn are the first pass's facts, not the remember
     // package's write; they are ordinary dedupe candidates and are never retired in favor of a new fact.
-    const ownWrites: { record: { id: string; source: string | null } }[] = opts.model ? [] : [
-      ...candidates.filter((c) => c.record.source === turn.id),
-      ...ownBySource.filter((row) => !candidates.some((c) => c.record.id === row.id)).map((row) => ({ record: row })),
-    ];
-    const olderCandidates = opts.model ? candidates : candidates.filter((c) => c.record.source !== turn.id);
+    const { ownWrites, olderCandidates } = splitOwnWrites(candidates, ownBySource, turn.id, writtenIds, opts.model !== undefined);
     let decision = await decideDedupe(fact.text, olderCandidates);
     if (decision.action === "ADD" && ownWrites.length > 0) {
       decision = { action: "SUPERSEDE", id: ownWrites[0]!.record.id, mergedText: fact.text, contradiction: false };
