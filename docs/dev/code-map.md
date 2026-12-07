@@ -521,6 +521,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/journalRunners.ts` | journalRunnersFor |
 | `backend/src/lib/accounts/linkVerify.ts` | createLinkVerifier |
 | `backend/src/lib/accounts/mailAnalyzeSweep.ts` | classifyRecord, runSweep |
+| `backend/src/lib/accounts/mailAnalyzeTool.ts` | MAIL_BACKGROUND_ENABLED, runScheduledMailSweep, analyzeMailbox, applyAnalyzePlans |
 | `backend/src/lib/accounts/mailBlocklistJob.ts` | blocklistDir, runBlocklistRefreshJob |
 | `backend/src/lib/accounts/mailBlocklists.ts` | BLOCKLIST_SOURCES, BLOCKLIST_CONSENT_LINE, parseHostList, parseTranco, parseSpamhausDrop, ipInCidrs |
 | `backend/src/lib/accounts/mailHeaders.ts` | HEADER_FIELDS, parseHeaderBlock, verifyAuth |
