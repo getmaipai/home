@@ -265,6 +265,8 @@ ensureCoreJob("lists.sync", "every:1h");
 ensureCoreJob("tools.install_planned", "every:10m");
 // ACTION-UNDO-03: expired change-journal rows are purged once a day; see journal.purge in lib/scheduler.ts.
 ensureCoreJob("journal.purge", "every:1d");
+// MAIL-ANALYZE-01 part D: the job does nothing unless the household turned the setting on.
+ensureCoreJob("mail.blocklist_refresh", "every:7d");
 void reverifyStoredLists().then(() => warmHostIndex()).catch((err) => console.warn("blocked-site list re-check failed:", err));
 // HOME-STACK-05: same daily cadence as the app's own check above - the
 // job itself is a no-op when engines.stack.url is empty or the
