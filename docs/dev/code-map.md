@@ -515,6 +515,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/oauthRoutes.ts` | googleScopes, microsoftScopes, oauthMessage, oauthRoutes |
 | `backend/src/lib/accounts/presets.ts` | FASTMAIL_IMAP_PRESET, FASTMAIL_SMTP_PRESET, FASTMAIL_CALDAV_PRESET, OTHER_SERVER_KEY, PresetError, defaultStore |
 | `backend/src/lib/accounts/redact.ts` | HIDDEN_CODE, createInboundRedactor |
+| `backend/src/lib/accounts/restoreRecipes.ts` | RestoreConflictError, buildRestoreRunners, recipeToJournalRestore, isRestoreConflict |
 | `backend/src/lib/accounts/routes.ts` | setAccountVerifierForTests, setOAuthDepsForTests, oauthDepsInUse, accountsRoutes, reportAccountFailure |
 | `backend/src/lib/accounts/sessions.ts` | openMailSessionFor, openCalendarSessionFor, openContactsSessionFor |
 | `backend/src/lib/accounts/store.ts` | AccountStoreError, linkAccount, replaceSecret, markExpired, revokeAccount, markAccountFailing |
