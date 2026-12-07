@@ -1671,7 +1671,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/voiceCatalog.ts` | voiceCatalogUrl, getVoiceCatalog, isVoiceCatalogPath, __resetVoiceCatalogForTests |
 | `backend/src/lib/voiceCues.ts` | HESITATION_LEVELS, DEFAULT_HESITATION_LEVEL, KNOWN_CUE_TAGS, normalizeTagName, normalizeTagList, freshCueState |
 | `backend/src/lib/voiceForSpeech.ts` | isPresetVoice, companionOwnVoice, voiceForSpeech |
-| `backend/src/lib/voiceLibrary.ts` | buildVoiceLibrary, searchVoiceLibrary |
+| `backend/src/lib/voiceLibrary.ts` | VCTK_ATTRIBUTION, buildVoiceLibrary, searchVoiceLibrary |
 | `backend/src/lib/voiceLibraryData.ts` | VCTK_SPEAKERS |
 | `backend/src/lib/voiceList.ts` | playableVoices, listPlayableVoices, isPlayableVoiceId |
 | `backend/src/lib/voiceMatch.ts` | computeVoiceVerdict |
@@ -1680,6 +1680,10 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/voiceResolve.ts` | voiceMatchesLanguage, voiceMatchesStored, voicePresetName, resolveVoice, getOfferedVoices, peekOfferedVoices |
 | `backend/src/lib/voiceSamples.ts` | __enhanceForTests, ECHO_FALLBACK_NOTICE, removeEcho, __isolateForTests, isolateVoice, cleanFilter |
 | `backend/src/lib/voiceShift.ts` | INSPIRED_LEVELS, INSPIRED_SEMITONES, PREVIEW_SECONDS, isInspiredLevel, decodeWavClip, encodeWavClip |
+| `backend/src/lib/voiceSources/index.ts` | voiceSources, clipUrl, compareEntries, listVoiceLibrary, findVoiceEntry, voiceLibraryClip |
+| `backend/src/lib/voiceSources/packSource.ts` | packEntries, packVoiceSources |
+| `backend/src/lib/voiceSources/types.ts` | VoiceSourceError |
+| `backend/src/lib/voiceSources/vctkSource.ts` | LIBRARY_SAMPLE_PATH, fetchVoiceSample, voiceSampleUrl, vctkEntry, vctkSource |
 | `backend/src/lib/voiceTiming.ts` | SPECULATIVE_OUTCOMES, VoiceTimingMessageSchema, setVoiceOutcome, recordPrewarmTiming, voicePrewarmRecords, beginVoiceTiming |
 | `backend/src/lib/voiceTools.ts` | VOICEOVER_TOOL_ID, CHANGE_VOICE_TOOL_ID, MAKE_INSPIRED_VOICE_TOOL_ID, MAKE_SPEECH_TOOL_ID, GET_SCORE_TOOL_ID, voiceoverToolSpec |
 | `backend/src/lib/voiceTrace.ts` | VOICE_TRACE_EVENTS, TraceEntrySchema, VoiceTraceUploadSchema, storeVoiceTrace, voiceTraces, formatVoiceTrace |

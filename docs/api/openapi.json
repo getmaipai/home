@@ -22245,16 +22245,322 @@
         "tags": [
           "Voice"
         ],
-        "summary": "List browseable VCTK voices",
-        "description": "Builds the browseable VCTK voice library from the live community voice catalog.",
+        "summary": "List browseable library voices",
+        "description": "Lists every voice source the hub has (the community VCTK collection and each installed voice package) as `entries`, one shared shape whatever the source (`VoiceLibraryEntry`, commons spec). Optional filters: q, gender, country, tone. `voices` is the older VCTK-only list, kept for existing callers; new code reads `entries`. A source that cannot list is skipped, so installed packages still list offline.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "gender",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "country",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "tone",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "VCTK voices and attribution.",
+            "description": "Library voices, their sources and attribution.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "entries": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9_.-]{0,40}\\/[a-z0-9][a-z0-9_.-]{0,80}$",
+                            "description": "`<source id>/<local id>`, stable across package versions; the value the browser sends back to pick or play the voice."
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 60,
+                            "description": "The plain name the person sees. Never a file id, a reader name or a real person's name."
+                          },
+                          "detail": {
+                            "type": "string",
+                            "maxLength": 120,
+                            "description": "Optional second line, such as 'Woman, United States'."
+                          },
+                          "gender": {
+                            "type": "string",
+                            "enum": [
+                              "woman",
+                              "man",
+                              "neutral"
+                            ]
+                          },
+                          "language": {
+                            "type": "string",
+                            "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                            "description": "BCP 47 language tag, such as 'en'."
+                          },
+                          "language_name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 40
+                          },
+                          "country": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[A-Z]{2}(-[A-Z]{3})?$",
+                                "description": "ISO 3166 code of the accent's country, or null when unknown."
+                              },
+                              {
+                                "nullable": true,
+                                "description": "ISO 3166 code of the accent's country, or null when unknown."
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "default": null,
+                            "description": "ISO 3166 code of the accent's country, or null when unknown."
+                          },
+                          "country_name": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 60
+                              },
+                              {
+                                "nullable": true
+                              }
+                            ],
+                            "default": null
+                          },
+                          "accent": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 40,
+                                "description": "The accent as the source labels it, such as 'American' or 'British'."
+                              },
+                              "verified": {
+                                "type": "boolean",
+                                "description": "True when the source records the accent as fact or an independent accent check agreed with the label; false for a guess or a disagreement."
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "verified"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "tone_tags": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z-]{1,23}$"
+                            },
+                            "maxItems": 6,
+                            "description": "Plain tone words (warm, calm, bright, deep, clear, lively) the browser can filter by. Measured or declared by the source; may be empty."
+                          },
+                          "quality": {
+                            "type": "string",
+                            "enum": [
+                              "good",
+                              "great",
+                              "best"
+                            ],
+                            "description": "Optional recording quality; sources that do not rate it leave it out."
+                          },
+                          "recommended": {
+                            "type": "boolean",
+                            "default": false,
+                            "description": "The source manifest's flag for the Recommended row. Changing it is a manifest edit, never a code change."
+                          },
+                          "source": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9][a-z0-9-]{0,40}$",
+                                "description": "The source adapter or package id, such as 'voice-zero'."
+                              },
+                              "corpus": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 120,
+                                "description": "The collection's public name, shown in the attribution view."
+                              },
+                              "speaker_id": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "maxLength": 80,
+                                    "description": "The corpus's own speaker id, shown only in the attribution view."
+                                  },
+                                  {
+                                    "nullable": true,
+                                    "description": "The corpus's own speaker id, shown only in the attribution view."
+                                  },
+                                  {
+                                    "nullable": true
+                                  }
+                                ],
+                                "default": null,
+                                "description": "The corpus's own speaker id, shown only in the attribution view."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "corpus"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "licence": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 40,
+                            "description": "SPDX id such as 'CC0-1.0' or 'CC-BY-4.0'; never a non-commercial or no-derivatives licence."
+                          },
+                          "attribution": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 400,
+                            "description": "The credit line the attribution view shows."
+                          },
+                          "clip": {
+                            "type": "object",
+                            "properties": {
+                              "address": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "description": "Where the source keeps the audio, relative to the source (for a package, a path inside it)."
+                              },
+                              "url": {
+                                "type": "string",
+                                "maxLength": 400,
+                                "pattern": "^\\/",
+                                "description": "The hub path the browser plays; filled in by the hub, never by a package."
+                              },
+                              "media_type": {
+                                "type": "string",
+                                "enum": [
+                                  "audio/wav",
+                                  "audio/flac",
+                                  "audio/mpeg"
+                                ]
+                              },
+                              "duration_seconds": {
+                                "type": "number",
+                                "minimum": 0,
+                                "exclusiveMinimum": true,
+                                "maximum": 600
+                              },
+                              "bytes": {
+                                "type": "integer",
+                                "minimum": 1
+                              }
+                            },
+                            "required": [
+                              "media_type"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "render": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "clip",
+                                  "engine_preset"
+                                ]
+                              },
+                              "voice_id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 120,
+                                "description": "For `engine_preset`: the engine's own voice id."
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "gender",
+                          "language",
+                          "accent",
+                          "tone_tags",
+                          "source",
+                          "licence",
+                          "attribution",
+                          "clip",
+                          "render"
+                        ],
+                        "additionalProperties": false,
+                        "description": "VOICES-10: one voice a person can browse, hear and pick, in one shape whatever its source (a catalog voice package, a community corpus, the engine's own presets). A source adapter turns its own labels into this shape; the Voices browser reads only this shape, so a new corpus never changes the browser. `name` is a short plain name built from gender, accent and tone ('Warm, calm - US woman'), unique within a list, never a file id, a reader name or any real person's name; the corpus and `source.speaker_id` are shown only in the attribution view. `accent.verified` is true when the source states the accent as recorded fact (a studio corpus's speaker table) or an independent accent check agreed with its label; it is false when the label is only a guess, or the check disagreed or was unsure. The browser then says 'accent unverified' and keeps the voice. `clip.address` is where the source keeps the audio (a path inside its package); `clip.url` is the hub path the browser plays, filled in by the hub when it lists the entry. `render` says how the voice speaks once picked: `clip` clones the packaged clip through the installed engine into an ordinary HouseholdVoice record (no second store, no second clone path); `engine_preset` names a voice the engine already has. `recommended` is the source manifest's flag for the rows that sort first and carry the Recommended tag."
+                      }
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "corpus": {
+                            "type": "string"
+                          },
+                          "licence": {
+                            "type": "string"
+                          },
+                          "attribution": {
+                            "type": "string"
+                          },
+                          "count": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "corpus",
+                          "licence",
+                          "attribution",
+                          "count"
+                        ]
+                      }
+                    },
                     "voices": {
                       "type": "array",
                       "items": {
@@ -22344,6 +22650,8 @@
                     }
                   },
                   "required": [
+                    "entries",
+                    "sources",
                     "voices",
                     "attribution"
                   ]
@@ -22372,7 +22680,7 @@
             }
           },
           "503": {
-            "description": "Voice catalog unavailable",
+            "description": "No voice source is available",
             "content": {
               "application/json": {
                 "schema": {
@@ -22389,8 +22697,8 @@
         "tags": [
           "Voice"
         ],
-        "summary": "Stream a VCTK voice sample",
-        "description": "Streams a VCTK WAV from the community repository after the user requests a preview.",
+        "summary": "Play a library voice's clip",
+        "description": "Returns the clip of one library voice by its entry id (`path`): a packaged file for an installed voice package, or a VCTK sample fetched after the person asks to hear it.",
         "parameters": [
           {
             "schema": {
@@ -22404,9 +22712,9 @@
         ],
         "responses": {
           "200": {
-            "description": "The WAV sample.",
+            "description": "The clip.",
             "content": {
-              "audio/wav": {
+              "audio/*": {
                 "schema": {
                   "type": "string",
                   "format": "binary"
@@ -22445,7 +22753,7 @@
             }
           },
           "404": {
-            "description": "Sample not in catalog",
+            "description": "Sample not in the library",
             "content": {
               "application/json": {
                 "schema": {
