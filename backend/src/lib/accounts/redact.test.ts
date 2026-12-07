@@ -63,6 +63,12 @@ describe("createInboundRedactor", () => {
     expect(r.counts()).toEqual({ links: 2, codes: 1 });
   });
 
+  test("a link's trailing punctuation stays in the output", () => {
+    const r = createInboundRedactor();
+    expect(r.redact("See https://a.example.com/x?t=1.").endsWith("[L1 a.example.com].")).toBe(true);
+    expect(r.redact("(https://a.example.com/x),").endsWith("[L2 a.example.com]),")).toBe(true);
+  });
+
   test("empty string returns empty; odd input never throws", () => {
     const r = createInboundRedactor();
     expect(r.redact("")).toBe("");

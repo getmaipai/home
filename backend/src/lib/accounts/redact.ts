@@ -63,9 +63,11 @@ export function createInboundRedactor(): InboundRedactor {
       // 1. Links: keep id and host only, so any token riding in the path or query is gone.
       let out = text.replace(URL_RE, (match) => {
         const url = match.replace(TRAILING_PUNCT, "");
+        // The sentence's own punctuation is not part of the address: strip it for the id, then put it back after the link.
+        const trailing = match.slice(url.length);
         const host = hostOf(url);
         if (host === undefined) return match;
-        return link(url);
+        return `${link(url)}${trailing}`;
       });
       // 2. One-time codes and reset tokens.
       out = hideCodes(out);
