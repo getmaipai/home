@@ -10,7 +10,7 @@ describe("house registry cache", () => {
     warmHouseRegistry();
     for (let i = 0; i < 20 && !peekHouseRegistry(); i++) await new Promise((resolve) => setTimeout(resolve, 5));
     expect(peekHouseRegistry()?.entities.map((entity) => entity.id)).toEqual(["light.a"]);
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(3); // entities, areas, and the best-effort cloud-integration list (HL-01)
     clearHouseRegistry();
   });
 });

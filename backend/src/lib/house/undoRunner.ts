@@ -7,10 +7,10 @@ import { loadHouseRegistry } from "./cache";
 import { houseAccess, type HouseActor } from "./access";
 import type { HouseEntity } from "./registry";
 
-const DOMAINS = new Set(["light", "switch", "scene", "fan", "cover", "lock", "climate"]);
+const DOMAINS = new Set(["light", "switch", "scene", "fan", "cover", "lock", "climate", "media_player"]);
 const SERVICES = new Set(["turn_on", "turn_off", "set_percentage", "open_cover", "close_cover", "lock", "unlock", "set_temperature"]);
 const SAFE_ID = /^[a-z_]+\.[a-z0-9_]+$/;
-const actionEntity: Record<string, string> = { light: "light", switch: "switch", scene: "scene", fan: "fan", cover: "cover", lock: "lock", climate: "climate" };
+const actionEntity: Record<string, string> = { light: "light", switch: "switch", scene: "scene", fan: "fan", cover: "cover", lock: "lock", climate: "climate", media_player: "media_player" };
 
 const isInt = (v: unknown, lo: number, hi: number): boolean => typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi;
 /** The only extra fields a stored inverse may carry, each range-checked. */

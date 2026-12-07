@@ -24,7 +24,7 @@ import type { ScheduleDeps } from "@/lib/schedules/store";
 import { HOUSE_TOOL_ID } from "./ids";
 export { HOUSE_TOOL_ID } from "./ids";
 
-const kinds = ["light", "switch", "scene", "cover", "lock", "fan", "climate"] as const;
+const kinds = ["light", "switch", "scene", "cover", "lock", "fan", "climate", "media_player"] as const;
 /** Audit rows take the action name only from this closed list; anything else the model typed is just "invalid". */
 export function safeHouseAction(value: unknown): string { return typeof value === "string" && (HOUSE_ACTIONS as readonly string[]).includes(value) ? value : "invalid"; }
 export const HOUSE_ACTIONS = ["find", "turn_on", "turn_off", "set_brightness", "set_color", "set_speed", "open", "close", "lock", "unlock", "activate", "set_temperature", "restart_core", "restart_addon", "reboot_host", ...SCHEDULE_ACTIONS] as const;
@@ -380,7 +380,9 @@ async function executeHousePlan({ plan, actor, personId, args, callId, band, dep
   const noun = goodKinds.length === 1 ? `${performed.length} ${goodKinds[0]}${performed.length === 1 ? "" : "s"}` : `${performed.length} devices`;
   const place = new Set(performed.map(({ entity }) => areaName(entity, registry.areas))).size === 1 ? areaName(performed[0]!.entity, registry.areas) : "the selected areas";
   const sentence = performed.length ? `${input.action === "turn_on" ? "Turned on" : input.action === "turn_off" ? "Turned off" : input.action.replaceAll("_", " ")} ${noun} in ${place}.` : failureCopy["unreachable"]!;
-  const fullText = failedKinds.length ? `${sentence} Some ${[...new Set(failedKinds)].join(" and ")} devices could not be changed.` : sentence;
+  // HL-01: a device run through its maker's cloud sends the command off the home network; say so, so "nothing leaves the home" is never claimed for it.
+  const cloudNote = performed.some(({ entity }) => entity.cloud === true) ? " That device is controlled through its maker's cloud service, so the command left your home network." : "";
+  const fullText = `${failedKinds.length ? `${sentence} Some ${[...new Set(failedKinds)].join(" and ")} devices could not be changed.` : sentence}${cloudNote}`;
   let blocks: Record<string, unknown>[] = [];
   if (undoReceipt) {
     const undo = undoPropsFor(undoReceipt.id) ?? { label: "Undo", action: "undo" };

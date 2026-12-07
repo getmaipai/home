@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { LanFetchResult } from "../lanFetch.js";
 
-export type HouseKind = "light" | "switch" | "scene" | "cover" | "lock" | "alarm" | "camera" | "climate" | "fan";
+export type HouseKind = "light" | "switch" | "scene" | "cover" | "lock" | "alarm" | "camera" | "climate" | "fan" | "media_player";
 export type SensitiveClass = "lock" | "alarm" | "garage" | "entry_cover" | "camera";
 
 export type HouseEntity = {
@@ -15,6 +15,8 @@ export type HouseEntity = {
   rgb: [number, number, number] | null;
   brightness: number | null;
   sceneMembers: string[] | null;
+  /** HL-01: the device is run through its maker's cloud service (so a command leaves the home). Unset when Home Assistant did not say. */
+  cloud?: boolean;
   /** Set only when the household has several Home Assistant instances: which one this entity lives in (absent means `default`). */
   instance?: string;
   instanceLabel?: string;
@@ -25,7 +27,7 @@ export type HouseRegistryResult =
   | { ok: true; areas: HouseArea[]; entities: HouseEntity[] }
   | { ok: false; kind: "unreachable" | "refused" | "timeout" };
 
-type HouseDomain = "light" | "switch" | "scene" | "cover" | "lock" | "alarm_control_panel" | "camera" | "climate" | "fan";
+type HouseDomain = "light" | "switch" | "scene" | "cover" | "lock" | "alarm_control_panel" | "camera" | "climate" | "fan" | "media_player";
 
 export function classify(domain: string, deviceClass: string): { kind: HouseKind; sensitive: SensitiveClass | null } | null {
   if (domain === "lock") return { kind: "lock", sensitive: "lock" };
@@ -36,7 +38,7 @@ export function classify(domain: string, deviceClass: string): { kind: HouseKind
     if (deviceClass === "door" || deviceClass === "gate") return { kind: "cover", sensitive: "entry_cover" };
     return { kind: "cover", sensitive: null };
   }
-  if (domain === "light" || domain === "switch" || domain === "scene" || domain === "climate" || domain === "fan") {
+  if (domain === "light" || domain === "switch" || domain === "scene" || domain === "climate" || domain === "fan" || domain === "media_player") {
     return { kind: domain, sensitive: null };
   }
   return null;
@@ -50,7 +52,11 @@ const AreaWireSchema = z.object({ id: z.string(), name: z.string() });
 const EntityListSchema = z.array(EntityWireSchema);
 const AreaListSchema = z.array(AreaWireSchema);
 
-const ENTITIES_TEMPLATE = "{% set ns = namespace(r=[]) %}{% for s in states | selectattr('domain','in',['light','switch','scene','cover','lock','alarm_control_panel','camera','climate','fan']) %}{% set ns.r = ns.r + [{'id': s.entity_id, 'name': s.name, 'state': s.state, 'area': area_id(s.entity_id) or '', 'dc': s.attributes.get('device_class') or '', 'rgb': s.attributes.get('rgb_color') or [], 'bri': s.attributes.get('brightness') or 0, 'ents': (s.attributes.get('entity_id') or []) if s.domain == 'scene' else []}] %}{% endfor %}{{ ns.r | tojson }}";
+const ENTITIES_TEMPLATE = "{% set ns = namespace(r=[]) %}{% for s in states | selectattr('domain','in',['light','switch','scene','cover','lock','alarm_control_panel','camera','climate','fan','media_player']) %}{% set ns.r = ns.r + [{'id': s.entity_id, 'name': s.name, 'state': s.state, 'area': area_id(s.entity_id) or '', 'dc': s.attributes.get('device_class') or '', 'rgb': s.attributes.get('rgb_color') or [], 'bri': s.attributes.get('brightness') or 0, 'ents': (s.attributes.get('entity_id') or []) if s.domain == 'scene' else []}] %}{% endfor %}{{ ns.r | tojson }}";
+/** HL-01: entity ids that belong to an integration which sends its commands through the maker's cloud (the household's own Home Assistant
+ * knows them by integration). Best effort: a Home Assistant that cannot answer leaves every device unlabeled, never breaks the registry. */
+export const CLOUD_INTEGRATIONS = ["meross_cloud", "sleepiq", "smartthinq_sensors", "tesla_custom", "nest", "ring", "myq", "ecobee_cloud"] as const;
+const CLOUD_TEMPLATE = `{% set ns = namespace(r=[]) %}{% for d in ${JSON.stringify(CLOUD_INTEGRATIONS).replaceAll('"', "'")} %}{% set ns.r = ns.r + integration_entities(d) %}{% endfor %}{{ ns.r | tojson }}`;
 const AREAS_TEMPLATE = "{% set ns = namespace(r=[]) %}{% for a in areas() %}{% set ns.r = ns.r + [{'id': a, 'name': area_name(a)}] %}{% endfor %}{{ ns.r | tojson }}";
 
 export type HouseRegistryLanFetch = (path: string, init?: {
@@ -66,7 +72,7 @@ function validRgb(rgb: number[]): [number, number, number] | null {
 
 function toEntity(row: z.infer<typeof EntityWireSchema>): HouseEntity | null {
   const domain = row.id.split(".", 1)[0] ?? "";
-  if (!(domain === "light" || domain === "switch" || domain === "scene" || domain === "cover" || domain === "lock" || domain === "alarm_control_panel" || domain === "camera" || domain === "climate" || domain === "fan")) return null;
+  if (!(domain === "light" || domain === "switch" || domain === "scene" || domain === "cover" || domain === "lock" || domain === "alarm_control_panel" || domain === "camera" || domain === "climate" || domain === "fan" || domain === "media_player")) return null;
   const classification = classify(domain, row.dc);
   if (!classification) return null;
   return {
@@ -95,9 +101,10 @@ function parseArray<T>(text: string, schema: z.ZodType<T[]>): T[] | null {
 
 export async function fetchHouseRegistry({ lanFetch, token }: { lanFetch: HouseRegistryLanFetch; token: string }): Promise<HouseRegistryResult> {
   const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
-  const [entityResponse, areaResponse] = await Promise.all([
+  const [entityResponse, areaResponse, cloudResponse] = await Promise.all([
     lanFetch("/api/template", { method: "POST", headers, body: JSON.stringify({ template: ENTITIES_TEMPLATE }) }),
     lanFetch("/api/template", { method: "POST", headers, body: JSON.stringify({ template: AREAS_TEMPLATE }) }),
+    lanFetch("/api/template", { method: "POST", headers, body: JSON.stringify({ template: CLOUD_TEMPLATE }) }),
   ]);
   if (!entityResponse.ok) return entityResponse;
   if (!areaResponse.ok) return areaResponse;
@@ -109,5 +116,7 @@ export async function fetchHouseRegistry({ lanFetch, token }: { lanFetch: HouseR
   if (!entityRows || !areas) return { ok: false, kind: "refused" };
   const entities = entityRows.map(toEntity);
   if (entities.some(entity => entity === null)) return { ok: false, kind: "refused" };
-  return { ok: true, areas, entities: entities as HouseEntity[] };
+  const cloudIds = cloudResponse.ok && cloudResponse.status >= 200 && cloudResponse.status < 300 && !cloudResponse.truncated ? parseArray(cloudResponse.text, z.array(z.string())) : null;
+  const cloud = cloudIds === null ? null : new Set(cloudIds);
+  return { ok: true, areas, entities: (entities as HouseEntity[]).map((entity) => (cloud === null ? entity : { ...entity, cloud: cloud.has(entity.id) })) };
 }

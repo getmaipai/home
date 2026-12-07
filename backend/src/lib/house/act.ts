@@ -26,7 +26,7 @@ const stateSchema = z.object({
 
 const byKind: Record<HouseKind, HouseActionName[]> = {
   light: ["turn_on", "turn_off", "set_brightness", "set_color"], switch: ["turn_on", "turn_off"], scene: ["activate"],
-  fan: ["turn_on", "turn_off", "set_speed"], cover: ["open", "close"], lock: ["lock", "unlock"], climate: ["set_temperature"], alarm: [], camera: [],
+  fan: ["turn_on", "turn_off", "set_speed"], media_player: ["turn_on", "turn_off"], cover: ["open", "close"], lock: ["lock", "unlock"], climate: ["set_temperature"], alarm: [], camera: [],
 };
 export function supportedActions(entity: HouseEntity): HouseActionName[] { return [...byKind[entity.kind]]; }
 
@@ -79,8 +79,9 @@ export function houseServiceCall(entity: HouseEntity, action: HouseActionInput):
 }
 function expected(entity: HouseEntity, action: HouseActionInput, current: StateSnapshot): boolean {
   switch (action.name) {
-    case "turn_on": return current.state === "on";
-    case "turn_off": return current.state === "off";
+    // A media player answers "on" with idle, playing or paused, and "off" with off or standby.
+    case "turn_on": return entity.kind === "media_player" ? !["off", "standby", "unavailable", "unknown"].includes(current.state) : current.state === "on";
+    case "turn_off": return entity.kind === "media_player" ? current.state === "off" || current.state === "standby" : current.state === "off";
     case "lock": return current.state === "locked";
     case "unlock": return current.state === "unlocked";
     case "open": return current.state === "open" || current.state === "opening";
@@ -91,6 +92,11 @@ function expected(entity: HouseEntity, action: HouseActionInput, current: StateS
     case "set_color": return !!current.rgb && current.rgb.every((v, i) => v === action.rgb?.[i]);
     case "set_speed": return current.percentage === action.value;
   }
+}
+/** A media player was off or on standby before: undoing a turn_on turns it off again, and the other way round. Anything else (idle, playing) has nothing to put back. */
+function mediaUndo(action: HouseActionInput, before: StateSnapshot): HouseActionInput | null {
+  const wasOff = before.state === "off" || before.state === "standby";
+  return action.name === "turn_on" ? (wasOff ? { name: "turn_off" } : null) : action.name === "turn_off" ? (wasOff ? null : { name: "turn_on" }) : null;
 }
 export function undoFor(action: HouseActionInput, before: StateSnapshot): HouseActionInput | null {
   switch (action.name) {
@@ -131,7 +137,7 @@ export async function performHouseAction({ lanFetch, token, entity, action, slee
     if (attempt > 0) await sleep(400);
     const result = await read();
     if ("ok" in result && result.ok === false) return result;
-    if (!("ok" in result) && expected(entity, action, result)) return { ok: true, before, after: result, undo: undoFor(action, before) };
+    if (!("ok" in result) && expected(entity, action, result)) return { ok: true, before, after: result, undo: entity.kind === "media_player" ? mediaUndo(action, before) : undoFor(action, before) };
   }
   return { ok: false, kind: "not_confirmed" };
 }

@@ -62,11 +62,11 @@ describe("house registry classification", () => {
 });
 
 describe("house registry transport", () => {
-  test("posts both templates with the bearer token in the authorization header only", async () => {
+  test("posts all three templates with the bearer token in the authorization header only", async () => {
     const capture = { calls: [] as Array<{ path: string; init: Parameters<HouseRegistryLanFetch>[1] }> };
     const result = await fetchHouseRegistry({ lanFetch: successFetch([entity("light.kitchen_ceiling")], areaRows, capture), token });
     expect(result.ok).toBe(true);
-    expect(capture.calls).toHaveLength(2);
+    expect(capture.calls).toHaveLength(3); // entities, areas, and the best-effort cloud-integration list (HL-01)
     for (const call of capture.calls) {
       expect(call.path).toBe("/api/template");
       expect(call.init?.method).toBe("POST");
