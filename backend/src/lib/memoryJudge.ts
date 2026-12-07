@@ -105,7 +105,8 @@ import type { PersonRow, MemoryRecordRow } from "@/types";
 const MAX_JUDGE_ATTEMPTS = 3;
 /** Extraction failures that are the Stack's state, not the turn's: the
  * row stays pending and no attempt is spent (judgeTurn()). */
-const TRANSPORT_FAILURE_KINDS = new Set(["unreachable", "offline", "not_configured"]);
+// memory-r4 A3: a Stack that timed out or stalled under chat load is the Stack's state too; it cost "Never use emoji" for good.
+const TRANSPORT_FAILURE_KINDS = new Set(["unreachable", "offline", "not_configured", "timeout", "stalled"]);
 const MAX_FACTS_PER_TURN = 12;
 // One core-job tick processes a bounded batch, not the whole backlog at
 // once - the same "amortize over ticks, never monopolize the model"
@@ -2126,7 +2127,8 @@ export async function runHindsightBatch(): Promise<{ processed: number; factsWri
   const recentCutoff = new Date(now - 7 * 24 * 60 * 60 * 1000).toISOString();
   const conversationIdleBefore = new Date(now - 10 * 60 * 1000).toISOString();
   const turns = db.select().from(conversationTurns).where(and(
-    eq(conversationTurns.judgeStatus, "done"),
+    // memory-r4 A3: a turn the first pass gave up on (`failed`) gets the second look too.
+    inArray(conversationTurns.judgeStatus, ["done", "failed"]),
     sql`${conversationTurns.createdAt} >= ${recentCutoff}`,
     eq(conversationTurns.minorSpeaker, false),
     sql`json_extract(${conversationTurns.stats}, '$.memory_hindsight_at') IS NULL`,

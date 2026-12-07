@@ -348,3 +348,26 @@ describe("splitOwnWrites (memory-r4 A1)", () => {
     expect(splitOwnWrites([pkg, older], [], "turn-x", [], false).ownWrites).toEqual([pkg]);
   });
 });
+
+describe("a turn the first pass lost (memory-r4 A3)", () => {
+  test("a turn marked failed still gets the second look", async () => {
+    const { actor } = await owner();
+    const turn = makeTurn(actor, "Never use emoji when you talk to me");
+    sqlite.query("UPDATE conversation_turns SET judge_status = 'failed', judge_attempts = 3 WHERE id = ?").run(turn.id);
+    await withScriptedChat((schema) => schema === "memory_extraction" ? { facts: [{ text: "Marlow wants no emoji in replies", category: "instruction", scope: "person", importance: 0.8 }] } : { action: "ADD" }, async () => {
+      expect((await runHindsightBatch()).factsWritten).toBe(1);
+    });
+    expect(db.select().from(memoryRecords).where(eq(memoryRecords.category, "instruction")).all()).toHaveLength(1);
+  });
+
+  test("a Stack timeout does not spend one of the turn's attempts", async () => {
+    const { actor } = await owner();
+    const turn = makeTurn(actor, "Never use emoji when you talk to me", "chat", true);
+    fixture = startStackFixture({ "POST /v1/chat/completions": () => new Response("slow", { status: 504 }) });
+    __setStackClientForTests(fixture.client);
+    setHouseholdSettingValue("engines.stack.url", fixture.url);
+    for (let i = 0; i < 4; i++) await judgeTurn(turn);
+    const after = db.select().from(conversationTurns).where(eq(conversationTurns.id, turn.id)).get()!;
+    expect([after.judgeStatus, after.judgeAttempts]).toEqual([null, 0]);
+  });
+});
