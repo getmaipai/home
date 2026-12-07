@@ -872,6 +872,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/household/maturity.ts` | ratingRank, maturityAllows |
 | `backend/src/lib/household/media.ts` | MEDIA_TOOL_ID, MEDIA_ACTIONS, MEDIA_QUERY_BUDGET, __setMediaDepsForTests, mediaAllowed, mediaToolSpec |
 | `backend/src/lib/household/photos.ts` | PHOTOS_TOOL_ID, PHOTOS_ACTIONS, PHOTOS_QUERY_BUDGET, __setPhotosDepsForTests, photosAllowed, photosToolSpec |
+| `backend/src/lib/household/places.ts` | PLACES_TOOL_ID, PLACES_ACTIONS, PLACE_CATEGORIES, PLACES_QUERY_BUDGET, NOMINATIM_BASE, OVERPASS_BASE |
 | `backend/src/lib/household/registry.ts` | householdSurfaceOk, isAdultBandName, householdFail, householdOk, householdStubOutcome, spendHouseholdCall |
 | `backend/src/lib/household/testSupport.ts` | conversationToolStub |
 | `backend/src/lib/household/undo.ts` | householdRunnersFor |
