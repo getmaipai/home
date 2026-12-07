@@ -40,6 +40,7 @@ import { evaluateSafety } from "@/lib/safety";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { promptNow } from "@/lib/benchSampling";
 import { MAX_MEMORY_SNIPPETS } from "@/lib/turnShared";
+import { recentChatsBlock } from "@/lib/recentChats";
 import { recallEpisodes, formatEpisodesForPrompt, episodeQueryEligible, asksWhatHubSaid, earliestDroppedTurn, contentTerms, PROMPT_BLOCK_MAX_LINES, EARLIER_HEADER, ASKS_ABOUT_START_RE, type EpisodeMatch } from "@/lib/episodes";
 import { isBareSocialTurn } from "@/lib/guards";
 import { sanitizeForPrompt } from "@/lib/promptSanitize";
@@ -518,6 +519,18 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     // here to a child or teen: an adult is never told something is held
     // back, so an adult's plan stays as it was.
     disclosureWithheld = (ageBand === "child" || ageBand === "teen") && recalled.withheldForBand > 0;
+    // MEM-AUDIT-01: the profile card (lib/memoryProfile.ts): the signed-in
+    // person's own standing facts (identity, instructions to the assistant,
+    // pinned preferences), at most 8 dated lines under 400 characters, behind
+    // one rule line. It changes rarely, so it stays in the stable
+    // prefix (messages.ts's isStableContext), the same slot the
+    // paragraph had. Never for an unidentified speaker (the old path's
+    // own `anonymous || temporary ? undefined`), and a robot or minor
+    // turn withholds sensitive lines the way recall above does. Built here,
+    // ahead of the slice below, because a card line outranks the same
+    // record recalled as a fact: one copy of a fact in the prompt, never two.
+    const card = anonymous ? null : buildProfileCard(state.actor, now, { withholdSensitive });
+    const cardLineIds = new Set((card?.lines ?? []).map((line) => line.id));
     const matches = recalled
       .filter((m) => m.forceInclude || m.score >= MEMORY_CONTEXT_MIN_SCORE)
       // THIN-0D: effectiveBand() treats an unidentified robot speaker as
@@ -525,6 +538,8 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
       // child_ok ones (recall() itself filters by the signed-in person's
       // band, which is not the speaker's).
       .filter((m) => !anonymous || m.record.child_disclosure === "child_ok")
+      // A fact already on the card is never injected again as a memory line.
+      .filter((m) => !cardLineIds.has(m.record.id))
       .slice(0, MAX_MEMORY_SNIPPETS);
     // Every sliced match becomes a context item below, unconditionally
     // (no further filtering happens after this point) - so the matches
@@ -547,16 +562,8 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
       });
     }
 
-    // MEM-AUDIT-01: the profile card (lib/memoryProfile.ts) in place of
-    // the weekly profile paragraph: the signed-in person's own standing
-    // facts (identity, instructions to the assistant, pinned
-    // preferences), at most 8 dated lines under 400 characters, behind
-    // one rule line. It changes rarely, so it stays in the stable
-    // prefix (messages.ts's isStableContext), the same slot the
-    // paragraph had. Never for an unidentified speaker (the old path's
-    // own `anonymous || temporary ? undefined`), and a robot or minor
-    // turn withholds sensitive lines the way recall above does.
-    const card = anonymous ? null : buildProfileCard(state.actor, now, { withholdSensitive });
+    // MEM-AUDIT-01: the card's own lines, after the memory items and ahead
+    // of everything else in the block (the stable prefix's slot).
     if (card && card.lines.length > 0) {
       items.push({ id: "profile-rule", text: card.ruleLine, source: "profile", subjects: [], disclosure: "child_ok" });
       for (const line of card.lines) {
@@ -635,6 +642,17 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     };
     const episodesBlock = formatEpisodesForPrompt(episodeMatches, displayName, episodeLocale, now);
     if (episodesBlock) items.push({ id: "episodes-earlier-conversations", text: episodesBlock, source: "episode", subjects: [], disclosure: "child_ok" });
+    // MEM-DIGEST T5: the person's own recent chat titles, so a new chat
+    // knows what they talked about yesterday. Injected context, never a
+    // tool (rule 1), and it rides the volatile block as an `episode` item
+    // (rule 4). Only an identified adult on a written chat surface: a
+    // child, a teen, an unknown speaker, a dictated turn and every spoken
+    // surface get nothing (rule 0). A temporary chat never reaches this
+    // branch at all (this whole block sits inside `!temporary`).
+    if (!anonymous && ageBand === "adult" && state.surface === "chat" && surfaceClassOf(state.surface, state.spoken) === "written") {
+      const chatsBlock = recentChatsBlock(state.actor, { now, excludeConversationId: conversation.id });
+      if (chatsBlock) items.push({ id: "recent-chats", text: chatsBlock, source: "episode", subjects: [], disclosure: "adult_only" });
+    }
   }
 
   // The clock: always real, never a memory - the almanac's own
