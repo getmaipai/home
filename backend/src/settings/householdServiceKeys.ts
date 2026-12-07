@@ -11,6 +11,8 @@ export const PLEX_TOKEN_KEY = "person.plex.token";
 export const OVERSEERR_URL_KEY = "household.overseerr.url";
 export const OVERSEERR_API_KEY = "person.overseerr.api_key";
 export const FRIGATE_URL_KEY = "household.frigate.url";
+export const PADDY_URL_KEY = "household.paddy.url";
+export const PADDY_TOKEN_KEY = "person.paddy.token";
 export const PLACES_ENABLED_KEY = "household.places.enabled";
 export const FAMILY_FILES_URL_KEY = "household.family_files.url";
 export const FAMILY_FILES_LOGIN_KEY = "person.family_files.login";
@@ -33,4 +35,6 @@ export const HOUSEHOLD_SERVICE_SETTINGS_KEYS: SettingsKey[] = [
   SettingsKey.parse({ key: FAMILY_FILES_FOLDER_KEY, scope: "person", selector: "text", default: "", label: "Your family files folder", help: "The one folder Home may read for you, like /homes/marlow/Documents. Home never goes above it.", level: "advanced", lives_in: "person.integrations", honoured_by: ["home"] }),
   SettingsKey.parse({ key: FAMILY_FILES_EXCLUDE_KEY, scope: "person", selector: "text", default: "", label: "Files Home must skip", help: "Words in a file or folder name that Home must never list or read, separated by commas or new lines. Names with password, key, secret or recovery in them are always skipped.", level: "advanced", lives_in: "person.integrations", honoured_by: ["home"] }),
   SettingsKey.parse({ key: PLACES_ENABLED_KEY, scope: "household", selector: "boolean", default: false, label: "Place search on OpenStreetMap", help: "Lets teens and adults ask Home to find a place or what is nearby. The place name or kind of place they ask about, and nothing else about them or your home, is sent to OpenStreetMap's public servers (nominatim.openstreetmap.org and overpass-api.de). Off by default.", level: "advanced", lives_in: "household.integrations", honoured_by: ["home"] }),
+  address(PADDY_URL_KEY, "Paddy address", "The numeric address of your Paddy 3D printer server on your home network, for example http://192.168.1.25:8080. Home reaches it only from this machine."),
+  personSecret(PADDY_TOKEN_KEY, "Your Paddy token", "A token for your own signed-in screen in Paddy (Menu, Signed-in screens). Paddy decides what the token may do, and Home asks you before it starts or stops a print."),
 ];

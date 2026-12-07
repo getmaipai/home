@@ -2,7 +2,6 @@
 // request page. Search and recent read the person's own Plex view, cut again by a maturity cap from their age band; lookup and
 // requests read Overseerr; `request` is the one write: it asks first, runs inside the change journal so it can be undone (the
 // request is withdrawn), and a child cannot make one. Titles and summaries are untrusted data (both taint bits).
-import { createHash } from "node:crypto";
 import { z } from "zod";
 import type { ToolSpec } from "@/lib/llm";
 import { recordToolAudit } from "@/lib/toolAudit";
@@ -13,14 +12,13 @@ import { runTaint } from "@/lib/accounts/taint";
 import { withJournal } from "@/lib/accounts/changeJournal";
 import { createInboundRedactor } from "@/lib/accounts/redact";
 import { maturityAllows } from "./maturity";
-import { householdCell, householdFail, householdOk, householdSurfaceOk, spendHouseholdCall, type HouseholdGateInput, type HouseholdRun, type HouseholdRunInput, type HouseholdTool } from "./registry";
+import { __resetHouseholdParkedForTests, claimHouseholdCall, householdCell, householdFail, householdOk, householdSurfaceOk, parkHouseholdCall, spendHouseholdCall, type HouseholdGateInput, type HouseholdRun, type HouseholdRunInput, type HouseholdTool } from "./registry";
 
 export const MEDIA_TOOL_ID = "media";
 export const MEDIA_ACTIONS = ["search", "recent", "lookup", "request", "requests"] as const;
 const MEDIA_READ_ACTIONS = ["search", "recent", "lookup", "requests"] as const;
 export const MEDIA_QUERY_BUDGET = 5;
 const ROWS = 15;
-const PARKED_TTL_MS = 15 * 60_000;
 
 export type MediaDeps = {
   fetch?: (input: string, init: RequestInit) => Promise<Response>;
@@ -32,7 +30,7 @@ export type MediaDeps = {
 };
 let deps: MediaDeps = {};
 /** Test hook: replace the network, the settings reads, the journal and the clock. Pass null to restore. */
-export function __setMediaDepsForTests(next: MediaDeps | null): void { deps = next ?? {}; parked.clear(); }
+export function __setMediaDepsForTests(next: MediaDeps | null): void { deps = next ?? {}; __resetHouseholdParkedForTests(); }
 
 const setting = (key: string): unknown => (deps.setting ?? getHouseholdSettingValue)(key);
 const personValue = (personId: string, key: string): string => {
@@ -68,10 +66,6 @@ export function mediaToolSpec(): ToolSpec {
   };
 }
 
-type Parked = { expiresAt: number; title: string };
-const parked = new Map<string, Parked>();
-const claimKey = (personId: string, args: Record<string, unknown>): string => `${personId}|${createHash("sha256").update(JSON.stringify(args)).digest("hex")}`;
-
 type PlexItem = { ratingKey?: unknown; title?: unknown; year?: unknown; type?: unknown; contentRating?: unknown; summary?: unknown };
 type SeerrItem = { id?: unknown; mediaType?: unknown; title?: unknown; name?: unknown; releaseDate?: unknown; firstAirDate?: unknown; adult?: unknown; mediaInfo?: { status?: unknown } | null };
 
@@ -92,12 +86,10 @@ export async function runMediaTool(input: HouseholdRunInput): Promise<HouseholdR
   if (!parsed.success) return refuse("That media request was not valid. Search by a title, or look one up first.", "bad_arguments");
   const args = parsed.data;
   if (!mediaAllowed({ actor: input.actor, band: input.band, surfaceClass: "written", spoken: false, bare: false })) return refuse("Media is not available for this speaker.", "found_nothing");
-  const key = claimKey(input.actor.id, input.args);
   const resumed = input.callId.startsWith("resumed:");
-  const claimed = resumed ? parked.get(key) : undefined;
-  if (resumed) parked.delete(key);
-  if (args.action === "request" && resumed && (claimed === undefined || claimed.expiresAt < now())) return refuse("I do not have that request any more. Ask again.", "found_nothing");
-  if (!(args.action === "request" && claimed !== undefined) && !spendHouseholdCall(input.run, MEDIA_TOOL_ID, MEDIA_QUERY_BUDGET)) return refuse("I have used my media lookups for this question. Ask again to look further.", "unavailable", "failed");
+  const claimed = resumed && args.action === "request" ? claimHouseholdCall(MEDIA_TOOL_ID, input.actor.id, input.args, now()) : null;
+  if (args.action === "request" && resumed && claimed === null) return refuse("I do not have that request any more. Ask again.", "found_nothing");
+  if (!(args.action === "request" && claimed !== null) && !spendHouseholdCall(input.run, MEDIA_TOOL_ID, MEDIA_QUERY_BUDGET)) return refuse("I have used my media lookups for this question. Ask again to look further.", "unavailable", "failed");
 
   const redactor = createInboundRedactor();
   const taint = runTaint([{ source: "account" }], input.conversationTaint);
@@ -159,8 +151,8 @@ export async function runMediaTool(input: HouseholdRunInput): Promise<HouseholdR
   if (details === null) return seerrDown();
   if (input.band !== "adult" && details.adult === true) return refuse("That title is not for your age.", "found_nothing");
   const title = `${cell(details.title ?? details.name)}${Number(String(details.releaseDate ?? details.firstAirDate ?? "").slice(0, 4)) ? ` (${String(details.releaseDate ?? details.firstAirDate).slice(0, 4)})` : ""}`;
-  if (claimed === undefined) {
-    parked.set(key, { expiresAt: now() + PARKED_TTL_MS, title });
+  if (claimed === null) {
+    parkHouseholdCall(MEDIA_TOOL_ID, input.actor.id, input.args, title, now());
     return done({ outcome: householdFail(MEDIA_TOOL_ID, input.callId, "Waiting for the person to confirm.", "unavailable", "rejected", safeAction), parked: { prompt: `Request ${title} on Overseerr? A household admin may still need to approve it.` } }, "ask", 0);
   }
   const journal = deps.journal ?? withJournal;

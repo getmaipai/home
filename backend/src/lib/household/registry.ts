@@ -3,6 +3,7 @@
 // wires the registry once (offer gate, spec, dispatch, policy), so a new service adds a module and one array line.
 // Rule 1 (2026-12-07 amendment): each tool is one `action` enum, offered only when the household linked the service and
 // the person's role and age allow it; the cap of 16 offered tools holds; each tool has its own bench row.
+import { createHash } from "node:crypto";
 import type { ToolSpec } from "@/lib/llm";
 import { outcomeOf, type FailureKind, type ToolExecutionOutcome } from "@/lib/turnContext";
 import type { PersonRow } from "@/types";
@@ -92,3 +93,23 @@ export function spendHouseholdCall(run: object, toolId: string, limit: number): 
 export function householdCell(value: unknown, max = 80): string {
   return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 }
+
+const PARKED_TTL_MS = 15 * 60_000;
+const parked = new Map<string, { expiresAt: number; label: string }>();
+const claimKey = (toolId: string, personId: string, args: Record<string, unknown>): string => `${toolId}|${personId}|${createHash("sha256").update(JSON.stringify(args)).digest("hex")}`;
+
+/** Remembers an ask the person has yet to answer. The resumed turn is a new run object, so the ask is kept module-side, keyed by tool, person and the exact arguments. */
+export function parkHouseholdCall(toolId: string, personId: string, args: Record<string, unknown>, label: string, now: number): void {
+  parked.set(claimKey(toolId, personId, args), { expiresAt: now + PARKED_TTL_MS, label });
+}
+
+/** Takes the parked ask for these exact arguments: its label while it is fresh, otherwise null. A claim is single use. */
+export function claimHouseholdCall(toolId: string, personId: string, args: Record<string, unknown>, now: number): string | null {
+  const key = claimKey(toolId, personId, args);
+  const hit = parked.get(key);
+  parked.delete(key);
+  return hit !== undefined && hit.expiresAt >= now ? hit.label : null;
+}
+
+/** Test hook: forget every parked ask. */
+export function __resetHouseholdParkedForTests(): void { parked.clear(); }
