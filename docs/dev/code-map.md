@@ -508,8 +508,9 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/oauth.ts` | OAuthError, OAUTH_KEYS, resolveIssuer, beginAuthorization, completeAuthorization, startDeviceFlow |
 | `backend/src/lib/accounts/presets.ts` | FASTMAIL_IMAP_PRESET, FASTMAIL_SMTP_PRESET, FASTMAIL_CALDAV_PRESET, OTHER_SERVER_KEY, PresetError, defaultStore |
 | `backend/src/lib/accounts/redact.ts` | HIDDEN_CODE, createInboundRedactor |
+| `backend/src/lib/accounts/routes.ts` | setAccountVerifierForTests, accountsRoutes, reportAccountFailure |
 | `backend/src/lib/accounts/sessions.ts` | openMailSessionFor, openCalendarSessionFor |
-| `backend/src/lib/accounts/store.ts` | AccountStoreError, linkAccount, replaceSecret, markExpired, revokeAccount, listAccounts |
+| `backend/src/lib/accounts/store.ts` | AccountStoreError, linkAccount, replaceSecret, markExpired, revokeAccount, markAccountFailing |
 | `backend/src/lib/accounts/taint.ts` | runTaint |
 | `backend/src/lib/accounts/taintConversation.ts` | getConversationTaint, markConversationTaint, stampAccountRead, flagFromRecalled |
 | `backend/src/lib/activity.ts` | ACTIVITY_SEEN_KEY, pictureActivityItem, activityDot, activitySeenAt, markActivitySeen, activityForViewer |
