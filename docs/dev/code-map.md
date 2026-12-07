@@ -494,6 +494,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 |---|---|
 | `backend/src/lib/access.ts` | isOwnerOrAdmin, COMPANION_BAND_LINE, canMakeCompanion, canHaveTemporaryChat, mayUseClipVoices, rolesById |
 | `backend/src/lib/accessView.ts` | personAccessView |
+| `backend/src/lib/accounts/store.ts` | AccountStoreError, linkAccount, replaceSecret, revokeAccount, listAccounts, secretFor |
 | `backend/src/lib/accounts/taint.ts` | runTaint |
 | `backend/src/lib/activity.ts` | ACTIVITY_SEEN_KEY, pictureActivityItem, activityDot, activitySeenAt, markActivitySeen, activityForViewer |
 | `backend/src/lib/addModelRecord.ts` | addedModelId, recordFor |
@@ -819,7 +820,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/hubShutdown.ts` | SHUTDOWN_DEADLINE_MS, shutdownEngines, __resetHubShutdownForTests |
 | `backend/src/lib/i18nServer.ts` | notificationLanguage, renderNotification, renderNotificationFor, spokenNotificationLine |
 | `backend/src/lib/icuPlaceholders.ts` | placeholderOccurrences, placeholdersOf, requiredPlaceholdersOf |
-| `backend/src/lib/id.ts` | newPersonId, newApiKeyId, newGitConnectionId, newCodingSessionId, newCodingEventId, newCodingMessageId |
+| `backend/src/lib/id.ts` | newPersonId, newApiKeyId, newGitConnectionId, newLinkedAccountId, newCodingSessionId, newCodingEventId |
 | `backend/src/lib/imageApp.ts` | imageAppData |
 | `backend/src/lib/imageEdit.ts` | ImageEditError, EDIT_OPERATIONS, __setPreviewByteCapForTests, EDIT_WAIT_MS, PICTURES_OFF_REASON, COMMENT_NOT_SET_UP |
 | `backend/src/lib/imageSimilarity/cluster.ts` | SAME_PIXELS_BITS, VERIFY_RADIUS_BITS, MAX_VERIFIED_PAIRS, VERIFY_TIME_BUDGET_MS, cluster |
