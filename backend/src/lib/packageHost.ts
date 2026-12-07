@@ -52,6 +52,7 @@
 // other real method here already follows. See spec/llm/README.md and
 // docs/dev.md's Package Host section for everything else deferred and
 // why.
+import { nameTheSpeaker } from "@/lib/memoryWording";
 import { RESEARCH_PAGES_PER_SEARCH, RESEARCH_PAGE_STEP_MS, RESEARCH_PAGE_TEXT_CHARS, currentResearchBudget, isUnreadableHost, noteDeclined, notePageRead, researchPageAllowed, waitForHostPace } from "@/lib/researchBudget";
 import { runAsBlockViewer } from "@/lib/blocklists/blockViewer";
 import { siteBlockSignature, siteBlocksActive, urlAllowedFor } from "@/lib/blocklists/hostLists";
@@ -2650,7 +2651,7 @@ export function createHost(actor: PersonRow, manifest: PackageManifest, secrets:
         // content word of the paraphrase, their sentence is stored instead;
         // the judge's pass over the turn then resolves it ("Nova, Sage's
         // daughter, loves horses") and supersedes this row.
-        const stored = turn?.userText ? userClauseFor(text, turn.userText) : text;
+        const stored = nameTheSpeaker(turn?.userText ? userClauseFor(text, turn.userText) : text, actor.displayName);
         const result = memory.remember(actor, {
           text: stored,
           category: category ?? "fact",

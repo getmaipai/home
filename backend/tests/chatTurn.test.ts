@@ -3118,7 +3118,7 @@ describe("step 2: person-scoped remember and provenance (via the real remember p
     if (!result.ok) return;
     expect(result.value.source).toBe("plugin");
 
-    const rows = db.select().from(memoryRecords).where(eq(memoryRecords.text, "I'm allergic to peanuts")).all();
+    const rows = db.select().from(memoryRecords).where(eq(memoryRecords.text, `${actor.displayName} is allergic to peanuts`)).all();
     expect(rows).toHaveLength(1);
     expect(rows[0]!.scope).toBe("person");
     expect(rows[0]!.person).toBe(actor.id);
@@ -3142,7 +3142,7 @@ describe("step 2: person-scoped remember and provenance (via the real remember p
     expect(result.ok).toBe(true);
     if (!result.ok) return;
 
-    const memRows = db.select().from(memoryRecords).where(eq(memoryRecords.text, "my dentist appointment is next week")).all();
+    const memRows = db.select().from(memoryRecords).where(eq(memoryRecords.text, `${actor.displayName}'s dentist appointment is next week`)).all();
     expect(memRows).toHaveLength(1);
     const turnRows = db.select().from(conversationTurns).where(eq(conversationTurns.personId, actor.id)).all();
     expect(turnRows).toHaveLength(1);
