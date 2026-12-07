@@ -161,7 +161,7 @@ async function retryEmptySearches(
   toolDeadlineAt: number | undefined,
   signal: AbortSignal,
 ): Promise<void> {
-  const cap = researchCapMs(state.answerStyle);
+  const cap = researchCapMs(state.answerStyle, state.deepPromoted);
   const left = researchRun.deadlineAt === undefined ? 0 : researchRun.deadlineAt - Date.now();
   // A round's own tool deadline cuts the later paced searches (the live bench's only "failed" searches); that abort is the node's
   // timer, not the person leaving, so the retry runs on its own limit. Any other abort (the turn stopped) means no retry.

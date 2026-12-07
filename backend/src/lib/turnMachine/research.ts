@@ -86,24 +86,27 @@ let capOverride: { thinking: number; max: number } | undefined;
 /** Tests: replaces the caps (milliseconds); undefined restores them. */
 export function __setResearchCapForTests(caps: { thinking: number; max: number } | undefined): void { capOverride = caps; }
 
-export function researchCapMs(style: AnswerStyle | undefined): number | undefined {
-  return style === "thinking" || style === "max" ? (capOverride ?? RESEARCH_CAP_MS)[style] : undefined;
+export function researchCapMs(style: AnswerStyle | undefined, deepPromoted?: boolean): number | undefined {
+  // RESEARCH-AUTO-01: a turn the model's depth argument promoted runs on the longer clock from its first round: four rounds of three
+  // searches take about 56 s on the Studio (live run 2026-12-07), so the Thinking clock (35 s, no new round after 24.5 s) stopped
+  // every deep turn after two rounds and the escalation to twelve could never be reached.
+  return style === "thinking" || style === "max" ? (capOverride ?? RESEARCH_CAP_MS)[deepPromoted === true ? "max" : style] : undefined;
 }
 
 /** True once a research turn is past 70% of its cap: the machine starts no new tool round. */
-export function researchNoNewRound(state: { answerStyle?: AnswerStyle; startedAt: number }, now: number = Date.now()): boolean {
-  const cap = researchCapMs(state.answerStyle);
+export function researchNoNewRound(state: { answerStyle?: AnswerStyle; deepPromoted?: boolean; startedAt: number }, now: number = Date.now()): boolean {
+  const cap = researchCapMs(state.answerStyle, state.deepPromoted);
   return cap !== undefined && now - state.startedAt >= cap * NO_NEW_ROUND_SHARE;
 }
 
 /** The moment (ms since the epoch) page reading and note waiting stop for this turn; undefined for Instant. */
-export function researchCutAt(state: { answerStyle?: AnswerStyle; startedAt: number }): number | undefined {
-  const cap = researchCapMs(state.answerStyle);
+export function researchCutAt(state: { answerStyle?: AnswerStyle; deepPromoted?: boolean; startedAt: number }): number | undefined {
+  const cap = researchCapMs(state.answerStyle, state.deepPromoted);
   return cap === undefined ? undefined : state.startedAt + cap;
 }
 
 /** True once a research turn is past its cap: the analysis is skipped and the notes wait is short. */
-export function researchPastCut(state: { answerStyle?: AnswerStyle; startedAt: number }, now: number = Date.now()): boolean {
+export function researchPastCut(state: { answerStyle?: AnswerStyle; deepPromoted?: boolean; startedAt: number }, now: number = Date.now()): boolean {
   const cut = researchCutAt(state);
   return cut !== undefined && now >= cut;
 }

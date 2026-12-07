@@ -15,7 +15,7 @@ import { runTurnNext } from "@/lib/turnMachine/turnNext";
 import { __setChatWindowContextForTests } from "@/lib/roleHealth";
 import { __setPageReaderForTests, __resetSearchCacheForTests } from "@/lib/packageHost";import { __setToolOfferOverridesForTests } from "@/lib/turnMachine/budget";
 import { registerActiveChatLease } from "@/lib/chatLease";
-import { __setEvidenceFloorOffForTests, __setResearchCapForTests, claimDeepRun, releaseDeepRun, __resetDeepRunForTests } from "@/lib/turnMachine/research";
+import { __setEvidenceFloorOffForTests, __setResearchCapForTests, claimDeepRun, releaseDeepRun, researchNoNewRound, researchCapMs, __resetDeepRunForTests } from "@/lib/turnMachine/research";
 import { __setClaimJudgeForTests } from "@/lib/turnMachine/nodes/answer";
 import { __setQueryWriterForTests } from "@/lib/turnMachine/nodes/model";
 import { __setNoteWriterForTests } from "@/lib/turnMachine/pageNotes";
@@ -241,5 +241,15 @@ describe("a deep turn escalates from four rounds to twelve on evidence", () => {
     scriptResearch(true);
     await turn("owner", 13, { thinking: true });
     expect(searxQueries.length).toBe(4);
+  });
+});
+
+describe("a promoted deep turn runs on the longer research clock", () => {
+  test("deep clock is the max cap", () => {
+    const startedAt = Date.now() - 30_000;
+    expect(researchNoNewRound({ answerStyle: "thinking", startedAt })).toBe(true);
+    expect(researchNoNewRound({ answerStyle: "thinking", deepPromoted: true, startedAt })).toBe(false);
+    expect(researchCapMs("thinking", true)).toBe(researchCapMs("max"));
+    expect(researchCapMs("instant", true)).toBeUndefined();
   });
 });
