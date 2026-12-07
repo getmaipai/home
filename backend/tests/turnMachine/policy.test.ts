@@ -419,3 +419,39 @@ describe("policyNode: weather's place grounds on the last assistant turns", () =
     expect((manifest.value.args as { properties: Record<string, { grounded?: string }> }).properties.place?.grounded).toBe("conversation");
   });
 });
+
+// ACCT-TAINT-02: the two bits belong to the conversation, so a chat that once
+// held private account content keeps asking before a web search even when this
+// round's context holds no account item and the query is made of the person's
+// own earlier words (fully grounded). Grounding never clears a flag.
+describe("policyNode: ACCT-TAINT-02, the chat's own bits ask whatever grounding says", () => {
+  beforeEach(() => resetDb());
+
+  const item = (id: string, text: string, source = "window") => ({ id, text, source, subjects: [], disclosure: "child_ok" });
+
+  async function decideStored(stored: { untrusted: boolean; private: boolean }) {
+    const state = {
+      actor: { role: "adult" },
+      // The person's own words only: nothing here comes from an account read.
+      context: [item("window-user-1", "look up chile")],
+      crisis: false,
+      temporary: false,
+      utterance: "look up chile",
+      conversationTaint: stored,
+    } as unknown as TurnState;
+    const result = await policyNode(state, { calls: [{ tool: "websearch", args: { expression: "chile" }, id: "c1" }] }, new AbortController().signal);
+    return result.output.entries[0]?.decision;
+  }
+
+  test("stored private and untrusted bits with a fully grounded query give confirm_needed", async () => {
+    expect(await decideStored({ untrusted: true, private: true })).toMatchObject({ allow: false, reason: "confirm_needed" });
+  });
+
+  test("a clean chat with the same grounded query is allowed (the ask keys on the taint, not the grounding)", async () => {
+    expect(await decideStored({ untrusted: false, private: false })).toEqual({ allow: true });
+  });
+
+  test("untrusted alone (no private content in the chat) does not ask", async () => {
+    expect(await decideStored({ untrusted: true, private: false })).toEqual({ allow: true });
+  });
+});

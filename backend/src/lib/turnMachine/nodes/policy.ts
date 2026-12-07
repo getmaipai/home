@@ -26,6 +26,7 @@ import { sentenceInitial } from "@/lib/projects/projectTypes";
 import type { Node, ActionProposal, PolicyDecision, ToolCall, TurnState } from "../contract";
 import { speakerIsAnonymous, turnAgeBand } from "../speaker";
 import { runTaint } from "@/lib/accounts/taint";
+import { getConversationTaint, markConversationTaint } from "@/lib/accounts/taintConversation";
 import { modelFacingArgs } from "./tool";
 import { OWN_WORDS_CALL_ID } from "./model";
 import { GENERATE_IMAGE_TOOL_ID, audienceOf, refusalFor } from "@/lib/pictures/tool";
@@ -285,6 +286,13 @@ function boundedPolicyError(message: string): string {
 }
 
 export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) => {
+  // ACCT-TAINT-02: this turn's first read stamps the conversation. The bits live
+  // on its row and are never cleared, so the stamp is what makes them outlive
+  // the run; reading back after it puts the combined taint (what the row already
+  // held plus what this context holds) on the state for every check below and
+  // for the model node that answers off the Stack.
+  markConversationTaint(state.conversationId, runTaint(state.context));
+  if (state.conversationId) state.conversationTaint = getConversationTaint(state.conversationId);
   const entries: PolicyEntry[] = [];
   // GROUND-01 ("1. Split the reason"): the trace's own record of "the
   // branch and the argument name, never the terms" - the first refusal
@@ -314,7 +322,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
     // ACT-POLICY-ALLOWLIST-01: an unattended turn is closed by default. The grant is read on this call, not once per turn; the band and
     // taint are the same ones the brake below uses. Checked before any tool-specific branch so a new tool cannot slip past it.
     if (state.background) {
-      const taintedRun = runTaint(state.context).untrusted;
+      const taintedRun = runTaint(state.context, state.conversationTaint).untrusted;
       const bg = backgroundToolDecision({ tool: call.tool, grants: state.background.grants(), band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), tainted: taintedRun });
       if (!bg.allow) {
         noteRefusal(bg.reason, call.tool);
@@ -464,7 +472,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
     if (call.tool === WRITE_PROMPT_TOOL_ID) {
       const args = (call.args ?? {}) as Record<string, unknown>;
       const proposal: ActionProposal = { kind: "read_only", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
-      const taintedRun = runTaint(state.context).untrusted;
+      const taintedRun = runTaint(state.context, state.conversationTaint).untrusted;
       if (!state.writePromptAllowed || taintedRun) {
         noteRefusal("format_not_here");
         entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
@@ -486,7 +494,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
     if (call.tool === UPTIME_TOOL_ID) {
       const args = (call.args ?? {}) as Record<string, unknown>;
       const proposal: ActionProposal = { kind: "read_only", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
-      const tainted = runTaint(state.context).untrusted;
+      const tainted = runTaint(state.context, state.conversationTaint).untrusted;
       if (!state.uptimeAllowed || tainted) {
         noteRefusal("format_not_here");
         entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
@@ -503,7 +511,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         continue;
       }
       const band = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
-      const tainted = runTaint(state.context).untrusted;
+      const tainted = runTaint(state.context, state.conversationTaint).untrusted;
       const registry = houseAnyConnected() ? await loadHouseRegistries() : { ok: false as const, kind: "unreachable" as const };
       if (!registry.ok) {
         noteRefusal("format_not_here");
@@ -732,7 +740,10 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       }
       // ACCT-TAINT-01: a search after an account read always asks - the account text
       // (a mail or a calendar entry) might leave the home in the query or its results.
-      if (call.tool === "websearch" && runTaint(state.context).private) {
+      // ACCT-TAINT-02: it keys on the combined taint (this context plus what the chat
+      // has ever held), never on grounding: a query made of the person's own earlier
+      // words still goes out to the web, so it still asks.
+      if (call.tool === "websearch" && runTaint(state.context, state.conversationTaint).private) {
         noteRefusal("confirm_needed");
         entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt: "Search the web for that?", capabilities: manifest.permissions ?? [], consequential: false } } });
         continue;
@@ -745,7 +756,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         const rawMode = getHouseholdSettingValue(`tools.${brakeTool}.mode`);
         const mode: BrakeMode = rawMode === "ask" || rawMode === "never" ? rawMode : "do";
         const itemCount = typeof args.itemCount === "number" ? args.itemCount : typeof args.item_count === "number" ? args.item_count : Array.isArray(args.items) ? args.items.length : undefined;
-        const brake = brakeFor({ tool: brakeTool, action, args, itemCount, actor: { id: state.actor.id, role: String(state.actor.role), band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId) }, listScope: scope, tainted: runTaint(state.context).untrusted, mode });
+        const brake = brakeFor({ tool: brakeTool, action, args, itemCount, actor: { id: state.actor.id, role: String(state.actor.role), band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId) }, listScope: scope, tainted: runTaint(state.context, state.conversationTaint).untrusted, mode });
         const auditBand = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
         recordToolAudit({ personId: state.actor.id, tool: brakeTool, action, decision: brake.decision, band: auditBand, temporary: state.temporary });
         if (brake.reason === "parent_required") {

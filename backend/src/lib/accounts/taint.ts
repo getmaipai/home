@@ -8,9 +8,12 @@ export interface RunTaint {
   private: boolean;
 }
 
-export function runTaint(context: readonly { source: string }[]): RunTaint {
-  let untrusted = false;
-  let private_ = false;
+/** ACCT-TAINT-02: `stored` (optional) are the bits already on the conversation
+ * record. The result ORs them in, so a caller always sees the combined taint:
+ * what this context holds plus what this chat has ever held. */
+export function runTaint(context: readonly { source: string }[], stored?: RunTaint): RunTaint {
+  let untrusted = stored?.untrusted ?? false;
+  let private_ = stored?.private ?? false;
   for (const item of context) {
     if (item.source === "search_result" || item.source === "page" || item.source === "account") untrusted = true;
     if (item.source === "account") private_ = true;

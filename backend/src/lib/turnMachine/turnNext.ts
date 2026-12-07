@@ -1,4 +1,5 @@
 import { getHouseholdSettingValue } from "@/lib/settings";
+import { getConversationTaint } from "@/lib/accounts/taintConversation";
 import { invalidateSentUserMessages } from "../sentUserMessages";
 import { db } from "@/db";
 import { conversationTurns } from "@/db/schema";
@@ -739,6 +740,9 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   const state: TurnState = {
     turnId,
     conversationId: conversation.id,
+    // ACCT-TAINT-02: the chat's own taint bits ride the state from the first
+    // moment, read fresh off its row (a new chat reads clean).
+    conversationTaint: getConversationTaint(conversation.id),
     ...(surface === "robot" && opts.deviceId ? { deviceId: opts.deviceId } : {}),
     actor,
     surface,

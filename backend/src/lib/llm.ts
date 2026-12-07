@@ -194,6 +194,12 @@ export interface LlmCompleteOptions {
    * completion's request shape - and its prompt-cache hit - is
    * unaffected by this option ever existing. */
   lora?: { id: number; scale: number }[];
+  /** ACCT-TAINT-02: this turn's conversation carries private account content
+   * (both taint bits on its row), so only an engine the MaiPai Stack runs may
+   * answer it. With the chat role off the Stack there is no such engine, and
+   * every entry point below refuses before a direct client is created. Never
+   * sent to the engine. */
+  flaggedConversation?: boolean;
 }
 
 /** One package (or, once D's `exposes.queries` lands, one typed query on
@@ -579,9 +585,17 @@ function retryCeiling(role: string, plan: CeilingPlan): number {
   if (ceiling > (plan.ceiling ?? answer)) logEmptyLengthRetry(role, plan.model, answer, plan.ceiling ?? answer, ceiling);
   return ceiling;
 }
+/** ACCT-TAINT-02: a flagged conversation never goes off the Stack. One message
+ * for all three entry points, in the shape every caller already reads. */
+const FLAGGED_CONVERSATION_ERROR = "chat model unavailable: this chat holds private account content and only the MaiPai Stack may answer it";
+function flaggedConversationOffStack(opts: LlmCompleteOptions): boolean {
+  return opts.flaggedConversation === true && !isStackRoleEnabled("chat");
+}
+
 export async function complete(role: LlmRole, messages: LlmMessage[], opts: LlmCompleteOptions = {}): Promise<LlmOpResult> {
   const invalid = validate(role, messages);
   if (invalid) return invalid;
+  if (flaggedConversationOffStack(opts)) return { ok: false, status: 503, code: "unavailable", error: FLAGGED_CONVERSATION_ERROR };
   const plan = ceilingPlan(role, messages, opts);
   if (plan.failure) return { ok: false, status: 400, code: "invalid_input", reason: "context_too_large", error: new ContextTooLargeError().message };
   let result = await completeOnce(role, messages, { ...opts, max_tokens: plan.ceiling });
@@ -1025,6 +1039,8 @@ export async function startCompleteStreamPieces(
 ): Promise<LlmPiecesStartResult> {
   const invalid = validate(role, messages);
   if (invalid) return invalid;
+  // ACCT-TAINT-02: refused here, before any direct client is created.
+  if (flaggedConversationOffStack(opts)) return { ok: false, status: 503, code: "unavailable", error: FLAGGED_CONVERSATION_ERROR };
   if (isStackRoleEnabled("chat")) return openStackPieces(role, messages, opts, signal);
   const direct = await startDirectTokens(role, messages, opts, signal);
   if (!direct.ok) return direct;
@@ -1041,6 +1057,8 @@ export async function startCompleteStream(
 ): Promise<LlmStreamStartResult> {
   const invalid = validate(role, messages);
   if (invalid) return invalid;
+  // ACCT-TAINT-02: refused here, before any direct client is created.
+  if (flaggedConversationOffStack(opts)) return { ok: false, status: 503, code: "unavailable", error: FLAGGED_CONVERSATION_ERROR };
 
   // Streaming follows the same Stack-only routing as complete() above.
   if (isStackRoleEnabled("chat")) {

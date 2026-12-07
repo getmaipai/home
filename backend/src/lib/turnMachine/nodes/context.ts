@@ -11,6 +11,7 @@
 // "household privacy and disclosure ... filtered before the prompt,
 // never left to the model").
 import { householdHomePlaceName } from "@/lib/places";
+import { flagFromRecalled, getConversationTaint } from "@/lib/accounts/taintConversation";
 import { minorSearchGate } from "@/lib/searchAssist/minorGate";
 import { resolveOrCreateConversation, buildConversationWindow, isTemporaryConversation, windowPreview, windowReplayMessages, type ConversationWindow } from "@/lib/conversationHistory";
 import { and, eq, isNull } from "drizzle-orm";
@@ -643,6 +644,13 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     };
     const episodesBlock = formatEpisodesForPrompt(episodeMatches, displayName, episodeLocale, now);
     if (episodesBlock) items.push({ id: "episodes-earlier-conversations", text: episodesBlock, source: "episode", subjects: [], disclosure: "child_ok" });
+    // ACCT-TAINT-02: what comes back from another chat carries that chat's own
+    // taint into this one (words said in a chat that once held private account
+    // content stay tainted wherever they are recalled). The write goes to this
+    // conversation's row, and the state is refreshed from it so the policy and
+    // model nodes of this same turn see the new bits.
+    flagFromRecalled(conversation.id, episodeMatches.map((m) => m.episode.conversationId));
+    state.conversationTaint = getConversationTaint(conversation.id);
     // MEM-DIGEST T5: the person's own recent chat titles, so a new chat
     // knows what they talked about yesterday. Injected context, never a
     // tool (rule 1), and it rides the volatile block as an `episode` item

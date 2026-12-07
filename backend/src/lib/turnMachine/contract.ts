@@ -18,6 +18,7 @@ import type { LlmMessage, ToolCall, ToolSpec } from "@/lib/llm";
 import type { ToolExecutionOutcome } from "@/lib/turnContext";
 import type { GenerationInput } from "@/lib/turnStats";
 import type { PendingAsk } from "@/lib/conversationHistory";
+import type { RunTaint } from "@/lib/accounts/taint";
 import type { SubjectRef } from "@/lib/unknownNames";
 import type { PlanInput } from "@/lib/register";
 import type { Persona } from "@/lib/persona";
@@ -203,6 +204,12 @@ export interface TurnState {
    * compute it as an elapsed value rather than an absolute one. */
   startedAt: number;
   conversationId: string;
+  /** ACCT-TAINT-02: this chat's own two taint bits, read off its row when the
+   * turn's state is built and refreshed whenever something sets them (an
+   * account read in policy, an episode recalled in context). They belong to the
+   * conversation and are never cleared, so every node sees what this chat has
+   * ever held, not only what this round's context holds. */
+  conversationTaint?: RunTaint;
   answerVia?: import("@/wire").AnsweredBy["via"];
   deviceId?: string;
   actor: PersonRow;

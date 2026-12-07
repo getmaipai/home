@@ -570,6 +570,12 @@ export const conversations = sqliteTable(
     // CONV-ARCHIVE-01: a shelved chat leaves the default list but keeps its turns. Hub-internal
     // (not on the spec Conversation record), surfaced on ConversationSummary only.
     archived: integer("archived", { mode: "boolean" }).notNull().default(false),
+    // ACCT-TAINT-02: the two taint bits belong to the conversation, not one run.
+    // Set on the first read that sees untrusted or private content and never
+    // cleared, so they survive a summary fold and a restart. A flagged chat is
+    // never answered by an engine off the MaiPai Stack.
+    untrusted: integer("untrusted", { mode: "boolean" }).notNull().default(false),
+    private: integer("private", { mode: "boolean" }).notNull().default(false),
     // CHAT-TITLE-01: who last decided `title`. user = a person renamed it (never overwritten);
     // model = written after the first exchange; skipped = the output gate refused the model's
     // title (decided once, not retried). null = still open to a model title.
