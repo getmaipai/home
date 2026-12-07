@@ -23,12 +23,15 @@ import {
   mailCardPrompt,
   mailWriteBudgetFor,
   parkSend,
+  parkedFor,
   performMailWrite,
+  planMailWrite,
   resetSendLedger,
   resolveRecipients,
   sendArgsHash,
   undoMailDraft,
 } from "./mailSend";
+import type { LinkedAccountWire } from "./store";
 
 resetDb();
 
@@ -289,5 +292,110 @@ describe("mail send policy", () => {
     expect(mailWriteBudgetFor(run)).toEqual({ used: 0 });
     expect(mailWriteBudgetFor(run)).toBe(mailWriteBudgetFor(run));
     expect(mailWriteBudgetFor({}) === mailWriteBudgetFor(run)).toBe(false);
+  });
+
+  // planMailWrite: one gate for the tool's draft/send args (MAIL-SEND-01b part 3).
+  function wireAccount(id: string, over: Partial<LinkedAccountWire> = {}): LinkedAccountWire {
+    return {
+      id, person_id: ADULT.id, provider: "imap.example.com", account: `${id}@example.com`, label: `Mail ${id}`,
+      auth: "password", verbs: ["mail_read", "mail_send"], granted_scopes: [], status: "active",
+      expires_at: null, last_checked_at: null, provenance: "Linked in Settings", hlc: "1:0:test", ...over,
+    };
+  }
+
+  const SEND_ACCT = wireAccount("acct-plan01");
+
+  type PlanInput = Parameters<typeof planMailWrite>[0];
+
+  function plan(over: Partial<PlanInput>): PlanInput {
+    return {
+      args: { action: "send", to: [RECIPIENT], subject: SUBJECT, body: BODY },
+      typedTexts: [`mail ${RECIPIENT} please`],
+      replyAddressOf: () => undefined,
+      actor: ADULT,
+      context: CLEAN,
+      accounts: [SEND_ACCT],
+      resumedYes: false,
+      run: {},
+      mode: "do",
+      ...over,
+    };
+  }
+
+  test("planMailWrite: a typed address asks with the whole body and drops reply_to from the args", () => {
+    const run = {};
+    const result = planMailWrite(plan({ args: { action: "send", to: [RECIPIENT], subject: SUBJECT, body: LONG_BODY }, run }));
+    expect(result.kind).toBe("ask");
+    if (result.kind !== "ask") throw new Error("unreachable");
+    expect(result.prompt).toInclude(LONG_BODY);
+    expect(result.prompt.endsWith(LONG_BODY)).toBe(true);
+    expect(result.prompt).toInclude("First email to:");
+    expect(result.args).toEqual({ action: "send", account: "acct-plan01", to: [RECIPIENT], subject: SUBJECT, body: LONG_BODY });
+    expect(JSON.stringify(result.args)).not.toInclude("reply_to");
+    // The send is parked under the rewritten args' hash, claimable exactly once.
+    const hash = sendArgsHash({ account: "acct-plan01", to: [RECIPIENT], subject: SUBJECT, body: LONG_BODY });
+    expect(claimSend(hash)).toBe(true);
+    expect(claimSend(hash)).toBe(false);
+    expect(parkedFor(run).n).toBe(1);
+  });
+
+  test("planMailWrite: an untyped address is refused and nothing is parked", () => {
+    const run = {};
+    const args = { action: "send", to: ["wren@example.com"], subject: SUBJECT, body: BODY };
+    const result = planMailWrite(plan({ args, typedTexts: ["send it along"], run }));
+    expect(result).toEqual({ kind: "refuse", reason: "ungrounded", arg: "to" });
+    expect(parkedFor(run).n).toBe(0);
+    expect(claimSend(sendArgsHash({ account: "acct-plan01", to: ["wren@example.com"], subject: SUBJECT, body: BODY }))).toBe(false);
+  });
+
+  test("planMailWrite: reply_to resolves through replyAddressOf and rewrites to", () => {
+    const result = planMailWrite(plan({
+      args: { action: "send", reply_to: "m1", subject: SUBJECT, body: BODY },
+      typedTexts: ["reply to her"],
+      replyAddressOf: (id) => (id === "m1" ? RECIPIENT : undefined),
+    }));
+    expect(result.kind).toBe("ask");
+    if (result.kind !== "ask") throw new Error("unreachable");
+    expect(result.args).toEqual({ action: "send", account: "acct-plan01", to: [RECIPIENT], subject: SUBJECT, body: BODY });
+  });
+
+  test("planMailWrite: resumedYes allows the rewritten args untouched", () => {
+    const rewritten = { action: "send", account: "acct-plan01", to: [RECIPIENT], subject: SUBJECT, body: BODY };
+    const result = planMailWrite(plan({ args: rewritten, typedTexts: [], resumedYes: true }));
+    expect(result).toEqual({ kind: "allow", args: rewritten });
+  });
+
+  test("planMailWrite: a 4th write in one run (parked 3) is refused for budget", () => {
+    const run = {};
+    parkedFor(run).n = 3;
+    const result = planMailWrite(plan({ run }));
+    expect(result).toEqual({ kind: "refuse", reason: "budget" });
+  });
+
+  test("planMailWrite: an untainted draft is allowed, a tainted one asks with the draft card", () => {
+    const draftArgs = { action: "draft", to: [RECIPIENT], subject: SUBJECT, body: BODY };
+    const cleanRun = {};
+    const allowed = planMailWrite(plan({ args: draftArgs, context: CLEAN, run: cleanRun }));
+    expect(allowed).toEqual({ kind: "allow", args: { action: "draft", account: "acct-plan01", to: [RECIPIENT], subject: SUBJECT, body: BODY } });
+    expect(parkedFor(cleanRun).n).toBe(0);
+    const dirtyRun = {};
+    const asked = planMailWrite(plan({ args: draftArgs, context: TAINTED, run: dirtyRun }));
+    expect(asked.kind).toBe("ask");
+    if (asked.kind !== "ask") throw new Error("unreachable");
+    expect(asked.prompt.startsWith(`Save this draft in Mail ${SEND_ACCT.id}?`)).toBe(true);
+    expect(asked.prompt).not.toInclude("This is a different account than the one I read.");
+    expect(parkedFor(dirtyRun).n).toBe(1);
+  });
+
+  test("planMailWrite: a teen is never, and no mail_send account refuses", () => {
+    expect(planMailWrite(plan({ actor: TEEN }))).toEqual({ kind: "never", reason: "parent_required" });
+    expect(planMailWrite(plan({ accounts: [] }))).toEqual({ kind: "refuse", reason: "no_account" });
+    expect(planMailWrite(plan({ accounts: [wireAccount("acct-read01", { verbs: ["mail_read"] })] }))).toEqual({ kind: "refuse", reason: "no_account" });
+  });
+
+  test("planMailWrite: bad shapes are refused before anything else", () => {
+    expect(planMailWrite(plan({ args: { action: "send", subject: SUBJECT, body: BODY } }))).toEqual({ kind: "refuse", reason: "no_recipient", arg: "to" });
+    expect(planMailWrite(plan({ args: { action: "send", to: [RECIPIENT], subject: SUBJECT } }))).toEqual({ kind: "refuse", reason: "bad_args" });
+    expect(planMailWrite(plan({ args: { action: "fwd", to: [RECIPIENT], subject: SUBJECT, body: BODY } }))).toEqual({ kind: "refuse", reason: "bad_args" });
   });
 });

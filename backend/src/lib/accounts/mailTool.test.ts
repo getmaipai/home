@@ -8,12 +8,13 @@ import { db } from "@/db";
 import { memoryRecords, linkedAccounts, people } from "@/db/schema";
 import { newPersonId } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
-import type { MailCreds, MailRow, MailSearch, MailSession } from "./mailSession";
+import type { MailCreds, MailRow, MailSearch, MailSession, OutgoingMail } from "./mailSession";
 import { MailError } from "./mailSession";
 import { linkAccount } from "./store";
 import { resetDb } from "../../../tests/reset-db";
+import { mailWriteBudgetFor, parkSend, resetSendLedger, sendArgsHash } from "./mailSend";
 import {
-  MAIL_BUDGET, MAIL_ROLE_DEFAULTS, mailAllowed, mailBudgetFor, mailStubOutcome, mailToolSpec, runMailTool,
+  MAIL_BUDGET, MAIL_ROLE_DEFAULTS, mailAllowed, mailBudgetFor, mailEnvelopeFor, mailStubOutcome, mailToolSpec, runMailTool,
 } from "./mailTool";
 import type { ToolExecutionOutcome } from "@/lib/turnContext";
 
@@ -48,10 +49,10 @@ function person(role: string): { id: string; role: string } {
   return { id, role };
 }
 
-function link(personId: string, over: { label?: string; secret?: string } = {}) {
+function link(personId: string, over: { label?: string; secret?: string; verbs?: ["mail_read", "mail_send"] | ["mail_read"] | ["mail_send"] } = {}) {
   return linkAccount(personId, {
     provider: "imap.example.com", account: "marlow@example.com", label: over.label ?? "Mail", auth: "password",
-    verbs: ["mail_read"], secret: over.secret ?? CANARY, provenance: "Linked in Settings",
+    verbs: over.verbs ?? ["mail_read", "mail_send"], secret: over.secret ?? CANARY, provenance: "Linked in Settings",
   });
 }
 
@@ -59,10 +60,10 @@ function rows(n: number): MailRow[] {
   return Array.from({ length: n }, (_, i) => ({ id: `srv-${i + 1}`, from: `sender${i}@example.com`, subject: `Topic ${i + 1}`, date: "2026-12-01", unread: i % 2 === 0 }));
 }
 
-type Fake = { session: MailSession; searches: MailSearch[]; reads: Array<{ id: string; offset: number }>; closed: number };
+type Fake = { session: MailSession; searches: MailSearch[]; reads: Array<{ id: string; offset: number }>; sends: OutgoingMail[]; drafts: OutgoingMail[]; closed: number };
 
-function fakeSession(over: { searchRows?: MailRow[]; readText?: (offset: number) => string; throwOn?: "search" | "read"; error?: () => Error } = {}): Fake {
-  const fake: Fake = { searches: [], reads: [], closed: 0, session: null as unknown as MailSession };
+function fakeSession(over: { searchRows?: MailRow[]; readText?: (offset: number) => string; throwOn?: "search" | "read"; error?: () => Error; sendError?: () => Error } = {}): Fake {
+  const fake: Fake = { searches: [], reads: [], sends: [], drafts: [], closed: 0, session: null as unknown as MailSession };
   fake.session = {
     async send() { throw new Error("send is not used by the mail tool"); },
     async search(q: MailSearch) {
@@ -76,6 +77,16 @@ function fakeSession(over: { searchRows?: MailRow[]; readText?: (offset: number)
       const all = over.readText === undefined ? HOSTILE : over.readText(opts?.offset ?? 0);
       return { text: all, truncated: false };
     },
+    async send(mail: OutgoingMail) {
+      fake.sends.push(mail);
+      if (over.sendError !== undefined) throw over.sendError();
+      return { messageId: "<msg-1@example.com>", sentCopy: "appended" as const };
+    },
+    async saveDraft(mail: OutgoingMail) {
+      fake.drafts.push(mail);
+      return { draftId: "<draft-1@example.com>" };
+    },
+    async deleteDraft() {},
     async close() { fake.closed += 1; },
   };
   return fake;
@@ -91,6 +102,7 @@ beforeEach(() => {
   db.delete(linkedAccounts).run();
   db.delete(memoryRecords).run();
   resetDb();
+  resetSendLedger();
   audits.length = 0;
   logs.length = 0;
   console.log = (...a: unknown[]) => { logs.push(a.map(String).join(" ")); };
@@ -100,12 +112,13 @@ beforeEach(() => {
 
 afterEach(() => { Object.assign(console, native); });
 
-function invoke(over: { actor: { id: string; role: string }; band?: string; args: Record<string, unknown>; run?: object; fake?: Fake; deps?: Parameters<typeof runMailTool>[0]["deps"] } & { fake?: Fake }) {
+function invoke(over: { actor: { id: string; role: string }; band?: string; args: Record<string, unknown>; run?: object; fake?: Fake; deps?: Parameters<typeof runMailTool>[0]["deps"]; write?: Parameters<typeof runMailTool>[0]["write"] } & { fake?: Fake }) {
   const fake = over.fake ?? fakeSession();
   const run = over.run ?? {};
   const promise = runMailTool({
     actor: over.actor, band: over.band ?? "adult", args: over.args, callId: "call-1", run,
     deps: over.deps ?? { openSession: (_creds: MailCreds) => Promise.resolve(fake.session), audit: (row) => { audits.push(row as unknown as Record<string, unknown>); } },
+    ...(over.write === undefined ? {} : { write: over.write }),
   });
   return { promise, fake, run };
 }
@@ -253,6 +266,23 @@ test("the spec is small, flat, and names accounts only when there are two", asyn
   expect((two.args as { additionalProperties?: boolean }).additionalProperties).toBe(false);
 });
 
+test("the spec lists writes only with canWrite and stays under 1000 characters", () => {
+  const two = [{ id: "acct-aaaaaa", label: "Personal" }, { id: "acct-bbbbbb", label: "Work" }];
+  const props = (spec: ReturnType<typeof mailToolSpec>) => (spec.args as { properties: Record<string, unknown> }).properties;
+  const ro = mailToolSpec(two);
+  const enumOf = (spec: ReturnType<typeof mailToolSpec>) => ((props(spec).action as { enum: string[] }).enum);
+  expect(enumOf(ro)).toEqual(["search", "read"]);
+  expect(props(ro).to).toBeUndefined();
+  expect(props(ro).reply_to).toBeUndefined();
+  expect(props(ro).body).toBeUndefined();
+  const rw = mailToolSpec(two, { canWrite: true });
+  expect(enumOf(rw)).toEqual(["search", "read", "draft", "send"]);
+  expect(props(rw).to).toBeDefined();
+  expect(props(rw).reply_to).toBeDefined();
+  expect(props(rw).body).toBeDefined();
+  expect(JSON.stringify(rw).length).toBeLessThan(1000);
+});
+
 test("a mail read creates no memory record and the tool imports nothing from memory", async () => {
   const p = person("owner");
   link(p.id);
@@ -281,4 +311,92 @@ test("nothing leaks: no canary in outcomes, audit rows, stubs or the console", a
   expect(JSON.stringify(mailToolSpec([]))).not.toContain(CANARY);
   expect(bad.status).toBe("rejected");
   expect(audits.at(-1)).toMatchObject({ action: "invalid", decision: "never", tool: "mail" });
+});
+
+// MAIL-SEND-01b part 3: the draft/send actions over the same fake session and the real linked-account store.
+const SEND_ARGS = { action: "send", to: ["quill@example.com"], subject: "Quarterly review", body: "Here it is." };
+const DRAFT_ARGS = { ...SEND_ARGS, action: "draft" };
+
+test("a send without approval never touches the session's send", async () => {
+  const p = person("owner");
+  link(p.id);
+  const fake = fakeSession();
+  const outcome = await invoke({ actor: p, args: SEND_ARGS, write: { approved: false, context: [] }, fake }).promise;
+  expect(outcome.status).toBe("rejected");
+  expect(outcome.userMessage).toBe("That needs the person's yes first.");
+  expect(fake.sends.length).toBe(0);
+  expect(fake.closed).toBe(1);
+});
+
+test("an approved send with a parked hash sends once and a second identical call is refused", async () => {
+  const p = person("owner");
+  const acct = link(p.id);
+  parkSend(sendArgsHash({ account: acct.id, to: ["quill@example.com"], subject: "Quarterly review", body: "Here it is." }));
+  const fake = fakeSession();
+  const run = {};
+  const first = await invoke({ actor: p, args: SEND_ARGS, write: { approved: true, context: [] }, run, fake }).promise;
+  expect(textOf(first)).toBe("Sent from Mail.");
+  expect(fake.sends.length).toBe(1);
+  expect(JSON.stringify(first.result?.data)).not.toContain("taint");
+  const again = await invoke({ actor: p, args: SEND_ARGS, write: { approved: true, context: [] }, run, fake }).promise;
+  expect(again.status).toBe("rejected");
+  expect(again.userMessage).toBe("That send was already used.");
+  expect(fake.sends.length).toBe(1);
+});
+
+test("an unknown outcome gives the not-sure sentence and the send ran exactly once", async () => {
+  const p = person("owner");
+  const acct = link(p.id);
+  parkSend(sendArgsHash({ account: acct.id, to: ["quill@example.com"], subject: "Quarterly review", body: "Here it is." }));
+  const fake = fakeSession({ sendError: () => new MailError("unknown_outcome") });
+  const outcome = await invoke({ actor: p, args: SEND_ARGS, write: { approved: true, context: [] }, fake }).promise;
+  expect(textOf(outcome)).toBe("I could not tell whether it went out. Check the Sent folder in Mail. I will not send it again.");
+  expect(fake.sends.length).toBe(1);
+});
+
+test("an approved draft saves and returns an undoId with no taint or mail text in data", async () => {
+  const p = person("owner");
+  link(p.id);
+  const fake = fakeSession();
+  const outcome = await invoke({ actor: p, args: DRAFT_ARGS, write: { approved: true, context: [] }, fake }).promise;
+  expect(textOf(outcome)).toBe("Saved a draft in Mail.");
+  const data = outcome.result?.data as { undoId?: string; taint?: unknown };
+  expect(typeof data.undoId).toBe("string");
+  expect(data.taint).toBeUndefined();
+  expect(fake.drafts.length).toBe(1);
+  expect(JSON.stringify(outcome)).not.toContain(SEND_ARGS.body);
+});
+
+test("the 4th write in one run is refused", async () => {
+  const p = person("owner");
+  link(p.id);
+  const fake = fakeSession();
+  const run = {};
+  let last: ToolExecutionOutcome | undefined;
+  for (let i = 0; i < 4; i += 1) last = await invoke({ actor: p, args: DRAFT_ARGS, write: { approved: true, context: [] }, run, fake }).promise;
+  expect(last!.status).toBe("failed");
+  expect(last!.userMessage).toBe("I have used my mail writes for this question. Ask again to write more.");
+  expect(mailWriteBudgetFor(run).used).toBe(3);
+  expect(fake.drafts.length).toBe(3);
+});
+
+test("mailEnvelopeFor returns the stored sender address after a search", async () => {
+  const p = person("owner");
+  link(p.id);
+  const withAddr = rows(2).map((row, i) => ({ ...row, address: `sender${i}@example.com` }));
+  const fake = fakeSession({ searchRows: withAddr });
+  const run = {};
+  await invoke({ actor: p, args: { action: "search" }, run, fake }).promise;
+  expect(mailEnvelopeFor(run, "m1")).toBe("sender0@example.com");
+  expect(mailEnvelopeFor(run, "m9")).toBeUndefined();
+});
+
+test("a speaker with only mail_read cannot write: mail is not available", async () => {
+  const p = person("owner");
+  link(p.id, { verbs: ["mail_read"] });
+  const fake = fakeSession();
+  const outcome = await invoke({ actor: p, args: SEND_ARGS, write: { approved: true, context: [] }, fake }).promise;
+  expect(outcome.status).toBe("rejected");
+  expect(outcome.userMessage).toBe("Mail is not available for this speaker.");
+  expect(fake.sends.length).toBe(0);
 });

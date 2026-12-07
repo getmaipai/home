@@ -13,6 +13,7 @@ import { recordToolAudit, recordToolIntent, recordToolResult } from "@/lib/toolA
 import { purgeExpiredUndo, recordUndo } from "@/lib/toolUndo";
 import { runTaint, type RunTaint } from "./taint";
 import { checkAddress, MailError, type MailFailureKind, type MailSession, type SendIntentStore } from "./mailSession";
+import type { LinkedAccountWire } from "./store";
 
 const MINOR_ROLES = new Set(["child", "teen"]);
 
@@ -28,6 +29,15 @@ export function mailWriteBudgetFor(run: object): { used: number } {
   let used = writeBudgets.get(run);
   if (used === undefined) { used = { used: 0 }; writeBudgets.set(run, used); }
   return used;
+}
+
+const parkedCounts = new WeakMap<object, { n: number }>();
+
+/** How many writes this run has already parked at a card; counts against the same budget as completed writes. */
+export function parkedFor(run: object): { n: number } {
+  let parked = parkedCounts.get(run);
+  if (parked === undefined) { parked = { n: 0 }; parkedCounts.set(run, parked); }
+  return parked;
 }
 
 /** A whole address inside typed words: not preceded or followed by an address character. */
@@ -217,12 +227,91 @@ export function mailCardPrompt(i: {
   body: string;
   firstTime: readonly string[];
   crossAccount: boolean;
+  /** "draft" asks to save a draft and drops the cross-account line; default "send", byte-identical to before. */
+  action?: MailAction;
 }): string {
-  const lines = [`Send this email from ${i.account}?`, `To: ${i.to.join(", ")}`];
+  const action = i.action ?? "send";
+  const head = action === "draft" ? `Save this draft in ${i.account}?` : `Send this email from ${i.account}?`;
+  const lines = [head, `To: ${i.to.join(", ")}`];
   for (const address of i.firstTime) lines.push(`First email to: ${address}`);
-  if (i.crossAccount) lines.push("This is a different account than the one I read.");
+  if (i.crossAccount && action !== "draft") lines.push("This is a different account than the one I read.");
   lines.push(`Subject: ${i.subject}`, "");
   return `${lines.join("\n")}\n${i.body}`;
+}
+
+export type PlanMailWriteInput = {
+  args: Record<string, unknown>;
+  typedTexts: readonly string[];
+  replyAddressOf: (id: string) => string | undefined;
+  actor: { id: string; role: string; band: "child" | "teen" | "adult" };
+  context: readonly { source: string }[];
+  conversationTaint?: RunTaint;
+  /** The person's active accounts carrying verb "mail_send". */
+  accounts: readonly LinkedAccountWire[];
+  readAccountId?: string;
+  resumedYes: boolean;
+  run: object;
+  mode: BrakeMode;
+};
+
+export type PlanMailWriteResult =
+  | { kind: "refuse"; reason: "bad_args" | "no_account" | "budget" | "no_recipient" | "ungrounded" | "bad_address" | "too_many" | "unknown_reply"; arg?: string }
+  | { kind: "never"; reason: string }
+  | { kind: "allow"; args: Record<string, unknown> }
+  | { kind: "ask"; prompt: string; args: Record<string, unknown> };
+
+/** One gate for a draft or send before anything touches the session: shape, account, budget, recipient grounding,
+ * the brake decision, then either allow, a parked ask (card text plus rewritten args) or never. A resumed "yes"
+ * skips the checks because the card already showed these exact args; the tool claims the once-only hash. */
+export function planMailWrite(i: PlanMailWriteInput): PlanMailWriteResult {
+  const raw = i.args;
+  const action = raw.action;
+  const subject = raw.subject;
+  const body = raw.body;
+  const toListOk = raw.to === undefined || (Array.isArray(raw.to) && raw.to.every((item) => typeof item === "string"));
+  const replyOk = raw.reply_to === undefined || typeof raw.reply_to === "string";
+  if (action !== "draft" && action !== "send") return { kind: "refuse", reason: "bad_args" };
+  if (typeof subject !== "string" || subject.length < 1 || subject.length > 120) return { kind: "refuse", reason: "bad_args" };
+  if (typeof body !== "string" || body.length < 1 || body.length > 4000) return { kind: "refuse", reason: "bad_args" };
+  if (!toListOk || !replyOk) return { kind: "refuse", reason: "bad_args" };
+  const sendable = i.accounts.filter((item) => item.status === "active" && item.verbs.includes("mail_send"));
+  if (sendable.length === 0) return { kind: "refuse", reason: "no_account" };
+  const named = typeof raw.account === "string" ? sendable.find((item) => item.id === raw.account) : undefined;
+  const account = named ?? sendable[0]!;
+  if (mailWriteBudgetFor(i.run).used + parkedFor(i.run).n >= MAIL_WRITE_BUDGET) return { kind: "refuse", reason: "budget" };
+  // Resumed yes: the args were rewritten and shown at the card already; claim happens in the tool.
+  if (i.resumedYes) return { kind: "allow", args: raw };
+  const resolved = resolveRecipients({
+    ...(raw.to === undefined ? {} : { to: raw.to as string[] }),
+    ...(raw.reply_to === undefined ? {} : { replyTo: raw.reply_to as string }),
+    ...(raw.reply_to === undefined ? {} : { replyAddress: i.replyAddressOf(raw.reply_to as string) }),
+    typedTexts: i.typedTexts,
+  });
+  if (!resolved.ok) return { kind: "refuse", reason: resolved.reason, arg: "to" };
+  const decided = decideMailWrite({
+    action,
+    actor: i.actor,
+    context: i.context,
+    ...(i.conversationTaint === undefined ? {} : { conversationTaint: i.conversationTaint }),
+    mode: i.mode,
+    sendAccountId: account.id,
+    ...(i.readAccountId === undefined ? {} : { readAccountId: i.readAccountId }),
+  });
+  if (decided.decision === "never") return { kind: "never", reason: decided.reason ?? "parent_required" };
+  const rewritten: Record<string, unknown> = { action, account: account.id, to: resolved.to, subject, body };
+  if (action === "draft" && decided.decision === "do") return { kind: "allow", args: rewritten };
+  parkedFor(i.run).n += 1;
+  if (action === "send") parkSend(sendArgsHash({ account: account.id, to: resolved.to, subject, body }));
+  const prompt = mailCardPrompt({
+    account: account.label ?? account.account,
+    to: resolved.to,
+    subject,
+    body,
+    firstTime: resolved.to.filter((addr) => isFirstTimeCorrespondent(i.actor.id, addr)),
+    crossAccount: decided.crossAccount,
+    action,
+  });
+  return { kind: "ask", prompt, args: rewritten };
 }
 
 export type PerformMailWriteInput = {
