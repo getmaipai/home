@@ -497,7 +497,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/calWrite.ts` | calendarEffect, decideCalendarWrite, performCalendarWrite, undoCalendar |
 | `backend/src/lib/accounts/caldav.ts` | ICLOUD_CALDAV_PRESET, isReadOnly, expandEvents, classifyError, toCalendarError, buildEventIcs |
 | `backend/src/lib/accounts/calendarSession.ts` | CalendarError, EVENT_LIMIT |
-| `backend/src/lib/accounts/imap.ts` | ICLOUD_PRESET, ICLOUD_SMTP_PRESET, createSmtpTransport, searchCriteria, toMailError, pickTextPart |
+| `backend/src/lib/accounts/google.ts` | GOOGLE_IMAP_PRESET, GOOGLE_SMTP_PRESET, GOOGLE_CALDAV_PRESET, GOOGLE_SCOPES, googleTokenSource, gmailRawQuery |
+| `backend/src/lib/accounts/imap.ts` | ICLOUD_PRESET, ICLOUD_SMTP_PRESET, createSmtpTransport, searchCriteria, toMailError, toMailErrorFromToken |
 | `backend/src/lib/accounts/mailSession.ts` | MailError, capOutput, checkAddress |
 | `backend/src/lib/accounts/mailTool.ts` | MAIL_TOOL_ID, MAIL_ACTIONS, MAIL_BUDGET, MAIL_ROLE_DEFAULTS, mailAllowed, mailToolSpec |
 | `backend/src/lib/accounts/oauth.ts` | OAuthError, OAUTH_KEYS, resolveIssuer, beginAuthorization, completeAuthorization, startDeviceFlow |
