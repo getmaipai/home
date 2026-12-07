@@ -75,3 +75,20 @@ export function householdStubOutcome(outcome: ToolExecutionOutcome): ToolExecuti
   const action = (outcome.args as { action?: unknown } | undefined)?.action;
   return { ...outcome, ...(typeof action === "string" ? { args: { action } } : {}), ...(result === undefined ? {} : { result }) };
 }
+
+const used = new WeakMap<object, Map<string, number>>();
+
+/** Counts one call against this run's allowance for one tool; true while the allowance holds. A run object is one turn. */
+export function spendHouseholdCall(run: object, toolId: string, limit: number): boolean {
+  let counts = used.get(run);
+  if (counts === undefined) { counts = new Map(); used.set(run, counts); }
+  const next = (counts.get(toolId) ?? 0) + 1;
+  if (next > limit) return false;
+  counts.set(toolId, next);
+  return true;
+}
+
+/** One cell of a result line: whitespace folded, cut short. The caller redacts other people's words first. */
+export function householdCell(value: unknown, max = 80): string {
+  return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+}

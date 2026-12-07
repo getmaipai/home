@@ -7,7 +7,7 @@ import { integrations } from "@/db/schema";
 import { createLanFetch, type LanFetchDeps } from "@/lib/lanFetch";
 import { getHouseholdSettingValue } from "@/lib/settings";
 
-export type ConnectorType = "home_assistant" | "uptime_kuma" | "gitea" | "immich" | "unifi" | "plex";
+export type ConnectorType = "home_assistant" | "uptime_kuma" | "gitea" | "immich" | "unifi" | "plex" | "overseerr" | "frigate" | "synology_drive" | "paddy" | "printer";
 export const DEFAULT_INSTANCE = "default";
 /** What callers see of an instance. It never carries the secret: `credentialRef` names where the credentials center keeps it. */
 export type ConnectorInstance = {
@@ -33,8 +33,8 @@ export type InstanceLanFetchFailure = { ok: false; reason: "not_set" | "bad_addr
 export type InstanceLanFetchSuccess = { ok: true; lanFetch: ReturnType<typeof createLanFetch>; token: string; host: string; port: number };
 export type InstanceLanFetchResult = InstanceLanFetchSuccess | InstanceLanFetchFailure;
 
-const DEFAULT_PORT: Record<ConnectorType, number> = { home_assistant: 8123, uptime_kuma: 3001, gitea: 3000, immich: 2283, unifi: 443, plex: 32400 };
-const NAME: Record<ConnectorType, string> = { home_assistant: "Home Assistant", uptime_kuma: "Uptime Kuma", gitea: "Gitea", immich: "Immich", unifi: "UniFi", plex: "Plex" };
+const DEFAULT_PORT: Record<ConnectorType, number> = { home_assistant: 8123, uptime_kuma: 3001, gitea: 3000, immich: 2283, unifi: 443, plex: 32400, overseerr: 5055, frigate: 5000, synology_drive: 5005, paddy: 8080, printer: 631 };
+const NAME: Record<ConnectorType, string> = { home_assistant: "Home Assistant", uptime_kuma: "Uptime Kuma", gitea: "Gitea", immich: "Immich", unifi: "UniFi", plex: "Plex", overseerr: "Overseerr", frigate: "Frigate", synology_drive: "Synology Drive", paddy: "Paddy", printer: "printer" };
 
 function parseOptions(raw: string): Record<string, string> {
   try {
@@ -44,8 +44,8 @@ function parseOptions(raw: string): Record<string, string> {
   } catch { return {}; }
 }
 
-/** Types whose instances need no secret: they read a public status page. */
-const NO_CREDENTIAL: ReadonlySet<ConnectorType> = new Set<ConnectorType>(["uptime_kuma"]);
+/** Types whose instance needs no household secret: a public status page, or a service whose credential is per person (a person's own Immich key, Plex token or Drive login, kept in the person's settings) or none at all (Frigate and the printer have no sign-in, so they are reached by address only, from Home's server, never by a URL the model sees). */
+const NO_CREDENTIAL: ReadonlySet<ConnectorType> = new Set<ConnectorType>(["uptime_kuma", "immich", "plex", "overseerr", "frigate", "synology_drive", "paddy", "printer"]);
 
 function isIpv4Literal(hostname: string): boolean {
   const parts = hostname.split(".");
@@ -99,4 +99,10 @@ export function instanceLanFetch(instance: ConnectorInstance, deps: InstanceDeps
     const lanFetch = createLanFetch({ host: url.hostname, port, ...(deps.allowDelete ? { allowDelete: true } : {}) }, deps.fetch === undefined ? {} : { fetch: deps.fetch });
     return { ok: true, lanFetch, token, host: url.hostname, port };
   } catch { return badAddress; }
+}
+
+/** HOUSEHOLD-TOOLS-00: a LAN-only connection to a household service by the address the household typed in Settings. The same
+ * numeric-address rule as every instance (a public or vanity hostname is refused, so nothing leaves the home), with no household secret. */
+export function addressLanFetch(type: ConnectorType, address: unknown, deps: InstanceDeps = {}): InstanceLanFetchResult {
+  return instanceLanFetch({ type, instance: DEFAULT_INSTANCE, label: NAME[type], address: typeof address === "string" ? address : "", credentialRef: "", options: {}, virtual: true }, deps);
 }

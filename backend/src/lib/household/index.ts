@@ -1,7 +1,9 @@
 // HOUSEHOLD-TOOLS-00: the list of household tools, in the order they were built. Add a tool here and nowhere else.
 import type { HouseholdGateInput, HouseholdTool } from "./registry";
 
-export const HOUSEHOLD_TOOLS: HouseholdTool[] = [];
+import { photosTool } from "./photos";
+
+export const HOUSEHOLD_TOOLS: HouseholdTool[] = [photosTool];
 
 export function householdToolFor(id: string): HouseholdTool | undefined {
   return HOUSEHOLD_TOOLS.find((tool) => tool.id === id);
