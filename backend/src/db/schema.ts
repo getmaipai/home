@@ -2866,6 +2866,23 @@ export const toolUndo = sqliteTable("tool_undo", {
   usedAt: text("used_at"),
 }, (table) => [index("tool_undo_person_idx").on(table.personId)]);
 
+// ACTION-UNDO-01: the shared change journal. One row per approved write-class action, inserted before the action runs
+// (status "pending") and finished with the restore recipe once it landed ("applied"). The body (snapshot, what, restore,
+// taint bits) is stored encrypted in entry_encrypted: the bare row says a write happened, never what it said.
+export const changeJournal = sqliteTable("change_journal", {
+  id: text("id").primaryKey(),
+  // Cascade: when a person goes, their journal entries go with them (the entry text is encrypted and useless without them).
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  batchId: text("batch_id"),
+  actionId: text("action_id").notNull(),
+  tool: text("tool").notNull(),
+  createdAt: text("created_at").notNull(),
+  expiresAt: text("expires_at").notNull(),
+  usedAt: text("used_at"),
+  status: text("status").$type<"pending" | "applied">().notNull(),
+  entryEncrypted: text("entry_encrypted").notNull(),
+}, (table) => [index("change_journal_person_created_idx").on(table.personId, table.createdAt)]);
+
 // CONN-INSTANCES-01: spec `integration` record (spec/schemas/integration.schema.json), one row per connected service
 // instance. The pair (type, instance) is unique, tombstoned rows included, so a slug is never reused. The row never holds
 // a secret: credential_ref names where the credentials center keeps it.

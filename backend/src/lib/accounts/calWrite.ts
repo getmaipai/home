@@ -9,6 +9,7 @@ import { brakeFor, type BrakeMode } from "@/lib/toolBrake";
 import { recordToolAudit, recordToolIntent, recordToolResult } from "@/lib/toolAudit";
 import { purgeExpiredUndo, recordUndo } from "@/lib/toolUndo";
 import { runTaint } from "./taint";
+import { JournalError, withJournal, type JournalRestore } from "./changeJournal";
 import { CalendarError, type CalendarEventInput, type CalendarEventPatch, type CalendarEventRef, type CalendarSession, type CalendarUndo } from "./calendarSession";
 
 export type CalendarEffect = "write_own" | "write_shared" | "destructive" | "send";
@@ -75,6 +76,20 @@ function previewFor(op: CalendarOp): CalendarWritePreview {
   return { kind: "remove", ref: op.ref };
 }
 
+/** What the journal snapshots before the write: the exact request (add input, or ref plus patch, or ref). Carries no secrets. */
+function snapshotFor(op: CalendarOp): unknown {
+  if (op.kind === "add") return op.input;
+  if (op.kind === "change") return { ref: op.ref, patch: op.patch };
+  return op.ref;
+}
+
+/** A one-line summary of the write for the entry body, built from ids only: never the event title or text. */
+function whatFor(op: CalendarOp): string {
+  if (op.kind === "add") return `add event on ${op.input.calendar}`;
+  if (op.kind === "change") return `change ${op.ref.uid} on ${op.ref.calendar}`;
+  return `remove ${op.ref.uid} on ${op.ref.calendar}`;
+}
+
 export async function performCalendarWrite(i: {
   session: CalendarSession;
   personId: string;
@@ -106,14 +121,24 @@ export async function performCalendarWrite(i: {
   recordToolIntent({ personId: i.personId, tool: "calendar", stepId: i.stepId, band: i.band });
   let result: Awaited<ReturnType<CalendarSession["add"]>>;
   try {
-    result = i.op.kind === "add"
-      ? await i.session.add(i.op.input)
-      : i.op.kind === "change"
-        ? await i.session.change(i.op.ref, i.op.patch)
-        : await i.session.remove(i.op.ref);
+    // ACTION-UNDO-01: the write runs inside the shared journal. No snapshot or no entry row means the session call never ran.
+    const journaled = await withJournal(
+      { personId: i.personId, actionId: i.stepId, tool: "calendar", taint: runTaint(i.context) },
+      async () => ({ snapshot: snapshotFor(i.op), what: whatFor(i.op) }),
+      async () => {
+        const r = i.op.kind === "add"
+          ? await i.session.add(i.op.input)
+          : i.op.kind === "change"
+            ? await i.session.change(i.op.ref, i.op.patch)
+            : await i.session.remove(i.op.ref);
+        const restore: JournalRestore = { kind: "calendar_undo", undo: r.undo };
+        return { result: r, restore };
+      },
+    );
+    result = journaled.result;
   } catch (err) {
-    // The tool ran and something happened; the result row says the call ended, not that it succeeded.
-    recordToolResult({ personId: i.personId, tool: "calendar", stepId: i.stepId, band: i.band });
+    // A JournalError means nothing ran, so there is no result to report. Anything else is the tool having run and ended.
+    if (!(err instanceof JournalError)) recordToolResult({ personId: i.personId, tool: "calendar", stepId: i.stepId, band: i.band });
     throw err;
   }
   recordToolResult({ personId: i.personId, tool: "calendar", stepId: i.stepId, band: i.band });

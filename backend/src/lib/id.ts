@@ -64,6 +64,12 @@ export function newToolUndoId(): string {
   return `blk-${randomSuffix(10)}`;
 }
 
+// Not a spec-shaped id either (ACTION-UNDO-01: a change-journal row is hub-internal bookkeeping,
+// like tool_undo's receipt rows).
+export function newJournalId(): string {
+  return `jrn-${randomSuffix(10)}`;
+}
+
 /** Matches spec/schemas/reply-feedback.schema.json's `^rf-[a-z0-9]{6,}$`. */
 export function newReplyFeedbackId(): string {
   return `rf-${randomSuffix(10)}`;
