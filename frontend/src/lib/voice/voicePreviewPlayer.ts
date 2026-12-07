@@ -1,10 +1,11 @@
 import { api } from "@/lib/api";
 import { errorLine } from "@/lib/hubReachability";
 import { StreamingWavPlayer } from "@/lib/streamingWavPlayer";
+import { BufferedClipPlayer } from "@/lib/voice/bufferedClipPlayer";
 
 export interface VoicePreviewState { voiceId: string | null; busy: boolean; error: string | null }
 type Listener = (state: VoicePreviewState) => void;
-interface Player { onEnded?: () => void; addChunk(chunk: Uint8Array): void; finish(): void; stop(): void }
+interface Player { onEnded?: () => void; addChunk(chunk: Uint8Array): void; finish(): void | Promise<void>; stop(): void }
 type PreviewRequest = (id: string, signal?: AbortSignal) => Promise<Response>;
 
 /** One playback lane shared by every mounted browser section. */
@@ -16,7 +17,7 @@ export class VoicePreviewController {
   private reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
   private generation = 0;
 
-  constructor(private readonly makePlayer: () => Player = () => new StreamingWavPlayer({ rate: false }), private readonly requestPreview: PreviewRequest = (id, signal) => id.startsWith("/api/") ? fetch(id, { credentials: "include", signal }) : api.previewVoice(id, signal)) {}
+  constructor(private readonly makePlayer: () => Player = () => new StreamingWavPlayer({ rate: false }), private readonly makeClipPlayer: () => Player = () => new BufferedClipPlayer(), private readonly requestPreview: PreviewRequest = (id, signal) => id.startsWith("/api/") ? fetch(id, { credentials: "include", signal }) : api.previewVoice(id, signal)) {}
 
   getState = () => this.state;
   subscribe = (listener: Listener) => { this.listeners.add(listener); listener(this.state); return () => this.listeners.delete(listener); };
@@ -34,13 +35,17 @@ export class VoicePreviewController {
     this.stop();
     const generation = this.generation;
     const abort = new AbortController(); this.abort = abort;
-    const player = this.makePlayer(); this.player = player;
+    let player: Player | null = null;
     this.update({ voiceId: id, busy: true, error: null });
-    player.onEnded = () => { if (this.generation === generation) this.stop(); };
     try {
       const response = await this.requestPreview(id, abort.signal);
       if (generation !== this.generation) return;
       onResponse?.();
+      // A WAV streams as it arrives. A packaged library clip is FLAC or MP3, which the browser decodes whole (VOICES-10).
+      const type = response.headers.get("content-type") ?? "";
+      player = /^audio\/(flac|x-flac|mpeg|mp3|ogg)/i.test(type) ? this.makeClipPlayer() : this.makePlayer();
+      this.player = player;
+      player.onEnded = () => { if (this.generation === generation) this.stop(); };
       const reader = response.body?.getReader();
       if (!reader) throw new Error("The voice preview had no audio.");
       this.reader = reader;
@@ -51,10 +56,10 @@ export class VoicePreviewController {
         if (done) break;
         player.addChunk(value);
       }
-      player.finish();
+      await player.finish();
     } catch (error) {
       if (generation !== this.generation) return;
-      player.stop(); this.player = null; this.reader = null; this.abort = null;
+      player?.stop(); this.player = null; this.reader = null; this.abort = null;
       this.update({ voiceId: null, busy: false, error: errorLine(error, "Could not play this voice.") });
     }
   }
