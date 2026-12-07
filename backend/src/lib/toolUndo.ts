@@ -35,7 +35,9 @@ export type UndoInverse =
   | { kind: "reschedule_reminder"; id: string; nextRunAt: string; task?: string }
   | { kind: "house_restore"; calls: Array<{ domain: string; service: string; data: Record<string, unknown> }> }
   /** CAL-WRITE-01: a calendar write's inverse. Async, so applyInverse returns false here and accounts/calWrite.ts runs it via session.applyUndo. */
-  | { kind: "calendar_undo"; undo: CalendarUndo };
+  | { kind: "calendar_undo"; undo: CalendarUndo }
+  /** MAIL-SEND-01b: a saved draft's inverse. Async, so applyInverse returns false here and accounts/mailSend.ts runs it via session.deleteDraft. */
+  | { kind: "mail_draft_undo"; accountId: string; draftId: string };
 
 /** How long an expired or used Undo row is kept before it is deleted (a late tap still gets "expired", not "none"). */
 const KEEP_AFTER_EXPIRY_MS = 60 * 60_000;

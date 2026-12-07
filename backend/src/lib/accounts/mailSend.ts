@@ -1,0 +1,330 @@
+/** MAIL-SEND-01b part 2: the mail draft/send policy and orchestration on top of the MailSession seam.
+ * Pure policy plus one write path: recipient grounding, a once-only send ledger, the intent table,
+ * the brake decision, the approval card text and Undo. Audit and undo rows never carry arguments,
+ * addresses, subject or body (rule 6a), and nothing here writes the approvals table: the next slice
+ * wires this into the chat tool. */
+
+import { createHash, randomUUID } from "node:crypto";
+import { and, eq, isNull } from "drizzle-orm";
+import { db } from "@/db";
+import { mailSendIntents, people, toolUndo } from "@/db/schema";
+import { brakeFor, type BrakeMode } from "@/lib/toolBrake";
+import { recordToolAudit, recordToolIntent, recordToolResult } from "@/lib/toolAudit";
+import { purgeExpiredUndo, recordUndo } from "@/lib/toolUndo";
+import { runTaint, type RunTaint } from "./taint";
+import { checkAddress, MailError, type MailFailureKind, type MailSession, type SendIntentStore } from "./mailSession";
+
+const MINOR_ROLES = new Set(["child", "teen"]);
+
+/** Per run object: at most this many mail writes (drafts or sends) for one question. */
+export const MAIL_WRITE_BUDGET = 3;
+/** One send takes at most this many recipients; more than that is refused before any prompt. */
+export const MAIL_MAX_RECIPIENTS = 5;
+
+const writeBudgets = new WeakMap<object, { used: number }>();
+
+/** This run's write counter, created on first use; keyed by the run object itself, like mailBudgetFor. */
+export function mailWriteBudgetFor(run: object): { used: number } {
+  let used = writeBudgets.get(run);
+  if (used === undefined) { used = { used: 0 }; writeBudgets.set(run, used); }
+  return used;
+}
+
+/** A whole address inside typed words: not preceded or followed by an address character. */
+function groundedIn(text: string, addressLower: string): boolean {
+  const pattern = new RegExp(`(?<![A-Za-z0-9._%+-])${escapeRegex(addressLower)}(?![A-Za-z0-9._%+-])`, "i");
+  return pattern.test(text);
+}
+
+function escapeRegex(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export interface ResolveRecipientsInput {
+  to?: readonly string[];
+  replyTo?: string;
+  /** The bare address read from that message's envelope by the caller; required for a reply. */
+  replyAddress?: string;
+  /** Only the words the person typed this turn. Mail text never grounds an address. */
+  typedTexts: readonly string[];
+}
+
+export type ResolveRecipientsResult =
+  | { ok: true; to: string[]; viaReply: boolean }
+  | { ok: false; reason: "no_recipient" | "ungrounded" | "bad_address" | "too_many" | "unknown_reply" };
+
+/** Who the mail goes to. A reply uses the envelope address the caller read; a new mail takes 1 to 5 addresses,
+ * each a bare address the person actually typed. An invented address, or one only seen in mail text, is ungrounded. */
+export function resolveRecipients(i: ResolveRecipientsInput): ResolveRecipientsResult {
+  if (i.replyTo !== undefined) {
+    const reply = i.replyAddress;
+    if (reply === undefined || reply === "") return { ok: false, reason: "unknown_reply" };
+    if (i.to !== undefined && (i.to.length !== 1 || i.to[0]!.toLowerCase() !== reply.toLowerCase())) {
+      return { ok: false, reason: "unknown_reply" };
+    }
+    return { ok: true, to: [reply], viaReply: true };
+  }
+  const list = i.to ?? [];
+  if (list.length === 0) return { ok: false, reason: "no_recipient" };
+  if (list.length > MAIL_MAX_RECIPIENTS) return { ok: false, reason: "too_many" };
+  const checked = list.map((addr) => {
+    try {
+      return checkAddress(addr);
+    } catch (err) {
+      if (err instanceof MailError) return null;
+      throw err;
+    }
+  });
+  if (checked.some((addr) => addr === null)) return { ok: false, reason: "bad_address" };
+  const seen = new Set<string>();
+  const to: string[] = [];
+  for (const addr of checked as string[]) {
+    const lower = addr.toLowerCase();
+    if (seen.has(lower)) continue;
+    // Rule: the address must appear in what the person typed, as a whole address.
+    if (!i.typedTexts.some((text) => groundedIn(text, lower))) return { ok: false, reason: "ungrounded" };
+    seen.add(lower);
+    to.push(addr);
+  }
+  if (to.length === 0) return { ok: false, reason: "no_recipient" };
+  if (to.length > MAIL_MAX_RECIPIENTS) return { ok: false, reason: "too_many" };
+  return { ok: true, to, viaReply: false };
+}
+
+/** Stable fingerprint of one outgoing mail: `to` lowercased and sorted, so the same mail always hashes alike. */
+export function sendArgsHash(a: { account: string; to: readonly string[]; subject: string; body: string }): string {
+  const payload = JSON.stringify({
+    account: a.account,
+    to: [...a.to].map((addr) => addr.toLowerCase()).sort(),
+    subject: a.subject,
+    body: a.body,
+  });
+  return createHash("sha256").update(payload).digest("hex");
+}
+
+/** How long a parked send stays claimable: after that the person's yes has gone stale. */
+const SEND_LEDGER_TTL_MS = 30 * 60_000;
+
+interface LedgerEntry { expiresAt: number; claimed: boolean; }
+const sendLedger = new Map<string, LedgerEntry>();
+
+/** Park one exact outgoing mail so its approval can be claimed exactly once. */
+export function parkSend(hash: string, now = Date.now()): void {
+  sendLedger.set(hash, { expiresAt: now + SEND_LEDGER_TTL_MS, claimed: false });
+}
+
+/** True only for a parked, unexpired, never-claimed hash; claiming marks it spent. Everything else is false. */
+export function claimSend(hash: string, now = Date.now()): boolean {
+  const entry = sendLedger.get(hash);
+  if (entry === undefined || entry.claimed || entry.expiresAt <= now) return false;
+  entry.claimed = true;
+  return true;
+}
+
+export function resetSendLedger(): void {
+  sendLedger.clear();
+}
+
+/** True when this person has never actually mailed this address: no "sent" or "unknown" intent row names it. */
+export function isFirstTimeCorrespondent(personId: string, address: string): boolean {
+  const lower = address.toLowerCase();
+  const rows = db.select({ toJson: mailSendIntents.toJson, outcome: mailSendIntents.outcome }).from(mailSendIntents)
+    .where(eq(mailSendIntents.personId, personId)).all();
+  return !rows.some((row) => {
+    if (row.outcome !== "sent" && row.outcome !== "unknown") return false;
+    let addresses: unknown;
+    try {
+      addresses = JSON.parse(row.toJson);
+    } catch {
+      return false;
+    }
+    return Array.isArray(addresses) && addresses.some((addr) => typeof addr === "string" && addr.toLowerCase() === lower);
+  });
+}
+
+/** The intent store for one linked account: the row exists before the transport runs, so a crash mid-send leaves
+ * an unsettled row. Only bare addresses are stored: no subject, no body (rule 6a). */
+export function createSendIntentStore(personId: string, accountId: string): SendIntentStore {
+  return {
+    async begin(intent) {
+      await db.insert(mailSendIntents).values({
+        id: intent.id === "" ? randomUUID() : intent.id,
+        personId,
+        accountId,
+        messageId: intent.messageId,
+        toJson: JSON.stringify(intent.to),
+        startedAt: intent.startedAt,
+        outcome: null,
+        settledAt: null,
+      }).run();
+    },
+    async settle(id, outcome) {
+      await db.update(mailSendIntents).set({ outcome, settledAt: new Date().toISOString() }).where(eq(mailSendIntents.id, id)).run();
+    },
+  };
+}
+
+export type MailAction = "draft" | "send";
+export type MailEffect = "write_own" | "send";
+
+export interface DecideMailWriteInput {
+  action: MailAction;
+  actor: { id: string; role: string; band: "child" | "teen" | "adult" };
+  context: readonly { source: string }[];
+  conversationTaint?: RunTaint;
+  mode: BrakeMode;
+  sendAccountId?: string;
+  readAccountId?: string;
+}
+
+export interface DecideMailWriteResult {
+  decision: "do" | "ask" | "never";
+  effect: MailEffect;
+  reason?: string;
+  /** Both taint bits set and the send account differs from the account that was read: only changes the card. */
+  crossAccount: boolean;
+}
+
+/** Sending is never automatic: a minor is refused outright, every other speaker gets a card whatever the mode or taint.
+ * Drafting follows the calendar own-write path: the remind brake decides, and a minor never drafts. */
+export function decideMailWrite(i: DecideMailWriteInput): DecideMailWriteResult {
+  const taint = runTaint(i.context, i.conversationTaint);
+  const crossAccount = taint.untrusted && taint.private
+    && (i.readAccountId === undefined || i.readAccountId !== i.sendAccountId);
+  const minor = MINOR_ROLES.has(i.actor.band) || MINOR_ROLES.has(i.actor.role);
+  if (i.action === "send") {
+    if (minor) return { decision: "never", effect: "send", reason: "parent_required", crossAccount };
+    return { decision: "ask", effect: "send", reason: "confirmation_required", crossAccount };
+  }
+  if (minor) return { decision: "never", effect: "write_own", reason: "parent_required", crossAccount };
+  const brake = brakeFor({
+    tool: "remind",
+    action: "add",
+    args: {},
+    actor: i.actor,
+    tainted: taint.untrusted,
+    mode: i.mode,
+  });
+  return { decision: brake.decision, effect: "write_own", ...(brake.reason !== undefined ? { reason: brake.reason } : {}), crossAccount };
+}
+
+/** What the approval card shows: the account, the recipients, a first-time warning per new address,
+ * the cross-account line, the subject and the ENTIRE body. Never shortened, never summarized. */
+export function mailCardPrompt(i: {
+  account: string;
+  to: readonly string[];
+  subject: string;
+  body: string;
+  firstTime: readonly string[];
+  crossAccount: boolean;
+}): string {
+  const lines = [`Send this email from ${i.account}?`, `To: ${i.to.join(", ")}`];
+  for (const address of i.firstTime) lines.push(`First email to: ${address}`);
+  if (i.crossAccount) lines.push("This is a different account than the one I read.");
+  lines.push(`Subject: ${i.subject}`, "");
+  return `${lines.join("\n")}\n${i.body}`;
+}
+
+export type PerformMailWriteInput = {
+  session: MailSession;
+  action: MailAction;
+  personId: string;
+  band: string;
+  turnId?: string;
+  stepId: string;
+  accountId: string;
+  to: string[];
+  subject: string;
+  body: string;
+  decision: "do" | "ask" | "never";
+  approved?: boolean;
+  claimedHash?: string;
+  temporary?: boolean;
+};
+
+export type PerformMailWriteOutcome =
+  | { status: "never" }
+  | { status: "needs_approval" }
+  | { status: "refused"; reason: "already_used" }
+  | { status: "sent"; messageId: string; sentCopy: string }
+  | { status: "unknown" }
+  | { status: "failed"; kind: MailFailureKind }
+  | { status: "drafted"; draftId: string; undoId: string };
+
+/** One write path for both actions. A send that needs a card never touches the session, an approved send claims
+ * its hash and calls the transport exactly once, and an unclear failure is reported as "unknown" without a resend. */
+export async function performMailWrite(i: PerformMailWriteInput): Promise<PerformMailWriteOutcome> {
+  const audit = (d: "never" | "ask" | "answered_yes") => recordToolAudit({ personId: i.personId, tool: "mail", action: i.action, decision: d, band: i.band, count: 1, temporary: i.temporary });
+  if (i.decision === "never") {
+    audit("never");
+    return { status: "never" };
+  }
+  if (i.decision === "ask" && i.approved !== true) {
+    audit("ask");
+    return { status: "needs_approval" };
+  }
+  if (i.action === "send") {
+    // Approved: the exact mail must still be parked and unclaimed, so one yes can never send twice.
+    if (i.claimedHash === undefined || !claimSend(i.claimedHash)) {
+      return { status: "refused", reason: "already_used" };
+    }
+    audit("answered_yes");
+    recordToolIntent({ personId: i.personId, tool: "mail", stepId: i.stepId, band: i.band });
+    let result: Awaited<ReturnType<MailSession["send"]>>;
+    try {
+      result = await i.session.send({ to: i.to, subject: i.subject, text: i.body });
+    } catch (err) {
+      recordToolResult({ personId: i.personId, tool: "mail", stepId: i.stepId, band: i.band });
+      if (err instanceof MailError) {
+        if (err.kind === "unknown_outcome") return { status: "unknown" };
+        return { status: "failed", kind: err.kind };
+      }
+      return { status: "failed", kind: "failed" };
+    }
+    recordToolResult({ personId: i.personId, tool: "mail", stepId: i.stepId, band: i.band });
+    return { status: "sent", messageId: result.messageId, sentCopy: result.sentCopy };
+  }
+  recordToolIntent({ personId: i.personId, tool: "mail", stepId: i.stepId, band: i.band });
+  let saved: { draftId: string };
+  try {
+    saved = await i.session.saveDraft({ to: i.to, subject: i.subject, text: i.body });
+  } catch (err) {
+    recordToolResult({ personId: i.personId, tool: "mail", stepId: i.stepId, band: i.band });
+    if (err instanceof MailError) return { status: "failed", kind: err.kind };
+    return { status: "failed", kind: "failed" };
+  }
+  recordToolResult({ personId: i.personId, tool: "mail", stepId: i.stepId, band: i.band });
+  const receipt = recordUndo({
+    personId: i.personId,
+    turnId: i.turnId,
+    tool: "mail",
+    action: "draft",
+    inverse: { kind: "mail_draft_undo", accountId: i.accountId, draftId: saved.draftId },
+  });
+  return { status: "drafted", draftId: saved.draftId, undoId: receipt.id };
+}
+
+export type MailUndoResult = { ok: true } | { ok: false; status: 404 | 409; error: string };
+
+/** Runs a draft Undo row this person owns: the same claim checks as undoCalendar, then session.deleteDraft. */
+export async function undoMailDraft(i: { session: MailSession; personId: string; undoId: string; now?: Date }): Promise<MailUndoResult> {
+  const now = i.now ?? new Date();
+  purgeExpiredUndo(now);
+  const row = db.select().from(toolUndo).where(eq(toolUndo.id, i.undoId)).get();
+  if (!row || row.personId !== i.personId) return { ok: false, status: 404, error: "no such undo" };
+  if (row.usedAt || Date.parse(row.expiresAt) <= now.getTime()) return { ok: false, status: 409, error: "undo expired or already used" };
+  const claimed = db.update(toolUndo).set({ usedAt: now.toISOString() }).where(and(eq(toolUndo.id, i.undoId), isNull(toolUndo.usedAt))).returning({ id: toolUndo.id }).all();
+  if (claimed.length !== 1) return { ok: false, status: 409, error: "undo expired or already used" };
+  let inverse: { kind?: string; draftId?: string };
+  try {
+    inverse = JSON.parse(row.inverseJson) as { kind?: string; draftId?: string };
+  } catch {
+    return { ok: false, status: 409, error: "invalid undo" };
+  }
+  if (inverse.kind !== "mail_draft_undo" || typeof inverse.draftId !== "string") return { ok: false, status: 409, error: "invalid undo" };
+  await i.session.deleteDraft(inverse.draftId);
+  db.update(toolUndo).set({ inverseJson: JSON.stringify({ kind: "spent" }) }).where(eq(toolUndo.id, i.undoId)).run();
+  const person = db.select({ role: people.role }).from(people).where(eq(people.id, i.personId)).get();
+  recordToolAudit({ personId: i.personId, tool: "mail", action: row.action, decision: "undo", band: person?.role ?? "unknown" });
+  return { ok: true };
+}
