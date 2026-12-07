@@ -507,6 +507,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/contactsResolve.ts` | contactsAccountFor, findContacts, resolveNamedRecipients |
 | `backend/src/lib/accounts/contactsSession.ts` | ContactsError, CONTACTS_FIND_MAX, matchesName |
 | `backend/src/lib/accounts/contactsSnapshot.ts` | CONTACTS_BOOK_RESTORE, exportAddressBook, vcardExportText, journaledContactsWrite, contactsBookRestoreRunner, restoreContactsBook |
+| `backend/src/lib/accounts/contactsTool.ts` | CONTACTS_WRITE_ACTIONS, contactsEffect, contactsWriteAllowed, decideContactsWrite, emailCandidates, candidateItems |
 | `backend/src/lib/accounts/contactsVcard.ts` | parseContactCard, buildVcard, applyPatch, buildGroupVcard |
 | `backend/src/lib/accounts/contactsWrite.ts` | describeOps, applyContactOps |
 | `backend/src/lib/accounts/contactsWriteCloud.ts` | GOOGLE_GROUPS_RESTORE, setGoogleContactGroups, googleGroupsRestoreRunner, setGraphContactCategories, setGraphContactNote |
