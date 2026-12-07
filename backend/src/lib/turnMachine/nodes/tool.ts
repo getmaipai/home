@@ -23,6 +23,8 @@ import { HOUSE_TOOL_ID, runHouseTool } from "@/lib/house/tool";
 import { isScheduleAction } from "@/lib/house/scheduleTool";
 import { UPTIME_TOOL_ID, runUptimeTool } from "@/lib/uptime/tool";
 import { MAIL_TOOL_ID, runMailTool } from "@/lib/accounts/mailTool";
+import { BROWSER_TOOL_ID, runBrowserTool } from "@/lib/stack/browserTool";
+import { getConversationTaint } from "@/lib/accounts/taintConversation";
 import { outcomeOf, type FailureKind } from "@/lib/turnContext";
 import { lookupFailureKind } from "./lookupFallback";
 import { pickStatusPhrase } from "@/lib/statusPhrases";
@@ -502,6 +504,18 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
+      continue;
+    }
+
+    // BROWSER-TOOL-01b: page text is untrusted data; a look or read marks the chat's taint rows, so refresh the state's bits
+    // after every browser call. A captcha or sign-in hold parks the call as a confirm for the person to answer when done.
+    if (tool === BROWSER_TOOL_ID) {
+      const { outcome, parked } = await runBrowserTool({ actor: state.actor, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), conversationId: state.conversationId, args: args as Record<string, unknown>, callId });
+      outcomes.push(outcome);
+      if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
+      else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
+      if (state.conversationId) state.conversationTaint = getConversationTaint(state.conversationId);
+      if (parked) state.ask = { kind: "confirm", prompt: parked.prompt, packageId: BROWSER_TOOL_ID, args: args as Record<string, unknown>, capabilities: [], consequential: false };
       continue;
     }
 

@@ -306,6 +306,8 @@ export interface TurnState {
   houseAllowed?: boolean;
   /** AGENT-SVC-01: an adult speaker and at least one enabled Uptime Kuma instance. */
   uptimeAllowed?: boolean;
+  /** BROWSER-TOOL-01b: an owner/admin/adult on a written chat turn with the Stack browser engine configured; `browser` is offered only then. */
+  browserAllowed?: boolean;
   /** MAIL-READ-01: an allowed-role speaker (adults, or teens where the household opens it) with a linked mail_read account. */
   mailAllowed?: boolean;
   houseContext?: { visible: import("@/lib/house/registry").HouseEntity[]; areas: import("@/lib/house/registry").HouseArea[] };

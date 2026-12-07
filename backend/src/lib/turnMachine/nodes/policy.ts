@@ -45,6 +45,7 @@ import { isAlarmActionCall } from "@/lib/alarmCalls";
 import { HOUSE_TOOL_ID, planHouseCall, safeHouseAction } from "@/lib/house/tool";
 import { UPTIME_TOOL_ID } from "@/lib/uptime/ids";
 import { MAIL_TOOL_ID } from "@/lib/accounts/mailTool";
+import { BROWSER_TOOL_ID, browserOutboundPrompt } from "@/lib/stack/browserTool";
 import { houseAnyConnected } from "@/lib/house/connection";
 import { loadHouseRegistries } from "@/lib/house/cache";
 import { effectivePermissions } from "@/lib/permissions";
@@ -510,6 +511,26 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       if (!state.mailAllowed) {
         noteRefusal("format_not_here");
         entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
+      } else entries.push({ proposal, decision: { allow: true } });
+      continue;
+    }
+
+    // BROWSER-TOOL-01b: a browser act is side-effecting. After a page put untrusted private data in front of the model,
+    // an open with a url or a typed text asks first; the call the person just said yes to (resumed:, same tool and args) runs.
+    // A browser act is never approved on a chat card: the Stack holds a captcha or sign-in step for the viewer itself.
+    if (call.tool === BROWSER_TOOL_ID) {
+      const args = (call.args ?? {}) as Record<string, unknown>;
+      const proposal: ActionProposal = { kind: "side_effecting", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
+      if (!state.browserAllowed) {
+        noteRefusal("format_not_here");
+        entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
+        continue;
+      }
+      const prompt = browserOutboundPrompt(args, runTaint(state.context, state.conversationTaint));
+      const resumedYes = String(call.id ?? "").startsWith("resumed:") && input.preConfirmed?.request.tool === call.tool && JSON.stringify(input.preConfirmed.request.args) === JSON.stringify(args);
+      if (prompt && !resumedYes) {
+        noteRefusal("confirm_needed");
+        entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt, capabilities: [], consequential: true } } });
       } else entries.push({ proposal, decision: { allow: true } });
       continue;
     }
