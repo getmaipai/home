@@ -1,5 +1,7 @@
 import { NOT_AVAILABLE_HERE } from "@/lib/notAvailable";
 import { markUnsourcedNames } from "../fabrication";
+import { summaryFromOutcomes } from "@/lib/agentRun/summary";
+import { isWrittenAdultTurn } from "@/lib/surfaceClass";
 import { checkClaims, dropUnknownCitations, dropUnsupportedCredits, evidenceBySource, researchEvidence, type ClaimJudge } from "../research";
 import { partsFor, type AnalysisClaim } from "../researchPipeline";
 import { completeBackground } from "@/lib/llm";
@@ -257,7 +259,15 @@ export const answerNode: Node<AnswerInput, AnswerOutput> = async (state, input) 
       // SEARCH-DOWN-EMPTY-01 (rule 6): a lookup ran and the model still wrote nothing visible (its
       // regeneration came back empty too). The person never gets silence: a short plain line says
       // what is missing and what to do. It stands in only when no model words exist.
-      if (input.text.trim().length === 0 && state.outcomes.length > 0) return { outcome: { ok: true }, output: { text: missedLookupLine(state.outcomes), sources } };
+      if (input.text.trim().length === 0 && state.outcomes.length > 0) {
+        // RUN-FINAL-01: an adult's written final step that wrote nothing on a turn whose tools found
+        // pages gets the code-built list of those audit rows instead of the generic missed-lookup line;
+        // a turn whose lookups all failed with nothing found keeps that line unchanged.
+        if (state.outcomes.some((o) => (o.sources?.length ?? 0) > 0) && isWrittenAdultTurn(state.planBasis?.surfaceClass, state.plan?.age_band ?? "adult")) {
+          return { outcome: { ok: true }, output: { text: summaryFromOutcomes(state.outcomes), sources } };
+        }
+        return { outcome: { ok: true }, output: { text: missedLookupLine(state.outcomes), sources } };
+      }
       // RESEARCH-TIER-01: a Thinking or Max answer keeps only the citation numbers that name a source of this reply.
       const research = state.answerStyle !== undefined && state.answerStyle !== "instant";
       const cited = research ? dropUnknownCitations(input.text, sources.length) : { text: input.text, dropped: 0 };
@@ -311,6 +321,13 @@ export const answerNode: Node<AnswerInput, AnswerOutput> = async (state, input) 
       if (pictureForOutcomes(state.outcomes)) return { outcome: { ok: true }, output: { text: PICTURE_STARTED_LINE, sources: [] } };
       if (musicForOutcomes(state.outcomes)) return { outcome: { ok: true }, output: { text: musicStartIsSound(state.outcomes) ? "Your sound is being made. It will show up right below when it is ready." : "Your song is being made. It will show up right below when it is ready.", sources: [] } };
       if (videoForOutcomes(state.outcomes)) return { outcome: { ok: true }, output: { text: VIDEO_STARTED_LINE, sources: [] } };
+      // RUN-FINAL-01: a turn that ran at least one tool and lost its final answer-only step writes the
+      // reply by code from this turn's audit rows (sources by title and site, failures by tool id and
+      // fixed kind), never a bare failure line. Adult written turns only; a spoken, child or teen turn,
+      // and a turn with no outcomes, keep today's behavior above and below.
+      if (state.outcomes.length > 0 && isWrittenAdultTurn(state.planBasis?.surfaceClass, state.plan?.age_band ?? "adult")) {
+        return { outcome: { ok: true }, output: { text: summaryFromOutcomes(state.outcomes), sources: state.outcomes.flatMap((o) => o.sources ?? []) } };
+      }
       // THIN-DL-02: the line follows the failure kind (generationFailure.ts),
       // never the generic apology.
       return { outcome: { ok: true }, output: { text: failureLine(input.failure ?? "other", state.plan?.age_band !== "adult", engineComputerAwayFromHome()), sources: [] } };
