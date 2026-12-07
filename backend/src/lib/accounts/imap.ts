@@ -19,14 +19,18 @@ import {
   OutgoingMail,
   SendIntentStore,
   SendOutcome,
+  TokenSource,
   capOutput,
   checkAddress,
 } from "./mailSession";
+import { gmailRawQuery } from "./google";
 
 export interface ImapPreset {
   host: string;
   port: number;
   secure: boolean;
+  /** "gmail" sends the search as one X-GM-RAW query instead of IMAP criteria. */
+  searchDialect?: "gmail";
 }
 
 export const ICLOUD_PRESET: ImapPreset = { host: "imap.mail.me.com", port: 993, secure: true };
@@ -54,14 +58,16 @@ export interface SmtpTransportLike {
   sendMail(msg: { envelope: { from: string; to: string[] }; raw: Buffer }): Promise<unknown>;
 }
 
-/** Default password-auth transport. No logging, ever. */
+/** Default transport. Password auth, or XOAUTH2 when the creds carry an access token. No logging, ever. */
 export function createSmtpTransport(preset: SmtpPreset, creds: MailCreds): SmtpTransportLike {
   const transport = nodemailer.createTransport({
     host: preset.host,
     port: preset.port,
     secure: preset.secure,
     requireTLS: !preset.secure,
-    auth: { user: creds.user, pass: creds.secret },
+    auth: creds.accessToken !== undefined
+      ? { type: "OAuth2", user: creds.user, accessToken: creds.accessToken }
+      : { user: creds.user, pass: creds.secret },
     connectionTimeout: 15000,
     greetingTimeout: 15000,
     socketTimeout: 30000,
@@ -80,6 +86,7 @@ export type ImapSearchCriteria = {
   since?: Date;
   before?: Date;
   seen?: boolean;
+  gmraw?: string; // Gmail X-GM-RAW query, set only for the gmail search dialect
 };
 
 /** Pure mapping of a MailSearch to imapflow search criteria. */
@@ -155,6 +162,19 @@ export function toMailError(err: unknown): MailError {
   if (isAuthFailure(err)) return new MailError("not_connected");
   if (isTimeout(err)) return new MailError("timed_out");
   return new MailError("failed");
+}
+
+/** An OAuthError from a token source maps expired -> not_connected, timed_out ->
+ * timed_out, anything else -> failed. Duck-typed so no import cycle with oauth.ts.
+ * Other errors fall through to toMailError. Only the kind survives, never a token. */
+export function toMailErrorFromToken(err: unknown): MailError {
+  const e = err as { name?: unknown; kind?: unknown };
+  if (e && typeof e === "object" && e.name === "OAuthError" && typeof e.kind === "string") {
+    if (e.kind === "expired") return new MailError("not_connected");
+    if (e.kind === "timed_out") return new MailError("timed_out");
+    return new MailError("failed");
+  }
+  return toMailError(err);
 }
 
 /** Pick the first text/plain part of a BODYSTRUCTURE, else the first text/html. */
@@ -262,10 +282,16 @@ export interface SmtpSessionConfig {
   createTransport?: (preset: SmtpPreset, creds: MailCreds) => SmtpTransportLike;
 }
 
+type ImapConnectAuth = { user: string; pass: string } | { user: string; accessToken: string };
+
 export function openImapSession(
   creds: MailCreds,
   preset: ImapPreset,
-  deps?: { createClient?: (opts: { host: string; port: number; secure: boolean; auth: { user: string; pass: string } }) => ImapLike },
+  deps?: {
+    createClient?: (opts: { host: string; port: number; secure: boolean; auth: ImapConnectAuth }) => ImapLike;
+    /** Called before connect and before every send; failures map to MailError kinds. */
+    tokenSource?: TokenSource;
+  },
   smtp?: SmtpSessionConfig,
 ): Promise<MailSession> {
   // A settle failure must not change what send() reports about the send itself.
@@ -278,11 +304,24 @@ export function openImapSession(
   }
 
   return (async (): Promise<MailSession> => {
+    // A token source is consulted before any connect; its failure throws before the client is even built.
+    let auth: ImapConnectAuth;
+    if (deps?.tokenSource) {
+      let accessToken: string;
+      try {
+        accessToken = await deps.tokenSource();
+      } catch (err) {
+        throw toMailErrorFromToken(err);
+      }
+      auth = { user: creds.user, accessToken };
+    } else {
+      auth = { user: creds.user, pass: creds.secret };
+    }
     const connectOpts = {
       host: preset.host,
       port: preset.port,
       secure: preset.secure,
-      auth: { user: creds.user, pass: creds.secret },
+      auth,
     };
     // imapflow's public types are wider than the minimal ImapLike seam, so the
     // default client is narrowed here; it satisfies the surface at runtime.
@@ -314,7 +353,11 @@ export function openImapSession(
       async search(q: MailSearch): Promise<MailRow[]> {
         if (closed) throw new MailError("not_connected");
         try {
-          const uids = await client.search("INBOX", searchCriteria(q), { all: true });
+          const uids = await client.search(
+            "INBOX",
+            preset.searchDialect === "gmail" ? { gmraw: gmailRawQuery(q) } : searchCriteria(q),
+            { all: true },
+          );
           if (!uids.length) return [];
           const newestFirst = [...uids].sort((a, b) => b - a).slice(0, MAX_ROW_COUNT);
           const fetched = await client.fetch("INBOX", newestFirst, ["ENVELOPE", "FLAGS"], { uid: true });
@@ -374,6 +417,22 @@ export function openImapSession(
 
         const domain = from.slice(from.indexOf("@") + 1);
         const messageId = `<${randomUUID()}@${domain}>`;
+
+        // With a token source, refresh first and build this send's transport with the fresh token.
+        let sendTransport = transport;
+        if (smtp && deps?.tokenSource) {
+          let token: string;
+          try {
+            token = await deps.tokenSource();
+          } catch (err) {
+            throw toMailErrorFromToken(err);
+          }
+          sendTransport = (smtp.createTransport ?? createSmtpTransport)(smtp.preset, {
+            user: creds.user,
+            secret: "",
+            accessToken: token,
+          });
+        }
         const raw = await buildRawMessage({ from, to, subject, text: mail.text, messageId });
 
         const intentId = randomUUID();
@@ -391,7 +450,7 @@ export function openImapSession(
         }
 
         try {
-          await transport.sendMail({ envelope: { from, to }, raw });
+          await sendTransport!.sendMail({ envelope: { from, to }, raw });
         } catch (err) {
           const kind = classifySendError(err);
           if (kind === undefined) {

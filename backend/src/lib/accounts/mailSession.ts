@@ -39,7 +39,14 @@ export interface MailRow {
 export interface MailCreds {
   user: string;
   secret: string;
+  /** OAuth access token for an account whose secret is a refresh token (Google). */
+  accessToken?: string;
 }
+
+/** Where an adapter gets a fresh access token before every connect and every
+ * send. The caller owns the refresh (oauth.ts accessTokenFor); the adapters
+ * never cache a token. */
+export type TokenSource = () => Promise<string>;
 
 /** Mail to send. 1 to 10 recipients; no Cc, Bcc, attachments or HTML in v1. */
 export interface OutgoingMail {

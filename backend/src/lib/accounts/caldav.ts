@@ -21,6 +21,7 @@ import {
   CalendarWriteResult,
   EVENT_LIMIT,
 } from "./calendarSession";
+import type { TokenSource } from "./mailSession";
 
 export interface CaldavPreset {
   serverUrl: string;
@@ -159,6 +160,14 @@ export function classifyError(err: unknown): CalendarFailureKind {
 /** Map any thrown error to a CalendarError. The kind is the only thing kept. */
 export function toCalendarError(err: unknown): CalendarError {
   if (err instanceof CalendarError) return err;
+  // An OAuthError from a token source maps expired -> not_connected, timed_out ->
+  // timed_out, anything else -> failed. Duck-typed so no import cycle with oauth.ts.
+  const e = err as { name?: unknown; kind?: unknown };
+  if (e && typeof e === "object" && e.name === "OAuthError" && typeof e.kind === "string") {
+    if (e.kind === "expired") return new CalendarError("not_connected");
+    if (e.kind === "timed_out") return new CalendarError("timed_out");
+    return new CalendarError("failed");
+  }
   return new CalendarError(classifyError(err));
 }
 
@@ -236,16 +245,40 @@ export function openCaldavSession(
   creds: CalendarCreds,
   preset: CaldavPreset,
   deps?: {
-    createClient?: (opts: { serverUrl: string; user: string; secret: string }) => DavClientLike;
+    createClient?: (opts: {
+      serverUrl: string;
+      user: string;
+      secret: string;
+      tokenSource?: TokenSource;
+    }) => DavClientLike;
+    /** Called per request through the client's auth function; failures map to CalendarError kinds. */
+    tokenSource?: TokenSource;
   },
 ): Promise<CalendarSession> {
   return (async (): Promise<CalendarSession> => {
+    const clientOpts = {
+      serverUrl: preset.serverUrl,
+      user: creds.user,
+      secret: creds.secret,
+      ...(deps?.tokenSource ? { tokenSource: deps.tokenSource } : {}),
+    };
+    // OAuth builds a bearer header per request through the token source, so an expired
+    // access token refreshes before every call; password auth stays on Basic.
+    const oauthClientOpts = deps?.tokenSource
+      ? {
+          authMethod: "Custom" as const,
+          authFunction: async () => ({ Authorization: "Bearer " + (await deps.tokenSource!()) }),
+          credentials: { username: creds.user },
+        }
+      : {
+          authMethod: "Basic" as const,
+          credentials: { username: creds.user, password: creds.secret },
+        };
     const client: DavClientLike =
-      deps?.createClient?.({ serverUrl: preset.serverUrl, user: creds.user, secret: creds.secret }) ??
+      deps?.createClient?.(clientOpts) ??
       (new DAVClient({
         serverUrl: preset.serverUrl,
-        credentials: { username: creds.user, password: creds.secret },
-        authMethod: "Basic",
+        ...oauthClientOpts,
         defaultAccountType: "caldav",
       }) as unknown as DavClientLike);
 
