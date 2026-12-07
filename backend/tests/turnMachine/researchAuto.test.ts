@@ -251,5 +251,6 @@ describe("a promoted deep turn runs on the longer research clock", () => {
     expect(researchNoNewRound({ answerStyle: "thinking", deepPromoted: true, startedAt })).toBe(false);
     expect(researchCapMs("thinking", true)).toBe(researchCapMs("max"));
     expect(researchCapMs("instant", true)).toBeUndefined();
+    expect(researchCapMs("max", true)).toBeGreaterThan(researchCapMs("max")!);
   });
 });

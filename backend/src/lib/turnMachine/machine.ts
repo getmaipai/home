@@ -312,7 +312,7 @@ export const turnMachine = setup({
       if (state.deepPromoted !== true || state.answerStyle !== "thinking") return false;
       if (context.roundsUsed + 1 < state.budget.rounds) return false;
       const roundOutcomes = (event as unknown as { output: ToolOutput }).output.outcomes;
-      return !roundAddedNothing(state.outcomes, roundOutcomes) && !researchNoNewRound(state) && (state.researchBudget?.searches ?? 0) < RESEARCH_SEARCHES_MAX;
+      return !roundAddedNothing(state.outcomes, roundOutcomes) && !researchNoNewRound({ answerStyle: "max", deepPromoted: true, startedAt: state.startedAt }) && (state.researchBudget?.searches ?? 0) < RESEARCH_SEARCHES_MAX;
     },
     // RESEARCH-AUTO-01 (escalation): the escalated Max phase of a promoted deep run keeps going while the rounds,
     // the clock and the twelve-search cap allow; anything else falls through to the ordinary round transitions.

@@ -82,6 +82,8 @@ export function budgetForStyle(budget: TurnBudget, style: AnswerStyle): TurnBudg
  * length (rule 5); the cap is on the searching. */
 export const RESEARCH_CAP_MS = { thinking: 35_000, max: 75_000 } as const;
 export const NO_NEW_ROUND_SHARE = 0.7;
+/** RESEARCH-AUTO-01: the clock of a deep turn that grew from four rounds to twelve (live run 2026-12-07: a round of three searches takes about 14 s, and the interim analysis 11 s). */
+export const DEEP_ESCALATED_CAP_MS = 150_000;
 let capOverride: { thinking: number; max: number } | undefined;
 /** Tests: replaces the caps (milliseconds); undefined restores them. */
 export function __setResearchCapForTests(caps: { thinking: number; max: number } | undefined): void { capOverride = caps; }
@@ -90,6 +92,7 @@ export function researchCapMs(style: AnswerStyle | undefined, deepPromoted?: boo
   // RESEARCH-AUTO-01: a turn the model's depth argument promoted runs on the longer clock from its first round: four rounds of three
   // searches take about 56 s on the Studio (live run 2026-12-07), so the Thinking clock (35 s, no new round after 24.5 s) stopped
   // every deep turn after two rounds and the escalation to twelve could never be reached.
+  if (deepPromoted === true && style === "max") return capOverride?.max ?? DEEP_ESCALATED_CAP_MS; // the escalated phase: up to twelve rounds need more than 75 s
   return style === "thinking" || style === "max" ? (capOverride ?? RESEARCH_CAP_MS)[deepPromoted === true ? "max" : style] : undefined;
 }
 
