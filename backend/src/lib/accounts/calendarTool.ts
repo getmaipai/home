@@ -293,7 +293,14 @@ export async function runCalendarTool({ actor, band, args, callId, run, deps = {
           cell(redactor, event.title),
           cell(redactor, event.location ?? ""),
         ].join(" | "));
-        return done(success(callId, lines.join("\n"), safeAction, { rows: found, taint }), true, found.length);
+        // Data rows reach the prompt as JSON, so title and location go through the redactor here too;
+        // the short-id map keeps the real events for later actions.
+        const dataRows = found.map((event) => {
+          const row: CalendarEvent = { ...event, title: cell(redactor, event.title) };
+          if (event.location !== undefined) row.location = cell(redactor, event.location);
+          return row;
+        });
+        return done(success(callId, lines.join("\n"), safeAction, { rows: dataRows, taint }), true, found.length);
       }
 
       // ACTION-UNDO-03 part B: "undo that" reverses this person's newest undoable calendar journal entry. It runs

@@ -403,3 +403,14 @@ test("a speaker with only mail_read cannot write: mail is not available", async 
   expect(outcome.userMessage).toBe("Mail is not available for this speaker.");
   expect(fake.sends.length).toBe(0);
 });
+
+test("the search's data rows carry no raw link or sign-in code in from or subject", async () => {
+  const p = person("owner");
+  link(p.id);
+  const hostileRow: MailRow = { id: "srv-1", from: "Security <sec@example.net>", subject: "Your sign-in code is 482913, reset at https://go.example.com/r?t=abcdefghij1234567890", date: "2026-12-01", unread: true };
+  const fake = fakeSession({ searchRows: [hostileRow] });
+  const outcome = await invoke({ actor: p, args: { action: "search" }, fake }).promise;
+  const raw = JSON.stringify(outcome.result?.data);
+  expect(raw).not.toContain("482913");
+  expect(raw).not.toContain("abcdefghij1234567890");
+});

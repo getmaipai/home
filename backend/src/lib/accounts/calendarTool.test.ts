@@ -272,3 +272,14 @@ test("budget: the 6th list in one run is refused, a fresh run starts over", asyn
   const fresh = await invoke({ actor: p, args: { action: "list" }, fake }).promise;
   expect(fresh.outcome.status).toBe("succeeded");
 });
+
+test("the list's data rows carry no raw link or sign-in code (they reach the prompt as JSON)", async () => {
+  const p = person("owner");
+  link(p.id);
+  const TAIL = "Qm4Rt7Uv9Xy2" + "Zb5Cd8Ef";
+  const hostile = fakeSession({ events: [{ ...events(1)[0]!, title: "Board call", location: `https://meet.example.net/j/8841?pwd=${TAIL} passcode 553821` }] });
+  const { outcome } = await invoke({ actor: p, args: { action: "list" }, fake: hostile }).promise;
+  const raw = JSON.stringify(outcome.result?.data);
+  expect(raw).not.toContain(TAIL);
+  expect(raw).not.toContain("553821");
+});
