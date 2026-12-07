@@ -18,6 +18,7 @@ import { toMemoryRecord } from "@/lib/memoryShape";
 import { isOwnerOrAdmin, rolesById, canAccessPerson, canWritePersonMemory } from "@/lib/access";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { tokenize } from "@/lib/text";
+import { rareTermMatches } from "@/lib/memoryLexical";
 import { isBareAcknowledgment } from "@/lib/guards";
 import { embed, EMBED_PREPROCESS } from "@/lib/llm";
 import { __hasInjectedStackClientForTests } from "@/lib/stackEngine";
@@ -510,6 +511,12 @@ export interface RecallMatch {
    * far treats the same as `false` in the `||`/truthy checks it's
    * actually used in. */
   forceInclude?: boolean;
+  /** T3: this row sat under its tier's cosine floor and came back anyway
+   * because the question shares one exact, rare term with it (see
+   * lib/memoryLexical.ts). Not an override the way `forceInclude` is -
+   * the score is still the ordinary composite over the row's real cosine,
+   * and a caller that wants the floor back can filter these out. */
+  lexical?: boolean;
 }
 
 export type RecallResult = RecallMatch[] & { withheldForBand: number };
@@ -525,6 +532,9 @@ export type RecallResult = RecallMatch[] & { withheldForBand: number };
 // record with no vector yet (queued, embed backend down) or a caller
 // with no query vector to score against - the placeholder every score
 // used to be, before this step.
+// A keyword leg sits between the floors and the ranking (T3): a row a
+// floor dropped is kept anyway when the question shares one exact, rare
+// term with it, up to two rows per call, in lib/memoryLexical.ts.
 //
 // The spec's entity shape has one free-text `text` field, not a separate
 // `name`/`aliases` pair (unlike the legacy hub's entities table, which
@@ -653,6 +663,12 @@ export const ENTITY_BOOST = 0.15;
  * queryWords/stopword list, not episodes.ts's, so the two constants
  * are not the same code path even though they share a number. */
 const MEMORY_MIN_CONTENT_WORDS = 2;
+/** T3: the most rows one call may admit through the keyword leg. The rule
+ * exists for the question that names one specific thing (a product, a
+ * model number, a nickname) the cosine floor would otherwise drop; two is
+ * enough for that and small enough that a coincidental word cannot turn a
+ * recall into a dump of everything mentioning it. */
+const KEYWORD_LEG_MAX_ROWS = 2;
 /** The measured null floor (the top hit's cosine on an unrelated
  * query, p95 and max over thirty queries) the floors above must clear;
  * a test holds the relation so a future edit cannot drop a floor under
@@ -891,6 +907,16 @@ export function recall(actor: PersonRow, query: string, opts: RecallOptions = {}
     ...matchedRegistryEntities.flatMap((e) => [e.name, ...(JSON.parse(e.aliases) as string[])].flatMap((n) => [...tokenize(n)])),
   ]);
 
+  // T3, the keyword leg: which readable rows share an exact, rare term
+  // with the question. Computed over exactly the rows that survived the
+  // canRead filter above and nothing else, so a record the actor may not
+  // read is neither a candidate here nor part of the rarity count that
+  // decides whether a term is rare.
+  const rareTermHits = opts.queryVector && queryEligibleForRecall
+    ? rareTermMatches(queryWords, rows.map((r) => ({ id: r.id, words: tokenize(r.text) })), matchedNameWords)
+    : new Map<string, number>();
+  let keywordLegUsed = 0;
+
   const scored: RecallMatch[] = [];
   const vectorRowsById = new Map(vectorRows.map((v) => [v.memoryId, v]));
   for (const row of rows) {
@@ -928,6 +954,7 @@ export function recall(actor: PersonRow, query: string, opts: RecallOptions = {}
     const forceInclude = row.pinned && queryEligibleForRecall;
 
     let score: number;
+    let lexical = false;
     const vectorRow = vectorRowsById.get(row.id);
     const identityMatch = vectorRow && opts.queryVector && vectorRow.space === opts.queryVector.space && vectorRow.dims === opts.queryVector.dims && vectorRow.preprocess === opts.queryVector.preprocess;
     let entityBoost = false;
@@ -938,8 +965,15 @@ export function recall(actor: PersonRow, query: string, opts: RecallOptions = {}
       // real behavior, confirmed against the mirror rather than
       // assumed): a candidate below its tier's floor never enters the
       // ranking at all, UNLESS it's pinned, or an entity match that
-      // clears ENTITY_MIN_COSINE on its own.
-      if (!forceInclude && !entityBoost && cosine < minCosineForTier(row.tier)) continue;
+      // clears ENTITY_MIN_COSINE on its own, or (T3) the question names
+      // it by one exact rare term of its own and the keyword leg still
+      // has room. The row scores on its real cosine either way; the leg
+      // only ever says "don't drop it", never "pretend it scored".
+      if (!forceInclude && !entityBoost && cosine < minCosineForTier(row.tier)) {
+        if (!rareTermHits.has(row.id) || keywordLegUsed >= KEYWORD_LEG_MAX_ROWS) continue;
+        keywordLegUsed++;
+        lexical = true;
+      }
       const recency = recencyScore(row.tier, row.createdAt, nowMs);
       score = COSINE_WEIGHT * cosine + IMPORTANCE_WEIGHT * row.importance + RECENCY_WEIGHT * recency;
     } else {
@@ -956,7 +990,10 @@ export function recall(actor: PersonRow, query: string, opts: RecallOptions = {}
       entityBoost = isEntityMatch && [...queryWords].some((w) => words.has(w) && !matchedNameWords.has(w));
     }
     if (entityBoost) score += ENTITY_BOOST;
-    if (forceInclude || score > 0) scored.push({ record: toMemoryRecord(row), score, forceInclude });
+    // A keyword-leg row surfaces on the strength of its rare term, so the
+    // `score > 0` gate must not undo the admission the way it used to undo
+    // a pinned row's floor bypass (the negative-cosine case above).
+    if (forceInclude || lexical || score > 0) scored.push({ record: toMemoryRecord(row), score, forceInclude, ...(lexical ? { lexical: true } : {}) });
   }
 
   scored.sort((a, b) => b.score - a.score);
