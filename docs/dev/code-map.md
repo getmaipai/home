@@ -269,6 +269,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/UndoHistorySection.tsx` | UndoHistorySection |
 | `frontend/src/apps/settings/UsersSection.tsx` | UsersSection |
 | `frontend/src/apps/settings/VoiceBrowserSection.tsx` | VoiceBrowserSection |
+| `frontend/src/apps/settings/VoiceLibraryBrowser.tsx` | VoiceLibraryBrowser |
 | `frontend/src/apps/settings/VoiceManagerSection.tsx` | VoiceManagerSection |
 | `frontend/src/apps/settings/stack/StackActivityPanel.tsx` | StackActivityPanel |
 | `frontend/src/apps/settings/stack/StackBrowserTab.tsx` | StackBrowserTab |
