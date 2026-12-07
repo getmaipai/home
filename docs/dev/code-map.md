@@ -501,6 +501,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/graphCal.ts` | GRAPH_HOST, graphCalendarScopes, openGraphCalendarSession |
 | `backend/src/lib/accounts/graphMail.ts` | GRAPH_BASE, graphScopes, microsoftTokenSource, openGraphMailSession |
 | `backend/src/lib/accounts/imap.ts` | ICLOUD_PRESET, ICLOUD_SMTP_PRESET, createSmtpTransport, searchCriteria, toMailError, toMailErrorFromToken |
+| `backend/src/lib/accounts/mailSend.ts` | MAIL_WRITE_BUDGET, MAIL_MAX_RECIPIENTS, mailWriteBudgetFor, parkedFor, resolveRecipients, sendArgsHash |
 | `backend/src/lib/accounts/mailSession.ts` | MailError, capOutput, checkAddress |
 | `backend/src/lib/accounts/mailTool.ts` | MAIL_TOOL_ID, MAIL_ACTIONS, MAIL_BUDGET, MAIL_ROLE_DEFAULTS, mailAllowed, mailToolSpec |
 | `backend/src/lib/accounts/oauth.ts` | OAuthError, OAUTH_KEYS, resolveIssuer, beginAuthorization, completeAuthorization, startDeviceFlow |
@@ -508,7 +509,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/redact.ts` | HIDDEN_CODE, createInboundRedactor |
 | `backend/src/lib/accounts/store.ts` | AccountStoreError, linkAccount, replaceSecret, markExpired, revokeAccount, listAccounts |
 | `backend/src/lib/accounts/taint.ts` | runTaint |
-| `backend/src/lib/accounts/taintConversation.ts` | getConversationTaint, markConversationTaint, flagFromRecalled |
+| `backend/src/lib/accounts/taintConversation.ts` | getConversationTaint, markConversationTaint, stampAccountRead, flagFromRecalled |
 | `backend/src/lib/activity.ts` | ACTIVITY_SEEN_KEY, pictureActivityItem, activityDot, activitySeenAt, markActivitySeen, activityForViewer |
 | `backend/src/lib/addModelRecord.ts` | addedModelId, recordFor |
 | `backend/src/lib/addedModels.ts` | listAddedModels, saveAddedModel, removeAddedModel |
