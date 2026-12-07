@@ -136,6 +136,18 @@ export interface GraphCalendarSessionDeps {
   tokenSource: TokenSource;
   fetch?: typeof fetch;
   newTransactionId?: () => string;
+  /** The account's email address; when set the session offers schedule via getSchedule. */
+  user?: string;
+}
+
+/** getSchedule statuses that count as busy time. */
+const BUSY_STATUSES = new Set(["busy", "oof", "tentative", "workingElsewhere"]);
+
+/** Map a response word to the Graph event action segment. */
+function rsvpAction(response: "accept" | "decline" | "maybe"): string {
+  if (response === "accept") return "accept";
+  if (response === "decline") return "decline";
+  return "tentativelyAccept";
 }
 
 export async function openGraphCalendarSession(
@@ -399,6 +411,47 @@ export async function openGraphCalendarSession(
     async close(): Promise<void> {
       // Fetch keeps no long-lived connection; nothing to release.
     },
+  };
+
+  // CAL-FREEBUSY-01: getSchedule is only offered when the account address is known.
+  if (deps.user !== undefined) {
+    const user = deps.user;
+    session.schedule = async (q: { from: string; to: string }): Promise<Array<{ start: string; end: string }>> => {
+      try {
+        const json = await request("POST", "/me/calendar/getSchedule", {
+          body: {
+            schedules: [user],
+            startTime: { dateTime: `${q.from}T00:00:00`, timeZone: "UTC" },
+            endTime: { dateTime: `${q.to}T00:00:00`, timeZone: "UTC" },
+            availabilityViewInterval: 30,
+          },
+        });
+        const value = (json as { value?: unknown })?.value;
+        const first = Array.isArray(value) ? (value as Array<{ scheduleItems?: unknown }>)[0] : undefined;
+        const items = Array.isArray(first?.scheduleItems) ? (first!.scheduleItems as Array<{ status?: unknown; start?: GraphDateTime; end?: GraphDateTime }>) : [];
+        return items
+          .filter((item) => typeof item.status === "string" && BUSY_STATUSES.has(item.status))
+          .map((item) => ({ start: str(item.start?.dateTime), end: str(item.end?.dateTime) }))
+          .filter((item) => item.start !== "" && item.end !== "");
+      } catch (err) {
+        throw err instanceof CalendarError ? err : new CalendarError("failed");
+      }
+    };
+  }
+
+  // Reply to an invitation: mails the organizer, so the tool always puts a card in front of it.
+  session.rsvp = async (ref: CalendarEventRef, response: "accept" | "decline" | "maybe"): Promise<CalendarWriteResult> => {
+    try {
+      // A 200, 202 or 204 is success; a 404 maps to failed through the shared status mapping.
+      await request("POST", `/me/events/${encodeURIComponent(ref.uid)}/${rsvpAction(response)}`, {
+        body: { sendResponse: true },
+        write: true,
+      });
+      // The undo is a placeholder: the journal marks an rsvp entry as not undoable.
+      return { ref, undo: { kind: "restore_previous", calendar: ref.calendar, uid: ref.uid } };
+    } catch (err) {
+      throw err instanceof CalendarError ? err : new CalendarError("failed");
+    }
   };
 
   return session;

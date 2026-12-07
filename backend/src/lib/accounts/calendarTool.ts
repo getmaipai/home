@@ -14,7 +14,9 @@ import type { PersonRow } from "@/types";
 import { defaultAccountFor, listAccounts, secretFor, type LinkedAccountVerb, type LinkedAccountWire } from "./store";
 import { CalendarError, EVENT_LIMIT, type CalendarCreds, type CalendarEvent, type CalendarEventRef, type CalendarSession } from "./calendarSession";
 import { openCalendarSessionFor } from "./sessions";
-import { performCalendarWrite, undoLatestCalendarWrite, type CalendarOp, type CalendarWriteOutcome } from "./calWrite";
+import { decideCalendarRsvp, performCalendarRsvp, performCalendarWrite, undoLatestCalendarWrite, type CalendarOp, type CalendarWriteOutcome } from "./calWrite";
+import { freeSlots } from "./calFreebusy";
+import { CANNOT_UNDO_LABEL } from "./changeJournal";
 import { runTaint, type RunTaint } from "./taint";
 import { createInboundRedactor } from "./redact";
 import { sharedKeyFor } from "./runMemory";
@@ -22,8 +24,8 @@ import { isBlocked, markBlocked, withFix } from "./toolFix";
 
 /** The tool id the model calls and the audit row names. */
 export const CALENDAR_TOOL_ID = "calendar";
-/** The five things this tool does; list is a query, the rest are writes (undo only restores an approved write). */
-export const CALENDAR_ACTIONS = ["list", "add", "change", "remove", "undo"] as const;
+/** The things this tool does; list and free are queries, the rest are writes (undo only restores an approved write). */
+export const CALENDAR_ACTIONS = ["list", "free", "add", "change", "remove", "rsvp", "undo"] as const;
 /** Per run object: at most this many lists and this many writes, so one question cannot churn the calendar. */
 export const CALENDAR_BUDGET = { queries: 5, writes: 10 } as const;
 /** Admin-overridable defaults (the wiring supplies the household setting through deps.roleAllowed). Unknown roles are false. */
@@ -37,6 +39,10 @@ const BATCH_AT = 5;
 const QUERY_BUDGET_SENTENCE = "I have used my calendar lookups for this question. Ask again to look further.";
 const WRITE_BUDGET_SENTENCE = "I have made enough calendar changes for this question.";
 const UNKNOWN_EVENT_SENTENCE = "I do not have that event. List the calendar again first.";
+/** CAL-FREEBUSY-01: shown when the opened session has no rsvp method (the adapter cannot reply). */
+const NO_RSVP_SENTENCE = "That calendar cannot reply to invitations.";
+/** Open slots per answer, keeping one answer short. */
+const FREE_SLOT_LIMIT = 30;
 
 /** What a caller may replace: the calendar session, the write runner, the audit writer, the role setting, the account lookup. */
 export type CalendarToolDeps = {
@@ -84,6 +90,7 @@ const CalendarArgs = z.object({
   all_day: z.boolean().optional(),
   location: z.string().max(120).optional(),
   calendar: z.string().optional(),
+  response: z.enum(["accept", "decline", "maybe"]).optional(),
 }).strict();
 
 /** Flat schema, kept under 1000 characters of JSON. `calendar` appears only when this speaker sees more than one calendar. */
@@ -97,10 +104,11 @@ export function calendarToolSpec(opts: { canWrite: boolean; calendars: readonly 
       to: { type: "string", maxLength: 10, description: "YYYY-MM-DD" },
       id: { type: "string", maxLength: 8, description: "event id from a list, like e1" },
       title: { type: "string", maxLength: 120 },
-      start: { type: "string", maxLength: 25, description: "ISO local date or date-time" },
-      end: { type: "string", maxLength: 25, description: "ISO local date or date-time" },
+      start: { type: "string", maxLength: 25, description: "ISO local date-time" },
+      end: { type: "string", maxLength: 25, description: "ISO local date-time" },
       all_day: { type: "boolean" },
       location: { type: "string", maxLength: 120 },
+      response: { type: "string", enum: ["accept", "decline", "maybe"] },
       ...(opts.calendars.length > 1 ? { calendar: { type: "string", enum: opts.calendars.map((item) => item.id) } } : {}),
     }, additionalProperties: false },
   };
@@ -234,7 +242,7 @@ export async function runCalendarTool({ actor, band, args, callId, run, deps = {
       return done(fail(callId, withFix("That calendar account is not connected.", "not_connected"), "unavailable", "failed", safeAction), false, 0);
     }
     const used = calendarBudgetFor(run);
-    const isQuery = input.action === "list";
+    const isQuery = input.action === "list" || input.action === "free";
     if (isQuery && used.queries >= CALENDAR_BUDGET.queries) return done(fail(callId, QUERY_BUDGET_SENTENCE, "unavailable", "failed", safeAction), false, 0);
     if (!isQuery && used.writes >= CALENDAR_BUDGET.writes) return done(fail(callId, WRITE_BUDGET_SENTENCE, "unavailable", "failed", safeAction), false, 0);
 
@@ -299,6 +307,21 @@ export async function runCalendarTool({ actor, band, args, callId, run, deps = {
         if (Number.isNaN(fromMs) || Number.isNaN(toMs) || toMs - fromMs > MAX_SPAN_DAYS * 86_400_000) {
           return done(fail(callId, "That date range is too wide. Ask for up to two months at a time.", "bad_arguments", "rejected", safeAction), false, 0);
         }
+        // CAL-FREEBUSY-01: free answers with open slots only; the text is built from slot times, never an event title.
+        if (input.action === "free") {
+          const isHm = (v: string | undefined): v is string => v !== undefined && /^\d{2}:\d{2}$/.test(v);
+          // For free, a missing to means the single day asked for, not the list's two-week default.
+          const slots = await freeSlots(session, {
+            from, to: input.to ?? from,
+            ...(isHm(input.start) ? { dayStart: input.start } : {}),
+            ...(isHm(input.end) ? { dayEnd: input.end } : {}),
+            ...(input.calendar === undefined ? {} : { calendar: input.calendar }),
+          });
+          const taint = runTaint([{ source: "account" }], deps.conversationTaint);
+          if (slots.length === 0) return done(success(callId, "No free time in that window.", safeAction, { rows: [], taint }), true, 0);
+          const slotLines = slots.slice(0, FREE_SLOT_LIMIT).map((slot) => `${slot.start.slice(0, 10)} ${slot.start.slice(11, 16)}-${slot.end.slice(11, 16)}`);
+          return done(success(callId, slotLines.join("\n"), safeAction, { rows: slots, taint }), true, slots.length);
+        }
         const found = (await session.list({ from, to })).slice(0, EVENT_LIMIT);
         // Every fresh list replaces the short-id map, so stale ids can never aim at an old event.
         const fresh = new Map<string, CalendarEvent>();
@@ -345,6 +368,41 @@ export async function runCalendarTool({ actor, band, args, callId, run, deps = {
       const perform = deps.perform ?? performCalendarWrite;
       const actorBand = (band === "teen" || band === "adult" ? band : "child") as "child" | "teen" | "adult";
       const writeActor = { id: actor.id, role: actor.role, band: actorBand };
+
+      // CAL-FREEBUSY-01: replying to an invitation is class send: decideCalendarRsvp always asks (a minor never
+      // replies), so every reply parks a card with the exact words before anything is mailed. No Undo receipt:
+      // the mail is already out. decideCalendarWrite is not used here.
+      if (input.action === "rsvp") {
+        const entry = input.id === undefined ? undefined : events.get(input.id);
+        const ref: CalendarEventRef | undefined = claimed?.ref ?? (entry !== undefined && entry.uid !== undefined && !entry.readOnly ? { calendar: entry.calendar, uid: entry.uid } : undefined);
+        if (ref === undefined) return done(fail(callId, UNKNOWN_EVENT_SENTENCE, "found_nothing", "rejected", safeAction), false, 0);
+        if (session.rsvp === undefined) return done(fail(callId, NO_RSVP_SENTENCE, "unavailable", "failed", safeAction), false, 0);
+        if (input.response === undefined) return done(fail(callId, "How should I reply? Say accept, decline or maybe.", "bad_arguments", "rejected", safeAction), false, 0);
+        const response = input.response;
+        const current = entry ?? { id: "", calendar: ref.calendar, title: "", start: "", end: "", allDay: false, readOnly: false } satisfies CalendarEvent;
+        const verdict = decideCalendarRsvp({ actor: { role: actor.role, band: actorBand }, context: deps.context ?? [], mode: deps.mode ?? "do" });
+        if (verdict.decision === "never") {
+          audit({ personId: actor.id, tool: CALENDAR_TOOL_ID, action: safeAction, decision: "never", band, count: 0 });
+          return { outcome: fail(callId, "A grown-up needs to approve that calendar change.", "unavailable", "failed", safeAction) };
+        }
+        if (!resumed) {
+          parkedWrites.set(key, { ref, expiresAt: now().getTime() + PARKED_TTL_MS });
+          audit({ personId: actor.id, tool: CALENDAR_TOOL_ID, action: safeAction, decision: "ask", band, count: 0 });
+          const word = response.charAt(0).toUpperCase() + response.slice(1);
+          const prompt = `${word} "${cell(redactor, current.title)}" on ${span(current.start, current.end)} in ${nameOf(ref.calendar)}? This sends a reply to the organizer. This ${CANNOT_UNDO_LABEL}.`;
+          return { outcome: parkedOutcome(callId, safeAction), parked: { prompt } };
+        }
+        const sent = await performCalendarRsvp({
+          session, personId: actor.id, band, stepId: newConversationTurnId(), ref, response,
+          actor: { role: actor.role, band: actorBand }, context: deps.context ?? [],
+        });
+        if (sent.status === "never") {
+          return { outcome: fail(callId, "A grown-up needs to approve that calendar change.", "unavailable", "failed", safeAction) };
+        }
+        used.writes += 1;
+        audit({ personId: actor.id, tool: CALENDAR_TOOL_ID, action: safeAction, decision: "do", band, count: 1 });
+        return { outcome: success(callId, "Replied to the organizer.", safeAction, {}) };
+      }
 
       // One performed write: performCalendarWrite audits its own ask/never rows; this adds the "do" row and maps
       // needs_approval to a parked ask whose claim a resumed turn can pick up even though the run object is gone.
