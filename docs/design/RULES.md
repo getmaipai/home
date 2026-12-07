@@ -82,7 +82,16 @@ companion. Owner-approved: 2026-10-21 (chat).
    one account of that kind and their role allows it (off for minors by
    default, an admin may override), with the per-person, taint and
    approval rules of the integrations design; each has its own bench row and
-   the ten base tools must not regress.
+   the ten base tools must not regress. Second amendment (Owner-approved
+   2026-12-07, Jesse in chat): the conditional set also holds the household
+   service tools (smart home, photos, media, camera events, family files,
+   maps, printer; each one tool with an `action` enum), offered only when the
+   household has linked that service and the person's role and age allow it
+   (locks, garage, alarm and cameras are adult only), with the same
+   per-person, taint, approval and undo rules. The cap of 16 on a turn still
+   holds: the ten base tools are always offered, and when more conditional
+   tools qualify than fit, the turn offers those the request earns and
+   leaves the rest out. Each has its own bench row.
 2. **The engine's native feature is the implementation.** Chat
    templates, the reasoning split, tool-call parsing, JSON-schema
    output and token counts come from the engine. Home never re-wraps,
