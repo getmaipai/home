@@ -2,8 +2,9 @@
 import type { HouseholdGateInput, HouseholdTool } from "./registry";
 
 import { photosTool } from "./photos";
+import { mediaTool } from "./media";
 
-export const HOUSEHOLD_TOOLS: HouseholdTool[] = [photosTool];
+export const HOUSEHOLD_TOOLS: HouseholdTool[] = [photosTool, mediaTool];
 
 export function householdToolFor(id: string): HouseholdTool | undefined {
   return HOUSEHOLD_TOOLS.find((tool) => tool.id === id);

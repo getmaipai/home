@@ -16,6 +16,7 @@ import { googleGroupsRestoreRunner, type GoogleGroupsLike } from "./contactsWrit
 import { carddavPresetFor, openCarddavWriteClient } from "./contactsDav";
 import { googlePeopleGroups } from "./googlePeopleGroups";
 import { googleTokenSource } from "./google";
+import { householdRunnersFor } from "@/lib/household/undo";
 
 /** What a caller may replace: the calendar session open, the two contacts write clients and the three mail restore
  * adapters, so tests inject fakes. No live adapter is built here; absent deps keep the not-connected sentence. */
@@ -129,5 +130,7 @@ export function journalRunnersFor(actor: PersonRow, deps: JournalRunnerDeps = {}
     contacts_book_restore: contactsBookRestore,
     google_groups_restore: googleGroupsRestore,
     rules_restore: rulesRunner,
+    // HOUSEHOLD-TOOLS-00: household service writes (an Overseerr request withdraws).
+    ...householdRunnersFor(actor),
   };
 }
