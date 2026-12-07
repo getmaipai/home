@@ -524,6 +524,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/mailBlocklistJob.ts` | blocklistDir, runBlocklistRefreshJob |
 | `backend/src/lib/accounts/mailBlocklists.ts` | BLOCKLIST_SOURCES, BLOCKLIST_CONSENT_LINE, parseHostList, parseTranco, parseSpamhausDrop, ipInCidrs |
 | `backend/src/lib/accounts/mailHeaders.ts` | HEADER_FIELDS, parseHeaderBlock, verifyAuth |
+| `backend/src/lib/accounts/mailOrganizeApply.ts` | planOrganize, applyOrganizePlan, suggestContacts |
 | `backend/src/lib/accounts/mailPlan.ts` | planHash, approvedItems |
 | `backend/src/lib/accounts/mailRules.ts` | toGmailFilter, toGraphRule, icloudRuleCard, planRules, applyRulePlan, memoryRuleStore |
 | `backend/src/lib/accounts/mailSend.ts` | MAIL_WRITE_BUDGET, MAIL_MAX_RECIPIENTS, mailWriteBudgetFor, parkedFor, resolveRecipients, sendArgsHash |
