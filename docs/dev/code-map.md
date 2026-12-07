@@ -499,6 +499,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/calendarSession.ts` | CalendarError, EVENT_LIMIT |
 | `backend/src/lib/accounts/imap.ts` | ICLOUD_PRESET, searchCriteria, toMailError, pickTextPart, openImapSession |
 | `backend/src/lib/accounts/mailSession.ts` | MailError, capOutput |
+| `backend/src/lib/accounts/mailTool.ts` | MAIL_TOOL_ID, MAIL_ACTIONS, MAIL_BUDGET, MAIL_ROLE_DEFAULTS, mailAllowed, mailToolSpec |
 | `backend/src/lib/accounts/redact.ts` | HIDDEN_CODE, createInboundRedactor |
 | `backend/src/lib/accounts/store.ts` | AccountStoreError, linkAccount, replaceSecret, revokeAccount, listAccounts, secretFor |
 | `backend/src/lib/accounts/taint.ts` | runTaint |
@@ -1555,7 +1556,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/research.ts` | RESEARCH_ANSWER_CLAUSE, answerStyleFor, THINKING_ALLOWANCE_FACTOR, budgetForStyle, RESEARCH_CAP_MS, NO_NEW_ROUND_SHARE |
 | `backend/src/lib/turnMachine/researchPipeline.ts` | __setStageWritersForTests, stageTimeoutMs, repairJson, briefPrompt, parseBrief, understand |
 | `backend/src/lib/turnMachine/speaker.ts` | speakerIsAnonymous, turnAgeBand, touchesMemory |
-| `backend/src/lib/turnMachine/toolGates.ts` | __resetToolGateLatchForTests, budgetWithTurnToolGates |
+| `backend/src/lib/turnMachine/toolGates.ts` | __resetToolGateLatchForTests, budgetWithTurnToolGates, mailRoleOverride |
 | `backend/src/lib/turnMachine/toolGuidance.ts` | TOOL_GUIDANCE |
 | `backend/src/lib/turnMachine/trace.ts` | TraceRecorder |
 | `backend/src/lib/turnMachine/turnNext.ts` | answeredByFor, conversationPersona, mentionedConversationPersona, runTurnNext, runTurnNextStream |
