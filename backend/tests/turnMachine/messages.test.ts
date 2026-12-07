@@ -29,7 +29,7 @@ describe("contextToMessages(): CHAT-LATE-SYSTEM-01", () => {
   test("the first system message is unchanged, followed by the raw window and one final user message", () => {
     const context: ContextItem[] = [
       // MEM-AUDIT-01: the profile card is one bare rule line, then dated fact lines, in the stable prefix.
-      item("profile", "Background about Sage. Use it only when it changes your answer; never mention or allude to it otherwise.", "profile-rule"),
+      item("profile", "Background about Sage. Use it only when it changes your answer, except standing instructions (reply length, tone, format), which always apply; never mention or allude to it otherwise.", "profile-rule"),
       { ...item("profile", "Sage likes hiking.", "profile-mem-1"), at: "2026-10-20T09:00:00.000Z" },
       item("roster", "Sage", "roster-0"),
       item("window", "Earlier words", "window-user-1"),
@@ -40,7 +40,7 @@ describe("contextToMessages(): CHAT-LATE-SYSTEM-01", () => {
     ];
     const out = render(context, "what is technical benchmarking and why do you need it");
     expect(out.map((message) => message.role)).toEqual(["system", "user", "assistant", "user"]);
-    expect(out[0]).toEqual({ role: "system", content: `${stablePrefix}\n\nBackground about Sage. Use it only when it changes your answer; never mention or allude to it otherwise.\n(2026-10-20) Sage likes hiking.\n[household] Sage` });
+    expect(out[0]).toEqual({ role: "system", content: `${stablePrefix}\n\nBackground about Sage. Use it only when it changes your answer, except standing instructions (reply length, tone, format), which always apply; never mention or allude to it otherwise.\n(2026-10-20) Sage likes hiking.\n[household] Sage` });
     // The card's fact line is memoryProfile.ts's own renderer, so the prompt, the tests and the bench agree on its shape.
     expect(String(out[0]?.content)).toContain(`\n${renderProfileCardLine({ text: "Sage likes hiking.", at: "2026-10-20T09:00:00.000Z" })}\n`);
     expect(out[1]).toEqual({ role: "user", content: "Earlier words" });

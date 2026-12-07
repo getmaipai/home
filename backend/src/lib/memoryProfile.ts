@@ -61,7 +61,7 @@ export interface ProfileCard {
  * (PersistBench, arXiv 2602.01146), which is why the card is also kept
  * small: the selection does the work, the line only names it. */
 export function profileCardRuleLine(displayName: string): string {
-  return `Background about ${sanitizeForPrompt(displayName)}. Use it only when it changes your answer; never mention or allude to it otherwise.`;
+  return `Background about ${sanitizeForPrompt(displayName)}. Use it only when it changes your answer, except standing instructions (reply length, tone, format), which always apply; never mention or allude to it otherwise.`;
 }
 
 /** Whether a record's category may stand on the card at all. `instruction`

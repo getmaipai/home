@@ -178,7 +178,7 @@ describe("contextNode: CONTEXT-RECALL-01, recall like the old path, tier-floor g
     const { output } = await contextNode(stateFor(people.owner), { utterance: "Starting to get cold out" }, SIGNAL);
     const profile = output.items.filter((item) => item.source === "profile");
     expect(profile.map((item) => item.id)).toEqual(["profile-rule", `profile-${identity.value.id}`]);
-    expect(profile[0]!.text).toBe(`Background about ${people.owner.displayName}. Use it only when it changes your answer; never mention or allude to it otherwise.`);
+    expect(profile[0]!.text).toBe(`Background about ${people.owner.displayName}. Use it only when it changes your answer, except standing instructions (reply length, tone, format), which always apply; never mention or allude to it otherwise.`);
     expect(profile[1]!.text).toBe(identityText);
     expect(profile[1]!.at).toBe(identity.value.created_at);
     expect(profile.some((item) => /nova|daughter|this week/i.test(item.text))).toBe(false);

@@ -54,12 +54,12 @@ describe("buildProfileCard: the jacket case", () => {
     const card = buildProfileCard(actor, new Date());
     expect(card.lines.map((line) => line.id)).toEqual([identity.id]);
     const rendered = renderProfileCard(card);
-    expect(rendered).toBe(`Background about Sage. Use it only when it changes your answer; never mention or allude to it otherwise.\n(${identity.created_at.slice(0, 10)}) Sage is a software engineer who works from home`);
+    expect(rendered).toBe(`Background about Sage. Use it only when it changes your answer, except standing instructions (reply length, tone, format), which always apply; never mention or allude to it otherwise.\n(${identity.created_at.slice(0, 10)}) Sage is a software engineer who works from home`);
     expect(rendered).not.toMatch(/nova|daughter|this week/i);
   });
 
   test("the rule line names the person and tells the model it is background only", () => {
-    expect(profileCardRuleLine("Sage")).toBe("Background about Sage. Use it only when it changes your answer; never mention or allude to it otherwise.");
+    expect(profileCardRuleLine("Sage")).toBe("Background about Sage. Use it only when it changes your answer, except standing instructions (reply length, tone, format), which always apply; never mention or allude to it otherwise.");
   });
 });
 
