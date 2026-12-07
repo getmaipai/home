@@ -163,6 +163,22 @@ export function pairedInterval(base: ReadonlyMap<string, number>, variant: Reado
   return { n: ids.length, diff: mean(d), lo: at(0.025), hi: at(0.975) };
 }
 
+/** A wire request body as the bench sees it: only the tools block matters for the rewrites. */
+export interface WireToolsBody {
+  tools?: { type: string; function: Record<string, unknown> }[];
+}
+
+/** Sets `strict: true` on every tool definition in place (bench-only strict arm) and returns how many it changed, 0 when there are none. Idempotent. */
+export function addStrictFlag(body: WireToolsBody): number {
+  let changed = 0;
+  for (const tool of body.tools ?? []) {
+    if (tool.function?.strict === true) continue;
+    tool.function.strict = true;
+    changed++;
+  }
+  return changed;
+}
+
 /** Replaces tool descriptions on the wire (bench-only variant arm). Returns the body unchanged when nothing matched. */
 export function rewriteToolDescriptions(bodyText: string, descriptions: Readonly<Record<string, string>>): { body: string; rewritten: number } {
   try {

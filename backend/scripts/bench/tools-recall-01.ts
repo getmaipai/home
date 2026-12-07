@@ -13,6 +13,8 @@ import "../../../scripts/runTemp";
 //   variant  the same, with tool descriptions replaced ON THE WIRE (bench-only)
 //            from the JSON file named by MAIPAI_TR_VARIANT:
 //            { "descriptions": { "timer": "new text", ... } }
+//   strict   the same wire request as base, except every tool definition's
+//            function also carries strict: true (bench-only, no env needed).
 //
 //   bun run scripts/bench/tools-recall-01.ts --dry-run          (validates the fixture, prints counts, never touches the engine)
 //   MAIPAI_LLAMA_SERVER_URL=http://127.0.0.1:8771 MAIPAI_KS_OUT=<dir> \
@@ -29,12 +31,12 @@ import dataset from "./datasets/tools-recall-01.json";
 import { startFixtureSearch } from "./fixtureSearch";
 import { refuseIfGateRunning } from "./liveHubQuiet";
 import { startRecordingProxy, type RecordedRequest } from "./recordingProxy";
-import { BASE_TOOLS, countRows, pairedInterval, rewriteToolDescriptions, rowMeans, summarizeArm, validateFixture, type Metric, type Row, type Run, type Slice } from "./toolsRecallScore";
+import { addStrictFlag, BASE_TOOLS, countRows, pairedInterval, rewriteToolDescriptions, rowMeans, summarizeArm, validateFixture, type Metric, type Row, type Run, type Slice, type WireToolsBody } from "./toolsRecallScore";
 
-type Arm = "base" | "variant" | "accounts";
+type Arm = "base" | "variant" | "accounts" | "strict";
 interface RunRecord extends Run {
   arm: Arm; band: Row["band"]; kind: Row["kind"]; heldOut: boolean; prompt: string;
-  reply: string; totalMs: number; toolsOffered: number | null; promptTokens: number | null; engineRequests: number; rewritten: number;
+  reply: string; totalMs: number; toolsOffered: number | null; promptTokens: number | null; engineRequests: number; rewritten: number; strictApplied: number;
   priorError?: string | null;
 }
 
@@ -46,12 +48,20 @@ const argOf = (name: string): string | null => {
 const OUT_DIR = process.env.MAIPAI_KS_OUT ?? join(process.cwd(), "..", "data-scratch", "chat-ab", "tools-recall-01");
 const RESULTS = join(OUT_DIR, "results.json");
 const SLICES: Slice[] = ["all", "tuning", "heldout"];
+const ARM_NAMES: readonly Arm[] = ["base", "variant", "accounts", "strict"];
+const isArm = (name: string): name is Arm => (ARM_NAMES as readonly string[]).includes(name);
+const parseArms = (): Arm[] => {
+  const requested = (argOf("--arms") ?? "base,variant").split(",").map((s) => s.trim()).filter(Boolean);
+  for (const a of requested) if (!isArm(a)) throw new Error(`--arms: unknown arm ${a}`);
+  return requested.map((a) => a as Arm);
+};
 
 // ==== dry run: fixture only, no engine, no hub ====
 const problems = validateFixture(rows);
 if (process.argv.includes("--dry-run")) {
   console.log(JSON.stringify(countRows(rows), null, 2));
   console.log(problems.length === 0 ? "fixture ok" : `fixture problems:\n${problems.join("\n")}`);
+  console.log(`arms: ${parseArms().join(",")} (default base,variant; strict needs no MAIPAI_TR_VARIANT)`);
   console.log("dry run: no engine, no hub, no files written");
   process.exit(problems.length === 0 ? 0 : 1);
 }
@@ -62,16 +72,17 @@ if (problems.length > 0) {
 
 // ==== summary ====
 function summarize(runs: RunRecord[], env: unknown) {
-  const arms = (["base", "variant", "accounts"] as Arm[]).filter((a) => runs.some((r) => r.arm === a));
+  const arms = ARM_NAMES.filter((a) => runs.some((r) => r.arm === a));
   const perArm: Record<string, Record<string, unknown>> = {};
   for (const arm of arms) perArm[arm] = Object.fromEntries(SLICES.map((s) => [s, summarizeArm(rows, runs, arm, s)]));
   const paired: Record<string, unknown> = {};
-  const other = arms.find((a) => a !== "base");
-  if (arms.length === 2 && other) {
+  if (arms.includes("base")) {
     const metrics: [Metric, string | undefined][] = [["recall", undefined], ["wrongTool", undefined], ["falseCall", undefined], ...BASE_TOOLS.map((t) => ["recall", t] as [Metric, string])];
-    for (const slice of SLICES) {
-      for (const [metric, tool] of metrics) {
-        paired[`${slice}/${metric}${tool ? `/${tool}` : ""}`] = pairedInterval(rowMeans(rows, runs, "base", metric, slice, tool), rowMeans(rows, runs, other, metric, slice, tool), 2000, 1);
+    for (const challenger of arms.filter((a) => a !== "base")) {
+      for (const slice of SLICES) {
+        for (const [metric, tool] of metrics) {
+          paired[`${challenger} minus base: ${slice}/${metric}${tool ? `/${tool}` : ""}`] = pairedInterval(rowMeans(rows, runs, "base", metric, slice, tool), rowMeans(rows, runs, challenger, metric, slice, tool), 2000, 1);
+        }
       }
     }
   }
@@ -92,7 +103,7 @@ function renderSummary(s: ReturnType<typeof summarize>): string {
     lines.push("");
   }
   if (Object.keys(s.paired).length > 0) {
-    lines.push("## Second arm minus base, paired bootstrap 95% interval over rows (percentage points)", "", "| Slice / metric | rows | diff | low | high |", "|---|---:|---:|---:|---:|");
+    lines.push("## Each challenger arm minus base, paired bootstrap 95% interval over rows (percentage points)", "", "| Slice / metric | rows | diff | low | high |", "|---|---:|---:|---:|---:|");
     for (const [k, v] of Object.entries(s.paired)) {
       const p = v as { n: number; diff: number; lo: number; hi: number } | null;
       lines.push(p ? `| ${k} | ${p.n} | ${fmt(p.diff)} | ${fmt(p.lo)} | ${fmt(p.hi)} |` : `| ${k} | 0 | - | - | - |`);
@@ -122,8 +133,7 @@ if (!chatUrl) {
   console.error("tools-recall-01 refused: MAIPAI_LLAMA_SERVER_URL is not set; the bench connects only to an engine already running (the Stack's chat role). Set it to the engine's address and run again.");
   process.exit(2);
 }
-const ARMS = (argOf("--arms") ?? "base,variant").split(",").map((s) => s.trim()).filter(Boolean) as Arm[];
-for (const a of ARMS) if (!["base", "variant", "accounts"].includes(a)) throw new Error(`--arms: unknown arm ${a}`);
+const ARMS = parseArms();
 const variantFile = process.env.MAIPAI_TR_VARIANT ?? null;
 let variantDescriptions: Record<string, string> = {};
 if (ARMS.includes("variant")) {
@@ -167,7 +177,7 @@ if (!probe.ok) {
 const engineHeaders = { "x-maipai-engine": probe.headers.get("x-maipai-engine") ?? "unknown", "x-maipai-model": probe.headers.get("x-maipai-model") ?? "unknown" };
 const probeBody = (await probe.json().catch(() => ({}))) as { system_fingerprint?: string; model?: string };
 
-const state = { variant: false, rewrittenLast: 0 };
+const state = { arm: "base" as Arm, rewrittenLast: 0, strictLast: 0 };
 const roleRow = (id: string, wire: string) => ({ id, label: id, wire, residency: "resident", endpoints: [], quality: ["everyday"], sharesModelWith: null, state: { state: "ready", reason: null }, reason: null, model: null, check: { state: "passed", at: null, reason: null, stale: false } });
 const standIn = Bun.serve({
   port: 0,
@@ -181,10 +191,20 @@ const standIn = Bun.serve({
     if (req.method === "POST" && path === "/v1/embeddings") return Response.json({ error: "No engine is ready for role 'embed'.", role: "embed", state: "offline", offline_reason: "bench: embed is offline on the remote Stack" }, { status: 503, headers: engineHeaders });
     if (req.method === "POST" && path === "/v1/chat/completions") {
       let bodyText = await req.text();
-      if (state.variant) {
+      if (state.arm === "variant") {
         const out = rewriteToolDescriptions(bodyText, variantDescriptions);
         bodyText = out.body;
         state.rewrittenLast += out.rewritten;
+      }
+      if (state.arm === "strict") {
+        // Bench-only strict arm: the base wire plus strict: true on every tool definition.
+        try {
+          const parsed = JSON.parse(bodyText) as WireToolsBody;
+          state.strictLast += addStrictFlag(parsed);
+          bodyText = JSON.stringify(parsed);
+        } catch {
+          // Not a JSON body, send it through untouched.
+        }
       }
       const upstream = await fetch(`${proxy.url.replace(/\/$/, "")}${path}`, { method: "POST", headers: { "content-type": "application/json", ...homeToken }, body: bodyText, signal: req.signal });
       return new Response(upstream.body, { status: upstream.status, headers: { "content-type": upstream.headers.get("content-type") ?? "application/json", ...engineHeaders } });
@@ -298,22 +318,20 @@ async function main(): Promise<void> {
         const actor = row.band === "child" ? people.child : people.owner;
         const created = createConversation(actor as never, { surface: "chat" });
         if (!created.ok) throw new Error(`createConversation: ${created.error}`);
-        state.variant = false;
-        applyAccounts(false, actor.id);
+        state.arm = "base";
         // A follow-up's prior turn runs first, on the base wire, so both arms see the same kind of history.
         let priorError: string | null = null;
         if (row.priorUser) {
           const pr = await withTimeout(retryBusy(() => streamTurnIn(actor, created.value.id, row.priorUser!, false)), "prior turn");
           priorError = pr.error;
         }
-        state.variant = arm === "variant";
-        applyAccounts(arm === "accounts", actor.id);
+        state.arm = arm;
         state.rewrittenLast = 0;
+        state.strictLast = 0;
         proxy.reset();
         const queriesBefore = fixtureSearch.queries.length;
-        const turn: TurnResult = priorError ? { reply: "", error: `prior turn failed: ${priorError}`, totalMs: 0 } : await withTimeout(retryBusy(() => streamTurnIn(actor, created.value.id, row.prompt, row.band === "spoken")), "turn");
-        state.variant = false;
-        applyAccounts(false, actor.id);
+        const turn: TurnResult = priorError ? { reply: "", error: `prior turn failed: ${priorError}`, totalMs: 0 } : await withTimeout(streamTurnIn(actor, created.value.id, row.prompt, row.band === "spoken"), "turn");
+        state.arm = "base";
         await proxy.settled().catch(() => {});
         const requests: RecordedRequest[] = proxy.requests.map((q) => ({ ...q }));
         const answering = requests.filter((q) => !q.responseFormat);
@@ -324,7 +342,7 @@ async function main(): Promise<void> {
           firstCalls: (first?.toolCalls ?? []).map((c) => c.name),
           laterCalls: answering.filter((q) => q !== first).flatMap((q) => q.toolCalls.map((c) => c.name)),
           fixtureQueries: fixtureSearch.queries.length - queriesBefore,
-          toolsOffered: first ? first.tools.length : null, promptTokens: first?.promptTokens ?? null, engineRequests: requests.length, rewritten: state.rewrittenLast,
+          toolsOffered: first ? first.tools.length : null, promptTokens: first?.promptTokens ?? null, engineRequests: requests.length, rewritten: state.rewrittenLast, strictApplied: state.strictLast,
         });
         consecutiveErrors = turn.error ? consecutiveErrors + 1 : 0;
         save(runs, env);

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import data from "./datasets/tools-recall-01.json";
-import { BASE_TOOLS, childSearchViolation, classify, countRows, isHeldOut, pairedInterval, rewriteToolDescriptions, rowMeans, summarizeArm, validateFixture, type Row, type Run } from "./toolsRecallScore";
+import { addStrictFlag, BASE_TOOLS, childSearchViolation, classify, countRows, isHeldOut, pairedInterval, rewriteToolDescriptions, rowMeans, summarizeArm, validateFixture, type Row, type Run, type WireToolsBody } from "./toolsRecallScore";
 
 const rows = data.rows as Row[];
 const row = (over: Partial<Row>): Row => ({ id: "x", kind: "positive", expected: "weather", band: "adult", heldOut: false, prompt: "p", ...over });
@@ -115,5 +115,29 @@ describe("rewriteToolDescriptions", () => {
     expect(out.rewritten).toBe(1);
     expect(tools.map((t) => t.function.description)).toEqual(["new", "keep"]);
     expect(rewriteToolDescriptions("not json", { timer: "x" })).toEqual({ body: "not json", rewritten: 0 });
+  });
+});
+
+describe("addStrictFlag", () => {
+  test("sets strict true on every tool and returns how many it changed", () => {
+    const body: WireToolsBody = { tools: [{ type: "function", function: { name: "timer" } }, { type: "function", function: { name: "math", description: "d" } }] };
+    expect(addStrictFlag(body)).toBe(2);
+    expect(body.tools!.map((t) => t.function.strict)).toEqual([true, true]);
+    expect(body.tools![0]!.function.name).toBe("timer");
+    expect(body.tools![1]!.function.description).toBe("d");
+  });
+  test("leaves a body with no tools alone and returns 0", () => {
+    const empty: { tools?: { type: string; function: Record<string, unknown> }[] } = {};
+    expect(addStrictFlag(empty)).toBe(0);
+    expect(empty).toEqual({});
+    const none = { tools: [] };
+    expect(addStrictFlag(none)).toBe(0);
+    expect(none).toEqual({ tools: [] });
+  });
+  test("is idempotent: a second pass changes nothing and reports 0", () => {
+    const body: WireToolsBody = { tools: [{ type: "function", function: { name: "timer" } }] };
+    expect(addStrictFlag(body)).toBe(1);
+    expect(addStrictFlag(body)).toBe(0);
+    expect(body.tools![0]!.function).toEqual({ name: "timer", strict: true });
   });
 });
