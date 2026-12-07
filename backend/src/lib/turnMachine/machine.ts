@@ -5,7 +5,7 @@
 // per row, invoke wraps the node call (runNode() below owns the
 // deadline and the trace entry, both section 11's own requirements),
 // and every transition matches the table's own "Exits" column.
-import { isResearchStyle, researchNoNewRound, roundAddedNothing } from "./research";
+import { isResearchStyle, researchNoNewRound, roundAddedNothing, deepEligible, promoteToDeep, claimDeepRun } from "./research";
 import { RESEARCH_SEARCHES_MAX } from "@/lib/researchBudget";
 import { setup, fromPromise, assign } from "xstate";
 import type { TurnState, NodeName, NodeOutcome, ActionProposal } from "./contract";
@@ -280,6 +280,17 @@ export const turnMachine = setup({
       const entries = (event as unknown as { output: PolicyOutput }).output.entries;
       return entries.length > 0 && entries.every((e) => !e.decision.allow && (e.decision.reason === "not_available" || e.decision.reason === "min_role"));
     },
+    // RESEARCH-AUTO-01: the model asked for depth. An allowed websearch proposal carrying args.depth "deep", on an Instant turn
+    // the age and surface gates let through (deepEligible), claims the household's one deep-run slot (claimDeepRun; a busy slot
+    // downgrades this search to quick, no error, no queue). The claim renews this turn's own hold, so the guard stays true only
+    // until promoteDeep runs; the promoted turn answers false on its second pass because its style is already thinking.
+    deepRequested: ({ context, event }) => {
+      const { toRun } = proposalsFrom((event as unknown as { output: PolicyOutput }).output);
+      if (!toRun.some((p) => p.request.tool === "websearch" && (p.request.args as { depth?: unknown } | undefined)?.depth === "deep")) return false;
+      const state = context.turnState;
+      if (!deepEligible({ answerStyle: state.answerStyle, band: state.planBasis.band, surfaceClass: state.planBasis.surfaceClass, bare: state.bare, ephemeral: state.ephemeral, temporary: state.temporary })) return false;
+      return claimDeepRun(state.turnId, Date.now());
+    },
     moreRoundsAvailable: ({ context }) => context.turnState.budget.model_transitions && context.roundsUsed < context.turnState.budget.rounds,
     // THIN-1B (rule 6) removed SEARCH-EMPTY-01's `toolAllFailed` guard
     // here: it sent a round whose every outcome failed straight to
@@ -438,6 +449,13 @@ export const turnMachine = setup({
         context.turnState.crisis = carriesCrisisSignal(input);
       }
     },
+    // RESEARCH-AUTO-01: the instant round's discarded call opened the Thinking rounds: the turnState takes the promoted style and
+    // budget (promoteToDeep), so the re-entered first model round runs the research pipeline exactly as a picked Thinking turn.
+    promoteDeep: ({ context }) => {
+      const promoted = promoteToDeep({ budget: context.turnState.budget });
+      context.turnState.answerStyle = promoted.answerStyle;
+      context.turnState.budget = promoted.budget;
+    },
     applyReasoningTrace: ({ context }) => {
       const output = context.step as OutputGateOutput;
       const modelEntry = [...context.turnState.nodes].reverse().find((n) => n.node === "model");
@@ -535,6 +553,9 @@ export const turnMachine = setup({
           { guard: "researchCallDropped", actions: assign(({ context }) => ({ researchCallDropped: true, roundsUsed: Math.max(context.roundsUsed + 1, context.turnState.budget.rounds), modelDraft: undefined })), target: "model" },
           { guard: "notAvailableCallDropped", actions: assign(({ context }) => ({ notAvailableDropped: true, roundsUsed: Math.max(context.roundsUsed + 1, context.turnState.budget.rounds), modelDraft: undefined })), target: "model" },
           { guard: "policyAllRefused", actions: assign(({ event }) => ({ step: event.output })), target: "answer" },
+          // RESEARCH-AUTO-01: before the ordinary tool fallback - the discarded instant-round call never runs; the model round is
+          // re-entered with the promoted style (roundsUsed stays 0, so the first-round note and all four rounds are ahead).
+          { guard: "deepRequested", actions: [assign({ step: null, modelDraft: undefined, roundsUsed: 0 }), "promoteDeep"], target: "model" },
           { actions: assign(({ event }) => ({ step: event.output })), target: "tool" },
         ],
       },

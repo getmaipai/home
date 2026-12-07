@@ -54,6 +54,14 @@
       "read_page": {
         "type": "boolean",
         "description": "Leave this out. Home reads the top result pages itself on every search."
+      },
+      "depth": {
+        "type": "string",
+        "enum": [
+          "quick",
+          "deep"
+        ],
+        "description": "deep: a question with several parts, or one that needs several sources and some comparison. quick (default): one fact or one lookup."
       }
     }
   },

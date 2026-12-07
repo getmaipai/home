@@ -28,6 +28,41 @@ export function answerStyleFor(input: { thinking?: boolean; max?: boolean; maxLe
  * ceiling with it, so the visible answer stopped mid-sentence. The visible ceiling stays the record's; only the reasoning room grows. */
 export const THINKING_ALLOWANCE_FACTOR = { thinking: 4, max: 12 } as const;
 
+/** RESEARCH-AUTO-01: the model may ask for depth on a websearch call (`depth: "deep"`). On an eligible Instant turn that opens the
+ * Thinking rounds; the same gates as answerStyleFor apply (rule 0): an adult's written, non-bare turn only, and never an ephemeral
+ * or temporary chat. A turn already styled Thinking or Max needs no promotion, so this says false there too: the machine's guard
+ * must stay false on the promoted turn's second pass. The household slot is separate (claimDeepRun). */
+export function deepEligible(input: { answerStyle?: AnswerStyle; band: AgeBand; surfaceClass?: string; bare?: boolean; ephemeral?: boolean; temporary?: boolean }): boolean {
+  if (input.answerStyle !== undefined && input.answerStyle !== "instant") return false;
+  if (input.band !== "adult" || input.bare === true || input.ephemeral === true || input.temporary === true) return false;
+  return input.surfaceClass !== "spoken";
+}
+
+/** The turnState fields of a turn promoted to the Thinking style: the budget through budgetForStyle, plus the toggled reasoning
+ * room made the live budget exactly as turnNext.ts does for a picked Thinking turn (thinking_budget_tokens set from the grown
+ * thinking_budget_tokens_toggled). */
+export function promoteToDeep(state: { budget: TurnBudget }): { answerStyle: AnswerStyle; budget: TurnBudget } {
+  const budget = budgetForStyle(state.budget, "thinking");
+  return { answerStyle: "thinking", budget: { ...budget, thinking_budget_tokens: budget.thinking_budget_tokens_toggled } };
+}
+
+/** RESEARCH-AUTO-01: one hub is one household, so one module-level slot holds the household's one deep run at a time. A second
+ * concurrent deep request is downgraded to a quick search rather than queued, so a lost claim is not an error; a hold older than
+ * the cap is stale (a crashed or wedged turn) and expires. */
+export const DEEP_RUN_HOLD_MS = 180_000;
+let deepRun: { turnId: string; atMs: number } | undefined;
+/** Claims the household's deep run for this turn: false when another turn holds it and the hold is under DEEP_RUN_HOLD_MS old. Re-claiming one's own hold succeeds. */
+export function claimDeepRun(turnId: string, nowMs: number): boolean {
+  if (deepRun !== undefined && deepRun.turnId !== turnId && nowMs - deepRun.atMs < DEEP_RUN_HOLD_MS) return false;
+  deepRun = { turnId, atMs: nowMs };
+  return true;
+}
+/** Frees the slot; frees nothing when another turn holds it (a downgraded turn must not release the holder's run). */
+export function releaseDeepRun(turnId: string): void {
+  if (deepRun?.turnId === turnId) deepRun = undefined;
+}
+export function __resetDeepRunForTests(): void { deepRun = undefined; }
+
 /** The budget this style runs on: more rounds, more reasoning room, and a total deadline that grows by each added round's model and tool time. */
 export function budgetForStyle(budget: TurnBudget, style: AnswerStyle): TurnBudget {
   if (style === "instant" || !budget.model_transitions || budget.rounds < 1) return budget;

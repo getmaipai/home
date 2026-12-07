@@ -4,7 +4,7 @@ import { invalidateSentUserMessages } from "../sentUserMessages";
 import { db } from "@/db";
 import { conversationTurns } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { answerStyleFor, budgetForStyle } from "./research";
+import { answerStyleFor, budgetForStyle, releaseDeepRun } from "./research";
 import { chatLeaseHeldBy } from "@/lib/chatLease";
 import { SPOKEN_IDLE_NEW_CONVERSATION_MS } from "@/lib/conversationHistory";
 import { isLookupPackage } from "@/lib/ruleNames";
@@ -889,7 +889,18 @@ function formSubmitText(text: string, opts: RunTurnNextOpts): string {
  * turn itself: a streaming caller may already have logged a faster,
  * synchronously-built refusal by the time this settles, so logging is
  * each caller's own job, once. */
+/** RESEARCH-AUTO-01: the household's deep-run slot belongs to the turn that claimed it, and both entry points share this one
+ * running of the machine, so this is where it is freed - on the answer, on a refusal, on a timeout or engine failure and on a
+ * cancel. Freeing nothing for a turn that never claimed it, and never freeing another turn's hold (a downgraded request). */
 async function finishTurn(begun: BegunTurn): Promise<TurnValue> {
+  try {
+    return await runMachine(begun);
+  } finally {
+    releaseDeepRun(begun.state.turnId);
+  }
+}
+
+async function runMachine(begun: BegunTurn): Promise<TurnValue> {
   const { state, machineActor, abortSignal, startedAt, temporary, conversationId } = begun;
   // A code review caught the first cut of this split letting a bug
   // anywhere below (buildTurnValue, the trace bookkeeping) fall into the
