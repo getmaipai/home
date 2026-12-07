@@ -500,8 +500,9 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/imap.ts` | ICLOUD_PRESET, ICLOUD_SMTP_PRESET, createSmtpTransport, searchCriteria, toMailError, pickTextPart |
 | `backend/src/lib/accounts/mailSession.ts` | MailError, capOutput, checkAddress |
 | `backend/src/lib/accounts/mailTool.ts` | MAIL_TOOL_ID, MAIL_ACTIONS, MAIL_BUDGET, MAIL_ROLE_DEFAULTS, mailAllowed, mailToolSpec |
+| `backend/src/lib/accounts/oauth.ts` | OAuthError, OAUTH_KEYS, resolveIssuer, beginAuthorization, completeAuthorization, startDeviceFlow |
 | `backend/src/lib/accounts/redact.ts` | HIDDEN_CODE, createInboundRedactor |
-| `backend/src/lib/accounts/store.ts` | AccountStoreError, linkAccount, replaceSecret, revokeAccount, listAccounts, secretFor |
+| `backend/src/lib/accounts/store.ts` | AccountStoreError, linkAccount, replaceSecret, markExpired, revokeAccount, listAccounts |
 | `backend/src/lib/accounts/taint.ts` | runTaint |
 | `backend/src/lib/accounts/taintConversation.ts` | getConversationTaint, markConversationTaint, flagFromRecalled |
 | `backend/src/lib/activity.ts` | ACTIVITY_SEEN_KEY, pictureActivityItem, activityDot, activitySeenAt, markActivitySeen, activityForViewer |
