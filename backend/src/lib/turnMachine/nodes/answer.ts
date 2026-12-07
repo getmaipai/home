@@ -144,14 +144,14 @@ The answer:
 ${text.slice(0, 6_000)}
 """
 The parts:
-${parts.map((p, i) => `${i + 1}. ${p.replace(/"/g, "'")}`).join("\n")}
+${parts.map((p, i) => `${i + 1}. ${p.replaceAll('"', "'")}`).join("\n")}
 Answer with one JSON object and nothing else: {"covered": [true, false]} - one true or false per part, in order.`;
 }
 
 /** The repair prompt: one short paragraph for one left-out part, written from the given claims only, keeping their [n] citations. */
 function repairPrompt(part: string, claims: readonly AnalysisClaim[]): string {
   return `An answer left out one part of the question. Write one short paragraph for that part from these claims only; keep every [n] citation with its claim, add no other fact, write no heading.
-The part: "${part.replace(/"/g, "'")}"
+The part: "${part.replaceAll('"', "'")}"
 The claims:
 ${claims.map((c) => `- ${c.claim} ${c.sources.map((n) => `[${n}]`).join("")}`.trim()).join("\n")}
 Answer with the paragraph and nothing else.`;
@@ -176,7 +176,7 @@ export async function checkCoverage(
   const run = async (): Promise<string> => {
     const verdict = await judge(coveragePrompt(text, workable.map((p) => p.part)));
     if (verdict === null) return text;
-    const flags = (() => { try { const v: unknown = (JSON.parse(verdict.match(/\{[\s\S]*?\}/)?.[0] ?? "{}") as { covered?: unknown }).covered; return Array.isArray(v) ? v : null; } catch { return null; } })();
+    const flags = (() => { try { const v: unknown = (JSON.parse(verdict.slice(Math.max(verdict.indexOf("{"), 0), verdict.indexOf("}") + 1) || "{}") as { covered?: unknown }).covered; return Array.isArray(v) ? v : null; } catch { return null; } })();
     if (flags === null) return text;
     const missing = workable.filter((_, i) => flags[i] === false);
     if (missing.length === 0) return text;
