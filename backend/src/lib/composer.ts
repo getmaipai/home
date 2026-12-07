@@ -25,6 +25,8 @@
 // model call: the direct reply when an outcome has one, else the fixed
 // fallback.
 import { outcomeText, referenceFields, sourcesFromRows, type DocumentOutcome, type ToolExecutionOutcome } from "@/lib/turnContext";
+// LOOP-LADDER-01: the line a repeated call's result carries for the model.
+import { LADDER_NOTE } from "@/lib/agentRun/progress";
 import { EMPTY_LOOKUP_MISS_PACKAGES } from "@/lib/lookupPackages";
 import type { LlmMessage } from "@/lib/llm";
 import type { Source } from "@maipai/spec/gen/ts/source.js";
@@ -1219,9 +1221,11 @@ export function toolCallAssistantMessage(outcomes: readonly ToolExecutionOutcome
 /** One `role: "tool"` message per outcome, `toolResultContent`'s own
  * payload as its content - the array-building half `toolResultContent`
  * itself doesn't cover, extracted the same way and for the same reason
- * as `toolCallAssistantMessage` above. */
+ * as `toolCallAssistantMessage` above. LOOP-LADDER-01: an outcome the ladder
+ * noted (a third or fourth sighting of the same call) gets the fixed note
+ * appended after its payload; it is for the model only, never the person. */
 export function toolResultMessages(outcomes: readonly ToolExecutionOutcome[], searchMaxChars?: number, spoken = false, certainty?: CertaintyGate, numberFrom?: ReadonlyMap<string, number>): LlmMessage[] {
-  return outcomes.map((o) => ({ role: "tool", content: toolResultContent(o, searchMaxChars, spoken, certainty, numberFrom?.get(callIdOf(o)) ?? 0), tool_call_id: callIdOf(o) }));
+  return outcomes.map((o) => ({ role: "tool", content: toolResultContent(o, searchMaxChars, spoken, certainty, numberFrom?.get(callIdOf(o)) ?? 0) + (o.loopNote === true ? `\n${LADDER_NOTE}` : ""), tool_call_id: callIdOf(o) }));
 }
 
 /** RESEARCH-TIER-01: where each outcome's source numbers start, so a [n] the model cites in a later round

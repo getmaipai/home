@@ -28,6 +28,8 @@ import { getHouseholdSettingValue } from "@/lib/settings";
 import { BROWSER_TOOL_ID, runBrowserTool } from "@/lib/stack/browserTool";
 import { getConversationTaint, stampAccountRead } from "@/lib/accounts/taintConversation";
 import { outcomeOf, type FailureKind } from "@/lib/turnContext";
+// LOOP-LADDER-01: the graded repeat detector - counters and structure only, never a word rule.
+import { ladderCheckFor } from "@/lib/agentRun/progress";
 import { lookupFailureKind } from "./lookupFallback";
 import { pickStatusPhrase } from "@/lib/statusPhrases";
 import { READ_ITEM_TOOL_ID, runReadItemTool } from "@/lib/items/tool";
@@ -235,6 +237,8 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
   const toolEvents: ToolStreamEvent[] = [];
   // RESEARCH-EMPTY-01: research searches of this round that returned no rows or failed, with what they ran on.
   const emptySearches: { index: number; callId: string; args: Record<string, unknown>; runArgs: Record<string, unknown> }[] = [];
+  // LOOP-LADDER-01: the calls of this round whose result carries the ladder's note (their third or fourth sighting).
+  const ladderNotedCallIds = new Set<string>();
   // ANSWER-IMG-02: a round's show_images call starts its picture pipeline
   // before any other proposal of the round runs, so the pictures are fetched
   // beside a search rather than after it (section 4.3).
@@ -253,6 +257,16 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
     // STT-SMARTTURN-01: a held (speculative) run executes nothing, search included, until the final transcript confirms it;
     // a discarded or aborted run ends here with no package run (the abort already ends the turn).
     if (state.speculation && !(await speculationConfirmed(state.speculation.confirmed, signal))) throw new Error("speculative turn discarded before its tool ran");
+    // LOOP-LADDER-01: every tool is checked against the run so far before it runs. A third sighting runs with a note beside
+    // its result, a fifth is refused, and a fourth refusal in a row ends the run. A refused call is an ordinary failed
+    // outcome: the model is told only the kind of failure, and the answer never fails with it (RULES.md rule 6).
+    const ladder = ladderCheckFor(state, outcomes, { tool, args: modelFacingArgs(tool, proposal.request.args) });
+    if (ladder.action === "refuse" || ladder.action === "end") {
+      outcomes.push(outcomeOf({ callId, packageId: tool, status: "failed", via: "tool_call", ...(proposal.redactArgs === true ? {} : { args: proposal.request.args }), errorCode: ladder.action === "end" ? "loop_ended" : "loop_refused", durationMs: 0, failureKind: "found_nothing" }));
+      toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: "found_nothing" });
+      continue;
+    }
+    if (ladder.action === "note") ladderNotedCallIds.add(callId);
     if (tool === "edit_picture") {
       const raw = proposal.request.args as { op?: unknown; source?: unknown; args?: unknown };
       const sourceId = typeof raw.source === "string" ? raw.source : "";
@@ -787,6 +801,8 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
     }
   }
   if (researchRun && emptySearches.length > 0) await retryEmptySearches(state, researchRun, emptySearches, outcomes, toolEvents, input.deadlineAt, signal);
+  // LOOP-LADDER-01: a noted result carries the note for the model's tool message only; the person never sees it and no source stores it.
+  for (const o of outcomes) if (ladderNotedCallIds.has(o.callId)) o.loopNote = true;
   // THIN-4C: how many fetched rows and pages the minor floor dropped this
   // turn, counted on the trace (never their text).
   const droppedByFloor = outcomes.reduce((sum, o) => sum + (o.status === "succeeded" ? Number((o.result?.data as { floor_dropped?: unknown } | undefined)?.floor_dropped) || 0 : 0), 0);

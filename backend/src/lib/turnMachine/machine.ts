@@ -151,6 +151,12 @@ function proposalsFrom(policy: PolicyOutput): { toRun: ActionProposal[]; parkedA
   return { toRun, parkedAsk };
 }
 
+/** LOOP-LADDER-01: did the repeat ladder end this run? The tool node carries the verdict as the `loop_ended` errorCode on
+ * the round's last outcome, so no state field and no contract change are needed. */
+function loopEndedTheRun(outcomes: readonly { errorCode?: string }[] | undefined): boolean {
+  return (outcomes ?? []).some((o) => o.errorCode === "loop_ended");
+}
+
 export const turnMachine = setup({
   types: {} as {
     context: MachineContext;
@@ -303,7 +309,9 @@ export const turnMachine = setup({
       if (!deepEligible({ answerStyle: state.answerStyle, band: state.planBasis.band, surfaceClass: state.planBasis.surfaceClass, bare: state.bare, ephemeral: state.ephemeral, temporary: state.temporary })) return false;
       return claimDeepRun(state.turnId, Date.now());
     },
-    moreRoundsAvailable: ({ context }) => context.turnState.budget.model_transitions && context.roundsUsed < context.turnState.budget.rounds,
+    // LOOP-LADDER-01: a round the ladder ended (three refusals in a row, then a fourth refused call) gets no further model
+    // round: the turn falls through to the answering round instead.
+    moreRoundsAvailable: ({ context, event }) => context.turnState.budget.model_transitions && context.roundsUsed < context.turnState.budget.rounds && !loopEndedTheRun((event as unknown as { output?: ToolOutput } | undefined)?.output?.outcomes),
     // RESEARCH-AUTO-01 (escalation): a turn PROMOTED by depth (never a picked Thinking or Max turn) that has just
     // finished its last Thinking round may grow to the Max rounds: this round found a new source, the research clock
     // still allows a new round and the search cap is not reached. The interim analysis of the notes decides (deepCheck).
@@ -687,7 +695,8 @@ export const turnMachine = setup({
               assign(({ event }) => ({ step: event.output })),
               // RESEARCH-TIER-01: a research round that found nothing new ends the searching; the next model call is the answering round.
               // RESEARCH-CLOCK-01: so does a round that ends after 70% of the style's cap.
-              assign({ roundsUsed: ({ context, event }) => (isResearchStyle(context.turnState.answerStyle, context.turnState.budget) && (researchNoNewRound(context.turnState) || (context.turnState.researchBudget?.searches ?? 0) >= RESEARCH_SEARCHES_MAX || roundAddedNothing(context.turnState.outcomes, (event as unknown as { output: ToolOutput }).output.outcomes)) ? context.turnState.budget.rounds : context.roundsUsed + 1) }),
+              // LOOP-LADDER-01: so does a round the repeat ladder ended, whatever the style.
+              assign({ roundsUsed: ({ context, event }) => ((isResearchStyle(context.turnState.answerStyle, context.turnState.budget) && (researchNoNewRound(context.turnState) || (context.turnState.researchBudget?.searches ?? 0) >= RESEARCH_SEARCHES_MAX || roundAddedNothing(context.turnState.outcomes, (event as unknown as { output: ToolOutput }).output.outcomes))) || loopEndedTheRun((event as unknown as { output?: ToolOutput } | undefined)?.output?.outcomes) ? context.turnState.budget.rounds : context.roundsUsed + 1) }),
               "recordOutcomes",
               "derivePlanFromEvidence",
             ],

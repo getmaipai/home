@@ -199,6 +199,9 @@ export interface ToolExecutionOutcome {
   errorCode?: string;
   /** RESEARCH-QUERY-02: the search ran without a name or year from the model's memory that nothing had shown yet. */
   queryRewritten?: boolean;
+  /** LOOP-LADDER-01: this call was seen this way before (its third or fourth time), so its tool message to the model carries
+   * the ladder's note. Never shown to the person and never stored as a source. */
+  loopNote?: boolean;
   /** THIN-1E: how long the call ran, for the admin error detail. */
   durationMs?: number;
   /** Safe for the household; never a developer diagnostic. A failed tool run
