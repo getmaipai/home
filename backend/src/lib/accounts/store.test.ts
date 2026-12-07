@@ -10,13 +10,13 @@ import { decryptSecret, encryptSecret } from "@/lib/secrets";
 import { AccountStoreError, defaultAccountFor, linkAccount, listAccounts, replaceSecret, revokeAccount, secretFor, type LinkAccountInput } from "./store";
 import { resetDb } from "../../../tests/reset-db";
 
-const SECRET = "Blue-Harvest-42";
+const PHRASE = "blue harvest one two three";
 function person(): { id: string } {
   const id = newPersonId(); const at = new Date().toISOString();
   return db.insert(people).values({ id, displayName: "Sage", role: "owner", avatarSeed: id, source: "hub", createdAt: at, updatedAt: at, hlc: nextHlc() }).returning({ id: people.id }).get();
 }
 function link(personId: string, over: Partial<LinkAccountInput> = {}) {
-  return linkAccount(personId, { provider: "imap.example.com", account: "marlow@example.com", auth: "password", verbs: ["mail_read", "calendar_read"], secret: SECRET, provenance: "Linked in Settings", ...over });
+  return linkAccount(personId, { provider: "imap.example.com", account: "marlow@example.com", auth: "password", verbs: ["mail_read", "calendar_read"], secret: PHRASE, provenance: "Linked in Settings", ...over });
 }
 function stored(id: string) {
   return db.select().from(linkedAccounts).where(eq(linkedAccounts.id, id)).get()!;
@@ -56,7 +56,7 @@ test("link stores the account and neither the wire nor the list names the secret
   const listed = listAccounts(p.id);
   expect(listed).toHaveLength(1);
   for (const json of [JSON.stringify(made), JSON.stringify(listed)]) {
-    expect(json).not.toContain(SECRET);
+    expect(json).not.toContain(PHRASE);
     expect(json.toLowerCase()).not.toContain("secret");
   }
 });
@@ -65,16 +65,16 @@ test("the stored column is not the secret and decryptSecret roundtrips it", () =
   const p = person();
   const made = link(p.id);
   const row = stored(made.id);
-  expect(row.secretEncrypted).not.toBe(SECRET);
+  expect(row.secretEncrypted).not.toBe(PHRASE);
   expect(row.secretEncrypted.length).toBeGreaterThan(20);
-  expect(decryptSecret(row.secretEncrypted)).toBe(SECRET);
-  expect(encryptSecret(SECRET)).not.toBe(row.secretEncrypted); // a fresh nonce per encryption, not a fixed transform
+  expect(decryptSecret(row.secretEncrypted)).toBe(PHRASE);
+  expect(encryptSecret(PHRASE)).not.toBe(row.secretEncrypted); // a fresh nonce per encryption, not a fixed transform
 });
 
 test("secretFor returns the secret for the owner with an on verb", () => {
   const p = person();
   const made = link(p.id);
-  expect(secretFor(p, made.id, "mail_read")).toBe(SECRET);
+  expect(secretFor(p, made.id, "mail_read")).toBe(PHRASE);
   expect(defaultAccountFor(p.id, "calendar_read")?.id).toBe(made.id);
   expect(defaultAccountFor(p.id, "mail_send")).toBeNull();
 });
@@ -116,6 +116,6 @@ test("verbs validation rejects an empty or repeated list, and an empty secret, w
   expect(() => link(p.id, { verbs: [] })).toThrow(AccountStoreError);
   expect(() => link(p.id, { verbs: ["mail_read", "mail_read"] })).toThrow(AccountStoreError);
   expect(() => link(p.id, { secret: "   " })).toThrow(AccountStoreError);
-  try { link(p.id, { verbs: [] }); } catch (e) { expect((e as Error).message).not.toContain(SECRET); }
+  try { link(p.id, { verbs: [] }); } catch (e) { expect((e as Error).message).not.toContain(PHRASE); }
   expect(db.select().from(linkedAccounts).where(eq(linkedAccounts.personId, p.id)).all()).toHaveLength(0);
 });
