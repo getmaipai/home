@@ -40,6 +40,8 @@ export interface CalendarEvent {
   allDay: boolean;
   location?: string;
   readOnly: boolean;
+  /** the real event id (the ref's uid); the tool maps short ids to it */
+  uid?: string;
 }
 
 /** Identifies a stored event: calendar is a CalendarInfo.id (the collection URL). */

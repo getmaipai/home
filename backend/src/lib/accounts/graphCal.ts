@@ -283,6 +283,7 @@ export async function openGraphCalendarSession(
             allDay: ev.isAllDay === true,
             ...(displayName ? { location: displayName } : {}),
             readOnly: byId.get(evCalendar)?.readOnly ?? false,
+            uid: str(ev.id),
           } satisfies Omit<CalendarEvent, "id">;
         });
         mapped.sort((a, b) => a.start.localeCompare(b.start));

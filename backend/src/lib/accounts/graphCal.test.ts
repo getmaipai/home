@@ -109,6 +109,11 @@ test("list hits calendarView with range, $top=20 and orderby; maps ids e1.. sort
   expect(rows[0]!.start).toBe("2026-03-02T08:00:00.000Z");
   expect(rows[1]!.title).toBe("Later");
   expect(rows.every((r) => r.readOnly === false)).toBe(true);
+  // The Graph id is the ref uid, so short ids round-trip back to change/remove.
+  expect(rows.map((r) => ({ calendar: r.calendar, uid: r.uid }))).toEqual([
+    { calendar: "cal 1", uid: "evt-a" },
+    { calendar: "cal 1", uid: "evt-b" },
+  ]);
 });
 
 test("list without a calendar uses /me/calendarView and caps at EVENT_LIMIT", async () => {

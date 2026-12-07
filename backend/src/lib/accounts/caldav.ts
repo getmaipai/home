@@ -362,6 +362,7 @@ export function openCaldavSession(
                   allDay: ev.allDay,
                   ...(ev.location !== undefined ? { location: ev.location } : {}),
                   readOnly,
+                  uid: ev.uid,
                 });
               }
             }

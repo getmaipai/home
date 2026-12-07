@@ -98,6 +98,11 @@ describe("caldav adapter", () => {
     for (const ev of events) {
       expect(new Date(ev.end).getTime() - new Date(ev.start).getTime()).toBe(60 * 60 * 1000);
     }
+    // Every row carries the real uid so a tool can map a short id to a CalendarEventRef.
+    for (const ev of events) {
+      const ref = { calendar: ev.calendar, uid: ev.uid ?? "" };
+      expect(ref.uid).toBe("standup");
+    }
   });
 
   test("a subscribed calendar is read-only", async () => {
