@@ -862,7 +862,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/house/connection.ts` | houseLanFetch, houseInstanceLanFetch, houseAnyConnected |
 | `backend/src/lib/house/floor.ts` | houseFloor |
 | `backend/src/lib/house/ids.ts` | HOUSE_TOOL_ID |
-| `backend/src/lib/house/registry.ts` | classify, fetchHouseRegistry |
+| `backend/src/lib/house/registry.ts` | classify, CLOUD_INTEGRATIONS, fetchHouseRegistry |
 | `backend/src/lib/house/scheduleTool.ts` | SCHEDULE_ACTIONS, isScheduleAction, SCHEDULE_DO, whenShape, canUseSchedules, describeWhen |
 | `backend/src/lib/house/tool.ts` | safeHouseAction, HOUSE_ACTIONS, normalizeHouseArgs, houseToolSpec, visibleInstances, visibleHouseEntities |
 | `backend/src/lib/house/undoRunner.ts` | undoDataIsSafe, houseUndoRunner |
@@ -874,6 +874,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/household/media.ts` | MEDIA_TOOL_ID, MEDIA_ACTIONS, MEDIA_QUERY_BUDGET, __setMediaDepsForTests, mediaAllowed, mediaToolSpec |
 | `backend/src/lib/household/photos.ts` | PHOTOS_TOOL_ID, PHOTOS_ACTIONS, PHOTOS_QUERY_BUDGET, __setPhotosDepsForTests, photosAllowed, photosToolSpec |
 | `backend/src/lib/household/places.ts` | PLACES_TOOL_ID, PLACES_ACTIONS, PLACE_CATEGORIES, PLACES_QUERY_BUDGET, NOMINATIM_BASE, OVERPASS_BASE |
+| `backend/src/lib/household/printer.ts` | PRINTER_TOOL_ID, PRINTER_ACTIONS, PRINTER_QUERY_BUDGET, __setPrinterDepsForTests, printerAllowed, printerToolSpec |
 | `backend/src/lib/household/registry.ts` | householdSurfaceOk, isAdultBandName, householdFail, householdOk, householdStubOutcome, spendHouseholdCall |
 | `backend/src/lib/household/testSupport.ts` | conversationToolStub |
 | `backend/src/lib/household/undo.ts` | householdRunnersFor |
