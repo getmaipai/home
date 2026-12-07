@@ -344,7 +344,7 @@ export function turnDateFor(turnTimestamp: string): string {
   return new Date(turnTimestamp).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 }
 
-export function buildExtractionPrompt(speakerName: string, turnTimestamp: string): string {
+function buildExtractionPromptBase(speakerName: string, turnTimestamp: string): string {
   const turnDateObj = new Date(turnTimestamp);
   const turnDate = turnDateFor(turnTimestamp);
   // A real, computed ISO-8601-with-offset example date (not a bare
@@ -1209,6 +1209,17 @@ function logExtractionFailure(turnId: string, failure: { kind: string; httpStatu
   console.warn(`[memory.judge] turn ${turnId}: extraction failed, ${failure.kind}${where}${detail}. ${next}`);
 }
 
+/** HINDSIGHT-LEARN-01: the second look's prompt. The same rules, no worked examples (a model shown one saves the example),
+ * the signals for an instruction row, and "update before add". */
+export function buildExtractionPrompt(speakerName: string, turnTimestamp: string, opts: { hindsight?: boolean } = {}): string {
+  const base = buildExtractionPromptBase(speakerName, turnTimestamp);
+  if (!opts.hindsight) return base;
+  const start = base.indexOf("Examples (these exact names");
+  const end = base.indexOf("\n\nFor each fact, set sensitive");
+  const hindsight = `This is a second look at an exchange that was already read once. Saving nothing is a right answer. An instruction row is for a correction of approach, format, tone or length: ${speakerName} said what the Assistant should do differently, or how its replies should look, sound or how long they should be. When a fact refines or replaces something already stored, write it as the updated fact (update an existing memory before adding a new one); do not repeat a fact that is already kept. Never save a failure that came from a missing tool or credential.`;
+  return start < 0 || end < 0 ? `${base}\n\n${hindsight}` : `${base.slice(0, start)}${hindsight}${base.slice(end)}`;
+}
+
 /** Phase 1: one grammar-constrained chat call, or null on any failure
  * (network, malformed JSON, an empty/non-object response) - null is what
  * counts against the poison guard; an empty array is a real, valid
@@ -1219,7 +1230,7 @@ function logExtractionFailure(turnId: string, failure: { kind: string; httpStatu
  * for JSON of the wrong shape. */
 async function extractFacts(speakerName: string, turn: ConversationTurnRow, opts: { model?: "chat" } = {}): Promise<{ facts: ExtractedFact[] } | { facts: null; failureKind: string }> {
   const messages: LlmMessage[] = [
-    { role: "system", content: buildExtractionPrompt(speakerName, turn.createdAt) },
+    { role: "system", content: buildExtractionPrompt(speakerName, turn.createdAt, { hindsight: opts.model === "chat" }) },
     { role: "user", content: `${speakerName}: ${turn.userText}\nAssistant: ${turn.replyText}` },
   ];
   const result = await completeBackground(messages, {
@@ -2104,7 +2115,10 @@ export async function runHindsightBatch(): Promise<{ processed: number; factsWri
     sql`${conversationTurns.createdAt} >= ${recentCutoff}`,
     eq(conversationTurns.minorSpeaker, false),
     sql`json_extract(${conversationTurns.stats}, '$.memory_hindsight_at') IS NULL`,
-    sql`(SELECT MAX(newest.created_at) FROM conversation_turns AS newest WHERE newest.conversation_id = ${conversationTurns.conversationId}) < ${conversationIdleBefore}`,
+    // HINDSIGHT-LEARN-01: a chat idle for 10 minutes, or one that has run on to 10 unreviewed turns or 10 tool calls.
+    sql`((SELECT MAX(newest.created_at) FROM conversation_turns AS newest WHERE newest.conversation_id = ${conversationTurns.conversationId}) < ${conversationIdleBefore}
+      OR (SELECT count(*) FROM conversation_turns AS u WHERE u.conversation_id = ${conversationTurns.conversationId} AND u.judge_status = 'done' AND json_extract(u.stats, '$.memory_hindsight_at') IS NULL) >= 10
+      OR (SELECT coalesce(sum(json_array_length(CASE WHEN json_valid(u.outcomes) THEN u.outcomes ELSE '[]' END)), 0) FROM conversation_turns AS u WHERE u.conversation_id = ${conversationTurns.conversationId} AND u.judge_status = 'done' AND json_extract(u.stats, '$.memory_hindsight_at') IS NULL) >= 10)`,
   )).orderBy(asc(conversationTurns.createdAt)).limit(10).all();
 
   let processed = 0;
@@ -2113,6 +2127,15 @@ export async function runHindsightBatch(): Promise<{ processed: number; factsWri
     if (turnActiveWithin(JUDGE_IDLE_WINDOW_MS)) break;
     const speaker = db.select().from(people).where(and(eq(people.id, turn.personId), isNull(people.deletedAt))).get();
     if (!speaker || speakerAgeBand(speaker, new Date()) !== "adult") {
+      sqlite.query("UPDATE conversation_turns SET stats = json_set(coalesce(stats, '{}'), '$.memory_hindsight_at', ?) WHERE id = ?")
+        .run(new Date().toISOString(), turn.id);
+      processed++;
+      continue;
+    }
+
+    // HINDSIGHT-LEARN-01: a flagged chat (untrusted or private content) is never mined for memories.
+    const flagged = turn.conversationId ? db.select({ untrusted: conversations.untrusted, private: conversations.private }).from(conversations).where(eq(conversations.id, turn.conversationId)).get() : undefined;
+    if (flagged?.untrusted || flagged?.private || turn.safetyFlagged) {
       sqlite.query("UPDATE conversation_turns SET stats = json_set(coalesce(stats, '{}'), '$.memory_hindsight_at', ?) WHERE id = ?")
         .run(new Date().toISOString(), turn.id);
       processed++;

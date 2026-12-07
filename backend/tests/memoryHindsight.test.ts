@@ -253,3 +253,67 @@ describe("persistsOverTurn (memory-r2 D6)", () => {
     expect(persistsOverTurn({ source: "turn-1", createdAt: "2026-12-07T10:00:00.000Z" }, "2026-12-07T09:00:00.000Z")).toBe(false);
   });
 });
+
+// HINDSIGHT-LEARN-01: when the second look fires, what it asks, and when it stands down.
+describe("hindsight pass shape (HINDSIGHT-LEARN-01)", () => {
+  const recent = () => new Date(Date.now() - 2 * 60 * 1000).toISOString();
+  const nothing = (schema: string | undefined) => (schema === "memory_extraction" ? { facts: [] } : undefined);
+
+  test("the hindsight prompt names the correction signals, says update before add and holds no example", async () => {
+    const { buildExtractionPrompt } = await import("@/lib/memoryJudge");
+    const prompt = buildExtractionPrompt("Marlow", new Date().toISOString(), { hindsight: true });
+    expect(prompt).toContain("correction of approach, format, tone or length");
+    expect(prompt).toMatch(/update an existing/i);
+    expect(prompt).not.toContain("Examples (these exact names");
+    expect(buildExtractionPrompt("Marlow", new Date().toISOString())).toContain("Examples (these exact names");
+  });
+
+  test("ten finished turns in a chat that is still going earn a look; nine do not", async () => {
+    const { actor } = await owner();
+    const turns = Array.from({ length: 9 }, () => makeTurn(actor));
+    for (const t of turns) sqlite.query("UPDATE conversation_turns SET created_at = ? WHERE id = ?").run(recent(), t.id);
+    await withScriptedChat(nothing, async () => { expect((await runHindsightBatch()).processed).toBe(0); });
+    const tenth = makeTurn(actor);
+    sqlite.query("UPDATE conversation_turns SET created_at = ? WHERE id = ?").run(recent(), tenth.id);
+    await withScriptedChat(nothing, async () => { expect((await runHindsightBatch()).processed).toBeGreaterThan(0); });
+  });
+
+  test("ten tool calls across a chat that is still going earn a look", async () => {
+    const { actor } = await owner();
+    const turns = [makeTurn(actor), makeTurn(actor), makeTurn(actor)];
+    const counts = [4, 4, 2];
+    turns.forEach((t, i) => sqlite.query("UPDATE conversation_turns SET created_at = ?, outcomes = ? WHERE id = ?").run(recent(), JSON.stringify(Array.from({ length: counts[i]! }, (_, n) => ({ callId: `c${i}${n}` }))), t.id));
+    await withScriptedChat(nothing, async () => { expect((await runHindsightBatch()).processed).toBeGreaterThan(0); });
+  });
+
+  test("a turn that starts during the look cancels it, writes nothing and leaves the turn owed", async () => {
+    const { actor } = await owner();
+    const turn = makeTurn(actor, "Marlow dislikes anchovies", "chat", false);
+    let lease: ReturnType<typeof acquireTurnLease> | null = null;
+    await withScriptedChat((schema) => {
+      if (schema !== "memory_extraction") return undefined;
+      lease = acquireTurnLease();
+      lease.engage();
+      return { facts: [{ text: "Marlow dislikes anchovies", category: "preference", scope: "person", importance: 0.7 }] };
+    }, async () => {
+      await runHindsightBatch();
+    });
+    try {
+      expect(db.select().from(memoryRecords).where(eq(memoryRecords.status, "active")).all()).toHaveLength(0);
+      expect(hindsightMarker(turn.id)).toBeNull();
+    } finally { (lease as ReturnType<typeof acquireTurnLease> | null)?.release?.(); }
+  });
+
+  test("a flagged chat is not mined for memories", async () => {
+    const { actor } = await owner();
+    const turn = makeTurn(actor, "Marlow dislikes anchovies");
+    sqlite.query("UPDATE conversations SET untrusted = 1 WHERE id = ?").run(turn.conversationId);
+    let calls = 0;
+    await withScriptedChat((schema) => { if (schema === "memory_extraction") calls++; return { facts: [{ text: "Marlow dislikes anchovies", category: "preference", scope: "person", importance: 0.7 }] }; }, async () => {
+      await runHindsightBatch();
+    });
+    expect(calls).toBe(0);
+    expect(db.select().from(memoryRecords).where(eq(memoryRecords.status, "active")).all()).toHaveLength(0);
+    expect(hindsightMarker(turn.id)).toBeTruthy();
+  });
+});
