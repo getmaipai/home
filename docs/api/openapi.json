@@ -68892,6 +68892,7 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -69279,6 +69280,7 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -69351,6 +69353,7 @@
         ],
         "summary": "The voice packs a signed catalog index offers",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {

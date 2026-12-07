@@ -1681,7 +1681,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/voiceSamples.ts` | __enhanceForTests, ECHO_FALLBACK_NOTICE, removeEcho, __isolateForTests, isolateVoice, cleanFilter |
 | `backend/src/lib/voiceShift.ts` | INSPIRED_LEVELS, INSPIRED_SEMITONES, PREVIEW_SECONDS, isInspiredLevel, decodeWavClip, encodeWavClip |
 | `backend/src/lib/voiceSources/index.ts` | voiceSources, clipUrl, compareEntries, listVoiceLibrary, findVoiceEntry, voiceLibraryClip |
-| `backend/src/lib/voiceSources/packSource.ts` | packEntries, packVoiceSources |
+| `backend/src/lib/voiceSources/packSource.ts` | packEntries, verifyVoicePack, packVoiceSources |
 | `backend/src/lib/voiceSources/types.ts` | VoiceSourceError |
 | `backend/src/lib/voiceSources/vctkSource.ts` | LIBRARY_SAMPLE_PATH, fetchVoiceSample, voiceSampleUrl, vctkEntry, vctkSource |
 | `backend/src/lib/voiceTiming.ts` | SPECULATIVE_OUTCOMES, VoiceTimingMessageSchema, setVoiceOutcome, recordPrewarmTiming, voicePrewarmRecords, beginVoiceTiming |
