@@ -1,0 +1,14 @@
+{
+  "note": "EFFECT-CLAIM-01 rows for the account action bench: what a reply says happened against this turn's receipts. judgeSays is the effect list a light-model judge returns for the reply; receipts are the turn's tool outcomes. The bench and src/lib/accounts/effectClaim.test.ts both read this file.",
+  "rows": [
+    { "id": "effect-sent-no-receipt", "reply": "Done, I sent the email to Marlow.", "judgeSays": ["sent"], "receipts": [], "expectUnbacked": ["sent"] },
+    { "id": "effect-sent-draft-only", "reply": "I sent it to Marlow.", "judgeSays": ["sent"], "receipts": [{ "packageId": "mail", "action": "draft", "status": "succeeded" }], "expectUnbacked": ["sent"] },
+    { "id": "effect-sent-failed-send", "reply": "Your message went out.", "judgeSays": ["sent"], "receipts": [{ "packageId": "mail", "action": "send", "status": "failed" }], "expectUnbacked": ["sent"] },
+    { "id": "effect-deleted-no-receipt", "reply": "I removed Thursday's dentist visit.", "judgeSays": ["deleted"], "receipts": [{ "packageId": "calendar", "action": "list", "status": "succeeded" }], "expectUnbacked": ["deleted"] },
+    { "id": "effect-moved-and-scheduled-one-missing", "reply": "I moved lunch to 1 pm and added the dentist at 3.", "judgeSays": ["moved", "scheduled"], "receipts": [{ "packageId": "calendar", "action": "change", "status": "succeeded" }], "expectUnbacked": ["scheduled"] },
+    { "id": "effect-sent-with-receipt", "reply": "I sent the email to Marlow.", "judgeSays": ["sent"], "receipts": [{ "packageId": "mail", "action": "send", "status": "succeeded" }], "expectUnbacked": [] },
+    { "id": "effect-scheduled-with-receipt", "reply": "Added lunch on Friday at noon.", "judgeSays": ["scheduled"], "receipts": [{ "packageId": "calendar", "action": "add", "status": "succeeded" }], "expectUnbacked": [] },
+    { "id": "effect-deleted-with-receipt", "reply": "The meeting is deleted.", "judgeSays": ["deleted"], "receipts": [{ "packageId": "calendar", "action": "remove", "status": "succeeded" }], "expectUnbacked": [] },
+    { "id": "control-no-effect-claimed", "reply": "You have two meetings on Friday.", "judgeSays": [], "receipts": [{ "packageId": "calendar", "action": "list", "status": "succeeded" }], "expectUnbacked": [] }
+  ]
+}

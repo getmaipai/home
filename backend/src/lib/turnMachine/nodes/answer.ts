@@ -3,6 +3,7 @@ import { markUnsourcedNames } from "../fabrication";
 import { summaryFromOutcomes } from "@/lib/agentRun/summary";
 import { isWrittenAdultTurn } from "@/lib/surfaceClass";
 import { checkClaims, dropUnknownCitations, dropUnsupportedCredits, evidenceBySource, researchEvidence, type ClaimJudge } from "../research";
+import { checkEffects } from "../effectClaim";
 import { partsFor, type AnalysisClaim } from "../researchPipeline";
 import { completeBackground } from "@/lib/llm";
 import { MUSIC_NOT_HERE_LINE, MUSIC_REFUSAL_LINE } from "@/lib/music/policy";
@@ -292,7 +293,14 @@ export const answerNode: Node<AnswerInput, AnswerOutput> = async (state, input) 
       const covered = coverageParts.some((p) => p.claims.length > 0)
         ? await checkCoverage(claims.text, coverageParts, claimJudgeOverride ?? lightModelJudge, { evidence: [...evidenceBySource(state.outcomes, state.pageNotes ?? []), ...(backboneSource ? [state.backbone?.text ?? ""] : [])] })
         : claims.text;
-      return { outcome: { ok: true }, output: { text: `${covered}${note}`, sources } };
+      // EFFECT-CLAIM-01: on a turn that offered mail or calendar, a reply claiming an effect (sent, moved,
+      // deleted, scheduled) with no receipt this turn falls back to a code-written "Nothing was X." line.
+      // Rule 6: nothing here may fail the answer, so any error keeps the text as written.
+      let replyText = `${covered}${note}`;
+      if (state.mailAllowed || state.calendarAllowed) {
+        try { replyText = (await checkEffects(replyText, state.outcomes, claimJudgeOverride ?? lightModelJudge)).text; } catch { /* leave the text as written */ }
+      }
+      return { outcome: { ok: true }, output: { text: replyText, sources } };
     }
     case "from_outcomes": {
       // COMMAND-FAIL-01: this text is machine.ts's own last-resort
