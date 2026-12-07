@@ -18,6 +18,7 @@ import { performCalendarWrite, undoLatestCalendarWrite, type CalendarOp, type Ca
 import { runTaint, type RunTaint } from "./taint";
 import { createInboundRedactor } from "./redact";
 import { sharedKeyFor } from "./runMemory";
+import { isBlocked, markBlocked, withFix } from "./toolFix";
 
 /** The tool id the model calls and the audit row names. */
 export const CALENDAR_TOOL_ID = "calendar";
@@ -227,6 +228,11 @@ export async function runCalendarTool({ actor, band, args, callId, run, deps = {
     if (!calendarAllowed({ actor, band, surfaceClass: "written", spoken: false, bare: false }, deps)) {
       return done(fail(callId, "Calendar is not available for this speaker.", "found_nothing", "rejected", safeAction), false, 0);
     }
+    // TOOL-FIX-01: once this run found the account not connected, later calls say so without opening a session
+    // or touching budgets.
+    if (isBlocked(run, CALENDAR_TOOL_ID)) {
+      return done(fail(callId, withFix("That calendar account is not connected.", "not_connected"), "unavailable", "failed", safeAction), false, 0);
+    }
     const used = calendarBudgetFor(run);
     const isQuery = input.action === "list";
     if (isQuery && used.queries >= CALENDAR_BUDGET.queries) return done(fail(callId, QUERY_BUDGET_SENTENCE, "unavailable", "failed", safeAction), false, 0);
@@ -269,7 +275,18 @@ export async function runCalendarTool({ actor, band, args, callId, run, deps = {
       openCalendarSessionFor(actor, acct, isQuery ? verb() : "calendar_write"));
     const secret = secretFor(actor, target.id, isQuery ? verb() : "calendar_write");
     if (secret === null) return done(fail(callId, `I could not read that calendar. Reconnect ${target.account} in Settings.`, "unavailable", "failed", safeAction), false, 0);
-    const session: CalendarSession = await openSession({ user: target.account, secret }, target);
+    // TOOL-FIX-01: an account that will not open says its kind sentence plus the fixed next-step line; a
+    // not_connected open also blocks this run from opening the account again.
+    let session: CalendarSession;
+    try {
+      session = await openSession({ user: target.account, secret }, target);
+    } catch (err) {
+      if (err instanceof CalendarError) {
+        if (err.kind === "not_connected") markBlocked(run, CALENDAR_TOOL_ID);
+        return done(fail(callId, withFix(KIND_SENTENCE[err.kind], err.kind), "unavailable", "failed", safeAction), false, 0);
+      }
+      throw err;
+    }
     const events = parkedCalendarFor(run);
     try {
       if (isQuery) {
@@ -393,14 +410,16 @@ export async function runCalendarTool({ actor, band, args, callId, run, deps = {
       if (err instanceof CalendarError) {
         // The session itself refuses events with guests; that refusal counts as a never-decision.
         audit({ personId: actor.id, tool: CALENDAR_TOOL_ID, action: safeAction, decision: err.kind === "has_guests" ? "never" : "do", band, count: 0 });
-        return { outcome: fail(callId, KIND_SENTENCE[err.kind], "unavailable", "failed", safeAction) };
+        if (err.kind === "not_connected") markBlocked(run, CALENDAR_TOOL_ID);
+        return { outcome: fail(callId, withFix(KIND_SENTENCE[err.kind], err.kind), "unavailable", "failed", safeAction) };
       }
       throw err;
     } finally {
       await session.close().catch(() => {});
     }
   } catch (err) {
-    const line = err instanceof CalendarError ? KIND_SENTENCE[err.kind] : "I could not use your calendar just now.";
+    if (err instanceof CalendarError && err.kind === "not_connected") markBlocked(run, CALENDAR_TOOL_ID);
+    const line = err instanceof CalendarError ? withFix(KIND_SENTENCE[err.kind], err.kind) : "I could not use your calendar just now.";
     return done(fail(callId, line, "unavailable", "failed", safeAction), false, 0);
   }
 }

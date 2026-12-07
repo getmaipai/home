@@ -256,7 +256,7 @@ test("a teen cannot write a shared calendar, and an event with guests is refused
   await invoke({ actor: adult, args: { action: "list" }, run, fake: guests }).promise;
   const changed = await invoke({ actor: adult, args: { action: "change", id: "e1", title: "Moved" }, callId: "call-2", run, fake: guests }).promise;
   expect(changed.outcome.status).toBe("failed");
-  expect(changed.outcome.userMessage).toBe("I cannot change an event that has guests.");
+  expect(changed.outcome.userMessage).toStartWith("I cannot change an event that has guests.");
 });
 
 test("budget: the 6th list in one run is refused, a fresh run starts over", async () => {

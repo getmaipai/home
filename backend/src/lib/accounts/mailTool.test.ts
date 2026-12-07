@@ -246,11 +246,11 @@ test("a MailError becomes its kind sentence with no server text or canary", asyn
   const failing = fakeSession({ throwOn: "search", error: () => { const e = new MailError("not_connected"); e.message = `auth failed for ${CANARY}`; return e; } });
   const outcome = await invoke({ actor: p, args: { action: "search" }, fake: failing }).promise;
   expect(outcome.status).toBe("failed");
-  expect(outcome.userMessage).toBe("I could not sign in to that mail account. Reconnect it in Settings.");
+  expect(outcome.userMessage).toStartWith("I could not sign in to that mail account. Reconnect it in Settings.");
   expect(JSON.stringify(outcome)).not.toContain(CANARY);
   expect(failing.closed).toBe(1);
   const timedOut = await invoke({ actor: p, args: { action: "search" }, fake: fakeSession({ throwOn: "search", error: () => new MailError("timed_out") }) }).promise;
-  expect(timedOut.userMessage).toBe("The mail server took too long.");
+  expect(timedOut.userMessage).toStartWith("The mail server took too long.");
 });
 
 test("the spec is small, flat, and names accounts only when there are two", async () => {

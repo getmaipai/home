@@ -17,6 +17,7 @@ import { runTaint, type RunTaint } from "./taint";
 import { createInboundRedactor } from "./redact";
 import { createSendIntentStore, decideMailWrite, MAIL_WRITE_BUDGET, mailWriteBudgetFor, performMailWrite, sendArgsHash } from "./mailSend";
 import { sharedKeyFor } from "./runMemory";
+import { isBlocked, markBlocked, withFix } from "./toolFix";
 import type { PersonRow } from "@/types";
 
 /** The tool id the model calls and the audit row names. */
@@ -218,6 +219,11 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
     if (!mailAllowed({ actor, band, surfaceClass: "written", spoken: false, bare: false }, deps)) {
       return done(fail(callId, "Mail is not available for this speaker.", "found_nothing", "rejected", safeAction), false, 0);
     }
+    // TOOL-FIX-01: once this run found the account not connected, later calls say so without opening a session
+    // or touching budgets.
+    if (isBlocked(run, MAIL_TOOL_ID)) {
+      return done(fail(callId, withFix("That mail account is not connected.", "not_connected"), "unavailable", "failed", safeAction), false, 0);
+    }
     const used = mailBudgetFor(run);
     // A `who` costs a search slot: like a search, it is one lookup of this question, not a page-through.
     const slot = input.action === "read" ? "reads" : "searches";
@@ -249,9 +255,19 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
     if (secret === null) return done(fail(callId, `I could not read that mail account. Reconnect ${account.account} in Settings.`, "unavailable", "failed", safeAction), false, 0);
 
     // The provider decides which adapter and preset this account opens (sessions.ts); an open failure is a
-    // MailError kind and lands in the outer catch as its KIND_SENTENCE line.
+    // MailError kind. TOOL-FIX-01: an account that will not open says its kind sentence plus the fixed next-step
+    // line, and a not_connected open blocks this run from opening the account again.
     const openSession = deps.openSession ?? ((creds: MailCreds, acct: LinkedAccountWire) => openMailSessionFor(actor, acct, verb()));
-    const session = await openSession({ user: account.account, secret }, account);
+    let session: MailSession;
+    try {
+      session = await openSession({ user: account.account, secret }, account);
+    } catch (err) {
+      if (err instanceof MailError) {
+        if (err.kind === "not_connected") markBlocked(run, MAIL_TOOL_ID);
+        return done(fail(callId, withFix(KIND_SENTENCE[err.kind], err.kind), "unavailable", "failed", safeAction), false, 0);
+      }
+      throw err;
+    }
     // The short-id map and the redactor live under the conversation key, so they outlive this turn's run object.
     const key = sharedKeyFor(run);
     const redactor = redactorFor(run);
@@ -284,7 +300,8 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
       await session.close().catch(() => {});
     }
   } catch (err) {
-    const line = err instanceof MailError ? KIND_SENTENCE[err.kind] : "I could not reach your mail just now.";
+    if (err instanceof MailError && err.kind === "not_connected") markBlocked(run, MAIL_TOOL_ID);
+    const line = err instanceof MailError ? withFix(KIND_SENTENCE[err.kind], err.kind) : "I could not reach your mail just now.";
     return done(fail(callId, line, "unavailable", "failed", safeAction), false, 0);
   }
 
@@ -296,6 +313,10 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
     if (!mailAllowed({ actor, band, surfaceClass: "written", spoken: false, bare: false }, deps) || sendable.length === 0) {
       return done(fail(callId, "Mail is not available for this speaker.", "found_nothing", "rejected", action), false, 0);
     }
+    // TOOL-FIX-01: a run already blocked on not_connected does not open the account again; no session, no budget.
+    if (isBlocked(run, MAIL_TOOL_ID)) {
+      return done(fail(callId, withFix("That mail account is not connected.", "not_connected"), "unavailable", "failed", safeAction), false, 0);
+    }
     const writes = mailWriteBudgetFor(run);
     if (writes.used >= MAIL_WRITE_BUDGET) return done(fail(callId, WRITE_BUDGET_SENTENCE, "unavailable", "failed", action), false, 0);
     const recipients = input.to ?? [];
@@ -304,7 +325,7 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
     try {
       to = recipients.map((addr) => checkAddress(addr));
     } catch (err) {
-      if (err instanceof MailError && err.kind === "bad_address") return done(fail(callId, KIND_SENTENCE.bad_address, "bad_arguments", "rejected", action), false, 0);
+      if (err instanceof MailError && err.kind === "bad_address") return done(fail(callId, withFix(KIND_SENTENCE.bad_address, "bad_address"), "bad_arguments", "rejected", action), false, 0);
       throw err;
     }
     if (typeof input.subject !== "string" || input.subject.length < 1 || input.subject.length > SUBJECT_MAX) return done(fail(callId, "A draft or send needs a subject of at most 120 characters.", "bad_arguments", "rejected", action), false, 0);
@@ -324,9 +345,10 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
     } catch (err) {
       // An account that will not open says so by kind: a revoked or mismatched one asks for a reconnect by name.
       if (err instanceof MailError && err.kind === "not_connected") {
-        return done(fail(callId, `I could not open that mail account. Reconnect ${account.account} in Settings.`, "unavailable", "failed", action), false, 0);
+        markBlocked(run, MAIL_TOOL_ID);
+        return done(fail(callId, withFix(`I could not open that mail account. Reconnect ${account.account} in Settings.`, "not_connected"), "unavailable", "failed", action), false, 0);
       }
-      if (err instanceof MailError) return done(fail(callId, KIND_SENTENCE[err.kind], "unavailable", "failed", action), false, 0);
+      if (err instanceof MailError) return done(fail(callId, withFix(KIND_SENTENCE[err.kind], err.kind), "unavailable", "failed", action), false, 0);
       throw err;
     }
     const bandKind: "child" | "teen" | "adult" = band === "child" || band === "teen" ? band : "adult";
