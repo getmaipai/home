@@ -246,6 +246,8 @@ Max video stays admin-gated because it is the one job that can hold the machine 
 
 ### 5.4 Music
 
+**Which engine makes a song (2026-12-07, verified against the Stack's `backend/src/music/songEngine.ts`).** A new song with words, up to 180 s, with YuE2 installed, is made by YuE2-3B (Q8_0 GGUF on yue2.cpp), the owner's choice after the MUSIC-EVAL-02 blind listen (2026-12-06). Everything else (instrumentals, covers, repaints, extends, edits, songs longer than 180 s, or YuE2 not installed) is made by the base engine, ACE-Step 1.5. The caller never names an engine; the Stack picks. The tier table below describes the ACE-Step family: Boost has no slot (XL turbo measured 2026-10-30, TIER-EVAL-06) and Max is XL base or sft. MUSIC-GEN-10 is absorbed by TIER-EVAL-06.
+
 | Tier | Proposal | Peak | Time | Confidence |
 |---|---|---|---|---|
 | Standard | ACE-Step 1.5 turbo 2B DiT with the 1.7B planner, as shipped on p128 (both Quick and Full songs use it, music note section 18.1a) | 33 GB admission, about 21 GB resting | 31 to 90 s for a full song | measured |
