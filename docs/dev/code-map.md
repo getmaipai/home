@@ -531,6 +531,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/store.ts` | AccountStoreError, linkAccount, replaceSecret, markExpired, revokeAccount, markAccountFailing |
 | `backend/src/lib/accounts/taint.ts` | runTaint |
 | `backend/src/lib/accounts/taintConversation.ts` | getConversationTaint, markConversationTaint, stampAccountRead, flagFromRecalled |
+| `backend/src/lib/accounts/toolFix.ts` | FIX_LINES, fixLine, withFix, markBlocked, isBlocked |
 | `backend/src/lib/activity.ts` | ACTIVITY_SEEN_KEY, pictureActivityItem, activityDot, activitySeenAt, markActivitySeen, activityForViewer |
 | `backend/src/lib/addModelRecord.ts` | addedModelId, recordFor |
 | `backend/src/lib/addedModels.ts` | listAddedModels, saveAddedModel, removeAddedModel |
