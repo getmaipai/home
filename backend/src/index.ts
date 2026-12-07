@@ -263,6 +263,8 @@ ensureCoreJob("updates.check", "every:1d");
 ensureCoreJob("lists.sync", "every:1h");
 // TOOLS-AUTO-01: see tools.install_planned in lib/scheduler.ts.
 ensureCoreJob("tools.install_planned", "every:10m");
+// ACTION-UNDO-03: expired change-journal rows are purged once a day; see journal.purge in lib/scheduler.ts.
+ensureCoreJob("journal.purge", "every:1d");
 void reverifyStoredLists().then(() => warmHostIndex()).catch((err) => console.warn("blocked-site list re-check failed:", err));
 // HOME-STACK-05: same daily cadence as the app's own check above - the
 // job itself is a no-op when engines.stack.url is empty or the

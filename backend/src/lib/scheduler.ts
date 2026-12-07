@@ -60,6 +60,7 @@ import { checkForUpdates } from "@/lib/updates";
 import { runListSync } from "@/lib/blocklists/listSync";
 import { isStackConfigured } from "@/lib/stackEngine";
 import { installPlannedToolParts } from "@/lib/toolPartsInstall";
+import { purgeExpiredJournal } from "@/lib/accounts/changeJournal";
 import { checkStackSelfUpdate, noticeStackUpdate } from "@/lib/stackSelfUpdate";
 import { stackUpdatesEnabled, checkStackUpdates, runStackReadinessCheck, sweepStackStorage } from "@/lib/stackUpdates";
 import { raiseIssue, resolveIssue } from "@/lib/issues";
@@ -407,6 +408,8 @@ const CORE_JOBS: Record<string, CoreJobHandler> = {
   },
   // TOOLS-AUTO-01: a required or recommended tools part (SponsorSieve) installs itself after the speech models are present.
   "tools.install_planned": async () => { await installPlannedToolParts(); },
+  // ACTION-UNDO-03: expired change-journal rows go away; the mail, events and contacts they describe never do.
+  "journal.purge": async () => { purgeExpiredJournal(); },
   "storage.check_disk_full": async () => {
     await checkDiskFull();
     await checkMissingModelFiles();
