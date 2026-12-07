@@ -1035,7 +1035,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/memoryIngestion.ts` | canonicalKey, storeEmbeddingInTx, supersedeInTx, ingestMemory, supersedeMemory, drainPendingWork |
 | `backend/src/lib/memoryJudge.ts` | categoryToRecordKind, EXTRACTION_SCHEMA, exampleDateFor, promptExampleTexts, requestExampleText, instructionExampleText |
 | `backend/src/lib/memoryLexical.ts` | rareTermMatches |
-| `backend/src/lib/memoryProfile.ts` | PROFILE_CARD_MAX_LINES, PROFILE_CARD_MAX_CHARS, profileCardRuleLine, isProfileCardCategory, renderProfileCardLine, renderProfileCard |
+| `backend/src/lib/memoryProfile.ts` | PROFILE_CARD_MAX_LINES, PROFILE_CARD_MAX_CHARS, profileCardRuleLine, isProfileCardCategory, isSavedFactCategory, renderProfileCardLine |
 | `backend/src/lib/memoryRoom.ts` | readReclaim, runReclaim, capabilityView, readCapabilities, cannotRunJobs, cannotRunWhy |
 | `backend/src/lib/memoryShape.ts` | toMemoryRecord |
 | `backend/src/lib/memoryVoice.ts` | explicitSaveIds |
