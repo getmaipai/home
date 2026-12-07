@@ -22,6 +22,10 @@ const MIN_TERM_LENGTH = 4;
 
 /** The most rows a term may appear in and still count as rare: at least 2,
  * otherwise 10 percent of the rows handed in, whichever is larger. */
+/** memory-r2 D4: rarity is measured against the person's own rows, and in a small store any word in one or two rows looks
+ * rare ("babysit" pulled a child's allergy into an unrelated question). Below this many rows nothing is rare. */
+const MIN_ROWS_FOR_RARITY = 20;
+
 function maxRowsForRareTerm(totalRows: number): number {
   return Math.max(2, Math.ceil(totalRows * 0.1));
 }
@@ -43,7 +47,7 @@ function maxRowsForRareTerm(totalRows: number): number {
 export function rareTermMatches(queryWords: Set<string>, rows: LexicalRow[], ignore: Set<string>): Map<string, number> {
   const matches = new Map<string, number>();
   const ceiling = maxRowsForRareTerm(rows.length);
-  if (queryWords.size === 0 || rows.length <= ceiling) return matches;
+  if (queryWords.size === 0 || rows.length < MIN_ROWS_FOR_RARITY || rows.length <= ceiling) return matches;
 
   // How many of the rows in hand each query term appears in: one pass over
   // the rows. Each row's `words` is a set, so a term repeated inside one

@@ -915,7 +915,7 @@ export function recall(actor: PersonRow, query: string, opts: RecallOptions = {}
   const rareTermHits = opts.queryVector && queryEligibleForRecall
     ? rareTermMatches(queryWords, rows.map((r) => ({ id: r.id, words: tokenize(r.text) })), matchedNameWords)
     : new Map<string, number>();
-  let keywordLegUsed = 0;
+  const lexicalCandidates: { row: (typeof rows)[number]; cosine: number; shared: number }[] = [];
 
   const scored: RecallMatch[] = [];
   const vectorRowsById = new Map(vectorRows.map((v) => [v.memoryId, v]));
@@ -970,9 +970,10 @@ export function recall(actor: PersonRow, query: string, opts: RecallOptions = {}
       // has room. The row scores on its real cosine either way; the leg
       // only ever says "don't drop it", never "pretend it scored".
       if (!forceInclude && !entityBoost && cosine < minCosineForTier(row.tier)) {
-        if (!rareTermHits.has(row.id) || keywordLegUsed >= KEYWORD_LEG_MAX_ROWS) continue;
-        keywordLegUsed++;
-        lexical = true;
+        // memory-r2 D4/D5: a rare term only counts when the row is also about the message (the entity bar), and the
+        // two slots go to the best candidates after the loop, not the first rows in table order.
+        if (rareTermHits.has(row.id) && cosine >= entityMinCosine()) lexicalCandidates.push({ row, cosine, shared: rareTermHits.get(row.id)! });
+        continue;
       }
       const recency = recencyScore(row.tier, row.createdAt, nowMs);
       score = COSINE_WEIGHT * cosine + IMPORTANCE_WEIGHT * row.importance + RECENCY_WEIGHT * recency;
@@ -994,6 +995,12 @@ export function recall(actor: PersonRow, query: string, opts: RecallOptions = {}
     // `score > 0` gate must not undo the admission the way it used to undo
     // a pinned row's floor bypass (the negative-cosine case above).
     if (forceInclude || lexical || score > 0) scored.push({ record: toMemoryRecord(row), score, forceInclude, ...(lexical ? { lexical: true } : {}) });
+  }
+
+  lexicalCandidates.sort((a, b) => b.shared - a.shared || b.cosine - a.cosine);
+  for (const { row, cosine } of lexicalCandidates.slice(0, KEYWORD_LEG_MAX_ROWS)) {
+    const score = COSINE_WEIGHT * cosine + IMPORTANCE_WEIGHT * row.importance + RECENCY_WEIGHT * recencyScore(row.tier, row.createdAt, nowMs);
+    scored.push({ record: toMemoryRecord(row), score, forceInclude: false, lexical: true });
   }
 
   scored.sort((a, b) => b.score - a.score);

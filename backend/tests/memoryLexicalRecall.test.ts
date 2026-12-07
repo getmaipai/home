@@ -32,6 +32,7 @@ const FODDER = [
   "the laundry room breaker trips when the dryer runs",
   "autumn leaves block the gutter above the garage door",
   "the mailbox near the gate needs a new brass hinge",
+  ...Array.from({ length: 20 }, (_, i) => `filler household note number ${i + 1} about routine upkeep`),
 ];
 
 async function setupHousehold(): Promise<{ ownerRow: PersonRow; childRow: PersonRow }> {
@@ -104,10 +105,11 @@ describe("rareTermMatches (the pure keyword rule)", () => {
       { id: "d", words: tokenize("a ceramic mug for the counter") },
       { id: "e", words: tokenize("an unrelated ledger of weekly errands") },
       { id: "f", words: tokenize("the pantry holds flour and plain pasta") },
+      ...Array.from({ length: 14 }, (_, i) => ({ id: `pad${i}`, words: tokenize(`filler household note number ${i} about routine upkeep`) })),
     ];
     const hits = rareTermMatches(tokenize("where is the kettlebone teacup"), rows, new Set<string>());
     // "kettlebone" sits in 2 of the 6 rows and "teacup" in 1, both inside
-    // the max(2, 10 percent) ceiling, so both rows naming them match.
+    // the max(2, 10 percent) ceiling of the 20 rows, so both rows naming them match.
     expect(hits.get("a")).toBe(2);
     expect(hits.get("b")).toBe(1);
     expect(hits.has("c")).toBe(false);
@@ -127,7 +129,7 @@ describe("recall() keyword leg (T3)", () => {
     const q = await probe("who ordered the hydronic replacement part last spring");
     // The stub's calibrated durable floor is 0.37 (memory.ts); 0.20 sits
     // under it, so cosine alone drops this row and nothing else does.
-    const target = await save(ownerRow, "the workshop shelf holds the whole spare hydronic pump impeller assembly from the old boiler room rebuild", q, 0.2);
+    const target = await save(ownerRow, "the workshop shelf holds the whole spare hydronic pump impeller assembly from the old boiler room rebuild", q, 0.3);
     const hit = (await run(ownerRow, q)).find((m) => m.record.id === target);
     expect(hit).toBeDefined();
     expect(hit?.lexical).toBe(true);
@@ -146,7 +148,7 @@ describe("recall() keyword leg (T3)", () => {
       "grandmother keeps her garden gloves beside the kitchen drawer",
       "the garden calendar says plant garlic around november",
     ]) gardenIds.push(await save(ownerRow, text, q, 0.2));
-    const unrelated = await save(ownerRow, "a completely unrelated note about renewing the car registration paperwork", q, 0.2);
+    const unrelated = await save(ownerRow, "a completely unrelated note about renewing the car registration paperwork", q, 0.3);
     const ids = (await run(ownerRow, q)).map((m) => m.record.id);
     expect(ids).not.toContain(unrelated);
     for (const id of gardenIds) expect(ids).not.toContain(id);
@@ -166,6 +168,35 @@ describe("recall() keyword leg (T3)", () => {
     expect(ids).not.toContain(fact);
   });
 
+  test("a store under 20 rows has no rare term: one everyday word admits nothing (memory-r2 D4)", async () => {
+    // A small store, like the dev hub's three rows: no filler.
+    await new TestClient().post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+    const ownerRow = db.select().from(people).where(eq(people.displayName, "Sage")).get()!;
+    const q = await probe("is the neighbor's daughter old enough to babysit at thirteen");
+    const allergy = await save(ownerRow, "Nova, Sage's daughter, is allergic to peanuts and babysitting is not allowed", q, 0.3);
+    expect((await run(ownerRow, q)).map((m) => m.record.id)).not.toContain(allergy);
+  });
+
+  test("a keyword row below the entity bar is not admitted even in a big store (memory-r2 D4)", async () => {
+    const { ownerRow } = await setupHousehold();
+    const q = await probe("what time does the hardware store close tonight");
+    const stray = await save(ownerRow, "Sage's sister Iris works at a book store in Portland and is going through a divorce", q, 0.02);
+    expect((await run(ownerRow, q)).map((m) => m.record.id)).not.toContain(stray);
+  });
+
+  test("the two keyword slots go to the best rows, not the first in table order (memory-r2 D5)", async () => {
+    const { ownerRow } = await setupHousehold();
+    const q = await probe("marlin periwinkle alternator belts matter");
+    const stray1 = await save(ownerRow, "an old marlin lure hangs above the workbench in the boathouse", q, 0.26);
+    const stray2 = await save(ownerRow, "the periwinkle curtain fabric came from the market stall", q, 0.27);
+    const best1 = await save(ownerRow, "the marlin periwinkle paint cans sit on the garage shelf", q, 0.33);
+    const best2 = await save(ownerRow, "a spare alternator belt for the marlin trailer lives in the shed", q, 0.34);
+    const lexicalIds = (await run(ownerRow, q)).filter((m) => m.lexical).map((m) => m.record.id).sort();
+    expect(lexicalIds).toEqual([best1, best2].sort());
+    expect(lexicalIds).not.toContain(stray1);
+    expect(lexicalIds).not.toContain(stray2);
+  });
+
   test("an unrelated question recalls nothing at all", async () => {
     const { ownerRow } = await setupHousehold();
     const q = await probe("how long does the ferry crossing take");
@@ -179,9 +210,9 @@ describe("recall() keyword leg (T3)", () => {
     const { ownerRow } = await setupHousehold();
     const q = await probe("marlin periwinkle alternator belts matter");
     const ids = [
-      await save(ownerRow, "an old marlin lure hangs above the workbench in the boathouse", q, 0.1),
-      await save(ownerRow, "the periwinkle curtain fabric came from the market stall", q, 0.1),
-      await save(ownerRow, "a spare alternator belt fits the generator behind the garage", q, 0.1),
+      await save(ownerRow, "an old marlin lure hangs above the workbench in the boathouse", q, 0.3),
+      await save(ownerRow, "the periwinkle curtain fabric came from the market stall", q, 0.3),
+      await save(ownerRow, "a spare alternator belt fits the generator behind the garage", q, 0.3),
     ];
     const matches = await run(ownerRow, q);
     const lexicalIds = matches.filter((m) => m.lexical).map((m) => m.record.id);
@@ -194,8 +225,8 @@ describe("recall() keyword leg (T3)", () => {
     const q = await probe("who appraised the marlin mount");
     // An adult_only household fact a child may not read, and the child's
     // own person-scope fact, both reachable by the same rare term.
-    const adultOnly = await save(ownerRow, "the marlin mount was booked through a quiet appraiser downtown", q, 0.1, { child_disclosure: "adult_only" });
-    const childOwn = await save(ownerRow, "bramble drew a marlin for the school art board", q, 0.1, { scope: "person", person: childRow.id });
+    const adultOnly = await save(ownerRow, "the marlin mount was booked through a quiet appraiser downtown", q, 0.3, { child_disclosure: "adult_only" });
+    const childOwn = await save(ownerRow, "bramble drew a marlin for the school art board", q, 0.3, { scope: "person", person: childRow.id });
 
     const childMatches = await run(childRow, q, { selfOnly: true });
     const childIds = childMatches.map((m) => m.record.id);
