@@ -126,7 +126,8 @@ export async function openCalendarSessionFor(
     const creds = { user: account.account, secret: "" };
     if (account.provider === "microsoft") {
       const tokenSource = microsoftTokenSource(actor, account.id, verb, deps.oauth);
-      return await (deps.openGraphCalendar ?? openGraphCalendarSession)({ tokenSource });
+      // The account address enables getSchedule (free slots) on the Graph session.
+      return await (deps.openGraphCalendar ?? openGraphCalendarSession)({ tokenSource, user: account.account });
     }
     if (account.provider === "google") {
       const preset = resolvePreset("google", presetStore(deps));

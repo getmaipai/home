@@ -60,6 +60,62 @@ export type CalendarOp =
   | { kind: "change"; ref: CalendarEventRef; patch: CalendarEventPatch }
   | { kind: "remove"; ref: CalendarEventRef };
 
+/** CAL-FREEBUSY-01: replying to an invitation is class send: the mail leaves, so every reply parks a card.
+ * A child or teen never replies (parent_required); everyone else is always "ask", whatever the brake mode. */
+export function decideCalendarRsvp(i: {
+  actor: { role: string; band?: string };
+  context: readonly { source: string }[];
+  mode: BrakeMode;
+}): { decision: "ask" | "never"; effect: CalendarEffect; reason?: string } {
+  const minor = MINOR_ROLES.has(i.actor.band ?? "") || MINOR_ROLES.has(i.actor.role);
+  if (minor) return { decision: "never", effect: "send", reason: "parent_required" };
+  return { decision: "ask", effect: "send" };
+}
+
+export type CalendarRsvpOutcome =
+  | { status: "never"; effect: CalendarEffect }
+  | { status: "done"; effect: CalendarEffect; ref: CalendarEventRef };
+
+/** Run one approved reply through the journal as a change that cannot be undone: the mail is already out,
+ * so the entry keeps a named recipe with no runner and writes no Undo receipt row. Audit rows keep no arguments. */
+export async function performCalendarRsvp(i: {
+  session: CalendarSession;
+  personId: string;
+  band: string;
+  stepId: string;
+  ref: CalendarEventRef;
+  response: "accept" | "decline" | "maybe";
+  actor: { role: string; band?: string };
+  context: readonly { source: string }[];
+  temporary?: boolean;
+}): Promise<CalendarRsvpOutcome> {
+  const { decision, effect } = decideCalendarRsvp({ actor: i.actor, context: i.context, mode: "do" });
+  if (decision === "never") {
+    recordToolAudit({ personId: i.personId, tool: "calendar", action: "rsvp", decision: "never", band: i.band, temporary: i.temporary });
+    return { status: "never", effect };
+  }
+  recordToolAudit({ personId: i.personId, tool: "calendar", action: "rsvp", decision: "answered_yes", band: i.band, temporary: i.temporary });
+  recordToolIntent({ personId: i.personId, tool: "calendar", stepId: i.stepId, band: i.band });
+  try {
+    // The journal entry keeps the request; restore stays null because a sent reply cannot be taken back.
+    await withJournal(
+      { personId: i.personId, actionId: i.stepId, tool: "calendar", taint: runTaint(i.context) },
+      async () => ({ snapshot: { ref: i.ref, response: i.response }, what: `reply to ${i.ref.uid}` }),
+      async () => {
+        if (i.session.rsvp === undefined) throw new CalendarError("failed");
+        await i.session.rsvp(i.ref, i.response);
+        // The recipe names itself but has no runner: a sent reply cannot be taken back.
+        return { result: null, restore: { kind: "calendar_rsvp_sent" } };
+      },
+    );
+  } catch (err) {
+    if (!(err instanceof JournalError)) recordToolResult({ personId: i.personId, tool: "calendar", stepId: i.stepId, band: i.band });
+    throw err;
+  }
+  recordToolResult({ personId: i.personId, tool: "calendar", stepId: i.stepId, band: i.band });
+  return { status: "done", effect, ref: i.ref };
+}
+
 /** What the approval card shows: the exact event for add, the patch fields for change, the ref for remove. Carries no secrets. */
 export type CalendarWritePreview =
   | { kind: "add"; calendar: string; title: string; start: string; end: string; allDay: boolean; location?: string }

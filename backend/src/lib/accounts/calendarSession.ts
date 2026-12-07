@@ -93,6 +93,10 @@ export interface CalendarSession {
   add(input: CalendarEventInput): Promise<CalendarWriteResult>;
   change(ref: CalendarEventRef, patch: CalendarEventPatch): Promise<CalendarWriteResult>;
   remove(ref: CalendarEventRef): Promise<CalendarWriteResult>;
+  /** Busy intervals only, no titles. from and to are YYYY-MM-DD, to exclusive. Optional: not every provider offers it. */
+  schedule?(q: { from: string; to: string }): Promise<Array<{ start: string; end: string }>>;
+  /** Reply to an invitation. Mails the organizer, so callers always put a card in front of it. Optional. */
+  rsvp?(ref: CalendarEventRef, response: "accept" | "decline" | "maybe"): Promise<CalendarWriteResult>;
   applyUndo(undo: CalendarUndo): Promise<void>;
   close(): Promise<void>;
 }

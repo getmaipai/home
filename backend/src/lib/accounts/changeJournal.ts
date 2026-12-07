@@ -71,7 +71,8 @@ export async function withJournal<T>(
     now?: Date;
   },
   snapshotFn: () => Promise<{ snapshot: unknown; what: string }>,
-  applyFn: () => Promise<{ result: T; restore: JournalRestore }>,
+  // A null restore means the action cannot be reversed (an rsvp already mailed); the entry stays for the record.
+  applyFn: () => Promise<{ result: T; restore: JournalRestore | null }>,
 ): Promise<{ result: T; entryId: string }> {
   const now = i.now ?? new Date();
   const at = now.toISOString();
@@ -109,7 +110,7 @@ export async function withJournal<T>(
   } catch (err) {
     throw new JournalError("store_failed", `could not record this ${i.tool} change in the journal: nothing was written (${reason(err)})`, err);
   }
-  let applied: { result: T; restore: JournalRestore };
+  let applied: { result: T; restore: JournalRestore | null };
   try {
     applied = await applyFn();
   } catch (err) {
@@ -184,6 +185,14 @@ export interface JournalSummary {
 /** Newest first, deterministically: journal ids are random, so same-millisecond rows fall back to rowid (insertion order). */
 const newestFirst = [desc(changeJournal.createdAt), sql`rowid DESC`];
 
+/** Restore kinds recorded for the log but with no undo runner and nothing to put back (a reply already mailed). */
+const NON_UNDOABLE_RESTORE_KINDS = new Set(["calendar_rsvp_sent"]);
+
+/** True when a finished entry's restore recipe could actually run: a recipe exists and its kind is undoable. */
+function restoreIsUndoable(restore: JournalRestore | null): boolean {
+  return restore !== null && !NON_UNDOABLE_RESTORE_KINDS.has(restore.kind);
+}
+
 /** This person's journal rows, newest first, for the undo UI. Rows whose entry cannot be decrypted are skipped.
  * undoable means applied, not yet used and not expired; batchId keeps only one batch's rows. */
 export function listJournal(personId: string, opts?: { limit?: number; batchId?: string }): JournalSummary[] {
@@ -204,7 +213,8 @@ export function listJournal(personId: string, opts?: { limit?: number; batchId?:
       status: row.status,
       usedAt: row.usedAt,
       expiresAt: row.expiresAt,
-      undoable: row.status === "applied" && !row.usedAt && Date.parse(row.expiresAt) > Date.parse(nowIso),
+      // An entry whose restore recipe cannot run (none, or a kind with no undo) is kept for the record but never undone.
+      undoable: row.status === "applied" && !row.usedAt && Date.parse(row.expiresAt) > Date.parse(nowIso) && restoreIsUndoable(body.restore),
       cannotBeUndone: !canBeUndone(body.tool),
     });
     if (opts?.limit !== undefined && summaries.length >= opts.limit) break;
@@ -223,7 +233,7 @@ export function latestUndoableEntry(personId: string): string | null {
   for (const row of rows) {
     if (Date.parse(row.expiresAt) <= Date.parse(nowIso)) continue;
     const body = parseBody(row.entryEncrypted);
-    if (!body || !body.restore) continue;
+    if (!body || !restoreIsUndoable(body.restore)) continue;
     return row.id;
   }
   return null;
