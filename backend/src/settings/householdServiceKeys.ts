@@ -11,6 +11,7 @@ export const PLEX_TOKEN_KEY = "person.plex.token";
 export const OVERSEERR_URL_KEY = "household.overseerr.url";
 export const OVERSEERR_API_KEY = "person.overseerr.api_key";
 export const FRIGATE_URL_KEY = "household.frigate.url";
+export const PLACES_ENABLED_KEY = "household.places.enabled";
 export const FAMILY_FILES_URL_KEY = "household.family_files.url";
 export const FAMILY_FILES_LOGIN_KEY = "person.family_files.login";
 export const FAMILY_FILES_FOLDER_KEY = "person.family_files.folder";
@@ -31,4 +32,5 @@ export const HOUSEHOLD_SERVICE_SETTINGS_KEYS: SettingsKey[] = [
   personSecret(FAMILY_FILES_LOGIN_KEY, "Your family files sign-in", "Your own WebDAV user name and password, written as name:password. Home reads only the one folder you name below."),
   SettingsKey.parse({ key: FAMILY_FILES_FOLDER_KEY, scope: "person", selector: "text", default: "", label: "Your family files folder", help: "The one folder Home may read for you, like /homes/marlow/Documents. Home never goes above it.", level: "advanced", lives_in: "person.integrations", honoured_by: ["home"] }),
   SettingsKey.parse({ key: FAMILY_FILES_EXCLUDE_KEY, scope: "person", selector: "text", default: "", label: "Files Home must skip", help: "Words in a file or folder name that Home must never list or read, separated by commas or new lines. Names with password, key, secret or recovery in them are always skipped.", level: "advanced", lives_in: "person.integrations", honoured_by: ["home"] }),
+  SettingsKey.parse({ key: PLACES_ENABLED_KEY, scope: "household", selector: "boolean", default: false, label: "Place search on OpenStreetMap", help: "Lets teens and adults ask Home to find a place or what is nearby. The place name or kind of place they ask about, and nothing else about them or your home, is sent to OpenStreetMap's public servers (nominatim.openstreetmap.org and overpass-api.de). Off by default.", level: "advanced", lives_in: "household.integrations", honoured_by: ["home"] }),
 ];

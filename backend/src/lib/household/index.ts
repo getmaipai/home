@@ -5,8 +5,9 @@ import { photosTool } from "./photos";
 import { mediaTool } from "./media";
 import { cameraEventsTool } from "./cameraEvents";
 import { familyFilesTool } from "./familyFiles";
+import { placesTool } from "./places";
 
-export const HOUSEHOLD_TOOLS: HouseholdTool[] = [photosTool, mediaTool, cameraEventsTool, familyFilesTool];
+export const HOUSEHOLD_TOOLS: HouseholdTool[] = [photosTool, mediaTool, cameraEventsTool, familyFilesTool, placesTool];
 
 export function householdToolFor(id: string): HouseholdTool | undefined {
   return HOUSEHOLD_TOOLS.find((tool) => tool.id === id);

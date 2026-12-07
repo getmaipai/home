@@ -180,6 +180,17 @@ export function platformConnections(): PrivacyConnection[] {
       when: "when a notification you or your household chose to send to Telegram fires",
       what: "The rendered notification text and your linked Telegram chat id. Reminder and alarm labels and times are sent to Telegram when you turn those notifications on. Telegram does not encrypt them. Nothing anyone in the house said or asked otherwise is sent.",
     }),
+    // HL-07: place search on OpenStreetMap, listed only while the household switched it on.
+    getHouseholdSettingValue("household.places.enabled") === true ? {
+      id: "platform:places-osm", source: "MaiPai Home", sourceKind: "platform" as const,
+      destination: "OpenStreetMap (nominatim.openstreetmap.org and overpass-api.de)",
+      when: "when a teen or an adult asks Home to find a place or what is near a place, and only while Place search on OpenStreetMap is on in Settings. Never for a child.",
+      what: "the place name or kind of place that was asked about, and your home's internet address. Nothing anyone in the house said or saved goes with it, and Home never sends your saved home location.",
+      who: "OpenStreetMap (nominatim.openstreetmap.org and overpass-api.de)",
+      optIn: true,
+      retention: "unknown, see the provider's own policy",
+      direction: "outbound" as const,
+    } : null,
     // HL-05: SearXNG is the default web search, and it is a relay: it sends the words on to the public engines it is set up
     // to use. Listed whenever SearXNG is a picked source, so "stays on your SearXNG" is never claimed for what leaves the house.
     webSourcesPicked().includes("searxng") ? {
