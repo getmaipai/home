@@ -75,7 +75,14 @@ companion. Owner-approved: 2026-10-21 (chat).
    tool. The offered tool set is a measured budget: the base set is the
    ten on the record; a conditional set (pictures, a link reader, media
    tools on a file turn) is offered only on the turn that earns it, each
-   with its own bench row, never more than 16 on a turn.
+   with its own bench row, never more than 16 on a turn. Amendment
+   (Owner-approved 2026-12-07, Jesse in chat): the conditional set also
+   holds three account tools (mail, calendar, hosted browser, each one tool
+   with an `action` enum), offered only when that person has linked at least
+   one account of that kind and their role allows it (off for minors by
+   default, an admin may override), with the per-person, taint and
+   approval rules of the integrations design; each has its own bench row and
+   the ten base tools must not regress.
 2. **The engine's native feature is the implementation.** Chat
    templates, the reasoning split, tool-call parsing, JSON-schema
    output and token counts come from the engine. Home never re-wraps,
