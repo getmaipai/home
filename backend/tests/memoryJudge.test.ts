@@ -2651,6 +2651,17 @@ describe("MEM-AUDIT-02: capture what people actually say", () => {
     expect(same).toEqual({ action: "SUPERSEDE", id: "mem-1", mergedText: "Sage's favorite color is navy blue", contradiction: false });
   });
 
+  test("a name correction supersedes with contradiction, and the model sees what the person said (memory-r4 A2)", async () => {
+    const { decideDedupe, isNameCorrection } = await import("@/lib/memoryJudge");
+    const candidate = (id: string, text: string, cosine: number) => ({ record: { id, text } as never, cosine });
+    expect(isNameCorrection("Sage's dog is Bisket", "Sage's dog is Biscuit")).toBe(true);
+    expect(isNameCorrection("Sage's favorite color is blue", "Sage's favorite color is navy blue")).toBe(false);
+    expect(isNameCorrection("Sage's dog is Biscuit", "Sage's dog is Biscuit")).toBe(false);
+    expect(isNameCorrection("Marlow lives in New York", "Marlow lives in Boston")).toBe(false);
+    const decision = await decideDedupe("Sage's dog is Biscuit", [candidate("mem-1", "Sage's dog is Bisket", 0.7)]);
+    expect(decision).toEqual({ action: "SUPERSEDE", id: "mem-1", mergedText: "Sage's dog is Biscuit", contradiction: true });
+  });
+
   test("a joke and a hypothetical still store nothing, through the clause stance", async () => {
     const { actor } = await owner();
     const conv = resolveOrCreateConversation(actor, "chat");

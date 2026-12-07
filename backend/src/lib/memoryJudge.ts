@@ -1297,7 +1297,7 @@ const DEDUPE_SCHEMA = {
 } as const;
 
 const DEDUPE_SYSTEM =
-  'You manage a memory store. Given a new fact and similar existing memories, decide what to do. Respond with EXACTLY one JSON object: {"action":"ADD"|"SUPERSEDE","id":"<existing id or null>","merged_text":"<merged statement if SUPERSEDE, else null>","contradiction":true|false}.\n\n- ADD: genuinely new information not captured in any existing memory.\n- SUPERSEDE: the new fact refines, extends, or replaces an existing one - provide merged_text with the single best statement to keep. Set contradiction:true only when the new fact makes the old one flatly false (moved, no longer true), false when it merely adds detail to something still true.\n\nPrefer SUPERSEDE with contradiction:false when the two can be merged into one accurate statement, but only when both are about the same thing: the same subject and the same attribute (a favorite color and a later detail about that color, a home city and the neighborhood in it). Never join two facts about different things into one statement (a favorite color and a spouse are different things, even for the same person): answer ADD for those.';
+  'You manage a memory store. Given a new fact and similar existing memories, decide what to do. Respond with EXACTLY one JSON object: {"action":"ADD"|"SUPERSEDE","id":"<existing id or null>","merged_text":"<merged statement if SUPERSEDE, else null>","contradiction":true|false}.\n\n- ADD: genuinely new information not captured in any existing memory.\n- SUPERSEDE: the new fact refines, extends, or replaces an existing one - provide merged_text with the single best statement to keep. A correction in what the person said (a spelling fix, sold, no longer, switched, now) replaces the old fact. Set contradiction:true only when the new fact makes the old one flatly false (moved, sold, corrected, no longer true), false when it merely adds detail to something still true.\n\nPrefer SUPERSEDE with contradiction:false when the two can be merged into one accurate statement, but only when both are about the same thing: the same subject and the same attribute (a favorite color and a later detail about that color, a home city and the neighborhood in it). Never join two facts about different things into one statement (a favorite color and a spouse are different things, even for the same person): answer ADD for those.';
 
 interface DedupeDecision {
   action: "ADD" | "SUPERSEDE";
@@ -1342,9 +1342,41 @@ export function persistsOverTurn(row: { source: string; createdAt: string }, tur
   return (row.source.startsWith("api:") || row.source.startsWith("saved:")) && row.createdAt > turnCreatedAt;
 }
 
-export async function decideDedupe(newText: string, candidates: SimilarMatch[]): Promise<DedupeDecision> {
+/** memory-r4 A2: the two texts say the same thing and differ only in a name ("dog is Bisket" then "dog is Biscuit"): the new one
+ * is a correction of the old, whatever the model band would have said. */
+export function isNameCorrection(oldText: string, newText: string): boolean {
+  const namesOf = (text: string) => new Set([...text.matchAll(/\b\p{Lu}[\p{L}']*/gu)].map((m) => m[0].toLowerCase().replace(/'s$/, "")));
+  const oldNames = namesOf(oldText);
+  const newNames = namesOf(newText);
+  const rest = (text: string, names: Set<string>) => [...contentWords(text)].filter((w) => !names.has(w) && !PRONOUNS.has(w)).sort().join(" ");
+  const bothNames = new Set([...oldNames, ...newNames]);
+  const oldOnly = [...oldNames].filter((n) => !newNames.has(n));
+  const newOnly = [...newNames].filter((n) => !oldNames.has(n));
+  // One name replaced by a near spelling of itself (Bisket, Biscuit); a different place or person is a new fact, not a fix.
+  if (oldOnly.length !== 1 || newOnly.length !== 1 || oldOnly[0]![0] !== newOnly[0]![0] || editDistance(oldOnly[0]!, newOnly[0]!) > 3) return false;
+  return rest(oldText, bothNames) !== "" && rest(oldText, bothNames) === rest(newText, bothNames);
+}
+
+function editDistance(a: string, b: string): number {
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0]!;
+    row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cur = row[j]!;
+      row[j] = Math.min(row[j]! + 1, row[j - 1]! + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+  }
+  return row[b.length]!;
+}
+
+export async function decideDedupe(newText: string, candidates: SimilarMatch[], turnText?: string): Promise<DedupeDecision> {
   if (candidates.length === 0) return { action: "ADD" };
   const topCandidate = candidates[0]!;
+  if (topCandidate.cosine >= DEDUPE_COSINE_BAND_LOW && isNameCorrection(topCandidate.record.text, newText)) {
+    return { action: "SUPERSEDE", id: topCandidate.record.id, mergedText: newText, contradiction: true };
+  }
   if (topCandidate.cosine >= DEDUPE_COSINE_BAND_HIGH) {
     if (!sharesAttribute(topCandidate.record.text, newText)) return { action: "ADD" };
     return { action: "SUPERSEDE", id: topCandidate.record.id, mergedText: newText, contradiction: false };
@@ -1353,7 +1385,9 @@ export async function decideDedupe(newText: string, candidates: SimilarMatch[]):
     return { action: "ADD" };
   }
   const existingList = candidates.map((c) => `[${c.record.id}] ${c.record.text} (similarity ${c.cosine.toFixed(2)})`).join("\n");
-  const prompt = `New fact: "${newText}"\n\nExisting similar memories:\n${existingList}`;
+  // memory-r4 A2: the person's own words show a correction ("sold the truck", "sorry, her name is ...") the extracted fact alone does not.
+  const said = turnText ? `\n\nThe person said: "${turnText.slice(0, 400).replace(/"/g, "'")}"` : "";
+  const prompt = `New fact: "${newText}"${said}\n\nExisting similar memories:\n${existingList}`;
   try {
     const result = await completeBackground(
       [
@@ -1841,7 +1875,7 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
     // memory-r2 D14: on a hindsight pass (opts.model set) rows from this turn are the first pass's facts, not the remember
     // package's write; they are ordinary dedupe candidates and are never retired in favor of a new fact.
     const { ownWrites, olderCandidates } = splitOwnWrites(candidates, ownBySource, turn.id, writtenIds, opts.model !== undefined);
-    let decision = await decideDedupe(fact.text, olderCandidates);
+    let decision = await decideDedupe(fact.text, olderCandidates, turn.userText);
     if (decision.action === "ADD" && ownWrites.length > 0) {
       decision = { action: "SUPERSEDE", id: ownWrites[0]!.record.id, mergedText: fact.text, contradiction: false };
     }
