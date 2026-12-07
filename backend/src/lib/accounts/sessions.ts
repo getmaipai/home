@@ -5,6 +5,9 @@
 // adapter takes the token from the token source, so the refresh token never enters a session. Unknown providers
 // fall back to the iCloud preset on password auth, which is the old behavior. Errors crossing out of here are a
 // MailError or CalendarError kind only: never a secret, never a token, never provider text.
+// GOOGLE-SCOPE-01 routes the Google mail and calendar legs by grant: new grants carry the narrow scopes
+// (gmail.readonly, calendar.readonly) and open over the REST adapters; accounts linked earlier keep the broad
+// scopes (mail.google.com, auth/calendar) and the IMAP and CalDAV adapters.
 // CONTACTS-RESOLVE-01 adds the contacts leg: openContactsSessionFor opens CardDAV for google and the password
 // providers or Graph contacts for microsoft, and every error crossing out is a ContactsError kind only.
 import { openCaldavSession, toCalendarError } from "./caldav";
@@ -16,6 +19,7 @@ import { CalendarError, type CalendarSession } from "./calendarSession";
 import { carddavPresetFor, openCarddavSession, toContactsError } from "./contactsDav";
 import { ContactsError, type ContactsSession } from "./contactsSession";
 import { openGraphContactsSession } from "./graphContacts";
+import { openGmailSession, openGoogleCalendarSession } from "./googleRest";
 import { MailError, type MailCreds, type MailSession, type SendIntentStore } from "./mailSession";
 import { defaultStore, resolvePreset, type PresetKind, type PresetStore, type ResolvedPreset } from "./presets";
 import { secretFor, type LinkedAccountVerb, type LinkedAccountWire } from "./store";
@@ -29,6 +33,8 @@ export interface SessionDeps {
   openCaldav?: typeof openCaldavSession;
   openGraphMail?: typeof openGraphMailSession;
   openGraphCalendar?: typeof openGraphCalendarSession;
+  openGmail?: typeof openGmailSession;
+  openGoogleCalendar?: typeof openGoogleCalendarSession;
   openCarddav?: typeof openCarddavSession;
   openGraphContacts?: typeof openGraphContactsSession;
 }
@@ -97,6 +103,13 @@ export async function openMailSessionFor(
       const preset = resolvePreset("google", presetStore(deps));
       if (preset === null) throw new MailError("not_connected");
       const tokenSource = googleTokenSource(actor, account.id, verb, deps.oauth);
+      // Narrow grant: the OAuth token only works over the Gmail REST API, so open the REST adapter there.
+      if (account.granted_scopes.includes("https://www.googleapis.com/auth/gmail.readonly")) {
+        return await (deps.openGmail ?? openGmailSession)(creds, {
+          tokenSource,
+          intents: opts?.write === true ? opts.intents : undefined,
+        });
+      }
       return await (deps.openImap ?? openImapSession)(creds, preset.imap, { tokenSource }, smtpConfig(preset, opts));
     }
     // Password auth: the preset named by the provider, or the iCloud preset for a provider Home does not know.
@@ -126,14 +139,17 @@ export async function openCalendarSessionFor(
     const creds = { user: account.account, secret: "" };
     if (account.provider === "microsoft") {
       const tokenSource = microsoftTokenSource(actor, account.id, verb, deps.oauth);
-      // The account address enables getSchedule (free slots) on the Graph session.
-      return await (deps.openGraphCalendar ?? openGraphCalendarSession)({ tokenSource, user: account.account });
+      return await (deps.openGraphCalendar ?? openGraphCalendarSession)({ tokenSource });
     }
     if (account.provider === "google") {
       const preset = resolvePreset("google", presetStore(deps));
       if (preset === null) throw new CalendarError("not_connected");
       if (preset.caldav === null) throw new CalendarError("not_connected");
       const tokenSource = googleTokenSource(actor, account.id, verb, deps.oauth);
+      // Narrow grant: the OAuth token only works over the Calendar REST API, so open the REST adapter there.
+      if (account.granted_scopes.includes("https://www.googleapis.com/auth/calendar.readonly")) {
+        return await (deps.openGoogleCalendar ?? openGoogleCalendarSession)({ tokenSource });
+      }
       return await (deps.openCaldav ?? openCaldavSession)(creds, preset.caldav, { tokenSource });
     }
     const kind: PresetKind = account.provider === "fastmail" || account.provider === "other" ? account.provider : "icloud";
