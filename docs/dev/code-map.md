@@ -502,6 +502,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/calendarTool.ts` | CALENDAR_TOOL_ID, CALENDAR_ACTIONS, CALENDAR_BUDGET, CALENDAR_ROLE_DEFAULTS, calendarAllowed, calendarToolSpec |
 | `backend/src/lib/accounts/changeJournal.ts` | journalRetentionDays, JournalError, withJournal, readJournalEntry, undoJournalEntry, listJournal |
 | `backend/src/lib/accounts/contactsDav.ts` | ICLOUD_CARDDAV_PRESET, FASTMAIL_CARDDAV_PRESET, GOOGLE_CARDDAV_PRESET, carddavPresetFor, parseVCard, classifyContactsError |
+| `backend/src/lib/accounts/contactsMatch.ts` | normalizePhone, normalizeEmail, emailDomain, normalizeName, normalizeAddress, findDuplicateGroups |
+| `backend/src/lib/accounts/contactsPlan.ts` | cardView, diffPatch, updateItem, noteItem, mergeItem, deleteItem |
 | `backend/src/lib/accounts/contactsResolve.ts` | contactsAccountFor, findContacts, resolveNamedRecipients |
 | `backend/src/lib/accounts/contactsSession.ts` | ContactsError, CONTACTS_FIND_MAX, matchesName |
 | `backend/src/lib/accounts/contactsSnapshot.ts` | CONTACTS_BOOK_RESTORE, exportAddressBook, vcardExportText, journaledContactsWrite, contactsBookRestoreRunner, restoreContactsBook |
