@@ -17,6 +17,7 @@ import { PluginResult } from "@maipai/spec/gen/ts/result.js";
 import { ASK_FORM_TTL_MS } from "@/lib/askForm";
 import type { TurnAskField } from "@/wire";
 import { resolveWeatherPlace } from "@/lib/places";
+import { runTaint } from "@/lib/accounts/taint";
 import { blockEventsFor } from "../blockEvents";
 import { HOUSE_TOOL_ID, runHouseTool } from "@/lib/house/tool";
 import { isScheduleAction } from "@/lib/house/scheduleTool";
@@ -495,7 +496,7 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
     }
 
     if (tool === HOUSE_TOOL_ID) {
-      const tainted = state.context.some((item) => item.source === "search_result" || item.source === "page");
+      const tainted = runTaint(state.context).untrusted;
       const outcome = await runHouseTool({ actor: state.actor, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), args: args as Record<string, unknown>, callId, tainted, approved: callId.startsWith("resumed:") });
       outcomes.push(outcome);
       if (outcome.status === "succeeded") {

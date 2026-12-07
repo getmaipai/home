@@ -59,6 +59,8 @@ const SOURCE_LABEL: Record<Exclude<ContextItem["source"], "window" | "utterance"
   page: "page",
   // NAT-07b: how long since the last conversation, the part of the day and at most one thread (lib/conversationOpening.ts).
   opening: "opening",
+  // ACCT-TAINT-01: a mail or calendar read result - the person's own data, attacker-writable.
+  account: "account",
 };
 
 /** MEM-AUDIT-03 (decision 6): a recalled fact is one line that says its
@@ -110,6 +112,7 @@ function isToolOrPageContext(item: ContextItem): boolean {
   if (item.source === "search_result") return true;
   if (item.source === "document") return true;
   if (item.source === "page") return true;
+  if (item.source === "account") return true;
   return false;
 }
 

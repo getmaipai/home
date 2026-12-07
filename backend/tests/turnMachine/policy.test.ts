@@ -365,6 +365,11 @@ describe("policyNode: show_images' subject grounds on the last assistant turns",
     expect(await decide(state, "websearch", { expression: "Zanzibar Quartz" })).toEqual({ allow: false, reason: "ungrounded_args" });
   });
 
+  test("a websearch after an account read always asks, even when the query grounds", async () => {
+    const state = stateWith("look up chile", [item("window-user-1", "look up chile"), item("window-account-1", "a mail about the Zanzibar Quartz code", "account")]);
+    expect(await decide(state, "websearch", { expression: "chile" })).toEqual({ allow: false, reason: "confirm_needed", ask: { prompt: "Search the web for that?", capabilities: websearch.value.permissions ?? [], consequential: false } });
+  });
+
   test("a name from three assistant turns back is refused", async () => {
     const state = stateWith("show me the poster", [
       item("window-assistant-1", "That is Zanzibar Quartz, a 1974 thriller."),

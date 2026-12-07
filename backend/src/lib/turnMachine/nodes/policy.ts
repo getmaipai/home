@@ -25,6 +25,7 @@ import { START_PROJECT_TOOL_ID, projectParamsOf, projectTypeForArgs, validatePro
 import { sentenceInitial } from "@/lib/projects/projectTypes";
 import type { Node, ActionProposal, PolicyDecision, ToolCall, TurnState } from "../contract";
 import { speakerIsAnonymous, turnAgeBand } from "../speaker";
+import { runTaint } from "@/lib/accounts/taint";
 import { modelFacingArgs } from "./tool";
 import { OWN_WORDS_CALL_ID } from "./model";
 import { GENERATE_IMAGE_TOOL_ID, audienceOf, refusalFor } from "@/lib/pictures/tool";
@@ -313,7 +314,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
     // ACT-POLICY-ALLOWLIST-01: an unattended turn is closed by default. The grant is read on this call, not once per turn; the band and
     // taint are the same ones the brake below uses. Checked before any tool-specific branch so a new tool cannot slip past it.
     if (state.background) {
-      const taintedRun = state.context.some((item) => item.source === "search_result" || item.source === "page");
+      const taintedRun = runTaint(state.context).untrusted;
       const bg = backgroundToolDecision({ tool: call.tool, grants: state.background.grants(), band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), tainted: taintedRun });
       if (!bg.allow) {
         noteRefusal(bg.reason, call.tool);
@@ -463,7 +464,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
     if (call.tool === WRITE_PROMPT_TOOL_ID) {
       const args = (call.args ?? {}) as Record<string, unknown>;
       const proposal: ActionProposal = { kind: "read_only", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
-      const taintedRun = state.context.some((item) => item.source === "search_result" || item.source === "page");
+      const taintedRun = runTaint(state.context).untrusted;
       if (!state.writePromptAllowed || taintedRun) {
         noteRefusal("format_not_here");
         entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
@@ -485,7 +486,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
     if (call.tool === UPTIME_TOOL_ID) {
       const args = (call.args ?? {}) as Record<string, unknown>;
       const proposal: ActionProposal = { kind: "read_only", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
-      const tainted = state.context.some((item) => item.source === "search_result" || item.source === "page");
+      const tainted = runTaint(state.context).untrusted;
       if (!state.uptimeAllowed || tainted) {
         noteRefusal("format_not_here");
         entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
@@ -502,7 +503,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         continue;
       }
       const band = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
-      const tainted = state.context.some((item) => item.source === "search_result" || item.source === "page");
+      const tainted = runTaint(state.context).untrusted;
       const registry = houseAnyConnected() ? await loadHouseRegistries() : { ok: false as const, kind: "unreachable" as const };
       if (!registry.ok) {
         noteRefusal("format_not_here");
@@ -729,6 +730,13 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         entries.push({ proposal, decision: { allow: false, reason: "ungrounded_args" } });
         continue;
       }
+      // ACCT-TAINT-01: a search after an account read always asks - the account text
+      // (a mail or a calendar entry) might leave the home in the query or its results.
+      if (call.tool === "websearch" && runTaint(state.context).private) {
+        noteRefusal("confirm_needed");
+        entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt: "Search the web for that?", capabilities: manifest.permissions ?? [], consequential: false } } });
+        continue;
+      }
       if (call.tool === "remind" || call.tool === "timer" || call.tool === "lists") {
         const action = typeof args.action === "string" ? args.action : "";
         const scope = args.scope === "household" || args.list_scope === "household" ? "household" : args.scope === "person" || args.list_scope === "person" ? "person" : undefined;
@@ -737,7 +745,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         const rawMode = getHouseholdSettingValue(`tools.${brakeTool}.mode`);
         const mode: BrakeMode = rawMode === "ask" || rawMode === "never" ? rawMode : "do";
         const itemCount = typeof args.itemCount === "number" ? args.itemCount : typeof args.item_count === "number" ? args.item_count : Array.isArray(args.items) ? args.items.length : undefined;
-        const brake = brakeFor({ tool: brakeTool, action, args, itemCount, actor: { id: state.actor.id, role: String(state.actor.role), band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId) }, listScope: scope, tainted: state.context.some((item) => item.source === "search_result" || item.source === "page"), mode });
+        const brake = brakeFor({ tool: brakeTool, action, args, itemCount, actor: { id: state.actor.id, role: String(state.actor.role), band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId) }, listScope: scope, tainted: runTaint(state.context).untrusted, mode });
         const auditBand = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
         recordToolAudit({ personId: state.actor.id, tool: brakeTool, action, decision: brake.decision, band: auditBand, temporary: state.temporary });
         if (brake.reason === "parent_required") {
