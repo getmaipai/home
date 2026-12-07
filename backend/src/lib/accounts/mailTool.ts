@@ -10,7 +10,7 @@ import { recordToolAudit } from "@/lib/toolAudit";
 import type { BrakeMode } from "@/lib/toolBrake";
 import { defaultAccountFor, listAccounts, secretFor, type LinkedAccountVerb, type LinkedAccountWire } from "./store";
 import { capOutput, checkAddress, MailError, type MailCreds, type MailRow, type MailSearch, type MailSession } from "./mailSession";
-import { openImapSession, ICLOUD_PRESET, ICLOUD_SMTP_PRESET } from "./imap";
+import { openMailSessionFor } from "./sessions";
 import { runTaint, type RunTaint } from "./taint";
 import { createInboundRedactor } from "./redact";
 import { createSendIntentStore, decideMailWrite, MAIL_WRITE_BUDGET, mailWriteBudgetFor, performMailWrite, sendArgsHash } from "./mailSend";
@@ -44,7 +44,7 @@ const WRITE_MAIL_SENTENCES = {
 
 /** What a caller may replace: the mail session, the audit writer, the household role setting, the account lookup. */
 export type MailToolDeps = {
-  openSession?: (creds: MailCreds) => Promise<MailSession>;
+  openSession?: (creds: MailCreds, account: LinkedAccountWire) => Promise<MailSession>;
   audit?: typeof recordToolAudit;
   roleAllowed?: (role: string) => boolean | undefined;
   hasAccount?: (personId: string) => boolean;
@@ -212,8 +212,10 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
     const secret = secretFor(actor, account.id, verb());
     if (secret === null) return done(fail(callId, `I could not read that mail account. Reconnect ${account.account} in Settings.`, "unavailable", "failed", safeAction), false, 0);
 
-    const openSession = deps.openSession ?? ((creds: MailCreds) => openImapSession(creds, ICLOUD_PRESET));
-    const session = await openSession({ user: account.account, secret });
+    // The provider decides which adapter and preset this account opens (sessions.ts); an open failure is a
+    // MailError kind and lands in the outer catch as its KIND_SENTENCE line.
+    const openSession = deps.openSession ?? ((creds: MailCreds, acct: LinkedAccountWire) => openMailSessionFor(actor, acct, verb()));
+    const session = await openSession({ user: account.account, secret }, account);
     const redactor = redactorFor(run);
     let rows = stubs.get(run);
     if (rows === undefined) { rows = new Map<string, MailRow>(); stubs.set(run, rows); }
@@ -272,8 +274,19 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
     if (secret === null) return done(fail(callId, `I could not open that mail account. Reconnect ${account.account} in Settings.`, "unavailable", "failed", action), false, 0);
     const label = account.label ?? account.account;
     // The default session carries the SMTP transport with this person's intent table; deps.openSession still wins in tests.
-    const openWrite = deps.openSession ?? ((creds: MailCreds) => openImapSession(creds, ICLOUD_PRESET, undefined, { preset: ICLOUD_SMTP_PRESET, intents: createSendIntentStore(actor.id, account.id) }));
-    const session = await openWrite({ user: account.account, secret });
+    const openWrite = deps.openSession ?? ((creds: MailCreds, acct: LinkedAccountWire) =>
+      openMailSessionFor(actor, acct, "mail_send", { write: true, intents: createSendIntentStore(actor.id, acct.id) }));
+    let session: MailSession;
+    try {
+      session = await openWrite({ user: account.account, secret }, account);
+    } catch (err) {
+      // An account that will not open says so by kind: a revoked or mismatched one asks for a reconnect by name.
+      if (err instanceof MailError && err.kind === "not_connected") {
+        return done(fail(callId, `I could not open that mail account. Reconnect ${account.account} in Settings.`, "unavailable", "failed", action), false, 0);
+      }
+      if (err instanceof MailError) return done(fail(callId, KIND_SENTENCE[err.kind], "unavailable", "failed", action), false, 0);
+      throw err;
+    }
     const bandKind: "child" | "teen" | "adult" = band === "child" || band === "teen" ? band : "adult";
     let result: Awaited<ReturnType<typeof performMailWrite>>;
     try {

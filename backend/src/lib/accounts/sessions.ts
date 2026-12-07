@@ -1,0 +1,130 @@
+// PROVIDER-WIRE-01: the one place a linked account becomes a live mail or calendar session. The row's provider and
+// auth pick the adapter and the preset; the secret never leaves here. Password accounts (icloud, fastmail, other)
+// open IMAP/CalDAV with the app password from secretFor; Google opens IMAP/CalDAV with an OAuth bearer token from
+// googleTokenSource; Microsoft opens Graph with microsoftTokenSource. An oauth account passes "" as its secret: the
+// adapter takes the token from the token source, so the refresh token never enters a session. Unknown providers
+// fall back to the iCloud preset on password auth, which is the old behavior. Errors crossing out of here are a
+// MailError or CalendarError kind only: never a secret, never a token, never provider text.
+import { openCaldavSession, toCalendarError } from "./caldav";
+import { googleTokenSource } from "./google";
+import { microsoftTokenSource, openGraphMailSession } from "./graphMail";
+import { openGraphCalendarSession } from "./graphCal";
+import { openImapSession, toMailErrorFromToken, type SmtpSessionConfig } from "./imap";
+import { CalendarError, type CalendarSession } from "./calendarSession";
+import { MailError, type MailCreds, type MailSession, type SendIntentStore } from "./mailSession";
+import { defaultStore, resolvePreset, type PresetKind, type PresetStore, type ResolvedPreset } from "./presets";
+import { secretFor, type LinkedAccountVerb, type LinkedAccountWire } from "./store";
+import type { OAuthDeps } from "./oauth";
+
+/** What a caller may replace: the OAuth wiring, the other-server preset store, and each adapter's open function. */
+export interface SessionDeps {
+  oauth?: OAuthDeps;
+  presets?: PresetStore;
+  openImap?: typeof openImapSession;
+  openCaldav?: typeof openCaldavSession;
+  openGraphMail?: typeof openGraphMailSession;
+  openGraphCalendar?: typeof openGraphCalendarSession;
+}
+
+/** Options a mail open takes: the send intent table and whether this is a write (draft/send) session. */
+export interface OpenMailOptions {
+  intents?: SendIntentStore;
+  write?: boolean;
+  deps?: SessionDeps;
+}
+
+/** Options a calendar open takes. */
+export interface OpenCalendarOptions {
+  deps?: SessionDeps;
+}
+
+/** The preset store to read from when a caller gives none. */
+function presetStore(deps: SessionDeps): PresetStore {
+  return deps.presets ?? defaultStore;
+}
+
+/** A write session needs the SMTP transport, which needs this person's intent table; without one it stays a read. */
+function smtpConfig(preset: ResolvedPreset, opts?: OpenMailOptions): SmtpSessionConfig | undefined {
+  if (opts?.write !== true || opts.intents === undefined) return undefined;
+  return { preset: preset.smtp, intents: opts.intents };
+}
+
+/** True when this row's provider and auth pair can be opened at all: oauth rows are google/microsoft, everything
+ * else that works here is a password row. Any other pairing is a mismatch. */
+function pairingOk(account: LinkedAccountWire): boolean {
+  if (account.provider === "google" || account.provider === "microsoft") return account.auth === "oauth";
+  return account.auth === "password";
+}
+
+/** One mail session for one linked account, chosen by its provider. Throws MailError with a kind only. */
+export async function openMailSessionFor(
+  actor: { id: string },
+  account: LinkedAccountWire,
+  verb: LinkedAccountVerb,
+  opts?: OpenMailOptions,
+): Promise<MailSession> {
+  const deps: SessionDeps = opts?.deps ?? {};
+  try {
+    if (!pairingOk(account)) throw new MailError("not_connected");
+    const creds: MailCreds = { user: account.account, secret: "" };
+    if (account.provider === "microsoft") {
+      const tokenSource = microsoftTokenSource(actor, account.id, verb, deps.oauth);
+      return await (deps.openGraphMail ?? openGraphMailSession)(creds, {
+        tokenSource,
+        intents: opts?.write === true ? opts.intents : undefined,
+      });
+    }
+    if (account.provider === "google") {
+      const preset = resolvePreset("google", presetStore(deps));
+      if (preset === null) throw new MailError("not_connected");
+      const tokenSource = googleTokenSource(actor, account.id, verb, deps.oauth);
+      return await (deps.openImap ?? openImapSession)(creds, preset.imap, { tokenSource }, smtpConfig(preset, opts));
+    }
+    // Password auth: the preset named by the provider, or the iCloud preset for a provider Home does not know.
+    const kind: PresetKind = account.provider === "fastmail" || account.provider === "other" ? account.provider : "icloud";
+    const preset = resolvePreset(kind, presetStore(deps));
+    if (preset === null) throw new MailError("not_connected");
+    const secret = secretFor(actor, account.id, verb);
+    if (secret === null) throw new MailError("not_connected");
+    return await (deps.openImap ?? openImapSession)({ user: account.account, secret }, preset.imap, undefined, smtpConfig(preset, opts));
+  } catch (err) {
+    // A token failure maps through the mail kinds; anything else that is not already a MailError becomes failed.
+    if (err instanceof MailError) throw err;
+    throw toMailErrorFromToken(err);
+  }
+}
+
+/** One calendar session for one linked account, chosen by its provider. Throws CalendarError with a kind only. */
+export async function openCalendarSessionFor(
+  actor: { id: string },
+  account: LinkedAccountWire,
+  verb: LinkedAccountVerb,
+  opts?: OpenCalendarOptions,
+): Promise<CalendarSession> {
+  const deps: SessionDeps = opts?.deps ?? {};
+  try {
+    if (!pairingOk(account)) throw new CalendarError("not_connected");
+    const creds = { user: account.account, secret: "" };
+    if (account.provider === "microsoft") {
+      const tokenSource = microsoftTokenSource(actor, account.id, verb, deps.oauth);
+      return await (deps.openGraphCalendar ?? openGraphCalendarSession)({ tokenSource });
+    }
+    if (account.provider === "google") {
+      const preset = resolvePreset("google", presetStore(deps));
+      if (preset === null) throw new CalendarError("not_connected");
+      if (preset.caldav === null) throw new CalendarError("not_connected");
+      const tokenSource = googleTokenSource(actor, account.id, verb, deps.oauth);
+      return await (deps.openCaldav ?? openCaldavSession)(creds, preset.caldav, { tokenSource });
+    }
+    const kind: PresetKind = account.provider === "fastmail" || account.provider === "other" ? account.provider : "icloud";
+    const preset = resolvePreset(kind, presetStore(deps));
+    if (preset === null || preset.caldav === null) throw new CalendarError("not_connected");
+    const secret = secretFor(actor, account.id, verb);
+    if (secret === null) throw new CalendarError("not_connected");
+    return await (deps.openCaldav ?? openCaldavSession)({ user: account.account, secret }, preset.caldav);
+  } catch (err) {
+    // toCalendarError already maps an OAuthError kind (expired -> not_connected, timed_out -> timed_out).
+    if (err instanceof CalendarError) throw err;
+    throw toCalendarError(err);
+  }
+}

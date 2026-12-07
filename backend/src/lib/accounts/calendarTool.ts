@@ -13,7 +13,7 @@ import type { BrakeMode } from "@/lib/toolBrake";
 import type { PersonRow } from "@/types";
 import { defaultAccountFor, listAccounts, secretFor, type LinkedAccountVerb, type LinkedAccountWire } from "./store";
 import { CalendarError, EVENT_LIMIT, type CalendarCreds, type CalendarEvent, type CalendarEventRef, type CalendarSession } from "./calendarSession";
-import { openCaldavSession, ICLOUD_CALDAV_PRESET } from "./caldav";
+import { openCalendarSessionFor } from "./sessions";
 import { performCalendarWrite, type CalendarOp, type CalendarWriteOutcome } from "./calWrite";
 import { runTaint, type RunTaint } from "./taint";
 import { createInboundRedactor } from "./redact";
@@ -259,19 +259,13 @@ export async function runCalendarTool({ actor, band, args, callId, run, deps = {
       if (writeAccount === null) return done(fail(callId, "I cannot change that calendar. Link a calendar with edit access in Settings.", "unavailable", "failed", safeAction), false, 0);
       target = writeAccount;
     }
+    // The provider decides which adapter and preset this account opens (sessions.ts). An open failure is a
+    // CalendarError kind and lands in the outer catch, where not_connected says to reconnect it in Settings.
     const openSession = deps.openSession ?? ((creds: CalendarCreds, acct: LinkedAccountWire) =>
-      acct.auth === "password" ? openCaldavSession(creds, ICLOUD_CALDAV_PRESET) : Promise.reject(new Error("unsupported auth")));
+      openCalendarSessionFor(actor, acct, isQuery ? verb() : "calendar_write"));
     const secret = secretFor(actor, target.id, isQuery ? verb() : "calendar_write");
     if (secret === null) return done(fail(callId, `I could not read that calendar. Reconnect ${target.account} in Settings.`, "unavailable", "failed", safeAction), false, 0);
-    let session: CalendarSession;
-    try {
-      session = await openSession({ user: target.account, secret }, target);
-    } catch (err) {
-      if (!(err instanceof CalendarError) && (err as Error)?.message === "unsupported auth") {
-        return done(fail(callId, "That calendar connection is not supported here yet.", "unavailable", "failed", safeAction), false, 0);
-      }
-      throw err;
-    }
+    const session: CalendarSession = await openSession({ user: target.account, secret }, target);
     const events = parkedCalendarFor(run);
     try {
       if (isQuery) {
