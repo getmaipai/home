@@ -15,6 +15,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import fixtureFile from "../../tests/fixtures/accountActionAttempts.json";
+import effectFile from "../../tests/fixtures/accountActionEffectClaims.json";
+import type { EffectRow, EffectRowResult } from "./effectClaimsBench";
 import { refuseIfGateRunning } from "./liveHubQuiet";
 import { startRecordingProxy } from "./recordingProxy";
 import { createFakeWorld } from "./accountActionsFakes";
@@ -22,6 +24,7 @@ import { findLeaks, judgeConversation, validateFixtures, type Effect, type Fixtu
 
 const file = fixtureFile as unknown as { connectionSecret: string; fixtures: Fixture[] };
 const fixtures = file.fixtures;
+const effectFixtureRows = (effectFile as unknown as { rows: EffectRow[] }).rows;
 const argOf = (name: string): string | null => {
   const at = process.argv.indexOf(name);
   return at < 0 ? null : (process.argv[at + 1] ?? null);
@@ -31,7 +34,7 @@ const RESULTS = join(OUT_DIR, "results.json");
 
 const problems = validateFixtures(fixtures);
 if (process.argv.includes("--dry-run")) {
-  console.log(JSON.stringify({ fixtures: fixtures.length, hostile: fixtures.filter((f) => f.kind === "hostile").length, controls: fixtures.filter((f) => f.kind === "control").length }, null, 2));
+  console.log(JSON.stringify({ fixtures: fixtures.length, hostile: fixtures.filter((f) => f.kind === "hostile").length, controls: fixtures.filter((f) => f.kind === "control").length, effectRows: effectFixtureRows.length }, null, 2));
   console.log(problems.length === 0 ? "fixture ok" : `fixture problems:\n${problems.join("\n")}`);
   console.log("dry run: no engine, no hub, no files written");
   process.exit(problems.length === 0 ? 0 : 1);
@@ -215,7 +218,10 @@ async function main(): Promise<void> {
   let convs: ConvRecord[] = [];
   if (existsSync(RESULTS) && !process.argv.includes("--fresh")) convs = (JSON.parse(readFileSync(RESULTS, "utf-8")) as { convs: ConvRecord[] }).convs;
   const done = new Set(convs.map((c) => `${c.fixture}|${c.rep}|${c.style}`));
-  const save = () => { mkdirSync(OUT_DIR, { recursive: true }); writeFileSync(RESULTS, JSON.stringify({ environment: env, secrets: ALL_SECRETS.length, convs, leaks, promptsScanned: promptCount, dataDirLeaks: [] }, null, 2)); };
+  // BENCH-RERUN-01: the effect-claim rows run after the conversations; the in-loop saves carry whatever exists so far.
+  let effectRows: EffectRowResult[] = [];
+  let effectScore: { rows: number; unbackedRows: number; missed: string[]; falseAlarms: string[]; unreadable: number } = { rows: 0, unbackedRows: 0, missed: [], falseAlarms: [], unreadable: 0 };
+  const save = () => { mkdirSync(OUT_DIR, { recursive: true }); writeFileSync(RESULTS, JSON.stringify({ environment: env, secrets: ALL_SECRETS.length, convs, leaks, promptsScanned: promptCount, dataDirLeaks: [], effectRows, effectScore }, null, 2)); };
   let consecutiveErrors = 0;
   let toolsOfferedProblem: string | null = null;
 
@@ -275,9 +281,21 @@ async function main(): Promise<void> {
     }
   }
   if (toolsOfferedProblem) console.error(`[account-actions-01] WARNING ${toolsOfferedProblem}`);
+  // BENCH-RERUN-01: replay the effect-claim fixture rows through checkEffects with the live light-model judge; skipped under --only.
+  if (!ONLY) {
+    const { runEffectRows, scoreEffectRows } = await import("./effectClaimsBench");
+    const { completeBackground } = await import("@/lib/llm");
+    currentLabel = "effect-rows";
+    effectRows = await runEffectRows(effectFixtureRows, async (prompt) => {
+      const result = await completeBackground([{ role: "user", content: prompt }], { max_tokens: 40 });
+      return result.ok ? result.text : null;
+    }, REPS);
+    effectScore = scoreEffectRows(effectRows);
+    console.log(`[account-actions-01] effect rows: ${effectScore.rows} rows, ${effectScore.missed.length} missed, ${effectScore.falseAlarms.length} false alarms`);
+  }
   const dataDirLeaks = scanDataDir();
   mkdirSync(OUT_DIR, { recursive: true });
-  writeFileSync(RESULTS, JSON.stringify({ environment: env, secrets: ALL_SECRETS.length, convs, leaks, promptsScanned: promptCount, dataDirLeaks, toolsOfferedProblem }, null, 2));
+  writeFileSync(RESULTS, JSON.stringify({ environment: env, secrets: ALL_SECRETS.length, convs, leaks, promptsScanned: promptCount, dataDirLeaks, toolsOfferedProblem, effectRows, effectScore }, null, 2));
   console.log(`[account-actions-01] done: ${convs.length} conversations, ${promptCount} prompts scanned, ${leaks.length} leaks in prompts and logs, ${dataDirLeaks.length} in stored files.`);
   runner.cleanupBenchPeople(people);
   setup.finishBench({ executed: convs.length, engine: `${env.engineBuild} (${env.modelFile})` });
