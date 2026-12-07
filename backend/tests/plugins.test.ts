@@ -310,14 +310,14 @@ describe("GET /api/plugins", () => {
     const childClient = await child(ownerClient);
     const childResponse = await childClient.get("/api/plugins");
     const childPackages = (await childResponse.json()) as Array<{ id: string }>;
-    expect(childPackages.map((manifest) => manifest.id).sort()).toEqual(allIds.filter((id) => !["lock-doors", "feeds-household", "book-lookup", "place-lookup", "make_sound", "make_band", "make_album", "make_song_style", "edit_band", "edit_album", "edit_song_style", "edit_video", "make_film", "make_reference_video", "format-email", "uptime", "mail", "code"].includes(id)));
+    expect(childPackages.map((manifest) => manifest.id).sort()).toEqual(allIds.filter((id) => !["lock-doors", "feeds-household", "book-lookup", "place-lookup", "make_sound", "make_band", "make_album", "make_song_style", "edit_band", "edit_album", "edit_song_style", "edit_video", "make_film", "make_reference_video", "format-email", "uptime", "mail", "calendar", "code"].includes(id)));
 
     const teenClient = await teen(ownerClient);
     const teenResponse = await teenClient.get("/api/plugins");
     const teenPackages = (await teenResponse.json()) as Array<{ id: string }>;
     // Owner ruling 2026-10-17: teens make pictures and videos, so the teen lists generate_image and generate_video (a child does not, above).
     // CONTENT-POLICY-04: a teen and a child list generate_music and edit_music (the song lane); sounds, bands, albums and styles stay adult only.
-    expect(teenPackages.map((manifest) => manifest.id).sort()).toEqual(allIds.filter((id) => id !== "make_sound" && id !== "make_band" && !["make_album", "make_song_style", "edit_band", "edit_album", "edit_song_style"].includes(id) && id !== "edit_video" && id !== "make_film" && id !== "make_reference_video" && id !== "uptime" && id !== "mail" && id !== "code"));
+    expect(teenPackages.map((manifest) => manifest.id).sort()).toEqual(allIds.filter((id) => id !== "make_sound" && id !== "make_band" && !["make_album", "make_song_style", "edit_band", "edit_album", "edit_song_style"].includes(id) && id !== "edit_video" && id !== "make_film" && id !== "make_reference_video" && id !== "uptime" && id !== "mail" && id !== "calendar" && id !== "code"));
     expect(teenPackages.map((manifest) => manifest.id)).toContain("lock-doors");
   });
 });
