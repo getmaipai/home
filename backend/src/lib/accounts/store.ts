@@ -91,6 +91,17 @@ export function revokeAccount(personId: string, id: string): boolean {
     .where(and(eq(linkedAccounts.personId, personId), eq(linkedAccounts.id, id))).returning({ id: linkedAccounts.id }).all().length > 0;
 }
 
+/** Marks one active row the person owns as failing after the provider refused its secret (the linked-account counterpart of
+ * gitConnections's markGitConnectionFailing): only an `active` row owned by personId changes, gaining lastCheckedAt and a new
+ * hlc. True only when it changed, so a caller can fire a once-per-transition notification. Never reads or touches the secret. */
+export function markAccountFailing(personId: string, id: string): boolean {
+  const at = new Date().toISOString();
+  return db.update(linkedAccounts)
+    .set({ status: "failing", lastCheckedAt: at, updatedAt: at, hlc: nextHlc() })
+    .where(and(eq(linkedAccounts.personId, personId), eq(linkedAccounts.id, id), eq(linkedAccounts.status, "active")))
+    .returning({ id: linkedAccounts.id }).all().length > 0;
+}
+
 export function listAccounts(personId: string): LinkedAccountWire[] {
   // Newest first by created_at (the ids carry a random suffix, not a clock); id breaks same-millisecond ties stably.
   return db.select().from(linkedAccounts).where(eq(linkedAccounts.personId, personId)).all()

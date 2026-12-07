@@ -532,6 +532,19 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
     defaultChannels: ["in_app"],
     toast: false,
   },
+  // ACCT-UI-01a: a linked mail/calendar account whose secret was refused on use. `person` audience: the account belongs to
+  // whoever linked it, the same reasoning `memory.updated` above already carries. The line names only the label and where to
+  // fix it; it never names the provider's error or the secret.
+  {
+    id: "account.failing",
+    level: "time_sensitive",
+    audience: "person",
+    template: "{label} could not sign in. Open Settings, Account, Connected accounts to link it again.",
+    configurable: false,
+    privacy: true,
+    defaultChannels: ["in_app"],
+    toast: true,
+  },
 ] as const;
 
 // session-d-packages-and-store.md step 2: a package's own manifest

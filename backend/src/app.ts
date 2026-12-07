@@ -18,6 +18,7 @@ import { peopleRoutes } from "@/routes/people";
 import { safetyRoutes } from "@/routes/safety";
 import { memoryRoutes } from "@/routes/memory";
 import { settingsRoutes } from "@/routes/settings";
+import { accountsRoutes } from "@/lib/accounts/routes";
 import { operatorRoutes } from "@/routes/operator";
 import { appsRoutes } from "@/routes/apps";
 import { pluginsRoutes } from "@/routes/plugins";
@@ -264,6 +265,7 @@ app.route("/api/people", peopleRoutes);
 app.route("/api/safety", safetyRoutes);
 app.route("/api/memory", memoryRoutes);
 app.route("/api/settings", settingsRoutes);
+app.route("/api/accounts", accountsRoutes);
 app.route("/api/operator", operatorRoutes);
 app.route("/api/apps", appsRoutes);
 // MEDIA-VIDEOS-01: each media app's own data and action routes come first; any other package falls through to the generic ones.
