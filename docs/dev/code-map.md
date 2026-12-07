@@ -1096,6 +1096,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/memoryRoom.ts` | readReclaim, runReclaim, capabilityView, readCapabilities, cannotRunJobs, cannotRunWhy |
 | `backend/src/lib/memoryShape.ts` | toMemoryRecord |
 | `backend/src/lib/memoryVoice.ts` | explicitSaveIds, sealSavedProvenance |
+| `backend/src/lib/memoryWording.ts` | nameTheSpeaker |
 | `backend/src/lib/mentionedCastArgs.ts` | withMentionedCast |
 | `backend/src/lib/modelCatalog.ts` | CATALOG, kvCacheBytes, weightsBytes, usableChatBudgetBytes, fitsWithin, recommend |
 | `backend/src/lib/modelDownload.ts` | __setDownloadIdleTimeoutForTests, __setDownloadRetryDelayScaleForTests, sweepStaleDownloads, sha256OfFile, downloadUrl |
@@ -1575,7 +1576,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/trustProxy.ts` | TRUST_PROXY |
 | `backend/src/lib/tts.ts` | plannedRecordedEngine, synthesizeSpeech, synthesizeRecordedSpeech |
 | `backend/src/lib/ttsCapabilities.ts` | readTtsTags, getTtsTags, __setTtsTagsForTests |
-| `backend/src/lib/turnActivity.ts` | LISTENING_ACTIVE_WINDOW_MS, noteListeningActivity, DEFAULT_IDLE_WINDOW_MS, JUDGE_IDLE_WINDOW_MS, acquireTurnLease, turnActiveWithin |
+| `backend/src/lib/turnActivity.ts` | withoutTurnLease, LISTENING_ACTIVE_WINDOW_MS, noteListeningActivity, DEFAULT_IDLE_WINDOW_MS, JUDGE_IDLE_WINDOW_MS, acquireTurnLease |
 | `backend/src/lib/turnCompletion.ts` | onTurnCompleted, turnCompleted |
 | `backend/src/lib/turnContext.ts` | worryingConversation, effectiveBand, sensitiveAllowed, isReferenceUrl, referenceFields, asksHowKnown |
 | `backend/src/lib/turnEnd.ts` | scoreEdgePartial, UNFINISHED_BELOW, SENTENCE_END_COMMIT_S, isFinishedSentence, predictTurnEnd |
