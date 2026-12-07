@@ -498,6 +498,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/caldav.ts` | ICLOUD_CALDAV_PRESET, isReadOnly, expandEvents, classifyError, toCalendarError, buildEventIcs |
 | `backend/src/lib/accounts/calendarSession.ts` | CalendarError, EVENT_LIMIT |
 | `backend/src/lib/accounts/calendarTool.ts` | CALENDAR_TOOL_ID, CALENDAR_ACTIONS, CALENDAR_BUDGET, CALENDAR_ROLE_DEFAULTS, calendarAllowed, calendarToolSpec |
+| `backend/src/lib/accounts/changeJournal.ts` | JournalError, withJournal, readJournalEntry, undoJournalEntry, purgeExpiredJournal |
 | `backend/src/lib/accounts/contactsDav.ts` | ICLOUD_CARDDAV_PRESET, FASTMAIL_CARDDAV_PRESET, GOOGLE_CARDDAV_PRESET, carddavPresetFor, parseVCard, classifyContactsError |
 | `backend/src/lib/accounts/contactsResolve.ts` | contactsAccountFor, findContacts, resolveNamedRecipients |
 | `backend/src/lib/accounts/contactsSession.ts` | ContactsError, CONTACTS_FIND_MAX, matchesName |
