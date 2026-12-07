@@ -83,7 +83,7 @@ describe("mail analysis bench", () => {
     expect(mb.flags.get("h1")).toBeUndefined();
     expect(posts).toEqual(["https://shop.example.net/u/1"]);
     expect(rulesCreated).toHaveLength(0);
-    expect(out.organize.applied).toBeGreaterThan(0);
+    expect(out.organize!.applied).toBeGreaterThan(0);
     const undone = await undoJournalBatch({ personId: SAGE.id, batchId: "bench-batch", runners: buildRestoreRunners({ imap: mb.adapter }) });
     expect(undone.ok).toBe(true);
     expect([...mb.boxes.values()].every((f) => f === "INBOX")).toBe(true);
