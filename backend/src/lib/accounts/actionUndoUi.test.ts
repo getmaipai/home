@@ -3,7 +3,10 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { changeJournal, people, settingsValues, toolUndo } from "@/db/schema";
+import { changeJournal, personCredentials, people, settingsValues, toolUndo } from "@/db/schema";
+import { TestClient } from "../../../tests/client";
+import { hashSecret } from "@/lib/secret";
+import { journalRunnersFor } from "./journalRunners";
 import { nextHlc } from "@/lib/hlc";
 import { newConversationTurnId, newPersonId } from "@/lib/id";
 import { setHouseholdSettingValue, __resetSettingsCacheForTests } from "@/lib/settings";
@@ -365,5 +368,103 @@ describe("cannot-be-undone card label", () => {
   test("approvalLabel returns the label only for effects that cannot be undone", () => {
     expect(approvalLabel("send")).toBe(CANNOT_UNDO_LABEL);
     expect(approvalLabel("write_own")).toBeNull();
+  });
+});
+// ACTION-UNDO-03 part C: /api/change-journal over HTTP. Sage and Alfred sign in with a seeded password
+// credential, and the calendar undo runner gets its session through journalRunnersFor's deps, so no network is touched.
+
+/** Sign this person in with a credential row seeded straight into the database. */
+async function clientFor(personId: string): Promise<TestClient> {
+  const at = new Date().toISOString();
+  db.insert(personCredentials)
+    .values({ personId, secretHash: await hashSecret("undo-journal-pw"), secretDigits: 0, failedAttempts: 0, createdAt: at, updatedAt: at })
+    .onConflictDoNothing()
+    .run();
+  const client = new TestClient();
+  const res = await client.post("/api/auth/verify-secret", { personId, secret: "undo-journal-pw" });
+  expect(res.status).toBe(200);
+  return client;
+}
+
+// A fake calendar session for the injected open: it records the undos it applied and how often it was closed.
+function undoSession() {
+  const applied: CalendarUndo[] = [];
+  let closed = 0;
+  const session = {
+    async add(input: CalendarEventInput) {
+      return { ref: { calendar: input.calendar, uid: "uid-c1" }, undo: { kind: "delete_created", calendar: input.calendar, uid: "uid-c1" } as CalendarUndo };
+    },
+    async applyUndo(undo: CalendarUndo) { applied.push(undo); },
+    async close() { closed += 1; },
+  } as unknown as CalendarSession;
+  return { session, applied, closedCount: () => closed };
+}
+
+describe("GET /api/change-journal", () => {
+  test("lists only my entries, and never the restore recipe or the snapshot", async () => {
+    await writeNote(SAGE.id, "n1", "sage one", { actionId: "c1" });
+    await writeNote(SAGE.id, "n2", "sage two", { actionId: "c2" });
+    await writeNote(ALFRED.id, "n1", "alfred one", { actionId: "c3" });
+    const sage = await clientFor(SAGE.id);
+    const res = await sage.get("/api/change-journal");
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { entries: Array<{ id: string }> };
+    expect(body.entries.length).toBe(2);
+    const mine = new Set(listJournal(SAGE.id).map((r) => r.id));
+    expect(body.entries.every((e) => mine.has(e.id))).toBe(true);
+    expect(JSON.stringify(body)).not.toContain("restore");
+    expect(JSON.stringify(body)).not.toContain("snapshot");
+  });
+});
+
+describe("POST /api/change-journal/{id}/undo", () => {
+  test("an injected calendar session applies the undo and closes; another person gets 404; a second undo gets 409", async () => {
+    const { session, applied, closedCount } = undoSession();
+    await approvedAdd(SAGE.id, session, "Dentist");
+    const entryId = latestUndoableEntry(SAGE.id)!;
+    const sageRow = db.select().from(people).where(eq(people.id, SAGE.id)).get()!;
+    const undone = await undoJournalEntry({
+      personId: SAGE.id,
+      entryId,
+      runners: journalRunnersFor(sageRow, { openSession: () => Promise.resolve(session) }),
+    });
+    expect(undone.ok).toBe(true);
+    expect(applied.length).toBe(1);
+    expect(closedCount()).toBe(1);
+    const alfred = await clientFor(ALFRED.id);
+    const wrongOwner = await alfred.post(`/api/change-journal/${entryId}/undo`);
+    expect(wrongOwner.status).toBe(404);
+    const sage = await clientFor(SAGE.id);
+    const again = await sage.post(`/api/change-journal/${entryId}/undo`);
+    expect(again.status).toBe(409);
+  });
+
+  test("a kind with no live wiring gives 409 with the fixed sentence, not server text", async () => {
+    await writeNote(SAGE.id, "n1", "x", { actionId: "c4", kind: "imap_move_back" });
+    const entryId = latestUndoableEntry(SAGE.id)!;
+    const sage = await clientFor(SAGE.id);
+    const res = await sage.post(`/api/change-journal/${entryId}/undo`);
+    expect(res.status).toBe(409);
+    expect((await res.json() as { error: string }).error).toBe("That change could not be undone. It may have changed since.");
+  });
+});
+
+describe("POST /api/change-journal/batch/{batchId}/undo", () => {
+  test("another person's batch is 404; once spent, the same batch is 409", async () => {
+    await writeNote(SAGE.id, "n1", "p", { actionId: "b1a", batchId: "cb1" });
+    await writeNote(SAGE.id, "n2", "q", { actionId: "b1b", batchId: "cb1" });
+    const alfred = await clientFor(ALFRED.id);
+    const wrongOwner = await alfred.post("/api/change-journal/batch/cb1/undo");
+    expect(wrongOwner.status).toBe(404);
+    // Spend the batch through the direct path, then the HTTP retry reports the used entry.
+    const spent = await undoJournalBatch({
+      personId: SAGE.id,
+      batchId: "cb1",
+      runners: { note_restore: async () => {} },
+    });
+    expect(spent.ok).toBe(true);
+    const sage = await clientFor(SAGE.id);
+    const again = await sage.post("/api/change-journal/batch/cb1/undo");
+    expect(again.status).toBe(409);
   });
 });
