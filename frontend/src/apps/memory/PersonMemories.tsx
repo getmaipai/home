@@ -116,7 +116,7 @@ function MemoryRows({
           : (m) => (
               <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1">
                 {editingId === m.id ? <>
-                  <Button size="row" variant="secondary" disabled={!draft.trim() || draft.length > 500 || savingId === m.id} onClick={() => void saveEdit(m.id)}>{i18n._({ id: "Save", message: "Save" })}</Button>
+                  <Button size="row" variant="secondary" disabled={!draft.trim() || draft.trim() === m.text || draft.length > 500 || savingId === m.id} onClick={() => void saveEdit(m.id)}>{i18n._({ id: "Save", message: "Save" })}</Button>
                   <Button size="row" variant="ghost" disabled={savingId === m.id} onClick={() => setEditingId(null)}>{i18n._({ id: "Cancel", message: "Cancel" })}</Button>
                 </> : <Button size="row" variant="ghost" aria-label={i18n._({ id: "Edit \"{text}\"", message: "Edit \"{text}\"", values: { text: m.text } })} onClick={() => { setDraft(m.text); setEditingId(m.id); }}>{i18n._({ id: "Edit", message: "Edit" })}</Button>}
                 {actorIsAdult && m.scope === "household" && onSetAudience ? (
