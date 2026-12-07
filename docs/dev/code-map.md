@@ -709,7 +709,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/composer/modes.ts` | qualityFor, composerModesFor, composerHintSpec |
 | `backend/src/lib/composerHint.ts` | composerHintAllowed, resolveComposerHint, composerHintItem, fillComposerDefaults |
 | `backend/src/lib/computerMemory.ts` | describeComputerMemory |
-| `backend/src/lib/connectors/instances.ts` | DEFAULT_INSTANCE, listInstances, resolveInstance, instanceLanFetch |
+| `backend/src/lib/connectors/instances.ts` | DEFAULT_INSTANCE, listInstances, resolveInstance, instanceLanFetch, addressLanFetch |
 | `backend/src/lib/consentVocab.ts` | CONSENT_WORD, AFFIRMATIVE_RE, NEGATIVE_RE, SHORT_ANSWERS |
 | `backend/src/lib/contactSheet.ts` | SHEET_MAX_TILES, composeContactSheet, SheetError, SHEET_NEEDS_ONE, SHEET_TOO_MANY, __setSheetFramesForTests |
 | `backend/src/lib/contentCeiling.ts` | CONTENT_CEILINGS, getCeilingForBand, getMinorCeilingForBand, hasUnrestrictedGrant, dialsFor, projectionOf |
@@ -866,7 +866,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/house/undoRunner.ts` | undoDataIsSafe, houseUndoRunner |
 | `backend/src/lib/house/widgetTiles.ts` | DEVICE_TILE_LIMIT, deviceTiles, deviceTilesFor |
 | `backend/src/lib/household/index.ts` | HOUSEHOLD_TOOLS, householdToolFor, isHouseholdTool, allowedHouseholdIds, householdActionKind, __registerHouseholdToolForTests |
-| `backend/src/lib/household/registry.ts` | householdSurfaceOk, isAdultBandName, householdFail, householdOk, householdStubOutcome |
+| `backend/src/lib/household/photos.ts` | PHOTOS_TOOL_ID, PHOTOS_ACTIONS, PHOTOS_QUERY_BUDGET, __setPhotosDepsForTests, photosAllowed, photosToolSpec |
+| `backend/src/lib/household/registry.ts` | householdSurfaceOk, isAdultBandName, householdFail, householdOk, householdStubOutcome, spendHouseholdCall |
 | `backend/src/lib/household/testSupport.ts` | conversationToolStub |
 | `backend/src/lib/householdCa.ts` | onLeafRenewed, __notifyLeafRenewedForTests, __clearLeafRenewedListenersForTests, ensureHouseholdCa, registerRenewFixHandler, ensureHouseholdLeaf |
 | `backend/src/lib/householdCompanions.ts` | householdCompanionFolder, getHouseholdCompanion, householdCompanionAuthorId, migrateOwnerJsonAll, listHouseholdCompanionIds, createHouseholdCompanion |
