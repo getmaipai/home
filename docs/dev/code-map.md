@@ -1572,6 +1572,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/deadline.ts` | nodeSignal, replyIsUncapped, modelNodeDeadlineMs, turnTotalWaitMs, streamWatchdog, retryDeadlineMs |
 | `backend/src/lib/turnMachine/deepCheck.ts` | interimUncovered |
 | `backend/src/lib/turnMachine/documents.ts` | attachDocuments |
+| `backend/src/lib/turnMachine/effectClaim.ts` | EFFECT_NOTHING_LINES, effectPrompt, receiptEffects, checkEffects |
 | `backend/src/lib/turnMachine/entityPin.ts` | __setEntityPinForTests, articleFromBlocks, articleFromExtract, defaultCandidateFinder, pickPrompt, parsePickDetail |
 | `backend/src/lib/turnMachine/fabrication.ts` | NOT_IN_SOURCES, withoutLabels, SENTENCE_BREAK, SENTENCE_OR_LINE_BREAK, squashText, namesIn |
 | `backend/src/lib/turnMachine/languageLine.ts` | LANGUAGE_LINES, languageLineFor |
