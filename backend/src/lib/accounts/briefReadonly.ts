@@ -8,6 +8,7 @@
 // will call; there is no second scheduler here, and while BRIEF_SCHEDULER_ENABLED is false nothing runs from it.
 // This file injects everything it touches (no db, no network): the wiring hands in the engine check, the
 // conversation store, the taint writer, the turn runner and the notifier.
+import { BRIEF_TOOLS, deliverBrief, parseBriefOutput, type BriefAuditRow } from "./briefQuiet";
 
 /** The verbs a read-only brief may use, per tool. Anything else, including every write, is refused at the tool. */
 export const BRIEF_READ_VERBS = { mail: ["search", "read"], calendar: ["list", "free"] } as const;
@@ -52,15 +53,18 @@ export type BriefDeps = {
   createConversation(personId: string): Promise<string>;
   /** Set the taint bits on the brief's own conversation before its first turn. */
   markTaint(conversationId: string, bits: { untrusted?: boolean; private?: boolean }): void;
-  runTurn(input: { conversationId: string; person: BriefPerson; gate: BriefGate; run: object }): Promise<{ text: string }>;
+  /** An unattended turn may never park an ask (askAllowed: false) and only names the brief tools. */
+  runTurn(input: { conversationId: string; person: BriefPerson; gate: BriefGate; run: object; askAllowed: false; tools: readonly string[] }): Promise<{ text: string }>;
   notify(typeId: string, vars: Record<string, string>, personId: string): Promise<void>;
+  /** What the tools did in this run and what policy decided; none wired means no rows. */
+  auditRows?(conversationId: string): Promise<BriefAuditRow[]>;
   /** Declared so a test can prove the brief never uses it; this module never calls it. */
   sendTelegram?(): Promise<void>;
 };
 
 export type BriefResult =
   | { status: "skipped"; reason: "not_adult" | "engine_not_stack" }
-  | { status: "ran"; conversationId: string; channels: readonly string[] }
+  | { status: "ran"; conversationId: string; channels: readonly string[]; notified: boolean }
   | { status: "failed" }
   | { status: "disabled" };
 
@@ -79,13 +83,18 @@ export async function runReadonlyBrief({ person, trigger }: { person: BriefPerso
     deps.markTaint(conversationId, { untrusted: true, private: true });
     const run = {};
     markReadonlyBrief(run);
-    await deps.runTurn({ conversationId, person, gate: briefVerbAllowed, run });
-    await deps.notify("brief.ready", {}, person.id);
-    return { status: "ran", conversationId, channels: ["in_app"] };
+    // An unattended run may never park an ask and names only the brief tools.
+    const turn = await deps.runTurn({ conversationId, person, gate: briefVerbAllowed, run, askAllowed: false, tools: [...BRIEF_TOOLS] });
+    // The answer is schema JSON or it is a failure: a chatty note is never forwarded raw.
+    const parsed = parseBriefOutput(turn.text);
+    if (!parsed.ok) throw new Error("brief answer off schema");
+    const auditRows = deps.auditRows ? await deps.auditRows(conversationId) : [];
+    const { sent } = await deliverBrief(parsed.value, auditRows, person.id, deps.notify);
+    return { status: "ran", conversationId, channels: ["in_app"], notified: sent };
   } catch {
     // A brief that did not finish says so once, through the same declared channel, and keeps the failure to itself.
     try {
-      await deps.notify("brief.failed", {}, person.id);
+      await deps.notify("brief.failed", { text: "I could not finish your note this time. It will try again at the next run." }, person.id);
     } catch {
       // A notice that could not be sent changes nothing: the brief still failed, and nothing throws out.
     }

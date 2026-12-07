@@ -1,0 +1,69 @@
+// BRIEF-QUIET-01 (for BRIEF-READONLY-01): the brief speaks only when there is something to say. The turn answers
+// with schema JSON (bare or inside a ```json fence, nothing else); `nothing_new` sends no notification at all; the
+// "needs you" lines are built from fixed words keyed by tool and action, never from model text, so an untrusted
+// answer cannot put words in the household's mouth. An unattended run has no schedule tool and may never park an ask.
+import { z } from "zod";
+
+/** The tools an unattended brief may name: mail and calendar, nothing else. No schedule, reminder, alarm, memory or job tool. */
+export const BRIEF_TOOLS = ["mail", "calendar"] as const;
+
+/** One audit row handed to needsYouLines: what a tool did in this run and what policy decided about it. */
+export type BriefAuditRow = { tool: string; action: string; decision: string; count: number };
+
+/** The shape of a brief turn's answer: a note or a silence, plus at most ten short items. Strict: extra keys fail. */
+const briefOutputSchema = z.object({
+  nothing_new: z.boolean(),
+  summary: z.string().max(600),
+  items: z.array(z.object({ text: z.string().max(200) }).strict()).max(10),
+}).strict();
+
+export type BriefOutput = z.infer<typeof briefOutputSchema>;
+
+/** Parse a turn's text as the brief schema: bare JSON or JSON inside a ```json fence, nothing else. */
+export function parseBriefOutput(text: string): { ok: true; value: BriefOutput } | { ok: false } {
+  const trimmed = text.trim();
+  // Strip a ```json fence if present; anything that is not fenced stays as it is.
+  const fenced = /^```json\s*\n?([\s\S]*?)\n?\s*```$/.exec(trimmed);
+  const body = fenced !== null ? fenced[1]!.trim() : trimmed;
+  let data: unknown;
+  try {
+    data = JSON.parse(body);
+  } catch {
+    return { ok: false };
+  }
+  const parsed = briefOutputSchema.safeParse(data);
+  return parsed.success ? { ok: true, value: parsed.data } : { ok: false };
+}
+
+/** One line per "ask" row, in fixed words keyed by tool and action; model text never leaks into these lines. */
+export function needsYouLines(rows: readonly BriefAuditRow[]): string[] {
+  const lines: string[] = [];
+  for (const row of rows) {
+    if (row.decision !== "ask") continue;
+    // Fixed wording per case; the count is the only variable. Plural on the counted noun, never on model text.
+    const n = row.count;
+    const plural = n === 1 ? "" : "s";
+    const isAre = n === 1 ? "is" : "are";
+    if (row.tool === "mail" && row.action === "send") {
+      lines.push(`${n} mail message${plural} ${isAre} waiting for your yes`);
+    } else if (row.tool === "calendar" && (row.action === "add" || row.action === "change" || row.action === "remove")) {
+      lines.push(`${n} calendar change${n === 1 ? "" : "s"} ${isAre} waiting for your yes`);
+    } else {
+      lines.push(`Something (${n}) is waiting for your yes`);
+    }
+  }
+  return lines;
+}
+
+/** Say the note once, or stay silent. Text = summary, then each item, then the needs-you lines, joined by newlines. */
+export async function deliverBrief(
+  output: BriefOutput,
+  auditRows: readonly BriefAuditRow[],
+  personId: string,
+  notify: (typeId: string, vars: Record<string, string>, personId: string) => Promise<void>,
+): Promise<{ sent: boolean }> {
+  if (output.nothing_new) return { sent: false };
+  const parts = [output.summary, ...output.items.map((item) => item.text), ...needsYouLines(auditRows)];
+  await notify("brief.ready", { text: parts.join("\n") }, personId);
+  return { sent: true };
+}

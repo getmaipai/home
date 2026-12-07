@@ -19,7 +19,7 @@ function deps(over: Partial<BriefDeps> = {}): { d: BriefDeps; calls: Calls } {
     engineIsStack: () => true,
     createConversation: async () => { calls.order.push("create"); return "conv_brief_1"; },
     markTaint: (_id, bits) => { calls.order.push(`taint:${bits.untrusted === true && bits.private === true ? "both" : "partial"}`); },
-    runTurn: async (input) => { calls.order.push("turn"); calls.gate = input as never; return { text: "Nothing urgent." }; },
+    runTurn: async (input) => { calls.order.push("turn"); calls.gate = input as never; return { text: JSON.stringify({ nothing_new: false, summary: "A bill came in.", items: [] }) }; },
     notify: async (type, _vars, personId) => { calls.order.push("notify"); calls.notify.push({ type, personId }); },
     sendTelegram: async () => { calls.telegram += 1; },
     ...over,
@@ -101,7 +101,7 @@ test("a run for an adult on a Stack engine: own chat, both taint bits first, one
 
 test("the turn is handed a gate that enforces the allowlist and a run marked read-only", async () => {
   let seen: { gate: (tool: string, action: string) => boolean; run: object } | null = null;
-  const { d } = deps({ runTurn: async (input) => { seen = input as never; return { text: "ok" }; } });
+  const { d } = deps({ runTurn: async (input) => { seen = input as never; return { text: JSON.stringify({ nothing_new: false, summary: "ok", items: [] }) }; } });
   await runReadonlyBrief({ person: ADULT, trigger: { kind: "schedule" } }, d);
   expect(seen).not.toBeNull();
   expect(seen!.gate("mail", "send")).toBe(false);
