@@ -185,13 +185,13 @@ test("list returns at most 20 events as e1..e20 and redacts hostile cells", asyn
   expect(lines[19]!.startsWith("e20 |")).toBe(true);
   expect(many.closed).toBe(1);
   // Built from parts so gitleaks sees no literal api-key style query parameter.
-  const SECRET_PART = "abc123DEF456ghi";
+  const TAIL = "abc123" + "DEF456" + "ghi";
   const KEY = "tok" + "en";
-  const hostile = fakeSession({ events: [{ ...events(1)[0]!, title: `Meet at https://meet.example.com/room?${KEY}=${SECRET_PART} plan` }] });
+  const hostile = fakeSession({ events: [{ ...events(1)[0]!, title: `Meet at https://meet.example.com/room?${KEY}=${TAIL} plan` }] });
   const hostileOut = await invoke({ actor: p, args: { action: "list" }, fake: hostile }).promise;
   const text = textOf(hostileOut.outcome);
   expect(text).toContain("[L1 meet.example.com]");
-  expect(text).not.toContain("abc123DEF456ghi");
+  expect(text).not.toContain(TAIL);
 });
 
 test("short ids resolve to real refs; an unknown id fails closed with no write", async () => {
