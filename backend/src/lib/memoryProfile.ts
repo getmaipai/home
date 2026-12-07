@@ -13,24 +13,30 @@
 // 2302.00093), so what is injected matters more than any wording
 // beside it. The card holds only what is true of the person on every
 // turn: who they are (`identity`), how they want the assistant to
-// behave (`instruction`) and the preferences they pinned themselves.
-// A relationship, state, event, project, goal, person, place, thing or
-// plain fact never enters it; those reach the prompt only through
-// recall, gated by the cosine floor, when the message is about them.
+// behave (`instruction`), the preferences they pinned themselves, and
+// the facts the person explicitly saved about themselves or their
+// things (amendment 2026-12-06). A relationship, person, event or
+// state never enters it, saved or not: a saved fact about another
+// person stays behind recall, which is what the jacket fix protects.
+// Anything else reaches the prompt only through recall, gated by the
+// cosine floor, when the message is about them.
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { memoryRecords } from "@/db/schema";
 import { PROFILE_SOURCE, validAt } from "@/lib/memory";
 import { detectCredential } from "@/lib/memoryContentPolicy";
+import { explicitSaveIds } from "@/lib/memoryVoice";
 import { sanitizeForPrompt } from "@/lib/promptSanitize";
 import type { MemoryRecordRow } from "@/types";
 
-/** At most this many fact lines on the card. */
-export const PROFILE_CARD_MAX_LINES = 8;
+/** At most this many fact lines on the card. Amended 2026-12-06: 12
+ * (was 8) to hold the explicit saves as well; not yet bench-set. */
+export const PROFILE_CARD_MAX_LINES = 12;
 /** The fact lines together (dated, newline-joined) never exceed this
  * many characters; the lowest-importance lines are dropped to fit. The
- * rule line is fixed text and is not counted. */
-export const PROFILE_CARD_MAX_CHARS = 400;
+ * rule line is fixed text and is not counted. Amended 2026-12-06: 700
+ * (was 400); not yet bench-set. */
+export const PROFILE_CARD_MAX_CHARS = 700;
 
 export interface ProfileCardLine {
   /** The memory record's id (the trace names it: MEM-AUDIT-05). */
@@ -69,6 +75,30 @@ export function isProfileCardCategory(category: string, pinned: boolean): boolea
   return false;
 }
 
+/** Categories an explicit save may stand on the card under (amendment
+ * 2026-12-06). Never `relationship`, `person`, `event` or `state`: a
+ * saved fact about another person stays behind recall, which is what
+ * the jacket fix protects. */
+const EXPLICIT_SAVE_CARD_CATEGORIES = new Set(["fact", "preference", "project", "goal", "place", "thing"]);
+
+export function isSavedFactCategory(category: string): boolean {
+  return EXPLICIT_SAVE_CARD_CATEGORIES.has(category);
+}
+
+/** The ordering group of a row already known to be a card member
+ * (amendment 2026-12-06): pinned preferences, then instructions, then
+ * identities, then explicit saves. Inside a group, most important
+ * first, then newest, then id. */
+function cardGroup(row: MemoryRecordRow): number {
+  if (row.category === "preference" && row.pinned) return 0;
+  if (row.category === "instruction") return 1;
+  if (row.category === "identity") return 2;
+  // Everything else that reaches here is an explicit save in its own
+  // category; a saved row that also names identity or a pinned
+  // preference outranks it from the groups above.
+  return 3;
+}
+
 export function renderProfileCardLine(line: Pick<ProfileCardLine, "text" | "at">): string {
   return `(${line.at.slice(0, 10)}) ${line.text}`;
 }
@@ -81,13 +111,19 @@ export function renderProfileCard(card: ProfileCard): string {
   return [card.ruleLine, ...card.lines.map(renderProfileCardLine)].join("\n");
 }
 
-function cardCandidate(row: MemoryRecordRow, now: Date, withholdSensitive: boolean): boolean {
+function cardCandidate(row: MemoryRecordRow, now: Date, withholdSensitive: boolean, saved: boolean): boolean {
   if (row.recordKind !== "memory") return false;
   // A legacy profile paragraph (the weekly rewrite this card replaces)
   // is never a card member: the consolidation pass archives those rows,
   // and until it runs they must not come back through this door.
   if (row.source === PROFILE_SOURCE) return false;
-  if (!isProfileCardCategory(row.category, row.pinned)) return false;
+  // Membership (amendment 2026-12-06): the standing categories as
+  // before, plus a row the person explicitly saved whose category is
+  // one of the self-and-things categories. An explicit save may be
+  // tier `episodic`, so it does not need `durable`; everything else
+  // does.
+  if (!isProfileCardCategory(row.category, row.pinned) && !(saved && isSavedFactCategory(row.category))) return false;
+  if (row.tier !== "durable" && !saved) return false;
   // A robot-scoped record belongs to one device's surface, not to the
   // person on every surface; the card is the person's standing
   // background wherever they speak.
@@ -101,8 +137,10 @@ function cardCandidate(row: MemoryRecordRow, now: Date, withholdSensitive: boole
 }
 
 /** The speaker's profile card as of `now`: active, durable, person-scope
- * records of their own in the card categories, most important first,
- * then newest, cut to PROFILE_CARD_MAX_LINES and PROFILE_CARD_MAX_CHARS.
+ * records of their own in the card categories, plus their explicit
+ * saves at any tier; pinned preferences first, then instructions, then
+ * identities, then explicit saves, most important first, then newest,
+ * cut to PROFILE_CARD_MAX_LINES and PROFILE_CARD_MAX_CHARS.
  * Deterministic: the same store gives the same card, so a trace that
  * names the line ids (MEM-AUDIT-05) can be re-read later. */
 export function buildProfileCard(person: { id: string; displayName: string }, now: Date = new Date(), opts: { withholdSensitive?: boolean } = {}): ProfileCard {
@@ -114,14 +152,22 @@ export function buildProfileCard(person: { id: string; displayName: string }, no
         eq(memoryRecords.status, "active"),
         eq(memoryRecords.scope, "person"),
         eq(memoryRecords.person, person.id),
-        eq(memoryRecords.tier, "durable"),
         isNull(memoryRecords.deletedAt),
       ),
     )
-    .all()
-    .filter((row) => cardCandidate(row, now, opts.withholdSensitive === true));
-  rows.sort((a, b) => b.importance - a.importance || (b.createdAt < a.createdAt ? -1 : b.createdAt > a.createdAt ? 1 : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  const lines: ProfileCardLine[] = rows.slice(0, PROFILE_CARD_MAX_LINES).map((row) => ({ id: row.id, text: row.text, at: row.createdAt, disclosure: row.childDisclosure as ProfileCardLine["disclosure"] }));
+    .all();
+  // Explicit saves may be tier `episodic`, so the query does not pin
+  // the tier; cardCandidate applies the rule per row.
+  const savedIds = explicitSaveIds(rows);
+  const members = rows.filter((row) => cardCandidate(row, now, opts.withholdSensitive === true, savedIds.has(row.id)));
+  members.sort(
+    (a, b) =>
+      cardGroup(a) - cardGroup(b) ||
+      b.importance - a.importance ||
+      (b.createdAt < a.createdAt ? -1 : b.createdAt > a.createdAt ? 1 : 0) ||
+      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+  );
+  const lines: ProfileCardLine[] = members.slice(0, PROFILE_CARD_MAX_LINES).map((row) => ({ id: row.id, text: row.text, at: row.createdAt, disclosure: row.childDisclosure as ProfileCardLine["disclosure"] }));
   // Drop from the end (the least important, then the oldest) until the
   // rendered fact lines fit the character budget.
   while (lines.length > 0 && lines.map(renderProfileCardLine).join("\n").length > PROFILE_CARD_MAX_CHARS) lines.pop();

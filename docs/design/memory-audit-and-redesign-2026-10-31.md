@@ -204,7 +204,7 @@ reminder, never a fact to store (the fixture's `neg-reminder` case).
 |---|---|---|---|---|
 | MEM-AUDIT-05 (trace) | S | 1 | none | A turn's stats JSON names the profile fact ids and the injected memory ids with scores; a turn with no injection records empty arrays; a test reads the trace from the turn row |
 | MEM-AUDIT-06 (fixture and regression) | S | 2 | MEM-AUDIT-05 for the recall check | The household fixture in persona names holds every hand-found miss and the jacket case; the two jacket regression tests fail on today's code and pass after MEM-AUDIT-01 and 03 |
-| MEM-AUDIT-01 (profile card) | M | 3 | MEM-AUDIT-06 | The card renders at most 8 dated lines under 400 characters with the rule line; a relationship, state, event, project or goal fact never appears; `rewriteProfileParagraph` and its prompt are deleted; the next consolidation run archives every `memory.consolidate:profile` row |
+| MEM-AUDIT-01 (profile card) | M | 3 | MEM-AUDIT-06 | The card renders at most 12 dated lines under 700 characters with the rule line (amended 2026-12-06, was 8 and 400); a relationship, person, event or state fact never appears, and an unsaved project or goal fact does not either; `rewriteProfileParagraph` and its prompt are deleted; the next consolidation run archives every `memory.consolidate:profile` row |
 | MEM-AUDIT-02 (capture) | M | 4 | MEM-AUDIT-06, section 5 numbers | The `instruction` category exists in the spec, the prompt and the explicit-save route; the six new phrasings reach the `remember` package and are stored whatever the judge says; a four-word question with a named person yields the relationship fact on the fixture; the shortened prompt scores at or above today's judge-eval precision and recall |
 | MEM-AUDIT-03 (recall) | S | 5 | MEM-AUDIT-06 | An entity-name match below cosine 0.50 is not injected; above it the +0.15 boost applies; a pinned row still bypasses; every injected line starts with "(date, about name)" |
 | MEM-AUDIT-04 (lifecycle) | S | 6 | none | A `state` with `valid_to` is archived at that date and one without at 14 days; a dated `event` leaves recall 2 days after its date; a 0.95-cosine pair that fails `sharesAttribute` is an ADD, not a supersede; a superseded row keeps its `valid_to` and history |
@@ -225,3 +225,13 @@ Pin note (2026-10-31): Home takes `instruction` from spec-v0.1.283, pinned by th
 - The three stale `memory-eval.ts` comments (cause i): rewritten to name `judge-eval.ts` and `recall-floor.ts` in the slice
   that touches each file.
 - Nothing in RULES.md.
+
+Amendment to decision 1 (the profile card), 2026-12-06: the card also carries facts the person explicitly saved about
+themselves and their things (`fact`, `preference`, `project`, `goal`, `place`, `thing`); a saved fact about another person
+(a `relationship`, `person`, `event` or `state` row) does not enter, so the jacket fix keeps working. An explicit save may
+be tier `episodic`, so the card query no longer requires `durable` for those rows; every other filter stands (own person
+scope, active, valid, no device scope, sensitive withheld on request, credentials caught, never a profile paragraph row).
+Rows saved before this change, with no `saved:` marker in their source, never reach the card by this rule; only the
+explicit-save markers lib/memoryVoice.ts recognizes count. Order on the card: pinned preferences, then instructions, then
+identities, then explicit saves; inside a group, most important first, then newest, then id. The card is 12 lines and 700
+characters. The sizes are not yet bench-set.
