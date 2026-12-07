@@ -40,6 +40,7 @@ import type { Role } from "@/middleware/auth";
 import { brakeFor, backgroundToolDecision, type BrakeTool, type BrakeMode } from "@/lib/toolBrake";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { recordToolAudit } from "@/lib/toolAudit";
+import { isDenied, parkAsk } from "@/lib/accounts/denyMemo";
 import { LIST_ACTIONS } from "@/lib/listActions";
 import { isAlarmActionCall } from "@/lib/alarmCalls";
 import { HOUSE_TOOL_ID, planHouseCall, safeHouseAction } from "@/lib/house/tool";
@@ -339,6 +340,24 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
     firstRefusal = { code, ...(arg !== undefined ? { arg } : {}), ...(message !== undefined ? { message } : {}) };
   };
 
+  // DENY-MEMO-01: once a call of these exact arguments was denied in this conversation,
+// the same ask is refused with a plain not_available and no card until the deny TTL lapses.
+// Returns true when it handled the call (the caller then skips its own confirm_needed push).
+  const denyMemoHit = (proposal: ActionProposal, call: ToolCall): boolean => {
+    if (!state.conversationId || !isDenied({ conversationId: state.conversationId, tool: call.tool, args: proposal.request.args })) return false;
+    recordToolAudit({ personId: state.actor.id, tool: call.tool, action: typeof proposal.request.args.action === "string" ? proposal.request.args.action : "unknown", decision: "never", band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), temporary: state.temporary });
+    noteRefusal("not_available");
+    entries.push({ proposal, decision: { allow: false, reason: "not_available" } });
+    return true;
+  };
+
+  // DENY-MEMO-01: remember that an ask went out for these exact arguments, so answering it
+  // (deny, approval or timeout) can find the right memo entry.
+  const parkDenyMemo = (call: ToolCall, args: Record<string, unknown>): void => {
+    if (!state.conversationId) return;
+    parkAsk({ conversationId: state.conversationId, tool: call.tool, args });
+  };
+
   // "The model's own tool arguments as the query, grounded against the
   // window, not the line" (U2's brief), stated exactly by the owner's
   // ruling (state record, "Grounding, stated exactly", 2a28e4e8): the
@@ -414,6 +433,8 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         continue;
       }
       if (!isPreConfirmed && gate.kind === "ask_self" && paramsValid) {
+        if (denyMemoHit(proposal, call)) continue;
+        parkDenyMemo(call, args);
         noteRefusal("confirm_needed");
         // Jesse found live (2026-09-27): "Start Bedtime storybook?" reads
         // as a bare yes/no with no reason given - `consequential` is
@@ -600,6 +621,8 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       } else if (planned.kind === "ask") {
         // The parked call carries exactly the card's arguments, so the resumed "yes" matches it and runs what was shown.
         rewriteArgs(args, planned.args);
+        if (denyMemoHit(proposal, call)) continue;
+        parkDenyMemo(call, args);
         noteRefusal("confirm_needed");
         entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt: planned.prompt, capabilities: [], consequential: true } } });
       } else {
@@ -635,6 +658,8 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       const prompt = browserOutboundPrompt(args, runTaint(state.context, state.conversationTaint));
       const resumedYes = String(call.id ?? "").startsWith("resumed:") && input.preConfirmed?.request.tool === call.tool && JSON.stringify(input.preConfirmed.request.args) === JSON.stringify(args);
       if (prompt && !resumedYes) {
+        if (denyMemoHit(proposal, call)) continue;
+        parkDenyMemo(call, args);
         noteRefusal("confirm_needed");
         entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt, capabilities: [], consequential: true } } });
       } else entries.push({ proposal, decision: { allow: true } });
@@ -689,6 +714,8 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         // SCHED-02: the parked call is rewritten to exactly the devices the card names (one explicit target each), so a device that joins an
         // area between the ask and the yes is never included; the resumed call carries these arguments and must match them to run.
         if (planned.pinned) { for (const key of Object.keys(args)) delete args[key]; Object.assign(args, planned.pinned); }
+        if (denyMemoHit(proposal, call)) continue;
+        parkDenyMemo(call, args);
         noteRefusal("confirm_needed");
         entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt, capabilities: [], consequential: true } } });
       } else entries.push({ proposal, decision: { allow: true } });
@@ -883,6 +910,8 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       // has ever held), never on grounding: a query made of the person's own earlier
       // words still goes out to the web, so it still asks.
       if (call.tool === "websearch" && runTaint(state.context, state.conversationTaint).private) {
+        if (denyMemoHit(proposal, call)) continue;
+        parkDenyMemo(call, args);
         noteRefusal("confirm_needed");
         entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt: "Search the web for that?", capabilities: manifest.permissions ?? [], consequential: false } } });
         continue;
@@ -916,12 +945,16 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
             : itemCount !== undefined && itemCount > 5
               ? `Change ${itemCount} items?`
               : `Go ahead and ${manifest.display.toLowerCase()}?`;
+          if (denyMemoHit(proposal, call)) continue;
+          parkDenyMemo(call, args);
           noteRefusal("confirm_needed");
           entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt, capabilities: manifest.permissions ?? [], consequential: manifest.consequential } } });
           continue;
         }
       }
       if (gate.kind === "ask_self") {
+        if (denyMemoHit(proposal, call)) continue;
+        parkDenyMemo(call, args);
         noteRefusal("confirm_needed");
         entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt: `Go ahead and ${manifest.display.toLowerCase()}?`, capabilities: manifest.permissions ?? [], consequential: manifest.consequential } } });
         continue;

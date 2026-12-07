@@ -97,6 +97,7 @@ import { laneOfPerson } from "@/lib/pictures/laneGate";
 import { answerRobotOffer } from "@/lib/robotOffers";
 import { decidePendingAsk } from "@/lib/gate/pendingAskMigration";
 import { recordToolAudit } from "@/lib/toolAudit";
+import { recordAskAnswer } from "@/lib/accounts/denyMemo";
 import { mayRetain } from "@/lib/gate/retention";
 import { readLook } from "@/lib/companionLook";
 import { trimClosers } from "@/lib/guards";
@@ -584,6 +585,9 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   }
   if (askAnswer && pendingAsk?.kind === "confirm" && "approved" in askAnswer) {
     recordToolAudit({ personId: actor.id, tool: pendingAsk.packageId ?? "unknown", action: typeof pendingAsk.args.action === "string" ? pendingAsk.args.action : "unknown", decision: askAnswer.approved ? "answered_yes" : "answered_no", band });
+    // DENY-MEMO-01: only the explicit approved:false button counts as a deny (no wording
+    // detection over what the person typed); an approval clears the memo for this call.
+    recordAskAnswer({ conversationId: conversation.id, tool: pendingAsk.packageId ?? "unknown", args: pendingAsk.args, outcome: askAnswer.approved ? "approved" : "denied" });
   }
   let resumedFormProposal: ActionProposal | undefined;
   if (fieldAnswer && pendingAsk?.fields) {
