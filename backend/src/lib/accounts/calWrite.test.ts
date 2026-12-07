@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
+import { db } from "@/db";
+import { people, toolAudit, toolUndo } from "@/db/schema";
+import { and, eq } from "drizzle-orm";
+import { resetDb } from "../../../tests/reset-db";
+
 import { CalendarError, CalendarEventInput, CalendarEventRef, CalendarFailureKind } from "./calendarSession";
 import {
   CaldavPreset,
@@ -252,5 +257,129 @@ describe("caldav writes", () => {
     const session = await openWith(fake);
     const ref: CalendarEventRef = { calendar: PERSONAL.url, uid: "evt-3" };
     await expectKind(() => session.change(ref, { title: "Renamed" }), "conflict");
+  });
+});
+
+/* CAL-WRITE-01 (part B): policy, undo and audit in calWrite.ts. */
+
+import { decideCalendarWrite, performCalendarWrite, undoCalendar } from "./calWrite";
+
+resetDb();
+
+function addPerson(id: string, role: "adult" | "child") {
+  const now = new Date().toISOString();
+  db.insert(people).values({ id, displayName: id, role, avatarSeed: id, source: "local", createdAt: now, updatedAt: now, hlc: "1:0:test" }).run();
+  return { id, role, band: role } as const;
+}
+
+const ADULT = addPerson("person-adult0001", "adult");
+const CHILD = addPerson("person-child0001", "child");
+const CLEAN: readonly { source: string }[] = [];
+const TAINTED: readonly { source: string }[] = [{ source: "account" }];
+
+type PerformArgs = Parameters<typeof performCalendarWrite>[0];
+function writeBase(over: Partial<PerformArgs>): PerformArgs {
+  return {
+    personId: ADULT.id,
+    band: "adult",
+    stepId: "step-1",
+    shared: false,
+    hasGuests: false,
+    actor: ADULT,
+    context: CLEAN,
+    mode: "do",
+    ...over,
+  } as PerformArgs;
+}
+
+describe("calendar write policy", () => {
+  test("an own-calendar add in an untainted run does it", async () => {
+    const fake = fakeWriter({});
+    const session = await openWith(fake);
+    const decision = decideCalendarWrite({ op: "add", shared: false, hasGuests: false, actor: ADULT, context: CLEAN, mode: "do" });
+    expect(decision).toMatchObject({ decision: "do", effect: "write_own" });
+    const result = await performCalendarWrite(writeBase({ session, op: { kind: "add", input: NEW_EVENT } }));
+    expect(result).toMatchObject({ status: "done", effect: "write_own" });
+    if (result.status !== "done") throw new Error("unreachable");
+    const undoRow = db.select().from(toolUndo).where(eq(toolUndo.id, result.undoId)).get();
+    expect(undoRow?.tool).toBe("calendar");
+    expect(undoRow?.action).toBe("add");
+    expect(undoRow?.inverseJson).toInclude("calendar_undo");
+    const rows = db.select().from(toolAudit).where(eq(toolAudit.personId, ADULT.id)).all();
+    expect(rows.length).toBeGreaterThan(0);
+    // No argument text in any column: the event title never reaches the audit trail.
+    for (const row of rows) {
+      for (const value of Object.values(row)) {
+        expect(String(value ?? "")).not.toInclude("Dentist");
+      }
+    }
+    expect(rows.some((r) => r.tool === "calendar" && r.decision === "intent")).toBe(true);
+    expect(rows.some((r) => r.tool === "calendar" && r.decision === "result")).toBe(true);
+  });
+
+  test("a tainted run asks", async () => {
+    const fake = fakeWriter({});
+    const session = await openWith(fake);
+    const result = await performCalendarWrite(writeBase({ session, op: { kind: "add", input: NEW_EVENT }, context: TAINTED }));
+    expect(result).toMatchObject({ status: "needs_approval", effect: "write_own" });
+    if (result.status !== "needs_approval") throw new Error("unreachable");
+    expect(result.preview).toMatchObject({
+      kind: "add", calendar: PERSONAL.url, title: "Dentist",
+      start: "2026-03-02T09:00:00Z", end: "2026-03-02T10:00:00Z", allDay: false,
+    });
+    expect(fake.calls.filter((c) => c.op === "create").length).toBe(0);
+    const asked = db.select().from(toolAudit).where(and(eq(toolAudit.personId, ADULT.id), eq(toolAudit.decision, "ask"))).all();
+    expect(asked.length).toBeGreaterThan(0);
+    const done = await performCalendarWrite(writeBase({ session, op: { kind: "add", input: NEW_EVENT }, context: TAINTED, approved: true }));
+    expect(done.status).toBe("done");
+    expect(fake.calls.filter((c) => c.op === "create").length).toBe(1);
+  });
+
+  test("a shared calendar write is never for a minor", () => {
+    expect(decideCalendarWrite({ op: "change", shared: true, hasGuests: false, actor: CHILD, context: CLEAN, mode: "do" }))
+      .toMatchObject({ decision: "never", effect: "write_shared" });
+  });
+
+  test("asks like own for an adult in a tainted run", () => {
+    const shared = decideCalendarWrite({ op: "add", shared: true, hasGuests: false, actor: ADULT, context: TAINTED, mode: "do" });
+    const own = decideCalendarWrite({ op: "add", shared: false, hasGuests: false, actor: ADULT, context: TAINTED, mode: "do" });
+    expect(shared.decision).toBe("ask");
+    expect(own.decision).toBe("ask");
+    expect(shared.effect).toBe("write_shared");
+  });
+
+  test("an event with guests is refused", async () => {
+    const ics = seedIcs("evt-guest2", "Standup", ["ATTENDEE:mailto:guest@example.com"]);
+    const fake = fakeWriter({ seeded: { [PERSONAL.url]: [{ ics, etag: "seed-etag-g" }] } });
+    const session = await openWith(fake);
+    const ref: CalendarEventRef = { calendar: PERSONAL.url, uid: "evt-guest2" };
+    const result = await performCalendarWrite(writeBase({ session, op: { kind: "change", ref, patch: { title: "Moved" } }, hasGuests: true }));
+    expect(result).toMatchObject({ status: "refused", effect: "send" });
+    expect(fake.calls.filter((c) => c.op === "update").length).toBe(0);
+  });
+
+  test("remove asks, shows the event, and undo restores", async () => {
+    const ics = seedIcs("evt-9", "Review");
+    const fake = fakeWriter({ seeded: { [PERSONAL.url]: [{ ics, etag: "seed-etag-9" }] } });
+    const session = await openWith(fake);
+    const ref: CalendarEventRef = { calendar: PERSONAL.url, uid: "evt-9" };
+    // A remove is never weaker than ask, even in an untainted do run.
+    const asked = await performCalendarWrite(writeBase({ session, op: { kind: "remove", ref } }));
+    expect(asked).toMatchObject({ status: "needs_approval", effect: "destructive" });
+    if (asked.status !== "needs_approval") throw new Error("unreachable");
+    expect(asked.preview).toEqual({ kind: "remove", ref });
+    expect(fake.calls.filter((c) => c.op === "delete").length).toBe(0);
+    const done = await performCalendarWrite(writeBase({ session, op: { kind: "remove", ref }, approved: true }));
+    expect(done.status).toBe("done");
+    if (done.status !== "done") throw new Error("unreachable");
+    expect(fake.calls.filter((c) => c.op === "delete").length).toBe(1);
+    const undone = await undoCalendar({ session, personId: ADULT.id, undoId: done.undoId });
+    expect(undone).toEqual({ ok: true });
+    const creates = fake.calls.filter((c) => c.op === "create");
+    expect(creates.length).toBe(1);
+    expect(creates[0]!.headers["If-None-Match"]).toBe("*");
+    expect((fake.store.get(PERSONAL.url) ?? []).some((o) => o.data.includes("UID:evt-9"))).toBe(true);
+    const again = await undoCalendar({ session, personId: ADULT.id, undoId: done.undoId });
+    expect(again).toMatchObject({ ok: false, status: 409 });
   });
 });

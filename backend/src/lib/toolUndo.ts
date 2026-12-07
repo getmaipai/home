@@ -11,6 +11,7 @@ import { deleteAlarm, restoreAlarmState, undeleteAlarm, type AlarmState } from "
 import { rescheduleReminder, restoreReminder } from "@/lib/reminderActions";
 import { recordToolAudit } from "@/lib/toolAudit";
 import { nextHlc } from "@/lib/hlc";
+import type { CalendarUndo } from "@/lib/accounts/calendarSession";
 import type { PersonRow } from "@/types";
 
 export type UndoInverse =
@@ -32,7 +33,9 @@ export type UndoInverse =
   | { kind: "batch"; inverses: UndoInverse[] }
   | { kind: "restore_reminder"; id: string }
   | { kind: "reschedule_reminder"; id: string; nextRunAt: string; task?: string }
-  | { kind: "house_restore"; calls: Array<{ domain: string; service: string; data: Record<string, unknown> }> };
+  | { kind: "house_restore"; calls: Array<{ domain: string; service: string; data: Record<string, unknown> }> }
+  /** CAL-WRITE-01: a calendar write's inverse. Async, so applyInverse returns false here and accounts/calWrite.ts runs it via session.applyUndo. */
+  | { kind: "calendar_undo"; undo: CalendarUndo };
 
 /** How long an expired or used Undo row is kept before it is deleted (a late tap still gets "expired", not "none"). */
 const KEEP_AFTER_EXPIRY_MS = 60 * 60_000;

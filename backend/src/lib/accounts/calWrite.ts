@@ -1,0 +1,158 @@
+/** CAL-WRITE-01: the calendar write policy, undo and audit on top of the CalendarSession seam.
+ * The caller supplies shared/hasGuests (read from the session); this module decides, runs the write
+ * through the brake, records intent/result/decision audit rows (never arguments) and an Undo receipt. */
+
+import { and, eq, isNull } from "drizzle-orm";
+import { db } from "@/db";
+import { people, toolUndo } from "@/db/schema";
+import { brakeFor, type BrakeMode } from "@/lib/toolBrake";
+import { recordToolAudit, recordToolIntent, recordToolResult } from "@/lib/toolAudit";
+import { purgeExpiredUndo, recordUndo } from "@/lib/toolUndo";
+import { runTaint } from "./taint";
+import { CalendarError, type CalendarEventInput, type CalendarEventPatch, type CalendarEventRef, type CalendarSession, type CalendarUndo } from "./calendarSession";
+
+export type CalendarEffect = "write_own" | "write_shared" | "destructive" | "send";
+
+export function calendarEffect(
+  op: "add" | "change" | "remove",
+  o: { shared: boolean; hasGuests: boolean },
+): CalendarEffect {
+  if (o.hasGuests) return "send";
+  if (op === "remove") return "destructive";
+  if (o.shared) return "write_shared";
+  return "write_own";
+}
+
+export interface CalendarWriteRequest {
+  op: "add" | "change" | "remove";
+  shared: boolean;
+  hasGuests: boolean;
+  actor: { id: string; role: string; band: "child" | "teen" | "adult" };
+  context: readonly { source: string }[];
+  mode: BrakeMode;
+}
+
+const MINOR_ROLES = new Set(["child", "teen"]);
+
+/** v1 policy: an event with guests is refused outright (the agent adds no guests and never edits one that has them);
+ * a minor never writes a shared calendar; everything else goes through the remind brake, and a remove is never weaker than ask. */
+export function decideCalendarWrite(i: CalendarWriteRequest): { decision: "do" | "ask" | "never" | "refused"; effect: CalendarEffect; reason?: string } {
+  const effect = calendarEffect(i.op, { shared: i.shared, hasGuests: i.hasGuests });
+  if (i.hasGuests) return { decision: "refused", effect, reason: "has_guests" };
+  const minor = MINOR_ROLES.has(i.actor.band) || MINOR_ROLES.has(i.actor.role);
+  if (minor && i.shared) return { decision: "never", effect, reason: "parent_required" };
+  const brake = brakeFor({
+    tool: "remind",
+    action: i.op === "remove" ? "delete" : "add",
+    args: {},
+    actor: i.actor,
+    tainted: runTaint(i.context).untrusted,
+    mode: i.mode,
+  });
+  if (i.op === "remove" && brake.decision === "do") return { decision: "ask", effect, reason: brake.reason ?? "confirmation_required" };
+  return { decision: brake.decision, effect, ...(brake.reason !== undefined ? { reason: brake.reason } : {}) };
+}
+
+export type CalendarOp =
+  | { kind: "add"; input: CalendarEventInput }
+  | { kind: "change"; ref: CalendarEventRef; patch: CalendarEventPatch }
+  | { kind: "remove"; ref: CalendarEventRef };
+
+/** What the approval card shows: the exact event for add, the patch fields for change, the ref for remove. Carries no secrets. */
+export type CalendarWritePreview =
+  | { kind: "add"; calendar: string; title: string; start: string; end: string; allDay: boolean; location?: string }
+  | { kind: "change"; ref: CalendarEventRef; patch: CalendarEventPatch }
+  | { kind: "remove"; ref: CalendarEventRef };
+
+export type CalendarWriteOutcome =
+  | { status: "refused" | "never"; effect: CalendarEffect }
+  | { status: "needs_approval"; effect: CalendarEffect; preview: CalendarWritePreview }
+  | { status: "done"; effect: CalendarEffect; ref: CalendarEventRef; undoId: string };
+
+function previewFor(op: CalendarOp): CalendarWritePreview {
+  if (op.kind === "add") return { kind: "add", ...op.input };
+  if (op.kind === "change") return { kind: "change", ref: op.ref, patch: op.patch };
+  return { kind: "remove", ref: op.ref };
+}
+
+export async function performCalendarWrite(i: {
+  session: CalendarSession;
+  personId: string;
+  band: string;
+  turnId?: string;
+  stepId: string;
+  op: CalendarOp;
+  shared: boolean;
+  hasGuests: boolean;
+  actor: { id: string; role: string; band: "child" | "teen" | "adult" };
+  context: readonly { source: string }[];
+  mode: BrakeMode;
+  approved?: boolean;
+  temporary?: boolean;
+}): Promise<CalendarWriteOutcome> {
+  const { decision, effect } = decideCalendarWrite({ op: i.op.kind, shared: i.shared, hasGuests: i.hasGuests, actor: i.actor, context: i.context, mode: i.mode });
+  const audit = (d: "never" | "ask" | "answered_yes") => recordToolAudit({ personId: i.personId, tool: "calendar", action: i.op.kind, decision: d, band: i.band, temporary: i.temporary });
+  if (decision === "never" || decision === "refused") {
+    audit("never");
+    return { status: decision, effect };
+  }
+  if (decision === "ask") {
+    if (!i.approved) {
+      audit("ask");
+      return { status: "needs_approval", effect, preview: previewFor(i.op) };
+    }
+    audit("answered_yes");
+  }
+  recordToolIntent({ personId: i.personId, tool: "calendar", stepId: i.stepId, band: i.band });
+  let result: Awaited<ReturnType<CalendarSession["add"]>>;
+  try {
+    result = i.op.kind === "add"
+      ? await i.session.add(i.op.input)
+      : i.op.kind === "change"
+        ? await i.session.change(i.op.ref, i.op.patch)
+        : await i.session.remove(i.op.ref);
+  } catch (err) {
+    // The tool ran and something happened; the result row says the call ended, not that it succeeded.
+    recordToolResult({ personId: i.personId, tool: "calendar", stepId: i.stepId, band: i.band });
+    throw err;
+  }
+  recordToolResult({ personId: i.personId, tool: "calendar", stepId: i.stepId, band: i.band });
+  const receipt = recordUndo({
+    personId: i.personId,
+    turnId: i.turnId,
+    tool: "calendar",
+    action: i.op.kind,
+    inverse: { kind: "calendar_undo", undo: result.undo },
+  });
+  return { status: "done", effect, ref: result.ref, undoId: receipt.id };
+}
+
+export type CalendarUndoResult = { ok: true } | { ok: false; status: 404 | 409; error: string };
+
+/** Runs a calendar Undo row this person owns: same claim checks as runUndo, then session.applyUndo. A conflict means the event changed since the write. */
+export async function undoCalendar(i: { session: CalendarSession; personId: string; undoId: string; now?: Date }): Promise<CalendarUndoResult> {
+  const now = i.now ?? new Date();
+  purgeExpiredUndo(now);
+  const row = db.select().from(toolUndo).where(eq(toolUndo.id, i.undoId)).get();
+  if (!row || row.personId !== i.personId) return { ok: false, status: 404, error: "no such undo" };
+  if (row.usedAt || Date.parse(row.expiresAt) <= now.getTime()) return { ok: false, status: 409, error: "undo expired or already used" };
+  const claimed = db.update(toolUndo).set({ usedAt: now.toISOString() }).where(and(eq(toolUndo.id, i.undoId), isNull(toolUndo.usedAt))).returning({ id: toolUndo.id }).all();
+  if (claimed.length !== 1) return { ok: false, status: 409, error: "undo expired or already used" };
+  let inverse: { kind?: string; undo?: CalendarUndo };
+  try {
+    inverse = JSON.parse(row.inverseJson) as { kind?: string; undo?: CalendarUndo };
+  } catch {
+    return { ok: false, status: 409, error: "invalid undo" };
+  }
+  if (inverse.kind !== "calendar_undo" || !inverse.undo) return { ok: false, status: 409, error: "invalid undo" };
+  try {
+    await i.session.applyUndo(inverse.undo);
+  } catch (err) {
+    if (err instanceof CalendarError && err.kind === "conflict") return { ok: false, status: 409, error: "event changed since" };
+    throw err;
+  }
+  // Same shape as runUndo's undo row: the band is the person's own role.
+  const person = db.select({ role: people.role }).from(people).where(eq(people.id, i.personId)).get();
+  recordToolAudit({ personId: i.personId, tool: "calendar", action: row.action, decision: "undo", band: person?.role ?? "unknown" });
+  return { ok: true };
+}
