@@ -867,6 +867,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/house/undoRunner.ts` | undoDataIsSafe, houseUndoRunner |
 | `backend/src/lib/house/widgetTiles.ts` | DEVICE_TILE_LIMIT, deviceTiles, deviceTilesFor |
 | `backend/src/lib/household/cameraEvents.ts` | CAMERA_TOOL_ID, CAMERA_ACTIONS, CAMERA_QUERY_BUDGET, __setCameraDepsForTests, cameraEventsAllowed, cameraEventsToolSpec |
+| `backend/src/lib/household/familyFiles.ts` | FILES_TOOL_ID, FILES_ACTIONS, FILES_QUERY_BUDGET, FILES_ALWAYS_EXCLUDED, __setFilesDepsForTests, folderSegments |
 | `backend/src/lib/household/index.ts` | HOUSEHOLD_TOOLS, householdToolFor, isHouseholdTool, allowedHouseholdIds, householdActionKind, __registerHouseholdToolForTests |
 | `backend/src/lib/household/maturity.ts` | ratingRank, maturityAllows |
 | `backend/src/lib/household/media.ts` | MEDIA_TOOL_ID, MEDIA_ACTIONS, MEDIA_QUERY_BUDGET, __setMediaDepsForTests, mediaAllowed, mediaToolSpec |
