@@ -12,7 +12,7 @@
 // and neither direction may grow an import cycle. No memory text is ever
 // logged here, only ids, the same privacy rule the memory store keeps.
 import { and, eq, inArray } from "drizzle-orm";
-import { db } from "@/db";
+import { db, sqlite } from "@/db";
 import { conversationTurns } from "@/db/schema";
 
 /** The `remember` package's id: a record whose source is
@@ -62,4 +62,19 @@ export function explicitSaveIds(rows: { id: string; source: string }[]): Set<str
     if (rememberTurns.has(row.source)) ids.add(row.id);
   }
   return ids;
+}
+
+/** memory-r2 D2: the `remember` package marks a save only by pointing `source` at its turn row, and a turn row goes away
+ * with retention (90 days) or with its chat. Called just before those deletes: every record made from one of these turns
+ * keeps its provenance as `saved:<turn id>`, so it stays an explicit save after the turn is gone. Ids only, no text. */
+export function sealSavedProvenance(turnIds: string[]): number {
+  let sealed = 0;
+  for (let i = 0; i < turnIds.length; i += 500) {
+    const chunk = turnIds.slice(i, i + 500);
+    const marks = chunk.map(() => "?").join(",");
+    sealed += sqlite
+      .query(`UPDATE memory_records SET source = 'saved:' || source WHERE source IN (SELECT id FROM conversation_turns WHERE plugin_id = ? AND id IN (${marks}))`)
+      .run(REMEMBER_PACKAGE_ID, ...chunk).changes;
+  }
+  return sealed;
 }

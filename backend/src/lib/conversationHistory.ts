@@ -46,6 +46,7 @@ import { deleteAttachmentsForTurns } from "@/lib/attachments";
 import { trashFile } from "@/lib/libraryTrash";
 import { checkFolderFor } from "@/lib/chatFolders";
 import { db, sqlite } from "@/db";
+import { sealSavedProvenance } from "@/lib/memoryVoice";
 import { conversationTurns, conversations, people, memoryRecords, commands, openQuestions, relationships } from "@/db/schema";
 import { pruneTemporaryChatImages } from "@/lib/attachments";
 import { picturesWindowNote, storedImages } from "@/lib/chatImageNote";
@@ -2375,6 +2376,7 @@ export function deleteConversationById(actor: PersonRow, id: string, opts: { med
   if (opts.media) for (const file of chatMediaFiles(actor, id)) trashFile(actor, file.id);
   deleteMusicJobsForConversation(id);
   const turns = db.select({ id: conversationTurns.id }).from(conversationTurns).where(eq(conversationTurns.conversationId, id)).all();
+  sealSavedProvenance(turns.map((t) => t.id));
   deleteAttachmentsForTurns(turns.map((t) => t.id));
   deleteEpisodesForTurns(turns.map((t) => t.id));
   deleteArtifactsForTurns(turns.map((t) => t.id));
@@ -3565,6 +3567,7 @@ export function runRetention(): { deleted: number } {
     .run(generalCutoff, flaggedMinorCutoff);
 
   // Delete episodes for expiring turns before deleting the turns themselves.
+  sealSavedProvenance(expiring.map((t) => t.id)); // memory-r2 D2: a saved fact outlives its turn row
   deleteAttachmentsForTurns(expiring.map((t) => t.id));
   deleteEpisodesForTurns(expiring.map((t) => t.id));
   deleteArtifactsForTurns(expiring.map((t) => t.id));

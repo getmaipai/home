@@ -7,6 +7,7 @@ import { describe, expect, test, beforeEach } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { conversationTurns, memoryRecords, people } from "@/db/schema";
+import { deleteConversationById, resolveOrCreateConversation, runRetention } from "@/lib/conversationHistory";
 import { demoteNeverRecalledDurables, remember, runMaintenance } from "@/lib/memory";
 import { explicitSaveIds } from "@/lib/memoryVoice";
 import { nextHlc } from "@/lib/hlc";
@@ -194,5 +195,39 @@ describe("saved facts never fade", () => {
       { id: "mem-save-d-aaaa", source: "test" },
     ]);
     expect([...ids].sort()).toEqual(["mem-save-a-aaaa", "mem-save-b-aaaa"]);
+  });
+});
+
+describe("a saved fact outlives its turn row (memory-r2 D2)", () => {
+  async function savedFact(turnId: string) {
+    const sageRow = await sage();
+    addTurn(turnId, sageRow.id, "remember");
+    const made = remember(sageRow, { text: "Nova owns a green bicycle", category: "fact", tier: "durable", scope: "person", person: sageRow.id, source: turnId, importance: 0.5 });
+    if (!made.ok) throw new Error("setup failed");
+    return { sageRow, id: made.value.id };
+  }
+
+  test("retention removing the turn keeps the fact an explicit save", async () => {
+    const { id } = await savedFact("turn-r2-retention");
+    db.update(conversationTurns).set({ createdAt: new Date(Date.now() - 100 * 86_400_000).toISOString() }).where(eq(conversationTurns.id, "turn-r2-retention")).run();
+    makeItOld(id, 100);
+    runRetention();
+    expect(db.select().from(conversationTurns).where(eq(conversationTurns.id, "turn-r2-retention")).all()).toHaveLength(0);
+    expect(explicitSaveIds([{ id, source: row(id).source }])).toEqual(new Set([id]));
+    expect(demoteNeverRecalledDurables()).toBe(0);
+    runMaintenance();
+    expect(row(id).status).toBe("active");
+  });
+
+  test("deleting the chat keeps the fact an explicit save", async () => {
+    const { sageRow, id } = await savedFact("turn-r2-delete");
+    const conv = resolveOrCreateConversation(sageRow, "chat");
+    if (!conv.ok) throw new Error("setup failed");
+    db.update(conversationTurns).set({ conversationId: conv.value.id }).where(eq(conversationTurns.id, "turn-r2-delete")).run();
+    expect(deleteConversationById(sageRow, conv.value.id).ok).toBe(true);
+    makeItOld(id, 200);
+    expect(explicitSaveIds([{ id, source: row(id).source }])).toEqual(new Set([id]));
+    runMaintenance();
+    expect(row(id).status).toBe("active");
   });
 });
