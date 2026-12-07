@@ -1554,6 +1554,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/blockEvents.ts` | acceptPackageBlocks, blockEventsFor |
 | `backend/src/lib/turnMachine/budget.ts` | FIRST_TOKEN_DEADLINE_MS, STALL_DEADLINE_MS, MINOR_ALWAYS_THINKING_DEADLINES_MS, __setToolOfferOverridesForTests, NO_RECORD_BUDGET, resolveTurnBudget |
 | `backend/src/lib/turnMachine/deadline.ts` | nodeSignal, replyIsUncapped, modelNodeDeadlineMs, turnTotalWaitMs, streamWatchdog, retryDeadlineMs |
+| `backend/src/lib/turnMachine/deepCheck.ts` | interimUncovered |
 | `backend/src/lib/turnMachine/documents.ts` | attachDocuments |
 | `backend/src/lib/turnMachine/entityPin.ts` | __setEntityPinForTests, articleFromBlocks, articleFromExtract, defaultCandidateFinder, pickPrompt, parsePickDetail |
 | `backend/src/lib/turnMachine/fabrication.ts` | NOT_IN_SOURCES, withoutLabels, SENTENCE_BREAK, SENTENCE_OR_LINE_BREAK, squashText, namesIn |
@@ -1570,7 +1571,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/nodes/safety.ts` | safetyNode, safetyRoute, inputSafetyAfterFailure, applySafety |
 | `backend/src/lib/turnMachine/nodes/tool.ts` | modelFacingArgs, toolStatusMoment, toolNode |
 | `backend/src/lib/turnMachine/pageNotes.ts` | NOTE_EXCERPT_CHARS, NOTES_PER_PAGE, NOTE_QUOTE_MAX, NOTE_TEXT_MAX, NOTE_CONCURRENCY, NOTES_WAIT_MS |
-| `backend/src/lib/turnMachine/research.ts` | RESEARCH_ANSWER_CLAUSE, answerStyleFor, THINKING_ALLOWANCE_FACTOR, budgetForStyle, RESEARCH_CAP_MS, NO_NEW_ROUND_SHARE |
+| `backend/src/lib/turnMachine/research.ts` | RESEARCH_ANSWER_CLAUSE, answerStyleFor, THINKING_ALLOWANCE_FACTOR, deepEligible, promoteToDeep, DEEP_RUN_HOLD_MS |
 | `backend/src/lib/turnMachine/researchPipeline.ts` | __setStageWritersForTests, stageTimeoutMs, repairJson, briefPrompt, parseBrief, understand |
 | `backend/src/lib/turnMachine/speaker.ts` | speakerIsAnonymous, turnAgeBand, touchesMemory |
 | `backend/src/lib/turnMachine/toolGates.ts` | __resetToolGateLatchForTests, budgetWithTurnToolGates, mailRoleOverride, calendarRoleOverride, browserMinorsOverride |
