@@ -42,7 +42,7 @@ import { runMaintenance, repairWronglyArchivedDurables, drainPendingEmbeddings }
 import { embedPendingEpisodes } from "@/lib/episodes";
 import { roleHealth } from "@/lib/roleHealth";
 import { pollActiveStackImageJobs } from "@/lib/jobProducers";
-import { runJudgeBatch, runConsolidation } from "@/lib/memoryJudge";
+import { runJudgeBatch, runHindsightBatch, runConsolidation } from "@/lib/memoryJudge";
 import { makeMissingWhisperSamples } from "@/lib/whisperSample";
 import { runRetention } from "@/lib/conversationHistory";
 import { runBackupAndMirror } from "@/lib/backup";
@@ -322,7 +322,7 @@ type CoreJobHandler = (row: JobRow) => void | Promise<void | CoreJobIdle>;
  * activity row. Such a job also writes no "running" row up front, so a tick that does work records one finished row. */
 export type CoreJobIdle = { idle: true };
 const IDLE: CoreJobIdle = { idle: true };
-const QUIET_CORE_JOBS = new Set(["notifications.deliver_held", "robot.offers.tick", "memory.embedding_retry", "memory.judge", "news.full_text.prefetch", "stack.image_jobs", "talent.history.refresh", "voice.whisper_samples", "ratings.sweep"]);
+const QUIET_CORE_JOBS = new Set(["notifications.deliver_held", "robot.offers.tick", "memory.embedding_retry", "memory.judge", "memory.hindsight", "news.full_text.prefetch", "stack.image_jobs", "talent.history.refresh", "voice.whisper_samples", "ratings.sweep"]);
 let talentShowsDuePromise: Promise<void> | null = null;
 export function isQuietCoreJob(job: string): boolean { return QUIET_CORE_JOBS.has(job); }
 
@@ -477,6 +477,10 @@ const CORE_JOBS: Record<string, CoreJobHandler> = {
   // guard already serializes overlapping ticks).
   "memory.judge": async () => {
     const batch = await runJudgeBatch();
+    return batch.processed === 0 ? IDLE : undefined;
+  },
+  "memory.hindsight": async () => {
+    const batch = await runHindsightBatch();
     return batch.processed === 0 ? IDLE : undefined;
   },
   "memory.consolidate": async () => {
@@ -706,7 +710,7 @@ export function runDueJobs(
 // query returned it. A plain, exported function (not inlined into
 // runDueJobsUnguarded below) so the ordering rule itself is directly
 // testable without running real jobs.
-const LOW_PRIORITY_CORE_JOBS = new Set(["voice.whisper_samples", "memory.judge", "memory.consolidate", "news.shelf.poll", "news.shelf.prune", "news.shelf.summaries", "news.full_text.prefetch", "ratings.sweep"]);
+const LOW_PRIORITY_CORE_JOBS = new Set(["voice.whisper_samples", "memory.judge", "memory.hindsight", "memory.consolidate", "news.shelf.poll", "news.shelf.prune", "news.shelf.summaries", "news.full_text.prefetch", "ratings.sweep"]);
 export function sortDueJobsForPriority<T extends { job: string }>(rows: readonly T[]): T[] {
   return [...rows].sort((a, b) => Number(LOW_PRIORITY_CORE_JOBS.has(a.job)) - Number(LOW_PRIORITY_CORE_JOBS.has(b.job)));
 }

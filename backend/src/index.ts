@@ -214,6 +214,7 @@ ensureCoreJob("memory.embedding_retry", "every:1m");
 // grammar for that (lib/scheduler.ts's `when` support, no time-of-day
 // concept, same documented gap backup.run's own comment names).
 ensureCoreJob("memory.judge", "every:1m");
+ensureCoreJob("memory.hindsight", "every:10m");
 ensureCoreJob("memory.consolidate", "every:7d");
 // KS-05: the news shelf. Every 15 minutes is the polling floor; each feed
 // still waits for its own interval (news.poll_interval_s). The prune is daily.

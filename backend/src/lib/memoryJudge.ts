@@ -1217,7 +1217,7 @@ function logExtractionFailure(turnId: string, failure: { kind: string; httpStatu
  * can be read back from the log: `stack:<kind>` for a refused or lost
  * call, `parse_error` for an answer that is not JSON, `no_facts_array`
  * for JSON of the wrong shape. */
-async function extractFacts(speakerName: string, turn: ConversationTurnRow): Promise<{ facts: ExtractedFact[] } | { facts: null; failureKind: string }> {
+async function extractFacts(speakerName: string, turn: ConversationTurnRow, opts: { model?: "chat" } = {}): Promise<{ facts: ExtractedFact[] } | { facts: null; failureKind: string }> {
   const messages: LlmMessage[] = [
     { role: "system", content: buildExtractionPrompt(speakerName, turn.createdAt) },
     { role: "user", content: `${speakerName}: ${turn.userText}\nAssistant: ${turn.replyText}` },
@@ -1225,6 +1225,7 @@ async function extractFacts(speakerName: string, turn: ConversationTurnRow): Pro
   const result = await completeBackground(messages, {
     temperature: 0.1,
     response_format: { type: "json_schema", json_schema: EXTRACTION_SCHEMA },
+    ...(opts.model ? { model: opts.model } : {}),
   });
   if (!result.ok) {
     const kind = result.failureKind ?? "unknown";
@@ -1381,6 +1382,8 @@ function markDone(turnId: string): void {
 export interface JudgeTurnResult {
   ok: boolean;
   factsWritten: number;
+  /** A transport failure did not judge the turn; background retries should leave it queued. */
+  retryable?: boolean;
 }
 
 /** Judges one turn: extract, dedupe each candidate against the speaker's
@@ -1541,7 +1544,7 @@ function judgeRoster(speaker: PersonRow): string[] {
   return [...names];
 }
 
-export async function judgeTurn(turn: ConversationTurnRow): Promise<JudgeTurnResult> {
+export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat" } = {}): Promise<JudgeTurnResult> {
   // isNull(deletedAt) matters here the same way it does everywhere else
   // a person id becomes a write target (remember()'s own person-exists
   // check, resolveSession()): a soft-deleted person is not a valid
@@ -1600,7 +1603,7 @@ export async function judgeTurn(turn: ConversationTurnRow): Promise<JudgeTurnRes
     : undefined;
   const turnSurface = turn.conversationId ? db.select({ surface: conversations.surface }).from(conversations).where(eq(conversations.id, turn.conversationId)).get()?.surface : null;
   const robotDeviceId = turnSurface === "robot" ? conversation?.deviceId ?? null : null;
-  const extraction = await extractFacts(speakerName, turn);
+  const extraction = await extractFacts(speakerName, turn, opts);
   if (extraction.facts === null) {
     // A transport failure (the Stack unreachable, offline for a restart or
     // for memory, or not configured yet) is the Stack's state, not bad
@@ -1609,7 +1612,7 @@ export async function judgeTurn(turn: ConversationTurnRow): Promise<JudgeTurnRes
     // answers again (the dev hub, 2026-10-31: three attempts spent in six
     // milliseconds on a refusal that never reached the model).
     if (TRANSPORT_FAILURE_KINDS.has(extraction.failureKind)) {
-      return { ok: false, factsWritten: 0 };
+      return { ok: false, factsWritten: 0, retryable: true };
     }
     if (markAttempt(turn.id, turn.judgeAttempts + 1)) {
       await trigger("memory.judge_failed", {}, { personId: speaker.id, subjectTurnId: turn.id });
@@ -2070,6 +2073,47 @@ export async function runJudgeBatch(): Promise<JudgeBatchResult> {
     console.log(`[memory.judge] processed=${processed} pending=${stats.pending} oldest_age_s=${stats.oldestCreatedAt ? Math.round((Date.now() - new Date(stats.oldestCreatedAt).getTime()) / 1000) : null}`);
   }
 
+  return { processed, factsWritten };
+}
+
+/** Gives the resident chat model one idle second look at recent completed
+ * turns. Completed reviews are stamped per turn; Stack transport failures
+ * remain eligible for the next tick. */
+export async function runHindsightBatch(): Promise<{ processed: number; factsWritten: number }> {
+  if (turnActiveWithin(JUDGE_IDLE_WINDOW_MS)) return { processed: 0, factsWritten: 0 };
+
+  const now = Date.now();
+  const recentCutoff = new Date(now - 7 * 24 * 60 * 60 * 1000).toISOString();
+  const conversationIdleBefore = new Date(now - 10 * 60 * 1000).toISOString();
+  const turns = db.select().from(conversationTurns).where(and(
+    eq(conversationTurns.judgeStatus, "done"),
+    sql`${conversationTurns.createdAt} >= ${recentCutoff}`,
+    eq(conversationTurns.minorSpeaker, false),
+    sql`json_extract(${conversationTurns.stats}, '$.memory_hindsight_at') IS NULL`,
+    sql`(SELECT MAX(newest.created_at) FROM conversation_turns AS newest WHERE newest.conversation_id = ${conversationTurns.conversationId}) < ${conversationIdleBefore}`,
+  )).orderBy(asc(conversationTurns.createdAt)).limit(10).all();
+
+  let processed = 0;
+  let factsWritten = 0;
+  for (const turn of turns) {
+    if (turnActiveWithin(JUDGE_IDLE_WINDOW_MS)) break;
+    const speaker = db.select().from(people).where(and(eq(people.id, turn.personId), isNull(people.deletedAt))).get();
+    if (!speaker || speakerAgeBand(speaker, new Date()) !== "adult") {
+      sqlite.query("UPDATE conversation_turns SET stats = json_set(coalesce(stats, '{}'), '$.memory_hindsight_at', ?) WHERE id = ?")
+        .run(new Date().toISOString(), turn.id);
+      processed++;
+      continue;
+    }
+
+    const result = await judgeTurn(turn, { model: "chat" });
+    processed++;
+    factsWritten += result.factsWritten;
+    if (result.retryable) continue;
+    sqlite.query("UPDATE conversation_turns SET stats = json_set(coalesce(stats, '{}'), '$.memory_hindsight_at', ?) WHERE id = ?")
+      .run(new Date().toISOString(), turn.id);
+  }
+
+  if (processed > 0) console.log(`[memory.hindsight] processed=${processed} facts_written=${factsWritten}`);
   return { processed, factsWritten };
 }
 
