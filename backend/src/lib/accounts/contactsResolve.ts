@@ -5,6 +5,7 @@
 // through the inbound redactor in mailTool.ts, and a contact read sets both taint bits. Nothing here throws: a
 // ContactsError, a bad open or anything else becomes reason "failed".
 import { checkAddress, MailError } from "./mailSession";
+import { createInboundRedactor } from "./redact";
 import { openContactsSessionFor } from "./sessions";
 import type { ContactRow, ContactsSession } from "./contactsSession";
 import { listAccounts, type LinkedAccountWire } from "./store";
@@ -149,9 +150,18 @@ export async function resolveNamedRecipients(input: ResolveNamedInput): Promise<
   return { ok: true, to, resolved };
 }
 
-/** Display names for an ambiguity: the org rides along only when two rows share the same name, so the person can tell them apart. */
+/** Candidate display text is capped this many characters after redaction. */
+const CANDIDATE_MAX = 60;
+
+/** Display names for an ambiguity: the org rides along only when two rows share the same name, so the person can tell
+ * them apart. Contact fields are untrusted, so each candidate goes through one fresh inbound redactor per call, then
+ * has its whitespace collapsed and is cut to CANDIDATE_MAX characters before it crosses back to the model. */
 function candidatesFor(rows: readonly ContactSummary[]): string[] {
+  const redactor = createInboundRedactor();
   const counts = new Map<string, number>();
   for (const row of rows) counts.set(row.name, (counts.get(row.name) ?? 0) + 1);
-  return rows.map((row) => (row.org !== undefined && (counts.get(row.name) ?? 0) > 1 ? `${row.name} (${row.org})` : row.name));
+  return rows.map((row) => {
+    const raw = row.org !== undefined && (counts.get(row.name) ?? 0) > 1 ? `${row.name} (${row.org})` : row.name;
+    return redactor.redact(raw).replace(/\s+/g, " ").trim().slice(0, CANDIDATE_MAX);
+  });
 }
