@@ -10,6 +10,7 @@ import { requireAuth } from "@/middleware/auth";
 import { GOOGLE_SCOPES } from "./google";
 import { graphScopes } from "./graphMail";
 import { graphCalendarScopes } from "./graphCal";
+import { graphContactsScopes } from "./graphContacts";
 import {
   beginAuthorization,
   completeAuthorization,
@@ -23,7 +24,7 @@ import {
 import { oauthDepsInUse } from "./routes";
 import type { LinkedAccountVerb } from "./store";
 
-const VerbSchema = z.enum(["mail_read", "mail_send", "calendar_read", "calendar_write"]);
+const VerbSchema = z.enum(["mail_read", "mail_send", "calendar_read", "calendar_write", "contacts_read"]);
 
 const StartSchema = z.object({
   provider: z.enum(["google", "microsoft"]), account: z.string().min(1), label: z.string().optional(),
@@ -73,19 +74,27 @@ function originOf(c: Context): string {
 
 const wantsMail = (verbs: LinkedAccountVerb[]): boolean => verbs.includes("mail_read") || verbs.includes("mail_send");
 const wantsCalendar = (verbs: LinkedAccountVerb[]): boolean => verbs.includes("calendar_read") || verbs.includes("calendar_write");
+const wantsContacts = (verbs: LinkedAccountVerb[]): boolean => verbs.includes("contacts_read");
 
-/** Google's two broad scopes: mail unless the person asked for calendar alone, calendar whenever a calendar verb is on. */
-function googleScopes(verbs: LinkedAccountVerb[]): string[] {
+/** CardDAV rides as its own Google scope whenever the contacts verb is on. */
+const GOOGLE_CARDDAV_SCOPE = "https://www.googleapis.com/auth/carddav";
+
+/** Google's broad scopes: mail unless the person asked for calendar or contacts alone, calendar whenever a calendar
+ * verb is on, the CardDAV endpoint whenever contacts_read is on. */
+export function googleScopes(verbs: LinkedAccountVerb[]): string[] {
   const scopes: string[] = [];
-  if (wantsMail(verbs) || !wantsCalendar(verbs)) scopes.push(GOOGLE_SCOPES.mail);
+  if (wantsMail(verbs) || !(wantsCalendar(verbs) || wantsContacts(verbs))) scopes.push(GOOGLE_SCOPES.mail);
   if (wantsCalendar(verbs)) scopes.push(GOOGLE_SCOPES.calendar);
+  if (wantsContacts(verbs)) scopes.push(GOOGLE_CARDDAV_SCOPE);
   return scopes;
 }
 
-/** Graph's scopes: the mail list plus, when a calendar verb is on, the calendar list; each scope named once. */
-function microsoftScopes(verbs: LinkedAccountVerb[]): string[] {
+/** Graph's scopes: the mail list plus, when a calendar verb is on, the calendar list, plus the contacts list when
+ * contacts_read is on; each scope named once (offline_access included once). */
+export function microsoftScopes(verbs: LinkedAccountVerb[]): string[] {
   const scopes = [...graphScopes(verbs)];
   if (wantsCalendar(verbs)) scopes.push(...graphCalendarScopes(verbs.includes("calendar_write")));
+  if (wantsContacts(verbs)) scopes.push(...graphContactsScopes());
   return [...new Set(scopes)];
 }
 

@@ -38,7 +38,7 @@ export function oauthDepsInUse(): OAuthDeps {
   return oauthDeps ?? {};
 }
 
-const VerbSchema = z.enum(["mail_read", "mail_send", "calendar_read", "calendar_write"]);
+const VerbSchema = z.enum(["mail_read", "mail_send", "calendar_read", "calendar_write", "contacts_read"]);
 const ProviderSchema = z.enum(["icloud", "fastmail", "imap", "other"]);
 
 // An iCloud app-specific password is exactly four groups of four lowercase letters; anything shaped like a normal password is

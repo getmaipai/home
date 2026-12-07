@@ -5,12 +5,17 @@
 // adapter takes the token from the token source, so the refresh token never enters a session. Unknown providers
 // fall back to the iCloud preset on password auth, which is the old behavior. Errors crossing out of here are a
 // MailError or CalendarError kind only: never a secret, never a token, never provider text.
+// CONTACTS-RESOLVE-01 adds the contacts leg: openContactsSessionFor opens CardDAV for google and the password
+// providers or Graph contacts for microsoft, and every error crossing out is a ContactsError kind only.
 import { openCaldavSession, toCalendarError } from "./caldav";
 import { googleTokenSource } from "./google";
 import { microsoftTokenSource, openGraphMailSession } from "./graphMail";
 import { openGraphCalendarSession } from "./graphCal";
 import { openImapSession, toMailErrorFromToken, type SmtpSessionConfig } from "./imap";
 import { CalendarError, type CalendarSession } from "./calendarSession";
+import { carddavPresetFor, openCarddavSession, toContactsError } from "./contactsDav";
+import { ContactsError, type ContactsSession } from "./contactsSession";
+import { openGraphContactsSession } from "./graphContacts";
 import { MailError, type MailCreds, type MailSession, type SendIntentStore } from "./mailSession";
 import { defaultStore, resolvePreset, type PresetKind, type PresetStore, type ResolvedPreset } from "./presets";
 import { secretFor, type LinkedAccountVerb, type LinkedAccountWire } from "./store";
@@ -24,6 +29,8 @@ export interface SessionDeps {
   openCaldav?: typeof openCaldavSession;
   openGraphMail?: typeof openGraphMailSession;
   openGraphCalendar?: typeof openGraphCalendarSession;
+  openCarddav?: typeof openCarddavSession;
+  openGraphContacts?: typeof openGraphContactsSession;
 }
 
 /** Options a mail open takes: the send intent table and whether this is a write (draft/send) session. */
@@ -35,6 +42,11 @@ export interface OpenMailOptions {
 
 /** Options a calendar open takes. */
 export interface OpenCalendarOptions {
+  deps?: SessionDeps;
+}
+
+/** Options a contacts open takes. */
+export interface OpenContactsOptions {
   deps?: SessionDeps;
 }
 
@@ -126,5 +138,41 @@ export async function openCalendarSessionFor(
     // toCalendarError already maps an OAuthError kind (expired -> not_connected, timed_out -> timed_out).
     if (err instanceof CalendarError) throw err;
     throw toCalendarError(err);
+  }
+}
+
+/** One contacts session for one linked account, chosen by its provider. Throws ContactsError with a kind only. */
+export async function openContactsSessionFor(
+  actor: { id: string },
+  account: LinkedAccountWire,
+  verb: LinkedAccountVerb,
+  opts?: OpenContactsOptions,
+): Promise<ContactsSession> {
+  const deps: SessionDeps = opts?.deps ?? {};
+  try {
+    if (!pairingOk(account)) throw new ContactsError("not_connected");
+    const creds = { user: account.account, secret: "" };
+    if (account.provider === "microsoft") {
+      const tokenSource = microsoftTokenSource(actor, account.id, verb, deps.oauth);
+      return await (deps.openGraphContacts ?? openGraphContactsSession)({ tokenSource });
+    }
+    if (account.provider === "google") {
+      const preset = carddavPresetFor("google");
+      if (preset === null) throw new ContactsError("not_connected");
+      const tokenSource = googleTokenSource(actor, account.id, verb, deps.oauth);
+      return await (deps.openCarddav ?? openCarddavSession)(creds, preset, { tokenSource });
+    }
+    // Password auth: "other" has no CardDAV preset until a typed server URL exists, so it is not connected here.
+    if (account.provider === "other") throw new ContactsError("not_connected");
+    const kind = account.provider === "fastmail" ? "fastmail" as const : "icloud" as const;
+    const preset = carddavPresetFor(kind);
+    if (preset === null) throw new ContactsError("not_connected");
+    const secret = secretFor(actor, account.id, verb);
+    if (secret === null) throw new ContactsError("not_connected");
+    return await (deps.openCarddav ?? openCarddavSession)({ user: account.account, secret }, preset);
+  } catch (err) {
+    // toContactsError already maps an OAuthError kind (expired -> not_connected, timed_out -> timed_out).
+    if (err instanceof ContactsError) throw err;
+    throw toContactsError(err);
   }
 }

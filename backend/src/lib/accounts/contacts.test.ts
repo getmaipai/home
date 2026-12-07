@@ -1,13 +1,21 @@
 import { describe, expect, test } from "bun:test";
 
+import { eq, sql } from "drizzle-orm";
+import { db } from "@/db";
+import { linkedAccounts, people } from "@/db/schema";
+import { nextHlc } from "@/lib/hlc";
+import { newPersonId } from "@/lib/id";
+
 import {
   CONTACTS_FIND_MAX,
   ContactsError,
   ContactsFailureKind,
   matchesName,
+  type ContactsSession,
 } from "./contactsSession";
 import {
   CarddavClientOptions,
+  CarddavPreset,
   DavContactsClientLike,
   FASTMAIL_CARDDAV_PRESET,
   GOOGLE_CARDDAV_PRESET,
@@ -16,7 +24,11 @@ import {
   openCarddavSession,
   parseVCard,
 } from "./contactsDav";
-import { GRAPH_CONTACTS_SCOPES, graphContactsScopes, openGraphContactsSession } from "./graphContacts";
+import { GRAPH_CONTACTS_SCOPES, graphContactsScopes, openGraphContactsSession, type GraphContactsSessionDeps } from "./graphContacts";
+import type { TokenSource } from "./mailSession";
+import { linkAccount, type LinkedAccountWire } from "./store";
+import { googleScopes, microsoftScopes } from "./oauthRoutes";
+import { openContactsSessionFor, type SessionDeps } from "./sessions";
 
 const CREDS = { user: "sage@example.com", secret: "secret-xyz" };
 const PRESET = { serverUrl: "https://carddav.example.com" };
@@ -314,5 +326,159 @@ describe("contacts", () => {
     for (const [query, name, expected] of cases) {
       expect(matchesName(query, name)).toBe(expected);
     }
+  });
+});
+
+describe("contacts session factory", () => {
+  test("stub: factory and verb land in A2", async () => {
+    const mod = (await import("./sessions")) as Record<string, unknown>;
+    expect(typeof mod.openContactsSessionFor).toBe("function");
+  });
+
+  // The shared schema cannot list this table yet (the dispatcher generates that migration), so guarantee it here.
+  db.run(sql`CREATE TABLE IF NOT EXISTS linked_accounts (
+    id text primary key not null,
+    person_id text not null references people(id),
+    provider text not null,
+    account text not null,
+    label text,
+    auth text not null,
+    verbs text not null,
+    granted_scopes text default '[]' not null,
+    status text not null,
+    expires_at text,
+    last_checked_at text,
+    secret_encrypted text not null,
+    created_at text not null,
+    revoked_at text,
+    provenance text not null,
+    hlc text not null,
+    updated_at text not null
+  )`);
+
+  const APP_CANARY = "app" + "-canary-pw-7c55";
+
+  /** A person row for the secretFor tests; secretFor reads the store, so these opens need a live row. */
+  function person(): { id: string } {
+    const id = newPersonId();
+    const at = new Date().toISOString();
+    db.insert(people).values({ id, displayName: "Sage", role: "owner", avatarSeed: id, source: "hub", createdAt: at, updatedAt: at, hlc: nextHlc() }).run();
+    return { id };
+  }
+
+  /** A wire record shaped like LinkedAccountWire; overwrites replace the defaults. */
+  function wireAccount(over: { id: string; provider: string; auth: "password" | "oauth" }): LinkedAccountWire {
+    return {
+      id: over.id, person_id: "person-1", provider: over.provider, account: "sage@example.com",
+      auth: over.auth, verbs: ["contacts_read"], granted_scopes: [], status: "active",
+      expires_at: null, last_checked_at: null, provenance: "test", hlc: "h-1",
+    };
+  }
+
+  interface CarddavCall { creds: { user: string; secret: string }; preset: CarddavPreset; deps?: { tokenSource?: TokenSource } }
+  interface GraphCall { deps: GraphContactsSessionDeps }
+
+  function fakeContactsSession(): ContactsSession {
+    return { async find() { return []; }, async close() {} };
+  }
+
+  /** Recording fakes for both contacts adapters; exactly one of the two is expected per open. */
+  function contactFakes(overrides: { openCarddav?: SessionDeps["openCarddav"]; openGraphContacts?: SessionDeps["openGraphContacts"] } = {}) {
+    const carddav: CarddavCall[] = [];
+    const graph: GraphCall[] = [];
+    const deps: SessionDeps = {
+      openCarddav: overrides.openCarddav ?? (async (creds, preset, d) => {
+        carddav.push({ creds, preset, ...(d?.tokenSource ? { deps: { tokenSource: d.tokenSource } } : {}) });
+        return fakeContactsSession();
+      }),
+      openGraphContacts: overrides.openGraphContacts ?? (async (d) => {
+        graph.push({ deps: d });
+        return fakeContactsSession();
+      }),
+    };
+    return { deps, carddav, graph };
+  }
+
+  test("microsoft opens the Graph fake with a tokenSource and no secret", async () => {
+    const f = contactFakes();
+    const account = wireAccount({ id: "la-ms", provider: "microsoft", auth: "oauth" });
+    const session = await openContactsSessionFor({ id: "person-1" }, account, "contacts_read", { deps: f.deps });
+    expect(session).toBeDefined();
+    expect(f.graph).toHaveLength(1);
+    expect(f.carddav).toHaveLength(0);
+    expect(typeof f.graph[0]!.deps.tokenSource).toBe("function");
+    // The Graph open takes only a token source: no credential object rides along.
+    expect(Object.keys(f.graph[0]!.deps)).toEqual(["tokenSource"]);
+  });
+
+  test("google opens the CardDAV fake with the Google preset and a tokenSource", async () => {
+    const f = contactFakes();
+    const account = wireAccount({ id: "la-g", provider: "google", auth: "oauth" });
+    await openContactsSessionFor({ id: "person-1" }, account, "contacts_read", { deps: f.deps });
+    expect(f.carddav).toHaveLength(1);
+    expect(f.carddav[0]!.preset).toEqual(GOOGLE_CARDDAV_PRESET);
+    expect(f.carddav[0]!.creds.secret).toBe(""); // an oauth row passes an empty secret
+    expect(typeof f.carddav[0]!.deps?.tokenSource).toBe("function");
+  });
+
+  test("icloud password opens the CardDAV fake with the iCloud preset and the stored secret", async () => {
+    // secretFor reads the store, so this follows providerWire.test.ts: a live person and a live linked row.
+    const p = person();
+    try {
+      const account = linkAccount(p.id, {
+        provider: "icloud", account: "sage@icloud.example", auth: "password",
+        verbs: ["contacts_read"], secret: APP_CANARY, provenance: "test",
+      });
+      const f = contactFakes();
+      await openContactsSessionFor(p, account, "contacts_read", { deps: f.deps });
+      expect(f.carddav).toHaveLength(1);
+      expect(f.carddav[0]!.preset).toEqual(ICLOUD_CARDDAV_PRESET);
+      expect(f.carddav[0]!.creds.secret).toBe(APP_CANARY);
+      expect(f.carddav[0]!.deps?.tokenSource).toBeUndefined();
+      expect(JSON.stringify(f.carddav.map((c) => c.creds.user))).not.toInclude(APP_CANARY);
+    } finally {
+      db.delete(linkedAccounts).where(eq(linkedAccounts.personId, p.id)).run();
+      db.delete(people).where(eq(people.id, p.id)).run();
+    }
+  });
+
+  test("other provider and a provider/auth mismatch say not_connected", async () => {
+    const f = contactFakes();
+    const other = wireAccount({ id: "la-o", provider: "other", auth: "password" });
+    const otherErr = (await findError(openContactsSessionFor({ id: "person-1" }, other, "contacts_read", { deps: f.deps }))) as ContactsError;
+    expect(otherErr).toBeInstanceOf(ContactsError);
+    expect(otherErr.kind).toBe("not_connected");
+
+    const mismatch = wireAccount({ id: "la-x", provider: "google", auth: "password" });
+    const mismatchErr = (await findError(openContactsSessionFor({ id: "person-1" }, mismatch, "contacts_read", { deps: f.deps }))) as ContactsError;
+    expect(mismatchErr).toBeInstanceOf(ContactsError);
+    expect(mismatchErr.kind).toBe("not_connected");
+    expect(f.carddav).toHaveLength(0);
+    expect(f.graph).toHaveLength(0);
+  });
+
+  test("an adapter error crossing the seam keeps only a kind, never provider text", async () => {
+    const f = contactFakes({ openCarddav: async () => { throw new Error("the server refused tok-live TOKEN-XYZ"); } });
+    const account = wireAccount({ id: "la-g2", provider: "google", auth: "oauth" });
+    const err = (await findError(openContactsSessionFor({ id: "person-1" }, account, "contacts_read", { deps: f.deps }))) as ContactsError;
+    expect(err).toBeInstanceOf(ContactsError);
+    expect(err.message).toBe("failed");
+    expect(err.message).not.toInclude("TOKEN-XYZ");
+    expect(JSON.stringify(err)).not.toInclude("TOKEN-XYZ");
+  });
+
+  test("scopes for contacts_read ride the existing builders", () => {
+    expect(googleScopes(["contacts_read"])).toContain("https://www.googleapis.com/auth/carddav");
+    expect(googleScopes(["contacts_read"])).not.toContain("https://mail.google.com/");
+    expect(googleScopes(["calendar_read", "contacts_read"])).toEqual([
+      "https://www.googleapis.com/auth/calendar", "https://www.googleapis.com/auth/carddav",
+    ]);
+    expect(microsoftScopes(["contacts_read"])).toContain("Contacts.Read");
+    // offline_access appears once even though two builders each name it.
+    expect(microsoftScopes(["contacts_read"]).filter((s) => s === "offline_access")).toHaveLength(1);
+    expect(microsoftScopes(["mail_read", "contacts_read"])).toEqual(["offline_access", "Mail.Read", "Contacts.Read"]);
+    // Existing verbs ask for what they always asked for.
+    expect(googleScopes(["mail_read"])).toEqual(["https://mail.google.com/"]);
+    expect(microsoftScopes(["mail_read"])).toEqual(["offline_access", "Mail.Read"]);
   });
 });
