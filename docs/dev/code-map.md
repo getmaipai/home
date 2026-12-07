@@ -496,6 +496,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accessView.ts` | personAccessView |
 | `backend/src/lib/accounts/imap.ts` | ICLOUD_PRESET, searchCriteria, toMailError, pickTextPart, openImapSession |
 | `backend/src/lib/accounts/mailSession.ts` | MailError, capOutput |
+| `backend/src/lib/accounts/redact.ts` | HIDDEN_CODE, createInboundRedactor |
 | `backend/src/lib/accounts/store.ts` | AccountStoreError, linkAccount, replaceSecret, revokeAccount, listAccounts, secretFor |
 | `backend/src/lib/accounts/taint.ts` | runTaint |
 | `backend/src/lib/activity.ts` | ACTIVITY_SEEN_KEY, pictureActivityItem, activityDot, activitySeenAt, markActivitySeen, activityForViewer |
