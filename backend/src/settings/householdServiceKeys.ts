@@ -11,6 +11,10 @@ export const PLEX_TOKEN_KEY = "person.plex.token";
 export const OVERSEERR_URL_KEY = "household.overseerr.url";
 export const OVERSEERR_API_KEY = "person.overseerr.api_key";
 export const FRIGATE_URL_KEY = "household.frigate.url";
+export const FAMILY_FILES_URL_KEY = "household.family_files.url";
+export const FAMILY_FILES_LOGIN_KEY = "person.family_files.login";
+export const FAMILY_FILES_FOLDER_KEY = "person.family_files.folder";
+export const FAMILY_FILES_EXCLUDE_KEY = "person.family_files.exclude";
 
 const address = (key: string, label: string, help: string) => SettingsKey.parse({ key, scope: "household", selector: "text", default: "", label, help, level: "advanced", lives_in: "household.integrations", honoured_by: ["home"] });
 const personSecret = (key: string, label: string, help: string) => SettingsKey.parse({ key, scope: "person", selector: "text", default: "", label, help, level: "advanced", secret: true, lives_in: "person.integrations", honoured_by: ["home"] });
@@ -23,4 +27,8 @@ export const HOUSEHOLD_SERVICE_SETTINGS_KEYS: SettingsKey[] = [
   address(OVERSEERR_URL_KEY, "Overseerr address", "The numeric address of your Overseerr request page on your home network, for example http://192.168.1.22:5055."),
   personSecret(OVERSEERR_API_KEY, "Your Overseerr key", "Your own API key from your Overseerr profile. Requests Home makes with it are yours, and a household admin still approves them in Overseerr."),
   address(FRIGATE_URL_KEY, "Frigate address", "The numeric address of your Frigate camera server on your home network, for example http://192.168.1.23:5000. Frigate has no sign-in of its own, so Home reaches it only from this machine, only for adults, and only to read the list of events. It never shows the address or a live picture."),
+  address(FAMILY_FILES_URL_KEY, "Family files address", "The numeric address of your WebDAV file server (for example the WebDAV Server package on your Synology) on your home network, like http://192.168.1.24:5005. Home reaches it only from this machine."),
+  personSecret(FAMILY_FILES_LOGIN_KEY, "Your family files sign-in", "Your own WebDAV user name and password, written as name:password. Home reads only the one folder you name below."),
+  SettingsKey.parse({ key: FAMILY_FILES_FOLDER_KEY, scope: "person", selector: "text", default: "", label: "Your family files folder", help: "The one folder Home may read for you, like /homes/marlow/Documents. Home never goes above it.", level: "advanced", lives_in: "person.integrations", honoured_by: ["home"] }),
+  SettingsKey.parse({ key: FAMILY_FILES_EXCLUDE_KEY, scope: "person", selector: "text", default: "", label: "Files Home must skip", help: "Words in a file or folder name that Home must never list or read, separated by commas or new lines. Names with password, key, secret or recovery in them are always skipped.", level: "advanced", lives_in: "person.integrations", honoured_by: ["home"] }),
 ];

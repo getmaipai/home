@@ -27,6 +27,12 @@ export type InstanceDeps = {
   fetch?: LanFetchDeps["fetch"];
   /** Lets the connection send DELETE (default false). */
   allowDelete?: boolean;
+  /** Lets the connection send PROPFIND, the WebDAV listing call (default false). */
+  allowPropfind?: boolean;
+  /** A larger response cap for a service that returns files (default 1 MB). */
+  maxBytes?: number;
+  /** Adds the raw response bytes to a success (a file download). */
+  withBytes?: boolean;
 };
 
 export type InstanceLanFetchFailure = { ok: false; reason: "not_set" | "bad_address" | "no_token"; message: string };
@@ -96,7 +102,7 @@ export function instanceLanFetch(instance: ConnectorInstance, deps: InstanceDeps
   const explicit80 = url.port === "" && /^[a-z]+:\/\/[^/]+:80\/?$/i.test(baseUrl.trim());
   const port = url.port !== "" ? Number(url.port) : explicit80 ? 80 : DEFAULT_PORT[instance.type];
   try {
-    const lanFetch = createLanFetch({ host: url.hostname, port, ...(deps.allowDelete ? { allowDelete: true } : {}) }, deps.fetch === undefined ? {} : { fetch: deps.fetch });
+    const lanFetch = createLanFetch({ host: url.hostname, port, ...(deps.allowDelete ? { allowDelete: true } : {}), ...(deps.allowPropfind ? { allowPropfind: true } : {}) }, { ...(deps.fetch === undefined ? {} : { fetch: deps.fetch }), ...(deps.maxBytes === undefined ? {} : { maxBytes: deps.maxBytes }), ...(deps.withBytes ? { withBytes: true } : {}) });
     return { ok: true, lanFetch, token, host: url.hostname, port };
   } catch { return badAddress; }
 }

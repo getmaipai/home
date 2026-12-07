@@ -1,15 +1,16 @@
 // AUDIT-DUP-NET-01: this is a LAN-only fetch (private addresses are the point), so it is not the public-internet path in `lib/outbound.ts` (`guardedGet`).
 export type LanFetchFailure = { ok: false; kind: "unreachable" | "refused" | "timeout" };
-export type LanFetchSuccess = { ok: true; status: number; text: string; truncated: boolean };
+export type LanFetchSuccess = { ok: true; status: number; text: string; truncated: boolean; bytes?: Uint8Array };
 export type LanFetchResult = LanFetchSuccess | LanFetchFailure;
 
 export type LanFetchInit = {
-  method?: "GET" | "POST" | "DELETE";
+  method?: "GET" | "POST" | "DELETE" | "PROPFIND";
   headers?: Record<string, string> | [string, string][];
   body?: string | Uint8Array | null;
 };
 
-export type LanFetchOptions = { timeoutMs?: number; maxBytes?: number };
+/** `withBytes` adds the raw response bytes to a success (for a file download); off by default, so text callers see the same shape as before. */
+export type LanFetchOptions = { timeoutMs?: number; maxBytes?: number; withBytes?: boolean };
 export type LanFetchDeps = { fetch?: (input: string, init: RequestInit) => Promise<Response> } & LanFetchOptions;
 
 const BAD_ADDRESS = "This address is not on your home network. Use the device's local address, for example 192.0.2.10.";
@@ -39,7 +40,7 @@ function isAllowedAddress(host: string): boolean {
 }
 
 /** `allowDelete` (default false) lets this connection send DELETE; only a caller that removes things it made on that host (the automation client) passes true. */
-export function createLanFetch(allowed: { host: string; port: number; allowDelete?: boolean }, deps: LanFetchDeps = {}) {
+export function createLanFetch(allowed: { host: string; port: number; allowDelete?: boolean; allowPropfind?: boolean }, deps: LanFetchDeps = {}) {
   if (!isAllowedAddress(allowed.host) || !Number.isInteger(allowed.port) || allowed.port < 1 || allowed.port > 65535) {
     throw new Error(BAD_ADDRESS);
   }
@@ -53,13 +54,13 @@ export function createLanFetch(allowed: { host: string; port: number; allowDelet
     }
     const method = init.method ?? "GET";
     // DELETE is off unless the connection was made with allowDelete (SCHED-02 removes an automation Home made); callers choose the path, never the host.
-    if (method !== "GET" && method !== "POST" && !(method === "DELETE" && allowed.allowDelete === true)) return { ok: false, kind: "refused" };
+    if (method !== "GET" && method !== "POST" && !(method === "DELETE" && allowed.allowDelete === true) && !(method === "PROPFIND" && allowed.allowPropfind === true)) return { ok: false, kind: "refused" };
     const controller = new AbortController();
     let timedOut = false;
     const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
     try {
       const response = await fetcher(`http://${allowed.host}:${allowed.port}${path}`, {
-        method, headers: safeHeaders(init.headers), body: method === "POST" ? init.body : undefined,
+        method, headers: safeHeaders(init.headers), body: method === "POST" || method === "PROPFIND" ? init.body : undefined,
         redirect: "manual", signal: controller.signal, proxy: "",
       } as RequestInit);
       if (REDIRECTS.has(response.status)) return { ok: false, kind: "refused" };
@@ -85,7 +86,7 @@ export function createLanFetch(allowed: { host: string; port: number; allowDelet
       const bytes = new Uint8Array(size);
       let offset = 0;
       for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-      return { ok: true, status: response.status, text: new TextDecoder().decode(bytes), truncated };
+      return { ok: true, status: response.status, text: new TextDecoder().decode(bytes), truncated, ...(deps.withBytes === true ? { bytes } : {}) };
     } catch {
       return { ok: false, kind: timedOut ? "timeout" : "unreachable" };
     } finally {

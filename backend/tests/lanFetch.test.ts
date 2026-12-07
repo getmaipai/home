@@ -70,4 +70,19 @@ describe("createLanFetch", () => {
     expect(await mk(307)("/x")).toEqual({ ok: false, kind: "refused" });
     expect(await mk(304)("/x")).toEqual({ ok: true, status: 304, text: "", truncated: false });
   });
+
+  test("PROPFIND is refused unless the connection allows it, and then carries its body and Depth header", async () => {
+    let seen: { method?: string; body?: unknown; depth?: string | null } = {};
+    const fetcher = async (_input: string, init: RequestInit) => { seen = { method: init.method, body: init.body, depth: new Headers(init.headers).get("depth") }; return new Response("<x/>", { status: 207 }); };
+    expect(await createLanFetch({ host: "10.1.2.3", port: 80 }, { fetch: fetcher })("/d/", { method: "PROPFIND", body: "<p/>" })).toEqual({ ok: false, kind: "refused" });
+    const allowed = createLanFetch({ host: "10.1.2.3", port: 80, allowPropfind: true }, { fetch: fetcher });
+    expect(await allowed("/d/", { method: "PROPFIND", body: "<p/>", headers: { Depth: "1" } })).toEqual({ ok: true, status: 207, text: "<x/>", truncated: false });
+    expect(seen).toEqual({ method: "PROPFIND", body: "<p/>", depth: "1" });
+  });
+
+  test("withBytes adds the raw bytes; the default shape has none", async () => {
+    const lanFetch = createLanFetch({ host: "10.1.2.3", port: 80 }, { fetch: async () => new Response(new Uint8Array([37, 80, 68, 70])), withBytes: true });
+    const result = await lanFetch("/f.pdf");
+    expect(result.ok && Array.from(result.bytes ?? [])).toEqual([37, 80, 68, 70]);
+  });
 });
