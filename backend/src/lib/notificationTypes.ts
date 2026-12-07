@@ -545,6 +545,31 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
     defaultChannels: ["in_app"],
     toast: true,
   },
+  // BRIEF-READONLY-01: the two ends of a read-only account brief, one notice either way. `person` audience: the
+  // brief is read out of this adult's own linked accounts into their own chat, the same reasoning `memory.updated`
+  // above already carries. `passive`/`toast: false`/`defaultChannels: ["in_app"]`: a short note to pick up next time
+  // they look, never something urgent, and never Telegram (the brief has no Telegram send path at all).
+  // `configurable: true` so a household that finds the morning note noisy can turn it off; as with the `file.*`
+  // types above, the `notifications.<id>.telegram` toggle key for these ids is a settings-registry change, and
+  // declaring them configurable here is what lets that key attach when it lands.
+  {
+    id: "brief.ready",
+    level: "passive",
+    audience: "person",
+    template: "{text}",
+    configurable: true,
+    defaultChannels: ["in_app"],
+    toast: false,
+  },
+  {
+    id: "brief.failed",
+    level: "passive",
+    audience: "person",
+    template: "{text}",
+    configurable: true,
+    defaultChannels: ["in_app"],
+    toast: false,
+  },
 ] as const;
 
 // session-d-packages-and-store.md step 2: a package's own manifest

@@ -20,6 +20,7 @@ import { CANNOT_UNDO_LABEL } from "./changeJournal";
 import { runTaint, type RunTaint } from "./taint";
 import { createInboundRedactor } from "./redact";
 import { sharedKeyFor } from "./runMemory";
+import { briefVerbAllowed, isReadonlyBrief } from "./briefReadonly";
 import { isBlocked, markBlocked, withFix } from "./toolFix";
 
 /** The tool id the model calls and the audit row names. */
@@ -232,6 +233,11 @@ export async function runCalendarTool({ actor, band, args, callId, run, deps = {
     const parsed = CalendarArgs.safeParse(args);
     if (!parsed.success) return done(fail(callId, "That calendar request was not valid. List the calendar first, then act on an event by its id.", "bad_arguments", "rejected", safeAction), false, 0);
     const input = parsed.data;
+    // BRIEF-READONLY-01: inside a read-only brief run the allowlist is enforced here at the tool: anything but
+    // list and free is refused before any account opens, with a "never" audit row and a rejected outcome.
+    if (isReadonlyBrief(run) && !briefVerbAllowed(CALENDAR_TOOL_ID, input.action)) {
+      return done(fail(callId, "A read-only brief cannot do that.", "found_nothing", "rejected", safeAction), false, 0);
+    }
     // Same gate as the offer, minus the surface fields: role plus a linked account.
     if (!calendarAllowed({ actor, band, surfaceClass: "written", spoken: false, bare: false }, deps)) {
       return done(fail(callId, "Calendar is not available for this speaker.", "found_nothing", "rejected", safeAction), false, 0);

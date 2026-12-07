@@ -23,6 +23,7 @@ import { runTaint, type RunTaint } from "./taint";
 import { createInboundRedactor } from "./redact";
 import { createSendIntentStore, decideMailWrite, isAllowedRecipient, MAIL_WRITE_BUDGET, mailWriteBudgetFor, parseSendAllowlist, performMailWrite, sendArgsHash } from "./mailSend";
 import { sharedKeyFor } from "./runMemory";
+import { briefVerbAllowed, isReadonlyBrief } from "./briefReadonly";
 import { isBlocked, markBlocked, withFix } from "./toolFix";
 import type { PersonRow } from "@/types";
 
@@ -236,6 +237,11 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
     const parsed = MailArgs.safeParse(args);
     if (!parsed.success) return done(fail(callId, "That mail request was not valid. Search first, then read a message by its id.", "bad_arguments", "rejected", safeAction), false, 0);
     const input = parsed.data;
+    // BRIEF-READONLY-01: inside a read-only brief run the allowlist is enforced here at the tool, before the
+    // account opens: anything but search and read is refused with a "never" audit row.
+    if (isReadonlyBrief(run) && !briefVerbAllowed(MAIL_TOOL_ID, input.action)) {
+      return done(fail(callId, "A read-only brief cannot do that.", "found_nothing", "rejected", safeAction), false, 0);
+    }
     if (input.action === "draft" || input.action === "send") return await runWrite(input.action, input, write);
     // Same gate as the offer, minus the surface fields: role plus a linked account.
     if (!mailAllowed({ actor, band, surfaceClass: "written", spoken: false, bare: false }, deps)) {
