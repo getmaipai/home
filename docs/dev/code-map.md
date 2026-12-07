@@ -542,6 +542,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/adultMarkRoute.ts` | adultMarkJobBody |
 | `backend/src/lib/adultMarks.ts` | SHARED_SCREEN_MARK_LINE, NEED_PASSCODE_LINE, NOT_FOUND_LINE, NOT_READY_LINE, TEMPORARY_LINE, NOT_MARKED_LINE |
 | `backend/src/lib/ageBand.ts` | speakerAgeBand |
+| `backend/src/lib/agentRun/progress.ts` | LADDER_NOTE_AT, LADDER_REFUSE_AT, LADDER_END_AFTER, LADDER_NOTE, WRITE_TOOLS, callFingerprint |
+| `backend/src/lib/agentRun/summary.ts` | SUMMARY_LEAD_LINE, summaryFromOutcomes |
 | `backend/src/lib/aiCopy.ts` | aiCopy |
 | `backend/src/lib/alarmActions.ts` | ALARM_ACTION_NAMES, resolveAlarm, runAlarmAction |
 | `backend/src/lib/alarmCalls.ts` | alarmFoldFor, isAlarmActionCall, isListAction, LIST_CALL_PREFIX, LIST_WORDS_MAX, LIST_ITEMS_MAX |
