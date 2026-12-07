@@ -371,3 +371,19 @@ describe("a turn the first pass lost (memory-r4 A3)", () => {
     expect([after.judgeStatus, after.judgeAttempts]).toEqual([null, 0]);
   });
 });
+
+describe("hindsight does not rewrite an identical fact (memory-r4 B5)", () => {
+  test("the same fact with different punctuation or case leaves the one row alone", async () => {
+    const { actor } = await owner();
+    const turn = makeTurn(actor, "Marlow's birthday is March 9th", "chat", true);
+    const first = { facts: [{ text: "Marlow's birthday is March 9th", category: "identity", scope: "person", importance: 0.9 }] };
+    await withScriptedChat((schema) => schema === "memory_extraction" ? first : { action: "ADD" }, async () => { await judgeTurn(turn); });
+    const before = db.select().from(memoryRecords).all();
+    await withScriptedChat((schema) => {
+      if (schema === "memory_extraction") return { facts: [{ text: "Marlow's birthday is March 9th.", category: "identity", scope: "person", importance: 0.9 }] };
+      return { action: "SUPERSEDE", id: before[0]!.id, merged_text: "Marlow's birthday is March 9th.", contradiction: false };
+    }, async () => { await runHindsightBatch(); });
+    const all = db.select().from(memoryRecords).all();
+    expect(all.map((r) => [r.id, r.status])).toEqual(before.map((r) => [r.id, "active"]));
+  });
+});

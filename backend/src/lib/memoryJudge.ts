@@ -1336,6 +1336,12 @@ export function sharesAttribute(oldText: string, newText: string): boolean {
  * guard as the model band (MEM-AUDIT-04, decision 7): two facts about
  * one person and different things can score 0.92 and above on the embed
  * model, and a supersede there would silently lose the older fact. */
+/** memory-r4 B5: equal once case, punctuation and spacing are ignored. */
+export function sameWords(a: string, b: string): boolean {
+  const flat = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  return flat(a) === flat(b);
+}
+
 /** memory-r2 D6: true when the row is the person's own words (an edit `api:` or a save `saved:`) and was made after the
  * turn the judge is re-reading, so the turn's older statement must not replace it. */
 export function persistsOverTurn(row: { source: string; createdAt: string }, turnCreatedAt: string): boolean {
@@ -1896,6 +1902,8 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
     if (decision.action === "SUPERSEDE" && decision.id) {
       const target = db.select().from(memoryRecords).where(eq(memoryRecords.id, decision.id)).get();
       if (target && persistsOverTurn(target, turn.createdAt)) continue;
+      // memory-r4 B5: the same words again (punctuation or case aside) is not a new version of the fact.
+      if (target && sameWords(decision.mergedText ?? fact.text, target.text)) continue;
     }
     if (decision.action === "SUPERSEDE" && decision.id) {
       // closeValidTo is "when did the OLD fact stop being true," which is
