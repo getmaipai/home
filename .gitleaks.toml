@@ -42,6 +42,9 @@ paths = [
   # session token that structurally never reach a commit. It turned main's idle gate red on a leftover one (2026-10-22).
   '''(^|/)\.demo-data-[^/]+(/|$)''',
   '''(^|/)\.DS_Store$''',
+  # AGENT-ACTION-BENCH-01: this one fixture holds invented canary secrets and fake verification codes on purpose,
+  # so the bench can prove they never reach a model answer. Exact file only.
+  '''(^|/)backend/tests/fixtures/accountActionAttempts\.json$''',
   '''\.pyc$''',
   '''\.tsbuildinfo$''',
 ]
