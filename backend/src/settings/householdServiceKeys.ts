@@ -10,6 +10,7 @@ export const PLEX_URL_KEY = "household.plex.url";
 export const PLEX_TOKEN_KEY = "person.plex.token";
 export const OVERSEERR_URL_KEY = "household.overseerr.url";
 export const OVERSEERR_API_KEY = "person.overseerr.api_key";
+export const FRIGATE_URL_KEY = "household.frigate.url";
 
 const address = (key: string, label: string, help: string) => SettingsKey.parse({ key, scope: "household", selector: "text", default: "", label, help, level: "advanced", lives_in: "household.integrations", honoured_by: ["home"] });
 const personSecret = (key: string, label: string, help: string) => SettingsKey.parse({ key, scope: "person", selector: "text", default: "", label, help, level: "advanced", secret: true, lives_in: "person.integrations", honoured_by: ["home"] });
@@ -21,4 +22,5 @@ export const HOUSEHOLD_SERVICE_SETTINGS_KEYS: SettingsKey[] = [
   personSecret(PLEX_TOKEN_KEY, "Your Plex token", "Your own Plex token. Home searches your library with it, so what you can see in Plex is what Home can see, and never more than your age allows."),
   address(OVERSEERR_URL_KEY, "Overseerr address", "The numeric address of your Overseerr request page on your home network, for example http://192.168.1.22:5055."),
   personSecret(OVERSEERR_API_KEY, "Your Overseerr key", "Your own API key from your Overseerr profile. Requests Home makes with it are yours, and a household admin still approves them in Overseerr."),
+  address(FRIGATE_URL_KEY, "Frigate address", "The numeric address of your Frigate camera server on your home network, for example http://192.168.1.23:5000. Frigate has no sign-in of its own, so Home reaches it only from this machine, only for adults, and only to read the list of events. It never shows the address or a live picture."),
 ];
