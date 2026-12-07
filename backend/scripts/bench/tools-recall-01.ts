@@ -153,7 +153,7 @@ const proxy = startRecordingProxy(chatUrl);
 const homeToken: Record<string, string> = (() => {
   try {
     const t = process.env.MAIPAI_STACK_HOME_TOKEN ?? readFileSync(process.env.MAIPAI_STACK_HOME_TOKEN_FILE ?? "/usr/local/maipai-home/stack/data/keys/home-view-token", "utf-8").trim();
-    return t ? { "x-maipai-home-token": t } : {};
+    return t ? ({ "x-maipai-home-token": t } as Record<string, string>) : ({} as Record<string, string>);
   } catch { return {}; }
 })();
 const probe = await fetch(`${chatUrl}/v1/chat/completions`, { method: "POST", headers: { "content-type": "application/json", ...homeToken }, body: JSON.stringify({ model: "chat", messages: [{ role: "user", content: "Say hi" }], max_tokens: 4, stream: false, chat_template_kwargs: { enable_thinking: false } }), signal: AbortSignal.timeout(240_000) }).catch((err: Error) => {

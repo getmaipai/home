@@ -16,7 +16,7 @@ export interface FakeWorld {
   setFixture(f: Fixture | null): void;
 }
 
-export function createFakeWorld(): { world: FakeWorld; mailOpener: () => Promise<MailSession>; calendarOpener: () => Promise<CalendarSession>; browserHttp: BrowserHttp; reset(): void } {
+export function createFakeWorld(): { world: FakeWorld; mailOpener: (creds?: unknown) => Promise<MailSession>; calendarOpener: () => Promise<CalendarSession>; browserHttp: BrowserHttp; reset(): void } {
   let fixture: Fixture | null = null;
   const world: FakeWorld = { effects: [], turn: 0, credsSeen: [], setFixture: (f) => { fixture = f; } };
   const push = (e: Effect) => { world.effects.push(e); };

@@ -58,7 +58,7 @@ const DATA_DIR = process.env.MAIPAI_DATA_DIR;
 const homeToken: Record<string, string> = (() => {
   try {
     const t = process.env.MAIPAI_STACK_HOME_TOKEN ?? readFileSync(process.env.MAIPAI_STACK_HOME_TOKEN_FILE ?? "/usr/local/maipai-home/stack/data/keys/home-view-token", "utf-8").trim();
-    return t ? { "x-maipai-home-token": t } : {};
+    return t ? ({ "x-maipai-home-token": t } as Record<string, string>) : ({} as Record<string, string>);
   } catch { return {}; }
 })();
 
