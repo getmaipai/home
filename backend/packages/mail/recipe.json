@@ -1,0 +1,16 @@
+{
+  "id": "mail",
+  "inputs": [
+    {
+      "name": "action",
+      "selector": "text"
+    }
+  ],
+  "steps": [
+    {
+      "op": "format",
+      "as": "reply",
+      "text": "Mail is available through the native tool."
+    }
+  ]
+}

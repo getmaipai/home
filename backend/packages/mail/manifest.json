@@ -1,0 +1,17 @@
+{
+  "id": "mail",
+  "version": "0.1.0",
+  "kind": "plugin",
+  "category": "Home",
+  "display": "Mail",
+  "description": "Search and read your own linked mail.",
+  "offer": { "mode": "conditional", "gate": "mailAllowed", "bench_row": "mail-tool", "priority": 4 },
+  "author": "MaiPai",
+  "license": "AGPL-3.0",
+  "homepage": "https://github.com/getmaipai/home",
+  "routing": { "examples": ["Any mail from Sam today?", "Read my latest email.", "Do I have any unread messages?", "Did the plumber send anything?", "What did the school email say?"], "patterns": [] },
+  "args": { "type": "object", "required": ["action"], "properties": { "action": { "type": "string", "enum": ["search", "read"] }, "from": { "type": "string", "maxLength": 80 }, "subject": { "type": "string", "maxLength": 80 }, "text": { "type": "string", "maxLength": 80 }, "since": { "type": "string", "maxLength": 10, "description": "YYYY-MM-DD" }, "before": { "type": "string", "maxLength": 10, "description": "YYYY-MM-DD" }, "unread": { "type": "boolean" }, "account": { "type": "string" }, "id": { "type": "string", "maxLength": 8, "description": "message id from a search, like m1" }, "offset": { "type": "integer", "minimum": 0 } }, "additionalProperties": false },
+  "incognito": "unaffected",
+  "requires": [], "optional": [], "platforms": ["home"], "min_role": "adult", "consequential": false, "offline": "unavailable", "returns_blocks": [], "config": [], "data_sources": [], "permissions": [], "notifications": [], "backup": "exclude", "background": false, "contributes": {}, "min_app": "0.1.0", "tier": 0, "quality_scale": "bronze",
+  "smoke": { "kind": "recipe_fixture", "fixture": "tests/smoke.json" }
+}

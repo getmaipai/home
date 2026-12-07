@@ -27,6 +27,7 @@ import type { HouseArea, HouseEntity } from "@/lib/house/registry";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import type { HouseBand } from "@/lib/house/access";
 import { uptimeAllowed } from "@/lib/uptime/tool";
+import { mailAllowed } from "@/lib/accounts/mailTool";
 import { mayUseClipVoices } from "@/lib/access";
 import { impressionAvailable } from "@/lib/impressionTool";
 import { isDeviceConnected } from "@/lib/deviceCommands";
@@ -107,6 +108,8 @@ export interface TurnToolGateResult {
   inspiredVoiceOk: boolean;
   houseOk: boolean;
   uptimeOk: boolean;
+  /** MAIL-READ-01: an allowed-role speaker (see mailRoleOverride) with a linked mail_read account, on a written turn. */
+  mailOk: boolean;
   houseContext?: { visible: HouseEntity[]; areas: HouseArea[] };
 }
 
@@ -206,11 +209,12 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
     } else { warmHouseRegistries(); houseOk = false; }
   } else houseOk = false;
   const uptimeOk = safeGate(() => uptimeAllowed({ actor: input.actor, band: input.band, surface: input.surface, surfaceClass: input.surfaceClass, spoken: input.spoken, bare: input.bare }));
+  const mailOk = safeGate(() => mailAllowed({ actor: input.actor, band: input.band, surface: input.surface, surfaceClass: input.surfaceClass, spoken: input.spoken, bare: input.bare }, { roleAllowed: mailRoleOverride }));
   // TOOL-OFFER-VOICEOVER-01: `voiceover` is offered by structure alone (an adult, written, non-guest turn with the voice engine ready); the
   // person's wording is never read (rule 1). budget.ts keeps it past the sixteen-tool cap.
   // REFVIDEO-01: a short video from the person's pictures: the film floor (adult, own written chat screen, video on) and pictures attached, or an earlier video of this chat made from sheets.
   const referenceVideoOk = filmOk && ((input.imageCount ?? 0) > 0 || safeGate(input.referenceVideoAvailable ?? (() => false)));
-  const gated = withTurnToolGates(input.budget, answerImagesOk, picturesOk, videosOk, musicOk, musicEditOk, itemRefOk, musicBandOk, videoEditOk, musicObject, writingFormatOk, editPictureOk, voiceoverOk, filmOk, houseOk, uptimeOk, inspiredVoiceOk, referenceVideoOk, sceneOk, songNameOk, impressionOk, videoFrameToPictureOk, musicSongOk, musicMinorEditOk);
+  const gated = withTurnToolGates(input.budget, answerImagesOk, picturesOk, videosOk, musicOk, musicEditOk, itemRefOk, musicBandOk, videoEditOk, musicObject, writingFormatOk, editPictureOk, voiceoverOk, filmOk, houseOk, uptimeOk, inspiredVoiceOk, referenceVideoOk, sceneOk, songNameOk, impressionOk, videoFrameToPictureOk, musicSongOk, musicMinorEditOk, mailOk);
   // FILM-ROUTING-02: one clip starts from one picture and refuses several (found 2026-11-12: the model kept choosing it for a commercial from four
   // photos). With several pictures attached and the film tool on offer, the single-clip tool is not offered, so the film tool is the video tool.
   const severalPictures = (input.imageCount ?? 0) > 1 && filmOk;
@@ -225,6 +229,7 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
     inspiredVoiceOk,
     houseOk,
     uptimeOk,
+    mailOk,
     ...(houseContext ? { houseContext } : {}),
     answerImagesOk,
     picturesOk,
@@ -245,6 +250,16 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
     musicObject,
     musicObjectRef,
   };
+}
+
+/** MAIL-READ-01: the household's `tools.mail.roles` setting as a per-role override for mailAllowed: unset or
+ * "adults" defers to the table default; "adults_and_teens" adds teens; "everyone_known" adds teens and children.
+ * Guests and unknown speakers are never allowed (mailAllowed enforces that). */
+export function mailRoleOverride(role: string): boolean | undefined {
+  const value = getHouseholdSettingValue("tools.mail.roles");
+  if (value === "adults_and_teens") return role === "teen" ? true : undefined;
+  if (value === "everyone_known") return role === "teen" || role === "child" ? true : undefined;
+  return undefined;
 }
 
 function getConversationLatch(conversationId: string): LatchedToolGates {

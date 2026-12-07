@@ -306,6 +306,8 @@ export interface TurnState {
   houseAllowed?: boolean;
   /** AGENT-SVC-01: an adult speaker and at least one enabled Uptime Kuma instance. */
   uptimeAllowed?: boolean;
+  /** MAIL-READ-01: an allowed-role speaker (adults, or teens where the household opens it) with a linked mail_read account. */
+  mailAllowed?: boolean;
   houseContext?: { visible: import("@/lib/house/registry").HouseEntity[]; areas: import("@/lib/house/registry").HouseArea[] };
   /** MUSIC-LIKE-01: the message holds a maipai://audio/track reference on a turn that may make music; `make_band` is offered only then. */
   musicBandAllowed?: boolean;
