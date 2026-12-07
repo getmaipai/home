@@ -276,6 +276,10 @@ test("the spec lists writes only with canWrite and stays under 1000 characters",
   expect(props(ro).body).toBeUndefined();
   const rw = mailToolSpec(two, { canWrite: true });
   expect(enumOf(rw)).toEqual(["search", "read", "draft", "send"]);
+  // CONTACTS-RESOLVE-01: `who` joins between the reads and the writes, and only with canWho.
+  expect(enumOf(mailToolSpec(two, { canWho: true }))).toEqual(["search", "read", "who"]);
+  expect(enumOf(mailToolSpec(two, { canWrite: true, canWho: true }))).toEqual(["search", "read", "who", "draft", "send"]);
+  expect(props(mailToolSpec(two, { canWrite: true, canWho: true })).name).toBeUndefined();
   expect(props(rw).to).toBeDefined();
   expect(props(rw).reply_to).toBeDefined();
   expect(props(rw).body).toBeDefined();

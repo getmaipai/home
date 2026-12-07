@@ -48,6 +48,7 @@ import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
 import { BROWSER_TOOL_ID, browserOutboundPrompt } from "@/lib/stack/browserTool";
 import { MAIL_TOOL_ID, mailEnvelopeFor } from "@/lib/accounts/mailTool";
 import { planMailWrite } from "@/lib/accounts/mailSend";
+import { resolveNamedRecipients, type ResolveNamedFailure } from "@/lib/accounts/contactsResolve";
 import { listAccounts } from "@/lib/accounts/store";
 import { houseAnyConnected } from "@/lib/house/connection";
 import { loadHouseRegistries } from "@/lib/house/cache";
@@ -276,6 +277,18 @@ function rosterNames(contextItems: readonly { source: string; text: string }[]):
  * to its default line for a code it does not know. */
 function mailRefusalReason(code: string): Extract<PolicyDecision, { allow: false }>["reason"] {
   return code as never;
+}
+
+/** CONTACTS-RESOLVE-01: what to tell the person when a typed name did not become an address. Plain words, and only
+ * contact display names: an address book entry the model may not see is never quoted back as an address. */
+function namedRecipientMessage(failure: ResolveNamedFailure): string {
+  if (failure.reason === "ungrounded_name") return "Use only a name or address the person typed.";
+  if (failure.reason === "ambiguous") {
+    const names = (failure.candidates ?? []).join(", ");
+    return `More than one contact matches "${failure.name}": ${names}. Ask the person which one, using the full name.`;
+  }
+  if (failure.reason === "no_match") return `No contact matches "${failure.name}". Ask the person for the address.`;
+  return `I could not look up "${failure.name}". Ask the person for the address.`;
 }
 
 /** Rewrite a call's arguments in place to exactly what the card showed: the same
@@ -548,9 +561,26 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       const resumedYes = String(call.id ?? "").startsWith("resumed:") && input.preConfirmed?.request.tool === call.tool && JSON.stringify(input.preConfirmed.request.args) === JSON.stringify(args);
       // Only the words the person typed ground an address: the utterance and the window's user turns, never the roster or a memory.
       const typedTexts = [state.utterance, ...state.context.filter((item) => item.source === "window" && item.id.split("-")[1] === "user").map((item) => item.text)];
+      // CONTACTS-RESOLVE-01: a recipient with no "@" is a name the person typed, and code looks it up in their own address
+      // book. Only the address code resolved joins what grounds the card, so the resumed yes matches this exact payload.
+      let writeArgs = args;
+      let groundTexts = typedTexts;
+      const namedTo = Array.isArray(args.to) && (args.to as unknown[]).every((item) => typeof item === "string")
+        ? (args.to as string[])
+        : undefined;
+      if (!resumedYes && namedTo !== undefined && namedTo.some((entry) => !entry.includes("@"))) {
+        const named = await resolveNamedRecipients({ actor: state.actor, to: namedTo, typedTexts });
+        if (!named.ok) {
+          noteRefusal("ungrounded_args", "to", namedRecipientMessage(named));
+          entries.push({ proposal, decision: { allow: false, reason: mailRefusalReason("ungrounded") } });
+          continue;
+        }
+        writeArgs = { ...args, to: named.to };
+        groundTexts = [...typedTexts, ...named.resolved];
+      }
       const planned = planMailWrite({
-        args,
-        typedTexts,
+        args: writeArgs,
+        typedTexts: groundTexts,
         replyAddressOf: (messageId) => mailEnvelopeFor(state, messageId),
         actor: { id: state.actor.id, role: state.actor.role, band: band === "child" || band === "teen" ? band : "adult" },
         context: state.context,

@@ -201,7 +201,7 @@ export function toolSpecFor(id: string, lane: Lane = "adult", state?: TurnState)
   if (id === MAIL_TOOL_ID) {
     if (!state?.mailAllowed) return null;
     const owned = listAccounts(state.actor.id);
-    return mailToolSpec(owned.filter((account) => account.verbs.includes("mail_read") && account.status === "active").map((account) => ({ id: account.id, label: account.label ?? account.account })), { canWrite: owned.some((account) => account.status === "active" && account.verbs.includes("mail_send")) });
+    return mailToolSpec(owned.filter((account) => account.verbs.includes("mail_read") && account.status === "active").map((account) => ({ id: account.id, label: account.label ?? account.account })), { canWrite: owned.some((account) => account.status === "active" && account.verbs.includes("mail_send")), canWho: owned.some((account) => account.status === "active" && account.verbs.includes("contacts_read")) });
   }
   if (id === CALENDAR_TOOL_ID) return state?.calendarAllowed ? calendarToolSpec({ canWrite: listAccounts(state.actor.id).some((account) => account.verbs.includes("calendar_write") && account.status === "active"), calendars: [] }) : null;
   if (id === "edit_picture") return editPictureSpec(id, state);
