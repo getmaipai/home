@@ -5,6 +5,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { listAccounts, linkAccount, replaceSecret, revokeAccount, markAccountFailing, AccountStoreError, type LinkedAccountVerb } from "./store";
+import { createLinkVerifier } from "./linkVerify";
 import { trigger } from "@/lib/notifications";
 
 /** Whether a provider accepts these credentials, checked before anything is stored. The result is yes/no only: no server text
@@ -13,17 +14,17 @@ export interface AccountVerifier {
   verify(input: { provider: string; account: string; secret: string }): Promise<{ ok: true } | { ok: false }>;
 }
 
-// The default refuses every sign-in: the IMAP adapter has not landed, so until a real verifier is injected nothing links.
-const refusingVerifier: AccountVerifier = { verify: async () => ({ ok: false }) };
-let verifier: AccountVerifier = refusingVerifier;
+// The default is the real verifier (./linkVerify): it proves a sign-in by opening and closing one IMAP session.
+const defaultVerifier: AccountVerifier = createLinkVerifier();
+let verifier: AccountVerifier = defaultVerifier;
 
-/** Installs a verifier for tests, or restores the default refuser with null. */
+/** Installs a verifier for tests, or restores the real default with null. */
 export function setAccountVerifierForTests(v: AccountVerifier | null): void {
-  verifier = v ?? refusingVerifier;
+  verifier = v ?? defaultVerifier;
 }
 
 const VerbSchema = z.enum(["mail_read", "mail_send", "calendar_read", "calendar_write"]);
-const ProviderSchema = z.enum(["icloud", "imap"]);
+const ProviderSchema = z.enum(["icloud", "fastmail", "imap", "other"]);
 
 // An iCloud app-specific password is exactly four groups of four lowercase letters; anything shaped like a normal password is
 // refused before the network is touched, with the copy that says which field is wrong.
