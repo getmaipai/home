@@ -61,7 +61,7 @@
           "quick",
           "deep"
         ],
-        "description": "deep: a question with several parts, or one that needs several sources and some comparison. quick (default): one fact or one lookup."
+        "description": "Set deep whenever the question asks for more than one fact: several parts (why something happened and what came after), a comparison, a history, or anything that needs more than one source. Set quick only for a single fact or one lookup. A deep search runs several rounds on its own."
       }
     }
   },
