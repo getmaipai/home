@@ -91,6 +91,8 @@ export type ImapSearchCriteria = {
   seen?: boolean;
   gmraw?: string; // Gmail X-GM-RAW query, set only for the gmail search dialect
   header?: Record<string, string>;
+  /** UID range in IMAP form, e.g. "42:*" for everything above a remembered cursor. */
+  uid?: string;
 };
 
 /** Pure mapping of a MailSearch to imapflow search criteria. */
@@ -128,6 +130,8 @@ export interface ImapFetchedMessage {
   envelope?: ImapEnvelope;
   flags?: readonly string[];
   bodyStructure?: ImapBodyNode[];
+  /** Raw bytes of a BODY.PEEK[HEADER.FIELDS (...)] fetch; absent unless headers were fetched. */
+  headers?: Buffer | string;
 }
 
 /** Minimal imapflow surface the adapter uses, so tests can inject a fake. */
