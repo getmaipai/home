@@ -414,3 +414,15 @@ test("the search's data rows carry no raw link or sign-in code in from or subjec
   expect(raw).not.toContain("482913");
   expect(raw).not.toContain("abcdefghij1234567890");
 });
+
+test("a read in the next turn works: the short ids of a search outlive the run object within one conversation", async () => {
+  const p = person("owner");
+  link(p.id);
+  const fake = fakeSession();
+  const first = await invoke({ actor: p, args: { action: "search" }, run: { conversationId: "conv-ids-1" }, fake }).promise;
+  expect(first.status).toBe("succeeded");
+  const next = await invoke({ actor: p, args: { action: "read", id: "m1" }, run: { conversationId: "conv-ids-1" }, fake }).promise;
+  expect(next.status).toBe("succeeded");
+  const other = await invoke({ actor: p, args: { action: "read", id: "m1" }, run: { conversationId: "conv-ids-2" }, fake }).promise;
+  expect(other.status).toBe("rejected");
+});

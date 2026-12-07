@@ -283,3 +283,14 @@ test("the list's data rows carry no raw link or sign-in code (they reach the pro
   expect(raw).not.toContain(TAIL);
   expect(raw).not.toContain("553821");
 });
+
+test("a remove in the next turn finds the event: the short ids of a list outlive the run object within one conversation", async () => {
+  const p = person("owner");
+  link(p.id);
+  const fake = fakeSession({ events: events(2) });
+  await invoke({ actor: p, args: { action: "list" }, run: { conversationId: "conv-ids-1" }, fake }).promise;
+  const next = await invoke({ actor: p, args: { action: "remove", id: "e1" }, callId: "call-9", run: { conversationId: "conv-ids-1" }, fake }).promise;
+  expect(next.parked?.prompt).toContain("Topic 1");
+  const other = await invoke({ actor: p, args: { action: "remove", id: "e1" }, callId: "call-10", run: { conversationId: "conv-ids-2" }, fake }).promise;
+  expect(other.outcome.userMessage).toBe("I do not have that event. List the calendar again first.");
+});

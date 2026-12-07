@@ -16,6 +16,7 @@ import { openMailSessionFor } from "./sessions";
 import { runTaint, type RunTaint } from "./taint";
 import { createInboundRedactor } from "./redact";
 import { createSendIntentStore, decideMailWrite, MAIL_WRITE_BUDGET, mailWriteBudgetFor, performMailWrite, sendArgsHash } from "./mailSend";
+import { sharedKeyFor } from "./runMemory";
 import type { PersonRow } from "@/types";
 
 /** The tool id the model calls and the audit row names. */
@@ -144,15 +145,16 @@ const stubs = new WeakMap<object, Map<string, MailRow>>();
 const redactors = new WeakMap<object, ReturnType<typeof createInboundRedactor>>();
 
 function redactorFor(run: object): ReturnType<typeof createInboundRedactor> {
-  let redactor = redactors.get(run);
-  if (redactor === undefined) { redactor = createInboundRedactor(); redactors.set(run, redactor); }
+  const key = sharedKeyFor(run);
+  let redactor = redactors.get(key);
+  if (redactor === undefined) { redactor = createInboundRedactor(); redactors.set(key, redactor); }
   return redactor;
 }
 
 /** The sender address stored for one message id from this run's search, for grounding a reply. Undefined for an
  * unknown id or a row whose address did not pass checkAddress. */
 export function mailEnvelopeFor(run: object, id: string): string | undefined {
-  return stubs.get(run)?.get(id)?.address;
+  return stubs.get(sharedKeyFor(run))?.get(id)?.address;
 }
 
 /** Rule 4: the cleared stub of an older mail result: no mail text, no subject, just how many rows came back. Pure. */
@@ -250,9 +252,11 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
     // MailError kind and lands in the outer catch as its KIND_SENTENCE line.
     const openSession = deps.openSession ?? ((creds: MailCreds, acct: LinkedAccountWire) => openMailSessionFor(actor, acct, verb()));
     const session = await openSession({ user: account.account, secret }, account);
+    // The short-id map and the redactor live under the conversation key, so they outlive this turn's run object.
+    const key = sharedKeyFor(run);
     const redactor = redactorFor(run);
-    let rows = stubs.get(run);
-    if (rows === undefined) { rows = new Map<string, MailRow>(); stubs.set(run, rows); }
+    let rows = stubs.get(key);
+    if (rows === undefined) { rows = new Map<string, MailRow>(); stubs.set(key, rows); }
     try {
       if (input.action === "search") {
         // The schema allows a longer subject now that drafts carry one; the search criterion stays cut at 80.
@@ -260,7 +264,7 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
         const found = (await session.search(query)).slice(0, SEARCH_ROWS_MAX);
         rows = new Map<string, MailRow>();
         for (const [index, row] of found.entries()) rows.set(`m${index + 1}`, { ...row, id: `m${index + 1}` });
-        stubs.set(run, rows);
+        stubs.set(key, rows);
         if (found.length === 0) return done(success(callId, "No mail matched.", input.action, []), true, 0);
         const lines = found.map((row, index) => [`m${index + 1}`, cell(redactor, row.date), cell(redactor, row.from), cell(redactor, row.subject), row.unread ? "unread" : "read"].join(" | "));
         // Data rows reach the prompt as JSON, so from and subject go through the redactor here too;

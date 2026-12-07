@@ -17,6 +17,7 @@ import { openCalendarSessionFor } from "./sessions";
 import { performCalendarWrite, undoLatestCalendarWrite, type CalendarOp, type CalendarWriteOutcome } from "./calWrite";
 import { runTaint, type RunTaint } from "./taint";
 import { createInboundRedactor } from "./redact";
+import { sharedKeyFor } from "./runMemory";
 
 /** The tool id the model calls and the audit row names. */
 export const CALENDAR_TOOL_ID = "calendar";
@@ -115,10 +116,11 @@ export function calendarBudgetFor(run: object): { queries: number; writes: numbe
 
 const eventMaps = new WeakMap<object, Map<string, CalendarEvent>>();
 
-/** This run's short-id map (e1..e20 to the real listed events), replaced whole by every fresh list. */
+/** This conversation's short-id map (e1..e20 to the real listed events), replaced whole by every fresh list. */
 export function parkedCalendarFor(run: object): Map<string, CalendarEvent> {
-  let events = eventMaps.get(run);
-  if (events === undefined) { events = new Map<string, CalendarEvent>(); eventMaps.set(run, events); }
+  const key = sharedKeyFor(run);
+  let events = eventMaps.get(key);
+  if (events === undefined) { events = new Map<string, CalendarEvent>(); eventMaps.set(key, events); }
   return events;
 }
 
@@ -128,8 +130,9 @@ const batchApprovals = new WeakMap<object, boolean>();
 const redactors = new WeakMap<object, ReturnType<typeof createInboundRedactor>>();
 
 function redactorFor(run: object): ReturnType<typeof createInboundRedactor> {
-  let redactor = redactors.get(run);
-  if (redactor === undefined) { redactor = createInboundRedactor(); redactors.set(run, redactor); }
+  const key = sharedKeyFor(run);
+  let redactor = redactors.get(key);
+  if (redactor === undefined) { redactor = createInboundRedactor(); redactors.set(key, redactor); }
   return redactor;
 }
 
@@ -283,7 +286,7 @@ export async function runCalendarTool({ actor, band, args, callId, run, deps = {
         // Every fresh list replaces the short-id map, so stale ids can never aim at an old event.
         const fresh = new Map<string, CalendarEvent>();
         for (const [index, event] of found.entries()) fresh.set(`e${index + 1}`, event);
-        eventMaps.set(run, fresh);
+        eventMaps.set(sharedKeyFor(run), fresh);
         // Both taint bits come set from the account source alone; stored conversation taint is OR-ed in unchanged.
         const taint = runTaint([{ source: "account" }], deps.conversationTaint);
         if (found.length === 0) return done(success(callId, "Nothing scheduled in that time.", safeAction, { rows: [], taint }), true, 0);
