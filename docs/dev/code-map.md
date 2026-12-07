@@ -866,9 +866,12 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/house/undoRunner.ts` | undoDataIsSafe, houseUndoRunner |
 | `backend/src/lib/house/widgetTiles.ts` | DEVICE_TILE_LIMIT, deviceTiles, deviceTilesFor |
 | `backend/src/lib/household/index.ts` | HOUSEHOLD_TOOLS, householdToolFor, isHouseholdTool, allowedHouseholdIds, householdActionKind, __registerHouseholdToolForTests |
+| `backend/src/lib/household/maturity.ts` | ratingRank, maturityAllows |
+| `backend/src/lib/household/media.ts` | MEDIA_TOOL_ID, MEDIA_ACTIONS, MEDIA_QUERY_BUDGET, __setMediaDepsForTests, mediaAllowed, mediaToolSpec |
 | `backend/src/lib/household/photos.ts` | PHOTOS_TOOL_ID, PHOTOS_ACTIONS, PHOTOS_QUERY_BUDGET, __setPhotosDepsForTests, photosAllowed, photosToolSpec |
 | `backend/src/lib/household/registry.ts` | householdSurfaceOk, isAdultBandName, householdFail, householdOk, householdStubOutcome, spendHouseholdCall |
 | `backend/src/lib/household/testSupport.ts` | conversationToolStub |
+| `backend/src/lib/household/undo.ts` | householdRunnersFor |
 | `backend/src/lib/householdCa.ts` | onLeafRenewed, __notifyLeafRenewedForTests, __clearLeafRenewedListenersForTests, ensureHouseholdCa, registerRenewFixHandler, ensureHouseholdLeaf |
 | `backend/src/lib/householdCompanions.ts` | householdCompanionFolder, getHouseholdCompanion, householdCompanionAuthorId, migrateOwnerJsonAll, listHouseholdCompanionIds, createHouseholdCompanion |
 | `backend/src/lib/householdVoiceCheck.ts` | HOUSEHOLD_PREVIEW_SENTENCE, renderHouseholdVoice, cacheHouseholdPreview, dropHouseholdPreview, householdPreviewAudio |
