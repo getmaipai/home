@@ -104,7 +104,7 @@ function MemoryRows({
               className="shrink-0"
             />
           ) : null}
-          <div className="flex min-w-0 flex-col">
+          <div className={editingId === m.id ? "flex min-w-0 flex-1 flex-col" : "flex min-w-0 flex-col"}>
             {editingId === m.id ? <Input aria-label={i18n._({ id: "Edit memory", message: "Edit memory" })} value={draft} maxLength={500} onChange={(event) => setDraft(event.target.value)} /> : <span className="truncate text-base">{m.text}</span>}
             <span className="text-sm text-muted-foreground">{subtitle(m)}{m.scope === "household" ? ` · ${m.created_by ? i18n._({ id: "Added by {name}", message: "Added by {name}", values: { name: people.find((p) => p.id === m.created_by)?.display_name ?? i18n._({ id: "someone", message: "someone" }) } }) : i18n._({ id: "Added before authors were kept", message: "Added before authors were kept" })}` : ""}</span>
           </div>

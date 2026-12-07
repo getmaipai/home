@@ -133,6 +133,24 @@ describe("OwnMemories", () => {
     } finally { globalThis.fetch = original; }
   });
 
+  test("the edit field takes the row's free width and Save stays off until the text changes (memory-r2 D12, D1)", async () => {
+    const original = globalThis.fetch;
+    globalThis.fetch = ((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/memory")) return Promise.resolve(new Response(JSON.stringify(page([record()])), { status: 200 }));
+      throw new Error(`unstubbed fetch: ${url}`);
+    }) as unknown as typeof fetch;
+    try {
+      const { findByRole, findByLabelText } = renderWithQueryClient(<OwnMemories filterIds={null} actorIsAdult={false} />);
+      fireEvent.click(await findByRole("button", { name: 'Edit "Riff prefers oat milk in coffee"' }));
+      const input = await findByLabelText("Edit memory");
+      expect(input.parentElement?.className).toContain("flex-1");
+      expect((await findByRole("button", { name: "Save" })).hasAttribute("disabled")).toBe(true);
+      fireEvent.change(input, { target: { value: "Riff prefers almond milk" } });
+      expect((await findByRole("button", { name: "Save" })).hasAttribute("disabled")).toBe(false);
+    } finally { globalThis.fetch = original; }
+  });
+
   test("household memories show their author or the legacy null label", async () => {
     const rows = [
       record({ id: "household-authored", scope: "household", person: null, created_by: "person-sage01" }),
