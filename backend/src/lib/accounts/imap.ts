@@ -31,9 +31,11 @@ export interface ImapPreset {
   secure: boolean;
   /** "gmail" sends the search as one X-GM-RAW query instead of IMAP criteria. */
   searchDialect?: "gmail";
+  /** Drafts mailbox name. Defaults to "Drafts" when absent. */
+  draftsFolder?: string;
 }
 
-export const ICLOUD_PRESET: ImapPreset = { host: "imap.mail.me.com", port: 993, secure: true };
+export const ICLOUD_PRESET: ImapPreset = { host: "imap.mail.me.com", port: 993, secure: true, draftsFolder: "Drafts" };
 
 /** SMTP send preset. secure: true = implicit TLS, false = STARTTLS required. */
 export interface SmtpPreset {
@@ -87,6 +89,7 @@ export type ImapSearchCriteria = {
   before?: Date;
   seen?: boolean;
   gmraw?: string; // Gmail X-GM-RAW query, set only for the gmail search dialect
+  header?: Record<string, string>;
 };
 
 /** Pure mapping of a MailSearch to imapflow search criteria. */
@@ -132,6 +135,8 @@ export interface ImapLike {
   download(name: string, uid: number, part: string, opts?: { maxBytes?: number }): Promise<{ content: Buffer }>;
   // Optional so pre-send fakes stay valid; send() treats a missing append as append_failed.
   append?(path: string, content: string | Buffer, flags?: string[]): Promise<unknown>;
+  // Optional so read-only fakes stay valid; deleteDraft treats a missing messageDelete as failed.
+  messageDelete?(path: string, uids: number[], opts?: { uid?: boolean }): Promise<unknown>;
   logout(): Promise<void>;
 }
 
@@ -222,6 +227,26 @@ function contentToString(content: Buffer): string {
 
 const MAX_ROW_COUNT = 10;
 const MAX_RECIPIENTS = 10;
+const DEFAULT_DRAFTS_FOLDER = "Drafts";
+
+interface ValidatedMail {
+  from: string;
+  to: string[];
+  subject: string;
+}
+
+/** Shared validation for send() and saveDraft(): 1 to 10 bare recipients,
+ * bare sender, no NUL in subject or text, CR/LF in subject folded to a space. */
+function validateOutgoing(user: string, mail: OutgoingMail): ValidatedMail {
+  if (!Array.isArray(mail.to) || mail.to.length < 1 || mail.to.length > MAX_RECIPIENTS) {
+    throw new MailError("bad_address");
+  }
+  const to = mail.to.map((addr) => checkAddress(addr));
+  const from = checkAddress(user);
+  if (mail.subject.includes("\0") || mail.text.includes("\0")) throw new MailError("bad_address");
+  const subject = mail.subject.replace(/[\r\n]/g, " ");
+  return { from, to, subject };
+}
 
 /** Codes that mean the message never reached the data phase (pre-connect refusals). */
 const PRE_DATA_CODES = new Set(["ECONNECTION", "ETIMEDOUT", "ECONNREFUSED", "ENOTFOUND", "EDNS", "ESOCKET"]);
@@ -346,6 +371,7 @@ export function openImapSession(
 
     // uid remembered per short id; ids are assigned at search time.
     const uidById = new Map<string, number>();
+    const draftsFolder = preset.draftsFolder ?? DEFAULT_DRAFTS_FOLDER;
     let closed = false;
     const transport = smtp ? (smtp.createTransport ?? createSmtpTransport)(smtp.preset, creds) : undefined;
 
@@ -366,13 +392,26 @@ export function openImapSession(
             const id = `m${i + 1}`;
             const msg = fetched.get(uid);
             const env = msg?.envelope ?? {};
-            rows.push({
+            const row: MailRow = {
               id,
               from: envelopeFrom(env.from),
               subject: envelopeSubject(env.subject),
               date: envelopeDate(env.date),
               unread: !msg?.flags?.some((f) => f.toUpperCase().includes("SEEN")),
-            });
+            };
+            const firstFrom = Array.isArray(env.from) ? env.from[0] : undefined;
+            const rawAddress =
+              firstFrom && typeof firstFrom === "object"
+                ? (firstFrom as { address?: unknown }).address
+                : undefined;
+            if (typeof rawAddress === "string") {
+              try {
+                row.address = checkAddress(rawAddress);
+              } catch {
+                // a bad address leaves row.address unset entirely
+              }
+            }
+            rows.push(row);
             uidById.set(id, uid);
           }
           return rows;
@@ -407,13 +446,7 @@ export function openImapSession(
         if (!smtp || !transport) throw new MailError("failed");
 
         // Validate everything before any store or network touch.
-        if (!Array.isArray(mail.to) || mail.to.length < 1 || mail.to.length > MAX_RECIPIENTS) {
-          throw new MailError("bad_address");
-        }
-        const to = mail.to.map((addr) => checkAddress(addr));
-        const from = checkAddress(creds.user);
-        if (mail.subject.includes("\0") || mail.text.includes("\0")) throw new MailError("bad_address");
-        const subject = mail.subject.replace(/[\r\n]/g, " ");
+        const { from, to, subject } = validateOutgoing(creds.user, mail);
 
         const domain = from.slice(from.indexOf("@") + 1);
         const messageId = `<${randomUUID()}@${domain}>`;
@@ -473,6 +506,36 @@ export function openImapSession(
           return { messageId, sentCopy: "append_failed" };
         }
         return { messageId, sentCopy: "appended" };
+      },
+
+      async saveDraft(mail: OutgoingMail): Promise<{ draftId: string }> {
+        if (closed) throw new MailError("not_connected");
+        if (!client.append) throw new MailError("failed");
+        // Same validation as send(); no intent row and no SMTP transport here.
+        const { from, to, subject } = validateOutgoing(creds.user, mail);
+        const domain = from.slice(from.indexOf("@") + 1);
+        const messageId = `<${randomUUID()}@${domain}>`;
+        try {
+          const raw = await buildRawMessage({ from, to, subject, text: mail.text, messageId });
+          await client.append(draftsFolder, raw, ["\\Draft", "\\Seen"]);
+        } catch (err) {
+          if (err instanceof MailError) throw err;
+          throw toMailError(err);
+        }
+        return { draftId: messageId };
+      },
+
+      async deleteDraft(draftId: string): Promise<void> {
+        if (closed) throw new MailError("not_connected");
+        try {
+          const uids = await client.search(draftsFolder, { header: { "message-id": draftId } }, { all: true });
+          if (!uids.length) return; // already gone, quiet success
+          if (!client.messageDelete) throw new MailError("failed");
+          await client.messageDelete(draftsFolder, uids, { uid: true });
+        } catch (err) {
+          if (err instanceof MailError) throw err;
+          throw toMailError(err);
+        }
       },
 
       async close(): Promise<void> {

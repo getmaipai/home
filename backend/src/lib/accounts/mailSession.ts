@@ -31,6 +31,8 @@ export interface MailSearch {
 export interface MailRow {
   id: string; // short ids "m1".."m10"
   from: string;
+  /** Bare sender address, only set when it passes checkAddress. Never a display name form. */
+  address?: string;
   subject: string;
   date: string;
   unread: boolean;
@@ -82,6 +84,10 @@ export interface MailSession {
   search(q: MailSearch): Promise<MailRow[]>;
   /** Send one outgoing mail. Never retries: an unclear failure is "unknown_outcome". */
   send(mail: OutgoingMail): Promise<MailSendResult>;
+  /** Save a draft to the drafts folder. draftId is the fixed Message-ID string of the saved draft. */
+  saveDraft(mail: OutgoingMail): Promise<{ draftId: string }>;
+  /** Delete a saved draft by its Message-ID draftId. A missing draft is a quiet success. */
+  deleteDraft(draftId: string): Promise<void>;
   /** Text capped at maxBytes (default 20000), output at 6000 chars from offset (default 0). */
   read(id: string, opts?: { maxBytes?: number; offset?: number }): Promise<{ text: string; truncated: boolean }>;
   close(): Promise<void>;
