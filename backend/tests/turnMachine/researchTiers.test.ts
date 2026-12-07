@@ -542,14 +542,15 @@ describe("a question that could mean two things", () => {
     expect(searxQueries.length).toBe(2);
   });
 
-  test("Thinking never asks: it researches and states its reading in the first line of the answer", async () => {
+  // RESEARCH-CLARIFY-02: the question is no longer Max-only; a Thinking research turn asks once too.
+  test("Thinking asks once as well, researches nothing, and offers the readings", async () => {
     __setStageWritersForTests({ brief: async () => ambiguous });
     __setQueryWriterForTests(writerWithGaps(["Harbor Lights television series end", "Harbor Lights series ratings"], [["Harbor Lights network schedule decision"]]));
-    const { requests } = await turn("owner", 2, { thinking: true, utterance: "why did the television series Harbor Lights end" });
-    expect(searxQueries.length).toBe(3);
-    const instruction = lastRequest(requests).messages.filter((m) => m.role === "user").at(-1)!.content!.toString();
-    expect(instruction).toContain('Begin with one plain sentence saying what you took the question to mean: "I took this to mean the 1984 series."');
+    const { result } = await turn("owner", 3, { thinking: true, utterance: "why did the television series Harbor Lights end" });
+    expect(searxQueries.length).toBe(0);
+    expect(result.value.reply.text).toContain("Before I research this, which one do you mean: the 1984 series or the 2009 series?");
   });
+
 });
 
 describe("the gap check ends the searching only when the writer itself finds nothing more to search", () => {

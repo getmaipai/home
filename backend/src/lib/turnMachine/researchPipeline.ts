@@ -166,9 +166,18 @@ export function researchQuestion(history: readonly { role: string; content?: unk
   }
   return utterance;
 }
-/** Whether a Max turn should ask instead of researching: ambiguous, with a question to ask, and not asked before. */
+/** Whether a research turn should ask instead of researching: ambiguous, with a question to ask, and not asked before. */
 export const shouldAsk = (brief: Brief | null, history: readonly { role: string; content?: unknown }[]): boolean =>
   brief !== null && brief.ambiguous && (brief.options.length >= 2 || brief.question !== "") && !askedBefore(history);
+
+/** RESEARCH-CLARIFY-02: the question an unsettled pin asks, built from the two real titles (the pick and the runner-up). */
+export function pinClarifyingQuestion(title: string, otherTitle: string): string {
+  return `${CLARIFY_MARK}, which one do you mean: ${title} or ${otherTitle}? Say "pick for me" if you are not sure.`;
+}
+/** RESEARCH-CLARIFY-02: whether an unsettled pin should ask instead of researching: the question's details did not tell the pinned
+ * article from the runner-up, and this conversation has not been asked yet. It depends on nothing else (no answer style). */
+export const asksOnPin = (anchor: { unsettled?: { title: string; lead: string } } | null | undefined, history: readonly { role: string; content?: unknown }[]): boolean =>
+  anchor?.unsettled !== undefined && !askedBefore(history);
 
 // ---------------------------------------------------------------- stage 2: what data do I need
 

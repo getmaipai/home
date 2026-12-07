@@ -5,7 +5,7 @@ import { warmStyleList, withStyleList } from "@/lib/videos/styleToolSpec";
 import { LEDGER_INSTRUCTION, NOTES_WAIT_MS, settledNotes } from "../pageNotes";
 import { anchorBlock, pinEntity } from "../entityPin";
 import { backboneBlock, pickBackbone, readMoreSections, type Backbone } from "../backbone";
-import { ANSWER_WORDS, fallbackPlan, stageTimeoutMs, analyse, clarifyingQuestion, briefBlock, researchQuestion, filterFindings, ledgerForAnalysis, partsFor, planDataWithin, replyBrief, shouldAsk, understand, type Brief, type ReplyCoverage } from "../researchPipeline";
+import { ANSWER_WORDS, asksOnPin, fallbackPlan, stageTimeoutMs, analyse, clarifyingQuestion, briefBlock, pinClarifyingQuestion, researchQuestion, filterFindings, ledgerForAnalysis, partsFor, planDataWithin, replyBrief, shouldAsk, understand, type Brief, type ReplyCoverage } from "../researchPipeline";
 import { EVIDENCE_FLOOR_NOTES_WAIT_MS, evidenceThin, researchNoNewRound, NO_WEB_RESULTS_CLAUSE, MEMORY_QUERY_SKIPPED_NOTE, REPEAT_SKIPPED_NOTE, RESEARCH_ANSWER_CLAUSE, continuationInstruction, firstRoundNote, isRepeatQuery, isResearchStyle, markResearch, noteResearchText, researchEvidence, researchCutAt, researchPastCut, researchProgress, resultDigest, shortKeywordQuery, suggestedSearchesNote, writeQueries, writeQueriesChecked, type QueryWriter } from "../research";
 import { comparePrompt } from "@/lib/promptPrefix";
 import { audienceBand } from "@/lib/audience";
@@ -1317,8 +1317,9 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
     const brief: Brief | null = await understand(rq, recentConversation(state.messages), signal);
     markResearch(state, "stage 1 understand end");
     state.researchBrief = brief;
-    // Max asks at most one question, only when the readings would lead to different research, and not twice in one conversation.
-    if (state.answerStyle === "max" && shouldAsk(brief, state.messages)) {
+    // RESEARCH-CLARIFY-02: any research turn asks at most one question (any answer style), only when the readings would lead to
+    // different research, and not twice in one conversation.
+    if (shouldAsk(brief, state.messages)) {
       state.messages = messages;
       markResearch(state, "asks which one is meant");
       return { outcome: { ok: true }, output: { kind: "text", text: clarifyingQuestion(brief!), thinking: false } };
@@ -1328,6 +1329,13 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
     const pinned = await pinEntity(brief, rq, state.actor, signal);
     state.entityAnchor = pinned.anchor;
     markResearch(state, `stage 1 pin end (${pinned.anchor ? "pinned" : "none"}, ${pinned.candidates} candidates${pinned.debug ? `: [${pinned.debug.titles.join(" | ")}], pick reply ${JSON.stringify((pinned.debug.reply ?? "").slice(0, 80))}` : ""})`);
+    // RESEARCH-CLARIFY-02: the pin could not tell the pinned article from the runner-up on the question's details: ask which one is
+    // meant, built from their real titles, instead of researching. Not twice in one conversation; the reply continues as today.
+    if (asksOnPin(pinned.anchor, state.messages) && pinned.anchor?.unsettled) {
+      state.messages = messages;
+      markResearch(state, "asks which of the two pinned articles is meant");
+      return { outcome: { ok: true }, output: { kind: "text", text: pinClarifyingQuestion(pinned.anchor.title, pinned.anchor.unsettled.title), thinking: false } };
+    }
     markResearch(state, "stage 2 plan start");
     const { plan, cut: planCut } = await planDataWithin((planSignal) => queryWriterOverride ?? chatQueryWriter(planSignal), signal, brief, rq, Math.min(WRITER_QUERIES_FIRST, state.budget.rounds), anchorBlock(pinned.anchor), pinned.anchor?.text ?? "", undefined, pinned.anchor?.phrase ?? "");
     if (planCut) markResearch(state, `stage 2 plan cut at its deadline: parts and ${plan.queries.length} searches derived from the question and the pin`);

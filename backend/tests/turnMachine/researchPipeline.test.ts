@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   CLARIFY_MARK, clarifyingQuestion, analyse, analysisPrompt, askedBefore, briefBlock, briefPrompt, filterFindings, parseAnalysis, parseBrief, planData, replyBrief,
-  researchQuestion, shouldAsk, understand, __setStageWritersForTests, ANSWER_WORDS, ANALYSIS_TOKENS, stageTimeoutMs, NAMES_FROM_SOURCES, ledgerForAnalysis, partsFor, repairJson, unnamedParts, type Brief,
+  researchQuestion, shouldAsk, understand, __setStageWritersForTests, ANSWER_WORDS, ANALYSIS_TOKENS, stageTimeoutMs, NAMES_FROM_SOURCES, ledgerForAnalysis, partsFor, repairJson, unnamedParts, pinClarifyingQuestion, asksOnPin, type Brief,
 } from "@/lib/turnMachine/researchPipeline";
 import { NOTE_EXCERPT_CHARS, notesLedger, pagePassages, parseNotes, quoteInPage, relevantExcerpt, settledNotes, writePageNotes, makeGate, type PageNote } from "@/lib/turnMachine/pageNotes";
 import { evidenceBySource, parsePlannedQueries, shortKeywordQuery } from "@/lib/turnMachine/research";
@@ -73,6 +73,24 @@ describe("stage 1: what is this person asking", () => {
     const history = [{ role: "user", content: "why did it end" }, { role: "assistant", content: `${CLARIFY_MARK}, which one do you mean: A or B?` }, { role: "user", content: "pick for me" }];
     expect(researchQuestion(history, "pick for me")).toBe("why did it end (meaning: pick for me)");
     expect(researchQuestion([{ role: "user", content: "plain" }], "plain")).toBe("plain");
+  });
+
+  // RESEARCH-CLARIFY-02: an unsettled pin asks which article is meant, from the two real titles, on any research turn.
+  test("the pin question names both real titles behind the clarify marker", () => {
+    const text = pinClarifyingQuestion("Alpha (1984 series)", "Alpha (2009 series)");
+    expect(text).toContain(CLARIFY_MARK);
+    expect(text).toContain("Alpha (1984 series)");
+    expect(text).toContain("Alpha (2009 series)");
+    expect(text).toBe('Before I research this, which one do you mean: Alpha (1984 series) or Alpha (2009 series)? Say "pick for me" if you are not sure.');
+  });
+
+  test("the pin gate depends only on the anchor and the history, never on the answer style", () => {
+    const unsettled = { title: "Alpha (2009 series)", lead: "Alpha is a 2009 series." };
+    const asked = [{ role: "user", content: "why did it end" }, { role: "assistant", content: pinClarifyingQuestion("Alpha (1984 series)", "Alpha (2009 series)") }, { role: "user", content: "pick for me" }];
+    expect(asksOnPin({ unsettled }, [{ role: "user", content: "why did it end" }])).toBe(true);
+    expect(asksOnPin({ unsettled }, asked)).toBe(false);
+    expect(asksOnPin({}, [{ role: "user", content: "why did it end" }])).toBe(false);
+    expect(asksOnPin(null, [])).toBe(false);
   });
 });
 
