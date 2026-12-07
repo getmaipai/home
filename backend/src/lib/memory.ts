@@ -26,7 +26,7 @@ import { nextHlc } from "@/lib/hlc";
 import { deleteEpisodesForPerson, deleteEpisodesForTurns } from "@/lib/episodes";
 import { retireOrphanSubjects } from "@/lib/subjects";
 import { MemoryRecord } from "@maipai/spec/gen/ts/memory-record.js";
-import { ingestMemory } from "@/lib/memoryIngestion";
+import { canonicalKey, ingestMemory } from "@/lib/memoryIngestion";
 import { explicitSaveIds } from "@/lib/memoryVoice";
 import type { PersonRow, MemoryRecordRow } from "@/types";
 import type { Result } from "@/lib/result";
@@ -1274,6 +1274,8 @@ export interface SupersedeOptions {
    * distinct from expired_at (when we retired the row, stamped
    * unconditionally below) which records when it STOPPED BEING TRUE. */
   closeValidTo?: string;
+  /** An edit that only rewords: the replacement keeps the old record's valid_from and valid_to. */
+  keepValidity?: boolean;
   /** SEC-4 blocked a non-owner from setting `pinned: true` or a privileged
    * `record_kind` on a NEW record, but a household-scope entity/pinned
    * record is still writable by anyone per assertCanWrite's household
@@ -1318,6 +1320,14 @@ export function supersede(
     return { ok: false, status: 403, error: "only owner or admin may supersede an entity or pinned memory" };
   }
 
+  // memory-r2 D1: the same words (case and spacing aside) is a fix in place. remember() would hand back this very row, and
+  // retiring it in favor of itself destroyed the memory.
+  if (canonicalKey(input.text) === canonicalKey(old.text)) {
+    db.update(memoryRecords).set({ text: input.text.trim(), hlc: nextHlc() }).where(eq(memoryRecords.id, oldId)).run();
+    const same = toMemoryRecord(db.select().from(memoryRecords).where(eq(memoryRecords.id, oldId)).get()!);
+    return { ok: true, value: { old: same, created: same } };
+  }
+
   const created = remember(actor, {
     record_kind: old.recordKind as RememberInput["record_kind"],
     text: input.text,
@@ -1340,11 +1350,12 @@ export function supersede(
     // NAT-07c: withholding only accumulates; a replacement of a withheld record stays withheld.
     offer_withheld: input.offer_withheld === true || old.offerWithheld === true ? true : null,
     embedding_space: old.embeddingSpace,
-    valid_from: input.valid_from ?? null,
-    valid_to: input.valid_to ?? null,
+    valid_from: input.valid_from ?? (opts.keepValidity ? old.validFrom : null) ?? null,
+    valid_to: input.valid_to ?? (opts.keepValidity ? old.validTo : null) ?? null,
     device_id: old.deviceId,
   });
   if (!created.ok) return created;
+  if (created.value.id === oldId) return { ok: true, value: { old: created.value, created: created.value } };
 
   const now = new Date().toISOString();
   db.update(memoryRecords)

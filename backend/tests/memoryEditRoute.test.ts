@@ -78,3 +78,33 @@ describe("POST /api/memory/:id/edit", () => {
     expect((await (await login(kid.id)).post(`/api/memory/${pinned.id}/edit`, { text: "Changed" })).status).toBe(403);
   });
 });
+
+describe("POST /api/memory/:id/edit, same text (memory-r2 D1, D8)", () => {
+  test("saving unchanged text keeps the memory active", async () => {
+    const root = await owner();
+    const saved = addMemory(person((sqlite.query("SELECT id FROM people LIMIT 1").get() as { id: string }).id).id, { text: "Sage keeps bees in the back garden" });
+    const response = await root.post(`/api/memory/${saved.id}/edit`, { text: "Sage keeps bees in the back garden" });
+    expect(response.status).toBe(200);
+    expect(sqlite.query("SELECT status, superseded_by FROM memory_records WHERE id = ?").get(saved.id)).toMatchObject({ status: "active", superseded_by: null });
+  });
+
+  test("a capitals-only fix updates the row in place", async () => {
+    const root = await owner();
+    const id = (sqlite.query("SELECT id FROM people LIMIT 1").get() as { id: string }).id;
+    const saved = addMemory(id, { text: "Atlas runs a marathon" });
+    const response = await root.post(`/api/memory/${saved.id}/edit`, { text: "Atlas runs a Marathon" });
+    expect(response.status).toBe(200);
+    expect(sqlite.query("SELECT status, text FROM memory_records WHERE id = ?").get(saved.id)).toMatchObject({ status: "active", text: "Atlas runs a Marathon" });
+    expect((sqlite.query("SELECT count(*) AS n FROM memory_records WHERE status = 'active' AND person = ?").get(id) as { n: number }).n).toBe(1);
+  });
+
+  test("an edit keeps the memory's start and end dates", async () => {
+    const root = await owner();
+    const id = (sqlite.query("SELECT id FROM people LIMIT 1").get() as { id: string }).id;
+    const saved = addMemory(id, { text: "Sage is in Lisbon", valid_from: "2026-12-01T00:00:00.000Z", valid_to: "2026-12-20T00:00:00.000Z" });
+    const response = await root.post(`/api/memory/${saved.id}/edit`, { text: "Sage is visiting Lisbon" });
+    expect(response.status).toBe(200);
+    const created = await response.json() as { id: string };
+    expect(sqlite.query("SELECT valid_from, valid_to FROM memory_records WHERE id = ?").get(created.id)).toMatchObject({ valid_from: "2026-12-01T00:00:00.000Z", valid_to: "2026-12-20T00:00:00.000Z" });
+  });
+});

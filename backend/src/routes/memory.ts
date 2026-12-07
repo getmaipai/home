@@ -308,7 +308,7 @@ memoryRoutes.openapi(memoryEditRoute, (c) => {
   if (hasDeclaredCredentialField({ text }) || detectCredential(text).detected) {
     return c.json({ error: CREDENTIAL_SAFE_MESSAGE }, 400);
   }
-  const result = supersede(actor, c.req.valid("param").id, { text, source: `api:${actor.id}` }, { enforcePrivilegedRoute: true });
+  const result = supersede(actor, c.req.valid("param").id, { text, source: `api:${actor.id}` }, { enforcePrivilegedRoute: true, keepValidity: true });
   if (!result.ok) return refuseWith(c, result);
   return c.json(result.value.created, 200);
 });
