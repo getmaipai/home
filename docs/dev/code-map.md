@@ -498,8 +498,12 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/caldav.ts` | ICLOUD_CALDAV_PRESET, isReadOnly, expandEvents, classifyError, toCalendarError, buildEventIcs |
 | `backend/src/lib/accounts/calendarSession.ts` | CalendarError, EVENT_LIMIT |
 | `backend/src/lib/accounts/calendarTool.ts` | CALENDAR_TOOL_ID, CALENDAR_ACTIONS, CALENDAR_BUDGET, CALENDAR_ROLE_DEFAULTS, calendarAllowed, calendarToolSpec |
+| `backend/src/lib/accounts/contactsDav.ts` | ICLOUD_CARDDAV_PRESET, FASTMAIL_CARDDAV_PRESET, GOOGLE_CARDDAV_PRESET, carddavPresetFor, parseVCard, classifyContactsError |
+| `backend/src/lib/accounts/contactsResolve.ts` | contactsAccountFor, findContacts, resolveNamedRecipients |
+| `backend/src/lib/accounts/contactsSession.ts` | ContactsError, CONTACTS_FIND_MAX, matchesName |
 | `backend/src/lib/accounts/google.ts` | GOOGLE_IMAP_PRESET, GOOGLE_SMTP_PRESET, GOOGLE_CALDAV_PRESET, GOOGLE_SCOPES, googleTokenSource, gmailRawQuery |
 | `backend/src/lib/accounts/graphCal.ts` | GRAPH_HOST, graphCalendarScopes, openGraphCalendarSession |
+| `backend/src/lib/accounts/graphContacts.ts` | GRAPH_HOST, GRAPH_CONTACTS_SCOPES, graphContactsScopes, openGraphContactsSession |
 | `backend/src/lib/accounts/graphMail.ts` | GRAPH_BASE, graphScopes, microsoftTokenSource, openGraphMailSession |
 | `backend/src/lib/accounts/imap.ts` | ICLOUD_PRESET, ICLOUD_SMTP_PRESET, createSmtpTransport, searchCriteria, toMailError, toMailErrorFromToken |
 | `backend/src/lib/accounts/linkVerify.ts` | createLinkVerifier |
@@ -507,11 +511,11 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/mailSession.ts` | MailError, capOutput, checkAddress |
 | `backend/src/lib/accounts/mailTool.ts` | MAIL_TOOL_ID, MAIL_ACTIONS, MAIL_BUDGET, MAIL_ROLE_DEFAULTS, mailAllowed, mailToolSpec |
 | `backend/src/lib/accounts/oauth.ts` | OAuthError, OAUTH_KEYS, resolveIssuer, beginAuthorization, completeAuthorization, startDeviceFlow |
-| `backend/src/lib/accounts/oauthRoutes.ts` | oauthMessage, oauthRoutes |
+| `backend/src/lib/accounts/oauthRoutes.ts` | googleScopes, microsoftScopes, oauthMessage, oauthRoutes |
 | `backend/src/lib/accounts/presets.ts` | FASTMAIL_IMAP_PRESET, FASTMAIL_SMTP_PRESET, FASTMAIL_CALDAV_PRESET, OTHER_SERVER_KEY, PresetError, defaultStore |
 | `backend/src/lib/accounts/redact.ts` | HIDDEN_CODE, createInboundRedactor |
 | `backend/src/lib/accounts/routes.ts` | setAccountVerifierForTests, setOAuthDepsForTests, oauthDepsInUse, accountsRoutes, reportAccountFailure |
-| `backend/src/lib/accounts/sessions.ts` | openMailSessionFor, openCalendarSessionFor |
+| `backend/src/lib/accounts/sessions.ts` | openMailSessionFor, openCalendarSessionFor, openContactsSessionFor |
 | `backend/src/lib/accounts/store.ts` | AccountStoreError, linkAccount, replaceSecret, markExpired, revokeAccount, markAccountFailing |
 | `backend/src/lib/accounts/taint.ts` | runTaint |
 | `backend/src/lib/accounts/taintConversation.ts` | getConversationTaint, markConversationTaint, stampAccountRead, flagFromRecalled |
