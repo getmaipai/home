@@ -340,7 +340,12 @@ if (( tag_after == 0 )) || [[ "$before_tag" != "$label" ]]; then
     # Go back to the release that was live when this ship began, never an older one.
     rollback_args="--rollback"; [[ "$before_tag" =~ ^(v[0-9]+\.[0-9]+\.[0-9]+|sha-[0-9a-f]{7})$ ]] && rollback_args="--rollback $before_tag"
     active_data="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("dataDir") or "")' "$lock_path" 2>/dev/null || true)"; [[ -n "$active_data" ]] || active_data="$live/data"
-    if eval "$sudo_cmd \"$promote\" $rollback_args" >>"$log" 2>&1; then
+    # An installed root helper older than the repo's takes only a plain --rollback and answers a tag with exit 64 (usage). Then go back to the previous release the plain way.
+    rollback_ok=0; rollback_status=0
+    eval "$sudo_cmd \"$promote\" $rollback_args" >>"$log" 2>&1 || rollback_status=$?
+    if (( rollback_status == 0 )); then rollback_ok=1
+    elif [[ "$rollback_args" != "--rollback" ]] && (( rollback_status == 64 )); then eval "$sudo_cmd \"$promote\" --rollback" >>"$log" 2>&1 && rollback_ok=1; fi
+    if (( rollback_ok )); then
       if wait_health || { if [[ -n "$health_cmd" ]]; then eval "$health_cmd" >/dev/null 2>&1; else curl -fsS "$web_url" >/dev/null 2>&1; fi; }; then
         result=rolled_back; outcome="rolled back to $(cat "$live/.installed-tag" 2>/dev/null || echo "$before_tag"); hub answers (data directory $active_data)"
       else

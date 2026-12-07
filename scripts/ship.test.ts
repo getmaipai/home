@@ -17,7 +17,7 @@ beforeAll(() => {
   git(main, "tag", "-a", "v0.0.1", "-m", "v0.0.1", sha); git(main, "push", "origin", "v0.0.1");
   mkdirSync(live, { recursive: true }); writeFileSync(join(live, ".installed-tag"), "v0.0.1\n"); mkdirSync(watch, { recursive: true });
   const promote = join(scratch, "fake-promote");
-  writeFileSync(promote, "#!/usr/bin/env bash\nset -e\necho \"$*\" >> '" + join(scratch, "promote.calls") + "'\nif [[ \"$1\" == --check ]]; then echo ok; exit 0; fi\nif [[ -f '" + join(scratch, "promote.fail") + "' ]]; then exit 1; fi\nif [[ \"$1\" == --rollback ]]; then echo v0.0.1 > '" + join(live, ".installed-tag") + "'; rm -f '" + join(scratch, "health.fail") + "'; else echo \"sha-\${1:0:7}\" > '" + join(live, ".installed-tag") + "'; fi\n");
+  writeFileSync(promote, "#!/usr/bin/env bash\nset -e\necho \"$*\" >> '" + join(scratch, "promote.calls") + "'\nif [[ \"$1\" == --check ]]; then echo ok; exit 0; fi\nif [[ -f '" + join(scratch, "promote.old") + "' && \"$1\" == --rollback && $# == 2 ]]; then exit 64; fi\nif [[ -f '" + join(scratch, "promote.fail") + "' ]]; then exit 1; fi\nif [[ \"$1\" == --rollback ]]; then echo v0.0.1 > '" + join(live, ".installed-tag") + "'; rm -f '" + join(scratch, "health.fail") + "'; else echo \"sha-\${1:0:7}\" > '" + join(live, ".installed-tag") + "'; fi\n");
   chmodSync(promote, 0o755);
   writeFileSync(join(scratch, "health-check"), "#!/usr/bin/env bash\n[[ ! -f '" + join(scratch, "health.fail") + "' ]]\n"); chmodSync(join(scratch, "health-check"), 0o755);
   writeFileSync(join(scratch, "publish"), "#!/usr/bin/env bash\nprintf '%s\\n' \"$@\" >> '" + join(scratch, "publish.calls") + "'\nwhile (($#)); do if [[ \"$1\" == --notes-file ]]; then echo \"$2\" > '" + join(scratch, "publish.notes.path") + "'; cat \"$2\" > '" + join(scratch, "publish.notes") + "'; shift 2; else shift; fi; done\n"); chmodSync(join(scratch, "publish"), 0o755);
@@ -139,6 +139,12 @@ describe("ship pipeline", () => {
     writeFileSync(join(live, ".installed-tag"), "v0.0.7\n"); writeFileSync(join(watch, "green", sha), "green\n"); writeFileSync(join(scratch, "health.fail"), "bad");
     const out = run([sha]); expect(out.status).toBe(1);
     expect(readFileSync(join(scratch, "promote.calls"), "utf8")).toContain("--rollback v0.0.7\n"); expect(readFileSync(join(data, "shipped.jsonl"), "utf8")).toContain('"before_tag":"v0.0.7"');
+  }, 60_000);
+  test("an older root helper that refuses a tag still rolls back, the plain way", () => {
+    rmSync(join(scratch, "promote.calls"), { force: true });
+    writeFileSync(join(live, ".installed-tag"), "v0.0.7\n"); writeFileSync(join(watch, "green", sha), "green\n"); writeFileSync(join(scratch, "health.fail"), "bad"); writeFileSync(join(scratch, "promote.old"), "x");
+    try { const out = run([sha]); expect(out.status).toBe(1); const calls = readFileSync(join(scratch, "promote.calls"), "utf8"); expect(calls).toContain("--rollback v0.0.7\n"); expect(calls.trimEnd().endsWith("--rollback")).toBe(true); expect(out.stdout).not.toContain("Rollback failed"); expect(readFileSync(join(data, "shipped.jsonl"), "utf8")).toContain('"result":"rolled_back"'); }
+    finally { rmSync(join(scratch, "promote.old"), { force: true }); }
   }, 60_000);
   test("(e) a rollback that worked says the hub answers and never says it failed", () => {
     writeFileSync(join(watch, "green", sha), "green\n"); writeFileSync(join(scratch, "health.fail"), "bad");
