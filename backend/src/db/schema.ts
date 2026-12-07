@@ -2844,6 +2844,17 @@ export const toolAudit = sqliteTable("tool_audit", {
   at: text("at").notNull(),
 }, (table) => [index("tool_audit_person_at_idx").on(table.personId, table.at)]);
 
+export const mailSendIntents = sqliteTable("mail_send_intents", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id),
+  accountId: text("account_id").notNull(),
+  messageId: text("message_id").notNull(),
+  toJson: text("to_json").notNull(), // JSON array of bare recipient addresses; NO subject, NO body
+  startedAt: text("started_at").notNull(),
+  outcome: text("outcome"), // null until settled; then "sent" | "unknown" | "failed"
+  settledAt: text("settled_at"),
+}, (table) => [index("mail_send_intents_person_idx").on(table.personId, table.startedAt)]);
+
 export const toolUndo = sqliteTable("tool_undo", {
   id: text("id").primaryKey(),
   personId: text("person_id").notNull().references(() => people.id),
