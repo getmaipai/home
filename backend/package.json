@@ -40,6 +40,7 @@
     "feedsmith": "^3.0.1",
     "file-type": "^22.1.1",
     "hono": "^4.10.7",
+    "imapflow": "2.12.2",
     "linkedom": "^0.18.13",
     "music-metadata": "^12.2.2",
     "node-forge": "^1.4.0",
