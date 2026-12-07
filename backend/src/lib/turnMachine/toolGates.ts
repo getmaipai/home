@@ -28,6 +28,7 @@ import { getHouseholdSettingValue } from "@/lib/settings";
 import type { HouseBand } from "@/lib/house/access";
 import { uptimeAllowed } from "@/lib/uptime/tool";
 import { mailAllowed } from "@/lib/accounts/mailTool";
+import { calendarAllowed } from "@/lib/accounts/calendarTool";
 import { browserAllowed } from "@/lib/stack/browserTool";
 import { mayUseClipVoices } from "@/lib/access";
 import { impressionAvailable } from "@/lib/impressionTool";
@@ -113,6 +114,8 @@ export interface TurnToolGateResult {
   mailOk: boolean;
   /** BROWSER-TOOL-01b: the `browser` offer gate (stack/browserTool.ts). */
   browserOk: boolean;
+  /** CAL-TOOL-01: an allowed-role speaker (see calendarRoleOverride) with a linked calendar_read account, on a written turn. */
+  calendarOk: boolean;
   houseContext?: { visible: HouseEntity[]; areas: HouseArea[] };
 }
 
@@ -213,12 +216,13 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
   } else houseOk = false;
   const uptimeOk = safeGate(() => uptimeAllowed({ actor: input.actor, band: input.band, surface: input.surface, surfaceClass: input.surfaceClass, spoken: input.spoken, bare: input.bare }));
   const mailOk = safeGate(() => mailAllowed({ actor: input.actor, band: input.band, surface: input.surface, surfaceClass: input.surfaceClass, spoken: input.spoken, bare: input.bare }, { roleAllowed: mailRoleOverride }));
-  const browserOk = safeGate(() => browserAllowed({ actor: input.actor, band: input.band, surface: input.surface, surfaceClass: input.surfaceClass, spoken: input.spoken, bare: input.bare }));
+  const browserOk = safeGate(() => browserAllowed({ actor: input.actor, band: input.band, surface: input.surface, surfaceClass: input.surfaceClass, spoken: input.spoken, bare: input.bare }, { minorsAllowed: browserMinorsOverride }));
+  const calendarOk = safeGate(() => calendarAllowed({ actor: input.actor, band: input.band, surface: input.surface, surfaceClass: input.surfaceClass, spoken: input.spoken, bare: input.bare }, { roleAllowed: calendarRoleOverride }));
   // TOOL-OFFER-VOICEOVER-01: `voiceover` is offered by structure alone (an adult, written, non-guest turn with the voice engine ready); the
   // person's wording is never read (rule 1). budget.ts keeps it past the sixteen-tool cap.
   // REFVIDEO-01: a short video from the person's pictures: the film floor (adult, own written chat screen, video on) and pictures attached, or an earlier video of this chat made from sheets.
   const referenceVideoOk = filmOk && ((input.imageCount ?? 0) > 0 || safeGate(input.referenceVideoAvailable ?? (() => false)));
-  const gated = withTurnToolGates(input.budget, answerImagesOk, picturesOk, videosOk, musicOk, musicEditOk, itemRefOk, musicBandOk, videoEditOk, musicObject, writingFormatOk, editPictureOk, voiceoverOk, filmOk, houseOk, uptimeOk, inspiredVoiceOk, referenceVideoOk, sceneOk, songNameOk, impressionOk, videoFrameToPictureOk, musicSongOk, musicMinorEditOk, mailOk, browserOk);
+  const gated = withTurnToolGates(input.budget, answerImagesOk, picturesOk, videosOk, musicOk, musicEditOk, itemRefOk, musicBandOk, videoEditOk, musicObject, writingFormatOk, editPictureOk, voiceoverOk, filmOk, houseOk, uptimeOk, inspiredVoiceOk, referenceVideoOk, sceneOk, songNameOk, impressionOk, videoFrameToPictureOk, musicSongOk, musicMinorEditOk, mailOk, browserOk, calendarOk);
   // FILM-ROUTING-02: one clip starts from one picture and refuses several (found 2026-11-12: the model kept choosing it for a commercial from four
   // photos). With several pictures attached and the film tool on offer, the single-clip tool is not offered, so the film tool is the video tool.
   const severalPictures = (input.imageCount ?? 0) > 1 && filmOk;
@@ -235,6 +239,7 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
     uptimeOk,
     mailOk,
     browserOk,
+    calendarOk,
     ...(houseContext ? { houseContext } : {}),
     answerImagesOk,
     picturesOk,
@@ -265,6 +270,23 @@ export function mailRoleOverride(role: string): boolean | undefined {
   if (value === "adults_and_teens") return role === "teen" ? true : undefined;
   if (value === "everyone_known") return role === "teen" || role === "child" ? true : undefined;
   return undefined;
+}
+
+/** CAL-TOOL-01: the household's `tools.calendar.roles` setting as a per-role override for calendarAllowed: unset or
+ * "adults" defers to the table default; "adults_and_teens" adds teens; "everyone_known" adds teens and children.
+ * Guests and unknown speakers are never allowed (calendarAllowed enforces that). */
+export function calendarRoleOverride(role: string): boolean | undefined {
+  const value = getHouseholdSettingValue("tools.calendar.roles");
+  if (value === "adults_and_teens") return role === "teen" ? true : undefined;
+  if (value === "everyone_known") return role === "teen" || role === "child" ? true : undefined;
+  return undefined;
+}
+
+/** BROWSER-TOOL-01b: the household's `tools.browser.roles` setting as the minors dep for browserAllowed: a teen band
+ * may use the browser when the setting opens it to teens or everyone known; children keep their own check inside the gate. */
+export function browserMinorsOverride(): boolean {
+  const value = getHouseholdSettingValue("tools.browser.roles");
+  return value === "adults_and_teens" || value === "everyone_known";
 }
 
 function getConversationLatch(conversationId: string): LatchedToolGates {

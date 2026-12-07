@@ -31,6 +31,7 @@ import { VOICEOVER_TOOL_ID, CHANGE_VOICE_TOOL_ID, MAKE_INSPIRED_VOICE_TOOL_ID, M
 import { HOUSE_TOOL_ID, houseToolSpec } from "@/lib/house/tool";
 import { UPTIME_TOOL_ID, uptimeToolSpec, visibleUptimeInstances } from "@/lib/uptime/tool";
 import { MAIL_TOOL_ID, mailToolSpec } from "@/lib/accounts/mailTool";
+import { CALENDAR_TOOL_ID, calendarToolSpec } from "@/lib/accounts/calendarTool";
 import { BROWSER_TOOL_ID, browserToolSpec } from "@/lib/stack/browserTool";
 import { listAccounts } from "@/lib/accounts/store";
 import { collapseSpaces, isBarePronoun, ownWordsQuery } from "@/lib/text";
@@ -202,6 +203,7 @@ export function toolSpecFor(id: string, lane: Lane = "adult", state?: TurnState)
     const owned = listAccounts(state.actor.id);
     return mailToolSpec(owned.filter((account) => account.verbs.includes("mail_read") && account.status === "active").map((account) => ({ id: account.id, label: account.label ?? account.account })), { canWrite: owned.some((account) => account.status === "active" && account.verbs.includes("mail_send")) });
   }
+  if (id === CALENDAR_TOOL_ID) return state?.calendarAllowed ? calendarToolSpec({ canWrite: listAccounts(state.actor.id).some((account) => account.verbs.includes("calendar_write") && account.status === "active"), calendars: [] }) : null;
   if (id === "edit_picture") return editPictureSpec(id, state);
   // PROJECT-START-01: start_project is a virtual tool (tool.ts's own
   // header) - it never has a backend/packages/start_project manifest.json

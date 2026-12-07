@@ -27,6 +27,7 @@ import { VOICEOVER_TOOL_ID, CHANGE_VOICE_TOOL_ID, MAKE_INSPIRED_VOICE_TOOL_ID, v
 import { HOUSE_TOOL_ID } from "@/lib/house/ids";
 import { UPTIME_TOOL_ID } from "@/lib/uptime/ids";
 import { MAIL_TOOL_ID } from "@/lib/accounts/mailTool";
+import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
 import { BROWSER_TOOL_ID, browserToolSpec } from "@/lib/stack/browserTool";
 import { WRITE_PROMPT_TOOL_ID, writePromptToolSpec } from "@/lib/media/writePromptTool";
 import { FRAME_TO_PICTURE_TOOL_ID, frameToPictureToolSpec } from "@/lib/videos/frameToPicture";
@@ -63,6 +64,8 @@ export const VIRTUAL_TOOL_REGISTRY: VirtualToolRegistration[] = [
   { id: UPTIME_TOOL_ID, offer: { mode: "conditional", gate: "uptimeAllowed", bench_row: "uptime-tool", priority: 4 }, spec: () => ({ id: UPTIME_TOOL_ID, description: "Check whether the household's services are up.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }) },
   // MAIL-READ-01: read-only search and read over the speaker's own linked mail accounts; allowed roles plus a linked account (lib/accounts/mailTool.ts).
   { id: MAIL_TOOL_ID, offer: { mode: "conditional", gate: "mailAllowed", bench_row: "mail-tool", priority: 4 }, spec: () => ({ id: MAIL_TOOL_ID, description: "Search and read the person's own mail.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }) },
+  // CAL-TOOL-01: read and edit over the speaker's own linked calendar account; allowed roles plus a linked account (lib/accounts/calendarTool.ts).
+  { id: CALENDAR_TOOL_ID, offer: { mode: "conditional", gate: "calendarAllowed", bench_row: "calendar-tool", priority: 4 }, spec: () => ({ id: CALENDAR_TOOL_ID, description: "Read and edit the person's own calendar.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }) },
   // BROWSER-TOOL-01b: one browser session per conversation and person on written chat; the gate and the tool live in lib/stack/browserTool.ts.
   { id: BROWSER_TOOL_ID, offer: { mode: "conditional", gate: "browserAllowed", bench_row: "browser-tool", priority: 4 }, spec: browserToolSpec },
 ];

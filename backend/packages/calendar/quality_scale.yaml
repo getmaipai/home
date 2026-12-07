@@ -1,0 +1,27 @@
+package: calendar
+scale: bronze
+bronze:
+  tests_green:
+    met: true
+    note: backend/tests/calendar covers the session, the tool, the offer gate and the audit
+  routing_examples:
+    met: true
+    note: examples are in manifest.json
+  privacy_row_per_data_source:
+    met: true
+    note: the CalDAV provider is listed per connection in the privacy page
+  offline_behavior_stated:
+    met: true
+  smoke_test:
+    met: true
+    note: tests/smoke.json
+  readme_and_changelog:
+    met: true
+  lint_clean:
+    met: true
+silver:
+  diagnostics_and_reauth:
+    met: false
+gold:
+  real_service_verified:
+    met: false

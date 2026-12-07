@@ -1,0 +1,16 @@
+{
+  "id": "calendar",
+  "inputs": [
+    {
+      "name": "action",
+      "selector": "text"
+    }
+  ],
+  "steps": [
+    {
+      "op": "format",
+      "as": "reply",
+      "text": "Calendar is available through the native tool."
+    }
+  ]
+}

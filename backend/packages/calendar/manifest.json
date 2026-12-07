@@ -1,0 +1,17 @@
+{
+  "id": "calendar",
+  "version": "0.1.0",
+  "kind": "plugin",
+  "category": "Home",
+  "display": "Calendar",
+  "description": "Read and edit your own linked calendar.",
+  "offer": { "mode": "conditional", "gate": "calendarAllowed", "bench_row": "calendar-tool", "priority": 4 },
+  "author": "MaiPai",
+  "license": "AGPL-3.0",
+  "homepage": "https://github.com/getmaipai/home",
+  "routing": { "examples": ["What is on my calendar tomorrow?", "Add dentist on Friday at 3.", "Move my meeting to 4.", "Cancel the haircut.", "Do I have anything on Monday?"], "patterns": [] },
+  "args": { "type": "object", "required": ["action"], "properties": { "action": { "type": "string", "enum": ["list", "add", "change", "remove"] }, "from": { "type": "string", "maxLength": 10, "description": "YYYY-MM-DD" }, "to": { "type": "string", "maxLength": 10, "description": "YYYY-MM-DD" }, "id": { "type": "string", "maxLength": 8, "description": "event id from a list, like e1" }, "title": { "type": "string", "maxLength": 120 }, "start": { "type": "string", "maxLength": 25, "description": "ISO local date or date-time" }, "end": { "type": "string", "maxLength": 25, "description": "ISO local date or date-time" }, "all_day": { "type": "boolean" }, "location": { "type": "string", "maxLength": 120 }, "calendar": { "type": "string" } }, "additionalProperties": false },
+  "incognito": "unaffected",
+  "requires": [], "optional": [], "platforms": ["home"], "min_role": "adult", "consequential": false, "offline": "unavailable", "returns_blocks": [], "config": [], "data_sources": [], "permissions": [], "notifications": [], "backup": "exclude", "background": false, "contributes": {}, "min_app": "0.1.0", "tier": 0, "quality_scale": "bronze",
+  "smoke": { "kind": "recipe_fixture", "fixture": "tests/smoke.json" }
+}

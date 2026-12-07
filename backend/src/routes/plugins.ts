@@ -31,6 +31,8 @@ import { visibleHouseEntities, houseToolSpec } from "@/lib/house/tool";
 import { uptimeAllowed } from "@/lib/uptime/tool";
 import { mailAllowed } from "@/lib/accounts/mailTool";
 import { mailRoleOverride } from "@/lib/turnMachine/toolGates";
+import { calendarAllowed } from "@/lib/accounts/calendarTool";
+import { calendarRoleOverride } from "@/lib/turnMachine/toolGates";
 import { effectivePermissions } from "@/lib/permissions";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { mayUse } from "@/lib/filter/pass";
@@ -118,6 +120,7 @@ export async function writtenChatToolIds(actor: PersonRow): Promise<Set<string>>
   } else if (houseEligible) warmHouseRegistries();
   const uptimeOk = uptimeAllowed({ actor, band, surfaceClass: "written", spoken: false, bare: false });
   const mailOk = mailAllowed({ actor, band, surfaceClass: "written", spoken: false, bare: false }, { roleAllowed: mailRoleOverride });
+  const calendarOk = calendarAllowed({ actor, band, surfaceClass: "written", spoken: false, bare: false }, { roleAllowed: calendarRoleOverride });
   const resolved = await resolveTurnBudgetWithStack(undefined, band);
   // SCENE-01c: the same gate a real turn applies (toolGates.ts): a person who is not a guest, on a turn that has tool rounds.
   const sceneOk = !isGuestRole(actor.role) && resolved.rounds > 0;
@@ -132,12 +135,14 @@ export async function writtenChatToolIds(actor: PersonRow): Promise<Set<string>>
     inspiredVoiceOk,
     false,
     sceneOk,
-    // MAIL-READ-01: the same gate a real written turn applies (toolGates.ts), so the list matches what the chat sends.
-    // songName/impression/videoFrameToPicture/musicSong/musicMinorEdit stay false; mailOk is the last positional argument.
+    // MAIL-READ-01 / CAL-TOOL-01: the same gates a real written turn applies (toolGates.ts), so the list matches what the chat sends.
+    // songName/impression/videoFrameToPicture/musicSong/musicMinorEdit stay false; browserOk stays false (no engine read here); calendarOk is the last positional argument.
     false, false, false, false, false,
     mailOk,
+    false,
+    calendarOk,
   );
-  return new Set(budget.tools_offered.filter((id) => id === "house" ? Boolean(houseOk && houseContext && houseToolSpec(houseContext)) : id === "uptime" ? uptimeOk : id === "mail" ? mailOk : (id === VOICEOVER_TOOL_ID || id === CHANGE_VOICE_TOOL_ID || id === MAKE_SPEECH_TOOL_ID ? voiceoverOk : id === MAKE_INSPIRED_VOICE_TOOL_ID ? inspiredVoiceOk : toolSpecFor(id) !== null)));
+  return new Set(budget.tools_offered.filter((id) => id === "house" ? Boolean(houseOk && houseContext && houseToolSpec(houseContext)) : id === "uptime" ? uptimeOk : id === "mail" ? mailOk : id === "calendar" ? calendarOk : (id === VOICEOVER_TOOL_ID || id === CHANGE_VOICE_TOOL_ID || id === MAKE_SPEECH_TOOL_ID ? voiceoverOk : id === MAKE_INSPIRED_VOICE_TOOL_ID ? inspiredVoiceOk : toolSpecFor(id) !== null)));
 }
 
 pluginsRoutes.openapi(skillsRoute, async (c) => {

@@ -1,0 +1,1 @@
+{"description":"Fallback recipe stub; the native tool is covered by backend/tests/calendar/tool.test.ts.","inputs":{"action":"list"},"host_setup":{},"expected":{"reply":{"text":"Calendar is available through the native tool.","speech":"Calendar is available through the native tool."},"actions":[],"scheduled_jobs":[],"home_calls":[],"memory_added":[]}}
