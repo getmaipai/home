@@ -4,6 +4,7 @@ import { resetDb } from "./reset-db";
 import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
 import { __resetVoiceCatalogForTests, type VoiceCatalogEntry } from "@/lib/voiceCatalog";
 import { buildVoiceLibrary, searchVoiceLibrary } from "@/lib/voiceLibrary";
+import { vctkEntry } from "@/lib/voiceSources/vctkSource";
 
 const entries: VoiceCatalogEntry[] = [
   { path: "vctk/p225_023.wav", collection: "vctk" },
@@ -36,11 +37,18 @@ describe("voice library builder", () => {
     expect(voices.find((v) => v.id.includes("p226"))?.countryName).toBe("England");
   });
 
-  test("search and filters combine case-insensitively", () => {
-    const voices = buildVoiceLibrary(entries);
+  test("search and filters combine case-insensitively, over the shared entry shape", () => {
+    const voices = buildVoiceLibrary(entries).map(vctkEntry);
     expect(searchVoiceLibrary(voices, { q: "ENGLAND", gender: "man" })).toHaveLength(1);
     expect(searchVoiceLibrary(voices, { language: "en", country: "GB", quality: "best" })).toHaveLength(1);
     expect(searchVoiceLibrary(voices, { q: "accent not recorded", country: "GB" })).toHaveLength(0);
+  });
+
+  test("a tone filter keeps only entries with that tone (VCTK carries none)", () => {
+    const voices = [{ ...buildVoiceLibrary(entries).map(vctkEntry)[0]!, tone_tags: ["calm", "warm"] }, ...buildVoiceLibrary(entries).map(vctkEntry).slice(1)];
+    expect(searchVoiceLibrary(voices, { tone: "warm" })).toHaveLength(1);
+    expect(searchVoiceLibrary(voices, { tone: "deep" })).toHaveLength(0);
+    expect(searchVoiceLibrary(voices, { q: "calm" })).toHaveLength(1);
   });
 });
 
@@ -59,7 +67,10 @@ describe("voice library routes", () => {
       expect((await member.get("/api/voice/library")).status).toBe(403);
       const res = await owner.get("/api/voice/library");
       expect(res.status).toBe(200);
-      expect((await res.json() as { voices: unknown[] }).voices.length).toBe(3);
+      const body = await res.json() as { voices: unknown[]; entries: Array<{ id: string; clip: { url: string }; source: { id: string } }> };
+      expect(body.voices.length).toBe(3);
+      expect(body.entries.length).toBe(3);
+      expect(body.entries.every((e) => e.source.id === "vctk" && e.clip.url.startsWith("/api/voice/library/sample?path="))).toBe(true);
       expect(setup.status).toBe(201);
     } finally { server.stop(true); }
   });

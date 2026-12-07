@@ -15,9 +15,10 @@ import {
   wakewordAssetPath,
 } from "@/lib/wakewordAssets";
 import { getVoiceCatalog, isVoiceCatalogPath } from "@/lib/voiceCatalog";
-import { buildVoiceLibrary, type LibraryVoice } from "@/lib/voiceLibrary";
-import { singleflight } from "@maipai/core/src/singleflight";
-import { tryConsume } from "@/lib/rateLimiter";
+import { buildVoiceLibrary, searchVoiceLibrary, VCTK_ATTRIBUTION, type LibraryVoice } from "@/lib/voiceLibrary";
+import { VoiceLibraryEntry } from "@maipai/spec/gen/ts/voice-library-entry.js";
+import { findVoiceEntry, listVoiceLibrary, voiceLibraryClip, VoiceSourceError } from "@/lib/voiceSources";
+import { fetchVoiceSample, LIBRARY_SAMPLE_PATH, voiceSampleUrl } from "@/lib/voiceSources/vctkSource";
 import { setPersonTtsVoiceUnchecked, resolveForResponse } from "@/lib/settings";
 import { getRegistryKey } from "@/lib/settingsRegistry";
 import { getStackUrl, getStackClient, stackFailureResult, isStackConfigured } from "@/lib/stackEngine";
@@ -74,27 +75,6 @@ voiceRoutes.openapi(voiceTraceRoute, (c) => {
   const row = storeVoiceTrace(upload, c.get("person").role);
   return c.json({ kept: true, events: row.events.length }, 200);
 });
-
-const LIBRARY_SAMPLE_PATH = /^vctk\/p\d+_023(?:_enhanced)?\.wav$/;
-const voiceSampleFlights = new Map<string, ReturnType<typeof singleflight<Response>>>();
-function fetchVoiceSample(url: string): Promise<Response> {
-  const host = new URL(url).host;
-  let flight = voiceSampleFlights.get(url);
-  if (!flight) {
-    flight = singleflight(async () => {
-      if (!tryConsume(`voice-sample:${host}`, { capacity: 5, refillPerSecond: 1 })) throw new Error("voice sample rate limited");
-      const response = await fetch(url);
-      if (!response.ok || !response.body) throw new Error(`voice sample fetch returned ${response.status}`);
-      return response;
-    });
-    voiceSampleFlights.set(url, flight);
-  }
-  return flight();
-}
-function voiceSampleUrl(path: string): string {
-  const base = process.env.MAIPAI_VOICE_SAMPLE_BASE ?? "https://huggingface.co/kyutai/tts-voices/resolve/main";
-  return `${base.replace(/\/$/, "")}/${path.split("/").map(encodeURIComponent).join("/")}`;
-}
 
 /** A form field that is absent or blank is "not given"; anything else is parsed as a number (NaN is refused by the lib). */
 function optionalNumber(value: unknown): number | null {
@@ -334,54 +314,50 @@ const libraryVoiceSchema = z.object({
   language: z.literal("en"), languageName: z.literal("English"), country: z.string().nullable(), countryName: z.string().nullable(),
   quality: z.enum(["good", "great", "best"]), sizeMb: z.number().nullable(), attribution: z.string(), licence: z.literal("CC BY 4.0"), sampleUrl: z.string(),
 });
-const voiceLibraryAttribution = "Voice Cloning Toolkit, University of Edinburgh; recordings by the Centre for Speech Technology Research. CC BY 4.0.";
+const voiceLibrarySourceSchema = z.object({ id: z.string(), corpus: z.string(), licence: z.string(), attribution: z.string(), count: z.number().int() });
 const voiceLibraryRoute = createRoute({
-  method: "get", path: "/library", tags: ["Voice"], summary: "List browseable VCTK voices",
-  description: "Builds the browseable VCTK voice library from the live community voice catalog.",
+  method: "get", path: "/library", tags: ["Voice"], summary: "List browseable library voices",
+  description: "Lists every voice source the hub has (the community VCTK collection and each installed voice package) as `entries`, one shared shape whatever the source (`VoiceLibraryEntry`, commons spec). Optional filters: q, gender, country, tone. `voices` is the older VCTK-only list, kept for existing callers; new code reads `entries`. A source that cannot list is skipped, so installed packages still list offline.",
   middleware: [requireAuth] as const,
+  request: { query: z.object({ q: z.string().optional(), gender: z.string().optional(), country: z.string().optional(), tone: z.string().optional() }) },
   responses: {
-    200: { content: { "application/json": { schema: z.object({ voices: z.array(libraryVoiceSchema), attribution: z.string() }) } }, description: "VCTK voices and attribution." },
-    ...errorResponses({ 401: "Not signed in", 403: "Only owner or admin may manage household voices", 503: "Voice catalog unavailable" }),
+    200: { content: { "application/json": { schema: z.object({ entries: z.array(VoiceLibraryEntry), sources: z.array(voiceLibrarySourceSchema), voices: z.array(libraryVoiceSchema), attribution: z.string() }) } }, description: "Library voices, their sources and attribution." },
+    ...errorResponses({ 401: "Not signed in", 403: "Only owner or admin may manage household voices", 503: "No voice source is available" }),
   },
 });
 voiceRoutes.openapi(voiceLibraryRoute, async (c) => {
   if (!isOwnerOrAdmin(c.get("person"))) return c.json({ error: "only an owner or admin can manage the household voice catalog" }, 403);
+  const filters = c.req.valid("query");
   try {
-    const voices: LibraryVoice[] = buildVoiceLibrary(await getVoiceCatalog());
-    return c.json({ voices, attribution: voiceLibraryAttribution }, 200);
+    const listing = await listVoiceLibrary();
+    const entries = searchVoiceLibrary(listing.entries, filters);
+    // The older shape, for callers written before the shared entry: the VCTK rows only.
+    const voices: LibraryVoice[] = listing.entries.some((e) => e.source.id === "vctk") ? buildVoiceLibrary(await getVoiceCatalog()) : [];
+    return c.json({ entries, sources: listing.sources, voices, attribution: VCTK_ATTRIBUTION }, 200);
   } catch (err) {
     console.error("[voice] library load failed", err);
-    return c.json({ error: "The voice catalog is unavailable. Try again later, or check Repairs." }, 503);
+    return c.json({ error: "The voice library is unavailable. Try again later, or check Repairs." }, 503);
   }
 });
 
 const voiceLibrarySampleRoute = createRoute({
-  method: "get", path: "/library/sample", tags: ["Voice"], summary: "Stream a VCTK voice sample",
-  description: "Streams a VCTK WAV from the community repository after the user requests a preview.",
+  method: "get", path: "/library/sample", tags: ["Voice"], summary: "Play a library voice's clip",
+  description: "Returns the clip of one library voice by its entry id (`path`): a packaged file for an installed voice package, or a VCTK sample fetched after the person asks to hear it.",
   middleware: [requireAuth] as const,
   request: { query: z.object({ path: z.string().min(1) }) },
   responses: {
-    200: { content: { "audio/wav": { schema: z.string().openapi({ format: "binary" }) } }, description: "The WAV sample." },
-    ...errorResponses({ 400: "Invalid sample path", 401: "Not signed in", 403: "Only owner or admin may manage household voices", 404: "Sample not in catalog", 502: "Sample unavailable", 503: "Voice catalog unavailable" }),
+    200: { content: { "audio/*": { schema: z.string().openapi({ format: "binary" }) } }, description: "The clip." },
+    ...errorResponses({ 400: "Invalid sample path", 401: "Not signed in", 403: "Only owner or admin may manage household voices", 404: "Sample not in the library", 502: "Sample unavailable", 503: "Voice catalog unavailable" }),
   },
 });
 voiceRoutes.openapi(voiceLibrarySampleRoute, async (c) => {
   if (!isOwnerOrAdmin(c.get("person"))) return c.json({ error: "only an owner or admin can manage the household voice catalog" }, 403);
-  const path = c.req.valid("query").path;
-  if (!LIBRARY_SAMPLE_PATH.test(path)) return c.text("Invalid voice sample path.", 400);
-  let entries;
-  try { entries = await getVoiceCatalog(); }
-  catch (err) {
-    console.error("[voice] sample catalog load failed", err);
-    return c.text("The voice catalog is unavailable. Try again later, or check Repairs.", 503);
-  }
-  if (!isVoiceCatalogPath(entries, path)) return c.text("That sample is not in the voice catalog.", 404);
   try {
-    const url = voiceSampleUrl(path);
-    const response = await fetchVoiceSample(url);
-    return new Response(response.body, { status: 200, headers: { "content-type": "audio/wav", "cache-control": "private, max-age=86400" } });
+    const clip = await voiceLibraryClip(c.req.valid("query").path);
+    return new Response(clip.bytes as Uint8Array<ArrayBuffer>, { status: 200, headers: { "content-type": clip.mediaType, "cache-control": "private, max-age=86400" } });
   } catch (err) {
-    console.error("[voice] sample fetch failed", err);
+    if (err instanceof VoiceSourceError) return c.text(err.message, err.status);
+    console.error("[voice] sample failed", err);
     return c.text("That sample could not be loaded. Try again in a minute.", 502);
   }
 });
@@ -428,6 +404,30 @@ voiceRoutes.openapi(catalogSelectRoute, async (c) => {
   if (!isOwnerOrAdmin(actor)) return c.json({ error: "only an owner or admin can manage the household voice catalog" }, 403);
   const body = c.req.valid("json");
   const path = body.path;
+  // VOICES-10: a voice from any source but VCTK (an installed voice package) is picked through the voice source seam: the packaged clip becomes the
+  // same home voice record a recording does (`saveClonedVoice`), once; picking it again reuses that record.
+  if (!path.startsWith("vctk/")) {
+    let found;
+    try { found = await findVoiceEntry(path); } catch { found = null; }
+    if (!found) return c.json({ error: `not a real voice library entry: ${path}` }, 400);
+    let chosen = found.render.voice_id ?? "";
+    if (found.render.kind === "clip") {
+      const existing = listClonedVoices().find((voice) => voice.label === found.name);
+      if (existing) chosen = existing.id;
+      else {
+        let clip;
+        try { clip = await voiceLibraryClip(path); }
+        catch (err) { return c.json({ error: err instanceof VoiceSourceError ? err.message : "That voice's clip could not be read. Try again." }, 400); }
+        const saved = saveClonedVoice(actor, found.name, clip.bytes, clip.mediaType);
+        if (!saved.ok) return saved.status === 400 ? c.json({ error: saved.error }, 400) : c.json({ error: saved.error }, 403);
+        chosen = saved.value.id;
+      }
+    }
+    if (!chosen) return c.json({ error: "That voice has nothing to play with. Pick another." }, 400);
+    const picked = setPersonTtsVoiceUnchecked(actor, chosen);
+    if (!picked.ok) return picked.status === 400 ? c.json({ error: picked.error }, 400) : c.json({ error: picked.error }, 403);
+    return c.json(picked.value, 200);
+  }
   let entries;
   try {
     entries = await getVoiceCatalog();

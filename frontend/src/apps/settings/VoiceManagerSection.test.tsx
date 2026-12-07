@@ -20,7 +20,7 @@ function render(voices: StackVoice[], household: HouseholdVoice[] = [], home: un
   spyOn(api, "stackVoices").mockResolvedValue({ voices });
   spyOn(householdVoicesApi, "list").mockResolvedValue({ voices: household });
   spyOn(api, "settingsValues").mockResolvedValue([setting(home)]);
-  spyOn(api, "voiceLibrary").mockResolvedValue({ voices: [], attribution: "" });
+  spyOn(api, "voiceLibrary").mockResolvedValue({ entries: [], sources: [] });
   return renderWithQueryClient(<I18nProvider i18n={testI18n}><VoiceManagerSection /></I18nProvider>);
 }
 const builtIn = stackVoice("chatterbox-turbo-voice-default", { name: "Chatterbox default", gender: "unknown" });
@@ -157,45 +157,104 @@ describe("VoiceManagerSection", () => {
   });
 });
 
+// VOICES-10 contract: the browser renders any voice source from the entry shape alone. These rows come from two made-up sources
+// ("fake-corpus" and "other-corpus", neither known to the code) and must list, filter, play, add and credit the same way.
 describe("Add voice box: Download tab", () => {
-  const voices = [
-    { id: "vctk/p225_023_enhanced.wav", name: "Southern England woman", detail: "Woman, England, 20s", gender: "woman", language: "en", languageName: "English", country: "GB", countryName: "England", quality: "best", sizeMb: null, attribution: "VCTK", licence: "CC BY 4.0", sampleUrl: "/api/voice/library/sample?path=a" },
-    { id: "vctk/p226_023_enhanced.wav", name: "Surrey man", detail: "Man, England, 20s", gender: "man", language: "en", languageName: "English", country: "GB", countryName: "England", quality: "best", sizeMb: null, attribution: "VCTK", licence: "CC BY 4.0", sampleUrl: "/api/voice/library/sample?path=b" },
-    { id: "vctk/p234_023.wav", name: "Scottish woman", detail: "Woman, Scotland, 20s", gender: "woman", language: "en", languageName: "English", country: "GB-SCT", countryName: "Scotland", quality: "good", sizeMb: null, attribution: "VCTK", licence: "CC BY 4.0", sampleUrl: "/api/voice/library/sample?path=c" },
-  ] as const;
+  const entry = (id: string, more: Record<string, unknown> = {}) => ({
+    id, name: id, gender: "woman", language: "en", language_name: "English", country: "GB", country_name: "United Kingdom", accent: { label: "British", verified: true }, tone_tags: [], recommended: false,
+    source: { id: id.split("/")[0], corpus: "Fake corpus of readers", speaker_id: "spk-" + id.split("/")[1] }, licence: "CC0-1.0", attribution: "Fake corpus credit line.", clip: { media_type: "audio/flac", url: `/api/voice/library/sample?path=${id}` }, render: { kind: "clip" }, ...more,
+  });
+  const entries = [
+    entry("fake-corpus/a", { name: "Calm, warm - UK woman", detail: "Woman, United Kingdom", tone_tags: ["calm", "warm"] }),
+    entry("fake-corpus/b", { name: "Bright - US man", detail: "Man, United States", gender: "man", country: "US", country_name: "United States", accent: { label: "American", verified: true }, tone_tags: ["bright"] }),
+    entry("other-corpus/c", { name: "Deep - man", detail: "Man, accent unverified", gender: "man", country: null, country_name: null, accent: { label: "Other", verified: false }, tone_tags: ["deep", "warm"], source: { id: "other-corpus", corpus: "Another collection", speaker_id: null }, attribution: "Another credit line." }),
+    entry("fake-corpus/d", { name: "Clear - UK man", detail: "Man, United Kingdom", gender: "man", tone_tags: ["clear"], recommended: true }),
+  ];
+  const sources = [{ id: "fake-corpus", corpus: "Fake corpus of readers", licence: "CC0-1.0", attribution: "Fake corpus credit line.", count: 3 }, { id: "other-corpus", corpus: "Another collection", licence: "CC0-1.0", attribution: "Another credit line.", count: 1 }];
   function open() {
     spyOn(api, "stackVoices").mockResolvedValue({ voices: [builtIn] });
     spyOn(householdVoicesApi, "list").mockResolvedValue({ voices: [] });
     spyOn(api, "settingsValues").mockResolvedValue([setting("default")]);
-    spyOn(api, "voiceLibrary").mockResolvedValue({ voices: voices as never, attribution: "Voice Cloning Toolkit, CC BY 4.0." });
+    spyOn(api, "voiceLibrary").mockResolvedValue({ entries: entries as never, sources });
     return renderWithQueryClient(<I18nProvider i18n={testI18n}><VoiceManagerSection /></I18nProvider>);
+  }
+  async function dialogOf(view: ReturnType<typeof open>) {
+    fireEvent.click(await view.findByRole("button", { name: "+ Add voice" }));
+    const dialog = await view.findByRole("dialog");
+    await within(dialog).findByText("Bright - US man");
+    return dialog;
   }
 
   test("three tabs with Download first, plain names, search narrows, Clear resets", async () => {
     const view = open();
-    fireEvent.click(await view.findByRole("button", { name: "+ Add voice" }));
-    const dialog = await view.findByRole("dialog");
+    const dialog = await dialogOf(view);
     expect(within(dialog).getAllByRole("tab").map((t) => t.textContent)).toEqual(["Download", "Clone", "Inspired"]);
-    await within(dialog).findByText("Surrey man");
-    expect(dialog.textContent).not.toMatch(/\.wav|p225/);
-    fireEvent.change(within(dialog).getByLabelText("Search voices"), { target: { value: "scot" } });
-    expect(within(dialog).queryByText("Surrey man")).toBeNull();
-    within(dialog).getByText("Scottish woman");
+    expect(dialog.textContent).not.toMatch(/\.flac|\.wav|spk-/);
+    fireEvent.change(within(dialog).getByLabelText("Search voices"), { target: { value: "united states" } });
+    expect(within(dialog).queryByText("Calm, warm - UK woman")).toBeNull();
+    within(dialog).getByText("Bright - US man");
     fireEvent.change(within(dialog).getByLabelText("Search voices"), { target: { value: "zzz" } });
     within(dialog).getByText("No voices match. Clear a filter or try another word.");
     fireEvent.click(within(dialog).getAllByRole("button", { name: "Clear" })[0]!);
-    await within(dialog).findByText("Surrey man");
+    await within(dialog).findByText("Bright - US man");
+  });
+
+  test("a recommended voice lists first and carries the Recommended tag, whatever its source", async () => {
+    const view = open();
+    const dialog = await dialogOf(view);
+    const names = within(dialog).getAllByRole("listitem").map((li) => li.querySelector("p.font-medium")?.textContent);
+    expect(names[0]).toBe("Clear - UK man");
+    expect(names).toHaveLength(4);
+    expect(within(dialog).getAllByText("Recommended")).toHaveLength(1);
+  });
+
+  test("the tone filter lists the tones the entries carry and narrows to them", async () => {
+    const view = open();
+    const dialog = await dialogOf(view);
+    const toneGroup = within(dialog).getByRole("radiogroup", { name: "Tone" });
+    expect(within(toneGroup).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Warm", "Bright", "Calm", "Clear", "Deep"]);
+    fireEvent.click(within(toneGroup).getByRole("radio", { name: "Warm" }));
+    expect(within(dialog).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(dialog).queryByText("Bright - US man")).toBeNull();
+  });
+
+  test("an accent the source could not confirm is marked, and the voice stays", async () => {
+    const view = open();
+    const dialog = await dialogOf(view);
+    const card = within(dialog).getByText("Deep - man").closest("li")!;
+    within(card).getByText("Accent unverified");
+    expect(within(dialog).getAllByText("Accent unverified")).toHaveLength(1);
+  });
+
+  test("Source shows the collection, speaker id, licence and credit; the footer credits each source", async () => {
+    const view = open();
+    const dialog = await dialogOf(view);
+    const card = within(dialog).getByText("Calm, warm - UK woman").closest("li")!;
+    expect(within(card).queryByText("spk-a")).toBeNull();
+    fireEvent.click(within(card).getByRole("button", { name: "Source" }));
+    within(card).getByText("Fake corpus of readers");
+    within(card).getByText("spk-a");
+    within(card).getByText("CC0-1.0");
+    expect(within(dialog).getAllByText("Fake corpus credit line.").length).toBeGreaterThan(1);
+    within(dialog).getByText("Another credit line.");
+  });
+
+  test("Play streams the entry's own clip address", async () => {
+    const start = spyOn(voicePreviewPlayer, "start").mockImplementation(async () => {});
+    const view = open();
+    const dialog = await dialogOf(view);
+    const card = within(dialog).getByText("Bright - US man").closest("li")!;
+    fireEvent.click(within(card).getByRole("button", { name: "Play" }));
+    expect(start).toHaveBeenCalledWith("/api/voice/library/sample?path=fake-corpus/b");
   });
 
   test("Add sends the voice id to the select endpoint and the card shows Added", async () => {
     const select = spyOn(api, "selectCatalogVoice").mockResolvedValue(undefined as never);
     const view = open();
-    fireEvent.click(await view.findByRole("button", { name: "+ Add voice" }));
-    const dialog = await view.findByRole("dialog");
-    await within(dialog).findByText("Surrey man");
-    const card = within(dialog).getByText("Surrey man").closest("li")!;
+    const dialog = await dialogOf(view);
+    const card = within(dialog).getByText("Bright - US man").closest("li")!;
     fireEvent.click(within(card).getByRole("button", { name: "Add" }));
-    await waitFor(() => expect(select).toHaveBeenCalledWith("vctk/p226_023_enhanced.wav"));
+    await waitFor(() => expect(select).toHaveBeenCalledWith("fake-corpus/b"));
     await within(card).findByRole("button", { name: "Added" });
   });
 });

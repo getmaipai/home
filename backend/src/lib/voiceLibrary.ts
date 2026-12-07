@@ -1,5 +1,6 @@
 import type { VoiceCatalogEntry } from "@/lib/voiceCatalog";
 import { VCTK_SPEAKERS } from "@/lib/voiceLibraryData";
+import type { VoiceLibraryEntry } from "@/lib/voiceSources/types";
 
 export interface LibraryVoice {
   id: string;
@@ -17,7 +18,7 @@ export interface LibraryVoice {
   sampleUrl: string;
 }
 
-const attribution = "Voice Cloning Toolkit, University of Edinburgh; recordings by the Centre for Speech Technology Research. CC BY 4.0.";
+export const VCTK_ATTRIBUTION = "Voice Cloning Toolkit, University of Edinburgh; recordings by the Centre for Speech Technology Research. CC BY 4.0.";
 const countryByAccent: Record<string, { code: string; name: string }> = {
   English: { code: "GB", name: "England" }, Scottish: { code: "GB-SCT", name: "Scotland" },
   Welsh: { code: "GB-WLS", name: "Wales" }, NorthernIrish: { code: "GB-NIR", name: "Northern Ireland" },
@@ -47,7 +48,7 @@ export function buildVoiceLibrary(entries: VoiceCatalogEntry[]): LibraryVoice[] 
     const name = where === "accent not recorded" ? `${titleCase(gender)}, accent not recorded` : `${where} ${gender}`;
     const decade = `${Math.floor(speaker.age / 10) * 10}s`;
     const detailWhere = country?.name ?? "accent not recorded";
-    result.push({ id, name, detail: `${titleCase(gender)}, ${detailWhere}, ${decade}`, gender, language: "en", languageName: "English", country: country?.code ?? null, countryName: country?.name ?? null, quality: id === enhanced ? "best" : "good", sizeMb: null, attribution, licence: "CC BY 4.0", sampleUrl: `/api/voice/library/sample?path=${encodeURIComponent(id)}` });
+    result.push({ id, name, detail: `${titleCase(gender)}, ${detailWhere}, ${decade}`, gender, language: "en", languageName: "English", country: country?.code ?? null, countryName: country?.name ?? null, quality: id === enhanced ? "best" : "good", sizeMb: null, attribution: VCTK_ATTRIBUTION, licence: "CC BY 4.0", sampleUrl: `/api/voice/library/sample?path=${encodeURIComponent(id)}` });
   }
   const seen = new Map<string, number>();
   for (const voice of result) {
@@ -60,12 +61,14 @@ export function buildVoiceLibrary(entries: VoiceCatalogEntry[]): LibraryVoice[] 
   return result.sort((a, b) => countrySort(a).localeCompare(countrySort(b)) || a.name.localeCompare(b.name));
 }
 
-export interface VoiceLibraryFilters { q?: string; gender?: string; language?: string; country?: string; quality?: string; }
-export function searchVoiceLibrary(voices: LibraryVoice[], filters: VoiceLibraryFilters): LibraryVoice[] {
+export interface VoiceLibraryFilters { q?: string; gender?: string; language?: string; country?: string; quality?: string; tone?: string }
+/** Filters entries of any source. The browser's `filterVoiceLibrary` (frontend/src/lib/voice/voiceLibraryFilter.ts) applies the same rules to the same shape. */
+export function searchVoiceLibrary(voices: VoiceLibraryEntry[], filters: VoiceLibraryFilters): VoiceLibraryEntry[] {
   const q = filters.q?.trim().toLocaleLowerCase();
-  return voices.filter((v) => (!q || [v.name, v.detail, v.countryName ?? "", v.languageName].some((s) => s.toLocaleLowerCase().includes(q)))
+  return voices.filter((v) => (!q || [v.name, v.detail ?? "", v.country_name ?? "", v.language_name ?? "", ...v.tone_tags].some((s) => s.toLocaleLowerCase().includes(q)))
     && (!filters.gender || filters.gender === v.gender)
     && (!filters.language || filters.language === v.language)
     && (!filters.country || filters.country === v.country)
-    && (!filters.quality || filters.quality === v.quality));
+    && (!filters.quality || filters.quality === v.quality)
+    && (!filters.tone || v.tone_tags.includes(filters.tone)));
 }
