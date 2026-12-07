@@ -180,6 +180,18 @@ export function platformConnections(): PrivacyConnection[] {
       when: "when a notification you or your household chose to send to Telegram fires",
       what: "The rendered notification text and your linked Telegram chat id. Reminder and alarm labels and times are sent to Telegram when you turn those notifications on. Telegram does not encrypt them. Nothing anyone in the house said or asked otherwise is sent.",
     }),
+    // HL-05: SearXNG is the default web search, and it is a relay: it sends the words on to the public engines it is set up
+    // to use. Listed whenever SearXNG is a picked source, so "stays on your SearXNG" is never claimed for what leaves the house.
+    webSourcesPicked().includes("searxng") ? {
+      id: "platform:searxng-search", source: "MaiPai Home", sourceKind: "platform" as const,
+      destination: "The public search engines your SearXNG is set to use",
+      when: "when someone in the house asks something that needs a web search. A child's or teen's search is checked first and uses safe search.",
+      what: "the words searched. SearXNG sends them on to the public search engines it is set to use, from its own internet address, with no name, cookie or device ID. Nothing anyone in the house said or saved goes with it.",
+      who: "the search engines your SearXNG is set to use",
+      optIn: true,
+      retention: "Home keeps nothing from the search but the answer. The engines follow their own policies.",
+      direction: "outbound" as const,
+    } : null,
     // THIN-4H: only once an adult has added a hosted search key; with none
     // set, search stays on the household's own SearXNG and nothing is listed.
     // SEARCH-DDGS-01: only while the ddgs sidecar is set up on this computer and DuckDuckGo is picked.
