@@ -1306,6 +1306,8 @@ export interface SupersedeOptions {
    * of themselves, keyed to their own id, never another person's or the
    * household's record. */
   enforcePrivilegedRoute?: boolean;
+  /** The Memory page's edit button: a person changing the words of a record. Stricter than the judge's own supersede (memory-r2 D10, D11). */
+  editedByPerson?: boolean;
 }
 
 /** memory-r2 D6: a person's forget, archive or edit of a fact made from a turn is final. Stamping the turn as already
@@ -1333,6 +1335,16 @@ export function supersede(
   const old = found.value;
   if (old.status !== "active") {
     return { ok: false, status: 400, error: `cannot supersede a record with status ${old.status}` };
+  }
+  if (opts.editedByPerson) {
+    // D10: an adult's rows are theirs; the owner reaches only their own and a child's (the read rule).
+    if (old.scope === "person" && !canAccessPerson(actor, old.person ?? "")) return { ok: false, status: 403, error: "Only the person can change their memories." };
+    // D11: household rows are edited by adults who may read them, never by a child or teen.
+    if (old.scope === "household") {
+      const roleOf = rolesById();
+      const role = roleOf.get(actor.id);
+      if (role === "child" || role === "teen" || !canRead(actor, old, roleOf)) return { ok: false, status: 403, error: "Only an adult who can read this memory can change it." };
+    }
   }
   if (opts.enforcePrivilegedRoute && !isOwnerOrAdmin(actor) && isPrivilegedRecord(old)) {
     return { ok: false, status: 403, error: "only owner or admin may supersede an entity or pinned memory" };

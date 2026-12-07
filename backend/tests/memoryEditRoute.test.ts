@@ -108,3 +108,33 @@ describe("POST /api/memory/:id/edit, same text (memory-r2 D1, D8)", () => {
     expect(sqlite.query("SELECT valid_from, valid_to FROM memory_records WHERE id = ?").get(created.id)).toMatchObject({ valid_from: "2026-12-01T00:00:00.000Z", valid_to: "2026-12-20T00:00:00.000Z" });
   });
 });
+
+describe("POST /api/memory/:id/edit, who may edit what (memory-r2 D10, D11)", () => {
+  test("the owner cannot rewrite another adult's memory", async () => {
+    const root = await owner();
+    const adult = await addPerson(root, "Atlas", "adult", "adultsecret");
+    const saved = addMemory(adult.id);
+    expect((await root.post(`/api/memory/${saved.id}/edit`, { text: "Sage typed this" })).status).toBe(403);
+    expect(sqlite.query("SELECT status, text FROM memory_records WHERE id = ?").get(saved.id)).toMatchObject({ status: "active", text: "Old fact about the garden" });
+  });
+
+  test("the owner can still edit a child's memory; a person edits their own", async () => {
+    const root = await owner();
+    const kid = await addPerson(root, "Nova", "child");
+    expect((await root.post(`/api/memory/${addMemory(kid.id).id}/edit`, { text: "Edited child memory" })).status).toBe(200);
+    const adult = await addPerson(root, "Atlas", "adult", "adultsecret");
+    expect((await (await login(adult.id, "adultsecret")).post(`/api/memory/${addMemory(adult.id).id}/edit`, { text: "Atlas edits his own" })).status).toBe(200);
+  });
+
+  test("a child cannot edit a household memory, adult-only or not; an adult can edit a readable one", async () => {
+    const root = await owner();
+    const kid = await addPerson(root, "Nova", "child");
+    const ownerId = (sqlite.query("SELECT id FROM people WHERE display_name = 'Sage'").get() as { id: string }).id;
+    const trash = addMemory(ownerId, { text: "The trash goes out on Tuesday night", scope: "household", person: null });
+    const secret = addMemory(ownerId, { text: "The gift budget is two hundred dollars", scope: "household", person: null, child_disclosure: "adult_only" });
+    const child = await login(kid.id);
+    expect((await child.post(`/api/memory/${trash.id}/edit`, { text: "Nova's own sentence" })).status).toBe(403);
+    expect((await child.post(`/api/memory/${secret.id}/edit`, { text: "Nova's own sentence" })).status).toBe(403);
+    expect((await root.post(`/api/memory/${trash.id}/edit`, { text: "The trash goes out on Wednesday night" })).status).toBe(200);
+  });
+});
