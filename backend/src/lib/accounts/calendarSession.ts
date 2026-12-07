@@ -3,7 +3,13 @@
  * only implementation. Errors crossing the seam are CalendarError with a kind,
  * and the message is only the kind string: never server text, never the secret. */
 
-export type CalendarFailureKind = "not_connected" | "timed_out" | "failed";
+export type CalendarFailureKind =
+  | "not_connected"
+  | "timed_out"
+  | "failed"
+  | "conflict"
+  | "has_guests"
+  | "read_only";
 
 export class CalendarError extends Error {
   kind: CalendarFailureKind;
@@ -36,10 +42,56 @@ export interface CalendarEvent {
   readOnly: boolean;
 }
 
+/** Identifies a stored event: calendar is a CalendarInfo.id (the collection URL). */
+export interface CalendarEventRef {
+  calendar: string;
+  uid: string;
+}
+
+/** Event to create. ISO strings; when allDay is true, start and end are date-only values. */
+export interface CalendarEventInput {
+  calendar: string;
+  title: string;
+  start: string;
+  end: string;
+  allDay: boolean;
+  location?: string;
+}
+
+/** Partial edit of a stored event. ISO strings; allDay switches date vs date-time values. */
+export interface CalendarEventPatch {
+  title?: string;
+  start?: string;
+  end?: string;
+  allDay?: boolean;
+  location?: string;
+}
+
+/** What applyUndo must do to reverse a write. delete_created needs only calendar and uid. */
+export interface CalendarUndo {
+  kind: "delete_created" | "restore_previous" | "recreate_deleted";
+  calendar: string;
+  uid: string;
+  /** Previous or deleted event text, for restore_previous and recreate_deleted. */
+  ics?: string;
+  /** New etag after the write, so a restore detects concurrent changes. */
+  etag?: string;
+}
+
+export interface CalendarWriteResult {
+  ref: CalendarEventRef;
+  etag?: string;
+  undo: CalendarUndo;
+}
+
 export interface CalendarSession {
   calendars(): Promise<CalendarInfo[]>;
   /** At most EVENT_LIMIT events, sorted by start, recurrences expanded inside [from, to). */
   list(q: { from: string; to: string; calendar?: string }): Promise<CalendarEvent[]>;
+  add(input: CalendarEventInput): Promise<CalendarWriteResult>;
+  change(ref: CalendarEventRef, patch: CalendarEventPatch): Promise<CalendarWriteResult>;
+  remove(ref: CalendarEventRef): Promise<CalendarWriteResult>;
+  applyUndo(undo: CalendarUndo): Promise<void>;
   close(): Promise<void>;
 }
 

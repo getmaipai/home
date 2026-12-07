@@ -11,9 +11,14 @@ import {
   CalendarCreds,
   CalendarError,
   CalendarEvent,
+  CalendarEventInput,
+  CalendarEventPatch,
+  CalendarEventRef,
   CalendarFailureKind,
   CalendarInfo,
   CalendarSession,
+  CalendarUndo,
+  CalendarWriteResult,
   EVENT_LIMIT,
 } from "./calendarSession";
 
@@ -33,6 +38,14 @@ export interface DavCalendarLike {
 export interface DavObjectLike {
   url: string;
   data?: unknown;
+  etag?: string;
+}
+
+/** Minimal tsdav write response the adapter inspects. */
+export interface DavWriteResponseLike {
+  ok: boolean;
+  status: number;
+  headers?: { get(name: string): string | null };
 }
 
 export interface DavClientLike {
@@ -40,8 +53,23 @@ export interface DavClientLike {
   fetchCalendars(): Promise<DavCalendarLike[]>;
   fetchCalendarObjects(p: {
     calendar: DavCalendarLike;
-    timeRange: { start: string; end: string };
+    timeRange?: { start: string; end: string };
   }): Promise<DavObjectLike[]>;
+  /** Write operations; tsdav resolves on 4xx, so callers must check res.ok. Optional so read-only fakes stay valid. */
+  createCalendarObject?(p: {
+    calendar: DavCalendarLike;
+    iCalString: string;
+    filename: string;
+    headers?: Record<string, string>;
+  }): Promise<DavWriteResponseLike>;
+  updateCalendarObject?(p: {
+    calendarObject: { url: string; data?: unknown; etag?: string };
+    headers?: Record<string, string>;
+  }): Promise<DavWriteResponseLike>;
+  deleteCalendarObject?(p: {
+    calendarObject: { url: string; data?: unknown; etag?: string };
+    headers?: Record<string, string>;
+  }): Promise<DavWriteResponseLike>;
 }
 
 /** A subscribed calendar is read-only home material. */
@@ -144,6 +172,66 @@ function calendarName(cal: DavCalendarLike): string {
   return typeof cal.displayName === "string" && cal.displayName ? cal.displayName : "Calendar";
 }
 
+const CALENDAR_CONTENT_TYPE = "text/calendar; charset=utf-8";
+
+/** Map a non-ok write response to a CalendarError kind. Never keeps server text. */
+function failureKindForStatus(status: number): CalendarFailureKind {
+  if (status === 412 || status === 409) return "conflict";
+  if (status === 401 || status === 403) return "not_connected";
+  return "failed";
+}
+
+function ensureOk(res: DavWriteResponseLike): void {
+  if (!res.ok) throw new CalendarError(failureKindForStatus(res.status));
+}
+
+function responseEtag(res: DavWriteResponseLike): string | undefined {
+  const etag = res.headers?.get("etag");
+  return typeof etag === "string" && etag ? etag : undefined;
+}
+
+/** An ICAL.Time for an ISO string; allDay produces a DATE value, otherwise UTC date-time. */
+function icsTimeFromIso(iso: string, allDay: boolean): ICAL.Time {
+  if (allDay) {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) throw new CalendarError("failed");
+    return new ICAL.Time({ year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate(), isDate: true }, ICAL.TimezoneService.get("floating"));
+  }
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) throw new CalendarError("failed");
+  return ICAL.Time.fromJSDate(d, true);
+}
+
+/** Build a minimal VCALENDAR with one VEVENT for a new event. Pure; built with ical.js. */
+export function buildEventIcs(input: CalendarEventInput, uid: string): string {
+  const vcal = new ICAL.Component(["vcalendar", [], []]);
+  const vevent = new ICAL.Component(["vevent", [], []]);
+  vevent.updatePropertyWithValue("uid", uid);
+  vevent.updatePropertyWithValue("dtstamp", ICAL.Time.fromJSDate(new Date(), true));
+  vevent.updatePropertyWithValue("summary", input.title);
+  vevent.updatePropertyWithValue("dtstart", icsTimeFromIso(input.start, input.allDay));
+  vevent.updatePropertyWithValue("dtend", icsTimeFromIso(input.end, input.allDay));
+  if (input.location !== undefined) vevent.updatePropertyWithValue("location", input.location);
+  vcal.addSubcomponent(vevent);
+  vcal.updatePropertyWithValue("version", "2.0");
+  vcal.updatePropertyWithValue("prodid", "-//MaiPai//Home//EN");
+  return vcal.toString();
+}
+
+/** A located VEVENT inside its parsed object, plus the raw object fields needed to rewrite it. */
+interface LocatedEvent {
+  obj: DavObjectLike;
+  comp: ICAL.Component;
+  vevent: ICAL.Component;
+  text: string;
+  etag?: string;
+}
+
+/** Serialize the mutated component tree; every unknown property and subcomponent survives. */
+function serializeLocated(located: LocatedEvent): string {
+  return located.comp.toString();
+}
+
 export function openCaldavSession(
   creds: CalendarCreds,
   preset: CaldavPreset,
@@ -171,6 +259,32 @@ export function openCaldavSession(
         });
       }
       await loginPromise;
+    };
+
+    /** Find the stored object whose first-parseable VEVENT UID matches, checking guests and access. */
+    const locate = async (ref: CalendarEventRef): Promise<LocatedEvent> => {
+      const cals = await client.fetchCalendars();
+      const cal = cals.find((c) => c.url === ref.calendar);
+      if (!cal) throw new CalendarError("failed");
+      if (isReadOnly(cal)) throw new CalendarError("read_only");
+      const objects = await client.fetchCalendarObjects({ calendar: cal });
+      for (const obj of objects) {
+        const text = objectDataToText(obj.data);
+        if (text === undefined) continue;
+        let comp: ICAL.Component;
+        try {
+          comp = new ICAL.Component(ICAL.parse(text));
+        } catch {
+          continue;
+        }
+        const vevent = comp.getAllSubcomponents("vevent").find(
+          (v) => v.getFirstPropertyValue("uid") === ref.uid,
+        );
+        if (vevent) {
+          return { obj, comp, vevent, text, ...(obj.etag !== undefined ? { etag: obj.etag } : {}) };
+        }
+      }
+      throw new CalendarError("failed");
     };
 
     const session: CalendarSession = {
@@ -222,6 +336,165 @@ export function openCaldavSession(
           rows.sort((a, b) => a.start.localeCompare(b.start));
           const page = rows.slice(0, EVENT_LIMIT);
           return page.map((ev, i) => ({ ...ev, id: `e${i + 1}` }));
+        } catch (err) {
+          throw toCalendarError(err);
+        }
+      },
+
+      async add(input: CalendarEventInput): Promise<CalendarWriteResult> {
+        try {
+          await ensureLogin();
+          const cals = await client.fetchCalendars();
+          const cal = cals.find((c) => c.url === input.calendar);
+          if (!cal) throw new CalendarError("failed");
+          if (isReadOnly(cal)) throw new CalendarError("read_only");
+          const uid = crypto.randomUUID();
+          const icsText = buildEventIcs(input, uid);
+          const create = client.createCalendarObject;
+          if (!create) throw new CalendarError("failed");
+          const res = await create.call(client, {
+            calendar: cal,
+            iCalString: icsText,
+            filename: `${uid}.ics`,
+            headers: { "If-None-Match": "*", "Content-Type": CALENDAR_CONTENT_TYPE },
+          });
+          ensureOk(res);
+          const ref: CalendarEventRef = { calendar: input.calendar, uid };
+          const etag = responseEtag(res);
+          const undo: CalendarUndo = { kind: "delete_created", calendar: input.calendar, uid };
+          return { ref, ...(etag !== undefined ? { etag } : {}), undo };
+        } catch (err) {
+          throw toCalendarError(err);
+        }
+      },
+
+      async change(ref: CalendarEventRef, patch: CalendarEventPatch): Promise<CalendarWriteResult> {
+        try {
+          await ensureLogin();
+          const located = await locate(ref);
+          if (located.vevent.getFirstProperty("attendee")) throw new CalendarError("has_guests");
+          if (located.vevent.getFirstProperty("rrule")) {
+            // Series edits are out of scope in v1.
+            throw new CalendarError("failed");
+          }
+          const oldText = located.text;
+          const dtStart = located.vevent.getFirstPropertyValue("dtstart") as ICAL.Time | null;
+          const dtEnd = located.vevent.getFirstPropertyValue("dtend") as ICAL.Time | null;
+          const currentAllDay = dtStart?.isDate ?? false;
+          const allDay = patch.allDay ?? currentAllDay;
+          if (patch.title !== undefined) located.vevent.updatePropertyWithValue("summary", patch.title);
+          if (patch.start !== undefined || patch.allDay !== undefined) {
+            const iso = patch.start ?? dtStart?.toJSDate().toISOString();
+            if (!iso) throw new CalendarError("failed");
+            located.vevent.updatePropertyWithValue("dtstart", icsTimeFromIso(iso, allDay));
+          }
+          if (patch.end !== undefined || patch.allDay !== undefined) {
+            const iso = patch.end ?? dtEnd?.toJSDate().toISOString();
+            if (!iso) throw new CalendarError("failed");
+            located.vevent.updatePropertyWithValue("dtend", icsTimeFromIso(iso, allDay));
+          }
+          if (patch.location !== undefined) located.vevent.updatePropertyWithValue("location", patch.location);
+          const sequence = Number(located.vevent.getFirstPropertyValue("sequence") ?? 0) || 0;
+          located.vevent.updatePropertyWithValue("sequence", sequence + 1);
+          located.vevent.updatePropertyWithValue("last-modified", ICAL.Time.fromJSDate(new Date(), true));
+          const newIcs = serializeLocated(located);
+          if (!located.etag) throw new CalendarError("conflict");
+          const update = client.updateCalendarObject;
+          if (!update) throw new CalendarError("failed");
+          const res = await update.call(client, {
+            calendarObject: { url: located.obj.url, data: newIcs, etag: located.etag },
+            headers: { "If-Match": located.etag, "Content-Type": CALENDAR_CONTENT_TYPE },
+          });
+          ensureOk(res);
+          const etag = responseEtag(res);
+          const undo: CalendarUndo = {
+            kind: "restore_previous",
+            calendar: ref.calendar,
+            uid: ref.uid,
+            ics: oldText,
+            ...(etag !== undefined ? { etag } : {}),
+          };
+          return { ref, ...(etag !== undefined ? { etag } : {}), undo };
+        } catch (err) {
+          throw toCalendarError(err);
+        }
+      },
+
+      async remove(ref: CalendarEventRef): Promise<CalendarWriteResult> {
+        try {
+          await ensureLogin();
+          const located = await locate(ref);
+          if (located.vevent.getFirstProperty("attendee")) throw new CalendarError("has_guests");
+          const del = client.deleteCalendarObject;
+          if (!del) throw new CalendarError("failed");
+          const res = await del.call(client, {
+            calendarObject: { url: located.obj.url, data: undefined, ...(located.etag ? { etag: located.etag } : {}) },
+            ...(located.etag ? { headers: { "If-Match": located.etag } } : {}),
+          });
+          ensureOk(res);
+          const undo: CalendarUndo = {
+            kind: "recreate_deleted",
+            calendar: ref.calendar,
+            uid: ref.uid,
+            ics: located.text,
+          };
+          return { ref, undo };
+        } catch (err) {
+          throw toCalendarError(err);
+        }
+      },
+
+      async applyUndo(undo: CalendarUndo): Promise<void> {
+        try {
+          await ensureLogin();
+          const cals = await client.fetchCalendars();
+          const cal = cals.find((c) => c.url === undo.calendar);
+          if (!cal) throw new CalendarError("failed");
+          if (undo.kind === "delete_created") {
+            const located = await locate({ calendar: undo.calendar, uid: undo.uid });
+            const del = client.deleteCalendarObject;
+            if (!del) throw new CalendarError("failed");
+            const res = await del.call(client, {
+              calendarObject: {
+                url: located.obj.url,
+                data: undefined,
+                ...(located.etag ? { etag: located.etag } : {}),
+              },
+              ...(located.etag ? { headers: { "If-Match": located.etag } } : {}),
+            });
+            ensureOk(res);
+          } else if (undo.kind === "restore_previous") {
+            if (!undo.ics) throw new CalendarError("failed");
+            const located = await locate({ calendar: undo.calendar, uid: undo.uid });
+            if (undo.etag && located.etag && undo.etag !== located.etag) {
+              throw new CalendarError("conflict");
+            }
+            const matchEtag = undo.etag ?? located.etag;
+            const update = client.updateCalendarObject;
+            if (!update) throw new CalendarError("failed");
+            const res = await update.call(client, {
+              calendarObject: {
+                url: located.obj.url,
+                data: undo.ics,
+                ...(matchEtag !== undefined ? { etag: matchEtag } : {}),
+              },
+              ...(matchEtag !== undefined
+                ? { headers: { "If-Match": matchEtag, "Content-Type": CALENDAR_CONTENT_TYPE } }
+                : {}),
+            });
+            ensureOk(res);
+          } else {
+            if (!undo.ics) throw new CalendarError("failed");
+            const create = client.createCalendarObject;
+            if (!create) throw new CalendarError("failed");
+            const res = await create.call(client, {
+              calendar: cal,
+              iCalString: undo.ics,
+              filename: `${undo.uid}.ics`,
+              headers: { "If-None-Match": "*", "Content-Type": CALENDAR_CONTENT_TYPE },
+            });
+            ensureOk(res);
+          }
         } catch (err) {
           throw toCalendarError(err);
         }
