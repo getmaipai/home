@@ -194,8 +194,14 @@ export function toolSpecFor(id: string, lane: Lane = "adult", state?: TurnState)
   if (id === WRITE_PROMPT_TOOL_ID && !state?.writePromptAllowed) return null;
   if (id === HOUSE_TOOL_ID) return state?.houseAllowed && state.houseContext ? houseToolSpec({ ...state.houseContext, actor: { id: state.actor.id, role: state.actor.role as import("@/lib/house/access").HouseActor["role"], band: audienceBand(state.actor) } }) : null;
   if (id === UPTIME_TOOL_ID) return state?.uptimeAllowed ? uptimeToolSpec(visibleUptimeInstances()) : null;
-  if (id === MAIL_TOOL_ID) return state?.mailAllowed ? mailToolSpec(listAccounts(state.actor.id).filter((account) => account.verbs.includes("mail_read") && account.status === "active").map((account) => ({ id: account.id, label: account.label ?? account.account }))) : null;
   if (id === BROWSER_TOOL_ID) return state?.browserAllowed ? browserToolSpec() : null;
+  // MAIL-SEND-01b: draft and send join the schema only when this person has an
+  // active mail_send account to write from; reads stay offered on mail_read alone.
+  if (id === MAIL_TOOL_ID) {
+    if (!state?.mailAllowed) return null;
+    const owned = listAccounts(state.actor.id);
+    return mailToolSpec(owned.filter((account) => account.verbs.includes("mail_read") && account.status === "active").map((account) => ({ id: account.id, label: account.label ?? account.account })), { canWrite: owned.some((account) => account.status === "active" && account.verbs.includes("mail_send")) });
+  }
   if (id === "edit_picture") return editPictureSpec(id, state);
   // PROJECT-START-01: start_project is a virtual tool (tool.ts's own
   // header) - it never has a backend/packages/start_project manifest.json

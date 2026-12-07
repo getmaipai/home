@@ -44,8 +44,10 @@ import { LIST_ACTIONS } from "@/lib/listActions";
 import { isAlarmActionCall } from "@/lib/alarmCalls";
 import { HOUSE_TOOL_ID, planHouseCall, safeHouseAction } from "@/lib/house/tool";
 import { UPTIME_TOOL_ID } from "@/lib/uptime/ids";
-import { MAIL_TOOL_ID } from "@/lib/accounts/mailTool";
 import { BROWSER_TOOL_ID, browserOutboundPrompt } from "@/lib/stack/browserTool";
+import { MAIL_TOOL_ID, mailEnvelopeFor } from "@/lib/accounts/mailTool";
+import { planMailWrite } from "@/lib/accounts/mailSend";
+import { listAccounts } from "@/lib/accounts/store";
 import { houseAnyConnected } from "@/lib/house/connection";
 import { loadHouseRegistries } from "@/lib/house/cache";
 import { effectivePermissions } from "@/lib/permissions";
@@ -266,6 +268,21 @@ function groundingSourceTexts(utterance: string, context: TurnState["context"]):
 
 function rosterNames(contextItems: readonly { source: string; text: string }[]): string[] {
   return contextItems.filter((c) => c.source === "roster").map((c) => c.text);
+}
+
+/** MAIL-SEND-01b: planMailWrite's own refusal codes are not in the closed
+ * PolicyDecision set; the trace names which one it was and answer.ts falls back
+ * to its default line for a code it does not know. */
+function mailRefusalReason(code: string): Extract<PolicyDecision, { allow: false }>["reason"] {
+  return code as never;
+}
+
+/** Rewrite a call's arguments in place to exactly what the card showed: the same
+ * object emptied and refilled, so the parked proposal and the resumed call both
+ * carry them (the house branch pins its targets the same way). */
+function rewriteArgs(args: Record<string, unknown>, next: Record<string, unknown>): void {
+  for (const key of Object.keys(args)) delete args[key];
+  Object.assign(args, next);
 }
 
 function placeholderProposal(tool: string, call: ToolCall): ActionProposal {
@@ -504,14 +521,60 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
       continue;
     }
 
-    // MAIL-READ-01: read-only, so no confirmation or brake. Unlike uptime, a tainted run is not refused here: a mail read after a mail read is fine, and the mail tool itself keeps the mail text untrusted.
+    // MAIL-READ-01: a read is read-only, so no confirmation or brake. Unlike uptime, a tainted run is not refused here: a mail
+    // read after a mail read is fine, and the mail tool itself keeps the mail text untrusted.
+    // MAIL-SEND-01b: a draft or send goes through planMailWrite before anything opens a session, so the card parks on exactly
+    // the arguments the tool then runs with; a refused send is never put to the person.
     if (call.tool === MAIL_TOOL_ID) {
       const args = (call.args ?? {}) as Record<string, unknown>;
-      const proposal: ActionProposal = { kind: "read_only", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
+      const action = args.action;
+      if (action !== "draft" && action !== "send") {
+        const proposal: ActionProposal = { kind: "read_only", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
+        if (!state.mailAllowed) {
+          noteRefusal("format_not_here");
+          entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
+        } else entries.push({ proposal, decision: { allow: true } });
+        continue;
+      }
+      const proposal: ActionProposal = { kind: "side_effecting", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
       if (!state.mailAllowed) {
         noteRefusal("format_not_here");
         entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
-      } else entries.push({ proposal, decision: { allow: true } });
+        continue;
+      }
+      const band = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
+      // Only the call the speaker just said yes to (same tool, same arguments, an id the engine built as resumed:) skips the card.
+      const resumedYes = String(call.id ?? "").startsWith("resumed:") && input.preConfirmed?.request.tool === call.tool && JSON.stringify(input.preConfirmed.request.args) === JSON.stringify(args);
+      // Only the words the person typed ground an address: the utterance and the window's user turns, never the roster or a memory.
+      const typedTexts = [state.utterance, ...state.context.filter((item) => item.source === "window" && item.id.split("-")[1] === "user").map((item) => item.text)];
+      const planned = planMailWrite({
+        args,
+        typedTexts,
+        replyAddressOf: (messageId) => mailEnvelopeFor(state, messageId),
+        actor: { id: state.actor.id, role: state.actor.role, band: band === "child" || band === "teen" ? band : "adult" },
+        context: state.context,
+        conversationTaint: state.conversationTaint,
+        accounts: listAccounts(state.actor.id).filter((item) => item.status === "active" && item.verbs.includes("mail_send")),
+        resumedYes,
+        run: state,
+        mode: "do",
+      });
+      if (planned.kind === "refuse") {
+        // An address the person never typed, or one that is not an address at all, is the model's to fix; the reason code names which.
+        noteRefusal(planned.reason === "ungrounded" || planned.reason === "no_recipient" || planned.reason === "bad_address" || planned.reason === "too_many" || planned.reason === "unknown_reply" ? "ungrounded_args" : "format_not_here", "to");
+        entries.push({ proposal, decision: { allow: false, reason: mailRefusalReason(planned.reason) } });
+      } else if (planned.kind === "never") {
+        noteRefusal("parent_required");
+        entries.push({ proposal, decision: { allow: false, reason: "parent_required" } });
+      } else if (planned.kind === "ask") {
+        // The parked call carries exactly the card's arguments, so the resumed "yes" matches it and runs what was shown.
+        rewriteArgs(args, planned.args);
+        noteRefusal("confirm_needed");
+        entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt: planned.prompt, capabilities: [], consequential: true } } });
+      } else {
+        rewriteArgs(args, planned.args);
+        entries.push({ proposal, decision: { allow: true } });
+      }
       continue;
     }
 

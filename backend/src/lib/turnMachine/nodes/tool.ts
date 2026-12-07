@@ -24,7 +24,7 @@ import { isScheduleAction } from "@/lib/house/scheduleTool";
 import { UPTIME_TOOL_ID, runUptimeTool } from "@/lib/uptime/tool";
 import { MAIL_TOOL_ID, runMailTool } from "@/lib/accounts/mailTool";
 import { BROWSER_TOOL_ID, runBrowserTool } from "@/lib/stack/browserTool";
-import { getConversationTaint } from "@/lib/accounts/taintConversation";
+import { getConversationTaint, stampAccountRead } from "@/lib/accounts/taintConversation";
 import { outcomeOf, type FailureKind } from "@/lib/turnContext";
 import { lookupFailureKind } from "./lookupFallback";
 import { pickStatusPhrase } from "@/lib/statusPhrases";
@@ -499,8 +499,15 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
     }
 
     // MAIL-READ-01: the read-only mail tool; the run object carries the lookup budget and the stub map across calls in one turn.
+    // MAIL-SEND-01b: a draft or send runs with this turn's write options (the person's yes, the brake context, the turn to undo).
     if (tool === MAIL_TOOL_ID) {
-      const outcome = await runMailTool({ actor: state.actor, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), args: args as Record<string, unknown>, callId, run: state });
+      const outcome = await runMailTool({ actor: state.actor, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), args: args as Record<string, unknown>, callId, run: state, write: { approved: callId.startsWith("resumed:"), context: state.context, conversationTaint: state.conversationTaint, turnId: state.turnId } });
+      // ACCT-TAINT-02: a mail read stamps the chat, so the bits outlive this run
+      // and the next turn's brake sees account text still in view.
+      if (state.conversationId) {
+        stampAccountRead(state.conversationId, outcome);
+        state.conversationTaint = getConversationTaint(state.conversationId);
+      }
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });

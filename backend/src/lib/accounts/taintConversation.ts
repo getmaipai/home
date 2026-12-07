@@ -33,6 +33,19 @@ export function markConversationTaint(conversationId: string, bits: Partial<RunT
   db.update(conversations).set(set).where(eq(conversations.id, conversationId)).run();
 }
 
+/** A read of an account (mail, calendar) puts other people's words in front of
+ * the person: when the outcome's own data carries the read's taint bits, OR them
+ * onto the chat. Anything else (a failure, a write result with no data, a data
+ * payload with no taint) stamps nothing, and nothing here throws. */
+export function stampAccountRead(conversationId: string, outcome: { result?: { data?: unknown } }): void {
+  const data = outcome.result?.data;
+  if (typeof data !== "object" || data === null) return;
+  const taint = (data as { taint?: unknown }).taint;
+  if (typeof taint !== "object" || taint === null) return;
+  const bits = taint as { untrusted?: unknown; private?: unknown };
+  markConversationTaint(conversationId, { untrusted: bits.untrusted === true, private: bits.private === true });
+}
+
 /** An episode recalled into a chat brings its own chat's taint with it: the
  * words that arrive were said somewhere the person may have since flagged.
  * Null sources (an episode with no chat of its own) and the receiving chat
