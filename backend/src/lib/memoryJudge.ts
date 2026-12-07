@@ -1305,6 +1305,12 @@ export function sharesAttribute(oldText: string, newText: string): boolean {
  * guard as the model band (MEM-AUDIT-04, decision 7): two facts about
  * one person and different things can score 0.92 and above on the embed
  * model, and a supersede there would silently lose the older fact. */
+/** memory-r2 D6: true when the row is the person's own words (an edit `api:` or a save `saved:`) and was made after the
+ * turn the judge is re-reading, so the turn's older statement must not replace it. */
+export function persistsOverTurn(row: { source: string; createdAt: string }, turnCreatedAt: string): boolean {
+  return (row.source.startsWith("api:") || row.source.startsWith("saved:")) && row.createdAt > turnCreatedAt;
+}
+
 export async function decideDedupe(newText: string, candidates: SimilarMatch[]): Promise<DedupeDecision> {
   if (candidates.length === 0) return { action: "ADD" };
   const topCandidate = candidates[0]!;
@@ -1825,6 +1831,11 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
     const subject = resolveSubject(speaker, fact, turn);
     let recordWritten = false;
 
+    // memory-r2 D6: a person's own words (an edit, a save) are not rewritten from an older turn.
+    if (decision.action === "SUPERSEDE" && decision.id) {
+      const target = db.select().from(memoryRecords).where(eq(memoryRecords.id, decision.id)).get();
+      if (target && persistsOverTurn(target, turn.createdAt)) continue;
+    }
     if (decision.action === "SUPERSEDE" && decision.id) {
       // closeValidTo is "when did the OLD fact stop being true," which is
       // this turn's own timestamp (when we learned it changed) - never

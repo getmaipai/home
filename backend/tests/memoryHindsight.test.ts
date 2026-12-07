@@ -243,3 +243,13 @@ describe("hindsight keeps the first pass and the person's last word (memory-r2 D
     expect(active.map((r) => r.text)).toEqual(["My truck is a 2022 Ford F-150 Lightning"]);
   });
 });
+
+describe("persistsOverTurn (memory-r2 D6)", () => {
+  test("a person's edit or save made after the turn is not rewritten from it", async () => {
+    const { persistsOverTurn } = await import("@/lib/memoryJudge");
+    expect(persistsOverTurn({ source: "api:person-1", createdAt: "2026-12-07T10:00:00.000Z" }, "2026-12-07T09:00:00.000Z")).toBe(true);
+    expect(persistsOverTurn({ source: "saved:turn-1", createdAt: "2026-12-07T10:00:00.000Z" }, "2026-12-07T09:00:00.000Z")).toBe(true);
+    expect(persistsOverTurn({ source: "api:person-1", createdAt: "2026-12-07T08:00:00.000Z" }, "2026-12-07T09:00:00.000Z")).toBe(false);
+    expect(persistsOverTurn({ source: "turn-1", createdAt: "2026-12-07T10:00:00.000Z" }, "2026-12-07T09:00:00.000Z")).toBe(false);
+  });
+});

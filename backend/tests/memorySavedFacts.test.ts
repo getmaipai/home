@@ -231,3 +231,18 @@ describe("a saved fact outlives its turn row (memory-r2 D2)", () => {
     expect(row(id).status).toBe("active");
   });
 });
+
+describe("a correction keeps the saved status (memory-r2 D7)", () => {
+  test("the judge replacing a saved fact writes the replacement as a save, which does not fade", async () => {
+    const sageRow = await sage();
+    const old = remember(sageRow, { text: "Sage's favorite tea is green tea", category: "preference", tier: "durable", scope: "person", person: sageRow.id, source: `api:${sageRow.id}`, importance: 0.5 });
+    if (!old.ok) throw new Error("setup failed");
+    const { supersede } = await import("@/lib/memory");
+    const next = supersede(sageRow, old.value.id, { text: "Sage's favorite tea is oolong now", source: "turn-correction-1" });
+    if (!next.ok) throw new Error(next.error);
+    expect(next.value.created.source).toBe("saved:turn-correction-1");
+    makeItOld(next.value.created.id, 200);
+    runMaintenance();
+    expect(row(next.value.created.id).status).toBe("active");
+  });
+});

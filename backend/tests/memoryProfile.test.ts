@@ -220,3 +220,24 @@ describe("buildProfileCard: explicit saves", () => {
     expect(buildProfileCard(actor, new Date(), { withholdSensitive: true }).lines.map((line) => line.id)).toEqual([plain.id]);
   });
 });
+
+describe("buildProfileCard: saves about someone else or not yet judged (memory-r2 D9)", () => {
+  test("an explicit save naming another household member stays off the card; one about the speaker stays on", async () => {
+    const root = new TestClient();
+    await root.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+    const actor = db.select().from(people).where(eq(people.displayName, "Sage")).get()!;
+    await root.post("/api/people", { displayName: "Nova", role: "child" });
+    const own = fact(actor, "Sage keeps her keys in the blue bowl", "fact", { source: `api:${actor.id}` });
+    fact(actor, "my daughter Nova is allergic to peanuts", "fact", { source: `api:${actor.id}` });
+    expect(buildProfileCard(actor, new Date()).lines.map((l) => l.id)).toEqual([own.id]);
+  });
+
+  test("a save from a turn the judge has not looked at yet is held back, then shown once judged", async () => {
+    const actor = await ownerRow();
+    sqlite.query("INSERT INTO conversation_turns (id, person_id, surface, user_text, reply_text, source, plugin_id, safety_action, created_at, hlc) VALUES ('turn-d9', ?, 'chat', 'x', 'y', 'plugin', 'remember', 'allow', ?, 'h')").run(actor.id, new Date().toISOString());
+    const saved = fact(actor, "Sage keeps bees", "fact", { source: "turn-d9" });
+    expect(buildProfileCard(actor, new Date()).lines).toHaveLength(0);
+    sqlite.query("UPDATE conversation_turns SET judge_status = 'done' WHERE id = 'turn-d9'").run();
+    expect(buildProfileCard(actor, new Date()).lines.map((l) => l.id)).toEqual([saved.id]);
+  });
+});

@@ -1359,6 +1359,9 @@ export function supersede(
   }
 
   if (input.source?.startsWith("api:")) markTurnReviewed(old.source);
+  // memory-r2 D7: a correction made in chat keeps the "saved" of the fact it replaces, so it does not start to fade.
+  let newSource = input.source;
+  if (newSource && newSource !== old.source && !/^(api:|saved:|package:)/.test(newSource) && explicitSaveIds([{ id: old.id, source: old.source }]).has(old.id)) newSource = `saved:${newSource}`;
 
   const created = remember(actor, {
     record_kind: old.recordKind as RememberInput["record_kind"],
@@ -1372,7 +1375,7 @@ export function supersede(
     child_disclosure_set_at: old.childDisclosureSetAt,
     companion_id: old.companionId,
     subject_id: input.subject_id ?? old.subjectId ?? null,
-    source: input.source,
+    source: newSource,
     fact_confidence: input.fact_confidence,
     confidence_evidence: input.confidence_evidence,
     skip_dedupe: input.allow_same_text,

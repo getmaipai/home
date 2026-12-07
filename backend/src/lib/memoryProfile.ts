@@ -20,12 +20,13 @@
 // person stays behind recall, which is what the jacket fix protects.
 // Anything else reaches the prompt only through recall, gated by the
 // cosine floor, when the message is about them.
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { memoryRecords } from "@/db/schema";
+import { conversationTurns, memoryRecords, people } from "@/db/schema";
 import { PROFILE_SOURCE, validAt } from "@/lib/memory";
 import { detectCredential } from "@/lib/memoryContentPolicy";
 import { explicitSaveIds } from "@/lib/memoryVoice";
+import { subjectRosterFor } from "@/lib/subjects";
 import { sanitizeForPrompt } from "@/lib/promptSanitize";
 import type { MemoryRecordRow } from "@/types";
 
@@ -136,6 +137,28 @@ function cardCandidate(row: MemoryRecordRow, now: Date, withholdSensitive: boole
   return true;
 }
 
+function unjudgedSaveTurns(saved: MemoryRecordRow[]): Set<string> {
+  const turnIds = saved.map((r) => r.source).filter((s) => s && !/^(api:|saved:|package:)/.test(s));
+  if (turnIds.length === 0) return new Set();
+  return new Set(
+    db.select({ id: conversationTurns.id }).from(conversationTurns)
+      .where(and(inArray(conversationTurns.id, turnIds), isNull(conversationTurns.judgeStatus))).all().map((t) => t.id),
+  );
+}
+
+/** First names and registry names of everyone in the household but the speaker, lower case. */
+function otherNames(speaker: { id: string }): string[] {
+  const rows = db.select({ id: people.id, name: people.displayName }).from(people).where(isNull(people.deletedAt)).all();
+  const mine = rows.filter((p) => p.id === speaker.id).map((p) => p.name.toLowerCase());
+  const names = [...rows.filter((p) => p.id !== speaker.id).map((p) => p.name), ...subjectRosterFor(speaker)];
+  return names.map((n) => n.toLowerCase()).filter((n) => n.length >= 2 && !mine.includes(n));
+}
+
+function namesAnother(text: string, names: string[]): boolean {
+  const words = new Set(text.toLowerCase().match(/[\p{L}']+/gu)?.map((w) => w.replace(/'s$/, "")) ?? []);
+  return names.some((n) => n.split(/\s+/).every((part) => words.has(part)));
+}
+
 /** The speaker's profile card as of `now`: active, durable, person-scope
  * records of their own in the card categories, plus their explicit
  * saves at any tier; pinned preferences first, then instructions, then
@@ -159,7 +182,12 @@ export function buildProfileCard(person: { id: string; displayName: string }, no
   // Explicit saves may be tier `episodic`, so the query does not pin
   // the tier; cardCandidate applies the rule per row.
   const savedIds = explicitSaveIds(rows);
-  const members = rows.filter((row) => cardCandidate(row, now, opts.withholdSensitive === true, savedIds.has(row.id)));
+  // memory-r2 D9: a save stands on the card once its turn is judged (the judge re-files a fact about someone else) and
+  // never when it names another household member or registry person.
+  const unjudged = unjudgedSaveTurns(rows.filter((row) => savedIds.has(row.id)));
+  const others = otherNames(person);
+  const members = rows.filter((row) => cardCandidate(row, now, opts.withholdSensitive === true, savedIds.has(row.id))
+    && !(savedIds.has(row.id) && (unjudged.has(row.source) || namesAnother(row.text, others))));
   members.sort(
     (a, b) =>
       cardGroup(a) - cardGroup(b) ||
