@@ -25,6 +25,7 @@ import { __forgetStackOutagesForTests } from "@/lib/stackEngine";
 import { isolateQueueProvidersForTests } from "@/lib/jobs/householdQueue";
 import {
   people,
+  linkedAccounts,
   podcastSegmentLinks,
   podcastSegmentRecords,
   podcastWatchEpisodes,
@@ -374,6 +375,7 @@ export function resetDb(): void {
   db.delete(mediaSubjects).run(); // IMG-SUBJECT-01: owner_person_id references people
   db.delete(savedTemplates).run(); // TEMPLATE-02: owner_person_id references people
   db.delete(activityDismissals).run(); // ACTIVITY-CLEAR-01: person_id references people
+  db.delete(linkedAccounts).run(); // ACCT-STORE-01: person_id references people
   db.delete(people).run();
   // Turn tests measure the plain written-reply path. The default Rescue search assist holds an adult reply for its 16-token lookup-claim check (its own tests set it back), which broke dozens of turn tests (2026-12-06).
   setHouseholdSettingValue("chat.search_assist", "off");
