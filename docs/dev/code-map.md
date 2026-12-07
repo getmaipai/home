@@ -522,6 +522,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/linkVerify.ts` | createLinkVerifier |
 | `backend/src/lib/accounts/mailAnalyzeSweep.ts` | classifyRecord, runSweep |
 | `backend/src/lib/accounts/mailAnalyzeTool.ts` | MAIL_BACKGROUND_ENABLED, runScheduledMailSweep, analyzeMailbox, applyAnalyzePlans |
+| `backend/src/lib/accounts/mailAttachExtract.ts` | MAIL_ATTACH_MAX_BYTES, MAIL_ATTACH_TEXT_CAP, MAIL_ATTACH_TIMEOUT_MS, MAIL_ATTACH_MAX_OUTPUT_BYTES, MAIL_ATTACH_MEMORY_MB, isolatedArgv |
 | `backend/src/lib/accounts/mailBlocklistJob.ts` | blocklistDir, runBlocklistRefreshJob |
 | `backend/src/lib/accounts/mailBlocklists.ts` | BLOCKLIST_SOURCES, BLOCKLIST_CONSENT_LINE, parseHostList, parseTranco, parseSpamhausDrop, ipInCidrs |
 | `backend/src/lib/accounts/mailHeaders.ts` | HEADER_FIELDS, parseHeaderBlock, verifyAuth |
@@ -735,7 +736,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/diagnostics.ts` | generateDiagnostics |
 | `backend/src/lib/dirtyBoot.ts` | osBootTimeMs, windowsEventIndicatesUncleanBoot, macosPanicReportsIndicateUncleanBoot, linuxPreviousBootLogIndicatesUncleanShutdown, bootFollowedUncleanShutdown, initCrashBootHold |
 | `backend/src/lib/diskPlan.ts` | shippedDiskPlan, machineTier, shippedPlanForLevel, recordedLevel, nearestExisting, freeBytesAt |
-| `backend/src/lib/documentExtraction.ts` | MAX_DOCUMENT_BYTES, MAX_EXTRACTED_TEXT_BYTES, LOCAL_PARSER_TIMEOUT_MS, __setTikaRunnerForTests, __setRapidOcrRunnerForTests, extractDocument |
+| `backend/src/lib/documentExtraction.ts` | MAX_DOCUMENT_BYTES, MAX_EXTRACTED_TEXT_BYTES, LOCAL_PARSER_TIMEOUT_MS, __setTikaRunnerForTests, __setRapidOcrRunnerForTests, tikaCommand |
 | `backend/src/lib/documentMediaTypes.ts` | DOCUMENT_MEDIA_TYPES, isDocumentMediaType |
 | `backend/src/lib/echo.ts` | ECHO_WINDOW_MS, subjectOf, fingerprintOf, repeatNotes, resetEchoRecords |
 | `backend/src/lib/elementSheets.ts` | sheetTimeWords, elementSheetTakes, elementSheetStatus, elementSheetMakers, sheetJobState, __waitSheetJobsForTests |
