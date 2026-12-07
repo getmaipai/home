@@ -169,6 +169,29 @@ export const gitConnections = sqliteTable("git_connections", {
   updatedAt: text("updated_at").notNull(),
 }, (t) => [index("git_connections_person_idx").on(t.personId)]);
 
+// ACCT-STORE-01: a person's linked mail/calendar account (spec linked-account). The secret (a password or an OAuth refresh token)
+// is write-only: encrypted with the household keystore (lib/secrets), never named on any wire shape, wiped on revoke. `status`
+// stores active, failing or revoked; "expired" is also derived from `expires_at` at read time, the way lib/gitConnections.ts does it.
+export const linkedAccounts = sqliteTable("linked_accounts", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id),
+  provider: text("provider").notNull(),
+  account: text("account").notNull(),
+  label: text("label"),
+  auth: text("auth", { enum: ["password", "oauth"] }).notNull(),
+  verbs: text("verbs", { mode: "json" }).$type<("mail_read" | "mail_send" | "calendar_read" | "calendar_write")[]>().notNull(),
+  grantedScopes: text("granted_scopes", { mode: "json" }).$type<string[]>().notNull().default([]),
+  status: text("status", { enum: ["active", "failing", "expired", "revoked"] }).notNull(),
+  expiresAt: text("expires_at"),
+  lastCheckedAt: text("last_checked_at"),
+  secretEncrypted: text("secret_encrypted").notNull(),
+  createdAt: text("created_at").notNull(),
+  revokedAt: text("revoked_at"),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+  updatedAt: text("updated_at").notNull(),
+}, (t) => [index("linked_accounts_person_idx").on(t.personId)]);
+
 // CODE-AGENT-01: a Code app session (spec coding-session). `tier` is the person's stored choice and survives a restart; each turn clamps it and
 // writes the corrected value back (lib/codingSessions.ts). The transcript is not stored here. Nothing in the queue or logs reads title or repo (rule 6a).
 export const codingSessions = sqliteTable("coding_sessions", {

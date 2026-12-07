@@ -1,0 +1,109 @@
+// ACCT-STORE-01: a person's linked mail/calendar accounts (spec linked-account). The secret (a password or an OAuth refresh
+// token) is a write-only secret kept encrypted with the household keystore (lib/secrets); no function here returns it on the
+// wire, nothing here logs it, and only `secretFor` reads it back, and only for the owner with a verb the row grants.
+import { and, eq, sql } from "drizzle-orm";
+import { db } from "@/db";
+import { linkedAccounts } from "@/db/schema";
+import { newLinkedAccountId } from "@/lib/id";
+import { nextHlc } from "@/lib/hlc";
+import { encryptSecret, decryptSecret } from "@/lib/secrets";
+
+export type LinkedAccountVerb = "mail_read" | "mail_send" | "calendar_read" | "calendar_write";
+export type LinkedAccountAuth = "password" | "oauth";
+export type LinkedAccountStatus = "active" | "failing" | "expired" | "revoked";
+type Row = typeof linkedAccounts.$inferSelect;
+
+/** What a revoked account keeps in place of its account name: the record stays (spec shape), the details do not. Provider stays. */
+const REMOVED = "removed";
+
+/** The wire shape (spec linked-account plus nothing secret): never the secret, never a field named for it. */
+export interface LinkedAccountWire {
+  id: string; person_id: string; provider: string; account: string; label?: string;
+  auth: LinkedAccountAuth; verbs: LinkedAccountVerb[]; granted_scopes: string[]; status: LinkedAccountStatus;
+  expires_at: string | null; last_checked_at: string | null; provenance: string; hlc: string;
+}
+
+export interface LinkAccountInput {
+  provider: string; account: string; label?: string | null; auth: LinkedAccountAuth;
+  verbs: LinkedAccountVerb[]; grantedScopes?: string[]; expiresAt?: string | null;
+  secret: string; provenance: string;
+}
+
+export class AccountStoreError extends Error {}
+
+function statusOf(row: Row): LinkedAccountStatus {
+  if (row.revokedAt || row.status === "revoked") return "revoked";
+  if (row.expiresAt && Date.parse(row.expiresAt) <= Date.now()) return "expired";
+  return row.status === "failing" ? "failing" : "active";
+}
+
+function wire(row: Row): LinkedAccountWire {
+  return { id: row.id, person_id: row.personId, provider: row.provider, account: row.account,
+    ...(row.label === null ? {} : { label: row.label }), auth: row.auth, verbs: row.verbs,
+    granted_scopes: row.grantedScopes, status: statusOf(row), expires_at: row.expiresAt,
+    last_checked_at: row.lastCheckedAt, provenance: row.provenance, hlc: row.hlc };
+}
+
+/** Links one account: validates the request, stores the secret encrypted, returns the wire record, never the secret. */
+export function linkAccount(personId: string, input: LinkAccountInput): LinkedAccountWire {
+  if (input.verbs.length === 0) throw new AccountStoreError("Choose at least one thing Home may do with this account, like read mail, and try again.");
+  if (new Set(input.verbs).size !== input.verbs.length) throw new AccountStoreError("The permission list repeats a verb. List each permission once and try again.");
+  if (!input.secret.trim()) throw new AccountStoreError("Enter the account's password or token before linking it.");
+  const at = new Date().toISOString();
+  const row = db.insert(linkedAccounts).values({
+    id: newLinkedAccountId(), personId, provider: input.provider, account: input.account, label: input.label ?? null,
+    auth: input.auth, verbs: input.verbs, grantedScopes: input.grantedScopes ?? [], status: "active",
+    expiresAt: input.expiresAt ?? null, secretEncrypted: encryptSecret(input.secret), createdAt: at,
+    provenance: input.provenance, hlc: nextHlc(), updatedAt: at,
+  }).returning().get();
+  return wire(row);
+}
+
+/** Replaces the secret on a live account the person owns (a re-authenticated password or a refreshed OAuth token): status back to
+ * active, a fresh hlc. Optional expiry and scope updates apply only when given. Null when there is no such live row: unknown id,
+ * another person's, or already revoked. */
+export function replaceSecret(personId: string, id: string, update: { secret: string; expiresAt?: string | null; grantedScopes?: string[] }): LinkedAccountWire | null {
+  const at = new Date().toISOString();
+  const row = db.update(linkedAccounts)
+    .set({ secretEncrypted: encryptSecret(update.secret), status: "active", lastCheckedAt: at, updatedAt: at, hlc: nextHlc(),
+      ...(update.expiresAt !== undefined ? { expiresAt: update.expiresAt } : {}),
+      ...(update.grantedScopes !== undefined ? { grantedScopes: update.grantedScopes } : {}) })
+    .where(and(eq(linkedAccounts.personId, personId), eq(linkedAccounts.id, id), sql`(${linkedAccounts.revokedAt} is null and ${linkedAccounts.status} != 'revoked')`))
+    .returning().get();
+  return row ? wire(row) : null;
+}
+
+/** Revokes one account and wipes the stored secret. True when the person had it. The provider stays; the account name does not. */
+export function revokeAccount(personId: string, id: string): boolean {
+  const at = new Date().toISOString();
+  return db.update(linkedAccounts)
+    .set({ revokedAt: at, status: "revoked", secretEncrypted: "", account: REMOVED, label: null, grantedScopes: [], expiresAt: null, lastCheckedAt: null, provenance: "Revoked", updatedAt: at, hlc: nextHlc() })
+    .where(and(eq(linkedAccounts.personId, personId), eq(linkedAccounts.id, id))).returning({ id: linkedAccounts.id }).all().length > 0;
+}
+
+export function listAccounts(personId: string): LinkedAccountWire[] {
+  // Newest first by created_at (the ids carry a random suffix, not a clock); id breaks same-millisecond ties stably.
+  return db.select().from(linkedAccounts).where(eq(linkedAccounts.personId, personId)).all()
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
+    .map(wire);
+}
+
+/** The only reader of the secret: the owner's own live row, and only for a verb it grants. Null for no row, another person's row,
+ * a revoked or expired row, an empty secret, or an off verb. Never throws, so nothing here can leak the secret into a message. */
+export function secretFor(actor: { id: string }, accountId: string, verb: LinkedAccountVerb): string | null {
+  const row = db.select().from(linkedAccounts).where(and(eq(linkedAccounts.personId, actor.id), eq(linkedAccounts.id, accountId))).get();
+  if (!row) return null;
+  const status = statusOf(row);
+  if (status === "revoked" || status === "expired") return null;
+  if (!row.secretEncrypted) return null;
+  if (!row.verbs.includes(verb)) return null;
+  return decryptSecret(row.secretEncrypted);
+}
+
+/** The account Home reaches for when a turn names none: the oldest active row that grants the verb, or null. */
+export function defaultAccountFor(personId: string, verb: LinkedAccountVerb): LinkedAccountWire | null {
+  const rows = db.select().from(linkedAccounts).where(eq(linkedAccounts.personId, personId)).all()
+    .filter((row) => statusOf(row) === "active" && row.verbs.includes(verb))
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+  return rows[0] ? wire(rows[0]) : null;
+}

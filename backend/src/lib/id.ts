@@ -21,6 +21,11 @@ export function newGitConnectionId(): string {
   return `gitc-${randomSuffix(10)}`;
 }
 
+/** Matches the linked-account spec pattern `^acct-[a-z0-9]{6,}$` (ACCT-STORE-01). */
+export function newLinkedAccountId(): string {
+  return `acct-${randomSuffix(10)}`;
+}
+
 /** Matches spec/schemas/coding-session.schema.json's `^csess-[a-z0-9]{6,}$`. */
 export function newCodingSessionId(): string {
   return `csess-${randomSuffix(10)}`;
