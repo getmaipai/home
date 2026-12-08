@@ -2935,3 +2935,30 @@ describe("a correction is grounded in the turn it corrects (memory-r4 A2)", () =
     expect(groundingTextFor(correction, null)).toBe(correction);
   });
 });
+
+describe("a retried turn does not re-assert what a later turn replaced (memory-r4 B3)", () => {
+  test("the same words as a row retired after this turn are stale; a row retired before it are not", async () => {
+    const { isStaleReassertion } = await import("@/lib/memoryJudge");
+    const turnAt = "2026-12-07T10:00:00.000Z";
+    expect(isStaleReassertion("Sage drives a 2014 Ford F-150 truck.", [{ text: "Sage drives a 2014 Ford F-150 truck", expiredAt: "2026-12-07T12:00:00.000Z" }], turnAt)).toBe(true);
+    expect(isStaleReassertion("Sage drives a 2014 Ford F-150 truck", [{ text: "Sage drives a 2014 Ford F-150 truck", expiredAt: "2026-12-07T09:00:00.000Z" }], turnAt)).toBe(false);
+    expect(isStaleReassertion("Sage drives a Subaru", [{ text: "Sage drives a 2014 Ford F-150 truck", expiredAt: "2026-12-07T12:00:00.000Z" }], turnAt)).toBe(false);
+  });
+});
+
+describe("introducing a name by 'name is' or 'is called' (memory-r4 A2)", () => {
+  test("a correction and a teddy bear are about the speaker, not a third party", async () => {
+    const { citeClause, turnDateFor } = await import("@/lib/memoryJudge");
+    const { classifyTurnSignal } = await import("@/lib/turnSignal");
+    const date = turnDateFor(new Date(2026, 11, 7, 12).toISOString());
+    const base = { category: "fact" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.5, valid_from: null, valid_to: null };
+    for (const [speaker, userText, factText, name, kind] of [
+      ["Sage", "Sorry, typo. My dog's name is Biscuit, not Bisket.", "Sage's dog is named Biscuit", "Biscuit", "pet"],
+      ["Nova", "My teddy bear is called Mr Button.", "Nova's teddy bear is called Mr Button", "Mr Button", "thing"],
+    ] as const) {
+      const signal = classifyTurnSignal({ text: userText, ageBand: "adult" });
+      const out = citeClause([{ ...base, text: factText, subject: { name, kind } } as never], signal, userText, speaker, date);
+      expect(out.dropped).toEqual([]);
+    }
+  });
+});

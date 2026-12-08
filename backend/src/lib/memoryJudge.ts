@@ -836,7 +836,7 @@ const KIND_NOUN_ALT = [...KIND_NOUNS].map(escapeRe).join("|");
  * or a pet. Any other noun before a capitalized word ("my new home
  * Lisbon", "the city Lisbon") introduces nothing. */
 const introducedName = (name: string) =>
-  new RegExp(`\\b(?:my|our|his|her|their|the|a|an)\\s+(?:[a-z-]+\\s+)?(?:${KIND_NOUN_ALT})s?\\s+(?:(?:named|called)\\s+)?${escapeRe(name)}\\b|\\b(?:mr|mrs|ms|dr)\\.?\\s+${escapeRe(name)}\\b|\\b(?:${KIND_NOUN_ALT})s?\\b[^.;!?]{0,40}?\\b(?:named|called)\\s+${escapeRe(name)}\\b`, "i");
+  new RegExp(`\\b(?:my|our|his|her|their|the|a|an)\\s+(?:[a-z-]+\\s+)?(?:${KIND_NOUN_ALT})s?\\s+(?:(?:named|called)\\s+)?${escapeRe(name)}\\b|\\b(?:mr|mrs|ms|dr)\\.?\\s+${escapeRe(name)}\\b|\\b(?:${KIND_NOUN_ALT})s?\\b[^.;!?]{0,40}?\\b(?:named|called)\\s+${escapeRe(name)}\\b|\\b(?:my|our)\\s+(?:[a-z-]+\\s+){1,2}(?:is|was)\\s+(?:named|called)\\s+${escapeRe(name)}\\b|\\b(?:my|our)\\s+(?:${KIND_NOUN_ALT})(?:'s)?\\s+name\\s+is\\s+${escapeRe(name)}\\b`, "i");
 export function factAboutness(
   fact: Pick<ExtractedFact, "text" | "subject">,
   speakerName: string,
@@ -1338,6 +1338,12 @@ export function sharesAttribute(oldText: string, newText: string): boolean {
  * guard as the model band (MEM-AUDIT-04, decision 7): two facts about
  * one person and different things can score 0.92 and above on the embed
  * model, and a supersede there would silently lose the older fact. */
+/** memory-r4 B3: a retried turn must not write again what a later turn already replaced. `superseded` are the speaker's rows
+ * retired after the fact was said; the same words as one of them is a stale re-assertion. */
+export function isStaleReassertion(factText: string, superseded: { text: string; expiredAt: string | null }[], turnCreatedAt: string): boolean {
+  return superseded.some((row) => row.expiredAt !== null && row.expiredAt > turnCreatedAt && sameWords(row.text, factText));
+}
+
 /** memory-r4 B5: equal once case, punctuation and spacing are ignored. */
 export function sameWords(a: string, b: string): boolean {
   const flat = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -1803,6 +1809,11 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
     // follows). The re-assertion is counted on the turn's drop line
     // beside MEM-06's own reasons.
     const reassert = exactActiveMatch(speaker, fact, robotBound ? robotDeviceId : null);
+    if (!reassert && fact.scope === "person") {
+      const retired = db.select({ text: memoryRecords.text, expiredAt: memoryRecords.expiredAt }).from(memoryRecords)
+        .where(and(eq(memoryRecords.person, speaker.id), eq(memoryRecords.status, "superseded"), isNotNull(memoryRecords.expiredAt), sql`${memoryRecords.expiredAt} > ${turn.createdAt}`)).limit(200).all();
+      if (isStaleReassertion(fact.text, retired, turn.createdAt)) continue;
+    }
     // MEM-AUDIT-02 (decision 3): an explicit save ("make a note that Marlow
     // is allergic to peanuts") is stored by the remember package as a plain
     // `fact` the moment it is said, under this turn's id, and the better

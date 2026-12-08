@@ -52,7 +52,7 @@ export interface ProfileCardLine {
 
 /** memory-r4 B2: the context item text (and date, for a fact) a card line becomes in the prompt. */
 export function profileItemFor(line: ProfileCardLine): { text: string; at?: string } {
-  return line.instruction ? { text: `Standing instruction, always follow it: ${line.text}` } : { text: line.text, at: line.at };
+  return line.instruction ? { text: `Obey this in every reply, it is a standing instruction from the person: ${line.text}` } : { text: line.text, at: line.at };
 }
 
 export interface ProfileCard {
