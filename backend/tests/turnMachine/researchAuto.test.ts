@@ -14,7 +14,7 @@ import { setHouseholdSettingValue } from "@/lib/settings";
 import { runTurnNext } from "@/lib/turnMachine/turnNext";
 import { __setChatWindowContextForTests } from "@/lib/roleHealth";
 import { __setPageReaderForTests, __resetSearchCacheForTests } from "@/lib/packageHost";import { __setToolOfferOverridesForTests } from "@/lib/turnMachine/budget";
-import { __setEvidenceFloorOffForTests, __setResearchCapForTests, claimDeepRun, releaseDeepRun, researchNoNewRound, researchCapMs, __resetDeepRunForTests } from "@/lib/turnMachine/research";
+import { __setEvidenceFloorOffForTests, __setResearchCapForTests, claimDeepRun, releaseDeepRun, __setAutoDeepPromoteForTests, deepEligible, researchNoNewRound, researchCapMs, __resetDeepRunForTests } from "@/lib/turnMachine/research";
 import { __setClaimJudgeForTests } from "@/lib/turnMachine/nodes/answer";
 import { __setQueryWriterForTests } from "@/lib/turnMachine/nodes/model";
 import { __setNoteWriterForTests } from "@/lib/turnMachine/pageNotes";
@@ -41,6 +41,7 @@ const QUERIES = [
 ];
 
 beforeEach(() => {
+  __setAutoDeepPromoteForTests(true);
   resetDb();
   useDefaultScriptedStack();
   __resetThrottleForTests();
@@ -250,5 +251,14 @@ describe("a promoted deep turn runs on the longer research clock", () => {
     expect(researchCapMs("thinking", true)).toBe(researchCapMs("max"));
     expect(researchCapMs("instant", true)).toBeUndefined();
     expect(researchCapMs("max", true)).toBeGreaterThan(researchCapMs("max")!);
+  });
+});
+
+describe("the automatic Instant-to-Thinking upgrade is off by default", () => {
+  test("an adult's Instant turn is never raised by a depth request", () => {
+    __setAutoDeepPromoteForTests(false);
+    expect(deepEligible({ answerStyle: "instant", band: "adult", surfaceClass: "written" })).toBe(false);
+    __setAutoDeepPromoteForTests(true);
+    expect(deepEligible({ answerStyle: "instant", band: "adult", surfaceClass: "written" })).toBe(true);
   });
 });

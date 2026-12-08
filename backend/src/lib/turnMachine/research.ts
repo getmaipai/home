@@ -31,7 +31,13 @@ export const THINKING_ALLOWANCE_FACTOR = { thinking: 4, max: 12 } as const;
  * Thinking rounds; the same gates as answerStyleFor apply (rule 0): an adult's written, non-bare turn only, and never an ephemeral
  * or temporary chat. A turn already styled Thinking or Max needs no promotion, so this says false there too: the machine's guard
  * must stay false on the promoted turn's second pass. The household slot is separate (claimDeepRun). */
+/** Jesse turned the automatic Instant-to-Thinking upgrade off (2026-12-08): a model's depth request on an Instant turn cost 47 to 53 s
+ * of silent research rounds. Only the Thinking and Max pickers start research now. Flip to true to restore RESEARCH-AUTO-01. */
+let autoDeepPromote = false;
+export function __setAutoDeepPromoteForTests(on: boolean): void { autoDeepPromote = on; }
+
 export function deepEligible(input: { answerStyle?: AnswerStyle; band: AgeBand; surfaceClass?: string; bare?: boolean; ephemeral?: boolean; temporary?: boolean }): boolean {
+  if (!autoDeepPromote) return false;
   if (input.answerStyle !== undefined && input.answerStyle !== "instant") return false;
   if (input.ephemeral === true || input.temporary === true) return false;
   // The age and surface gates are answerStyleFor's own (one definition): a turn it would raise to Thinking is a turn depth may raise.
