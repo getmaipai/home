@@ -102,7 +102,8 @@ export async function roleHealth(role: HealthRole, opts: { live?: boolean; fresh
   const start = <T>(read: () => Promise<T>): Promise<T> | null => { try { return read(); } catch (error) { return Promise.reject(error); } };
   const reducedRead = live ? start(stackReducedChat) : null;
   const modeRead = live ? start(sharedCodingMode) : null;
-  const rolesRead = live ? start(() => getStackClient().roles()) : null;
+  // The same 2 s shared copy chatWindowContext() reads next in this turn, so a turn asks the Stack for the role list once, not twice.
+  const rolesRead = live ? start(sharedStackRoles) : null;
   reducedRead?.catch(() => undefined);
   modeRead?.catch(() => undefined);
   rolesRead?.catch(() => undefined);
