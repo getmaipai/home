@@ -874,6 +874,16 @@ run_once_body() {
     return 0
   fi
   files="$(failing_files "$output")"
+  # WATCHER-CRASH-01 (2026-12-08): the runner itself died from a signal (Bun's segmentation fault under memory pressure, exit 139) and no test failed:
+  # there is nothing to blame, so this is not a red. Recorded unverified; the next tick tests the head again (no last-run, no marker, no issue).
+  if [[ -z "$files" ]] && grep -qE 'Bun has crashed|Segmentation fault|^shard: exit (134|137|139)\b' "$output" "$output.backend" "$output.frontend" "$output.scripts" 2>/dev/null; then
+    append_run "$head" unverified "$seconds" "crashed:runner" ""
+    watch_unverified_alert
+    echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) unverified at $head: the test runner crashed with no failing test (not a pass, not a red); tested again next tick" >> "$data/watcher.log"
+    rm -f "$output" "$output.backend" "$output.frontend" "$output.scripts" "$output.stopped"
+    echo "unverified at ${head:0:7}: test runner crashed (not a pass)"
+    return 0
+  fi
   [[ -z "$files" ]] || wait_for_quiet || true
   for file in $files; do
     if file_is_red "$file"; then all_pass=0; red_files="${red_files:+$red_files }$file"; fi
