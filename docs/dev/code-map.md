@@ -459,6 +459,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/settings/HouseSettings.tsx` | HouseSettings |
 | `frontend/src/shell/pages/settings/MediaCardViews.tsx` | STYLES_CARD_KEYS, MediaKidsView, MediaPicturesView, MediaVideosView, MediaMusicView, MediaStylesView |
 | `frontend/src/shell/pages/settings/PersonMultiSelect.tsx` | PersonMultiSelect |
+| `frontend/src/shell/pages/settings/RoutinesView.tsx` | RoutinesView |
 | `frontend/src/shell/pages/settings/SettingField.tsx` | SettingField |
 | `frontend/src/shell/pages/settings/SettingsAreaPage.tsx` | SettingsAreaPage |
 | `frontend/src/shell/pages/settings/SettingsEntryRedirect.tsx` | SettingsEntryRedirect, LegacySettingsRedirect, CustomizeRedirect |
