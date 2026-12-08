@@ -16,6 +16,7 @@ import { createBenchPeople, type BenchPeople } from "../../scripts/bench/convers
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { runTurnNext } from "@/lib/turnMachine/turnNext";
 import { FAILURE_COPY, classifyGenerationFailure, failureLine } from "@/lib/generationFailure";
+import { SUMMARY_LEAD_LINE } from "@/lib/agentRun/summary";
 import { StackError } from "@/lib/stack/errors";
 import { searchEvidenceMaxChars } from "@/lib/composer";
 import * as llm from "@/lib/llm";
@@ -133,12 +134,13 @@ describe("the phrasing round after a context overflow", () => {
     }
   });
 
-  test("retries keep cutting to no evidence before returning the context failure line", async () => {
+  test("retries keep cutting to no evidence before the code-built list of what was found", async () => {
     const turn = scriptTurn(() => ({ ok: false, error: `chat model unavailable: ${ENGINE_400}` }));
     try {
       const result = await runTurnNext(people.owner, "chat", "when is the new avengers movie coming out");
       if (!result.ok || result.kind !== "immediate") throw new Error("expected an immediate result");
-      expect(result.value.reply.text).toBe(FAILURE_COPY.context_too_large.adult);
+      // RUN-FINAL-01: an adult written turn that found pages and lost its answer step gets the code-built list, not the bare failure line.
+      expect(result.value.reply.text.startsWith(SUMMARY_LEAD_LINE)).toBe(true);
       expect(result.value.failed_generation).toBe(true);
       expect(result.value.reply.text).not.toContain("Something went wrong");
       expect(turn.phrasingCalls()).toBeGreaterThan(2);
@@ -174,7 +176,8 @@ describe("the phrasing round after a context overflow", () => {
     try {
       const result = await runTurnNext(people.owner, "chat", "when is the new avengers movie coming out");
       if (!result.ok || result.kind !== "immediate") throw new Error("expected an immediate result");
-      expect(result.value.reply.text).toBe(FAILURE_COPY.context_too_large.adult);
+      // RUN-FINAL-01: an adult written turn that found pages and lost its answer step gets the code-built list, not the bare failure line.
+      expect(result.value.reply.text.startsWith(SUMMARY_LEAD_LINE)).toBe(true);
       expect(result.value.failed_generation).toBe(true);
       expect(JSON.stringify(result.value)).toContain("exceed_context_size_error");
     } finally {
