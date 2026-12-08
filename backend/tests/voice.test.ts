@@ -345,7 +345,7 @@ describe("household voice catalog routes", () => {
       expect((await member.get("/api/voice/catalog")).status).toBe(403);
       expect((await member.post("/api/voice/catalog/select", { path: "en/example.wav" })).status).toBe(403);
     }
-    expect((await adminClient.post("/api/voice/catalog/select", { path: "en/example.wav" })).status).toBe(503);
+    expect((await adminClient.post("/api/voice/catalog/select", { path: "vctk/en/example.wav" })).status).toBe(503);
     expect((await childClient.post("/api/voice/catalog/select", { path: "en/example.wav" })).status).toBe(403);
   });
 });
