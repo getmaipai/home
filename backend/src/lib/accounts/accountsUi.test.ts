@@ -3,22 +3,50 @@
 // follow lib/accounts/store.test.ts (person/link and the
 // CREATE TABLE IF NOT EXISTS guard for linked_accounts).
 import { beforeEach, describe, expect, test } from "bun:test";
+import { OpenAPIHono } from "@hono/zod-openapi";
+import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
-import { linkedAccounts, people } from "@/db/schema";
+import { linkedAccounts, people, sessions } from "@/db/schema";
 import { nextHlc } from "@/lib/hlc";
 import { newPersonId } from "@/lib/id";
 import { linkAccount, revokeAccount, type LinkAccountInput } from "./store";
+import { accountsRoutes } from "./routes";
 import { platformConnections } from "@/lib/privacy";
 import { ACCOUNT_CLIENT_SETTINGS_KEYS } from "@/settings/accountClientKeys";
 import { getRegistry } from "@/lib/settingsRegistry";
+import { getHouseholdSettingValue } from "@/lib/settings";
+import { settingsRoutes } from "@/routes/settings";
 import { resetDb } from "../../../tests/reset-db";
+import type { PersonRow } from "@/types";
 
 const PHRASE = "blue harvest one two three";
-function person(): { id: string } {
+// Both route families live on one app so a test can cross from the accounts list to the settings writes.
+const app = new OpenAPIHono();
+app.route("/api/accounts", accountsRoutes);
+app.route("/api/settings", settingsRoutes);
+
+function person(role = "owner"): PersonRow {
   const id = newPersonId(); const at = new Date().toISOString();
-  return db.insert(people).values({ id, displayName: "Sage", role: "owner", avatarSeed: id, source: "hub", createdAt: at, updatedAt: at, hlc: nextHlc() }).returning({ id: people.id }).get();
+  return db.insert(people).values({ id, displayName: "Sage", role, avatarSeed: id, source: "hub", createdAt: at, updatedAt: at, hlc: nextHlc() }).returning().get() as PersonRow;
 }
+// One session per person, cached like lib/accounts/routes.test.ts does: these helpers fetch many times per test.
+const cookieCache = new Map<string, Record<string, string>>();
+function cookie(p: PersonRow) {
+  const hit = cookieCache.get(p.id);
+  if (hit) return hit;
+  const token = `session-${p.id}`; const at = new Date().toISOString();
+  db.insert(sessions).values({ id: `sess-${p.id}`, personId: p.id, tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: new Date(Date.now() + 60_000).toISOString(), createdAt: at }).run();
+  const headers = { "content-type": "application/json", cookie: `session=${token}` };
+  cookieCache.set(p.id, headers);
+  return headers;
+}
+// Hono matches a mounted base without a trailing slash, so a route declared at "/" is reached on the bare path.
+// `tail` is appended verbatim: "" or "/" for the bare path, "?scope=household" for a query, "/{id}" for a param.
+const url = (base: string, tail = "") => `http://localhost${base}${tail === "/" ? "" : tail}`;
+const put = (base: string, p: PersonRow, body: unknown) =>
+  app.request(url(base), { method: "PUT", headers: cookie(p), body: JSON.stringify(body) });
+const get = (base: string, tail: string, p: PersonRow) => app.request(url(base, tail), { headers: cookie(p) });
 function link(personId: string, over: Partial<LinkAccountInput> = {}) {
   return linkAccount(personId, { provider: "imap.example.com", account: "marlow@example.com", auth: "password", verbs: ["mail_read", "calendar_read"], secret: PHRASE, provenance: "Linked in Settings", ...over });
 }
@@ -46,7 +74,7 @@ db.run(sql`CREATE TABLE IF NOT EXISTS linked_accounts (
   updated_at text not null
 )`);
 db.run(sql`CREATE INDEX IF NOT EXISTS linked_accounts_person_idx ON linked_accounts (person_id)`);
-beforeEach(() => { db.delete(linkedAccounts).run(); resetDb(); });
+beforeEach(() => { db.delete(linkedAccounts).run(); resetDb(); cookieCache.clear(); });
 
 /** The account rows only: ids of every privacy row a linked account adds. */
 function accountRowIds(): string[] {
@@ -112,5 +140,68 @@ describe("linked accounts add privacy rows", () => {
     expect(accountRowIds()).toContain("platform:account-icloud");
     expect(revokeAccount(p.id, made.id)).toBe(true);
     expect(accountRowIds()).toEqual([]);
+  });
+});
+
+describe("household client secrets over HTTP", () => {
+  test("an adult cannot write a household client secret", async () => {
+    const adult = person("adult");
+    const owner = person("owner");
+    const refused = await put("/api/settings", adult, { scope: "household", key: "integrations.google_client_secret", value: "SECRET-CANARY-1" });
+    expect(refused.status).not.toBe(200);
+    expect([400, 403]).toContain(refused.status);
+    expect(getHouseholdSettingValue("integrations.google_client_secret")).toBeFalsy();
+    const done = await put("/api/settings", owner, { scope: "household", key: "integrations.google_client_secret", value: "SECRET-CANARY-1" });
+    expect(done.status).toBe(200);
+  });
+
+  test("an admin can write it and it is never returned", async () => {
+    const admin = person("admin");
+    const owner = person("owner");
+    const done = await put("/api/settings", admin, { scope: "household", key: "integrations.google_client_secret", value: "SECRET-CANARY-2" });
+    expect(done.status).toBe(200);
+    expect(JSON.stringify(await done.json())).not.toContain("SECRET-CANARY-2");
+    const listed = await get("/api/settings", "?scope=household", owner);
+    expect(listed.status).toBe(200);
+    const text = await listed.text();
+    expect(text).not.toContain("SECRET-CANARY-2");
+    const rows = JSON.parse(text) as { key: string; value: unknown; secret: boolean; isSet?: boolean }[];
+    // The registry also carries other integrations.* keys, so check each declared client key is listed.
+    for (const entry of ACCOUNT_CLIENT_SETTINGS_KEYS) {
+      const row = rows.find((candidate) => candidate.key === entry.key);
+      expect(row).toBeDefined();
+      expect(row!.secret).toBe(true);
+      expect(row!.value).toBeNull();
+    }
+    // Only the actor-less reader decrypts the stored row.
+    expect(getHouseholdSettingValue("integrations.google_client_secret")).toBe("SECRET-CANARY-2");
+  });
+
+  test("the settings area lists only the caller's own accounts and status", async () => {
+    const sage = person("adult");
+    const marlow = person("adult");
+    link(sage.id, { provider: "icloud", account: "sage@icloud.example", secret: "abcd-efgh-ijkl-mnop" });
+    link(marlow.id, { provider: "icloud", account: "marlow@icloud.example", secret: "wxyz-wxyz-wxyz-wxyz" });
+    const res = await get("/api/accounts", "/", sage);
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    expect(text).not.toContain("abcd-efgh-ijkl-mnop");
+    expect(text).not.toContain("wxyz-wxyz-wxyz-wxyz");
+    const body = JSON.parse(text) as { accounts: { id: string; person_id: string; account: string; status: string }[] };
+    expect(body.accounts).toHaveLength(1);
+    expect(body.accounts[0]!.person_id).toBe(sage.id);
+    expect(body.accounts[0]!.account).toBe("sage@icloud.example");
+    expect(["active", "failing", "expired", "revoked"]).toContain(body.accounts[0]!.status);
+    // No layer of the payload carries a field called secret.
+    const walk = (node: unknown): void => {
+      if (Array.isArray(node)) { for (const item of node) walk(item); return; }
+      if (node && typeof node === "object") {
+        for (const [key, value] of Object.entries(node)) {
+          expect(key).not.toBe("secret");
+          walk(value);
+        }
+      }
+    };
+    walk(body);
   });
 });
