@@ -29,6 +29,7 @@ import { recall, embedQueryForRecall, bumpUsage, list as listMemory } from "@/li
 import { getSynth } from "@/lib/synths";
 import { synthCard } from "@/lib/talent/life";
 import { buildProfileCard, profileItemFor } from "@/lib/memoryProfile";
+import { mergeRecallMatches, splitQueryClauses } from "@/lib/memoryQuery";
 import { entityForSpeaker, subjectRosterFor } from "@/lib/subjects";
 import type { PersonRow } from "@/types";
 import { subjectsForTurn } from "@/lib/askNames";
@@ -462,10 +463,13 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     const queryVector = await embedQueryForRecall(input.utterance);
     stageMs.embed_ms = elapsed(embedStart);
     recallVector = queryVector;
-    const recalled = recall(state.actor, input.utterance, {
-      selfOnly: true,
+    // memory-r4 B1: a compound question also recalls on each of its clauses (lib/memoryQuery.ts).
+    const clauses = splitQueryClauses(input.utterance);
+    const clauseVectors = await Promise.all(clauses.map((c) => embedQueryForRecall(c)));
+    const recallOpts = (qv: typeof queryVector) => ({
+      selfOnly: true as const,
       asOf: now,
-      queryVector,
+      queryVector: qv,
       withholdSensitive,
       anonymous,
       deviceId: state.surface === "robot" ? state.deviceId ?? null : null,
@@ -483,6 +487,12 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
       // its own prompt-inclusion filter).
       bumpUsage: false,
     });
+    const wholeRecall = recall(state.actor, input.utterance, recallOpts(queryVector));
+    const recalled = clauses.length === 0 ? wholeRecall : (() => {
+      const merged = mergeRecallMatches([wholeRecall, ...clauses.map((c, i) => recall(state.actor, c, recallOpts(clauseVectors[i])))]);
+      Object.defineProperty(merged, "withheldForBand", { value: (wholeRecall as { withheldForBand?: unknown }).withheldForBand, enumerable: true });
+      return merged as typeof wholeRecall;
+    })();
     // MEMORY-FLOOR-01 (getmaipai/home, found live LIVE-0923-01 (6)): a
     // short, topic-free remark used to still reach recall()'s own
     // "best available" match by embedding distance alone, however
