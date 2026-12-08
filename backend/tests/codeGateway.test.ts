@@ -34,6 +34,7 @@ let stack: StackFixture | null = null;
 let seen: Array<{ path: string; body: Record<string, unknown>; tier?: string | null }> = [];
 let codingMode: "normal" | "coding" = "normal";
 let sharesChat = false;
+let modelsDown = false;
 let selfTestPassed = true;
 let selfTestWorks = true;
 let engine: (path: string, body: Record<string, unknown>) => Response | Promise<Response> = defaultEngine;
@@ -107,10 +108,11 @@ beforeEach(() => {
   __resetRateLimiterForTests();
   __resetCodeGateForTests(2);
   __setMissingCodingPieceForTests(null); // The fixture Stack answers only the coding wires; pieces are tested in stackCodingPieces.test.ts.
-  seen = []; engine = defaultEngine; codingMode = "normal"; sharesChat = false; __resetCodingSharesChatForTests(); selfTestPassed = true; selfTestWorks = true;
+  seen = []; engine = defaultEngine; codingMode = "normal"; sharesChat = false; modelsDown = false; __resetCodingSharesChatForTests(); selfTestPassed = true; selfTestWorks = true;
   stack = startStackFixture({
     "*": async (req) => {
       const path = new URL(req.url).pathname;
+      if (req.method === "GET" && path === "/v1/models" && modelsDown) return new Response("down", { status: 500 });
       if (req.method === "GET" && path === "/v1/models") return Response.json({ object: "list", data: [{ id: "qwen-coder-27b", role: "coding", context_length: 131072, thinking_budget_ceiling: 2000, shares_chat: sharesChat }] });
       if (path === "/stack/v1/roles") return Response.json({ roles: [{ id: "coding", label: "Coding", wire: "chat", residency: "swap", endpoints: [], quality: [], sharesModelWith: null, state: { state: "ready", since: "2026-10-22T00:00:00Z" }, reason: null, model: null, check: { state: "passed", at: null, reason: null, stale: false } }] });
       if (path === "/stack/v1/coding/mode/self-test") { if (selfTestWorks) selfTestPassed = true; return Response.json({ accepted: selfTestWorks }, { status: selfTestWorks ? 202 : 503 }); }
@@ -954,6 +956,14 @@ describe("a personal key picks its tier by the model name", () => {
     const { p, secret } = adultWithKey(); give(p, "tier.max:coding");
     expect((await ask(secret, "maipai-coder-max")).status).toBe(200);
     expect(codingMode).toBe("normal");
+    expect(getChatLease().snapshot().state).toBe("off");
+  });
+
+  test("CODER-ON-CHAT-01: while the Stack cannot be read, Max is refused as unavailable and never takes the lease", async () => {
+    modelsDown = true;
+    const { p, secret } = adultWithKey(); give(p, "tier.max:coding");
+    const res = await ask(secret, "maipai-coder-max");
+    expect(res.status).toBe(503);
     expect(getChatLease().snapshot().state).toBe("off");
   });
 
