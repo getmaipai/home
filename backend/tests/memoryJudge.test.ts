@@ -2921,3 +2921,17 @@ describe("plain facts are not dropped (memory-r4 N1)", () => {
     expect(out.dropped).toEqual([]);
   });
 });
+
+describe("a correction is grounded in the turn it corrects (memory-r4 A2)", () => {
+  test("'her name is Biscuit' after 'my dog is Bisket' is grounded, a fresh claim is not", async () => {
+    const { groundingTextFor, rejectUngrounded, turnDateFor } = await import("@/lib/memoryJudge");
+    const date = turnDateFor(new Date(2026, 11, 7, 12).toISOString());
+    const f = { text: "Sage's dog is named Biscuit", category: "fact" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.5, valid_from: null, valid_to: null, subject: null } as never;
+    const correction = "Sorry, typo, her name is Biscuit";
+    const prev = "My dog is a beagle named Bisket";
+    expect(rejectUngrounded([f], "Sage", date, correction).dropped.length).toBe(1);
+    expect(rejectUngrounded([f], "Sage", date, groundingTextFor(correction, prev)).dropped.length).toBe(0);
+    expect(groundingTextFor("her name is Biscuit", prev)).toBe("her name is Biscuit");
+    expect(groundingTextFor(correction, null)).toBe(correction);
+  });
+});

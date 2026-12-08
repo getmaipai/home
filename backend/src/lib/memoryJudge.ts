@@ -1586,6 +1586,13 @@ function writeFactRelation(speaker: PersonRow, fact: ExtractedFact, subject: Ent
   }
 }
 
+/** memory-r4 A2: a turn that opens by correcting the last one ("sorry, typo, her name is Biscuit") leans on it for the words
+ * it leaves out ("dog"); the grounding check reads both. Any other turn is read alone. */
+const CORRECTION_OPENING = /^\s*(?:sorry|oops|actually|correction|typo|i meant|i mean|no,|wait,|my mistake)\b/i;
+export function groundingTextFor(userText: string, previous: string | null): string {
+  return previous && CORRECTION_OPENING.test(userText) ? `${previous}\n${userText}` : userText;
+}
+
 /** The person's previous user turn in the same conversation, or null. */
 function previousUserText(turn: ConversationTurnRow): string | null {
   if (!turn.conversationId) return null;
@@ -1705,7 +1712,7 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
   // chunk). Counted per drop, so a run's log says how often the model
   // echoed its instructions or wrote what the person never said.
   const { kept: echoed, dropped: echoDropped } = rejectPromptEchoes(extracted, speakerName, turnDateFor(turn.createdAt), `${turn.userText}\n${turn.replyText}`);
-  const { kept: ungroundedKept, dropped: ungroundedDropped } = rejectUngrounded(echoed, speakerName, turnDateFor(turn.createdAt), turn.userText, null, signal);
+  const { kept: ungroundedKept, dropped: ungroundedDropped } = rejectUngrounded(echoed, speakerName, turnDateFor(turn.createdAt), groundingTextFor(turn.userText, previousUserText(turn)), null, signal);
   // MEM-06 (b): a passing state and a world-subject fact are not written -
   // a state whose verb is conversational is passing, a fact about the
   // turn's world subject (a lookup's title, a world subject on the stack)
