@@ -16,7 +16,7 @@ const readiness = (overrides: Partial<{ ready: boolean; first_unmet: string; ite
 });
 
 describe("Coding admin settings", () => {
-  test("shows the first unmet reason and all Max chat checklist states and actions", async () => {
+  test("shows the first unmet reason and all Coding checklist states and actions", async () => {
     const original = globalThis.fetch;
     const registry = settingsFile.filter((setting) => setting.key.startsWith("coding."));
     const values = registry.map((setting) => ({ key: setting.key, value: setting.default, source: "default", label: setting.label, level: setting.level, secret: false }));
@@ -42,7 +42,6 @@ describe("Coding admin settings", () => {
       if (url.endsWith("/api/coding/pieces")) return Promise.resolve(Response.json({ stack: "ok", message: null, coding_enabled: false, engine: "splash", missing: null, pieces: [{ id: "engine", name: "engine", label: "Engine", summary: "Engine", state: "notInstalled", size_bytes: 5, percent: null, failure: null, can_install: true, install_block: null, can_remove: false, remove_block: null }, { id: "model", name: "model", label: "Model", summary: "Model", state: "notInstalled", size_bytes: 5, percent: null, failure: null, can_install: true, install_block: null, can_remove: false, remove_block: null }] }));
       if (url.endsWith("/api/settings") && init?.method === "PUT") return Promise.resolve(Response.json({ error: "Coding needs setup before you can turn it on." }, { status: settingStatus }));
       if (url.endsWith("/api/coding/pieces/engine/install") || url.endsWith("/api/coding/pieces/model/install")) return Promise.resolve(Response.json({ job: "job", piece: url.includes("/engine/") ? "engine" : "model" }));
-      if (url.endsWith("/api/coding/mode/self-test") && init?.method === "POST") return Promise.resolve(Response.json({ accepted: true }, { status: 202 }));
       throw new Error(`unstubbed fetch: ${url}`);
     }) as unknown as typeof fetch;
     try {
@@ -55,40 +54,10 @@ describe("Coding admin settings", () => {
       expect(view.getAllByRole("link", { name: "How" }).length).toBe(4);
       // TIER-HOME-05: Home mode is retired, so there is no Home mode row to lock; the checklist alone carries the reason.
       expect(view.queryByText("Home mode")).toBeNull();
-      fireEvent.click(within(view.getByLabelText("Max chat checklist")).getByRole("button", { name: "Install" }));
+      fireEvent.click(within(view.getByLabelText("Coding checklist")).getByRole("button", { name: "Install" }));
       await waitFor(() => expect(calls.filter((call) => call.url.includes("/coding/pieces/") && call.method === "POST").length).toBe(2));
-      fireEvent.click(view.getByRole("button", { name: "Run the test" }));
-      await waitFor(() => expect(calls.some((call) => call.url.endsWith("/api/coding/mode/self-test") && call.method === "POST")).toBe(true));
       fireEvent.click(view.getByRole("button", { name: "Turn coding on" }));
       await waitFor(() => expect(view.getByRole("alert")).toHaveTextContent("Coding needs setup before you can turn it on."));
-    } finally { globalThis.fetch = original; }
-  });
-
-  test("the coding test shows Running while Home switches and back", async () => {
-    const original = globalThis.fetch;
-    const registry = settingsFile.filter((setting) => setting.key.startsWith("coding."));
-    const values = registry.map((setting) => ({ key: setting.key, value: setting.default, source: "default", label: setting.label, level: setting.level, secret: false }));
-    const item = (id: string, state: string) => ({ id, state, reason_key: id, doc_anchor: id });
-    const ids = ["coding_enabled", "engine", "pieces", "hardware", "memory", "client", "bench"];
-    let phase: "before" | "running" = "before";
-    globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input);
-      if (url.endsWith("/api/settings/registry")) return Promise.resolve(Response.json(registry));
-      if (url.includes("/api/settings?scope=household")) return Promise.resolve(Response.json(values));
-      if (url.endsWith("/api/people")) return Promise.resolve(Response.json([]));
-      if (url.endsWith("/api/grants")) return Promise.resolve(Response.json([]));
-      if (url.endsWith("/api/coding/pieces")) return Promise.resolve(Response.json({ stack: "ok", message: null, coding_enabled: false, engine: "splash", missing: null, pieces: [] }));
-      if (url.endsWith("/api/coding/mode/self-test") && init?.method === "POST") { phase = "running"; return Promise.resolve(Response.json({ accepted: true }, { status: 202 })); }
-      if (url.endsWith("/api/coding/mode")) {
-        const testState = "can_do";
-        return Promise.resolve(Response.json({ readiness: { ready: false, first_unmet: "self_test", items: [...ids.map((id) => item(id, "done")), item("self_test", testState)] }, mode: "normal", state: phase === "running" ? "switching" : "stable", reason: null }));
-      }
-      throw new Error(`unstubbed fetch: ${url}`);
-    }) as unknown as typeof fetch;
-    try {
-      const view = renderWithQueryClient(<MemoryRouter><CodingAdminSettings /></MemoryRouter>);
-      fireEvent.click(await view.findByText("Run the test"));
-      await waitFor(() => expect(view.getByText(/This takes a few minutes/)).toBeTruthy());
     } finally { globalThis.fetch = original; }
   });
 });

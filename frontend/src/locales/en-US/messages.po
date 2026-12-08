@@ -6892,6 +6892,11 @@ msgid "Coding requests stop until you resume. Keys stay in place and can be used
 msgstr "Coding requests stop until you resume. Keys stay in place and can be used again later."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/CodingSettings.tsx:66
+msgid "Coding setup checklist"
+msgstr "Coding setup checklist"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/CodingSettings.tsx:96
 msgid "Coding test"
 msgstr "Coding test"
@@ -11278,8 +11283,8 @@ msgstr "Finish signing in in the new tab, then press Refresh list."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/CodingSettings.tsx:66
-msgid "Finish these steps before anyone can pick Max for chat or a coding app. Home loads the big model for them and gives it back by itself."
-msgstr "Finish these steps before anyone can pick Max for chat or a coding app. Home loads the big model for them and gives it back by itself."
+msgid "Finish these steps before anyone can use a coding app. Coding runs on the same model as chat, so nothing is swapped in or out."
+msgstr "Finish these steps before anyone can use a coding app. Coding runs on the same model as chat, so nothing is swapped in or out."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/AnimateStep.tsx:151
@@ -18119,11 +18124,6 @@ msgstr "Max"
 #: src/lib/settingCopy.generated.ts:1513
 msgid "setting.research.max_web.label"
 msgstr "Max can search the web in depth"
-
-#. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:66
-msgid "Max chat checklist"
-msgstr "Max chat checklist"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:24

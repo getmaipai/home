@@ -101,7 +101,7 @@ describe("the list", () => {
   });
   test("a memory tier that cannot run coding: the model is unsupported with the reason, nothing installs", async () => {
     const { client } = await owner();
-    world.components = [];
+    world.components = []; setHouseholdSettingValue("coding.enabled", true);
     world.engines = [engine({ matchesThisMachine: false }), engine({ id: "llama-1", name: "llama-server", installed: true })];
     const body = await list(client);
     expect(body.pieces.find((p) => p.id === "model")).toMatchObject({ state: "unsupported", can_install: false, install_block: "This computer does not have enough memory to run a coding model." });
@@ -227,5 +227,25 @@ describe("missingFrom in coding mode", () => {
     const { missingFrom } = await import("@/lib/stackCodingPieces");
     const pieces = [piece("engine", "installed", "splash"), piece("model", "notInstalled"), piece("heavy_model", "installed")];
     expect(missingFrom(pieces)).toContain("not installed");
+  });
+});
+
+describe("QWEN4-ONLY-01: coding rides the chat model", () => {
+  test("with no coding model in the catalog, an installed chat model means nothing coding needs is missing", async () => {
+    world.roles = [{ id: "chat", model: { id: "chat-model-a" } } as never, codingRole({})];
+    world.models = [{ id: "chat-model-a", state: "installed", sizeBytes: 1 }];
+    world.components = []; setHouseholdSettingValue("coding.enabled", true);
+    const bare: CodingStack = { ...fake, catalog: async () => [{ id: "chat-model-a", role: "chat" } as never] };
+    __setCodingStackForTests(bare);
+    await ensureCodingPiecesFresh(0);
+    expect(missingCodingPiece()).toBeNull();
+  });
+  test("with the chat model not installed, coding reports it missing", async () => {
+    world.roles = [{ id: "chat", model: { id: "chat-model-a" } } as never, codingRole({})];
+    world.models = [{ id: "chat-model-a", state: "notInstalled", sizeBytes: 1 }];
+    world.components = []; setHouseholdSettingValue("coding.enabled", true);
+    __setCodingStackForTests({ ...fake, catalog: async () => [{ id: "chat-model-a", role: "chat" } as never] });
+    await ensureCodingPiecesFresh(0);
+    expect(missingCodingPiece()).toContain("not installed");
   });
 });

@@ -6889,6 +6889,11 @@ msgid "Coding requests stop until you resume. Keys stay in place and can be used
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/CodingSettings.tsx:66
+msgid "Coding setup checklist"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/CodingSettings.tsx:96
 msgid "Coding test"
 msgstr ""
@@ -11275,7 +11280,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/CodingSettings.tsx:66
-msgid "Finish these steps before anyone can pick Max for chat or a coding app. Home loads the big model for them and gives it back by itself."
+msgid "Finish these steps before anyone can use a coding app. Coding runs on the same model as chat, so nothing is swapped in or out."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -18105,11 +18110,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1513
 msgid "setting.research.max_web.label"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:66
-msgid "Max chat checklist"
 msgstr ""
 
 #. js-lingui-explicit-id

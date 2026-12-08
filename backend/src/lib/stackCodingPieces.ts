@@ -142,7 +142,15 @@ async function readPieces(): Promise<{ engine: "splash" | "llama-server"; pieces
   const component = modelPin ? components.find((row) => row.id === modelPin.id) : undefined;
   const record = (id: string | undefined) => (id ? models.find((model) => model.id === id) : undefined);
   const modelRecord = record(modelPin?.id);
-  if (!modelPin || !component) {
+  if (!modelPin) {
+    // Qwen4 only (QWEN4-ONLY-01): the catalog has no coding-role model, coding rides the chat model's lanes, so the one model it needs is the chat model.
+    const chatModelId = (roles.find((role) => role.id === "chat") as { model?: { id?: string } | null } | undefined)?.model?.id;
+    pieces.push({
+      id: "model", name: chatModelId ?? "chat-model", label: "Coding model", summary: "Coding runs on the same model as chat, so there is nothing more to install.",
+      state: record(chatModelId)?.state === "installed" ? "installed" : "notInstalled", size_bytes: null, percent: null, failure: null,
+      can_install: false, install_block: "Coding uses the chat model. Finish the AI setup first.", can_remove: false, remove_block: "Chat uses this model as well, so it stays.",
+    });
+  } else if (!component) {
     pieces.push({
       id: "model", name: modelPin?.id ?? "coding-model", label: "Coding model", summary: "The model that writes code for the coding tools people connect.",
       state: "unsupported", size_bytes: null, percent: null, failure: null,

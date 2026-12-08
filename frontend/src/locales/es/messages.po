@@ -7693,6 +7693,11 @@ msgid "Coding requests stop until you resume. Keys stay in place and can be used
 msgstr "Las solicitudes de Coding se detienen hasta que reanudes. Las claves permanecen y se pueden usar más tarde."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/CodingSettings.tsx:66
+msgid "Coding setup checklist"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/CodingSettings.tsx:96
 #, needs-review
 msgid "Coding test"
@@ -12603,9 +12608,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/CodingSettings.tsx:66
-#, needs-review
-msgid "Finish these steps before anyone can pick Max for chat or a coding app. Home loads the big model for them and gives it back by itself."
-msgstr "Completa estos pasos antes de que alguien elija Max para el chat o una aplicación de código. Home carga el gran modelo para ellos y lo libera por sí solo."
+msgid "Finish these steps before anyone can use a coding app. Coding runs on the same model as chat, so nothing is swapped in or out."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/AnimateStep.tsx:151
@@ -20233,12 +20237,6 @@ msgstr "Máximo"
 #, needs-review
 msgid "setting.research.max_web.label"
 msgstr "Max puede buscar en la web a fondo"
-
-#. js-lingui-explicit-id
-#: src/apps/settings/CodingSettings.tsx:66
-#, needs-review
-msgid "Max chat checklist"
-msgstr "Lista de verificación del chat Max"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:24
