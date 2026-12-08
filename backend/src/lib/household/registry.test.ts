@@ -4,6 +4,7 @@ import { resetDb } from "../../../tests/reset-db";
 import { resolveTurnBudget, withTurnToolGates } from "../turnMachine/budget";
 import { VIRTUAL_TOOL_REGISTRY } from "../projects/tool";
 import { toolSpecFor } from "../turnMachine/nodes/model";
+import { HOUSEHOLD_OFFERS } from "./offers";
 import { HOUSEHOLD_TOOLS, __registerHouseholdToolForTests, allowedHouseholdIds, householdActionKind, householdToolFor } from "./index";
 import { householdOk, householdStubOutcome, householdSurfaceOk, type HouseholdTool } from "./registry";
 import { conversationToolStub } from "./testSupport";
@@ -41,6 +42,11 @@ describe("household surface gate", () => {
 });
 
 describe("household registry wiring", () => {
+  test("the cycle-free offer rows match the real tools exactly, in order, and every real tool is in the offer registry", () => {
+    const real = HOUSEHOLD_TOOLS.filter((tool) => tool.id !== "fake_service");
+    expect(HOUSEHOLD_OFFERS.map((row) => [row.id, row.benchRow])).toEqual(real.map((tool) => [tool.id, tool.benchRow]));
+    for (const tool of real) expect(VIRTUAL_TOOL_REGISTRY.find((entry) => entry.id === tool.id)?.offer.bench_row).toBe(tool.benchRow);
+  });
   test("the offer registry carries the tool with its bench row", () => {
     expect(VIRTUAL_TOOL_REGISTRY.find((entry) => entry.id === "fake_service")?.offer.bench_row).toBe("fake-service-tool");
   });

@@ -28,7 +28,7 @@ import { HOUSE_TOOL_ID } from "@/lib/house/ids";
 import { UPTIME_TOOL_ID } from "@/lib/uptime/ids";
 import { MAIL_TOOL_ID } from "@/lib/accounts/mailTool";
 import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
-import { HOUSEHOLD_TOOLS } from "@/lib/household";
+import { HOUSEHOLD_OFFERS } from "@/lib/household/offers";
 import { BROWSER_TOOL_ID, browserToolSpec } from "@/lib/stack/browserTool";
 import { WRITE_PROMPT_TOOL_ID, writePromptToolSpec } from "@/lib/media/writePromptTool";
 import { FRAME_TO_PICTURE_TOOL_ID, frameToPictureToolSpec } from "@/lib/videos/frameToPicture";
@@ -69,8 +69,8 @@ export const VIRTUAL_TOOL_REGISTRY: VirtualToolRegistration[] = [
   { id: CALENDAR_TOOL_ID, offer: { mode: "conditional", gate: "calendarAllowed", bench_row: "calendar-tool", priority: 4 }, spec: () => ({ id: CALENDAR_TOOL_ID, description: "Read and edit the person's own calendar.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }) },
   // BROWSER-TOOL-01b: one browser session per conversation and person on written chat; the gate and the tool live in lib/stack/browserTool.ts.
   { id: BROWSER_TOOL_ID, offer: { mode: "conditional", gate: "browserAllowed", bench_row: "browser-tool", priority: 4 }, spec: browserToolSpec },
-  // HOUSEHOLD-TOOLS-00: one entry per household service tool (lib/household/index.ts); the real spec comes from the tool itself on an offered turn.
-  ...HOUSEHOLD_TOOLS.map((tool) => ({ id: tool.id, offer: { mode: "conditional" as const, gate: `household:${tool.id}`, bench_row: tool.benchRow, priority: 5 }, spec: () => ({ id: tool.id, description: tool.id, args: { type: "object", required: ["action"], properties: { action: { type: "string", enum: [...tool.actions] } } } }) })),
+  // HOUSEHOLD-TOOLS-00: one entry per household service tool (lib/household/offers.ts); the real spec comes from the tool itself on an offered turn.
+  ...HOUSEHOLD_OFFERS.map((tool) => ({ id: tool.id, offer: { mode: "conditional" as const, gate: `household:${tool.id}`, bench_row: tool.benchRow, priority: 5 }, spec: () => ({ id: tool.id, description: tool.id, args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }) })),
 ];
 export const START_PROJECT_TOOL_ID = VIRTUAL_TOOL_REGISTRY[0]!.id;
 
