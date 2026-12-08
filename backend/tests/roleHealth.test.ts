@@ -4,14 +4,32 @@ import { setHouseholdSettingValue } from "@/lib/settings";
 import { __resetStackEngineForTests, __setStackClientForTests } from "@/lib/stackEngine";
 import { createStackClient } from "@/lib/stack/client";
 import { startStubStackRolesServer } from "@maipai/spec/stack/ts/stubServer.js";
-import { chatContextStatus, roleHealth, __setChatWindowContextForTests, chatWindowContext, MINIMUM_CHAT_WINDOW_TOKENS } from "@/lib/roleHealth";
+import { __resetLiveChatMemoForTests, chatContextStatus, roleHealth, __setChatWindowContextForTests, chatWindowContext, MINIMUM_CHAT_WINDOW_TOKENS } from "@/lib/roleHealth";
 
-beforeEach(() => resetDb());
+beforeEach(() => { resetDb(); __resetLiveChatMemoForTests(); });
 afterEach(() => { __resetStackEngineForTests(); __setChatWindowContextForTests(undefined); });
 
 function client(roles: Array<{ id: string; state: { state: string; reason?: string | null }; reason?: string | null; plain_reason?: string | null }>, fail = false) {
   __setStackClientForTests({ roles: async () => { if (fail) throw new Error("offline"); return { roles }; } } as never);
 }
+
+describe("the turn precheck trusts a recent ready read (LAT-BEGIN-03)", () => {
+  test("a ready read from the last 30 s answers at once, refreshes behind it, and a failure then shows on the next message", async () => {
+    setHouseholdSettingValue("engines.stack.url", "http://127.0.0.1:8770");
+    let reads = 0;
+    let up = true;
+    __setStackClientForTests({ roles: async () => { reads++; if (!up) throw new Error("offline"); return { roles: [{ id: "chat", state: { state: "ready" } }] }; } } as never);
+    expect((await roleHealth("chat", { live: true })).availability).toBe("ready");
+    expect(reads).toBe(1);
+    up = false;
+    // Within 30 s: answered from the last read, no wait on the Stack.
+    expect((await roleHealth("chat", { live: true })).availability).toBe("ready");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(reads).toBe(2);
+    // The background read saw the failure, so the next message reads live again and is told.
+    expect((await roleHealth("chat", { live: true })).availability).toBe("unavailable");
+  });
+});
 
 describe("roleHealth", () => {
   test("Stack role context resolves to the per-slot chat window", () => {
