@@ -531,7 +531,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/graphOrganize.ts` | openGraphOrganizeSession |
 | `backend/src/lib/accounts/imap.ts` | ICLOUD_PRESET, ICLOUD_SMTP_PRESET, createSmtpTransport, searchCriteria, toMailError, toMailErrorFromToken |
 | `backend/src/lib/accounts/imapOrganize.ts` | openImapOrganizeSession |
-| `backend/src/lib/accounts/integrationReady.ts` | INTEGRATION_ORDER, accountState, readinessOf, readinessRows, hasAccountGap, capabilityNote |
+| `backend/src/lib/accounts/integrationReady.ts` | INTEGRATION_ORDER, NEW_KINDS, accountState, readinessOf, readinessRows, hasAccountGap |
 | `backend/src/lib/accounts/journalRunners.ts` | journalRunnersFor |
 | `backend/src/lib/accounts/linkVerify.ts` | createLinkVerifier |
 | `backend/src/lib/accounts/mailAnalyzeModels.ts` | MAIL_WEAK_MODELS, distilbertPhishingSignal, distilEmailSignal, buildWeakSignals |
