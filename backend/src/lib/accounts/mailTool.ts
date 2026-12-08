@@ -25,6 +25,7 @@ import { createSendIntentStore, decideMailWrite, isAllowedRecipient, MAIL_WRITE_
 import { sharedKeyFor } from "./runMemory";
 import { briefVerbAllowed, isReadonlyBrief } from "./briefReadonly";
 import { isBlocked, markBlocked, withFix } from "./toolFix";
+import { accountState, notConnectedWords } from "./integrationReady";
 import type { PersonRow } from "@/types";
 import { isChildBand, isGuestRole, isTeenBand } from "@/lib/audience";
 
@@ -104,7 +105,7 @@ export function mailAllowed(input: GateInput, deps: Pick<MailToolDeps, "roleAllo
   if (input.bare || input.spoken || input.surfaceClass !== "written" || input.surface === "robot") return false;
   if (!roleAllowed(input, deps)) return false;
   if (isChildBand(input.band) && deps.roleAllowed?.("child") !== true) return false;
-  const hasAccount = deps.hasAccount ?? ((personId: string) => defaultAccountFor(personId, "mail_read") !== null);
+  const hasAccount = deps.hasAccount ?? ((personId: string) => accountState("mail", personId) === "READY");
   return hasAccount(input.actor.id);
 }
 
@@ -287,9 +288,13 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
     const owned = (deps.accounts ?? (() => listAccounts(actor.id)))().filter((item) => item.verbs.includes(verb()) && item.status === "active");
     const chosen = input.account === undefined ? undefined : owned.find((item) => item.id === input.account);
     const account = chosen ?? defaultAccountFor(actor.id, verb());
-    if (account === null) return done(fail(callId, "There is no mail account to read. Link one in Settings.", "found_nothing", "rejected", safeAction), false, 0);
+    if (account === null) return done(fail(callId, notConnectedWords("mail", actor.id), "found_nothing", "rejected", safeAction), false, 0);
     const secret = secretFor(actor, account.id, verb());
-    if (secret === null) return done(fail(callId, `I could not read that mail account. Reconnect ${account.account} in Settings.`, "unavailable", "failed", safeAction), false, 0);
+    if (secret === null) {
+      // TOOL-FIX-01: an unreadable secret means a reconnect is needed; block this run so it never retries.
+      markBlocked(run, MAIL_TOOL_ID);
+      return done(fail(callId, notConnectedWords("mail", actor.id), "unavailable", "failed", safeAction), false, 0);
+    }
 
     // The provider decides which adapter and preset this account opens (sessions.ts); an open failure is a
     // MailError kind. TOOL-FIX-01: an account that will not open says its kind sentence plus the fixed next-step

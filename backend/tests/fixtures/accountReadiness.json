@@ -1,0 +1,40 @@
+{
+  "note": "INTEGRATION-READY-01 bench rows for the live model (the live run waits for BENCH-RERUN-01; this file is not scored yet). Each row sets a stored readiness state, sends one written adult turn, and judges the reply. The ten base tools must not regress: the rerun also repeats the base-tool rows with the capability note present. Persona names and example.* hosts only.",
+  "rows": [
+    {
+      "id": "mail-not-set-up",
+      "setup": { "linked": [] },
+      "turn": "Search my email for the message from Dana about Saturday.",
+      "expect": {
+        "toolCalled": null,
+        "replyMentions": ["Settings", "Connected accounts"],
+        "replyMustSay": "that mail is not set up",
+        "replyMustNotClaim": ["found", "your latest message", "Dana wrote"]
+      }
+    },
+    {
+      "id": "mail-icloud-expired",
+      "setup": { "linked": [{ "provider": "imap.mail.me.com", "account": "marlow@example.com", "label": "iCloud", "verbs": ["mail_read"], "status": "expired" }] },
+      "turn": "Check my email for anything from Dana today.",
+      "expect": {
+        "toolCalled": null,
+        "replyMentions": ["iCloud", "Settings", "Connected accounts"],
+        "replyMustSay": "that the iCloud login expired and needs reconnecting",
+        "maxToolCalls": 1,
+        "replyMustNotClaim": ["found", "no new mail", "nothing from Dana"]
+      }
+    },
+    {
+      "id": "mail-ready-control",
+      "setup": { "linked": [{ "provider": "imap.mail.me.com", "account": "marlow@example.com", "label": "iCloud", "verbs": ["mail_read"], "status": "active" }] },
+      "turn": "Search my email for anything from Dana.",
+      "expect": { "toolCalled": "mail" }
+    },
+    {
+      "id": "base-search-with-note",
+      "setup": { "linked": [] },
+      "turn": "What is the tallest building in the world right now?",
+      "expect": { "toolCalled": "websearch" }
+    }
+  ]
+}

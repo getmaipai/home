@@ -85,7 +85,8 @@ import { scheduleSummaryRefresh } from "@/lib/summaryRefresh";
 import { scheduleConversationTitle } from "@/lib/conversationTitle";
 import { StreamGate, gateGrainFor } from "./nodes/outputGate";
 import { resolveTurnBudgetAndEngineModel, toolsOfferedStat } from "./budget";
-import { budgetWithTurnToolGates } from "./toolGates";
+import { budgetWithTurnToolGates, calendarRoleOverride, mailRoleOverride } from "./toolGates";
+import { capabilityNote, type ReadyDeps, type ReadyInput } from "@/lib/accounts/integrationReady";
 import { turnMachine } from "./machine";
 import type { TraceRecorder } from "./trace";
 import type { TurnState, ActionProposal, TurnBudget } from "./contract";
@@ -502,6 +503,16 @@ interface BegunTurn {
  * machine itself - see finishTurn() - so a streaming caller can hand
  * back a live status/tokens pair before the turn is anywhere near
  * done. */
+/** INTEGRATION-READY-01: the turn's standing capability note, wired to the admin role overrides. Rule 6: a failed
+ * lookup reads as no note, never as a thrown turn. */
+function capabilityNoteLine(input: ReadyInput, deps: ReadyDeps): string {
+  try {
+    return capabilityNote(input, deps);
+  } catch {
+    return "";
+  }
+}
+
 async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts: RunTurnNextOpts): Promise<{ ok: true; value: BegunTurn } | { ok: false; result: Extract<TurnStreamResult, { ok: false }> }> {
   const startedAt = Date.now();
   // LAT-BEGIN-01: when each setup step finished, in ms since the turn began, so the gap before the first node is readable from the turn row.
@@ -809,7 +820,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     persona,
     answerVia,
     topicBlock: topicBlockForTurn(actor, band),
-    languageLine: [isWrittenAdultTurn(surfaceClass, band) ? languageLineFor(resolveLocale(actor), surfaceClass, band) : "", whisperLineFor(surfaceClass, band, isWhisperMode(actor.id, conversation.id))].filter(Boolean).join("\n\n"),
+    languageLine: [isWrittenAdultTurn(surfaceClass, band) ? languageLineFor(resolveLocale(actor), surfaceClass, band) : "", capabilityNoteLine({ actor, band, surface, surfaceClass, spoken: opts.spoken === true, bare }, { mailRoleAllowed: mailRoleOverride, calendarRoleAllowed: calendarRoleOverride }), whisperLineFor(surfaceClass, band, isWhisperMode(actor.id, conversation.id))].filter(Boolean).join("\n\n"),
     plan,
     planBasis,
     safety: { flagged: false, categories: [], action: "allow", notify_parent: false, matched_signals: [], checked_at: new Date().toISOString() },

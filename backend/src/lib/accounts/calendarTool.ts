@@ -22,6 +22,7 @@ import { createInboundRedactor } from "./redact";
 import { sharedKeyFor } from "./runMemory";
 import { briefVerbAllowed, isReadonlyBrief } from "./briefReadonly";
 import { isBlocked, markBlocked, withFix } from "./toolFix";
+import { accountState, notConnectedWords } from "./integrationReady";
 import { isAdultBand, isChildBand, isGuestRole, isTeenBand } from "@/lib/audience";
 
 /** The tool id the model calls and the audit row names. */
@@ -77,7 +78,7 @@ export function calendarAllowed(input: GateInput, deps: Pick<CalendarToolDeps, "
   if (input.bare || input.spoken || input.surfaceClass !== "written" || input.surface === "robot") return false;
   if (!roleAllowed(input, deps)) return false;
   if (isChildBand(input.band) && deps.roleAllowed?.("child") !== true) return false;
-  const hasAccount = deps.hasAccount ?? ((personId: string) => defaultAccountFor(personId, "calendar_read") !== null);
+  const hasAccount = deps.hasAccount ?? ((personId: string) => accountState("calendar", personId) === "READY");
   return hasAccount(input.actor.id);
 }
 
@@ -276,7 +277,7 @@ export async function runCalendarTool({ actor, band, args, callId, run, deps = {
     // The read account is implied (no `account` arg is offered); writes additionally need calendar_write.
     const owned = (deps.accounts ?? (() => listAccounts(actor.id)))();
     const account = defaultAccountFor(actor.id, verb());
-    if (account === null) return done(fail(callId, "There is no calendar to read. Link one in Settings.", "found_nothing", "rejected", safeAction), false, 0);
+    if (account === null) return done(fail(callId, notConnectedWords("calendar", actor.id), "found_nothing", "rejected", safeAction), false, 0);
     let target = account;
     if (!isQuery) {
       const writeAccount = defaultAccountFor(actor.id, "calendar_write")
@@ -289,7 +290,11 @@ export async function runCalendarTool({ actor, band, args, callId, run, deps = {
     const openSession = deps.openSession ?? ((creds: CalendarCreds, acct: LinkedAccountWire) =>
       openCalendarSessionFor(actor, acct, isQuery ? verb() : "calendar_write"));
     const secret = secretFor(actor, target.id, isQuery ? verb() : "calendar_write");
-    if (secret === null) return done(fail(callId, `I could not read that calendar. Reconnect ${target.account} in Settings.`, "unavailable", "failed", safeAction), false, 0);
+    if (secret === null) {
+      // TOOL-FIX-01: an unreadable secret means a reconnect is needed; block this run so it never retries.
+      markBlocked(run, CALENDAR_TOOL_ID);
+      return done(fail(callId, notConnectedWords("calendar", actor.id), "unavailable", "failed", safeAction), false, 0);
+    }
     // TOOL-FIX-01: an account that will not open says its kind sentence plus the fixed next-step line; a
     // not_connected open also blocks this run from opening the account again.
     let session: CalendarSession;
