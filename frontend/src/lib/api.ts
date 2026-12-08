@@ -32,6 +32,18 @@ export type ComingUpItem = { id: string; kind: "alarm" | "reminder" | "timer"; t
 export type QuickTimerView = { id: string; name: string; minutes: number; position: number };
 export type WorldPlaceView = { id: string; name: string; country: string; zone: string; position: number };
 export type AlarmView = Alarm & { next_at: string | null };
+/** SCHEDULED-JOBS-01 part C: one of my own scheduled or standing jobs (a brief, a mail filter, an approved local rule). */
+export interface ScheduledJobView {
+  id: string;
+  kind: "brief" | "mail_trigger" | "local_rule";
+  title: string;
+  /** When it runs next, as an ISO string; null when nothing is planned. */
+  nextRun: string | null;
+  lastResult: "never" | "ok" | "nothing_new" | "failed";
+  paused: boolean;
+}
+/** GET /api/scheduled-jobs: my own rows, plus a count of other people's jobs for an owner or admin, never their names. */
+export type ScheduledJobs = { jobs: ScheduledJobView[]; others: number | null };
 import type { Share } from "@maipai/spec/gen/ts/share.js";
 import type { SttStatusResponse } from "@maipai/spec/voice/ts/sttTypes.js";
 import type { SearchGroup, WebSearchResponse } from "@maipai/ui/src/dashboard/layouts/full/vertical/header/HeaderSearch";
@@ -1147,6 +1159,9 @@ export const api = {
   updateAlarm: (id: string, input: Partial<Pick<Alarm, "time" | "days" | "label" | "tag" | "enabled" | "sound" | "snooze_minutes">>) => request<AlarmView>(`/api/alarms/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(input) }),
   deleteAlarm: (id: string) => request<{ id: string }>(`/api/alarms/${encodeURIComponent(id)}`, { method: "DELETE" }),
   skipNextAlarm: (id: string) => request<AlarmView>(`/api/alarms/${encodeURIComponent(id)}/skip-next`, { method: "POST" }),
+  scheduledJobs: () => request<ScheduledJobs>("/api/scheduled-jobs"),
+  pauseScheduledJob: (id: string, paused: boolean) => request<{ ok: true }>(`/api/scheduled-jobs/${encodeURIComponent(id)}/pause`, { method: "POST", body: JSON.stringify({ paused }) }),
+  deleteScheduledJob: (id: string) => request<{ ok: true }>(`/api/scheduled-jobs/${encodeURIComponent(id)}`, { method: "DELETE" }),
   doneComingUp: (id: string) => request<{ ok: true }>(`/api/coming-up/${encodeURIComponent(id)}/done`, { method: "POST" }),
   snoozeComingUp: (id: string, input: { minutes?: number; until?: "tomorrow_morning" }) => request<{ ok: true }>(`/api/coming-up/${encodeURIComponent(id)}/snooze`, { method: "POST", body: JSON.stringify(input) }),
   addListItem: (listId: string, text: string, parseDue = false) => request<ListRecord>(`/api/lists/${encodeURIComponent(listId)}/items`, { method: "POST", body: JSON.stringify({ text, ...(parseDue ? { parse_due: true } : {}) }) }),

@@ -37,6 +37,7 @@ import { MediaKidsView, MediaMusicView, MediaPicturesView, MediaStylesView, Medi
 import { CommandsSection } from "@/apps/settings/CommandsSection";
 import { CodingKeysSettings } from "@/apps/settings/CodingSettings";
 import { HouseSettings } from "@/shell/pages/settings/HouseSettings";
+import { RoutinesView } from "@/shell/pages/settings/RoutinesView";
 import { Card, CardContent, CardHeader, CardTitle } from "@maipai/ui/src/dashboard/components/ui/card";
 import { useTabItem } from "@/shell/tabIdentity";
 import { useSearchParams, useLocation } from "react-router-dom";
@@ -140,6 +141,7 @@ export const SETTINGS_VIEWS: Record<string, ComponentType<SettingsViewProps>> = 
   "home.routing_stats": HomeRoutingStatsSettings,
   "home.reference_library": ReferenceLibrarySettings,
   "home.house_admin": HouseSettings,
+  "home.routines": RoutinesView,
   "home.media_pictures": MediaPicturesView,
   "home.media_videos": MediaVideosView,
   "home.media_music": MediaMusicView,
