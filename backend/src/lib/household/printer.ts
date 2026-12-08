@@ -14,6 +14,7 @@ import { runTaint } from "@/lib/accounts/taint";
 import { withJournal } from "@/lib/accounts/changeJournal";
 import { createInboundRedactor } from "@/lib/accounts/redact";
 import { claimHouseholdCall, householdCell, householdFail, householdOk, householdSurfaceOk, parkHouseholdCall, spendHouseholdCall, type HouseholdGateInput, type HouseholdRun, type HouseholdRunInput, type HouseholdTool } from "./registry";
+import { isAdultBand } from "@/lib/audience";
 
 export const PRINTER_TOOL_ID = "printer";
 export const PRINTER_ACTIONS = ["status", "queue", "library", "start", "pause", "resume", "stop"] as const;
@@ -79,7 +80,7 @@ export async function runPrinterTool(input: HouseholdRunInput): Promise<Househol
   const args = parsed.data;
   if (!printerAllowed({ actor: input.actor, band: input.band, surfaceClass: "written", spoken: false, bare: false })) return refuse("The printer is not available for this speaker.", "found_nothing");
   const isWrite = !(PRINTER_READ_ACTIONS as readonly string[]).includes(args.action);
-  if (isWrite && input.band !== "adult") return refuse("Only adults can change the printer.", "found_nothing");
+  if (isWrite && !isAdultBand(input.band)) return refuse("Only adults can change the printer.", "found_nothing");
   const resumed = input.callId.startsWith("resumed:");
   const asks = args.action === "start" || args.action === "stop";
   const claimed = asks && resumed ? claimHouseholdCall(PRINTER_TOOL_ID, input.actor.id, input.args, now()) : null;

@@ -13,6 +13,7 @@ import { withJournal } from "@/lib/accounts/changeJournal";
 import { createInboundRedactor } from "@/lib/accounts/redact";
 import { maturityAllows } from "./maturity";
 import { __resetHouseholdParkedForTests, claimHouseholdCall, householdCell, householdFail, householdOk, householdSurfaceOk, parkHouseholdCall, spendHouseholdCall, type HouseholdGateInput, type HouseholdRun, type HouseholdRunInput, type HouseholdTool } from "./registry";
+import { isAdultBand, isChildBand } from "@/lib/audience";
 
 export const MEDIA_TOOL_ID = "media";
 export const MEDIA_ACTIONS = ["search", "recent", "lookup", "request", "requests"] as const;
@@ -130,7 +131,7 @@ export async function runMediaTool(input: HouseholdRunInput): Promise<HouseholdR
     if (!args.query) return refuse("Say which title to look up.", "bad_arguments");
     const body = await getJson(seerrConn, `/api/v1/search?query=${encodeURIComponent(args.query)}&page=1`, seerrHeaders) as { results?: SeerrItem[] } | null;
     if (body === null) return seerrDown();
-    const items = (body.results ?? []).filter((item) => (item.mediaType === "movie" || item.mediaType === "tv") && !(input.band !== "adult" && item.adult === true)).slice(0, ROWS);
+    const items = (body.results ?? []).filter((item) => (item.mediaType === "movie" || item.mediaType === "tv") && !(!isAdultBand(input.band) && item.adult === true)).slice(0, ROWS);
     const rows = items.map((item, index) => ({ n: `m${index + 1}`, title: cell(item.title ?? item.name), year: Number(String(item.releaseDate ?? item.firstAirDate ?? "").slice(0, 4)) || null, media_type: item.mediaType, tmdb_id: item.id, status: SEERR_STATUS[Number(item.mediaInfo?.status)] ?? "not requested" }));
     return respond(rows.map((row) => `${row.n} ${row.title}${row.year ? ` (${row.year})` : ""} [${row.media_type} tmdb ${row.tmdb_id}, ${row.status}]`), rows, "Overseerr found nothing for that.");
   }
@@ -144,12 +145,12 @@ export async function runMediaTool(input: HouseholdRunInput): Promise<HouseholdR
     return respond(rows.map((row) => `${row.n} ${row.media_type} tmdb ${row.tmdb_id}: ${row.state}, ${row.media}`), rows, "You have no requests.");
   }
   // request: the one write.
-  if (input.band === "child") return refuse("Requests are for teens and adults.", "found_nothing");
+  if (isChildBand(input.band)) return refuse("Requests are for teens and adults.", "found_nothing");
   if (!overseerrLinked(input.actor.id)) return needSeerr();
   if (args.media_type === undefined || args.tmdb_id === undefined) return refuse("Look the title up first, then request it by its type and tmdb number.", "bad_arguments");
   const details = await getJson(seerrConn, `/api/v1/${args.media_type}/${args.tmdb_id}`, seerrHeaders) as { title?: unknown; name?: unknown; releaseDate?: unknown; firstAirDate?: unknown; adult?: unknown } | null;
   if (details === null) return seerrDown();
-  if (input.band !== "adult" && details.adult === true) return refuse("That title is not for your age.", "found_nothing");
+  if (!isAdultBand(input.band) && details.adult === true) return refuse("That title is not for your age.", "found_nothing");
   const title = `${cell(details.title ?? details.name)}${Number(String(details.releaseDate ?? details.firstAirDate ?? "").slice(0, 4)) ? ` (${String(details.releaseDate ?? details.firstAirDate).slice(0, 4)})` : ""}`;
   if (claimed === null) {
     parkHouseholdCall(MEDIA_TOOL_ID, input.actor.id, input.args, title, now());

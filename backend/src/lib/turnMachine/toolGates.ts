@@ -35,6 +35,7 @@ import { mayUseClipVoices } from "@/lib/access";
 import { impressionAvailable } from "@/lib/impressionTool";
 import { isDeviceConnected } from "@/lib/deviceCommands";
 import { getDeviceState } from "@/lib/deviceStates";
+import { isChildBand, isTeenBand } from "@/lib/audience";
 
 export interface TurnToolGateInput {
   conversationId?: string;
@@ -272,8 +273,8 @@ export async function budgetWithTurnToolGates(input: TurnToolGateInput): Promise
  * Guests and unknown speakers are never allowed (mailAllowed enforces that). */
 export function mailRoleOverride(role: string): boolean | undefined {
   const value = getHouseholdSettingValue("tools.mail.roles");
-  if (value === "adults_and_teens") return role === "teen" ? true : undefined;
-  if (value === "everyone_known") return role === "teen" || role === "child" ? true : undefined;
+  if (value === "adults_and_teens") return isTeenBand(role) ? true : undefined;
+  if (value === "everyone_known") return isTeenBand(role) || isChildBand(role) ? true : undefined;
   return undefined;
 }
 
@@ -282,8 +283,8 @@ export function mailRoleOverride(role: string): boolean | undefined {
  * Guests and unknown speakers are never allowed (calendarAllowed enforces that). */
 export function calendarRoleOverride(role: string): boolean | undefined {
   const value = getHouseholdSettingValue("tools.calendar.roles");
-  if (value === "adults_and_teens") return role === "teen" ? true : undefined;
-  if (value === "everyone_known") return role === "teen" || role === "child" ? true : undefined;
+  if (value === "adults_and_teens") return isTeenBand(role) ? true : undefined;
+  if (value === "everyone_known") return isTeenBand(role) || isChildBand(role) ? true : undefined;
   return undefined;
 }
 

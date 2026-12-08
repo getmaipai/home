@@ -7,9 +7,10 @@ import { requireAuth } from "@/middleware/auth";
 import { isOwnerOrAdminRole } from "@/wire";
 import { jobSources } from "@/lib/accounts/scheduledJobsRegistry";
 import { deleteJob, householdJobCounts, listScheduledJobs, pauseJob } from "@/lib/accounts/scheduledJobsPanel";
+import { isAdultBand } from "@/lib/audience";
 
 const REFUSED = { error: "Scheduled jobs are for adults signed in on their own profile." };
-const isHouseholdAdult = (role: string): boolean => isOwnerOrAdminRole(role) || role === "adult";
+const isHouseholdAdult = (role: string): boolean => isOwnerOrAdminRole(role) || isAdultBand(role);
 
 const JobRow = z.object({
   id: z.string(),

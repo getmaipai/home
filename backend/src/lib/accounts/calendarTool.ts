@@ -22,6 +22,7 @@ import { createInboundRedactor } from "./redact";
 import { sharedKeyFor } from "./runMemory";
 import { briefVerbAllowed, isReadonlyBrief } from "./briefReadonly";
 import { isBlocked, markBlocked, withFix } from "./toolFix";
+import { isAdultBand, isChildBand, isGuestRole, isTeenBand } from "@/lib/audience";
 
 /** The tool id the model calls and the audit row names. */
 export const CALENDAR_TOOL_ID = "calendar";
@@ -65,7 +66,7 @@ type GateInput = { actor: { id: string; role: string }; band: string; surface?: 
 /** True when this role may use the calendar: the household override first, else the table; a guest or unknown role never. */
 function roleAllowed(input: { actor: { role: string } }, deps: Pick<CalendarToolDeps, "roleAllowed"> = {}): boolean {
   const role = input.actor.role;
-  if (!(role in CALENDAR_ROLE_DEFAULTS) || role === "guest") return false;
+  if (!(role in CALENDAR_ROLE_DEFAULTS) || isGuestRole(role)) return false;
   const override = deps.roleAllowed?.(role);
   return override ?? CALENDAR_ROLE_DEFAULTS[role] === true;
 }
@@ -75,7 +76,7 @@ function roleAllowed(input: { actor: { role: string } }, deps: Pick<CalendarTool
 export function calendarAllowed(input: GateInput, deps: Pick<CalendarToolDeps, "roleAllowed" | "hasAccount"> = {}): boolean {
   if (input.bare || input.spoken || input.surfaceClass !== "written" || input.surface === "robot") return false;
   if (!roleAllowed(input, deps)) return false;
-  if (input.band === "child" && deps.roleAllowed?.("child") !== true) return false;
+  if (isChildBand(input.band) && deps.roleAllowed?.("child") !== true) return false;
   const hasAccount = deps.hasAccount ?? ((personId: string) => defaultAccountFor(personId, "calendar_read") !== null);
   return hasAccount(input.actor.id);
 }
@@ -372,7 +373,7 @@ export async function runCalendarTool({ actor, band, args, callId, run, deps = {
       // calendar when the account exposes more than one. A real per-calendar ownership check belongs with the provider.
       const sharedFor = (calendarId: string): boolean => calendars.length > 1 && calendarId !== calendars[0]?.id;
       const perform = deps.perform ?? performCalendarWrite;
-      const actorBand = (band === "teen" || band === "adult" ? band : "child") as "child" | "teen" | "adult";
+      const actorBand = (isTeenBand(band) || isAdultBand(band) ? band : "child") as "child" | "teen" | "adult";
       const writeActor = { id: actor.id, role: actor.role, band: actorBand };
 
       // CAL-FREEBUSY-01: replying to an invitation is class send: decideCalendarRsvp always asks (a minor never

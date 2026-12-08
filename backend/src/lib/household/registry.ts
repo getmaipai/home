@@ -8,6 +8,7 @@ import type { ToolSpec } from "@/lib/llm";
 import { outcomeOf, type FailureKind, type ToolExecutionOutcome } from "@/lib/turnContext";
 import type { PersonRow } from "@/types";
 import type { RunTaint } from "@/lib/accounts/taint";
+import { isAdultBand, isGuestRole } from "@/lib/audience";
 
 /** What a gate sees of the turn: who is speaking and on what surface. Same fields the account tools' gates take. */
 export type HouseholdGateInput = {
@@ -51,10 +52,10 @@ export interface HouseholdTool {
 /** Roles that may use any household tool at all. Each tool narrows this further (adult only for locks, cameras). */
 export function householdSurfaceOk(input: HouseholdGateInput): boolean {
   if (input.bare || input.spoken || input.surfaceClass !== "written" || input.surface === "robot") return false;
-  return input.actor.role !== "guest" && input.actor.role !== "unknown" && input.actor.role !== "";
+  return !isGuestRole(input.actor.role) && input.actor.role !== "unknown" && input.actor.role !== "";
 }
 
-export function isAdultBandName(band: string): boolean { return band === "adult"; }
+export function isAdultBandName(band: string): boolean { return isAdultBand(band); }
 
 /** A failed or refused tool call, with one plain sentence for the person. */
 export function householdFail(toolId: string, callId: string, line: string, failureKind: FailureKind, status: "failed" | "rejected", action: string): ToolExecutionOutcome {

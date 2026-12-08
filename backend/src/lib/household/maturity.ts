@@ -1,3 +1,4 @@
+import { isAdultBand } from "@/lib/audience";
 // HL-03: the maturity cap a person's age puts on the household's media. A child sees G and PG, a teen up to PG-13, an adult
 // everything. An unrated or unknown title is hidden from a minor, and an unknown band counts as a child (fails toward the minor).
 const RANK: Record<string, number> = {
@@ -18,7 +19,7 @@ export function ratingRank(rating: unknown): number | null {
 /** True when a person in this band may be shown a title with this rating. */
 export function maturityAllows(band: string, rating: unknown): boolean {
   const cap = CAP[band] ?? CAP.child!;
-  if (band === "adult") return true;
+  if (isAdultBand(band)) return true;
   const rank = ratingRank(rating);
   return rank !== null && rank <= cap;
 }

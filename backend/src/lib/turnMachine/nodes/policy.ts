@@ -56,6 +56,7 @@ import { listAccounts } from "@/lib/accounts/store";
 import { houseAnyConnected } from "@/lib/house/connection";
 import { loadHouseRegistries } from "@/lib/house/cache";
 import { effectivePermissions } from "@/lib/permissions";
+import { isChildBand, isTeenBand } from "@/lib/audience";
 
 export interface PolicyInput {
   calls: readonly ToolCall[];
@@ -720,7 +721,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
         noteRefusal("format_not_here");
         entries.push({ proposal, decision: { allow: false, reason: "format_not_here" } });
       } else if (planned.kind === "ask") {
-        const minor = band === "child" || band === "teen";
+        const minor = isChildBand(band) || isTeenBand(band);
         recordToolAudit({ personId: state.actor.id, tool: "house", action, decision: minor ? "never" : "ask", band, count: planned.count, temporary: state.temporary });
         if (minor) {
           noteRefusal("parent_required");

@@ -19,6 +19,7 @@ import {
   type BrowserAgent,
   type BrowserHttp,
 } from "./browserAgent";
+import { isAdultBand, isChildBand, isTeenBand } from "@/lib/audience";
 
 export const BROWSER_TOOL_ID = "browser";
 export const BROWSER_ACTIONS = ["open", "look", "read", "act", "close"] as const;
@@ -79,9 +80,9 @@ export function browserAllowed(input: BrowserAllowedInput, deps: BrowserAllowedD
   if (input.bare || input.spoken) return false;
   if (input.surfaceClass !== "written" || input.surface === "robot") return false;
   const role = input.actor.role;
-  if (!(role === "owner" || role === "admin" || role === "adult")) return false;
-  if (input.band === "adult") return (deps.configured ?? (() => benchConfigured ?? getStackUrl() !== null))();
-  if (input.band === "child" || input.band === "teen") {
+  if (!(role === "owner" || role === "admin" || isAdultBand(role))) return false;
+  if (isAdultBand(input.band)) return (deps.configured ?? (() => benchConfigured ?? getStackUrl() !== null))();
+  if (isChildBand(input.band) || isTeenBand(input.band)) {
     if (deps.minorsAllowed?.() !== true) return false;
     return (deps.configured ?? (() => benchConfigured ?? getStackUrl() !== null))();
   }

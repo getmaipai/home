@@ -26,6 +26,7 @@ import { sharedKeyFor } from "./runMemory";
 import { briefVerbAllowed, isReadonlyBrief } from "./briefReadonly";
 import { isBlocked, markBlocked, withFix } from "./toolFix";
 import type { PersonRow } from "@/types";
+import { isChildBand, isGuestRole, isTeenBand } from "@/lib/audience";
 
 /** The tool id the model calls and the audit row names. */
 export const MAIL_TOOL_ID = "mail";
@@ -92,7 +93,7 @@ type GateInput = { actor: { id: string; role: string }; band: string; surface?: 
 /** True when this role may use mail: the household override first, else the table; a guest or unknown role never. */
 function roleAllowed(input: { actor: { role: string } }, deps: Pick<MailToolDeps, "roleAllowed"> = {}): boolean {
   const role = input.actor.role;
-  if (!(role in MAIL_ROLE_DEFAULTS) || role === "guest") return false;
+  if (!(role in MAIL_ROLE_DEFAULTS) || isGuestRole(role)) return false;
   const override = deps.roleAllowed?.(role);
   return override ?? MAIL_ROLE_DEFAULTS[role] === true;
 }
@@ -102,7 +103,7 @@ function roleAllowed(input: { actor: { role: string } }, deps: Pick<MailToolDeps
 export function mailAllowed(input: GateInput, deps: Pick<MailToolDeps, "roleAllowed" | "hasAccount"> = {}): boolean {
   if (input.bare || input.spoken || input.surfaceClass !== "written" || input.surface === "robot") return false;
   if (!roleAllowed(input, deps)) return false;
-  if (input.band === "child" && deps.roleAllowed?.("child") !== true) return false;
+  if (isChildBand(input.band) && deps.roleAllowed?.("child") !== true) return false;
   const hasAccount = deps.hasAccount ?? ((personId: string) => defaultAccountFor(personId, "mail_read") !== null);
   return hasAccount(input.actor.id);
 }
@@ -415,7 +416,7 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
       if (err instanceof MailError) return done(fail(callId, withFix(KIND_SENTENCE[err.kind], err.kind), "unavailable", "failed", action), false, 0);
       throw err;
     }
-    const bandKind: "child" | "teen" | "adult" = band === "child" || band === "teen" ? band : "adult";
+    const bandKind: "child" | "teen" | "adult" = isChildBand(band) || isTeenBand(band) ? (band as "child" | "teen") : "adult";
     let result: Awaited<ReturnType<typeof performMailWrite>>;
     try {
       result = await performMailWrite({

@@ -13,6 +13,7 @@ import { PLACES_ENABLED_KEY } from "@/settings/householdServiceKeys";
 import { runTaint } from "@/lib/accounts/taint";
 import { createInboundRedactor } from "@/lib/accounts/redact";
 import { householdCell, householdFail, householdOk, householdSurfaceOk, spendHouseholdCall, type HouseholdGateInput, type HouseholdRun, type HouseholdRunInput, type HouseholdTool } from "./registry";
+import { isChildBand } from "@/lib/audience";
 
 export const PLACES_TOOL_ID = "places";
 export const PLACES_ACTIONS = ["search", "nearby"] as const;
@@ -37,7 +38,7 @@ const enabled = (): boolean => (deps.enabled ?? (() => getHouseholdSettingValue(
 
 /** The offer gate: the household switched OpenStreetMap on, on a written turn for a teen or an adult. */
 export function placesAllowed(input: HouseholdGateInput): boolean {
-  return householdSurfaceOk(input) && ROLES.has(input.actor.role) && input.band !== "child" && enabled();
+  return householdSurfaceOk(input) && ROLES.has(input.actor.role) && !isChildBand(input.band) && enabled();
 }
 
 const Args = z.object({

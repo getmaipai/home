@@ -11,6 +11,7 @@ import { getHouseholdSettingValue } from "@/lib/settings";
 import { FRIGATE_URL_KEY } from "@/settings/householdServiceKeys";
 import { runTaint } from "@/lib/accounts/taint";
 import { householdCell, householdFail, householdOk, householdSurfaceOk, spendHouseholdCall, type HouseholdGateInput, type HouseholdRun, type HouseholdRunInput, type HouseholdTool } from "./registry";
+import { isAdultBand } from "@/lib/audience";
 
 export const CAMERA_TOOL_ID = "camera_events";
 export const CAMERA_ACTIONS = ["cameras", "events"] as const;
@@ -33,7 +34,7 @@ const lanDeps = () => (deps.fetch === undefined ? {} : { fetch: deps.fetch });
 
 /** The offer gate: an adult (owner, admin or adult role AND the adult band) on a written turn, with the Frigate address set. */
 export function cameraEventsAllowed(input: HouseholdGateInput): boolean {
-  if (!householdSurfaceOk(input) || input.band !== "adult" || !ADULT_ROLES.has(input.actor.role)) return false;
+  if (!householdSurfaceOk(input) || !isAdultBand(input.band) || !ADULT_ROLES.has(input.actor.role)) return false;
   return addressLanFetch("frigate", address(), lanDeps()).ok;
 }
 

@@ -9,6 +9,7 @@
 // This file injects everything it touches (no db, no network): the wiring hands in the engine check, the
 // conversation store, the taint writer, the turn runner and the notifier.
 import { BRIEF_TOOLS, deliverBrief, parseBriefOutput, type BriefAuditRow } from "./briefQuiet";
+import { isAdultBand } from "@/lib/audience";
 
 /** The verbs a read-only brief may use, per tool. Anything else, including every write, is refused at the tool. */
 export const BRIEF_READ_VERBS = { mail: ["search", "read"], calendar: ["list", "free"] } as const;
@@ -25,7 +26,7 @@ export function briefVerbAllowed(tool: string | undefined, action: string | unde
 
 /** Who may have a brief: role owner, admin or adult, and only over the adult band. */
 export function briefPersonAllowed(person: { role: string; band: string }): boolean {
-  return (BRIEF_ROLES as readonly string[]).includes(person.role) && person.band === "adult";
+  return (BRIEF_ROLES as readonly string[]).includes(person.role) && isAdultBand(person.band);
 }
 
 /** The runs marked read-only by this module; a plain WeakSet so a run object carries the flag with no field on it. */
