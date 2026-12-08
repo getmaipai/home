@@ -2962,3 +2962,13 @@ describe("introducing a name by 'name is' or 'is called' (memory-r4 A2)", () => 
     }
   });
 });
+
+describe("a retried older turn does not overwrite a newer row (memory-r4 N5)", () => {
+  test("a row made from a newer turn outranks the fact of an older turn", async () => {
+    const { isNewerThanTurn } = await import("@/lib/memoryJudge");
+    const newerSource = { turnCreatedAt: "2026-12-07T11:00:00.000Z" };
+    expect(isNewerThanTurn(newerSource, "2026-12-07T10:00:00.000Z")).toBe(true);
+    expect(isNewerThanTurn({ turnCreatedAt: "2026-12-07T09:00:00.000Z" }, "2026-12-07T10:00:00.000Z")).toBe(false);
+    expect(isNewerThanTurn({ turnCreatedAt: null }, "2026-12-07T10:00:00.000Z")).toBe(false);
+  });
+});

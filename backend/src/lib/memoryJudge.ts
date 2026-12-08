@@ -1338,6 +1338,12 @@ export function sharesAttribute(oldText: string, newText: string): boolean {
  * guard as the model band (MEM-AUDIT-04, decision 7): two facts about
  * one person and different things can score 0.92 and above on the embed
  * model, and a supersede there would silently lose the older fact. */
+/** memory-r4 N5: `turnCreatedAt` is when the turn that made the existing row was said. A turn retried after a timeout is judged
+ * late; its older statement must not replace what a newer turn already said (the dog's corrected name, the new job). */
+export function isNewerThanTurn(row: { turnCreatedAt: string | null }, turnCreatedAt: string): boolean {
+  return row.turnCreatedAt !== null && row.turnCreatedAt > turnCreatedAt;
+}
+
 /** memory-r4 B3: a retried turn must not write again what a later turn already replaced. `superseded` are the speaker's rows
  * retired after the fact was said; the same words as one of them is a stale re-assertion. */
 export function isStaleReassertion(factText: string, superseded: { text: string; expiredAt: string | null }[], turnCreatedAt: string): boolean {
@@ -1922,6 +1928,8 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
     if (decision.action === "SUPERSEDE" && decision.id) {
       const target = db.select().from(memoryRecords).where(eq(memoryRecords.id, decision.id)).get();
       if (target && persistsOverTurn(target, turn.createdAt)) continue;
+      const sourceTurn = target && target.source ? db.select({ createdAt: conversationTurns.createdAt }).from(conversationTurns).where(eq(conversationTurns.id, target.source)).get() : undefined;
+      if (target && isNewerThanTurn({ turnCreatedAt: sourceTurn?.createdAt ?? null }, turn.createdAt)) continue;
       // memory-r4 B5: the same words again (punctuation or case aside) is not a new version of the fact.
       if (target && sameWords(decision.mergedText ?? fact.text, target.text)) continue;
     }
