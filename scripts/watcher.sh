@@ -276,6 +276,17 @@ watcher_direct() {
 post_landing_check() {
   local out="$1" command="${MAIPAI_WATCH_POST_CMD:-}"
   [[ -n "$command" ]] || command='bash scripts/check.sh --pre && (cd frontend && bunx eslint . --cache --cache-location .eslintcache) && { [[ ! -f scripts/boot-check.sh ]] || bash scripts/boot-check.sh; }'
+  # WATCHER-SLOT-01 (issue 977, 2026-12-07): the wait for a heavy-run slot (memory under the gate's 25 percent, or a busy machine) is the gate's own
+  # (up to an hour) and must not spend the check's bound: a Splash engine holding most of the memory made every landing "red at post-landing-check"
+  # with no failing test. The watcher takes the slot first, outside any bound, and the bound starts inside it when the check really runs
+  # (the slot sets GATE_HEAVY_HELD=1, so check.sh --pre does not queue a second time). A wait the gate gives up (exit 75, nothing started) is a
+  # deferral the caller retries on the next tick, never a red. Without a gate lock or the bound helper the check runs as before.
+  if [[ -f "$gate_lock" && -f "$gitnet_lib" && "${MAIPAI_WATCH_NO_LOCK:-}" != 1 && "${MAIPAI_WATCH_POST_SLOT:-1}" != 0 ]]; then
+    (cd "$checkout" && MAIPAI_COMMONS_DIR="$(cd "$main/.." && pwd -P)/commons" MAIPAI_STANDARDS_DIR="$(cd "$main/.." && pwd -P)/.github" MAIPAI_GATE_NO_FETCH=1 \
+      bash "$gate_lock" heavy "watch-post-$$" --mem-gb "${MAIPAI_WATCH_POST_MEM_GB:-24}" -- \
+      bash -c 'source "$1"; shift; bounded_run "$@"' _ "$gitnet_lib" "${MAIPAI_WATCH_POST_SECONDS:-900}" "post-landing check" nice -n "${MAIPAI_WATCH_NICE:-10}" bash -c "$command") >"$out" 2>&1
+    return $?
+  fi
   (cd "$checkout" && MAIPAI_COMMONS_DIR="$(cd "$main/.." && pwd -P)/commons" MAIPAI_STANDARDS_DIR="$(cd "$main/.." && pwd -P)/.github" MAIPAI_GATE_NO_FETCH=1 \
     bounded_run "${MAIPAI_WATCH_POST_SECONDS:-900}" "post-landing check" nice -n "${MAIPAI_WATCH_NICE:-10}" bash -c "$command") >"$out" 2>&1
 }
@@ -787,6 +798,15 @@ run_once_body() {
   if watcher_direct; then
     local post_rc=0
     post_landing_check "$output" || post_rc=$?
+    if (( post_rc == 75 )); then
+      # WATCHER-SLOT-01: the gate gave up waiting for a slot (memory or load) before the check started: neither green nor red, retried next tick.
+      echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) deferred (no heavy-run slot) at $head: the post-landing check did not start; $(tail -n 1 "$output" | cut -c1-200)" >> "$data/watcher.log"
+      append_run "$head" unverified "$(( $(date +%s) - started ))" "deferred:no-slot" ""   # no last-run: the next tick tests this head again
+      watch_unverified_alert
+      rm -f "$output"
+      echo "deferred (no slot) at ${head:0:7}"
+      return 0
+    fi
     if (( post_rc != 0 )); then
       seconds=$(( $(date +%s) - started ))
       note="$data/reds/$head.md"; note_tmp="$(mktemp "$data/reds/.red.XXXXXX")"
