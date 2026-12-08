@@ -642,7 +642,11 @@ export function rejectPromptEchoes(
       if (anchors.size === 0) return false;
       const carried = [...anchors].filter((a) => words.has(a));
       const matches = anchors.size >= 2 ? carried.length >= 2 : carried.length === 1 && shape === exampleShape;
-      return matches && carried.every((a) => !said.has(a));
+      if (!(matches && carried.every((a) => !said.has(a)))) return false;
+      // memory-r4 audit 9: a paraphrase that builds on what the person did say ("does not want emoji used in replies" after
+      // "Never use emoji") is theirs, not the example's: a word of its own beyond the example's anchors was said.
+      const own = [...words].filter((w) => !skip.has(w) && !anchors.has(w) && !/^\d+$/.test(w));
+      return !own.some((w) => said.has(w));
     });
     if (echoes) {
       dropped.push({ fact, reason: "example_echo" });

@@ -3000,3 +3000,13 @@ describe("second-look churn and demotion (memory-r4 audit 8)", () => {
     expect(mergeableCandidates("relationship", list).map((c) => (c.record as { id: string }).id)).toEqual(["b"]);
   });
 });
+
+describe("a paraphrased instruction is not an echo of the prompt (memory-r4 audit 9)", () => {
+  test("'does not want emoji used in replies' after 'Never use emoji' stands; a copy of the example still goes", async () => {
+    const { rejectPromptEchoes, turnDateFor } = await import("@/lib/memoryJudge");
+    const date = turnDateFor(new Date(2026, 11, 7, 12).toISOString());
+    const f = (text: string) => ({ text, category: "instruction" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.8, valid_from: null, valid_to: null, subject: null }) as never;
+    expect(rejectPromptEchoes([f("Sage does not want emoji used in replies")], "Sage", date, "Never use emoji when you talk to me.").dropped).toEqual([]);
+    expect(rejectPromptEchoes([f("Sage does not want responses typed out in full")], "Sage", date, "hello there how are you").dropped.length).toBe(1);
+  });
+});
