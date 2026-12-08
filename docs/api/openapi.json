@@ -44827,6 +44827,112 @@
         }
       }
     },
+    "/api/devices/me/attention": {
+      "post": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "A robot listening without a wake word asks whether it may answer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "facing": {
+                    "type": "string",
+                    "enum": [
+                      "toward",
+                      "away",
+                      "unknown"
+                    ]
+                  },
+                  "distance_m": {
+                    "type": "number",
+                    "nullable": true,
+                    "minimum": 0,
+                    "maximum": 50
+                  },
+                  "face_count": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 20
+                  },
+                  "speaker_person_id": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 80
+                  },
+                  "side_talk": {
+                    "type": "boolean"
+                  },
+                  "media_audio": {
+                    "type": "boolean"
+                  },
+                  "robot_speaking": {
+                    "type": "boolean"
+                  },
+                  "spoke": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "facing",
+                  "face_count"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Whether the robot may answer this utterance, and the plain reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "speak": {
+                      "type": "boolean"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "off",
+                        "robot_speaking",
+                        "in_call",
+                        "quiet_hours",
+                        "media",
+                        "not_allowed",
+                        "side_talk",
+                        "cooling_down",
+                        "not_addressed",
+                        "addressed",
+                        "follow_up"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "speak",
+                    "reason"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/devices/discover-robots": {
       "get": {
         "tags": [

@@ -42,6 +42,7 @@ import { forgetRobotHost } from "@/lib/robotHost";
 import { getRobotCheckin, recordRobotCheckin, type RobotCheckin } from "@/lib/robotCheckin";
 import { apiError } from "@/lib/apiErrorCopy";
 import { isOwnerOrAdmin } from "@/lib/access";
+import { attentionFor, noteRobotSpoke } from "@/lib/attentiveListening";
 import { createHash } from "node:crypto";
 import { botReleaseVersion, ensureStackChanFirmware } from "@/lib/botRelease";
 import { verifiedFlashPart, verifiedStackChanManifest } from "@/lib/stackchanInstall";
@@ -746,6 +747,47 @@ devicesRoutes.openapi(visionFrameRoute, async (c) => {
   const outcome = await acceptFrame({ deviceId: c.get("deviceId"), bytes, people: query.people ?? null, brightness: query.light ?? "unknown", purpose: query.purpose });
   if (!outcome.ok) return c.json({ error: outcome.error, code: outcome.code }, outcome.status);
   return c.json({ ok: true as const, expires_in_s: Math.round((outcome.scene.expiresAt - outcome.scene.at) / 1000) }, 200);
+});
+
+// ATTENTIVE-01: listening without a wake word. The robot posts what it senses for one utterance and is told whether it may answer;
+// `spoke` after it finishes talking starts the follow-up window and the pause. Nothing is stored (lib/attentiveListening.ts).
+const attentionRoute = createRoute({
+  method: "post",
+  path: "/me/attention",
+  tags: ["Devices"],
+  summary: "A robot listening without a wake word asks whether it may answer",
+  middleware: [requireDeviceSession("robot")] as const,
+  request: {
+    body: {
+      content: {
+        "application/json": {
+          schema: z.object({
+            facing: z.enum(["toward", "away", "unknown"]),
+            distance_m: z.number().min(0).max(50).nullish(),
+            face_count: z.number().int().min(0).max(20),
+            speaker_person_id: z.string().max(80).nullish(),
+            side_talk: z.boolean().optional(),
+            media_audio: z.boolean().optional(),
+            robot_speaking: z.boolean().optional(),
+            spoke: z.boolean().optional(),
+          }),
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      content: { "application/json": { schema: z.object({ speak: z.boolean(), reason: z.enum(["off", "robot_speaking", "in_call", "quiet_hours", "media", "not_allowed", "side_talk", "cooling_down", "not_addressed", "addressed", "follow_up"]) }) } },
+      description: "Whether the robot may answer this utterance, and the plain reason.",
+    },
+    ...errorResponses({ 401: "Not signed in" }),
+  },
+});
+devicesRoutes.openapi(attentionRoute, async (c) => {
+  const deviceId = c.get("deviceId");
+  const body = c.req.valid("json");
+  if (body.spoke) noteRobotSpoke(deviceId, body.speaker_person_id ?? null);
+  return c.json(attentionFor(deviceId, { ...body, speaker_person_id: body.speaker_person_id ?? null }), 200);
 });
 
 const deleteRoute = createRoute({

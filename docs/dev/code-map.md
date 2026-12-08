@@ -605,6 +605,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/assistWidened.ts` | WIDENED_SETTING_KEY, WIDENED_PACKAGE_IDS, readWidenedFile, widenedAssistOn, applyWidenedAssist |
 | `backend/src/lib/assistantStreamWire.ts` | createAssistantStreamSink |
 | `backend/src/lib/attachments.ts` | checkAttachmentCapacity, attachmentFilePath, storedFileIntact, toRecord, createAttachment, storeFile |
+| `backend/src/lib/attentiveListening.ts` | NEAR_M, FAR_M, decideAttention, attentionStateFor, noteRobotSpoke, clearAttentionStates |
 | `backend/src/lib/audience.ts` | audienceBand, isAdultBand, stricterBand, isChildBand, isTeenBand, isMinorBand |
 | `backend/src/lib/backgroundPriority.ts` | atBackgroundPriority |
 | `backend/src/lib/backgroundWork.ts` | trackBackgroundWork, __drainBackgroundWorkForTests |
