@@ -1478,7 +1478,14 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
     );
     if (!attempt.ok) return { outcome: { ok: false, code: attempt.code, message: attempt.message }, output: failedOutput(attempt) };
   }
-  if (attempt.ok && lookupGroundingHold && attempt.heldBack && attempt.text.trim().length > 0 && !attempt.toolCalls?.length && !(await searchResultsSupportReply(state, messages, attempt.text, signal))) {
+  let groundingSupported = true;
+  if (attempt.ok && lookupGroundingHold && attempt.heldBack && attempt.text.trim().length > 0 && !attempt.toolCalls?.length) {
+    // LAT-GROUND-01: the answer is held until this yes/no call returns, so its time is part of the first word; it is recorded on the turn row.
+    const checkStart = Date.now();
+    groundingSupported = await searchResultsSupportReply(state, messages, attempt.text, signal);
+    state.groundingCheckMs = Date.now() - checkStart;
+  }
+  if (!groundingSupported && attempt.ok) {
     state.ruleHits = [...(state.ruleHits ?? []), "lookup.unsupported_answer"];
     gate?.reset();
     attempt = await runOneGeneration(

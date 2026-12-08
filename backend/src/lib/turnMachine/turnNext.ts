@@ -249,7 +249,7 @@ function buildTurnValue(state: TurnState, startedAt: number, source: TurnValue["
     // ran or skipped, beside the generations buildTurnStats() already
     // projects above.
     // MEM-AUDIT-05: the memory trace rides here too (ids and scores, no text).
-    stats: { ...stats, ...(state.beginMs ? { begin_ms: state.beginMs } : {}), tools_offered: toolsOfferedStat(state.budget, (id) => toolSpecFor(id, laneOfPerson(state.actor), state)), nodes: state.nodes, ...(state.searchAssist ? { search_assist: state.searchAssist } : {}), ...(state.weatherAssist ? { weather_assist: state.weatherAssist } : {}), ...(state.memoryTrace ? { memory: state.memoryTrace } : {}) },
+    stats: { ...stats, ...(state.beginMs ? { begin_ms: state.beginMs } : {}), ...(state.groundingCheckMs !== undefined ? { grounding_check_ms: state.groundingCheckMs } : {}), tools_offered: toolsOfferedStat(state.budget, (id) => toolSpecFor(id, laneOfPerson(state.actor), state)), nodes: state.nodes, ...(state.searchAssist ? { search_assist: state.searchAssist } : {}), ...(state.weatherAssist ? { weather_assist: state.weatherAssist } : {}), ...(state.memoryTrace ? { memory: state.memoryTrace } : {}) },
     // REASONING-02's own field, populated only when `context` allowed
     // emitting this turn AND output_gate's own safety pass over the
     // span didn't refuse it - the gated span itself, never the raw one.

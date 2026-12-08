@@ -159,6 +159,8 @@ export interface TurnStats {
   nodes?: TurnNodeExecution[];
   /** LAT-BEGIN-01: ms since the turn began at which each setup step before the first node finished (numbers and closed step names only). */
   begin_ms?: Record<string, number>;
+  /** LAT-GROUND-01: ms the held-answer grounding check took on a searched turn. */
+  grounding_check_ms?: number;
   /** ROUTER-BUILD-01d: present on a turn the new path ran with the search assist known. */
   search_assist?: SearchAssistStats;
   /** RECENCY-02: the weather detector's record on the same turn (same shape: numbers and closed names only). */
