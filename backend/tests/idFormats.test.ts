@@ -68,6 +68,8 @@ const TABLE: ReadonlyArray<readonly [string, string, number]> = [
   ["newCaptionTrackId", "caption-", 10],
   ["newIntegrationId", "integ-", 10],
   ["newScheduledTaskId", "sched-", 10],
+  ["newJournalId", "jrn-", 10],
+  ["newLinkedAccountId", "acct-", 10],
 ];
 
 describe("id generators", () => {

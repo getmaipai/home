@@ -49,6 +49,8 @@ export const HLC_BEARING_TABLES = [
   "caption_tracks",
   "integrations",
   "scheduled_tasks",
+  "linked_accounts",
+  "mail_local_rules",
   "status_events",
   "status_notes",
   "maintenance_windows",

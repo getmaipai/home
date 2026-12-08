@@ -29,6 +29,16 @@ export function getSettingsAreas(): AreasFile {
     for (const area of cached.areas) for (const section of area.sections) {
       if (section.cards) section.cards = section.cards.filter((card) => card.group !== "household.news");
     }
+    // ACCT-UI-02, MAIL-SEND-ALLOWLIST-01: Home-owned cards on the Apps integrations tab until a shared spec tag carries them.
+    const appsSection = cached.areas.flatMap((area) => area.sections).find((section) => section.id === "apps" && section.cards);
+    for (const card of [
+      { label: "Mail and calendar sign-in", group: "household.account_clients", scope: "household", tab: "integrations", collapsed: true },
+      { label: "Your connections", group: "person.integrations", scope: "person", tab: "integrations" },
+    ]) {
+      if (appsSection?.cards && !appsSection.cards.some((existing) => existing.group === card.group)) {
+        appsSection.cards.push(card as NonNullable<typeof appsSection.cards>[number]);
+      }
+    }
     // ALARM-06: Clock is Home-owned until the settings area is carried by a shared spec tag.
     if (!cached.areas.some((area) => area.id === "clock")) cached.areas.push({
       id: "clock", title: "Clock", audience: { min_role: "child" }, groups: [{ label: "Clock", sections: ["clock"] }],
