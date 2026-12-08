@@ -2901,3 +2901,23 @@ describe("an empty judge tick is silent (AUDIT-PERF-01)", () => {
     } finally { log.mockRestore(); }
   });
 });
+
+describe("plain facts are not dropped (memory-r4 N1)", () => {
+  const base = { category: "fact" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.5, valid_from: null, valid_to: null };
+  test("a pet introduced with 'named' is a fact about the pet's owner", async () => {
+    const { citeClause, turnDateFor } = await import("@/lib/memoryJudge");
+    const { classifyTurnSignal } = await import("@/lib/turnSignal");
+    const date = turnDateFor(new Date(2026, 11, 7, 12).toISOString());
+    const userText = "My dog is a beagle named Bisket";
+    const signal = classifyTurnSignal({ text: userText, ageBand: "adult" });
+    const out = citeClause([{ ...base, text: "Sage's dog Bisket is a beagle", subject: { name: "Bisket", kind: "pet" } } as never], signal, userText, "Sage", date);
+    expect(out.dropped).toEqual([]);
+    expect(out.kept.length).toBe(1);
+  });
+  test("a date resolved to next year carries a year the person did not say", async () => {
+    const { rejectUngrounded, turnDateFor } = await import("@/lib/memoryJudge");
+    const date = turnDateFor(new Date(2026, 11, 7, 12).toISOString());
+    const out = rejectUngrounded([{ ...base, text: "Pippa starts kindergarten in September 2027" } as never], "Sage", date, "My daughter Pippa starts kindergarten next September");
+    expect(out.dropped).toEqual([]);
+  });
+});

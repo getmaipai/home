@@ -714,7 +714,9 @@ export function rejectUngrounded(
         const start = m.index ?? -1;
         const end = start + m[0]!.length;
         const isInCopiedTurnDate = turnDateStart >= 0 && start >= turnDateStart && end <= turnDateEnd;
-        return isInCopiedTurnDate || skip.has(m[0]!) || said.has(m[0]!);
+        // memory-r4 N1: a relative date resolved to an absolute one ("next September") carries the turn's year or the next; the person never said it.
+        const resolvedYear = /^\d{4}$/.test(m[0]!) && Math.abs(Number(m[0]) - Number(turnDate.match(/(\d{4})/)?.[1] ?? NaN)) <= 1;
+        return isInCopiedTurnDate || resolvedYear || skip.has(m[0]!) || said.has(m[0]!);
       });
     if (!grounded) {
       dropped.push({ fact: original, reason: "ungrounded" });
@@ -834,7 +836,7 @@ const KIND_NOUN_ALT = [...KIND_NOUNS].map(escapeRe).join("|");
  * or a pet. Any other noun before a capitalized word ("my new home
  * Lisbon", "the city Lisbon") introduces nothing. */
 const introducedName = (name: string) =>
-  new RegExp(`\\b(?:my|our|his|her|their|the|a|an)\\s+(?:[a-z-]+\\s+)?(?:${KIND_NOUN_ALT})s?\\s+(?:(?:named|called)\\s+)?${escapeRe(name)}\\b|\\b(?:mr|mrs|ms|dr)\\.?\\s+${escapeRe(name)}\\b`, "i");
+  new RegExp(`\\b(?:my|our|his|her|their|the|a|an)\\s+(?:[a-z-]+\\s+)?(?:${KIND_NOUN_ALT})s?\\s+(?:(?:named|called)\\s+)?${escapeRe(name)}\\b|\\b(?:mr|mrs|ms|dr)\\.?\\s+${escapeRe(name)}\\b|\\b(?:${KIND_NOUN_ALT})s?\\b[^.;!?]{0,40}?\\b(?:named|called)\\s+${escapeRe(name)}\\b`, "i");
 export function factAboutness(
   fact: Pick<ExtractedFact, "text" | "subject">,
   speakerName: string,
@@ -976,7 +978,7 @@ export function citeClause(
     }
     const clauseLower = bestEligible.clause.lower;
     const properNouns = properNounsIn(fact.text).filter((w) => !skip.has(w) && !(instruction && ASSISTANT_WORDS.has(w)));
-    const numbers = [...fact.text.matchAll(/\d+/g)].map((m) => m[0]!).filter((n) => n !== year);
+    const numbers = [...fact.text.matchAll(/\d+/g)].map((m) => m[0]!).filter((n) => n !== year && !(year && /^\d{4}$/.test(n) && Math.abs(Number(n) - Number(year)) <= 1));
     // A fact may join two clauses ("make a note that Marlow is human, and
     // shouldn't be judged by what Nova does"), and a name said one clause
     // earlier grounds a pronoun in the cited one ("Do you know my friend
