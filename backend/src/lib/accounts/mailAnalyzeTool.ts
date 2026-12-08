@@ -22,8 +22,9 @@ import { runSweep, type Classified, type HeaderRecord, type HeaderSource, type S
 import { parseAuthResults } from "./mailSignals";
 import type { RunTaint } from "./taint";
 
-/** Background mailbox sweeps and standing rules stay off until the architect
- * verdict and safety note allow them (RULES: no background runs in v1). */
+/** Background mailbox sweeps stay off; per the integrations design note 4.4
+ * ("Background runs: none in v1") background work is allowed only as the read-only brief
+ * (briefReadonly.ts), mail triggers (mailTrigger.ts) and approved local rules, none scheduled yet. */
 export const MAIL_BACKGROUND_ENABLED = false as boolean;
 
 /** Scheduler entry point for periodic mailbox sweeps. While the flag is off it
