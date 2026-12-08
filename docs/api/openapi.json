@@ -10335,6 +10335,78 @@
         }
       }
     },
+    "/api/accounts/readiness": {
+      "get": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "One readiness row per integration for the signed-in person, in the fixed order",
+        "responses": {
+          "200": {
+            "description": "Every integration's state and fixed words for this person.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "mail",
+                              "calendar",
+                              "contacts",
+                              "smart_home",
+                              "photos",
+                              "media",
+                              "browser"
+                            ]
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "READY",
+                              "NOT_SET_UP",
+                              "NEEDS_RECONNECT",
+                              "NOT_AVAILABLE_FOR_YOU"
+                            ]
+                          },
+                          "words": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "state",
+                          "words"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "rows"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/accounts/{id}/replace": {
       "post": {
         "tags": [
