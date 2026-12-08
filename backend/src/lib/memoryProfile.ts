@@ -46,6 +46,13 @@ export interface ProfileCardLine {
   /** The record's created_at, rendered as its date. */
   at: string;
   disclosure: "child_ok" | "teen_ok" | "adult_only";
+  /** memory-r4 B2: a standing instruction about how to answer; the prompt labels it so it is followed, not read as background. */
+  instruction?: boolean;
+}
+
+/** memory-r4 B2: the context item text (and date, for a fact) a card line becomes in the prompt. */
+export function profileItemFor(line: ProfileCardLine): { text: string; at?: string } {
+  return line.instruction ? { text: `Standing instruction, always follow it: ${line.text}` } : { text: line.text, at: line.at };
 }
 
 export interface ProfileCard {
@@ -195,7 +202,7 @@ export function buildProfileCard(person: { id: string; displayName: string }, no
       (b.createdAt < a.createdAt ? -1 : b.createdAt > a.createdAt ? 1 : 0) ||
       (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
   );
-  const lines: ProfileCardLine[] = members.slice(0, PROFILE_CARD_MAX_LINES).map((row) => ({ id: row.id, text: row.text, at: row.createdAt, disclosure: row.childDisclosure as ProfileCardLine["disclosure"] }));
+  const lines: ProfileCardLine[] = members.slice(0, PROFILE_CARD_MAX_LINES).map((row) => ({ id: row.id, text: row.text, at: row.createdAt, instruction: row.category === "instruction", disclosure: row.childDisclosure as ProfileCardLine["disclosure"] }));
   // Drop from the end (the least important, then the oldest) until the
   // rendered fact lines fit the character budget.
   while (lines.length > 0 && lines.map(renderProfileCardLine).join("\n").length > PROFILE_CARD_MAX_CHARS) lines.pop();

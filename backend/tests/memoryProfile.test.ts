@@ -241,3 +241,20 @@ describe("buildProfileCard: saves about someone else or not yet judged (memory-r
     expect(buildProfileCard(actor, new Date()).lines.map((l) => l.id)).toEqual([saved.id]);
   });
 });
+
+describe("standing instructions stand apart on the card (memory-r4 B2)", () => {
+  test("an instruction line is flagged and its prompt item is bare and labelled, a fact keeps its date", async () => {
+    const { profileItemFor } = await import("@/lib/memoryProfile");
+    const instruction = { id: "mem1-aaaaaa", text: "Sage wants answers kept short", at: "2026-12-07T10:00:00.000Z", disclosure: "child_ok" as const, instruction: true };
+    const fact = { id: "mem2-bbbbbb", text: "Sage keeps bees", at: "2026-12-07T10:00:00.000Z", disclosure: "child_ok" as const };
+    expect(profileItemFor(instruction)).toEqual({ text: "Standing instruction, always follow it: Sage wants answers kept short" });
+    expect(profileItemFor(fact)).toEqual({ text: "Sage keeps bees", at: "2026-12-07T10:00:00.000Z" });
+  });
+
+  test("buildProfileCard flags an instruction row", async () => {
+    const actor = await ownerRow();
+    const row = fact(actor, "Sage wants answers kept short", "instruction", { importance: 0.8 });
+    const card = buildProfileCard(actor, new Date());
+    expect(card.lines.find((l) => l.id === row.id)?.instruction).toBe(true);
+  });
+});

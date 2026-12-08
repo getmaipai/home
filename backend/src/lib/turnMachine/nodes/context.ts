@@ -28,7 +28,7 @@ import { runWeatherAssistShadow } from "@/lib/searchAssist/weatherAssist";
 import { recall, embedQueryForRecall, bumpUsage, list as listMemory } from "@/lib/memory";
 import { getSynth } from "@/lib/synths";
 import { synthCard } from "@/lib/talent/life";
-import { buildProfileCard } from "@/lib/memoryProfile";
+import { buildProfileCard, profileItemFor } from "@/lib/memoryProfile";
 import { entityForSpeaker, subjectRosterFor } from "@/lib/subjects";
 import type { PersonRow } from "@/types";
 import { subjectsForTurn } from "@/lib/askNames";
@@ -569,7 +569,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     if (card && card.lines.length > 0) {
       items.push({ id: "profile-rule", text: card.ruleLine, source: "profile", subjects: [], disclosure: "child_ok" });
       for (const line of card.lines) {
-        items.push({ id: `profile-${line.id}`, text: line.text, source: "profile", subjects: [], disclosure: line.disclosure, at: line.at });
+        items.push({ id: `profile-${line.id}`, ...profileItemFor(line), source: "profile", subjects: [], disclosure: line.disclosure });
       }
     }
     const layers = state.surface === "robot" && state.deviceId ? companionLayersOf(state.deviceId, state.actor, turnAgeBand(state.surface, state.actor, state.speakerEvidence, now, state.deviceId)) : null;
