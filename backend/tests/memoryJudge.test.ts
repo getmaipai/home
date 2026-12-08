@@ -3021,3 +3021,22 @@ describe("plural and singular ground the same word (memory-r4 audit 10)", () => 
     expect(rejectUngrounded([f("Sage wants the assistant to speak formally to guests")], "Sage", date, said).dropped.length).toBe(1);
   });
 });
+
+// memory-r5: a person who adds ("also", "another") never replaces what they already said, whatever the model band answers.
+describe("decideDedupe: additions and one-at-a-time slots (memory-r5)", () => {
+  const dog = { record: { id: "dog1", text: "Sage has a dog, a beagle named Biscuit", category: "fact" }, cosine: 0.65 } as never;
+  test("'I also got a cat' adds beside the dog without asking the model", async () => {
+    const { decideDedupe } = await import("@/lib/memoryJudge");
+    const llm = await import("@/lib/llm");
+    const spy = spyOn(llm, "completeBackground").mockResolvedValue({ ok: true, text: JSON.stringify({ action: "SUPERSEDE", id: "dog1", merged_text: "Sage has a cat named Mittens", contradiction: true }) } as never);
+    try {
+      expect(await decideDedupe("Sage has a cat named Mittens", [dog], "I also got a cat named Mittens.")).toEqual({ action: "ADD" });
+      expect(await decideDedupe("Sage drives a Subaru", [dog], "I sold it, I drive a Subaru now.")).toMatchObject({ action: "SUPERSEDE", contradiction: true });
+    } finally { spy.mockRestore(); }
+  });
+  test("the dedupe prompt names the slots a person has only one of", async () => {
+    const { DEDUPE_SYSTEM } = await import("@/lib/memoryJudge");
+    expect(DEDUPE_SYSTEM).toContain("vehicle they drive, their job");
+    expect(DEDUPE_SYSTEM).toContain("contradiction:true");
+  });
+});

@@ -1310,8 +1310,8 @@ const DEDUPE_SCHEMA = {
   },
 } as const;
 
-const DEDUPE_SYSTEM =
-  'You manage a memory store. Given a new fact and similar existing memories, decide what to do. Respond with EXACTLY one JSON object: {"action":"ADD"|"SUPERSEDE","id":"<existing id or null>","merged_text":"<merged statement if SUPERSEDE, else null>","contradiction":true|false}.\n\n- ADD: genuinely new information not captured in any existing memory.\n- SUPERSEDE: the new fact refines, extends, or replaces an existing one - provide merged_text with the single best statement to keep. A correction in what the person said (a spelling fix, sold, no longer, switched, now) replaces the old fact. Set contradiction:true only when the new fact makes the old one flatly false (moved, sold, corrected, no longer true), false when it merely adds detail to something still true.\n\nPrefer SUPERSEDE with contradiction:false when the two can be merged into one accurate statement, but only when both are about the same thing: the same subject and the same attribute (a favorite color and a later detail about that color, a home city and the neighborhood in it). Never join two facts about different things into one statement (a favorite color and a spouse are different things, even for the same person): answer ADD for those.';
+export const DEDUPE_SYSTEM =
+  'You manage a memory store. Given a new fact and similar existing memories, decide what to do. Respond with EXACTLY one JSON object: {"action":"ADD"|"SUPERSEDE","id":"<existing id or null>","merged_text":"<merged statement if SUPERSEDE, else null>","contradiction":true|false}.\n\n- ADD: genuinely new information not captured in any existing memory.\n- SUPERSEDE: the new fact refines, extends, or replaces an existing one - provide merged_text with the single best statement to keep. A correction in what the person said (a spelling fix, sold, no longer, switched, now) replaces the old fact. Set contradiction:true only when the new fact makes the old one flatly false (moved, sold, corrected, no longer true), false when it merely adds detail to something still true.\n\nRead the words the person said. A person has only one of some things at a time: the vehicle they drive, their job, where they live, their relationship status. When the new fact gives a different value for one of these and the words the person said say or clearly imply the old one is gone (now, quit, sold, moved, switched, changed, not X), answer SUPERSEDE with contradiction:true and merged_text set to the new fact, even if the old fact was never called wrong. Other things a person has several of at once (pets, children, hobbies, foods they like, allergies): a new one is ADD beside the old one, a cat next to a dog is two pets, unless the person says the old one is gone; only a corrected spelling of the same name replaces it.\n\nPrefer SUPERSEDE with contradiction:false when the two can be merged into one accurate statement, but only when both are about the same thing: the same subject and the same attribute (a favorite color and a later detail about that color, a home city and the neighborhood in it). Never join two facts about different things into one statement (a favorite color and a spouse are different things, even for the same person): answer ADD for those.';
 
 interface DedupeDecision {
   action: "ADD" | "SUPERSEDE";
@@ -1409,6 +1409,11 @@ function editDistance(a: string, b: string): number {
   return row[b.length]!;
 }
 
+/** memory-r5: the person's words add to what they said before ("I also got a cat"), so nothing they said earlier is gone. */
+export function saysAddition(turnText: string): boolean {
+  return /\b(also|another|too|in addition|as well)\b/i.test(turnText);
+}
+
 export async function decideDedupe(newText: string, candidates: SimilarMatch[], turnText?: string): Promise<DedupeDecision> {
   if (candidates.length === 0) return { action: "ADD" };
   const topCandidate = candidates[0]!;
@@ -1442,7 +1447,9 @@ export async function decideDedupe(newText: string, candidates: SimilarMatch[], 
       candidates.some((c) => c.record.id === parsed.id)
     ) {
       const target = candidates.find((c) => c.record.id === parsed.id)!;
-      const contradiction = parsed.contradiction === true;
+      // memory-r5: a person who adds ("also", "another") never replaces; the model's contradiction flag is not trusted over that.
+      const contradiction = parsed.contradiction === true && !(turnText && saysAddition(turnText));
+      if (parsed.contradiction === true && !contradiction) return { action: "ADD" };
       // A merge that keeps the old fact true must be about the same attribute (MEMORY-MERGE-01);
       // otherwise the new fact stands alone beside it. A correction replaces the old fact with the
       // new one as the person said it, never with a joined statement.
