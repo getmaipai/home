@@ -1631,7 +1631,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/nodes/safety.ts` | safetyNode, safetyRoute, inputSafetyAfterFailure, applySafety |
 | `backend/src/lib/turnMachine/nodes/tool.ts` | modelFacingArgs, toolStatusMoment, toolNode |
 | `backend/src/lib/turnMachine/pageNotes.ts` | NOTE_EXCERPT_CHARS, NOTES_PER_PAGE, NOTE_QUOTE_MAX, NOTE_TEXT_MAX, NOTE_CONCURRENCY, NOTES_WAIT_MS |
-| `backend/src/lib/turnMachine/research.ts` | RESEARCH_ANSWER_CLAUSE, answerStyleFor, THINKING_ALLOWANCE_FACTOR, deepEligible, promoteToDeep, DEEP_RUN_HOLD_MS |
+| `backend/src/lib/turnMachine/research.ts` | RESEARCH_ANSWER_CLAUSE, answerStyleFor, THINKING_ALLOWANCE_FACTOR, __setAutoDeepPromoteForTests, deepEligible, promoteToDeep |
 | `backend/src/lib/turnMachine/researchPipeline.ts` | __setStageWritersForTests, stageTimeoutMs, repairJson, briefPrompt, parseBrief, understand |
 | `backend/src/lib/turnMachine/speaker.ts` | speakerIsAnonymous, turnAgeBand, touchesMemory |
 | `backend/src/lib/turnMachine/toolGates.ts` | __resetToolGateLatchForTests, budgetWithTurnToolGates, mailRoleOverride, calendarRoleOverride, browserMinorsOverride |
