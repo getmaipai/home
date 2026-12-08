@@ -37,7 +37,9 @@ export function notePrefix(actorId: string, surfaceClass: string, messages: read
 /** Primes the engine's prompt cache with this person's last prefix. Best effort, never throws. Returns whether a request was sent. */
 export async function prewarmPrefix(actorId: string, surfaceClass: string, now = Date.now(), force = false): Promise<boolean> {
   const key = keyFor(actorId, surfaceClass);
-  const prefix = recorded.get(key);
+  // WRITTEN-WARM-01: a person with no prefix of their own yet (first chat since the hub started) is warmed with the boot prefix of the same class:
+  // the engine keeps a checkpoint every 4,096 tokens, and the tools block alone is longer than that, so their first message resumes there.
+  const prefix = recorded.get(key) ?? recorded.get(keyFor("boot", surfaceClass));
   if (!prefix) return false;
   if (!force && now - (lastWarm.get(key) ?? 0) < MIN_GAP_MS) return false;
   lastWarm.set(key, now);
@@ -159,12 +161,12 @@ export function abortConversationPrewarm(actorId: string): boolean {
  * measured 2026-10-29). Warm the shared start of the spoken prompt (tools block and persona text) with the default prompt, retrying while the Stack loads. */
 const BOOT_WARM_TRIES = 6;
 const BOOT_WARM_GAP_MS = 20_000;
-export function warmSpokenPrefixAtBoot(build: () => Promise<{ system: string; tools?: ToolSpec[] }>, tries = BOOT_WARM_TRIES, gapMs = BOOT_WARM_GAP_MS, firstDelayMs = 5_000): void {
+export function warmSpokenPrefixAtBoot(build: () => Promise<{ system: string; tools?: ToolSpec[] }>, tries = BOOT_WARM_TRIES, gapMs = BOOT_WARM_GAP_MS, firstDelayMs = 5_000, surfaceClass: "spoken" | "written" = "spoken"): void {
   const attempt = async (left: number): Promise<void> => {
     try {
       const { system, tools } = await build();
-      notePrefix("boot", "spoken", [{ role: "system", content: system }], tools ?? []);
-      if (await prewarmPrefix("boot", "spoken", Date.now(), true)) return;
+      notePrefix("boot", surfaceClass, [{ role: "system", content: system }], tools ?? []);
+      if (await prewarmPrefix("boot", surfaceClass, Date.now(), true)) return;
     } catch { /* retry below */ }
     if (left > 1) { const timer = setTimeout(() => { void attempt(left - 1); }, gapMs); (timer as { unref?: () => void }).unref?.(); }
   };

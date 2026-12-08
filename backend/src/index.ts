@@ -145,6 +145,8 @@ void syncStackRequirementIssue();
 void warmStack();
 // VOICE-PREWARM-01: the first spoken turn after a restart should not read the prompt cold; warm its shared start.
 warmSpokenPrefixAtBoot(() => turnWarmupRequest("spoken"));
+// WRITTEN-WARM-01: the same for written chat (its tools block is about 5,000 tokens), started after the spoken warm so the engine reads one at a time.
+warmSpokenPrefixAtBoot(() => turnWarmupRequest("written"), undefined, undefined, 20_000, "written");
 // COMPANION-ART-CHECK-01: companion art that was live before art was checked is checked once; what fails is narrowed to the audience it does pass.
 startLiveArtSweep();
 try { reconcileInterruptedPackJobs(); } catch (error) { console.warn(`[pack-maker] could not reconcile interrupted jobs: ${(error as Error).message}`); }

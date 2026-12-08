@@ -1,4 +1,5 @@
 import { i18n } from "@lingui/core";
+import { api } from "@/lib/api";
 import { useMaxSendHold } from "@/apps/chat/maxChat";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from "react";
 import { useAssistantDataUI, useAssistantToolUI, useAui, useAuiState, type ToolCallMessagePartComponent } from "@assistant-ui/react";
@@ -61,6 +62,8 @@ const BoundToolFallbackGuard: ToolCallMessagePartComponent = (props) => {
 /** getmaipai/home#206: the longest Send waits for a saved chat to open. */
 const OPENING_HOLD_MS = 15_000;
 
+let lastWrittenWarmAt = 0;
+
 export function ChatThread({ temporary, onEditSend, thinkingModeVisible = false, canUseIncognito = false, onOpenSettings, openingConversationId, originConversationId, originTurnId, originMessageRole = "assistant", pageSlots, projectFolderId, focusKey }: {
   /** Incognito: the kit's temporary-thread styling. */
   temporary?: boolean;
@@ -107,6 +110,13 @@ export function ChatThread({ temporary, onEditSend, thinkingModeVisible = false,
   const [originMissing, setOriginMissing] = useState(false);
   const [originHighlight, setOriginHighlight] = useState<OriginHighlightStyle | null>(null);
   const handledOrigin = useRef<string | null>(null);
+  // WRITTEN-WARM-01: opening the chat puts this person's prompt start back in the engine's cache (at most once every 5 minutes), so the first message is not read cold. Best effort.
+  useEffect(() => {
+    const now = Date.now();
+    if (now - lastWrittenWarmAt < 5 * 60_000) return;
+    lastWrittenWarmAt = now;
+    try { void Promise.resolve(api.prewarmTurn?.("written")).catch(() => undefined); } catch { /* best effort */ }
+  }, []);
   useEffect(() => {
     if (!originConversationId || !originTurnId || originRemoteId !== originConversationId || originIsLoading) return;
     const key = `${originConversationId}:${originTurnId}`;

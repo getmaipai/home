@@ -26,6 +26,16 @@ describe("prefix prewarm", () => {
     expect(await prewarmPrefix("person-b", "written", 200_000)).toBe(false);
   });
 
+  test("a person with no prefix of their own is warmed with the boot prefix of the same surface class (WRITTEN-WARM-01)", async () => {
+    const complete = spyOn(llm, "complete").mockResolvedValue({ ok: true, value: { text: "", model: "model-a" } });
+    notePrefix("boot", "written", [{ role: "system", content: "boot written system" }], [], undefined, 100_000);
+    expect(await prewarmPrefix("person-new", "written", 200_000)).toBe(true);
+    expect((complete.mock.calls[0]?.[1] as Array<{ content: string }>)[0]?.content).toBe("boot written system");
+    // Another class has no boot prefix, so it still sends nothing.
+    expect(await prewarmPrefix("person-new", "spoken", 300_000)).toBe(false);
+    complete.mockRestore();
+  });
+
   test("the boot warm-up builds the default spoken prompt and keeps trying while the engine is not up", async () => {
     let built = 0;
     warmSpokenPrefixAtBoot(async () => { built++; return { system: "You are a helper.", tools: [] }; }, 2, 5, 5);

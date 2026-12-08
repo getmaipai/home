@@ -477,7 +477,9 @@ turnRoutes.post("/react", requireAuth, async (c) => {
 
 // VOICE-PREWARM-01: a voice session that just opened asks for this person's last prompt prefix to be put back in the engine's cache, so the first word is not the slow one.
 turnRoutes.post("/prewarm", requireAuth, async (c) => {
-  const warmed = await prewarmPrefix(c.get("person").id, "spoken");
+  // WRITTEN-WARM-01: the written chat asks too, when it opens; the body names the class (spoken is the default, as before).
+  const body = (await c.req.json().catch(() => ({}))) as { surface?: unknown };
+  const warmed = await prewarmPrefix(c.get("person").id, body.surface === "written" ? "written" : "spoken");
   return c.json({ warmed }, 200);
 });
 
