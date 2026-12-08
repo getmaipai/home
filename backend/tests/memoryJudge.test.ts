@@ -2972,3 +2972,14 @@ describe("a retried older turn does not overwrite a newer row (memory-r4 N5)", (
     expect(isNewerThanTurn({ turnCreatedAt: null }, "2026-12-07T10:00:00.000Z")).toBe(false);
   });
 });
+
+describe("a mood said for today is passing (memory-r4 B2)", () => {
+  test("'stressed about the review today' goes; 'stressed about a deadline' and a dated stay stand", async () => {
+    const { rejectPassing } = await import("@/lib/memoryJudge");
+    const f = (text: string) => ({ text, category: "state" as const, scope: "person" as const, robot_memory: "shared" as const, sensitive: false, importance: 0.5, valid_from: null, valid_to: null }) as never;
+    expect(rejectPassing([f("Sage is stressed about the quarterly review today")]).dropped.length).toBe(1);
+    expect(rejectPassing([f("Sage is feeling sick right now")]).dropped.length).toBe(1);
+    expect(rejectPassing([f("Sage was stressed about a deadline")]).kept.length).toBe(1);
+    expect(rejectPassing([f("Sage was in Brazil, December 7, 2026")]).kept.length).toBe(1);
+  });
+});

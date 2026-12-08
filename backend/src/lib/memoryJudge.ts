@@ -106,7 +106,11 @@ const MAX_JUDGE_ATTEMPTS = 3;
 /** Extraction failures that are the Stack's state, not the turn's: the
  * row stays pending and no attempt is spent (judgeTurn()). */
 // memory-r4 A3: a Stack that timed out or stalled under chat load is the Stack's state too; it cost "Never use emoji" for good.
-const TRANSPORT_FAILURE_KINDS = new Set(["unreachable", "offline", "not_configured", "timeout", "stalled"]);
+const TRANSPORT_FAILURE_KINDS = new Set(["unreachable", "offline", "not_configured"]);
+// memory-r4 A3/B3: a turn that keeps timing out gets many more tries than a malformed answer, then goes to `failed`, where the
+// idle second look (hindsight, on the chat model) takes it. It never retries forever unseen.
+const SLOW_FAILURE_KINDS = new Set(["timeout", "stalled"]);
+const MAX_SLOW_ATTEMPTS = 12;
 const MAX_FACTS_PER_TURN = 12;
 // One core-job tick processes a bounded batch, not the whole backlog at
 // once - the same "amortize over ticks, never monopolize the model"
@@ -790,7 +794,9 @@ export function rejectPassing(
       continue;
     }
     const text = fact.text.toLowerCase();
-    if (CONVERSATIONAL_VERBS.some((verb) => text.includes(verb))) {
+    // memory-r4 B2: a mood or state said for today ("stressed about the review today", "feeling sick right now") is a passing one.
+    const forNow = /\b(?:today|right now|at the moment|this morning|this afternoon|tonight)\b/.test(text) && !fact.valid_to;
+    if (forNow || CONVERSATIONAL_VERBS.some((verb) => text.includes(verb))) {
       dropped.push({ fact, reason: "passing" });
       continue;
     }
@@ -1456,8 +1462,8 @@ export async function decideDedupe(newText: string, candidates: SimilarMatch[], 
 // (personLifecycle.ts's own `.run().changes` escape hatch: Drizzle's
 // bun-sqlite `.run()` types its result void), not Drizzle, since this is
 // the one caller that needs to know whether the write actually matched.
-function markAttempt(turnId: string, attempts: number): boolean {
-  const failed = attempts >= MAX_JUDGE_ATTEMPTS;
+function markAttempt(turnId: string, attempts: number, max: number = MAX_JUDGE_ATTEMPTS): boolean {
+  const failed = attempts >= max;
   const changes = sqlite
     .query("UPDATE conversation_turns SET judge_attempts = ?, judge_status = ?, hlc = ? WHERE id = ? AND judge_status IS NULL")
     .run(attempts, failed ? "failed" : null, nextHlc(), turnId).changes;
@@ -1712,7 +1718,7 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
     if (TRANSPORT_FAILURE_KINDS.has(extraction.failureKind)) {
       return { ok: false, factsWritten: 0, retryable: true };
     }
-    if (markAttempt(turn.id, turn.judgeAttempts + 1)) {
+    if (markAttempt(turn.id, turn.judgeAttempts + 1, SLOW_FAILURE_KINDS.has(extraction.failureKind) ? MAX_SLOW_ATTEMPTS : MAX_JUDGE_ATTEMPTS)) {
       await trigger("memory.judge_failed", {}, { personId: speaker.id, subjectTurnId: turn.id });
     }
     return { ok: false, factsWritten: 0 };

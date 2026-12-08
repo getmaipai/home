@@ -360,15 +360,20 @@ describe("a turn the first pass lost (memory-r4 A3)", () => {
     expect(db.select().from(memoryRecords).where(eq(memoryRecords.category, "instruction")).all()).toHaveLength(1);
   });
 
-  test("a Stack timeout does not spend one of the turn's attempts", async () => {
+  test("a Stack timeout is retried many times before the turn is given to the second look (memory-r4 A3)", async () => {
     const { actor } = await owner();
     const turn = makeTurn(actor, "Never use emoji when you talk to me", "chat", true);
     fixture = startStackFixture({ "POST /v1/chat/completions": () => new Response("slow", { status: 504 }) });
     __setStackClientForTests(fixture.client);
     setHouseholdSettingValue("engines.stack.url", fixture.url);
     for (let i = 0; i < 4; i++) await judgeTurn(turn);
-    const after = db.select().from(conversationTurns).where(eq(conversationTurns.id, turn.id)).get()!;
-    expect([after.judgeStatus, after.judgeAttempts]).toEqual([null, 0]);
+    let after = db.select().from(conversationTurns).where(eq(conversationTurns.id, turn.id)).get()!;
+    expect(after.judgeStatus).toBeNull();
+    expect(after.judgeAttempts).toBeGreaterThanOrEqual(1);
+    sqlite.query("UPDATE conversation_turns SET judge_attempts = 11 WHERE id = ?").run(turn.id);
+    await judgeTurn(db.select().from(conversationTurns).where(eq(conversationTurns.id, turn.id)).get()!);
+    after = db.select().from(conversationTurns).where(eq(conversationTurns.id, turn.id)).get()!;
+    expect(after.judgeStatus).toBe("failed");
   });
 });
 
