@@ -710,7 +710,9 @@ export function rejectUngrounded(
     // half-words rule exactly as measured (14 junk dropped, 0 true).
     const instruction = fact.category === "instruction" && toAssistant && properNounsIn(fact.text).every((noun) => skip.has(noun) || ASSISTANT_WORDS.has(noun));
     const content = [...words].filter((w) => !skip.has(w) && !(instruction && (INSTRUCTION_VERBS.has(w) || ASSISTANT_WORDS.has(w))));
-    const shared = content.filter((w) => said.has(w)).length;
+    // memory-r4 audit 10: a plural and its singular are the same word ("emojis" grounds in "emoji").
+    const saidWord = (w: string) => said.has(w) || (w.length > 3 && w.endsWith("s") && said.has(w.slice(0, -1))) || said.has(`${w}s`);
+    const shared = content.filter(saidWord).length;
     const needed = instruction ? Math.ceil(content.length / 3) : Math.ceil(content.length / 2);
     const turnDateStart = fact.text.indexOf(turnDate);
     const turnDateEnd = turnDateStart < 0 ? -1 : turnDateStart + turnDate.length;
