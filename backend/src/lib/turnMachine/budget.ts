@@ -283,6 +283,18 @@ export function withTurnToolGates(budget: TurnBudget, answerImagesOk: boolean, p
   return { ...budget, tools_offered: ordered.map(({ id }) => id) };
 }
 
+/** TOOL-ORDER-01: the order the tools block is written in. The engine resumes a request only from the end of an earlier one (or a 4,096-token
+ * checkpoint), so two turns that offer different tool sets share only the bytes before their first difference. Sorted by name alone, a media tool
+ * offered on one turn and not the next sat between base tools and cut the shared start short. Base tools (offered on every turn) now come first,
+ * by name, and the conditional ones after them, by name: the base block is the same bytes on every turn and a conditional tool only changes the tail.
+ * Same names, same specs, only the order differs; the model chooses a tool by its name, so no rule is touched. */
+export function stableToolOrder(ids: readonly string[]): string[] {
+  const base = new Set<string>();
+  try { for (const manifest of listInstalledManifests()) if (manifest.offer?.mode === "base") base.add(manifest.id); } catch { /* an unreadable manifest list falls back to name order */ }
+  for (const tool of VIRTUAL_TOOL_REGISTRY) if (tool.offer.mode === "base") base.add(tool.id);
+  return ids.slice().sort((a, b) => (base.has(a) ? 0 : 1) - (base.has(b) ? 0 : 1) || (a < b ? -1 : a > b ? 1 : 0));
+}
+
 /** AUDIT-TOOLS-01 (efficiency audit 2026-11-06, item 4): how many tools a turn offered the model and how many characters their schemas
  * (`{ id, description, args }` as `toolSpecFor` returns them, the same JSON the engine receives) came to, recorded in the turn's `stats`.
  * A turn whose budget runs no tool round (the robot's Pi, a model with no record, `rounds: 0`) offered none. `specFor` is passed in

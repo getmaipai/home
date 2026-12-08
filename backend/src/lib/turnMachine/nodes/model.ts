@@ -1,4 +1,5 @@
 import { RESEARCH_SEARCHES_MAX } from "@/lib/researchBudget";
+import { stableToolOrder } from "@/lib/turnMachine/budget";
 import { rememberSentUserMessage } from "../../sentUserMessages";
 import { editPictureSpec, generateImageSchema } from "@/lib/mediaOps/chatSchema";
 import { warmStyleList, withStyleList } from "@/lib/videos/styleToolSpec";
@@ -1317,9 +1318,7 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
     tool_choice = undefined;
   } else {
     await warmStyleList(state.budget.tools_offered);
-    tools = state.budget.tools_offered
-      .slice()
-      .sort()
+    tools = stableToolOrder(state.budget.tools_offered)
       .map((id) => toolSpecFor(id, laneOfPerson(state.actor), state))
       .filter((t): t is ToolSpec => t !== null);
     tool_choice = "auto";

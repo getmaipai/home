@@ -10,7 +10,7 @@ import { DEFAULT_PERSONA } from "@/lib/persona";
 import { db } from "@/db";
 import { people } from "@/db/schema";
 import { and, eq, isNull } from "drizzle-orm";
-import { NO_RECORD_BUDGET, resolveTurnBudgetBase, withTurnToolGates } from "@/lib/turnMachine/budget";
+import { NO_RECORD_BUDGET, resolveTurnBudgetBase, stableToolOrder, withTurnToolGates } from "@/lib/turnMachine/budget";
 import { budgetWithTurnToolGates } from "@/lib/turnMachine/toolGates";
 import { toolSpecFor } from "@/lib/turnMachine/nodes/model";
 
@@ -54,6 +54,6 @@ async function warmupParts(surfaceClass: "written" | "spoken"): Promise<{ system
       budget = NO_RECORD_BUDGET;
     }
   }
-  const tools = budget.tools_offered.slice().sort().map((id) => toolSpecFor(id)).filter((t): t is ToolSpec => t !== null);
+  const tools = stableToolOrder(budget.tools_offered).map((id) => toolSpecFor(id)).filter((t): t is ToolSpec => t !== null);
   return { system, specs: tools };
 }

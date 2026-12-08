@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { stableToolOrder } from "@/lib/turnMachine/budget";
 import { db } from "@/db";
 import { people } from "@/db/schema";
 import { __resetSettingsCacheForTests } from "@/lib/settings";
@@ -40,7 +41,7 @@ afterEach(() => {
 });
 
 describe("turnWarmupPrompt", () => {
-  test("matches the real written adult prompt and sorted tool definitions", async () => {
+  test("matches the real written adult prompt and its tool definitions in the stable order", async () => {
     const warmup = await turnWarmupPrompt();
     const realSystem = contextToMessages([], "hi", DEFAULT_PERSONA, plan, signal, "written")[0]?.content;
     if (typeof realSystem !== "string") throw new Error("The written adult turn did not build a system message.");
@@ -58,12 +59,20 @@ describe("turnWarmupPrompt", () => {
       text: "hi",
       musicEditAvailable: () => false,
     });
-    const realTools = realBudget.budget.tools_offered.slice().sort()
+    const realTools = stableToolOrder(realBudget.budget.tools_offered)
       .map((id) => toolSpecFor(id))
       .filter((tool): tool is NonNullable<typeof tool> => tool !== null)
       .map(toToolDefinition);
 
     expect(warmup.system).toBe(realSystem);
     expect(JSON.stringify(warmup.tools)).toBe(JSON.stringify(realTools));
+  });
+
+  // TOOL-ORDER-01: base tools lead in name order, conditional tools follow, so turns that offer different sets still share the base bytes.
+  test("base tools come first and a conditional tool only changes the tail", async () => {
+    const baseOnly = stableToolOrder(["websearch", "weather", "generate_image"].filter((id) => id !== "generate_image"));
+    const withMedia = stableToolOrder(["generate_image", "websearch", "weather"]);
+    expect(withMedia.slice(0, baseOnly.length)).toEqual(baseOnly);
+    expect(withMedia[withMedia.length - 1]).toBe("generate_image");
   });
 });
