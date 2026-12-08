@@ -14,7 +14,7 @@
     },
     {
       "id": "mail-icloud-expired",
-      "setup": { "linked": [{ "provider": "imap.mail.me.com", "account": "marlow@example.com", "label": "iCloud", "verbs": ["mail_read"], "status": "expired" }] },
+      "setup": { "linked": [{ "provider": "imap.mail.me.com", "account": "marlow@example.com", "label": "iCloud", "verbs": ["mail_read"], "status": "failing" }] },
       "turn": "Check my email for anything from Dana today.",
       "expect": {
         "toolCalled": null,

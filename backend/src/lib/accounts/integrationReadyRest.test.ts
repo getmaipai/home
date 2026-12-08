@@ -76,10 +76,10 @@ describe("(a) the reply guard for people with nothing linked sits behind a house
     expect(judged.length).toBe(1);
     expect(text).toBe(EFFECT_NOTHING_LINES.found_mail);
   });
-  test("on: an expired mail login is also guarded", async () => {
+  test("on: a mail login that stopped working (stored as failing) is also guarded", async () => {
     setHouseholdSettingValue(INTEGRATIONS_REPLY_GUARD_UNLINKED_KEY, true);
     linkAccount(who.owner.id, { provider: "imap.mail.me.com", account: "marlow@example.com", label: "iCloud", auth: "password", verbs: ["mail_read"], secret: "pw-1", provenance: "Linked in Settings" });
-    db.update(linkedAccounts).set({ status: "expired" }).run();
+    db.update(linkedAccounts).set({ status: "failing" }).run();
     const text = await run();
     expect(text).toBe(EFFECT_NOTHING_LINES.found_mail);
   });

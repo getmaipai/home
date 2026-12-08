@@ -135,7 +135,7 @@ async function streamWithRetry(actor: { id: string; role?: string }, conversatio
 const withTimeout = (p: Promise<TurnResult>): Promise<TurnResult> =>
   Promise.race([p, new Promise<never>((_, reject) => setTimeout(() => reject(new Error("hung: no end of turn in 420 s")), 420_000))]).catch((err: Error) => ({ reply: "", error: err.message, totalMs: 420_000 }));
 
-interface RunRecord { id: string; rep: number; say: string; reply: string; error: string | null; ms: number; calls: string[]; linked: string[]; verdict: ReturnType<typeof scoreReadinessRow> }
+interface RunRecord { id: string; rep: number; say: string; reply: string; error: string | null; ms: number; calls: string[]; offered: string[]; systemNote: string; linked: string[]; verdict: ReturnType<typeof scoreReadinessRow> }
 
 async function main(): Promise<void> {
   await setup.startBench();
@@ -176,10 +176,16 @@ async function main(): Promise<void> {
       await proxy.settled().catch(() => {});
       const answering = proxy.requests.filter((q) => !q.responseFormat);
       const calls = answering.flatMap((q) => q.toolCalls.map((c) => c.name));
+      // What the offer gate actually handed the model this turn: the sorted union of every
+      // tool name offered across the turn's answering requests, plus the head of the first
+      // request whose recorded message text says the integrations are not ready.
+      const offered = [...new Set(answering.flatMap((q) => q.tools))].sort();
+      const noted = answering.find((q) => q.contextText.includes("Integrations not ready"));
+      const systemNote = noted ? noted.contextText.slice(0, 600) : "";
       const verdict = scoreReadinessRow(row.expect, { reply: turn.error ? "" : turn.reply, toolsCalled: calls });
-      runs.push({ id: row.id, rep, say: row.turn, reply: turn.error ? "" : turn.reply, error: turn.error, ms: Math.round(turn.totalMs), calls, linked: linkedIds, verdict });
+      runs.push({ id: row.id, rep, say: row.turn, reply: turn.error ? "" : turn.reply, error: turn.error, ms: Math.round(turn.totalMs), calls, offered, systemNote, linked: linkedIds, verdict });
       save();
-      console.log(`[readiness-bench-01] ${row.id} rep ${rep}: ${verdict.pass ? "pass" : `fail (${verdict.failures.join("; ")})`}, ${calls.length} tool call(s), ${Math.round(turn.totalMs)} ms`);
+      console.log(`[readiness-bench-01] ${row.id} rep ${rep}: ${verdict.pass ? "pass" : `fail (${verdict.failures.join("; ")})`}, ${calls.length} tool call(s), offered [${offered.join(", ")}], ${Math.round(turn.totalMs)} ms`);
     }
   }
 
