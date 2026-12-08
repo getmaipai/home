@@ -250,6 +250,8 @@ export interface TurnState {
   memoryTrace?: import("@/wire").MemoryTraceStats;
   /** Counts-only scene summary measured with the final rendered context block. */
   sceneCounts?: NonNullable<NodeExecution["scene"]>;
+  /** LAT-BEGIN-01: ms since the turn began at which each setup step finished (turnNext.ts beginTurn). */
+  beginMs?: Record<string, number>;
   contextStageStats?: { embed_ms?: number; count_ms?: number; count_calls?: number; window_ms?: number; shadows_ms?: number };
   contextShadowStartedAt?: number;
   setContextShadowDuration?: (duration: number) => void;

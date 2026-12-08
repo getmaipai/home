@@ -249,7 +249,7 @@ function buildTurnValue(state: TurnState, startedAt: number, source: TurnValue["
     // ran or skipped, beside the generations buildTurnStats() already
     // projects above.
     // MEM-AUDIT-05: the memory trace rides here too (ids and scores, no text).
-    stats: { ...stats, tools_offered: toolsOfferedStat(state.budget, (id) => toolSpecFor(id, laneOfPerson(state.actor), state)), nodes: state.nodes, ...(state.searchAssist ? { search_assist: state.searchAssist } : {}), ...(state.weatherAssist ? { weather_assist: state.weatherAssist } : {}), ...(state.memoryTrace ? { memory: state.memoryTrace } : {}) },
+    stats: { ...stats, ...(state.beginMs ? { begin_ms: state.beginMs } : {}), tools_offered: toolsOfferedStat(state.budget, (id) => toolSpecFor(id, laneOfPerson(state.actor), state)), nodes: state.nodes, ...(state.searchAssist ? { search_assist: state.searchAssist } : {}), ...(state.weatherAssist ? { weather_assist: state.weatherAssist } : {}), ...(state.memoryTrace ? { memory: state.memoryTrace } : {}) },
     // REASONING-02's own field, populated only when `context` allowed
     // emitting this turn AND output_gate's own safety pass over the
     // span didn't refuse it - the gated span itself, never the raw one.
@@ -504,6 +504,9 @@ interface BegunTurn {
  * done. */
 async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts: RunTurnNextOpts): Promise<{ ok: true; value: BegunTurn } | { ok: false; result: Extract<TurnStreamResult, { ok: false }> }> {
   const startedAt = Date.now();
+  // LAT-BEGIN-01: when each setup step finished, in ms since the turn began, so the gap before the first node is readable from the turn row.
+  const beginMs: Record<string, number> = {};
+  const __t = (label: string) => { beginMs[label] = Date.now() - startedAt; };
   // Only a signed-in person's spoken chat/phone turn may consume the one-shot result.
   const voiceVerdict = opts.spoken === true && (surface === "chat" || surface === "phone")
     ? await consumeVoiceMatchVerdict(voiceMatchSessionKey(opts.voiceMatchSessionId ?? "", actor.id), 500) : null;
@@ -513,6 +516,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     if (!isOwnerOrAdmin(actor)) throw new BareModeForbidden("bare mode is owner/admin only");
     if (speakerAgeBand(actor, new Date()) !== "adult") throw new BareModeForbidden("bare mode is not available to a minor");
   }
+  __t("voice");
   const invalid = validateTurnInput(surface, text) ?? validateContinuationInput(opts.continuation);
   if (invalid) return { ok: false, result: invalid };
 
@@ -525,6 +529,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     return { ok: false, result: { ok: false, status: 503, code: "engine_unavailable", error: engineUnavailableLine({ spoken: opts.spoken === true, surface, actor }) } };
   }
 
+  __t("roleHealth");
   const resolved = resolveOrCreateConversation(actor, surface, opts.conversationId, { temporary: opts.temporary, deviceId: surface === "robot" ? opts.deviceId : null, ...(opts.spoken === true ? { idleNewMs: SPOKEN_IDLE_NEW_CONVERSATION_MS } : {}) });
   if (!resolved.ok) return { ok: false, result: { ok: false, status: resolved.status as 400 | 503, code: resolved.code ?? "invalid_input", error: resolved.error } };
   const conversation = resolved.value;
@@ -709,7 +714,9 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   // already trusts) - the minor gate is still enforced independently,
   // belt and braces, by model.ts's own minorThinkingOff regardless of
   // what this resolves to.
+  __t("preBudget");
   const { budget: resolvedBudget, engineModelId } = await resolveTurnBudgetAndEngineModel(opts.model, band);
+  __t("budget");
   // RESEARCH-TIER-01: the answer style this message runs under (Max also thinks); an adult's written turn only.
   const answerStyle = answerStyleFor({ thinking: opts.thinking, max: opts.max, maxLeaseHeld: chatLeaseHeldBy(actor.id), band, surfaceClass, bare });
   const styledBudget = budgetForStyle(resolvedBudget, answerStyle);
@@ -738,11 +745,13 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     musicObjectInThread: () => threadMusicObject(actor, conversation.id),
   });
   // COMPOSER-04: a hint rides only a written chat turn, is read only when its mode's tool is already offered, and changes no offer.
+  __t("gates");
   const composerHint = opts.composer !== undefined && composerHintAllowed({ surface, spoken: opts.spoken === true, deviceId: opts.deviceId, anonymous: speakerIsAnonymous(speaker), bare }) ? await resolveComposerHint(actor, opts.composer, gated.budget.tools_offered) : null;
   const { budget, answerImagesOk, picturesOk, editPictureOk, editPictureOps, editPictureIds, videosOk, musicOk, musicEditOk, videoEditOk, filmOk, referenceVideoOk, itemRefOk, musicBandOk, musicObject, musicObjectRef, writingFormatOk, voiceoverOk, inspiredVoiceOk, houseOk, houseContext, uptimeOk, mailOk, browserOk, calendarOk, householdIds, sceneOk } = gated;
 
   const state: TurnState = {
     turnId,
+    beginMs,
     conversationId: conversation.id,
     // ACCT-TAINT-02: the chat's own taint bits ride the state from the first
     // moment, read fresh off its row (a new chat reads clean).
@@ -869,6 +878,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
 
   // THIN-0C: acquired only after every early return above (an invalid
   // request or a stale tap acquires nothing), as the old path does.
+  __t("preLease");
   const lease = trackFamilyTurn(trackChatLease(actor.id, acquireTurnLease()));
   try {
     const machineActor = createActor(turnMachine, { input: { turnState: state, abortSignal, preConfirmed } });

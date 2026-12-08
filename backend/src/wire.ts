@@ -157,6 +157,8 @@ export interface TurnStats {
    * turnMachine/trace.ts's own NodeExecution shape and this one are
    * kept in step by hand, not by a shared import. */
   nodes?: TurnNodeExecution[];
+  /** LAT-BEGIN-01: ms since the turn began at which each setup step before the first node finished (numbers and closed step names only). */
+  begin_ms?: Record<string, number>;
   /** ROUTER-BUILD-01d: present on a turn the new path ran with the search assist known. */
   search_assist?: SearchAssistStats;
   /** RECENCY-02: the weather detector's record on the same turn (same shape: numbers and closed names only). */
