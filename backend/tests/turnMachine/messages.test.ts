@@ -25,6 +25,20 @@ function render(context: ContextItem[], utterance: string, surfaceClass: "writte
   return contextToMessages(context, utterance, DEFAULT_PERSONA, plan, signal, surfaceClass, pictures);
 }
 
+describe("contextToMessages(): standing instructions are repeated at the end (memory-r4 B2)", () => {
+  test("a standing instruction rides the final user message just before the person's words", () => {
+    const context: ContextItem[] = [
+      item("profile", "Background about Sage. Use it only when it changes your answer.", "profile-rule"),
+      { ...item("profile", "Obey this in every reply, it is a standing instruction from the person: Sage wants answers kept short", "profile-mem-9"), standing: true },
+      item("clock", "Monday 9:00 AM"),
+    ];
+    const last = String(render(context, "tell me about bees").at(-1)?.content);
+    expect(last).toContain("Standing instructions, obey them in this reply:\n- Sage wants answers kept short");
+    expect(last.indexOf("Standing instructions")).toBeLessThan(last.indexOf("The person's words:"));
+    expect(String(render([item("clock", "Monday 9:00 AM")], "hi").at(-1)?.content)).not.toContain("Standing instructions");
+  });
+});
+
 describe("contextToMessages(): CHAT-LATE-SYSTEM-01", () => {
   test("the first system message is unchanged, followed by the raw window and one final user message", () => {
     const context: ContextItem[] = [

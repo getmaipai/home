@@ -17,6 +17,7 @@
 // message, and the comment block in this file describing that placement:
 // the plan line remains, but all volatile content now leads the final
 // user message so templates that drop later system messages still receive it.
+import { STANDING_PREFIX } from "@/lib/memoryProfile";
 import type { ContextItem } from "./contract";
 import { renderProfileCardLine } from "@/lib/memoryProfile";
 import type { LlmImagePart, LlmMessage } from "@/lib/llm";
@@ -297,6 +298,9 @@ export function contextToMessages(context: readonly ContextItem[], utterance: st
     if (context.some((item) => item.source === "camera")) userContent += "\n\nAbout the camera look above: it is all the robot knows about what it can see. Say only what it says, never claim to see more, never name or identify anyone from how they look, and when it shows nothing or does not cover the question, say plainly that you cannot see that. Mention it only when it helps the answer.";
     // DUPLEX-06: the guidance sits outside the data wrapper too, so it is read as an instruction.
     if (context.some((item) => item.source === "interrupted")) userContent += "\n\nAbout the part of your last reply the person did not hear: they cut in while you were speaking it. First decide which ONE case their words are, then follow only that case, and always say something. STOP: they asked you to stop, said goodbye or turned the subject down. Answer them and do not go back to what you were saying. SKIP: they want you to get to the point or move on. Give only the point or the next step, in one sentence, and do not repeat what they heard. FIX: they corrected you or gave new facts. Give a new, shorter answer and do not finish the old one. ABOUT: they asked about what you were saying. Answer in one short sentence, then carry on with your reply from where they stopped hearing it, in your own words. OTHER: they asked or said something unrelated. Answer only that, then add one statement (not a question) that you can finish what you were saying. Never repeat what they already heard.";
+    // memory-r4 B2: a standing instruction ("keep answers short") is repeated right before the words, where a long prompt keeps it in force.
+    const standing = context.filter((item) => item.standing).map((item) => `- ${item.text.replace(STANDING_PREFIX, "")}`);
+    if (standing.length > 0) userContent += `\n\nStanding instructions, obey them in this reply:\n${standing.join("\n")}`;
     userContent += `\n\nThe person's words:\n${utterance}`;
   }
   messages.push(pictures.length > 0 ? { role: "user", content: userContent, images: [...pictures] } : { role: "user", content: userContent });

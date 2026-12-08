@@ -51,8 +51,9 @@ export interface ProfileCardLine {
 }
 
 /** memory-r4 B2: the context item text (and date, for a fact) a card line becomes in the prompt. */
-export function profileItemFor(line: ProfileCardLine): { text: string; at?: string } {
-  return line.instruction ? { text: `Obey this in every reply, it is a standing instruction from the person: ${line.text}` } : { text: line.text, at: line.at };
+export const STANDING_PREFIX = "Obey this in every reply, it is a standing instruction from the person: ";
+export function profileItemFor(line: ProfileCardLine): { text: string; at?: string; standing?: true } {
+  return line.instruction ? { text: `${STANDING_PREFIX}${line.text}`, standing: true } : { text: line.text, at: line.at };
 }
 
 export interface ProfileCard {

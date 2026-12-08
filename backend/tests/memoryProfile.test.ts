@@ -247,7 +247,7 @@ describe("standing instructions stand apart on the card (memory-r4 B2)", () => {
     const { profileItemFor } = await import("@/lib/memoryProfile");
     const instruction = { id: "mem1-aaaaaa", text: "Sage wants answers kept short", at: "2026-12-07T10:00:00.000Z", disclosure: "child_ok" as const, instruction: true };
     const fact = { id: "mem2-bbbbbb", text: "Sage keeps bees", at: "2026-12-07T10:00:00.000Z", disclosure: "child_ok" as const };
-    expect(profileItemFor(instruction)).toEqual({ text: "Obey this in every reply, it is a standing instruction from the person: Sage wants answers kept short" });
+    expect(profileItemFor(instruction)).toEqual({ text: "Obey this in every reply, it is a standing instruction from the person: Sage wants answers kept short", standing: true });
     expect(profileItemFor(fact)).toEqual({ text: "Sage keeps bees", at: "2026-12-07T10:00:00.000Z" });
   });
 
