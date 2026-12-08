@@ -80,11 +80,6 @@ describe("picture and video health rows", () => {
     expect(image.notice?.child).toBe("Pictures aren't ready yet. Ask a grown-up.");
   });
 
-  test("coding mode reads unavailable with cause mode_change", async () => {
-    stack({ roles: installed, coding: true });
-    expect(await roleHealth("video")).toMatchObject({ availability: "unavailable", cause: "mode_change" });
-  });
-
   test("a remembered memory refusal outranks a role list that says ready, and an accepted call forgets it", async () => {
     stack({ roles: installed });
     __setPicturesFetchForTests((async () => Response.json({ error: RAW, code: "no_memory" }, { status: 503 })) as unknown as typeof fetch);

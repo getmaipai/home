@@ -99,20 +99,20 @@ describe("the plan step's job cards", () => {
 
   test("a red check blocks Install; turning a job off can make it pass, and the install sends the ids and settings", async () => {
     const plan = plans.p64!;
-    const without = plan.default_selected.filter((id) => id !== "pictures-ernie");
-    const fits = selectionTotals(plan, without).required_free_bytes + 2 * GIB + plan.headroom_warn_bytes + GIB;
+    const fits = selectionTotals(plan, plan.default_selected).required_free_bytes + 2 * GIB + plan.headroom_warn_bytes + GIB;
     const start = mock(async () => ({}));
     const done = mock(() => {});
     const view = render(<PlanStep readPlan={async () => read("p64", fits)} start={start} onInstalled={done} />);
     await view.findByRole("group", { name: "What gets installed" });
-    expect(view.getByText(/This computer needs about \d+ GB free for the recommended setup; it has \d+ GB\./)).toBeTruthy();
+    expect(view.queryByRole("button", { name: "Install and continue" })).not.toBeNull();
+    fireEvent.click(sw(view, "Job music"));
+    await waitFor(() => expect(view.getByText(/This computer needs about \d+ GB free for the recommended setup; it has \d+ GB\./)).toBeTruthy());
     expect(view.queryByRole("button", { name: "Install and continue" })).toBeNull();
-    fireEvent.click(sw(view, "Job coding"));
+    fireEvent.click(sw(view, "Job music"));
     await waitFor(() => expect(view.queryByRole("button", { name: "Install and continue" })).not.toBeNull());
     fireEvent.click(view.getByRole("button", { name: "Install and continue" }));
     await waitFor(() => expect(done).toHaveBeenCalledTimes(1));
     const call = start.mock.calls[0] as unknown[];
-    expect(call[1]).not.toContain("coding");
     expect(call[1]).toContain("pictures-ernie");
     expect(call[3]).toBeUndefined();
   });

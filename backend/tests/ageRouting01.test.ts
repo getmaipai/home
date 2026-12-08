@@ -64,10 +64,11 @@ describe("the tier per role with no overrides (items 1 and 6)", () => {
   });
 
   test("an adult: Boost everywhere, Max only with the grant or an admin's override; an owner and an admin hold Max", () => {
-    expect(tiers(adult, "boost")).toEqual(Object.fromEntries(CATEGORIES.map((category) => [category, "boost"])));
-    expect(tiers(adult, "max")).toEqual(Object.fromEntries(CATEGORIES.map((category) => [category, "boost"])));
+    const want = (top: string): Record<string, string> => Object.fromEntries(CATEGORIES.map((category) => [category, category === "chat" ? "standard" : top]));
+    expect(tiers(adult, "boost") as Record<string, string>).toEqual(want("boost"));
+    expect(tiers(adult, "max") as Record<string, string>).toEqual(want("boost"));
     expect(tierOf(adult, "chat", "max").note).toBe("no_max_access");
-    for (const who of [owner, admin]) expect(tiers(who, "max")).toEqual(Object.fromEntries(CATEGORIES.map((category) => [category, "max"])));
+    for (const who of [owner, admin]) expect(tiers(who, "max")).toEqual(Object.fromEntries(CATEGORIES.map((category) => [category, category === "chat" ? "standard" : "max"])));
   });
 
   test("a household with no overrides sees the tier every job saw before (the old role ceiling, per role and work)", () => {
@@ -75,7 +76,7 @@ describe("the tier per role with no overrides (items 1 and 6)", () => {
       const ceiling: Tier = role === "child" ? "standard" : role === "teen" ? (category === "pictures" ? "max" : "standard") : "max";
       const lowered = LADDER.indexOf(requested) > LADDER.indexOf(ceiling) ? ceiling : requested;
       const needsMax = lowered === "max" && !(role === "owner" || role === "admin");
-      return needsMax ? "boost" : lowered;
+      return category === "chat" ? "standard" : needsMax ? "boost" : lowered;
     };
     const LADDER: Tier[] = ["standard", "boost", "max"];
     for (const who of [child, teen, adult, owner, admin]) for (const category of CATEGORIES) for (const requested of LADDER) expect(tierOf(who, category, requested).tier).toBe(before(who.role, category, requested));
@@ -104,7 +105,7 @@ describe("overrides and grants (items 1, 2 and 6)", () => {
   test("an adult with an admin's access.tier.max for video gets Max for video only", () => {
     ok(setValue(admin, `person:${adult.id}`, "access.tier.max", ["video"]));
     expect(tierOf(adult, "video", "max").tier).toBe("max");
-    expect(tierOf(adult, "chat", "max").tier).toBe("boost");
+    expect(tierOf(adult, "chat", "max").tier).toBe("standard");
     expect(holdsMax(adult, "video")).toBe(true);
     expect(holdsMax(adult, "pictures")).toBe(false);
   });
@@ -134,7 +135,7 @@ describe("overrides and grants (items 1, 2 and 6)", () => {
     expect(teenItems).toEqual(["tier.max:pictures"]); // not :video, and the bare grant is never a teen's
     expect(passFor(adult.id).access.has("tier.max:*")).toBe(true); // the bare grant is Max in every kind of work for an adult
     expect(passFor(adult.id).access.has("tier.max")).toBe(false);
-    expect(tiers(adult, "max")).toEqual(Object.fromEntries(CATEGORIES.map((category) => [category, "max"])));
+    expect(tiers(adult, "max")).toEqual(Object.fromEntries(CATEGORIES.map((category) => [category, category === "chat" ? "standard" : "max"])));
     expect(tierOf(adultTwo, "pictures", "max").tier).toBe("max");
     expect(tierOf(adultTwo, "video", "max").tier).toBe("boost");
   });

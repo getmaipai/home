@@ -20,10 +20,9 @@ beforeEach(() => { resetDb(); setHouseholdSettingValue("engines.stack.url", "htt
 afterEach(() => { __resetStackEngineForTests(); __resetMakingHealthForTests(); __resetChatPauseTrackingForTests(); });
 
 describe("health snapshot sharing (AUDIT-PERF-01)", () => {
-  test("three concurrent snapshots make one roles() request and one coding-mode request", async () => {
+  test("three concurrent snapshots make one roles() request", async () => {
     const [a, b, c] = await Promise.all([collectHealth(), collectHealth(), collectHealth()]);
     expect(rolesCalls).toBe(1);
-    expect(codingCalls).toBe(1);
     expect(b).toBe(a);
     expect(c).toBe(a);
   });

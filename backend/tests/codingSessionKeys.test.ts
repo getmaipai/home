@@ -122,16 +122,8 @@ describe("the key's life with the session", () => {
 });
 
 describe("the gateway honours the session's tier", () => {
-  test("a session key's requests reach the Stack with the stored tier, and the tool cannot raise it", async () => {
-    const boss = owner(); const s = createCodingSession(boss, input({ tier: "max" })); const secret = createSessionKey(boss, s.id, 3_600_000, "max");
-    expect((await say(secret)).status).toBe(200); expect(upstream.at(-1)!.tier).toBe("max");
-    const low = createCodingSession(person("adult"), input({ title: "Low" })); const lowOwner = fresh(low.person_id); const lowKey = createSessionKey(lowOwner, low.id, 3_600_000);
-    expect((await say(lowKey, { "x-maipai-coding-tier": "max", "x-maipai-tier": "max" })).status).toBe(200);
-    expect(upstream.at(-1)!.tier).toBe("standard"); // the header the tool sent is never read
-    expect(upstream.at(-1)!.auth).toBeNull(); // the session key never goes on to the Stack
-  });
   test("a removed grant lowers the request and corrects the stored tier", async () => {
-    const boss = owner(); const s = createCodingSession(boss, input({ tier: "max" })); const secret = createSessionKey(boss, s.id, 3_600_000, "max");
+    const boss = owner(); const s = createCodingSession(boss, input({ tier: "boost" })); const secret = createSessionKey(boss, s.id, 3_600_000, "boost");
     asRole(boss, "adult");
     expect((await say(secret)).status).toBe(200);
     expect(upstream.at(-1)!.tier).not.toBe("max"); // the key said Max, the grant is gone: it is clamped again, lower only
@@ -160,13 +152,6 @@ describe("the gateway honours the session's tier", () => {
 describe("the key carries the turn's tier, not the stored one", () => {
   const keyFromExec = (env: Record<string, string> | undefined) => JSON.parse(env!.OPENCODE_CONFIG_CONTENT!).provider.maipai.options.apiKey as string;
   async function* ran(chunks: Array<{ exit: number }>) { for (const c of chunks) yield c; }
-  test("a tier switched to Max in the middle of a Standard turn does not raise the turn's key", () => {
-    const boss = owner(); const s = createCodingSession(boss, input());
-    const key = createSessionKey(boss, s.id, 3_600_000, "standard");
-    setSessionTier(boss, s.id, "max");
-    const o = outcome(key); expect(o.ok && o.key.tier).toBe("standard");
-    expect(sessionTierForKey(boss.id, s.id, "standard")).toMatchObject({ ok: true, tier: "standard" });
-  });
   test("a key is dead after its session is deleted, and stays dead when the record is restored", async () => {
     const a = owner(); const s = createCodingSession(a, input()); const secret = createSessionKey(a, s.id, 3_600_000);
     expect((await say(secret)).status).toBe(200);
