@@ -34,8 +34,9 @@ export const THINKING_ALLOWANCE_FACTOR = { thinking: 4, max: 12 } as const;
  * must stay false on the promoted turn's second pass. The household slot is separate (claimDeepRun). */
 export function deepEligible(input: { answerStyle?: AnswerStyle; band: AgeBand; surfaceClass?: string; bare?: boolean; ephemeral?: boolean; temporary?: boolean }): boolean {
   if (input.answerStyle !== undefined && input.answerStyle !== "instant") return false;
-  if (input.band !== "adult" || input.bare === true || input.ephemeral === true || input.temporary === true) return false;
-  return input.surfaceClass !== "spoken";
+  if (input.ephemeral === true || input.temporary === true) return false;
+  // The age and surface gates are answerStyleFor's own (one definition): a turn it would raise to Thinking is a turn depth may raise.
+  return answerStyleFor({ thinking: true, maxLeaseHeld: false, band: input.band, surfaceClass: input.surfaceClass, bare: input.bare }) === "thinking";
 }
 
 /** The turnState fields of a turn promoted to the Thinking style: the budget through budgetForStyle, plus the toggled reasoning

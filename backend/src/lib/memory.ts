@@ -1342,8 +1342,7 @@ export function supersede(
     // D11: household rows are edited by adults who may read them, never by a child or teen.
     if (old.scope === "household") {
       const roleOf = rolesById();
-      const role = roleOf.get(actor.id);
-      if (role === "child" || role === "teen" || !canRead(actor, old, roleOf)) return { ok: false, status: 403, error: "Only an adult who can read this memory can change it." };
+      if (speakerAgeBand(actor, new Date()) !== "adult" || !canRead(actor, old, roleOf)) return { ok: false, status: 403, error: "Only an adult who can read this memory can change it." };
     }
   }
   if (opts.enforcePrivilegedRoute && !isOwnerOrAdmin(actor) && isPrivilegedRecord(old)) {
