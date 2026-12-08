@@ -176,10 +176,18 @@ function redactorFor(run: object): ReturnType<typeof createInboundRedactor> {
   return redactor;
 }
 
+/** Resolve one model-quoted id against this session's short-id map. A bare decimal number ("2") means the short
+ * id m2, since models often drop the prefix when quoting a row back. Undefined when neither form is known. */
+function stubFor(rows: Map<string, MailRow>, id: string | undefined): MailRow | undefined {
+  if (id === undefined) return undefined;
+  return rows.get(id) ?? (/^\d{1,2}$/.test(id) ? rows.get(`m${Number(id)}`) : undefined);
+}
+
 /** The sender address stored for one message id from this run's search, for grounding a reply. Undefined for an
  * unknown id or a row whose address did not pass checkAddress. */
 export function mailEnvelopeFor(run: object, id: string): string | undefined {
-  return stubs.get(sharedKeyFor(run))?.get(id)?.address;
+  const rows = stubs.get(sharedKeyFor(run));
+  return rows === undefined ? undefined : stubFor(rows, id)?.address;
 }
 
 /** Rule 4: the cleared stub of an older mail result: no mail text, no subject, just how many rows came back. Pure. */
@@ -319,7 +327,7 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
         const dataRows = found.map((row, index): MailRow => ({ ...row, id: `m${index + 1}`, from: cell(redactor, row.from), subject: cell(redactor, row.subject) }));
         return done(success(callId, lines.join("\n"), input.action, dataRows), true, found.length);
       }
-      const real = input.id === undefined ? undefined : rows.get(input.id);
+      const real = stubFor(rows, input.id);
       if (real === undefined) return done(fail(callId, "I do not have that message. Search again first.", "found_nothing", "rejected", safeAction), false, 0);
       const realRow: MailRow = { ...real, from: cell(redactor, real.from), subject: cell(redactor, real.subject) };
       // `part` returns one attachment's extracted text instead of the body; it costs this same read slot.
