@@ -7,7 +7,7 @@ import { resetDb } from "../../../tests/reset-db";
 import { useDefaultScriptedStack } from "../../../tests/stackFixture";
 import { createBenchPeople, type BenchPeople } from "../../../scripts/bench/conversationRunner";
 import { setHouseholdSettingValue } from "@/lib/settings";
-import { runTurnNextStream } from "@/lib/turnMachine/turnNext";
+import { runTurnNext, runTurnNextStream } from "@/lib/turnMachine/turnNext";
 import { __resetLlmSupervisorForTests } from "@/lib/llmSupervisor";
 import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
 import { __resetThrottleForTests } from "@/lib/secretThrottle";
@@ -18,6 +18,7 @@ import { PLEX_TOKEN_KEY, PLEX_URL_KEY } from "@/settings/householdServiceKeys";
 import { checkEffects, EFFECT_NOTHING_LINES, effectPrompt } from "@/lib/turnMachine/effectClaim";
 import type { ToolExecutionOutcome } from "@/lib/turnContext";
 import { INTEGRATION_ORDER, hasAccountGap, readinessOf, readinessRows, type ReadyDeps, type ReadyInput } from "./integrationReady";
+import { linkAccount } from "./store";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { createHash } from "node:crypto";
 import { sessions } from "@/db/schema";
@@ -145,13 +146,14 @@ describe("a reply that claims mail or calendar results with nothing read is caug
     expect(hasAccountGap(adult, { accounts: () => [] })).toBe(true);
     expect(hasAccountGap(child, { accounts: () => [] })).toBe(false);
   });
-  test("end to end: an adult with nothing linked whose model claims email results gets the did-not-look line", async () => {
+  test("end to end: an adult whose mail is linked but never searched, and whose model claims email results, gets the did-not-look line", async () => {
+    linkAccount(who.owner.id, { provider: "imap.mail.me.com", account: "marlow@example.com", label: "iCloud", auth: "password", verbs: ["mail_read"], secret: "pw-1", provenance: "Linked in Settings" });
     await withEngine((request) => {
       const text = String(request.messages.at(-1)?.content ?? "");
       return text.includes("You read one reply") ? JSON.stringify({ effects: ["found_mail"] }) : "I found 3 emails from the school about Saturday.";
     }, async () => {
-      const out = await drainStream(await runTurnNextStream(who.owner, "chat", "search my email for the message about Saturday", {}));
-      expect(out.value.reply.text).toBe(EFFECT_NOTHING_LINES.found_mail);
+      const result = await runTurnNext(who.owner, "chat", "hello there");
+      expect(result.ok && result.kind === "immediate" ? result.value.reply.text : "").toBe(EFFECT_NOTHING_LINES.found_mail);
     });
   });
 });
