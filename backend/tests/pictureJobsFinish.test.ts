@@ -82,9 +82,12 @@ test("a failing follow-on callback is logged by job id and error class only", as
   try {
     const job = await startPictureJob({ actor, conversationId: null, turnId: null, temporary: false, kind: "generate", prompt: "a paper boat", body: { prompt: "a paper boat", audience: "all-ages" }, onDone: async () => { throw new TypeError("SECRET words from the prompt"); } });
     await waitDone(job.id);
-    await until(() => spy.mock.calls.length > 0, 2_000);
-    expect(spy).toHaveBeenCalledTimes(1);
-    const args = spy.mock.calls[0]!.join(" ");
+    // Under load (the watcher runs this beside the whole suite) the callback can log after two seconds, and other jobs of the same file
+    // may log too: wait longer, and count only the lines that name this job.
+    const mine = () => spy.mock.calls.filter((call) => call.join(" ").includes(job.id));
+    await until(() => mine().length > 0, 15_000);
+    expect(mine()).toHaveLength(1);
+    const args = mine()[0]!.join(" ");
     expect(args).toContain(job.id);
     expect(args).toContain("TypeError");
     expect(args).not.toContain("SECRET");
