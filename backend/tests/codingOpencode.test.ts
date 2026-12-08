@@ -32,12 +32,12 @@ function execSandbox(script: (i: ExecInput) => AsyncIterable<ExecChunk>) {
 }
 const deps = (sandbox: ExecSandbox, over: Partial<OpenCodeDeps> = {}): OpenCodeDeps => ({ sandbox, gatewayUrl: () => "http://192.0.2.1:3000/code/v1", canMintKeys: () => true, sessionKey: async () => "session-key-for-test", ...over });
 function wire(sbx: ReturnType<typeof execSandbox>, over: Partial<OpenCodeDeps> = {}) {
-  setCodingRuntime({ agent: createOpenCodeAgent(deps(sbx.sandbox, over)), sandbox: sbx.sandbox, lease: () => rig.lease });
+  setCodingRuntime({ agent: createOpenCodeAgent(deps(sbx.sandbox, over)), sandbox: sbx.sandbox });
 }
 /** The failure's reason code, which the log and the app tell apart (gateway_unreachable vs agent_exit). */
 async function failureReason(chunks: ExecChunk[], gateway?: { ensure(): Promise<boolean>; release(): void }): Promise<unknown> {
   const sbx = execSandbox(() => play(chunks));
-  setCodingRuntime({ agent: createOpenCodeAgent(deps(sbx.sandbox)), sandbox: sbx.sandbox, lease: () => rig.lease, ...(gateway ? { gateway } : {}) });
+  setCodingRuntime({ agent: createOpenCodeAgent(deps(sbx.sandbox)), sandbox: sbx.sandbox, ...(gateway ? { gateway } : {}) });
   const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit" }));
   const t = submitTurn(a, s.id, "go"); await turnFinished(t.turn_id); await new Promise((r) => setTimeout(r, 50));
   const log = readFileSync(join(logsDir, "hub.log"), "utf8").split("\n").filter((l) => l.includes("turn_failed") && l.includes(`session=${s.id}`));
@@ -113,7 +113,7 @@ describe("a turn through the driver", () => {
     expect(exec.argv.slice(0, 6)).toEqual(["opencode", "run", "--format", "json", "--model", "maipai/coding"]); expect(exec.argv.at(-1)).toBe("fix the bug"); expect(exec.argv).not.toContain("--continue");
     expect(exec.cwd).toBe("/workspace");
     const cfg = JSON.parse(exec.env!.OPENCODE_CONFIG_CONTENT!);
-    expect(cfg.permission).toEqual({ edit: "allow", bash: "allow", webfetch: "deny" }); expect(cfg.provider.maipai.options.headers["x-maipai-coding-tier"]).toBe("max");
+    expect(cfg.permission).toEqual({ edit: "allow", bash: "allow", webfetch: "deny" }); expect(cfg.provider.maipai.options.headers["x-maipai-coding-tier"]).toBe("standard"); // coding runs at Standard only now
     const parts = listCodingMessages(a.id, s.id)[1]!.parts; expect(parts.map((p) => p.type)).toEqual(["text", "tool", "tool"]);
     expect(JSON.stringify(listCodingMessages(a.id, s.id))).not.toContain("SECRET-IN-STDERR");
     expect(listCodingEvents(a.id, s.id).map((e) => e.kind)).toEqual(["command", "file_write"]);

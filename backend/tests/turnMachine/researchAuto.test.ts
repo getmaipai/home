@@ -14,7 +14,6 @@ import { setHouseholdSettingValue } from "@/lib/settings";
 import { runTurnNext } from "@/lib/turnMachine/turnNext";
 import { __setChatWindowContextForTests } from "@/lib/roleHealth";
 import { __setPageReaderForTests, __resetSearchCacheForTests } from "@/lib/packageHost";import { __setToolOfferOverridesForTests } from "@/lib/turnMachine/budget";
-import { registerActiveChatLease } from "@/lib/chatLease";
 import { __setEvidenceFloorOffForTests, __setResearchCapForTests, claimDeepRun, releaseDeepRun, researchNoNewRound, researchCapMs, __resetDeepRunForTests } from "@/lib/turnMachine/research";
 import { __setClaimJudgeForTests } from "@/lib/turnMachine/nodes/answer";
 import { __setQueryWriterForTests } from "@/lib/turnMachine/nodes/model";
@@ -86,7 +85,6 @@ afterEach(() => {
   __setEntityPinForTests(undefined);
   __setBackboneWriterForTests(undefined);
   searx.stop(true);
-  registerActiveChatLease(null);
   __setPageReaderForTests(null);
   __setChatWindowContextForTests(undefined);
   __setToolOfferOverridesForTests(null);

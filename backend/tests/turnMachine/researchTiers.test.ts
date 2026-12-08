@@ -15,7 +15,6 @@ import { runTurnNext, runTurnNextStream } from "@/lib/turnMachine/turnNext";
 import { __setChatWindowContextForTests } from "@/lib/roleHealth";
 import { PageDeclinedError, __setPageReaderForTests, __resetSearchCacheForTests } from "@/lib/packageHost";
 import { __setToolOfferOverridesForTests } from "@/lib/turnMachine/budget";
-import { createChatLease, registerActiveChatLease } from "@/lib/chatLease";
 import { __setEvidenceFloorOffForTests, __setResearchCapForTests, rewordEmptyQuery, researchCutAt, researchNoNewRound, budgetForStyle, dropUnknownCitations, dropUnsupportedCredits, isRepeatQuery, roundAddedNothing } from "@/lib/turnMachine/research";
 import { __setWebSearchToolDeadlineForTests } from "@/lib/webSearchBudget";
 import { resolveTurnBudget } from "@/lib/turnMachine/budget";
@@ -105,7 +104,6 @@ afterEach(() => {
   __setEntityPinForTests(undefined);
   __setBackboneWriterForTests(undefined);
   searx.stop(true);
-  registerActiveChatLease(null);
   __setPageReaderForTests(null);
   __setChatWindowContextForTests(undefined);
   __setToolOfferOverridesForTests(null);
@@ -149,13 +147,6 @@ async function turn(who: "owner" | "teen" | "child", wantedRounds: number, opts:
     proxy.stop();
     await stub.stop();
   }
-}
-
-async function holdMax(): Promise<void> {
-  const lease = createChatLease({ now: Date.now, swapToBig: async () => {}, swapToStandard: async () => {}, ready: async () => true });
-  registerActiveChatLease(lease);
-  const got = await lease.acquire(people.owner!);
-  expect(got.ok).toBe(true);
 }
 
 const toolMessages = (request: ChatCompletionRequest) => request.messages.filter((m) => m.role === "tool");
@@ -211,88 +202,12 @@ describe("research rounds follow the answer style", () => {
     }
   });
 
-  test("Max with its lease takes more than two rounds, numbers sources across them and cites more than one site", async () => {
-    await holdMax();
-    const { result, requests } = await turn("owner", 5, { thinking: true, max: true });
-    expect(searxQueries.length).toBe(5);
-    const answering = lastRequest(requests);
-    const numbers = toolMessages(answering).flatMap((m) => [...(m.content as string).matchAll(/"n":(\d+)/g)].map((x) => Number(x[1])));
-    expect(new Set(numbers).size).toBe(numbers.length);
-    expect(Math.max(...numbers)).toBeGreaterThan(3);
-    const sites = new Set((result.value.sources ?? []).map((s) => s.site));
-    expect(sites.size).toBeGreaterThan(1);
-    expect(result.value.reply.text).toContain("[3]");
-  });
-
-  test("Max's first round is told to pick the production the person means and to use the names the sources give, with no names of its own", async () => {
-    await holdMax();
-    const { requests } = await turn("owner", 1, { max: true });
-    const first = requests.find((r) => toolMessages(r).length === 0 && r.tool_choice !== "none")!;
-    const note = first.messages.filter((m) => m.role === "user").at(-1)!.content!.toString();
-    expect(note).toContain("Say exactly which subject, version, edition, person, product or event I mean");
-    expect(note).toContain("use only the names and titles those sources gave");
-    expect(note).toContain("one angle per search");
-    expect(note).toContain("4 to 8 angles that matter for this particular question");
-    expect(note).not.toMatch(/[A-Z][a-z]+ [A-Z][a-z]+ (?:created|wrote)/);
-  });
-
-  test("a Max sentence its cited sources do not back is marked not confirmed and loses its citation numbers", async () => {
-    await holdMax();
-    __setClaimJudgeForTests(async (prompt) => (prompt.includes("creator said more was planned") ? '{"supported": false}' : '{"supported": true}'));
-    const { result } = await turn("owner", 3, { max: true });
-    expect(result.value.reply.text).toContain("(not confirmed by the sources)");
-    expect(result.value.reply.text).not.toContain("[3]");
-  });
-
   test("an Instant answer is never claim-checked", async () => {
     let calls = 0;
     __setClaimJudgeForTests(async () => { calls += 1; return '{"supported": false}'; });
     const { result } = await turn("owner", 1);
     expect(calls).toBe(0);
     expect(result.value.reply.text).not.toContain("not confirmed");
-  });
-
-  test("the plan's searches are the first round's calls, the gap check's are each later round's, and a writer that is down leaves the model to choose", async () => {
-    await holdMax();
-    const prompts: string[] = [];
-    __setQueryWriterForTests(async (prompt) => {
-      prompts.push(prompt);
-      if (prompts.length === 1) return JSON.stringify({ queries: ["V series ending first planned angle", "V series cancelled why"] });
-      if (prompts.length === 2) return JSON.stringify({ queries: ["V series season cancelled found sites"] });
-      return JSON.stringify({ queries: [] });
-    });
-    await turn("owner", 5, { max: true });
-    expect(searxQueries).toEqual(["V series ending first planned angle", "V series cancelled why", "V series season cancelled found sites"]);
-    expect(prompts[1]).toContain("Searches already run");
-    expect(prompts[1]).toContain("V series ending first planned angle");
-  });
-
-  test("a writer that is down leaves the searches to the model, as before", async () => {
-    await holdMax();
-    __setQueryWriterForTests(async () => null);
-    await turn("owner", 2, { max: true });
-    expect(searxQueries.length).toBe(2);
-  });
-
-  test("a research search built on a name or year from memory runs without it, and the next round is told", async () => {
-    await holdMax();
-    const { requests } = await turn("owner", 2, { max: true, queries: ["V series Ted White season two plans 1983", "V series ending interview"] });
-    expect(searxQueries[0]).toBe("V series season two plans");
-    expect(searxQueries[1]).toBe("V series ending interview");
-    const later = requests.filter((r) => r.tool_choice !== "none" && toolMessages(r).length === 1).at(-1)!;
-    expect(JSON.stringify(later.messages)).toContain("ran without a name or year");
-  });
-
-  test("a Max research turn searches the web from its first search", async () => {
-    await holdMax();
-    await turn("owner", 1, { max: true, scope: "reference" });
-    expect(searxQueries.length).toBe(1);
-  });
-
-  test("Max stops at twelve rounds", async () => {
-    await holdMax();
-    await turn("owner", 13, { max: true });
-    expect(searxQueries.length).toBe(12);
   });
 
   test("Max asked for without holding the lease runs as Thinking at most", async () => {
@@ -307,13 +222,6 @@ describe("research rounds follow the answer style", () => {
     searxQueries = [];
     await turn("child", 6, { thinking: true, max: true });
     expect(searxQueries.length).toBeLessThanOrEqual(1);
-  });
-
-  test("the admin's web switch off keeps Max's web search to its first round", async () => {
-    setHouseholdSettingValue("research.max_web", false);
-    await holdMax();
-    await turn("owner", 4, { max: true });
-    expect(searxQueries.length).toBe(1);
   });
 });
 
@@ -406,11 +314,6 @@ describe("repeat queries, the web scope, and credits no source names", () => {
 });
 
 describe("one question runs at most twelve searches", () => {
-  test("a Max round that asks for several searches at once still stops at twelve in all", async () => {
-    await holdMax();
-    await turn("owner", 13, { max: true, perRound: 3 });
-    expect(searxQueries.length).toBe(12);
-  });
 });
 
 describe("research is bounded by the clock, and the round counts are only ceilings", () => {
@@ -475,28 +378,6 @@ const longPage = (fact: string): string => `${"Opening material that says nothin
 
 describe("deep facts reach the answer through the notes, on four kinds of question", () => {
   for (const topic of TOPICS) {
-    test(`${topic.name}: the fact 10,000 characters into a page is in the writing round, and the raw page text is not what carries it`, async () => {
-      await holdMax();
-      __setPageReaderForTests(async (url) => ({ type: "document", file_id: "f", url, title: "A page", text: longPage(topic.fact), chunks: [], links: [], sections: [] }));
-      __setNoteWriterForTests(async (prompt) => {
-        const m = prompt.match(/Deep fact: [^.]*\./);
-        return JSON.stringify({ kind: "reputable", notes: m ? [{ topic: "the key part", note: "The page states the key fact.", quote: m[0], weight: 3 }] : [] });
-      });
-      __setStageWritersForTests({
-        brief: async () => JSON.stringify({ subject: topic.name, answer_type: "an explanation", must_contain: ["the key fact"], ambiguous: false, options: [], assumption: "" }),
-        analysis: async () => JSON.stringify({ claims: [{ claim: "The page states the key fact.", status: "established", sources: [1] }], conflicts: [], gaps: [], guesses: [{ guess: "Things would have continued the same way.", because: ["the key fact"], confidence: "low", sources: [1] }] }),
-      });
-      __setQueryWriterForTests(writerWithGaps(topic.queries, [[topic.queries[0]! + " details"]]));
-      const { requests, result } = await turn("owner", 2, { max: true, thinking: true, utterance: topic.utterance });
-      const answering = lastRequest(requests);
-      const instruction = answering.messages.filter((m) => m.role === "user").at(-1)!.content!.toString();
-      expect(instruction).toContain("Notes from the pages that were read");
-      expect(instruction).toContain(topic.fact);
-      expect(instruction).toContain("Analysis of the notes");
-      expect(instruction).toContain("Guesses to present as guesses");
-      expect(toolMessages(answering).map((m) => String(m.content)).join("")).not.toContain(topic.fact);
-      expect(result.value.reply.text.length).toBeGreaterThan(0);
-    });
   }
 
   test("an instant answer takes no notes and no analysis", async () => {
@@ -505,42 +386,11 @@ describe("deep facts reach the answer through the notes, on four kinds of questi
     await turn("owner", 2, { utterance: TOPICS[0]!.utterance });
     expect(noteCalls).toBe(0);
   });
-
-  test("the claim check reads the deep quote as a passage of its source", async () => {
-    await holdMax();
-    const topic = TOPICS[1]!;
-    __setPageReaderForTests(async (url) => ({ type: "document", file_id: "f", url, title: "A page", text: longPage(topic.fact), chunks: [], links: [], sections: [] }));
-    __setNoteWriterForTests(async (prompt) => {
-      const m = prompt.match(/Deep fact: [^.]*\./);
-      return JSON.stringify({ kind: "reputable", notes: m ? [{ topic: "the key part", note: "The page states it.", quote: m[0], weight: 3 }] : [] });
-    });
-    const judged: string[] = [];
-    __setClaimJudgeForTests(async (prompt) => { judged.push(prompt); return '{"supported": true}'; });
-    __setQueryWriterForTests(writerWithGaps(topic.queries, []));
-    await turn("owner", 1, { max: true, thinking: true, utterance: topic.utterance });
-    expect(judged.some((p) => p.includes(topic.fact))).toBe(true);
-  });
 });
 
 describe("a question that could mean two things", () => {
   const ambiguous = JSON.stringify({ subject: "a show", answer_type: "an explanation", must_contain: [], ambiguous: true, options: ["the 1984 series", "the 2009 series"], assumption: "I took this to mean the 1984 series." });
   const settled = JSON.stringify({ subject: "a show", answer_type: "an explanation", must_contain: [], ambiguous: false, options: [], assumption: "" });
-
-  test("Max asks once, researches nothing, and offers the readings", async () => {
-    await holdMax();
-    __setStageWritersForTests({ brief: async () => ambiguous });
-    const { result } = await turn("owner", 3, { max: true, thinking: true, utterance: "why did the television series Harbor Lights end" });
-    expect(searxQueries.length).toBe(0);
-    expect(result.value.reply.text).toContain("Before I research this, which one do you mean: the 1984 series or the 2009 series?");
-    expect(result.value.reply.text).toContain("pick for me");
-  });
-
-  test("a question whose words already settle it is not asked", async () => {
-    await holdMax();
-    __setStageWritersForTests({ brief: async () => settled });
-    await turn("owner", 2, { max: true, thinking: true, utterance: "why did the 80s show, not the 2000s one, end" });
-    expect(searxQueries.length).toBe(2);
-  });
 
   // RESEARCH-CLARIFY-02: the question is no longer Max-only; a Thinking research turn asks once too.
   test("Thinking asks once as well, researches nothing, and offers the readings", async () => {
@@ -554,26 +404,6 @@ describe("a question that could mean two things", () => {
 });
 
 describe("the gap check ends the searching only when the writer itself finds nothing more to search", () => {
-  test("a proposal list that only repeats earlier searches ends the searching too", async () => {
-    await holdMax();
-    let calls = 0;
-    __setQueryWriterForTests(async () => { calls += 1; return calls === 1 ? JSON.stringify({ queries: ["Harbor Lights television series cancelled"] }) : JSON.stringify({ queries: ["Harbor Lights television series cancelled"] }); });
-    const { result, requests } = await turn("owner", 4, { max: true, thinking: true, queries: ["Harbor Lights series ratings one season"], utterance: "why was the television series Harbor Lights cancelled after one season" });
-    expect(searxQueries).toEqual(["Harbor Lights television series cancelled"]);
-    expect(result.value.reply.text).toContain("It ended after one season");
-    // RESEARCH-ROUND-01: after the gap check wrote nothing, no round is spent on a tool-offering generation (the live V run lost 31 s there).
-    const afterSearch = requests.filter((r) => toolMessages(r).length > 0);
-    expect(afterSearch.length).toBeGreaterThan(0);
-    expect(afterSearch.every((r) => !r.tools || r.tools.length === 0 || r.tool_choice === "none")).toBe(true);
-  });
-
-  test("a writer that proposes nothing at all ends the searching and the answer is written from the notes", async () => {
-    await holdMax();
-    __setQueryWriterForTests(writerWithGaps(["Harbor Lights television series cancelled"], []));
-    const { result } = await turn("owner", 4, { max: true, thinking: true, queries: ["Harbor Lights series ratings one season"], utterance: "why was the television series Harbor Lights cancelled after one season" });
-    expect(searxQueries).toEqual(["Harbor Lights television series cancelled"]);
-    expect(result.value.reply.text).toContain("It ended after one season");
-  });
 });
 
 describe("the gap check holds the searching open while the evidence is thin (RESEARCH-FLOOR-01)", () => {
@@ -583,76 +413,11 @@ describe("the gap check holds the searching open while the evidence is thin (RES
   const planThenNothing: Parameters<typeof __setQueryWriterForTests>[0] = async (prompt) => (prompt.includes("Searches already run:\n(none yet)") ? JSON.stringify({ sub_questions: ["why it ended"], queries: ["Harbor Lights television series cancelled"] }) : JSON.stringify({ queries: [] }));
   beforeEach(() => { refillPace = true; __setEvidenceFloorOffForTests(false); __setStageWritersForTests({ brief: async () => BRIEF, analysis: async () => null }); __setEntityPinForTests({ finder: async () => [], writer: async () => null }); });
   afterEach(() => { __setEvidenceFloorOffForTests(true); __setResearchCapForTests(undefined); });
-
-  test("no queries left, thin evidence and time left: one more round of searches from the question", async () => {
-    await holdMax();
-    __setQueryWriterForTests(planThenNothing);
-    const { result } = await turn("owner", 4, { max: true, thinking: true, queries: ["Harbor Lights series ratings one season"], utterance: ASK });
-    expect(searxQueries.length).toBeGreaterThan(1);
-    expect(searxQueries.length).toBeLessThanOrEqual(4);
-    expect(searxQueries[1]).not.toBe(searxQueries[0]);
-    expect(result.value.reply.text).toContain("It ended after one season");
-  });
-
-  test("no queries left and thick evidence (3 hosts, 3 or more notes, enough text): the searching ends as before", async () => {
-    await holdMax();
-    __setNoteWriterForTests(rich);
-    __setQueryWriterForTests(planThenNothing);
-    await turn("owner", 4, { max: true, thinking: true, queries: ["Harbor Lights series ratings one season"], utterance: ASK });
-    expect(searxQueries.length).toBe(1);
-  });
-
-  test("thin evidence but no time left: no extra round", async () => {
-    await holdMax();
-    __setResearchCapForTests({ thinking: 1_000, max: 1_000 });
-    searxDelayMs = 800; // the first round alone passes 70% of the cap, so no new round may start
-    refillPace = false;
-    __setQueryWriterForTests(planThenNothing);
-    await turn("owner", 4, { max: true, thinking: true, queries: ["Harbor Lights series ratings one season"], utterance: ASK });
-    expect(searxQueries.length).toBe(1);
-  });
-
-  test("never more than one extra round, however thin the result stays", async () => {
-    await holdMax();
-    __setQueryWriterForTests(async (prompt) => (prompt.includes("Searches already run:\n(none yet)") ? JSON.stringify({ sub_questions: ["why it ended"], queries: ["Harbor Lights television series cancelled"] }) : JSON.stringify({ queries: [] })));
-    await turn("owner", 4, { max: true, thinking: true, queries: ["Harbor Lights series ratings one season"], utterance: ASK });
-    expect(searxQueries.length).toBe(4); // the plan's one search, then the floor's single extra round of three
-  });
 });
 
 describe("the pinned subject rides every research search (RESEARCH-PIN-01)", () => {
   const BRIEF = JSON.stringify({ subject: "the series", answer_type: "an explanation", must_contain: ["why it ended"], ambiguous: false, options: [], question: "", assumption: "" });
   const candidate = (title: string) => ({ title, snippet: `${title} snippet`, load: async () => ({ title, lead: `${title} is a show.`, sections: [], source: "library" as const }) });
-
-  test("a Max turn pins the article first, and its searches carry the name and year even though the question only said 'the 80s'", async () => {
-    await holdMax();
-    __setStageWritersForTests({ brief: async () => BRIEF, analysis: async () => null });
-    __setEntityPinForTests({ finder: async () => [candidate("Harbor (franchise)"), candidate("Harbor (1984 television series)")], writer: async () => '{"pick": 2}' });
-    const prompts: string[] = [];
-    __setQueryWriterForTests(async (prompt) => {
-      prompts.push(prompt);
-      return prompts.length === 1 ? JSON.stringify({ sub_questions: ["why it ended"], queries: ["series cancelled why", '"creator" OR "producer" interview plans for a second season of the show'] }) : JSON.stringify({ queries: [] });
-    });
-    await turn("owner", 2, { max: true, utterance: "the 80s series only had one season, why was it cancelled" });
-    expect(prompts[0]).toContain("pinned to the article");
-    expect(searxQueries.length).toBe(2);
-    for (const q of searxQueries) {
-      expect(q).toContain("Harbor");
-      expect(q).toContain("1984");
-      expect(q).not.toContain('"');
-      expect(q).not.toContain(" OR ");
-      expect(q.split(/\s+/).length).toBeLessThanOrEqual(8);
-    }
-  });
-
-  test("a turn whose subject no article clearly names searches as before, only cleaned to plain keywords", async () => {
-    await holdMax();
-    __setStageWritersForTests({ brief: async () => BRIEF, analysis: async () => null });
-    __setEntityPinForTests({ finder: async () => [candidate("One"), candidate("Two")], writer: async () => '{"pick": 0}' });
-    __setQueryWriterForTests(async (prompt) => (prompt.includes("Searches already run:\n(none yet)") ? JSON.stringify({ sub_questions: ["x"], queries: ['"series" cancelled one season'] }) : JSON.stringify({ queries: [] })));
-    await turn("owner", 1, { max: true });
-    expect(searxQueries).toEqual(["series cancelled one season"]);
-  });
 });
 
 describe("the pinned article is read whole by section and cited as a source (RESEARCH-BACKBONE-01)", () => {
@@ -669,71 +434,10 @@ describe("the pinned article is read whole by section and cited as a source (RES
       { heading: "Reception", text: `${"ratings filler. ".repeat(500)}${FACT}` },
     ],
   };
-
-  test("a fact 8,000 characters into the article is in the writing round, the article is a numbered source, and the analysis can cite it", async () => {
-    await holdMax();
-    __setStageWritersForTests({
-      brief: async () => BRIEF,
-      analysis: async () => JSON.stringify({ claims: [{ claim: "It was cancelled in March 1985.", status: "established", sources: [4] }], conflicts: [], gaps: [], guesses: [] }),
-    });
-    __setEntityPinForTests({ finder: async () => [{ title: article.title, snippet: "s", load: async () => article }, { title: "Harbor (franchise)", snippet: "f", load: async () => null }], writer: async () => '{"pick": 1}' });
-    __setBackboneWriterForTests(async () => '{"sections": [2]}');
-    __setQueryWriterForTests(async (prompt) => (prompt.includes("Searches already run:\n(none yet)") ? JSON.stringify({ sub_questions: ["why it ended"], queries: ["series cancelled why"] }) : JSON.stringify({ queries: [] })));
-    const { requests, result } = await turn("owner", 1, { max: true, thinking: true });
-    const instruction = lastRequest(requests).messages.filter((m) => m.role === "user").at(-1)!.content!.toString();
-    expect(instruction).toContain(FACT);
-    expect(instruction).toContain("cite it as [4]");
-    expect(instruction).toContain("It was cancelled in March 1985. [4]");
-    const titles = (result.value.sources ?? []).map((s) => s.title);
-    expect(titles.at(-1)).toBe("Harbor (1984 television series)");
-    expect(result.value.sources!.length).toBe(4);
-  });
-
-  test("a turn with no pinned article has no backbone and no extra source", async () => {
-    await holdMax();
-    __setStageWritersForTests({ brief: async () => BRIEF, analysis: async () => null });
-    __setEntityPinForTests({ finder: async () => [], writer: async () => '{"pick": 0}' });
-    const { requests, result } = await turn("owner", 1, { max: true });
-    expect(JSON.stringify(lastRequest(requests).messages)).not.toContain("Backbone article");
-    expect(result.value.sources!.length).toBe(3);
-  });
 });
 
 describe("page reading skips a refusing site and the junk hosts, and goes on (RESEARCH-PAGES-01)", () => {
   const page = (url: string) => ({ type: "document" as const, file_id: "f", url, title: "A page", text: `Text of ${url}.`, chunks: [], links: [], sections: [] });
-
-  test("a social or video host is never asked for a page; the real sites after it are", async () => {
-    await holdMax();
-    extraRows = [{ title: "A reel", url: "https://www.instagram.com/p/abc", content: "reel" }, { title: "A clip", url: "https://www.youtube.com/watch?v=abc", content: "clip" }];
-    const asked: string[] = [];
-    __setPageReaderForTests(async (url) => { asked.push(url); return page(url); });
-    await turn("owner", 1, { max: true });
-    expect(asked.some((u) => u.includes("instagram.com") || u.includes("youtube.com"))).toBe(false);
-    expect(asked.length).toBe(3);
-  });
-
-  test("a site that refuses a page is skipped for the rest of the run, and the other sites are still read", async () => {
-    await holdMax();
-    const asked: string[] = [];
-    __setPageReaderForTests(async (url) => {
-      asked.push(url);
-      if (url.includes("site1x1.")) throw new PageDeclinedError("The site declined the page request.");
-      return page(url);
-    });
-    const { result } = await turn("owner", 2, { max: true });
-    expect(asked.filter((u) => u.includes("site1x")).length).toBe(3);
-    expect(asked.filter((u) => u.includes("site2x")).length).toBe(3);
-    expect(result.value.sources!.length).toBeGreaterThanOrEqual(6);
-  });
-
-  test("a research search reads up to four pages at once from different sites", async () => {
-    await holdMax();
-    extraRows = [{ title: "A fourth page", url: "https://four.example/page", content: "four" }];
-    const asked: string[] = [];
-    __setPageReaderForTests(async (url) => { asked.push(url); return page(url); });
-    await turn("owner", 1, { max: true });
-    expect(asked.length).toBe(4);
-  });
 });
 
 // One code path for every kind of subject (owner ruling 2026-11-01): the same pin, backbone and search rules run for each of these, with no branch
@@ -751,59 +455,10 @@ describe("the same research path handles every kind of subject", () => {
   const BRIEF = (subject: string) => JSON.stringify({ subject, answer_type: "an explanation", must_contain: ["the key fact"], ambiguous: false, options: [], question: "", assumption: "" });
 
   for (const topic of SUBJECTS) {
-    test(`${topic.name}: the subject is pinned, every search carries its name, and the deep fact of the article reaches the writing round as a numbered source`, async () => {
-      await holdMax();
-      const article = {
-        title: topic.title,
-        lead: `${topic.title} opening.`,
-        source: "library" as const,
-        book: "wikipedia_en_all_maxi",
-        path: topic.title.replace(/[^A-Za-z0-9]+/g, "_"),
-        sections: [
-          { heading: "Overview", text: "overview filler. ".repeat(200) },
-          { heading: topic.heading, text: `${"detail filler. ".repeat(300)}${topic.fact}` },
-        ],
-      };
-      __setStageWritersForTests({
-        brief: async () => BRIEF(topic.name),
-        analysis: async () => JSON.stringify({ claims: [{ claim: "The article states the key fact.", status: "established", sources: [4] }], conflicts: [], gaps: [], guesses: [] }),
-      });
-      __setEntityPinForTests({ finder: async () => [{ title: topic.title, snippet: "s", load: async () => article }, { title: "Something else", snippet: "x", load: async () => null }], writer: async () => '{"pick": 1}' });
-      __setBackboneWriterForTests(async () => '{"sections": [2]}');
-      __setQueryWriterForTests(async (prompt) => (prompt.includes("Searches already run:\n(none yet)") ? JSON.stringify({ sub_questions: ["the key fact"], queries: [topic.plan] }) : JSON.stringify({ queries: [] })));
-      const { requests, result } = await turn("owner", 1, { max: true, thinking: true, utterance: topic.utterance });
-      expect(searxQueries.length).toBe(1);
-      for (const key of topic.keys) expect(searxQueries[0]!.toLowerCase()).toContain(key.toLowerCase());
-      for (const year of topic.years) expect(searxQueries[0]).toContain(year);
-      expect(searxQueries[0]!.split(/\s+/).length).toBeLessThanOrEqual(8 + topic.title.split(/\s+/).length);
-      const instruction = lastRequest(requests).messages.filter((m) => m.role === "user").at(-1)!.content!.toString();
-      expect(instruction).toContain(topic.fact);
-      expect(instruction).toContain("cite it as [4]");
-      expect((result.value.sources ?? []).at(-1)?.title).toBe(topic.title);
-    });
   }
 });
 
 describe("names and facts no source gives are marked (RESEARCH-FABRICATION-01)", () => {
-  test("a Max sentence naming someone no source, note or article contains is marked, and a sentence with only sourced names is not", async () => {
-    await holdMax();
-    __setClaimJudgeForTests(async () => '{"supported": true}');
-    const { result } = await turn("owner", 1, { max: true, reply: "A review by Marcus Quillon found the blender noisy [1]. The Alder 200 is sold in two colors [2]." });
-    expect(result.value.reply.text).toContain("Marcus Quillon found the blender noisy [1] (not in the sources).");
-    expect(result.value.reply.text).toContain("two colors [2].");
-    expect(result.value.reply.text).not.toContain("colors [2] (not in the sources)");
-  });
-
-  test("an uncited sentence that states a fact goes to the claim judge against the notes and the article; a general one does not", async () => {
-    await holdMax();
-    const judged: string[] = [];
-    __setClaimJudgeForTests(async (prompt) => { judged.push(prompt); return '{"supported": false}'; });
-    __setStageWritersForTests({ brief: async () => null, analysis: async () => null });
-    const { result } = await turn("owner", 1, { max: true, reply: "It ended soon after, with 57 episodes still unmade. That is a hard thing to say plainly [1]." });
-    expect(judged.some((p) => p.includes("57 episodes still unmade"))).toBe(true);
-    expect(judged.some((p) => p.includes("hard thing to say"))).toBe(true);
-    expect(result.value.reply.text).toContain("unmade (not confirmed by the sources)");
-  });
 });
 
 describe("every part the answer must cover is backed, read for once more, or said to be missing (RESEARCH-COVERAGE-01)", () => {
@@ -830,39 +485,6 @@ describe("every part the answer must cover is backed, read for once more, or sai
     __setQueryWriterForTests(async (prompt) => (prompt.includes("Searches already run:\n(none yet)") ? JSON.stringify({ sub_questions: ["the key fact"], queries: ["handbook review published"] }) : JSON.stringify({ queries: [] })));
   };
   const lastInstruction = (requests: ChatCompletionRequest[]) => lastRequest(requests).messages.filter((m) => m.role === "user").at(-1)!.content!.toString();
-
-  test("a part the analysis reports uncovered is read for from the sections not yet read, by heading, with no new search", async () => {
-    await holdMax();
-    setup(true);
-    const { requests } = await turn("owner", 1, { max: true, thinking: true, utterance: "what happened to the handbook" });
-    expect(searxQueries.length).toBe(1);
-    const instruction = lastInstruction(requests);
-    expect(instruction).toContain("More of the article, read for the parts the notes did not cover");
-    expect(instruction).toContain(FACT2);
-    expect(instruction).not.toContain("Nothing in the notes or the article speaks to");
-  });
-
-  test("a part nothing speaks to, with no section left to read, is handed to the writer as not found in the sources", async () => {
-    await holdMax();
-    setup(false);
-    const { requests } = await turn("owner", 1, { max: true, thinking: true, utterance: "what happened to the handbook" });
-    const instruction = lastInstruction(requests);
-    expect(instruction).toContain('Nothing in the notes or the article speaks to: "the key fact"');
-    expect(instruction).toContain("not found in the sources");
-    expect(instruction).not.toContain("More of the article, read for");
-  });
-
-  test("the writing round states a word target by style: about 450 for Max, about 300 for Thinking", async () => {
-    await holdMax();
-    setup(true);
-    const max = await turn("owner", 1, { max: true, thinking: true, utterance: "what happened to the handbook" });
-    expect(lastInstruction(max.requests)).toContain("about 450 words");
-    searxQueries = [];
-    setup(true);
-    const thinking = await turn("owner", 1, { thinking: true, utterance: "what happened to the handbook" });
-    // RESEARCH-COVER-01: the target is max(300, 90 per part), so a many-part question gets more than 300.
-    expect(lastInstruction(thinking.requests)).toMatch(/about (3\d\d|4\d\d) words/);
-  });
 });
 
 // RESEARCH-NOTES-01: the page-notes writer is told the research cut-off, so no note call starts that could not finish before it.
@@ -875,24 +497,6 @@ describe("the research cut-off reaches the note writer", () => {
     __setQueryWriterForTests(writerWithGaps(["Harbor Lights television series cancelled"], []));
     __setStageWritersForTests({ brief: async () => JSON.stringify({ subject: "a show", answer_type: "an explanation", must_contain: ["the key fact"], ambiguous: false, options: [], assumption: "" }), analysis: async () => null });
   };
-  test("a Max turn whose cut-off is nearer than one note call writes no notes", async () => {
-    await holdMax();
-    withNotes(5_000);
-    let noteCalls = 0;
-    __setNoteWriterForTests(async () => { noteCalls += 1; return null; });
-    await turn("owner", 1, { max: true, thinking: true, utterance: TOPICS[0]!.utterance });
-    expect(searxQueries.length).toBe(1);
-    expect(noteCalls).toBe(0);
-  });
-
-  test("with time to spare the same turn writes notes", async () => {
-    await holdMax();
-    withNotes(null);
-    let noteCalls = 0;
-    __setNoteWriterForTests(async () => { noteCalls += 1; return null; });
-    await turn("owner", 1, { max: true, thinking: true, utterance: TOPICS[0]!.utterance });
-    expect(noteCalls).toBeGreaterThan(0);
-  });
 });
 
 // RESEARCH-EMPTY-01: a planned search that returns no rows (or fails) is run once more, reworded, beside the round's other searches.
@@ -910,65 +514,6 @@ describe("an empty planned search is retried once, reworded", () => {
     expect(rewordEmptyQuery("Harbor Lights", "Harbor Lights")).toBeNull();
   });
 
-  test("a search with no rows is searched again without its rare words, and the retry's rows are sources", async () => {
-    await holdMax();
-    emptyWhen = /Visitor/;
-    plan(["Harbor Lights series Visitor sequel novel plot"]);
-    const { result } = await turn("owner", 1, { max: true, thinking: true, utterance: ASKED });
-    expect(searxQueries.length).toBe(2);
-    expect(searxQueries[0]).toContain("Visitor");
-    expect(searxQueries[1]).not.toContain("Visitor");
-    expect(searxQueries[1]).toContain("Harbor Lights");
-    expect(result.value.sources!.length).toBe(3);
-  });
-
-  test("a search that returned rows is not retried", async () => {
-    await holdMax();
-    plan(["Harbor Lights series Visitor sequel novel plot"]);
-    await turn("owner", 1, { max: true, thinking: true, utterance: ASKED });
-    expect(searxQueries.length).toBe(1);
-  });
-
-  test("the retries of one round run beside each other, at most two to a round", async () => {
-    await holdMax();
-    refillPace = true;
-    emptyWhen = /Visitor|Regent|Warden/;
-    searxDelayMs = 400;
-    plan(["Harbor Lights series Visitor sequel novel plot", "Harbor Lights series Regent motive finale", "Harbor Lights series Warden cast reunion"]);
-    const started = Date.now();
-    await turn("owner", 3, { max: true, thinking: true, utterance: `${ASKED} and the Regent and the Warden`, perRound: 3 });
-    const retries = searxQueries.filter((q) => !/Visitor|Regent|Warden/.test(q));
-    expect(retries.length).toBe(2);
-    // three searches one after another (1.2 s), then the two retries together (0.4 s), not one after another (0.8 s)
-    expect(Date.now() - started).toBeLessThan(3_000);
-  });
-
   // The shape every live bench run showed: searches are paced (a burst of three, then one per six seconds), so the later searches of a
   // round meet the round's tool deadline. The cut search is a "failed / timed_out" outcome and the node's own signal is already aborted.
-  test("searches cut by the round's tool deadline are retried, reworded, on their own short limit", async () => {
-    await holdMax();
-    refillPace = true;
-    emptyWhen = null;
-    searxDelayMs = 400;
-    __setWebSearchToolDeadlineForTests(600);
-    try {
-      plan(["Harbor Lights series Visitor sequel novel plot", "Harbor Lights series Regent motive finale", "Harbor Lights series Warden cast reunion"]);
-      const { result } = await turn("owner", 3, { max: true, thinking: true, utterance: `${ASKED} and the Regent and the Warden`, perRound: 3 });
-      const retries = searxQueries.filter((q) => !/Visitor|Regent|Warden/.test(q));
-      expect(retries.length).toBe(2);
-      expect(result.value.sources!.length).toBeGreaterThan(3);
-    } finally {
-      __setWebSearchToolDeadlineForTests(undefined);
-    }
-  });
-
-  test("no retry when more than half of the research time is gone", async () => {
-    await holdMax();
-    __setResearchCapForTests({ thinking: 1_000, max: 1_000 });
-    emptyWhen = /Visitor/;
-    searxDelayMs = 900;
-    plan(["Harbor Lights series Visitor sequel novel plot"]);
-    await turn("owner", 1, { max: true, thinking: true, utterance: ASKED });
-    expect(searxQueries.length).toBe(1);
-  });
 });

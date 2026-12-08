@@ -398,25 +398,11 @@ describe("identity", () => {
   });
 });
 
-describe("canary in coding mode", () => {
-  test("the picture check is skipped, not failed, while the Max chat lease is held", async () => {
-    const { setHouseholdSettingValue } = await import("@/lib/settings");
-    const { CHECK_BY_ID } = await import("@/lib/canary/checks");
-    const { registerActiveChatLease } = await import("@/lib/chatLease");
-    registerActiveChatLease({ snapshot: () => ({ state: "held" }) } as never);
-    let asked = false;
-    const out = await CHECK_BY_ID.get("image_tiny")!.run({ image: async () => { asked = true; return { ok: false }; } } as never, {} as never);
-    registerActiveChatLease(null);
-    expect(out.kind).toBe("skip"); expect(asked).toBe(false);
-  });
-});
-
 describe("GPU-HEALTH-01: the graphics compiler canary", () => {
   const BAD = { ok: false, reason: "The Mac's graphics compiler is not responding." };
   const stackRoles = (chatReady = true) => __setStackClientForTests({
     roles: async () => ({ roles: [{ id: "chat", state: { state: chatReady ? "ready" : "offline" } }, { id: "image", state: { state: "installed" } }, { id: "video", state: { state: "loaded" } }] }),
     memory: async () => ({ watchdog: { level: "normal", generation_paused: false } }),
-    getCodingMode: async () => ({ mode: "normal", target: "normal", state: "stable" }),
   } as never);
   beforeEach(() => { setHouseholdSettingValue("engines.stack.url", "http://127.0.0.1:8770"); __resetMakingHealthForTests(); stackRoles(); });
   afterEach(() => { __resetStackEngineForTests(); __resetMakingHealthForTests(); });

@@ -38,8 +38,6 @@ import {
 import { gateStream } from "@/lib/codeStream";
 import { sessionTierForKey } from "@/lib/codingSessions";
 import { CODER_MODEL_BY_TIER, tierForPersonalKey } from "@/lib/codeGatewayTier";
-import { getChatLease } from "@/lib/chatLeaseRuntime";
-import { ensureSelfTest } from "@/lib/maxAutoSelfTest";
 import { ensureCodingPiecesFresh, missingCodingPiece } from "@/lib/stackCodingPieces";
 import type { AppEnv } from "@/types";
 
@@ -77,25 +75,6 @@ const viaTransport = async (c: Context, next: () => Promise<void>) => {
   await ensureCodingPiecesFresh();
   return next();
 };
-/** True when the Stack reports that a coding request is a lane of the chat engine (`shares_chat`); false when it reports none (an older Stack). A failed read is `null`: the request is refused as engine unavailable and never falls back to taking the Max lease, which during a Stack restart loaded the 177B (found 2026-12-08). Cached for 10 seconds. */
-let sharesCache: { at: number; value: boolean } | null = null;
-export function __resetCodingSharesChatForTests(): void { sharesCache = null; }
-async function codingSharesChat(signal?: AbortSignal): Promise<boolean | null> {
-  if (sharesCache && Date.now() - sharesCache.at < 10_000) return sharesCache.value;
-  try {
-    const client = getStackClient();
-    if (!client.codingModels) return null;
-    const served = (await client.codingModels({ signal })).data.find(m => m.role === undefined || m.role === "coding");
-    const value = served?.shares_chat === true;
-    sharesCache = { at: Date.now(), value };
-    return value;
-  } catch { return null; }
-}
-const leaseLine = (refusal: string): string => refusal === "max_window" ? "Max coding is not available in this time window. Use maipai-coder, or try again later."
-  : refusal === "not_a_holder" ? "Your access does not include Max coding. Use the model name maipai-coder, or ask an admin."
-  : refusal === "stack_busy" ? "Max coding is busy with someone else's work right now. Use maipai-coder, or try again in a minute."
-  : refusal === "not_ready" ? "Max coding is not ready on this computer yet. An admin can finish its setup in Settings, Coding. Use maipai-coder meanwhile."
-  : "Home could not switch to the big model just now. Use maipai-coder, or try again in a minute.";
 const tooLarge = (c: Context) => refuse(c, 413, "This request is too large for the coding service. Start a new conversation or send less at once.", "request_too_large");
 
 function apiDoorOff(c: Context): Response | null {
@@ -133,8 +112,7 @@ async function proxy(c: Context<AppEnv>, wire: CodeWire): Promise<Response> {
   const answer = (res: Response) => { recordApiRequest(res.status, started); return res; };
   let endStream: (() => void) | null = null;
   let slot: Slot | null = null;
-  let endLease: (() => void) | null = null;
-  const letGo = () => { slot?.release(); slot = null; endStream?.(); endStream = null; endLease?.(); endLease = null; };
+  const letGo = () => { slot?.release(); slot = null; endStream?.(); endStream = null; };
   try {
     const off = apiDoorOff(c);
     if (off) return answer(off);
@@ -183,18 +161,6 @@ async function proxy(c: Context<AppEnv>, wire: CodeWire): Promise<Response> {
       if (day) return answer(refusedBy(c, day));
       endStream = streamCounter.begin(person.id, maxStreamsFor(person));
       if (!endStream) return answer(refuse(c, 429, "You already have as many coding requests running as your access allows. Wait for one to finish, then try again.", "too_many_streams", 5));
-      // CODER-ON-CHAT-01: when the Stack serves coding as one more lane of the resident chat engine (Qwen4), Max is just that lane: no lease, no swap to the big model.
-      const shares = !key.sessionId && sessionTier === "max" ? await codingSharesChat(c.req.raw.signal) : false;
-      if (shares === null) { letGo(); return answer(refuse(c, 503, ENGINE_DOWN, "engine_unavailable", 30)); }
-      if (!key.sessionId && sessionTier === "max" && !shares) {
-        const lease = getChatLease();
-        let held = await lease.acquire(person, { category: "coding" });
-        // The only missing step may be the quick Max self-test: Home runs it, as the Max chat switch does, then asks once more.
-        if (!held.ok && held.refusal === "not_ready" && (await ensureSelfTest())) held = await lease.acquire(person, { category: "coding" });
-        if (!held.ok) { letGo(); return answer(refuse(c, held.refusal === "not_a_holder" ? 403 : held.refusal === "stack_busy" || held.refusal === "max_window" ? 429 : 503, leaseLine(held.refusal), "max_unavailable", 30)); }
-        lease.requestStarted(person.id);
-        endLease = () => lease.requestEnded(person.id);
-      }
       await refreshCodingSlots();
       const got = await codingQueue.acquire(person.id, c.req.raw.signal);
       if (got === "aborted") { letGo(); return answer(new Response(null, { status: 499 })); }

@@ -8,15 +8,6 @@ import { z } from "zod";
 export type { StackFitPlan };
 export type { StackJob };
 
-/** GET /stack/v1/coding/mode: Stack-owned coding mode transaction status. */
-export interface StackCodingMode {
-  mode: "normal" | "coding"; target: "normal" | "coding"; state: "stable" | "waiting" | "switching" | "failed";
-  reason: string | null; available: boolean;
-  checks: { engine: boolean; pieces: boolean; hardware: boolean; memory: boolean; bench: boolean };
-  self_test: { passed_at: string | null; stale: boolean };
-  memory: { plan_bytes: number; budget_bytes: number };
-}
-
 /** Additive ledger block from GET /stack/v1/memory. Older Stacks omit it. */
 export interface StackMemoryLedger {
   reserved_bytes: number;

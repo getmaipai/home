@@ -42,7 +42,7 @@ day the hub arrives; the rest are for when you need them.
 - [Make a transcript](transcripts.md): turn the words in a video or song into text, fix it, and download it as captions.
 - [Standard, Boost and Max](levels.md): what the levels mean for pictures, video and songs, and who can use each.
 - [Share the computer during big jobs](performance.md): choose whether chat or big jobs get the room, and free up memory.
-- [Max chat](coding-mode.md): use one big model for the strongest answers, and what an admin sets up first.
+- [Coding setup](coding-mode.md): what an admin finishes once so people can use coding.
 - [Coding settings for admins](coding-settings.md): turn local coding on, choose who may use it and manage its parts.
 - [Coding keys](coding-keys.md): make a personal key and connect a coding tool.
 - [Use OpenCode with Home](opencode.md): the base URL, your key and the config block for the OpenCode terminal tool.

@@ -1,5 +1,5 @@
 // CODE-AGENT-01 (first slice) and CODE-TIER-03: the session store, the tier a session keeps, and each turn as a household job. Fakes for the agent,
-// the sandbox and the Max lease's swap; no Stack, no model.
+// the sandbox and no Stack, no model.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -10,10 +10,9 @@ import { createGrant, listGrants, revokeGrant } from "@/lib/grants";
 import { invalidatePass } from "@/lib/filter/passCache";
 import { setHouseholdSettingValue, writeLayerRow } from "@/lib/settings";
 import { __setMissingCodingPieceForTests } from "@/lib/stackCodingPieces";
-import { createChatLease, registerActiveChatLease } from "@/lib/chatLease";
 import { isolateQueueProvidersForTests, registerQueueProvider } from "@/lib/jobs/householdQueue";
 import { CodingSessionError, createCodingSession, getCodingSession, listCodingSessions, listCodingSessionsForAdmin, settleSessionsAtStartup, setSessionTier } from "@/lib/codingSessions";
-import { codingQueueProvider, __setSessionCapForTests, __resetCodingTurnsForTests, __setCodingRetryMsForTests, deleteCodingSession, offersUseStandard, setCodingRuntime, stopCodingSession, submitTurn, turnFinished, turnQueueLine, turnState, useStandardForThisMessage } from "@/lib/codingTurns";
+import { codingQueueProvider, __setSessionCapForTests, __resetCodingTurnsForTests, deleteCodingSession, setCodingRuntime, stopCodingSession, submitTurn, turnFinished, turnQueueLine, turnState } from "@/lib/codingTurns";
 import { resetDb } from "./reset-db";
 import { fakeAgent, fakeSandbox } from "./codingFakes";
 import type { PersonRow } from "@/types";
@@ -31,22 +30,17 @@ function grantMax(holder: PersonRow, by: PersonRow) {
 }
 
 let restoreProviders: () => void = () => undefined;
-let lease: ReturnType<typeof createChatLease>;
-let swaps: string[]; let leaseReady: boolean; let windowOpen: boolean;
 let agent: ReturnType<typeof fakeAgent>; let sandbox: ReturnType<typeof fakeSandbox>;
 beforeEach(() => {
-  resetDb(); restoreProviders = isolateQueueProvidersForTests(); __resetCodingTurnsForTests(); __setCodingRetryMsForTests(20);
+  resetDb(); restoreProviders = isolateQueueProvidersForTests(); __resetCodingTurnsForTests();
   setHouseholdSettingValue("coding.enabled", true); setHouseholdSettingValue("coding.adults_by_default", true); __setMissingCodingPieceForTests(null);
   // The Boost and Max coding slots ship off until the bench justifies them (spec default); these tests switch them on.
   for (const tier of ["boost", "max"]) setHouseholdSettingValue(`engines.coding.tier.${tier}`, { model: "recommended", options: {} });
-  swaps = []; leaseReady = true; windowOpen = false;
-  lease = createChatLease({ now: Date.now, ready: async () => leaseReady, windowOpen: () => windowOpen, swapToBig: async () => { swaps.push("big"); }, swapToStandard: async () => { swaps.push("standard"); } });
-  registerActiveChatLease(lease);
   agent = fakeAgent(); sandbox = fakeSandbox();
-  setCodingRuntime({ agent: agent.agent, sandbox: sandbox.sandbox, lease: () => lease });
+  setCodingRuntime({ agent: agent.agent, sandbox: sandbox.sandbox });
   registerQueueProvider(codingQueueProvider);
 });
-afterEach(() => { restoreProviders(); __resetCodingTurnsForTests(); registerActiveChatLease(null); });
+afterEach(() => { restoreProviders(); __resetCodingTurnsForTests(); });
 const settled = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); await new Promise((r) => setTimeout(r, 5)); };
 
 describe("sessions: create, list, get, stop, delete", () => {
@@ -110,7 +104,7 @@ describe("the tier a session keeps", () => {
     const sent = submitTurn(a, s.id, "hello");
     expect(sent.tier).not.toBe("max");
     expect(getCodingSession(a, s.id)!.tier).toBe(sent.tier);
-    await settled(); expect(agent.calls[0]!.tier).toBe(sent.tier); expect(swaps).toEqual([]); // no lease for a lowered turn
+    await settled(); expect(agent.calls[0]!.tier).toBe(sent.tier);
     agent.finishAll(); await turnFinished(sent.turn_id);
   });
   test("a switched-off Boost slot lowers a Boost session to Standard and says so in the record", async () => {
@@ -144,7 +138,7 @@ describe("a turn is a household job", () => {
     stopCodingSession(boss, s.id); await turnFinished(sent.turn_id);
   });
   test("a failing agent ends the turn and the session reads failed; no error text reaches the log", async () => {
-    agent = fakeAgent({ fail: true }); setCodingRuntime({ agent: agent.agent, sandbox: sandbox.sandbox, lease: () => lease });
+    agent = fakeAgent({ fail: true }); setCodingRuntime({ agent: agent.agent, sandbox: sandbox.sandbox });
     const boss = owner(); const s = createCodingSession(boss, input());
     const sent = submitTurn(boss, s.id, "go"); await settled(); agent.finishAll(); await turnFinished(sent.turn_id);
     expect(turnState(sent.turn_id)).toBe("failed"); expect(getCodingSession(boss, s.id)!.state).toBe("failed");
@@ -181,55 +175,5 @@ describe("admission: the two session caps are queue reasons", () => {
     expect(turnState(t3.turn_id)).toBe("running");
     stopCodingSession(a, s1.id); stopCodingSession(a, s2.id); stopCodingSession(b, sb.id);
     await Promise.all([t1, t2, t3].map((t) => turnFinished(t.turn_id)));
-  });
-});
-
-describe("Max takes the lease", () => {
-  test("a Max turn takes the lease, holds it in flight, and the tier stays Max after the lease is released", async () => {
-    const boss = owner(); const s = createCodingSession(boss, input({ tier: "max" }));
-    const sent = submitTurn(boss, s.id, "go"); await settled();
-    expect(swaps).toEqual(["big"]); expect(lease.snapshot()).toMatchObject({ state: "held", holderId: boss.id, inFlight: 1 });
-    expect(agent.calls[0]!.tier).toBe("max");
-    agent.finishAll(); await turnFinished(sent.turn_id);
-    expect(lease.snapshot().inFlight).toBe(0);
-    await lease.release(); expect(swaps).toEqual(["big", "standard"]);
-    expect(getCodingSession(boss, s.id)!.tier).toBe("max");
-  });
-  test("a refused lease keeps the turn waiting with the lease's reason and a Max window refusal reads as max_window", async () => {
-    windowOpen = true;
-    const boss = owner(); const s = createCodingSession(boss, input({ tier: "max" }));
-    const sent = submitTurn(boss, s.id, "go"); await settled();
-    expect(turnState(sent.turn_id)).toBe("queued"); expect(agent.calls).toEqual([]);
-    expect(turnQueueLine(boss, sent.turn_id)).toContain("Max job");
-    expect(offersUseStandard(sent.turn_id)).toBe(true);
-    windowOpen = false; await new Promise((r) => setTimeout(r, 80)); await settled();
-    expect(turnState(sent.turn_id)).toBe("running"); // the retry took the lease once it was free
-    agent.finishAll(); await turnFinished(sent.turn_id);
-  });
-  test("another person's Max chat holds the turn with max_chat; Use Standard for this message runs it at Standard and leaves the session on Max", async () => {
-    const boss = owner(); const other = owner();
-    expect((await lease.acquire(other)).ok).toBe(true);
-    const s = createCodingSession(boss, input({ tier: "max" }));
-    const sent = submitTurn(boss, s.id, "go"); await settled();
-    expect(turnState(sent.turn_id)).toBe("queued"); expect(turnQueueLine(boss, sent.turn_id)).toContain("Max chat");
-    expect(useStandardForThisMessage(boss, sent.turn_id)).toBe(true); await settled();
-    expect(agent.calls[0]!.tier).toBe("standard"); expect(getCodingSession(boss, s.id)!.tier).toBe("max");
-    expect(offersUseStandard(sent.turn_id)).toBe(false);
-    agent.finishAll(); await turnFinished(sent.turn_id);
-    expect(useStandardForThisMessage(boss, sent.turn_id)).toBe(false);
-  });
-  test("a swap that fails leaves the turn waiting, and Standard is offered", async () => {
-    leaseReady = false;
-    const boss = owner(); const s = createCodingSession(boss, input({ tier: "max" }));
-    const sent = submitTurn(boss, s.id, "go"); await settled();
-    expect(turnState(sent.turn_id)).toBe("queued"); expect(offersUseStandard(sent.turn_id)).toBe(true);
-    stopCodingSession(boss, s.id); await turnFinished(sent.turn_id);
-  });
-  test("a follow-up Max turn by the lease holder is not held by their own lease", async () => {
-    const boss = owner(); const s = createCodingSession(boss, input({ tier: "max" }));
-    const t1 = submitTurn(boss, s.id, "one"); await settled(); agent.finishAll(); await turnFinished(t1.turn_id);
-    const t2 = submitTurn(boss, s.id, "two"); await settled();
-    expect(turnState(t2.turn_id)).toBe("running"); expect(swaps).toEqual(["big"]);
-    agent.finishAll(); await turnFinished(t2.turn_id);
   });
 });

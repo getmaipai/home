@@ -7,7 +7,6 @@ import { stackMaxWindow } from "./stackWindow";
 import { waitedForRoomLine } from "../fitWording";
 import { fitForAdmission, resetFitHysteresisForTests, admissionFitAskLevels, admissionFitAskLine, admissionFitProfile, getProfileSource, type BudgetNow } from "./admissionFit";
 import { isOwnerOrAdmin } from "@/lib/access";
-import type { LeaseQueueSignals } from "@/lib/tierLease/policy";
 import { chatMayGoReduced, MAX_NEEDS_REDUCED_OFF_LINE } from "@/lib/tiers";
 export type QueueClass = "picture" | "video" | "other";
 export type QueueState = "queued" | "running" | "paused" | "done" | "failed" | "cancelled";
@@ -21,10 +20,8 @@ export interface QueueJob {
   createdAt: string | number;
   position?: number | null;
   estimateSeconds?: number | null;
-  riseReason?: "higher_class" | "other_person_first" | "requeued_memory" | "class" | "aging" | "fair_share" | "boost" | "profile_lowered" | "quiet_wait" | "cooldown_wait" | "heavy_slot" | "held_coding" | "aged_guard" | "fairness_wait" | "max_window" | "max_chat" | "max_drain" | "tier_ask" | "tier_no_room" | "coding.max_sessions" | "coding.person.max_sessions" | null;
+  riseReason?: "higher_class" | "other_person_first" | "requeued_memory" | "class" | "aging" | "fair_share" | "boost" | "profile_lowered" | "quiet_wait" | "cooldown_wait" | "heavy_slot" | "held_coding" | "aged_guard" | "fairness_wait" | "max_window" | "max_drain" | "tier_ask" | "tier_no_room" | "coding.max_sessions" | "coding.person.max_sessions" | null;
   category?: JobCategory;
-  /** CODE-TIER-03: this Max job's owner already holds the Max lease, so the `max_chat` hold does not apply to it. */
-  ownsChatLease?: boolean;
   adminBoost?: number;
   /** The job can use otherwise idle room while the head waits. */
   backfillFits?: boolean;
@@ -40,19 +37,17 @@ export interface QueueJob {
 }
 
 /** Waits a job store keeps on the card across a restart (the phase or stage reads `held:<reason>`), and the card words for them. One list for the three kinds of job. */
-const HOLD_LIST = ["heavy_slot", "held_coding", "aged_guard", "fairness_wait", "max_window", "max_chat", "max_drain", "tier_ask", "tier_no_room"] as const;
+const HOLD_LIST = ["heavy_slot", "held_coding", "aged_guard", "fairness_wait", "max_window", "max_drain", "tier_ask", "tier_no_room"] as const;
 export type PersistedHold = typeof HOLD_LIST[number];
 export const PERSISTED_HOLDS: readonly string[] = HOLD_LIST;
 export interface QueuePosition { id: string; position: number }
 /** The Stack's `backfillMaxWaitMs` (10 minutes): how long a big job waits while smaller ones pass it, unless the household set `resources.max_wait_before_aging`. */
 const BACKFILL_MAX_WAIT_MINUTES = 10;
-export type AdmissionHold = "heavy_slot" | "held_coding" | "max_drain" | "max_window" | "fairness_wait" | "max_chat" | "aged_guard";
+export type AdmissionHold = "heavy_slot" | "held_coding" | "max_drain" | "max_window" | "fairness_wait" | "aged_guard";
 export interface TierState {
   windowOpenFor: string | null;
   startedSinceMax: readonly string[];
   lastMaxPersonId: string | null;
-  /** TIER-HOME-05: a Max chat lease is up; Boost and Max generator jobs wait with `max_chat`, Standard jobs go on. */
-  chatLeaseHeld?: boolean;
 }
 export interface QueueStoreEntry { job: QueueJob; save: () => void; stackWaiting?: boolean; release?: () => Promise<void>; stop?: () => Promise<void>; /** TIER-REDUCED-01: the store lowers its own record from Max to Boost. */ lowerTier?: () => void; applyFit?: (fit: NonNullable<QueueJob["fit"]>) => void; /** TIER-BOOST-HOLD-01: remake the request at Standard and keep the card line. */ lowerToStandard?: (note: string) => void }
 type QueueProvider = () => QueueStoreEntry[];
@@ -191,10 +186,6 @@ export function admit(jobs: readonly QueueJob[], now: number, state: TierState):
   const start: string[] = [];
   let ordered = positions.map(({ id }) => queued.get(id)!).filter(Boolean);
 
-  if (state.chatLeaseHeld) {
-    for (const job of ordered) if ((job.tier === "boost" || job.tier === "max") && !job.ownsChatLease) holds[job.id] = "max_chat";
-    ordered = ordered.filter((job) => !holds[job.id]);
-  }
 
   if (openMax) {
     // TIER-LEASE-02: behind a Max coding turn the reason is the coding job itself, so the line can say how long.
@@ -293,17 +284,13 @@ export function requestTier(request: unknown): "standard" | "boost" | "max" {
   return tier === "boost" || tier === "max" ? tier : "standard";
 }
 
-/** Counts a chat turn for the quiet window (turn time and in-flight count only) and undoes the in-flight count once, on the lease's own release. */
-let chatTurnObserver: { started: (personId: string) => void; ended: (personId: string) => void } | null = null;
-/** TIER-HOME-05: the Max chat lease learns when a turn starts and ends, to guard a request in flight. */
-export function setChatTurnObserver(observer: { started: (personId: string) => void; ended: (personId: string) => void } | null): void { chatTurnObserver = observer; }
-export function trackChatLease<T extends { release(): void }>(personId: string, lease: T, now = Date.now()): T {
+/** Counts a chat turn for the quiet window (turn time and in-flight count only) and undoes the in-flight count once, on the turn's own release. */
+export function trackChatTurn<T extends { release(): void }>(personId: string, lease: T, now = Date.now()): T {
   noteChatTurn(personId, now);
   noteChatInFlight(1);
-  try { chatTurnObserver?.started(personId); } catch { /* the observer is advisory */ }
   const release = lease.release.bind(lease);
   let counted = true;
-  lease.release = () => { if (counted) { counted = false; noteChatInFlight(-1); noteChatTurn(personId, Date.now()); try { chatTurnObserver?.ended(personId); } catch { /* advisory */ } } release(); };
+  lease.release = () => { if (counted) { counted = false; noteChatInFlight(-1); noteChatTurn(personId, Date.now()); } release(); };
   return lease;
 }
 
@@ -379,27 +366,6 @@ function scheduleDownshiftRecheck(): void {
   downshiftRecheck = setTimeout(() => { downshiftRecheck = null; void releaseHouseholdQueue(); }, 5000);
   downshiftRecheck.unref?.();
 }
-let chatLeaseSource: (() => boolean) | null = null;
-/** TIER-HOME-05: where the queue reads whether the Max chat lease is up (`chatLease.holdsGenerators`). Null clears it. */
-export function setChatLeaseSource(source: (() => boolean) | null): void { chatLeaseSource = source; }
-/** TIER-LEASE-01: what the queue says about the Max lease, as counts and kinds only (rule 6a: no person id leaves this function next to activity).
- * `holderJobs`: jobs that own the lease (running or queued). `waiters`: queued Boost and Max jobs held back with `max_chat`. `heavyRunningElsewhere`:
- * a Boost or Max job of someone other than `forPersonId` is running, so a take would have to preempt it. */
-export function leaseQueueSignals(forPersonId?: string): LeaseQueueSignals {
-  let holderJobs = 0;
-  const kinds = new Set<string>();
-  let waiting = 0;
-  let paused = 0;
-  let heavyRunningElsewhere = false;
-  for (const { job } of currentEntries) {
-    if (job.ownsChatLease && (job.state === "running" || job.state === "queued")) holderJobs += 1;
-    // TIER-LEASE-02: a job held behind a coding turn (`held_coding`) waits for the lease as much as one held for the chat lease; a Boost hold counts the same way.
-    if (job.state === "queued" && (job.riseReason === "max_chat" || job.riseReason === "held_coding")) { waiting += 1; kinds.add(job.category ?? job.jobClass); }
-    if (job.state === "paused") paused += 1;
-    if (job.state === "running" && (job.tier === "boost" || job.tier === "max") && !job.ownsChatLease && (forPersonId === undefined || job.personId !== forPersonId)) heavyRunningElsewhere = true;
-  }
-  return { holderJobs, waiters: { count: waiting, kinds: [...kinds].sort() }, heavyRunningElsewhere, pausedJobs: paused };
-}
 export function resetTierStateForTests(): void { tierState.windowOpenFor = null; tierState.startedSinceMax = []; tierState.lastMaxPersonId = null; }
 
 /** Updates only changed records. The caller supplies its own store writer. */
@@ -410,7 +376,7 @@ export function writePositions<T extends QueueJob>(jobs: readonly T[], now: numb
   for (const job of jobs) {
     const next = byId.get(job.id) ?? null;
     const old = previous.get(job.id) ?? null;
-    let riseReason: QueueJob["riseReason"] = job.riseReason === "requeued_memory" || job.riseReason === "tier_ask" || job.riseReason === "tier_no_room" || job.riseReason === "profile_lowered" || job.riseReason === "quiet_wait" || job.riseReason === "cooldown_wait" || job.riseReason === "heavy_slot" || job.riseReason === "held_coding" || job.riseReason === "fairness_wait" || job.riseReason === "max_window" || job.riseReason === "max_chat" || job.riseReason === "max_drain" ? job.riseReason : null;
+    let riseReason: QueueJob["riseReason"] = job.riseReason === "requeued_memory" || job.riseReason === "tier_ask" || job.riseReason === "tier_no_room" || job.riseReason === "profile_lowered" || job.riseReason === "quiet_wait" || job.riseReason === "cooldown_wait" || job.riseReason === "heavy_slot" || job.riseReason === "held_coding" || job.riseReason === "fairness_wait" || job.riseReason === "max_window" || job.riseReason === "max_drain" ? job.riseReason : null;
     if (next !== null && old !== null && next > old) {
       const overtaker = positions.filter((item) => item.position < next && item.position < (previous.get(item.id) ?? Infinity)).sort((a, b) => b.position - a.position)[0];
       if (overtaker) {
@@ -531,7 +497,6 @@ export async function releaseHouseholdQueue(): Promise<void> {
       const positions = order(jobs, now, usage);
       const runningMax = jobs.find((job) => job.state === "running" && job.tier === "max");
       tierState.windowOpenFor = runningMax?.id ?? null;
-      tierState.chatLeaseHeld = chatLeaseSource?.() ?? false;
       currentEntries = entries;
       for (const id of jobsAwaitingReopen()) {
         if (jobs.some((item) => item.id === id)) continue;
@@ -572,7 +537,7 @@ export async function releaseHouseholdQueue(): Promise<void> {
         const hold = admission.holds[entry.job.id] ?? null;
         const specific = entry.job.riseReason === "tier_ask" || entry.job.riseReason === "tier_no_room" || entry.job.riseReason === "profile_lowered" || entry.job.riseReason === "quiet_wait" || entry.job.riseReason === "cooldown_wait" || entry.job.riseReason === "requeued_memory";
         if (hold && !specific && entry.job.riseReason !== hold) { entry.job.riseReason = hold; entry.save(); }
-        else if (!hold && ["heavy_slot", "held_coding", "aged_guard", "fairness_wait", "max_window", "max_chat", "max_drain"].includes(entry.job.riseReason ?? "")) { entry.job.riseReason = null; entry.save(); }
+        else if (!hold && ["heavy_slot", "held_coding", "aged_guard", "fairness_wait", "max_window", "max_drain"].includes(entry.job.riseReason ?? "")) { entry.job.riseReason = null; entry.save(); }
       }
       const byId = new Map(entries.map((entry) => [entry.job.id, entry]));
       const blockedClasses = new Set(entries.filter((entry) => entry.stackWaiting).map((entry) => entry.job.jobClass));

@@ -371,7 +371,6 @@ settingsRoutes.openapi(putRoute, async (c) => {
     const personaRefusal = personaWriteRefusal(body.scope, body.value);
     if (personaRefusal) return c.json({ error: personaRefusal }, 400);
   }
-  if (body.scope === "household" && body.key === "coding.home_mode") return c.json(apiError("coding_mode_is_max"), 400);
   const refusal = await applySettingSideEffects(body.scope, body.key, body.value, actor, true);
   if (refusal) return refuseWith(c, refusal);
   const result = await setValue(actor, body.scope, body.key, body.value);

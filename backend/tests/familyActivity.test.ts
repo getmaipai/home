@@ -42,6 +42,6 @@ describe("family activity claim", () => {
     expect(dev().exitCode).toBe(0);
   });
   test("the chat turn is the thing that claims: turnNext wraps its lease with trackFamilyTurn", () => {
-    expect(read(join(import.meta.dir, "..", "src", "lib", "turnMachine", "turnNext.ts"), "utf-8")).toContain("trackFamilyTurn(trackChatLease(actor.id, acquireTurnLease()))");
+    expect(read(join(import.meta.dir, "..", "src", "lib", "turnMachine", "turnNext.ts"), "utf-8")).toContain("trackFamilyTurn(trackChatTurn(actor.id, acquireTurnLease()))");
   });
 });

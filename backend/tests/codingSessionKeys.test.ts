@@ -103,7 +103,7 @@ describe("the key's life with the session", () => {
   test("a turn gets a key that works during the turn, never shows in the transcript, and is revoked when the turn ends", async () => {
     let secret = "";
     const agent = fakeAgent({ script: async (host) => { secret = mintSessionKeyFor({ personId: a.id, sessionId: s.id })!; host.emit({ kind: "text", text: `my key is ${secret}` }); expect(outcome(secret).ok).toBe(true); } });
-    setCodingRuntime({ agent: agent.agent, sandbox: rig.sandbox.sandbox, lease: () => rig.lease });
+    setCodingRuntime({ agent: agent.agent, sandbox: rig.sandbox.sandbox });
     const a = owner(); const s = createCodingSession(a, input());
     const t = submitTurn(a, s.id, "go"); await settled(); agent.finishAll(); await turnFinished(t.turn_id);
     expect(secret).toMatch(/^maipai_key_/); expect(outcome(secret)).toEqual({ ok: false, reason: "invalid" });
@@ -160,21 +160,6 @@ describe("the gateway honours the session's tier", () => {
 describe("the key carries the turn's tier, not the stored one", () => {
   const keyFromExec = (env: Record<string, string> | undefined) => JSON.parse(env!.OPENCODE_CONFIG_CONTENT!).provider.maipai.options.apiKey as string;
   async function* ran(chunks: Array<{ exit: number }>) { for (const c of chunks) yield c; }
-  test("Use Standard for this message: the turn's key says Standard, Max is never sent unleased, and the stored tier stays Max", async () => {
-    const { createOpenCodeAgent } = await import("@/lib/codingOpencode"); const { chatLeaseHeldBy } = await import("@/lib/chatLease");
-    const { useStandardForThisMessage } = await import("@/lib/codingTurns");
-    const boss = owner(); const other = owner(); expect((await rig.lease.acquire(other)).ok).toBe(true); // someone else holds the Max lease
-    let key = ""; let status = 0;
-    const sandbox = { ...rig.sandbox.sandbox, snapshot: undefined, exec: (i: { env?: Record<string, string> }) => (async function* () { key = keyFromExec(i.env); status = (await say(key)).status; yield { exit: 0 } as const; })() } as never;
-    setCodingRuntime({ agent: createOpenCodeAgent({ sandbox, gatewayUrl: () => "http://192.0.2.1:3000/code/v1", canMintKeys: () => true, sessionKey: async (w) => mintSessionKeyFor(w) }), sandbox, lease: () => rig.lease });
-    const s = createCodingSession(boss, input({ tier: "max", mode: "auto_edit" }));
-    const t = submitTurn(boss, s.id, "go"); await settled();
-    expect(upstream).toEqual([]); // the Max turn is waiting; nothing reached the engine
-    expect(useStandardForThisMessage(boss, t.turn_id)).toBe(true); await turnFinished(t.turn_id);
-    expect(status).toBe(200); expect(upstream.at(-1)!.tier).toBe("standard");
-    expect(chatLeaseHeldBy(boss.id)).toBe(false); expect(getCodingSession(fresh(boss.id), s.id)!.tier).toBe("max");
-    expect(outcome(key)).toEqual({ ok: false, reason: "invalid" }); // revoked with the turn
-  });
   test("a tier switched to Max in the middle of a Standard turn does not raise the turn's key", () => {
     const boss = owner(); const s = createCodingSession(boss, input());
     const key = createSessionKey(boss, s.id, 3_600_000, "standard");

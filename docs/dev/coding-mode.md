@@ -2,6 +2,14 @@
 
 Design record: [coding-mode-2026-10-22.md](../design/coding-mode-2026-10-22.md). User page: [coding-mode.md](../user/coding-mode.md). Backlog: "Home mode" rows.
 
+## Removed: Qwen4 is the only chat and coding model (2026-12-08)
+
+The Max chat lease and the Stack's coding-mode swap are deleted (`chatLease.ts`, `chatLeaseRuntime.ts`, `codingModeSwap.ts`, `tierLease/policy.ts`, `routes/tierLeases.ts`, the lease
+routes of `routes/aiTiers.ts`, `maxAutoSelfTest.ts`, `StackClient.getCodingMode`/`setCodingMode`/`runCodingModeSelfTest`). A coding request is one more lane of the chat engine
+(Stack CODER-ON-CHAT-01), so there is no second model and no swap. `codingModeReadiness()` keeps its spec record but reads only whether the Stack's chat role is installed
+(engine, pieces, hardware, memory, self_test and bench all follow it). `GET /api/coding/mode` returns `{ readiness }`; `POST /api/coding/mode/self-test` is gone. Chat and Code
+have the Standard level only (`clampTier`). Everything below is history.
+
 ## Retired by the Max chat lease (TIER-HOME-05, 2026-10-31)
 
 There is no household switch any more. `PUT /api/settings` for `coding.home_mode` answers 400, the Settings row and the "Home mode" wording are gone, and

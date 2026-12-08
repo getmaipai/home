@@ -75,9 +75,7 @@ An adult can turn on the wake-word listener for one device. Open **Settings**, *
 
 ## Chat options
 
-The message box grows as you type. When your model can switch, choose how it answers: **Instant** for quick answers, **Thinking** for slower answers that are only for you, or **Max** for the strongest answers. Models that always think show the **Thinking** badge instead (see above).
-
-**Max** is for adults an admin allowed to use it. It asks **Use Max for this message?** and says it slows everyone down, because Home gives the big model most of the computer. It takes about a minute to start, and Home hands it back soon after the answer. See [Max chat](coding-mode.md).
+The message box grows as you type. When your model can switch, choose how it answers: **Instant** for quick answers, or **Thinking** for slower answers that are only for you. Models that always think show the **Thinking** badge instead (see above).
 
 Type **@** and a companion's name to ask that companion one question. The chat's own companion stays the same.
 

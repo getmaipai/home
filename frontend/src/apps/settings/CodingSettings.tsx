@@ -1,5 +1,5 @@
 import { i18n } from "@lingui/core";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@maipai/ui/src/ui/badge";
@@ -16,7 +16,7 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle, 
 import { JobProgress } from "@maipai/ui/src/elements/job-progress";
 import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
 import { SettingsRenderer } from "@maipai/ui/src/settings/SettingsRenderer";
-import { api, type CodingModeReadinessItemId, type CodingModeView, type CodingPiece, type PersonalApiKey, type Roster } from "@/lib/api";
+import { api, type CodingModeReadinessItemId, type CodingPiece, type PersonalApiKey, type Roster } from "@/lib/api";
 import codingModeReasons from "@maipai/spec/vocab/coding-mode-readiness-reasons.json";
 import { downloadProgress } from "@/lib/downloadProgress";
 import { errorLine } from "@/lib/hubReachability";
@@ -32,37 +32,13 @@ const dateText = (date: string | null) => date ? formatDate(date) : i18n._({ id:
 const timeText = (date: string | null) => date ? formatDateTime(date) : i18n._({ id: "Never", message: "Never" });
 
 /** Settings > Household > Coding. The settings rows stay on the shared SettingsRenderer and its spec descriptions. */
-const SELF_TEST_WAIT_MS = 15 * 60_000;
-/** The test is a full switch into Coding mode and back, so it runs for minutes after the request is accepted. */
-export function selfTestState(data: CodingModeView | undefined, startedAt: number | null): { running: boolean; failure: string | null } {
-  if (startedAt === null || !data) return { running: false, failure: null };
-  const done = data.readiness.items.find((item) => item.id === "self_test")?.state === "done";
-  const elapsed = Date.now() - startedAt;
-  if (done) return { running: false, failure: null };
-  if (data.state !== "switching" && data.reason && elapsed > 8_000) return { running: false, failure: data.reason };
-  if (elapsed > SELF_TEST_WAIT_MS) return { running: false, failure: i18n._({ id: "The coding test is taking longer than expected. Check the Status page, then try again.", message: "The coding test is taking longer than expected. Check the Status page, then try again." }) };
-  return { running: true, failure: null };
-}
-
-/** One plain sentence for what Home is doing right now, so an admin never has to guess from the dropdown. */
-export function homeModeSentence(data: CodingModeView | undefined): string | null {
-  if (!data) return null;
-  if (data.state === "waiting") return i18n._({ id: "Coding mode will start when the pictures, videos and songs being made finish. New ones are held until then. Choose Normal to cancel.", message: "Coding mode will start when the pictures, videos and songs being made finish. New ones are held until then. Choose Normal to cancel." });
-  if (data.state === "switching") return i18n._({ id: "Home is switching modes. This takes about a minute, and chat pauses briefly.", message: "Home is switching modes. This takes about a minute, and chat pauses briefly." });
-  if (data.state === "failed" && data.reason) return i18n._({ id: "The last mode change did not finish: {reason}", message: "The last mode change did not finish: {reason}", values: { reason: data.reason } });
-  if (data.mode === "coding") return i18n._({ id: "Coding mode is on. One large model answers chat, search and coding. Pictures, videos and songs wait until you switch back to Normal.", message: "Coding mode is on. One large model answers chat, search and coding. Pictures, videos and songs wait until you switch back to Normal." });
-  return i18n._({ id: "Normal mode is on. Chat, pictures, videos and songs run as usual.", message: "Normal mode is on. Chat, pictures, videos and songs run as usual." });
-}
 
 export function CodingAdminSettings({ viewer }: { viewer?: Pick<Roster, "id" | "role"> }) {
   const client = useQueryClient();
   const settings = useQuery({ queryKey: ["settings-values", "household"], queryFn: () => api.settingsValues("household") });
   const pieces = useQuery({ queryKey: ["coding-pieces"], queryFn: api.codingPieces, refetchIntervalInBackground: true, refetchInterval: (q) => q.state.data?.pieces.some((piece) => piece.state === "installing") ? 2000 : false });
-  const [testStartedAt, setTestStartedAt] = useState<number | null>(null);
-  const mode = useQuery({ queryKey: ["coding-mode"], queryFn: api.codingMode, refetchIntervalInBackground: true, refetchInterval: (q) => (pieces.data?.pieces.some((piece) => piece.state === "installing") || selfTestState(q.state.data, testStartedAt).running || q.state.data?.state === "switching" || q.state.data?.state === "waiting" ? 2000 : false) });
-  const selfTest = selfTestState(mode.data, testStartedAt);
+  const mode = useQuery({ queryKey: ["coding-mode"], queryFn: api.codingMode, refetchIntervalInBackground: true, refetchInterval: () => (pieces.data?.pieces.some((piece) => piece.state === "installing") ? 2000 : false) });
   // The poll is scheduled from the options of the render that follows the start, so ask once more after that render.
-  useEffect(() => { if (testStartedAt !== null) void mode.refetch(); }, [testStartedAt, mode]);
   const downloading = pieces.data?.pieces.filter((piece) => piece.state === "installing") ?? [];
   const pieceCard = (piece: CodingPiece) => <JobProgress presentation="card" key={piece.id} {...downloadProgress({ title: piece.label, state: "running", status: i18n._({ id: "Downloading and installing", message: "Downloading and installing" }), percent: piece.percent ?? undefined })} variant="full" />;
   const downloadCards = downloading.map(pieceCard);
@@ -77,28 +53,25 @@ export function CodingAdminSettings({ viewer }: { viewer?: Pick<Roster, "id" | "
     try {
       if (id === "pieces") {
         for (const piece of (pieces.data?.pieces ?? []).filter((item) => item.state !== "installed" && item.can_install)) await api.installCodingPiece(piece.id);
-      } else if (id === "self_test") { await api.runCodingModeSelfTest(); setTestStartedAt(Date.now()); }
+      }
       else if (id === "coding_enabled") await api.setSetting("household", "coding.enabled", true);
       await refreshModeChecklist();
     } catch (reason) {
-      setModeActionError(messageOf(reason, id === "self_test" ? i18n._({ id: "Home could not run the coding test. Try again.", message: "Home could not run the coding test. Try again." }) : i18n._({ id: "Home could not update coding mode. Try again.", message: "Home could not update coding mode. Try again." })));
+      setModeActionError(messageOf(reason, i18n._({ id: "Home could not update coding mode. Try again.", message: "Home could not update coding mode. Try again." })));
       await refreshModeChecklist().catch(() => undefined);
     } finally { setModeActionBusy(null); }
   };
   return <div className="flex flex-col gap-4">
     <SettingsRenderer scope="household" scopeValue="household" honouredBy="home" only={["household.coding"]} includeKeys={["coding.enabled"]} titleOverrides={{ "household.coding": i18n._({ id: "Coding", message: "Coding" }) }} />
     <Card><CardHeader><CardTitle>{i18n._({ id: "Max chat checklist", message: "Max chat checklist" })}</CardTitle><CardDescription>{i18n._({ id: "Finish these steps before anyone can pick Max for chat or a coding app. Home loads the big model for them and gives it back by itself.", message: "Finish these steps before anyone can pick Max for chat or a coding app. Home loads the big model for them and gives it back by itself." })}</CardDescription></CardHeader><CardContent>
-      {homeModeSentence(mode.data) ? <p role="status" className="text-sm">{homeModeSentence(mode.data)}</p> : null}
-      <AsyncState data={mode.data?.readiness.items} error={mode.isError} isFetching={mode.isFetching} onRetry={() => void mode.refetch()} errorMessage={i18n._({ id: "Could not load the Max chat checklist.", message: "Could not load the Max chat checklist." })} loadingLabel={i18n._({ id: "Loading Max chat checklist", message: "Loading Max chat checklist" })}>
-        {(rows) => <ItemGroup variant="card" aria-label={i18n._({ id: "Max chat checklist", message: "Max chat checklist" })}>{rows.map((item, index) => <Item key={item.id}>
-          <ItemContent><ItemTitle>{modeLabel(item.id)} <Badge variant={item.state === "done" ? "secondary" : "outline"}>{(modeActionBusy === item.id || selfTest.running) && item.id === "self_test" ? i18n._({ id: "Running", message: "Running" }) : item.id === "pieces" && downloading.length > 0 ? i18n._({ id: "Installing", message: "Installing" }) : item.id === "self_test" && selfTest.running ? i18n._({ id: "Running", message: "Running" }) : item.state === "done" ? i18n._({ id: "Ready", message: "Ready" }) : item.state === "can_do" ? i18n._({ id: "Needs setup", message: "Needs setup" }) : i18n._({ id: "Needs a step from you", message: "Needs a step from you" })}</Badge></ItemTitle>
+      <AsyncState data={mode.data?.readiness.items} error={mode.isError} isFetching={mode.isFetching} onRetry={() => void mode.refetch()} errorMessage={i18n._({ id: "Could not load the coding checklist.", message: "Could not load the coding checklist." })} loadingLabel={i18n._({ id: "Loading coding checklist", message: "Loading coding checklist" })}>
+        {(rows) => <ItemGroup variant="card" aria-label={i18n._({ id: "Coding checklist", message: "Coding checklist" })}>{rows.map((item, index) => <Item key={item.id}>
+          <ItemContent><ItemTitle>{modeLabel(item.id)} <Badge variant={item.state === "done" ? "secondary" : "outline"}>{item.id === "pieces" && downloading.length > 0 ? i18n._({ id: "Installing", message: "Installing" }) : item.state === "done" ? i18n._({ id: "Ready", message: "Ready" }) : item.state === "can_do" ? i18n._({ id: "Needs setup", message: "Needs setup" }) : i18n._({ id: "Needs a step from you", message: "Needs a step from you" })}</Badge></ItemTitle>
             {item.state !== "done" ? <ItemDescription>{codingModeReasons[item.reason_key]}</ItemDescription> : null}
-            {item.id === "self_test" && selfTest.running ? <ItemDescription>{i18n._({ id: "Home is loading the large model, checking it, and switching back. This takes a few minutes. You can leave this page.", message: "Home is loading the large model, checking it, and switching back. This takes a few minutes. You can leave this page." })}</ItemDescription> : null}
-            {item.id === "self_test" && selfTest.failure ? <ItemDescription role="alert">{selfTest.failure}</ItemDescription> : null}
             {item.id === "pieces" ? downloadCards : null}
             {item.state === "manual" ? <ItemDescription><Link to={`/docs/user/coding-mode#${item.doc_anchor}`}>{i18n._({ id: "How", message: "How" })}</Link></ItemDescription> : null}
           </ItemContent>
-          {item.state === "can_do" ? <ItemActions><Button type="button" variant="outline" disabled={modeActionBusy !== null || (item.id === "pieces" && downloading.length > 0) || (item.id === "self_test" && selfTest.running)} onClick={() => void runModeAction(item.id)}>{modeActionBusy === item.id ? item.id === "self_test" ? i18n._({ id: "Running", message: "Running" }) : i18n._({ id: "Working", message: "Working" }) : item.id === "pieces" && downloading.length > 0 ? i18n._({ id: "Installing", message: "Installing" }) : item.id === "self_test" && selfTest.running ? i18n._({ id: "Running", message: "Running" }) : item.id === "pieces" ? i18n._({ id: "Install", message: "Install" }) : item.id === "self_test" ? i18n._({ id: "Run the test", message: "Run the test" }) : i18n._({ id: "Turn coding on", message: "Turn coding on" })}</Button></ItemActions> : null}
+          {item.state === "can_do" ? <ItemActions><Button type="button" variant="outline" disabled={modeActionBusy !== null || (item.id === "pieces" && downloading.length > 0)} onClick={() => void runModeAction(item.id)}>{modeActionBusy === item.id ? item.id === "self_test" ? i18n._({ id: "Running", message: "Running" }) : i18n._({ id: "Working", message: "Working" }) : item.id === "pieces" && downloading.length > 0 ? i18n._({ id: "Installing", message: "Installing" }) : item.id === "pieces" ? i18n._({ id: "Install", message: "Install" }) : item.id === "self_test" ? i18n._({ id: "Run the test", message: "Run the test" }) : i18n._({ id: "Turn coding on", message: "Turn coding on" })}</Button></ItemActions> : null}
           {index < rows.length - 1 ? <ItemSeparator variant="inset" /> : null}
         </Item>)}</ItemGroup>}
       </AsyncState>

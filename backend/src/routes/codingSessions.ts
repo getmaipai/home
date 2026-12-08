@@ -10,7 +10,7 @@ import {
   CodingSessionError, createCodingSession, offeredCodingTiers, CreateCodingSessionInput, getCodingSession, listCodingSessions, setSessionMode, setSessionTier, codingSessionRefusal,
   CodingSessionListed, renameSession, setSessionPinned, setSessionArchived, markSessionOpened,
 } from "@/lib/codingSessions";
-import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, offersUseStandard, queuedMessageIds, sendMessage, retryLastTurn, stopCodingSession, turnQueueLine, undoToCheckpoint, useStandardForThisMessage, activeTurnOf } from "@/lib/codingTurns";
+import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMessageIds, sendMessage, retryLastTurn, stopCodingSession, turnQueueLine, undoToCheckpoint, activeTurnOf } from "@/lib/codingTurns";
 import { answerHostRequest, pendingRequestsFor } from "@/lib/codingBridge";
 import { listCodingMessages } from "@/lib/codingTranscript";
 import { listCodingEvents } from "@/lib/codingEvents";
@@ -39,13 +39,13 @@ async function view(person: PersonRow, id: string) {
   if (!session) return null;
   const turn = activeTurnOf(id);
   const concern = await codingConcern();
-  return { session, coding_notice: concern.cause ? codingNotice(concern.cause) : null, waiting: turn ? { turn_id: turn, line: turnQueueLine(person, turn), offers_standard: offersUseStandard(turn) } : null, requests: pendingRequestsFor(person.id, id), queued_messages: queuedMessageIds(person, id) };
+  return { session, coding_notice: concern.cause ? codingNotice(concern.cause) : null, waiting: turn ? { turn_id: turn, line: turnQueueLine(person, turn) } : null, requests: pendingRequestsFor(person.id, id), queued_messages: queuedMessageIds(person, id) };
 }
 const ViewSchema = z.object({
   session: CodingSessionListed,
   /** CODE-NOTIFY-01: the one composer line while the coding engine cannot take a message (null when it can). */
   coding_notice: z.string().nullable(),
-  waiting: z.object({ turn_id: z.string(), line: z.string().nullable(), offers_standard: z.boolean() }).nullable(),
+  waiting: z.object({ turn_id: z.string(), line: z.string().nullable() }).nullable(),
   requests: z.array(z.object({ request_id: z.string(), effect: z.string() })),
   queued_messages: z.array(z.string()),
 });
@@ -271,18 +271,6 @@ const deleteR = createRoute({
   responses: { 200: { content: { "application/json": { schema: okBody } }, description: "Deleted." }, ...errorResponses(errors) },
 });
 codingSessionsRoutes.openapi(deleteR, async (c) => (await deleteCodingSession(c.get("person"), c.req.valid("param").id)) ? c.json({ ok: true as const }, 200) : c.json({ error: "That session was not found. It may have been deleted." }, 404));
-
-const standardR = createRoute({
-  method: "post", path: "/{id}/turns/{turn}/use-standard", tags: ["Code"], summary: "Use Standard for this message (the stored tier stays)", middleware: [requireAuth] as const,
-  request: { params: z.object({ id: sessionIdParam.shape.id, turn: z.string().regex(/^ctrn-[a-z0-9]+$/) }) },
-  responses: { 200: { content: { "application/json": { schema: okBody } }, description: "The turn runs at Standard." }, ...errorResponses(errors) },
-});
-codingSessionsRoutes.openapi(standardR, (c) => {
-  const p = c.req.valid("param");
-  const refusal = codingSessionRefusal(c.get("person")); if (refusal) return c.json({ error: refusal }, 403);
-  if (!getCodingSession(c.get("person"), p.id)) return c.json({ error: "That session was not found. It may have been deleted." }, 404);
-  return useStandardForThisMessage(c.get("person"), p.turn) ? c.json({ ok: true as const }, 200) : c.json({ error: "That message is not waiting for Max any more." }, 409);
-});
 
 const answerR = createRoute({
   method: "post", path: "/{id}/requests/{request}", tags: ["Code"], summary: "Answer a held request from the agent (allow or deny)", middleware: [requireAuth] as const,

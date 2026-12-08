@@ -1,5 +1,5 @@
 
-import { activeTransition, observeModeChange, transitionNotice } from "@/lib/chatTransitions";
+import { activeTransition, transitionNotice } from "@/lib/chatTransitions";
 import * as canaryResults from "@/lib/canary/results";
 import { stackReducedChat } from "@/lib/reducedChat";
 import { warmupInFlight } from "@/lib/stackWarmup";
@@ -47,13 +47,10 @@ function shared<T>(slot: Shared<T> | null, read: () => Promise<T>, set: (next: S
   return entry.read;
 }
 let rolesSlot: Shared<Awaited<ReturnType<ReturnType<typeof getStackClient>["roles"]>>> | null = null;
-let codingSlot: Shared<Awaited<ReturnType<ReturnType<typeof getStackClient>["getCodingMode"]>>> | null = null;
-function slotIs(entry: Shared<unknown>): boolean { return rolesSlot === entry || codingSlot === entry; }
+function slotIs(entry: Shared<unknown>): boolean { return rolesSlot === entry; }
 /** The Stack's role list, shared for 2 s. Throws as `roles()` does. */
 export function sharedStackRoles() { return shared(rolesSlot, () => getStackClient().roles(), (next) => { rolesSlot = next; }); }
-/** The Stack's coding mode, shared for 2 s. Throws as `getCodingMode()` does. */
-export function sharedCodingMode() { return shared(codingSlot, () => getStackClient().getCodingMode(), (next) => { codingSlot = next; }); }
-export function __resetSharedStackReadsForTests(): void { rolesSlot = null; codingSlot = null; }
+export function __resetSharedStackReadsForTests(): void { rolesSlot = null; }
 
 const STACK_ROLE_ID: Partial<Record<HealthRole, string>> = { embed: "embed", background: "judge", voice: "tts", voices: "tts" };
 /** The role name each Stack call site passes to stackFailureResult()
@@ -101,22 +98,13 @@ export async function roleHealth(role: HealthRole, opts: { live?: boolean; fresh
   const live = role === "chat" && opts.live === true;
   const start = <T>(read: () => Promise<T>): Promise<T> | null => { try { return read(); } catch (error) { return Promise.reject(error); } };
   const reducedRead = live ? start(stackReducedChat) : null;
-  const modeRead = live ? start(sharedCodingMode) : null;
   // A real read each turn (LAT-BEGIN-02); the 2 s shared copy was tried (LAT-BEGIN-04) and taken out while main's suite turned red with turn-machine aborts.
   const rolesRead = live ? start(() => getStackClient().roles()) : null;
   reducedRead?.catch(() => undefined);
-  modeRead?.catch(() => undefined);
   rolesRead?.catch(() => undefined);
   if (role === "chat" && await (reducedRead ?? stackReducedChat())) {
     // TIER-WIRE-03: the Stack's own `reduced_chat` decides, not Home's flag. TIER-HOME-03: simpler, not unavailable. Chat answers, so this stays "ready" and never holds Send.
     return { availability: "ready", reason: null, cause: "tier_reduced" };
-  }
-  if (role === "chat") {
-    try {
-      const mode = await (modeRead ?? sharedCodingMode());
-      const sinceMs = observeModeChange(mode.state === "switching");
-      if (sinceMs !== null) return { availability: "starting", reason: null, cause: "mode_change", detail: transitionNotice("mode_change", sinceMs).adult };
-    } catch { /* Older or unreachable Stack; role health below remains authoritative. */ }
   }
   // THIN-1C: the Stack's own recent refusal of this role outranks what
   // its role list says - during #203's incident the list still showed
@@ -150,27 +138,26 @@ export async function roleHealth(role: HealthRole, opts: { live?: boolean; fresh
 /** One read of the Stack's role list, memory watchdog and mode for both making roles, shared by the image and video rows of one
  * health snapshot (the same requests the chat row already makes, plus the memory read), so a health poll costs one round. */
 let makingInputs: { at: number; read: Promise<MakingInputs> } | null = null;
-type MakingInputs = { roles: Awaited<ReturnType<ReturnType<typeof getStackClient>["roles"]>>["roles"] | null; paused: boolean; coding: boolean; diskCritical: boolean };
+type MakingInputs = { roles: Awaited<ReturnType<ReturnType<typeof getStackClient>["roles"]>>["roles"] | null; paused: boolean; diskCritical: boolean };
 function readMakingInputs(): Promise<MakingInputs> {
   if (makingInputs && Date.now() - makingInputs.at < 1_000) return makingInputs.read;
   const safe = async <T,>(read: () => Promise<T>, fallback: T): Promise<T> => { try { return await read(); } catch { return fallback; } };
   const read = Promise.all([
     safe(async () => (await sharedStackRoles()).roles, null),
     safe(async () => (await getStackClient().memory?.())?.watchdog?.generation_paused === true, false),
-    safe(async () => { const mode = await sharedCodingMode(); return mode.mode === "coding" || mode.state === "switching"; }, false),
     safe(async () => (await getStackClient().disk?.())?.level === "critical", false),
-  ]).then(([roles, paused, coding, diskCritical]) => ({ roles, paused, coding, diskCritical }));
+  ]).then(([roles, paused, diskCritical]) => ({ roles, paused, diskCritical }));
   makingInputs = { at: Date.now(), read };
   return read;
 }
 export function __resetMakingHealthForTests(): void { makingInputs = null; __resetSharedStackReadsForTests(); }
 
 /** ENGINE-STATUS-MEDIA-01 (RULES.md S6): whether a picture or a clip can be started now. Not installed outranks every passing
- * state; then a remembered Stack refusal (the same rule chat follows), then coding mode, then the memory watchdog pausing generation,
+ * state; then a remembered Stack refusal (the same rule chat follows), then the memory watchdog pausing generation,
  * then the role's own state. A role that is installed but idle reads ready: a job waits for the engine to load. No raw Stack reason
  * reaches the row; the household line is chosen from `cause` in failureCopy.ts. */
 async function makingHealth(role: MakingRole): Promise<RoleHealth> {
-  const { roles, paused, coding, diskCritical } = await readMakingInputs();
+  const { roles, paused, diskCritical } = await readMakingInputs();
   if (!roles) return { availability: "starting", reason: "stack_unreachable", cause: "restarting" };
   if (diskCritical && role !== "voices") return { availability: "unavailable", reason: null, cause: "disk" };
   // Music has its own status read (lib/music/ready.ts, kept for 20 s, and a ready answer for 5 minutes after a failed read); voices is the Stack's speaking role.
@@ -189,7 +176,6 @@ async function makingHealth(role: MakingRole): Promise<RoleHealth> {
   if (refusal) return refusal.kind === "memory" ? { availability: "unavailable", reason: "stack_refused", cause: "memory" } : { availability: "starting", reason: "stack_refused", cause: "restarting" };
   const generates = role !== "voices";
   if ((role === "image" || role === "video") && gpuCompilerFault()) return GPU_HEALTH;
-  if (generates && coding) return { availability: "unavailable", reason: null, cause: "mode_change" };
   if (generates && paused) return { availability: "unavailable", reason: null, cause: "memory" };
   if (row && row.state.state === "offline") return { availability: "unavailable", reason: "failed_start", ...(/memory/i.test(row.state.reason ?? "") ? { cause: "memory" as const } : {}) };
   return { availability: "ready", reason: null };
@@ -283,8 +269,7 @@ export async function codingConcern(): Promise<CodingConcern> {
   try { roles = (await sharedStackRoles()).roles; } catch { return { availability: "starting", cause: "restarting", model: "unknown", memory_bytes: null }; }
   const row = roles.find((item) => item.id === "coding");
   if (!row || row.state.state === "notInstalled") return { availability: "unavailable", cause: "not_installed", model: "unknown", memory_bytes: null };
-  let memory: number | null = null;
-  try { memory = (await sharedCodingMode()).memory.plan_bytes; } catch { /* the figure is a courtesy */ }
+  const memory: number | null = null;
   const state = row.coding?.state;
   if (state === "offline" || row.state.state === "offline") return { availability: "unavailable", cause: "offline", model: "unloaded", memory_bytes: memory };
   if (state === "loading") return { availability: "starting", cause: "restarting", model: "unloaded", memory_bytes: memory };

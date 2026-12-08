@@ -134,7 +134,7 @@ describe("the kill switch", () => {
     rig = startRig();
     let release = () => undefined as void; const gate = new Promise<void>((r) => { release = r; });
     const stops: string[] = [];
-    setCodingRuntime({ agent: rig.agent.agent, lease: () => rig.lease, sandbox: { start: async () => { await gate; }, stop: async (id) => { stops.push(id); }, destroy: async () => undefined } });
+    setCodingRuntime({ agent: rig.agent.agent, sandbox: { start: async () => { await gate; }, stop: async (id) => { stops.push(id); }, destroy: async () => undefined } });
     const a = owner(); const s = createCodingSession(a, input());
     const t = submitTurn(a, s.id, "go"); await settled();
     setHouseholdSettingValue("coding.paused", true); await settled();
@@ -230,7 +230,7 @@ describe("both doors refuse a guest and an ungranted minor", () => {
       ["POST", "/api/code/sessions", { title: "Another", repo: { kind: "none", base_branch: "main", work_branch: "code/two" }, environment_id: ENV }],
       ["GET", "/api/code/sessions"], ["GET", "/api/code/sessions/tiers"], ["GET", s], ["PUT", `${s}/tier`, { tier: "standard" }], ["POST", `${s}/messages`, { text: "more" }],
       ["GET", `${s}/messages`], ["GET", `${s}/events`], ["GET", `${s}/changes`], ["GET", `${s}/files`], ["GET", `${s}/file?path=README.md`],
-      ["POST", `${s}/turns/${sent.turn_id}/use-standard`], ["POST", `${s}/requests/creq-abc123`, { answer: "allow" }], ["POST", `${s}/push`, { confirm: true }],
+      ["POST", `${s}/requests/creq-abc123`, { answer: "allow" }], ["POST", `${s}/push`, { confirm: true }],
       ["POST", `${s}/undo`, { checkpoint_id: "cp-1" }], ["POST", `${s}/pull-request`, { confirm: true }],
     ];
     const call = (m: string, p: string, b?: unknown) => m === "GET" ? client.get(p) : m === "PUT" ? client.put(p, b) : m === "DELETE" ? client.delete(p) : client.post(p, b);

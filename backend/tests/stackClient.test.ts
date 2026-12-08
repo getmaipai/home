@@ -351,14 +351,6 @@ describe("createStackClient", () => {
     }
   });
 
-  test("a refusal that carries only a reason keeps that sentence, not the HTTP label", async () => {
-    const client = createStackClient({ baseUrl });
-    const failure = await client.setCodingMode("coding").catch((error: unknown) => error);
-    expect(failure).toBeInstanceOf(StackError);
-    expect((failure as StackError).message).toBe("A Home mode change is already running.");
-    expect((failure as StackError).reason).toBe("A Home mode change is already running.");
-    expect((failure as StackError).status).toBe(409);
-  });
 
   test("declaring media folders uses PUT, the verb the Stack's route answers", async () => {
     const client = createStackClient({ baseUrl });

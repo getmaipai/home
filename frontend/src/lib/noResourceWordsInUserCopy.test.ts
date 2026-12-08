@@ -1,9 +1,7 @@
 // OWNER-RULING-2026-11-01: a person never reads about system resources or the system's state. The backend twin
 // (backend/tests/noResourceWordsInUserCopy.test.ts) scans the shared copy tables; this scans the client-side lines.
 import { describe, expect, test } from "bun:test";
-import { MAX_SELF_TEST_LINE, MAX_RUNNING_LONG_LINE, MAX_READY_LINE, MAX_BACK_LINE, maxProgressLine } from "@/apps/chat/maxChat";
-import { MODE_LINES, MAX_DIALOG_TITLE, MAX_DIALOG_BODY, maxStartLine } from "@/apps/chat/composerModeLines";
-import { waitPhrase } from "@/apps/chat/maxChat";
+import { MODE_LINES } from "@/apps/chat/composerModeLines";
 import { engineDownReason } from "@/apps/chat/useChatAvailability";
 import { fitAskActions } from "@/lib/fitAsk";
 import { ANSWER_STYLE_LINES } from "@/apps/chat/answerStyleLabel";
@@ -13,8 +11,7 @@ const BANNED = /\bmemory\b|\bRAM\b|\bGB\b|\broom\b|free(?:s|d)? up|putting away|
 describe("no resource or system-state words in client copy", () => {
   const lines: Array<[string, string | undefined]> = [
     ...Object.entries(ANSWER_STYLE_LINES).map(([k, v]): [string, string] => [`answer style line ${k}`, v]),
-    ["MAX_DIALOG_TITLE", MAX_DIALOG_TITLE], ["MAX_DIALOG_BODY", MAX_DIALOG_BODY], ["max start line", maxStartLine(waitPhrase(60))], ["max start line seconds", maxStartLine(waitPhrase(30))], ...MODE_LINES.map((line, i): [string, string] => [`mode line ${i}`, line]), ["MAX_SELF_TEST_LINE", MAX_SELF_TEST_LINE], ["MAX_RUNNING_LONG_LINE", MAX_RUNNING_LONG_LINE],
-    ["maxProgressLine switching", maxProgressLine("Switching to", 60, 1000)], ["MAX_READY_LINE", MAX_READY_LINE], ["MAX_BACK_LINE", MAX_BACK_LINE], ["maxProgressLine testing", maxProgressLine("Testing", 35, 1000)],
+    ...MODE_LINES.map((line, i): [string, string] => [`mode line ${i}`, line]),
     ["engineDownReason unavailable", engineDownReason("unavailable")], ["engineDownReason starting", engineDownReason("starting")],
   ];
   for (const level of [{ picked: "Max", actual: "Boost" }, { picked: "Boost", actual: "Standard" }, {}]) {

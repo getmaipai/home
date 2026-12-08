@@ -2,7 +2,7 @@ import { afterEach, describe, expect, mock, test } from "bun:test";
 import { fireEvent, cleanup, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import settingsFile from "@maipai/spec/settings/keys.json";
-import { CodingAdminSettings, selfTestState } from "@/apps/settings/CodingSettings";
+import { CodingAdminSettings } from "@/apps/settings/CodingSettings";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 
 afterEach(cleanup);
@@ -90,30 +90,6 @@ describe("Coding admin settings", () => {
       fireEvent.click(await view.findByText("Run the test"));
       await waitFor(() => expect(view.getByText(/This takes a few minutes/)).toBeTruthy());
     } finally { globalThis.fetch = original; }
-  });
-
-  test("the coding test state: running while switching, done when the check passes, failure with the reason", () => {
-    const view = (state: string, reason: string | null, testDone: boolean) => ({ mode: "normal", state, reason, readiness: { ready: false, first_unmet: null, items: [{ id: "self_test", state: testDone ? "done" : "can_do", reason_key: "self_test", doc_anchor: "x" }] } }) as never;
-    const t0 = Date.now();
-    expect(selfTestState(undefined, null)).toEqual({ running: false, failure: null });
-    expect(selfTestState(view("switching", null, false), t0).running).toBe(true);
-    expect(selfTestState(view("stable", null, true), t0)).toEqual({ running: false, failure: null });
-    expect(selfTestState(view("failed", "The large coding model did not complete its tool check.", false), t0 - 20_000).failure).toBe("The large coding model did not complete its tool check.");
-    expect(selfTestState(view("stable", null, false), t0 - 16 * 60_000).failure).toContain("longer than expected");
-  });
-
-});
-
-describe("Home mode sentence", () => {
-  test("names the mode, the switch in progress, and a failure", async () => {
-    const { homeModeSentence } = await import("@/apps/settings/CodingSettings");
-    const view = (mode: string, state: string, reason: string | null) => ({ mode, state, reason, readiness: { ready: true, first_unmet: null, items: [] } }) as never;
-    expect(homeModeSentence(undefined)).toBeNull();
-    expect(homeModeSentence(view("normal", "stable", null))).toContain("Normal mode is on");
-    expect(homeModeSentence(view("coding", "stable", null))).toContain("Pictures, videos and songs wait");
-    expect(homeModeSentence(view("normal", "switching", null))).toContain("switching modes");
-    expect(homeModeSentence(view("normal", "waiting", null))).toContain("New ones are held");
-    expect(homeModeSentence(view("normal", "failed", "A picture, video or song is still being made."))).toContain("still being made");
   });
 });
 

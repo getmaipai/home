@@ -102,12 +102,6 @@ export interface ChatModelAdapterDeps {
   // NewChat reads the active conversation's selected mode. Undefined
   // for a minor (safety ruling, 2026-09-22): its request omits `thinking`.
   getThinking?(): boolean | undefined;
-  /** Whether the person armed Max for this message (read before `onTurnSent` disarms it). The hub still checks the Max lease. */
-  getMax?(): boolean;
-  /** TIER-LEASE-04: runs once before a Max message is sent; takes the lease. A string means Max could not start: the message is not sent and the line is already on the notice. */
-  prepareMax?(): Promise<string | null>;
-  /** The first stream of a send opened: Max is one message only, so the page disarms it here. */
-  onTurnSent?(): void;
   // Retired ChatPage's one-message "Think longer" action.
   consumeThinking?(): boolean | undefined;
   /** Session-local model selected in /chat; read once so a reconnect
@@ -482,11 +476,6 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
         }
         const selectedModel = deps.getModel?.();
         abortSignal.throwIfAborted();
-        if (deps.getMax?.() === true && deps.prepareMax) {
-          const refusal = await deps.prepareMax();
-          if (refusal) throw new Error(refusal);
-          abortSignal.throwIfAborted();
-        }
         while (!sawTerminalEvent) {
           const bare = deps.isBareMode?.() ?? false;
           // Bare completion ignores `thinking` entirely
@@ -495,8 +484,6 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
           // conversation setting; the old ChatPage fallback consumes its
           // one-message action.
           const thinking = deps.getThinking ? deps.getThinking() : deps.consumeThinking?.();
-          const max = reconnectAttempts === 0 && !bare && deps.getMax?.() === true ? true : undefined;
-          if (reconnectAttempts === 0 && !bare) deps.onTurnSent?.();
           const perRunModel = (runConfig as { custom?: { model?: unknown } } | undefined)?.custom?.model;
           const runModel = deps.getAgeBand?.() === "adult" && typeof perRunModel === "string" ? perRunModel : undefined;
           const currentLocation = reconnectAttempts === 0 && !bare ? await deps.getCurrentLocation?.() : undefined;
@@ -506,7 +493,6 @@ export function createChatModelAdapter(deps: ChatModelAdapterDeps): ChatModelAda
           try {
             response = await (deps.openStream?.(text ?? "", abortSignal) ?? api.streamTurn(text ?? (imageAttached ? "Please look at the attached picture." : "Please read the attached document."), abortSignal, {
             thinking: reconnectAttempts === 0 && !bare ? thinking : undefined,
-            max,
             model: !bare ? (runModel ?? selectedModel) : undefined,
             // `undefined`, not `false`, when a surface has no bare-mode
             // concept at all (ChatPage.tsx's own adapter never sets

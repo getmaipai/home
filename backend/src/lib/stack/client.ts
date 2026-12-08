@@ -16,7 +16,6 @@ import { defaultStackBaseUrl } from "../ports";
 import { StackVoiceSchema, type StackSelfHeal } from "./types";
 import { StackWatchStatusSchema, StackWatchSchema, parseSseChunk, watchEventFrom, type StackWatch, type StackWatchEvent, type StackWatchRegistration, type StackWatchStatus } from "./watch";
 import { browserEventFrom, type BrowserNeedsPersonEvent } from "./browserEvents";
-import { StackCodingModeSchema } from "./contract";
 import type { DiskPlan } from "../../../../shared/diskPlanMath";
 import type { TokenCountRequest, TokenCountResponse } from "@maipai/spec/stack/ts/token-count.js";
 import type {
@@ -37,7 +36,6 @@ import type {
   FitPlanRequest,
   StackFitPlan,
   StackVoice,
-  StackCodingMode,
   StackMemoryLedger,
   StackDailyResources,
   StackDevLoad,
@@ -155,13 +153,6 @@ export interface StackClient {
   tidyRun?(dryRun: boolean, opts?: { signal?: AbortSignal }): Promise<{ dry_run: boolean; removed: StackTidyItem[]; skipped: StackTidyItem[] }>;
   /** POST /v1/audio/speaker-embedding: one local, in-memory voice embedding. */
   speakerEmbedding(form: FormData, opts?: { signal?: AbortSignal; timeoutMs?: number }): Promise<{ data: { model_id: string; dim: number; embedding: number[] }; identity: EngineIdentity }>;
-  getCodingMode(opts?: { signal?: AbortSignal }): Promise<StackCodingMode>;
-  setCodingMode(mode: "normal" | "coding", opts?: { signal?: AbortSignal }): Promise<void>;
-  runCodingModeSelfTest(opts?: { signal?: AbortSignal }): Promise<void>;
-  /** MODES-HOME-02: PUT /stack/v1/modes/<feature>: the Stack's own record of who holds this feature in Max and how long it may idle. Best effort: an older Stack answers 404 and the caller ignores it. */
-  setFeatureMode(feature: string, body: { mode: "normal" | "max"; held_by: string; pinned?: boolean; grace_ms?: number }, opts?: { signal?: AbortSignal }): Promise<void>;
-  /** MODES-HOME-02: POST /stack/v1/modes/<feature>/touch: keep the Stack's idle timer honest while Home still has turns in flight. */
-  touchFeatureMode(feature: string, body: { in_flight: number }, opts?: { signal?: AbortSignal }): Promise<void>;
   mediaRoots(opts?: { signal?: AbortSignal }): Promise<{ read: string[]; write: string[] }>;
   setMediaRoots(roots: { read: string[]; write: string[] }, opts?: { signal?: AbortSignal }): Promise<{ read: string[]; write: string[] }>;
   /** CODE-API-01: POST a coding wire request and hand back the engine's reply as the Stack sent it (status, headers, body stream), including a 4xx or 5xx, which the caller maps. Only a Stack that cannot be reached throws. Optional: an older client has no coding wires. */
@@ -665,11 +656,6 @@ export function createStackClient(options: StackClientOptions = {}): StackClient
     jobs: (opts) => call("/stack/v1/jobs", { method: "GET" }, async (res) => { const body = await json<{ jobs: unknown }>(res); return Array.isArray(body.jobs) ? body.jobs.map((job) => StackJobSchema.parse(job)) : []; }, opts),
     cancelJob: (id, opts) => call(`/stack/v1/jobs/${encodeURIComponent(id)}`, { method: "DELETE" }, async (res) => StackJobSchema.parse((await json<{ job: unknown }>(res)).job), opts),
     roles: (opts) => call("/stack/v1/roles", { method: "GET" }, json<RolesListResponse>, opts),
-    getCodingMode: (opts) => call("/stack/v1/coding/mode", { method: "GET" }, async (res) => StackCodingModeSchema.parse(await json<unknown>(res)), opts),
-    setCodingMode: (mode, opts) => call("/stack/v1/coding/mode", jsonInit({ mode }), async (res) => { await json<Record<string, unknown>>(res); }, opts),
-    runCodingModeSelfTest: (opts) => call("/stack/v1/coding/mode/self-test", { method: "POST" }, async (res) => { await json<Record<string, unknown>>(res); }, opts),
-    setFeatureMode: (feature, body, opts) => call(`/stack/v1/modes/${encodeURIComponent(feature)}`, { ...jsonInit(body), method: "PUT" }, async (res) => { await json<Record<string, unknown>>(res); }, opts),
-    touchFeatureMode: (feature, body, opts) => call(`/stack/v1/modes/${encodeURIComponent(feature)}/touch`, jsonInit(body), async (res) => { await json<Record<string, unknown>>(res); }, opts),
     engines: (opts) => call("/stack/v1/engines", { method: "GET" }, json<EnginesListResponse>, opts),
     voices: (opts) => call("/stack/v1/voices", { method: "GET" }, async (res) => {
       const body = await json<{ voices: unknown[] }>(res);

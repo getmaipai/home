@@ -1,7 +1,6 @@
 // CODE-TIER-03 and CODE-AGENT-01 (first slice): a turn of a Code session is a household job (docs/design/code-session-tiers-2026-11-21.md 3.3 and 3.4).
 // A turn is one run of the agent, from the person's message until it stops. Each turn enters lib/jobs/householdQueue.ts with category `coding`; the two
-// session caps are admission reasons there (no second waiting list); `clampTier` runs on every turn and corrects the stored tier; a Max turn takes the
-// Max lease (lib/chatLease.ts) and, when it cannot, waits with the lease's reason; the person may run that one turn at Standard instead.
+// session caps are admission reasons there (no second waiting list); `clampTier` runs on every turn and corrects the stored tier (Code has the Standard level only).
 // The agent and the sandbox are interfaces: the real OpenCode bridge and the Stack's /stack/v1/sandboxes come later and plug in through
 // `setCodingRuntime`. Rule 6a: a queue job and every log line here carry ids, counts and reason codes only. The message text stays in this
 // process for the agent and is never put in a job, a log or an error.
@@ -13,7 +12,6 @@ import { getHouseholdSettingValue, getPersonSettingValue, onHouseholdSettingWrit
 import { appendLogLine } from "@/lib/log";
 import { audienceBand } from "@/lib/audience";
 import { jobQueueCopy, type JobQueueReason } from "@/lib/jobQueueCopy";
-import { chatLeaseHeldBy, type ChatLease, type LeaseRefusal } from "@/lib/chatLease";
 import { refreshHouseholdQueue, registerQueueProvider, releaseHouseholdQueue, type QueueJob } from "@/lib/jobs/householdQueue";
 import type { Tier } from "@/lib/tiers";
 import { revokeAllSessionKeys, revokeSessionKeys } from "@/lib/apiKeys";
@@ -48,29 +46,29 @@ export interface CodingSandbox {
 }
 /** The sandbox's door to the coding gateway (lib/codingSandboxListener.ts): `ensure` binds it and says whether it is up; `release` lets it go when no turn runs. */
 export interface CodingGatewayDoor { ensure(): Promise<boolean>; release(): void }
-export interface CodingRuntime { agent: CodingAgent; sandbox: CodingSandbox; lease: () => ChatLease; gateway?: CodingGatewayDoor }
+export interface CodingRuntime { agent: CodingAgent; sandbox: CodingSandbox; gateway?: CodingGatewayDoor }
 /** A turn failure with a reason code the log and the app can tell apart. */
 export class CodingTurnError extends Error {
   constructor(readonly reason: "gateway_unreachable" | "gateway_port_in_use" | "agent_exit") { super(reason); this.name = "CodingTurnError"; }
 }
 
 let runtime: CodingRuntime | null = null;
-/** Wires the agent, the sandbox and the Max lease. Until the real ones exist nothing calls this outside tests, so no turn can start in production. */
+/** Wires the agent and the sandbox. Until the real ones exist nothing calls this outside tests, so no turn can start in production. */
 export function setCodingRuntime(next: CodingRuntime | null): void { runtime = next; }
 
 type TurnState = "queued" | "running" | "done" | "failed" | "cancelled";
-/** Why a queued turn waits, as the queue's own reason codes: the two caps (`coding.*`) or the lease's refusal mapped to `max_window`, `max_chat` or `tier_no_room`. */
-type WaitReason = "coding.max_sessions" | "coding.person.max_sessions" | "max_window" | "max_chat" | "tier_no_room";
+/** Why a queued turn waits, as the queue's own reason codes: the two caps (`coding.*`). */
+type WaitReason = "coding.max_sessions" | "coding.person.max_sessions";
 interface Turn {
   id: string; sessionId: string; personId: string; message: string;
   tier: Tier; state: TurnState; createdAt: number;
-  capReason: WaitReason | null; leaseReason: WaitReason | null; leaseRefusal: LeaseRefusal | null;
+  capReason: WaitReason | null;
   queueReason: QueueJob["riseReason"]; position: number | null;
   /** TIER-LEASE-02: when the turn went running; the queue reads the time left from it. */
   startedAt: number | null;
   /** TIER-LEASE-03: Pause was asked while the turn runs; it takes effect at the turn boundary, never mid-turn. */
   pauseAfter: boolean;
-  standardOnce: boolean; leaseHeld: boolean; stopReason: "user" | "wall_clock" | "denied" | null; abort: AbortController; done: Promise<void>; finish: () => void;
+  stopReason: "user" | "wall_clock" | "denied" | null; abort: AbortController; done: Promise<void>; finish: () => void;
 }
 const turns = new Map<string, Turn>();
 const newTurnId = () => `ctrn-${randomSuffix(10)}`;
@@ -102,18 +100,6 @@ function capReasonFor(turn: Turn): WaitReason | null {
   if (person && running.filter((other) => other.personId === turn.personId).length >= personSessionCap(person)) return "coding.person.max_sessions";
   return null;
 }
-const reasonForRefusal = (refusal: LeaseRefusal): WaitReason => (refusal === "max_window" ? "max_window" : refusal === "stack_busy" ? "max_chat" : "tier_no_room");
-
-let retryMs = 5_000;
-let retryTimer: ReturnType<typeof setTimeout> | null = null;
-export function __setCodingRetryMsForTests(ms: number | null): void { retryMs = ms ?? 5_000; if (retryTimer) clearTimeout(retryTimer); retryTimer = null; }
-/** A turn that waits for the lease asks again in a few seconds; nothing else wakes the queue when another person's Max chat ends. */
-function scheduleRetry(): void {
-  if (retryTimer || ![...turns.values()].some((turn) => turn.state === "queued" && turn.leaseReason)) return;
-  retryTimer = setTimeout(() => { retryTimer = null; void releaseHouseholdQueue(); }, retryMs);
-  retryTimer.unref?.();
-}
-
 /** A Code turn typically takes this long; the queue shows waiters a number from it until the turn is measured. */
 export const CODING_TYPICAL_SECONDS = 120;
 const CODING_MIN_REMAINING_SECONDS = 30;
@@ -124,20 +110,19 @@ export function codingRemainingSeconds(startedAt: number | null, now: number): n
 
 /** The household queue reads Code turns through this provider; tests that isolate the queue register it again. */
 const codingTurnEntries = () => [...turns.values()].filter((turn) => turn.state === "queued" || turn.state === "running").map((turn) => {
-  const wait = turn.state === "queued" ? turn.capReason ?? capReasonFor(turn) ?? turn.leaseReason : null;
+  const wait = turn.state === "queued" ? turn.capReason ?? capReasonFor(turn) : null;
   const job: QueueJob = {
     id: turn.id, personId: turn.personId, jobClass: "other", category: "coding", tier: turn.tier, state: turn.state === "running" ? "running" : "queued",
     createdAt: turn.createdAt, position: turn.position, riseReason: wait ?? turn.queueReason, typicalSeconds: CODING_TYPICAL_SECONDS,
     // TIER-LEASE-02: a running turn always reports time left, so a job behind it gets a number (never below the floor: a turn past its typical time still has some left).
     ...(turn.state === "running" ? { remainingSeconds: codingRemainingSeconds(turn.startedAt, Date.now()) } : {}),
-    ownsChatLease: turn.tier === "max" && chatLeaseHeldBy(turn.personId),
   };
   return {
     job,
     // A turn over a cap is not offered for release at all; `startTurn` checks again because two turns may be offered in one pass.
     release: turn.state === "queued" && !(turn.capReason ?? capReasonFor(turn)) ? () => startTurn(turn) : undefined,
     stop: turn.state === "running" ? async () => { turn.abort.abort(); } : undefined,
-    save: () => { turn.position = job.position ?? null; turn.queueReason = job.riseReason && !String(job.riseReason).startsWith("coding.") && job.riseReason !== turn.leaseReason ? job.riseReason : null; },
+    save: () => { turn.position = job.position ?? null; turn.queueReason = job.riseReason && !String(job.riseReason).startsWith("coding.") ? job.riseReason : null; },
   };
 });
 
@@ -199,7 +184,6 @@ function settle(turn: Turn, state: TurnState): void {
   turn.state = state;
   // The turn's session key ends with the turn, whatever the outcome.
   revokeSessionKeys(turn.sessionId);
-  if (turn.leaseHeld) { turn.leaseHeld = false; try { runtime?.lease().requestEnded(turn.personId); } catch { /* the lease's own idle timer ends it */ } }
   turn.finish();
 }
 
@@ -211,7 +195,7 @@ async function startTurn(turn: Turn): Promise<void> {
   const person = ownerOf(turn.personId);
   const session = getSessionRow(turn.personId, turn.sessionId);
   if (!person || !session) { settle(turn, "cancelled"); return; }
-  // A turn that waited (for a slot, the lease) is admitted again now: Coding off or paused, a removed grant, a guest or a changed role stop it before anything starts.
+  // A turn that waited (for a slot) is admitted again now: Coding off or paused, a removed grant, a guest or a changed role stop it before anything starts.
   if (codingSessionRefusal(person)) {
     turn.stopReason ??= "denied";
     updateSession(session.id, { state: "idle" });
@@ -220,17 +204,9 @@ async function startTurn(turn: Turn): Promise<void> {
     settle(turn, "cancelled"); clearQueue(turn.sessionId); refreshHouseholdQueue();
     return;
   }
-  // Every turn clamps again: the stored tier is a wish and the turn's tier is the truth (design 3.2). A "Use Standard for this message" pick stands for this turn only.
+  // Every turn clamps again: the stored tier is a wish and the turn's tier is the truth (design 3.2).
   const choice = correctStoredTier(session);
-  turn.tier = turn.standardOnce ? "standard" : choice.tier;
-  turn.leaseRefusal = null; turn.leaseReason = null;
-  if (turn.tier === "max") {
-    const lease = runtime.lease();
-    const got = await lease.acquire(person, { category: "coding" });
-    if (!got.ok) { turn.leaseRefusal = got.refusal; turn.leaseReason = reasonForRefusal(got.refusal); log("lease_refused", turn, `reason=${got.refusal}`); scheduleRetry(); return; }
-    lease.requestStarted(person.id); turn.leaseHeld = true;
-  }
-  if (turn.state !== "queued") { settle(turn, turn.state); return; } // stopped while the lease was loading
+  turn.tier = choice.tier;
   turn.state = "running"; turn.startedAt = Date.now();
   updateSession(session.id, { state: "starting" });
   void runTurn(turn, session.environmentId);
@@ -356,16 +332,14 @@ export function submitTurn(person: PersonRow, sessionId: string, message: string
   const choice = correctStoredTier(session);
   let finish = () => undefined as void;
   const done = new Promise<void>((resolve) => { finish = resolve; });
-  const turn: Turn = { id: newTurnId(), sessionId, personId: person.id, message, tier: choice.tier, state: "queued", createdAt: Date.now(), capReason: null, leaseReason: null, leaseRefusal: null,
-    queueReason: null, position: null, startedAt: null, pauseAfter: false, standardOnce: false, leaseHeld: false, stopReason: null, abort: new AbortController(), done, finish };
+  const turn: Turn = { id: newTurnId(), sessionId, personId: person.id, message, tier: choice.tier, state: "queued", createdAt: Date.now(), capReason: null,
+    queueReason: null, position: null, startedAt: null, pauseAfter: false, stopReason: null, abort: new AbortController(), done, finish };
   turns.set(turn.id, turn);
   startTaint(sessionId, (session.repo as { kind?: string }).kind ?? "none");
   // A retry runs the message already in the transcript again: it is not written twice.
   if (!opts.retry) appendCodingMessage({ sessionId, personId: person.id, role: "user", parts: [{ type: "text", text: message }] });
   const now = new Date().toISOString();
   updateSession(sessionId, { state: "queued", lastActivityAt: now, ...(opts.retry ? { lastOpenedAt: now } : {}) });
-  // TIER-LEASE-01: sending is the holder acting, so a Max lease this person holds restarts its grace at submit. The take itself is the queue job (`startTurn`).
-  if (turn.tier === "max") { try { runtime.lease().touch(person.id); } catch { /* the lease is advisory here */ } }
   log("turn_queued", turn, `tier=${turn.tier}`);
   refreshHouseholdQueue();
   return { turn_id: turn.id, tier: turn.tier };
@@ -375,25 +349,8 @@ export function submitTurn(person: PersonRow, sessionId: string, message: string
 export function turnQueueLine(person: PersonRow, turnId: string): string | null {
   const turn = turns.get(turnId);
   if (!turn || turn.personId !== person.id || turn.state !== "queued") return null;
-  const reason = (turn.capReason ?? capReasonFor(turn) ?? turn.leaseReason ?? turn.queueReason ?? "queue") as JobQueueReason;
+  const reason = (turn.capReason ?? capReasonFor(turn) ?? turn.queueReason ?? "queue") as JobQueueReason;
   return jobQueueCopy("queued", reason, turn.position, null, audienceBand(person) === "adult" ? "adult" : "child");
-}
-
-/** Design 3.4: a Max turn that cannot get the lease offers one action. It runs this one turn at Standard and leaves the stored tier on Max. */
-export function useStandardForThisMessage(person: PersonRow, turnId: string): boolean {
-  requireCodingAccess(person);
-  const turn = turns.get(turnId);
-  if (!turn || turn.personId !== person.id || turn.state !== "queued" || turn.tier !== "max" || !turn.leaseReason) return false;
-  turn.standardOnce = true; turn.tier = "standard"; turn.leaseReason = null; turn.leaseRefusal = null;
-  log("use_standard_once", turn);
-  refreshHouseholdQueue();
-  return true;
-}
-
-/** True when the queued turn waits for the Max lease, so the page offers "Use Standard for this message". */
-export function offersUseStandard(turnId: string): boolean {
-  const turn = turns.get(turnId);
-  return !!turn && turn.state === "queued" && turn.tier === "max" && !!turn.leaseReason;
 }
 
 // The message queue (design 3.3, the kit's `message-queue`): a message typed while the agent works waits here, in order, and a person can take one back.
@@ -525,4 +482,4 @@ export async function deleteCodingSession(person: Pick<PersonRow, "id">, session
 }
 
 /** Tests only: forget every turn and the retry timer. */
-export function __resetCodingTurnsForTests(): void { turns.clear(); messageQueues.clear(); budgetOverrideMs = null; runtime = null; capOverride = null; if (retryTimer) clearTimeout(retryTimer); retryTimer = null; }
+export function __resetCodingTurnsForTests(): void { turns.clear(); messageQueues.clear(); budgetOverrideMs = null; runtime = null; capOverride = null; }

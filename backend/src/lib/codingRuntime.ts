@@ -1,11 +1,10 @@
-// CODE-AGENT-01 (slice three): wires the real pieces at startup: the Stack's sandbox, the OpenCode driver and the Max lease. Until the gateway address for
+// CODE-AGENT-01 (slice three): wires the real pieces at startup: the Stack's sandbox, and the OpenCode driver. Until the gateway address for
 // sandboxes and a session key exist the agent reports "not ready", so a message is refused with a plain line and no sandbox is started.
 import { createStackSandbox } from "@/lib/codingSandbox";
 import { createOpenCodeAgent } from "@/lib/codingOpencode";
 import { setCodingRuntime, watchCodingKillSwitch } from "@/lib/codingTurns";
 import { notifyExpiringWorkspaces, settleSessionsAtStartup } from "@/lib/codingSessions";
 import { ensureSandboxListener, stopSandboxListener } from "@/lib/codingSandboxListener";
-import { getChatLease } from "@/lib/chatLeaseRuntime";
 import { getStackClient } from "@/lib/stackEngine";
 import { createSessionKey } from "@/lib/apiKeys";
 import { messageBudgetMs } from "@/lib/codingTurns";
@@ -32,6 +31,6 @@ export function startCodingRuntime(): void {
   setInterval(sweep, 60 * 60 * 1000).unref();
   const sandbox = createStackSandbox(() => getStackClient());
   const agent = createOpenCodeAgent({ sandbox, gatewayUrl, canMintKeys: () => true, sessionKey: async (who) => mintSessionKeyFor(who) });
-  setCodingRuntime({ agent, sandbox, lease: getChatLease, gateway: { ensure: ensureSandboxListener, release: stopSandboxListener } });
+  setCodingRuntime({ agent, sandbox, gateway: { ensure: ensureSandboxListener, release: stopSandboxListener } });
   watchCodingKillSwitch();
 }

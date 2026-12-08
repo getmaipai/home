@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, setSystemTime } from "bun:test";
 import { db } from "../src/db";
 import { notificationDeliveries } from "../src/db/schema";
-import { fitMemorySizeForTests, rememberFitForTests, resetFitMemoryForTests, requestTier, resetTierStateForTests, setBudgetReader, trackChatLease, DEFAULT_QUIET, chatActivity, decideDownshift, mayRestoreNow, noteChatInFlight, noteChatTurn, quietSecondsFor, resetChatActivityForTests, admit, order, recordUsage, usageLastHour, requeueAfterCritical, registerQueueProvider, releaseHouseholdQueue, endMaxWindow, activeProfileLine, resetActivePlanForTests, resetDownshiftForTests, setQuietConfigSource, stillRunningMinutes, writePositions, type QueueJob, type TierState } from "../src/lib/jobs/householdQueue";
+import { fitMemorySizeForTests, rememberFitForTests, resetFitMemoryForTests, requestTier, resetTierStateForTests, setBudgetReader, trackChatTurn, DEFAULT_QUIET, chatActivity, decideDownshift, mayRestoreNow, noteChatInFlight, noteChatTurn, quietSecondsFor, resetChatActivityForTests, admit, order, recordUsage, usageLastHour, requeueAfterCritical, registerQueueProvider, releaseHouseholdQueue, endMaxWindow, activeProfileLine, resetActivePlanForTests, resetDownshiftForTests, setQuietConfigSource, stillRunningMinutes, writePositions, type QueueJob, type TierState } from "../src/lib/jobs/householdQueue";
 import { setHouseholdSettingValue } from "../src/lib/settings";
 import { DEFAULT_POLICY } from "../src/lib/jobs/jobScore";
 import { reducedChatState, setReducedChat } from "../src/lib/reducedChat";
@@ -376,10 +376,10 @@ describe("household queue", () => {
       expect(requestTier(null)).toBe("standard");
     });
 
-    test("trackChatLease counts the turn in flight and releases it once", () => {
+    test("trackChatTurn counts the turn in flight and releases it once", () => {
       resetChatActivityForTests();
       let releases = 0;
-      const lease = trackChatLease("P", { release: () => { releases += 1; } }, now);
+      const lease = trackChatTurn("P", { release: () => { releases += 1; } }, now);
       expect(chatActivity().inFlight).toBe(1);
       expect(chatActivity().lastTurnAtByPerson.P).toBe(now);
       lease.release(); lease.release();

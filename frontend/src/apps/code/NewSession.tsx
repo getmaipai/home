@@ -16,7 +16,6 @@ import { Input } from "@maipai/ui/src/ui/input";
 import { Select } from "@maipai/ui/src/primitives/Select";
 import { THREAD_SLOTS } from "@/apps/chat/elementBindings";
 import { ChatComposerNotice } from "@/apps/chat/chatThreadSlots";
-import { useTierLease } from "@/shell/tierLease/useTierLease";
 import { ChatComposerNoticeContext } from "@/apps/chat/chatThreadContexts";
 import { useCodeReadiness } from "./useCodeReadiness";
 import { Stack } from "./layout";
@@ -64,7 +63,6 @@ export function NewSession() {
   const location = useLocation();
   const queryClient = useQueryClient();
   const readiness = useCodeReadiness();
-  const lease = useTierLease("coding", { showIdle: false });
   const tiers = useQuery({ queryKey: CODE_TIERS_KEY, queryFn: codeApi.tiers, retry: false });
   const [tier, setTier] = useState<CodeTier | null>(null);
   const [mode, setMode] = useState<CodeSession["mode"]>("ask");
@@ -127,7 +125,7 @@ export function NewSession() {
   // Each click of New session is a new navigation key: the Thread remounts empty and takes focus again.
   return <>
     <AssistantRuntimeProvider runtime={runtime} key={location.key}>
-      <ChatComposerNoticeContext.Provider value={readiness.notice ?? lease.notice}>
+      <ChatComposerNoticeContext.Provider value={readiness.notice}>
       <ProblemContext.Provider value={problem}>
         <CodeComposerContexts draftId="code-new">
         <ChatShortcutRegistration onNew={() => navigate("/apps/code")} /><ChatShortcutReference scope="page" newLabel={i18n._({ id: "New session", message: "New session" })} />

@@ -223,12 +223,9 @@ describe("the key store's view", () => {
 
 describe("missingFrom in coding mode", () => {
   const piece = (id: string, state: string, name = id) => ({ id, name, state }) as never;
-  test("a missing coding model is reported even when a chat lease is held, and an old heavy piece never satisfies it", async () => {
+  test("a missing coding model is reported, and an old heavy piece never satisfies it", async () => {
     const { missingFrom } = await import("@/lib/stackCodingPieces");
     const pieces = [piece("engine", "installed", "splash"), piece("model", "notInstalled"), piece("heavy_model", "installed")];
     expect(missingFrom(pieces)).toContain("not installed");
-    const { registerActiveChatLease } = await import("@/lib/chatLease");
-    registerActiveChatLease({ snapshot: () => ({ state: "held" }) } as never);
-    try { expect(missingFrom(pieces)).toContain("not installed"); } finally { registerActiveChatLease(null); }
   });
 });

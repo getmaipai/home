@@ -24,7 +24,6 @@ describe("media role disk readiness", () => {
       roles: async () => ({ roles: [{}] }),
       disk: async () => ({ level: "critical", volumes: [], missing: [] }),
       memory: async () => ({ watchdog: { generation_paused: false } }),
-      getCodingMode: async () => { throw new Error("not needed"); },
     } as never);
     for (const role of ["image", "video", "music"] as const) {
       await expect(roleHealth(role)).resolves.toMatchObject({ availability: "unavailable", cause: "disk" });

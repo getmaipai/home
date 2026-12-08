@@ -13,9 +13,9 @@ Coding is off when you first set it up. Turn it on to let people use the coding 
 
 The **Stop all coding now** button pauses requests. Keys stay in place. Press **Resume coding** when you are ready.
 
-## Max chat checklist
+## Coding checklist
 
-The **Max chat checklist** on the same page shows what is still needed before anyone can pick **Max** for chat or a coding app. See [Max chat](coding-mode.md).
+The **Coding checklist** on the same page shows what is still needed before anyone can use a coding app. See [Coding setup](coding-mode.md).
 
 ## Install the parts
 

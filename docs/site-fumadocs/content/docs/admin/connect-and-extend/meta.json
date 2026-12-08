@@ -5,7 +5,6 @@
     "remote-access",
     "notifications-and-telegram",
     "packages",
-    "commands",
-    "max-chat"
+    "commands"
   ]
 }

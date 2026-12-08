@@ -14,7 +14,7 @@ let calls: string[]; let failWith: string | null;
 beforeEach(() => {
   rig = startRig(); calls = []; failWith = "feature_missing";
   const agent: CodingAgent = { runTurn: async ({ message }) => { calls.push(message); if (failWith) throw Object.assign(new Error("/home/willow/repo: boom"), { reason: failWith }); return { modelId: "coding-model-1" }; } };
-  setCodingRuntime({ agent, sandbox: rig.sandbox.sandbox, lease: () => rig.lease });
+  setCodingRuntime({ agent, sandbox: rig.sandbox.sandbox });
 });
 afterEach(() => rig.restore());
 const fail = async (boss = owner(), code = "feature_missing") => {

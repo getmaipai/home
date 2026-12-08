@@ -10,8 +10,6 @@ import { newPersonId } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
 import { createApiKey, revokeApiKey } from "@/lib/apiKeys";
 import { createGrant } from "@/lib/grants";
-import { __resetChatLeaseForTests, getChatLease } from "@/lib/chatLeaseRuntime";
-import { __resetCodingSharesChatForTests } from "@/routes/codeGateway";
 import { tierFromModel } from "@/lib/codeGatewayTier";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { __setSelfLoginForTests, __setWhoisForTests } from "@/lib/tailnetNode";
@@ -108,7 +106,7 @@ beforeEach(() => {
   __resetRateLimiterForTests();
   __resetCodeGateForTests(2);
   __setMissingCodingPieceForTests(null); // The fixture Stack answers only the coding wires; pieces are tested in stackCodingPieces.test.ts.
-  seen = []; engine = defaultEngine; codingMode = "normal"; sharesChat = false; modelsDown = false; __resetCodingSharesChatForTests(); selfTestPassed = true; selfTestWorks = true;
+  seen = []; engine = defaultEngine; codingMode = "normal"; sharesChat = false; modelsDown = false; selfTestPassed = true; selfTestWorks = true;
   stack = startStackFixture({
     "*": async (req) => {
       const path = new URL(req.url).pathname;
@@ -916,12 +914,10 @@ test("an adult may send source code about child protections; the same text from 
 });
 
 
-// Tier by model name on a personal key (the tmux OpenCode): Standard by default, Boost and Max only with the grant, Max takes the lease.
+// Tier by model name on a personal key (the tmux OpenCode): Standard by default, Boost and Max only with the grant.
 describe("a personal key picks its tier by the model name", () => {
   const give = (p: PersonRow, action: string) => createGrant({ id: p.id, role: "owner" }, { person: p.id, action, effect: "allow", acknowledged_at: new Date().toISOString(), acknowledged_by_person_id: p.id });
   const ask = (secret: string, model: string) => call("/code/v1/chat/completions", { secret, body: { model, messages: [{ role: "user", content: PROMPT }] } });
-  beforeEach(() => { __resetChatLeaseForTests(); });
-
   test("names map to tiers and anything else is Standard", () => {
     expect(tierFromModel("maipai-coder-max")).toBe("max");
     expect(tierFromModel("maipai-coder-boost")).toBe("boost");
@@ -943,77 +939,21 @@ describe("a personal key picks its tier by the model name", () => {
     expect(seen.length).toBe(before);
   });
 
-  test("Max with the grant reaches the engine as Max", async () => {
+  test("QWEN4-ONLY-01: Max coding is gone, so even a grant does not reach the engine as Max", async () => {
     const { p, secret } = adultWithKey();
     give(p, "tier.max:coding");
-    const res = await ask(secret, "maipai-coder-max");
-    expect(res.status).toBe(200);
-    expect(seen.at(-1)?.tier).toBe("max");
-  });
-
-  test("CODER-ON-CHAT-01: when the Stack says coding is a lane of the chat engine, Max takes no lease and never swaps to the big model", async () => {
-    sharesChat = true;
-    const { p, secret } = adultWithKey(); give(p, "tier.max:coding");
-    expect((await ask(secret, "maipai-coder-max")).status).toBe(200);
-    expect(codingMode).toBe("normal");
-    expect(getChatLease().snapshot().state).toBe("off");
-  });
-
-  test("CODER-ON-CHAT-01: while the Stack cannot be read, Max is refused as unavailable and never takes the lease", async () => {
-    modelsDown = true;
-    const { p, secret } = adultWithKey(); give(p, "tier.max:coding");
-    const res = await ask(secret, "maipai-coder-max");
-    expect(res.status).toBe(503);
-    expect(getChatLease().snapshot().state).toBe("off");
-  });
-
-  test("Max hands the model back to Standard once the key has been quiet past the coding grace", async () => {
-    let now = 1_000_000; __resetChatLeaseForTests(() => now);
-    const { p, secret } = adultWithKey(); give(p, "tier.max:coding");
-    expect((await ask(secret, "maipai-coder-max")).status).toBe(200);
-    expect(codingMode).toBe("coding");
-    const lease = getChatLease();
-    expect(lease.snapshot().inFlight).toBe(0);
-    now += 9 * 60_000; await lease.tick(); expect(codingMode).toBe("coding");
-    now += 2 * 60_000; await lease.tick(); expect(codingMode).toBe("normal");
-  });
-
-  test("Max streamed: the lease is free of in-flight work when the stream ends, then it is handed back", async () => {
-    let now = 1_000_000; __resetChatLeaseForTests(() => now);
-    const { p, secret } = adultWithKey(); give(p, "tier.max:coding");
-    const res = await call("/code/v1/chat/completions", { secret, body: { model: "maipai-coder-max", stream: true, messages: [{ role: "user", content: PROMPT }] } });
-    expect(res.status).toBe(200); await res.text();
-    const lease = getChatLease();
-    expect(lease.snapshot().inFlight).toBe(0);
-    now += 11 * 60_000; await lease.tick(); expect(codingMode).toBe("normal");
-  });
-
-  test("Max while someone else holds the lease is a plain 429 and the engine is not called", async () => {
-    const first = adultWithKey("Willow"); give(first.p, "tier.max:coding");
-    const second = adultWithKey("Clover"); give(second.p, "tier.max:coding");
-    expect((await ask(first.secret, "maipai-coder-max")).status).toBe(200);
     const before = seen.length;
-    const res = await ask(second.secret, "maipai-coder-max");
-    expect(res.status).toBe(429);
-    expect(JSON.stringify(await res.json())).toContain("max_unavailable");
+    const res = await ask(secret, "maipai-coder-max");
+    expect(res.status).toBe(403);
     expect(seen.length).toBe(before);
   });
 
-  test("Max with the self-test never passed: Home runs it and the request goes through", async () => {
-    const { p, secret } = adultWithKey(); give(p, "tier.max:coding");
-    selfTestPassed = false;
-    expect((await ask(secret, "maipai-coder-max")).status).toBe(200);
-    expect(selfTestPassed).toBe(true);
-    expect(seen.at(-1)?.tier).toBe("max");
-  });
 
-  test("Max when the self-test cannot run says it is not ready, not that someone else is using it", async () => {
-    const { p, secret } = adultWithKey(); give(p, "tier.max:coding");
-    selfTestPassed = false; selfTestWorks = false;
-    const res = await ask(secret, "maipai-coder-max");
-    expect(res.status).toBe(503);
-    expect(JSON.stringify(await res.json())).toContain("not ready");
-  });
+
+
+
+
+
 
   test("models lists the three names", async () => {
     const { secret } = adultWithKey();

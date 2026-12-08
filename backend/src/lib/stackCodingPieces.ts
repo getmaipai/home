@@ -9,7 +9,6 @@
 // run, its draft, which names the splash engine), and setup/checks/setupDownloads.ts installs each named engine before
 // the pulls. `missingCodingPiece()` is the one fact the key store reads to hold coding keys suspended.
 import type { StackJob } from "@maipai/spec/stack/ts/stack-job.js";
-import { chatLeaseHeld } from "@/lib/chatLease";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import { getStackClient, isStackConfigured } from "@/lib/stackEngine";
 import { StackError } from "@/lib/stack/errors";

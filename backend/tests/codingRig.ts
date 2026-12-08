@@ -1,13 +1,12 @@
-// Shared setup for the Code session tests: people, the Max lease with a fake swap, the fake agent and sandbox, and the queue provider.
+// Shared setup for the Code session tests: people, the fake agent and sandbox, and the queue provider.
 import { db } from "@/db";
 import { people } from "@/db/schema";
 import { nextHlc } from "@/lib/hlc";
 import { newPersonId } from "@/lib/id";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { __setMissingCodingPieceForTests } from "@/lib/stackCodingPieces";
-import { createChatLease, registerActiveChatLease } from "@/lib/chatLease";
 import { isolateQueueProvidersForTests, registerQueueProvider } from "@/lib/jobs/householdQueue";
-import { __resetCodingTurnsForTests, __setCodingRetryMsForTests, codingQueueProvider, setCodingRuntime } from "@/lib/codingTurns";
+import { __resetCodingTurnsForTests, codingQueueProvider, setCodingRuntime } from "@/lib/codingTurns";
 import { __resetBridgeForTests } from "@/lib/codingBridge";
 import { fakeAgent, fakeSandbox } from "./codingFakes";
 import { resetDb } from "./reset-db";
@@ -23,13 +22,11 @@ export const owner = () => person("owner");
 export const settled = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); await new Promise((r) => setTimeout(r, 5)); };
 
 export function startRig(agentOver: Parameters<typeof fakeAgent>[0] = {}) {
-  resetDb(); const restore = isolateQueueProvidersForTests(); __resetCodingTurnsForTests(); __resetBridgeForTests(); __setCodingRetryMsForTests(20);
+  resetDb(); const restore = isolateQueueProvidersForTests(); __resetCodingTurnsForTests(); __resetBridgeForTests();
   setHouseholdSettingValue("coding.enabled", true); setHouseholdSettingValue("coding.adults_by_default", true); __setMissingCodingPieceForTests(null);
   for (const tier of ["boost", "max"]) setHouseholdSettingValue(`engines.coding.tier.${tier}`, { model: "recommended", options: {} });
-  const swaps: string[] = [];
-  const lease = createChatLease({ now: Date.now, ready: async () => true, swapToBig: async () => { swaps.push("big"); }, swapToStandard: async () => { swaps.push("standard"); } });
-  registerActiveChatLease(lease); registerQueueProvider(codingQueueProvider);
+  registerQueueProvider(codingQueueProvider);
   const agent = fakeAgent(agentOver); const sandbox = fakeSandbox();
-  setCodingRuntime({ agent: agent.agent, sandbox: sandbox.sandbox, lease: () => lease });
-  return { restore: () => { restore(); __resetCodingTurnsForTests(); __resetBridgeForTests(); registerActiveChatLease(null); }, swaps, lease, agent, sandbox };
+  setCodingRuntime({ agent: agent.agent, sandbox: sandbox.sandbox });
+  return { restore: () => { restore(); __resetCodingTurnsForTests(); __resetBridgeForTests(); }, agent, sandbox };
 }

@@ -344,7 +344,7 @@ describe("SetupWizard", () => {
     } finally { h.restore(); }
   });
 
-  test("eligible coding setup starts, runs the test, creates one key, and finishes", async () => {
+  test("eligible coding setup starts, creates one key, and finishes", async () => {
     const state = freshState();
     for (const id of ["welcome", "engine_location", "storage", "checks", "plan", "owner"] as const) state.steps.find((step) => step.id === id)!.status = "done";
     for (const step of state.steps as TestStep[]) if (step.id !== "coding_mode" && step.id !== "backup_key" && step.id !== "done") step.status = "done";
@@ -355,8 +355,6 @@ describe("SetupWizard", () => {
       await act(async () => { fireEvent.click(rendered.getByRole("button", { name: "Set up coding" })); });
       expect(h.posts).toContain("coding:set_up");
       expect(await rendered.findByRole("button", { name: "Create my key" })).toBeTruthy();
-      await act(async () => { fireEvent.click(rendered.getByRole("button", { name: "Run the test" })); });
-      await waitFor(() => expect(rendered.getByRole("button", { name: "Run the test" })).toBeTruthy());
       await act(async () => { fireEvent.click(rendered.getByRole("button", { name: "Create my key" })); });
       await waitFor(() => expect(rendered.getAllByDisplayValue("maipai_key_once")).toHaveLength(1));
       fireEvent.click(rendered.getByRole("button", { name: "Setup lines for your tool" }));

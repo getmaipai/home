@@ -16,10 +16,9 @@ export const RESEARCH_ANSWER_CLAUSE = "Say where each claim comes from (the site
 
 export type AnswerStyle = "instant" | "thinking" | "max";
 
-/** The style this message runs under. Max needs the page's say-so AND the server's own lease check. */
-export function answerStyleFor(input: { thinking?: boolean; max?: boolean; maxLeaseHeld: boolean; band: AgeBand; surfaceClass?: string; bare?: boolean }): AnswerStyle {
+/** The style this message runs under: Instant, or Thinking when the page asks (Max is reached only by a deep promotion, never by a page flag). */
+export function answerStyleFor(input: { thinking?: boolean; band: AgeBand; surfaceClass?: string; bare?: boolean }): AnswerStyle {
   if (input.band !== "adult" || input.bare === true || input.surfaceClass === "spoken") return "instant";
-  if (input.max === true && input.maxLeaseHeld) return "max";
   return input.thinking === true ? "thinking" : "instant";
 }
 
@@ -36,7 +35,7 @@ export function deepEligible(input: { answerStyle?: AnswerStyle; band: AgeBand; 
   if (input.answerStyle !== undefined && input.answerStyle !== "instant") return false;
   if (input.ephemeral === true || input.temporary === true) return false;
   // The age and surface gates are answerStyleFor's own (one definition): a turn it would raise to Thinking is a turn depth may raise.
-  return answerStyleFor({ thinking: true, maxLeaseHeld: false, band: input.band, surfaceClass: input.surfaceClass, bare: input.bare }) === "thinking";
+  return answerStyleFor({ thinking: true, band: input.band, surfaceClass: input.surfaceClass, bare: input.bare }) === "thinking";
 }
 
 /** The turnState fields of a turn promoted to the Thinking style: the budget through budgetForStyle, plus the toggled reasoning

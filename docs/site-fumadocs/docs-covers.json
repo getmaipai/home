@@ -673,11 +673,6 @@
         "trace-repairs"
       ]
     },
-    "admin/connect-and-extend/max-chat": {
-      "covers": [
-        "backend/src/routes/stackCoding.ts"
-      ]
-    },
     "keeping-docs-current": {
       "areas": [
         "dev-tooling"

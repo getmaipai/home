@@ -1,5 +1,5 @@
 // CODE-AGENT-01 slice two: the /api/code/sessions routes over HTTP. Access checks, the household admission copy, the tier, a turn and its queue line,
-// the held request, Stop and delete. The agent, sandbox and lease are the fakes from codingRig.
+// the held request, Stop and delete. The agent and sandbox are the fakes from codingRig.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -26,7 +26,7 @@ describe("sessions over HTTP", () => {
   });
   test("create with a tier, list, get, set tier, delete", async () => {
     const res = await client.post("/api/code/sessions", body({ tier: "max" }));
-    expect(res.status).toBe(201); const s = (await res.json()) as { id: string; tier: string }; expect(s.tier).toBe("max");
+    expect(res.status).toBe(201); const s = (await res.json()) as { id: string; tier: string }; expect(s.tier).toBe("standard"); // coding runs at Standard only now
     expect(((await (await client.get("/api/code/sessions")).json()) as unknown[]).length).toBe(1);
     const got = await (await client.get(`/api/code/sessions/${s.id}`)).json() as { session: { id: string }; waiting: unknown; requests: unknown[]; queued_messages: unknown[] };
     expect(got).toMatchObject({ session: { id: s.id }, waiting: null, requests: [], queued_messages: [] });
@@ -62,17 +62,6 @@ describe("sessions over HTTP", () => {
     expect((await client.post(`/api/code/sessions/${s.id}/stop`)).status).toBe(200); await turnFinished(turn.turn_id);
     expect(((await (await client.get(`/api/code/sessions/${s.id}/events`)).json()) as { kind: string }[]).map((e) => e.kind)).toEqual(["stopped"]);
   });
-  test("a Max turn that waits for the lease shows its line and offers Standard; the offer runs it at Standard", async () => {
-    const s = await make({ tier: "max" });
-    await rig.lease.acquire({ id: "person-other0001", role: "owner" } as never);
-    const sent = await (await client.post(`/api/code/sessions/${s.id}/messages`, { text: "go" })).json() as { turn_id: string }; await settled();
-    const view = await (await client.get(`/api/code/sessions/${s.id}`)).json() as { waiting: { line: string; offers_standard: boolean } };
-    expect(view.waiting.offers_standard).toBe(true); expect(view.waiting.line).toContain("Max chat");
-    expect((await client.post(`/api/code/sessions/${s.id}/turns/${sent.turn_id}/use-standard`)).status).toBe(200); await settled();
-    expect(rig.agent.calls[0]!.tier).toBe("standard");
-    expect(((await (await client.get(`/api/code/sessions/${s.id}`)).json()) as { session: { tier: string } }).session.tier).toBe("max");
-    await client.post(`/api/code/sessions/${s.id}/stop`);
-  });
   test("a session id from nowhere is a 404, never another person's record", async () => {
     expect((await client.get("/api/code/sessions/csess-nothere0001")).status).toBe(404);
     expect((await client.post("/api/code/sessions/csess-nothere0001/stop")).status).toBe(404);
@@ -86,9 +75,8 @@ describe("sessions over HTTP", () => {
       const refused = [
         await client.get(base), await client.get(`${base}/messages`), await client.get(`${base}/events`), await client.put(`${base}/tier`, { tier: "standard" }),
         await client.post(`${base}/requests/creq-abcdef1234`, { answer: "allow" }), await client.post(`${base}/undo`, { checkpoint_id: "ckpt-1" }),
-        await client.post(`${base}/turns/${sent.turn_id}/use-standard`),
       ];
-      expect(refused.map((r) => r.status)).toEqual([403, 403, 403, 403, 403, 403, 403]);
+      expect(refused.map((r) => r.status)).toEqual([403, 403, 403, 403, 403, 403]);
       expect(((await refused[0]!.json()) as { error: string }).error).toContain("Coding is not allowed for you");
     }
     expect((await client.post(`/api/code/sessions/${s.id}/stop`)).status).toBe(200); await turnFinished(sent.turn_id);

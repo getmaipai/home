@@ -5,7 +5,6 @@ import { db } from "@/db";
 import { conversationTurns } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { answerStyleFor, budgetForStyle, releaseDeepRun } from "./research";
-import { chatLeaseHeldBy } from "@/lib/chatLease";
 import { SPOKEN_IDLE_NEW_CONVERSATION_MS } from "@/lib/conversationHistory";
 import { isLookupPackage } from "@/lib/ruleNames";
 import { conversationHasMusic } from "@/lib/music/jobs";
@@ -39,7 +38,7 @@ import { getDeviceById } from "@/lib/devices";
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
 import { validateTurnInput, validateContinuationInput, BareModeForbidden, loadAllManifests, commandOpeners, computedPatternMatch, StreamSafetyRefusal, StreamUnavailable, CRISIS_RESOURCES_TEXT, crisisSupportFor, deriveCrisisResources, judgeStatusAtInsert, variedConstantReply, speechTextFor } from "@/lib/turnShared";
 import { acquireTurnLease, type TurnLease } from "@/lib/turnActivity";
-import { trackChatLease } from "@/lib/jobs/householdQueue";
+import { trackChatTurn } from "@/lib/jobs/householdQueue";
 import { trackFamilyTurn } from "@/lib/familyActivity";
 import type { PersonRow } from "@/lib/memoryIngestion";
 import { resolveOrCreateConversation, resolveSupersedes, getPendingAsk, setPendingAsk, takePendingAsk, logTurn, appendTemporaryTurn, insertProvisionalTurn, isTemporaryConversation, type PendingAsk } from "@/lib/conversationHistory";
@@ -730,7 +729,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   const { budget: resolvedBudget, engineModelId } = await resolveTurnBudgetAndEngineModel(opts.model, band);
   __t("budget");
   // RESEARCH-TIER-01: the answer style this message runs under (Max also thinks); an adult's written turn only.
-  const answerStyle = answerStyleFor({ thinking: opts.thinking, max: opts.max, maxLeaseHeld: chatLeaseHeldBy(actor.id), band, surfaceClass, bare });
+  const answerStyle = answerStyleFor({ thinking: opts.thinking, band, surfaceClass, bare });
   const styledBudget = budgetForStyle(resolvedBudget, answerStyle);
   const thinkingBudget: TurnBudget = opts.thinking === true || answerStyle === "max" || bare ? { ...styledBudget, thinking_budget_tokens: styledBudget.thinking_budget_tokens_toggled } : styledBudget;
   // ANSWER-IMG-02 (rules 0 and 8): `show_images` is offered only when the
@@ -904,7 +903,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   // THIN-0C: acquired only after every early return above (an invalid
   // request or a stale tap acquires nothing), as the old path does.
   __t("preLease");
-  const lease = trackFamilyTurn(trackChatLease(actor.id, acquireTurnLease()));
+  const lease = trackFamilyTurn(trackChatTurn(actor.id, acquireTurnLease()));
   try {
     const machineActor = createActor(turnMachine, { input: { turnState: state, abortSignal, preConfirmed } });
     machineActor.start();

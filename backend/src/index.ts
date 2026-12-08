@@ -13,7 +13,6 @@ import { startTrashSweeper } from "@/lib/trash/sweep";
 import { startMediaScanner } from "@/lib/media/scan";
 import { setProfileSource } from "@/lib/jobs/admissionFit";
 import { startStackHardwareRefresh } from "@/lib/jobs/stackHardware";
-import { startChatLease } from "@/lib/chatLeaseRuntime";
 import { startCodingRuntime } from "@/lib/codingRuntime";
 import { configureSandboxListener, stopSandboxListener } from "@/lib/codingSandboxListener";
 import { setQuietConfigSource } from "@/lib/jobs/householdQueue";
@@ -386,7 +385,7 @@ void startKiwixSidecar();
 // STACK-DDGS-01: learn the Stack's DuckDuckGo search service address and health (never throws, never blocks boot).
 startDdgsStackSync();
 // CODE-STACK-01 H2: Home's coding settings are the Stack's source; send them at start (never throws; the Stack may not be up yet and gets them on the next change).
-void pushCodingSettings().then(() => import("@/lib/codingMode")).then(({ reconcileCodingModeAtStartup }) => reconcileCodingModeAtStartup()).catch(() => {});
+void pushCodingSettings().catch(() => {});
 void syncStackDiskConfig();
 void startStackDeclaredFoldersSync(); // STORAGE-DECLARED-02: Home's folders for the Stack Overview (never throws; hourly check retries)
 // ROBOT-HOST-01: hosted StackChan Bot apps register here (never throws; one failing host raises its own Repairs item).
@@ -458,7 +457,6 @@ startConversationTitleSweep();
 startMediaScanner();
 setProfileSource(() => profileSourceFromSettings(getHouseholdSettingValue));
 startStackHardwareRefresh();
-startChatLease();
 startCodingRuntime();
 wireQueuePolicy();
 setQuietConfigSource(() => {

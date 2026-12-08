@@ -169,7 +169,7 @@ export interface CodingModeReadinessItem {
   reason_key: CodingModeReadinessItemId;
   doc_anchor: string;
 }
-export interface CodingModeView { readiness: CodingModeReadinessView; mode: "normal" | "coding"; state: string; reason: string | null }
+export interface CodingModeView { readiness: CodingModeReadinessView }
 export interface SetupCodingView {
   eligible_mode: boolean;
   pieces: Array<{ id: CodingPiece["id"]; label: string; size_bytes: number | null; state: CodingPiece["state"] }>;
@@ -1501,7 +1501,6 @@ export const api = {
   codingAccess: () => request<{ allowed: boolean; can_create: boolean }>("/api/settings/coding-access"),
   codingPieces: () => request<CodingPiecesView>("/api/coding/pieces"),
   codingMode: () => request<CodingModeView>("/api/coding/mode"),
-  runCodingModeSelfTest: () => request<unknown>("/api/coding/mode/self-test", { method: "POST" }),
   setupCoding: () => request<SetupCodingView>("/api/setup/coding"),
   chooseSetupCoding: (choice: "set_up" | "later") => request<SetupCodingView>("/api/setup/coding", { method: "POST", body: JSON.stringify({ choice }) }),
   installCodingPiece: (id: CodingPiece["id"]) => request<{ job: string | null; piece: CodingPiece["id"] }>(`/api/coding/pieces/${id}/install`, { method: "POST" }),

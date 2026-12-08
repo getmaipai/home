@@ -41,7 +41,6 @@ try {
   setHouseholdSettingValue("search.searxng_url", searxng);
   setHouseholdSettingValue("search.web_sources", ["searxng"]);
   const { runTurnNext } = await import("@/lib/turnMachine/turnNext");
-  const { createChatLease, registerActiveChatLease } = await import("@/lib/chatLease");
   const { db } = await import("@/db");
   const { conversationTurns } = await import("@/db/schema");
   const { eq } = await import("drizzle-orm");
@@ -63,17 +62,11 @@ try {
   };
   const people = runner.createBenchPeople();
   for (const research of runCases) for (const style of wanted) {
-    registerActiveChatLease(null);
     if (paceMs > 0 && summary.length > 0) await new Promise((resolve) => setTimeout(resolve, paceMs));
-    if (style === "max") {
-      const lease = createChatLease({ now: Date.now, swapToBig: async () => {}, swapToStandard: async () => {}, ready: async () => true });
-      registerActiveChatLease(lease);
-      await lease.acquire(people.owner!);
-    }
     marks = [];
     writerTexts = [];
     const started = Date.now();
-    const result = await runTurnNext(people.owner!, "chat", research.utterance, { thinking: style !== "instant", max: style === "max" });
+    const result = await runTurnNext(people.owner!, "chat", research.utterance, { thinking: style !== "instant" });
     const ms = Date.now() - started;
     if (!result.ok || result.kind !== "immediate") { console.log(redact(JSON.stringify({ style, error: "no result", detail: JSON.stringify(result).slice(0, 400) }))); continue; }
     const row = db.select().from(conversationTurns).where(eq(conversationTurns.id, result.value.turn_id)).get();
@@ -89,7 +82,6 @@ try {
     summary.push({ id: research.id, type: research.type ?? "", style, seconds: Math.round(ms / 100) / 10, pass: verdict.pass, failures: verdict.failures, writeStartSeconds: Math.round(Number(marks.map((m) => m.match(/^([\d.]+)s model start \(answers\)/)?.[1]).filter(Boolean).at(-1) ?? 0) * 10) / 10 });
     console.log(redact(JSON.stringify({ case: research.id, type: research.type ?? "", style, seconds: Math.round(ms / 100) / 10, rounds: searches.length, timeline: marks, queries: searches.map((o) => `${o.args?.expression ?? ""} [scope ${o.args?.scope ?? "unset"}, ${o.status}, ${o.result?.data?.rows?.length ?? 0} rows]`), sources, answer: result.value.reply.text, verdict }, null, 2)));
   }
-  registerActiveChatLease(null);
   if (summary.length > 1) {
     // Pass rate and time per kind of subject and style (the held-out set).
     const groups = new Map<string, typeof summary>();

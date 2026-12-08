@@ -100,6 +100,8 @@ export function clampTier(input: { person: Pick<PersonRow, "id" | "role">; band:
   const lane = laneOf({ actor: input.person as PersonRow, band });
   if (lane !== "adult" && !(category === "pictures" && lane === "teen")) lower("standard", "no_minor_part");
   if (input.person.role === "guest") lower("standard", "not_for_this_person");
+  // One chat and coding model serves everyone through its own lanes (Qwen4, 2026-12-08): chat and coding have the Standard level only; the Max swap is gone.
+  if (category === "chat" || category === "coding") lower("standard", "no_max_access");
   if (tier === "max" && !deps.holdsMax(category)) lower("boost", "no_max_access");
   if (tier === "boost" && deps.holdsBoost && !deps.holdsBoost(category)) lower("standard", "no_boost_access");
   while (tier !== "standard" && deps.slotOff(category, tier)) lower(LADDER[LADDER.indexOf(tier) - 1]!, "slot_off");
