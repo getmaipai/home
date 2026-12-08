@@ -10,7 +10,7 @@ const teen: ReadyInput = { actor: { id: "p3", role: "teen" }, band: "teen", surf
 function acct(over: Partial<LinkedAccountWire>): LinkedAccountWire {
   return { id: "la1", person_id: "p1", provider: "imap.mail.me.com", account: "marlow@example.com", label: "iCloud", auth: "password", verbs: ["mail_read"], granted_scopes: [], status: "active", expires_at: null, last_checked_at: null, provenance: "Linked in Settings", hlc: "h", ...over } as LinkedAccountWire;
 }
-const none: ReadyDeps = { accounts: () => [], household: { smart_home: () => false, photos: () => false, media: () => false } };
+const none: ReadyDeps = { accounts: () => [], household: { smart_home: () => false, photos: () => false, media: () => false }, browserConfigured: () => false };
 const ready = (rows: LinkedAccountWire[]): ReadyDeps => ({ ...none, accounts: () => rows });
 
 describe("states", () => {
@@ -63,7 +63,7 @@ describe("capability note", () => {
   test("adult with nothing linked: one line per integration in the fixed order, one instruction, no search pretended", () => {
     const note = capabilityNote(adult, none);
     const lines = note.split("\n");
-    expect(INTEGRATION_ORDER).toEqual(["mail", "calendar", "contacts", "smart_home", "photos", "media"]);
+    expect(INTEGRATION_ORDER).toEqual(["mail", "calendar", "contacts", "smart_home", "photos", "media", "browser"]);
     const positions = ["Mail", "Calendar", "Contacts", "Smart home", "Photos", "Media"].map((name) => note.indexOf(name));
     expect(positions.every((p) => p >= 0)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
@@ -86,7 +86,7 @@ describe("capability note", () => {
     expect(capabilityNote({ ...adult, surface: "robot" }, none)).toBe("");
   });
   test("fully ready person: empty note", () => {
-    const all: ReadyDeps = { accounts: () => [acct({ verbs: ["mail_read", "calendar_read", "contacts_read"] })], household: { smart_home: () => true, photos: () => true, media: () => true } };
+    const all: ReadyDeps = { accounts: () => [acct({ verbs: ["mail_read", "calendar_read", "contacts_read"] })], household: { smart_home: () => true, photos: () => true, media: () => true }, browserConfigured: () => true };
     expect(capabilityNote(adult, all)).toBe("");
   });
   test("byte-stable across calls", () => {

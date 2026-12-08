@@ -8,6 +8,9 @@ import { listAccounts, linkAccount, replaceSecret, revokeAccount, markAccountFai
 import { revokeAtProvider, type OAuthDeps } from "./oauth";
 import { createLinkVerifier } from "./linkVerify";
 import { trigger } from "@/lib/notifications";
+import { speakerAgeBand } from "@/lib/ageBand";
+import { mailRoleOverride, calendarRoleOverride } from "@/lib/turnMachine/toolGates";
+import { readinessRows, type ReadyInput } from "./integrationReady";
 
 /** Whether a provider accepts these credentials, checked before anything is stored. The result is yes/no only: no server text
  * rides back, so a provider's own error string can never reach a person unreviewed. */
@@ -76,6 +79,26 @@ accountsRoutes.openapi(createRoute({
   middleware: [requireAuth] as const,
   responses: { 200: { content: { "application/json": { schema: z.object({ accounts: z.array(LinkedAccountSchema) }) } }, description: "The person's linked accounts." }, ...errorResponses({ 401: "Not signed in" }) },
 }), (c) => c.json({ accounts: listAccounts(c.get("person").id) }, 200));
+
+const ReadinessRowSchema = z.object({
+  kind: z.enum(["mail", "calendar", "contacts", "smart_home", "photos", "media", "browser"]),
+  state: z.enum(["READY", "NOT_SET_UP", "NEEDS_RECONNECT", "NOT_AVAILABLE_FOR_YOU"]), words: z.string(),
+});
+
+accountsRoutes.openapi(createRoute({
+  method: "get", path: "/readiness", tags: ["Accounts"],
+  summary: "One readiness row per integration for the signed-in person, in the fixed order",
+  middleware: [requireAuth] as const,
+  responses: { 200: { content: { "application/json": { schema: z.object({ rows: z.array(ReadinessRowSchema) }) } }, description: "Every integration's state and fixed words for this person." }, ...errorResponses({ 401: "Not signed in" }) },
+}), (c) => {
+  const person = c.get("person");
+  const input: ReadyInput = {
+    actor: { id: person.id, role: person.role }, band: speakerAgeBand(person, new Date()),
+    surface: "chat", surfaceClass: "written", spoken: false, bare: false,
+  };
+  const rows = readinessRows(input, { mailRoleAllowed: mailRoleOverride, calendarRoleAllowed: calendarRoleOverride });
+  return c.json({ rows: rows.map((r) => ({ kind: r.kind, state: r.state, words: r.words })) }, 200);
+});
 
 accountsRoutes.openapi(createRoute({
   method: "post", path: "/", tags: ["Accounts"],

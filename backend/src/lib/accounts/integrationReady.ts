@@ -5,13 +5,14 @@ import { isChildBand, isGuestRole } from "@/lib/audience";
 import { photosAllowed } from "@/lib/household/photos";
 import { mediaAllowed } from "@/lib/household/media";
 import { houseAnyConnected } from "@/lib/house/connection";
+import { browserAllowed } from "@/lib/stack/browserTool";
 import { sanitizeForPrompt } from "@/lib/promptSanitize";
 import { CALENDAR_ROLE_DEFAULTS } from "./calendarTool";
 import { MAIL_ROLE_DEFAULTS } from "./mailTool";
 import { listAccounts, type LinkedAccountVerb, type LinkedAccountWire } from "./store";
 
 /** The integrations Home can offer, in the fixed order the capability note lists them. */
-export const INTEGRATION_ORDER = ["mail", "calendar", "contacts", "smart_home", "photos", "media"] as const;
+export const INTEGRATION_ORDER = ["mail", "calendar", "contacts", "smart_home", "photos", "media", "browser"] as const;
 
 export type IntegrationKind = (typeof INTEGRATION_ORDER)[number];
 
@@ -26,13 +27,14 @@ export type ReadyDeps = {
   mailRoleAllowed?: (role: string) => boolean | undefined;
   calendarRoleAllowed?: (role: string) => boolean | undefined;
   household?: Partial<Record<"smart_home" | "photos" | "media", (input: ReadyInput) => boolean>>;
+  browserConfigured?: () => boolean;
 };
 
 export type ReadyResult = { kind: IntegrationKind; state: Readiness; words: string; account?: string };
 
 /** Display names, in INTEGRATION_ORDER. */
 const DISPLAY_NAME: Record<IntegrationKind, string> = {
-  mail: "Mail", calendar: "Calendar", contacts: "Contacts", smart_home: "Smart home", photos: "Photos", media: "Media",
+  mail: "Mail", calendar: "Calendar", contacts: "Contacts", smart_home: "Smart home", photos: "Photos", media: "Media", browser: "Browser",
 };
 
 /** The read verb each account kind needs from a stored row. */
@@ -64,6 +66,10 @@ const WORDS: Record<IntegrationKind, { not_set_up: string; needs_reconnect: stri
   },
   media: {
     not_set_up: "Media is not set up for you yet. Open Settings, Account, Connected accounts to add it.",
+    needs_reconnect: "",
+  },
+  browser: {
+    not_set_up: "The browser is not set up for this household yet. An admin sets it up in Settings.",
     needs_reconnect: "",
   },
 };
@@ -167,6 +173,26 @@ export function readinessOf(kind: IntegrationKind, input: ReadyInput, deps: Read
     return { kind, state: linked ? "READY" : "NOT_SET_UP", words: linked ? "" : WORDS[kind].not_set_up };
   }
 
+  if (kind === "browser") {
+    // The browser offer gate decides availability with the engine assumed configured, so role, age and surface rules come
+    // from browserAllowed itself; minors stay unavailable unless the caller wires the minors dep.
+    let available = false;
+    try {
+      available = browserAllowed(input, { configured: () => true });
+    } catch {
+      available = false;
+    }
+    if (!available) return { kind, state: "NOT_AVAILABLE_FOR_YOU", words: "" };
+    let configured: boolean;
+    try {
+      // With availability already settled, browserAllowed(input) reduces to the default configured check.
+      configured = deps.browserConfigured ? deps.browserConfigured() === true : browserAllowed(input);
+    } catch {
+      configured = false;
+    }
+    return { kind, state: configured ? "READY" : "NOT_SET_UP", words: configured ? "" : WORDS.browser.not_set_up };
+  }
+
   // Account kinds: the role table plus the admin override, and the child-band override rule from mailAllowed.
   if (!roleAllowedFor(kind, input, deps)) return { kind, state: "NOT_AVAILABLE_FOR_YOU", words: "" };
   if (isChildBand(input.band) && (kind === "calendar" ? deps.calendarRoleAllowed?.("child") : deps.mailRoleAllowed?.("child")) !== true) {
@@ -187,6 +213,31 @@ export function readinessOf(kind: IntegrationKind, input: ReadyInput, deps: Read
     return { kind, state: "NEEDS_RECONNECT", words: sanitizeOneLine(words, 300), ...(account === "" ? {} : { account }) };
   }
   return { kind, state: "NOT_SET_UP", words: WORDS[kind].not_set_up };
+}
+
+/** Every integration's readiness for one person, in the fixed order: the source the Settings row reads. Never throws. */
+export function readinessRows(input: ReadyInput, deps: ReadyDeps = {}): ReadyResult[] {
+  const rows: ReadyResult[] = [];
+  for (const kind of INTEGRATION_ORDER) {
+    try {
+      rows.push(readinessOf(kind, input, deps));
+    } catch {
+      rows.push({ kind, state: "NOT_SET_UP", words: WORDS[kind].not_set_up });
+    }
+  }
+  return rows;
+}
+
+/** True when the reply guard should fire for this person: mail or calendar is not set up or needs a reconnect. Never throws. */
+export function hasAccountGap(input: ReadyInput, deps: ReadyDeps = {}): boolean {
+  try {
+    return (["mail", "calendar"] as const).some((kind) => {
+      const r = readinessOf(kind, input, deps);
+      return r.state === "NOT_SET_UP" || r.state === "NEEDS_RECONNECT";
+    });
+  } catch {
+    return true;
+  }
 }
 
 /** The standing note for one turn: a header, one line per integration that is not set up or needs a reconnect, in the
