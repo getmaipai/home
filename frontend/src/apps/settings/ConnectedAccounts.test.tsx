@@ -124,3 +124,10 @@ describe("connected accounts settings", () => {
     } finally { stub.restore(); }
   });
 });
+
+test("the link form stub fails until run D2", async () => {
+  const { PROVIDERS, providerInfo } = await import("@/apps/settings/accountsApi");
+  expect(Object.keys(PROVIDERS).sort()).toEqual(["google", "icloud", "imap", "microsoft"]);
+  expect(providerInfo("icloud").steps.length).toBe(4);
+  expect(providerInfo("google").auth).toBe("oauth");
+});

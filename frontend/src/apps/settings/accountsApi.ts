@@ -24,6 +24,15 @@ export interface LinkedAccount {
   hlc: string;
 }
 
+/** The providers Home can link an account with. Anything else is a plain mail server. */
+export type ProviderId = "icloud" | "imap" | "google" | "microsoft";
+/** What the link form needs to know about a provider before the person types anything. */
+export interface ProviderInfo {
+  name: string;
+  auth: "password" | "oauth";
+  steps: string[];
+}
+
 const base = "/api/accounts";
 const json = (body: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
 
@@ -32,6 +41,18 @@ export const accountsApi = {
   /** A new password for a linked account. The hub checks it first and keeps the old one when it fails. */
   replace: (id: string, secret: string) => request<{ account: LinkedAccount }>(`${base}/${id}/replace`, json({ secret })),
   disconnect: (id: string) => request<{ success: true }>(`${base}/${id}`, { method: "DELETE" }),
+  /** Link a new account. Password providers send the secret here; oauth providers use the start routes below. */
+  link: (input: { provider: ProviderId; account: string; label?: string; secret: string; verbs: AccountVerb[] }) =>
+    request<{ account: LinkedAccount }>(base, json(input)),
+  /** Start a browser sign-in. Open the returned url, then watch for the hub to send the account back. */
+  oauthStart: (input: { provider: "google"; account: string; label?: string; verbs: AccountVerb[] }) =>
+    request<{ url: string; state: string }>(`${base}/oauth/start`, json(input)),
+  /** Start a device sign-in: show the user code, send the person to the verification uri, then poll. */
+  deviceStart: (input: { account: string; label?: string; verbs: AccountVerb[] }) =>
+    request<{ handle: string; userCode: string; verificationUri: string; expiresAt: string }>(`${base}/oauth/device/start`, json(input)),
+  /** Ask the hub whether the device sign-in finished yet. Poll until the status turns to "linked". */
+  devicePoll: (handle: string) =>
+    request<{ status: "pending" } | { status: "linked"; account: LinkedAccount }>(`${base}/oauth/device/poll`, json({ handle })),
 };
 
 /** The provider's name written the way its own site writes it. Anything unknown is a plain mail server. */
@@ -43,6 +64,36 @@ export function providerName(provider: string): string {
     fastmail: i18n._({ id: "Fastmail", message: "Fastmail" }),
   };
   return names[provider] ?? i18n._({ id: "Other mail server", message: "Other mail server" });
+}
+
+/** Plain data only: names and steps are translated by providerInfo(), because catalogs load later than this module. */
+export const PROVIDERS: Record<ProviderId, Pick<ProviderInfo, "auth"> & { steps: string[] }> = {
+  icloud: { auth: "password", steps: [] },
+  imap: { auth: "password", steps: [] },
+  google: { auth: "oauth", steps: [] },
+  microsoft: { auth: "oauth", steps: [] },
+};
+
+/** The provider as the link form shows it: its name and its setup steps, in the person's language. */
+export function providerInfo(id: ProviderId): ProviderInfo {
+  const names: Record<ProviderId, string> = {
+    icloud: i18n._({ id: "iCloud", message: "iCloud" }),
+    imap: i18n._({ id: "Other mail server", message: "Other mail server" }),
+    google: i18n._({ id: "Google", message: "Google" }),
+    microsoft: i18n._({ id: "Microsoft", message: "Microsoft" }),
+  };
+  const steps: Record<ProviderId, string[]> = {
+    icloud: [
+      i18n._({ id: "Sign in at account.apple.com.", message: "Sign in at account.apple.com." }),
+      i18n._({ id: "Open Sign-In and Security, then App-Specific Passwords.", message: "Open Sign-In and Security, then App-Specific Passwords." }),
+      i18n._({ id: "Make a new password named MaiPai.", message: "Make a new password named MaiPai." }),
+      i18n._({ id: "Paste it here. It looks like abcd-efgh-ijkl-mnop. Do not use your Apple Account password.", message: "Paste it here. It looks like abcd-efgh-ijkl-mnop. Do not use your Apple Account password." }),
+    ],
+    imap: [i18n._({ id: "Use an app password if your provider has one.", message: "Use an app password if your provider has one." })],
+    google: [],
+    microsoft: [],
+  };
+  return { name: names[id], auth: PROVIDERS[id].auth, steps: steps[id] };
 }
 
 /** The badge's word for the account's state, in the person's language. */
