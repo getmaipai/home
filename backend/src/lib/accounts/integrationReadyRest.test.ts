@@ -16,6 +16,11 @@ import { withEngine } from "../../../tests/turnMachine/modeHarness";
 import { EFFECT_NOTHING_LINES } from "@/lib/turnMachine/effectClaim";
 import { INTEGRATIONS_REPLY_GUARD_UNLINKED_KEY } from "@/settings/integrationsUndoKeys";
 import { linkAccount } from "./store";
+import { INTEGRATION_ORDER, capabilityNote, readinessOf, readinessRows, type ReadyInput } from "./integrationReady";
+import { OpenAPIHono } from "@hono/zod-openapi";
+import { createHash } from "node:crypto";
+import { sessions } from "@/db/schema";
+import { accountsRoutes } from "./routes";
 
 db.run(sql`CREATE TABLE IF NOT EXISTS linked_accounts (
   id text primary key not null, person_id text not null references people(id), provider text not null, account text not null,
@@ -77,5 +82,75 @@ describe("(a) the reply guard for people with nothing linked sits behind a house
     db.update(linkedAccounts).set({ status: "expired" }).run();
     const text = await run();
     expect(text).toBe(EFFECT_NOTHING_LINES.found_mail);
+  });
+});
+
+const adult: ReadyInput = { actor: { id: "p1", role: "adult" }, band: "adult", surface: "chat", surfaceClass: "written", spoken: false, bare: false };
+const teen: ReadyInput = { actor: { id: "p3", role: "teen" }, band: "teen", surface: "chat", surfaceClass: "written", spoken: false, bare: false };
+const child: ReadyInput = { actor: { id: "p2", role: "child" }, band: "child", surface: "chat", surfaceClass: "written", spoken: false, bare: false };
+const NEW_KINDS = ["camera_events", "family_files", "places", "printer"] as const;
+
+describe("(d) the other household tools use the same four states and fixed words", () => {
+  test("the four kinds sit between media and browser in the fixed order", () => {
+    const at = (k: string) => (INTEGRATION_ORDER as readonly string[]).indexOf(k);
+    for (const k of NEW_KINDS) { expect(at(k)).toBeGreaterThan(at("media")); expect(at(k)).toBeLessThan(at("browser")); }
+    expect(INTEGRATION_ORDER.at(-1)).toBe("browser");
+  });
+  for (const kind of NEW_KINDS) {
+    test(`${kind}: READY with no words when the gate says linked, NOT_SET_UP with Settings words when not`, () => {
+      const on = readinessOf(kind, adult, { household: { [kind]: () => true } });
+      expect(on.state).toBe("READY");
+      expect(on.words).toBe("");
+      const off = readinessOf(kind, adult, { household: { [kind]: () => false } });
+      expect(off.state).toBe("NOT_SET_UP");
+      expect(off.words).toContain("Settings");
+      expect(off.words).not.toContain("\u2014");
+    });
+    test(`${kind}: a guest, a spoken turn and a child are NOT_AVAILABLE_FOR_YOU even when linked`, () => {
+      const deps = { household: { [kind]: () => true } };
+      expect(readinessOf(kind, { ...adult, actor: { id: "g", role: "guest" } }, deps).state).toBe("NOT_AVAILABLE_FOR_YOU");
+      expect(readinessOf(kind, { ...adult, spoken: true, surfaceClass: "spoken" }, deps).state).toBe("NOT_AVAILABLE_FOR_YOU");
+      expect(readinessOf(kind, child, deps).state).toBe("NOT_AVAILABLE_FOR_YOU");
+    });
+    test(`${kind}: a gate that throws reads as NOT_SET_UP`, () => {
+      expect(readinessOf(kind, adult, { household: { [kind]: () => { throw new Error("boom"); } } }).state).toBe("NOT_SET_UP");
+    });
+  }
+  test("camera events are for adults only: a teen is NOT_AVAILABLE_FOR_YOU, the others follow the gate", () => {
+    expect(readinessOf("camera_events", teen, { household: { camera_events: () => true } }).state).toBe("NOT_AVAILABLE_FOR_YOU");
+    expect(readinessOf("places", teen, { household: { places: () => true } }).state).toBe("READY");
+  });
+  test("with the real gates and nothing configured, an adult sees all four as NOT_SET_UP", () => {
+    for (const k of NEW_KINDS) expect(readinessOf(k, { ...adult, actor: { id: who.owner.id, role: "adult" } }).state).toBe("NOT_SET_UP");
+  });
+  test("the standing capability note is byte-for-byte what it was: it still lists only the first seven kinds", () => {
+    const note = capabilityNote(adult, { accounts: () => [], household: { smart_home: () => false, photos: () => false, media: () => false }, browserConfigured: () => false });
+    expect(note).toContain("Mail:");
+    expect(note).toContain("Browser:");
+    for (const label of ["Camera", "Family files", "Places", "Printer"]) expect(note).not.toContain(label);
+  });
+  test("readinessRows lists the new kinds in order, and GET /api/accounts/readiness returns them", async () => {
+    const rows = readinessRows(adult, { accounts: () => [], household: { places: () => true } });
+    expect(rows.map((r) => r.kind)).toEqual([...INTEGRATION_ORDER]);
+    expect(rows.find((r) => r.kind === "places")?.state).toBe("READY");
+    const app = new OpenAPIHono();
+    app.route("/api/accounts", accountsRoutes);
+    const token = "session-rest"; const at = new Date().toISOString();
+    db.insert(sessions).values({ id: "sess-rest", personId: who.owner.id, tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: new Date(Date.now() + 60_000).toISOString(), createdAt: at }).run();
+    const res = await app.request("http://localhost/api/accounts/readiness", { headers: { cookie: `session=${token}` } });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { rows: { kind: string; state: string; words: string }[] };
+    expect(body.rows.map((r) => r.kind)).toEqual([...INTEGRATION_ORDER]);
+    for (const k of NEW_KINDS) expect(body.rows.find((r) => r.kind === k)?.state).toBe("NOT_SET_UP");
+  });
+});
+
+describe("(d) wording: the four new kinds send people to Settings, not Connected accounts", () => {
+  test("not_set_up words say Open Settings to add it, without the accounts route", () => {
+    for (const k of NEW_KINDS) {
+      const w = readinessOf(k, adult, { household: { [k]: () => false } }).words;
+      expect(w).toContain("Open Settings to add it.");
+      expect(w).not.toContain("Connected accounts");
+    }
   });
 });

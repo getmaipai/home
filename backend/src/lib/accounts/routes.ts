@@ -10,7 +10,7 @@ import { createLinkVerifier } from "./linkVerify";
 import { trigger } from "@/lib/notifications";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { mailRoleOverride, calendarRoleOverride } from "@/lib/turnMachine/toolGates";
-import { readinessRows, type ReadyInput } from "./integrationReady";
+import { INTEGRATION_ORDER, readinessRows, type ReadyInput } from "./integrationReady";
 
 /** Whether a provider accepts these credentials, checked before anything is stored. The result is yes/no only: no server text
  * rides back, so a provider's own error string can never reach a person unreviewed. */
@@ -81,7 +81,7 @@ accountsRoutes.openapi(createRoute({
 }), (c) => c.json({ accounts: listAccounts(c.get("person").id) }, 200));
 
 const ReadinessRowSchema = z.object({
-  kind: z.enum(["mail", "calendar", "contacts", "smart_home", "photos", "media", "browser"]),
+  kind: z.enum(INTEGRATION_ORDER),
   state: z.enum(["READY", "NOT_SET_UP", "NEEDS_RECONNECT", "NOT_AVAILABLE_FOR_YOU"]), words: z.string(),
 });
 

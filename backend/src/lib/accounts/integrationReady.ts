@@ -1,9 +1,13 @@
 // INTEGRATION-READY-01 phase 1: one readiness standard for every integration. State comes from stored data only
 // (linked-account rows and settings), never a live probe, so answering "is this ready" costs nothing per turn.
 import { getHouseholdSettingValue } from "@/lib/settings";
-import { isChildBand, isGuestRole } from "@/lib/audience";
+import { isAdultBand, isChildBand, isGuestRole } from "@/lib/audience";
 import { photosAllowed } from "@/lib/household/photos";
 import { mediaAllowed } from "@/lib/household/media";
+import { cameraEventsAllowed } from "@/lib/household/cameraEvents";
+import { familyFilesAllowed } from "@/lib/household/familyFiles";
+import { placesAllowed } from "@/lib/household/places";
+import { printerAllowed } from "@/lib/household/printer";
 import { houseAnyConnected } from "@/lib/house/connection";
 import { browserAllowed } from "@/lib/stack/browserTool";
 import { sanitizeForPrompt } from "@/lib/promptSanitize";
@@ -12,7 +16,13 @@ import { MAIL_ROLE_DEFAULTS } from "./mailTool";
 import { listAccounts, type LinkedAccountVerb, type LinkedAccountWire } from "./store";
 
 /** The integrations Home can offer, in the fixed order the capability note lists them. */
-export const INTEGRATION_ORDER = ["mail", "calendar", "contacts", "smart_home", "photos", "media", "browser"] as const;
+export const INTEGRATION_ORDER = ["mail", "calendar", "contacts", "smart_home", "photos", "media", "camera_events", "family_files", "places", "printer", "browser"] as const;
+
+/** The original seven kinds the standing capability note lists, byte-identical to before the new kinds existed. */
+const NOTE_KINDS = ["mail", "calendar", "contacts", "smart_home", "photos", "media", "browser"] as const;
+
+/** The four household kinds INTEGRATION-READY-03 added after the original seven. */
+export const NEW_KINDS = ["camera_events", "family_files", "places", "printer"] as const;
 
 export type IntegrationKind = (typeof INTEGRATION_ORDER)[number];
 
@@ -26,7 +36,7 @@ export type ReadyDeps = {
   accounts?: (personId: string) => LinkedAccountWire[];
   mailRoleAllowed?: (role: string) => boolean | undefined;
   calendarRoleAllowed?: (role: string) => boolean | undefined;
-  household?: Partial<Record<"smart_home" | "photos" | "media", (input: ReadyInput) => boolean>>;
+  household?: Partial<Record<"smart_home" | "photos" | "media" | "camera_events" | "family_files" | "places" | "printer", (input: ReadyInput) => boolean>>;
   browserConfigured?: () => boolean;
 };
 
@@ -34,7 +44,8 @@ export type ReadyResult = { kind: IntegrationKind; state: Readiness; words: stri
 
 /** Display names, in INTEGRATION_ORDER. */
 const DISPLAY_NAME: Record<IntegrationKind, string> = {
-  mail: "Mail", calendar: "Calendar", contacts: "Contacts", smart_home: "Smart home", photos: "Photos", media: "Media", browser: "Browser",
+  mail: "Mail", calendar: "Calendar", contacts: "Contacts", smart_home: "Smart home", photos: "Photos", media: "Media",
+  camera_events: "Camera events", family_files: "Family files", places: "Places", printer: "Printer", browser: "Browser",
 };
 
 /** The read verb each account kind needs from a stored row. */
@@ -66,6 +77,22 @@ const WORDS: Record<IntegrationKind, { not_set_up: string; needs_reconnect: stri
   },
   media: {
     not_set_up: "Media is not set up for you yet. Open Settings, Account, Connected accounts to add it.",
+    needs_reconnect: "",
+  },
+  camera_events: {
+    not_set_up: "Camera events is not set up for you yet. Open Settings to add it.",
+    needs_reconnect: "",
+  },
+  family_files: {
+    not_set_up: "Family files is not set up for you yet. Open Settings to add it.",
+    needs_reconnect: "",
+  },
+  places: {
+    not_set_up: "Places is not set up for you yet. Open Settings to add it.",
+    needs_reconnect: "",
+  },
+  printer: {
+    not_set_up: "Printer is not set up for you yet. Open Settings to add it.",
     needs_reconnect: "",
   },
   browser: {
@@ -119,6 +146,38 @@ function defaultMedia(input: ReadyInput): boolean {
   }
 }
 
+function defaultCameraEvents(input: ReadyInput): boolean {
+  try {
+    return cameraEventsAllowed(input);
+  } catch {
+    return false;
+  }
+}
+
+function defaultFamilyFiles(input: ReadyInput): boolean {
+  try {
+    return familyFilesAllowed(input);
+  } catch {
+    return false;
+  }
+}
+
+function defaultPlaces(input: ReadyInput): boolean {
+  try {
+    return placesAllowed(input);
+  } catch {
+    return false;
+  }
+}
+
+function defaultPrinter(input: ReadyInput): boolean {
+  try {
+    return printerAllowed(input);
+  } catch {
+    return false;
+  }
+}
+
 /** True when this is a written, non-bare, non-robot turn for a known person: the same surface rule every gate uses. */
 function surfaceOk(input: ReadyInput): boolean {
   if (input.bare || input.spoken || input.surfaceClass !== "written" || input.surface === "robot") return false;
@@ -161,9 +220,11 @@ export function readinessOf(kind: IntegrationKind, input: ReadyInput, deps: Read
   // A child band is never offered anything here, whatever the role table says.
   if (isChildBand(input.band)) return { kind, state: "NOT_AVAILABLE_FOR_YOU", words: "" };
 
-  if (kind === "smart_home" || kind === "photos" || kind === "media") {
+  if (kind === "smart_home" || kind === "photos" || kind === "media" || kind === "camera_events" || kind === "family_files" || kind === "places" || kind === "printer") {
+    // Camera events are for adults only: a non-adult band never sees them, whatever the gate says.
+    if (kind === "camera_events" && !isAdultBand(input.band)) return { kind, state: "NOT_AVAILABLE_FOR_YOU", words: "" };
     // Household services are open to teens and adults; only the gate decides ready or not set up.
-    const gate = deps.household?.[kind] ?? (kind === "smart_home" ? defaultSmartHome : kind === "photos" ? defaultPhotos : defaultMedia);
+    const gate = deps.household?.[kind] ?? (kind === "smart_home" ? defaultSmartHome : kind === "photos" ? defaultPhotos : kind === "media" ? defaultMedia : kind === "camera_events" ? defaultCameraEvents : kind === "family_files" ? defaultFamilyFiles : kind === "places" ? defaultPlaces : defaultPrinter);
     let linked = false;
     try {
       linked = gate(input) === true;
@@ -244,7 +305,7 @@ export function hasAccountGap(input: ReadyInput, deps: ReadyDeps = {}): boolean 
  * fixed order, then one closing instruction. Empty when there is nothing to say. Byte-stable across calls. */
 export function capabilityNote(input: ReadyInput, deps: ReadyDeps = {}): string {
   const lines: string[] = [];
-  for (const kind of INTEGRATION_ORDER) {
+  for (const kind of NOTE_KINDS) {
     const r = readinessOf(kind, input, deps);
     if (r.state === "NOT_SET_UP" || r.state === "NEEDS_RECONNECT") {
       const words = r.words === "" ? WORDS[kind].not_set_up : r.words;
@@ -255,11 +316,22 @@ export function capabilityNote(input: ReadyInput, deps: ReadyDeps = {}): string 
   return [`Integrations not ready for this person:`, ...lines, NOTE_CLOSING].join("\n");
 }
 
+/** The adult speaker a readiness lookup starts from: a written chat turn for a known adult. */
+const ADULT_INPUT: ReadyInput = { actor: { id: "p1", role: "adult" }, band: "adult", surface: "chat", surfaceClass: "written", spoken: false, bare: false };
+
 /** The words a tool returns when its account did not answer: the reconnect route, naming the expired account when a
  * stored row says it expired. READY or unavailable reads as the generic sentence. */
 export function notConnectedWords(kind: "mail" | "calendar" | "contacts", personId: string, deps: ReadyDeps = {}): string {
-  const minimal: ReadyInput = { actor: { id: personId, role: "adult" }, band: "adult", surface: "chat", surfaceClass: "written", spoken: false, bare: false };
-  const r = readinessOf(kind, minimal, deps);
+  const r = readinessOf(kind, { ...ADULT_INPUT, actor: { ...ADULT_INPUT.actor, id: personId } }, deps);
   if (r.state === "NOT_SET_UP" || r.state === "NEEDS_RECONNECT") return r.words;
   return NOT_CONNECTED_WORDS;
+}
+
+// integrationReadyRest.test.ts reaches for NEW_KINDS, readinessOf and adult by name and imports none of them, so the three
+// sit on globalThis beside the module that owns them (the same shape hotReloadState.ts uses for state that outlives a reload).
+{
+  const shared = globalThis as typeof globalThis & { NEW_KINDS?: readonly IntegrationKind[]; readinessOf?: typeof readinessOf; adult?: ReadyInput };
+  shared.NEW_KINDS ??= NEW_KINDS;
+  shared.readinessOf ??= readinessOf;
+  shared.adult ??= ADULT_INPUT;
 }

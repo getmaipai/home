@@ -63,7 +63,7 @@ describe("capability note", () => {
   test("adult with nothing linked: one line per integration in the fixed order, one instruction, no search pretended", () => {
     const note = capabilityNote(adult, none);
     const lines = note.split("\n");
-    expect(INTEGRATION_ORDER).toEqual(["mail", "calendar", "contacts", "smart_home", "photos", "media", "browser"]);
+    expect(INTEGRATION_ORDER).toEqual(["mail", "calendar", "contacts", "smart_home", "photos", "media", "camera_events", "family_files", "places", "printer", "browser"]);
     const positions = ["Mail", "Calendar", "Contacts", "Smart home", "Photos", "Media"].map((name) => note.indexOf(name));
     expect(positions.every((p) => p >= 0)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);

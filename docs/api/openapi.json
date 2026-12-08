@@ -10363,6 +10363,10 @@
                               "smart_home",
                               "photos",
                               "media",
+                              "camera_events",
+                              "family_files",
+                              "places",
+                              "printer",
                               "browser"
                             ]
                           },
