@@ -156,7 +156,7 @@ describe("the page request budget (THIN-4D)", () => {
     }
   });
 
-  test("pages are requested one at a time, in rank order", async () => {
+  test("pages are requested at the same moment (SEARCH-PAGES-PARALLEL-01), and kept in rank order", async () => {
     let active = 0;
     let most = 0;
     const order: string[] = [];
@@ -170,15 +170,16 @@ describe("the page request budget (THIN-4D)", () => {
     });
     const server = fakeSearxng(FIVE_ROWS);
     try {
-      await searxngSearch({ query: "juniper", read_page: true });
-      expect(most).toBe(1);
-      expect(order).toEqual(["https://site1.example.com/page", "https://site2.example.com/page", "https://site3.example.com/page"]);
+      const result = await searxngSearch({ query: "juniper", read_page: true });
+      expect(most).toBe(SEARCH_PAGES_MAX);
+      expect([...order].sort()).toEqual(["https://site1.example.com/page", "https://site2.example.com/page", "https://site3.example.com/page"]);
+      expect(result.pages?.map((p) => p.url)).toEqual(["https://site1.example.com/page", "https://site2.example.com/page", "https://site3.example.com/page"]);
     } finally {
       server.stop(true);
     }
   });
 
-  test("a site declining the request (403 or 429) stops every further fetch in that search", async () => {
+  test("a site declining the request (403 or 429) loses its own page only; the request count stays at the cap", async () => {
     const requested: string[] = [];
     __setPageReaderForTests(async (url) => {
       requested.push(url);
@@ -187,7 +188,7 @@ describe("the page request budget (THIN-4D)", () => {
     const server = fakeSearxng(FIVE_ROWS);
     try {
       const result = await searxngSearch({ query: "juniper", read_page: true });
-      expect(requested).toEqual(["https://site1.example.com/page"]);
+      expect(requested.sort()).toEqual(["https://site1.example.com/page", "https://site2.example.com/page", "https://site3.example.com/page"]);
       expect(result.pages).toBeUndefined();
       expect(result.rows).toHaveLength(5);
     } finally {
@@ -195,7 +196,7 @@ describe("the page request budget (THIN-4D)", () => {
     }
   });
 
-  test("the pace running out (rate_limited) stops the rest of the search too", async () => {
+  test("the pace running out (rate_limited) loses those pages only; never more than the cap is asked", async () => {
     const requested: string[] = [];
     __setPageReaderForTests(async (url) => {
       requested.push(url);
@@ -204,7 +205,7 @@ describe("the page request budget (THIN-4D)", () => {
     const server = fakeSearxng(FIVE_ROWS);
     try {
       await searxngSearch({ query: "juniper", read_page: true });
-      expect(requested).toHaveLength(1);
+      expect(requested).toHaveLength(SEARCH_PAGES_MAX);
     } finally {
       server.stop(true);
     }
@@ -212,7 +213,7 @@ describe("the page request budget (THIN-4D)", () => {
 });
 
 describe("page reading stays inside the tool deadline and the cache stays honest (THIN-4A review)", () => {
-  test("a page that never answers costs the step's time budget and no more; what arrived before it is kept", async () => {
+  test("a page that never answers costs the step's time budget and no more; what arrived is kept", async () => {
     __setSearchPagesBudgetForTests(100);
     __setPageReaderForTests(async (url) => (url.startsWith("https://site2.") ? new Promise<PageReadResult>(() => {}) : page(url, `Body of ${url}`)));
     const server = fakeSearxng(FIVE_ROWS);
@@ -220,7 +221,7 @@ describe("page reading stays inside the tool deadline and the cache stays honest
       const started = Date.now();
       const result = await searxngSearch({ query: "juniper", read_page: true });
       expect(Date.now() - started).toBeLessThan(2_000);
-      expect(result.pages?.map((p) => p.url)).toEqual(["https://site1.example.com/page"]);
+      expect(result.pages?.map((p) => p.url)).toEqual(["https://site1.example.com/page", "https://site3.example.com/page"]);
     } finally {
       __setSearchPagesBudgetForTests(null);
       server.stop(true);

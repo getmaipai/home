@@ -1627,7 +1627,7 @@ async function searxngSearchUncached(args: unknown, opts: SearchOptions & { safe
 }
 
 /** THIN-4A (docs/design/RULES.md rule 7): the pages budget. One search
- * reads at most this many result pages, in rank order, one at a time
+ * reads at most this many result pages, in rank order, at the same moment
  * (each also goes through the per-host pace, robots check and SSRF guard
  * in searxngPageRead). The reasoning is in docs/dev.md. */
 export const SEARCH_PAGES_MAX = 3;
@@ -1674,7 +1674,7 @@ export function __setSearchPagesBudgetForTests(ms: number | null): void {
  * Runs after the SearXNG request is done and health is recorded, never
  * inside its try/catch: a page failing for its own reasons is never a
  * SearXNG health signal, and that row simply keeps its snippet. The
- * pages are requested one at a time, at most one per site, at most
+ * pages are requested together, at most one per site, at most
  * SEARCH_PAGES_MAX requests in all (a failed one still counts), and only
  * the ones that finish inside the step's time budget are kept. */
 async function attachSearchPages(found: SearxngSearchResult, args: unknown, minorBand?: MinorBand, signal?: AbortSignal, temporary = false, filter?: SearchFilter): Promise<SearxngSearchResult> {
@@ -1708,10 +1708,9 @@ async function attachSearchPages(found: SearxngSearchResult, args: unknown, mino
     hosts.add(host);
     candidates.push(row);
   }
-  // A plain search reads its pages one at a time in rank order, so the pace and the first signal mean something; a 403, a 429 or the
-  // pace running out ends the search's page reading, and the step's time budget ends it too. A research run (RESEARCH-CLOCK-01) reads
-  // its pages at the same moment instead: they are all on different sites, so no site is asked twice at once, and the run's cut-off
-  // time ends the reading wherever it is. A page already in flight at the budget is abandoned (it keeps its own 10 second timeout)
+  // Every search reads its pages at the same moment (SEARCH-PAGES-PARALLEL-01, below): they are all on different sites, so no site is asked
+  // twice at once; a 403, a 429 or the pace running out ends that page only, and the step's time budget (a research run's cut-off time)
+  // ends the reading wherever it is. A page already in flight at the budget is abandoned (it keeps its own 10 second timeout)
   // and that row keeps its snippet.
   const deadline = Math.min(Date.now() + (runBudget ? Math.max(searchPagesBudgetMs, RESEARCH_PAGE_STEP_MS) : searchPagesBudgetMs), runBudget?.deadlineAt ?? Infinity);
   const pages: SearxngPage[] = [];
@@ -1766,21 +1765,15 @@ async function attachSearchPages(found: SearxngSearchResult, args: unknown, mino
       clearTimeout(timer);
     }
   };
-  if (runBudget) {
-    const read = await Promise.all(candidates.map((row) => readOne(row)));
-    for (const item of read) {
-      if (item === null || item === "stop") continue;
-      first ??= item.doc;
-      pages.push(item.page);
-    }
-  } else {
-    for (const row of candidates) {
-      const item = await readOne(row);
-      if (item === "stop") break;
-      if (item === null) continue;
-      first ??= item.doc;
-      pages.push(item.page);
-    }
+  // SEARCH-PAGES-PARALLEL-01 (owner ask 2026-12-08): a plain search reads its pages at the same moment too. Measured the same day: three pages one
+  // after another took about 1.4 s of a 2.7 s search (one page is 0.1 to 0.5 s). The candidates are on different sites (one per site above), the
+  // pages still pass Home's own page pace and keep their own timeout and the step's time budget, and the request count is the same, so no site is
+  // asked twice. A refusal or the pace running out ends that page only; the others are kept, in rank order.
+  const read = await Promise.all(candidates.map((row) => readOne(row)));
+  for (const item of read) {
+    if (item === null || item === "stop") continue;
+    first ??= item.doc;
+    pages.push(item.page);
   }
   if (pages.length === 0) return result;
   const withPages = { ...result, ...(first ? { page: first } : {}), pages };

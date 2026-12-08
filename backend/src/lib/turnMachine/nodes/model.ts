@@ -861,13 +861,14 @@ const LOOKUP_GROUNDING_REASK = "The search results do not support your previous 
 
 /** Rule 1's narrow second-order check: the engine itself judges whether a
  * reply claims a lookup. It reads no phrase list or open-ended wording rule. */
-async function saysLookupWasDone(state: TurnState, messages: LlmMessage[], reply: string, signal: AbortSignal): Promise<boolean> {
+async function saysLookupWasDone(state: TurnState, messages: LlmMessage[], reply: string, signal: AbortSignal, round?: { tools: ToolSpec[]; tool_choice: "auto" | "none" | undefined }): Promise<boolean> {
   const watchdog = streamWatchdog(signal, state.budget.deadlines_ms.first_token_ms, state.budget.deadlines_ms.stall_ms);
   try {
     const started = await startCompleteStreamPieces(
       "chat",
       [...messages, { role: "assistant", content: reply }, { role: "user", content: LOOKUP_CLAIM_CHECK }],
-      { model: state.modelId, thinking: false, dropReasoning: true, max_tokens: 16 },
+      // LAT-GROUND-02: the same tools block as the round that wrote the reply, so the engine resumes from its cached prompt instead of reading it all again.
+      { model: state.modelId, thinking: false, dropReasoning: true, max_tokens: 16, ...(round && round.tools.length > 0 ? { tools: round.tools, tool_choice: round.tool_choice } : {}) },
       watchdog.signal,
     );
     if (!started.ok) return false;
@@ -890,13 +891,14 @@ async function saysLookupWasDone(state: TurnState, messages: LlmMessage[], reply
 
 /** Rule 1's model judgment checks whether the returned search evidence supports
  * the draft. Ambiguous answers and checker failures preserve the draft. */
-async function searchResultsSupportReply(state: TurnState, messages: LlmMessage[], reply: string, signal: AbortSignal): Promise<boolean> {
+async function searchResultsSupportReply(state: TurnState, messages: LlmMessage[], reply: string, signal: AbortSignal, round?: { tools: ToolSpec[]; tool_choice: "auto" | "none" | undefined }): Promise<boolean> {
   const watchdog = streamWatchdog(signal, state.budget.deadlines_ms.first_token_ms, state.budget.deadlines_ms.stall_ms);
   try {
     const started = await startCompleteStreamPieces(
       "chat",
       [...messages, { role: "assistant", content: reply }, { role: "user", content: LOOKUP_GROUNDING_CHECK }],
-      { model: state.modelId, thinking: false, dropReasoning: true, max_tokens: 16 },
+      // LAT-GROUND-02: the same tools block as the round that wrote the reply, so the engine resumes from its cached prompt instead of reading it all again.
+      { model: state.modelId, thinking: false, dropReasoning: true, max_tokens: 16, ...(round && round.tools.length > 0 ? { tools: round.tools, tool_choice: round.tool_choice } : {}) },
       watchdog.signal,
     );
     if (!started.ok) return true;
@@ -1461,7 +1463,7 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
   }
   let attempt = await runOneGeneration(state, messages, tools, tool_choice, thinkingOn, maxTokens, isPhrasingRound ? "phrasing" : input.retry ? "tool_retry" : "model", signal, holdMedia ? "media" : rescueArm ? true : lookupClaimHold ? "lookup_claim" : lookupGroundingHold ? "lookup_grounding" : false);
   if (!(attempt.ok && attempt.hold === "rescue")) overlapWriter?.cancel();
-  if (attempt.ok && attempt.hold !== "rescue" && attempt.text.trim().length > 0 && !attempt.toolCalls?.length && mayRecheckLookupClaim && await saysLookupWasDone(state, messages, attempt.text, signal)) {
+  if (attempt.ok && attempt.hold !== "rescue" && attempt.text.trim().length > 0 && !attempt.toolCalls?.length && mayRecheckLookupClaim && await saysLookupWasDone(state, messages, attempt.text, signal, { tools, tool_choice })) {
     state.ruleHits = [...(state.ruleHits ?? []), "lookup.claim_recheck"];
     gate?.reset();
     const recovered = await recoveredMissingCall(state, messages, input.utterance, [], state.reasoning.emit ? attempt.reasoning : undefined, signal);
@@ -1482,7 +1484,7 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
   if (attempt.ok && lookupGroundingHold && attempt.heldBack && attempt.text.trim().length > 0 && !attempt.toolCalls?.length) {
     // LAT-GROUND-01: the answer is held until this yes/no call returns, so its time is part of the first word; it is recorded on the turn row.
     const checkStart = Date.now();
-    groundingSupported = await searchResultsSupportReply(state, messages, attempt.text, signal);
+    groundingSupported = await searchResultsSupportReply(state, messages, attempt.text, signal, { tools, tool_choice });
     state.groundingCheckMs = Date.now() - checkStart;
   }
   if (!groundingSupported && attempt.ok) {
