@@ -7,9 +7,9 @@ import { MAIL_TOOL_ID } from "@/lib/accounts/mailTool";
 import type { ToolExecutionOutcome } from "@/lib/turnContext";
 import type { ClaimJudge } from "./research";
 
-export type Effect = "sent" | "moved" | "deleted" | "scheduled";
+export type Effect = "sent" | "moved" | "deleted" | "scheduled" | "found_mail" | "found_calendar";
 
-const EFFECTS: readonly Effect[] = ["sent", "moved", "deleted", "scheduled"];
+const EFFECTS: readonly Effect[] = ["sent", "moved", "deleted", "scheduled", "found_mail", "found_calendar"];
 const KNOWN_EFFECTS = new Set<string>(EFFECTS);
 
 /** The code-written line for an effect the reply claimed but no receipt backs. */
@@ -18,6 +18,8 @@ export const EFFECT_NOTHING_LINES: Record<Effect, string> = {
   moved: "Nothing was moved.",
   deleted: "Nothing was deleted.",
   scheduled: "Nothing was scheduled.",
+  found_mail: "I did not look in your mail.",
+  found_calendar: "I did not look at your calendar.",
 };
 
 /** The judge's prompt: which effects the reply says ALREADY HAPPENED, not offers, plans or questions. */
@@ -28,24 +30,32 @@ export function effectPrompt(reply: string): string {
 - moved: a calendar event was moved or changed.
 - deleted: a calendar event was removed.
 - scheduled: a calendar event was added.
+- found_mail: the reply states it found, read or listed mail messages.
+- found_calendar: the reply states what is on the calendar or lists events.
 Only count an effect the reply says already happened. Offers, plans and questions ("Want me to send it?", "I will add it") count as none.
 
 The reply: "${text}"
 
-Answer with one JSON object and nothing else: {"effects": [...]} - only the words sent, moved, deleted or scheduled, or [] when the reply claims none.`;
+Answer with one JSON object and nothing else: {"effects": [...]} - only the words sent, moved, deleted, scheduled, found_mail or found_calendar, or [] when the reply claims none.`;
 }
 
-/** This turn's receipts: only successful mail sends and calendar adds, changes and removals back an effect. A draft or a list is no receipt. */
-export function receiptEffects(outcomes: readonly ToolExecutionOutcome[]): Set<Effect> {
+/** This turn's receipts: a successful mail send backs sent, a successful calendar add, change or remove backs
+ * scheduled, moved and deleted. A failed outcome is no receipt. With `found` set, a successful mail search or read
+ * also backs found_mail and any other successful calendar outcome (a list) backs found_calendar. */
+export function receiptEffects(outcomes: readonly ToolExecutionOutcome[], found = false): Set<Effect> {
   const receipts = new Set<Effect>();
   for (const outcome of outcomes) {
     if (outcome.status !== "succeeded") continue;
     const action = typeof (outcome.args as { action?: unknown } | undefined)?.action === "string" ? (outcome.args as { action: string }).action : "";
-    if (outcome.packageId === MAIL_TOOL_ID && action === "send") receipts.add("sent");
+    if (outcome.packageId === MAIL_TOOL_ID) {
+      if (action === "send") receipts.add("sent");
+      else if (found && (action === "search" || action === "read")) receipts.add("found_mail");
+    }
     if (outcome.packageId === CALENDAR_TOOL_ID) {
       if (action === "add") receipts.add("scheduled");
       else if (action === "change") receipts.add("moved");
       else if (action === "remove") receipts.add("deleted");
+      else if (found) receipts.add("found_calendar");
     }
   }
   return receipts;
@@ -78,7 +88,7 @@ export async function checkEffects(
 ): Promise<EffectCheckResult> {
   const claimed = await judgeEffects(judge, text);
   if (claimed === null) return { text, claimed: [], unbacked: [], repaired: false };
-  const receipts = receiptEffects(outcomes);
+  const receipts = receiptEffects(outcomes, true);
   const unbacked = claimed.filter((effect) => !receipts.has(effect));
   if (unbacked.length === 0) return { text, claimed, unbacked: [], repaired: false };
   if (opts.repair) {
