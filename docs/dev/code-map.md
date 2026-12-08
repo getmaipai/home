@@ -233,7 +233,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/CapabilityTable.tsx` | capabilityWords, CapabilityTable |
 | `frontend/src/apps/settings/ClipRecorder.tsx` | ClipRecorder |
 | `frontend/src/apps/settings/CloseAppsSettings.tsx` | CloseAppsSettings |
-| `frontend/src/apps/settings/CodingSettings.tsx` | selfTestState, homeModeSentence, CodingAdminSettings, CodingKeysSettings |
+| `frontend/src/apps/settings/CodingSettings.tsx` | CodingAdminSettings, CodingKeysSettings |
 | `frontend/src/apps/settings/CommandsSection.tsx` | CommandsSection |
 | `frontend/src/apps/settings/ConnectedAccounts.tsx` | ConnectedAccountsSettings |
 | `frontend/src/apps/settings/DevicesSection.tsx` | DevicesSection |
@@ -489,7 +489,6 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/skip/ScanBadge.tsx` | scanWord, ScanBadge |
 | `frontend/src/shell/skip/SkipControls.tsx` | SkipRanges, SkippedPill, SkipButton, SkipTrack |
 | `frontend/src/shell/skip/SkipPrepStatus.tsx` | skipWatchLabel, SkipPrepStatus, adLineOf, EpisodeSkipPrep |
-| `frontend/src/shell/tierLease/TierLeaseNotice.tsx` | TierLeaseNotice |
 | `frontend/src/shell/useAmbientCompanion.tsx` | useAmbientCompanion |
 | `frontend/src/shell/useSideChat.tsx` | SPOKEN_IDLE_NEW_CONVERSATION_MS, useSideChat |
 
@@ -654,8 +653,6 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/characterSheet.ts` | SHEET_TAKES_DEFAULT, SHEET_FAILED_LINE, TAKE_GONE_LINE, buildSheetPrompt, __setTakeToolsForTests, realTakeTools |
 | `backend/src/lib/chatFolders.ts` | ChatFolderView, MAX_SHARES, canManageFolders, folderAccess, visibleFolder, listChatFolders |
 | `backend/src/lib/chatImageNote.ts` | cleanPictureName, picturesAttachedNote, picturesDescribedNote, picturesNotReadNote, picturesWindowNote, audioAttachedNote |
-| `backend/src/lib/chatLease.ts` | LEASE_GRACE_MS, DEFAULT_LEASE, createChatLease, registerActiveChatLease, chatLeaseHeld, chatLeaseHeldBy |
-| `backend/src/lib/chatLeaseRuntime.ts` | __resetChatLeaseForTests, getChatLease, startChatLease |
 | `backend/src/lib/chatModelSwitch.ts` | __resetChatSwitchForTests, startChatModelChoice, chatModelChoiceState, uncensoredChatEntry, uncensoredChoiceState, addedChatChoiceStates |
 | `backend/src/lib/chatPause.ts` | chatPausedByAdmin, chatPauseMessage |
 | `backend/src/lib/chatPictures.ts` | __setChatPictureCapabilityForTests, chatModelReadsPictures, photoUploadsAllowed, picturePartsAllowed, loadPictureParts, VISION_PICTURE_TOKENS |
@@ -686,8 +683,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingGatewayAddress.ts` | DEFAULT_SANDBOX_GATEWAY_HOST, sandboxGatewayPort, sandboxGatewayUrl |
 | `backend/src/lib/codingGitleaks.ts` | GITLEAKS_MISSING_LINE, realGitleaksRunner, findingsFromReport, createGitleaksScanner |
 | `backend/src/lib/codingHealthIssue.ts` | syncCodingHealthIssue |
-| `backend/src/lib/codingMode.ts` | codingModeReadiness, reconcileCodingModeAtStartup |
-| `backend/src/lib/codingModeSwap.ts` | swapToCodingMode |
+| `backend/src/lib/codingMode.ts` | codingModeReadiness |
 | `backend/src/lib/codingOpencode.ts` | MAX_ARG_CHARS, GATEWAY_MODEL, SANDBOX_PROMPT, openCodeConfig, mapOpenCodeEvent, MAX_ROUNDS |
 | `backend/src/lib/codingPause.ts` | codingPausedByAdmin |
 | `backend/src/lib/codingPullRequest.ts` | __setPullRequestDepsForTests, createCodingPullRequest |
@@ -1010,7 +1006,6 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/maintenanceRecurrence.ts` | maintenanceOccurrence, validateMaintenanceRecurrence |
 | `backend/src/lib/manifestLint.ts` | fixedPartOf, isQuestionWordOpener, COMPUTED_WILDCARD_RESOLVERS, lintManifestPatterns, NEVER_FIRES_WILDCARDS |
 | `backend/src/lib/manifestStat.ts` | MANIFEST_STAT_TTL_MS, cachedMtimeMs, invalidateManifestStats |
-| `backend/src/lib/maxAutoSelfTest.ts` | ensureSelfTest |
 | `backend/src/lib/mcp/connector.ts` | createConnector |
 | `backend/src/lib/mcp/nameMap.ts` | MAX_TOOL_NAME, createNameMap |
 | `backend/src/lib/mcp/schemaSanitiser.ts` | sanitiseSchema |
@@ -1396,7 +1391,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotVision.ts` | SCENE_TTL_MS, MIN_FRAME_INTERVAL_MS, SCENE_FRAME_INTERVAL_MS, MAX_FRAME_BYTES, robotVisionMode, __setLookForTests |
 | `backend/src/lib/robots.ts` | ROBOTS_OFF_MESSAGE, robotsEnabled |
 | `backend/src/lib/robotsSwitchMigration.ts` | migrateRobotsSwitch |
-| `backend/src/lib/roleHealth.ts` | __setRoleHealthForTests, cachedRoleHealth, sharedStackRoles, sharedCodingMode, __resetSharedStackReadsForTests, STACK_REFUSAL_KEY |
+| `backend/src/lib/roleHealth.ts` | __setRoleHealthForTests, cachedRoleHealth, sharedStackRoles, __resetSharedStackReadsForTests, STACK_REFUSAL_KEY, localRoleHealthEntry |
 | `backend/src/lib/routing.ts` | embedUtterance, __embedCallCountForTests, __resetEmbedCallCountForTests |
 | `backend/src/lib/ruleNames.ts` | RUNGS, isTypedSourcePackage, isLookupPackage, rungOf, RULES, RULE_NAMES |
 | `backend/src/lib/safeSearch.ts` | safeSearchDefaultFor, safeSearchStrictness, safeSearchModeFor, applySafeSearchLimits, resolveSafeSearchLevel, safeSearchNumericLevel |
@@ -1493,7 +1488,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/stack/browserTool.ts` | BROWSER_TOOL_ID, BROWSER_ACTIONS, BROWSER_STEPS, safeBrowserAction, browserToolSpec, browserAllowed |
 | `backend/src/lib/stack/caller.ts` | STACK_CALLER_HEADER, stackCaller, withStackCaller |
 | `backend/src/lib/stack/client.ts` | identityFromHeaders, createStackClient |
-| `backend/src/lib/stack/contract.ts` | STACK_CONTRACT_MIN, STACK_CONTRACT_MAX, StackCodingModeSchema |
+| `backend/src/lib/stack/contract.ts` | STACK_CONTRACT_MIN, STACK_CONTRACT_MAX |
 | `backend/src/lib/stack/errors.ts` | StackError |
 | `backend/src/lib/stack/feature.ts` | STACK_FEATURE_HEADER, featureOfPath, currentStackFeature, withStackFeature, stackFeatureContext |
 | `backend/src/lib/stack/fullView.ts` | fullViewForJob, StackViewError, VIEW_KEY_LINE, sendWithView |
@@ -1566,8 +1561,6 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/text.ts` | wordsOf, collapseSpaces, ownWordsQuery, tokenize, isBarePronoun |
 | `backend/src/lib/threadOfferFloor.ts` | threadOfferFloor |
 | `backend/src/lib/tierKeyMigration.ts` | renameWork, migrateTierKeysToFeatureIds |
-| `backend/src/lib/tierLease/policy.ts` | ENGAGED_PROTECTION_MS, LEASE_REGISTRY, isLeaseKey, leaseKeyForCategory, NO_QUEUE_SIGNALS, graceMsFor |
-| `backend/src/lib/tierLeaseCopy.ts` | holderNotice, pausedNotice, releasedNotice, waiterNotice |
 | `backend/src/lib/tierSlotMigration.ts` | QUICK_MODEL_KEY, DETAILED_ENABLED_KEY, MODEL_OF_CHOICE, copyLegacyIntoSlot, migrateTierSlots |
 | `backend/src/lib/tiers.ts` | TIER_GRANT, tierGrantFor, isTier, slotKey, readSlot, writeSlotModel |
 | `backend/src/lib/timerStatus.ts` | timerStatusReply |
