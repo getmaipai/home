@@ -885,6 +885,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/household/index.ts` | HOUSEHOLD_TOOLS, householdToolFor, isHouseholdTool, allowedHouseholdIds, householdActionKind, __registerHouseholdToolForTests |
 | `backend/src/lib/household/maturity.ts` | ratingRank, maturityAllows |
 | `backend/src/lib/household/media.ts` | MEDIA_TOOL_ID, MEDIA_ACTIONS, MEDIA_QUERY_BUDGET, __setMediaDepsForTests, mediaAllowed, mediaToolSpec |
+| `backend/src/lib/household/offers.ts` | HOUSEHOLD_OFFERS |
 | `backend/src/lib/household/photos.ts` | PHOTOS_TOOL_ID, PHOTOS_ACTIONS, PHOTOS_QUERY_BUDGET, __setPhotosDepsForTests, photosAllowed, photosToolSpec |
 | `backend/src/lib/household/places.ts` | PLACES_TOOL_ID, PLACES_ACTIONS, PLACE_CATEGORIES, PLACES_QUERY_BUDGET, NOMINATIM_BASE, OVERPASS_BASE |
 | `backend/src/lib/household/printer.ts` | PRINTER_TOOL_ID, PRINTER_ACTIONS, PRINTER_QUERY_BUDGET, __setPrinterDepsForTests, printerAllowed, printerToolSpec |
