@@ -532,6 +532,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/imapOrganize.ts` | openImapOrganizeSession |
 | `backend/src/lib/accounts/journalRunners.ts` | journalRunnersFor |
 | `backend/src/lib/accounts/linkVerify.ts` | createLinkVerifier |
+| `backend/src/lib/accounts/mailAnalyzeModels.ts` | MAIL_WEAK_MODELS, distilbertPhishingSignal, distilEmailSignal, buildWeakSignals |
 | `backend/src/lib/accounts/mailAnalyzeSweep.ts` | classifyRecord, runSweep |
 | `backend/src/lib/accounts/mailAnalyzeTool.ts` | MAIL_BACKGROUND_ENABLED, runScheduledMailSweep, analyzeMailbox, applyAnalyzePlans |
 | `backend/src/lib/accounts/mailAttachExtract.ts` | MAIL_ATTACH_MAX_BYTES, MAIL_ATTACH_TEXT_CAP, MAIL_ATTACH_TIMEOUT_MS, MAIL_ATTACH_MAX_OUTPUT_BYTES, MAIL_ATTACH_MEMORY_MB, isolatedArgv |
