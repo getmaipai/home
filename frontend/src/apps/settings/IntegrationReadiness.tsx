@@ -2,7 +2,7 @@
 import { i18n } from "@lingui/core";
 import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@maipai/ui/src/ui/badge";
-import { Item, ItemContent, ItemDescription, ItemGroup, ItemSeparator, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
+import { Item, ItemContent, ItemGroup, ItemSeparator, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@maipai/ui/src/dashboard/components/ui/card";
 import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
 import { accountsApi, type ReadinessRow } from "@/apps/settings/accountsApi";
@@ -51,7 +51,7 @@ export function IntegrationReadinessRows() {
         {(rows) => <ItemGroup variant="card" aria-label={i18n._({ id: "What Home can reach for you", message: "What Home can reach for you" })}>{rows.map((row, index) => <Item key={row.kind}>
           <ItemContent>
             <ItemTitle>{kindLabel(row.kind)} <Badge variant={badgeVariant(row.state)}>{stateWord(row.state)}</Badge></ItemTitle>
-            {row.words.trim() === "" ? null : <ItemDescription>{row.words}</ItemDescription>}
+            {row.words.trim() === "" ? null : <p className="text-supporting text-muted-foreground">{row.words}</p>}
           </ItemContent>
           {index < rows.length - 1 ? <ItemSeparator variant="inset" /> : null}
         </Item>)}</ItemGroup>}

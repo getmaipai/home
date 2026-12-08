@@ -63,4 +63,13 @@ describe("integration readiness rows", () => {
       await waitFor(() => expect(view.getByText(MAIL_WORDS)).toBeTruthy());
     } finally { hub.restore(); }
   });
+  test("the fixed words sit in a plain paragraph so a phone does not clamp them", async () => {
+    const hub = stubFetch();
+    try {
+      const view = renderWithQueryClient(<IntegrationReadinessRows />);
+      const words = await waitFor(() => view.getByText(MAIL_WORDS));
+      expect(words.tagName).toBe("P");
+      expect(words.getAttribute("data-slot")).not.toBe("item-description");
+    } finally { hub.restore(); }
+  });
 });
