@@ -3049,3 +3049,10 @@ describe("health facts floor (memory-r5)", () => {
     expect(isHealthFact("Sage likes hiking")).toBe(false);
   });
 });
+
+describe("health fact wording (memory-r5)", () => {
+  test("the extraction prompt asks health facts to name their kind", async () => {
+    const { buildExtractionPrompt } = await import("@/lib/memoryJudge");
+    expect(JSON.stringify(buildExtractionPrompt("Sage", "2026-12-08"))).toMatch(/medication, allergy or condition/);
+  });
+});

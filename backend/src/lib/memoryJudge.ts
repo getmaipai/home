@@ -383,6 +383,7 @@ SOURCE: extract only from ${speakerName}'s own words. The Assistant's lines are 
 WHAT COUNTS:
 - A lasting fact about ${speakerName}: who they are, who they know, what they like, what they are working on or planning, where things are.
 - A fact inside a request. A request can carry facts about people and things ("write a song about my friend Rover who has a DDR arcade cabinet at home" gives "${requestExampleText(speakerName)}"). The request itself (write a song, set a timer, add milk) is never stored.
+- A health fact (a medication, allergy or condition): write the kind in the text so it can be found later, for example "${speakerName} takes lisinopril, a blood pressure medication, 20mg every morning" or "${speakerName} has a penicillin allergy".
 - An instruction about how this assistant should behave for ${speakerName} ("stop saying that", "keep spoken replies short", "check the weather when I say it is cold", "don't call me buddy"): category "instruction", written as a standing rule in the third person ("${speakerName} wants spoken replies kept short"), importance 0.8.
 - An explicit "make a note that ...", "remember that ..." or "keep in mind ..." is always a fact; never drop it.
 
