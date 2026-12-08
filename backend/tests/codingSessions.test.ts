@@ -79,32 +79,30 @@ describe("sessions: create, list, get, stop, delete", () => {
 });
 
 describe("the tier a session keeps", () => {
-  test("it survives a restart: the record holds Max, a stuck state reads idle again, and the next session starts on the last tier", () => {
+  test("it survives a restart: the record holds Standard, a stuck state reads idle again, and the next session starts on it", () => {
     const a = owner(); const s = createCodingSession(a, input({ tier: "max" }));
-    expect(s.tier).toBe("max");
+    expect(s.tier).toBe("standard"); // QWEN4-ONLY-01: coding has the Standard level only, a Max request is lowered
     __resetCodingTurnsForTests(); // the in-memory side is gone
     db.update(codingSessions).set({ state: "working" }).where(eq(codingSessions.id, s.id)).run();
     expect(settleSessionsAtStartup()).toBe(1);
-    expect(getCodingSession(a, s.id)).toMatchObject({ tier: "max", state: "idle" });
-    expect(createCodingSession(a, input({ title: "Next" })).tier).toBe("max");
+    expect(getCodingSession(a, s.id)).toMatchObject({ tier: "standard", state: "idle" });
+    expect(createCodingSession(a, input({ title: "Next" })).tier).toBe("standard");
   });
-  test("a switch writes at once and a tier the person may not run is refused, not lowered", () => {
+  test("a switch to a level coding no longer has is refused for everyone, owner included, and not lowered", () => {
     const a = person(); const s = createCodingSession(a, input());
     expect(() => setSessionTier(a, s.id, "max")).toThrow(CodingSessionError);
     expect(getCodingSession(a, s.id)!.tier).toBe("standard");
     const boss = owner(); const t = createCodingSession(boss, input());
-    expect(setSessionTier(boss, t.id, "max").tier).toBe("max");
+    expect(() => setSessionTier(boss, t.id, "max")).toThrow(CodingSessionError);
+    expect(getCodingSession(boss, t.id)!.tier).toBe("standard");
   });
-  test("a removed grant clamps the next turn and corrects the stored record", async () => {
-    const boss = owner(); const a = person(); grantMax(a, boss);
-    const s = createCodingSession(a, input({ tier: "max" }));
-    expect(s.tier).toBe("max");
-    const grant = listGrants(a.id).find((g) => g.action === "tier.max:coding")!;
-    expect(revokeGrant(grant.id).ok).toBe(true); invalidatePass(a.id);
+  test("a turn on a session asked at Max runs at Standard and the record says Standard", async () => {
+    const a = person(); const s = createCodingSession(a, input({ tier: "max" }));
+    expect(s.tier).toBe("standard");
     const sent = submitTurn(a, s.id, "hello");
-    expect(sent.tier).not.toBe("max");
-    expect(getCodingSession(a, s.id)!.tier).toBe(sent.tier);
-    await settled(); expect(agent.calls[0]!.tier).toBe(sent.tier);
+    expect(sent.tier).toBe("standard");
+    expect(getCodingSession(a, s.id)!.tier).toBe("standard");
+    await settled(); expect(agent.calls[0]!.tier).toBe("standard");
     agent.finishAll(); await turnFinished(sent.turn_id);
   });
   test("a switched-off Boost slot lowers a Boost session to Standard and says so in the record", async () => {
@@ -147,7 +145,7 @@ describe("a turn is a household job", () => {
     const boss = owner(); const s = createCodingSession(boss, input({ tier: "max" }));
     const sent = submitTurn(boss, s.id, "go"); await settled();
     expect(stopCodingSession(boss, s.id)).toBe(true); await turnFinished(sent.turn_id);
-    expect(turnState(sent.turn_id)).toBe("cancelled"); expect(getCodingSession(boss, s.id)).toMatchObject({ state: "idle", tier: "max" });
+    expect(turnState(sent.turn_id)).toBe("cancelled"); expect(getCodingSession(boss, s.id)).toMatchObject({ state: "idle", tier: "standard" });
   });
 });
 

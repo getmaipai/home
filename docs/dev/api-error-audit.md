@@ -51,7 +51,6 @@ Screen column: where the text reaches a person. "any form" means the shared `err
 | robot_offline | This robot is offline. Check that it is on and on your Wi-Fi, then try again. | devices.ts:241 | Settings, Robots, self-test (code existed already) |
 | robot_no_answer | The robot did not answer the test. Restart it, then try again. | devices.ts:245 | Settings, Robots, self-test (code existed already) |
 | voice_not_on_hub | That voice is not on this hub. Choose one from the list. | settings.ts:202 | Settings, Voice choice |
-| coding_mode_is_max | Coding mode is now Max chat. Pick Max in a chat, or connect a coding app, and Home loads the big model for you. | settings.ts:220 | Settings, Coding |
 | setting_key_gone | No such key. Reload the list and try again. | settings.ts:394, 406 | Settings, API keys (rename, revoke) |
 | setting_person_gone | No such person. Reload the people list and try again. | settings.ts:418, 446 | Settings, API keys (admin) |
 | coding_key_gone | No such coding key. Reload the list and try again. | settings.ts:432 | Settings, Coding keys |

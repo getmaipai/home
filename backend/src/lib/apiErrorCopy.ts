@@ -31,7 +31,6 @@ export const API_ERROR_LINES = {
   robot_no_answer: { error: /*i18n*/ { id: "api.error.robot_no_answer", message: "The robot did not answer the test. Restart it, then try again." } },
   robot_part_unreported: { error: /*i18n*/ { id: "api.error.robot_part_unreported", message: "This robot did not report that part." } },
   voice_not_on_hub: { error: /*i18n*/ { id: "api.error.voice_not_on_hub", message: "That voice is not on this hub. Choose one from the list." } },
-  coding_mode_is_max: { error: /*i18n*/ { id: "api.error.coding_mode_is_max", message: "Coding mode is now Max chat. Pick Max in a chat, or connect a coding app, and Home loads the big model for you." } },
   companion_choose: { error: /*i18n*/ { id: "api.error.companion_choose", message: "Choose a companion from the list." } },
   companion_robot_unavailable: { error: /*i18n*/ { id: "api.error.companion_robot_unavailable", message: "That robot is not available for this side chat." } },
   companion_unavailable: { error: /*i18n*/ { id: "api.error.companion_unavailable", message: "That companion is not available to you. Choose another from the list." } },
