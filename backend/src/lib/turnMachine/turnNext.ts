@@ -86,7 +86,8 @@ import { scheduleConversationTitle } from "@/lib/conversationTitle";
 import { StreamGate, gateGrainFor } from "./nodes/outputGate";
 import { resolveTurnBudgetAndEngineModel, toolsOfferedStat } from "./budget";
 import { budgetWithTurnToolGates, calendarRoleOverride, mailRoleOverride } from "./toolGates";
-import { capabilityNote, type ReadyDeps, type ReadyInput } from "@/lib/accounts/integrationReady";
+import { capabilityNote, hasAccountGap, type ReadyDeps, type ReadyInput } from "@/lib/accounts/integrationReady";
+import { INTEGRATIONS_REPLY_GUARD_UNLINKED_KEY } from "@/settings/integrationsUndoKeys";
 import { turnMachine } from "./machine";
 import type { TraceRecorder } from "./trace";
 import type { TurnState, ActionProposal, TurnBudget } from "./contract";
@@ -805,6 +806,19 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     ...(houseOk ? { houseAllowed: true, houseContext } : {}),
     ...(uptimeOk ? { uptimeAllowed: true } : {}),
     ...(mailOk ? { mailAllowed: true } : {}),
+    // INTEGRATION-READY-03: the reply guard also runs when mail or calendar is not ready for this person, but only
+    // where the household turned it on (integrations.reply_guard_unlinked, off by default), so an off household pays
+    // no extra light-model call at all.
+    ...(() => {
+      if (getHouseholdSettingValue(INTEGRATIONS_REPLY_GUARD_UNLINKED_KEY) !== true) return {};
+      let gap = false;
+      try {
+        gap = hasAccountGap({ actor, band, surface, surfaceClass, spoken: opts.spoken === true, bare }, { mailRoleAllowed: mailRoleOverride, calendarRoleAllowed: calendarRoleOverride });
+      } catch {
+        gap = false;
+      }
+      return gap ? { accountGap: true } : {};
+    })(),
     ...(browserOk ? { browserAllowed: true } : {}),
     ...(calendarOk ? { calendarAllowed: true } : {}),
     ...(householdIds.length > 0 ? { householdAllowed: householdIds } : {}),
@@ -1075,8 +1089,10 @@ async function runMachine(begun: BegunTurn): Promise<TurnValue> {
       if (again) startAnswerImages(state, again.subject, again.kind, again.callId, again.subjects);
     }
     await settleAnswerImages(state, { keep: replyKept });
-    settleAnswerBlocks(state, gateOutput?.text ?? "");
-    value = buildTurnValue(state, startedAt, source, gateOutput?.text ?? "", gateOutput?.speech, gateOutput?.reasoningOut, gateOutput?.sources, contextSegments, gateOutput?.language);
+    // INTEGRATION-READY-02: when the answer node's effect check ran, its words are the reply a streamed turn stores.
+    const gateText = state.effectCheckedText ?? gateOutput?.text ?? "";
+    settleAnswerBlocks(state, gateText);
+    value = buildTurnValue(state, startedAt, source, gateText, gateOutput?.speech, gateOutput?.reasoningOut, gateOutput?.sources, contextSegments, gateOutput?.language);
     // 2026-10-03: after a successful tool call the reply is the model's
     // own composition, not a package's canned line. The stats stay on
     // source "plugin" (per-package counts), and routing tier "tool"

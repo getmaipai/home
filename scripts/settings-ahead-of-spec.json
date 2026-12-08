@@ -3,6 +3,7 @@
   "alarms.sound",
   "alarms.volume",
   "companions.preview_shells",
+  "integrations.reply_guard_unlinked",
   "integrations.undo_retention_days",
   "mail.send_allowlist",
   "media.brief.prefs",

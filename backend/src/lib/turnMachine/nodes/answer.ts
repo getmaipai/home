@@ -297,8 +297,10 @@ export const answerNode: Node<AnswerInput, AnswerOutput> = async (state, input) 
       // deleted, scheduled) with no receipt this turn falls back to a code-written "Nothing was X." line.
       // Rule 6: nothing here may fail the answer, so any error keeps the text as written.
       let replyText = `${covered}${note}`;
-      if (state.mailAllowed || state.calendarAllowed) {
+      if (state.mailAllowed || state.calendarAllowed || state.accountGap) {
         try { replyText = (await checkEffects(replyText, state.outcomes, claimJudgeOverride ?? lightModelJudge)).text; } catch { /* leave the text as written */ }
+        // A streamed turn's stored reply is what the gate released, so the guarded words ride on the state too.
+        state.effectCheckedText = replyText;
       }
       return { outcome: { ok: true }, output: { text: replyText, sources } };
     }
