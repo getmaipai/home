@@ -526,7 +526,9 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/graphContacts.ts` | GRAPH_HOST, GRAPH_CONTACTS_SCOPES, graphContactsScopes, openGraphContactsSession |
 | `backend/src/lib/accounts/graphFiles.ts` | graphFilesScopes, openGraphFilesSession |
 | `backend/src/lib/accounts/graphMail.ts` | GRAPH_BASE, graphScopes, microsoftTokenSource, openGraphMailSession |
+| `backend/src/lib/accounts/graphOrganize.ts` | openGraphOrganizeSession |
 | `backend/src/lib/accounts/imap.ts` | ICLOUD_PRESET, ICLOUD_SMTP_PRESET, createSmtpTransport, searchCriteria, toMailError, toMailErrorFromToken |
+| `backend/src/lib/accounts/imapOrganize.ts` | openImapOrganizeSession |
 | `backend/src/lib/accounts/journalRunners.ts` | journalRunnersFor |
 | `backend/src/lib/accounts/linkVerify.ts` | createLinkVerifier |
 | `backend/src/lib/accounts/mailAnalyzeSweep.ts` | classifyRecord, runSweep |
@@ -538,6 +540,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/mailOrganizeApply.ts` | planOrganize, applyOrganizePlan, suggestContacts |
 | `backend/src/lib/accounts/mailPlan.ts` | planHash, approvedItems |
 | `backend/src/lib/accounts/mailRules.ts` | toGmailFilter, toGraphRule, icloudRuleCard, planRules, applyRulePlan, memoryRuleStore |
+| `backend/src/lib/accounts/mailRulesStore.ts` | openLocalRuleStore, deleteLocalRules |
 | `backend/src/lib/accounts/mailSend.ts` | MAIL_WRITE_BUDGET, MAIL_MAX_RECIPIENTS, mailWriteBudgetFor, parkedFor, resolveRecipients, sendArgsHash |
 | `backend/src/lib/accounts/mailSession.ts` | MailError, capOutput, checkAddress |
 | `backend/src/lib/accounts/mailSignals.ts` | parseAuthResults, registeredDomain, lookalikeOf, linkHosts, linkMismatch |
@@ -546,6 +549,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/mailUnsubscribe.ts` | parseListUnsubscribe, planUnsubscribe, applyUnsubscribePlan, defaultPostOneClick |
 | `backend/src/lib/accounts/oauth.ts` | OAuthError, OAUTH_KEYS, resolveIssuer, beginAuthorization, completeAuthorization, startDeviceFlow |
 | `backend/src/lib/accounts/oauthRoutes.ts` | googleScopes, microsoftScopes, oauthMessage, oauthRoutes |
+| `backend/src/lib/accounts/organizeSessions.ts` | openOrganizeSessionFor |
 | `backend/src/lib/accounts/presets.ts` | FASTMAIL_IMAP_PRESET, FASTMAIL_SMTP_PRESET, FASTMAIL_CALDAV_PRESET, OTHER_SERVER_KEY, PresetError, defaultStore |
 | `backend/src/lib/accounts/redact.ts` | HIDDEN_CODE, createInboundRedactor |
 | `backend/src/lib/accounts/restoreRecipes.ts` | RestoreConflictError, buildRestoreRunners, recipeToJournalRestore, isRestoreConflict |
