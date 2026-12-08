@@ -1366,7 +1366,8 @@ export function supersede(
     record_kind: old.recordKind as RememberInput["record_kind"],
     text: input.text,
     category: input.category ?? old.category,
-    tier: input.tier ?? old.tier,
+    // memory-r4 audit 8: a replacement never lowers a durable row (a penicillin allergy) to episodic, which decays.
+    tier: input.tier === "episodic" && old.tier === "durable" ? old.tier as "durable" : input.tier ?? old.tier,
     scope: old.scope,
     person: old.person,
     child_disclosure: input.child_disclosure ?? old.childDisclosure as "child_ok" | "teen_ok" | "adult_only",

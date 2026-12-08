@@ -246,3 +246,15 @@ describe("a correction keeps the saved status (memory-r2 D7)", () => {
     expect(row(next.value.created.id).status).toBe("active");
   });
 });
+
+describe("a replacement never lowers a durable row to episodic (memory-r4 audit 8)", () => {
+  test("supersede keeps tier durable when asked to write episodic", async () => {
+    const sageRow = await sage();
+    const old = remember(sageRow, { text: "Sage is allergic to penicillin", category: "fact", tier: "durable", scope: "person", person: sageRow.id, source: `api:${sageRow.id}`, importance: 0.9 });
+    if (!old.ok) throw new Error("setup failed");
+    const { supersede } = await import("@/lib/memory");
+    const next = supersede(sageRow, old.value.id, { text: "Sage has a penicillin allergy", source: "turn-x", tier: "episodic" });
+    if (!next.ok) throw new Error(next.error);
+    expect(next.value.created.tier).toBe("durable");
+  });
+});

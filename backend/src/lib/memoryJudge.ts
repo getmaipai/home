@@ -1356,9 +1356,15 @@ export function isStaleReassertion(factText: string, superseded: { text: string;
   return superseded.some((row) => row.expiredAt !== null && row.expiredAt > turnCreatedAt && sameWords(row.text, factText));
 }
 
+/** memory-r4 audit 8 (B3): an instruction row is never merged with a fact, nor a fact with an instruction. */
+export function mergeableCandidates<C extends { record: { category?: string } }>(category: string, candidates: C[]): C[] {
+  return candidates.filter((c) => (c.record.category === "instruction") === (category === "instruction"));
+}
+
 /** memory-r4 B5: equal once case, punctuation and spacing are ignored. */
 export function sameWords(a: string, b: string): boolean {
-  const flat = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const FILLER = new Set(["a", "an", "the", "their", "his", "her", "its", "as", "s"]);
+  const flat = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").split(" ").filter((w) => w && !FILLER.has(w)).sort().join(" ");
   return flat(a) === flat(b);
 }
 
@@ -1913,7 +1919,7 @@ export async function judgeTurn(turn: ConversationTurnRow, opts: { model?: "chat
     // memory-r2 D14: on a hindsight pass (opts.model set) rows from this turn are the first pass's facts, not the remember
     // package's write; they are ordinary dedupe candidates and are never retired in favor of a new fact.
     const { ownWrites, olderCandidates } = splitOwnWrites(candidates, ownBySource, turn.id, writtenIds, opts.model !== undefined);
-    let decision = await decideDedupe(fact.text, olderCandidates, turn.userText);
+    let decision = await decideDedupe(fact.text, mergeableCandidates(fact.category, olderCandidates), turn.userText);
     if (decision.action === "ADD" && ownWrites.length > 0) {
       decision = { action: "SUPERSEDE", id: ownWrites[0]!.record.id, mergedText: fact.text, contradiction: false };
     }

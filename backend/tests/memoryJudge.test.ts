@@ -2983,3 +2983,20 @@ describe("a mood said for today is passing (memory-r4 B2)", () => {
     expect(rejectPassing([f("Sage was in Brazil, December 7, 2026")]).kept.length).toBe(1);
   });
 });
+
+describe("second-look churn and demotion (memory-r4 audit 8)", () => {
+  test("sameWords ignores pronouns, articles and 'as' so a rephrase is not a new version", async () => {
+    const { sameWords } = await import("@/lib/memoryJudge");
+    expect(sameWords("Sage's dog is named Biscuit", "Sage's dog is named Biscuit.")).toBe(true);
+    expect(sameWords("Sage takes 20mg of lisinopril", "Sage takes 20mg of their lisinopril")).toBe(true);
+    expect(sameWords("Sage takes 20mg of lisinopril", "Sage takes 40mg of lisinopril")).toBe(false);
+  });
+
+  test("an instruction is never merged with a fact", async () => {
+    const { mergeableCandidates } = await import("@/lib/memoryJudge");
+    const cand = (id: string, category: string) => ({ record: { id, category } as never, cosine: 0.8 });
+    const list = [cand("a", "instruction"), cand("b", "relationship")];
+    expect(mergeableCandidates("instruction", list).map((c) => (c.record as { id: string }).id)).toEqual(["a"]);
+    expect(mergeableCandidates("relationship", list).map((c) => (c.record as { id: string }).id)).toEqual(["b"]);
+  });
+});
