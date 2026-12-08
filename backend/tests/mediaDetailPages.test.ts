@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
@@ -6,10 +6,14 @@ import UI_SCHEMA from "@maipai/spec/ui/schema.json" with { type: "json" };
 import { appRouteAllowed } from "@/lib/apps";
 import { PACKAGES_DIR } from "@/lib/paths";
 import { owner } from "./support/testAuth";
+import { resetDb } from "./reset-db";
 
 const pages = [
   ["video", "watch"], ["audio", "play"], ["podcasts", "play"], ["shows", "watch"],
 ] as const;
+
+// The suite process is shared: without a reset, an owner or a package state left by an earlier file decides what owner() and appRouteAllowed see.
+beforeEach(() => resetDb());
 
 describe("media detail player pages", () => {
   test("each edit and cover target validates and is owned by its page", async () => {
