@@ -547,6 +547,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/routes.ts` | setAccountVerifierForTests, setOAuthDepsForTests, oauthDepsInUse, accountsRoutes, reportAccountFailure |
 | `backend/src/lib/accounts/runMemory.ts` | sharedKeyFor, __resetRunMemoryForTests |
 | `backend/src/lib/accounts/scheduledJobsPanel.ts` | SCHEDULABLE_KINDS, canSchedule, listScheduledJobs, pauseJob, deleteJob, householdJobCounts |
+| `backend/src/lib/accounts/scheduledJobsRegistry.ts` | registerJobSource, jobSources, __resetJobSourcesForTests |
 | `backend/src/lib/accounts/sessions.ts` | __setSessionDepsForBench, openMailSessionFor, openCalendarSessionFor, openContactsSessionFor |
 | `backend/src/lib/accounts/store.ts` | AccountStoreError, linkAccount, replaceSecret, markExpired, revokeAccount, markAccountFailing |
 | `backend/src/lib/accounts/taint.ts` | runTaint |
