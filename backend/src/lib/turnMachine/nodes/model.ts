@@ -1447,7 +1447,21 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
   // Preserve the rescue arm whenever its original eligibility applies. The
   // lookup-only hold is for eligible claim checks that have no rescue arm.
   const lookupClaimHold = mayRecheckLookupClaim && !holdMedia && !rescueArm;
+  // SEARCH-OVERLAP-01: on an armed search round the query writer (a short local call that reads the same messages) runs beside the first
+  // generation instead of after it, so a rescue finds the query ready. Nothing leaves the machine until the rescue's search runs. If the model
+  // makes its own call or the round ends in text the assist declines, the writer is cancelled and its answer dropped. It starts a moment after
+  // the generation's own request so the generation is first in the engine's queue. Never for weather (its own writer) or a minor's hold.
+  let overlapWriter: { promise: Promise<{ outcome: NodeOutcome; output: ModelOutput }>; cancel: () => void } | undefined;
+  if (rescueArm && !signal.aborted && searchAssistMayHold(state, tools) && !weatherAssistMayHold(state, tools)) {
+    const writerAbort = new AbortController();
+    const onAbort = () => writerAbort.abort(signal.reason);
+    signal.addEventListener("abort", onAbort, { once: true });
+    const promise = new Promise<void>((resolve) => setTimeout(resolve, 40)).then(() => writerAbort.signal.aborted ? Promise.reject(new Error("cancelled")) : recoveredMissingCall(state, messages, input.utterance, [], undefined, writerAbort.signal));
+    promise.catch(() => undefined);
+    overlapWriter = { promise, cancel: () => { writerAbort.abort(); signal.removeEventListener("abort", onAbort); } };
+  }
   let attempt = await runOneGeneration(state, messages, tools, tool_choice, thinkingOn, maxTokens, isPhrasingRound ? "phrasing" : input.retry ? "tool_retry" : "model", signal, holdMedia ? "media" : rescueArm ? true : lookupClaimHold ? "lookup_claim" : lookupGroundingHold ? "lookup_grounding" : false);
+  if (!(attempt.ok && attempt.hold === "rescue")) overlapWriter?.cancel();
   if (attempt.ok && attempt.hold !== "rescue" && attempt.text.trim().length > 0 && !attempt.toolCalls?.length && mayRecheckLookupClaim && await saysLookupWasDone(state, messages, attempt.text, signal)) {
     state.ruleHits = [...(state.ruleHits ?? []), "lookup.claim_recheck"];
     gate?.reset();
@@ -1569,7 +1583,7 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
 
   // ROUTER-BUILD-01e: an armed round ended; record it on the turn's stats.
   // RECENCY-02: a weather question the detector is sure of is rescued with the weather tool, ahead of a search.
-  if (attempt.hold === "rescue") return weatherAssistMayHold(state, state.lastTools) ? rescueWeather(state, messages, state.reasoning.emit ? attempt.reasoning : undefined, signal, attempt.holdAtBudget === true) : rescueSearch(state, messages, input.utterance, state.reasoning.emit ? attempt.reasoning : undefined, signal, attempt.holdAtBudget === true);
+  if (attempt.hold === "rescue") return weatherAssistMayHold(state, state.lastTools) ? rescueWeather(state, messages, state.reasoning.emit ? attempt.reasoning : undefined, signal, attempt.holdAtBudget === true) : rescueSearch(state, messages, input.utterance, state.reasoning.emit ? attempt.reasoning : undefined, signal, attempt.holdAtBudget === true, overlapWriter?.promise);
   if (attempt.hold === "tool_call" || attempt.hold === "text_kept") {
     const action = attempt.hold === "tool_call" ? "declined_tool_call" as const : "declined_text_kept" as const;
     if (state.searchAssist) state.searchAssist = { ...state.searchAssist, action };
@@ -1762,9 +1776,14 @@ export function searchAssistMayHold(state: TurnState, tools: readonly ToolSpec[]
 /** ROUTER-BUILD-01e: round 1 answered in plain text on a turn the assist is
  * sure needs a search and nothing reached the person: the engine's query
  * writer writes the query and the call goes to the policy node like any call. */
-async function rescueSearch(state: TurnState, messages: LlmMessage[], utterance: string, reasoning: string | undefined, signal: AbortSignal, atBudget = false): Promise<{ outcome: NodeOutcome; output: ModelOutput }> {
+async function rescueSearch(state: TurnState, messages: LlmMessage[], utterance: string, reasoning: string | undefined, signal: AbortSignal, atBudget = false, prepared?: Promise<{ outcome: NodeOutcome; output: ModelOutput }>): Promise<{ outcome: NodeOutcome; output: ModelOutput }> {
   state.streamGate?.reset();
-  const recovered = await recoveredMissingCall(state, messages, utterance, [], reasoning, signal);
+  // SEARCH-OVERLAP-01: the query writer may already have run beside the generation; its answer, whatever it was, stands in for the call made after the generation; only one that was cancelled or threw is run again here.
+  let early: { outcome: NodeOutcome; output: ModelOutput } | undefined;
+  if (prepared) { try { early = await prepared; } catch { early = undefined; } }
+  const recovered = early
+    ? { ...early, output: { ...early.output, reasoning } }
+    : await recoveredMissingCall(state, messages, utterance, [], reasoning, signal);
   // A failed or empty query writer is not a rescue: its outcome passes through unchanged.
   if (recovered.output.kind !== "tool_calls" || !recovered.output.queryWriterUsed) return recovered;
   try {
