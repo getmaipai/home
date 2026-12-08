@@ -82,7 +82,7 @@ async function fixtureMessage(summaryWords: number): Promise<{ message: string; 
   const base = await coreSize("x");
   // The room left for the message beside the core, less a margin the
   // summary (well over it) cannot fit into.
-  const room = CONTEXT - REPLY - base - 200;
+  const room = CONTEXT - REPLY - base - 400;
   const message = `Please look at this list: ${"carrot ".repeat(Math.floor(room / 2))}`;
   return { message, summary };
 }
