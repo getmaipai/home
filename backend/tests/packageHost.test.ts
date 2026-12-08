@@ -117,7 +117,8 @@ describe("packageHost memory.remember", () => {
     const host = createHost(actor, manifest({ permissions: ["memory:write"] }), [], { id: "turn-userclause", userText: "my daughter Nova loves horses" });
     const id = host.memory.remember("Nova's daughter loves horses.", "fact");
     const row = db.select().from(memoryRecords).where(eq(memoryRecords.id, id)).get()!;
-    expect([row.text, row.source]).toEqual(["my daughter Nova loves horses", "turn-userclause"]);
+    // memory-r4 B4: an explicit save names the speaker in the stored sentence, so the person's own clause is stored as "<name>'s ..." (nameTheSpeaker).
+    expect([row.text, row.source]).toEqual(["Sage's daughter Nova loves horses", "turn-userclause"]);
   });
 
   // CHAT-03: the one content policy reaches a package's own write too.
