@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { memoryRecords, people } from "@/db/schema";
 import { list, registerCompanionReadGate, remember } from "@/lib/memory";
 import { resetDb } from "./reset-db";
+import { PROFILE_CARD_MAX_CHARS, PROFILE_CARD_MAX_LINES } from "@/lib/memoryProfile";
 import { child, owner } from "./support/testAuth";
 import { createSynth, forkSynth, isCompanionFork, synthPersona, updateSynth, type SynthRecord } from "@/lib/synths";
 import { activeBeats, isOnAir, rememberBeat, synthCard, tickLife, __setTalentLifeCompleterForTests } from "@/lib/talent/life";
@@ -103,8 +104,8 @@ describe("synth life memory scope", () => {
     const { actor, synth } = await makeSynth();
     for (let i = 0; i < 12; i++) rememberBeat(synth.id, actor, { text: `An ordinary life detail number ${i}.`, category: "event", tier: "durable", source: "talent.life", importance: 0.5 });
     const rendered = synthCard(synth.id, actor);
-    expect(rendered.split("\n")).toHaveLength(8);
-    expect(rendered.length).toBeLessThanOrEqual(400);
+    expect(rendered.split("\n")).toHaveLength(PROFILE_CARD_MAX_LINES);
+    expect(rendered.length).toBeLessThanOrEqual(PROFILE_CARD_MAX_CHARS);
     expect(rendered.startsWith("Moss's life so far:")).toBe(true);
   });
 
