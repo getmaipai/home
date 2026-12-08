@@ -38,6 +38,7 @@ import { INTERNET_PROBE_ENABLED_KEY, INTERNET_PROBE_DNS_NAME_KEY, INTERNET_PROBE
 import { isRemoteStackSelected, isStackConfigured } from "@/lib/stackEngine";
 import { hasBotReleaseAssets } from "@/lib/botRelease";
 import { listInstances } from "@/lib/connectors/instances";
+import { accountPrivacyRows } from "@/lib/accounts/privacyRows";
 
 function ddgsPicked(): boolean {
   return webSourcesPicked().includes("ddgs");
@@ -373,6 +374,10 @@ export function platformConnections(): PrivacyConnection[] {
       direction: "outbound",
     });
   }
+  // ACCT-UI-02: one row per provider with a live linked mail/calendar
+  // account, built in lib/accounts/privacyRows.ts so this file stays the
+  // single list and the account code owns its own wording.
+  rows.push(...accountPrivacyRows());
   return rows.filter((r): r is PrivacyConnection => r !== null);
 }
 
