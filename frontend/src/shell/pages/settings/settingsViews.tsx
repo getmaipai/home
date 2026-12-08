@@ -36,6 +36,7 @@ import { ReferenceLibrarySettings } from "@/apps/settings/ReferenceLibrarySettin
 import { MediaKidsView, MediaMusicView, MediaPicturesView, MediaStylesView, MediaVideosView } from "@/shell/pages/settings/MediaCardViews";
 import { CommandsSection } from "@/apps/settings/CommandsSection";
 import { CodingKeysSettings } from "@/apps/settings/CodingSettings";
+import { ConnectedAccountsSettings } from "@/apps/settings/ConnectedAccounts";
 import { HouseSettings } from "@/shell/pages/settings/HouseSettings";
 import { RoutinesView } from "@/shell/pages/settings/RoutinesView";
 import { Card, CardContent, CardHeader, CardTitle } from "@maipai/ui/src/dashboard/components/ui/card";
@@ -126,6 +127,7 @@ export const SETTINGS_VIEWS: Record<string, ComponentType<SettingsViewProps>> = 
   "account.profile": AccountProfile,
   "account.memories": AccountMemories,
   "account.coding_keys": CodingKeysSettings,
+  "account.connected_accounts": ConnectedAccountsSettings,
   "account.voice": AccountVoiceControls,
   "home.commands": HomeCommandsSettings,
   "home.voice_catalog": HomeVoiceCatalogSettings,
