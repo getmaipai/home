@@ -7,7 +7,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
-import { GOOGLE_SCOPES } from "./google";
+import { GOOGLE_REST_SCOPES, googleRestScopes } from "./googleRest";
 import { graphScopes } from "./graphMail";
 import { graphCalendarScopes } from "./graphCal";
 import { graphContactsScopes } from "./graphContacts";
@@ -79,12 +79,20 @@ const wantsContacts = (verbs: LinkedAccountVerb[]): boolean => verbs.includes("c
 /** CardDAV rides as its own Google scope whenever the contacts verb is on. */
 const GOOGLE_CARDDAV_SCOPE = "https://www.googleapis.com/auth/carddav";
 
-/** Google's broad scopes: mail unless the person asked for calendar or contacts alone, calendar whenever a calendar
- * verb is on, the CardDAV endpoint whenever a contacts verb is on. */
+/** Google's narrow scopes: new links ask for the read/send/compose and readonly/events scopes instead of the broad
+ * https://mail.google.com/ and .../auth/calendar, so a stolen token cannot delete mail. Any mail verb includes
+ * gmail.readonly even when only mail_send is on, because the session router in sessions.ts picks the REST adapter by
+ * gmail.readonly; the same holds for calendar.readonly. With no mail, calendar or contacts verb the default stays mail,
+ * as the narrow read scope. Accounts linked earlier keep their broad grants and the IMAP and CalDAV adapters, since
+ * routing is by granted_scopes in sessions.ts. Order: mail scopes, calendar scopes, carddav, contacts; each named once. */
 export function googleScopes(verbs: LinkedAccountVerb[]): string[] {
   const scopes: string[] = [];
-  if (wantsMail(verbs) || !(wantsCalendar(verbs) || wantsContacts(verbs))) scopes.push(GOOGLE_SCOPES.mail);
-  if (wantsCalendar(verbs)) scopes.push(GOOGLE_SCOPES.calendar);
+  const rest = googleRestScopes(verbs);
+  const mail = rest.filter((s) => s.includes("/gmail."));
+  const calendar = rest.filter((s) => s.includes("/calendar."));
+  // The read scope leads each service even when only a write verb is on; the session router picks the REST adapter by it.
+  if (wantsMail(verbs) || !(wantsCalendar(verbs) || wantsContacts(verbs))) scopes.push(GOOGLE_REST_SCOPES.gmailReadonly, ...mail);
+  if (wantsCalendar(verbs)) scopes.push(GOOGLE_REST_SCOPES.calendarReadonly, ...calendar);
   if (wantsContacts(verbs)) scopes.push(GOOGLE_CARDDAV_SCOPE);
   // The write verb needs the full contacts scope; read-only stays with carddav alone. Each scope named once.
   if (verbs.includes("contacts_write")) scopes.push("https://www.googleapis.com/auth/contacts");

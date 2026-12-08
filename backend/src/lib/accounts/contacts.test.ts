@@ -476,14 +476,14 @@ describe("contacts session factory", () => {
     expect(googleScopes(["contacts_read"])).toContain("https://www.googleapis.com/auth/carddav");
     expect(googleScopes(["contacts_read"])).not.toContain("https://mail.google.com/");
     expect(googleScopes(["calendar_read", "contacts_read"])).toEqual([
-      "https://www.googleapis.com/auth/calendar", "https://www.googleapis.com/auth/carddav",
+      "https://www.googleapis.com/auth/calendar.readonly", "https://www.googleapis.com/auth/carddav",
     ]);
     expect(microsoftScopes(["contacts_read"])).toContain("Contacts.Read");
     // offline_access appears once even though two builders each name it.
     expect(microsoftScopes(["contacts_read"]).filter((s) => s === "offline_access")).toHaveLength(1);
     expect(microsoftScopes(["mail_read", "contacts_read"])).toEqual(["offline_access", "Mail.Read", "Contacts.Read"]);
-    // Existing verbs ask for what they always asked for.
-    expect(googleScopes(["mail_read"])).toEqual(["https://mail.google.com/"]);
+    // GOOGLE-SCOPE-02: new Google links ask for the narrow read scope, not the full mail scope.
+    expect(googleScopes(["mail_read"])).toEqual(["https://www.googleapis.com/auth/gmail.readonly"]);
     expect(microsoftScopes(["mail_read"])).toEqual(["offline_access", "Mail.Read"]);
   });
 });
