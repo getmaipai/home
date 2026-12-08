@@ -1597,6 +1597,13 @@
       "when": 1796663089101,
       "tag": "0228_windy_wither",
       "breakpoints": true
+    },
+    {
+      "idx": 229,
+      "version": "6",
+      "when": 1796692838433,
+      "tag": "0229_loose_professor_monster",
+      "breakpoints": true
     }
   ]
 }

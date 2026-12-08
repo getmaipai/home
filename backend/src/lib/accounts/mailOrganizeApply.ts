@@ -25,6 +25,12 @@ export interface OrganizeItem {
 /** The mailbox seam this module drives: locate reads folders and flags before any write, writes go through the restore seam. */
 export interface OrganizeAdapter extends ImapRestoreLike {
   locate(ids: string[]): Promise<{ id: string; folder: string; flags: string[] }[]>;
+  /** Optional restore-recipe builder. IMAP keeps the default imap_move_back / imap_flags_back recipes;
+   * a provider with its own undo calls (Graph) builds its own recipe from the same inverse operations. */
+  restoreFor?: {
+    move(account: string, moves: { uid: string; from: string; to: string }[]): JournalRestore;
+    flags(account: string, folder: string, items: { uid: string; add: string[]; remove: string[] }[]): JournalRestore;
+  };
 }
 
 /** Turn suggestions into plan items: ids by position ("o1", "o2"...), trash resolved to the Trash folder,
@@ -131,7 +137,13 @@ export async function applyOrganizePlan(i: {
             apply: async () => {
               for (const m of group) await i.adapter.setFlags(folder, m.id, [flag], []);
             },
-            restore: { kind: "imap_flags_back", account: i.account, folder, items: group.map((m) => ({ uid: m.id, add: [], remove: [flag] })) },
+            restore:
+              i.adapter.restoreFor?.flags(i.account, folder, group.map((m) => ({ uid: m.id, add: [], remove: [flag] }))) ?? {
+                kind: "imap_flags_back",
+                account: i.account,
+                folder,
+                items: group.map((m) => ({ uid: m.id, add: [], remove: [flag] })),
+              },
           });
           entryIds.push(entryId);
           applied += group.length;
@@ -150,6 +162,8 @@ export async function applyOrganizePlan(i: {
       });
       if (toMove.length === 0) continue;
       const moves = toMove.map((m) => ({ uid: m.id, from: m.folder, to: target }));
+      const restore =
+        i.adapter.restoreFor?.move(i.account, moves) ?? { kind: "imap_move_back", account: i.account, moves };
       const what = item.kind === "trash" ? `move ${moves.length} messages to Trash` : `move ${moves.length} messages to ${target}`;
       const entryId = await journaledWrite({
         personId: i.personId,
@@ -162,7 +176,7 @@ export async function applyOrganizePlan(i: {
         apply: async () => {
           for (const m of toMove) await i.adapter.moveMessage(m.id, m.folder, target);
         },
-        restore: { kind: "imap_move_back", account: i.account, moves },
+        restore,
       });
       entryIds.push(entryId);
       applied += moves.length;

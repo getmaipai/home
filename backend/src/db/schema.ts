@@ -192,6 +192,24 @@ export const linkedAccounts = sqliteTable("linked_accounts", {
   updatedAt: text("updated_at").notNull(),
 }, (t) => [index("linked_accounts_person_idx").on(t.personId)]);
 
+// MAIL-ANALYZE-06: a person's local standing mail rules for one linked account (the iCloud-style set Home
+// runs itself). One row per (person, linked account); `accountId` names the linked account but carries no
+// foreign key on purpose: revoking an account leaves its rules to be removed through deleteLocalRules()
+// rather than cascading under a reader that may still hold the row. `rulesJson` is the MailRule array and
+// `logJson` the newest 200 firing entries, both validated at the store layer (lib/accounts/mailRulesStore.ts).
+export const mailLocalRules = sqliteTable("mail_local_rules", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id),
+  accountId: text("account_id").notNull(),
+  rulesJson: text("rules_json").notNull().default("[]"),
+  enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
+  logJson: text("log_json").notNull().default("[]"),
+  provenance: text("provenance").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+  hlc: text("hlc").notNull(),
+}, (t) => [uniqueIndex("mail_local_rules_person_account_idx").on(t.personId, t.accountId)]);
+
 // CODE-AGENT-01: a Code app session (spec coding-session). `tier` is the person's stored choice and survives a restart; each turn clamps it and
 // writes the corrected value back (lib/codingSessions.ts). The transcript is not stored here. Nothing in the queue or logs reads title or repo (rule 6a).
 export const codingSessions = sqliteTable("coding_sessions", {

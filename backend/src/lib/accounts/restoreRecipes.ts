@@ -37,6 +37,13 @@ export interface GraphRestoreRecipe {
   destinationId?: string;
 }
 
+/** A whole Graph organize batch reversed: each item is one single-write restore, run in order. */
+export interface GraphRestoreItemsRecipe {
+  kind: "graph_restore";
+  account: string;
+  items: { method: string; path: string; destinationId?: string; body?: unknown }[];
+}
+
 /** The full prior rule set for an account, replayed wholesale. */
 export interface RulesRestoreRecipe { kind: "rules_restore"; account: string; rules: unknown }
 
@@ -46,6 +53,7 @@ export type RestoreRecipe =
   | DavEventRestoreRecipe
   | DavVcardRestoreRecipe
   | GraphRestoreRecipe
+  | GraphRestoreItemsRecipe
   | RulesRestoreRecipe;
 
 /** The IMAP-side seam an undo runner drives. Gmail reuses this over IMAP with an OAuth token source, so no Google-specific runner exists. */
@@ -178,6 +186,25 @@ export function buildRestoreRunners(adapters: {
   const graphRestore = async (restore: JournalRestore): Promise<void> => {
     const kind = "graph_restore";
     const graph = need(adapters.graph, "Graph", kind);
+    // An items array reverses a whole organize batch: each item runs in order through the single-item logic below.
+    const items = restore["items"];
+    if (Array.isArray(items)) {
+      for (const raw of items as Record<string, unknown>[]) {
+        const itemPath = str(raw?.path, `a ${kind} item path`);
+        const itemMethod = str(raw?.method, `a ${kind} item method`);
+        const itemDestinationId = typeof raw?.destinationId === "string" ? raw.destinationId : undefined;
+        try {
+          if (itemMethod === "MOVE") {
+            await graph.request("POST", `${itemPath}/move`, { destinationId: itemDestinationId ?? "" });
+          } else {
+            await graph.request(itemMethod, itemPath, raw?.body);
+          }
+        } catch (err) {
+          throw conflictOf(kind, err);
+        }
+      }
+      return;
+    }
     const path = str(restore["path"], `the ${kind} path`);
     const method = str(restore["method"], `the ${kind} method`);
     const destinationId = typeof restore["destinationId"] === "string" ? restore.destinationId : undefined;

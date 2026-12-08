@@ -10,7 +10,9 @@ import type { JournalRestore } from "./changeJournal";
 import type { CalendarCreds, CalendarSession } from "./calendarSession";
 import { openCalendarSessionFor } from "./sessions";
 import { buildRestoreRunners, type GraphRestoreLike, type ImapRestoreLike, type RulesRestoreLike } from "./restoreRecipes";
-import { defaultAccountFor, secretFor, type LinkedAccountWire } from "./store";
+import { defaultAccountFor, listAccounts, secretFor, type LinkedAccountWire } from "./store";
+import { openOrganizeSessionFor, type OrganizeSessionDeps } from "./organizeSessions";
+import { openLocalRuleStore } from "./mailRulesStore";
 import { contactsBookRestoreRunner, type DavContactsWriteLike } from "./contactsSnapshot";
 import { googleGroupsRestoreRunner, type GoogleGroupsLike } from "./contactsWriteCloud";
 import { carddavPresetFor, openCarddavWriteClient } from "./contactsDav";
@@ -19,20 +21,26 @@ import { googleTokenSource } from "./google";
 import { householdRunnersFor } from "@/lib/household/undo";
 
 /** What a caller may replace: the calendar session open, the two contacts write clients and the three mail restore
- * adapters, so tests inject fakes. No live adapter is built here; absent deps keep the not-connected sentence. */
+ * adapters, so tests inject fakes. The mail openers are handed the linked account id the recipe recorded; an
+ * injected fake may ignore it. With no opener the runner opens a real organize session through deps.organize. */
 export interface JournalRunnerDeps {
   openSession?: (creds: CalendarCreds, account: LinkedAccountWire) => Promise<CalendarSession>;
   openContactsWrite?: (account: LinkedAccountWire, secret: string | null) => Promise<DavContactsWriteLike>;
   openGoogleGroups?: (account: LinkedAccountWire) => Promise<GoogleGroupsLike>;
-  openImapRestore?: () => Promise<ImapRestoreLike>;
-  openGraphRestore?: () => Promise<GraphRestoreLike>;
-  openRulesRestore?: () => Promise<RulesRestoreLike>;
+  openImapRestore?: (account: string) => Promise<ImapRestoreLike>;
+  openGraphRestore?: (account: string) => Promise<GraphRestoreLike>;
+  openRulesRestore?: (account: string) => Promise<RulesRestoreLike>;
+  /** Deps for the real organize-session open when no mail restore adapter is injected. */
+  organize?: OrganizeSessionDeps;
 }
 
 type UndoRunner = (restore: JournalRestore, snapshot: unknown) => Promise<void>;
 
 /** The sentence every not-yet-wired recipe kind throws; the write code replaces these runners when its actions land. */
 const NOT_CONNECTED_MESSAGE = "this kind of undo is not connected yet";
+
+/** What the mail undo runners say when the account the recipe recorded is no longer linked: the next step, named. */
+const NO_ACCOUNT_MESSAGE = "that mail account is no longer linked; reconnect it in Settings to undo this";
 
 /** The person's contacts_write account and, for a password account, its secret; messages name the next step. */
 function contactsWriteAccount(actor: PersonRow): { account: LinkedAccountWire; secret: string | null } {
@@ -66,6 +74,11 @@ async function defaultOpenContactsWrite(
 async function defaultOpenGoogleGroups(actor: PersonRow, account: LinkedAccountWire): Promise<GoogleGroupsLike> {
   if (account.provider !== "google") throw new Error("Google contact groups are only on Google accounts");
   return googlePeopleGroups(googleTokenSource(actor, account.id, "contacts_write"));
+}
+
+/** The linked account id a mail restore recipe recorded; recipes that name none give the empty string. */
+function recipeAccountId(restore: JournalRestore): string {
+  return typeof restore["account"] === "string" ? restore["account"] : "";
 }
 
 /** This person's runner table for undoJournalEntry, keyed by restore recipe kind. */
@@ -103,22 +116,56 @@ export function journalRunnersFor(actor: PersonRow, deps: JournalRunnerDeps = {}
   const notConnected = (): UndoRunner => async () => {
     throw new Error(NOT_CONNECTED_MESSAGE);
   };
-  // Opens the adapter, builds only its runners and drives one kind; used for the mail restore kinds whose write
-  // actions are wired. Both imap kinds share openImapRestore.
-  const restoreKind = <A>(open: () => Promise<A>, build: (adapter: A) => Record<string, UndoRunner>, kind: string): UndoRunner =>
+  // Opens the adapter for the account the recipe recorded, builds only its runners and drives one kind; used for
+  // the mail restore kinds whose write actions are wired. Both imap kinds share openImapRestore.
+  const restoreKind = <A>(open: (account: string) => Promise<A>, build: (adapter: A) => Record<string, UndoRunner>, kind: string): UndoRunner =>
     async (restore, snapshot) => {
-      const adapter = await open();
+      const adapter = await open(recipeAccountId(restore));
       const runner = build(adapter)[kind];
       if (!runner) throw new Error(`no undo runner for ${kind}`);
       await runner(restore, snapshot);
     };
-  const imapRunner = (kind: string): UndoRunner =>
-    deps.openImapRestore === undefined ? notConnected() : restoreKind(deps.openImapRestore, (a) => buildRestoreRunners({ imap: a }), kind);
+  // No adapter injected: the linked account the recipe recorded, or the sentence naming the next step. A recipe
+  // that names no account at all keeps the old not-connected sentence.
+  const linkedMailAccount = (restore: JournalRestore): LinkedAccountWire => {
+    const accountId = recipeAccountId(restore);
+    if (accountId === "") throw new Error(NOT_CONNECTED_MESSAGE);
+    const account = listAccounts(actor.id).find((a) => a.id === accountId && a.status !== "revoked");
+    if (account === undefined) throw new Error(NO_ACCOUNT_MESSAGE);
+    return account;
+  };
+  // Opens this person's real organize session for the recorded account, drives one kind, always closes the session.
+  const liveMailRestore = (kind: "imap_move_back" | "imap_flags_back" | "graph_restore"): UndoRunner =>
+    async (restore, snapshot) => {
+      const account = linkedMailAccount(restore);
+      const session = await openOrganizeSessionFor(actor, account, "mail_send", { deps: deps.organize });
+      try {
+        // The recipe kind picks the adapter family: graph_restore drives the session's request seam, the imap
+        // kinds drive its moveMessage/setFlags seam; the session behind either seam is the same organize session.
+        const runners = kind === "graph_restore"
+          ? buildRestoreRunners({ graph: session as GraphRestoreLike })
+          : buildRestoreRunners({ imap: session as ImapRestoreLike });
+        const runner = runners[kind];
+        if (!runner) throw new Error(`no undo runner for ${kind}`);
+        await runner(restore, snapshot);
+      } finally {
+        await session.close();
+      }
+    };
+  // Rules need no session: the stored set for this person and account is the adapter.
+  const liveRulesRestore: UndoRunner = async (restore, snapshot) => {
+    const account = linkedMailAccount(restore);
+    const runner = buildRestoreRunners({ rules: openLocalRuleStore(actor.id, account.id) })["rules_restore"];
+    if (!runner) throw new Error("no undo runner for rules_restore");
+    await runner(restore, snapshot);
+  };
+  const imapRunner = (kind: "imap_move_back" | "imap_flags_back"): UndoRunner =>
+    deps.openImapRestore === undefined ? liveMailRestore(kind) : restoreKind(deps.openImapRestore, (a) => buildRestoreRunners({ imap: a }), kind);
   const graphRunner = deps.openGraphRestore === undefined
-    ? notConnected()
+    ? liveMailRestore("graph_restore")
     : restoreKind(deps.openGraphRestore, (a) => buildRestoreRunners({ graph: a }), "graph_restore");
   const rulesRunner = deps.openRulesRestore === undefined
-    ? notConnected()
+    ? liveRulesRestore
     : restoreKind(deps.openRulesRestore, (a) => buildRestoreRunners({ rules: a }), "rules_restore");
   return {
     calendar_undo: calendarUndo,
