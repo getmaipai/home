@@ -66,6 +66,9 @@ import { KeystoreProtectionFailedError } from "@/lib/keystore";
 import { recordBootGap, recordStatusSample, pruneStatusEvents } from "@/lib/statusHistory";
 import { runConfiguredInternetProbe } from "@/lib/internetProbe";
 import { warmStack } from "@/lib/stackWarmup";
+import { pictureEngineReady } from "@/lib/pictures/ready";
+import { videoEngineReady } from "@/lib/videos/ready";
+import { musicEngineReady } from "@/lib/music/ready";
 import { notifyHostGuardRestart } from "@/lib/hostGuardNotice";
 import { pushCodingSettings } from "@/lib/stackCodingSync";
 import { syncStackDiskConfig, startStackDeclaredFoldersSync } from "@/lib/storage";
@@ -143,6 +146,12 @@ catch (err) { console.error(`[index] engine link failed to start: ${(err as Erro
 void syncStackRequirementIssue();
 // STACK-WARM-01: ask the Stack to have chat, memory and voice loaded so the first message is not a cold start.
 void warmStack();
+// LAT-GATE-01: the first chat after a start waited up to 2 s for the picture, video and music engine checks (each is cached after its first read,
+// and the first read waits for the Stack). Read them once now and again after the Stack has loaded, so no person's first message pays for it.
+for (const delayMs of [3_000, 25_000]) {
+  const timer = setTimeout(() => { void Promise.allSettled([pictureEngineReady(), videoEngineReady(true), musicEngineReady()]); }, delayMs);
+  (timer as { unref?: () => void }).unref?.();
+}
 // VOICE-PREWARM-01: the first spoken turn after a restart should not read the prompt cold; warm its shared start.
 warmSpokenPrefixAtBoot(() => turnWarmupRequest("spoken"));
 // WRITTEN-WARM-01: the same for written chat (its tools block is about 5,000 tokens), started after the spoken warm so the engine reads one at a time.
