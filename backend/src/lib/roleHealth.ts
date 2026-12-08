@@ -96,13 +96,23 @@ export async function roleHealth(role: HealthRole, opts: { live?: boolean; fresh
   // The Reduced swap is running (a no-op renewal answers in milliseconds, so only a swap that lasts shows): chat cannot answer until it ends.
   const swap = role === "chat" ? activeTransition() : null;
   if (swap && Date.now() - swap.startedAt > 1500) return { availability: "starting", reason: null, cause: "reduced_swap" };
-  if (role === "chat" && await stackReducedChat()) {
+  // LAT-BEGIN-02: the turn's own precheck (live) used to wait for three Stack reads one after another (reduced flag, coding mode, role list).
+  // They do not depend on each other, so start all three now and read them in the same order below: same answers, one round of waiting.
+  const live = role === "chat" && opts.live === true;
+  const start = <T>(read: () => Promise<T>): Promise<T> | null => { try { return read(); } catch (error) { return Promise.reject(error); } };
+  const reducedRead = live ? start(stackReducedChat) : null;
+  const modeRead = live ? start(sharedCodingMode) : null;
+  const rolesRead = live ? start(() => getStackClient().roles()) : null;
+  reducedRead?.catch(() => undefined);
+  modeRead?.catch(() => undefined);
+  rolesRead?.catch(() => undefined);
+  if (role === "chat" && await (reducedRead ?? stackReducedChat())) {
     // TIER-WIRE-03: the Stack's own `reduced_chat` decides, not Home's flag. TIER-HOME-03: simpler, not unavailable. Chat answers, so this stays "ready" and never holds Send.
     return { availability: "ready", reason: null, cause: "tier_reduced" };
   }
   if (role === "chat") {
     try {
-      const mode = await sharedCodingMode();
+      const mode = await (modeRead ?? sharedCodingMode());
       const sinceMs = observeModeChange(mode.state === "switching");
       if (sinceMs !== null) return { availability: "starting", reason: null, cause: "mode_change", detail: transitionNotice("mode_change", sinceMs).adult };
     } catch { /* Older or unreachable Stack; role health below remains authoritative. */ }
@@ -118,7 +128,7 @@ export async function roleHealth(role: HealthRole, opts: { live?: boolean; fresh
   if (refusal) return { availability: "unavailable", reason: "stack_refused", detail: refusal.household, ...(refusal.refusalKind === "disk" || refusal.kind === "disk" ? { cause: "disk" as const } : refusal.kind === "memory" ? { cause: "memory" as const } : {}) };
   try {
     const id = STACK_ROLE_ID[role] ?? role;
-    const { roles } = opts.live || opts.fresh ? await getStackClient().roles() : await sharedStackRoles();
+    const { roles } = rolesRead ? await rolesRead : opts.live || opts.fresh ? await getStackClient().roles() : await sharedStackRoles();
     const row = roles.find((item) => item.id === id);
     if (!row) return { availability: "unavailable", reason: "stack_unreachable", cause: "restarting" };
     const state = row.state.state;
