@@ -244,6 +244,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/HostTuneSettings.tsx` | HostTuneSettings |
 | `frontend/src/apps/settings/HouseholdRobotsSection.tsx` | isTestFirmware, checkinFacts, HouseholdRobotsSection |
 | `frontend/src/apps/settings/HuggingFaceTokenSection.tsx` | HuggingFaceTokenSection |
+| `frontend/src/apps/settings/IntegrationReadiness.tsx` | IntegrationReadinessRows |
 | `frontend/src/apps/settings/MicrophoneSection.tsx` | MicrophoneSection |
 | `frontend/src/apps/settings/PeopleAccess.tsx` | PeopleAccess |
 | `frontend/src/apps/settings/PerformanceCustomize.tsx` | PerformanceCustomize |
