@@ -11,6 +11,7 @@ import { nextHlc } from "@/lib/hlc";
 import { createApiKey, revokeApiKey } from "@/lib/apiKeys";
 import { createGrant } from "@/lib/grants";
 import { __resetChatLeaseForTests, getChatLease } from "@/lib/chatLeaseRuntime";
+import { __resetCodingSharesChatForTests } from "@/routes/codeGateway";
 import { tierFromModel } from "@/lib/codeGatewayTier";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { __setSelfLoginForTests, __setWhoisForTests } from "@/lib/tailnetNode";
@@ -32,6 +33,7 @@ const PROMPT = "ZEBRA-PROMPT-7731 sort my list";
 let stack: StackFixture | null = null;
 let seen: Array<{ path: string; body: Record<string, unknown>; tier?: string | null }> = [];
 let codingMode: "normal" | "coding" = "normal";
+let sharesChat = false;
 let selfTestPassed = true;
 let selfTestWorks = true;
 let engine: (path: string, body: Record<string, unknown>) => Response | Promise<Response> = defaultEngine;
@@ -105,11 +107,11 @@ beforeEach(() => {
   __resetRateLimiterForTests();
   __resetCodeGateForTests(2);
   __setMissingCodingPieceForTests(null); // The fixture Stack answers only the coding wires; pieces are tested in stackCodingPieces.test.ts.
-  seen = []; engine = defaultEngine; codingMode = "normal"; selfTestPassed = true; selfTestWorks = true;
+  seen = []; engine = defaultEngine; codingMode = "normal"; sharesChat = false; __resetCodingSharesChatForTests(); selfTestPassed = true; selfTestWorks = true;
   stack = startStackFixture({
     "*": async (req) => {
       const path = new URL(req.url).pathname;
-      if (req.method === "GET" && path === "/v1/models") return Response.json({ object: "list", data: [{ id: "qwen-coder-27b", role: "coding", context_length: 131072, thinking_budget_ceiling: 2000 }] });
+      if (req.method === "GET" && path === "/v1/models") return Response.json({ object: "list", data: [{ id: "qwen-coder-27b", role: "coding", context_length: 131072, thinking_budget_ceiling: 2000, shares_chat: sharesChat }] });
       if (path === "/stack/v1/roles") return Response.json({ roles: [{ id: "coding", label: "Coding", wire: "chat", residency: "swap", endpoints: [], quality: [], sharesModelWith: null, state: { state: "ready", since: "2026-10-22T00:00:00Z" }, reason: null, model: null, check: { state: "passed", at: null, reason: null, stale: false } }] });
       if (path === "/stack/v1/coding/mode/self-test") { if (selfTestWorks) selfTestPassed = true; return Response.json({ accepted: selfTestWorks }, { status: selfTestWorks ? 202 : 503 }); }
       if (path === "/stack/v1/coding/mode") {
@@ -945,6 +947,14 @@ describe("a personal key picks its tier by the model name", () => {
     const res = await ask(secret, "maipai-coder-max");
     expect(res.status).toBe(200);
     expect(seen.at(-1)?.tier).toBe("max");
+  });
+
+  test("CODER-ON-CHAT-01: when the Stack says coding is a lane of the chat engine, Max takes no lease and never swaps to the big model", async () => {
+    sharesChat = true;
+    const { p, secret } = adultWithKey(); give(p, "tier.max:coding");
+    expect((await ask(secret, "maipai-coder-max")).status).toBe(200);
+    expect(codingMode).toBe("normal");
+    expect(getChatLease().snapshot().state).toBe("off");
   });
 
   test("Max hands the model back to Standard once the key has been quiet past the coding grace", async () => {
