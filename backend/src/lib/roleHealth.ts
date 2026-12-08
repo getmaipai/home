@@ -86,35 +86,7 @@ const GPU_HEALTH: RoleHealth = { availability: "unavailable", reason: "gpu_compi
 
 /** `fresh: true` reads the Stack's role list now instead of the 2 s shared copy, keeping every other rule (a remembered
  * refusal still counts): for classifying a failure the moment after a stream dropped. */
-// LAT-BEGIN-03: the turn's own precheck (live) waited on the Stack before every message. The Stack's answer rarely changes between two
-// messages, so a "ready" read from the last 30 s is trusted and the real read runs in the background to refresh it. Anything else (no
-// recent read, not ready, a refusal on record, a changed Stack) still reads live, so a person told "try again" gets a real answer.
-const LIVE_CHAT_FRESH_MS = 30_000;
-let liveChatMemo: { at: number; epoch: number; health: RoleHealth } | null = null;
-let liveChatRefresh: Promise<void> | null = null;
-function refreshLiveChat(): void {
-  if (liveChatRefresh) return;
-  const epoch = stackEpoch();
-  liveChatRefresh = readRoleHealth("chat", { live: true })
-    .then((health) => { liveChatMemo = health.availability === "ready" ? { at: Date.now(), epoch, health } : null; })
-    .catch(() => { liveChatMemo = null; })
-    .finally(() => { liveChatRefresh = null; });
-}
-export function __resetLiveChatMemoForTests(): void { liveChatMemo = null; liveChatRefresh = null; }
-
 export async function roleHealth(role: HealthRole, opts: { live?: boolean; fresh?: boolean } = {}): Promise<RoleHealth> {
-  if (role !== "chat" || opts.live !== true || opts.fresh === true || roleHealthForTests.chat) return readRoleHealth(role, opts);
-  const memo = liveChatMemo;
-  if (memo && memo.epoch === stackEpoch() && Date.now() - memo.at < LIVE_CHAT_FRESH_MS && !stackRefusal(STACK_REFUSAL_KEY.chat)) {
-    refreshLiveChat();
-    return memo.health;
-  }
-  const health = await readRoleHealth(role, opts);
-  liveChatMemo = health.availability === "ready" ? { at: Date.now(), epoch: stackEpoch(), health } : null;
-  return health;
-}
-
-async function readRoleHealth(role: HealthRole, opts: { live?: boolean; fresh?: boolean } = {}): Promise<RoleHealth> {
   if (roleHealthForTests[role]) return roleHealthForTests[role]!;
   if (role === "chat" && chatBlockedByGpu()) return GPU_HEALTH;
   // HOST-LAUNCH-03: a fresh maintenance flag (a whole-machine development lease or an upgrade) reads as one short reason on the existing chat row.
