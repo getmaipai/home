@@ -470,13 +470,20 @@ function normalizeDate(value: unknown): string | null {
   return typeof value === "string" && ISO_DATETIME_WITH_OFFSET.test(value) ? value : null;
 }
 
+/** A medication, allergy or condition the person has: the model rates these 0.7 unreliably, so the code floors them where the profile card carries them. */
+export const HEALTH_IMPORTANCE = 0.9;
+export function isHealthFact(text: string): boolean {
+  return /\b(allergic|allergy|allergies|medication|prescri\w+|\d+\s?mg|diabet\w+|asthma\w*|epilep\w+|lisinopril|insulin|inhaler)\b/i.test(text);
+}
+
 function normalizeFact(raw: unknown): ExtractedFact | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   if (typeof r.text !== "string" || !r.text.trim()) return null;
   if (!isCategory(r.category)) return null;
   const scope = r.scope === "household" ? "household" : "person";
-  const importance = typeof r.importance === "number" && Number.isFinite(r.importance) ? Math.min(1, Math.max(0, r.importance)) : 0.5;
+  let importance = typeof r.importance === "number" && Number.isFinite(r.importance) ? Math.min(1, Math.max(0, r.importance)) : 0.5;
+  if (importance < HEALTH_IMPORTANCE && isHealthFact(r.text)) importance = HEALTH_IMPORTANCE;
   const subject = normalizeSubject(r.subject);
   const relation = normalizeRelation(r.relation);
   const validFrom = normalizeDate(r.valid_from);

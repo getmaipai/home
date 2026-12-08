@@ -3040,3 +3040,12 @@ describe("decideDedupe: additions and one-at-a-time slots (memory-r5)", () => {
     expect(DEDUPE_SYSTEM).toContain("contradiction:true");
   });
 });
+
+describe("health facts floor (memory-r5)", () => {
+  test("isHealthFact catches medication and allergy wording, not chatter", async () => {
+    const { isHealthFact } = await import("@/lib/memoryJudge");
+    expect(isHealthFact("Sage takes 20mg of lisinopril every morning for blood pressure")).toBe(true);
+    expect(isHealthFact("Sage is allergic to penicillin")).toBe(true);
+    expect(isHealthFact("Sage likes hiking")).toBe(false);
+  });
+});
