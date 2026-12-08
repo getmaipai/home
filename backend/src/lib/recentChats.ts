@@ -44,6 +44,7 @@ export function recentChatsBlock(person: { id: string; displayName: string }, op
       // memory-r4 C1: a title nobody decided yet is only the first question cut short.
       isNotNull(conversations.titleSource),
       ne(conversations.titleSource, "skipped"),
+      ne(conversations.titleSource, "provisional"),
       ne(conversations.id, opts.excludeConversationId),
     ))
     .orderBy(desc(conversations.updatedAt))

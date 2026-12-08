@@ -167,6 +167,8 @@ describe("recentChatsBlock: titles not decided yet (memory-r4 C1)", () => {
     const ids = chats(people.owner, [{ title: "Garden plans", updatedAt: dayIso(2) }, { title: "Which steakhouse should I take my", updatedAt: dayIso(1) }, {}]);
     sqlite.query("UPDATE conversations SET title_source = NULL WHERE id = ?").run(ids[1]!);
     expect(blockOf(people.owner, last(ids))).toBe(`${HEADER}\n(${dayIso(2).slice(0, 10)}) Garden plans`);
+    sqlite.query("UPDATE conversations SET title_source = ? WHERE id = ?").run("provisional", ids[1]!);
+    expect(blockOf(people.owner, last(ids))).toBe(`${HEADER}\n(${dayIso(2).slice(0, 10)}) Garden plans`);
   });
 });
 
