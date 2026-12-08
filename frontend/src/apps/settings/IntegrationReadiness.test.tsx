@@ -1,7 +1,7 @@
 // INTEGRATION-READY-03 (c): the Settings readiness rows, read from GET /api/accounts/readiness.
 import { afterEach, describe, expect, mock, test } from "bun:test";
 import { cleanup, waitFor } from "@testing-library/react";
-import { IntegrationReadinessCard } from "@/apps/settings/IntegrationReadiness";
+import { IntegrationReadinessRows } from "@/apps/settings/IntegrationReadiness";
 import { ConnectedAccountsSettings } from "@/apps/settings/ConnectedAccounts";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 
@@ -35,7 +35,7 @@ describe("integration readiness rows", () => {
   test("lists each integration with its state word and the hub's fixed words, in the hub's order", async () => {
     const hub = stubFetch();
     try {
-      const view = renderWithQueryClient(<IntegrationReadinessCard />);
+      const view = renderWithQueryClient(<IntegrationReadinessRows />);
       await waitFor(() => expect(view.getByText(MAIL_WORDS)).toBeTruthy());
       expect(view.getByText(CAL_WORDS)).toBeTruthy();
       expect(view.getAllByText("Not set up").length).toBe(2);
@@ -52,7 +52,7 @@ describe("integration readiness rows", () => {
     const original = globalThis.fetch;
     globalThis.fetch = mock(() => Promise.resolve(Response.json({ error: "down" }, { status: 500 }))) as unknown as typeof fetch;
     try {
-      const view = renderWithQueryClient(<IntegrationReadinessCard />);
+      const view = renderWithQueryClient(<IntegrationReadinessRows />);
       await waitFor(() => expect(view.container.textContent ?? "").toContain("Try again"));
     } finally { globalThis.fetch = original; }
   });

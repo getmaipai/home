@@ -32,6 +32,7 @@ function stubFetch(hub: Hub) {
     const method = init?.method ?? "GET";
     calls.push(`${method} ${url}`);
     if (url === "/api/accounts" && method === "GET") return Promise.resolve(Response.json({ accounts: hub.accounts }));
+    if (url === "/api/accounts/readiness") return Promise.resolve(Response.json({ rows: [] }));
     if (url.endsWith("/replace") && method === "POST") {
       const body = JSON.parse(String(init?.body)) as { secret: string };
       if (hub.replaceError) return Promise.resolve(Response.json({ error: hub.replaceError }, { status: 400 }));

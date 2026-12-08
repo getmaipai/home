@@ -15,6 +15,7 @@ import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
 import type { Roster } from "@/lib/api";
 import { errorLine } from "@/lib/hubReachability";
 import { accountsApi, PROVIDERS, providerInfo, providerName, statusLine, verbWords, type AccountStatus, type AccountVerb, type LinkedAccount, type ProviderId } from "@/apps/settings/accountsApi";
+import { IntegrationReadinessRows } from "@/apps/settings/IntegrationReadiness";
 
 const LINKED_ACCOUNTS = ["linked-accounts"] as const;
 /** A revoked row stays out of the list: Home already dropped its copy of the secret. */
@@ -135,6 +136,7 @@ export function ConnectedAccountsSettings({ person }: { person: Pick<Roster, "id
     return () => clearInterval(timer);
   }, [device, refresh]);
   return <div className="flex flex-col gap-4">
+    <IntegrationReadinessRows />
     <Card><CardHeader><CardTitle>{i18n._({ id: "Connected accounts", message: "Connected accounts" })}</CardTitle><CardDescription>{i18n._({ id: "Link your own mail and calendar so Home can answer questions about them. Home keeps no copy of your mail. Your password is stored encrypted and is never shown again.", message: "Link your own mail and calendar so Home can answer questions about them. Home keeps no copy of your mail. Your password is stored encrypted and is never shown again." })}</CardDescription></CardHeader><CardContent>
       <div className="flex flex-col gap-3">
         <AsyncState data={query.data?.accounts.filter((account) => !isRevoked(account))} error={query.isError} isFetching={query.isFetching} onRetry={() => void query.refetch()} errorMessage={i18n._({ id: "Could not load your connected accounts.", message: "Could not load your connected accounts." })} loadingLabel={i18n._({ id: "Loading connected accounts", message: "Loading connected accounts" })} isEmpty={(rows) => rows.length === 0} emptyText={i18n._({ id: "No accounts linked yet.", message: "No accounts linked yet." })}>

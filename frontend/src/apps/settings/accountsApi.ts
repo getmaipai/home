@@ -33,11 +33,16 @@ export interface ProviderInfo {
   steps: string[];
 }
 
+/** One integration's readiness row, as the hub words it. `words` is the sentence Home repeats in chat. */
+export type ReadinessRow = { kind: string; state: "READY" | "NOT_SET_UP" | "NEEDS_RECONNECT" | "NOT_AVAILABLE_FOR_YOU"; words: string; account?: string };
+
 const base = "/api/accounts";
 const json = (body: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
 
 export const accountsApi = {
   list: () => request<{ accounts: LinkedAccount[] }>(base),
+  /** Every connection Home knows about, with its state and the words Home uses in chat. */
+  readiness: () => request<{ rows: ReadinessRow[] }>(`${base}/readiness`),
   /** A new password for a linked account. The hub checks it first and keeps the old one when it fails. */
   replace: (id: string, secret: string) => request<{ account: LinkedAccount }>(`${base}/${id}/replace`, json({ secret })),
   disconnect: (id: string) => request<{ success: true }>(`${base}/${id}`, { method: "DELETE" }),
