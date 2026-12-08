@@ -308,13 +308,15 @@ export async function runMailTool({ actor, band, args, callId, run, deps = {}, w
         const query: MailSearch = { from: input.from, subject: input.subject?.slice(0, FIELD_MAX), text: input.text, since: input.since, before: input.before, unread: input.unread };
         const found = (await session.search(query)).slice(0, SEARCH_ROWS_MAX);
         rows = new Map<string, MailRow>();
-        for (const [index, row] of found.entries()) rows.set(`m${index + 1}`, { ...row, id: `m${index + 1}` });
+        // SHORT-IDS: the stub map keeps the server's own row untouched, so a read by short id reaches the
+        // session with the server id; only the JSON data rows below carry the short id the model quotes back.
+        for (const [index, row] of found.entries()) rows.set(`m${index + 1}`, row);
         stubs.set(key, rows);
         if (found.length === 0) return done(success(callId, "No mail matched.", input.action, []), true, 0);
         const lines = found.map((row, index) => [`m${index + 1}`, cell(redactor, row.date), cell(redactor, row.from), cell(redactor, row.subject), row.unread ? "unread" : "read"].join(" | "));
         // Data rows reach the prompt as JSON, so from and subject go through the redactor here too;
         // the short-id map (rows) keeps the raw rows for read.
-        const dataRows = found.map((row): MailRow => ({ ...row, from: cell(redactor, row.from), subject: cell(redactor, row.subject) }));
+        const dataRows = found.map((row, index): MailRow => ({ ...row, id: `m${index + 1}`, from: cell(redactor, row.from), subject: cell(redactor, row.subject) }));
         return done(success(callId, lines.join("\n"), input.action, dataRows), true, found.length);
       }
       const real = input.id === undefined ? undefined : rows.get(input.id);

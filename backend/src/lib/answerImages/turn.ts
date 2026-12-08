@@ -24,6 +24,7 @@ import { nextHlc } from "@/lib/hlc";
 import { galleryBlockFor } from "./gallery";
 import { shownPicturesIn } from "@/lib/conversationHistory";
 import { selectAnswerImages, type AnswerImageSelection, type AnswerImageTrace } from "./select";
+import { runTaint } from "@/lib/accounts/taint";
 
 /** The model-facing tool name; the bundled package `backend/packages/show_images`
  * holds its description and argument schema (one definition). */
@@ -173,6 +174,19 @@ export function startAnswerImages(state: TurnState, subject: string, kind = "", 
   // tied to its internal call identity so explicit show_images calls always
   // retain the selected gallery, even if a caller passes the legacy flag.
   const automaticLead = singleLead && callId === "auto-lead-image";
+  // PRIVATE-BRAKE: a chat that already holds the person's own account data
+  // must not send the subject out to Wikidata or web image search, the same
+  // brake web search has. Build the entries as below but settle them at once
+  // with the "offline" skip reason, so the model is told the picture sources
+  // are unavailable and answers without pictures.
+  if (runTaint(state.context, state.conversationTaint).private) {
+    const offlineNames = showImagesNames(subject, subjects);
+    if (offlineNames.length === 0) offlineNames.push(subject);
+    const offlineEntries = offlineNames.map((name): AnswerImageTurnState => ({ subject: name, callId, ...(automaticLead ? { automaticLead: true } : {}), done: Promise.resolve(), trace: { subject: name, skipped: "offline" } }));
+    offlineEntries[0]!.extras = offlineEntries.slice(1);
+    state.answerImages = offlineEntries[0]!;
+    return offlineEntries[0]!;
+  }
   const names = showImagesNames(subject, subjects);
   if (names.length === 0) names.push(subject);
   const many = names.length > 1;

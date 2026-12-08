@@ -545,8 +545,8 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
     }
 
     // CAL-TOOL-01: the calendar tool; the write brake mode comes from the household setting. A list reads untrusted
-    // private data, so refresh the chat's taint rows after every call the way the browser branch does. A parked write
-    // becomes the confirm the person answers.
+    // private data, so the list stamps the chat's taint rows and we refresh them after every call the way the mail
+    // branch does. A parked write becomes the confirm the person answers.
     if (tool === CALENDAR_TOOL_ID) {
       const rawMode = getHouseholdSettingValue("tools.remind.mode");
       const mode = rawMode === "ask" || rawMode === "never" ? rawMode : "do";
@@ -554,7 +554,10 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       outcomes.push(outcome);
       if (outcome.status === "succeeded") toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: { text: outcome.result?.reply?.text } });
       else toolEvents.push({ t: "tool_error", call_id: callId, package_id: tool, error: lookupFailureKind(outcome) });
-      if (state.conversationId) state.conversationTaint = getConversationTaint(state.conversationId);
+      if (state.conversationId) {
+        stampAccountRead(state.conversationId, outcome);
+        state.conversationTaint = getConversationTaint(state.conversationId);
+      }
       if (parked) state.ask = { kind: "confirm", prompt: parked.prompt, packageId: CALENDAR_TOOL_ID, args: args as Record<string, unknown>, capabilities: [], consequential: true };
       continue;
     }
