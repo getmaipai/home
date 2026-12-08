@@ -1308,7 +1308,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/places.ts` | householdHomeCountryName, householdHomeSkyInput, homeOrAway, householdHomePlaceName, resolvePlace, PlaceSearchUnavailable |
 | `backend/src/lib/plugins.ts` | almanacHostInputs, bundledPackageIds, listPackageIds, hasNonDefaultInstalledPackage, __resetPackageCachesForTests, loadManifestOnly |
 | `backend/src/lib/ports.ts` | DEFAULT_HOME_PORT, DEFAULT_STACK_PORT, homePort, stackPort, defaultStackBaseUrl |
-| `backend/src/lib/prefixPrewarm.ts` | prewarmFailureReason, notePrefix, prewarmPrefix, prewarmConversation, rewarmConversation, prewarmPrefixHit |
+| `backend/src/lib/prefixPrewarm.ts` | prewarmFailureReason, notePrefix, hasRecordedPrefix, prewarmPrefix, prewarmConversation, rewarmConversation |
 | `backend/src/lib/privacy.ts` | platformConnections, pluginConnections, offlinePluginNames, privacyConnections, privacyPageData |
 | `backend/src/lib/projects/assemblers.ts` | registerAssembler, getAssembler |
 | `backend/src/lib/projects/fromManifest.ts` | buildProjectTypeFromManifest |
