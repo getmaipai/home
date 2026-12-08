@@ -34,6 +34,9 @@ export function notePrefix(actorId: string, surfaceClass: string, messages: read
   while (recorded.size > MAX_PEOPLE) recorded.delete(recorded.keys().next().value as string);
 }
 
+/** Whether this person already has a prefix recorded from a real turn (their real system message, memory included), which a built warm must not replace. */
+export function hasRecordedPrefix(actorId: string, surfaceClass: string): boolean { return recorded.has(keyFor(actorId, surfaceClass)); }
+
 /** Primes the engine's prompt cache with this person's last prefix. Best effort, never throws. Returns whether a request was sent. */
 export async function prewarmPrefix(actorId: string, surfaceClass: string, now = Date.now(), force = false): Promise<boolean> {
   const key = keyFor(actorId, surfaceClass);

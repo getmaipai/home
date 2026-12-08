@@ -7,7 +7,7 @@ import { randomBytes } from "node:crypto";
 import sharp from "sharp";
 import { and, desc, eq } from "drizzle-orm";
 import { requireAuth } from "@/middleware/auth";
-import { prewarmPrefix } from "@/lib/prefixPrewarm";
+import { hasRecordedPrefix, notePrefix, prewarmPrefix } from "@/lib/prefixPrewarm";
 import { quickReaction, type QuickCue } from "@/lib/quickReaction";
 import { getTtsTags } from "@/lib/ttsCapabilities";
 import { voiceForSpeech, companionOwnVoice } from "@/lib/voiceForSpeech";
@@ -19,6 +19,7 @@ import { pickThinkingCue, pickStillCue } from "@/lib/replyVariation";
 import { feedThinkSplit, flushThinkSplit, newThinkSplitState, type ThinkSpan } from "@/lib/wellFormed";
 import { createWhisperDeltaFilter, noteWhisperTag, setWhisperMode, markWhisperTurn } from "@/lib/whisperTurns";
 import { speakerAgeBand } from "@/lib/ageBand";
+import { turnWarmupRequest } from "@/lib/turnMachine/warmup";
 import { safetyRefusalLine } from "@/lib/failureCopy";
 import { personWithinTurnBudget, personWithinEphemeralBudget } from "@/lib/llm";
 import { isFixedHomeCardQuery } from "@/lib/homeCardQueries";
@@ -479,7 +480,15 @@ turnRoutes.post("/react", requireAuth, async (c) => {
 turnRoutes.post("/prewarm", requireAuth, async (c) => {
   // WRITTEN-WARM-01: the written chat asks too, when it opens; the body names the class (spoken is the default, as before).
   const body = (await c.req.json().catch(() => ({}))) as { surface?: unknown };
-  const warmed = await prewarmPrefix(c.get("person").id, body.surface === "written" ? "written" : "spoken");
+  const person = c.get("person");
+  if (body.surface === "written" && speakerAgeBand(person, new Date()) === "adult" && !hasRecordedPrefix(person.id, "written")) {
+    // WRITTEN-WARM-02: no real turn yet this start, so build the prompt start this adult's turns will send (their tools, as the gates read now).
+    try {
+      const built = await turnWarmupRequest("written", person);
+      notePrefix(person.id, "written", [{ role: "system", content: built.system }], built.tools);
+    } catch { /* the boot prefix stands in */ }
+  }
+  const warmed = await prewarmPrefix(person.id, body.surface === "written" ? "written" : "spoken");
   return c.json({ warmed }, 200);
 });
 

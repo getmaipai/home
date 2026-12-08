@@ -8,6 +8,7 @@ import type { WarmupPrompt } from "@/lib/llmSupervisor";
 import { buildStablePrefix } from "@/lib/turnShared";
 import { DEFAULT_PERSONA } from "@/lib/persona";
 import { db } from "@/db";
+import type { PersonRow } from "@/types";
 import { people } from "@/db/schema";
 import { and, eq, isNull } from "drizzle-orm";
 import { NO_RECORD_BUDGET, resolveTurnBudgetBase, stableToolOrder, withTurnToolGates } from "@/lib/turnMachine/budget";
@@ -20,17 +21,20 @@ export async function turnWarmupPrompt(surfaceClass: "written" | "spoken" = "wri
 }
 
 /** The same prompt as ToolSpec objects, for the request the prefix prewarm sends (lib/prefixPrewarm.ts). */
-export async function turnWarmupRequest(surfaceClass: "written" | "spoken"): Promise<{ system: string; tools: ToolSpec[] }> {
-  const { system, specs } = await warmupParts(surfaceClass);
+export async function turnWarmupRequest(surfaceClass: "written" | "spoken", forActor?: PersonRow): Promise<{ system: string; tools: ToolSpec[] }> {
+  const { system, specs } = await warmupParts(surfaceClass, forActor);
   return { system, tools: specs };
 }
 
-async function warmupParts(surfaceClass: "written" | "spoken"): Promise<{ system: string; specs: ToolSpec[] }> {
+async function warmupParts(surfaceClass: "written" | "spoken", forActor?: PersonRow): Promise<{ system: string; specs: ToolSpec[] }> {
   const system = buildStablePrefix(DEFAULT_PERSONA, surfaceClass);
   let budget = NO_RECORD_BUDGET;
   try {
     const baseBudget = resolveTurnBudgetBase(undefined, "adult");
-    const primaryAdult = db.select().from(people).where(and(eq(people.role, "owner"), isNull(people.deletedAt))).get();
+    // WRITTEN-WARM-02: a person's chat opening warms the tools block that person's turns really send. The boot warm used the owner and the gates
+    // as they read 20 s after start, which gave 11 tools; a real adult turn offers 16 once the picture, video and music engines read ready, so the
+    // engine's cached prompt matched only the first 900 tokens and every first message re-read the rest (measured 2026-12-08: cache 896 of 8,268).
+    const primaryAdult = forActor ?? db.select().from(people).where(and(eq(people.role, "owner"), isNull(people.deletedAt))).get();
     budget = primaryAdult
       ? (await budgetWithTurnToolGates({
         budget: baseBudget,

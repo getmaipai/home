@@ -9,7 +9,7 @@ import { resolveTurnBudgetBase } from "@/lib/turnMachine/budget";
 import { budgetWithTurnToolGates } from "@/lib/turnMachine/toolGates";
 import { toolSpecFor } from "@/lib/turnMachine/nodes/model";
 import { toToolDefinition } from "@/lib/llm";
-import { turnWarmupPrompt } from "@/lib/turnMachine/warmup";
+import { turnWarmupPrompt, turnWarmupRequest } from "@/lib/turnMachine/warmup";
 import { DEFAULT_PERSONA } from "@/lib/persona";
 import { fallbackSignal } from "@/lib/turnSignal";
 import { planFor, type PlanInput } from "@/lib/register";
@@ -66,6 +66,16 @@ describe("turnWarmupPrompt", () => {
 
     expect(warmup.system).toBe(realSystem);
     expect(JSON.stringify(warmup.tools)).toBe(JSON.stringify(realTools));
+  });
+
+  // WRITTEN-WARM-02: a warm built for a named adult carries the tools that person's written turn offers, in the same order as the real turn.
+  test("a warm built for a named adult matches that adult's real written tools", async () => {
+    const actor = db.select().from(people).get()!;
+    const built = await turnWarmupRequest("written", actor);
+    const real = await budgetWithTurnToolGates({
+      budget: resolveTurnBudgetBase(undefined, "adult"), actor, band: "adult", surface: "chat", surfaceClass: "written", spoken: false, temporary: false, bare: false, ephemeral: false, text: "hello", musicEditAvailable: () => false,
+    });
+    expect(built.tools.map((t) => t.id)).toEqual(stableToolOrder(real.budget.tools_offered).map((id) => toolSpecFor(id)).filter((t) => t !== null).map((t) => t!.id));
   });
 
   // TOOL-ORDER-01: base tools lead in name order, conditional tools follow, so turns that offer different sets still share the base bytes.
