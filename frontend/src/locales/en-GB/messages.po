@@ -7126,14 +7126,14 @@ msgid "Connected · {rooms, plural, one {# room} other {# rooms}} · {devices, p
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/ConnectedAccounts.tsx:138
-#: src/apps/settings/ConnectedAccounts.tsx:141
-msgid "Connected accounts"
+#: src/lib/settingCopy.generated.ts:2282
+msgid "area.Connected accounts"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2282
-msgid "area.Connected accounts"
+#: src/apps/settings/ConnectedAccounts.tsx:138
+#: src/apps/settings/ConnectedAccounts.tsx:141
+msgid "Connected accounts"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -21868,14 +21868,14 @@ msgid "Other"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/accountsApi.ts:66
-#: src/apps/settings/accountsApi.ts:81
-msgid "Other mail server"
+#: src/lib/settingCopy.generated.ts:1066
+msgid "setting.integrations.other_server.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:1066
-msgid "setting.integrations.other_server.label"
+#: src/apps/settings/accountsApi.ts:66
+#: src/apps/settings/accountsApi.ts:81
+msgid "Other mail server"
 msgstr ""
 
 #. js-lingui-explicit-id
