@@ -7,7 +7,8 @@ import type { Database } from "bun:sqlite";
 // already written to would silently corrupt or drop data; refusing to open
 // a too-new database is what makes the rollback safe.
 // ACTION-UNDO-01: change_journal table
-export const CURRENT_SCHEMA_VERSION = 172;
+// MAIL-ANALYZE-06: mail_local_rules table
+export const CURRENT_SCHEMA_VERSION = 173;
 
 export class SchemaTooNewError extends Error {
   constructor(
