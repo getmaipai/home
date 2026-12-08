@@ -1351,7 +1351,7 @@ export function supersede(
 
   // memory-r2 D1: the same words (case and spacing aside) is a fix in place. remember() would hand back this very row, and
   // retiring it in favor of itself destroyed the memory.
-  if (canonicalKey(input.text) === canonicalKey(old.text)) {
+  if (!input.allow_same_text && canonicalKey(input.text) === canonicalKey(old.text)) {
     db.update(memoryRecords).set({ text: input.text.trim(), hlc: nextHlc() }).where(eq(memoryRecords.id, oldId)).run();
     const same = toMemoryRecord(db.select().from(memoryRecords).where(eq(memoryRecords.id, oldId)).get()!);
     return { ok: true, value: { old: same, created: same } };

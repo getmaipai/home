@@ -13,6 +13,8 @@ const COULD_NOT: Record<string, () => string> = {
   "change the timer": () => i18n._({ id: "Could not change the timer.", message: "Could not change the timer." }),
   "change this chat's companion": () => i18n._({ id: "Could not change this chat's companion.", message: "Could not change this chat's companion." }),
   "complete engine setup": () => i18n._({ id: "Could not complete engine setup.", message: "Could not complete engine setup." }),
+  "delete this job": () => i18n._({ id: "Could not delete this job.", message: "Could not delete this job." }),
+  "pause or resume this job": () => i18n._({ id: "Could not pause or resume this job.", message: "Could not pause or resume this job." }),
   "delete the alarm": () => i18n._({ id: "Could not delete the alarm.", message: "Could not delete the alarm." }),
   "delete the quick timer": () => i18n._({ id: "Could not delete the quick timer.", message: "Could not delete the quick timer." }),
   "revoke the link key": () => i18n._({ id: "Could not revoke the link key.", message: "Could not revoke the link key." }),

@@ -8446,13 +8446,13 @@ msgid "Could not delete that project. Try again."
 msgstr "No se pudo borrar ese proyecto. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:16
+#: src/lib/hubMutationVerbs.ts:18
 #, needs-review
 msgid "Could not delete the alarm."
 msgstr "No se pudo eliminar la alarma."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:17
+#: src/lib/hubMutationVerbs.ts:19
 #, needs-review
 msgid "Could not delete the quick timer."
 msgstr "No se pudo eliminar el temporizador rápido."
@@ -8468,6 +8468,11 @@ msgstr "No se pudo eliminar la muestra de voz."
 #, needs-review
 msgid "Could not delete this chat. Try again."
 msgstr "No se pudo eliminar este chat. Inténtalo de nuevo."
+
+#. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:16
+msgid "Could not delete this job."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/hubMutationVerbs.ts:8
@@ -9048,6 +9053,11 @@ msgid "Could not open your library. Check that Home is running, then try again."
 msgstr "No se pudo abrir tu Biblioteca. Comprueba que Home está en marcha e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
+#: src/lib/hubMutationVerbs.ts:17
+msgid "Could not pause or resume this job."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/hubMutationVerbs.ts:9
 msgid "Could not pin or unpin this session."
 msgstr ""
@@ -9185,7 +9195,7 @@ msgid "Could not revoke that."
 msgstr "No se pudo revocar eso."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:18
+#: src/lib/hubMutationVerbs.ts:20
 #, needs-review
 msgid "Could not revoke the link key."
 msgstr "No se pudo revocar la clave de enlace."
@@ -9224,7 +9234,7 @@ msgid "Could not save {key}. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:19
+#: src/lib/hubMutationVerbs.ts:21
 #, needs-review
 msgid "Could not save access."
 msgstr "No se pudo guardar el acceso."
@@ -9279,7 +9289,7 @@ msgid "Could not save the AI companions setting. Check your connection and try a
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:20
+#: src/lib/hubMutationVerbs.ts:22
 #, needs-review
 msgid "Could not save the alarm."
 msgstr "No se pudo guardar la alarma."
@@ -9291,7 +9301,7 @@ msgid "Could not save the enrollment."
 msgstr "No se pudo guardar el registro."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:21
+#: src/lib/hubMutationVerbs.ts:23
 #, needs-review
 msgid "Could not save the quick timer."
 msgstr "No se pudo guardar el temporizador rápido."
@@ -9351,7 +9361,7 @@ msgid "Could not save those changes. Check your connection and try again."
 msgstr "No se pudieron guardar esos cambios. Revisa tu conexión e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:22
+#: src/lib/hubMutationVerbs.ts:24
 #, needs-review
 msgid "Could not save your appearance."
 msgstr "No se pudo guardar tu apariencia."
@@ -9418,7 +9428,7 @@ msgid "Could not sign out that device."
 msgstr "No se pudo cerrar la sesión en ese dispositivo."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:23
+#: src/lib/hubMutationVerbs.ts:25
 #, needs-review
 msgid "Could not skip the next alarm."
 msgstr "No se pudo saltar la próxima alarma."
@@ -9487,7 +9497,7 @@ msgid "Could not test that part. Reload the page and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:24
+#: src/lib/hubMutationVerbs.ts:26
 #, needs-review
 msgid "Could not test the connection."
 msgstr "No se pudo probar la conexión."
@@ -9503,7 +9513,7 @@ msgid "Could not undo that. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:25
+#: src/lib/hubMutationVerbs.ts:27
 #, needs-review
 msgid "Could not update reminders."
 msgstr "No se pudieron actualizar los recordatorios."
@@ -9518,13 +9528,13 @@ msgid "Could not update that project. Try again."
 msgstr "No se pudo actualizar ese proyecto. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:26
+#: src/lib/hubMutationVerbs.ts:28
 #, needs-review
 msgid "Could not update the alarm."
 msgstr "No se pudo actualizar la alarma."
 
 #. js-lingui-explicit-id
-#: src/lib/hubMutationVerbs.ts:27
+#: src/lib/hubMutationVerbs.ts:29
 #, needs-review
 msgid "Could not update the reminder."
 msgstr "No se pudo actualizar el recordatorio."
