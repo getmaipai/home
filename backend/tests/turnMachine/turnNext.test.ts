@@ -54,6 +54,9 @@ import { activeTurnCount, turnActiveWithin, __resetTurnActivityForTests } from "
 import * as ageBand from "@/lib/ageBand";
 import { HAS_DENO } from "../support/deno";
 
+/** GROUNDED-ANSWERS-01: the quote-backed support verdict call that follows a searched answer; tests that read "the phrasing request" skip it. */
+const isSupportVerdict = (request: ChatCompletionRequest) => String(request.messages.at(-1)?.content ?? "").includes("Check your reply above against the numbered sources.");
+
 const realBand = ageBand.speakerAgeBand;
 
 // THIN-1D (rule 6 as amended 2026-10-03): no lookup-failed sentence is stored
@@ -1689,6 +1692,7 @@ describe("turnNext.ts: THIN-1A, no word cap on an adult's written chat", () => {
           },
           reply: (request) => {
             if (!request.messages.some((m) => m.role === "tool")) return "searching";
+            if (isSupportVerdict(request)) return "No verdict.";
             phrasingRequest = request;
             return "The current president of Chile answers your question.";
           },
@@ -2224,7 +2228,7 @@ describe("turnNext.ts: QUERY-WRITER-01, an invalid websearch call recovers throu
           // arguments, ENGINE-CONTRACT-02 regression A).
           calls: (request) => (request.messages.some((m) => m.role === "tool") ? undefined : [{ id: "call-1", name: "websearch", args: "{}" }]),
           reply: (request) => {
-            if (request.response_format) {
+            if ((request.response_format as { json_schema?: { name?: string } } | undefined)?.json_schema?.name === "query_writer") {
               queryWriterRequest = request;
               return JSON.stringify({ expression: "marlow show end" });
             }
@@ -2332,6 +2336,7 @@ describe("turnNext.ts: SEARCH-EMPTY-01, search down vs. search found nothing are
           calls: downCalls,
           reply: (request) => {
             if (!answeringRound(request)) return "searching";
+            if (isSupportVerdict(request)) return "No verdict.";
             phrasingRequests.push(request);
             return note;
           },
@@ -2475,6 +2480,7 @@ describe("turnNext.ts: SEARCH-EMPTY-01, search down vs. search found nothing are
           },
           reply: (request) => {
             if (!request.messages.at(-1)?.content?.toString().includes("did not happen")) return "searching";
+            if (isSupportVerdict(request)) return "No verdict.";
             phrasingRequest = request;
             return NOTE_B;
           },
@@ -2533,6 +2539,7 @@ describe("turnNext.ts: #156 under THIN-1A, a searched list answer on an adult's 
           },
           reply: (request) => {
             if (!request.messages.some((message) => message.role === "tool")) return "Searching.";
+            if (isSupportVerdict(request)) return "No verdict.";
             phrasingRequest = request;
             const instruction = request.messages.filter((message) => message.role === "user").at(-1)?.content ?? "";
             return !instruction.includes("under 140 words") && !instruction.includes("at most 7 of them") ? completeReply : oldCapReply;
@@ -2571,6 +2578,7 @@ describe("turnNext.ts: #168, a searched question is answered in the shape it cal
           },
           reply: (request) => {
             if (!request.messages.some((message) => message.role === "tool")) return "Searching.";
+            if (isSupportVerdict(request)) return "No verdict.";
             phrasingRequest = request;
             return "Yes, they are still alive as of the most recent reports.";
           },
@@ -2642,6 +2650,7 @@ describe("turnNext.ts: SEARCH-ROWS-01, an empty-snippet search says so", () => {
           },
           reply: (request) => {
             if (!request.messages.some((message) => message.role === "tool")) return "Searching.";
+            if (isSupportVerdict(request)) return "No verdict.";
             phrasingRequest = request;
             return "The first result's title is the only thing I can say.";
           },
@@ -2670,6 +2679,7 @@ describe("turnNext.ts: SEARCH-ROWS-01, an empty-snippet search says so", () => {
           },
           reply: (request) => {
             if (!request.messages.some((message) => message.role === "tool")) return "Searching.";
+            if (isSupportVerdict(request)) return "No verdict.";
             phrasingRequest = request;
             return "A normal reply built from real snippets.";
           },
@@ -2717,6 +2727,7 @@ describe("turnNext.ts: SEARCH-MIXED-01, a round that mixes a failed search with 
           },
           reply: (request) => {
             if (!request.messages.some((m) => m.role === "tool")) return "unused";
+            if (isSupportVerdict(request)) return "No verdict.";
             phrasingRequest = request;
             // A real model answering only from what it was actually
             // handed (the almanac-date result) would say something like

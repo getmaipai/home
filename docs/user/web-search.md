@@ -15,7 +15,7 @@ If a search cannot reach your search server, the answer does not fail. MaiPai sa
 
 ## What MaiPai reads and sends
 
-When you search, MaiPai sends your search words to your SearXNG. It does not need a key or an account. Then MaiPai reads up to three of the pages that came back, one from each site, and answers from what they say. The answer shows numbered links to those pages. Each site sees a normal page request from your home's internet address, and never your question. Your SearXNG sends your search words to the search sites it is set up to use.
+When you search, MaiPai sends your search words to your SearXNG. It does not need a key or an account. Then MaiPai reads up to three of the pages that came back, one from each site, and answers from what they say. If a site refuses or a page cannot be read, MaiPai tries up to two more sites. After it writes the answer, MaiPai checks that its main claims quote a page that is about the same thing you asked about. When a claim has no quote, MaiPai looks again or says which parts come from memory and are not confirmed. The answer shows numbered links to those pages. Each site sees a normal page request from your home's internet address, and never your question. Your SearXNG sends your search words to the search sites it is set up to use.
 
 ## Search the web from the Search box
 

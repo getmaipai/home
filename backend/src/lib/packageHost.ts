@@ -235,7 +235,7 @@ const SEARXNG_PAGE_TIMEOUT_MS = 10_000;
 // services" rule for an arbitrary fetched page - "a page every few
 // seconds, not dozens a second."
 const SEARXNG_PAGE_RATE_LIMIT_KEY = "searxng-page";
-const SEARXNG_PAGE_RATE_LIMIT = { capacity: 3, refillPerSecond: 0.5 };
+const SEARXNG_PAGE_RATE_LIMIT = { capacity: 5, refillPerSecond: 0.5 };
 /** RESEARCH-PAGES-01: the pace of a research run's pages, in addition to its own per-run and per-site limits. */
 const RESEARCH_PAGE_RATE_LIMIT = { capacity: 12, refillPerSecond: 1 };
 
@@ -1631,6 +1631,8 @@ async function searxngSearchUncached(args: unknown, opts: SearchOptions & { safe
  * (each also goes through the per-host pace, robots check and SSRF guard
  * in searxngPageRead). The reasoning is in docs/dev.md. */
 export const SEARCH_PAGES_MAX = 3;
+/** GROUNDED-ANSWERS-01: extra sites a plain search may try, one wave at a time, when fewer than SEARCH_PAGES_MAX pages could be read. */
+export const SEARCH_PAGES_BACKFILL = 2;
 /** Characters of page text kept per page for the model (three pages stay
  * well inside the tool message's budget). */
 const SEARCH_PAGE_TEXT_CHARS = 2_500;
@@ -1676,7 +1678,9 @@ export function __setSearchPagesBudgetForTests(ms: number | null): void {
  * SearXNG health signal, and that row simply keeps its snippet. The
  * pages are requested together, at most one per site, at most
  * SEARCH_PAGES_MAX requests in all (a failed one still counts), and only
- * the ones that finish inside the step's time budget are kept. */
+ * the ones that finish inside the step's time budget are kept. GROUNDED-
+ * ANSWERS-01: a plain search that read fewer than SEARCH_PAGES_MAX pages
+ * tries up to SEARCH_PAGES_BACKFILL more sites, one wave at a time. */
 async function attachSearchPages(found: SearxngSearchResult, args: unknown, minorBand?: MinorBand, signal?: AbortSignal, temporary = false, filter?: SearchFilter): Promise<SearxngSearchResult> {
   const input = args as { category?: unknown; read_page?: unknown; spoken?: unknown } | undefined;
   // RESEARCH-CLOCK-01: a research run's first searches read only their top two pages (cheap first); later searches read three.
@@ -1692,8 +1696,11 @@ async function attachSearchPages(found: SearxngSearchResult, args: unknown, mino
   const hosts = new Set<string>();
   const candidates: SearxngRow[] = [];
   const runBudget = currentResearchBudget();
+  // GROUNDED-ANSWERS-01: a plain search that cannot read three pages tries up to two more sites, one wave at a time, so a refusing site, a
+  // page with no readable text or a dead link does not leave the model on snippets. Never for a spoken or research search (own budgets).
+  const backfillMax = !runBudget && !wantsSpoken(input) ? SEARCH_PAGES_BACKFILL : 0;
   for (const row of result.rows) {
-    if (candidates.length >= pagesMax) break;
+    if (candidates.length >= pagesMax + backfillMax) break;
     if (!row.url) continue;
     let host: string;
     try {
@@ -1756,8 +1763,8 @@ async function attachSearchPages(found: SearxngSearchResult, args: unknown, mino
     } catch (err) {
       if (err instanceof PageDeclinedError) {
         // A site refused: a research run reads no more pages from THAT site and goes on with the others (owner ruling 2026-11-01).
-        if (runBudget) { noteDeclined(runBudget, new URL(row.url!).hostname); return null; }
-        return "stop";
+        if (runBudget) noteDeclined(runBudget, new URL(row.url!).hostname);
+        return null;
       }
       if (err instanceof HostError && err.code === "rate_limited") return "stop"; // Home's own page pace ran out: this search stops reading, the run goes on
       return null; // Any other failure falls back to the row's own snippet.
@@ -1769,11 +1776,23 @@ async function attachSearchPages(found: SearxngSearchResult, args: unknown, mino
   // after another took about 1.4 s of a 2.7 s search (one page is 0.1 to 0.5 s). The candidates are on different sites (one per site above), the
   // pages still pass Home's own page pace and keep their own timeout and the step's time budget, and the request count is the same, so no site is
   // asked twice. A refusal or the pace running out ends that page only; the others are kept, in rank order.
-  const read = await Promise.all(candidates.map((row) => readOne(row)));
-  for (const item of read) {
-    if (item === null || item === "stop") continue;
-    first ??= item.doc;
-    pages.push(item.page);
+  // Waves: the first `pagesMax` sites at once; each later wave asks for as many sites as pages are still missing, never past `pagesMax + backfillMax`
+  // requests in all. The time budget or the page pace running out ("stop") ends the reading.
+  let nextCandidate = 0;
+  let attempts = 0;
+  let halted = false;
+  while (!halted && pages.length < pagesMax && nextCandidate < candidates.length && attempts < pagesMax + backfillMax) {
+    const take = Math.min(pagesMax - pages.length, pagesMax + backfillMax - attempts, candidates.length - nextCandidate);
+    const wave = candidates.slice(nextCandidate, nextCandidate + take);
+    nextCandidate += take;
+    attempts += take;
+    const read = await Promise.all(wave.map((row) => readOne(row)));
+    for (const item of read) {
+      if (item === "stop") halted = true;
+      if (item === null || item === "stop") continue;
+      first ??= item.doc;
+      pages.push(item.page);
+    }
   }
   if (pages.length === 0) return result;
   const withPages = { ...result, ...(first ? { page: first } : {}), pages };
@@ -2053,11 +2072,24 @@ function pageFailure(result: AttemptResult, url: string): never {
   throw result.error ?? new HostError("network_unreachable", `could not reach ${url}`);
 }
 
+/** GROUNDED-ANSWERS-01: a minified page with no <head> or <body> tag (a Docusaurus wiki, seen live on a hardware datasheet) parses to two
+ * body elements: `document.body` is an empty one and the page is in the other. When the first is empty, the fullest body is re-parsed as the
+ * body of a well-formed document, so the reader, its text and its links see the page. Any other document is returned as it is. */
+function repairedBody(document: any, parse: (html: string) => { document: any }): any {
+  if (String(document.body?.textContent ?? "").trim().length > 0) return document;
+  const bodies = Array.from(document.querySelectorAll("body")) as { textContent?: string | null; innerHTML: string }[];
+  const fullest = bodies.reduce<{ size: number; html: string } | null>((best, body) => {
+    const size = String(body.textContent ?? "").trim().length;
+    return size > (best?.size ?? 0) ? { size, html: body.innerHTML } : best;
+  }, null);
+  return fullest ? parse(`<!doctype html><html><head></head><body>${fullest.html}</body></html>`).document : document;
+}
+
 /** Parse one fetched page without making another network request. Kept
  * separate so the bounded document and link contract can be tested with a
  * scripted page, independent of DNS and the public-host guard. */
 export function parseReadablePage(html: string, url: string): PageReadResult {
-  const sourceDocument = parseHTML(html).document as any;
+  const sourceDocument = repairedBody(parseHTML(html).document as any, parseHTML);
   const article = new Readability(sourceDocument).parse();
   const readableDocument = article?.content ? parseHTML(article.content).document as any : sourceDocument;
   const fileId = pageFileId(url);

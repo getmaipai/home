@@ -3109,3 +3109,25 @@ describe("DATA-REF-02 host privacy and cache", () => {
     finally { __setPackageFetchForTests(null); __resetPackageCacheForTests(); __clearPackageCacheDirForTests("place-lookup"); }
   });
 });
+
+// GROUNDED-ANSWERS-01: a minified wiki page with no head or body tag (Docusaurus, seen live on a hardware datasheet) parsed to an empty
+// `document.body`, so the reader threw "no readable text" and the answer had snippets only.
+describe("a page with no body tag is still read", () => {
+  // A datasheet is a table, not paragraphs: the reader's article pass finds nothing in it, which is how the live page ended as "no readable text".
+  const MINIFIED = "<!doctype html><meta charset=UTF-8><title>T</title><link rel=stylesheet href=/a.css><script src=/a.js async></script><body class=k><div id=d>"
+    + "<nav>Quick Links</nav><main><h1>Hardware</h1><table><tr><td>Dimensions</td><td>30x20x15.5cm</td></tr><tr><td>USB</td><td>One USB-C port</td></tr></table></main></div>";
+
+  test("the page's own text is read, scripts left out", () => {
+    const parsed = parseReadablePage(MINIFIED, "https://wiki.example.test/hw/");
+    expect(parsed.text).toContain("One USB-C port");
+  });
+
+  test("a well-formed page is parsed as before", () => {
+    const parsed = parseReadablePage("<!doctype html><html><head><title>T</title></head><body><main><p>One USB-C port on the head board, and nothing else of interest here at all.</p></main></body></html>", "https://wiki.example.test/ok/");
+    expect(parsed.text).toContain("One USB-C port on the head board");
+  });
+
+  test("a page with no text at all still fails as unreadable", () => {
+    expect(() => parseReadablePage("<!doctype html><meta charset=UTF-8><title>T</title><body></body>", "https://wiki.example.test/empty/")).toThrow("did not contain readable text");
+  });
+});

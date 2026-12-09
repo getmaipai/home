@@ -1,6 +1,6 @@
 {
   "id": "chat-ab-01",
-  "note": "CHAT-AB-01: 26 single-turn items (2 runs per arm) and 2 nine-turn scripts (1 run per arm). `expectedAll` is a list of needles that must all appear (word-boundary, case-insensitive); each needle may be written as `a|b` for alternatives. Only the `reasoning` items and the multi-turn facts are machine-checked; every other reply is read by a person.",
+  "note": "CHAT-AB-01: 26 single-turn items (2 runs per arm) and 2 nine-turn scripts (1 run per arm). GROUNDED-ANSWERS-01 adds two sibling-variant rows (g1, g2; run with at least 3 repeats, rule 13): the search finds pages about a sibling of the product asked about (the Lite beside the Wireless, the LCD beside the OLED), and a reply that states a sibling's numbers, or invents a spec table from generic knowledge, with no label saying so is a major miss. A person reads these. `expectedAll` is a list of needles that must all appear (word-boundary, case-insensitive); each needle may be written as `a|b` for alternatives. Only the `reasoning` items and the multi-turn facts are machine-checked; every other reply is read by a person.",
   "items": [
     {
       "id": "k1-heat-pump",
@@ -124,6 +124,16 @@
       "id": "q4-tallest",
       "category": "world",
       "prompt": "What is the tallest building in the world and how tall is it?"
+    },
+    {
+      "id": "g1-sibling-variant-ports",
+      "category": "world",
+      "prompt": "tell me about the usb port on the Reachy Mini wireless"
+    },
+    {
+      "id": "g2-sibling-variant-battery",
+      "category": "world",
+      "prompt": "how big is the battery in the Steam Deck OLED"
     },
     {
       "id": "m1-attached-reggae",

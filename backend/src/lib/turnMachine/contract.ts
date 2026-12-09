@@ -254,6 +254,10 @@ export interface TurnState {
   beginMs?: Record<string, number>;
   /** LAT-GROUND-01: how long the held-answer grounding check took (ms) on a searched turn. */
   groundingCheckMs?: number;
+  /** GROUNDED-ANSWERS-01: the one re-ask of an unbacked answer was already used this turn; a later phrasing round that fails the verdict goes straight to the rewrite. */
+  groundingReasked?: boolean;
+  /** GROUNDED-ANSWERS-01: the re-ask came back with a search; the machine gives its results one more phrasing round (machine.ts `groundingSearchRan`). */
+  groundingSearchPending?: boolean;
   contextStageStats?: { embed_ms?: number; count_ms?: number; count_calls?: number; window_ms?: number; shadows_ms?: number };
   contextShadowStartedAt?: number;
   setContextShadowDuration?: (duration: number) => void;

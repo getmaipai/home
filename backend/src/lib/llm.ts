@@ -150,8 +150,9 @@ export interface LlmCompleteOptions {
    * needed here or in client.ts itself). The memory judge
    * (lib/memoryJudge.ts) is the first real caller. Never combined with
    * `tools` below by any real caller today (native tool calling has no
-   * use for a `response_format` grammar), so no precedence rule between
-   * them is needed. */
+   * use for a `response_format` grammar). The one exception is a call
+   * with `tool_choice: "none"` (GROUNDED-ANSWERS-01), which keeps its
+   * schema; any other tools call still drops it. */
   response_format?: ChatCompletionRequest["response_format"];
   /** Fix E (docs/dev.md's "Chat reliability" - native tool calling, one
    * round trip): offering `tools` lets llama-server's own function-
@@ -487,7 +488,9 @@ function chatRequestBody(messages: LlmMessage[], opts: LlmCompleteOptions) {
       ...rest,
       ...chatSamplingFor(rest),
       ...seedFields(),
-      response_format: offering ? undefined : rest.response_format,
+      // GROUNDED-ANSWERS-01: a schema answer may ride on a tools block only when the call is told never to use a tool ("none"), so the
+      // engine builds no tool grammar and the prompt prefix stays the earlier round's own (cache hit). Any other tools call drops it.
+      response_format: offering && tool_choice !== "none" ? undefined : rest.response_format,
       tools: offering ? toolDefinitionsFor(tools!, rest.model && !['chat', 'judge'].includes(rest.model) ? rest.model : getActiveChatEngineIdentity()?.model ?? undefined) : undefined,
       tool_choice: offering ? (tool_choice ?? "auto") : undefined,
       chat_template_kwargs: { enable_thinking: !!thinking && !dropReasoning },

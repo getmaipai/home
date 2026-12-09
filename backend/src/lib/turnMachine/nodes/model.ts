@@ -45,6 +45,7 @@ import type { Lane } from "@/lib/pictures/lane";
 import { visibleText, extractReasoningText, feedThinkSplit, flushThinkSplit, newThinkSplitState } from "@/lib/wellFormed";
 import { visibleReplyMaxTokens } from "@/lib/turnShared";
 import { streamWatchdog, replyIsUncapped } from "../deadline";
+import { SUPPORT_VERDICT_FORMAT, SUPPORT_VERDICT_PROMPT, VERDICT_MAX_TOKENS, anyPageRead, groundingReaskInstruction, groundingRewriteInstruction, hasQuotableEvidence, parseVerdict, unbackedClaims, verdictEvidence, type UnbackedClaim } from "../supportVerdict";
 import type { StackFailureFacts } from "@/lib/stackEngine";
 import { classifyGenerationFailure, engineComputerAwayFromHome, partialReplyNote, RETRY_BACKOFF_MS, stackRefusalKind, type FailureKind } from "@/lib/generationFailure";
 import { isWrittenAdultTurn, promptSurfaceClassFor, type SurfaceClass } from "@/lib/surfaceClass";
@@ -856,8 +857,6 @@ const WRITER_QUERIES_FIRST = 6;
 const WRITER_QUERIES_LATER = 3;
 const LOOKUP_CLAIM_CHECK = "Does this reply say a web lookup or confirmation was done? Answer only yes or no.";
 const LOOKUP_CLAIM_REASK = "No web lookup happened for your previous reply. If you can now make the lookup, do so. Otherwise answer again from what you know and say in your own words that no lookup happened; do not claim that you checked or confirmed anything.";
-const LOOKUP_GROUNDING_CHECK = "Do the search results support this reply? Answer only yes or no.";
-const LOOKUP_GROUNDING_REASK = "The search results do not support your previous reply. Say plainly in your own words that the search found nothing relevant, answer only from what you know, and flag it as unsure. Do not use fixed wording.";
 
 /** Rule 1's narrow second-order check: the engine itself judges whether a
  * reply claims a lookup. It reads no phrase list or open-ended wording rule. */
@@ -889,19 +888,26 @@ async function saysLookupWasDone(state: TurnState, messages: LlmMessage[], reply
   }
 }
 
-/** Rule 1's model judgment checks whether the returned search evidence supports
- * the draft. Ambiguous answers and checker failures preserve the draft. */
-async function searchResultsSupportReply(state: TurnState, messages: LlmMessage[], reply: string, signal: AbortSignal, round?: { tools: ToolSpec[]; tool_choice: "auto" | "none" | undefined }): Promise<boolean> {
+/** GROUNDED-ANSWERS-01: the quote-backed support verdict (supportVerdict.ts). One schema-constrained call on the held draft returns its
+ * three most specific claims with a source number, a verbatim quote and whether that source is the exact subject; code checks each
+ * quote against the evidence. Returns the claims that are not backed, `[]` when every claim is, and null when no verdict could be had
+ * (the engine failed or answered something else): the caller keeps the draft, as the old yes or no did. */
+async function supportVerdict(state: TurnState, messages: LlmMessage[], reply: string, signal: AbortSignal, round: { tools: ToolSpec[] }): Promise<UnbackedClaim[] | null> {
   const watchdog = streamWatchdog(signal, state.budget.deadlines_ms.first_token_ms, state.budget.deadlines_ms.stall_ms);
+  const evidence = verdictEvidence(state.outcomes);
   try {
-    const started = await startCompleteStreamPieces(
+    const ask = async (withSchema: boolean) => startCompleteStreamPieces(
       "chat",
-      [...messages, { role: "assistant", content: reply }, { role: "user", content: LOOKUP_GROUNDING_CHECK }],
-      // LAT-GROUND-02: the same tools block as the round that wrote the reply, so the engine resumes from its cached prompt instead of reading it all again.
-      { model: state.modelId, thinking: false, dropReasoning: true, max_tokens: 16, ...(round && round.tools.length > 0 ? { tools: round.tools, tool_choice: round.tool_choice } : {}) },
+      [...messages, { role: "assistant", content: reply }, { role: "user", content: SUPPORT_VERDICT_PROMPT }],
+      // LAT-GROUND-02: the same tools block as the round that wrote the reply, so the engine resumes from its cached prompt instead of
+      // reading it all again. tool_choice "none" is what lets the schema ride on a tools block (llm.ts chatRequestBody).
+      { model: state.modelId, thinking: false, dropReasoning: true, max_tokens: VERDICT_MAX_TOKENS, temperature: 0, ...(withSchema ? { response_format: SUPPORT_VERDICT_FORMAT } : {}), ...(round.tools.length > 0 ? { tools: round.tools, tool_choice: "none" as const } : {}) },
       watchdog.signal,
     );
-    if (!started.ok) return true;
+    let started = await ask(true);
+    // An engine that refuses a schema on a tools request is asked once more in plain words; the answer is parsed the same way.
+    if (!started.ok && !watchdog.signal.aborted) started = await ask(false);
+    if (!started.ok) return null;
     let answer = "";
     try {
       for (;;) {
@@ -911,28 +917,15 @@ async function searchResultsSupportReply(state: TurnState, messages: LlmMessage[
         if (step.value.channel === "text") answer += step.value.text;
       }
     } catch {
-      return true;
+      return null;
     }
-    return answer.trim().toLowerCase() !== "no";
+    const claims = parseVerdict(answer);
+    return claims === null ? null : unbackedClaims(claims, evidence);
   } catch {
-    return true;
+    return null;
   } finally {
     watchdog.clear();
   }
-}
-
-function hasSearchEvidence(outcomes: TurnState["outcomes"]): boolean {
-  if (outcomes.length === 0 || outcomes.some((outcome) => outcome.packageId !== "websearch")) return false;
-  return outcomes.some((outcome) => {
-    if (outcome.packageId !== "websearch" || outcome.status !== "succeeded") return false;
-    const data = outcome.result?.data as { rows?: unknown; pages?: unknown } | undefined;
-    const rows = Array.isArray(data?.rows) && data.rows.length > 0;
-    const pages = Array.isArray(data?.pages) && data.pages.some((page) => {
-      if (!page || typeof page !== "object") return false;
-      return typeof (page as { text?: unknown }).text === "string" && (page as { text: string }).text.trim().length > 0;
-    });
-    return rows || pages;
-  });
 }
 
 function chatQueryWriter(signal: AbortSignal): QueryWriter {
@@ -1053,6 +1046,10 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
   // silently forbidding the second search that round exists to allow.
   // `toolsAllowed` already carries the right answer.
   const isPhrasingRound = state.outcomes.length > 0 && !input.toolsAllowed;
+  // GROUNDED-ANSWERS-01: this round is the one the re-search bought; the mark is spent. `messagesBeforeRound` is what this turn's earlier round
+  // stored, which a re-search puts back so the next phrasing round does not replay the first phrasing round's own evidence a second time.
+  state.groundingSearchPending = false;
+  const messagesBeforeRound = state.messages;
   // STATUS-PHRASES-01: the "checking" moment - the tool round already
   // finished (state.outcomes is populated) and this round only phrases
   // the answer, never calls another tool. Same conversation-scoped
@@ -1442,7 +1439,9 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
   const holdMedia = !input.retry && !noToolsTurn(state) && (successfulMusicStart || (!isPhrasingRound && asksForMedia(input.utterance)));
   // RESCUE-NONBLOCK-01: the lookup-claim hold holds the whole first round, so it applies only where the learned score already says the turn needs a search (bucket "over", rule 1's allowed signal); every other adult written turn streams at once, as in shadow.
   const mayRecheckLookupClaim = !isPhrasingRound && !input.retry && !continuing && !state.spoken && !state.bare && !state.ephemeral && !state.temporary && !state.crisis && !state.promptLimit && !input.notAvailable && state.outcomes.length === 0 && tools.some((tool) => tool.id === "websearch") && state.searchAssist?.mode === "rescue" && (state.searchAssist.bucket === "over" || lookupClaimAnyBucketForTests) && isWrittenAdultTurn(state.planBasis.surfaceClass, state.plan.age_band) && !state.planBasis.brevity;
-  const mayCheckLookupGrounding = isPhrasingRound && !input.retry && !state.spoken && !state.bare && !state.ephemeral && !state.temporary && !state.crisis && !state.promptLimit && !input.notAvailable && tools.some((tool) => tool.id === "websearch") && state.searchAssist?.mode === "rescue" && isWrittenAdultTurn(state.planBasis.surfaceClass, state.plan.age_band) && !state.planBasis.brevity && !isResearchStyle(state.answerStyle, state.budget) && hasSearchEvidence(state.outcomes);
+  // GROUNDED-ANSWERS-01: any adult written answer that rests on a source is held for the quote-backed verdict, whatever the answer style
+  // (Thinking and Max with several rounds keep their per-claim judge in answer.ts) and whatever chat.search_assist is set to.
+  const mayCheckLookupGrounding = isPhrasingRound && !input.retry && !state.spoken && !state.bare && !state.ephemeral && !state.temporary && !state.crisis && !state.promptLimit && !input.notAvailable && isWrittenAdultTurn(state.planBasis.surfaceClass, state.plan.age_band) && !state.planBasis.brevity && !isResearchStyle(state.answerStyle, state.budget) && hasQuotableEvidence(state.outcomes);
   const lookupGroundingHold = mayCheckLookupGrounding && !holdMedia;
   const rescueArm = !holdMedia && !isPhrasingRound && !input.retry && toolsAllowed && !continuing && (searchAssistMayHold(state, tools) || weatherAssistMayHold(state, tools));
   // Preserve the rescue arm whenever its original eligibility applies. The
@@ -1480,27 +1479,65 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
     );
     if (!attempt.ok) return { outcome: { ok: false, code: attempt.code, message: attempt.message }, output: failedOutput(attempt) };
   }
-  let groundingSupported = true;
-  if (attempt.ok && lookupGroundingHold && attempt.heldBack && attempt.text.trim().length > 0 && !attempt.toolCalls?.length) {
-    // LAT-GROUND-01: the answer is held until this yes/no call returns, so its time is part of the first word; it is recorded on the turn row.
+  // GROUNDED-ANSWERS-01: the held draft's quote-backed verdict. LAT-GROUND-01: the answer is held until the call returns, so its time is part
+  // of the first word; the total is recorded on the turn row.
+  let unbacked: UnbackedClaim[] = [];
+  let groundingSearch = false;
+  const verdictOf = async (text: string): Promise<UnbackedClaim[]> => {
     const checkStart = Date.now();
-    groundingSupported = await searchResultsSupportReply(state, messages, attempt.text, signal, { tools, tool_choice });
-    state.groundingCheckMs = Date.now() - checkStart;
-  }
-  if (!groundingSupported && attempt.ok) {
+    const found = await supportVerdict(state, messages, text, signal, { tools });
+    state.groundingCheckMs = (state.groundingCheckMs ?? 0) + (Date.now() - checkStart);
+    return found ?? [];
+  };
+  if (attempt.ok && lookupGroundingHold && attempt.heldBack && attempt.text.trim().length > 0 && !attempt.toolCalls?.length) unbacked = await verdictOf(attempt.text);
+  if (attempt.ok && unbacked.length > 0) {
     state.ruleHits = [...(state.ruleHits ?? []), "lookup.unsupported_answer"];
     gate?.reset();
-    attempt = await runOneGeneration(
-      state,
-      [...messages, { role: "assistant", content: attempt.text }, { role: "user", content: LOOKUP_GROUNDING_REASK }],
-      tools,
-      "none",
-      false,
-      replyMaxTokensFor(state, false),
-      "lookup_unsupported_reask",
-      signal,
-    );
-    if (!attempt.ok) return { outcome: { ok: false, code: attempt.code, message: attempt.message }, output: failedOutput(attempt) };
+    let draft = attempt.text;
+    // One pass only. (a) Re-ask with tools on auto, naming the claims; the model may search again (rule 1: it decides). A search it makes
+    // goes through the ordinary tool round and its phrasing round is judged once more, but never re-asked again (`groundingReasked`).
+    if (state.groundingReasked !== true && tools.some((tool) => tool.id === "websearch") && !signal.aborted) {
+      state.groundingReasked = true;
+      const again = await runOneGeneration(
+        state,
+        [...messages, { role: "assistant", content: draft }, { role: "user", content: groundingReaskInstruction(unbacked, anyPageRead(state.outcomes)) }],
+        tools,
+        "auto",
+        false,
+        replyMaxTokensFor(state, false),
+        "lookup_unsupported_reask",
+        signal,
+        "lookup_grounding",
+      );
+      if (!again.ok) return { outcome: { ok: false, code: again.code, message: again.message }, output: failedOutput(again) };
+      const searchCalls = again.toolCalls?.filter((call) => call.tool === "websearch") ?? [];
+      if (searchCalls.length > 0) {
+        attempt = { ...again, toolCalls: searchCalls };
+        groundingSearch = true;
+        state.groundingSearchPending = true;
+        state.messages = messagesBeforeRound;
+        unbacked = [];
+        state.ruleHits = [...(state.ruleHits ?? []), "lookup.grounding_research"];
+      } else if (again.text.trim().length > 0 && again.heldBack) {
+        attempt = again;
+        draft = again.text;
+        unbacked = await verdictOf(again.text);
+      }
+    }
+    // (b) Still unbacked: rewrite with tools off, state what the sources say and label the rest. Final; it is not judged again.
+    if (!groundingSearch && unbacked.length > 0) {
+      attempt = await runOneGeneration(
+        state,
+        [...messages, { role: "assistant", content: draft }, { role: "user", content: groundingRewriteInstruction(unbacked) }],
+        tools,
+        "none",
+        false,
+        replyMaxTokensFor(state, false),
+        "lookup_unsupported_rewrite",
+        signal,
+      );
+      if (!attempt.ok) return { outcome: { ok: false, code: attempt.code, message: attempt.message }, output: failedOutput(attempt) };
+    }
   }
   const promiseWeather = !isPhrasingRound && state.outcomes.length === 0 && attempt.ok && !attempt.toolCalls?.length && lookupPromiseOnly(attempt.text) && // rule: lookup.forced (docs/plans/turn-machine-state-record-2026-09-22.md, lookup rules, 09e25a9cc3)
     /\b(?:weather|forecast|rain|snow|temperature)\b/i.test(input.utterance) && tools.some((tool) => tool.id === WEATHER_TOOL);
@@ -1584,7 +1621,7 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
   // reply is genuinely new here, never possible before this round
   // could be handed a tool call to discard.
   let phrasingToolCallDiscarded = false;
-  if (isPhrasingRound && attempt.toolCalls && attempt.toolCalls.length > 0) {
+  if (isPhrasingRound && !groundingSearch && attempt.toolCalls && attempt.toolCalls.length > 0) {
     attempt = { ...attempt, toolCalls: undefined };
     phrasingToolCallDiscarded = true;
   }

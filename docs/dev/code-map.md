@@ -1634,6 +1634,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/turnMachine/research.ts` | RESEARCH_ANSWER_CLAUSE, answerStyleFor, THINKING_ALLOWANCE_FACTOR, __setAutoDeepPromoteForTests, deepEligible, promoteToDeep |
 | `backend/src/lib/turnMachine/researchPipeline.ts` | __setStageWritersForTests, stageTimeoutMs, repairJson, briefPrompt, parseBrief, understand |
 | `backend/src/lib/turnMachine/speaker.ts` | speakerIsAnonymous, turnAgeBand, touchesMemory |
+| `backend/src/lib/turnMachine/supportVerdict.ts` | VERDICT_MAX_CLAIMS, VERDICT_MIN_QUOTE_CHARS, VERDICT_MAX_TOKENS, SUPPORT_VERDICT_FORMAT, SUPPORT_VERDICT_PROMPT, normalizeForQuote |
 | `backend/src/lib/turnMachine/toolGates.ts` | __resetToolGateLatchForTests, budgetWithTurnToolGates, mailRoleOverride, calendarRoleOverride, browserMinorsOverride |
 | `backend/src/lib/turnMachine/toolGuidance.ts` | TOOL_GUIDANCE |
 | `backend/src/lib/turnMachine/trace.ts` | TraceRecorder |

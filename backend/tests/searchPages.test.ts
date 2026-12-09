@@ -4,7 +4,7 @@
 // uses), so these stay offline and deterministic.
 import { describe, expect, test, beforeEach, afterEach } from "bun:test";
 import { resetDb } from "./reset-db";
-import { searxngSearch, __setPageReaderForTests, __setSearchPagesBudgetForTests, dedupeRows, __resetSearchCacheForTests, __resetSearchRotationForTests, __resetSearxngEnginesCacheForTests, SEARCH_PAGES_MAX, type PageReadResult } from "@/lib/packageHost";
+import { searxngSearch, SEARCH_PAGES_BACKFILL, __setPageReaderForTests, __setSearchPagesBudgetForTests, dedupeRows, __resetSearchCacheForTests, __resetSearchRotationForTests, __resetSearxngEnginesCacheForTests, SEARCH_PAGES_MAX, type PageReadResult } from "@/lib/packageHost";
 import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
 import { setHouseholdSettingValue } from "@/lib/settings";
 import { toolResultContent, searchEvidenceMaxChars } from "@/lib/composer";
@@ -141,11 +141,45 @@ describe("search reads the result pages (THIN-4A)", () => {
 // requested one at a time so the per-host pace and the first signal both
 // mean something, and a block or a 429 stops the rest of that search.
 describe("the page request budget (THIN-4D)", () => {
-  test("failed pages count against the cap: five rows that all fail are still only three requests", async () => {
+  test("failed pages count against the cap: rows that all fail are only the three plus the two backfill requests, and ten rows change nothing", async () => {
     const requested: string[] = [];
     __setPageReaderForTests(async (url) => {
       requested.push(url);
       throw new Error("down");
+    });
+    const server = fakeSearxng({ results: [...FIVE_ROWS.results, ...[6, 7, 8, 9, 10].map((n) => ({ title: `Result ${n}`, url: `https://site${n}.example.com/page`, content: `snippet ${n}` }))] });
+    try {
+      await searxngSearch({ query: "juniper", read_page: true });
+      expect(SEARCH_PAGES_BACKFILL).toBe(2);
+      expect(requested).toHaveLength(SEARCH_PAGES_MAX + SEARCH_PAGES_BACKFILL);
+    } finally {
+      server.stop(true);
+    }
+  });
+
+  // GROUNDED-ANSWERS-01: the live case had pages: null because the top three sites all failed and nothing replaced them.
+  test("two of the top three pages fail: the next sites are tried until three are read, in rank order", async () => {
+    const requested: string[] = [];
+    __setPageReaderForTests(async (url) => {
+      requested.push(url);
+      if (url.startsWith("https://site1.") || url.startsWith("https://site2.")) throw new Error("unreadable");
+      return page(url, `Body of ${url}`);
+    });
+    const server = fakeSearxng(FIVE_ROWS);
+    try {
+      const result = await searxngSearch({ query: "juniper", read_page: true });
+      expect(requested).toHaveLength(5);
+      expect(result.pages?.map((p) => p.url)).toEqual(["https://site3.example.com/page", "https://site4.example.com/page", "https://site5.example.com/page"]);
+    } finally {
+      server.stop(true);
+    }
+  });
+
+  test("three pages read in the first wave means no backfill request", async () => {
+    const requested: string[] = [];
+    __setPageReaderForTests(async (url) => {
+      requested.push(url);
+      return page(url, "x");
     });
     const server = fakeSearxng(FIVE_ROWS);
     try {
@@ -188,7 +222,7 @@ describe("the page request budget (THIN-4D)", () => {
     const server = fakeSearxng(FIVE_ROWS);
     try {
       const result = await searxngSearch({ query: "juniper", read_page: true });
-      expect(requested.sort()).toEqual(["https://site1.example.com/page", "https://site2.example.com/page", "https://site3.example.com/page"]);
+      expect(requested.sort()).toEqual([1, 2, 3, 4, 5].map((n) => `https://site${n}.example.com/page`));
       expect(result.pages).toBeUndefined();
       expect(result.rows).toHaveLength(5);
     } finally {

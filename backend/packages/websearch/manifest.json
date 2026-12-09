@@ -1,6 +1,6 @@
 {
   "id": "websearch",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "kind": "plugin",
   "category": "Utilities",
   "display": "Web Search",
@@ -88,7 +88,7 @@
     {
       "id": "page",
       "destination": "the first few pages of a search's results, and the page URL named by the household's request",
-      "when": "a search finds results (Home reads up to three of the result pages), or the household asks what a page says or asks for a link, price, fix, download, or driver on that page",
+      "when": "a search finds results (Home reads up to three of the result pages, one per site, and tries up to two more sites when a page cannot be read), or the household asks what a page says or asks for a link, price, fix, download, or driver on that page",
       "what": "an ordinary page request for each page URL, nothing about the household or the question",
       "who": "the sites serving those pages",
       "opt_in": true,

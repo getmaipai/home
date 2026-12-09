@@ -311,6 +311,9 @@ export const turnMachine = setup({
     },
     // LOOP-LADDER-01: a round the ladder ended (three refusals in a row, then a fourth refused call) gets no further model
     // round: the turn falls through to the answering round instead.
+    // GROUNDED-ANSWERS-01: the one search the model made when its unbacked answer was re-asked ran in the phrasing round. Its results get one
+    // more phrasing round, whatever the round budget; the model node clears the mark when it takes that round.
+    groundingSearchRan: ({ context }) => context.turnState.groundingSearchPending === true && context.turnState.budget.model_transitions,
     moreRoundsAvailable: ({ context, event }) => context.turnState.budget.model_transitions && context.roundsUsed < context.turnState.budget.rounds && !loopEndedTheRun((event as unknown as { output?: ToolOutput } | undefined)?.output?.outcomes),
     // RESEARCH-AUTO-01 (escalation): a turn PROMOTED by depth (never a picked Thinking or Max turn) that has just
     // finished its last Thinking round may grow to the Max rounds: this round found a new source, the research clock
@@ -689,6 +692,8 @@ export const turnMachine = setup({
             actions: [assign(({ event }) => ({ step: event.output })), "recordOutcomes", "derivePlanFromEvidence", "startFreshEscalatedRound", assign({ roundsUsed: ({ context }) => context.roundsUsed + 1 })],
             target: "model",
           },
+          // GROUNDED-ANSWERS-01: the phrasing round's own re-search (see the guard); the next model call is a phrasing round again.
+          { guard: "groundingSearchRan", actions: [assign(({ event }) => ({ step: event.output })), "recordOutcomes", "derivePlanFromEvidence"], target: "model" },
           {
             guard: "moreRoundsAvailable",
             actions: [

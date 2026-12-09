@@ -2,6 +2,19 @@
 
 All notable changes to the Web Search package, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [0.3.4] - 2026-12-09
+
+### Changed
+
+- The answering hint no longer says never to contradict the person. A source
+  that contradicts them is named; only what a source shows is conceded. Parts
+  of an answer that come from memory are said to be unverified (GROUNDED-
+  ANSWERS-01).
+- A search that cannot read three pages tries up to two more sites, one per
+  site, so a refusing site or an unreadable page no longer leaves the answer on
+  snippets. A page whose body tag is missing (a minified wiki) is read from the
+  page's own text.
+
 ## [0.3.3] - 2026-10-12
 
 ### Added

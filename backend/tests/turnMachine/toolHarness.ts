@@ -71,3 +71,6 @@ export const replies = (request: ChatCompletionRequest) => (request.messages.som
 export const WEATHER_CALL = { id: "call-w", name: "weather", args: JSON.stringify({ place: "Oslo" }) };
 export const SEARCH_CALL = { id: "call-s", name: "websearch", args: JSON.stringify({ expression: "oslo weather forecast today" }) };
 
+
+/** GROUNDED-ANSWERS-01: the quote-backed support verdict call that follows a searched answer; tests that read "the phrasing request" skip it. */
+export const isSupportVerdict = (request: ChatCompletionRequest) => lastText(request).includes("Check your reply above against the numbered sources.");

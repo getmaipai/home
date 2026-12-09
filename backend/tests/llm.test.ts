@@ -426,6 +426,19 @@ describe("lib/llm.ts chat sampling (FAST-06)", () => {
     expect(request.dry_multiplier).toBeUndefined();
   });
 
+  // GROUNDED-ANSWERS-01: the support verdict is a schema answer that rides on the round's tools block (same cached prefix) with tools forbidden.
+  test("a json_schema request keeps its schema beside a tools block only when tool_choice is none", async () => {
+    const format = { type: "json_schema" as const, json_schema: { name: "t", schema: { type: "object", properties: { a: { type: "string" } } } } };
+    const none = await capture(() => complete("chat", [{ role: "user", content: "check" }], { tools: [WEATHER_TOOL], tool_choice: "none", response_format: format }));
+    expect(none.response_format).toEqual(format);
+    expect(none.tool_choice).toBe("none");
+    expect(none.tools?.length).toBe(1);
+    const auto = await capture(() => complete("chat", [{ role: "user", content: "check" }], { tools: [WEATHER_TOOL], tool_choice: "auto", response_format: format }));
+    expect(auto.response_format).toBeUndefined();
+    const unset = await capture(() => complete("chat", [{ role: "user", content: "check" }], { tools: [WEATHER_TOOL], response_format: format }));
+    expect(unset.response_format).toBeUndefined();
+  });
+
   test("an explicit `temperature: undefined` (routes/llm.ts's shape) still gets the set, temperature included", async () => {
     const request = await capture(() => complete("chat", [{ role: "user", content: "hi" }], { temperature: undefined, max_tokens: 64, model: SHIPPED_ID }));
     expect(request.temperature).toBe(FORMER_SET.temperature);

@@ -21,7 +21,7 @@ import { conversationTurns } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { registerProjectType, __resetProjectTypesForTests } from "@/lib/projects/projectTypes";
 import { START_PROJECT_TOOL_ID } from "@/lib/projects/tool";
-import { withStub, failWeather, script, replies, isRetryRound, hasTools, lastText, NOTE, FROM_SEARCH, MARKER, WEATHER_CALL, SEARCH_CALL } from "./toolHarness";
+import { withStub, failWeather, isSupportVerdict, script, replies, isRetryRound, hasTools, lastText, NOTE, FROM_SEARCH, MARKER, WEATHER_CALL, SEARCH_CALL } from "./toolHarness";
 
 let people: BenchPeople;
 
@@ -72,7 +72,7 @@ describe("T5 / THIN-2G: one retry round after every call in a round failed", () 
           // The raw error is in no request the model saw.
           for (const request of seen) expect(JSON.stringify(request)).not.toContain(MARKER);
           // The phrasing round follows the retry's own tool round, and the failed call is not in it.
-          const phrasing = seen.filter((r) => r.messages.some((m) => m.role === "tool"));
+          const phrasing = seen.filter((r) => !isSupportVerdict(r) && r.messages.some((m) => m.role === "tool"));
           expect(phrasing).toHaveLength(1);
           expect(phrasing[0]!.tool_choice).toBe("none");
           const announced = (phrasing[0]!.messages.find((m) => m.role === "assistant" && "tool_calls" in m) as { tool_calls?: { function: { name: string } }[] }).tool_calls!.map((c) => c.function.name);
@@ -106,8 +106,8 @@ describe("T5 / THIN-2G: one retry round after every call in a round failed", () 
           const result = await runTurnNext(people.owner, "chat", "what shows has kevin bacon been in");
           expect(result.ok).toBe(true);
           expect(seen.filter(isRetryRound)).toHaveLength(1);
-          // The 16-token yes/no "do the results support this reply" check also carries the tool messages; it is not the phrasing round.
-          const phrasing = seen.filter((r) => r.max_tokens !== 16 && r.messages.some((m) => m.role === "tool"));
+          // The support verdict call also carries the tool messages; it is not the phrasing round.
+          const phrasing = seen.filter((r) => !isSupportVerdict(r) && r.messages.some((m) => m.role === "tool"));
           expect(phrasing).toHaveLength(1);
           const prompt = JSON.stringify(phrasing[0]!.messages);
           expect(prompt).not.toContain("did not happen");
