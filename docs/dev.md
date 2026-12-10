@@ -36127,7 +36127,7 @@ needed. The running household hub was read only and was not restarted.
 
 > **Superseded:** Home RULES S1, [permanent rail](design/RULES.md).
 
-> **Superseded by** Home RULES S1: the main navigation is a permanent rail at every width.
+> **Superseded by** Home RULES S1 ([RULES.md](design/RULES.md)): the main navigation is a permanent rail at every width.
 
 The 1440px first-run capture measured the shipped `size-4` sidebar icon token
 at 16x16px. Before the fix, every menu SVG was already that size, but the
@@ -36635,7 +36635,7 @@ Re-run trigger and back-off rule: re-run `backend/scripts/bench/answer-images.ts
 
 ## ANSWER-IMG-05: the picture bench, and why `show_images` stays off (2026-10-06)
 
-> **Superseded by** the adult image-search ruling recorded in this section: general image search is allowed for adults with the quality filter; minor sources remain unchanged.
+> **Superseded by** the adult image-search ruling recorded in this section ([dev.md](dev.md)): general image search is allowed for adults with the quality filter; minor sources remain unchanged.
 
 Measured on the real turn path (`backend/scripts/bench/answer-images.ts`, rows in `scripts/bench/datasets/answer-images.json`, section 13 of the design note) against the resident chat model on the MaiPai Stack: engine `local b10797-832fd6f17`, model file `Qwen3-8B-Q4_K_M.gguf`, Apple M4 Pro with 24 GB unified memory, production sampling, thinking off, 5 repeats per row, real SearXNG and Wikimedia at a person's pace. Two arms alternate by round: OFF is the catalog record as shipped, ON adds `show_images`. Other gates were running on the machine (load 15 to 20), so absolute times are high; the arms share the load. Arm 2 ran after the Stack's restart onto the build with `/v1/tokenize`.
 

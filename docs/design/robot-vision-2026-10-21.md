@@ -7,6 +7,10 @@ whether it is dark. This is not an adult versus child question. What matters is 
 cannot be exposed or intercepted. Each robot gets a setting: continual (the default), on demand (the stock StackChan behaviour) or
 none (no camera at all), so an admin decides.
 
+## Supersedes
+
+Nothing. It adds the `robot.vision` setting.
+
 ## What it does
 
 - `robot.vision` is a device setting with three values. Labels in Settings, Devices: "Always watching (default)", "Only when I ask",
