@@ -1,20 +1,22 @@
 ---
 title: Install and start Home
 description: Run Home from source today, or use the installer for a background service. Stop, restart and uninstall.
+type: how-to
+audience: developer
 ---
 
 <Callout type="info" title="Early release">
 Home is at 0.2.x. You can run it from source, or use the installer script for a background service. The first full install runs on a Mac Studio (2026-10-17).
 </Callout>
 
-## 🧰 What you need
+## What you need
 
 - macOS or Linux on x64 or arm64
 - [Bun](https://bun.sh), the JavaScript runtime
 - Git
 - Internet for the first install
 
-## ▶️ Run from source
+## Run from source
 
 1. Get the code.
 
@@ -42,7 +44,7 @@ bun start
 
 Home builds, runs in the background and prints its addresses. Open the address Home prints. By default it is `http://localhost:3000`. The first person to sign in becomes the **owner**. Running `bun start` again prints the addresses without starting a second copy.
 
-## ⏹️ Stop and restart
+## Stop and restart
 
 Run these in the same folder.
 
@@ -56,7 +58,7 @@ bun restart
 
 The log is `data/local-app/app.log`.
 
-## 🛎️ Install as a service
+## Install as a service
 
 The installer runs Home in the background so it survives a reboot with nobody signed in. For the short, step by step version for the household, see the [install, upgrade, uninstall and fix page](/docs/user/start-here/install-upgrade-uninstall).
 
@@ -126,7 +128,7 @@ Home starts at boot. The Stack is a per-user LaunchAgent, so it starts when that
 
 The installer clears the quarantine flag on the install folder and checks the signature of Bun and the Stack binary. An unsigned binary gets an ad-hoc signature, which Apple silicon requires. If macOS still blocks one, choose Allow Anyway in System Settings, Privacy and Security.
 
-## 🗑️ Uninstall
+## Uninstall
 
 ```bash
 sudo bash /Users/example/Developer/home/scripts/uninstall.sh
@@ -134,6 +136,6 @@ sudo bash /Users/example/Developer/home/scripts/uninstall.sh
 
 It stops and removes the Home service, the Stack service and the log trimming job, then asks whether to keep or wipe your data. The default on every prompt is keep, and a wipe needs you to type `DELETE MY DATA` exactly. A wipe covers `data/`, `backups/`, `received-backups/`, the Stack's data, `upgrade-backups/` and any `data.rolled-back-*` folder. Take a backup first. See [Backups and restore](/docs/admin/look-after-it/backups-and-restore).
 
-## ➡️ Next
+## Next
 
 [First-run setup](/docs/admin/install-and-set-up/first-run-setup).

@@ -1,4 +1,4 @@
-import { withBase } from '@/kit/base';
+import { withBase } from '@maipai/docs-kit';
 import shots from '../../screenshots.json';
 
 type Entry = { file: string; alt: string; caption: string };

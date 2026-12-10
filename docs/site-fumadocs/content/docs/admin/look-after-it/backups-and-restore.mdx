@@ -1,6 +1,8 @@
 ---
 title: Backups and restore
 description: How Home backs itself up, how to take one now, and how to restore.
+type: how-to
+audience: developer
 ---
 
 {/* generated-source: backend/src/lib/backup.ts, backend/src/lib/restoreStaging.ts, backend/src/lib/emergencyKit.ts, backend/src/lib/backupTargets.ts, backend/src/routes/backups.ts, frontend/src/shell/pages/BackupsPage.tsx */}
@@ -9,7 +11,7 @@ A backup is one encrypted copy of Home's household database: people, memories, c
 
 <Shot id="backups" />
 
-## ⏰ What happens on its own
+## What happens on its own
 
 - Home takes a backup **every day**.
 - It keeps **7 daily**, **4 weekly** and **3 monthly** copies, and deletes older ones.
@@ -18,7 +20,7 @@ A backup is one encrypted copy of Home's household database: people, memories, c
 
 A backup on the same disk as Home does not survive that disk failing. Copy the `backups` folder to another disk or computer regularly.
 
-## 🔑 Save your backup key
+## Save your backup key
 
 Backups are encrypted. The **backup key** is what lets a new computer read them. The setup wizard offers **Save your backup key** at the end, with **Download**, and Continue unlocks after the download starts. The file is `maipai-home-emergency-backup-key.txt`. You can save it later from **Settings**, **Backups, storage and updates**, **Backups**. That page offers **Download** and **Print**, and the file has the same name.
 
@@ -26,7 +28,7 @@ Keep it somewhere other than the Home computer, such as a password manager or a 
 
 If Home fails to make the key, it says "Home couldn't make your backup key. Press Download again." If it fails again, open Repairs.
 
-## 💾 Back up now
+## Back up now
 
 1. Open **Settings**, then **Backups, storage and updates**. On the **Storage and backups** tab, choose **Backups**.
 2. Press **Back up now**.
@@ -34,7 +36,7 @@ If Home fails to make the key, it says "Home couldn't make your backup key. Pres
 
 Owners and admins can do this. A new household shows "No backups yet." until the first run.
 
-## ♻️ Restore
+## Restore
 
 Only the owner can restore.
 
@@ -47,10 +49,10 @@ Before it swaps, Home takes a fresh backup and checks the archive. If the file c
 
 The database you replaced is kept as `hub.db.pre-restore`. Keep it until you are sure the restore is right.
 
-## 🗄️ A second copy
+## A second copy
 
 Home can also copy backups to a mounted folder, such as a NAS share. Planned, not in the app yet: a screen for it. Today the folder is set through the Home API by an owner or admin. If that copy starts failing, Home raises a **Repairs** item and can message you on Telegram. See [Notifications and Telegram](/docs/admin/connect-and-extend/notifications-and-telegram).
 
-## 🧪 Practice
+## Practice
 
 A restore you have never tried is a guess. Once, on a spare computer, install Home, restore a backup with your saved key and sign in.

@@ -1,14 +1,12 @@
-import { getStars } from '@/kit/stars';
-import { AreaCards, Footer, Kit, Nav } from '@/kit/blocks';
+import { AreaCards, Footer, Kit, Nav } from '@maipai/docs-kit';
 import { areas, featuresBase, site } from '@/lib/site';
 
 export const metadata = { title: 'Features: MaiPai Home', description: 'Every feature area in MaiPai Home.' };
 
 export default async function Page() {
-  const stars = await getStars(site.repo.user, site.repo.repo);
   return (
     <Kit product="home">
-      <Nav site={site} stars={stars} />
+      <Nav site={site} />
       <div className="herobg">
         <div className="wrap pagehead">
           <div className="eyebrow">Features</div>

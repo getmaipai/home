@@ -1,16 +1,14 @@
 import Link from 'next/link';
-import { getStars } from '@/kit/stars';
-import { AreaCards, Banner, Chips, FamiliarCards, Footer, Hero, InfoCards, Kit, Nav, Section, Sponsors, StackBand } from '@/kit/blocks';
-import { withBase } from '@/kit/base';
-import { areas, featuresBase, installCommand, site } from '@/lib/site';
+import { AreaCards, Banner, Chips, FamiliarCards, Footer, Hero, InfoCards, Kit, Nav, Section, Sponsors, StackBand } from '@maipai/docs-kit';
+import { withBase } from '@maipai/docs-kit';
+import { areas, featuresBase, featuresHref, installCommand, site, stackHref } from '@/lib/site';
 
 export const metadata = { title: 'MaiPai Home: your own AI, at home', description: 'Private AI for one person or a whole household, on your own computer.' };
 
 export default async function Page() {
-  const stars = await getStars(site.repo.user, site.repo.repo);
   return (
     <Kit product="home">
-      <Nav site={site} stars={stars} />
+      <Nav site={site} />
       <Banner>
         <b>New:</b> podcasts with transcripts, snips and skip rules. <Link href={`${featuresBase}/podcasts`}>Read about Podcasts</Link>
       </Banner>
@@ -22,7 +20,7 @@ export default async function Page() {
         command={installCommand}
         ctas={<>
           <Link className="btn pri" href={site.getStartedHref}>Get started</Link>
-          <Link className="btn" href={site.featuresHref}>See every feature</Link>
+          <Link className="btn" href={featuresHref}>See every feature</Link>
         </>}
         badges={<>
           <span className="badge b-ok">macOS, Apple silicon</span>
@@ -71,12 +69,12 @@ export default async function Page() {
       </Section>
       <Section eyebrow="Features" title="What Home does." sub="Pick a feature to see what you can do with it and where to read more.">
         <AreaCards areas={areas.slice(0, 6)} base={featuresBase} product="home" />
-        <p style={{ marginTop: 22 }}><Link className="btn" href={site.featuresHref}>See all {areas.length} features &rarr;</Link></p>
+        <p style={{ marginTop: 22 }}><Link className="btn" href={featuresHref}>See all {areas.length} features &rarr;</Link></p>
       </Section>
       <Section alt eyebrow="Integrations" title="Works with the things you already run." sub="Home Assistant, Telegram, Uptime Kuma and more. Each one says what you need and what it sends out.">
-        <p><Link className="btn" href={site.integrationsHref ?? '/integrations'}>See all integrations &rarr;</Link></p>
+        <p><Link className="btn" href={'/integrations'}>See all integrations &rarr;</Link></p>
       </Section>
-      <StackBand stackHref={site.sister.href} />
+      <StackBand stackHref={stackHref} />
       <Sponsors />
       <Footer site={site} />
     </Kit>

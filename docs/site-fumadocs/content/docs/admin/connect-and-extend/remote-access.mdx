@@ -1,6 +1,8 @@
 ---
 title: Reach Home when you are away
 description: Use Tailscale to open Home from a phone outside the house, with a private https address.
+type: how-to
+audience: developer
 ---
 
 {/* generated-source: backend/src/lib/tailscale.ts, backend/src/routes/tailscale.ts, frontend/src/apps/setup/AwayFromHome.tsx, backend/src/settings/networkKeys.ts */}
@@ -9,7 +11,7 @@ By default Home works only on your home Wi-Fi. To use it from anywhere, Home use
 
 Home never turns this on by itself. Only an owner or admin can.
 
-## ✅ Before you start
+## Before you start
 
 1. Install Tailscale on the Home computer from tailscale.com/download.
 2. Sign in to Tailscale with the account your family's devices will use.
@@ -17,7 +19,7 @@ Home never turns this on by itself. Only an owner or admin can.
 
 Pick a plain computer name first. Turning this on publishes the computer's Tailscale name in public certificate logs, so do not use a family name. Headscale is not supported by this flow.
 
-## ✍️ Turn it on
+## Turn it on
 
 1. Open **Settings**, then **Advanced**. On the **Network and access** tab, press **Set up away access**. The setup checklist has the same button.
 2. Step **Install and sign in**: press **Get Tailscale** if it is missing, then sign in. Home checks again by itself.
@@ -27,7 +29,7 @@ Pick a plain computer name first. Turning this on publishes the computer's Tails
 
 If Tailscale is not signed in or HTTPS certificates are off, the step stays open until you fix that in Tailscale.
 
-## 📱 Add a phone or tablet
+## Add a phone or tablet
 
 1. Install Tailscale on the device.
 2. Sign in with the same account.
@@ -35,7 +37,7 @@ If Tailscale is not signed in or HTTPS certificates are off, the step stays open
 
 The address works only on devices signed in to your Tailscale account.
 
-## 🔧 Related settings
+## Related settings
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -44,7 +46,7 @@ The address works only on devices signed in to your Tailscale account.
 | **Home network port** | 3000 | The port Home listens on. Changing it changes the address devices use. |
 | **Reach the engine computer when away from home** | Off | For a separate engine computer. See [Use another computer for the AI](/docs/admin/install-and-set-up/use-another-computer-for-the-ai). |
 
-## 🔐 Privacy
+## Privacy
 
 Tailscale and the certificate authority are the two outside services involved. Both appear on the [privacy page](/docs/admin/look-after-it/privacy-audit), and only after you opt in.
 

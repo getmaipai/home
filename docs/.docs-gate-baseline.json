@@ -1,0 +1,46 @@
+{
+  "docs/site-fumadocs/content/docs/admin/install-and-set-up/first-run-setup.mdx": [
+    "length"
+  ],
+  "docs/site-fumadocs/content/docs/admin/install-and-set-up/install-and-start.mdx": [
+    "length"
+  ],
+  "docs/site-fumadocs/content/docs/admin/look-after-it/privacy-audit.mdx": [
+    "length"
+  ],
+  "docs/site-fumadocs/content/docs/admin/look-after-it/troubleshooting-and-support-report.mdx": [
+    "length"
+  ],
+  "docs/site-fumadocs/content/docs/user/everyday-use/make-and-edit-pictures.mdx": [
+    "user-length"
+  ],
+  "docs/site-fumadocs/content/docs/user/everyday-use/make-short-videos.mdx": [
+    "user-length"
+  ],
+  "docs/site-fumadocs/content/docs/user/everyday-use/make-songs.mdx": [
+    "user-length"
+  ],
+  "docs/site-fumadocs/content/docs/user/everyday-use/use-the-weather-app.mdx": [
+    "user-length"
+  ],
+  "docs/site-fumadocs/content/docs/user/privacy-and-safety/forget-something.mdx": [
+    "user-wording"
+  ],
+  "docs/site-fumadocs/content/docs/user/privacy-and-safety/what-never-leaves.mdx": [
+    "user-wording"
+  ],
+  "docs/site-fumadocs/content/docs/user/privacy-and-safety/what-stays-in-the-house.mdx": [
+    "user-wording"
+  ],
+  "docs/site-fumadocs/content/docs/user/start-here/install-upgrade-uninstall.mdx": [
+    "user-jargon",
+    "user-wording",
+    "user-length"
+  ],
+  "docs/site-fumadocs/content/docs/user/your-family/check-in-on-a-child.mdx": [
+    "user-wording"
+  ],
+  "docs/site-fumadocs/content/docs/user/your-family/who-is-in-the-house.mdx": [
+    "user-wording"
+  ]
+}

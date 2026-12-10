@@ -64,6 +64,8 @@ function page(i: Item): string {
   return `---
 title: ${i.name}
 description: ${i.card}
+type: reference
+audience: developer
 ---
 
 ${AUTO}
@@ -123,6 +125,8 @@ const live = data.integrations.filter((i) => i.status !== 'Planned').length;
 files.set('index.mdx', `---
 title: Integrations
 description: What MaiPai Home works with, and what each one needs and sends out.
+type: reference
+audience: developer
 ---
 
 ${AUTO}

@@ -24,3 +24,5 @@ yarn-error.log*
 .env*.local
 .vercel
 next-env.d.ts
+# shared docs-kit copied at build time by scripts/sync-kit.ts
+/.kit/

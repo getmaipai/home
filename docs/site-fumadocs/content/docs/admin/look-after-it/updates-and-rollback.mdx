@@ -1,11 +1,13 @@
 ---
 title: Updates and rollback
 description: How Home finds updates, how to update by hand, and how engine updates are applied and undone.
+type: how-to
+audience: developer
 ---
 
 <Shot id="updates" />
 
-## 🔍 What Home checks
+## What Home checks
 
 Home asks GitHub once a day for the latest MaiPai Home release. If a robot is paired, it also checks the bot release. It sends no name or device ID.
 
@@ -13,7 +15,7 @@ Open **Settings**, then **Backups, storage and updates**. On the **Maintenance**
 
 Only an owner or admin can manage updates.
 
-## 🛠️ Update Home
+## Update Home
 
 Planned, not in the app yet: installing a Home update from this page. Home shows that one is available. You update it by hand.
 
@@ -26,7 +28,7 @@ Planned, not in the app yet: installing a Home update from this page. Home shows
 
 Planned, not in the app yet: a fixed update window and a kept previous release for one-click rollback of Home itself. To go back today, reinstall the earlier release and, if the data changed, restore the backup from step 1.
 
-## ⚙️ Engines
+## Engines
 
 Rows for the AI engines (the Stack) have a **More actions** menu with two choices:
 
@@ -35,10 +37,10 @@ Rows for the AI engines (the Stack) have a **More actions** menu with two choice
 
 Choosing how reference library updates run, and capping their download speed, is planned, not available yet. The two settings exist but have no effect today.
 
-## 📣 Get told
+## Get told
 
 Tick **Telegram me when a MaiPai Home update is available** and the engine update switches in your Notifications settings (**Notifications**, **Telegram**). See [Notifications and Telegram](/docs/admin/connect-and-extend/notifications-and-telegram).
 
-## 🔧 If the check shows nothing
+## If the check shows nothing
 
 Home may have no internet, or GitHub may have limited the request. Wait a day and look again. Open **Repairs** for anything Home flags.

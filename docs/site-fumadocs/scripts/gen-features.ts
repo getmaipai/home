@@ -84,7 +84,7 @@ function page(a: Area, i: number): string {
     compare = `
 ## What you know, and what is new
 
-How ${a.name} compares with the apps you use today. Each rating comes from the maker's own documentation. TBD means we could not confirm it.
+How ${a.name} compares with the apps you use today. Each rating comes from the maker's own documentation. TBD means the maker's documents do not confirm it.
 
 ${table}
 
@@ -101,6 +101,8 @@ Last checked ${data.checkedOn}.
   return `---
 title: ${a.name}
 description: ${a.card}
+type: reference
+audience: user
 ---
 
 ${AUTO}
@@ -139,6 +141,8 @@ data.areas.forEach((a, i) => files.set(`${a.slug}.mdx`, page(a, i)));
 files.set('index.mdx', `---
 title: Features
 description: Pick a feature to see what you can do with it and where to read more.
+type: reference
+audience: user
 ---
 
 ${AUTO}

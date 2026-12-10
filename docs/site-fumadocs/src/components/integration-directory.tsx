@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Icon } from '@/kit/icons';
+import { Icon } from '@maipai/docs-kit';
 import data from '../../integrations.json';
 
 type Item = (typeof data.integrations)[number];

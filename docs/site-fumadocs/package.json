@@ -3,10 +3,10 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "dev": "NEXT_TELEMETRY_DISABLED=1 next dev -p 3010",
-    "build": "bun scripts/sync-shots.ts && NEXT_TELEMETRY_DISABLED=1 next build",
+    "dev": "bun scripts/sync-kit.ts && NEXT_TELEMETRY_DISABLED=1 next dev -p 3010",
+    "build": "bun scripts/sync-kit.ts && bun scripts/sync-shots.ts && bun .kit/scripts/check-no-stars.ts src && NEXT_TELEMETRY_DISABLED=1 next build",
     "serve": "bunx --bun serve out -l 3011",
-    "types:check": "next typegen && tsc --noEmit",
+    "types:check": "bun scripts/sync-kit.ts && next typegen && tsc --noEmit",
     "shots": "bun scripts/sync-shots.ts"
   },
   "dependencies": {
@@ -16,7 +16,8 @@
     "lucide-react": "^1.50.0",
     "next": "16.3.8",
     "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "react-dom": "^19.3.0",
+    "@maipai/docs-kit": "file:../../../commons-tags/docs-kit-docs-kit-v0.2.3/docs-kit"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.3",

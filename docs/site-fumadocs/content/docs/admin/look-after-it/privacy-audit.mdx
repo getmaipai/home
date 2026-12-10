@@ -1,6 +1,8 @@
 ---
 title: Privacy audit
 description: Every outside address Home can contact, when, and what it sends.
+type: how-to
+audience: developer
 ---
 
 {/* generated-source: backend/src/lib/privacy.ts, backend/src/routes/privacy.ts, backend/packages manifests (data_sources) */}
@@ -9,7 +11,7 @@ Home runs in your house. Nothing leaves unless a row on this page says so. Open 
 
 The page is built from the code and each package's declared sources, so it cannot drift from what Home does. A row shows only while that feature is in use.
 
-## 🌍 What can leave the house
+## What can leave the house
 
 | Row | When | What goes |
 |---|---|---|
@@ -38,7 +40,7 @@ The page is built from the code and each package's declared sources, so it canno
 
 A child's or teen's search words never go to DuckDuckGo or Brave.
 
-## 🏠 What stays on your network
+## What stays on your network
 
 | Row | Destination |
 |---|---|
@@ -47,7 +49,7 @@ A child's or teen's search words never go to DuckDuckGo or Brave.
 | API token | Only if an adult creates a token and gives it to another app |
 | Engine computer | Your engine computer, when someone chats or asks for a picture. Through Tailscale when you are away. |
 
-## ✅ How to check it yourself
+## How to check it yourself
 
 1. Open the page and read each row's destination.
 2. Confirm every destination is one you expect.

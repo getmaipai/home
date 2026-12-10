@@ -41,3 +41,9 @@ also turns Pages on for that branch. Use `--keep` to leave the temp build in `$T
 
 The script replaces the earlier `publish-docs.sh` (removed in AUDIT-GATE-01 because nothing
 referenced it; the last publish was 2026-10-16).
+
+## Shared kit and the docs gate (2026-12-10)
+
+The Home site uses the shared `@maipai/docs-kit` (tag `docs-kit-docs-kit-v0.2.3` in `commons-tags`, a `file:` dependency in `docs/site-fumadocs/package.json`). `scripts/sync-kit.ts` copies it into `.kit/` at build time; never edit `.kit/`. A git worktree needs a symlink so the relative path resolves: `ln -s <getmaipai>/commons-tags <home>/.claude/worktrees/commons-tags`. The build runs `check-no-stars.ts` and fails on a star count or button. The nav is fixed by the kit (Features, Docs, Sponsor, View on GitHub); extra links go in `footerLinks` in `src/lib/site.ts`.
+
+Only pages under `docs/site-fumadocs/content/docs/` with `type:` and `audience:` front matter are gated (`scripts/check.sh` runs the org docs gate, `std-v0.4.2`). `docs/.docs-gate-baseline.json` lists the 14 pages that still break a rule (length and the word "user" in screen labels); fix a page, then remove its entry.

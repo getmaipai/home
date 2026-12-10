@@ -9,12 +9,11 @@
 
 <p align="center">Chat, voice, pictures, video, music and podcasts in one private place on your own computer. Nothing leaves it.</p>
 
-<p align="center">
-  <a href="https://getmaipai.github.io/home/"><b>Website</b></a> ·
-  <a href="https://getmaipai.github.io/home/features">Features</a> ·
-  <a href="https://getmaipai.github.io/home/docs">Docs</a> ·
-  <a href="#install">Install</a>
-</p>
+<div align="center">
+
+[Documentation](https://getmaipai.github.io/home/docs) · [Features](https://getmaipai.github.io/home/features) · [Install](#install) · [Releases](https://github.com/getmaipai/home/releases) · [Sponsor](https://github.com/sponsors/getmaipai) · [Website](https://getmaipai.github.io/home/)
+
+</div>
 
 <p align="center">
   <picture>
@@ -40,25 +39,30 @@ curl -fsSL https://raw.githubusercontent.com/getmaipai/home/main/scripts/install
 
 Home is up in about a minute. Open the address it prints and the setup wizard does the rest. Needs a Mac with 16 GB of memory or more. Early release (0.2.x): read the [changelog](CHANGELOG.md) before you upgrade.
 
+Status: pre-1.0. It runs one household daily, so expect rough edges and read the changelog before each upgrade.
+
 Home runs on [MaiPai Stack](https://getmaipai.github.io/stack/), which manages the AI engines for you.
 
 ## Documentation
 
-| Guide | For |
-|---|---|
-| [User guide](docs/site-fumadocs/content/docs/user/index.mdx) | Everyone in the house. Short pages, one task each. |
-| [Admin guide](docs/site-fumadocs/content/docs/admin/index.mdx) | The person who runs the house: setup, settings, backups, support. |
-| [Developer guide](docs/site-fumadocs/content/docs/developers/index.mdx) | Contributors: architecture, building, reference. |
+- [User guide](https://getmaipai.github.io/home/docs/user): short pages for everyone in the house, one task each.
+- [Admin guide](https://getmaipai.github.io/home/docs/admin): setup, settings, backups and support for the person who runs the house.
+- [Developer guide](https://getmaipai.github.io/home/docs/developers): architecture, building and reference.
+- Found a bug? Open an issue on this repo.
 
 ## How it was built
 
 MaiPai Home was built with the help of AI. All code is tested and scanned before release.
 
+## Sponsor
+
+MaiPai is free and open source. Sponsorships pay for the hardware and time it takes to build and test it. [Sponsor on GitHub](https://github.com/sponsors/getmaipai).
+
 <details>
 <summary>Legal notice</summary>
 
-MaiPai is open-source software for personal, self-hosted, non-commercial use by you and your household. It is not affiliated with, endorsed by, or sponsored by any platform it can connect to or any product named above. All product names and trademarks belong to their respective owners. You are responsible for complying with the terms and laws that apply to you and the services you access.
+MaiPai is open-source software for personal, self-hosted, non-commercial use by you and your household. It is not affiliated with, endorsed by, or sponsored by any platform it can connect to. All product names and trademarks belong to their respective owners. You are responsible for complying with the terms and laws that apply to you and the services you access.
 
 </details>
 
-Licensed under [AGPL-3.0](LICENSE).
+Code and documentation are licensed under [AGPL-3.0](LICENSE).

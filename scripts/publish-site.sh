@@ -60,6 +60,7 @@ if [ "$REPO" = stack ]; then
   DIR="$WORK/src/docs/site"
   echo "stack source: origin/main $(git -C "$STACK_REPO" rev-parse --short origin/main)"
 fi
+SITE_DIRTY_BEFORE="$([ "$REPO" = home ] && git -C "$ROOT" status --porcelain -- "$DIR" | head -1 || true)"
 echo "== build ($REPO, base path $BASE)"
 cd "$DIR"
 bun install --frozen-lockfile >/dev/null 2>&1 || bun install >/dev/null
@@ -67,7 +68,8 @@ DOCS_BASE_PATH="$BASE" bun run build >"$WORK/build.log" 2>&1 || { tail -30 "$WOR
 mkdir -p "$OUT" && cp -R out/. "$OUT/"
 rm -rf out .next
 # The build's screenshot sync can touch tracked files; leave the checkout as it was.
-[ "$REPO" = home ] && git -C "$ROOT" checkout -- "$DIR" 2>/dev/null || true
+# Only when the site folder was clean before the build: an uncommitted edit must never be wiped (2026-12-10).
+[ "$REPO" = home ] && [ -z "$SITE_DIRTY_BEFORE" ] && git -C "$ROOT" checkout -- "$DIR" 2>/dev/null || true
 
 # Raw HTML in pages (images, card links) uses root paths that Next does not prefix.
 # Add the base path to them; paths already under it are left alone.
