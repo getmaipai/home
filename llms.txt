@@ -1,0 +1,135 @@
+# Docs
+
+- [MaiPai Home documentation](/docs): Table of contents draft for approval.
+- Features
+  - [Features](/docs/features): Pick a feature to see what you can do with it and where to read more.
+  - [Chat](/docs/features/chat): Memory, thinking levels and ask-once actions with undo.
+  - [Voice](/docs/features/voice): Natural talk, a voice you pick, and a wake word.
+  - [Pictures](/docs/features/pictures): Create, edit by asking, erase, upscale.
+  - [Video and films](/docs/features/video): Clips, a film from one sentence, captions.
+  - [Music](/docs/features/music): Songs, bands, stems, a studio mixer and an AI DJ.
+  - [Podcasts](/docs/features/podcasts): Follow, save, skip intros, snip clips, search transcripts.
+  - [News](/docs/features/news): Summaries written on your computer, read aloud.
+  - [Search and reference](/docs/features/search): Sourced research and offline Wikipedia.
+  - [Memory](/docs/features/memory): Remembers what you say. You decide what it keeps.
+  - [Family and safety](/docs/features/family): Profiles, ratings, passcodes and a child view.
+  - [Companions and robot](/docs/features/companions): A companion with a look, a voice and a life.
+  - [Apps and house](/docs/features/apps): Weather, books, radio, smart home, backups and updates.
+- Integrations
+  - [Integrations](/docs/integrations): What MaiPai Home works with, and what each one needs and sends out.
+  - [Home Assistant](/docs/integrations/home-assistant): Lights, locks, scenes and schedules, by room or by name in chat.
+  - [Uptime Kuma](/docs/integrations/uptime-kuma): Ask which of your services are up or down. Read only.
+  - [Telegram](/docs/integrations/telegram): Alerts on your phone, picked by each person, in their own language.
+  - [MusicBrainz](/docs/integrations/musicbrainz): Matches your songs to the public music database.
+  - [Cover Art Archive](/docs/integrations/cover-art-archive): Fetches the front cover for albums that have none.
+  - [Wikimedia](/docs/integrations/wikimedia): Artist photos, short bios and song facts from Wikipedia and Wikidata.
+  - [Hugging Face](/docs/integrations/hugging-face): Search and add more picture and video styles.
+  - [Civitai](/docs/integrations/civitai): Another place to find picture and video styles.
+  - [MCP servers](/docs/integrations/mcp-servers): Plug in more tools with the open MCP standard.
+- User guide: For everyone in the house
+  - [MaiPai Home](/docs/user): Short, plain pages for everyone in the house.
+  - 🚀 Start here
+    - [What MaiPai Home is](/docs/user/start-here/what-maipai-home-is): One private place for your family's AI apps, on a computer in your house.
+    - [Install, upgrade, uninstall and fix the install](/docs/user/start-here/install-upgrade-uninstall): Put MaiPai Home on a Mac, update it, go back a version, remove it, and fix the common install problems.
+    - [Your first minutes](/docs/user/start-here/your-first-minutes): Sign in for the first time and send your first message.
+    - [Find your way around](/docs/user/start-here/find-your-way-around): What each item in the left rail does, and where your profile menu and settings are.
+  - 💬 Everyday use
+    - [Send a message](/docs/user/everyday-use/send-a-message): Type a question, read the answer, and get back to the newest text.
+    - [Talk instead of type](/docs/user/everyday-use/talk-instead-of-type): Speak your question and have answers read out loud.
+    - [Ask it to look something up](/docs/user/everyday-use/ask-it-to-look-something-up): Get an answer from the web and see where each part came from.
+    - [Rate or fix a reply](/docs/user/everyday-use/rate-or-fix-a-reply): Tell MaiPai when an answer was good or wrong, or ask for another try.
+    - [See what it remembered](/docs/user/everyday-use/see-what-it-remembered): Look at your memories and make MaiPai forget the ones you do not want.
+    - [Make it easier to read](/docs/user/everyday-use/make-it-easier-to-read): Pick a comfort style with bigger text, clearer colors or calmer motion.
+    - [Choose your language](/docs/user/everyday-use/choose-your-language): Pick English or Spanish for yourself, and see what stays in English.
+    - [See your notifications](/docs/user/everyday-use/see-your-notifications): Read notices from MaiPai and look back over the last 30 days.
+    - [Use Incognito](/docs/user/everyday-use/use-incognito): Chat without saving anything, then let it all go.
+    - [Keep chats in a project](/docs/user/everyday-use/keep-chats-in-a-project): Group related chats together and give them their own instructions.
+    - [Find and share your files](/docs/user/everyday-use/find-and-share-your-files): See the stories, pictures and documents you made in chat, and share them.
+    - [Pictures](/docs/user/everyday-use/make-and-edit-pictures): Ask chat to make a picture, stop it, change it, and choose who can make pictures and which styles are on.
+    - [Videos](/docs/user/everyday-use/make-short-videos): Make a short video in the Videos app or in chat, change it, and choose who can make videos and which styles are on.
+    - [Make a short film](/docs/user/everyday-use/make-a-short-film): Ask chat for a short film, check the plan, press Go, then redo a shot or change the music.
+    - [Polish a video](/docs/user/everyday-use/polish-a-video): Give a video a film look, widescreen bars, blends between clips and a sound that follows the picture.
+    - [Songs](/docs/user/everyday-use/make-songs): Ask chat to write and make a song, change it by asking, play it, and choose who can make songs.
+    - [Weather](/docs/user/everyday-use/use-the-weather-app): Ask for the weather in chat, open the Weather app, and choose your places and units.
+    - [Find and favorite your apps](/docs/user/everyday-use/find-and-favorite-your-apps): Open the All apps page, search it, and choose which apps sit in the left rail.
+    - [Ask the assistant to do things](/docs/user/everyday-use/ask-the-assistant-to-act): Let chat control your home devices, set schedules and check your services, with a confirm step and Undo.
+  - 🎬 Media and more
+    - [Play music and radio](/docs/user/media-and-more/music-and-radio): Play songs from your home library, make playlists, listen to internet radio and record a show.
+    - [Listen to podcasts](/docs/user/media-and-more/podcasts): Follow shows, play new episodes, save episodes on your hub, and pick up where you stopped.
+    - [Watch videos](/docs/user/media-and-more/watch-videos): Open the Videos app, play a video from your hub, pick up where you stopped, and save videos for later.
+    - [Watch shows and films](/docs/user/media-and-more/shows-and-films): Browse the shows and films on your hub, play the next episode, and keep a watchlist.
+    - [Read books and listen to audiobooks](/docs/user/media-and-more/books): Read books and PDFs, listen to audiobooks, and pick up where you stopped, on your own hub.
+    - [Read the news](/docs/user/media-and-more/news): Read stories from the feeds your home chose, follow topics and sources, and save stories.
+    - [Use the Library and Trash](/docs/user/media-and-more/library-and-trash): Find, add, share and delete the pictures, videos, songs and files in your home, and bring deleted things back.
+    - [Set alarms, timers and reminders](/docs/user/media-and-more/clock-and-reminders): Use the Clock app, or ask chat to keep your shopping list, set a reminder, set an alarm or start a timer.
+    - [Control your house](/docs/user/media-and-more/house): See rooms and devices on the House page, and ask chat to turn lights on or off and lock doors.
+    - [Synths](/docs/user/media-and-more/synths): AI beings with a name, a voice and a life, who can be your companion or play a part in a show.
+    - [Synths of real people](/docs/user/media-and-more/synths-of-real-people): Make a synth based on a real person, living or historical, and set who in the house may talk with it.
+    - [Pick or make a companion](/docs/user/media-and-more/companions): Choose how your assistant sounds, set a default, and make your own companion.
+  - 👨‍👩‍👧 Your family
+    - [Who is in the house](/docs/user/your-family/who-is-in-the-house): See everyone in your household and the role each person has.
+    - [What each role can do](/docs/user/your-family/what-each-role-can-do): A short table of the six roles and what each one may do.
+    - [Check in on a child](/docs/user/your-family/check-in-on-a-child): What an owner or admin can see about a child, and what stays private.
+    - [Sensitive subjects](/docs/user/your-family/sensitive-subjects): Choose how MaiPai talks to a child about hard topics.
+    - [Sites and news a child sees](/docs/user/your-family/sites-and-news-a-child-sees): Turn site types and news sources on or off for kids, teens and adults.
+  - 🔒 Privacy & safety
+    - [What stays in the house](/docs/user/privacy-and-safety/what-stays-in-the-house): Your chats, memories and profiles stay on your own computer.
+    - [What never leaves](/docs/user/privacy-and-safety/what-never-leaves): The things MaiPai keeps in your house, always.
+    - [Forget something](/docs/user/privacy-and-safety/forget-something): Delete a chat or a memory, or erase everything about a child.
+  - 🛟 Fix a problem
+    - [If chat does not answer](/docs/user/fix-a-problem/chat-does-not-answer): What to try when you send a message and nothing comes back.
+    - [If a page will not load](/docs/user/fix-a-problem/page-will-not-load): What to try when MaiPai Home will not open or a page stays blank.
+    - [If voice does not work](/docs/user/fix-a-problem/voice-does-not-work): What to try when MaiPai cannot hear you or will not speak.
+    - [If you cannot sign in](/docs/user/fix-a-problem/cannot-sign-in): What to try when your PIN or password is refused.
+    - [If a setting will not save](/docs/user/fix-a-problem/a-setting-will-not-save): Why a setting snaps back or cannot be changed.
+    - [Still stuck](/docs/user/fix-a-problem/still-stuck): Who to ask when nothing here fixed it.
+- Admin guide: For the person who runs the house
+  - [Admin guide](/docs/admin): For the person who runs the house. How MaiPai Home works, how to set it up, and how to look after it.
+  - 🧩 How it works
+    - [How MaiPai Home works](/docs/admin/how-it-works/how-home-works): The parts of a MaiPai Home, what each one does, and where it runs.
+    - [People, roles and permissions](/docs/admin/how-it-works/people-roles-and-permissions): The six roles, what each can do, and what an admin can never see.
+    - [Where your data lives](/docs/admin/how-it-works/where-your-data-lives): Every folder Home writes, what is in it, and which folders a backup covers.
+  - 🛠️ Install and set up
+    - [Choose hardware](/docs/admin/install-and-set-up/choose-hardware): What Home runs on, how to check whether a model fits, and what is not declared yet.
+    - [Install and start Home](/docs/admin/install-and-set-up/install-and-start): Run Home from source today, or use the installer for a background service. Stop, restart and uninstall.
+    - [First-run setup](/docs/admin/install-and-set-up/first-run-setup): The setup wizard screen by screen, and what Home does while you answer.
+    - [Settings reference](/docs/admin/install-and-set-up/settings-reference): Every Settings page, tab and card, with each setting's label, default and what it changes.
+    - [Use another computer for the AI](/docs/admin/install-and-set-up/use-another-computer-for-the-ai): Run the AI engines on a second Ubuntu computer and pair it with Home.
+  - 👪 People and safety
+    - [Add people and parental controls](/docs/admin/people-and-safety/add-people-and-parental-controls): Add a person, pick a role, and set a child's time limits and storage.
+    - [Safety settings for children and teens](/docs/admin/people-and-safety/safety-settings): What the safeguards do, which ones you can change, and which cannot be turned off.
+    - [Blocked-site lists and news feeds](/docs/admin/people-and-safety/blocked-sites-and-news-feeds): Choose which site lists apply to children and teens, add your own rules, and pick the news a child sees.
+    - [Language and translations](/docs/admin/people-and-safety/language-and-translations): Set the home's language, and review or fix a translated line.
+  - 🔌 Connect and extend
+    - [Set up web search](/docs/admin/connect-and-extend/web-search): Choose where answers come from, connect SearXNG, and keep children and teens safe.
+    - [Reach Home when you are away](/docs/admin/connect-and-extend/remote-access): Use Tailscale to open Home from a phone outside the house, with a private https address.
+    - [Notifications and Telegram](/docs/admin/connect-and-extend/notifications-and-telegram): Send alerts to browsers and Telegram, and set quiet hours.
+    - [Add and remove packages](/docs/admin/connect-and-extend/packages): What packages are, which ones come with Home, and what is not in the app yet.
+    - [Create a command](/docs/admin/connect-and-extend/commands): Teach Home a phrase of your own that triggers a reply or a smart-home action.
+  - 🩺 Look after it
+    - [Backups and restore](/docs/admin/look-after-it/backups-and-restore): How Home backs itself up, how to take one now, and how to restore.
+    - [Updates and rollback](/docs/admin/look-after-it/updates-and-rollback): How Home finds updates, how to update by hand, and how engine updates are applied and undone.
+    - [See how much space your home uses](/docs/admin/look-after-it/storage): See each person's storage against their limit, set the limits, open Trash and clear saved online data.
+    - [Fix what Home says needs attention](/docs/admin/look-after-it/repairs): Use the Repairs page to run a fix, dismiss a problem, check your computers again or run setup again.
+    - [Check that Home is working](/docs/admin/look-after-it/status): Read the Status page to see which apps and parts of Home are working, and what a problem means.
+    - [Privacy audit](/docs/admin/look-after-it/privacy-audit): Every outside address Home can contact, when, and what it sends.
+    - [Troubleshooting and support report](/docs/admin/look-after-it/troubleshooting-and-support-report): Find a problem in Repairs, fix it, and share a redacted report when you ask for help.
+    - [Devices and signed-in sessions](/docs/admin/look-after-it/devices-and-sessions): See what is paired to your profile and sign out a browser you no longer use.
+    - [Performance](/docs/admin/look-after-it/performance): See how replies, queues and engines are doing over time.
+    - [Read a turn trace](/docs/admin/look-after-it/turn-trace): See how long each step of one reply took.
+- For developers: Contributors
+  - [For developers](/docs/developers): Architecture, how to run and build Home, and generated reference for contributors.
+  - 🧭 Start
+    - [Architecture map](/docs/developers/start/architecture-map): Hub, Stack, commons, catalog, bot: who owns what and how they talk.
+    - [Run it locally](/docs/developers/start/run-it-locally): Clone, install, start a seeded demo household, and run the checks.
+    - [Repo layout and pins](/docs/developers/start/repo-layout): Backend, frontend, bundled packages, commons pins and the lockfile rules.
+  - 🧱 Build
+    - [Build a package](/docs/developers/build/build-a-package): Manifest, kinds, the app kind, permissions and publishing to the catalog.
+    - [UI rules in practice](/docs/developers/build/ui-rules): Kit Elements as shipped, restyled by tokens, never wrapped; the lints that enforce it.
+    - [Write docs and screenshots](/docs/developers/build/docs-and-screenshots): How a page declares the code it covers, and how the release-time drift check works.
+  - 📚 Reference
+    - [API reference](/docs/developers/reference/api-reference): Every route, generated from the code as an OpenAPI document.
+    - [Design rules](/docs/developers/reference/design-rules): The hard rules for Home, with a pointer to the file that is the authority.
+    - [The language stack](/docs/developers/reference/language-stack): Catalogs, the translation script, the lint, typed notifications and the API error table.
+    - [Design record](/docs/developers/reference/design-record): Where the design notes live and how to read their status.
+- [Keeping the docs current](/docs/keeping-docs-current): How the guides and screenshots update at release time, and only for what changed.
