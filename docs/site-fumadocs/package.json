@@ -17,7 +17,7 @@
     "next": "16.3.8",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "@maipai/docs-kit": "file:../../../commons-tags/docs-kit-docs-kit-v0.2.3/docs-kit"
+    "@maipai/docs-kit": "file:../../../commons-tags/docs-kit-docs-kit-v0.2.6/docs-kit"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.3",
