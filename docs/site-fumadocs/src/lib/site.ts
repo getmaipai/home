@@ -10,7 +10,7 @@ export const site: SiteConfig = {
   featuresHref: '/features',
   footerLinks: [{ text: 'Integrations', href: '/integrations' }, { text: 'MaiPai Stack', href: 'https://getmaipai.github.io/stack' }],
   getStartedHref: '/docs/user',
-  sponsorHref: 'https://github.com/sponsors/getmaipai',
+  sponsorHref: 'https://github.com/sponsors/JesseWebDotCom',
   privacyHref: '/docs/user/privacy-and-safety/what-never-leaves',
   legalHref: '/legal',
   aboutHref: '/about',
