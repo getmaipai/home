@@ -759,6 +759,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/documentExtraction.ts` | MAX_DOCUMENT_BYTES, MAX_EXTRACTED_TEXT_BYTES, LOCAL_PARSER_TIMEOUT_MS, __setTikaRunnerForTests, __setRapidOcrRunnerForTests, tikaCommand |
 | `backend/src/lib/documentMediaTypes.ts` | DOCUMENT_MEDIA_TYPES, isDocumentMediaType |
 | `backend/src/lib/duplexDeps.ts` | splitSentences, makeDuplexDeps |
+| `backend/src/lib/duplexPartner.ts` | MATCH, BACKGROUND_HITS, similarity, newState, decide |
 | `backend/src/lib/duplexPolicy.ts` | initialState, step |
 | `backend/src/lib/duplexSession.ts` | createDuplexSession |
 | `backend/src/lib/duplexSpeech.ts` | makeTranscriber, makeSynthesizer |
