@@ -4,17 +4,39 @@ import type { DuplexDeps, TranscriptEvent } from "@/lib/duplexSession";
 
 type FakeWs = {
   sent: (string | ArrayBuffer)[];
+  closedWith: [number, string | undefined][];
   send(data: string | ArrayBuffer): void;
+  close(code?: number, reason?: string): void;
 };
 
 function makeFakeWs(): FakeWs {
   const sent: (string | ArrayBuffer)[] = [];
+  const closedWith: [number, string | undefined][] = [];
   return {
     sent,
+    closedWith,
     send(data) {
       sent.push(data);
     },
+    close(code, reason) {
+      closedWith.push([code ?? 1005, reason]);
+    },
   };
+}
+
+/** Capture console.warn lines emitted while `run` executes. */
+async function captureWarn(run: () => void | Promise<void>): Promise<string[]> {
+  const original = console.warn;
+  const lines: string[] = [];
+  console.warn = (...args: unknown[]) => {
+    lines.push(args.map((arg) => String(arg)).join(" "));
+  };
+  try {
+    await run();
+  } finally {
+    console.warn = original;
+  }
+  return lines;
 }
 
 function textOf(sent: (string | ArrayBuffer)[]): unknown[] {
@@ -124,6 +146,40 @@ describe("createDuplexSocket", () => {
     socket.message(JSON.stringify({ type: "played", generation: 1, ms: 40 }));
 
     socket.close();
+  });
+
+  test("a session error is logged and closes only this socket with 1011", async () => {
+    const other = makeFakeWs();
+    const failingTranscribe: FakeTranscribe = {
+      frames: [],
+      push(pcm) {
+        this.frames.push(pcm);
+        throw new Error("transcriber fell over");
+      },
+    };
+    const deps = makeFakeDeps(failingTranscribe);
+    const ws = makeFakeWs();
+    const socket = createDuplexSocket(deps, ws);
+    const healthy = makeFakeDeps(makeFakeTranscribe([]));
+    const untouched = createDuplexSocket(healthy, other);
+
+    const frame = new Int16Array([1, 2, 3, 4]);
+    const buf = frame.buffer.slice(frame.byteOffset, frame.byteOffset + frame.byteLength) as ArrayBuffer;
+
+    const lines = await captureWarn(() => {
+      socket.message(buf);
+      // A later message on the same socket must be inert, not fatal.
+      socket.message(buf);
+      socket.tick();
+      untouched.message(buf);
+    });
+
+    expect(lines.some((line) => line.includes("[duplex] session error:") && line.includes("transcriber fell over"))).toBe(true);
+    expect(ws.closedWith).toEqual([[1011, "session error"]]);
+    expect(other.closedWith).toEqual([]);
+    // The healthy socket kept working.
+    expect(textOf(other.sent).length).toBe(0);
+    untouched.close();
   });
 
   test("voiceDuplexConfig exposes isEnabled and makeDeps", () => {

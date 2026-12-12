@@ -10,6 +10,14 @@ const BYTES_PER_MS = (SAMPLE_RATE / 1000) * BYTES_PER_SAMPLE; // 32 bytes per ms
 const SLICE_MS = 20;
 const AHEAD_MS = 200;
 const TRACE_EPSILON = 0.001;
+/** Longest gap the policy accepts between two observations, in seconds. */
+const POLICY_TICK_MAX = 0.2;
+/** Slice length used when replaying a stretch, kept clear of the policy limit. */
+const POLICY_SLICE_S = POLICY_TICK_MAX - TRACE_EPSILON;
+/** Most stretched time replayed in one go when frames arrive late, in seconds. */
+const CATCH_UP_MAX_S = 30;
+/** Level reported for a stretched slice of silence, in decibels relative to full scale. */
+const SILENT_LEVEL_DB = -60;
 const CUT_ACTIVE_MS = 2000;
 /** A stop word or filler final this soon after a flush never starts a new turn. */
 const FLUSH_HOLD_MS = 2000;
@@ -155,6 +163,8 @@ function sentMsOf(bytes: number): number {
 export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage) => void): DuplexSession {
   let closed = false;
   let traceT = deps.now();
+  /** Audio clock: advances by the length of each mic frame, whatever the wall clock does. */
+  let audioT = traceT;
   let policy: State = { ...initialState(), t: traceT };
   let history: { role: "user" | "assistant"; text: string }[] = [];
   let generation = 0;
@@ -383,6 +393,31 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   }
 
   function stepPolicy(evidence: Evidence) {
+    // Frames can land late (network jitter) or in a burst, so the stretch since
+    // the last observation is not reliably one frame. Replay that stretch in
+    // slices no longer than one tick, reading it as silence, then land on the
+    // real observation. Elapsed silence still counts toward the timers.
+    // A frame that lands long after the previous one leaves a stretch too big to
+    // walk tick by tick, so the oldest part is dropped and only the recent part
+    // is replayed. Ticks that never advance are backed up by one epsilon.
+    if (evidence.t - policy.t <= 0) policy = { ...policy, t: evidence.t - TRACE_EPSILON };
+    const from = Math.max(policy.t, evidence.t - CATCH_UP_MAX_S);
+    if (from > policy.t) policy = { ...policy, t: from };
+    const span = Math.max(evidence.t - from, TRACE_EPSILON);
+    const slices = Math.max(1, Math.ceil(span / POLICY_SLICE_S));
+    const sliceS = span / slices;
+    for (let i = 1; i < slices; i += 1) {
+      const [gapState, gapAction] = step(policy, {
+        t: from + sliceS * i,
+        voiced: false,
+        levelDb: SILENT_LEVEL_DB,
+        boundary: false,
+        stop: false,
+      });
+      policy = gapState;
+      applyAction(gapAction);
+    }
+    // The last slice lands on the observation itself, so its tick is never zero.
     const [next, action] = step(policy, evidence);
     policy = next;
     applyAction(action);
@@ -390,7 +425,11 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
 
   function audio(pcm: Int16Array) {
     if (closed) return;
-    traceT = Math.max(deps.now(), traceT + TRACE_EPSILON);
+    // The audio clock carries the frame length forward, so a burst of frames
+    // still spaces its ticks apart, and a late frame pulls the clock up to the
+    // wall clock instead of stacking ticks on top of each other.
+    audioT += Math.max(pcm.length / SAMPLE_RATE, TRACE_EPSILON);
+    traceT = Math.max(audioT, deps.now());
     const events = deps.transcribe.push(pcm);
     const levelDb = frameLevelDb(pcm);
     let boundary = false;

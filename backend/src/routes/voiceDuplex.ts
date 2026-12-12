@@ -18,10 +18,17 @@ export const voiceDuplexConfig: {
 };
 
 const TICK_INTERVAL_MS = 20;
+/** Close code for a session that failed while handling one socket. */
+const SESSION_ERROR_CODE = 1011;
+
+/** One line describing whatever threw, for the session error log. */
+function describeError(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
 
 export function createDuplexSocket(
   deps: DuplexDeps,
-  ws: { send(data: string | ArrayBuffer): void },
+  ws: { send(data: string | ArrayBuffer): void; close?(code?: number, reason?: string): void },
 ): { message(data: string | ArrayBuffer): void; tick(): void; close(): void } {
   let session: DuplexSession | null = null;
   let closed = false;
@@ -45,37 +52,62 @@ export function createDuplexSocket(
     return session;
   };
 
+  /** Log the failure, drop this session, and close only this socket. */
+  const failSession = (error: unknown): void => {
+    console.warn(`[duplex] session error: ${describeError(error)}`);
+    closed = true;
+    try {
+      session?.close();
+    } catch (closeError) {
+      console.warn(`[duplex] session close failed: ${describeError(closeError)}`);
+    }
+    session = null;
+    try {
+      ws.close?.(SESSION_ERROR_CODE, "session error");
+    } catch (closeError) {
+      console.warn(`[duplex] socket close failed: ${describeError(closeError)}`);
+    }
+  };
+
   return {
     message(data) {
       if (closed) return;
-      if (typeof data !== "string") {
-        // Binary frames are raw PCM s16le, 16 kHz mono.
-        ensureSession().audio(new Int16Array(data));
-        return;
-      }
-      let parsed: unknown;
       try {
-        parsed = JSON.parse(data);
-      } catch {
-        // Bad JSON is ignored.
-        return;
-      }
-      if (parsed === null || typeof parsed !== "object") return;
-      const record = parsed as Record<string, unknown>;
-      if (record.type === "hello") {
-        // endpoint is any string; device may be absent. Nothing to do yet.
-        return;
-      }
-      if (record.type === "played") {
-        const generation = record.generation;
-        const ms = record.ms;
-        if (typeof generation !== "number" || typeof ms !== "number") return;
-        ensureSession().played(generation, ms);
+        if (typeof data !== "string") {
+          // Binary frames are raw PCM s16le, 16 kHz mono.
+          ensureSession().audio(new Int16Array(data));
+          return;
+        }
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(data);
+        } catch {
+          // Bad JSON is ignored.
+          return;
+        }
+        if (parsed === null || typeof parsed !== "object") return;
+        const record = parsed as Record<string, unknown>;
+        if (record.type === "hello") {
+          // endpoint is any string; device may be absent. Nothing to do yet.
+          return;
+        }
+        if (record.type === "played") {
+          const generation = record.generation;
+          const ms = record.ms;
+          if (typeof generation !== "number" || typeof ms !== "number") return;
+          ensureSession().played(generation, ms);
+        }
+      } catch (error) {
+        failSession(error);
       }
     },
     tick() {
       if (closed) return;
-      session?.tick();
+      try {
+        session?.tick();
+      } catch (error) {
+        failSession(error);
+      }
     },
     close() {
       if (closed) return;
@@ -103,11 +135,35 @@ voiceDuplexRoutes.get(
     let timer: ReturnType<typeof setInterval> | null = null;
     return {
       onOpen(_e, ws) {
-        handle = createDuplexSocket(deps, ws);
-        timer = setInterval(() => handle?.tick(), TICK_INTERVAL_MS);
+        try {
+          handle = createDuplexSocket(deps, ws);
+          timer = setInterval(() => {
+            try {
+              handle?.tick();
+            } catch (error) {
+              console.warn(`[duplex] session error: ${describeError(error)}`);
+            }
+          }, TICK_INTERVAL_MS);
+        } catch (error) {
+          console.warn(`[duplex] session error: ${describeError(error)}`);
+          try {
+            ws.close(SESSION_ERROR_CODE, "session error");
+          } catch {
+            // The socket is already gone; nothing left to close.
+          }
+        }
       },
       onMessage(evt, ws) {
-        handle?.message(evt.data as string | ArrayBuffer);
+        try {
+          handle?.message(evt.data as string | ArrayBuffer);
+        } catch (error) {
+          console.warn(`[duplex] session error: ${describeError(error)}`);
+          try {
+            ws.close(SESSION_ERROR_CODE, "session error");
+          } catch {
+            // The socket is already gone; nothing left to close.
+          }
+        }
       },
       onClose() {
         if (timer) clearInterval(timer);
