@@ -425,6 +425,97 @@ describe("duplex overlap talk-over fixes", () => {
     }
   });
 
+  test("Okay. then Stop. 800 ms after a policy flush starts no new turn and sends no more audio", async () => {
+    const fakes = makeFakes({
+      transcriptScript: [
+        [{ type: "final", text: "explain the bridge project" }], // frame 1: reply one
+        [],
+        [],
+        [{ type: "speechStart" }], // frame 4: the person talks over the reply
+        [{ type: "partial", text: "okay stop" }], // frame 5: policy flushes and we listen
+        [{ type: "final", text: "Okay." }], // frame 6: filler final, ignored
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [{ type: "final", text: "Stop." }], // frame 47: 800 ms after the filler final
+        [],
+        [],
+        [],
+        [],
+      ],
+      sentences: Array.from({ length: 10 }, (_, i) => `Sentence number ${i}.`),
+      sentenceMs: [700],
+    });
+    const session = createDuplexSession(fakes.deps, (msg) => fakes.sent.push(msg));
+
+    // Frame 1 starts reply one; frames 2 and 3 let audio flow.
+    for (let i = 0; i < 3; i += 1) {
+      fakes.advance(FRAME_MS / 1000);
+      session.audio(micFrame());
+      session.tick();
+      await settle();
+    }
+    expect(audioGenerations(fakes.sent)).toEqual([1]);
+    expect(totalAudioMs(audioBytes(fakes.sent))).toBeGreaterThan(0);
+
+    // Frames 4 to 6: speechStart, the policy flush, then the filler final.
+    for (let i = 0; i < 3; i += 1) {
+      fakes.advance(FRAME_MS / 1000);
+      session.audio(micFrame());
+      session.tick();
+      await settle();
+    }
+    expect(stateValues(fakes.sent)).toContain("listening");
+    const chunksAfterFiller = audioBytes(fakes.sent).length;
+
+    // Forty quiet frames pass, so the clock is now 800 ms past the filler final.
+    for (let i = 0; i < 40; i += 1) {
+      fakes.advance(FRAME_MS / 1000);
+      session.audio(micFrame());
+      session.tick();
+      await settle();
+    }
+    expect(audioBytes(fakes.sent).length).toBe(chunksAfterFiller);
+
+    // The stop word final lands here, still inside the two second window.
+    fakes.advance(FRAME_MS / 1000);
+    session.audio(micFrame());
+    session.tick();
+    await settle();
+
+    // No new generation was announced.
+    expect(audioGenerations(fakes.sent)).toEqual([1]);
+    expect(fakes.replyHistory.length).toBe(1);
+    // Both finals were reported as user transcripts.
+    const userFinals = nonAudio(fakes.sent)
+      .filter((msg): msg is { type: "transcript"; role: "user" | "assistant"; text: string; final: boolean } => msg.type === "transcript")
+      .map((msg) => msg.text);
+    expect(userFinals).toContain("Okay.");
+    expect(userFinals).toContain("Stop.");
+
+    // Keep ticking well past the stop word: nothing further goes out.
+    const chunksAtStop = audioBytes(fakes.sent).length;
+    for (let i = 0; i < 40; i += 1) {
+      fakes.advance(FRAME_MS / 1000);
+      session.audio(micFrame());
+      session.tick();
+      await settle();
+    }
+    expect(audioBytes(fakes.sent).length).toBe(chunksAtStop);
+    session.close();
+  });
+
   test("a whole reply yields at most thinking, speaking, listening in order", async () => {
     const fakes = makeFakes({
       transcriptScript: [

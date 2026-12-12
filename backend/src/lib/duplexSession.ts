@@ -11,6 +11,8 @@ const SLICE_MS = 20;
 const AHEAD_MS = 200;
 const TRACE_EPSILON = 0.001;
 const CUT_ACTIVE_MS = 2000;
+/** A stop word or filler final this soon after a flush never starts a new turn. */
+const FLUSH_HOLD_MS = 2000;
 const SHORT_SPEECH_MS = 800;
 
 /** Phrases that cut in the current reply without starting a new turn. */
@@ -174,6 +176,8 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   let replyTask: Promise<void> | null = null;
   let currentState: "listening" | "thinking" | "speaking" = "listening";
   let lastCutAt: number | null = null;
+  /** Wall clock second of the most recent flush of a reply, by any cause. */
+  let lastFlushAt: number | null = null;
   let speechStartedAt: number | null = null;
   let speechEndedAt: number | null = null;
 
@@ -187,6 +191,11 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (sentBytes < stream.length) return true;
     if (lastCutAt !== null && deps.now() - lastCutAt <= CUT_ACTIVE_MS / 1000) return true;
     return false;
+  }
+
+  /** True when the latest flush happened recently enough to swallow a short final. */
+  function flushedRecently(): boolean {
+    return lastFlushAt !== null && deps.now() - lastFlushAt <= FLUSH_HOLD_MS / 1000;
   }
 
   /** True when every supplied word is a filler acknowledgement rather than content. */
@@ -275,6 +284,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
         const message = error instanceof Error ? error.message : String(error);
         console.warn("[duplex] reply failed:", message);
         if (!closed && generation === gen) {
+          lastFlushAt = deps.now();
           send({ type: "flush", generation: gen, fade_ms: 120 });
           setState("listening");
         }
@@ -326,6 +336,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
         break;
       case "trail":
         paused = true;
+        lastFlushAt = deps.now();
         send({ type: "flush", generation, fade_ms: 200 });
         endReply();
         break;
@@ -339,6 +350,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       case "drop":
       case "stop":
         paused = false;
+        lastFlushAt = deps.now();
         send({ type: "flush", generation, fade_ms: 120 });
         commitCut();
         stream = new Uint8Array(0);
@@ -390,6 +402,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
             history.push({ role: "user", text: event.text });
             send({ type: "transcript", role: "user", text: event.text, final: true });
             lastCutAt = deps.now();
+            lastFlushAt = deps.now();
             send({ type: "flush", generation, fade_ms: 120 });
             commitCut();
             stream = new Uint8Array(0);
@@ -403,7 +416,9 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           const speechEndMs = speechEndedAt ?? deps.now();
           const speechMs = speechStartedAt === null ? Number.POSITIVE_INFINITY : speechEndMs - speechStartedAt;
           const fillerOnly = isFillerWords(event.text);
-          if (active && (fillerOnly || speechMs < SHORT_SPEECH_MS)) {
+          // Right after a flush the session is listening for one more remark:
+          // stop words and fillers land there instead of opening a new turn.
+          if ((active || flushedRecently()) && (stopOnly || fillerOnly || speechMs < SHORT_SPEECH_MS)) {
             // Ignore the filler: no new turn, and pick the reply back up if it trailed off.
             send({ type: "transcript", role: "user", text: event.text, final: true });
             if (paused) {
