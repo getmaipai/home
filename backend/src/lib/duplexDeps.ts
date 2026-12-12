@@ -12,13 +12,19 @@ import { speakerAgeBand } from "@/lib/ageBand";
 type RunTurn = typeof runTurnNextStream;
 
 /** Splits completed sentences out of a token stream: a sentence ends after
- * . ! ? followed by whitespace. The remainder is yielded at the end.
+ * . ! ? followed by whitespace. For the first piece of a reply only, a clause
+ * mark (, ; :) also ends the piece once it is long enough, so speech starts
+ * before the first full stop. The remainder is yielded at the end.
  * Generic over the source generator's return value so the caller can still
  * read the StreamOutcome a `for await` would drop. */
 export function splitSentences<T>(chunks: AsyncGenerator<string, T>): AsyncGenerator<string, T> {
   return (async function* () {
     let buffer = "";
     let outcome: T | undefined;
+    /** True until a full stop ends the first piece of the reply. */
+    let firstPiece = true;
+    /** Minimum length of the pending text before a clause mark splits it. */
+    const CLAUSE_MIN = 25;
     const iterator = chunks[Symbol.asyncIterator]();
     for (;;) {
       const step = await iterator.next();
@@ -30,22 +36,30 @@ export function splitSentences<T>(chunks: AsyncGenerator<string, T>): AsyncGener
       let index = 0;
       while (index < buffer.length) {
         const char = buffer[index];
-        if (char !== "." && char !== "!" && char !== "?") {
+        const isSentenceMark = char === "." || char === "!" || char === "?";
+        const isClauseMark = char === "," || char === ";" || char === ":";
+        if (!isSentenceMark && !(firstPiece && isClauseMark)) {
           index += 1;
           continue;
         }
-        // A sentence boundary needs whitespace (or the end) after the mark.
+        // A boundary needs whitespace (or the end) after the mark.
         let next = index + 1;
         while (buffer[next] === " " || buffer[next] === "\t" || buffer[next] === "\n") next += 1;
         if (next >= buffer.length) break;
-        // A decimal point (3.50) is not a sentence end.
-        if (char === "." && isDigit(buffer[index - 1]) && isDigit(buffer[next])) {
+        // A decimal point (3.50) or comma decimal (3,50) is not a boundary.
+        if ((char === "." || char === ",") && isDigit(buffer[index - 1]) && isDigit(buffer[next])) {
+          index += 1;
+          continue;
+        }
+        // Clause marks only split once the piece has grown past the minimum.
+        if (isClauseMark && buffer.length < CLAUSE_MIN) {
           index += 1;
           continue;
         }
         yield buffer.slice(0, next);
         buffer = buffer.slice(next);
         index = 0;
+        if (!isClauseMark) firstPiece = false;
       }
     }
     const rest = buffer.trim();

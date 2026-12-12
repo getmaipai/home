@@ -180,6 +180,12 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   let lastFlushAt: number | null = null;
   let speechStartedAt: number | null = null;
   let speechEndedAt: number | null = null;
+  /** Wall clock second of the final transcript that opened the current reply. */
+  let replyFinalAt: number | null = null;
+  /** Wall clock second when the first piece of the current reply arrived. */
+  let firstPieceAt: number | null = null;
+  /** Wall clock second when the first binary frame of the current reply went out. */
+  let firstFrameSentAt: number | null = null;
 
   /**
    * A reply is active while it is being generated, while its audio is still
@@ -257,6 +263,9 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     // Back the clock up by one epsilon so this same frame can still step the
     // fresh policy without a zero-length tick.
     policy = { ...initialState(), t: traceT - TRACE_EPSILON };
+    replyFinalAt = deps.now();
+    firstPieceAt = null;
+    firstFrameSentAt = null;
     send({ type: "audio", generation });
     setState("thinking");
     const gen = generation;
@@ -268,6 +277,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           const step = await nextStep(iterator);
           if (step.done) break;
           if (closed || generation !== gen || replyEnded) break;
+          if (firstPieceAt === null) firstPieceAt = deps.now();
           const source = deps.synthesize(step.value);
           const frames = await toFrameIterator(source);
           speechIterator = frames;
@@ -493,6 +503,14 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       if (sentMsOf(sentBytes) + sliceMs > allowedMs + 1e-9) break;
       send(stream.subarray(sentBytes, sentBytes + slice));
       sentBytes += slice;
+      if (firstFrameSentAt === null && firstPieceAt !== null) {
+        firstFrameSentAt = now;
+        const transcriptToText = Math.round((firstPieceAt - (replyFinalAt ?? now)) * 1000);
+        const textToAudio = Math.round((now - firstPieceAt) * 1000);
+        console.info(
+          `[duplex] timing transcript_to_text=${transcriptToText}ms text_to_audio=${textToAudio}ms`,
+        );
+      }
     }
     if (streamingDone && sentBytes >= stream.length && stream.length > 0) {
       // Everything synthesized has been handed to the client.
