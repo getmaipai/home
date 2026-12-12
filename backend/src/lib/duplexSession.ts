@@ -83,6 +83,8 @@ export type DuplexDeps = {
   reply(text: string, history: { role: "user" | "assistant"; text: string }[]): AsyncIterable<string>;
   synthesize(sentence: string): SpeechSource | Promise<SpeechSource>;
   now(): number;
+  /** Primes the prompt cache while the person is still speaking. Fire and forget; never starts a reply. */
+  warm?(): void;
 };
 
 export type DuplexSession = {
@@ -400,6 +402,8 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           boundary = true;
           speechStartedAt = deps.now();
           speechEndedAt = null;
+          // Prime the prompt cache mid-speech so the first token is cheap.
+          deps.warm?.();
           break;
         case "speechEnd":
           voiced = false;

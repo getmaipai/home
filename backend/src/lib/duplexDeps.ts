@@ -3,6 +3,7 @@
 // memory as every other surface.
 import { runTurnNextStream } from "@/lib/turnMachine/turnNext";
 import { makeSynthesizer, makeTranscriber } from "@/lib/duplexSpeech";
+import { prewarmPrefix } from "@/lib/prefixPrewarm";
 import type { DuplexDeps } from "@/lib/duplexSession";
 import type { PersonRow } from "@/types";
 import { StreamSafetyRefusal, type StreamOutcome } from "@/lib/turnShared";
@@ -72,10 +73,25 @@ function isDigit(char: string | undefined): boolean {
   return char !== undefined && char >= "0" && char <= "9";
 }
 
+/** Minimum gap between two prompt cache primes from one duplex session. */
+const WARM_MIN_GAP_MS = 20_000;
+
 export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextStream): DuplexDeps {
   const speech = makeTranscriber();
   const synthesize = makeSynthesizer();
   let conversationId: string | undefined;
+  /** Wall clock ms of the last prompt cache prime, for the warm throttle. */
+  let lastWarmAt = 0;
+
+  /** Primes the prompt cache while the person is still speaking. Fire and
+   * forget: never awaited, errors swallowed, at most once per 20 seconds.
+   * This only warms the cache; it does not start a reply. */
+  function warm(): void {
+    const nowMs = Date.now();
+    if (nowMs - lastWarmAt < WARM_MIN_GAP_MS) return;
+    lastWarmAt = nowMs;
+    void prewarmPrefix(actor.id, "spoken").catch(() => undefined);
+  }
 
   async function* reply(
     text: string,
@@ -131,5 +147,6 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     reply,
     synthesize,
     now: () => Date.now() / 1000,
+    warm,
   };
 }
