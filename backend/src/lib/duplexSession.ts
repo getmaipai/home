@@ -198,6 +198,13 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     return lastFlushAt !== null && deps.now() - lastFlushAt <= FLUSH_HOLD_MS / 1000;
   }
 
+  /** True while a reply has audio queued to send or sentences still being generated. */
+  function replyPlayingOrGenerating(): boolean {
+    if (generation === 0) return false;
+    if (!streamingDone) return true;
+    return sentBytes < stream.length;
+  }
+
   /** True when every supplied word is a filler acknowledgement rather than content. */
   function backchannelOnly(words: string[] | undefined): boolean {
     if (!words || words.length === 0) return false;
@@ -284,7 +291,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
         const message = error instanceof Error ? error.message : String(error);
         console.warn("[duplex] reply failed:", message);
         if (!closed && generation === gen) {
-          lastFlushAt = deps.now();
+          if (replyPlayingOrGenerating()) lastFlushAt = deps.now();
           send({ type: "flush", generation: gen, fade_ms: 120 });
           setState("listening");
         }
@@ -336,7 +343,8 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
         break;
       case "trail":
         paused = true;
-        lastFlushAt = deps.now();
+        // Only a flush of a live reply opens the two second hold window.
+        if (replyPlayingOrGenerating()) lastFlushAt = deps.now();
         send({ type: "flush", generation, fade_ms: 200 });
         endReply();
         break;
@@ -350,7 +358,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       case "drop":
       case "stop":
         paused = false;
-        lastFlushAt = deps.now();
+        if (replyPlayingOrGenerating()) lastFlushAt = deps.now();
         send({ type: "flush", generation, fade_ms: 120 });
         commitCut();
         stream = new Uint8Array(0);
@@ -402,7 +410,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
             history.push({ role: "user", text: event.text });
             send({ type: "transcript", role: "user", text: event.text, final: true });
             lastCutAt = deps.now();
-            lastFlushAt = deps.now();
+            if (replyPlayingOrGenerating()) lastFlushAt = deps.now();
             send({ type: "flush", generation, fade_ms: 120 });
             commitCut();
             stream = new Uint8Array(0);
@@ -415,10 +423,21 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           }
           const speechEndMs = speechEndedAt ?? deps.now();
           const speechMs = speechStartedAt === null ? Number.POSITIVE_INFINITY : speechEndMs - speechStartedAt;
-          const fillerOnly = isFillerWords(event.text);
+          const words = event.text.split(/\s+/u).filter((word) => word.length > 0);
+          const fillerOnly = isFillerWords(event.text) || backchannelOnly(words);
+          // Four or more words of real content always open or replace a turn.
+          const longContent = words.length >= 4 && !stopOnly && !fillerOnly;
           // Right after a flush the session is listening for one more remark:
           // stop words and fillers land there instead of opening a new turn.
-          if ((active || flushedRecently()) && (stopOnly || fillerOnly || speechMs < SHORT_SPEECH_MS)) {
+          // Inside that window only stop words and fillers are swallowed. While
+          // a reply is really playing or generating, brief speech is dropped too.
+          const inWindow = flushedRecently();
+          // Inside the window a four word or longer question always wins, so the
+          // short speech bar never stands in its way.
+          const swallow = inWindow
+            ? !longContent && (stopOnly || fillerOnly)
+            : active && (stopOnly || fillerOnly || speechMs < SHORT_SPEECH_MS);
+          if (swallow) {
             // Ignore the filler: no new turn, and pick the reply back up if it trailed off.
             send({ type: "transcript", role: "user", text: event.text, final: true });
             if (paused) {

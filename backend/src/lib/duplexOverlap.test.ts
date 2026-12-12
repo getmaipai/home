@@ -516,6 +516,171 @@ describe("duplex overlap talk-over fixes", () => {
     session.close();
   });
 
+  test("the seen sequence: two speechStarts then one whole question on generation zero starts a turn", async () => {
+    const fakes = makeFakes({
+      transcriptScript: [
+        [{ type: "speechStart" }], // frame 1: the mic opens
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [{ type: "speechStart" }], // frame 40: the policy trails and flushes generation zero
+        [],
+        [],
+        [],
+        [{ type: "final", text: "Tell me a short story about a fox and a lantern." }], // frame 44
+        [],
+        [],
+        [],
+        [],
+        [],
+      ],
+      sentences: ["Once there was a fox.", "The lantern glowed.", "They walked home."],
+      sentenceMs: [400, 400, 400],
+    });
+    const session = createDuplexSession(fakes.deps, (msg) => fakes.sent.push(msg));
+
+    for (let i = 0; i < 50; i += 1) {
+      fakes.advance(FRAME_MS / 1000);
+      session.audio(micFrame());
+      session.tick();
+      await settle();
+    }
+
+    // The trailing policy did flush generation zero.
+    expect(nonAudio(fakes.sent).some((msg) => msg.type === "flush" && msg.generation === 0)).toBe(true);
+    // The whole question opened a turn.
+    expect(audioGenerations(fakes.sent)).toEqual([1]);
+    expect(fakes.replyHistory.length).toBe(1);
+    expect(fakes.replyHistory[0]).toEqual([{ role: "user", text: "Tell me a short story about a fox and a lantern." }]);
+    const userFinals = nonAudio(fakes.sent)
+      .filter(
+        (msg): msg is { type: "transcript"; role: "user" | "assistant"; text: string; final: boolean } =>
+          msg.type === "transcript",
+      )
+      .map((msg) => msg.text);
+    expect(userFinals).toContain("Tell me a short story about a fox and a lantern.");
+    expect(totalAudioMs(audioBytes(fakes.sent))).toBeGreaterThan(0);
+    session.close();
+  });
+
+  test("a short non-filler question one second after a stop starts a turn", async () => {
+    const fakes = makeFakes({
+      transcriptScript: [
+        [{ type: "final", text: "read the summary" }], // frame 1: reply one
+        [],
+        [],
+        [{ type: "final", text: "stop" }], // frame 4: cut the running reply
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [{ type: "speechStart" }], // frame 47: one second after the stop
+        [],
+        [],
+        [],
+        [{ type: "speechEnd" }, { type: "final", text: "What time is it?" }], // frame 51
+        [],
+        [],
+        [],
+        [],
+      ],
+      sentences: Array.from({ length: 10 }, (_, i) => `Sentence number ${i}.`),
+      sentenceMs: [700],
+    });
+    const session = createDuplexSession(fakes.deps, (msg) => fakes.sent.push(msg));
+
+    for (let i = 0; i < 55; i += 1) {
+      fakes.advance(FRAME_MS / 1000);
+      session.audio(micFrame());
+      session.tick();
+      await settle();
+    }
+
+    // The stop cut reply one, then the question replaced it with a new turn.
+    expect(audioGenerations(fakes.sent)).toEqual([1, 2]);
+    expect(fakes.replyHistory.length).toBeGreaterThanOrEqual(2);
+    const userFinals = nonAudio(fakes.sent)
+      .filter(
+        (msg): msg is { type: "transcript"; role: "user" | "assistant"; text: string; final: boolean } =>
+          msg.type === "transcript",
+      )
+      .map((msg) => msg.text);
+    expect(userFinals).toContain("What time is it?");
+    session.close();
+  });
+
   test("a whole reply yields at most thinking, speaking, listening in order", async () => {
     const fakes = makeFakes({
       transcriptScript: [
