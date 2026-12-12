@@ -22,6 +22,10 @@ const CUT_ACTIVE_MS = 2000;
 /** A stop word or filler final this soon after a flush never starts a new turn. */
 const FLUSH_HOLD_MS = 2000;
 const SHORT_SPEECH_MS = 800;
+/** Longest gap since the previous final that still lets a paused remark merge forward. */
+const MERGE_GAP_MS = 3000;
+/** Audio budget a starting reply may have used before a later final stands alone. */
+const MERGE_AUDIO_MS = 500;
 
 /** Phrases that cut in the current reply without starting a new turn. */
 const STOP_WORDS = new Set([
@@ -194,6 +198,10 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   let speechEndedAt: number | null = null;
   /** Wall clock second of the final transcript that opened the current reply. */
   let replyFinalAt: number | null = null;
+  /** Wall clock second of the most recent final transcript, merged or not. */
+  let lastFinalAt: number | null = null;
+  /** Text of that most recent final, folded into the next turn while it merges. */
+  let lastFinalText: string | null = null;
   /** Wall clock second when the first piece of the current reply arrived. */
   let firstPieceAt: number | null = null;
   /** Wall clock second when the first binary frame of the current reply went out. */
@@ -209,6 +217,21 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (sentBytes < stream.length) return true;
     if (lastCutAt !== null && deps.now() - lastCutAt <= CUT_ACTIVE_MS / 1000) return true;
     return false;
+  }
+
+  /**
+   * Fold a remark that was cut mid-sentence into the turn that follows it.
+   * Returns the joined text when the previous final can still be merged away,
+   * and cancels the reply it opened so only one turn answers.
+   */
+  function mergePending(previous: string | null, text: string): string | null {
+    if (generation === 0 || previous === null || lastFinalAt === null) return null;
+    if (deps.now() - lastFinalAt > MERGE_GAP_MS / 1000) return null;
+    // A reply that already spoke is heard; only a barely started one folds away.
+    if (sentMsOf(sentBytes) > MERGE_AUDIO_MS) return null;
+    endReply();
+    send({ type: "flush", generation, fade_ms: 120 });
+    return `${previous} ${text}`;
   }
 
   /** True when the latest flush happened recently enough to swallow a short final. */
@@ -472,6 +495,9 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
             anchor = null;
             paused = false;
             endReply();
+            // The stop word itself never joins a later turn.
+            lastFinalAt = deps.now();
+            lastFinalText = null;
             break;
           }
           const speechEndMs = speechEndedAt ?? deps.now();
@@ -501,7 +527,10 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           }
           history.push({ role: "user", text: event.text });
           send({ type: "transcript", role: "user", text: event.text, final: true });
-          startReply(event.text);
+          const merged = mergePending(lastFinalText, event.text);
+          lastFinalAt = deps.now();
+          lastFinalText = merged ?? event.text;
+          startReply(lastFinalText);
           break;
         }
       }
