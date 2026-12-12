@@ -57,11 +57,16 @@ function makeFakes(options: FakeOptions = {}) {
   }
 
   let synthIndex = 0;
-  async function synthesize(sentence: string): Promise<Int16Array> {
+  function synthesize(sentence: string): AsyncIterable<Int16Array> {
     void sentence;
     const ms = sentenceMs[synthIndex % sentenceMs.length] ?? 300;
     synthIndex += 1;
-    return new Int16Array(Math.round((ms / 1000) * SAMPLE_RATE));
+    const samples = new Int16Array(Math.round((ms / 1000) * SAMPLE_RATE));
+    return {
+      async *[Symbol.asyncIterator]() {
+        yield samples;
+      },
+    };
   }
 
   const deps = {

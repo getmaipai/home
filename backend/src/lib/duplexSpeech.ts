@@ -1,5 +1,5 @@
 import type { TranscriptEvent } from "@/lib/duplexSession";
-import { SttSession, decodeWav } from "@/lib/sttSession";
+import { SttSession } from "@/lib/sttSession";
 import { synthesizeSpeech } from "@/lib/tts";
 
 const TARGET_SAMPLE_RATE = 16000;
@@ -66,43 +66,58 @@ export function makeTranscriber(
   };
 }
 
-/** Reads the whole stream into a single Uint8Array. */
-async function readAll(stream: ReadableStream<Uint8Array>): Promise<Uint8Array> {
-  const reader = stream.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (value) {
-      chunks.push(value);
-      total += value.length;
-    }
-  }
-  const out = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    out.set(chunk, offset);
-    offset += chunk.length;
-  }
+/** What the RIFF header told us about the audio that follows it. */
+type WavInfo = {
+  sampleRate: number;
+  /** Absolute byte offset where PCM samples begin. */
+  dataOffset: number;
+};
+
+/** Reads four ASCII bytes at an offset. */
+function readTag(bytes: Uint8Array, off: number): string {
+  let out = "";
+  for (let i = 0; i < 4; i++) out += String.fromCharCode(bytes[off + i] ?? 0);
   return out;
 }
 
-/** Linear resampling to the target sample rate. */
-function resampleLinear(samples: Float32Array, fromRate: number, toRate: number): Float32Array {
-  if (fromRate === toRate || samples.length === 0) return samples;
-  const ratio = fromRate / toRate;
-  const outLength = Math.max(1, Math.floor(samples.length / ratio));
-  const out = new Float32Array(outLength);
-  for (let i = 0; i < outLength; i++) {
-    const srcPos = i * ratio;
-    const idx = Math.floor(srcPos);
-    const frac = srcPos - idx;
-    const a = samples[idx] ?? 0;
-    const b = (idx + 1 < samples.length ? samples[idx + 1] : a) ?? 0;
-    out[i] = a + (b - a) * frac;
+/**
+ * Walks the RIFF chunks in the bytes we have so far. Returns null while the
+ * header is still incomplete, so the caller can wait for more bytes instead of
+ * guessing. A streaming WAV often declares a data size it has not written yet
+ * (frequently 0xFFFFFFFF), which is treated as "everything that follows".
+ */
+function parseWavHeader(bytes: Uint8Array): WavInfo | null {
+  if (bytes.length < 12) return null;
+  if (readTag(bytes, 0) !== "RIFF" || readTag(bytes, 8) !== "WAVE") {
+    throw new Error("not a RIFF/WAVE stream");
   }
-  return out;
+  let off = 12;
+  let sampleRate = 0;
+  let channels = 0;
+  let bitsPerSample = 0;
+  let dataOffset = -1;
+  while (off + 8 <= bytes.length) {
+    const id = readTag(bytes, off);
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const size = view.getUint32(off + 4, true);
+    const body = off + 8;
+    if (id === "fmt ") {
+      if (body + 16 > bytes.length) return null;
+      channels = view.getUint16(body + 2, true);
+      sampleRate = view.getUint32(body + 4, true);
+      bitsPerSample = view.getUint16(body + 14, true);
+    } else if (id === "data") {
+      dataOffset = body;
+      // 0xFFFFFFFF means the writer did not know the length yet.
+      break;
+    }
+    off = body + size + (size % 2);
+  }
+  if (dataOffset < 0) return null;
+  if (bitsPerSample !== 16 || channels !== 1) {
+    throw new Error(`only 16-bit mono WAV is supported (got ${bitsPerSample}-bit, ${channels}ch)`);
+  }
+  return { sampleRate, dataOffset };
 }
 
 /** Converts float samples in [-1, 1] to clamped Int16 PCM. */
@@ -116,20 +131,142 @@ function toInt16(samples: Float32Array): Int16Array {
 }
 
 /**
- * Builds the synthesizer adapter. Returns a function that takes a sentence and
- * resolves to Int16 PCM at 16 kHz. Throws when the speech engine fails.
+ * Linear resampler that keeps its position across calls, so feeding it chunk
+ * after chunk gives exactly the samples one whole buffer would have given.
+ */
+function createResampler(fromRate: number, toRate: number) {
+  const ratio = fromRate === toRate ? 1 : fromRate / toRate;
+  let source: Float32Array = new Float32Array(0);
+  let emitted = 0;
+
+  return {
+    /** Append decoded source samples and return every output they unlock. */
+    push(samples: Float32Array): Float32Array {
+      if (samples.length === 0) return new Float32Array(0);
+      const grown = new Float32Array(source.length + samples.length);
+      grown.set(source, 0);
+      grown.set(samples, source.length);
+      source = grown;
+      const out: number[] = [];
+      // Keep the last sample back until either the next one arrives or the end flushes.
+      while (emitted * ratio + 1 < source.length) {
+        const srcPos = emitted * ratio;
+        const idx = Math.floor(srcPos);
+        const frac = srcPos - idx;
+        const a = source[idx] ?? 0;
+        const b = source[idx + 1] ?? a;
+        out.push(a + (b - a) * frac);
+        emitted += 1;
+      }
+      return Float32Array.from(out);
+    },
+    /** Emit whatever is left once the stream is over, clamping the last sample. */
+    flush(): Float32Array {
+      const out: number[] = [];
+      while (emitted * ratio < source.length) {
+        const srcPos = emitted * ratio;
+        const idx = Math.floor(srcPos);
+        const frac = srcPos - idx;
+        const a = source[idx] ?? 0;
+        const b = (idx + 1 < source.length ? source[idx + 1] : a) ?? 0;
+        out.push(a + (b - a) * frac);
+        emitted += 1;
+      }
+      return Float32Array.from(out);
+    },
+  };
+}
+
+/** Decodes little endian PCM16 bytes into normalized floats, keeping a stray odd byte behind. */
+function decodePcm(bytes: Uint8Array): { samples: Float32Array; rest: Uint8Array } {
+  const pairs = Math.floor(bytes.length / 2);
+  const samples = new Float32Array(pairs);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  for (let i = 0; i < pairs; i++) {
+    const s = view.getInt16(i * 2, true);
+    samples[i] = s < 0 ? s / 0x8000 : s / 0x7fff;
+  }
+  return { samples, rest: bytes.subarray(pairs * 2) };
+}
+
+/** A sentence of audio: frames as they arrive, plus a way to tear the stream down early. */
+export type SpeechFrames = AsyncIterable<Int16Array> & { cancel(): Promise<void> };
+
+/**
+ * Builds the synthesizer adapter. Each sentence yields Int16 frames at 16 kHz
+ * as soon as they arrive, so playback can start before the engine is done.
+ * Throws when the speech engine fails.
  */
 export function makeSynthesizer(
   synth: typeof synthesizeSpeech = synthesizeSpeech,
-): (sentence: string) => Promise<Int16Array> {
-  return async (sentence: string): Promise<Int16Array> => {
-    const result = await synth(sentence);
-    if (!result.ok) {
-      throw new Error("Speech output is unavailable. Check the speech engine and try again.");
+): (sentence: string) => SpeechFrames {
+  return (sentence: string): SpeechFrames => {
+    const request = synth(sentence);
+    let reader: { cancel(): Promise<void>; releaseLock(): void } | null = null;
+    let stopped = false;
+
+    async function* run(): AsyncGenerator<Int16Array, void, undefined> {
+      const result = await request;
+      if (!result.ok) {
+        throw new Error("Speech output is unavailable. Check the speech engine and try again.");
+      }
+      const active = result.value.stream.getReader();
+      reader = active;
+      if (stopped) {
+        await active.cancel().catch(() => undefined);
+        return;
+      }
+      let pending: Uint8Array = new Uint8Array(0);
+      let resampler: ReturnType<typeof createResampler> | null = null;
+      try {
+        for (;;) {
+          const { done, value } = await active.read();
+          if (done) break;
+          if (!value || value.length === 0) continue;
+          pending =
+            pending.length === 0
+              ? value
+              : (() => {
+                  const merged = new Uint8Array(pending.length + value.length);
+                  merged.set(pending, 0);
+                  merged.set(value, pending.length);
+                  return merged;
+                })();
+          if (resampler === null) {
+            const parsed = parseWavHeader(pending);
+            if (parsed === null) continue;
+            resampler = createResampler(parsed.sampleRate, TARGET_SAMPLE_RATE);
+            pending = pending.subarray(parsed.dataOffset);
+          }
+          const decoded = decodePcm(pending);
+          pending = decoded.rest;
+          const decoder = resampler;
+          const out = decoder.push(decoded.samples);
+          if (out.length > 0) yield toInt16(out);
+        }
+        const tailSource = resampler;
+        if (tailSource !== null) {
+          const tail = tailSource.flush();
+          if (tail.length > 0) yield toInt16(tail);
+        }
+      } finally {
+        // Handing the stream back early must tear the engine connection down too.
+        await active.cancel().catch(() => undefined);
+        active.releaseLock();
+      }
     }
-    const bytes = await readAll(result.value.stream);
-    const decoded = decodeWav(bytes);
-    const resampled = resampleLinear(decoded.samples, decoded.sampleRate, TARGET_SAMPLE_RATE);
-    return toInt16(resampled);
+
+    const iterator = run();
+    return {
+      [Symbol.asyncIterator]() {
+        return iterator;
+      },
+      async cancel() {
+        stopped = true;
+        const active = reader;
+        reader = null;
+        if (active) await active.cancel().catch(() => undefined);
+      },
+    };
   };
 }

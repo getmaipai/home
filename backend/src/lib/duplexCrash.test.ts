@@ -127,11 +127,16 @@ describe("duplex session reply failure recovery", () => {
 
     // Synthesize throws on the very first call, then works normally.
     let synthCalls = 0;
-    async function synthesize(sentence: string): Promise<Int16Array> {
+    function synthesize(sentence: string): AsyncIterable<Int16Array> {
       void sentence;
       synthCalls += 1;
-      if (synthCalls === 1) throw new Error("synth engine exploded");
-      return new Int16Array(300 * (SAMPLE_RATE / 1000));
+      const attempt = synthCalls;
+      return {
+        async *[Symbol.asyncIterator]() {
+          if (attempt === 1) throw new Error("synth engine exploded");
+          yield new Int16Array(300 * (SAMPLE_RATE / 1000));
+        },
+      };
     }
 
     const deps: DuplexDeps = {

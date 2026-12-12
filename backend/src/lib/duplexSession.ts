@@ -2,6 +2,7 @@
 
 import { initialState, step } from "@/lib/duplexPolicy";
 import type { Action, Evidence, State } from "@/lib/duplexPolicy";
+import type { SpeechFrames } from "@/lib/duplexSpeech";
 
 const SAMPLE_RATE = 16000;
 const BYTES_PER_SAMPLE = 2;
@@ -78,7 +79,7 @@ export type DuplexDeps = {
     push(pcm: Int16Array): TranscriptEvent[];
   };
   reply(text: string, history: { role: "user" | "assistant"; text: string }[]): AsyncIterable<string>;
-  synthesize(sentence: string): Promise<Int16Array>;
+  synthesize(sentence: string): SpeechSource | Promise<SpeechSource>;
   now(): number;
 };
 
@@ -93,6 +94,38 @@ export type DuplexSession = {
 };
 
 type SentenceSpan = { text: string; startMs: number; endMs: number };
+
+/** Reads one step from an async iterator so callers can tell done from value. */
+async function nextStep<T>(iterator: AsyncIterator<T>): Promise<IteratorResult<T>> {
+  return await iterator.next();
+}
+
+/** Anything a synthesizer may hand back for one sentence. */
+export type SpeechSource = SpeechFrames | AsyncIterable<Int16Array> | Int16Array;
+
+/** Normalizes whatever a synthesizer hands back into an async frame iterator. */
+async function toFrameIterator(
+  source: SpeechSource | Promise<SpeechSource>,
+): Promise<AsyncIterator<Int16Array>> {
+  const speech = await source;
+  if (typeof (speech as AsyncIterable<Int16Array>)[Symbol.asyncIterator] === "function") {
+    return (speech as AsyncIterable<Int16Array>)[Symbol.asyncIterator]();
+  }
+  const samples = speech as Int16Array;
+  return (async function* single() {
+    yield samples;
+  })();
+}
+
+/** Closes an async iterator, ignoring engines that do not implement return(). */
+async function closeIterator<T>(iterator: AsyncIterator<T> | null): Promise<void> {
+  if (!iterator || typeof iterator.return !== "function") return;
+  try {
+    await iterator.return(undefined as T | undefined);
+  } catch {
+    // Nothing to do: the consumer is done with it either way.
+  }
+}
 
 /** Root mean square of a 16 bit frame converted to decibels relative to full scale. */
 function frameLevelDb(pcm: Int16Array): number {
@@ -130,9 +163,14 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   let sentBytes = 0;
   let anchor: number | null = null; // wall clock second when sentBytes was zero
   let spans: SentenceSpan[] = [];
+  let openSpan: SentenceSpan | null = null;
   let playedMs = 0;
   let paused = false;
   let streamingDone = false;
+  let replyEnded = false;
+  let replyIterator: AsyncIterator<string> | null = null;
+  let speechIterator: AsyncIterator<Int16Array> | null = null;
+  let speechCancel: (() => Promise<void>) | null = null;
   let replyTask: Promise<void> | null = null;
   let currentState: "listening" | "thinking" | "speaking" = "listening";
   let lastCutAt: number | null = null;
@@ -163,16 +201,26 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     send({ type: "state", value });
   }
 
-  function appendSentence(text: string, pcm: Int16Array) {
+  /** Append one synthesized frame as it arrives, keeping the sentence span current. */
+  function appendFrame(text: string, pcm: Int16Array) {
     const bytes = toBytes(pcm);
+    if (bytes.length === 0) return;
     const next = new Uint8Array(stream.length + bytes.length);
     next.set(stream, 0);
     next.set(bytes, stream.length);
     stream = next;
-    const startMs = streamMs;
+    if (openSpan === null) openSpan = { text, startMs: streamMs, endMs: streamMs };
     streamMs = stream.length / BYTES_PER_MS;
-    spans.push({ text, startMs, endMs: streamMs });
+    openSpan.endMs = streamMs;
     setState("speaking");
+  }
+
+  /** Close the span of the sentence whose audio just finished arriving. */
+  function finishSentence(text: string) {
+    if (openSpan === null) openSpan = { text, startMs: streamMs, endMs: streamMs };
+    else openSpan.text = text;
+    spans.push(openSpan);
+    openSpan = null;
   }
 
   function startReply(text: string) {
@@ -182,9 +230,14 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     sentBytes = 0;
     anchor = null;
     spans = [];
+    openSpan = null;
     playedMs = 0;
     paused = false;
     streamingDone = false;
+    replyEnded = false;
+    replyIterator = null;
+    speechIterator = null;
+    speechCancel = null;
     // Back the clock up by one epsilon so this same frame can still step the
     // fresh policy without a zero-length tick.
     policy = { ...initialState(), t: traceT - TRACE_EPSILON };
@@ -193,10 +246,30 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     const gen = generation;
     replyTask = (async () => {
       try {
-        for await (const sentence of deps.reply(text, history)) {
-          const pcm = await deps.synthesize(sentence);
-          if (closed || generation !== gen) return;
-          appendSentence(sentence, pcm);
+        const iterator = deps.reply(text, history)[Symbol.asyncIterator]();
+        replyIterator = iterator;
+        for (;;) {
+          const step = await nextStep(iterator);
+          if (step.done) break;
+          if (closed || generation !== gen || replyEnded) break;
+          const source = deps.synthesize(step.value);
+          const frames = await toFrameIterator(source);
+          speechIterator = frames;
+          speechCancel =
+            typeof (source as { cancel?: unknown }).cancel === "function"
+              ? () => (source as { cancel(): Promise<void> }).cancel()
+              : null;
+          let started = false;
+          for (;;) {
+            const frame = await nextStep(frames);
+            if (frame.done) break;
+            if (closed || generation !== gen || replyEnded) break;
+            appendFrame(step.value, frame.value);
+            started = true;
+          }
+          await closeIterator(frames);
+          if (speechIterator === frames) speechIterator = null;
+          if (started && !replyEnded) finishSentence(step.value);
         }
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
@@ -206,19 +279,45 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           setState("listening");
         }
       } finally {
-        if (!closed && generation === gen) streamingDone = true;
+        if (!closed && generation === gen) {
+          streamingDone = true;
+          await closeIterator(replyIterator);
+          await closeIterator(speechIterator);
+          if (speechCancel) await speechCancel().catch(() => undefined);
+          replyIterator = null;
+          speechIterator = null;
+          speechCancel = null;
+        }
       }
     })();
   }
 
+  /**
+   * End the running reply: stop pulling sentences, tear down whatever speech
+   * stream is live, and mark the generation finished so nothing else arrives.
+   */
+  function endReply() {
+    if (replyEnded) return;
+    replyEnded = true;
+    streamingDone = true;
+    void closeIterator(speechIterator).then(() => undefined);
+    speechIterator = null;
+    if (speechCancel) void speechCancel().catch(() => undefined);
+    speechCancel = null;
+    void closeIterator(replyIterator).then(() => undefined);
+    replyIterator = null;
+  }
+
   /** Commit the cut reply: only sentences whose audio was fully reported played. */
   function commitCut() {
-    for (const span of spans) {
+    const all = openSpan === null ? spans : [...spans, openSpan];
+    for (const span of all) {
       if (span.endMs <= playedMs + 0.001) {
         history.push({ role: "assistant", text: span.text });
       }
     }
     spans = [];
+    openSpan = null;
   }
 
   function applyAction(action: Action) {
@@ -228,6 +327,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       case "trail":
         paused = true;
         send({ type: "flush", generation, fade_ms: 200 });
+        endReply();
         break;
       case "hold":
         // Stay in whatever playback state we already have.
@@ -245,6 +345,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
         streamMs = 0;
         sentBytes = 0;
         anchor = null;
+        endReply();
         break;
     }
   }
@@ -296,6 +397,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
             sentBytes = 0;
             anchor = null;
             paused = false;
+            endReply();
             break;
           }
           const speechEndMs = speechEndedAt ?? deps.now();
@@ -367,6 +469,12 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   function close() {
     if (closed) return;
     closed = true;
+    void closeIterator(speechIterator).then(() => undefined);
+    void closeIterator(replyIterator).then(() => undefined);
+    if (speechCancel) void speechCancel().catch(() => undefined);
+    speechIterator = null;
+    replyIterator = null;
+    speechCancel = null;
     if (replyTask) void replyTask.catch(() => undefined);
   }
 

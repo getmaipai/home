@@ -93,11 +93,19 @@ describe("makeSynthesizer", () => {
     });
 
     const synthesize = makeSynthesizer(synth as any);
-    const out = await synthesize("hello there");
+    const frames: Int16Array[] = [];
+    for await (const frame of synthesize("hello there")) frames.push(frame);
+    const out = new Int16Array(frames.reduce((sum, part) => sum + part.length, 0));
+    let cursor = 0;
+    for (const part of frames) {
+      out.set(part, cursor);
+      cursor += part.length;
+    }
 
-    // 4 samples at 24 kHz resampled to 16 kHz gives floor(4 * 16/24) = 2 samples.
+    // 4 samples at 24 kHz resampled to 16 kHz gives floor(4 * 16/24) = 2 samples,
+    // plus one interpolated sample for the last source sample left over.
     expect(out).toBeInstanceOf(Int16Array);
-    expect(out.length).toBe(2);
+    expect(out.length).toBe(3);
     // Linear interpolation: first sample stays at max, second blends toward zero.
     expect(out[0]).toBe(32767);
     expect(out[1]).toBeGreaterThan(0);
@@ -107,8 +115,16 @@ describe("makeSynthesizer", () => {
   test("throws when the speech engine fails", async () => {
     const synth = async (_text: string) => ({ ok: false as const, error: "engine down" });
     const synthesize = makeSynthesizer(synth as any);
-    expect(synthesize("hi")).rejects.toThrow(
+    const failing = expectCollect(synthesize("hi"));
+    await expect(failing).rejects.toThrow(
       "Speech output is unavailable. Check the speech engine and try again.",
     );
   });
 });
+
+/** Drains an async iterable into an array so failures surface as a rejection. */
+async function expectCollect(frames: AsyncIterable<Int16Array>): Promise<Int16Array[]> {
+  const out: Int16Array[] = [];
+  for await (const frame of frames) out.push(frame);
+  return out;
+}
