@@ -526,6 +526,9 @@ turnRoutes.post("/", requireAuth, bodyLimit({ maxSize: TURN_BODY_LIMIT }), async
   const surface = (body.surface ?? "chat") as Surface;
   const deviceId = c.get("deviceId");
   const robotName = surface === "robot" && deviceId ? getDeviceById(deviceId)?.name : undefined;
+  // HP1 (people gate v0): the blocking route drops the same turns the stream does (a robot session may reach both).
+  const dropped = robotTurnDropped(deviceId, (body as { source_evidence?: unknown }).source_evidence);
+  if (dropped) return c.json({ error: SOURCE_NOT_PERSON_LINE, code: SOURCE_NOT_PERSON_CODE, reason: dropped.reason }, 422);
   // TEMP-CHAT-01: the clean 403, checked here even though
   // resolveOrCreateConversation() (conversationHistory.ts) asserts the
   // identical thing again on its own construction path - the same

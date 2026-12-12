@@ -52,7 +52,7 @@ async function robot(gate: boolean) {
   if (gate) expect(setValue(owner, `device:${deviceId}`, DEVICE_PEOPLE_GATE_KEY, true).ok).toBe(true);
   const device = new TestClient();
   const redeemed = await device.post("/api/auth/devices/redeem", { token }); if (redeemed.status !== 200) throw new Error(`redeem ${redeemed.status} ${await redeemed.text()}`);
-  const post = (body: Record<string, unknown>) => device.post("/api/turn/stream", { surface: "robot", spoken: true, text: "What is two plus two?", ...body });
+  const post = (body: Record<string, unknown>, path = "/api/turn/stream") => device.post(path, { surface: "robot", spoken: true, text: "What is two plus two?", ...body });
   return { post };
 }
 
@@ -92,6 +92,15 @@ describe("POST /api/turn/stream with the gate", () => {
     await withStub(async () => {
       const out = await lines(await post({ source_evidence: ev() }));
       expect(out.at(-1)?.type).toBe("done");
+    });
+  });
+  test("on: the blocking route drops the same turns with 422", async () => {
+    const { post } = await robot(true);
+    await withStub(async () => {
+      const res = await post({ source_evidence: ev({ faces: [] }) }, "/api/turn");
+      expect(res.status).toBe(422);
+      expect((await res.json() as { code: string }).code).toBe("source_not_person");
+      expect((await post({ source_evidence: ev() }, "/api/turn")).status).toBe(200);
     });
   });
   test("on: a robot session that calls its turn chat is gated all the same", async () => {
