@@ -1,4 +1,5 @@
 import { noteInterruptedReply } from "@/lib/interruptedReply";
+import { robotTurnDropped, SOURCE_NOT_PERSON_CODE, SOURCE_NOT_PERSON_LINE } from "@/lib/peopleGate";
 import { createRoute, z } from "@hono/zod-openapi";
 import { parseCurrentLocation } from "@/lib/places";
 import { bodyLimit } from "hono/body-limit";
@@ -1218,6 +1219,9 @@ turnRoutes.post("/stream", requireAuth, streamTurnBodyLimit, async (c) => {
   const deviceId = c.get("deviceId");
   const robotName = surface === "robot" && deviceId ? getDeviceById(deviceId)?.name : undefined;
   const spokenTurn = surfaceClassOf(body.bare === true ? "chat" : surface, body.spoken === true) === "spoken";
+  // HP1 (people gate v0): the stream's drop. The robot's host reads an error line as a cancel and speaks nothing; no turn row, no model call, no memory.
+  const dropped = robotTurnDropped(deviceId, (body as { source_evidence?: unknown }).source_evidence);
+  if (dropped) return new Response(JSON.stringify({ type: "error", error: SOURCE_NOT_PERSON_LINE, code: SOURCE_NOT_PERSON_CODE, reason: dropped.reason }) + "\n", { headers: { "content-type": "application/x-ndjson" } });
   // getmaipai/home#91 (a code review of the original ephemeral fix,
   // 2026-09-13): honoring the flag for whatever text a caller sends
   // would let a household member skip their own chat-history/episode
