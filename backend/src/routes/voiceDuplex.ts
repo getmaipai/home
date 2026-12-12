@@ -3,12 +3,18 @@ import { upgradeWebSocket } from "hono/bun";
 import { requireAuth } from "@/middleware/auth";
 import { apiRouter } from "@/lib/openapi";
 import { createDuplexSession, type DuplexDeps, type DuplexSession } from "@/lib/duplexSession";
+import { makeDuplexDeps } from "@/lib/duplexDeps";
+import { getHouseholdSettingValue } from "@/lib/settings";
+import type { PersonRow } from "@/types";
 
 export const voiceDuplexRoutes = apiRouter();
 
-export const voiceDuplexConfig: { isEnabled: () => boolean; makeDeps: null | (() => DuplexDeps) } = {
-  isEnabled: () => false,
-  makeDeps: null,
+export const voiceDuplexConfig: {
+  isEnabled: () => boolean;
+  makeDeps: null | ((actor: PersonRow) => DuplexDeps);
+} = {
+  isEnabled: () => getHouseholdSettingValue("voice.duplex") === true,
+  makeDeps: (actor: PersonRow) => makeDuplexDeps(actor),
 };
 
 const TICK_INTERVAL_MS = 20;
@@ -87,12 +93,12 @@ export function createDuplexSocket(
 voiceDuplexRoutes.get(
   "/duplex",
   requireAuth,
-  upgradeWebSocket(() => {
+  upgradeWebSocket((c) => {
     const makeDeps = voiceDuplexConfig.makeDeps;
     if (!voiceDuplexConfig.isEnabled() || !makeDeps) {
       throw new HTTPException(404, { message: "Voice duplex is not enabled." });
     }
-    const deps = makeDeps();
+    const deps = makeDeps(c.get("person") as PersonRow);
     let handle: ReturnType<typeof createDuplexSocket> | null = null;
     let timer: ReturnType<typeof setInterval> | null = null;
     return {

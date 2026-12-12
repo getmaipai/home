@@ -138,6 +138,18 @@ export const VOICE_SETTINGS_KEYS: SettingsKey[] = [
     lives_in: "household.ai_advanced",
     honoured_by: ["home"],
   }),
+  // Step 3b: full-duplex voice, so a person can talk over a reply and Home adjusts as it speaks.
+  SettingsKey.parse({
+    key: "voice.duplex",
+    scope: "household",
+    selector: "boolean",
+    default: false,
+    label: "Full-duplex voice",
+    help: "Lets a person talk over a reply and have Home adjust as it speaks. Off until it is tested on each device.",
+    level: "advanced",
+    lives_in: "household.ai_advanced",
+    honoured_by: ["home"],
+  }),
   // REG-02: composer-owned spoken hesitations and nonverbal cues. One
   // household setting an admin sets; a child or teen never gets a cue
   // whatever it says (chat rule 0, lib/voiceCues.ts), and the key is not
