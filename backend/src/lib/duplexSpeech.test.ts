@@ -1,0 +1,114 @@
+import { describe, expect, test } from "bun:test";
+import { makeSynthesizer, makeTranscriber } from "@/lib/duplexSpeech";
+
+/** Builds a small mono PCM16 WAV at the given sample rate. */
+function buildWav(sampleRate: number, samples: Int16Array): Uint8Array {
+  const dataBytes = samples.length * 2;
+  const header = new Uint8Array(44 + dataBytes);
+  const view = new DataView(header.buffer);
+  const writeStr = (offset: number, str: string) => {
+    for (let i = 0; i < str.length; i++) header[offset + i] = str.charCodeAt(i);
+  };
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + dataBytes, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true); // fmt chunk size
+  view.setUint16(20, 1, true); // PCM
+  view.setUint16(22, 1, true); // mono
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true); // byte rate
+  view.setUint16(32, 2, true); // block align
+  view.setUint16(34, 16, true); // bits per sample
+  writeStr(36, "data");
+  view.setUint32(40, dataBytes, true);
+  for (let i = 0; i < samples.length; i++) {
+    view.setInt16(44 + i * 2, samples[i], true);
+  }
+  return header;
+}
+
+describe("makeTranscriber", () => {
+  test("push converts Int16 to Float32 and buffers events between pushes", () => {
+    let captured: Float32Array | null = null;
+    let send: ((msg: any) => void) | null = null;
+    let closed = false;
+
+    const t = makeTranscriber((s) => {
+      send = s;
+      return {
+        pushPcm(samples: Float32Array) {
+          captured = samples;
+        },
+        close() {
+          closed = true;
+        },
+      };
+    });
+
+    // First push with no prior events returns nothing.
+    const pcm = new Int16Array([0, 16384, -16384, -32768]);
+    expect(t.push(pcm)).toEqual([]);
+    expect(captured).not.toBeNull();
+    expect(Array.from(captured!)).toEqual([0, 0.5, -0.5, -1]);
+
+    // VAD transitions produce speechStart and speechEnd exactly once each.
+    send!({ t: "vad", speaking: true, rms: 0.4 });
+    send!({ t: "vad", speaking: true, rms: 0.6 });
+    expect(t.push(new Int16Array([100]))).toEqual([{ type: "speechStart" }]);
+
+    send!({ t: "vad", speaking: false, rms: 0.1 });
+    send!({ t: "vad", speaking: false, rms: 0.05 });
+    expect(t.push(new Int16Array([200]))).toEqual([{ type: "speechEnd" }]);
+
+    // Partial and final events map through, other events are ignored.
+    send!({ t: "partial", v: "hello" });
+    send!({ t: "unknown", whatever: 1 });
+    send!({ t: "final", v: "hello world" });
+    expect(t.push(new Int16Array([300]))).toEqual([
+      { type: "partial", text: "hello" },
+      { type: "final", text: "hello world" },
+    ]);
+
+    // Buffer is cleared after each push.
+    expect(t.push(new Int16Array([400]))).toEqual([]);
+
+    t.close();
+    expect(closed).toBe(true);
+  });
+});
+
+describe("makeSynthesizer", () => {
+  test("decodes a 24 kHz WAV, resamples to 16 kHz, and returns clamped Int16", async () => {
+    // Four samples at 24 kHz spanning the full range plus out-of-range values.
+    const src = new Int16Array([32767, 16384, 0, -32768]);
+    const wav = buildWav(24000, src);
+
+    const synth = async (_text: string) => ({
+      ok: true as const,
+      value: {
+        stream: new Response(wav).body!,
+        contentType: "audio/wav",
+      },
+    });
+
+    const synthesize = makeSynthesizer(synth as any);
+    const out = await synthesize("hello there");
+
+    // 4 samples at 24 kHz resampled to 16 kHz gives floor(4 * 16/24) = 2 samples.
+    expect(out).toBeInstanceOf(Int16Array);
+    expect(out.length).toBe(2);
+    // Linear interpolation: first sample stays at max, second blends toward zero.
+    expect(out[0]).toBe(32767);
+    expect(out[1]).toBeGreaterThan(0);
+    expect(out[1]).toBeLessThan(32767);
+  });
+
+  test("throws when the speech engine fails", async () => {
+    const synth = async (_text: string) => ({ ok: false as const, error: "engine down" });
+    const synthesize = makeSynthesizer(synth as any);
+    expect(synthesize("hi")).rejects.toThrow(
+      "Speech output is unavailable. Check the speech engine and try again.",
+    );
+  });
+});
