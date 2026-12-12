@@ -9,7 +9,56 @@ const BYTES_PER_MS = (SAMPLE_RATE / 1000) * BYTES_PER_SAMPLE; // 32 bytes per ms
 const SLICE_MS = 20;
 const AHEAD_MS = 200;
 const TRACE_EPSILON = 0.001;
-const STOP_WORDS = new Set(["stop", "quiet", "enough"]);
+const CUT_ACTIVE_MS = 2000;
+const SHORT_SPEECH_MS = 800;
+
+/** Phrases that cut in the current reply without starting a new turn. */
+const STOP_WORDS = new Set([
+  "stop",
+  "okay stop",
+  "be quiet",
+  "quiet",
+  "shush",
+  "hold on",
+  "wait",
+  "enough",
+  "that's enough",
+]);
+
+/** Filler acknowledgements that do not earn a new turn while a reply is active. */
+const FILLER_WORDS = new Set([
+  "mm",
+  "mm hm",
+  "mhm",
+  "uh huh",
+  "yeah",
+  "yes",
+  "okay",
+  "ok",
+  "right",
+  "sure",
+  "oh",
+  "wow",
+  "cool",
+  "i see",
+]);
+
+/** Lowercase, drop sentence punctuation, and collapse whitespace so phrase matching is forgiving. */
+function normalizePhrase(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[.,!?]+/gu, " ")
+    .replace(/\s+/gu, " ")
+    .trim();
+}
+
+function isStopWords(text: string): boolean {
+  return STOP_WORDS.has(normalizePhrase(text));
+}
+
+function isFillerWords(text: string): boolean {
+  return FILLER_WORDS.has(normalizePhrase(text));
+}
 
 export type TranscriptEvent =
   | { type: "speechStart" }
@@ -86,6 +135,27 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   let streamingDone = false;
   let replyTask: Promise<void> | null = null;
   let currentState: "listening" | "thinking" | "speaking" = "listening";
+  let lastCutAt: number | null = null;
+  let speechStartedAt: number | null = null;
+  let speechEndedAt: number | null = null;
+
+  /**
+   * A reply is active while it is being generated, while its audio is still
+   * queued to send, or within two seconds after it was cut.
+   */
+  function replyActive(): boolean {
+    if (generation === 0) return false;
+    if (!streamingDone) return true;
+    if (sentBytes < stream.length) return true;
+    if (lastCutAt !== null && deps.now() - lastCutAt <= CUT_ACTIVE_MS / 1000) return true;
+    return false;
+  }
+
+  /** True when every supplied word is a filler acknowledgement rather than content. */
+  function backchannelOnly(words: string[] | undefined): boolean {
+    if (!words || words.length === 0) return false;
+    return words.every((word) => FILLER_WORDS.has(normalizePhrase(word)));
+  }
 
   function setState(value: "listening" | "thinking" | "speaking") {
     if (currentState === value) return;
@@ -197,19 +267,49 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
         case "speechStart":
           voiced = true;
           boundary = true;
+          speechStartedAt = deps.now();
+          speechEndedAt = null;
           break;
         case "speechEnd":
           voiced = false;
           boundary = true;
+          speechEndedAt = deps.now();
           break;
         case "partial": {
           lastWords = event.text.split(/\s+/u).filter((word) => word.length > 0);
           boundary = true;
-          const bare = event.text.trim().toLowerCase();
-          if (STOP_WORDS.has(bare)) stop = true;
+          if (isStopWords(event.text)) stop = true;
           break;
         }
         case "final": {
+          const active = replyActive();
+          const stopOnly = isStopWords(event.text);
+          if (active && stopOnly) {
+            // Cut the running reply, end it, and do not start a new turn.
+            history.push({ role: "user", text: event.text });
+            send({ type: "transcript", role: "user", text: event.text, final: true });
+            lastCutAt = deps.now();
+            send({ type: "flush", generation, fade_ms: 120 });
+            commitCut();
+            stream = new Uint8Array(0);
+            streamMs = 0;
+            sentBytes = 0;
+            anchor = null;
+            paused = false;
+            break;
+          }
+          const speechEndMs = speechEndedAt ?? deps.now();
+          const speechMs = speechStartedAt === null ? Number.POSITIVE_INFINITY : speechEndMs - speechStartedAt;
+          const fillerOnly = isFillerWords(event.text);
+          if (active && (fillerOnly || speechMs < SHORT_SPEECH_MS)) {
+            // Ignore the filler: no new turn, and pick the reply back up if it trailed off.
+            send({ type: "transcript", role: "user", text: event.text, final: true });
+            if (paused) {
+              paused = false;
+              anchor = deps.now() - sentMsOf(sentBytes) / 1000;
+            }
+            break;
+          }
           history.push({ role: "user", text: event.text });
           send({ type: "transcript", role: "user", text: event.text, final: true });
           startReply(event.text);
@@ -226,8 +326,16 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     };
     if (lastWords) evidence.words = lastWords;
     stepPolicy(evidence);
-    if (!policy.terminal && !paused && streamMs > 0) setState("speaking");
-    else if (!policy.terminal && !paused) setState("listening");
+    // Report speaking while the reply has audio to play, listening otherwise.
+    // While a reply is still generating with no audio yet, keep the phase
+    // state startReply set (thinking). setState dedupes, so repeats cost nothing.
+    if (!paused) {
+      const queued = sentBytes < stream.length;
+      if (streamMs > 0 && (queued || !streamingDone)) setState("speaking");
+      else if (generation > 0 && !streamingDone) {
+        // Still generating with no audio yet: stay in the current phase state.
+      } else setState("listening");
+    }
   }
 
   function played(gen: number, ms: number) {
@@ -252,7 +360,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     }
     if (streamingDone && sentBytes >= stream.length && stream.length > 0) {
       // Everything synthesized has been handed to the client.
-      setState("listening");
+      if (!paused) setState("listening");
     }
   }
 
