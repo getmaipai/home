@@ -20,7 +20,13 @@ git diff --quiet HEAD -- backend shared 2>/dev/null || { echo "boot-check: backe
 sha="$head_sha"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/maipai-bootcheck.XXXXXX")"
 pid=""
-cleanup() { [[ -n "$pid" ]] && kill "$pid" 2>/dev/null || true; rm -rf "$tmp"; }
+# The server keeps writing for a moment after kill, so removal is retried, and cleanup never changes the result: a booted commit
+# was once refused because this rm said "Directory not empty".
+cleanup() {
+  if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; fi
+  for _ in $(seq 1 200); do rm -rf "$tmp" 2>/dev/null && return 0; perl -e 'select(undef,undef,undef,0.05)'; done
+  echo "boot-check: could not remove $tmp; delete it by hand." >&2
+}
 trap cleanup EXIT
 
 if grep -q workspaces package.json 2>/dev/null; then installdir="$root"; else installdir="$root/backend"; fi
