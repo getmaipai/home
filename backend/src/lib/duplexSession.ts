@@ -128,6 +128,13 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           if (closed || generation !== gen) return;
           appendSentence(sentence, pcm);
         }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.warn("[duplex] reply failed:", message);
+        if (!closed && generation === gen) {
+          send({ type: "flush", generation: gen, fade_ms: 120 });
+          setState("listening");
+        }
       } finally {
         if (!closed && generation === gen) streamingDone = true;
       }

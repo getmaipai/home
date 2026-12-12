@@ -655,7 +655,11 @@ export function decodeWav(bytes: Uint8Array): { samples: Float32Array; sampleRat
   if (bitsPerSample !== 16 || channels !== 1) {
     throw new Error(`only 16-bit mono WAV is supported (got ${bitsPerSample}-bit, ${channels}ch)`);
   }
-  const n = dataLen / 2;
+  // Streaming WAVs declare a size they have not written yet (often
+  // 0xFFFFFFFF), so clamp to what is actually present and drop any odd
+  // trailing byte instead of reading past the end.
+  dataLen = Math.min(dataLen, bytes.length - dataOff);
+  const n = Math.floor(dataLen / 2);
   const samples = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const s = view.getInt16(dataOff + i * 2, true);
