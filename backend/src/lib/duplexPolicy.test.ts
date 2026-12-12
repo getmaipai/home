@@ -61,12 +61,12 @@ describe("duplex policy", () => {
   test("a stop word is immediate and terminal", () => {
     const first = step(initialState(), { t: TICK, voiced: false, levelDb: -60, boundary: false, stop: true });
     expect(first[1].event).toBe("stop");
-    const second = step(first[0], { t: 2 * TICK, voiced: false, levelDb: -60, boundary: false });
+    const second = step(first[0], { t: 2 * TICK, voiced: false, levelDb: -60, boundary: false, stop: false });
     expect(second[1].event).toBe("hold");
   });
 
   test("time must advance", () => {
-    expect(() => step({ ...initialState(), t: 1 }, { t: 0.5, voiced: false, levelDb: -60, boundary: false })).toThrow(
+    expect(() => step({ ...initialState(), t: 1 }, { t: 0.5, voiced: false, levelDb: -60, boundary: false, stop: false })).toThrow(
       /Trace time is invalid/,
     );
   });
@@ -82,6 +82,7 @@ describe("duplex policy", () => {
           voiced: true,
           levelDb: -40 + i * k,
           boundary: false,
+          stop: false,
         });
         states[k] = next[0];
         actions.push(next[1]);

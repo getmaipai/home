@@ -5,16 +5,28 @@ import { runTurnNextStream } from "@/lib/turnMachine/turnNext";
 import { makeSynthesizer, makeTranscriber } from "@/lib/duplexSpeech";
 import type { DuplexDeps } from "@/lib/duplexSession";
 import type { PersonRow } from "@/types";
+import { StreamSafetyRefusal, type StreamOutcome } from "@/lib/turnShared";
+import { safetyRefusalLine } from "@/lib/failureCopy";
+import { speakerAgeBand } from "@/lib/ageBand";
 
 type RunTurn = typeof runTurnNextStream;
 
 /** Splits completed sentences out of a token stream: a sentence ends after
- * . ! ? followed by whitespace. The remainder is yielded at the end. */
-export function splitSentences(chunks: AsyncGenerator<string>): AsyncGenerator<string> {
+ * . ! ? followed by whitespace. The remainder is yielded at the end.
+ * Generic over the source generator's return value so the caller can still
+ * read the StreamOutcome a `for await` would drop. */
+export function splitSentences<T>(chunks: AsyncGenerator<string, T>): AsyncGenerator<string, T> {
   return (async function* () {
     let buffer = "";
-    for await (const chunk of chunks) {
-      buffer += chunk;
+    let outcome: T | undefined;
+    const iterator = chunks[Symbol.asyncIterator]();
+    for (;;) {
+      const step = await iterator.next();
+      if (step.done) {
+        outcome = step.value;
+        break;
+      }
+      buffer += step.value;
       let index = 0;
       while (index < buffer.length) {
         const char = buffer[index];
@@ -38,6 +50,7 @@ export function splitSentences(chunks: AsyncGenerator<string>): AsyncGenerator<s
     }
     const rest = buffer.trim();
     if (rest) yield rest;
+    return outcome as T;
   })();
 }
 
@@ -65,8 +78,37 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       return;
     }
     conversationId = result.conversationId;
-    for await (const sentence of splitSentences(result.tokens)) {
-      yield sentence;
+    // finalize() logs the turn, so it runs exactly once on every path below.
+    let finalized = false;
+    const finalizeOnce = (replyText: string, outcome?: StreamOutcome): void => {
+      if (finalized) return;
+      finalized = true;
+      result.finalize(replyText, outcome);
+    };
+    const iterator = splitSentences(result.tokens)[Symbol.asyncIterator]();
+    let fullText = "";
+    try {
+      for (;;) {
+        const step = await iterator.next();
+        if (step.done) {
+          finalizeOnce(fullText.trim(), step.value);
+          break;
+        }
+        fullText += step.value;
+        yield step.value;
+      }
+    } catch (err) {
+      if (err instanceof StreamSafetyRefusal) {
+        finalizeOnce(fullText.trim(), err.safety);
+        yield safetyRefusalLine(speakerAgeBand(actor, new Date()), err.safety.categories);
+      } else {
+        const released = fullText.trim();
+        if (released !== "") finalizeOnce(released);
+        yield "I could not finish that answer. Please try again.";
+      }
+    } finally {
+      // The consumer stopped early (the person talked over): log what was said.
+      finalizeOnce(fullText.trim());
     }
   }
 

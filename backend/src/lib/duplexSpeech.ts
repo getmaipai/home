@@ -53,7 +53,7 @@ export function makeTranscriber(
     push(pcm: Int16Array): TranscriptEvent[] {
       const samples = new Float32Array(pcm.length);
       for (let i = 0; i < pcm.length; i++) {
-        samples[i] = pcm[i] / 32768;
+        samples[i] = (pcm[i] ?? 0) / 32768;
       }
       session.pushPcm(samples);
       const events = buffer;
@@ -98,8 +98,8 @@ function resampleLinear(samples: Float32Array, fromRate: number, toRate: number)
     const srcPos = i * ratio;
     const idx = Math.floor(srcPos);
     const frac = srcPos - idx;
-    const a = samples[idx];
-    const b = idx + 1 < samples.length ? samples[idx + 1] : a;
+    const a = samples[idx] ?? 0;
+    const b = (idx + 1 < samples.length ? samples[idx + 1] : a) ?? 0;
     out[i] = a + (b - a) * frac;
   }
   return out;
@@ -109,7 +109,7 @@ function resampleLinear(samples: Float32Array, fromRate: number, toRate: number)
 function toInt16(samples: Float32Array): Int16Array {
   const out = new Int16Array(samples.length);
   for (let i = 0; i < samples.length; i++) {
-    const v = Math.round(Math.max(-1, Math.min(1, samples[i])) * 32767);
+    const v = Math.round(Math.max(-1, Math.min(1, samples[i] ?? 0)) * 32767);
     out[i] = v;
   }
   return out;
