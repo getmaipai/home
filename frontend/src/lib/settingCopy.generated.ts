@@ -628,6 +628,8 @@ export const SETTING_COPY: Record<string, { en: string; t: () => string }> = {
   "setting.device.ambient.option_label.none": { en: "None", t: () => i18n._({ id: "setting.device.ambient.option_label.none", message: "None" }) },
   "setting.device.ambient.option_label.continual": { en: "Continual", t: () => i18n._({ id: "setting.device.ambient.option_label.continual", message: "Continual" }) },
   "setting.device.ambient.option_label.on_demand": { en: "On Demand", t: () => i18n._({ id: "setting.device.ambient.option_label.on_demand", message: "On Demand" }) },
+  "setting.device.people_gate.label": { en: "Answer only people it can see", t: () => i18n._({ id: "setting.device.people_gate.label", message: "Answer only people it can see" }) },
+  "setting.device.people_gate.help": { en: "The robot answers a voice only when a face is in the direction the voice comes from. A television or a speaker out of view gets no answer.", t: () => i18n._({ id: "setting.device.people_gate.help", message: "The robot answers a voice only when a face is in the direction the voice comes from. A television or a speaker out of view gets no answer." }) },
   "setting.ease.contrast.label": { en: "Contrast", t: () => i18n._({ id: "setting.ease.contrast.label", message: "Contrast" }) },
   "setting.ease.contrast.help": { en: "More makes text stand out at 7 to 1. \"Preset\" follows your ease of use choice.", t: () => i18n._({ id: "setting.ease.contrast.help", message: "More makes text stand out at 7 to 1. \"Preset\" follows your ease of use choice." }) },
   "setting.ease.contrast.does": { en: "Sets how strongly text stands out from its background.", t: () => i18n._({ id: "setting.ease.contrast.does", message: "Sets how strongly text stands out from its background." }) },
