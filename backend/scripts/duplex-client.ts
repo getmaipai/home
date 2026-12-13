@@ -19,6 +19,8 @@ const PLAYED_REPORT_MS = 100;
 const SAMPLE_RATE = 16_000;
 const BYTES_PER_SAMPLE = 2;
 
+export {};
+
 interface Args {
   url: string;
   wav: string;
@@ -54,7 +56,7 @@ interface WavInfo {
 }
 
 /** Parse a minimal WAV file. Requires PCM (format 1), s16le, 16 kHz, mono. */
-function readWav(path: string): WavInfo {
+function readWav(path: string): Promise<WavInfo> {
   const buf = Bun.file(path);
   return buf
     .arrayBuffer()
