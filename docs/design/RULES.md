@@ -606,8 +606,10 @@ R1. **A picture from a robot is looked at once and dropped.** The robot posts on
     to the Stack's look capability (object labels with counts, scene tags, light). The vision role writes a short description (indoors or
     out, the room, its furniture, how many people there are, their clothing, what they do and hold), for an ask or when the scene changed
     or grew old, plus per-object details (colour, kind, make, model) for an object that is new or changed. No crop of a person is sent for
-    details, and nothing names or identifies a person. Home keeps, per robot and in this process's memory
-    only, the latest sentence, tags and details, each for at most 90 seconds after the object was last seen. It drops the picture and every
+    details, and nothing names or identifies a person. The hub may also match the faces in that picture against the face prints the
+    household consented to, and name only the people set to identify, keeping those names in this process's memory only under the same 90
+    second limit. Home keeps, per robot and in this process's memory only, the latest sentence, tags and details, each for at most 90
+    seconds after the object was last seen. It drops the picture and every
     crop when the call returns. A pending detail request holds its crop in memory only and is dropped when it expires. No picture, crop,
     sentence, tag or detail is ever written to disk, a stored turn, memory, the library, a backup, a log, a stat, telemetry or a persisted
     queue. No route returns any of them, and no person, admin included, can read them or their history (there is none). Logs carry counts
@@ -616,10 +618,11 @@ R2. **Only the robot's own session reaches it, and the setting decides.** The ro
     it needs a robot device session. `robot.vision` is per robot and admin-set: `continual` (default), `on_demand` (a picture only for
     an ask) or `none` (every picture refused, nothing kept). Pictures are rate limited, size limited and must be JPEG.
 R3. **The look is context, never a claim.** A live description rides into that robot's turns as labelled background data with its age;
-    the guidance next to it says to state only what it says, never to name or identify anyone from how they look, and to say plainly
-    when it cannot see. It applies to every age band; a child's or teen's robot gets the same data protections and the usual output gate.
+    the guidance next to it says to state only what it says, to name only the people the hub recognized from their own enrolled face print,
+    and to say plainly when it cannot see. It applies to every age band; a child's or teen's robot gets the same data protections and the usual output gate.
 R4. **A robot turn still carries no picture.** The turn route's rule that pictures ride only on written chat turns is unchanged; the
     robot's look reaches the model only as the description above.
+R5. Recognition only names; it never raises an age band, opens memory or authorizes an action.
 
 ## Ambient sensing
 

@@ -8,6 +8,7 @@
 // history, only the one latest description per robot, and it expires. Nothing here reads, writes or logs the picture's bytes
 // beyond handing them once to the local chat engine through Home's own Stack client (docs/PRIVACY.md).
 import { complete, type LlmImagePart } from "@/lib/llm";
+import { enrolledFaces, FACE_RECOGNITION_STALE_MS, recognizeFaces } from "@/lib/robotFaces";
 import { getDeviceSettingValue, getHouseholdSettingValue } from "@/lib/settings";
 import { activeTurnCount } from "@/lib/turnActivity";
 import { getStackClient } from "@/lib/stackEngine";
@@ -43,6 +44,16 @@ export interface RobotScene {
   expiresAt: number;
   /** LOOK-01: what the Stack's Look found in the latest picture, kept in this process's memory only and never returned by a route. */
   look?: SceneLook;
+  /** ROBOT-FACE-NAMING: the names matched from enrolled face prints, kept in this process's memory only and gone with the scene. */
+  faces?: SceneFaces;
+}
+
+/** Who the hub recognized in one picture, and how many faces it did not match. Names only: nothing here changes an age band, opens
+ * memory or authorizes anything. */
+export interface SceneFaces {
+  names: string[];
+  unknown: number;
+  at: number;
 }
 
 /** One kind of thing the robot has seen, with the details a detailed look gave it. Lives at most SCENE_TTL_MS after it was last seen. */
@@ -76,6 +87,12 @@ interface LastDescription {
   people: number | null;
 }
 const lastDescription = new Map<string, LastDescription>();
+/** When this robot's faces were last matched, and what the picture behind that match held. */
+interface LastRecognition {
+  at: number;
+  signature: string;
+}
+const lastRecognition = new Map<string, LastRecognition>();
 /** Robots with a picture being described right now. */
 const captioning = new Set<string>();
 
@@ -214,6 +231,7 @@ export function __resetRobotVisionForTests(): void {
   lastFrameAt.clear();
   lastSceneFrameAt.clear();
   lastDescription.clear();
+  lastRecognition.clear();
   captioning.clear();
 }
 
@@ -235,9 +253,15 @@ export function sceneContextLine(deviceId: string, now = Date.now()): string | n
   } else {
     parts.push(`Looked ${seconds} seconds ago (it may be out of date): ${scene.caption || "nothing it recognises"}`);
   }
+  if (scene.faces && (scene.faces.names.length || scene.faces.unknown > 0)) {
+    const recognized = scene.faces.names.length ? scene.faces.names.join(", ") : "none";
+    parts.push(`Recognized from enrolled faces: ${recognized}.${scene.faces.unknown > 0 ? ` plus ${scene.faces.unknown} not recognized.` : ""}`);
+  }
   const light = scene.brightness === "unknown" && scene.look ? scene.look.light : scene.brightness;
   const joined = parts.join("; ");
-  return [joined.endsWith(".") ? joined : `${joined}.`, `Light: ${light}. People in view: ${people}.`].join("\n");
+  // Where there are recognized names, the guidance says who may be named by name and who may not.
+  const guidance = scene.faces ? " Name only the people listed as recognized; for everyone else never name anyone from how they look." : "";
+  return [`${joined.endsWith(".") ? joined : `${joined}.`}${guidance}`, `Light: ${light}. People in view: ${people}.`].join("\n");
 }
 
 /** "a person", "3 chairs", "a blue Tesla Model 3 (a guess)". Plain words; a person is only ever counted. */
@@ -252,7 +276,7 @@ function objectPhrase(object: SeenObject): string {
 const CAPTION_SYSTEM = [
   "You describe what a small home robot's camera sees, for the robot's own awareness.",
   "Write two or three plain sentences: whether it is indoors or outdoors, the room and its furniture, how many people there are and how they are placed (for example sitting on a couch), their clothing, what they are doing and holding, any animals and other notable things.",
-  "Never name or identify anyone, never guess a person's age, race or health.",
+  "Name only the people listed as recognized from their own enrolled face print; for everyone else never name anyone from how they look, and never guess a person's age, race or health.",
   "If it is too dark or too blurry to see, say so.",
   "Do not use quotation marks, lists or markdown.",
 ].join(" ");
@@ -344,6 +368,11 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
   let look: LookResult | null = null;
   let signature = "";
   let madeAt = now;
+  // ROBOT-FACE-NAMING: matching faces costs a model call, so it happens only where there is someone to match against, only when the
+  // picture holds something new or the last result went stale, and never alongside a running chat turn on a background look.
+  const eligible = enrolledFaces(input.deviceId);
+  const rememberedFaces = lastRecognition.get(input.deviceId);
+  let faces: SceneFaces | undefined;
   try {
     const detail = scene ? "fast" : "detailed";
     look = await lookViaStack(input.bytes, detail, input.deviceId);
@@ -355,6 +384,17 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
     const changed = !previous || signature !== previous.signature || input.people !== previous.people;
     if (input.purpose === "ask" || !previous?.text || age >= CAPTION_STALE_MS || (changed && age >= RECAPTION_MIN_GAP_MS)) {
       caption = await describeWithVisionRole(input.bytes);
+    }
+    const faceSignature = `${signature}|${input.people ?? "unknown"}`;
+    const facesWorthRunning = eligible.length > 0 && (!rememberedFaces || rememberedFaces.signature !== faceSignature || now - rememberedFaces.at >= FACE_RECOGNITION_STALE_MS);
+    if (facesWorthRunning && !(scene && activeTurnCount() > 0)) {
+      const matched = await recognizeFaces(input.bytes, input.deviceId);
+      faces = { names: matched.names, unknown: matched.unknown, at: now };
+      lastRecognition.set(input.deviceId, { at: now, signature: faceSignature });
+    } else {
+      // Nothing new to match: the names already kept stand until the scene they came from expires.
+      const earlier = scenes.get(input.deviceId)?.faces;
+      if (earlier && now - earlier.at < SCENE_TTL_MS) faces = earlier;
     }
   } finally {
     captioning.delete(input.deviceId);
@@ -375,6 +415,7 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
     at: now,
     expiresAt: now + SCENE_TTL_MS,
     ...(look ? { look: mergeLook(scenes.get(input.deviceId)?.look, look, now) } : {}),
+    ...(faces ? { faces } : {}),
   };
   scenes.set(input.deviceId, result);
   return { ok: true, scene: result };
