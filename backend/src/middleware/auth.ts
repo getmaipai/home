@@ -207,6 +207,9 @@ const ROBOT_SESSION_ROUTES: ReadonlyArray<readonly [string, RegExp]> = [
   ["POST", /^\/api\/stt\/transcribe\/?$/],
   ["POST", /^\/api\/music\/identify\/?$/],
   ["GET", /^\/api\/stt\/stream\/?$/],
+  // DUPLEX-01: full-duplex voice. The turn runs on the robot surface with no speaker evidence, so it gets the
+  // unknown-speaker result (child band, none of the pairing adult's memories).
+  ["GET", /^\/api\/voice\/duplex\/?$/],
   ["GET", /^\/api\/devices\/me\/events\/?$/],
   ["GET", /^\/api\/devices\/me\/firmware-update(?:\/app\.bin)?\/?$/],
   ["POST", /^\/api\/tts\/?$/],
