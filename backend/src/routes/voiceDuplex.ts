@@ -11,10 +11,10 @@ export const voiceDuplexRoutes = apiRouter();
 
 export const voiceDuplexConfig: {
   isEnabled: () => boolean;
-  makeDeps: null | ((actor: PersonRow) => DuplexDeps);
+  makeDeps: null | ((actor: PersonRow, deviceId?: string) => DuplexDeps);
 } = {
   isEnabled: () => getHouseholdSettingValue("voice.duplex") === true,
-  makeDeps: (actor: PersonRow) => makeDuplexDeps(actor),
+  makeDeps: (actor: PersonRow, deviceId?: string) => makeDuplexDeps(actor, undefined, deviceId),
 };
 
 const TICK_INTERVAL_MS = 20;
@@ -130,7 +130,7 @@ voiceDuplexRoutes.get(
     if (!voiceDuplexConfig.isEnabled() || !makeDeps) {
       throw new HTTPException(404, { message: "Voice duplex is not enabled." });
     }
-    const deps = makeDeps(c.get("person") as PersonRow);
+    const deps = makeDeps(c.get("person") as PersonRow, c.get("deviceId"));
     let handle: ReturnType<typeof createDuplexSocket> | null = null;
     let timer: ReturnType<typeof setInterval> | null = null;
     return {

@@ -199,9 +199,10 @@ export type SpeechFrames = AsyncIterable<Int16Array> & { cancel(): Promise<void>
  */
 export function makeSynthesizer(
   synth: typeof synthesizeSpeech = synthesizeSpeech,
+  voice?: () => string | undefined,
 ): (sentence: string) => SpeechFrames {
   return (sentence: string): SpeechFrames => {
-    const request = synth(sentence);
+    const request = synth(sentence, voice?.());
     let reader: { cancel(): Promise<void>; releaseLock(): void } | null = null;
     let stopped = false;
 

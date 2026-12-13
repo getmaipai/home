@@ -9,6 +9,8 @@ import type { PersonRow } from "@/types";
 import { StreamSafetyRefusal, type StreamOutcome } from "@/lib/turnShared";
 import { safetyRefusalLine } from "@/lib/failureCopy";
 import { speakerAgeBand } from "@/lib/ageBand";
+import { getDeviceById } from "@/lib/devices";
+import { voiceForSpeech } from "@/lib/voiceForSpeech";
 
 type RunTurn = typeof runTurnNextStream;
 
@@ -76,9 +78,11 @@ function isDigit(char: string | undefined): boolean {
 /** Minimum gap between two prompt cache primes from one duplex session. */
 const WARM_MIN_GAP_MS = 20_000;
 
-export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextStream): DuplexDeps {
+export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextStream, deviceId?: string, synthesizeSpeechImpl?: Parameters<typeof makeSynthesizer>[0]): DuplexDeps {
+  const robot = deviceId ? getDeviceById(deviceId) : null;
+  const robotDeviceId = robot?.kind === "robot" ? deviceId : undefined;
   const speech = makeTranscriber();
-  const synthesize = makeSynthesizer();
+  const synthesize = makeSynthesizer(synthesizeSpeechImpl, robotDeviceId ? () => voiceForSpeech({ actor, deviceId: robotDeviceId }) : undefined);
   let conversationId: string | undefined;
   /** Wall clock ms of the last prompt cache prime, for the warm throttle. */
   let lastWarmAt = 0;
@@ -97,7 +101,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     text: string,
     _history: { role: "user" | "assistant"; text: string }[] = [],
   ): AsyncIterable<string> {
-    const result = await runTurn(actor, "robot", text, { spoken: true, conversationId });
+    const result = await runTurn(actor, "robot", text, { spoken: true, conversationId, ...(robotDeviceId ? { deviceId: robotDeviceId, robotName: robot!.name } : {}) });
     if (!result.ok) {
       yield "I could not answer that. Please try again.";
       return;
