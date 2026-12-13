@@ -26,6 +26,10 @@ const SHORT_SPEECH_MS = 800;
 const MERGE_GAP_MS = 3000;
 /** Audio budget a starting reply may have used before a later final stands alone. */
 const MERGE_AUDIO_MS = 500;
+/** Longest an overlap gate may take before the session decides on its own. */
+export const GATE_BUDGET_MS = 400;
+/** Longest utterance kept for a gate, in seconds. Older audio drops off the front. */
+const CLIP_MAX_S = 10;
 
 /** Phrases that cut in the current reply without starting a new turn. */
 const STOP_WORDS = new Set([
@@ -86,7 +90,11 @@ export type DuplexMessage =
   | { type: "audio"; generation: number }
   | { type: "flush"; generation: number; fade_ms: number }
   | { type: "transcript"; role: "user" | "assistant"; text: string; final: boolean }
-  | { type: "state"; value: "listening" | "thinking" | "speaking" };
+  | { type: "state"; value: "listening" | "thinking" | "speaking" }
+  | { type: "command"; name: "sleep" };
+
+const SLEEP_REQUEST = /^(?:(?:hey\s+)?reachy[,\s]+)?(?:okay[,\s]+)?go to sleep(?:\s+now)?(?:\s+please)?[.!?]*$/i;
+const SLEEP_GOODBYE = "Goodbye. Going to sleep now.";
 
 export type DuplexDeps = {
   transcribe: {
@@ -97,6 +105,15 @@ export type DuplexDeps = {
   now(): number;
   /** Primes the prompt cache while the person is still speaking. Fire and forget; never starts a reply. */
   warm?(): void;
+  /**
+   * Grades one overlap while a reply is active: "take" cuts or replaces the
+   * reply as usual, "ignore" lets it keep playing and starts no turn. Called
+   * only while a reply is active. An error or a wait past GATE_BUDGET_MS both
+   * read as "take".
+   */
+  gate?(input: { clip: Float32Array; text: string; sustainedMs: number }): Promise<"take" | "ignore">;
+  /** Robot-only exact command follow-through after its goodbye audio is confirmed played. */
+  sleepAfterGoodbye?: boolean;
 };
 
 export type DuplexSession = {
@@ -143,6 +160,29 @@ async function closeIterator<T>(iterator: AsyncIterator<T> | null): Promise<void
   }
 }
 
+/** Normalized float samples of one 16 bit mic frame, the shape a voice print wants. */
+function toFloatSamples(pcm: Int16Array): Float32Array {
+  const samples = new Float32Array(pcm.length);
+  for (let i = 0; i < pcm.length; i += 1) samples[i] = (pcm[i] ?? 0) / 32768;
+  return samples;
+}
+
+/** Runs the gate under a hard budget: an error or a slow answer both mean "take". */
+async function runGate(
+  gate: NonNullable<DuplexDeps["gate"]>,
+  input: { clip: Float32Array; text: string; sustainedMs: number },
+): Promise<"take" | "ignore"> {
+  try {
+    const verdict = await Promise.race([
+      Promise.resolve(gate(input)),
+      new Promise<"take">((resolve) => setTimeout(() => resolve("take"), GATE_BUDGET_MS)),
+    ]);
+    return verdict === "ignore" ? "ignore" : "take";
+  } catch {
+    return "take";
+  }
+}
+
 /** Root mean square of a 16 bit frame converted to decibels relative to full scale. */
 function frameLevelDb(pcm: Int16Array): number {
   if (pcm.length === 0) return -60;
@@ -174,6 +214,11 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   let generation = 0;
   let voiced = false;
   let lastWords: string[] | undefined;
+  /** Mic audio of the current utterance, oldest first, capped at CLIP_MAX_S. */
+  let clipChunks: Float32Array[] = [];
+  let clipSamples = 0;
+  /** Wall clock second of the previous speechEnd, the fallback start of an utterance. */
+  let lastSpeechEndAt: number | null = null;
 
   // Output stream for the current generation.
   let stream = new Uint8Array(0);
@@ -206,6 +251,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   let firstPieceAt: number | null = null;
   /** Wall clock second when the first binary frame of the current reply went out. */
   let firstFrameSentAt: number | null = null;
+  let sleepGeneration: number | null = null;
 
   /**
    * A reply is active while it is being generated, while its audio is still
@@ -244,6 +290,36 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (generation === 0) return false;
     if (!streamingDone) return true;
     return sentBytes < stream.length;
+  }
+
+  /** Keeps the mic audio of the current utterance inside the clip budget. */
+  function rememberClip(pcm: Int16Array) {
+    const samples = toFloatSamples(pcm);
+    if (samples.length === 0) return;
+    clipChunks.push(samples);
+    clipSamples += samples.length;
+    const max = CLIP_MAX_S * SAMPLE_RATE;
+    while (clipSamples > max && clipChunks.length > 1) {
+      clipSamples -= (clipChunks.shift() as Float32Array).length;
+    }
+  }
+
+  /** The mic audio gathered so far for this utterance, as one buffer. */
+  function clipSoFar(): Float32Array {
+    const out = new Float32Array(clipSamples);
+    let at = 0;
+    for (const chunk of clipChunks) {
+      out.set(chunk, at);
+      at += chunk.length;
+    }
+    return out;
+  }
+
+  /** How long the current utterance has run, in milliseconds. */
+  function sustainedMsOfUtterance(): number {
+    const end = speechEndedAt ?? deps.now();
+    const start = speechStartedAt ?? lastSpeechEndAt ?? traceT;
+    return Math.max(0, Math.round((end - start) * 1000));
   }
 
   /** True when every supplied word is a filler acknowledgement rather than content. */
@@ -299,6 +375,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     // fresh policy without a zero-length tick.
     policy = { ...initialState(), t: traceT - TRACE_EPSILON };
     replyFinalAt = deps.now();
+    sleepGeneration = null;
     firstPieceAt = null;
     firstFrameSentAt = null;
     send({ type: "audio", generation });
@@ -387,6 +464,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       case "play":
         break;
       case "trail":
+        sleepGeneration = null;
         paused = true;
         // Only a flush of a live reply opens the two second hold window.
         if (replyPlayingOrGenerating()) lastFlushAt = deps.now();
@@ -402,6 +480,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
         break;
       case "drop":
       case "stop":
+        sleepGeneration = null;
         paused = false;
         if (replyPlayingOrGenerating()) lastFlushAt = deps.now();
         send({ type: "flush", generation, fade_ms: 120 });
@@ -446,6 +525,104 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     applyAction(action);
   }
 
+  /**
+   * Apply one final transcript. `ignored` carries what the partner gate said
+   * when a reply was already active: the remark is reported and nothing else
+   * changes, so the reply keeps playing and no turn starts.
+   */
+  function handleFinal(text: string, ignored: boolean) {
+    const active = replyActive();
+    const stopOnly = isStopWords(text);
+    if (ignored) {
+      sleepGeneration = null;
+      send({ type: "transcript", role: "user", text, final: true });
+      if (paused) {
+        paused = false;
+        anchor = deps.now() - sentMsOf(sentBytes) / 1000;
+      }
+      return;
+    }
+    if (active && stopOnly) {
+      sleepGeneration = null;
+      // Cut the running reply, end it, and do not start a new turn.
+      history.push({ role: "user", text });
+      send({ type: "transcript", role: "user", text, final: true });
+      lastCutAt = deps.now();
+      if (replyPlayingOrGenerating()) lastFlushAt = deps.now();
+      send({ type: "flush", generation, fade_ms: 120 });
+      commitCut();
+      stream = new Uint8Array(0);
+      streamMs = 0;
+      sentBytes = 0;
+      anchor = null;
+      paused = false;
+      endReply();
+      // The stop word itself never joins a later turn.
+      lastFinalAt = deps.now();
+      lastFinalText = null;
+      return;
+    }
+    const speechEndMs = speechEndedAt ?? deps.now();
+    const speechMs = speechStartedAt === null ? Number.POSITIVE_INFINITY : speechEndMs - speechStartedAt;
+    const words = text.split(/\s+/u).filter((word) => word.length > 0);
+    const fillerOnly = isFillerWords(text) || backchannelOnly(words);
+    // Four or more words of real content always open or replace a turn.
+    const longContent = words.length >= 4 && !stopOnly && !fillerOnly;
+    // Right after a flush the session is listening for one more remark:
+    // stop words and fillers land there instead of opening a new turn.
+    // Inside that window only stop words and fillers are swallowed. While
+    // a reply is really playing or generating, brief speech is dropped too.
+    const inWindow = flushedRecently();
+    // Inside the window a four word or longer question always wins, so the
+    // short speech bar never stands in its way.
+    const sleepRequest = deps.sleepAfterGoodbye === true && SLEEP_REQUEST.test(text.trim());
+    const swallow = inWindow
+      ? !longContent && (stopOnly || fillerOnly)
+      : active && !sleepRequest && (stopOnly || fillerOnly || speechMs < SHORT_SPEECH_MS);
+    if (swallow) {
+      // Ignore the filler: no new turn, and pick the reply back up if it trailed off.
+      send({ type: "transcript", role: "user", text, final: true });
+      if (paused) {
+        paused = false;
+        anchor = deps.now() - sentMsOf(sentBytes) / 1000;
+      }
+      return;
+    }
+    history.push({ role: "user", text });
+    send({ type: "transcript", role: "user", text, final: true });
+    const merged = mergePending(lastFinalText, text);
+    lastFinalAt = deps.now();
+    lastFinalText = merged ?? text;
+    startReply(sleepRequest ? "" : lastFinalText);
+    if (sleepRequest) {
+      sleepGeneration = generation;
+      void (async () => {
+        try {
+          const source = await deps.synthesize(SLEEP_GOODBYE);
+          const frames = await toFrameIterator(source);
+          speechIterator = frames;
+          speechCancel = typeof (source as { cancel?: unknown }).cancel === "function"
+            ? () => (source as { cancel(): Promise<void> }).cancel()
+            : null;
+          for (;;) {
+            const frame = await nextStep(frames);
+            if (frame.done || closed || generation !== sleepGeneration) break;
+            appendFrame(SLEEP_GOODBYE, frame.value);
+          }
+          await closeIterator(frames);
+          if (speechIterator === frames) speechIterator = null;
+          if (generation === sleepGeneration) {
+            finishSentence(SLEEP_GOODBYE);
+            streamingDone = true;
+          }
+        } catch (error) {
+          if (!closed) console.error("[duplex] fixed sleep goodbye synthesis failed", error);
+          if (generation === sleepGeneration) sleepGeneration = null;
+        }
+      })();
+    }
+  }
+
   function audio(pcm: Int16Array) {
     if (closed) return;
     // The audio clock carries the frame length forward, so a burst of frames
@@ -464,6 +641,9 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           boundary = true;
           speechStartedAt = deps.now();
           speechEndedAt = null;
+          // A fresh utterance starts a fresh clip for the gate.
+          clipChunks = [];
+          clipSamples = 0;
           // Prime the prompt cache mid-speech so the first token is cheap.
           deps.warm?.();
           break;
@@ -471,6 +651,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           voiced = false;
           boundary = true;
           speechEndedAt = deps.now();
+          lastSpeechEndAt = speechEndedAt;
           break;
         case "partial": {
           lastWords = event.text.split(/\s+/u).filter((word) => word.length > 0);
@@ -480,61 +661,22 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
         }
         case "final": {
           const active = replyActive();
-          const stopOnly = isStopWords(event.text);
-          if (active && stopOnly) {
-            // Cut the running reply, end it, and do not start a new turn.
-            history.push({ role: "user", text: event.text });
-            send({ type: "transcript", role: "user", text: event.text, final: true });
-            lastCutAt = deps.now();
-            if (replyPlayingOrGenerating()) lastFlushAt = deps.now();
-            send({ type: "flush", generation, fade_ms: 120 });
-            commitCut();
-            stream = new Uint8Array(0);
-            streamMs = 0;
-            sentBytes = 0;
-            anchor = null;
-            paused = false;
-            endReply();
-            // The stop word itself never joins a later turn.
-            lastFinalAt = deps.now();
-            lastFinalText = null;
+          if (active && deps.gate) {
+            // Grade the overlap first, then apply whatever the gate decided.
+            const gate = deps.gate;
+            const input = { clip: clipSoFar(), text: event.text, sustainedMs: sustainedMsOfUtterance() };
+            void runGate(gate, input).then((verdict) => {
+              if (!closed) handleFinal(event.text, verdict === "ignore");
+            });
             break;
           }
-          const speechEndMs = speechEndedAt ?? deps.now();
-          const speechMs = speechStartedAt === null ? Number.POSITIVE_INFINITY : speechEndMs - speechStartedAt;
-          const words = event.text.split(/\s+/u).filter((word) => word.length > 0);
-          const fillerOnly = isFillerWords(event.text) || backchannelOnly(words);
-          // Four or more words of real content always open or replace a turn.
-          const longContent = words.length >= 4 && !stopOnly && !fillerOnly;
-          // Right after a flush the session is listening for one more remark:
-          // stop words and fillers land there instead of opening a new turn.
-          // Inside that window only stop words and fillers are swallowed. While
-          // a reply is really playing or generating, brief speech is dropped too.
-          const inWindow = flushedRecently();
-          // Inside the window a four word or longer question always wins, so the
-          // short speech bar never stands in its way.
-          const swallow = inWindow
-            ? !longContent && (stopOnly || fillerOnly)
-            : active && (stopOnly || fillerOnly || speechMs < SHORT_SPEECH_MS);
-          if (swallow) {
-            // Ignore the filler: no new turn, and pick the reply back up if it trailed off.
-            send({ type: "transcript", role: "user", text: event.text, final: true });
-            if (paused) {
-              paused = false;
-              anchor = deps.now() - sentMsOf(sentBytes) / 1000;
-            }
-            break;
-          }
-          history.push({ role: "user", text: event.text });
-          send({ type: "transcript", role: "user", text: event.text, final: true });
-          const merged = mergePending(lastFinalText, event.text);
-          lastFinalAt = deps.now();
-          lastFinalText = merged ?? event.text;
-          startReply(lastFinalText);
+          handleFinal(event.text, false);
           break;
         }
       }
     }
+    // The frame just landed belongs to this utterance, after any speechStart reset.
+    rememberClip(pcm);
     const evidence: Evidence = {
       t: traceT,
       voiced,
@@ -558,7 +700,11 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
 
   function played(gen: number, ms: number) {
     if (closed || gen !== generation) return;
-    playedMs += ms;
+    playedMs = Math.max(playedMs, Math.min(streamMs, Math.max(0, ms)));
+    if (sleepGeneration === gen && streamingDone && sentBytes >= stream.length && playedMs >= streamMs && streamMs > 0) {
+      sleepGeneration = null;
+      send({ type: "command", name: "sleep" });
+    }
   }
 
   function tick() {
@@ -587,6 +733,10 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (streamingDone && sentBytes >= stream.length && stream.length > 0) {
       // Everything synthesized has been handed to the client.
       if (!paused) setState("listening");
+      if (sleepGeneration === generation && playedMs >= streamMs) {
+        sleepGeneration = null;
+        send({ type: "command", name: "sleep" });
+      }
     }
   }
 

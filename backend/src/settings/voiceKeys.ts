@@ -150,6 +150,21 @@ export const VOICE_SETTINGS_KEYS: SettingsKey[] = [
     lives_in: "household.ai_advanced",
     honoured_by: ["home"],
   }),
+  // The partner gate for full-duplex voice: while a reply is playing, an overlap goes through
+  // lib/duplexPartner.ts's decide() before it cuts the reply or opens a new turn, so the TV and
+  // other voices in the room stop stealing the floor. Same shape as voice.duplex: one household
+  // switch an admin sets, off until it has been tried on each device.
+  SettingsKey.parse({
+    key: "voice.duplex_partner_gate",
+    scope: "household",
+    selector: "boolean",
+    default: false,
+    label: "Ignore the TV and other voices",
+    help: "While Home is speaking, decides whether talk-over comes from you or from the TV and other voices in the room. When it says no, Home keeps speaking and starts no new turn. Needs full-duplex voice to be on.",
+    level: "advanced",
+    lives_in: "household.ai_advanced",
+    honoured_by: ["home"],
+  }),
   // REG-02: composer-owned spoken hesitations and nonverbal cues. One
   // household setting an admin sets; a child or teen never gets a cue
   // whatever it says (chat rule 0, lib/voiceCues.ts), and the key is not

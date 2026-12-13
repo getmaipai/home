@@ -14,7 +14,8 @@ type SentMsg =
   | { type: "audio"; generation: number }
   | { type: "flush"; generation: number; fade_ms: number }
   | { type: "transcript"; role: "user" | "assistant"; text: string; final: boolean }
-  | { type: "state"; value: "listening" | "thinking" | "speaking" };
+  | { type: "state"; value: "listening" | "thinking" | "speaking" }
+  | { type: "command"; name: "sleep" };
 
 const SAMPLE_RATE = 16000;
 const FRAME_MS = 20;
@@ -214,6 +215,23 @@ function makeFakes(options: FakeOptions = {}) {
 }
 
 describe("duplex streaming speech", () => {
+  test("robot sleep request sends sleep only after goodbye audio is played", async () => {
+    const fakes = makeFakes({ transcriptScript: [[{ type: "final", text: "go to sleep" }]], sentences: ["Goodbye. Going to sleep now."] });
+    fakes.deps.sleepAfterGoodbye = true;
+    const session = createDuplexSession(fakes.deps, (msg) => fakes.sent.push(msg));
+    fakes.advance(FRAME_MS / 1000); session.audio(micFrame()); await settle();
+    session.tick(); await settle();
+    const audioGeneration = fakes.sent.find((msg) => !(msg instanceof Uint8Array) && msg.type === "audio");
+    expect(audioGeneration && !(audioGeneration instanceof Uint8Array) && audioGeneration.type === "audio").toBe(true);
+    expect(fakes.sent.some((msg) => !(msg instanceof Uint8Array) && msg.type === "command")).toBe(false);
+    for (let i = 0; i < 30; i += 1) { fakes.advance(FRAME_MS / 1000); session.audio(micFrame()); session.tick(); await settle(); }
+    expect(fakes.sent.some((msg) => !(msg instanceof Uint8Array) && msg.type === "command")).toBe(false);
+    const gen = (audioGeneration as { generation: number }).generation;
+    session.played(gen, 300);
+    expect(fakes.sent.filter((msg) => !(msg instanceof Uint8Array) && msg.type === "command")).toEqual([{ type: "command", name: "sleep" }]);
+    session.close();
+  });
+
   test("the first binary audio goes out before the speech stream ends", async () => {
     const wav = manualWav();
     const fakes = makeFakes({

@@ -14,7 +14,8 @@ type SentMsg =
   | { type: "audio"; generation: number }
   | { type: "flush"; generation: number; fade_ms: number }
   | { type: "transcript"; role: "user" | "assistant"; text: string; final: boolean }
-  | { type: "state"; value: "listening" | "thinking" | "speaking" };
+  | { type: "state"; value: "listening" | "thinking" | "speaking" }
+  | { type: "command"; name: "sleep" };
 
 const SAMPLE_RATE = 16000;
 const FRAME_MS = 20;

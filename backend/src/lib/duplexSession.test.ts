@@ -13,7 +13,8 @@ type SentMsg =
   | { type: "audio"; generation: number }
   | { type: "flush"; generation: number; fade_ms: number }
   | { type: "transcript"; role: "user" | "assistant"; text: string; final: boolean }
-  | { type: "state"; value: "listening" | "thinking" | "speaking" };
+  | { type: "state"; value: "listening" | "thinking" | "speaking" }
+  | { type: "command"; name: "sleep" };
 
 const SAMPLE_RATE = 16000;
 const FRAME_MS = 20;
@@ -44,6 +45,7 @@ function makeFakes(options: FakeOptions = {}) {
   let clock = 0;
   const sent: SentMsg[] = [];
   const replyHistory: { role: "user" | "assistant"; text: string }[][] = [];
+  const replyInputs: string[] = [];
   let pushCount = 0;
 
   const transcribe = {
@@ -55,6 +57,7 @@ function makeFakes(options: FakeOptions = {}) {
   };
 
   async function* reply(text: string, history: { role: "user" | "assistant"; text: string }[]) {
+    replyInputs.push(text);
     replyHistory.push(history.map((entry) => ({ ...entry })));
     void text;
     for (const sentence of sentences) yield sentence;
@@ -78,12 +81,13 @@ function makeFakes(options: FakeOptions = {}) {
     reply,
     synthesize,
     now: () => clock,
-  };
+  } as import("@/lib/duplexSession").DuplexDeps;
 
   return {
     deps,
     sent,
     replyHistory,
+    replyInputs,
     advance(seconds: number) {
       clock += seconds;
     },
@@ -109,6 +113,50 @@ async function settle(): Promise<void> {
 }
 
 describe("duplex session", () => {
+  test("robot sleep command waits for all goodbye audio and is suppressed by talk-over", async () => {
+    const f = makeFakes({
+      transcriptScript: [[{ type: "final", text: "go to sleep" }]],
+      sentences: ["Goodbye. Going to sleep now."],
+      sentenceMs: [300],
+    });
+    f.deps.sleepAfterGoodbye = true;
+    const session = createDuplexSession(f.deps, (message) => f.sent.push(message));
+    f.advance(0.02); session.audio(micFrame()); session.tick(); await settle();
+    for (let i = 0; i < 20; i++) { f.advance(0.02); session.audio(micFrame()); session.tick(); await settle(); }
+    const audio = f.sent.find((m) => !(m instanceof Uint8Array) && m.type === "audio");
+    expect(audio && !(audio instanceof Uint8Array) && audio.type === "audio").toBe(true);
+    const gen = (audio as { generation: number }).generation;
+    expect(f.replyInputs).toEqual([]);
+    expect(f.sent.some((m) => !(m instanceof Uint8Array) && m.type === "command")).toBe(false);
+    session.played(gen, 150);
+    expect(f.sent.filter((m) => !(m instanceof Uint8Array) && m.type === "command")).toEqual([]);
+    session.played(gen, 300);
+    expect(f.sent.filter((m) => !(m instanceof Uint8Array) && m.type === "command")).toEqual([{ type: "command", name: "sleep" }]);
+    session.close();
+  });
+
+  test("sleep request phrases are recognized without swallowing short requests during playback", async () => {
+    const requests = ["Reachy, go to sleep.", "Hey Reachy go to sleep", "okay go to sleep now", "go to sleep please"];
+    for (const text of requests) {
+      const f = makeFakes({ transcriptScript: [[{ type: "final", text }]], sentences: ["done"] });
+      f.deps.sleepAfterGoodbye = true;
+      const session = createDuplexSession(f.deps, (message) => f.sent.push(message));
+      f.advance(0.02); session.audio(micFrame()); await settle();
+      for (let i = 0; i < 20; i++) { f.advance(0.02); session.audio(micFrame()); session.tick(); await settle(); }
+      expect(f.replyInputs).toEqual([]);
+      expect(audioBytes(f.sent).length).toBeGreaterThan(0);
+      session.close();
+    }
+    for (const text of ["I can't go to sleep", "tell the kids to go to sleep"]) {
+      const f = makeFakes({ transcriptScript: [[{ type: "final", text }], [{ type: "final", text: "go to sleep" }]], sentences: ["ordinary"] });
+      f.deps.sleepAfterGoodbye = true;
+      const session = createDuplexSession(f.deps, (message) => f.sent.push(message));
+      f.advance(0.02); session.audio(micFrame()); await settle();
+      for (let i = 0; i < 10; i++) { f.advance(0.02); session.audio(micFrame()); session.tick(); await settle(); }
+      expect(f.replyInputs[0]).toBe(text);
+      session.close();
+    }
+  });
   test("pacing never sends more than 200 ms ahead of real time", async () => {
     const fakes = makeFakes({
       transcriptScript: [[{ type: "final", text: "tell me about the kitchen" }]],

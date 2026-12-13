@@ -11,6 +11,12 @@ import { safetyRefusalLine } from "@/lib/failureCopy";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { getDeviceById } from "@/lib/devices";
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
+import { decide, newState, type PartnerState } from "@/lib/duplexPartner";
+import { getHouseholdSettingValue, getSettingValueForPerson } from "@/lib/settings";
+import { getStackClient } from "@/lib/stackEngine";
+import { encodeWav } from "@/lib/sttSession";
+import { companionInfo } from "@/lib/robotCompanion";
+import { currentCompanionId } from "@/lib/companionsApp";
 
 type RunTurn = typeof runTurnNextStream;
 
@@ -77,6 +83,24 @@ function isDigit(char: string | undefined): boolean {
 
 /** Minimum gap between two prompt cache primes from one duplex session. */
 const WARM_MIN_GAP_MS = 20_000;
+const DUPLEX_SAMPLE_RATE = 16000;
+const FALLBACK_PARTNER_NAME = "Reachy";
+function voicePrintAllowed(person: PersonRow): boolean {
+  if (person.role === "child" || person.role === "guest") return false;
+  return getSettingValueForPerson(person.id, "person.voice.match") === true;
+}
+async function embedClip(clip: Float32Array): Promise<number[] | null> {
+  try {
+    const form = new FormData();
+    form.append("file", new File([encodeWav(clip, DUPLEX_SAMPLE_RATE)], "speech.wav", { type: "audio/wav" }));
+    const result = await getStackClient().speakerEmbedding(form, { timeoutMs: 10_000 });
+    const embedding = result.data?.embedding;
+    return Array.isArray(embedding) && embedding.length > 0 ? embedding : null;
+  } catch { return null; }
+}
+export function partnerNameFor(actor: PersonRow): string {
+  return companionInfo(currentCompanionId(actor))?.name || FALLBACK_PARTNER_NAME;
+}
 
 export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextStream, deviceId?: string, synthesizeSpeechImpl?: Parameters<typeof makeSynthesizer>[0]): DuplexDeps {
   const robot = deviceId ? getDeviceById(deviceId) : null;
@@ -86,6 +110,8 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   let conversationId: string | undefined;
   /** Wall clock ms of the last prompt cache prime, for the warm throttle. */
   let lastWarmAt = 0;
+  let partners: PartnerState = newState(null);
+  const name = partnerNameFor(actor);
 
   /** Primes the prompt cache while the person is still speaking. Fire and
    * forget: never awaited, errors swallowed, at most once per 20 seconds.
@@ -95,6 +121,12 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     if (nowMs - lastWarmAt < WARM_MIN_GAP_MS) return;
     lastWarmAt = nowMs;
     void prewarmPrefix(actor.id, "spoken").catch(() => undefined);
+  }
+  async function gate(input: { clip: Float32Array; text: string; sustainedMs: number }): Promise<"take" | "ignore"> {
+    const print = voicePrintAllowed(actor) ? await embedClip(input.clip) : null;
+    const verdict = decide(partners, { text: input.text, sustainedMs: input.sustainedMs, print }, name);
+    partners = verdict.state;
+    return verdict.action;
   }
 
   async function* reply(
@@ -152,5 +184,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     synthesize,
     now: () => Date.now() / 1000,
     warm,
+    ...(robotDeviceId ? { sleepAfterGoodbye: true } : {}),
+    ...(getHouseholdSettingValue("voice.duplex_partner_gate") === true ? { gate } : {}),
   };
 }
