@@ -606,8 +606,9 @@ R1. **A picture from a robot is looked at once and dropped.** The robot posts on
     to the Stack's look capability (object labels with counts, scene tags, light). The vision role writes a short description (indoors or
     out, the room, its furniture, how many people there are, their clothing, what they do and hold), for an ask or when the scene changed
     or grew old, plus per-object details (colour, kind, make, model) for an object that is new or changed. No crop of a person is sent for
-    details, and nothing names or identifies a person. The hub may also match the faces in that picture against the face prints the
-    household consented to, and name only the people set to identify, keeping those names in this process's memory only under the same 90
+    details; the description itself names nobody; names come only from the enrolled face match described here. Every enrolled person
+    is named, children and teens included, unless set to off. The hub may also match the faces in that picture against the face prints the
+    household consented to, keeping those names in this process's memory only under the same 90
     second limit. Home keeps, per robot and in this process's memory only, the latest sentence, tags and details, each for at most 90
     seconds after the object was last seen. It drops the picture and every
     crop when the call returns. A pending detail request holds its crop in memory only and is dropped when it expires. No picture, crop,

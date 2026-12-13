@@ -6,46 +6,30 @@ import { inArray } from "drizzle-orm";
 import sharp from "sharp";
 import { db } from "@/db";
 import { people } from "@/db/schema";
-import { listPrintsForSync, type VisionWatchLevel } from "@/lib/biometricPrints";
+import { listPrintsForSync } from "@/lib/biometricPrints";
 import { detectFaces, embedFace, faceCosine, type Face } from "@/lib/pictures/likeness/faces";
+import { setFaceHooks, type EnrolledFace, type FaceRecognition, type FaceWatchLevel } from "@/lib/robotVision";
 import { getDeviceSettingValue } from "@/lib/settings";
 
 /** A face counts as this person once its vector is at least this close to one of that person's prints. */
 export const FACE_MATCH_THRESHOLD = 0.4;
-/** Recognition runs again on a changed picture, or on the same picture once this much time has passed since the last result. */
-export const FACE_RECOGNITION_STALE_MS = 30_000;
 
-/** What one picture gave: the names Home may use for the people in it, and how many faces it did not match. */
-export interface FaceRecognition {
-  names: string[];
-  unknown: number;
-}
-
-const WATCH_RANK: Record<VisionWatchLevel, number> = { off: 0, presence: 1, identify: 2 };
-
-/** The stricter of a person's own watch level and the robot's camera watch level decides whether a face may be named. */
-export function effectiveWatchLevel(person: VisionWatchLevel, device: VisionWatchLevel): VisionWatchLevel {
-  return WATCH_RANK[person] <= WATCH_RANK[device] ? person : device;
+/** Owner ruling 2026-12-13: every enrolled person is named, children and teens included. A print counts unless that person's
+ * vision_watch, or the robot's robot.camera.watch_level, is explicitly "off". Person level "presence" (the default) counts. */
+export function namedUnder(watch: FaceWatchLevel, device: FaceWatchLevel): boolean {
+  return watch !== "off" && device !== "off";
 }
 
 /** This robot's own `robot.camera.watch_level`, read the way every other device setting is read. */
-export function robotCameraWatchLevel(deviceId: string): VisionWatchLevel {
+export function robotCameraWatchLevel(deviceId: string): FaceWatchLevel {
   const value = getDeviceSettingValue(deviceId, "robot.camera.watch_level");
   return value === "off" || value === "presence" || value === "identify" ? value : "identify";
 }
 
-/** One enrolled face print with the name it belongs to. */
-export interface EnrolledFace {
-  personId: string;
-  name: string;
-  /** That person's own watch level, always identify here: anyone else has no print to match against. */
-  watch: VisionWatchLevel;
-  embedding: Float32Array;
-}
-
-/** Every live face print of a person set to identify. An empty list means recognition never runs and no model loads. */
+/** Every live face print of every enrolled person, each with the name it belongs to. An empty list means recognition never runs and no
+ * model loads. */
 export function enrolledFaces(deviceId: string): EnrolledFace[] {
-  const prints = listPrintsForSync().filter((print) => print.modality === "face" && print.vision_watch === "identify");
+  const prints = listPrintsForSync().filter((print) => print.modality === "face");
   if (!prints.length) return [];
   const ids = [...new Set(prints.map((print) => print.person_id))];
   const named = new Map(db.select({ id: people.id, displayName: people.displayName }).from(people).where(inArray(people.id, ids)).all().map((row) => [row.id, row.displayName]));
@@ -56,6 +40,11 @@ export function enrolledFaces(deviceId: string): EnrolledFace[] {
     faces.push({ personId: print.person_id, name, watch: print.vision_watch, embedding: Float32Array.from(print.embedding) });
   }
   return faces;
+}
+
+/** True while this person may still be named: their face print is live, they are not deleted, and their watch level is not now off. */
+export function stillNameable(personId: string): boolean {
+  return listPrintsForSync().some((print) => print.person_id === personId && print.vision_watch !== "off");
 }
 
 /** The local face models behind recognition, as one seam so a test can drive them without ONNX. `embed` answers null when the model
@@ -87,11 +76,11 @@ export function __setFaceModelForTests(seam: FaceModelSeam | null): void {
 }
 
 /** The best-matching enrolled person for one face, or null when nothing reached the threshold. Ties go to the first print seen. */
-function bestMatch(vector: Float32Array, enrolled: EnrolledFace[]): { name: string; score: number } | null {
-  let best: { name: string; score: number } | null = null;
+function bestMatch(vector: Float32Array, enrolled: EnrolledFace[]): { personId: string; name: string; score: number } | null {
+  let best: { personId: string; name: string; score: number } | null = null;
   for (const entry of enrolled) {
     const score = faceCosine(vector, entry.embedding);
-    if (score >= FACE_MATCH_THRESHOLD && (best === null || score > best.score)) best = { name: entry.name, score };
+    if (score >= FACE_MATCH_THRESHOLD && (best === null || score > best.score)) best = { personId: entry.personId, name: entry.name, score };
   }
   return best;
 }
@@ -102,10 +91,10 @@ function bestMatch(vector: Float32Array, enrolled: EnrolledFace[]): { name: stri
 export async function recognizeFaces(jpeg: Uint8Array, deviceId: string): Promise<FaceRecognition> {
   const enrolled = enrolledFaces(deviceId);
   if (!enrolled.length) return { names: [], unknown: 0 };
-  // The stricter of the person's level and the robot's own camera level decides. A robot not set to identify names nobody, and its
+  // A print counts unless the person or the robot's own camera level is explicitly off. A robot set to off names nobody, and its
   // faces are counted as unrecognized rather than guessed at.
   const device = robotCameraWatchLevel(deviceId);
-  const naming = enrolled.filter((entry) => effectiveWatchLevel(entry.watch, device) === "identify");
+  const naming = enrolled.filter((entry) => namedUnder(entry.watch, device));
   const seam = seamForTests ?? LOCAL_SEAM;
   let png: Uint8Array;
   try {
@@ -119,7 +108,7 @@ export async function recognizeFaces(jpeg: Uint8Array, deviceId: string): Promis
   } catch {
     return { names: [], unknown: 0 };
   }
-  const names: string[] = [];
+  const names: Array<{ personId: string; name: string }> = [];
   let unknown = 0;
   for (const face of detected) {
     let vector: Float32Array | null = null;
@@ -130,7 +119,10 @@ export async function recognizeFaces(jpeg: Uint8Array, deviceId: string): Promis
     }
     const match = vector === null ? null : bestMatch(vector, naming);
     if (match === null) unknown++;
-    else if (!names.includes(match.name)) names.push(match.name);
+    else if (!names.some((entry) => entry.personId === match.personId)) names.push({ personId: match.personId, name: match.name });
   }
   return { names, unknown };
 }
+
+// The turn path reaches these seams through lib/robotVision.ts alone; loading this module installs them.
+setFaceHooks({ enrolled: enrolledFaces, recognize: recognizeFaces, stillNameable });

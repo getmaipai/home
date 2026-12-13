@@ -146,7 +146,7 @@ describe("the scene is short-lived and only a robot turn reads it", () => {
     const last = messages[messages.length - 1]!.content;
     expect(last).toContain("<untrusted_data>");
     expect(last).toContain(CAPTION);
-    expect(last).toContain("never name or identify anyone from how they look");
+    expect(last).toContain("name only the people listed as recognized and never name anyone else from how they look");
     expect(last.indexOf("About the camera look above")).toBeGreaterThan(last.indexOf("</untrusted_data>"));
   });
 

@@ -25,6 +25,8 @@ setDefaultTimeout(30_000);
 const SAGE_PRINT = Array.from({ length: 128 }, (_, i) => i / 128);
 // A second person whose vector sits well away from the first one's, so a face is told from the other by cosine alone.
 const MARLOW_PRINT = Array.from({ length: 128 }, (_, i) => (i === 64 ? 1 : 0));
+const NOVA_PRINT = Array.from({ length: 128 }, (_, i) => (i === 0 ? 1 : 0));
+const KIT_PRINT = Array.from({ length: 128 }, (_, i) => (i === 96 ? 1 : 0));
 
 beforeEach(() => {
   __setLookForTests(null);
@@ -72,11 +74,14 @@ const setWatch = (row: PersonRow, personId: string, level: string) => expect(set
 const setCameraLevel = (row: PersonRow, deviceId: string, level: string) => expect(setValue(row, `device:${deviceId}`, "robot.camera.watch_level", level).ok).toBe(true);
 const rowFor = (personId: string): PersonRow => db.select().from(people).where(eq(people.id, personId)).get()! as PersonRow;
 
-async function addPerson(client: TestClient, displayName: string): Promise<{ id: string }> {
-  const res = await client.post("/api/people", { displayName, role: "adult", secret: "adultpin1" });
+async function addPerson(client: TestClient, displayName: string, role = "adult"): Promise<{ id: string }> {
+  const res = await client.post("/api/people", { displayName, role, secret: "adultpin1" });
   expect(res.status).toBe(201);
   return (await res.json()) as { id: string };
 }
+
+/** The recognized names of one scene, in order. */
+const namedNames = (scene: { faces?: { names: Array<{ personId: string; name: string }> } }): string[] => (scene.faces?.names ?? []).map((entry) => entry.name);
 
 const unit = (values: Float32Array): Float32Array => {
   const magnitude = Math.sqrt(values.reduce((sum, value) => sum + value * value, 0));
@@ -135,37 +140,42 @@ describe("ROBOT-FACE-NAMING: who may be named", () => {
     const outcome = await acceptFrame({ deviceId, bytes: JPEG, people: 1, brightness: "unknown", purpose: "ask", now: 1_000_000 });
     expect(outcome.ok).toBe(true);
     if (!outcome.ok) return;
-    expect(outcome.scene.faces?.names).toEqual(["Sage"]);
+    expect(outcome.scene.faces?.names).toEqual([{ personId: ownerRow.id, name: "Sage" }]);
     expect(outcome.scene.faces?.unknown).toBe(0);
-    expect(sceneFor(deviceId, 1_000_000 + SCENE_TTL_MS - 1)?.faces?.names).toEqual(["Sage"]);
+    expect(namedNames(sceneFor(deviceId, 1_000_000 + SCENE_TTL_MS - 1) ?? {})).toEqual(["Sage"]);
     expect(sceneFor(deviceId, 1_000_000 + SCENE_TTL_MS)).toBeNull();
   });
 
-  test("a person set to presence or off is not named, and their face counts as unknown", async () => {
+  test("owner ruling 2026-12-13: a child and a teen are named, and only an explicit off keeps anyone out", async () => {
     const { owner, ownerRow, deviceId } = await household();
     const marlow = await addPerson(owner, "Marlow");
+    const nova = await addPerson(owner, "Nova", "child");
+    const kit = await addPerson(owner, "Kit", "teen");
     setWatch(ownerRow, ownerRow.id, "identify");
-    setWatch(rowFor(marlow.id), marlow.id, "presence");
+    // Marlow and Nova never touch the setting: person level "presence" is the default and counts.
     enroll(ownerRow.id, SAGE_PRINT);
     enroll(marlow.id, MARLOW_PRINT);
-    __setFaceModelForTests(seamWith([Float32Array.from(MARLOW_PRINT), Float32Array.from(SAGE_PRINT)]));
+    enroll(nova.id, NOVA_PRINT);
+    enroll(kit.id, KIT_PRINT);
+    setWatch(rowFor(kit.id), kit.id, "off");
+    __setFaceModelForTests(seamWith([Float32Array.from(MARLOW_PRINT), Float32Array.from(SAGE_PRINT), Float32Array.from(NOVA_PRINT), Float32Array.from(KIT_PRINT)]));
 
-    const outcome = await acceptFrame({ deviceId, bytes: JPEG, people: 2, brightness: "unknown", purpose: "ask", now: 1_000_000 });
+    const outcome = await acceptFrame({ deviceId, bytes: JPEG, people: 4, brightness: "unknown", purpose: "ask", now: 1_000_000 });
     expect(outcome.ok).toBe(true);
     if (!outcome.ok) return;
-    expect(outcome.scene.faces?.names).toEqual(["Sage"]);
+    expect(namedNames(outcome.scene)).toEqual(["Marlow", "Sage", "Nova"]);
     expect(outcome.scene.faces?.unknown).toBe(1);
 
-    // With the robot's own camera level turned off, nobody is named and both faces count as unknown.
+    // With the robot's own camera level explicitly off, nobody is named and every face counts as unknown.
     setCameraLevel(ownerRow, deviceId, "off");
-    const quiet = await acceptFrame({ deviceId, bytes: JPEG, people: 2, brightness: "unknown", purpose: "ask", now: 1_060_000 });
+    const quiet = await acceptFrame({ deviceId, bytes: JPEG, people: 4, brightness: "unknown", purpose: "ask", now: 1_060_000 });
     expect(quiet.ok).toBe(true);
     if (!quiet.ok) return;
-    expect(quiet.scene.faces?.names).toEqual([]);
-    expect(quiet.scene.faces?.unknown).toBe(2);
+    expect(namedNames(quiet.scene)).toEqual([]);
+    expect(quiet.scene.faces?.unknown).toBe(4);
   });
 
-  test("the robot's own camera watch level takes the stricter of the two", async () => {
+  test("the robot's own camera watch level only excludes on an explicit off", async () => {
     const { ownerRow, deviceId } = await household();
     setWatch(ownerRow, ownerRow.id, "identify");
     enroll(ownerRow.id, SAGE_PRINT);
@@ -175,8 +185,15 @@ describe("ROBOT-FACE-NAMING: who may be named", () => {
     const outcome = await acceptFrame({ deviceId, bytes: JPEG, people: 1, brightness: "unknown", purpose: "ask", now: 1_000_000 });
     expect(outcome.ok).toBe(true);
     if (!outcome.ok) return;
-    expect(outcome.scene.faces?.names).toEqual([]);
-    expect(outcome.scene.faces?.unknown).toBe(1);
+    expect(namedNames(outcome.scene)).toEqual(["Sage"]);
+
+    // Only an explicit off on the robot's camera names nobody, and the face counts as unrecognized.
+    setCameraLevel(ownerRow, deviceId, "off");
+    const quiet = await acceptFrame({ deviceId, bytes: JPEG, people: 1, brightness: "unknown", purpose: "ask", now: 1_060_000 });
+    expect(quiet.ok).toBe(true);
+    if (!quiet.ok) return;
+    expect(namedNames(quiet.scene)).toEqual([]);
+    expect(quiet.scene.faces?.unknown).toBe(1);
   });
 
   test("with no enrolled print no model is loaded at all", async () => {
@@ -217,13 +234,13 @@ describe("ROBOT-FACE-NAMING: the match and the scene line", () => {
     __setFaceModelForTests(seamWith([vectorAt(SAGE_PRINT, 0.45), vectorAt(SAGE_PRINT, 0.35)]));
 
     const named = await recognizeFaces(JPEG, deviceId);
-    expect(named.names).toEqual(["Sage"]);
+    expect(named.names.map((entry) => entry.name)).toEqual(["Sage"]);
     expect(named.unknown).toBe(1);
 
     // A person is never counted twice, however many of their faces are in the picture.
     __setFaceModelForTests(seamWith([Float32Array.from(SAGE_PRINT), Float32Array.from(SAGE_PRINT)]));
     const twice = await recognizeFaces(JPEG, deviceId);
-    expect(twice.names).toEqual(["Sage"]);
+    expect(twice.names.map((entry) => entry.name)).toEqual(["Sage"]);
     expect(twice.unknown).toBe(0);
   });
 
@@ -250,5 +267,35 @@ describe("ROBOT-FACE-NAMING: the match and the scene line", () => {
     const alone = sceneContextLine(deviceId, 2_001_000)!;
     expect(alone).toContain("Recognized from enrolled faces: none.");
     expect(alone).toContain("plus 1 not recognized.");
+  });
+
+  test("a revoked print drops its name from the context line while the scene still lasts", async () => {
+    const { owner, ownerRow, deviceId } = await household();
+    const marlow = await addPerson(owner, "Marlow");
+    setWatch(ownerRow, ownerRow.id, "identify");
+    setWatch(rowFor(marlow.id), marlow.id, "identify");
+    enroll(ownerRow.id, SAGE_PRINT);
+    enroll(marlow.id, MARLOW_PRINT);
+    __setFaceModelForTests(seamWith([Float32Array.from(SAGE_PRINT), Float32Array.from(MARLOW_PRINT)]));
+
+    expect((await acceptFrame({ deviceId, bytes: JPEG, people: 2, brightness: "unknown", purpose: "ask", now: 1_000_000 })).ok).toBe(true);
+    expect(sceneContextLine(deviceId, 1_001_000)).toContain("Recognized from enrolled faces: Sage, Marlow.");
+
+    // Revoke Marlow's print: the cached name drops out of the line, Sage stays.
+    db.update(biometricPrints).set({ deletedAt: new Date().toISOString() }).where(eq(biometricPrints.personId, marlow.id)).run();
+    const revoked = sceneContextLine(deviceId, 1_002_000)!;
+    expect(revoked).toContain("Recognized from enrolled faces: Sage.");
+    expect(revoked).not.toContain("Marlow");
+
+    // Turning Sage off does the same for the last name: the line says none instead of listing an empty set.
+    setWatch(rowFor(ownerRow.id), ownerRow.id, "off");
+    const quiet = sceneContextLine(deviceId, 1_003_000)!;
+    expect(quiet).toContain("Recognized from enrolled faces: none.");
+
+    // Turning the robot camera's watch level off also removes cached identities immediately.
+    setCameraLevel(ownerRow, deviceId, "off");
+    const cameraOff = sceneContextLine(deviceId, 1_004_000)!;
+    expect(cameraOff).not.toContain("Sage");
+    expect(cameraOff).not.toContain("Recognized from enrolled faces");
   });
 });

@@ -8,7 +8,6 @@
 // history, only the one latest description per robot, and it expires. Nothing here reads, writes or logs the picture's bytes
 // beyond handing them once to the local chat engine through Home's own Stack client (docs/PRIVACY.md).
 import { complete, type LlmImagePart } from "@/lib/llm";
-import { enrolledFaces, FACE_RECOGNITION_STALE_MS, recognizeFaces } from "@/lib/robotFaces";
 import { getDeviceSettingValue, getHouseholdSettingValue } from "@/lib/settings";
 import { activeTurnCount } from "@/lib/turnActivity";
 import { getStackClient } from "@/lib/stackEngine";
@@ -49,11 +48,50 @@ export interface RobotScene {
 }
 
 /** Who the hub recognized in one picture, and how many faces it did not match. Names only: nothing here changes an age band, opens
- * memory or authorizes anything. */
+ * memory or authorizes anything. Each name keeps its person id, so the context line can drop anyone whose print is gone later. */
 export interface SceneFaces {
-  names: string[];
+  names: Array<{ personId: string; name: string }>;
   unknown: number;
   at: number;
+}
+
+/** A person's own watch level for robot vision. Declared here so the picture path carries no database module before the face hooks
+ * are installed. */
+export type FaceWatchLevel = "off" | "presence" | "identify";
+
+/** One enrolled face print with the name it belongs to. */
+export interface EnrolledFace {
+  personId: string;
+  name: string;
+  /** That person's own watch level. */
+  watch: FaceWatchLevel;
+  embedding: Float32Array;
+}
+
+/** What one picture gave: the people Home may name by their own enrolled print, and how many faces it did not match. */
+export interface FaceRecognition {
+  names: Array<{ personId: string; name: string }>;
+  unknown: number;
+}
+
+/** Recognition runs again on a changed picture, or on the same picture once this much time has passed since the last result. */
+export const FACE_RECOGNITION_STALE_MS = 30_000;
+
+/** The face-recognition seams, installed by lib/robotFaces.ts at module load. With no hooks set, no faces are recognized. */
+export interface FaceHooks {
+  /** Every live face print of every enrolled person, each with the name it belongs to. An empty list means recognition never runs. */
+  enrolled(deviceId: string): EnrolledFace[];
+  /** Match the faces in one picture against the enrolled prints. */
+  recognize(jpeg: Uint8Array, deviceId: string): Promise<FaceRecognition>;
+  /** True while this person may still be named: their print is live, they are not deleted, and they are not now off. */
+  stillNameable(personId: string): boolean;
+}
+
+let faceHooks: FaceHooks | null = null;
+
+/** Install the face-recognition seams. Called once by lib/robotFaces.ts when that module loads. */
+export function setFaceHooks(hooks: FaceHooks): void {
+  faceHooks = hooks;
 }
 
 /** One kind of thing the robot has seen, with the details a detailed look gave it. Lives at most SCENE_TTL_MS after it was last seen. */
@@ -253,14 +291,17 @@ export function sceneContextLine(deviceId: string, now = Date.now()): string | n
   } else {
     parts.push(`Looked ${seconds} seconds ago (it may be out of date): ${scene.caption || "nothing it recognises"}`);
   }
-  if (scene.faces && (scene.faces.names.length || scene.faces.unknown > 0)) {
-    const recognized = scene.faces.names.length ? scene.faces.names.join(", ") : "none";
+  const cameraWatch = getDeviceSettingValue(deviceId, "robot.camera.watch_level");
+  if (cameraWatch !== "off" && scene.faces && (scene.faces.names.length || scene.faces.unknown > 0)) {
+    // Anyone whose print is gone, who is deleted or who is now off drops out of the cached names before the line is built.
+    const current = faceHooks ? scene.faces.names.filter((entry) => faceHooks!.stillNameable(entry.personId)) : [];
+    const recognized = current.length ? current.map((entry) => entry.name).join(", ") : "none";
     parts.push(`Recognized from enrolled faces: ${recognized}.${scene.faces.unknown > 0 ? ` plus ${scene.faces.unknown} not recognized.` : ""}`);
   }
   const light = scene.brightness === "unknown" && scene.look ? scene.look.light : scene.brightness;
   const joined = parts.join("; ");
   // Where there are recognized names, the guidance says who may be named by name and who may not.
-  const guidance = scene.faces ? " Name only the people listed as recognized; for everyone else never name anyone from how they look." : "";
+  const guidance = cameraWatch !== "off" && scene.faces ? " Name only the people listed as recognized; for everyone else never name anyone from how they look." : "";
   return [`${joined.endsWith(".") ? joined : `${joined}.`}${guidance}`, `Light: ${light}. People in view: ${people}.`].join("\n");
 }
 
@@ -370,7 +411,7 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
   let madeAt = now;
   // ROBOT-FACE-NAMING: matching faces costs a model call, so it happens only where there is someone to match against, only when the
   // picture holds something new or the last result went stale, and never alongside a running chat turn on a background look.
-  const eligible = enrolledFaces(input.deviceId);
+  const eligible = faceHooks?.enrolled(input.deviceId) ?? [];
   const rememberedFaces = lastRecognition.get(input.deviceId);
   let faces: SceneFaces | undefined;
   try {
@@ -388,7 +429,7 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
     const faceSignature = `${signature}|${input.people ?? "unknown"}`;
     const facesWorthRunning = eligible.length > 0 && (!rememberedFaces || rememberedFaces.signature !== faceSignature || now - rememberedFaces.at >= FACE_RECOGNITION_STALE_MS);
     if (facesWorthRunning && !(scene && activeTurnCount() > 0)) {
-      const matched = await recognizeFaces(input.bytes, input.deviceId);
+      const matched = await faceHooks!.recognize(input.bytes, input.deviceId);
       faces = { names: matched.names, unknown: matched.unknown, at: now };
       lastRecognition.set(input.deviceId, { at: now, signature: faceSignature });
     } else {

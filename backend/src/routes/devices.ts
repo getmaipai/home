@@ -12,6 +12,7 @@ import { people } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { apiRouter, errorResponses, idParamSchema, respond, refuseWith } from "@/lib/openapi";
 import { acceptFrame, MAX_FRAME_BYTES } from "@/lib/robotVision";
+import "@/lib/robotFaces";
 import { LIVE_VIEW_CONTENT_TYPE, getLiveView, liveViewAdmits, liveViewStream, pushLiveFrame, startLiveView, stopLiveView } from "@/lib/liveView";
 import { requireAuth, requireRole, requireDeviceSession, resolveHumanSession } from "@/middleware/auth";
 import { mediaBandOf } from "@/lib/media/band";

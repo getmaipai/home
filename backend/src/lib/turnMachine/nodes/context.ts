@@ -92,7 +92,7 @@ export const MEMORY_CONTEXT_MIN_SCORE = 0.1;
  * keeps free for that round's call and results. */
 export const TOOL_ROUND_SHARE = 0.25;
 const SCENE_RENDER_TOKEN_LIMIT = 320;
-const SCENE_PROLOGUE = "Right now (background data, may be out of date; state only what it says; never name or identify anyone from how they look):";
+const SCENE_PROLOGUE = "Right now (background data, may be out of date; state only what it says; name only the people listed as recognized and never name anyone else from how they look):";
 function sceneCountsForTrace(scene: FusedScene, sceneTokens: number) {
   return { people: scene.people.length, strong: scene.people.filter((p) => p.basis.some((b) => b === "face" || b === "voice" || b === "signed_in")).length, typed: scene.people.filter((p) => p.basis.includes("typed")).length, place_known: !!scene.place && scene.place.where !== "unknown", child_present: scene.child_present, events: scene.ambient?.events.length ?? 0, scene_tokens: sceneTokens };
 }
