@@ -598,13 +598,15 @@ short-lived idea of what its camera sees, that this is not an age question, that
 admin picks per robot between always watching (the default), only when asked, and camera off.
 Owner-approved: 2026-10-21
 Owner-approved: 2026-10-22 (R1 widened to look results, per docs/design/look-component-2026-10-22.md)
+Owner-approved: 2026-12-13
 
 Governs: backend/src/lib/robotVision.ts, backend/src/routes/devices.ts (`/me/vision`), backend/src/lib/turnMachine/**, frontend/src/apps/settings/**
 
 R1. **A picture from a robot is looked at once and dropped.** The robot posts one JPEG to `/api/devices/me/vision`. Home passes it once
-    to the Stack's look capability (object labels with counts, scene tags, light). For a person's ask, or for an object that is new or
-    changed, Home also passes it to the Stack's vision role for one short sentence or per-object details (colour, kind, make, model). No
-    crop of a person is sent for details, and no detail describes a person or a body. Home keeps, per robot and in this process's memory
+    to the Stack's look capability (object labels with counts, scene tags, light). The vision role writes a short description (indoors or
+    out, the room, its furniture, how many people there are, their clothing, what they do and hold), for an ask or when the scene changed
+    or grew old, plus per-object details (colour, kind, make, model) for an object that is new or changed. No crop of a person is sent for
+    details, and nothing names or identifies a person. Home keeps, per robot and in this process's memory
     only, the latest sentence, tags and details, each for at most 90 seconds after the object was last seen. It drops the picture and every
     crop when the call returns. A pending detail request holds its crop in memory only and is dropped when it expires. No picture, crop,
     sentence, tag or detail is ever written to disk, a stored turn, memory, the library, a backup, a log, a stat, telemetry or a persisted

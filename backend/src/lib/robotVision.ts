@@ -1,13 +1,13 @@
 // ROBOT-VISION-01 (owner's ruling, 2026-10-21, docs/design/robot-vision-2026-10-21.md): a robot with its camera on keeps a short,
-// expiring idea of what is around it. The robot posts a picture; the local chat model describes it in one plain sentence; the
-// picture is dropped the moment that finishes; only the sentence is kept, in this process's memory, for a minute or two.
+// expiring idea of what is around it. The robot posts a picture; the Stack's Look names what is in it and the Stack's vision role
+// describes it in two or three plain sentences; the picture is dropped the moment that finishes; only the words are kept, in this
+// process's memory, for a minute or two.
 //
 // The data rules (RULES.md, "Robot vision"): a picture and its description are never written to disk, never put in a stored turn,
 // memory, the library, a backup, a log or a stat, never returned by any route, never shown to another person; there is no
 // history, only the one latest description per robot, and it expires. Nothing here reads, writes or logs the picture's bytes
 // beyond handing them once to the local chat engine through Home's own Stack client (docs/PRIVACY.md).
 import { complete, type LlmImagePart } from "@/lib/llm";
-import { chatModelReadsPictures } from "@/lib/chatPictures";
 import { getDeviceSettingValue, getHouseholdSettingValue } from "@/lib/settings";
 import { activeTurnCount } from "@/lib/turnActivity";
 import { getStackClient } from "@/lib/stackEngine";
@@ -22,7 +22,11 @@ export const SCENE_TTL_MS = 90_000;
 /** One picture per robot at most this often; the robot's cadence is slower, this is the hub's own floor. */
 export const MIN_FRAME_INTERVAL_MS = 4_000;
 /** ROBOT-VISION-BUSY-01: the background look is the lowest priority (chat, then pictures, then video, then the rest), so it is rare. */
-export const SCENE_FRAME_INTERVAL_MS = 30_000;
+export const SCENE_FRAME_INTERVAL_MS = 4_000;
+/** A changed scene gets a new description at most this often, so a moving room does not spend a model call every frame. */
+export const RECAPTION_MIN_GAP_MS = 10_000;
+/** A description older than this is remade on the next accepted frame, whatever the scene looks like. */
+export const CAPTION_STALE_MS = 30_000;
 export const MAX_FRAME_BYTES = 512 * 1024;
 export function robotVisionMode(deviceId: string): RobotVisionMode {
   const value = getDeviceSettingValue(deviceId, ROBOT_VISION_KEY);
@@ -30,7 +34,7 @@ export function robotVisionMode(deviceId: string): RobotVisionMode {
 }
 
 export interface RobotScene {
-  /** One plain sentence, at most about 25 words. Never a name; never a body. */
+  /** Two or three plain sentences, at most 70 words. Never a name; never an identity. */
   caption: string;
   /** How many faces the robot's own detector counted in the same frame (a number the robot sends; the picture is not counted here). */
   people: number | null;
@@ -64,6 +68,14 @@ export interface SceneLook {
 const scenes = new Map<string, RobotScene>();
 const lastFrameAt = new Map<string, number>();
 const lastSceneFrameAt = new Map<string, number>();
+/** What the last description of this robot said, when it was made, and what the picture behind it held. */
+interface LastDescription {
+  text: string;
+  at: number;
+  signature: string;
+  people: number | null;
+}
+const lastDescription = new Map<string, LastDescription>();
 /** Robots with a picture being described right now. */
 const captioning = new Set<string>();
 
@@ -201,6 +213,7 @@ export function __resetRobotVisionForTests(): void {
   scenes.clear();
   lastFrameAt.clear();
   lastSceneFrameAt.clear();
+  lastDescription.clear();
   captioning.clear();
 }
 
@@ -212,17 +225,19 @@ export function sceneContextLine(deviceId: string, now = Date.now()): string | n
   if (!scene) return null;
   const seconds = Math.max(0, Math.round((now - scene.at) / 1000));
   const people = scene.people === null ? "unknown" : String(scene.people);
-  if (scene.look && !scene.caption) {
+  const parts: string[] = [];
+  if (scene.look) {
     const seen = scene.look.objects.map(objectPhrase);
-    const parts = [`Looked ${seconds} seconds ago (it may be out of date): ${seen.length ? seen.join(", ") : "nothing it recognises"}`];
+    parts.push(`Looked ${seconds} seconds ago (it may be out of date): ${seen.length ? seen.join(", ") : "nothing it recognises"}`);
     if (scene.look.roomType) parts.push(`room: ${scene.look.roomType}`);
     if (scene.look.colours.length) parts.push(`colours: ${scene.look.colours.slice(0, 4).join(", ")}`);
-    return [`${parts.join("; ")}.`, `Light: ${scene.brightness === "unknown" ? scene.look.light : scene.brightness}. People in view: ${people}.`].join("\n");
+    if (scene.caption) parts.push(scene.caption);
+  } else {
+    parts.push(`Looked ${seconds} seconds ago (it may be out of date): ${scene.caption || "nothing it recognises"}`);
   }
-  return [
-    `Looked ${seconds} seconds ago (it may be out of date): ${scene.caption}`,
-    `Light: ${scene.brightness}. People in view: ${people}.`,
-  ].join("\n");
+  const light = scene.brightness === "unknown" && scene.look ? scene.look.light : scene.brightness;
+  const joined = parts.join("; ");
+  return [joined.endsWith(".") ? joined : `${joined}.`, `Light: ${light}. People in view: ${people}.`].join("\n");
 }
 
 /** "a person", "3 chairs", "a blue Tesla Model 3 (a guess)". Plain words; a person is only ever counted. */
@@ -236,9 +251,9 @@ function objectPhrase(object: SeenObject): string {
 
 const CAPTION_SYSTEM = [
   "You describe what a small home robot's camera sees, for the robot's own awareness.",
-  "Write exactly one plain sentence of at most 25 words about the room, the objects, and how many people are visible and what they are doing.",
-  "Never name or identify anyone, never guess who a person is, never describe anyone's body or what they are wearing in detail.",
-  "If it is too dark or too blurry to see, say so in a few words.",
+  "Write two or three plain sentences: whether it is indoors or outdoors, the room and its furniture, how many people there are and how they are placed (for example sitting on a couch), their clothing, what they are doing and holding, any animals and other notable things.",
+  "Never name or identify anyone, never guess a person's age, race or health.",
+  "If it is too dark or too blurry to see, say so.",
   "Do not use quotation marks, lists or markdown.",
 ].join(" ");
 
@@ -264,37 +279,44 @@ export function isJpeg(bytes: Uint8Array): boolean {
 /** Plain, short, no quotes or line breaks, no names. The caption goes into a prompt, so it is also kept to one line of ordinary text. */
 export function cleanCaption(raw: string): string {
   const oneLine = raw.replace(/\s+/g, " ").replace(/["“”`*#_>\[\]{}]/g, "").trim();
-  const words = oneLine.split(" ").filter(Boolean).slice(0, 30).join(" ");
-  return words.slice(0, 220);
+  const words = oneLine.split(" ").filter(Boolean).slice(0, 70).join(" ");
+  return words.slice(0, 480);
 }
 
-let captionForTests: ((bytes: Uint8Array) => Promise<string | null>) | null = null;
-/** Test seam: the description of a picture, without a Stack. */
-export function __setCaptionForTests(fn: ((bytes: Uint8Array) => Promise<string | null>) | null): void {
+let captionForTests: ((bytes: Uint8Array, role: string) => Promise<string | null>) | null = null;
+/** Test seam: the description of a picture, without a Stack. It is handed the role the real call uses. */
+export function __setCaptionForTests(fn: ((bytes: Uint8Array, role: string) => Promise<string | null>) | null): void {
   captionForTests = fn;
 }
 
-async function captionWithChatModel(bytes: Uint8Array): Promise<string | null> {
-  if (captionForTests) return captionForTests(bytes);
-  const capability = await chatModelReadsPictures();
-  if (!capability.imageParts || capability.pictureTokensMax === null) return null;
+/** The role that writes the description. */
+const DESCRIPTION_ROLE = "vision";
+
+/** The Stack's vision role writes the description. A failed call is a plain null: the robot keeps the description it already had. */
+async function describeWithVisionRole(bytes: Uint8Array): Promise<string | null> {
+  if (captionForTests) return captionForTests(bytes, DESCRIPTION_ROLE);
   const image: LlmImagePart = {
     id: "robot-camera",
     name: "camera",
     url: `data:image/jpeg;base64,${Buffer.from(bytes).toString("base64")}`,
-    reservedTokens: capability.pictureTokensMax,
+    reservedTokens: 1500,
   };
   const result = await complete(
-    "chat",
+    DESCRIPTION_ROLE,
     [
       { role: "system", content: CAPTION_SYSTEM },
       { role: "user", content: "Describe this camera picture.", images: [image] },
     ],
-    { max_tokens: 70, temperature: 0.2, thinking: false, dropReasoning: true },
+    { max_tokens: 160, temperature: 0.2, thinking: false, dropReasoning: true },
   );
   if (!result.ok) return null;
   const text = cleanCaption(result.value.text);
   return text || null;
+}
+
+/** The labels and counts of one picture as one comparable string, so a scene that moved can be told from one that did not. */
+function labelSignature(objects: LookResult["objects"]): string {
+  return objects.map((object) => `${object.label}:${object.count}`).sort().join(",");
 }
 
 /** Take one picture from a robot: check the setting, the size, the type and the pace, describe it, drop it, keep the sentence. */
@@ -315,23 +337,39 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
   if (busy) return { ok: false, status: 503, code: "busy", error: "Home is busy with something else right now, so the robot skipped this look. It will try again later." };
   (scene ? lastSceneFrameAt : lastFrameAt).set(input.deviceId, now);
   captioning.add(input.deviceId);
-  // LOOK-01: the Stack's Look names what is in the picture with no language model; an asked look also gets per-object details. When Look
-  // cannot answer (not built on this Stack, or busy), the one-sentence caption by the chat model is the fallback, as before.
+  // LOOK-01: the Stack's Look names what is in the picture with no language model; an asked look also gets per-object details. The
+  // Stack's vision role writes the description on top of that: always for an ask, always while there is none, whenever the scene
+  // changed or grew old, and otherwise the description already kept is carried over.
   let caption: string | null = null;
   let look: LookResult | null = null;
+  let signature = "";
+  let madeAt = now;
   try {
     const detail = scene ? "fast" : "detailed";
     look = await lookViaStack(input.bytes, detail, input.deviceId);
     // A Stack without the detailed tier yet answers an asked look with 422; the same picture still gets a fast look before Home gives up.
     if (look === null && detail === "detailed") look = await lookViaStack(input.bytes, "fast", input.deviceId);
-    if (look === null) caption = await captionWithChatModel(input.bytes);
+    signature = look ? labelSignature(look.objects) : "";
+    const previous = lastDescription.get(input.deviceId);
+    const age = previous ? now - previous.at : Number.POSITIVE_INFINITY;
+    const changed = !previous || signature !== previous.signature || input.people !== previous.people;
+    if (input.purpose === "ask" || !previous?.text || age >= CAPTION_STALE_MS || (changed && age >= RECAPTION_MIN_GAP_MS)) {
+      caption = await describeWithVisionRole(input.bytes);
+    }
   } finally {
     captioning.delete(input.deviceId);
   }
-  if (look === null && caption === null) return { ok: false, status: 503, code: "no_vision", error: "Home's chat model is not reading pictures right now. Check Settings, then Engines, and try again." };
+  // A carried-over description keeps the clock and the picture facts of the description it came from, so "changed since the last
+  // description" is measured against that description and not against the frame that only reused it.
+  const kept = lastDescription.get(input.deviceId);
+  const carried = caption === null && kept !== undefined;
+  const text = caption ?? kept?.text ?? "";
+  madeAt = carried ? kept.at : now;
+  if (text) lastDescription.set(input.deviceId, { text, at: madeAt, signature: carried ? kept.signature : signature, people: carried ? kept.people : input.people });
+  if (look === null && !text) return { ok: false, status: 503, code: "no_vision", error: "Home's vision model is not describing pictures right now. Check Settings, then Engines, and try again." };
   const brightness: Brightness = input.brightness !== "unknown" ? input.brightness : look ? look.scene.light : "unknown";
   const result: RobotScene = {
-    caption: caption ?? "",
+    caption: text,
     people: input.people,
     brightness,
     at: now,

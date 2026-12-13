@@ -8,7 +8,7 @@ import { issueDeviceToken } from "@/lib/deviceTokens";
 import { storeRobotCredential } from "@/lib/robotCredentials";
 import { getDeviceSettingValue, setHouseholdSettingValue, setValue } from "@/lib/settings";
 import {
-  SCENE_TTL_MS, MIN_FRAME_INTERVAL_MS, SCENE_FRAME_INTERVAL_MS, __resetRobotVisionForTests, __setCaptionForTests, __setLookForTests, acceptFrame, cleanCaption, robotVisionMode, sceneContextLine, sceneFor,
+  SCENE_TTL_MS, MIN_FRAME_INTERVAL_MS, SCENE_FRAME_INTERVAL_MS, RECAPTION_MIN_GAP_MS, CAPTION_STALE_MS, __resetRobotVisionForTests, __setCaptionForTests, __setLookForTests, acceptFrame, cleanCaption, robotVisionMode, sceneContextLine, sceneFor,
 } from "@/lib/robotVision";
 import { startStackFixture } from "./stackFixture";
 import { __setStackClientForTests } from "@/lib/stackEngine";
@@ -152,14 +152,15 @@ describe("the scene is short-lived and only a robot turn reads it", () => {
 
   test("a caption is plain one-line text", () => {
     expect(cleanCaption('  "A room"\n\n* with *a* [lamp]  ')).toBe("A room with a lamp");
-    expect(cleanCaption("word ".repeat(80)).split(" ").length).toBeLessThanOrEqual(30);
+    expect(cleanCaption("word ".repeat(90)).split(" ").length).toBe(70);
+    expect(cleanCaption(`${"word "}`.repeat(120)).length).toBeLessThanOrEqual(480);
   });
 });
 
 describe("ROBOT-VISION-BUSY-01: a look never competes with real work", () => {
   const frame = (deviceId: string, purpose: "scene" | "ask", now: number) => acceptFrame({ deviceId, bytes: JPEG, people: null, brightness: "bright", purpose, now });
 
-  test("background pictures wait 30 s apart, asked pictures 4 s", async () => {
+  test("background and asked pictures are both 4 s apart", async () => {
     const { deviceId } = await household();
     expect((await frame(deviceId, "scene", 1_000_000)).ok).toBe(true);
     const early = await frame(deviceId, "scene", 1_000_000 + SCENE_FRAME_INTERVAL_MS - 1);
@@ -259,13 +260,17 @@ describe("LOOK-01: the Stack's Look names what is in the picture, and Home keeps
     expect(asked).toBe("fast");
   });
 
-  test("when Look cannot answer, the one-sentence caption is the fallback; with neither, the robot is told", async () => {
+  test("when Look cannot answer, the description is the fallback; with neither, the robot is told", async () => {
     const { deviceId } = await household();
     __setLookForTests(async () => null);
     expect((await frame(deviceId, "scene", 1_000_000)).ok).toBe(true);
     expect(sceneContextLine(deviceId, 1_001_000)).toContain(CAPTION);
     __setCaptionForTests(async () => null);
-    const none = await frame(deviceId, "scene", 1_000_000 + SCENE_FRAME_INTERVAL_MS);
+    const kept = await frame(deviceId, "scene", 1_000_000 + SCENE_FRAME_INTERVAL_MS);
+    expect(kept.ok).toBe(true);
+    expect(sceneContextLine(deviceId, 1_000_000 + SCENE_FRAME_INTERVAL_MS + 1_000)).toContain(CAPTION);
+    __resetRobotVisionForTests();
+    const none = await frame(deviceId, "scene", 2_000_000);
     expect(none.ok === false && none.code).toBe("no_vision");
   });
 
@@ -286,6 +291,66 @@ describe("LOOK-01: the Stack's Look names what is in the picture, and Home keeps
       expect(body).not.toContain(word);
     }
     expect(sceneContextLine(deviceId)).toContain("zebra-print sofa");
+  });
+});
+
+describe("the description comes from the Stack's vision role", () => {
+  const frame = (deviceId: string, purpose: "scene" | "ask", now: number) => acceptFrame({ deviceId, bytes: JPEG, people: null, brightness: "unknown", purpose, now });
+  const look = (objects: { label: string; count: number }[]) => async () => ({
+    objects: objects.map((object) => ({ label: object.label, count: object.count, score: 0.9, uncertain: false })),
+    scene: { light: "bright" as const, tags: [{ label: "living room", score: 0.8 }], colours: ["blue"] },
+    cost: { ms: 9, tier: "fast" as const },
+  });
+
+  test("the first frame and every ask get a description even when Look worked", async () => {
+    const { deviceId } = await household();
+    let calls = 0;
+    __setCaptionForTests(async () => { calls++; return `Description ${calls}.`; });
+    __setLookForTests(look([{ label: "couch", count: 1 }]));
+    expect((await frame(deviceId, "scene", 1_000_000)).ok).toBe(true);
+    expect(calls).toBe(1);
+    expect((await frame(deviceId, "ask", 1_000_000 + MIN_FRAME_INTERVAL_MS)).ok).toBe(true);
+    expect(calls).toBe(2);
+    expect(sceneFor(deviceId, 1_000_000 + MIN_FRAME_INTERVAL_MS)?.caption).toBe("Description 2.");
+  });
+
+  test("an unchanged scene keeps its description for 10 s, a changed one gets a new one, and an old one is remade", async () => {
+    const { deviceId } = await household();
+    let calls = 0;
+    __setCaptionForTests(async () => { calls++; return `Description ${calls}.`; });
+    __setLookForTests(look([{ label: "couch", count: 1 }]));
+    expect((await frame(deviceId, "scene", 1_000_000)).ok).toBe(true);
+    expect(calls).toBe(1);
+    expect((await frame(deviceId, "scene", 1_000_000 + SCENE_FRAME_INTERVAL_MS)).ok).toBe(true);
+    expect(calls).toBe(1);
+    expect(sceneFor(deviceId, 1_000_000 + SCENE_FRAME_INTERVAL_MS)?.caption).toBe("Description 1.");
+    __setLookForTests(look([{ label: "couch", count: 1 }, { label: "dog", count: 1 }]));
+    expect((await frame(deviceId, "scene", 1_000_000 + RECAPTION_MIN_GAP_MS)).ok).toBe(true);
+    expect(calls).toBe(2);
+    expect(sceneFor(deviceId, 1_000_000 + RECAPTION_MIN_GAP_MS)?.caption).toBe("Description 2.");
+    expect((await frame(deviceId, "scene", 1_000_000 + RECAPTION_MIN_GAP_MS + SCENE_FRAME_INTERVAL_MS)).ok).toBe(true);
+    expect(calls).toBe(2);
+    expect((await frame(deviceId, "scene", 1_000_000 + RECAPTION_MIN_GAP_MS + CAPTION_STALE_MS)).ok).toBe(true);
+    expect(calls).toBe(3);
+  });
+
+  test("the picture goes to the vision role as a picture part, and a failed call leaves the description it had", async () => {
+    const { deviceId } = await household();
+    __setCaptionForTests(null);
+    __setLookForTests(look([{ label: "couch", count: 1 }]));
+    const seen: string[] = [];
+    __setCaptionForTests(async (_bytes, role) => { seen.push(role); return `Description ${seen.length}.`; });
+    __setLookForTests(look([{ label: "couch", count: 1 }]));
+    expect((await frame(deviceId, "scene", 1_000_000)).ok).toBe(true);
+    expect(seen).toEqual(["vision"]);
+    expect(sceneFor(deviceId, 1_001_000)?.caption).toBe("Description 1.");
+    // A failed description leaves the one already kept in place, not an error.
+    let calls = 0;
+    __setCaptionForTests(async (_bytes, role) => { calls++; seen.push(role); return calls > 1 ? null : "Indoors, a living room with one couch."; });
+    expect((await frame(deviceId, "scene", 1_000_000 + CAPTION_STALE_MS)).ok).toBe(true);
+    expect(calls).toBe(1);
+    expect(seen).toEqual(["vision", "vision"]);
+    expect(sceneFor(deviceId, 1_000_000 + CAPTION_STALE_MS + 1_000)?.caption).toBe("Indoors, a living room with one couch.");
   });
 });
 
