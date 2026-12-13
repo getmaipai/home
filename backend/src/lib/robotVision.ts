@@ -77,8 +77,9 @@ export function __setLookForTests(fn: LookFn | null): void {
   lookForTests = fn;
 }
 
-/** A background look is droppable: a slow Stack costs the robot this one look, not a stuck request. */
-const LOOK_TIMEOUT_MS = 8_000;
+/** A background look is droppable: a slow Stack costs the robot this one look, not a stuck request. The Stack's first look starts its
+ * worker and can take longer than the old 8 s budget, so one look may run up to 20 s. */
+const LOOK_TIMEOUT_MS = 20_000;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const text = (value: unknown, max: number): string | null => (typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null);
@@ -319,7 +320,10 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
   let caption: string | null = null;
   let look: LookResult | null = null;
   try {
-    look = await lookViaStack(input.bytes, scene ? "fast" : "detailed", input.deviceId);
+    const detail = scene ? "fast" : "detailed";
+    look = await lookViaStack(input.bytes, detail, input.deviceId);
+    // A Stack without the detailed tier yet answers an asked look with 422; the same picture still gets a fast look before Home gives up.
+    if (look === null && detail === "detailed") look = await lookViaStack(input.bytes, "fast", input.deviceId);
     if (look === null) caption = await captionWithChatModel(input.bytes);
   } finally {
     captioning.delete(input.deviceId);
