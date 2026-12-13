@@ -52,5 +52,6 @@
   "video.end_anchor",
   "podcasts.skip.local",
   "notifications.browser.needs_you.telegram",
-  "ui.library_density"
+  "ui.library_density",
+  "voice.duplex"
 ]
