@@ -1386,6 +1386,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotCompanion.ts` | ROBOT_CONTROLS_KEY, ROBOT_COMPANION_KEY, ROBOT_GUISE_KEY, companionAudienceOf, companionFloor, companionInfo |
 | `backend/src/lib/robotCredentials.ts` | storeRobotCredential, getRobotCredential, getRobotCredentialForHostKey, hasRotatedRobotCredential, robotNeedsPasswordRotation |
 | `backend/src/lib/robotDiscovery.ts` | discoverRobots |
+| `backend/src/lib/robotFaces.ts` | FACE_MATCH_THRESHOLD, namedUnder, robotCameraWatchLevel, enrolledFaces, stillNameable, __setFaceModelForTests |
 | `backend/src/lib/robotHost.ts` | __setRobotHostReleaseForTests, robotHostRelease, robotHostRunningVersion, __resetRobotHostsForTests, getRobotHostRecord, updateRobotHostRecord |
 | `backend/src/lib/robotOffers.ts` | OFFER_SNOOZE_MS, OFFER_BACKOFF_MS, OFFER_BACKOFF_AFTER_IGNORED, DEFAULT_OFFER_TTL_MS, createRobotOffer, personMayBeAddressed |
 | `backend/src/lib/robotOfflineWatch.ts` | ROBOT_OFFLINE_AFTER_MS, ROBOT_OFFLINE_POLL_MS, __setRobotOfflineNotifierForTests, __setRobotOfflineHubStartForTests, pollRobotOffline, startRobotOfflineWatch |
@@ -1394,7 +1395,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotSelfTestRuns.ts` | ROBOT_SELF_TEST_TIMEOUT_MS, ROBOT_SELF_TEST_RESULT_TTL_MS, startRobotSelfTest, acceptRobotSelfTestResult, pruneRobotSelfTests, __resetRobotSelfTestsForTests |
 | `backend/src/lib/robotSoftware.ts` | compareSemver, robotSoftwareStatus, getRobotSoftware |
 | `backend/src/lib/robotSsh.ts` | RobotPasswordRotationError, ROTATE_COMMAND, readRobotHostKey, rotateRobotPassword |
-| `backend/src/lib/robotVision.ts` | SCENE_TTL_MS, MIN_FRAME_INTERVAL_MS, SCENE_FRAME_INTERVAL_MS, MAX_FRAME_BYTES, robotVisionMode, __setLookForTests |
+| `backend/src/lib/robotVision.ts` | SCENE_TTL_MS, MIN_FRAME_INTERVAL_MS, SCENE_FRAME_INTERVAL_MS, RECAPTION_MIN_GAP_MS, CAPTION_STALE_MS, MAX_FRAME_BYTES |
 | `backend/src/lib/robots.ts` | ROBOTS_OFF_MESSAGE, robotsEnabled |
 | `backend/src/lib/robotsSwitchMigration.ts` | migrateRobotsSwitch |
 | `backend/src/lib/roleHealth.ts` | __setRoleHealthForTests, cachedRoleHealth, sharedStackRoles, __resetSharedStackReadsForTests, STACK_REFUSAL_KEY, localRoleHealthEntry |
