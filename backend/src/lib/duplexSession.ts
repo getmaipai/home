@@ -93,8 +93,73 @@ export type DuplexMessage =
   | { type: "state"; value: "listening" | "thinking" | "speaking" }
   | { type: "command"; name: "sleep" };
 
-const SLEEP_REQUEST = /^(?:(?:hey\s+)?reachy[,\s]+)?(?:okay[,\s]+)?go to sleep(?:\s+now)?(?:\s+please)?[.!?]*$/i;
+/* Phrasing now lives in isSleepRequest below. Superseded pattern:
+/^(?:(?:hey\s+)?reachy[\s]+)?(okay[,\s]+)?go to sleep(?:\s+now)?(?:\s+please)?[.!?]*$/i */
 const SLEEP_GOODBYE = "Goodbye. Going to sleep now.";
+
+/** Words that may open a sleep request without changing what it asks for. */
+const SLEEP_LEAD_INS = [
+  "all right",
+  "thank you",
+  "you can",
+  "alright",
+  "okay",
+  "reachy",
+  "please",
+  "thanks",
+  "well",
+  "hey",
+  "now",
+  "so",
+  "um",
+  "uh",
+  "ok",
+];
+
+/** Words that may close a sleep request without changing what it asks for. */
+const SLEEP_TAIL_WORDS = ["for me", "now", "please", "reachy", "then"];
+
+/** The bare requests a sleep request has to reduce to, once lead-ins come off. */
+const SLEEP_CORES = new Set(["go to sleep", "go back to sleep", "good night", "goodnight"]);
+
+/** Longest phrase first, so a two word lead-in wins over its own halves. */
+const SLEEP_LEAD_BY_LENGTH = [...SLEEP_LEAD_INS].sort((a, b) => b.length - a.length);
+/** Trailing phrases written backwards, so they can match from the last word in. */
+const SLEEP_TAIL_BY_LENGTH = SLEEP_TAIL_WORDS.map((phrase) =>
+  phrase.split(" ").reverse().join(" "),
+).sort((a, b) => b.length - a.length);
+
+/** How many words of `phrases` sit at the front of `words`, zero when none do. */
+function leadingPhraseLength(words: string[], phrases: string[]): number {
+  for (const phrase of phrases) {
+    const parts = phrase.split(" ");
+    if (parts.length > words.length) continue;
+    if (parts.every((part, index) => words[index] === part)) return parts.length;
+  }
+  return 0;
+}
+
+/**
+ * True when the remark is exactly one sleep request. Lower cases it, drops
+ * punctuation, peels any number of lead-ins and trailing words off both ends,
+ * and keeps only the four phrasings the robot acts on.
+ */
+export function isSleepRequest(text: string): boolean {
+  let words = text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]+/gu, " ")
+    .split(/\s+/u)
+    .filter((word) => word.length > 0);
+  // Lead-ins and trailing words stack, so peel until neither end moves.
+  for (;;) {
+    const head = leadingPhraseLength(words, SLEEP_LEAD_BY_LENGTH);
+    if (head > 0) words = words.slice(head);
+    const tail = leadingPhraseLength([...words].reverse(), SLEEP_TAIL_BY_LENGTH);
+    if (tail > 0) words = words.slice(0, words.length - tail);
+    if (head === 0 && tail === 0) break;
+  }
+  return SLEEP_CORES.has(words.join(" "));
+}
 
 export type DuplexDeps = {
   transcribe: {
@@ -356,7 +421,11 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     openSpan = null;
   }
 
-  function startReply(text: string) {
+  /**
+   * Start one reply generation. With `modelTurn` false no model call happens:
+   * the fixed goodbye is synthesized straight away instead.
+   */
+  function startReply(text: string, modelTurn = true) {
     generation += 1;
     stream = new Uint8Array(0);
     streamMs = 0;
@@ -382,32 +451,41 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     setState("thinking");
     const gen = generation;
     replyTask = (async () => {
-      try {
-        const iterator = deps.reply(text, history)[Symbol.asyncIterator]();
-        replyIterator = iterator;
+      /** Synthesize one sentence and append every frame it hands back. */
+      async function speak(sentence: string) {
+        const source = deps.synthesize(sentence);
+        const frames = await toFrameIterator(source);
+        speechIterator = frames;
+        speechCancel =
+          typeof (source as { cancel?: unknown }).cancel === "function"
+            ? () => (source as { cancel(): Promise<void> }).cancel()
+            : null;
+        let started = false;
         for (;;) {
-          const step = await nextStep(iterator);
-          if (step.done) break;
+          const frame = await nextStep(frames);
+          if (frame.done) break;
           if (closed || generation !== gen || replyEnded) break;
+          appendFrame(sentence, frame.value);
+          started = true;
+        }
+        await closeIterator(frames);
+        if (speechIterator === frames) speechIterator = null;
+        if (started && !replyEnded) finishSentence(sentence);
+      }
+      try {
+        if (!modelTurn) {
           if (firstPieceAt === null) firstPieceAt = deps.now();
-          const source = deps.synthesize(step.value);
-          const frames = await toFrameIterator(source);
-          speechIterator = frames;
-          speechCancel =
-            typeof (source as { cancel?: unknown }).cancel === "function"
-              ? () => (source as { cancel(): Promise<void> }).cancel()
-              : null;
-          let started = false;
+          await speak(SLEEP_GOODBYE);
+        } else {
+          const iterator = deps.reply(text, history)[Symbol.asyncIterator]();
+          replyIterator = iterator;
           for (;;) {
-            const frame = await nextStep(frames);
-            if (frame.done) break;
+            const step = await nextStep(iterator);
+            if (step.done) break;
             if (closed || generation !== gen || replyEnded) break;
-            appendFrame(step.value, frame.value);
-            started = true;
+            if (firstPieceAt === null) firstPieceAt = deps.now();
+            await speak(step.value);
           }
-          await closeIterator(frames);
-          if (speechIterator === frames) speechIterator = null;
-          if (started && !replyEnded) finishSentence(step.value);
         }
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
@@ -422,7 +500,9 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           streamingDone = true;
           await closeIterator(replyIterator);
           await closeIterator(speechIterator);
-          if (speechCancel) await speechCancel().catch(() => undefined);
+          // Read through a widened local: speak() reassigns speechCancel.
+          const cancel = speechCancel as (() => Promise<void>) | null;
+          if (cancel) await cancel().catch(() => undefined);
           replyIterator = null;
           speechIterator = null;
           speechCancel = null;
@@ -575,7 +655,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     const inWindow = flushedRecently();
     // Inside the window a four word or longer question always wins, so the
     // short speech bar never stands in its way.
-    const sleepRequest = deps.sleepAfterGoodbye === true && SLEEP_REQUEST.test(text.trim());
+    const sleepRequest = deps.sleepAfterGoodbye === true && isSleepRequest(text);
     const swallow = inWindow
       ? !longContent && (stopOnly || fillerOnly)
       : active && !sleepRequest && (stopOnly || fillerOnly || speechMs < SHORT_SPEECH_MS);
@@ -593,34 +673,8 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     const merged = mergePending(lastFinalText, text);
     lastFinalAt = deps.now();
     lastFinalText = merged ?? text;
-    startReply(sleepRequest ? "" : lastFinalText);
-    if (sleepRequest) {
-      sleepGeneration = generation;
-      void (async () => {
-        try {
-          const source = await deps.synthesize(SLEEP_GOODBYE);
-          const frames = await toFrameIterator(source);
-          speechIterator = frames;
-          speechCancel = typeof (source as { cancel?: unknown }).cancel === "function"
-            ? () => (source as { cancel(): Promise<void> }).cancel()
-            : null;
-          for (;;) {
-            const frame = await nextStep(frames);
-            if (frame.done || closed || generation !== sleepGeneration) break;
-            appendFrame(SLEEP_GOODBYE, frame.value);
-          }
-          await closeIterator(frames);
-          if (speechIterator === frames) speechIterator = null;
-          if (generation === sleepGeneration) {
-            finishSentence(SLEEP_GOODBYE);
-            streamingDone = true;
-          }
-        } catch (error) {
-          if (!closed) console.error("[duplex] fixed sleep goodbye synthesis failed", error);
-          if (generation === sleepGeneration) sleepGeneration = null;
-        }
-      })();
-    }
+    startReply(lastFinalText, !sleepRequest);
+    if (sleepRequest) sleepGeneration = generation;
   }
 
   function audio(pcm: Int16Array) {
