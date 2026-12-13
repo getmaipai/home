@@ -195,6 +195,7 @@ const robotCheckinSchema = z.object({
   free_heap_internal: loose(z.number().int().nonnegative()), free_heap_min: loose(z.number().int().nonnegative()), psram_free: loose(z.number().int().nonnegative()),
   boot_reason: loose(z.number().int()), crash_resets: loose(z.number().int().nonnegative()),
   battery_level: loose(z.number().int().min(0).max(100)), charging: loose(z.boolean()),
+  activity: z.enum(["asleep", "awake"]).nullable().catch(null),
   updating: loose(z.boolean()), update_progress: loose(z.number().int().min(0).max(100)),
   wifi_saved: loose(z.array(z.string().max(32)).max(10)), link_encrypted: loose(z.boolean()),
   link_path: z.enum(["home", "away", "other"]).nullable().catch(null), link_state: loose(z.string().max(32)), link_attempt: loose(z.number().int().nonnegative()),
