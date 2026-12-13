@@ -93,8 +93,6 @@ export type DuplexMessage =
   | { type: "state"; value: "listening" | "thinking" | "speaking" }
   | { type: "command"; name: "sleep" };
 
-/* Phrasing now lives in isSleepRequest below. Superseded pattern:
-/^(?:(?:hey\s+)?reachy[\s]+)?(okay[,\s]+)?go to sleep(?:\s+now)?(?:\s+please)?[.!?]*$/i */
 const SLEEP_GOODBYE = "Goodbye. Going to sleep now.";
 
 /** Words that may open a sleep request without changing what it asks for. */
