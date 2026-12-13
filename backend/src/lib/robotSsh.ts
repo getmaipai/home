@@ -27,6 +27,11 @@ export interface RotateRobotPasswordOptions {
 
 export class RobotPasswordRotationError extends Error {}
 
+/** Runs on the robot. A stock Reachy Mini's sudo asks for the login password before chpasswd, so
+ * stdin carries it on the first line and the new `user:password` on the second. `printf` is a shell
+ * builtin, so neither shows up in a process list. */
+export const ROTATE_COMMAND = `sh -c 'IFS= read -r current; IFS= read -r entry; if sudo -n chpasswd </dev/null >/dev/null 2>&1; then printf "%s\\n" "$entry" | sudo -n chpasswd; else printf "%s\\n%s\\n" "$current" "$entry" | sudo -k -S -p "" chpasswd; fi'`;
+
 function sha256Fingerprint(hexDigest: string): string {
   return `SHA256:${Buffer.from(hexDigest, "hex").toString("base64").replace(/=+$/, "")}`;
 }
@@ -85,7 +90,7 @@ function execWithStdin(conn: Client, command: string, stdin: string, timeoutMs: 
  */
 export async function rotateRobotPassword(opts: RotateRobotPasswordOptions): Promise<{ newPassword: string }> {
   const newPassword = randomBytes(24).toString("base64url");
-  const command = opts.chpasswdCommand ?? "sudo chpasswd";
+  const command = opts.chpasswdCommand ?? ROTATE_COMMAND;
 
   const conn = new Client();
   try {
@@ -104,9 +109,9 @@ export async function rotateRobotPassword(opts: RotateRobotPasswordOptions): Pro
         });
     });
 
-    const { code, stderr } = await execWithStdin(conn, command, `${opts.username}:${newPassword}`, opts.execTimeoutMs ?? 10_000);
+    const { code, stderr } = await execWithStdin(conn, command, `${opts.currentPassword}\n${opts.username}:${newPassword}`, opts.execTimeoutMs ?? 10_000);
     if (code !== 0) {
-      throw new RobotPasswordRotationError(`${command} exited ${code}: ${stderr.trim() || "no output"}`);
+      throw new RobotPasswordRotationError(`chpasswd exited ${code}: ${stderr.trim() || "no output"}`);
     }
   } finally {
     conn.end();

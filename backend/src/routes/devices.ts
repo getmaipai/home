@@ -20,7 +20,7 @@ import { forgetRobotSocketAddress, getDeviceState, getPendingMotorRebootOffer, g
 import { speakerAgeBand } from "@/lib/ageBand";
 import { RobotState } from "@maipai/spec/gen/ts/robot-state.js";
 import { discoverRobots } from "@/lib/robotDiscovery";
-import { rotateRobotPassword, readRobotHostKey } from "@/lib/robotSsh";
+import { rotateRobotPassword, readRobotHostKey, RobotPasswordRotationError } from "@/lib/robotSsh";
 import { storeRobotCredential, hasRotatedRobotCredential, getRobotCredential, getRobotCredentialForHostKey } from "@/lib/robotCredentials";
 import { ensureRobotAssets, isRobotAssetAvailable, readVerifiedRobotAsset, robotAssetById, ROBOT_ASSETS } from "@/lib/robotAssets";
 import { readRobotClipBundle, readVerifiedRobotClipAsset, robotClipAssetForDevice, robotClipBundleExists } from "@/lib/robotClips";
@@ -914,10 +914,14 @@ devicesRoutes.openapi(rotatePasswordRoute, async (c) => {
   // typing at all, so they're the fallback, never a guess ahead of one.
   let newPassword: string | undefined;
   let sshHostKey = "";
+  let refused = "";
   if (currentPassword) {
     try {
       ({ newPassword } = await rotateRobotPassword({ host, port, username: sshUsername, currentPassword, onHostKey: (fingerprint) => { sshHostKey = fingerprint; return true; } }));
-    } catch { /* a typed password is first; a matching saved credential may still open this same keyed unit */ }
+    } catch (err) {
+      // A typed password is first; a matching saved credential may still open this same keyed unit.
+      if (err instanceof RobotPasswordRotationError) refused = err.message;
+    }
   }
   if (!newPassword) {
     if (!sshHostKey) sshHostKey = await readRobotHostKey({ host, port, username: sshUsername }).catch(() => "");
@@ -929,6 +933,7 @@ devicesRoutes.openapi(rotatePasswordRoute, async (c) => {
       } catch { /* handled by the truthful sign-in guidance below */ }
     }
   }
+  if (refused && !newPassword) return c.json({ error: `Home signed in to the robot but could not change its password (${refused}). Check that the robot's user may use sudo, then try again.` }, 400);
   if (!newPassword || !sshHostKey) return c.json({ error: "Home could not sign in to the robot. Reset it to its vendor default password, then try again with that password." }, 400);
 
   try {

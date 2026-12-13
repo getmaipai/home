@@ -6,6 +6,7 @@
 import { timingSafeEqual } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { Server, utils } from "ssh2";
+import { ROTATE_COMMAND } from "@/lib/robotSsh";
 
 export interface FakeSshdOptions {
   username: string;
@@ -42,7 +43,7 @@ export function generateFakeSshHostKey(): { private: string; public: string } {
 
 export async function startFakeSshd(opts: FakeSshdOptions): Promise<FakeSshd> {
   const hostKey = opts.hostKey ?? generateFakeSshHostKey();
-  const expectedCommand = opts.command ?? "sudo chpasswd";
+  const expectedCommand = opts.command ?? ROTATE_COMMAND;
 
   const server = new Server({ hostKeys: [hostKey.private] }, (client) => {
     client
@@ -70,7 +71,8 @@ export async function startFakeSshd(opts: FakeSshdOptions): Promise<FakeSshd> {
               stdin += chunk.toString();
             });
             stream.on("end", () => {
-              const result = opts.onCommand(stdin.trim());
+              // The first line is the current password, for sudo; tests see the chpasswd entry.
+              const result = opts.onCommand(stdin.trim().split("\n").slice(1).join("\n"));
               if (result.stderr) stream.stderr.write(result.stderr);
               stream.exit(result.code);
               stream.end();
