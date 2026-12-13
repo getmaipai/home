@@ -43575,6 +43575,15 @@
                             "charging"
                           ]
                         },
+                        "activity": {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            "asleep",
+                            "awake",
+                            null
+                          ]
+                        },
                         "boot_reason": {
                           "type": "integer",
                           "nullable": true
@@ -43667,6 +43676,7 @@
                         "rssi",
                         "signal",
                         "battery",
+                        "activity",
                         "boot_reason",
                         "crash_resets",
                         "timers_active",
