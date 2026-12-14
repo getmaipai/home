@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { db } from "@/db";
 import { cacheDir, dataDir } from "@/lib/paths";
 import { __resetSharedShelfStoreForTests } from "@/lib/shelf/shelfStore";
+import { resetChatActivityForTests } from "@/lib/jobs/householdQueue";
 import { __resetSettingsCacheForTests, setHouseholdSettingValue } from "@/lib/settings";
 import { quietHoursAwayFromNow } from "./support/quietHours";
 import { __resetDeviceCommandsForTests } from "@/lib/deviceCommands";
@@ -360,6 +361,9 @@ export function resetDb(): void {
   // The shelf (news stories, podcast episodes) is its own database file beside this one, so deleting tables does not empty it. The news
   // tests emptied it before each of their tests but not after the last, and the next file's ratings sweep counted the two stories
   // newsFocal.test.ts left (rateIngest.test.ts: "Expected: 6, Received: 8", 2026-12-14). A fresh database starts with an empty shelf.
+  // The household queue remembers recent chat turns in memory and holds a Max job until chat has been quiet for a minute. A file that
+  // ran a chat turn (slotPicks.test.ts) made videoEditQueue.test.ts's Max edit wait past its 8 s limit. A fresh database has no turns.
+  resetChatActivityForTests();
   __resetSharedShelfStoreForTests();
   for (const name of ["knowledge.db", "knowledge.db-wal", "knowledge.db-shm"]) rmSync(join(cacheDir, name), { force: true });
   // The queue keeps the last entries it saw (module state); a test that removed its provider without a final release left a running Max job there, which made later files see an open Max window.
