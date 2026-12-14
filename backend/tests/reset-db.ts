@@ -2,8 +2,11 @@ import { __resetMusicJobsForTests } from "@/lib/music/store";
 import { installFakeLoraStack } from "./helpers/fakeLoraStack";
 import { savedTemplates, musicJobs } from "@/db/schema";
 import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
+import { join } from "node:path";
 import { db } from "@/db";
-import { dataDir } from "@/lib/paths";
+import { cacheDir, dataDir } from "@/lib/paths";
+import { __resetSharedShelfStoreForTests } from "@/lib/shelf/shelfStore";
 import { __resetSettingsCacheForTests, setHouseholdSettingValue } from "@/lib/settings";
 import { quietHoursAwayFromNow } from "./support/quietHours";
 import { __resetDeviceCommandsForTests } from "@/lib/deviceCommands";
@@ -354,6 +357,11 @@ export function resetDb(): void {
   // scripted Stack, which answers "ready", and the next file in the process (writingFormatTool.test.ts) was then offered the music tools and
   // lost writing_format to the tool budget (2026-12-14). A fresh database starts with no remembered music status.
   dropMusicStatusCache();
+  // The shelf (news stories, podcast episodes) is its own database file beside this one, so deleting tables does not empty it. The news
+  // tests emptied it before each of their tests but not after the last, and the next file's ratings sweep counted the two stories
+  // newsFocal.test.ts left (rateIngest.test.ts: "Expected: 6, Received: 8", 2026-12-14). A fresh database starts with an empty shelf.
+  __resetSharedShelfStoreForTests();
+  for (const name of ["knowledge.db", "knowledge.db-wal", "knowledge.db-shm"]) rmSync(join(cacheDir, name), { force: true });
   // The queue keeps the last entries it saw (module state); a test that removed its provider without a final release left a running Max job there, which made later files see an open Max window.
   isolateQueueProvidersForTests()();
   // ROUTE-02: the ordinary tool set is read from routing stats once per
