@@ -111,18 +111,28 @@ export async function resumeClosedConversation(id: string): Promise<void> {
 /** One bounded poll per conversation, shared by every caller: the runtime's own trigger after a reply and the
  * catch-up for a chat opened or returned to with no title both ask, and the hub only needs asking once. */
 const titlePolls = new Map<string, Promise<string | null>>();
+let titlePollRun = 0;
+
+/** Tests only: ends every title poll still waiting. A poll outlives the page that started it (it belongs to no component), so in a
+ * test process it kept reading /api/conversations/<id> through whichever fetch stub the next file had installed. */
+export function __stopTitlePollsForTests(): void {
+  titlePollRun += 1;
+  titlePolls.clear();
+}
 
 function pollForTitle(remoteId: string, pollMs: number, attempts: number): Promise<string | null> {
   const running = titlePolls.get(remoteId);
   if (running) return running;
-  const poll = (async () => {
+  const run = titlePollRun;
+  const poll: Promise<string | null> = (async () => {
     let title: string | null = null;
     for (let attempt = 0; attempt < attempts && !title; attempt++) {
       if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, pollMs));
+      if (run !== titlePollRun) return null;
       title = (await api.conversation(remoteId).catch(() => null))?.title ?? null;
     }
     return title;
-  })().finally(() => titlePolls.delete(remoteId));
+  })().finally(() => { if (titlePolls.get(remoteId) === poll) titlePolls.delete(remoteId); });
   titlePolls.set(remoteId, poll);
   return poll;
 }

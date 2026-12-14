@@ -12,6 +12,7 @@ import { ChatHeaderDataProvider } from "@/apps/chat/chatHeaderData";
 import { writeIncognitoCache } from "@/shell/incognitoCache";
 import { IncognitoProvider, useIncognitoContext } from "@/shell/incognitoContext";
 import { __setUnwiredControlsForTests } from "@/apps/chat/composerAddMenu";
+import { __stopTitlePollsForTests } from "@/apps/chat/chatThreadListAdapter";
 import { activateLocale } from "@/i18n";
 import { api, type NotificationDeliveryView, type Roster } from "@/lib/api";
 import { FakeAudioContext } from "../../../tests/fakeAudioContext";
@@ -56,6 +57,9 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  // A chat with no title is asked for one on a timer that no component owns; left running, it read through the next file's fetch
+  // stub (useMusicBlock.test.tsx counted 17 reads where it made 2).
+  __stopTitlePollsForTests();
   window.matchMedia = ORIGINAL_MATCH_MEDIA;
   (globalThis as unknown as { AudioContext: unknown }).AudioContext = undefined;
   // CHAT-FIND-0923-01: clicking the rail's own collapse toggle now
