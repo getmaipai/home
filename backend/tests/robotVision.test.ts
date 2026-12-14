@@ -8,7 +8,7 @@ import { issueDeviceToken } from "@/lib/deviceTokens";
 import { storeRobotCredential } from "@/lib/robotCredentials";
 import { getDeviceSettingValue, setHouseholdSettingValue, setValue } from "@/lib/settings";
 import {
-  SCENE_TTL_MS, MIN_FRAME_INTERVAL_MS, SCENE_FRAME_INTERVAL_MS, RECAPTION_MIN_GAP_MS, CAPTION_STALE_MS, __resetRobotVisionForTests, __setCaptionForTests, __setLookForTests, acceptFrame, cleanCaption, robotVisionMode, noPictureLine, sceneContextLine, sceneFor,
+  SCENE_TTL_MS, MIN_FRAME_INTERVAL_MS, SCENE_FRAME_INTERVAL_MS, RECAPTION_MIN_GAP_MS, CAPTION_STALE_MS, __resetRobotVisionForTests, __setCaptionForTests, __setLookForTests, acceptFrame, cleanCaption, robotVisionMode, forgetScene, noPictureLine, waitForFreshLook, sceneContextLine, sceneFor,
 } from "@/lib/robotVision";
 import { startStackFixture } from "./stackFixture";
 import { __setStackClientForTests } from "@/lib/stackEngine";
@@ -124,6 +124,35 @@ describe("the scene is short-lived and only a robot turn reads it", () => {
     expect(noPictureLine(deviceId, 3_000_000)).toContain("say you are still looking");
     await acceptFrame({ deviceId, bytes: JPEG, people: 1, brightness: "bright", purpose: "scene", now: 3_000_000 });
     expect(noPictureLine(deviceId, 3_000_000 + 5_000)).toBeNull();
+  });
+  test("a turn waits for the picture a just-woken robot is about to send, not the one from before", async () => {
+    const { deviceId } = await household();
+    await acceptFrame({ deviceId, bytes: JPEG, people: 0, brightness: "dark", purpose: "scene", now: Date.now() - 50_000 });
+    expect(noPictureLine(deviceId)).toContain("say you are still looking");     // 50 s old: not what it sees now
+    let answered = false;
+    const waiting = waitForFreshLook(deviceId, 3_000).then(() => { answered = true; });
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    expect(answered).toBe(false);
+    await acceptFrame({ deviceId, bytes: JPEG, people: 1, brightness: "bright", purpose: "ask" });
+    await waiting;
+    expect(noPictureLine(deviceId)).toBeNull();
+  });
+  test("one robot's picture is never part of another robot's answer", async () => {
+    const { deviceId } = await household();
+    await acceptFrame({ deviceId, bytes: JPEG, people: 1, brightness: "bright", purpose: "scene", now: 3_000_000 });
+    expect(sceneContextLine(deviceId, 3_001_000)).not.toBeNull();
+    expect(sceneFor("another-robot", 3_001_000)).toBeNull();
+    expect(sceneContextLine("another-robot", 3_001_000)).toBeNull();
+  });
+  test("a new conversation starts with no picture from the one before", async () => {
+    const { deviceId } = await household();
+    await acceptFrame({ deviceId, bytes: JPEG, people: 1, brightness: "bright", purpose: "scene", now: 3_000_000 });
+    forgetScene(deviceId, 3_001_000);
+    expect(sceneFor(deviceId, 3_002_000)).toBeNull();
+    expect(noPictureLine(deviceId, 3_002_000)).not.toBeNull();
+    // a look that began before the new conversation is not kept either
+    await acceptFrame({ deviceId, bytes: JPEG, people: 1, brightness: "bright", purpose: "ask", now: 3_000_500 + 4_000, });
+    expect(sceneFor(deviceId, 3_006_000)).not.toBeNull();
   });
   test("an old picture is never described as what the robot sees now", async () => {
     const { deviceId } = await household();

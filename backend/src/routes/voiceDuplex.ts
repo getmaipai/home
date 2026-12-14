@@ -2,6 +2,7 @@ import { HTTPException } from "hono/http-exception";
 import { upgradeWebSocket } from "hono/bun";
 import { requireAuth } from "@/middleware/auth";
 import { apiRouter } from "@/lib/openapi";
+import { forgetScene } from "@/lib/robotVision";
 import { createDuplexSession, type DuplexDeps, type DuplexSession } from "@/lib/duplexSession";
 import { makeDuplexDeps } from "@/lib/duplexDeps";
 import { getHouseholdSettingValue } from "@/lib/settings";
@@ -135,12 +136,14 @@ voiceDuplexRoutes.get(
     if (!voiceDuplexConfig.isEnabled() || !makeDeps) {
       throw new HTTPException(404, { message: "Voice duplex is not enabled." });
     }
-    const deps = makeDeps(c.get("person") as PersonRow, c.get("deviceId"));
+    const deviceId = c.get("deviceId");
+    const deps = makeDeps(c.get("person") as PersonRow, deviceId);
     let handle: ReturnType<typeof createDuplexSocket> | null = null;
     let timer: ReturnType<typeof setInterval> | null = null;
     return {
       onOpen(_e, ws) {
         try {
+          if (deviceId) forgetScene(deviceId);   // a new conversation never sees an earlier one's pictures
           handle = createDuplexSocket(deps, ws);
           timer = setInterval(() => {
             try {

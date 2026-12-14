@@ -141,6 +141,28 @@ const looksInFlight = new Map<string, Promise<void>>();
 
 /** Wait for the look this robot has in flight, up to maxMs, and give up quietly after that. With no look running it resolves at once.
  * Nothing here reads the picture: only the words it leaves behind are waited for. */
+/** A robot turn only describes a picture this new. An older one was of something else: the robot has turned, or was asleep. */
+export const FRESH_PICTURE_MS = 10_000;
+/** A robot that sent no picture for this long is not about to send one, so a turn does not wait for it. */
+const SENDING_MS = 5 * 60_000;
+/** Robots whose turn is waiting for a new picture: their background picture is taken now instead of being refused as busy. */
+const wanted = new Set<string>();
+
+/** Waits for a picture new enough to answer from. A robot sends its first one some seconds after waking. */
+export async function waitForFreshLook(deviceId: string, maxMs = 8_000): Promise<void> {
+  const fresh = () => Date.now() - (sceneFor(deviceId)?.at ?? 0) <= FRESH_PICTURE_MS;
+  const lastSent = Math.max(lastSceneFrameAt.get(deviceId) ?? 0, lastFrameAt.get(deviceId) ?? 0);
+  if (robotVisionMode(deviceId) === "none" || Date.now() - lastSent > SENDING_MS) return waitForLook(deviceId);
+  const until = Date.now() + maxMs;
+  wanted.add(deviceId);
+  try {
+    while (!fresh() && Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 100));
+  } finally {
+    wanted.delete(deviceId);
+  }
+  await waitForLook(deviceId);
+}
+
 export function waitForLook(deviceId: string, maxMs = 4_000): Promise<void> {
   const running = looksInFlight.get(deviceId);
   if (!running) return Promise.resolve();
@@ -260,6 +282,17 @@ function stillSeen(object: SeenObject, now: number): boolean {
   return now - object.lastSeen < SCENE_TTL_MS;
 }
 
+/** When each robot's pictures were last thrown away. A look started before that is not kept. */
+const forgottenAt = new Map<string, number>();
+
+/** A new conversation starts with no picture: nothing seen before it, by whoever was there then, is ever part of an answer. */
+export function forgetScene(deviceId: string, now = Date.now()): void {
+  forgottenAt.set(deviceId, now);
+  scenes.delete(deviceId);
+  lastDescription.delete(deviceId);
+  lastRecognition.delete(deviceId);
+}
+
 /** The latest description for this robot, or null when there is none or it has expired. An expired one is deleted on the way. */
 export function sceneFor(deviceId: string, now = Date.now()): RobotScene | null {
   const scene = scenes.get(deviceId);
@@ -288,6 +321,7 @@ export function __resetRobotVisionForTests(): void {
   lastSceneFrameAt.clear();
   lastDescription.clear();
   lastRecognition.clear();
+  forgottenAt.clear();
   captioning.clear();
   looksInFlight.clear();
 }
@@ -297,7 +331,8 @@ export function __resetRobotVisionForTests(): void {
 const OLD_PICTURE_S = 15; // older than this no longer says what is in front of the robot
 /** What a robot turn is told when there is no picture at all. Without it the model answers "what do you see" from the conversation. */
 export function noPictureLine(deviceId: string, now = Date.now()): string | null {
-  if (robotVisionMode(deviceId) === "none" || sceneFor(deviceId, now)) return null;
+  const scene = sceneFor(deviceId, now);
+  if (robotVisionMode(deviceId) === "none" || (scene && now - scene.at <= FRESH_PICTURE_MS)) return null;
   return "You have no picture of the room right now. If asked what you see, say you are still looking. Do not describe anything seen or said earlier as what is in front of you.";
 }
 
@@ -453,7 +488,7 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
   // An asked picture joins the look already in flight instead of being refused: the person gets the answer from the picture that is
   // being described now. A background look is still dropped rather than queued.
   if (!scene && captioning.has(input.deviceId)) await waitForLook(input.deviceId);
-  const busy = (scene && activeTurnCount() > 0) || captioning.has(input.deviceId);
+  const busy = (scene && activeTurnCount() > 0 && !wanted.has(input.deviceId)) || captioning.has(input.deviceId);
   if (busy) return { ok: false, status: 503, code: "busy", error: "Home is busy with something else right now, so the robot skipped this look. It will try again later." };
   (scene ? lastSceneFrameAt : lastFrameAt).set(input.deviceId, now);
   captioning.add(input.deviceId);
@@ -521,6 +556,7 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
     ...(look ? { look: mergeLook(scenes.get(input.deviceId)?.look, look, now) } : {}),
     ...(faces ? { faces } : {}),
   };
-  scenes.set(input.deviceId, result);
+  if (now >= (forgottenAt.get(input.deviceId) ?? 0)) scenes.set(input.deviceId, result);
+  else lastDescription.delete(input.deviceId);   // this look began in the conversation before
   return { ok: true, scene: result };
 }
