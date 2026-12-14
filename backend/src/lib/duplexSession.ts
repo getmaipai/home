@@ -179,7 +179,7 @@ export type DuplexDeps = {
   gate?(input: { clip: Float32Array; text: string; sustainedMs: number }): Promise<"take" | "ignore">;
   /** Robot-only exact command follow-through after its goodbye audio is confirmed played. */
   sleepAfterGoodbye?: boolean;
-  /** Apply the robot TV direction gate to a completed utterance. */
+  /** Safety pass before any direction based suppression. */
   utteranceGate?(input: { text: string; directionRad?: number }): "drop" | "allow" | "calibrated";
   safetyFirstGate?(input: { text: string; clip: Float32Array; directionRad?: number }): Promise<"drop" | "allow" | "calibrated">;
 };

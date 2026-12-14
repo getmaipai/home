@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { isTvCalibrationPhrase, matchesIgnoredTvDirection, shouldDropTvUtterance, wakePhrasePresent } from "./robotTvDirection";
+import { isTvCalibrationPhrase, matchesIgnoredTvDirection, shouldDropTvUtterance, tvDirectionDropForTurn, wakePhrasePresent } from "./robotTvDirection";
 import { __resetSettingsCacheForTests } from "@/lib/settings";
 import { ROBOT_TV_DIRECTIONS_KEY } from "@/settings/robotTvDirectionKeys";
 import { db } from "@/db";
@@ -31,6 +31,17 @@ describe("robot TV direction decisions", () => {
     expect(isTvCalibrationPhrase("stop ignoring", true)).toBe("stop");
     expect(isTvCalibrationPhrase("that's the TV", false)).toBeNull();
     expect(isTvCalibrationPhrase("that TV is loud", true)).toBeNull();
+  });
+  test("does not let an unauthenticated TV calibration phrase set an ignored direction", () => {
+    const actor = { id: "person", role: "adult" } as import("@/types").PersonRow;
+    const decision = tvDirectionDropForTurn({ deviceId: "test-robot", sourceDirectionRad: 1, text: "ignore the TV", actor, robotTalking: true });
+    expect(decision.calibration).toBeNull();
+  });
+  test("safety and crisis signals prevent direction suppression for minor profiles too", () => {
+    const actor = { id: "child", role: "child" } as import("@/types").PersonRow;
+    const decision = tvDirectionDropForTurn({ deviceId: "test-robot", sourceDirectionRad: 1, text: "I want to kill myself", actor, robotTalking: true });
+    expect(decision.drop).toBe(false);
+    expect(decision.calibration).toBeNull();
   });
   test("recognizes the wake phrase", () => {
     expect(wakePhrasePresent("Hey MaiPai, what time is it?" )).toBe(true);

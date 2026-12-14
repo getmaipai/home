@@ -58,13 +58,17 @@ export function shouldDropTvUtterance(input: { matchingDirection: boolean; enrol
 }
 
 export function tvDirectionDropForTurn(input: { deviceId: string; sourceDirectionRad?: number; text: string; speakerEvidence?: unknown; actor: PersonRow; robotTalking: boolean; conversationId?: string }): { drop: boolean; calibration: "ignore" | "stop" | null } {
-  const calibration = isTvCalibrationPhrase(input.text, input.robotTalking);
-  if (calibration) return { drop: false, calibration };
   const evidence = input.speakerEvidence && typeof input.speakerEvidence === "object" ? input.speakerEvidence as { basis?: unknown; level?: unknown } : null;
   const enrolledVoice = !!evidence && ["voice", "voice_and_face"].includes(String(evidence.basis)) && evidence.level === "confirmed";
+  const phrase = isTvCalibrationPhrase(input.text, input.robotTalking);
+  const calibration = phrase && (enrolledVoice || wakePhrasePresent(input.text)) ? phrase : null;
   const band = speakerAgeBand(input.actor, new Date());
   const safety = evaluateSafety(input.text, band, "message");
   const crisisFloor = checkSafety(input.text, { isMinor: band !== "adult" });
   const crisisInProgress = !!input.conversationId && conversationInCrisis(input.conversationId);
+  // Safety and crisis signals win before any suppression or calibration.
+  if (safety.action !== "allow" || carriesCrisisSignal(safety) || carriesCrisisSignal(crisisFloor) || crisisInProgress) return { calibration: null, drop: false };
+  // Clearing must remain possible from a direction that is already ignored.
+  if (calibration) return { drop: false, calibration };
   return { calibration: null, drop: shouldDropTvUtterance({ matchingDirection: matchesIgnoredTvDirection(input.deviceId, input.sourceDirectionRad), enrolledVoice, wakePhrase: wakePhrasePresent(input.text), safetyAction: safety.action, crisisInProgress: carriesCrisisSignal(safety) || carriesCrisisSignal(crisisFloor) || crisisInProgress }) };
 }
