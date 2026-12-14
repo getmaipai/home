@@ -106,10 +106,13 @@ describe("makeSynthesizer", () => {
     // plus one interpolated sample for the last source sample left over.
     expect(out).toBeInstanceOf(Int16Array);
     expect(out.length).toBe(3);
-    // Linear interpolation: first sample stays at max, second blends toward zero.
-    expect(out[0]).toBe(32767);
+    // Linear interpolation: the first sample carries the loudest source peak, the
+    // second blends toward zero. Leveling scales the chunk down to keep headroom,
+    // so the peak lands below the Int16 maximum rather than exactly on it.
+    expect(out[0]).toBeGreaterThan(0);
+    expect(out[0]).toBeLessThanOrEqual(32767);
     expect(out[1]).toBeGreaterThan(0);
-    expect(out[1]).toBeLessThan(32767);
+    expect(out[1]).toBeLessThan(out[0] ?? 0);
   });
 
   test("throws when the speech engine fails", async () => {

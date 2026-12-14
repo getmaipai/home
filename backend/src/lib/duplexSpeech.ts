@@ -1,6 +1,7 @@
 import type { TranscriptEvent } from "@/lib/duplexSession";
 import { SttSession } from "@/lib/sttSession";
 import { synthesizeSpeech } from "@/lib/tts";
+import { makeLeveler } from "@/lib/voiceLevel";
 
 const TARGET_SAMPLE_RATE = 16000;
 
@@ -219,6 +220,7 @@ export function makeSynthesizer(
       }
       let pending: Uint8Array = new Uint8Array(0);
       let resampler: ReturnType<typeof createResampler> | null = null;
+      const leveler = makeLeveler(voice?.() ?? "default");
       try {
         for (;;) {
           const { done, value } = await active.read();
@@ -242,12 +244,12 @@ export function makeSynthesizer(
           const decoded = decodePcm(pending);
           pending = decoded.rest;
           const decoder = resampler;
-          const out = decoder.push(decoded.samples);
+          const out = leveler(decoder.push(decoded.samples));
           if (out.length > 0) yield toInt16(out);
         }
         const tailSource = resampler;
         if (tailSource !== null) {
-          const tail = tailSource.flush();
+          const tail = leveler(tailSource.flush());
           if (tail.length > 0) yield toInt16(tail);
         }
       } finally {
