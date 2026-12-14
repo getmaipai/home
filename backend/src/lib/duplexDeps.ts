@@ -9,6 +9,7 @@ import type { PersonRow } from "@/types";
 import { StreamSafetyRefusal, type StreamOutcome } from "@/lib/turnShared";
 import { safetyRefusalLine } from "@/lib/failureCopy";
 import { speakerAgeBand } from "@/lib/ageBand";
+import { isVoicePrintRoleAllowed } from "@/lib/audience";
 import { getDeviceById } from "@/lib/devices";
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
 import { decide, newState, type PartnerState } from "@/lib/duplexPartner";
@@ -86,7 +87,7 @@ const WARM_MIN_GAP_MS = 20_000;
 const DUPLEX_SAMPLE_RATE = 16000;
 const FALLBACK_PARTNER_NAME = "Reachy";
 function voicePrintAllowed(person: PersonRow): boolean {
-  if (person.role === "child" || person.role === "guest") return false;
+  if (!isVoicePrintRoleAllowed(person.role)) return false;
   return getSettingValueForPerson(person.id, "person.voice.match") === true;
 }
 async function embedClip(clip: Float32Array): Promise<number[] | null> {

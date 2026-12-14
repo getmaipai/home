@@ -43,3 +43,8 @@ export function controlsForNewPerson(role: string, controls: "child" | "teen" | 
 export function isGuestRole(role: string): boolean {
   return role === "guest";
 }
+
+/** Voice prints are unavailable to children and guests, regardless of guest controls. */
+export function isVoicePrintRoleAllowed(role: string): boolean {
+  return role !== "child" && !isGuestRole(role);
+}

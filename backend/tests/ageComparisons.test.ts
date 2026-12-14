@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { countsByFile, scanSource, scanTree } from "./ageComparisons.scan";
+import { isVoicePrintRoleAllowed } from "@/lib/audience";
 
 const repoRoot = join(import.meta.dir, "../..");
 const allowPath = join(import.meta.dir, "ageComparisons.allow.json");
@@ -9,6 +10,14 @@ const NEW_COMPARISON = "a new age comparison; call audienceBand, speakerAgeBand 
 const SHRINK_ONLY = "the allowlist only shrinks: lower or remove this row in the same change that removed the comparison";
 
 describe("age comparison build check", () => {
+  test("voice prints remain disabled for child and guest roles only", () => {
+    expect(isVoicePrintRoleAllowed("child")).toBe(false);
+    expect(isVoicePrintRoleAllowed("guest")).toBe(false);
+    for (const role of ["owner", "admin", "adult", "teen", "unknown"]) {
+      expect(isVoicePrintRoleAllowed(role)).toBe(true);
+    }
+  });
+
   test("the shrink-only allowlist exactly matches current source", () => {
     const matches = scanTree(repoRoot);
     const current = countsByFile(matches);
