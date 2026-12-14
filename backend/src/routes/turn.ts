@@ -22,6 +22,7 @@ import { createWhisperDeltaFilter, noteWhisperTag, setWhisperMode, markWhisperTu
 import { speakerAgeBand } from "@/lib/ageBand";
 import { turnWarmupRequest } from "@/lib/turnMachine/warmup";
 import { safetyRefusalLine } from "@/lib/failureCopy";
+import { tvDirectionDropForTurn, updateRobotTvDirection } from "@/lib/robotTvDirection";
 import { personWithinTurnBudget, personWithinEphemeralBudget } from "@/lib/llm";
 import { isFixedHomeCardQuery } from "@/lib/homeCardQueries";
 import { MAX_CHAT_IMAGES, MAX_CHAT_AUDIO, type ChatAudioPart, type TurnStreamEvent, type TurnValue } from "@/wire";
@@ -516,6 +517,8 @@ turnRoutes.post("/", requireAuth, bodyLimit({ maxSize: TURN_BODY_LIMIT }), async
     present?: unknown;
     temporary?: boolean;
     spoken?: boolean;
+    source_direction_rad?: number;
+    robot_speaking?: boolean;
     ask_answer?: unknown;
     page_context?: unknown;
     composer?: unknown;
@@ -525,6 +528,18 @@ turnRoutes.post("/", requireAuth, bodyLimit({ maxSize: TURN_BODY_LIMIT }), async
   if (!parsedEvidence.success) return c.json({ error: "Invalid turn request", code: "invalid_input" }, 400);
   const surface = (body.surface ?? "chat") as Surface;
   const deviceId = c.get("deviceId");
+  const sourceDirection = typeof body.source_direction_rad === "number" && Number.isFinite(body.source_direction_rad) && body.source_direction_rad >= 0 && body.source_direction_rad <= 2 * Math.PI ? body.source_direction_rad : undefined;
+  if (surface === "robot" && deviceId && (body.text ?? "")) {
+    const decision = tvDirectionDropForTurn({ deviceId, sourceDirectionRad: sourceDirection, text: body.text ?? "", speakerEvidence: body.speaker_evidence, actor, robotTalking: body.robot_speaking === true, conversationId: typeof body.conversation_id === "string" ? body.conversation_id : undefined });
+    if (decision.calibration) {
+      if (sourceDirection !== undefined) updateRobotTvDirection(actor, deviceId, sourceDirection, decision.calibration);
+      return c.body(null, 204);
+    }
+    if (decision.drop) {
+      console.info("[robot-tv] dropped=1");
+      return c.body(null, 204);
+    }
+  }
   const robotName = surface === "robot" && deviceId ? getDeviceById(deviceId)?.name : undefined;
   // HP1 (people gate v0): the blocking route drops the same turns the stream does (a robot session may reach both).
   const dropped = robotTurnDropped(deviceId, (body as { source_evidence?: unknown }).source_evidence);
@@ -1141,6 +1156,8 @@ turnRoutes.post("/stream", requireAuth, streamTurnBodyLimit, async (c) => {
     bare?: boolean;
     temporary?: boolean;
     spoken?: boolean;
+    source_direction_rad?: number;
+    robot_speaking?: boolean;
     current_location?: unknown;
     stt_ms?: number;
     /** STT-SMARTTURN-01: begin this spoken turn on the edge partial and hold it (the response is the ids, nothing streams). */
@@ -1219,6 +1236,16 @@ turnRoutes.post("/stream", requireAuth, streamTurnBodyLimit, async (c) => {
   const parsedEvidence = z.object({ speaker_evidence: evidence.nullish(), present: present.optional(), ask_answer: askAnswer.optional() }).safeParse(body);
   if (!parsedEvidence.success) return c.json({ error: "Invalid turn request", code: "invalid_input" }, 400);
   const surface = (body.surface ?? "chat") as Surface;
+  const robotDeviceId = c.get("deviceId");
+  const sourceDirection = typeof body.source_direction_rad === "number" && Number.isFinite(body.source_direction_rad) && body.source_direction_rad >= 0 && body.source_direction_rad <= 2 * Math.PI ? body.source_direction_rad : undefined;
+  if (surface === "robot" && robotDeviceId && (body.text ?? "")) {
+    const decision = tvDirectionDropForTurn({ deviceId: robotDeviceId, sourceDirectionRad: sourceDirection, text: body.text ?? "", speakerEvidence: body.speaker_evidence, actor, robotTalking: body.robot_speaking === true, conversationId: typeof body.conversation_id === "string" ? body.conversation_id : undefined });
+    if (decision.calibration) {
+      if (sourceDirection !== undefined) updateRobotTvDirection(actor, robotDeviceId, sourceDirection, decision.calibration);
+      return c.body(null, 204);
+    }
+    if (decision.drop) { console.info("[robot-tv] dropped=1"); return c.body(null, 204); }
+  }
   const deviceId = c.get("deviceId");
   const robotName = surface === "robot" && deviceId ? getDeviceById(deviceId)?.name : undefined;
   const spokenTurn = surfaceClassOf(body.bare === true ? "chat" : surface, body.spoken === true) === "spoken";

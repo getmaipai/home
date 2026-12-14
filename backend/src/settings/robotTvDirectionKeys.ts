@@ -1,0 +1,17 @@
+import { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
+
+export const ROBOT_TV_DIRECTIONS_KEY = "robot.tv.ignored_directions";
+export type RobotTvDirections = { directions: number[]; tolerance_rad: number };
+
+export const ROBOT_TV_DIRECTION_SETTINGS_KEYS = [SettingsKey.parse({
+  key: ROBOT_TV_DIRECTIONS_KEY,
+  scope: "device",
+  selector: "text",
+  
+  default: { directions: [], tolerance_rad: 0.2 },
+  label: "Ignored TV directions",
+  help: "Directions around the robot that are treated as television audio.",
+  level: "advanced",
+  lives_in: "robot.hello",
+  honoured_by: ["home", "bot"],
+})];
