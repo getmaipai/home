@@ -55,3 +55,7 @@ Build row: TEXT-PIC-07.
 ## What this does not do
 
 It does not decide what an adult may put on a picture (rule 10 and the content policy stand), and it does not make any model better at text: it chooses the model that is, and checks the result. Edits that must change words in a picture wait for a benched text edit model (Qwen-Image-Edit-2511, CREATOR-43).
+
+## Supersedes
+
+Nothing.
