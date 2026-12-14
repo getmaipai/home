@@ -219,11 +219,14 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
       const firstJob = takeOf ? getVideoJobByFileFor(actor, takeOf) : null;
       const anchor = anchorStillFileId ? getAttachment(actor, anchorStillFileId) : null;
       // The Stack reads a picture by path only inside the media folders Home declared (the attachments folder is not one), so the anchor still is copied into
-      // the Stack-readable staging folder (swept after an hour, like the edit copies). No copy (remote Stack, failed copy) means no anchor flag, never a path it refuses.
-      let anchorPath: string | undefined;
+      // the Stack-readable staging folder, and the copy is removed when this clip is over (it used to stay until the next restart's sweep, one picture
+      // per shot). No copy (remote Stack, failed copy) means no anchor flag, never a path it refuses.
+      let anchorStage: Awaited<ReturnType<typeof stageFilesForStack>> = null;
       if (anchor?.ok) {
-        try { anchorPath = (await stageFilesForStack([{ bytes: new Uint8Array(readFileSync(attachmentFilePath(anchor.value.storage_path))), ext: "png" }]))?.paths[0]; } catch { anchorPath = undefined; }
+        try { anchorStage = await stageFilesForStack([{ bytes: new Uint8Array(readFileSync(attachmentFilePath(anchor.value.storage_path))), ext: "png" }]); } catch { anchorStage = null; }
       }
+      const anchorPath = anchorStage?.paths[0];
+      try {
       const householdLevel = featureLevel("video");
       const clipAttempt = await makeFilmClipWithFallback({
         householdLevel,
@@ -256,6 +259,7 @@ export function realFilmEngines(input: { actor: PersonRow; signal: AbortSignal; 
       const route = (job.request as { routeReason?: string; tier?: string }).routeReason;
       if (job.request.tier === "max" && route && !/full HD/i.test(route) && !engines.note?.includes(FULL_HD_NOTE)) engines.note = [engines.note, fullHdLine(route)].filter(Boolean).join(" ");
       return id;
+      } finally { anchorStage?.cleanup(); }
     },
     async measureClip({ stillFileId, clipFileId, seconds }) {
       const still = readAttachment(actor, stillFileId), clip = readAttachment(actor, clipFileId);

@@ -16,6 +16,9 @@ import { getMediaProduction } from "@/lib/mediaProductions";
 import { createMediaSubject } from "@/lib/mediaSubjects";
 import { storeFile, readAttachment } from "@/lib/attachments";
 import sharp from "sharp";
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { dataDir } from "@/lib/paths";
 import { __setLookSheetMakerForTests } from "@/lib/castLook";
 import { makeSheetFromPictures, cutOutPause } from "@/lib/films/sheetMaker";
 
@@ -132,6 +135,10 @@ describe("film engine entry", () => {
     expect(production.music_line_ids).toHaveLength(1);
     expect(production.finished_cut_file_ids.at(-1)).toBe(result.filmFileId);
     await waitForFake(() => edit.jobs.every((job) => job.state === "done"));
+    // Every copy staged for the Stack (each shot's anchor picture, the edit inputs) is gone once the film is made. The anchor copies used
+    // to stay until the next restart, and in a test run they made later files' "nothing left on disk" checks fail (videoChatEdit, 2026-12-14).
+    const staging = join(dataDir, "video-edit");
+    expect(existsSync(staging) ? readdirSync(staging) : []).toEqual([]);
   });
   test("a shot whose only picture is a supplied place uses that photo itself as its first frame, with no image model", async () => {
     image = installFakeImageStack(); video = installFakeVideoStack(); __setVideoStatusForTests(readyVideoStatusForTests({ ltx25: "ready", ltx25Picture: true })); music = installFakeMusicStack(); edit = installFakeEditStack();
