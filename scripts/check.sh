@@ -699,13 +699,10 @@ tests_finish() {
 }
 
 run_backend_suite() {
-  # The backend suite is the longest step of this leg, so it starts before the scripts suite, not after it: the scripts
-  # suite (about 550 s in one worker on 2026-12-14) used to finish before the backend suite was even started. Same steps,
-  # same pass and fail; MAIPAI_GATE_SCRIPTS_SHARDS raises the scripts workers on a machine with room (default 1, as before).
-  tests_start backend backend tests "${MAIPAI_GATE_BACKEND_SHARDS:-2}"
   stage "scripts: bun test"
-  tests_start scripts scripts . "${MAIPAI_GATE_SCRIPTS_SHARDS:-1}"
+  tests_start scripts scripts . 1
   tests_finish scripts
+  tests_start backend backend tests "${MAIPAI_GATE_BACKEND_SHARDS:-2}"
   stage "backend: settings registry, regenerate and check for drift"
   # $SPEC_DIR is a per-tag worktree shared by every consumer pinning
   # spec-v0.1.2 (home, bot, and any other session's check.sh run) - a
