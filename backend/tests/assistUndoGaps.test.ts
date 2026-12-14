@@ -233,6 +233,16 @@ describe("list context after a read", () => {
     expect(listItems("Picnic").every((item) => item.done)).toBe(true);
   });
 
+  test("two list actions in the same millisecond: 'that list' is the later one", () => {
+    // The context is read newest first by expiry time, which has millisecond steps. Two rows written in the same millisecond tied,
+    // and the older list could win (the next test failed that way about once in a few hundred runs on a fast machine).
+    const now = new Date("2026-12-14T12:00:00.000Z");
+    for (const listId of ["list-first", "list-second", "list-third"]) {
+      recordUndo({ personId: people.owner.id, tool: "remind", action: "find_list", inverse: { kind: "list_context", listId, itemIds: [] } }, now);
+    }
+    expect(lastListContextFor(people.owner.id, now).lastListId).toBe("list-third");
+  });
+
   test("after find_list, 'that list' resolves", async () => {
     await seedList(people.owner, "Errands", ["stamps"]);
     await remind(people.owner, { action: "create_list", name: "Other" });

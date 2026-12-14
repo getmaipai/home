@@ -1,7 +1,7 @@
 // ASSIST-WIRE-01: "that list" and "those items" in a list call mean the list and items this person's most recent list
 // action touched. The tool_undo rows already name them (ids only), so no second store is kept; a change older than the
 // Undo window no longer counts. Mirrors lastReminderIdFor for reminders.
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { toolUndo } from "@/db/schema";
 import type { UndoInverse } from "@/lib/toolUndo";
@@ -36,7 +36,8 @@ function touched(inverse: UndoInverse): { listId: string; itemIds: string[] } | 
 export function lastListContextFor(personId: string, now = new Date()): ListContext {
   const rows = db.select().from(toolUndo)
     .where(and(eq(toolUndo.personId, personId), eq(toolUndo.tool, "remind")))
-    .orderBy(desc(toolUndo.expiresAt))
+    // Newest first. Expiry has millisecond steps, so two actions in the same millisecond tie; the row written later wins.
+    .orderBy(desc(toolUndo.expiresAt), desc(sql`rowid`))
     .limit(10)
     .all();
   for (const row of rows) {
