@@ -100,12 +100,16 @@ const nativeTimers = {
 // After every test the toasts are dismissed (`dismiss` is captured here, before any file mocks "sonner") and the address goes back to
 // what it was before the test's own beforeEach ran (this preload's hooks run first). A file that needs an address sets it in beforeEach.
 const dismissToasts = (await import("sonner")).toast.dismiss;
+// - window.matchMedia: PersonPages.es.test.tsx stubs it before each test and nothing put it back, so the Library viewer in the next
+//   file drew without its "Save as an element" button. It goes back to what it was before the test, the same way as the address.
 let urlBeforeTest = window.location.href;
-beforeEach(() => { urlBeforeTest = window.location.href; });
+let matchMediaBeforeTest = window.matchMedia;
+beforeEach(() => { urlBeforeTest = window.location.href; matchMediaBeforeTest = window.matchMedia; });
 afterEach(() => {
   cleanup();
   dismissToasts();
   if (window.location.href !== urlBeforeTest) (window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(urlBeforeTest);
+  if (window.matchMedia !== matchMediaBeforeTest) window.matchMedia = matchMediaBeforeTest;
   const leaked = (Object.keys(nativeTimers) as (keyof typeof nativeTimers)[]).filter((k) => globalThis[k] !== nativeTimers[k]);
   for (const k of leaked) (globalThis as Record<string, unknown>)[k] = nativeTimers[k];
   if (leaked.length > 0) throw new Error(`This test left ${leaked.join(", ")} replaced. Restore the real ${leaked.length > 1 ? "ones" : "one"} in afterEach (or call jest.useRealTimers()) so later test files get working timers.`);

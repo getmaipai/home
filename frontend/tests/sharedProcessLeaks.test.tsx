@@ -31,3 +31,14 @@ test("a test moves the page to another address and ends without moving it back",
 test("the next test starts at the address the first one started with", () => {
   expect(window.location.href).toBe(startUrl);
 });
+
+const startMatchMedia = window.matchMedia;
+
+test("a test replaces window.matchMedia and ends without putting it back", () => {
+  window.matchMedia = (() => ({ matches: true })) as unknown as typeof window.matchMedia;
+  expect(window.matchMedia).not.toBe(startMatchMedia);
+});
+
+test("the next test has the matchMedia the first one started with", () => {
+  expect(window.matchMedia).toBe(startMatchMedia);
+});
