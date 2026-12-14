@@ -689,6 +689,8 @@ A4. **A device turn still carries no audio.** The turn route accepts no sound; e
 
 ## Words in pictures
 
+Record: the owner's rule of 2026-11-13, design in the link [text in pictures](text-in-pictures-2026-11-14.md).
+
 Owner rule (Jesse, 2026-11-13). Design and build rows: `docs/design/text-in-pictures-2026-11-14.md`.
 
 W1. **A picture that must show words is made with a text-capable model.** A poster, flyer, card, sticker or merch graphic with words, an ad,
