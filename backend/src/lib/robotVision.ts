@@ -133,6 +133,21 @@ interface LastRecognition {
 const lastRecognition = new Map<string, LastRecognition>();
 /** Robots with a picture being described right now. */
 const captioning = new Set<string>();
+/** The look in flight per robot: its promise settles when that picture has been described and kept. A robot turn waits on it, so the
+ * answer comes from the picture being taken now and not from one a minute old. */
+const looksInFlight = new Map<string, Promise<void>>();
+
+/** Wait for the look this robot has in flight, up to maxMs, and give up quietly after that. With no look running it resolves at once.
+ * Nothing here reads the picture: only the words it leaves behind are waited for. */
+export function waitForLook(deviceId: string, maxMs = 4_000): Promise<void> {
+  const running = looksInFlight.get(deviceId);
+  if (!running) return Promise.resolve();
+  return new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, maxMs);
+    (timer as { unref?: () => void }).unref?.();
+    void running.then(() => { clearTimeout(timer); resolve(); });
+  });
+}
 
 
 /** The Stack's Look capability, as Home calls it: a picture in, a LookResult out, null when it cannot look right now. "detailed" crops each
@@ -212,7 +227,8 @@ const PERSON_LABEL = "person";
  * are never kept for a person. */
 export function mergeLook(previous: SceneLook | undefined, result: LookResult, now: number): SceneLook {
   const kept = new Map<string, SeenObject>();
-  for (const old of previous?.objects ?? []) if (now - old.lastSeen < SCENE_TTL_MS) kept.set(old.label, old);
+  // A person never carries over: the count comes from the newest picture alone, so someone who left the room is gone from the line.
+  for (const old of previous?.objects ?? []) if (now - old.lastSeen < SCENE_TTL_MS && old.label !== PERSON_LABEL) kept.set(old.label, old);
   for (const found of result.objects) {
     const before = kept.get(found.label);
     const details = found.label === PERSON_LABEL ? {} : (found.attributes ?? {});
@@ -271,6 +287,7 @@ export function __resetRobotVisionForTests(): void {
   lastDescription.clear();
   lastRecognition.clear();
   captioning.clear();
+  looksInFlight.clear();
 }
 
 /** The one latest description as a labelled line for that robot's turns, or null. It tells the model how old the picture is and what
@@ -402,10 +419,15 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
   if (last !== undefined && now - last < floor) return { ok: false, status: 429, code: "too_fast", error: "Pictures are coming too fast. Wait a few seconds between pictures." };
   // ROBOT-VISION-BUSY-01: a look never competes with real work. A background look waits for any running
   // chat turn; and only one picture is described at a time per robot (dropped, never stacked). Nothing touches the model before these.
+  // An asked picture joins the look already in flight instead of being refused: the person gets the answer from the picture that is
+  // being described now. A background look is still dropped rather than queued.
+  if (!scene && captioning.has(input.deviceId)) await waitForLook(input.deviceId);
   const busy = (scene && activeTurnCount() > 0) || captioning.has(input.deviceId);
   if (busy) return { ok: false, status: 503, code: "busy", error: "Home is busy with something else right now, so the robot skipped this look. It will try again later." };
   (scene ? lastSceneFrameAt : lastFrameAt).set(input.deviceId, now);
   captioning.add(input.deviceId);
+  let settleLook: () => void = () => {};
+  looksInFlight.set(input.deviceId, new Promise<void>((resolve) => { settleLook = resolve; }));
   // LOOK-01: the Stack's Look names what is in the picture with no language model; an asked look also gets per-object details. The
   // Stack's vision role writes the description on top of that: always for an ask, always while there is none, whenever the scene
   // changed or grew old, and otherwise the description already kept is carried over.
@@ -445,6 +467,8 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
     }
   } finally {
     captioning.delete(input.deviceId);
+    looksInFlight.delete(input.deviceId);
+    settleLook();
   }
   // A carried-over description keeps the clock and the picture facts of the description it came from, so "changed since the last
   // description" is measured against that description and not against the frame that only reused it.

@@ -59,7 +59,7 @@ import { picturesAttachedNote, picturesDescribedNote, picturesNotReadNote, audio
 import { chatModelReadsPictures, describePictures, loadPictureParts, picturePartsAllowed, visionPicturesAllowed } from "@/lib/chatPictures";
 import type { LlmImagePart } from "@/lib/llm";
 import { chatCatalogEntry } from "@/lib/modelCatalog";
-import { sceneContextLine, sceneFor } from "@/lib/robotVision";
+import { sceneContextLine, sceneFor, waitForLook } from "@/lib/robotVision";
 import { dropInterruptedReply, mayCarryInterruptedReply, takeInterruptedReply } from "@/lib/interruptedReply";
 import { surfaceClassOf } from "@/lib/surfaceClass";
 import { carriesCrisisSignal } from "@/lib/safety";
@@ -727,6 +727,8 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
   // ROBOT-VISION-01: a robot's short-lived idea of what its camera sees. One labelled line, only for a robot-surface turn whose robot has
   // vision on and a description that has not expired (lib/robotVision.ts); it rides with the volatile data, never the cached prefix.
   if (state.surface === "robot" && state.deviceId) {
+    // A look in flight is waited for, so the answer describes the picture being taken now and not one from a minute ago.
+    await waitForLook(state.deviceId);
     const scene = sceneContextLine(state.deviceId);
     if (scene) items.push({ id: "robot-scene", text: scene, source: "camera", subjects: [], disclosure: "child_ok" });
     const song = heardSongFor(state.deviceId, now.getTime());
