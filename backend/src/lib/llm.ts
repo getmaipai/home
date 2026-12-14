@@ -77,7 +77,7 @@ export type LlmRole =
   | "stt"
   | "wakeword";
 
-const IMPLEMENTED_ROLES: ReadonlySet<LlmRole> = new Set(["chat"]);
+const IMPLEMENTED_ROLES: ReadonlySet<LlmRole> = new Set(["chat", "vision"]);
 
 /** VISION-02c: one stored picture sent to a chat model that reads
  * pictures, as the OpenAI-style data URL the local engine takes. Never
