@@ -1,5 +1,14 @@
-import { getDeviceSettingValue, setValue } from "@/lib/settings";
-import { ROBOT_TV_DIRECTIONS_KEY, type RobotTvDirections } from "@/settings/robotTvDirectionKeys";
+import { assessTvSpeech } from "@/lib/robotTvAssessment";
+import { beginTvObservation, clearLearnedTv, forgetLearnedTv, observeTvDirection } from "@/lib/robotTvLearning";
+import { sceneFor } from "@/lib/robotVision";
+import { mediaPlaying } from "@/lib/sceneAutoStates";
+import { sourceGateVerdict } from "@/lib/peopleGate";
+import { getDeviceState } from "@/lib/deviceStates";
+import { db } from "@/db";
+import { conversationTurns } from "@/db/schema";
+import { and, desc, eq } from "drizzle-orm";
+import { getDeviceSettingValue, getHouseholdSettingValue, onHouseholdSettingWrite, setValue } from "@/lib/settings";
+import { ROBOT_TV_DIRECTIONS_KEY, ROBOT_TV_LEARNING_KEY, type RobotTvDirections } from "@/settings/robotTvDirectionKeys";
 import type { PersonRow } from "@/types";
 import { evaluateSafety, carriesCrisisSignal } from "@/lib/safety";
 import { checkSafety } from "@maipai/spec/safety/ts/classifier.js";
@@ -31,6 +40,7 @@ export function matchesIgnoredTvDirection(deviceId: string, sourceDirectionRad: 
 
 export function updateRobotTvDirection(actor: PersonRow, deviceId: string, sourceDirectionRad: number, action: "ignore" | "stop"): boolean {
   if (!Number.isFinite(sourceDirectionRad) || sourceDirectionRad < 0 || sourceDirectionRad > 2 * Math.PI) return false;
+  forgetLearnedTv(deviceId);
   const current = readRobotTvDirections(deviceId);
   const directions = action === "ignore"
     ? current.directions.some((d) => angularDistance(d, sourceDirectionRad) <= current.tolerance_rad)
@@ -57,7 +67,7 @@ export function shouldDropTvUtterance(input: { matchingDirection: boolean; enrol
   return input.matchingDirection && !input.enrolledVoice && !input.wakePhrase;
 }
 
-export function tvDirectionDropForTurn(input: { deviceId: string; sourceDirectionRad?: number; text: string; speakerEvidence?: unknown; actor: PersonRow; robotTalking: boolean; conversationId?: string }): { drop: boolean; calibration: "ignore" | "stop" | null } {
+export function tvDirectionDropForTurn(input: { deviceId: string; sourceDirectionRad?: number; text: string; speakerEvidence?: unknown; actor: PersonRow; robotTalking: boolean; conversationId?: string }): { drop: boolean; calibration: "ignore" | "stop" | null; learn?: boolean } {
   const evidence = input.speakerEvidence && typeof input.speakerEvidence === "object" ? input.speakerEvidence as { basis?: unknown; level?: unknown } : null;
   const enrolledVoice = !!evidence && ["voice", "voice_and_face"].includes(String(evidence.basis)) && evidence.level === "confirmed";
   const phrase = isTvCalibrationPhrase(input.text, input.robotTalking);
@@ -70,5 +80,49 @@ export function tvDirectionDropForTurn(input: { deviceId: string; sourceDirectio
   if (safety.action !== "allow" || carriesCrisisSignal(safety) || carriesCrisisSignal(crisisFloor) || crisisInProgress) return { calibration: null, drop: false };
   // Clearing must remain possible from a direction that is already ignored.
   if (calibration) return { drop: false, calibration };
-  return { calibration: null, drop: shouldDropTvUtterance({ matchingDirection: matchesIgnoredTvDirection(input.deviceId, input.sourceDirectionRad), enrolledVoice, wakePhrase: wakePhrasePresent(input.text), safetyAction: safety.action, crisisInProgress: carriesCrisisSignal(safety) || carriesCrisisSignal(crisisFloor) || crisisInProgress }) };
+  return { learn: true, calibration: null, drop: shouldDropTvUtterance({ matchingDirection: matchesIgnoredTvDirection(input.deviceId, input.sourceDirectionRad), enrolledVoice, wakePhrase: wakePhrasePresent(input.text), safetyAction: safety.action, crisisInProgress: carriesCrisisSignal(safety) || carriesCrisisSignal(crisisFloor) || crisisInProgress }) };
+}
+
+
+onHouseholdSettingWrite((key, value) => { if (key === ROBOT_TV_LEARNING_KEY && value !== true) clearLearnedTv(); });
+
+type AutomaticTvInput = Parameters<typeof tvDirectionDropForTurn>[0] & { sourceEvidence?: unknown; previousReply?: string };
+/** Safety runs synchronously before any local assessment. Failed or uncertain assessments always admit the turn. */
+export async function automaticTvDirectionDropForTurn(input: AutomaticTvInput, assess = assessTvSpeech, now = Date.now()) {
+  const manual = tvDirectionDropForTurn(input);
+  const evidence = input.speakerEvidence as { basis?: string; level?: string } | undefined;
+  // Even a tentative enrolled match is counter-evidence for learning.
+  const voice = evidence && ["voice", "voice_and_face"].includes(evidence.basis ?? "");
+  const scene = sceneFor(input.deviceId);
+  const visiblePerson = sourceGateVerdict(input.sourceEvidence).pass || (scene?.people ?? 0) > 0 || !!scene?.faces && (scene.faces.names.length > 0 || scene.faces.unknown > 0);
+  const state = getDeviceState(input.deviceId);
+  const moving = state?.reachable && state.motion && state.motion !== "resting";
+  if (!manual.learn || voice || wakePhrasePresent(input.text) || visiblePerson || moving) {
+    forgetLearnedTv(input.deviceId);
+    return visiblePerson ? { ...manual, drop: false } : manual;
+  }
+  if (getHouseholdSettingValue(ROBOT_TV_LEARNING_KEY) !== true) {
+    clearLearnedTv();
+    return manual;
+  }
+  if (manual.drop) return manual;
+  // Long continuous speech is required even after learning; a short remark is a possible person.
+  if (input.sourceDirectionRad === undefined || input.text.length < 240) {
+    forgetLearnedTv(input.deviceId);
+    return manual;
+  }
+  const stillCurrent = beginTvObservation(input.deviceId);
+  // Reuse only the caller's already-stored robot reply, never create a second history for learning.
+  const previousReply = input.previousReply ?? (input.conversationId ? db.select({ text: conversationTurns.replyText }).from(conversationTurns)
+    .where(and(eq(conversationTurns.conversationId, input.conversationId), eq(conversationTurns.personId, input.actor.id), eq(conversationTurns.surface, "robot")))
+    .orderBy(desc(conversationTurns.createdAt)).limit(1).get()?.text : undefined);
+  const playback = mediaPlaying(input.deviceId);
+  const assessment = await assess({ text: input.text, previousReply, caption: scene?.caption, mediaPlaying: playback });
+  if (!stillCurrent() || getHouseholdSettingValue(ROBOT_TV_LEARNING_KEY) !== true) return { ...manual, drop: false };
+  const drop = observeTvDirection({ deviceId: input.deviceId, direction: input.sourceDirectionRad,
+    background: assessment.background, now,
+    // The camera has no screen bearing today: a room-wide screen is only supporting evidence, never a direction assignment.
+    corroborated: playback || (scene?.people === 0 && assessment.screenWithoutPerson),
+  });
+  return { ...manual, drop };
 }

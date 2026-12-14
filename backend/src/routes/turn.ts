@@ -22,7 +22,7 @@ import { createWhisperDeltaFilter, noteWhisperTag, setWhisperMode, markWhisperTu
 import { speakerAgeBand } from "@/lib/ageBand";
 import { turnWarmupRequest } from "@/lib/turnMachine/warmup";
 import { safetyRefusalLine } from "@/lib/failureCopy";
-import { tvDirectionDropForTurn, updateRobotTvDirection } from "@/lib/robotTvDirection";
+import { automaticTvDirectionDropForTurn, updateRobotTvDirection } from "@/lib/robotTvDirection";
 import { personWithinTurnBudget, personWithinEphemeralBudget } from "@/lib/llm";
 import { isFixedHomeCardQuery } from "@/lib/homeCardQueries";
 import { MAX_CHAT_IMAGES, MAX_CHAT_AUDIO, type ChatAudioPart, type TurnStreamEvent, type TurnValue } from "@/wire";
@@ -530,7 +530,7 @@ turnRoutes.post("/", requireAuth, bodyLimit({ maxSize: TURN_BODY_LIMIT }), async
   const deviceId = c.get("deviceId");
   const sourceDirection = typeof body.source_direction_rad === "number" && Number.isFinite(body.source_direction_rad) && body.source_direction_rad >= 0 && body.source_direction_rad <= 2 * Math.PI ? body.source_direction_rad : undefined;
   if (surface === "robot" && deviceId && (body.text ?? "")) {
-    const decision = tvDirectionDropForTurn({ deviceId, sourceDirectionRad: sourceDirection, text: body.text ?? "", speakerEvidence: body.speaker_evidence, actor, robotTalking: body.robot_speaking === true, conversationId: typeof body.conversation_id === "string" ? body.conversation_id : undefined });
+    const decision = await automaticTvDirectionDropForTurn({ sourceEvidence: (body as { source_evidence?: unknown }).source_evidence, deviceId, sourceDirectionRad: sourceDirection, text: body.text ?? "", speakerEvidence: body.speaker_evidence, actor, robotTalking: body.robot_speaking === true, conversationId: typeof body.conversation_id === "string" ? body.conversation_id : undefined });
     if (decision.calibration) {
       if (sourceDirection !== undefined) updateRobotTvDirection(actor, deviceId, sourceDirection, decision.calibration);
       return c.body(null, 204);
@@ -1239,7 +1239,7 @@ turnRoutes.post("/stream", requireAuth, streamTurnBodyLimit, async (c) => {
   const robotDeviceId = c.get("deviceId");
   const sourceDirection = typeof body.source_direction_rad === "number" && Number.isFinite(body.source_direction_rad) && body.source_direction_rad >= 0 && body.source_direction_rad <= 2 * Math.PI ? body.source_direction_rad : undefined;
   if (surface === "robot" && robotDeviceId && (body.text ?? "")) {
-    const decision = tvDirectionDropForTurn({ deviceId: robotDeviceId, sourceDirectionRad: sourceDirection, text: body.text ?? "", speakerEvidence: body.speaker_evidence, actor, robotTalking: body.robot_speaking === true, conversationId: typeof body.conversation_id === "string" ? body.conversation_id : undefined });
+    const decision = await automaticTvDirectionDropForTurn({ sourceEvidence: (body as { source_evidence?: unknown }).source_evidence, deviceId: robotDeviceId, sourceDirectionRad: sourceDirection, text: body.text ?? "", speakerEvidence: body.speaker_evidence, actor, robotTalking: body.robot_speaking === true, conversationId: typeof body.conversation_id === "string" ? body.conversation_id : undefined });
     if (decision.calibration) {
       if (sourceDirection !== undefined) updateRobotTvDirection(actor, robotDeviceId, sourceDirection, decision.calibration);
       return c.body(null, 204);

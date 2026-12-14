@@ -1,3 +1,4 @@
+import { computeVoiceVerdict } from "@/lib/voiceMatch";
 // Bridges the duplex socket session onto Home's turn pipeline so a full-
 // duplex conversation runs through the same safety, child gates and
 // memory as every other surface.
@@ -18,7 +19,7 @@ import { getStackClient } from "@/lib/stackEngine";
 import { encodeWav } from "@/lib/sttSession";
 import { companionInfo } from "@/lib/robotCompanion";
 import { currentCompanionId } from "@/lib/companionsApp";
-import { tvDirectionDropForTurn, updateRobotTvDirection } from "@/lib/robotTvDirection";
+import { automaticTvDirectionDropForTurn, tvDirectionDropForTurn, updateRobotTvDirection } from "@/lib/robotTvDirection";
 
 type RunTurn = typeof runTurnNextStream;
 
@@ -142,9 +143,14 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   }
 
   async function safetyFirstGate(input: { text: string; clip: Float32Array; directionRad?: number }): Promise<"drop" | "allow" | "calibrated"> {
-    void input.clip;
     if (!robotDeviceId) return "allow";
-    return utteranceGate(input);
+    const voice = await computeVoiceVerdict({ person: actor, clip: input.clip, sampleRate: DUPLEX_SAMPLE_RATE });
+    const decision = await automaticTvDirectionDropForTurn({ speakerEvidence: voice === "agree" ? { basis: "voice", level: "confirmed" } : undefined, deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId });
+    if (decision.calibration) {
+      if (input.directionRad !== undefined) updateRobotTvDirection(actor, robotDeviceId, input.directionRad, decision.calibration);
+      return "calibrated";
+    }
+    return decision.drop ? "drop" : "allow";
   }
 
   async function* reply(

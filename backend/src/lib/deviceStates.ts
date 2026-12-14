@@ -1,3 +1,4 @@
+import { forgetLearnedTv } from "@/lib/robotTvLearning";
 // ROBOT-CARD-01: state frames are short-lived telemetry, not fields on
 // the synced Device record. Reachability is derived from the last
 // hub-stamped report on read.
@@ -57,7 +58,8 @@ export function latchedRebootOffer(frame: RobotStateFrame): string[] | null {
 export function upsertDeviceState(deviceId: string, frame: RobotStateFrame): void {
   const parsed = RobotState.parse(frame);
   const now = new Date().toISOString();
-  const previous = db.select({ answered: deviceStates.motorsRebootAnswered }).from(deviceStates).where(eq(deviceStates.deviceId, deviceId)).get();
+  const previous = db.select({ answered: deviceStates.motorsRebootAnswered, putDownCount: deviceStates.putDownCount }).from(deviceStates).where(eq(deviceStates.deviceId, deviceId)).get();
+  if ((parsed.motion && parsed.motion !== "resting") || (parsed.put_down_count !== undefined && parsed.put_down_count !== previous?.putDownCount)) forgetLearnedTv(deviceId);
   const offer = latchedRebootOffer(parsed);
   // An answer lasts only while the robot keeps offering the same motor; once it stops, a new offer is asked afresh.
   const answered = offer ? (previous?.answered ?? []).filter((motor) => offer.includes(motor)) : [];

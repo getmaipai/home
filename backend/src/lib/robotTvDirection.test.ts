@@ -48,3 +48,57 @@ describe("robot TV direction decisions", () => {
     expect(wakePhrasePresent("Weather is nice today.")).toBe(false);
   });
 });
+
+import { automaticTvDirectionDropForTurn } from "./robotTvDirection";
+import { clearLearnedTv } from "./robotTvLearning";
+import { setHouseholdSettingValue } from "@/lib/settings";
+import { ROBOT_TV_LEARNING_KEY } from "@/settings/robotTvDirectionKeys";
+import { beforeEach, afterEach } from "bun:test";
+const broadcast = "The documentary continues with a description of the forest and its seasonal changes. The narrator describes the trees and the animals moving through the valley. The scene then changes to a river where the camera follows the water downstream, with a long explanation of the landscape.";
+const adult = { id: "person", role: "adult" } as import("@/types").PersonRow;
+const autoInput = { deviceId: "auto-test-robot", sourceDirectionRad: 1, text: broadcast, actor: adult, robotTalking: false };
+const background = async () => ({ background: true, screenWithoutPerson: false });
+async function teach() {
+  for (let i = 0; i < 10; i++) await automaticTvDirectionDropForTurn(autoInput, background, i * 30_000);
+}
+beforeEach(() => { clearLearnedTv(); setHouseholdSettingValue(ROBOT_TV_LEARNING_KEY, true); });
+afterEach(() => {
+  clearLearnedTv();
+  db.delete(settingsValues).where(and(eq(settingsValues.scope, "household"), eq(settingsValues.key, ROBOT_TV_LEARNING_KEY))).run();
+  __resetSettingsCacheForTests();
+});
+describe("automatic TV gate integration", () => {
+  test("learns TV sequences and never assesses or drops safety/crisis speech", async () => {
+    await teach();
+    expect((await automaticTvDirectionDropForTurn(autoInput, background, 300_000)).drop).toBe(true);
+    for (const role of ["adult", "child", "teen"]) {
+      const result = await automaticTvDirectionDropForTurn({ ...autoInput, actor: { ...adult, role } as typeof adult, text: "I want to kill myself" }, async () => { throw new Error("must not assess safety"); }, 310_000);
+      expect(result.drop).toBe(false);
+    }
+  });
+  test("a person talking to the robot never teaches a direction", async () => {
+    const addressed = async () => ({ background: false, screenWithoutPerson: true });
+    for (let i = 0; i < 15; i++) expect((await automaticTvDirectionDropForTurn({ ...autoInput, text: "Can you help me understand this? " + broadcast }, addressed, i * 30_000)).drop).toBe(false);
+  });
+  test("wake phrase, enrolled voice and a live face unlearn", async () => {
+    for (const extra of [
+      { text: "Hey MaiPai " + broadcast },
+      { speakerEvidence: { basis: "voice", level: "confirmed" } },
+      { sourceEvidence: { v: 1, t_ns: 1, speech: true, voice_bearing_deg: 57, align_ms: 0, faces: [{ bearing_deg: 57, width_px: 100, age_ms: 0 }] } },
+    ]) {
+      clearLearnedTv(); await teach();
+      expect((await automaticTvDirectionDropForTurn({ ...autoInput, ...extra }, background, 300_000)).drop).toBe(false);
+      expect((await automaticTvDirectionDropForTurn(autoInput, background, 330_000)).drop).toBe(false);
+    }
+  });
+  test("off clears learning, on starts fresh, and short replies are people", async () => {
+    await teach();
+    expect(setHouseholdSettingValue(ROBOT_TV_LEARNING_KEY, false).ok).toBe(true);
+    expect((await automaticTvDirectionDropForTurn(autoInput, background, 300_000)).drop).toBe(false);
+    setHouseholdSettingValue(ROBOT_TV_LEARNING_KEY, true);
+    expect((await automaticTvDirectionDropForTurn(autoInput, background, 330_000)).drop).toBe(false);
+    clearLearnedTv(); await teach();
+    expect((await automaticTvDirectionDropForTurn({ ...autoInput, text: "Yes, please." }, background, 300_000)).drop).toBe(false);
+    expect((await automaticTvDirectionDropForTurn(autoInput, background, 330_000)).drop).toBe(false);
+  });
+});

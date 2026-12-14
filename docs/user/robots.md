@@ -45,6 +45,10 @@ A robot with its camera on can tell you what it sees, such as "a person, three c
 
 With full-duplex voice on, you can tell a Reachy "go to sleep". It says goodbye, then goes to sleep. To teach one robot where its TV is, open that robot's **Settings**, **Apps and devices**, **Devices**, then its **Advanced AI settings**. While the robot is talking, an enrolled speaker can say **"That's the TV"** or **"Ignore the TV"**. Home remembers that direction for this robot only. Use **"Stop ignoring"** from an enrolled voice or say **"Hey MaiPai, stop ignoring"** to clear the nearest ignored direction, even while standing by the TV. A wake phrase always gets through. Missing direction data is treated as a person. The gate runs after safety and crisis checks; it stores only the direction, never audio or recognized words.
 
+### Speakers like the TV
+
+If a TV or other speaker keeps talking from the same spot for a few minutes, the robot learns on its own to stop answering it. It forgets when that sound goes quiet, when you move the robot, or when a person shows up there. Wake words and safety worries are always heard. The robot keeps no audio or words. A household setting called **Learn TV directions** turns this off. It is on to start.
+
 ## Choose a robot's companion
 
 An owner or admin picks how a robot talks. Open the robot and look for **Companion and controls**.
