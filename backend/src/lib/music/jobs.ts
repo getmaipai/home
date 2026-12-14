@@ -33,7 +33,7 @@ import { musicJobLockState } from "./lock";
 import { jobQueueCopy } from "@/lib/jobQueueCopy";
 import { passForPerson } from "@/lib/filter/pass";
 import { slotRun } from "@/lib/tiers";
-import { requestTier, refreshHouseholdQueue, registerQueueProvider, releaseHouseholdQueue, requeueAfterCritical, holdMaxAfterMemoryRefusal, type QueueJob, PERSISTED_HOLDS, type PersistedHold } from "@/lib/jobs/householdQueue";
+import { requestTier, refreshHouseholdQueue, registerStandingQueueProvider, releaseHouseholdQueue, requeueAfterCritical, holdMaxAfterMemoryRefusal, type QueueJob, PERSISTED_HOLDS, type PersistedHold } from "@/lib/jobs/householdQueue";
 import { activeMusicJobsFor, dropMusicJob, dropTemporaryMusicConversation, getMusicJobFor, jobsForConversation, jobsForConversations, jobsForPerson, forgetRemovedMusicJob, liveJobs, memory, pendingMusicJobs, pruneMusicJobs, saveMusicJob as persistMusicJob, skipUnchangedSave, temporarySongs, watching } from "./store";
 import { resumeSpeechJob } from "@/lib/speechJobs";
 import { resumeScoreJob } from "@/lib/scoreJobs";
@@ -47,7 +47,7 @@ const starting = new Set<string>();
 const isSfx = (job: MusicJob): boolean => job.request.sound?.engine === "sfx";
 const dropStackJob = (job: MusicJob, id: string): Promise<void> => isSfx(job) ? cancelOrDeleteSound(id) : cancelOrDeleteMusic(id);
 function saveMusicJob(job: MusicJob): void { persistMusicJob(job); refreshHouseholdQueue(); }
-registerQueueProvider(() => {
+registerStandingQueueProvider(() => {
   const jobs = new Map<string, MusicJob>();
   for (const job of [...memory.values(), ...liveJobs.values()]) if (["queued", "running"].includes(job.state) && !job.request.effect && !job.request.speech && !job.request.score) jobs.set(job.id, job);
   for (const job of pendingMusicJobs()) if (!jobs.has(job.id) && !job.request.effect && !job.request.speech && !job.request.score) jobs.set(job.id, job);

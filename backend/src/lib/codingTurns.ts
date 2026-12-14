@@ -12,7 +12,7 @@ import { getHouseholdSettingValue, getPersonSettingValue, onHouseholdSettingWrit
 import { appendLogLine } from "@/lib/log";
 import { audienceBand } from "@/lib/audience";
 import { jobQueueCopy, type JobQueueReason } from "@/lib/jobQueueCopy";
-import { refreshHouseholdQueue, registerQueueProvider, releaseHouseholdQueue, type QueueJob } from "@/lib/jobs/householdQueue";
+import { refreshHouseholdQueue, registerStandingQueueProvider, releaseHouseholdQueue, type QueueJob } from "@/lib/jobs/householdQueue";
 import type { Tier } from "@/lib/tiers";
 import { revokeAllSessionKeys, revokeSessionKeys } from "@/lib/apiKeys";
 import { addCheckpoint, CodingSessionError, codingSessionRefusal, correctStoredTier, getSessionRow, markSessionDeleted, requireCodingAccess, updateSession } from "@/lib/codingSessions";
@@ -135,7 +135,7 @@ const pausedEntries = () => {
   }));
 };
 export const codingQueueProvider = () => [...codingTurnEntries(), ...pausedEntries()];
-registerQueueProvider(codingQueueProvider);
+registerStandingQueueProvider(codingQueueProvider);
 
 /** TIER-LEASE-03: how long a Pause lasts before the session goes back to idle. A household setting (`coding.pause_max_minutes`, minutes) once the spec registers it; 60 minutes until then. */
 export const DEFAULT_PAUSE_MAX_MINUTES = 60;

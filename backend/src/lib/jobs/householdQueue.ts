@@ -425,6 +425,8 @@ function estimate(jobs: readonly QueueJob[], positions: readonly QueuePosition[]
 }
 
 const providers = new Set<QueueProvider>();
+/** The providers modules register at load; see registerStandingQueueProvider. */
+const standing = new Set<QueueProvider>();
 let releasing = false;
 let releaseAgain = false;
 const lastFit = new Map<string, string>();
@@ -464,12 +466,22 @@ export function isolateQueueProvidersForTests(): () => void {
   releasing = false; releaseAgain = false; lastReducedRenewAt = 0;
   if (reducedRenewal) clearTimeout(reducedRenewal);
   reducedRenewal = null; pendingPlan = null; currentEntries = [];
-  return () => { providers.clear(); for (const p of saved) providers.add(p); };
+  return () => { providers.clear(); for (const p of saved) providers.add(p); for (const p of standing) providers.add(p); };
 }
 
 export function registerQueueProvider(provider: QueueProvider): () => void {
   providers.add(provider);
   return () => providers.delete(provider);
+}
+
+/** A provider a module registers once when it loads (pictures, music, videos, coding). It is in the queue for the life of the process.
+ * Tests run many files in one process and a module loads only once: when its first import fell inside a test's isolation
+ * (isolateQueueProvidersForTests), the restore put back a list taken before the import and the provider was gone for every later file,
+ * so no picture, song or clip job ever started again in that process. The restore now always puts the standing providers back. */
+export function registerStandingQueueProvider(provider: QueueProvider): () => void {
+  standing.add(provider);
+  providers.add(provider);
+  return () => { standing.delete(provider); providers.delete(provider); };
 }
 
 /** Recomputes the shared number after an existing job-store change. */

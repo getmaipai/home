@@ -19,7 +19,7 @@ import { checkImages, isAdultOnlyJob } from "./ageCheck";
 import { compareWords, readPictureWords } from "./readWords";
 import { gateFinished } from "./laneGate";
 import { clearLive, updateLive } from "@/lib/genLive";
-import { requestTier, refreshHouseholdQueue, registerQueueProvider, releaseHouseholdQueue, requeueAfterCritical, holdMaxAfterMemoryRefusal, type QueueJob, PERSISTED_HOLDS, type PersistedHold } from "@/lib/jobs/householdQueue";
+import { requestTier, refreshHouseholdQueue, registerStandingQueueProvider, releaseHouseholdQueue, requeueAfterCritical, holdMaxAfterMemoryRefusal, type QueueJob, PERSISTED_HOLDS, type PersistedHold } from "@/lib/jobs/householdQueue";
 import { jobQueueCopy } from "@/lib/jobQueueCopy";
 import type { PicturePurpose } from "./jobStore";
 import { cancelOrDelete, fetchPicture, fetchPicturePreview, getGenerationJob, listOfAudience, makePicture, pictureJobFor, StackPicturesError, submitGeneration, type GenerationBody, type StackPic } from "./stack";
@@ -55,7 +55,7 @@ const generatedPictureCallbacks = new Map<string, (fileId: string) => Promise<vo
 function logPictureFailure(what: string, jobId: string, error: unknown): void {
   console.error("[pictures]", what, jobId, error instanceof Error ? error.name : "error");
 }
-registerQueueProvider(() => unfinishedJobs().map((job) => {
+registerStandingQueueProvider(() => unfinishedJobs().map((job) => {
   const queuedJob = job as QueuedPictureJob;
   const phaseHold = PERSISTED_HOLDS.find((reason) => job.phase === `held:${reason}`) as QueueJob["riseReason"] | undefined;
   const queued: QueueJob = { id: job.id, personId: job.personId, jobClass: "picture", state: job.state, tier: requestTier(job.request), createdAt: job.createdAt, adminBoost: ((job.request as PictureJob["request"]).lowPriority ? -1000 : undefined), headOfClass: ((job.request as PictureJob["request"] & { memoryRequeues?: number }).memoryRequeues ?? 0) > 0,

@@ -21,7 +21,7 @@ import { storeFile, attachmentFilePath, purgeFileRecord, removeFileBlobs } from 
 import { newFileId } from "@/lib/id";
 import type { PersonRow } from "@/types";
 import { attachments } from "@/db/schema";
-import { refreshHouseholdQueue, registerQueueProvider, type QueueJob } from "@/lib/jobs/householdQueue";
+import { refreshHouseholdQueue, registerStandingQueueProvider, type QueueJob } from "@/lib/jobs/householdQueue";
 
 export const DJ_ANGLES = ["a crisp handoff", "a warm late-night host", "a quick musical observation", "a relaxed introduction", "a bright, simple segue"] as const;
 export const DJ_LINE_PROMPT = "Use only the supplied track tags and stored facts; never invent a fact. No profanity. Use plain speech without emoji, in one or two sentences. Follow the requested position and word limit exactly.";
@@ -155,7 +155,7 @@ export async function ensureDjLines(person: PersonRow, afterId: string, nextIds:
 
 const inFlight = new Map<string, Promise<void>>();
 const queued = new Map<string, { job: QueueJob; run: () => Promise<void> }>();
-registerQueueProvider(() => [...queued.values()].map(({ job, run }) => ({ job, release: job.state === "queued" ? async () => {
+registerStandingQueueProvider(() => [...queued.values()].map(({ job, run }) => ({ job, release: job.state === "queued" ? async () => {
   job.state = "running";
   try { await run(); } finally { queued.delete(job.id); void refreshHouseholdQueue(); }
 } : undefined, save: () => {} })));

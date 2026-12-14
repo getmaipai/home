@@ -12,7 +12,7 @@ import { newCreationId, newFileId, newVideoJobId } from "@/lib/id";
 import { recordClipCreation, safely } from "@/lib/creations/writers";
 import { nextHlc } from "@/lib/hlc";
 import { setShotClip } from "@/lib/mediaProductions";
-import { requestTier, refreshHouseholdQueue, registerQueueProvider, releaseHouseholdQueue, requeueAfterCritical, holdMaxAfterMemoryRefusal, scheduleNoRoomRecheck, type QueueJob, PERSISTED_HOLDS, type PersistedHold } from "@/lib/jobs/householdQueue";
+import { requestTier, refreshHouseholdQueue, registerStandingQueueProvider, releaseHouseholdQueue, requeueAfterCritical, holdMaxAfterMemoryRefusal, scheduleNoRoomRecheck, type QueueJob, PERSISTED_HOLDS, type PersistedHold } from "@/lib/jobs/householdQueue";
 import { jobQueueCopy } from "@/lib/jobQueueCopy";
 import { plainMakingLine } from "@/lib/pictures/plainLine";
 import type { PersonRow } from "@/types";
@@ -291,7 +291,7 @@ function saveVideoJob(job: VideoJob): void {
 /** Save a finished job after a workflow replaces its clip with a derived output. */
 export function persistWorkflowVideoJob(job: VideoJob): void { saveVideoJob(job); }
 
-registerQueueProvider(() => {
+registerStandingQueueProvider(() => {
   const jobs = new Map<string, VideoJob>();
   for (const job of [...memory.values(), ...liveJobs.values()]) if (job.state === "queued" || job.state === "running") jobs.set(job.id, job);
   for (const row of db.select().from(videoJobs).where(inArray(videoJobs.state, ["queued", "running"])).all()) if (!jobs.has(row.id) && !liveJobs.has(row.id)) {
