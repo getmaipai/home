@@ -113,6 +113,8 @@ export async function automaticTvDirectionDropForTurn(input: AutomaticTvInput, a
   const directed = visiblePerson ? { ...manual, drop: false } : manual;
   if (manual.drop) return { ...directed, ...(directed.drop ? { reason: "direction" as const } : {}) };
   if (!judge) {
+    const why = !enabled ? "off" : !manual.learn ? "safety" : manual.drop ? "direction" : inPerson ? "in_person" : "short";
+    console.info(`[robot-tv] not_judged chars=${input.text.length} why=${why}`);
     if (!learnable) forgetLearnedTv(input.deviceId);
     return directed;
   }
