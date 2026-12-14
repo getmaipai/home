@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
 import { ToastProvider } from "@maipai/ui/src/primitives/Toast";
 import { cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes as RouterRoutes, Navigate, useLocation, useNavigate } from "react-router-dom";
@@ -11,7 +11,8 @@ import { renderWithQueryClient } from "../../tests/renderWithQueryClient";
 import { mockHome } from "@/shell/pages/settings/settingsTestKit";
 import type { Roster } from "@/lib/api";
 
-const realPhoneNav = await import("@maipai/ui/src/PhoneNav");
+// A copy, not the live module: the mock below replaces the module's exports in place.
+const realPhoneNav = { ...await import("@maipai/ui/src/PhoneNav") };
 let phoneNavProps: Record<string, unknown> | null = null;
 mock.module("@maipai/ui/src/PhoneNav", () => ({
   ...realPhoneNav,
@@ -20,6 +21,8 @@ mock.module("@maipai/ui/src/PhoneNav", () => ({
     return <div data-slot="phone-nav" />;
   },
 }));
+// Module mocks outlive the file in Bun: one process runs every file of a shard, so the real phone bar goes back when this file ends.
+afterAll(() => { mock.module("@maipai/ui/src/PhoneNav", () => realPhoneNav); });
 
 afterEach(() => {
   cleanup();

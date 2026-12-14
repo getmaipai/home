@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
 import { cleanup, render, renderHook } from "@testing-library/react";
 import { useState, type ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
@@ -7,11 +7,14 @@ import type { Roster } from "@/lib/api";
 
 // The kit player is mocked so the test sees which props the pane passes; the real player is checked in WebKit.
 // The cue builders stay real (usePackSpeech imports them from the same entry); only the player is replaced.
-const realKit = await import("@maipai/ui/src/elements/companion-pack");
+// A copy, not the live module: the mock below replaces the module's exports in place.
+const realKit = { ...await import("@maipai/ui/src/elements/companion-pack") };
 mock.module("@maipai/ui/src/elements/companion-pack", () => ({
   ...realKit,
   CompanionPackPlayer: (props: { baseUrl: string; state: string; tier?: string; speech?: unknown }) => <div data-testid="pack-player" data-base={props.baseUrl} data-state={props.state} data-tier={props.tier} data-speech={props.speech ? "on" : "off"} />,
 }));
+// Module mocks outlive the file in Bun: one process runs every file of a shard, so the real player goes back when this file ends.
+afterAll(() => { mock.module("@maipai/ui/src/elements/companion-pack", () => realKit); });
 const { useAmbientCompanionPane } = await import("@/shell/AmbientCompanionPane");
 const { useSideChat } = await import("@/shell/useSideChat");
 const { packStateFor } = await import("@/shell/companionPack");

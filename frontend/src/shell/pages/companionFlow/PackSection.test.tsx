@@ -1,4 +1,4 @@
-import { afterEach, expect, mock, test } from "bun:test";
+import { afterAll, afterEach, expect, mock, test } from "bun:test";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { api, ApiError, type CompanionPackJob } from "@/lib/api";
@@ -6,11 +6,14 @@ import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
 
 // The kit player is mocked so the test sees its props; the real player is checked in WebKit.
 // The cue builders stay real (packSpeech imports them from the same entry): a mock that kept only the player left every later file in the process without them.
-const realKit = await import("@maipai/ui/src/elements/companion-pack");
+// A copy, not the live module: the mock below replaces the module's exports in place.
+const realKit = { ...await import("@maipai/ui/src/elements/companion-pack") };
 mock.module("@maipai/ui/src/elements/companion-pack", () => ({
   ...realKit,
   CompanionPackPlayer: (props: { baseUrl: string; state: string }) => <div data-testid="pack-player" data-base={props.baseUrl} data-state={props.state} />,
 }));
+// Module mocks outlive the file in Bun: one process runs every file of a shard, so the real player goes back when this file ends.
+afterAll(() => { mock.module("@maipai/ui/src/elements/companion-pack", () => realKit); });
 const { PackSection } = await import("@/shell/pages/companionFlow/PackSection");
 
 const methods = ["health", "companionPackJob", "startCompanionPackJob", "approveCompanionPackStage", "cancelCompanionPackJob"] as const;
