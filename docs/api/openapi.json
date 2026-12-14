@@ -42571,7 +42571,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The picture was described and dropped; the description lasts about a minute.",
+            "description": "The picture was described and dropped; the description lasts about a minute. `person` says whether anyone is in view.",
             "content": {
               "application/json": {
                 "schema": {
@@ -42585,11 +42585,15 @@
                     },
                     "expires_in_s": {
                       "type": "number"
+                    },
+                    "person": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "ok",
-                    "expires_in_s"
+                    "expires_in_s",
+                    "person"
                   ]
                 }
               }
