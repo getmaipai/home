@@ -23,6 +23,7 @@ import { forgetAlbumCovers } from "@/lib/media/albumCoverStore";
 import { __resetPodcastWatchForTests } from "@/lib/media/podcastWatch";
 import { __forgetStackOutagesForTests } from "@/lib/stackEngine";
 import { isolateQueueProvidersForTests } from "@/lib/jobs/householdQueue";
+import { dropMusicStatusCache } from "@/lib/music/ready";
 import {
   people,
   linkedAccounts,
@@ -349,6 +350,10 @@ export function resetDb(): void {
   __resetPackageQuietWindowsForTests();
   __resetRateLimiterForTests();
   __forgetStackOutagesForTests();
+  // The music status is remembered for 20 s, and a "ready" for five minutes more. voiceCallReady.test.ts reads health through the default
+  // scripted Stack, which answers "ready", and the next file in the process (writingFormatTool.test.ts) was then offered the music tools and
+  // lost writing_format to the tool budget (2026-12-14). A fresh database starts with no remembered music status.
+  dropMusicStatusCache();
   // The queue keeps the last entries it saw (module state); a test that removed its provider without a final release left a running Max job there, which made later files see an open Max window.
   isolateQueueProvidersForTests()();
   // ROUTE-02: the ordinary tool set is read from routing stats once per
