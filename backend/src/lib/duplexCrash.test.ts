@@ -83,7 +83,7 @@ type SentMsg =
   | { type: "flush"; generation: number; fade_ms: number }
   | { type: "transcript"; role: "user" | "assistant"; text: string; final: boolean }
   | { type: "state"; value: "listening" | "thinking" | "speaking" }
-  | { type: "command"; name: "sleep" };
+  | { type: "command"; name: "sleep" | "look_at_speaker" };
 
 function micFrame(amplitude = 4000): Int16Array {
   const frame = new Int16Array(FRAME_SAMPLES);
