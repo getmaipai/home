@@ -113,6 +113,18 @@ async function settle(): Promise<void> {
 }
 
 describe("duplex session", () => {
+  test("drops matching direction and answers a clear direction", async () => {
+    const f = makeFakes({ transcriptScript: [[{ type: "speechEnd" }, { type: "final", text: "hello robot" }], [{ type: "speechEnd" }, { type: "final", text: "hello again" }]], sentences: ["Hello!"] });
+    f.deps.utteranceGate = ({ directionRad }) => directionRad !== undefined && directionRad < 0.5 ? "drop" : "allow";
+    const session = createDuplexSession(f.deps, (message) => f.sent.push(message));
+    session.direction(0.2);
+    f.advance(0.02); session.audio(micFrame()); await settle();
+    expect(f.replyInputs).toEqual([]);
+    session.direction(1.2); f.advance(0.02); session.audio(micFrame()); await settle();
+    expect(f.replyInputs).toEqual(["hello again"]);
+    session.close();
+  });
+
   test("robot sleep command waits for all goodbye audio and is suppressed by talk-over", async () => {
     const f = makeFakes({
       transcriptScript: [[{ type: "final", text: "go to sleep" }]],

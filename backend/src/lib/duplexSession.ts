@@ -85,6 +85,8 @@ export type TranscriptEvent =
   | { type: "partial"; text: string }
   | { type: "final"; text: string };
 
+export type DuplexDirection = { rad: number };
+
 export type DuplexMessage =
   | Uint8Array
   | { type: "audio"; generation: number }
@@ -177,11 +179,15 @@ export type DuplexDeps = {
   gate?(input: { clip: Float32Array; text: string; sustainedMs: number }): Promise<"take" | "ignore">;
   /** Robot-only exact command follow-through after its goodbye audio is confirmed played. */
   sleepAfterGoodbye?: boolean;
+  /** Apply the robot TV direction gate to a completed utterance. */
+  utteranceGate?(input: { text: string; directionRad?: number }): "drop" | "allow" | "calibrated";
+  safetyFirstGate?(input: { text: string; clip: Float32Array; directionRad?: number }): Promise<"drop" | "allow" | "calibrated">;
 };
 
 export type DuplexSession = {
   /** One 20 ms mic frame. */
   audio(pcm: Int16Array): void;
+  direction(rad: number): void;
   /** Client reports how many milliseconds of the given generation were played. */
   played(generation: number, ms: number): void;
   /** Send paced audio, at most 200 ms ahead of real time. */
@@ -280,6 +286,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   /** Mic audio of the current utterance, oldest first, capped at CLIP_MAX_S. */
   let clipChunks: Float32Array[] = [];
   let clipSamples = 0;
+  let utteranceDirections: number[] = [];
   /** Wall clock second of the previous speechEnd, the fallback start of an utterance. */
   let lastSpeechEndAt: number | null = null;
 
@@ -608,7 +615,29 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
    * when a reply was already active: the remark is reported and nothing else
    * changes, so the reply keeps playing and no turn starts.
    */
-  function handleFinal(text: string, ignored: boolean) {
+  function handleFinal(text: string, ignored: boolean, gated = false) {
+    const direction = medianDirection(utteranceDirections);
+    utteranceDirections = [];
+    const input = { text, clip: clipSoFar(), ...(direction === undefined ? {} : { directionRad: direction }) };
+    if (!gated && deps.safetyFirstGate) {
+      void deps.safetyFirstGate(input).then((result) => {
+        if (closed) return;
+        if (result === "drop" || result === "calibrated") {
+          send({ type: "transcript", role: "user", text, final: true });
+          lastFinalAt = null; lastFinalText = null; paused = false; setState("listening");
+        } else handleFinal(text, ignored, true);
+      }).catch(() => { if (!closed) handleFinal(text, ignored, true); });
+      return;
+    }
+    const gateResult = !gated ? deps.utteranceGate?.({ text, ...(direction === undefined ? {} : { directionRad: direction }) }) : undefined;
+    if (gateResult === "drop" || gateResult === "calibrated") {
+      send({ type: "transcript", role: "user", text, final: true });
+      lastFinalAt = null;
+      lastFinalText = null;
+      if (paused) paused = false;
+      setState("listening");
+      return;
+    }
     const active = replyActive();
     const stopOnly = isStopWords(text);
     if (ignored) {
@@ -697,6 +726,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           // A fresh utterance starts a fresh clip for the gate.
           clipChunks = [];
           clipSamples = 0;
+          utteranceDirections = [];
           // Prime the prompt cache mid-speech so the first token is cheap.
           deps.warm?.();
           break;
@@ -749,6 +779,11 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
         // Still generating with no audio yet: stay in the current phase state.
       } else setState("listening");
     }
+  }
+
+  function direction(rad: number) {
+    if (closed || !Number.isFinite(rad) || rad < 0 || rad > 2 * Math.PI) return;
+    utteranceDirections.push(rad);
   }
 
   function played(gen: number, ms: number) {
@@ -805,5 +840,15 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (replyTask) void replyTask.catch(() => undefined);
   }
 
-  return { audio, played, tick, close };
+  return { audio, direction, played, tick, close };
+}
+
+/** Circular median in the room frame; angles are unwrapped around the first sample. */
+function medianDirection(values: number[]): number | undefined {
+  if (values.length === 0) return undefined;
+  const base = values[0]!;
+  const unwrapped = values.map((value) => base + Math.atan2(Math.sin(value - base), Math.cos(value - base))).sort((a, b) => a - b);
+  const middle = Math.floor(unwrapped.length / 2);
+  const median = unwrapped.length % 2 ? unwrapped[middle]! : (unwrapped[middle - 1]! + unwrapped[middle]!) / 2;
+  return ((median % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
 }

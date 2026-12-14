@@ -18,6 +18,8 @@ import { getStackClient } from "@/lib/stackEngine";
 import { encodeWav } from "@/lib/sttSession";
 import { companionInfo } from "@/lib/robotCompanion";
 import { currentCompanionId } from "@/lib/companionsApp";
+import { tvDirectionDropForTurn, updateRobotTvDirection } from "@/lib/robotTvDirection";
+import { computeVoiceVerdict } from "@/lib/voiceMatch";
 
 type RunTurn = typeof runTurnNextStream;
 
@@ -130,6 +132,25 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     return verdict.action;
   }
 
+  function utteranceGate(input: { text: string; directionRad?: number }): "drop" | "allow" | "calibrated" {
+    if (!robotDeviceId) return "allow";
+    const decision = tvDirectionDropForTurn({ deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId });
+    if (decision.calibration) {
+      if (input.directionRad !== undefined) updateRobotTvDirection(actor, robotDeviceId, input.directionRad, decision.calibration);
+      return "calibrated";
+    }
+    return decision.drop ? "drop" : "allow";
+  }
+
+  async function safetyFirstGate(input: { text: string; clip: Float32Array; directionRad?: number }): Promise<"drop" | "allow" | "calibrated"> {
+    if (!robotDeviceId) return "allow";
+    const prelim = tvDirectionDropForTurn({ deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId });
+    if (prelim.calibration || !prelim.drop) return utteranceGate(input);
+    const verdict = await computeVoiceVerdict({ person: actor, clip: input.clip, sampleRate: DUPLEX_SAMPLE_RATE });
+    if (verdict === "agree") return "allow";
+    return "drop";
+  }
+
   async function* reply(
     text: string,
     _history: { role: "user" | "assistant"; text: string }[] = [],
@@ -185,9 +206,23 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     synthesize,
     now: () => Date.now() / 1000,
     warm,
+    utteranceGate,
+    safetyFirstGate,
     ...(robotDeviceId && getDeviceSettingValue(robotDeviceId, "robot.sleep.on_request") !== false
       ? { sleepAfterGoodbye: true }
       : {}),
     ...(getHouseholdSettingValue("voice.duplex_partner_gate") === true ? { gate } : {}),
+    ...(robotDeviceId ? { safetyFirstGate: async (input: { text: string; clip: Float32Array; directionRad?: number }) => {
+      const first = tvDirectionDropForTurn({ deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId });
+      if (!first.drop) {
+        if (first.calibration) {
+          if (input.directionRad !== undefined) updateRobotTvDirection(actor, robotDeviceId, input.directionRad, first.calibration);
+          return "calibrated" as const;
+        }
+        return "allow" as const;
+      }
+      const enrolled = await computeVoiceVerdict({ person: actor, clip: input.clip, sampleRate: DUPLEX_SAMPLE_RATE });
+      return enrolled === "agree" ? "allow" as const : "drop" as const;
+    } } : {}),
   };
 }

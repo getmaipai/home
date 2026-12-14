@@ -96,6 +96,11 @@ export function createDuplexSocket(
           const ms = record.ms;
           if (typeof generation !== "number" || typeof ms !== "number") return;
           ensureSession().played(generation, ms);
+          return;
+        }
+        if (record.type === "direction") {
+          const rad = record.rad;
+          if (typeof rad === "number" && Number.isFinite(rad) && rad >= 0 && rad <= 2 * Math.PI) ensureSession().direction(rad);
         }
       } catch (error) {
         failSession(error);
