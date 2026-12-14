@@ -439,6 +439,24 @@ describe("run: the gate's pass/fail meaning", () => {
     } finally { console.log = originalLog; rmSync(dir, { recursive: true, force: true }); }
   });
 
+  test("a worker killed before its summary stays red and the gate says which worker, how it ended and where", async () => {
+    const dir = fixture({ "a.test.ts": "", "b.test.ts": "" });
+    const marker = join(dir, "first-run");
+    // First run: one test fails, then the process is killed. Alone (the rerun) the file passes, so only the missing summary keeps the run red.
+    writeFileSync(join(dir, "tests/a.test.ts"), `import {test,expect} from "bun:test"; import {existsSync,writeFileSync} from "node:fs"; const first=!existsSync(${JSON.stringify(marker)}); test("fails once",()=>{if(first){writeFileSync(${JSON.stringify(marker)},"seen"); expect(1).toBe(2)}}); test("then the worker is killed",()=>{if(first){console.log("about to die"); process.kill(process.pid,"SIGKILL")}});`);
+    writeFileSync(join(dir, "tests/b.test.ts"), `import {test,expect} from "bun:test"; test("sibling",()=>expect(1).toBe(1));`);
+    const messages: string[] = [];
+    const originalLog = console.log;
+    console.log = (...args: unknown[]) => messages.push(args.join(" "));
+    try {
+      expect(await run({ ...fixtureBudget, dir, root: "tests", shards: 2, timingsPath: join(dir, "t.json"), ledger: { version: 2, flakes: [], serial: {}, skipped: [] }, changedFiles: [] })).toBe(1);
+      const said = messages.join("\n");
+      expect(said).toContain("a shard did not finish cleanly");
+      expect(said).toMatch(/worker [12]\/2 was stopped by SIGKILL and reported 0 of its 1 files/);
+      expect(said).toContain("the last test file it named: tests/a.test.ts");
+    } finally { console.log = originalLog; rmSync(dir, { recursive: true, force: true }); }
+  });
+
   test("an unlisted file that fails alone remains red", async () => {
     const dir = fixture({ "a.test.ts": `import {test,expect} from "bun:test"; test("always red",()=>expect(1).toBe(2));` });
     try { expect(await quietRun({ dir, root: "tests", shards: 1, timingsPath: join(dir, "t.json"), ledger: { version: 2, flakes: [], serial: {}, skipped: [] }, changedFiles: [] })).not.toBe(0); }

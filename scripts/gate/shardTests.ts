@@ -344,6 +344,19 @@ export function parseSummary(output: string): Summary {
   };
 }
 
+/** What a worker that ended without bun's summary leaves to go on: how the process ended, the last test file it named and its last lines. */
+export function unfinishedShardReport(label: string, index: number, shards: number, fileCount: number, output: string, exitCode: number | null, signal: string | null): string {
+  const how = signal ? `was stopped by ${signal}` : `exited with code ${exitCode ?? "unknown"}`;
+  const lines = output.split(/\r?\n/);
+  const lastFile = lines.findLast((line) => /^[^\s].*\.(?:test|spec|_test|_spec)\.(?:ts|tsx|js|jsx|mjs|cjs|mts|cts):\s*$/.test(line))?.replace(/:\s*$/, "");
+  const ran = parseSummary(output).files;
+  return [
+    `shard: ${label}: worker ${index + 1}/${shards} ${how} and reported ${ran} of its ${fileCount} files. ${signal ? "Something outside the test run stopped it (a kill, the launcher's limit, or memory); look for what ran at that moment." : "bun ended before its summary (a crash or a process.exit in a test)."}`,
+    `shard: ${label}: the last test file it named: ${lastFile ?? "none"}. Its last 40 lines:`,
+    ...lines.slice(-40),
+  ].join("\n");
+}
+
 /** A shard's whole log: what its tests printed to stdout, then bun's own
  * stderr report, which ends with the summary parseSummary() reads. */
 export function readShardLog(logPath: string): string {
@@ -861,6 +874,13 @@ export async function run(opts: RunOptions): Promise<number> {
     console.log(`Ran ${total.tests} tests across ${total.files} files in ${plan.length} shards. [${elapsed.toFixed(1)}s]`);
     if (total.files !== files.length) {
       console.log(`shard: ${label}: expected ${files.length} files but bun ran ${total.files}; a shard did not finish cleanly`);
+      // Say which worker it was and how it ended. On 2026-12-14 a 600-file worker ended with no summary after 2,500 s and this line
+      // was all the gate printed: its log is deleted with the scratch folder, so nothing was left to tell a kill from a crash.
+      for (const s of live) {
+        const out = readShardLog(s.logPath);
+        if (parseSummary(out).files === s.files.length) continue;
+        console.log(unfinishedShardReport(label, s.index, plan.length, s.files.length, out, s.proc.exitCode, s.proc.signalCode));
+      }
       code = 1;
     }
     if (opts.record && code === 0) {
