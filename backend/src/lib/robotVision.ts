@@ -40,6 +40,8 @@ export interface RobotScene {
   people: number | null;
   brightness: Brightness;
   at: number;
+  /** When the description was written. A background look may reuse an earlier description, so this can be older than `at`. Null with no description. */
+  captionAt: number | null;
   expiresAt: number;
   /** LOOK-01: what the Stack's Look found in the latest picture, kept in this process's memory only and never returned by a route. */
   look?: SceneLook;
@@ -293,6 +295,15 @@ export function __resetRobotVisionForTests(): void {
 /** The one latest description as a labelled line for that robot's turns, or null. It tells the model how old the picture is and what
  * it may and may not say about it. */
 const OLD_PICTURE_S = 15; // older than this no longer says what is in front of the robot
+/** A description this much older than its look is marked with its own age, so the model does not read it as what is happening now. */
+const DESCRIPTION_LAG_MS = 5_000;
+
+/** How old the newest look and its description are, for a robot turn's timing line. Numbers only. */
+export function sceneTiming(deviceId: string, now = Date.now()): { lookAgeMs: number; descriptionAgeMs: number | null } | null {
+  const scene = sceneFor(deviceId, now);
+  if (!scene) return null;
+  return { lookAgeMs: Math.max(0, now - scene.at), descriptionAgeMs: scene.captionAt === null ? null : Math.max(0, now - scene.captionAt) };
+}
 
 export function sceneContextLine(deviceId: string, now = Date.now()): string | null {
   if (robotVisionMode(deviceId) === "none") return null;
@@ -301,6 +312,11 @@ export function sceneContextLine(deviceId: string, now = Date.now()): string | n
   const seconds = Math.max(0, Math.round((now - scene.at) / 1000));
   const people = scene.people === null ? "unknown" : String(scene.people);
   const parts: string[] = [];
+  // A reused description is older than the look it rides with: it is given its own age instead of passing as the newest picture.
+  const describedMs = scene.captionAt === null ? 0 : now - scene.captionAt;
+  const description = scene.caption && scene.captionAt !== null && scene.at - scene.captionAt >= DESCRIPTION_LAG_MS
+    ? `Described ${Math.round(describedMs / 1000)} seconds ago, so it may no longer be true: ${scene.caption}`
+    : scene.caption;
   if (scene.look) {
     // Things are remembered for a while, but what is not in the newest look is said to be from earlier.
     const newest = Math.max(scene.at, ...scene.look.objects.map((object) => object.lastSeen));
@@ -309,9 +325,9 @@ export function sceneContextLine(deviceId: string, now = Date.now()): string | n
     parts.push(`Looked ${seconds} seconds ago (it may be out of date): ${seen.length ? seen.join(", ") : "nothing it recognises"}`);
     if (earlier.length) parts.push(`seen earlier and not in view now: ${earlier.join(", ")}`);
     if (scene.look.roomType) parts.push(`room: ${scene.look.roomType}`);
-    if (scene.caption) parts.push(scene.caption);
+    if (description) parts.push(description);
   } else {
-    parts.push(`Looked ${seconds} seconds ago (it may be out of date): ${scene.caption || "nothing it recognises"}`);
+    parts.push(`Looked ${seconds} seconds ago (it may be out of date): ${description || "nothing it recognises"}`);
   }
   const cameraWatch = getDeviceSettingValue(deviceId, "robot.camera.watch_level");
   if (cameraWatch !== "off" && scene.faces && (scene.faces.names.length || scene.faces.unknown > 0)) {
@@ -494,6 +510,7 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
     people: input.people,
     brightness,
     at: now,
+    captionAt: text ? madeAt : null,
     expiresAt: now + SCENE_TTL_MS,
     ...(look ? { look: mergeLook(scenes.get(input.deviceId)?.look, look, now) } : {}),
     ...(faces ? { faces } : {}),

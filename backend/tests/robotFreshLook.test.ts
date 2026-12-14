@@ -7,7 +7,7 @@ import { people } from "@/db/schema";
 import { issueDeviceToken } from "@/lib/deviceTokens";
 import { storeRobotCredential } from "@/lib/robotCredentials";
 import { setHouseholdSettingValue } from "@/lib/settings";
-import { MIN_FRAME_INTERVAL_MS, SCENE_FRAME_INTERVAL_MS, __resetRobotVisionForTests, __setCaptionForTests, __setLookForTests, acceptFrame, sceneContextLine, waitForLook } from "@/lib/robotVision";
+import { MIN_FRAME_INTERVAL_MS, SCENE_FRAME_INTERVAL_MS, __resetRobotVisionForTests, __setCaptionForTests, __setLookForTests, acceptFrame, sceneContextLine, sceneFor, sceneTiming, waitForLook } from "@/lib/robotVision";
 import type { PersonRow } from "@/types";
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0xff, 0xd9]);
@@ -111,5 +111,38 @@ describe("a robot turn waits for the look in flight", () => {
     expect(line).toContain("2 chairs");
     expect(line).not.toContain("a person");
     expect(line).not.toContain("1 people");
+  });
+});
+describe("a description carried over from an earlier picture says how old it is", () => {
+  test("a background look that reuses the description keeps the time it was written, and the line states that age", async () => {
+    const { deviceId } = await household();
+    __setCaptionForTests(async () => NEW_CAPTION);
+    __setLookForTests(async () => look([{ label: "cup", count: 1 }]));
+    const t0 = 1_000_000;
+    expect((await frame(deviceId, "scene", t0)).ok).toBe(true);
+    expect(sceneContextLine(deviceId, t0 + 1_000)).not.toContain("Described");
+    let described = 1;
+    __setCaptionForTests(async () => { described++; return OLD_CAPTION; });
+    // Five background looks, each four seconds on, the same things in view: the description is reused, not rewritten.
+    for (let n = 1; n <= 5; n++) expect((await frame(deviceId, "scene", t0 + n * SCENE_FRAME_INTERVAL_MS)).ok).toBe(true);
+    const lastLook = t0 + 5 * SCENE_FRAME_INTERVAL_MS;
+    expect(described).toBe(1);
+    expect(sceneFor(deviceId, lastLook)?.captionAt).toBe(t0);
+    const line = sceneContextLine(deviceId, lastLook + 2_000)!;
+    expect(line).toContain("Looked 2 seconds ago");
+    expect(line).toContain(`Described 22 seconds ago, so it may no longer be true: ${NEW_CAPTION}`);
+    expect(sceneTiming(deviceId, lastLook + 2_000)).toEqual({ lookAgeMs: 2_000, descriptionAgeMs: 22_000 });
+  });
+
+  test("a description written from the newest picture carries no second age", async () => {
+    const { deviceId } = await household();
+    __setCaptionForTests(async () => NEW_CAPTION);
+    __setLookForTests(async () => look([{ label: "cup", count: 1 }]));
+    expect((await frame(deviceId, "ask", 1_000_000)).ok).toBe(true);
+    const line = sceneContextLine(deviceId, 1_003_000)!;
+    expect(line).toContain(NEW_CAPTION);
+    expect(line).not.toContain("Described");
+    expect(sceneTiming(deviceId, 1_003_000)).toEqual({ lookAgeMs: 3_000, descriptionAgeMs: 3_000 });
+    expect(sceneTiming("no-such-robot", 1_003_000)).toBeNull();
   });
 });
