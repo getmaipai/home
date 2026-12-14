@@ -1,15 +1,20 @@
 // CODE-UX-01: the sessions column's row menu and states on a page: rename, pin, archive, delete with Undo, the unread dot, "Needs you" and the archived toggle.
-import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 
 const toasts: { text: string; action?: { label: string; onClick: () => void } }[] = [];
 const errors: string[] = [];
+// Module mocks survive file boundaries in Bun. Preserve the callable toast API
+// and restore the exports so later pages can display and dismiss real toasts.
+const sonner = { ...await import("sonner") };
 mock.module("sonner", () => ({
-  toast: Object.assign((text: string, options?: { action?: { label: string; onClick: () => void } }) => { toasts.push({ text, ...(options?.action ? { action: options.action } : {}) }); }, { error: (text: string) => { errors.push(text); } }),
+  ...sonner,
+  toast: Object.assign((text: string, options?: { action?: { label: string; onClick: () => void } }) => { toasts.push({ text, ...(options?.action ? { action: options.action } : {}) }); }, sonner.toast, { error: (text: string) => { errors.push(text); } }),
   Toaster: () => null,
 }));
+afterAll(() => { mock.module("sonner", () => sonner); });
 const { CodePage } = await import("./CodePage");
 
 const realFetch = globalThis.fetch;
