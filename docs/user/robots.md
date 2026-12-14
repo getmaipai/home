@@ -47,7 +47,7 @@ With full-duplex voice on, you can tell a Reachy "go to sleep". It says goodbye,
 
 ### Speakers like the TV
 
-If a TV or other speaker keeps talking from the same spot for a few minutes, the robot learns on its own to stop answering it. It forgets when that sound goes quiet, when you move the robot, or when a person shows up there. Wake words and safety worries are always heard. The robot keeps no audio or words. A household setting called **Learn TV directions** turns this off. It is on to start.
+The robot does not answer speech that sounds like a video, a show or an advert, even while it can see you. It decides from the words, so a short line from a video can still get through. A TV or other speaker that keeps talking from the same spot for a few minutes is also learned as a place to ignore. It forgets when that sound goes quiet, when you move the robot, or when a person shows up there. Wake words and safety worries are always heard. The robot keeps no audio or words. A household setting called **Ignore videos and TV** turns both off. It is on to start.
 
 ## Choose a robot's companion
 

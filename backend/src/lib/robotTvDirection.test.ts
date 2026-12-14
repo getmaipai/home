@@ -88,7 +88,7 @@ describe("automatic TV gate integration", () => {
     ]) {
       clearLearnedTv(); await teach();
       expect((await automaticTvDirectionDropForTurn({ ...autoInput, ...extra }, background, 300_000)).drop).toBe(false);
-      expect((await automaticTvDirectionDropForTurn(autoInput, background, 330_000)).drop).toBe(false);
+      expect((await automaticTvDirectionDropForTurn(autoInput, background, 330_000)).reason).not.toBe("direction");
     }
   });
   test("off clears learning, on starts fresh, and short replies are people", async () => {
@@ -96,9 +96,28 @@ describe("automatic TV gate integration", () => {
     expect(setHouseholdSettingValue(ROBOT_TV_LEARNING_KEY, false).ok).toBe(true);
     expect((await automaticTvDirectionDropForTurn(autoInput, background, 300_000)).drop).toBe(false);
     setHouseholdSettingValue(ROBOT_TV_LEARNING_KEY, true);
-    expect((await automaticTvDirectionDropForTurn(autoInput, background, 330_000)).drop).toBe(false);
+    expect((await automaticTvDirectionDropForTurn(autoInput, background, 330_000)).reason).not.toBe("direction");
     clearLearnedTv(); await teach();
     expect((await automaticTvDirectionDropForTurn({ ...autoInput, text: "Yes, please." }, background, 300_000)).drop).toBe(false);
-    expect((await automaticTvDirectionDropForTurn(autoInput, background, 330_000)).drop).toBe(false);
+    expect((await automaticTvDirectionDropForTurn(autoInput, background, 330_000)).reason).not.toBe("direction");
+  });
+});
+
+describe("speech that sounds like a video is ignored on the first hearing", () => {
+  const clip = "Welcome back to the channel everybody, today we are taking this thing apart to see what is inside.";
+  const heard = { ...autoInput, text: clip, sourceDirectionRad: undefined };
+  test("broadcast content is dropped with no learned direction", async () => {
+    const result = await automaticTvDirectionDropForTurn(heard, background, 1_000);
+    expect(result.drop).toBe(true);
+    expect(result.reason).toBe("content");
+  });
+  test("speech to the robot, a named call, a known voice, a short remark and an unsure judge are all answered", async () => {
+    const no = async () => ({ background: false, screenWithoutPerson: false });
+    expect((await automaticTvDirectionDropForTurn(heard, no, 1_000)).drop).toBe(false);
+    for (const extra of [
+      { text: "Hey MaiPai, " + clip },
+      { speakerEvidence: { basis: "voice", level: "confirmed" } },
+      { text: "Yes, please." },
+    ]) expect((await automaticTvDirectionDropForTurn({ ...heard, ...extra }, background, 1_000)).drop).toBe(false);
   });
 });

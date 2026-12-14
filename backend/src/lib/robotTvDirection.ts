@@ -87,42 +87,51 @@ export function tvDirectionDropForTurn(input: { deviceId: string; sourceDirectio
 onHouseholdSettingWrite((key, value) => { if (key === ROBOT_TV_LEARNING_KEY && value !== true) clearLearnedTv(); });
 
 type AutomaticTvInput = Parameters<typeof tvDirectionDropForTurn>[0] & { sourceEvidence?: unknown; previousReply?: string };
+/** Shorter than this is a remark from the room more often than a clip, and is never judged by its words. */
+const CONTENT_MIN_CHARS = 60;
+
 /** Safety runs synchronously before any local assessment. Failed or uncertain assessments always admit the turn. */
-export async function automaticTvDirectionDropForTurn(input: AutomaticTvInput, assess = assessTvSpeech, now = Date.now()) {
+export async function automaticTvDirectionDropForTurn(input: AutomaticTvInput, assess = assessTvSpeech, now = Date.now()): Promise<ReturnType<typeof tvDirectionDropForTurn> & { reason?: "content" | "direction" }> {
   const manual = tvDirectionDropForTurn(input);
   const evidence = input.speakerEvidence as { basis?: string; level?: string } | undefined;
   // Even a tentative enrolled match is counter-evidence for learning.
   const voice = evidence && ["voice", "voice_and_face"].includes(evidence.basis ?? "");
   const scene = sceneFor(input.deviceId);
-  const visiblePerson = sourceGateVerdict(input.sourceEvidence).pass || (scene?.people ?? 0) > 0 || !!scene?.faces && (scene.faces.names.length > 0 || scene.faces.unknown > 0);
+  const faceAtVoice = sourceGateVerdict(input.sourceEvidence).pass;
+  const visiblePerson = faceAtVoice || (scene?.people ?? 0) > 0 || !!scene?.faces && (scene.faces.names.length > 0 || scene.faces.unknown > 0);
   const state = getDeviceState(input.deviceId);
   const moving = state?.reachable && state.motion && state.motion !== "resting";
-  if (!manual.learn || voice || wakePhrasePresent(input.text) || visiblePerson || moving) {
-    forgetLearnedTv(input.deviceId);
-    return visiblePerson ? { ...manual, drop: false } : manual;
+  const wake = wakePhrasePresent(input.text);
+  const enabled = getHouseholdSettingValue(ROBOT_TV_LEARNING_KEY) === true;
+  if (!enabled) clearLearnedTv();
+  const inPerson = faceAtVoice || wake || (voice && evidence?.level === "confirmed");
+  // A person in view does not make a phone or a television a person: the words decide, unless something ties them to someone here.
+  const judge = enabled && manual.learn && !manual.drop && !inPerson && input.text.length >= CONTENT_MIN_CHARS;
+  const learnable = manual.learn && !voice && !wake && !visiblePerson && !moving && !manual.drop
+    && input.sourceDirectionRad !== undefined && input.text.length >= 240 && enabled;
+  if (!manual.learn || voice || wake || visiblePerson || moving) forgetLearnedTv(input.deviceId);
+  const directed = visiblePerson ? { ...manual, drop: false } : manual;
+  if (manual.drop) return { ...directed, ...(directed.drop ? { reason: "direction" as const } : {}) };
+  if (!judge) {
+    if (!learnable) forgetLearnedTv(input.deviceId);
+    return directed;
   }
-  if (getHouseholdSettingValue(ROBOT_TV_LEARNING_KEY) !== true) {
-    clearLearnedTv();
-    return manual;
-  }
-  if (manual.drop) return manual;
-  // Long continuous speech is required even after learning; a short remark is a possible person.
-  if (input.sourceDirectionRad === undefined || input.text.length < 240) {
-    forgetLearnedTv(input.deviceId);
-    return manual;
-  }
-  const stillCurrent = beginTvObservation(input.deviceId);
+  const stillCurrent = learnable ? beginTvObservation(input.deviceId) : null;
   // Reuse only the caller's already-stored robot reply, never create a second history for learning.
   const previousReply = input.previousReply ?? (input.conversationId ? db.select({ text: conversationTurns.replyText }).from(conversationTurns)
     .where(and(eq(conversationTurns.conversationId, input.conversationId), eq(conversationTurns.personId, input.actor.id), eq(conversationTurns.surface, "robot")))
     .orderBy(desc(conversationTurns.createdAt)).limit(1).get()?.text : undefined);
   const playback = mediaPlaying(input.deviceId);
   const assessment = await assess({ text: input.text, previousReply, caption: scene?.caption, mediaPlaying: playback });
-  if (!stillCurrent() || getHouseholdSettingValue(ROBOT_TV_LEARNING_KEY) !== true) return { ...manual, drop: false };
-  const drop = observeTvDirection({ deviceId: input.deviceId, direction: input.sourceDirectionRad,
-    background: assessment.background, now,
-    // The camera has no screen bearing today: a room-wide screen is only supporting evidence, never a direction assignment.
-    corroborated: playback || (scene?.people === 0 && assessment.screenWithoutPerson),
-  });
-  return { ...manual, drop };
+  if (getHouseholdSettingValue(ROBOT_TV_LEARNING_KEY) !== true) return { ...manual, drop: false };
+  let learned = false;
+  if (stillCurrent && stillCurrent()) {
+    learned = observeTvDirection({ deviceId: input.deviceId, direction: input.sourceDirectionRad,
+      background: assessment.background, now,
+      // The camera has no screen bearing today: a room-wide screen is only supporting evidence, never a direction assignment.
+      corroborated: playback || (scene?.people === 0 && assessment.screenWithoutPerson),
+    });
+  }
+  if (learned) return { ...manual, drop: true, reason: "direction" };
+  return assessment.background ? { ...manual, drop: true, reason: "content" } : { ...manual, drop: false };
 }
