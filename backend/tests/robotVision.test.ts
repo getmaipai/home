@@ -119,6 +119,13 @@ describe("the frame route", () => {
 });
 
 describe("the scene is short-lived and only a robot turn reads it", () => {
+  test("with nobody in the picture it is told not to claim it can see the person", async () => {
+    const { deviceId } = await household();
+    await acceptFrame({ deviceId, bytes: JPEG, people: 0, brightness: "bright", purpose: "scene", now: 2_000_000 });
+    expect(sceneContextLine(deviceId, 2_000_001)).toContain("You cannot see anyone right now");
+    await acceptFrame({ deviceId, bytes: JPEG, people: 1, brightness: "bright", purpose: "scene", now: 2_000_000 + SCENE_TTL_MS + MIN_FRAME_INTERVAL_MS });
+    expect(sceneContextLine(deviceId, 2_000_000 + SCENE_TTL_MS + MIN_FRAME_INTERVAL_MS + 1)).not.toContain("cannot see");
+  });
   test("it expires and is deleted; none hides it", async () => {
     const { ownerRow, deviceId } = await household();
     const t0 = 1_000_000;

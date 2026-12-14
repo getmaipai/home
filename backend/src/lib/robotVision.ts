@@ -318,7 +318,9 @@ export function sceneContextLine(deviceId: string, now = Date.now()): string | n
   const joined = parts.join("; ");
   // Where there are recognized names, the guidance says who may be named by name and who may not.
   const guidance = cameraWatch !== "off" && scene.faces ? " Name only the people listed as recognized; for everyone else never name anyone from how they look." : "";
-  return [`${joined.endsWith(".") ? joined : `${joined}.`}${guidance}`, `Light: ${light}. People in view: ${people}.`].join("\n");
+  // A description can outlive the person in it, so say plainly when the robot's own detector sees nobody.
+  const nobody = scene.people === 0 ? " You cannot see anyone right now; if asked, say you cannot see them." : "";
+  return [`${joined.endsWith(".") ? joined : `${joined}.`}${guidance}`, `Light: ${light}. People in view: ${people}.${nobody}`].join("\n");
 }
 
 /** "a person", "3 chairs", "a blue Tesla Model 3 (a guess)". Plain words; a person is only ever counted. */
