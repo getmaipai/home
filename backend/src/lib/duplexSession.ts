@@ -92,6 +92,7 @@ export type DuplexDirection = { rad: number };
 
 export type DuplexMessage =
   | Uint8Array
+  | { type: "look" }
   | { type: "audio"; generation: number }
   | { type: "flush"; generation: number; fade_ms: number }
   | { type: "transcript"; role: "user" | "assistant"; text: string; final: boolean }
@@ -196,6 +197,8 @@ export type DuplexDeps = {
   /** Safety pass before any direction based suppression. */
   utteranceGate?(input: { text: string; directionRad?: number }): "drop" | "allow" | "calibrated";
   safetyFirstGate?(input: { text: string; clip: Float32Array; directionRad?: number }): Promise<"drop" | "allow" | "calibrated">;
+  /** The person stopped speaking: ask for the picture that goes with what they said. True sends the body a "look". */
+  askForPicture?(): boolean;
 };
 
 export type DuplexSession = {
@@ -746,6 +749,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           deps.warm?.();
           break;
         case "speechEnd":
+          if (deps.askForPicture?.()) send({ type: "look" });
           voiced = false;
           boundary = true;
           speechEndedAt = deps.now();

@@ -12,6 +12,7 @@ import { safetyRefusalLine } from "@/lib/failureCopy";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { isVoicePrintRoleAllowed } from "@/lib/audience";
 import { getDeviceById } from "@/lib/devices";
+import { askForPicture } from "@/lib/robotVision";
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
 import { decide, newState, type PartnerState } from "@/lib/duplexPartner";
 import { getDeviceSettingValue, getHouseholdSettingValue, getSettingValueForPerson } from "@/lib/settings";
@@ -210,7 +211,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     warm,
     utteranceGate,
     safetyFirstGate,
-    ...(robotDeviceId ? { turnOnRequest: true } : {}),
+    ...(robotDeviceId ? { turnOnRequest: true, askForPicture: () => askForPicture(robotDeviceId) } : {}),
     ...(robotDeviceId && getDeviceSettingValue(robotDeviceId, "robot.sleep.on_request") !== false
       ? { sleepAfterGoodbye: true }
       : {}),

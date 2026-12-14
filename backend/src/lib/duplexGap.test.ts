@@ -14,6 +14,7 @@ type SentMsg =
   | { type: "flush"; generation: number; fade_ms: number }
   | { type: "transcript"; role: "user" | "assistant"; text: string; final: boolean }
   | { type: "state"; value: "listening" | "thinking" | "speaking" }
+  | { type: "look" }
   | { type: "command"; name: "sleep" | "look_at_speaker" };
 
 const SAMPLE_RATE = 16000;
@@ -87,6 +88,14 @@ function makeFakes(options: FakeOptions = {}) {
 }
 
 describe("duplex session gaps", () => {
+  test("when the person stops speaking the robot is asked for a picture", async () => {
+    const fakes = makeFakes({ transcriptScript: [[{ type: "speechStart" }], [{ type: "speechEnd" }]] });
+    const session = createDuplexSession({ ...fakes.deps, askForPicture: () => true }, (msg) => fakes.sent.push(msg));
+    for (let i = 0; i < 2; i += 1) { session.audio(micFrame()); await settle(); }
+    expect(fakes.sent.some((msg) => (msg as { type?: string }).type === "look")).toBe(true);
+    session.close();
+  });
+
   test("a gap over 200 ms between frames does not throw", async () => {
     const fakes = makeFakes({
       transcriptScript: [[{ type: "final", text: "tell me about the kitchen" }]],

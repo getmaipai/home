@@ -20,7 +20,7 @@ export type Brightness = "dark" | "dim" | "bright" | "unknown";
 /** How long one description may be used. Continual mode refreshes it well inside this. */
 export const SCENE_TTL_MS = 90_000;
 /** One picture per robot at most this often; the robot's cadence is slower, this is the hub's own floor. */
-export const MIN_FRAME_INTERVAL_MS = 4_000;
+export const MIN_FRAME_INTERVAL_MS = 300;
 /** ROBOT-VISION-BUSY-01: the background look is the lowest priority (chat, then pictures, then video, then the rest), so it is rare. */
 export const SCENE_FRAME_INTERVAL_MS = 4_000;
 /** A changed scene gets a new description at most this often, so a moving room does not spend a model call every frame. */
@@ -141,16 +141,33 @@ const looksInFlight = new Map<string, Promise<void>>();
 
 /** Wait for the look this robot has in flight, up to maxMs, and give up quietly after that. With no look running it resolves at once.
  * Nothing here reads the picture: only the words it leaves behind are waited for. */
-/** A robot turn only describes a picture this new. An older one was of something else: the robot has turned, or was asleep. */
+/** With no spoken question to compare against, a picture older than this is not used. */
 export const FRESH_PICTURE_MS = 10_000;
+/** When each robot was last asked for the picture that goes with a question. */
+const askedAt = new Map<string, number>();
+
+/** The person finished asking: the answer waits for a picture taken from now on. False when this robot does not look. */
+export function askForPicture(deviceId: string, now = Date.now()): boolean {
+  if (robotVisionMode(deviceId) === "none") return false;
+  askedAt.set(deviceId, now);
+  return true;
+}
+
+/** The one rule for a robot's answer: the picture, and what is said about it, are from after the question. */
+function usable(deviceId: string, scene: RobotScene | null, now: number): boolean {
+  if (!scene) return false;
+  const asked = askedAt.get(deviceId);
+  if (asked === undefined) return now - scene.at <= FRESH_PICTURE_MS;
+  return scene.at >= asked && (scene.captionAt === null || scene.captionAt >= asked);
+}
 /** A robot that sent no picture for this long is not about to send one, so a turn does not wait for it. */
 const SENDING_MS = 5 * 60_000;
 /** Robots whose turn is waiting for a new picture: their background picture is taken now instead of being refused as busy. */
 const wanted = new Set<string>();
 
-/** Waits for a picture new enough to answer from. A robot sends its first one some seconds after waking. */
+/** Waits for the picture that goes with the question. */
 export async function waitForFreshLook(deviceId: string, maxMs = 8_000): Promise<void> {
-  const fresh = () => Date.now() - (sceneFor(deviceId)?.at ?? 0) <= FRESH_PICTURE_MS;
+  const fresh = () => usable(deviceId, sceneFor(deviceId), Date.now());
   const lastSent = Math.max(lastSceneFrameAt.get(deviceId) ?? 0, lastFrameAt.get(deviceId) ?? 0);
   if (robotVisionMode(deviceId) === "none" || Date.now() - lastSent > SENDING_MS) return waitForLook(deviceId);
   const until = Date.now() + maxMs;
@@ -288,6 +305,7 @@ const forgottenAt = new Map<string, number>();
 /** A new conversation starts with no picture: nothing seen before it, by whoever was there then, is ever part of an answer. */
 export function forgetScene(deviceId: string, now = Date.now()): void {
   forgottenAt.set(deviceId, now);
+  askedAt.delete(deviceId);
   scenes.delete(deviceId);
   lastDescription.delete(deviceId);
   lastRecognition.delete(deviceId);
@@ -322,6 +340,7 @@ export function __resetRobotVisionForTests(): void {
   lastDescription.clear();
   lastRecognition.clear();
   forgottenAt.clear();
+  askedAt.clear();
   captioning.clear();
   looksInFlight.clear();
 }
@@ -332,7 +351,7 @@ const OLD_PICTURE_S = 15; // older than this no longer says what is in front of 
 /** What a robot turn is told when there is no picture at all. Without it the model answers "what do you see" from the conversation. */
 export function noPictureLine(deviceId: string, now = Date.now()): string | null {
   const scene = sceneFor(deviceId, now);
-  if (robotVisionMode(deviceId) === "none" || (scene && now - scene.at <= FRESH_PICTURE_MS)) return null;
+  if (robotVisionMode(deviceId) === "none" || usable(deviceId, scene, now)) return null;
   return "You have no picture of the room right now. If asked what you see, say you are still looking. Do not describe anything seen or said earlier as what is in front of you.";
 }
 
@@ -359,12 +378,10 @@ export function sceneContextLine(deviceId: string, now = Date.now()): string | n
     ? `Described ${Math.round(describedMs / 1000)} seconds ago, so it may no longer be true: ${scene.caption}`
     : scene.caption;
   if (scene.look) {
-    // Things are remembered for a while, but what is not in the newest look is said to be from earlier.
+    // Only what is in the newest picture: an earlier sighting reads as something in front of the robot now.
     const newest = Math.max(scene.at, ...scene.look.objects.map((object) => object.lastSeen));
     const seen = scene.look.objects.filter((object) => object.lastSeen >= newest).map(objectPhrase);
-    const earlier = scene.look.objects.filter((object) => object.lastSeen < newest).map(objectPhrase);
     parts.push(`Looked ${seconds} seconds ago (it may be out of date): ${seen.length ? seen.join(", ") : "nothing it recognises"}`);
-    if (earlier.length) parts.push(`seen earlier and not in view now: ${earlier.join(", ")}`);
     if (scene.look.roomType) parts.push(`room: ${scene.look.roomType}`);
     if (description) parts.push(description);
   } else {
@@ -521,7 +538,7 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
       caption = await describeWithVisionRole(input.bytes);
     }
     const faceSignature = `${signature}|${input.people ?? "unknown"}`;
-    const facesWorthRunning = eligible.length > 0 && (!rememberedFaces || rememberedFaces.signature !== faceSignature || now - rememberedFaces.at >= FACE_RECOGNITION_STALE_MS);
+    const facesWorthRunning = eligible.length > 0 && (input.purpose === "ask" || !rememberedFaces || rememberedFaces.signature !== faceSignature || now - rememberedFaces.at >= FACE_RECOGNITION_STALE_MS);
     if (facesWorthRunning && !(scene && activeTurnCount() > 0)) {
       const matched = await faceHooks!.recognize(input.bytes, input.deviceId);
       faces = { names: matched.names, unknown: matched.unknown, at: now };

@@ -108,7 +108,7 @@ describe("a robot turn waits for the look in flight", () => {
     expect((await frame(deviceId, "scene", 1_000_000 + SCENE_FRAME_INTERVAL_MS)).ok).toBe(true);
     const line = sceneContextLine(deviceId, 1_000_000 + SCENE_FRAME_INTERVAL_MS + 1_000)!;
     expect(line).toContain("a tv");
-    expect(line).toContain("2 chairs");
+    expect(line).not.toContain("2 chairs");   // only what is in the newest picture is said
     expect(line).not.toContain("a person");
     expect(line).not.toContain("1 people");
   });

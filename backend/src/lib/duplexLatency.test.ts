@@ -15,6 +15,7 @@ type SentMsg =
   | { type: "flush"; generation: number; fade_ms: number }
   | { type: "transcript"; role: "user" | "assistant"; text: string; final: boolean }
   | { type: "state"; value: "listening" | "thinking" | "speaking" }
+  | { type: "look" }
   | { type: "command"; name: "sleep" | "look_at_speaker" };
 
 const SAMPLE_RATE = 16000;

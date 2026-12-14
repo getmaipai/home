@@ -8,7 +8,7 @@ import { issueDeviceToken } from "@/lib/deviceTokens";
 import { storeRobotCredential } from "@/lib/robotCredentials";
 import { getDeviceSettingValue, setHouseholdSettingValue, setValue } from "@/lib/settings";
 import {
-  SCENE_TTL_MS, MIN_FRAME_INTERVAL_MS, SCENE_FRAME_INTERVAL_MS, RECAPTION_MIN_GAP_MS, CAPTION_STALE_MS, __resetRobotVisionForTests, __setCaptionForTests, __setLookForTests, acceptFrame, cleanCaption, robotVisionMode, forgetScene, noPictureLine, waitForFreshLook, sceneContextLine, sceneFor,
+  SCENE_TTL_MS, MIN_FRAME_INTERVAL_MS, SCENE_FRAME_INTERVAL_MS, RECAPTION_MIN_GAP_MS, CAPTION_STALE_MS, __resetRobotVisionForTests, __setCaptionForTests, __setLookForTests, acceptFrame, cleanCaption, robotVisionMode, forgetScene, askForPicture, noPictureLine, waitForFreshLook, sceneContextLine, sceneFor,
 } from "@/lib/robotVision";
 import { startStackFixture } from "./stackFixture";
 import { __setStackClientForTests } from "@/lib/stackEngine";
@@ -136,6 +136,14 @@ describe("the scene is short-lived and only a robot turn reads it", () => {
     await acceptFrame({ deviceId, bytes: JPEG, people: 1, brightness: "bright", purpose: "ask" });
     await waiting;
     expect(noPictureLine(deviceId)).toBeNull();
+  });
+  test("an answer only uses a picture taken after the question", async () => {
+    const { deviceId } = await household();
+    await acceptFrame({ deviceId, bytes: JPEG, people: 1, brightness: "bright", purpose: "scene", now: 3_000_000 });
+    expect(askForPicture(deviceId, 3_000_100)).toBe(true);
+    expect(noPictureLine(deviceId, 3_000_200)).not.toBeNull();              // a tenth of a second before the question is still before it
+    await acceptFrame({ deviceId, bytes: JPEG, people: 1, brightness: "bright", purpose: "ask", now: 3_000_500 });
+    expect(noPictureLine(deviceId, 3_030_000)).toBeNull();                  // taken for this question, however long the reply takes
   });
   test("one robot's picture is never part of another robot's answer", async () => {
     const { deviceId } = await household();
@@ -280,7 +288,7 @@ describe("LOOK-01: the Stack's Look names what is in the picture, and Home keeps
     __setLookForTests(look([{ label: "tv", count: 1 }]));
     await frame(deviceId, "scene", 1_000_000 + SCENE_FRAME_INTERVAL_MS);
     const mid = sceneContextLine(deviceId, 1_000_000 + SCENE_FRAME_INTERVAL_MS + 10_000)!;
-    expect(mid).toContain("2 chairs");
+    expect(mid).not.toContain("2 chairs");   // only what is in the newest picture is said
     const late = sceneContextLine(deviceId, 1_000_000 + SCENE_TTL_MS + 1_000)!;
     expect(late).not.toContain("chair");
     expect(late).toContain("a tv");
