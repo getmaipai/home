@@ -10,7 +10,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { getDeviceSettingValue, getHouseholdSettingValue, onHouseholdSettingWrite, setValue } from "@/lib/settings";
 import { ROBOT_TV_DIRECTIONS_KEY, ROBOT_TV_LEARNING_KEY, type RobotTvDirections } from "@/settings/robotTvDirectionKeys";
 import type { PersonRow } from "@/types";
-import { evaluateSafety, carriesCrisisSignal } from "@/lib/safety";
+import { evaluateSafety, carriesCrisisSignal, isMinorBand } from "@/lib/safety";
 import { checkSafety } from "@maipai/spec/safety/ts/classifier.js";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { conversationInCrisis } from "@/lib/turnShared";
@@ -74,7 +74,7 @@ export function tvDirectionDropForTurn(input: { deviceId: string; sourceDirectio
   const calibration = phrase && (enrolledVoice || wakePhrasePresent(input.text)) ? phrase : null;
   const band = speakerAgeBand(input.actor, new Date());
   const safety = evaluateSafety(input.text, band, "message");
-  const crisisFloor = checkSafety(input.text, { isMinor: band !== "adult" });
+  const crisisFloor = checkSafety(input.text, { isMinor: isMinorBand(band) });
   const crisisInProgress = !!input.conversationId && conversationInCrisis(input.conversationId);
   // Safety and crisis signals win before any suppression or calibration.
   if (safety.action !== "allow" || carriesCrisisSignal(safety) || carriesCrisisSignal(crisisFloor) || crisisInProgress) return { calibration: null, drop: false };
