@@ -7,6 +7,7 @@ import { classifyTurnSignal } from "@/lib/turnSignal";
 import { resolveOrCreateConversation, logTurn } from "@/lib/conversationHistory";
 import { judgeTurn, runHindsightBatch } from "@/lib/memoryJudge";
 import { remember } from "@/lib/memory";
+import { __drainBackgroundWorkForTests } from "@/lib/backgroundWork";
 import { acquireTurnLease, __resetTurnActivityForTests } from "@/lib/turnActivity";
 import { __resetThrottleForTests } from "@/lib/secretThrottle";
 import { __resetLlmSupervisorForTests } from "@/lib/llmSupervisor";
@@ -21,6 +22,7 @@ import { startStackFixture } from "./stackFixture";
 import { useDefaultScriptedStack } from "./stackFixture";
 
 let fixture: ReturnType<typeof startStackFixture> | null = null;
+let embeddingServers: Array<{ stop(): unknown }> = [];
 
 beforeEach(() => {
   resetDb();
@@ -29,9 +31,12 @@ beforeEach(() => {
   useDefaultScriptedStack();
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await __drainBackgroundWorkForTests();
   fixture?.stop();
   fixture = null;
+  for (const server of embeddingServers) await server.stop();
+  embeddingServers = [];
   __resetStackEngineForTests();
   __resetLlmSupervisorForTests();
   delete process.env.MAIPAI_LLAMA_SERVER_URL;
@@ -65,6 +70,7 @@ function makeTurn(actor: PersonRow, userText = "I hate anchovies", surface: "cha
 async function withScriptedChat(reply: (schemaName: string | undefined, request: ChatCompletionRequest) => unknown, fn: () => Promise<void>) {
   const { startStubLlmServer } = await import("@maipai/spec/llm/ts/stubServer.js");
   const embeddings = startStubLlmServer(0);
+  fixture?.stop();
   fixture = startStackFixture({
     "POST /v1/chat/completions": async (req) => {
       const request = await req.json() as ChatCompletionRequest;
@@ -77,7 +83,11 @@ async function withScriptedChat(reply: (schemaName: string | undefined, request:
   });
   __setStackClientForTests(fixture.client);
   setHouseholdSettingValue("engines.stack.url", fixture.url);
-  try { await fn(); } finally { await embeddings.stop(); }
+  // The embeddings server stays up until the test ends (afterEach). It used to stop as soon as `fn` returned, while this fixture
+  // was still the Stack: a memory edit made right after (supersede) started its embedding in the background, the fixture's route
+  // reached the closed port, and bun counted the refusal as an error between tests (the file exited 1 with all 20 tests passing).
+  embeddingServers.push(embeddings);
+  await fn();
 }
 
 function hindsightMarker(turnId: string): string | null {
