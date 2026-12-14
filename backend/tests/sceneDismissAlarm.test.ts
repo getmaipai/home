@@ -1,6 +1,6 @@
 // DISMISS-01c: the scene tool's dismiss action against a REAL sounding sensor alarm (the deterministic alarm path).
 // The model supplies no alarm id, kind, device or duration: code finds the alarm and acts as the turn's own speaker.
-import { beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { people, safetyAlarms } from "@/db/schema";
@@ -29,6 +29,9 @@ function connect(ws: FakeSocket) {
 const smokeOn = { type: "event", event: { event_type: "state_changed", data: { entity_id: "binary_sensor.kitchen_smoke", old_state: { entity_id: "binary_sensor.kitchen_smoke", state: "off", attributes: {} }, new_state: { entity_id: "binary_sensor.kitchen_smoke", state: "on", attributes: {} } } } };
 
 beforeEach(() => { __resetSafetyAlarmForTests(); clearSuppression(); __resetHomeAssistantEventsForTests(); resetDb(); });
+// The same reset after each test: the last test's socket adapter and alarm state stayed installed for the next file in the process,
+// and schedules.test.ts ("opening the socket tells the reconcile hook") failed after this file.
+afterEach(() => { __resetSafetyAlarmForTests(); clearSuppression(); __resetHomeAssistantEventsForTests(); });
 
 async function soundingAlarm() {
   const client = new TestClient();
