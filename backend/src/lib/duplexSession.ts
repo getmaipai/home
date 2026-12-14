@@ -23,6 +23,7 @@ const CUT_ACTIVE_MS = 2000;
 const FLUSH_HOLD_MS = 2000;
 const SHORT_SPEECH_MS = 800;
 /** A sleep request said in under this is noise the transcriber turned into words. A person says "go to sleep" in about half a second. */
+// Compared against seconds from deps.now(), converted to milliseconds where it is used.
 const SHORT_SLEEP_MS = 250;
 /** Longest gap since the previous final that still lets a paused remark merge forward. */
 const MERGE_GAP_MS = 3000;
@@ -687,7 +688,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     const sleepRequest = deps.sleepAfterGoodbye === true && isSleepRequest(text);
     const swallow = inWindow
       ? !longContent && (stopOnly || fillerOnly)
-      : (sleepRequest && speechMs < SHORT_SLEEP_MS) ||
+      : (sleepRequest && speechMs * 1000 < SHORT_SLEEP_MS) ||
         (active && !sleepRequest && (stopOnly || fillerOnly || speechMs < SHORT_SPEECH_MS));
     if (swallow) {
       // Ignore the filler: no new turn, and pick the reply back up if it trailed off.

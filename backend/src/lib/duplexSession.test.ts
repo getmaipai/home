@@ -175,8 +175,8 @@ describe("duplex session", () => {
       f.deps.sleepAfterGoodbye = true;
       const session = createDuplexSession(f.deps, (message) => f.sent.push(message));
       f.advance(0.02); session.audio(micFrame()); await settle();
-      f.advance(seconds); session.audio(micFrame()); await settle();
-      for (let i = 0; i < 10; i++) { f.advance(0.02); session.tick(); await settle(); }
+      f.advance(seconds); session.audio(micFrame()); session.tick(); await settle();
+      for (let i = 0; i < 20; i++) { f.advance(0.02); session.audio(micFrame()); session.tick(); await settle(); }
       expect(audioBytes(f.sent).length > 0).toBe(obeyed);
       session.close();
     }
