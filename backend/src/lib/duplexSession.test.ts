@@ -169,6 +169,19 @@ describe("duplex session", () => {
       session.close();
     }
   });
+  test("a quickly said sleep request is obeyed and a blip is not", async () => {
+    for (const [seconds, obeyed] of [[0.6, true], [0.1, false]] as const) {
+      const f = makeFakes({ transcriptScript: [[{ type: "speechStart" }], [{ type: "speechEnd" }, { type: "final", text: "go to sleep" }]], sentences: ["done"] });
+      f.deps.sleepAfterGoodbye = true;
+      const session = createDuplexSession(f.deps, (message) => f.sent.push(message));
+      f.advance(0.02); session.audio(micFrame()); await settle();
+      f.advance(seconds); session.audio(micFrame()); await settle();
+      for (let i = 0; i < 10; i++) { f.advance(0.02); session.tick(); await settle(); }
+      expect(audioBytes(f.sent).length > 0).toBe(obeyed);
+      session.close();
+    }
+  });
+
   test("pacing never sends more than 200 ms ahead of real time", async () => {
     const fakes = makeFakes({
       transcriptScript: [[{ type: "final", text: "tell me about the kitchen" }]],
