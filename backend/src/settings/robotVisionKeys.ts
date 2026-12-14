@@ -31,6 +31,18 @@ export const ROBOT_VISION_SETTINGS_KEYS: SettingsKey[] = [
     lives_in: "robot.hello",
     honoured_by: ["home", "bot"],
   }),
+  SettingsKey.parse({
+    key: "robot.sleep.on_request",
+    scope: "device",
+    selector: "boolean",
+    default: true,
+    label: "Go to sleep when asked",
+    help: "When on, the robot sleeps after it hears you say good night or go to sleep.",
+    level: "basic",
+    secret: false,
+    lives_in: "robot.hello",
+    honoured_by: ["home"],
+  }),
 ];
 
 // ROBOT-LEVELS-01 (owner request, 2026-10-21): the robot's default volume and screen brightness, set per robot in Settings, Devices.

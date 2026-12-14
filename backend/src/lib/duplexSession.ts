@@ -656,7 +656,8 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     const sleepRequest = deps.sleepAfterGoodbye === true && isSleepRequest(text);
     const swallow = inWindow
       ? !longContent && (stopOnly || fillerOnly)
-      : active && !sleepRequest && (stopOnly || fillerOnly || speechMs < SHORT_SPEECH_MS);
+      : (sleepRequest && speechMs < SHORT_SPEECH_MS) ||
+        (active && !sleepRequest && (stopOnly || fillerOnly || speechMs < SHORT_SPEECH_MS));
     if (swallow) {
       // Ignore the filler: no new turn, and pick the reply back up if it trailed off.
       send({ type: "transcript", role: "user", text, final: true });

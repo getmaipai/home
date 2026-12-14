@@ -225,6 +225,33 @@ describe("sleep request session flow", () => {
     }
   });
 
+  test("a short sleep phrase with nothing playing does not send the sleep command", async () => {
+    const f = makeFakes({
+      transcriptScript: [[{ type: "speechStart" }], [{ type: "final", text: "Alright, go to sleep." }]],
+      sentences: [],
+    });
+    f.deps.sleepAfterGoodbye = true;
+    const session = createDuplexSession(f.deps, (message) => f.sent.push(message));
+    f.advance(FRAME_MS / 1000);
+    session.audio(micFrame());
+    await settle();
+    // The utterance is shorter than SHORT_SPEECH_MS, so it lands as a filler.
+    f.advance(300 / 1000);
+    session.audio(micFrame());
+    await settle();
+    for (let i = 0; i < 20; i += 1) {
+      f.advance(FRAME_MS / 1000);
+      session.audio(micFrame());
+      session.tick();
+      await settle();
+    }
+    // Swallowed as a filler: no goodbye, so no audio and no sleep command.
+    expect(f.replyInputs).toEqual([]);
+    expect(audioBytes(f.sent)).toEqual([]);
+    expect(commandsOf(f.sent)).toEqual([]);
+    session.close();
+  });
+
   test("an ordinary remark keeps its own text and still answers", async () => {
     const f = makeFakes({ transcriptScript: [[{ type: "final", text: "I can't go to sleep" }]], sentences: ["ordinary"] });
     f.deps.sleepAfterGoodbye = true;

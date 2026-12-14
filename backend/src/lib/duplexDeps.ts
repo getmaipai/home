@@ -13,7 +13,7 @@ import { isVoicePrintRoleAllowed } from "@/lib/audience";
 import { getDeviceById } from "@/lib/devices";
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
 import { decide, newState, type PartnerState } from "@/lib/duplexPartner";
-import { getHouseholdSettingValue, getSettingValueForPerson } from "@/lib/settings";
+import { getDeviceSettingValue, getHouseholdSettingValue, getSettingValueForPerson } from "@/lib/settings";
 import { getStackClient } from "@/lib/stackEngine";
 import { encodeWav } from "@/lib/sttSession";
 import { companionInfo } from "@/lib/robotCompanion";
@@ -185,7 +185,9 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     synthesize,
     now: () => Date.now() / 1000,
     warm,
-    ...(robotDeviceId ? { sleepAfterGoodbye: true } : {}),
+    ...(robotDeviceId && getDeviceSettingValue(robotDeviceId, "robot.sleep.on_request") !== false
+      ? { sleepAfterGoodbye: true }
+      : {}),
     ...(getHouseholdSettingValue("voice.duplex_partner_gate") === true ? { gate } : {}),
   };
 }
