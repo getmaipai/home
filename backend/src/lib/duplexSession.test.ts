@@ -182,6 +182,17 @@ describe("duplex session", () => {
     }
   });
 
+  test("asking a robot to look sends the turn command, and ordinary talk does not", async () => {
+    for (const [text, turns] of [["Turn to me.", true], ["Reachy, look over here!", true], ["over here", true], ["don't look at me", false], ["look at the weather for tomorrow", false]] as const) {
+      const f = makeFakes({ transcriptScript: [[{ type: "final", text }]], sentences: ["ok"] });
+      f.deps.turnOnRequest = true;
+      const session = createDuplexSession(f.deps, (message) => f.sent.push(message));
+      f.advance(0.02); session.audio(micFrame()); await settle();
+      expect(f.sent.some((m) => !(m instanceof Uint8Array) && m.type === "command" && m.name === "look_at_speaker")).toBe(turns);
+      session.close();
+    }
+  });
+
   test("pacing never sends more than 200 ms ahead of real time", async () => {
     const fakes = makeFakes({
       transcriptScript: [[{ type: "final", text: "tell me about the kitchen" }]],

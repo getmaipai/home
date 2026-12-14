@@ -96,9 +96,18 @@ export type DuplexMessage =
   | { type: "flush"; generation: number; fade_ms: number }
   | { type: "transcript"; role: "user" | "assistant"; text: string; final: boolean }
   | { type: "state"; value: "listening" | "thinking" | "speaking" }
-  | { type: "command"; name: "sleep" };
+  | { type: "command"; name: "sleep" | "look_at_speaker" };
 
 const SLEEP_GOODBYE = "Goodbye. Going to sleep now.";
+
+/** Asking the robot to face the speaker: a short remark with one of these in it, and no "don't" or "stop". */
+const LOOK_REQUEST = /\b(turn (to|toward|towards) (me|us)|turn (around|this way|over here)|look (at (me|us)|over here|here|this way))\b|^(hey |reachy )*over here( reachy)?$/;
+
+export function isLookRequest(text: string): boolean {
+  const words = text.toLowerCase().replace(/[^a-z' ]+/g, " ").split(" ").filter(Boolean);
+  const line = words.join(" ");
+  return words.length <= 8 && !/\b(don't|dont|do not|stop|never)\b/.test(line) && LOOK_REQUEST.test(line);
+}
 
 /** Words that may open a sleep request without changing what it asks for. */
 const SLEEP_LEAD_INS = [
@@ -182,6 +191,8 @@ export type DuplexDeps = {
   gate?(input: { clip: Float32Array; text: string; sustainedMs: number }): Promise<"take" | "ignore">;
   /** Robot-only exact command follow-through after its goodbye audio is confirmed played. */
   sleepAfterGoodbye?: boolean;
+  /** A robot that can turn: "look over here" sends it the command before the reply starts. */
+  turnOnRequest?: boolean;
   /** Safety pass before any direction based suppression. */
   utteranceGate?(input: { text: string; directionRad?: number }): "drop" | "allow" | "calibrated";
   safetyFirstGate?(input: { text: string; clip: Float32Array; directionRad?: number }): Promise<"drop" | "allow" | "calibrated">;
@@ -704,6 +715,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     const merged = mergePending(lastFinalText, text);
     lastFinalAt = deps.now();
     lastFinalText = merged ?? text;
+    if (deps.turnOnRequest === true && isLookRequest(text)) send({ type: "command", name: "look_at_speaker" });
     startReply(lastFinalText, !sleepRequest);
     if (sleepRequest) sleepGeneration = generation;
   }
