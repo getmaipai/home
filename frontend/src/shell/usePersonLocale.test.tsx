@@ -7,7 +7,10 @@ import { api } from "@/lib/api";
 import { i18n, activateLocale } from "@/i18n";
 import { chooseLocale, usePersonLocale } from "./usePersonLocale";
 
-afterEach(async () => { cleanup(); await activateLocale("en-US"); });
+// The stubs on the shared `api` object are put back after each test: left in place, every later file in the process read these
+// two settings rows (PerformanceSettings.test.tsx then drew no numbers).
+const spies: Array<{ mockRestore(): void }> = [];
+afterEach(async () => { cleanup(); while (spies.length) spies.pop()!.mockRestore(); await activateLocale("en-US"); });
 
 describe("chooseLocale", () => {
   test("person value, the household sentinel, the household, then en-US", () => {
@@ -22,10 +25,10 @@ describe("usePersonLocale", () => {
   let values: { person: string; household: string };
   beforeEach(() => {
     values = { person: "es", household: "en-GB" };
-    spyOn(api, "locale").mockImplementation(async () => ({ locale: "en-GB" }));
-    spyOn(api, "settingsValues").mockImplementation((async (scope: string) => scope === "household"
+    spies.push(spyOn(api, "locale").mockImplementation(async () => ({ locale: "en-GB" })));
+    spies.push(spyOn(api, "settingsValues").mockImplementation((async (scope: string) => scope === "household"
       ? [{ key: "household.locale", value: values.household }]
-      : [{ key: "person.locale", value: values.person }]) as never);
+      : [{ key: "person.locale", value: values.person }]) as never));
   });
 
   const wrap = (client = createQueryClient()) => ({ client, wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> });
