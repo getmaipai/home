@@ -1,0 +1,32 @@
+// One bun process runs every test file of a shard. These pairs prove the preload (tests/preload.ts) clears what a test
+// leaves behind: the second test of each pair fails when the first one's toast or page address is still there.
+import { expect, test } from "bun:test";
+import { act, render } from "@testing-library/react";
+import { toast } from "sonner";
+import { ToastProvider } from "@maipai/ui/src/primitives/Toast";
+
+const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)); });
+const startUrl = window.location.href;
+
+test("a test raises a toast with a button and ends without dismissing it", async () => {
+  const view = render(<ToastProvider><p>page</p></ToastProvider>);
+  act(() => { toast("Moved to Trash", { action: { label: "Undo", onClick: () => undefined }, duration: 60_000 }); });
+  await settle();
+  expect(view.baseElement.textContent).toContain("Undo");
+});
+
+test("the next test's page does not show that toast", async () => {
+  const view = render(<ToastProvider><p>page</p></ToastProvider>);
+  await settle();
+  expect(view.baseElement.textContent).not.toContain("Undo");
+  expect(view.baseElement.querySelectorAll("button").length).toBe(0);
+});
+
+test("a test moves the page to another address and ends without moving it back", () => {
+  (window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL("http://localhost:3000/apps/video/clips");
+  expect(window.location.origin).toBe("http://localhost:3000");
+});
+
+test("the next test starts at the address the run started with", () => {
+  expect(window.location.href).toBe(startUrl);
+});

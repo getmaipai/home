@@ -92,8 +92,18 @@ const nativeTimers = {
   setInterval: globalThis.setInterval,
   clearInterval: globalThis.clearInterval,
 };
+// Two more things outlive a test in the shared process and changed what later files drew (2026-12-14, both passed alone):
+// - Sonner keeps its toasts in module state and replays the active ones to the next Toaster that mounts, so a toast with an
+//   Undo button raised in MusicWorkspacePage.test.tsx showed up as two extra buttons on the podcast Categories page.
+// - The page address: AdultLockHost.test.tsx moves the document to http://localhost:3000 and nothing moved it back, so the
+//   kit Player in chatMusic.test.tsx stopped drawing a song's cover and two tests ran into the 20 s timeout.
+// After every test the toasts are dismissed and the address is put back. `dismiss` is captured here, before any file mocks "sonner".
+const dismissToasts = (await import("sonner")).toast.dismiss;
+const startUrl = window.location.href;
 afterEach(() => {
   cleanup();
+  dismissToasts();
+  if (window.location.href !== startUrl) (window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(startUrl);
   const leaked = (Object.keys(nativeTimers) as (keyof typeof nativeTimers)[]).filter((k) => globalThis[k] !== nativeTimers[k]);
   for (const k of leaked) (globalThis as Record<string, unknown>)[k] = nativeTimers[k];
   if (leaked.length > 0) throw new Error(`This test left ${leaked.join(", ")} replaced. Restore the real ${leaked.length > 1 ? "ones" : "one"} in afterEach (or call jest.useRealTimers()) so later test files get working timers.`);
