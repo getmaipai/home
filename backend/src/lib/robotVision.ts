@@ -292,6 +292,8 @@ export function __resetRobotVisionForTests(): void {
 
 /** The one latest description as a labelled line for that robot's turns, or null. It tells the model how old the picture is and what
  * it may and may not say about it. */
+const OLD_PICTURE_S = 15; // older than this no longer says what is in front of the robot
+
 export function sceneContextLine(deviceId: string, now = Date.now()): string | null {
   if (robotVisionMode(deviceId) === "none") return null;
   const scene = sceneFor(deviceId, now);
@@ -300,8 +302,12 @@ export function sceneContextLine(deviceId: string, now = Date.now()): string | n
   const people = scene.people === null ? "unknown" : String(scene.people);
   const parts: string[] = [];
   if (scene.look) {
-    const seen = scene.look.objects.map(objectPhrase);
+    // Things are remembered for a while, but what is not in the newest look is said to be from earlier.
+    const newest = Math.max(scene.at, ...scene.look.objects.map((object) => object.lastSeen));
+    const seen = scene.look.objects.filter((object) => object.lastSeen >= newest).map(objectPhrase);
+    const earlier = scene.look.objects.filter((object) => object.lastSeen < newest).map(objectPhrase);
     parts.push(`Looked ${seconds} seconds ago (it may be out of date): ${seen.length ? seen.join(", ") : "nothing it recognises"}`);
+    if (earlier.length) parts.push(`seen earlier and not in view now: ${earlier.join(", ")}`);
     if (scene.look.roomType) parts.push(`room: ${scene.look.roomType}`);
     if (scene.caption) parts.push(scene.caption);
   } else {
@@ -320,7 +326,8 @@ export function sceneContextLine(deviceId: string, now = Date.now()): string | n
   const guidance = cameraWatch !== "off" && scene.faces ? " Name only the people listed as recognized; for everyone else never name anyone from how they look." : "";
   // A description can outlive the person in it, so say plainly when the robot's own detector sees nobody.
   const nobody = scene.people === 0 ? " You cannot see anyone right now; if asked, say you cannot see them." : "";
-  return [`${joined.endsWith(".") ? joined : `${joined}.`}${guidance}`, `Light: ${light}. People in view: ${people}.${nobody}`].join("\n");
+  const old = seconds > OLD_PICTURE_S ? " This picture is old: do not say what you see now or that you are looking at anything." : "";
+  return [`${joined.endsWith(".") ? joined : `${joined}.`}${guidance}${old}`, `Light: ${light}. People in view: ${people}.${nobody}`].join("\n");
 }
 
 /** "a person", "3 chairs", "a blue Tesla Model 3 (a guess)". Plain words; a person is only ever counted. */

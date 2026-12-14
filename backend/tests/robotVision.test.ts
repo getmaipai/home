@@ -119,6 +119,12 @@ describe("the frame route", () => {
 });
 
 describe("the scene is short-lived and only a robot turn reads it", () => {
+  test("an old picture is never described as what the robot sees now", async () => {
+    const { deviceId } = await household();
+    await acceptFrame({ deviceId, bytes: JPEG, people: 1, brightness: "bright", purpose: "scene", now: 3_000_000 });
+    expect(sceneContextLine(deviceId, 3_000_000 + 5_000)).not.toContain("This picture is old");
+    expect(sceneContextLine(deviceId, 3_000_000 + 40_000)).toContain("This picture is old");
+  });
   test("with nobody in the picture it is told not to claim it can see the person", async () => {
     const { deviceId } = await household();
     await acceptFrame({ deviceId, bytes: JPEG, people: 0, brightness: "bright", purpose: "scene", now: 2_000_000 });
