@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { ToastProvider } from "@maipai/ui/src/primitives/Toast";
 
 const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)); });
-const startUrl = window.location.href;
 
 test("a test raises a toast with a button and ends without dismissing it", async () => {
   const view = render(<ToastProvider><p>page</p></ToastProvider>);
@@ -22,11 +21,13 @@ test("the next test's page does not show that toast", async () => {
   expect(view.baseElement.querySelectorAll("button").length).toBe(0);
 });
 
+const startUrl = window.location.href;
+
 test("a test moves the page to another address and ends without moving it back", () => {
   (window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL("http://localhost:3000/apps/video/clips");
   expect(window.location.origin).toBe("http://localhost:3000");
 });
 
-test("the next test starts at the address the run started with", () => {
+test("the next test starts at the address the first one started with", () => {
   expect(window.location.href).toBe(startUrl);
 });

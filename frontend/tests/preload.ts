@@ -5,7 +5,7 @@
 import "./runTemp";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { plugin } from "bun";
-import { afterEach, expect, mock } from "bun:test";
+import { afterEach, beforeEach, expect, mock } from "bun:test";
 import * as matchers from "@testing-library/jest-dom/matchers";
 
 // happy-dom's own ReadableStream/WritableStream/TransformStream are
@@ -97,13 +97,15 @@ const nativeTimers = {
 //   Undo button raised in MusicWorkspacePage.test.tsx showed up as two extra buttons on the podcast Categories page.
 // - The page address: AdultLockHost.test.tsx moves the document to http://localhost:3000 and nothing moved it back, so the
 //   kit Player in chatMusic.test.tsx stopped drawing a song's cover and two tests ran into the 20 s timeout.
-// After every test the toasts are dismissed and the address is put back. `dismiss` is captured here, before any file mocks "sonner".
+// After every test the toasts are dismissed (`dismiss` is captured here, before any file mocks "sonner") and the address goes back to
+// what it was before the test's own beforeEach ran (this preload's hooks run first). A file that needs an address sets it in beforeEach.
 const dismissToasts = (await import("sonner")).toast.dismiss;
-const startUrl = window.location.href;
+let urlBeforeTest = window.location.href;
+beforeEach(() => { urlBeforeTest = window.location.href; });
 afterEach(() => {
   cleanup();
   dismissToasts();
-  if (window.location.href !== startUrl) (window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(startUrl);
+  if (window.location.href !== urlBeforeTest) (window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(urlBeforeTest);
   const leaked = (Object.keys(nativeTimers) as (keyof typeof nativeTimers)[]).filter((k) => globalThis[k] !== nativeTimers[k]);
   for (const k of leaked) (globalThis as Record<string, unknown>)[k] = nativeTimers[k];
   if (leaked.length > 0) throw new Error(`This test left ${leaked.join(", ")} replaced. Restore the real ${leaked.length > 1 ? "ones" : "one"} in afterEach (or call jest.useRealTimers()) so later test files get working timers.`);

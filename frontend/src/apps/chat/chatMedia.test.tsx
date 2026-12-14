@@ -3,7 +3,7 @@
 // renderer are retired). The block is built by the hub's one builder, so these cases hold the promises of the old
 // picture test (pictures render with alt text and a source link; none renders nothing; the badge never reads +1)
 // on the shape that now reaches the thread, live and from a stored turn.
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { cleanup, fireEvent, render as plainRender, waitFor, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { MemoryRouter } from "react-router-dom";
@@ -18,8 +18,9 @@ const render = (ui: ReactElement) => plainRender(<QueryClientProvider client={ne
 
 afterEach(cleanup);
 // Hub-relative picture addresses need a page address to resolve against, as in
-// the app; happy-dom fires `error` at once for an address it cannot parse.
-(window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL("http://localhost/chat");
+// the app; happy-dom fires `error` at once for an address it cannot parse. Set before each test, not once at the top of the file: the
+// preload puts the address back after every test, so later files in the same process do not inherit this one (chatMusic.test.tsx did).
+beforeEach(() => { (window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL("http://localhost/chat"); });
 
 const id = (n: number) => `ai_${String(n).padStart(32, "0")}`;
 function set(count: number, extra: Partial<AnswerImageSet> = {}): AnswerImageSet {
