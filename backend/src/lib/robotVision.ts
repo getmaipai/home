@@ -7,7 +7,7 @@
 // memory, the library, a backup, a log or a stat, never returned by any route, never shown to another person; there is no
 // history, only the one latest description per robot, and it expires. Nothing here reads, writes or logs the picture's bytes
 // beyond handing them once to the local chat engine through Home's own Stack client (docs/PRIVACY.md).
-import { complete, type LlmImagePart } from "@/lib/llm";
+import { complete, type LlmImagePart, type LlmMessage } from "@/lib/llm";
 import { getDeviceSettingValue, getHouseholdSettingValue } from "@/lib/settings";
 import { activeTurnCount } from "@/lib/turnActivity";
 import { getStackClient } from "@/lib/stackEngine";
@@ -286,7 +286,6 @@ export function sceneContextLine(deviceId: string, now = Date.now()): string | n
     const seen = scene.look.objects.map(objectPhrase);
     parts.push(`Looked ${seconds} seconds ago (it may be out of date): ${seen.length ? seen.join(", ") : "nothing it recognises"}`);
     if (scene.look.roomType) parts.push(`room: ${scene.look.roomType}`);
-    if (scene.look.colours.length) parts.push(`colours: ${scene.look.colours.slice(0, 4).join(", ")}`);
     if (scene.caption) parts.push(scene.caption);
   } else {
     parts.push(`Looked ${seconds} seconds ago (it may be out of date): ${scene.caption || "nothing it recognises"}`);
@@ -357,7 +356,11 @@ export function __setCaptionForTests(fn: ((bytes: Uint8Array, role: string) => P
 /** The role that writes the description. */
 const DESCRIPTION_ROLE = "vision";
 
-/** The Stack's vision role writes the description. A failed call is a plain null: the robot keeps the description it already had. */
+const DESCRIBE_OPTIONS = { max_tokens: 160, temperature: 0.2, thinking: false, dropReasoning: true } as const;
+
+/** The Stack's vision role writes the description. When that call fails, the same messages go to the chat role once; the failure is
+ * logged naming the role and its error code only, never the picture. If both fail the answer is a plain null: the robot keeps the
+ * description it already had. */
 async function describeWithVisionRole(bytes: Uint8Array): Promise<string | null> {
   if (captionForTests) return captionForTests(bytes, DESCRIPTION_ROLE);
   const image: LlmImagePart = {
@@ -366,14 +369,15 @@ async function describeWithVisionRole(bytes: Uint8Array): Promise<string | null>
     url: `data:image/jpeg;base64,${Buffer.from(bytes).toString("base64")}`,
     reservedTokens: 1500,
   };
-  const result = await complete(
-    DESCRIPTION_ROLE,
-    [
-      { role: "system", content: CAPTION_SYSTEM },
-      { role: "user", content: "Describe this camera picture.", images: [image] },
-    ],
-    { max_tokens: 160, temperature: 0.2, thinking: false, dropReasoning: true },
-  );
+  const messages: LlmMessage[] = [
+    { role: "system", content: CAPTION_SYSTEM },
+    { role: "user", content: "Describe this camera picture.", images: [image] },
+  ];
+  let result = await complete(DESCRIPTION_ROLE, messages, DESCRIBE_OPTIONS);
+  if (!result.ok) {
+    console.warn(`robot scene description: the ${DESCRIPTION_ROLE} role failed (${result.code}); retrying on the chat role`);
+    result = await complete("chat", messages, DESCRIBE_OPTIONS);
+  }
   if (!result.ok) return null;
   const text = cleanCaption(result.value.text);
   return text || null;
@@ -421,9 +425,11 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
     if (look === null && detail === "detailed") look = await lookViaStack(input.bytes, "fast", input.deviceId);
     signature = look ? labelSignature(look.objects) : "";
     const previous = lastDescription.get(input.deviceId);
-    const age = previous ? now - previous.at : Number.POSITIVE_INFINITY;
-    const changed = !previous || signature !== previous.signature || input.people !== previous.people;
-    if (input.purpose === "ask" || !previous?.text || age >= CAPTION_STALE_MS || (changed && age >= RECAPTION_MIN_GAP_MS)) {
+    // A carried-over description older than twice the stale window is not used at all: the room behind it is gone.
+    const kept = previous && now - previous.at < 2 * CAPTION_STALE_MS ? previous : undefined;
+    const age = kept ? now - kept.at : Number.POSITIVE_INFINITY;
+    const changed = !kept || signature !== kept.signature || input.people !== kept.people;
+    if (input.purpose === "ask" || !kept?.text || age >= CAPTION_STALE_MS || (changed && age >= RECAPTION_MIN_GAP_MS)) {
       caption = await describeWithVisionRole(input.bytes);
     }
     const faceSignature = `${signature}|${input.people ?? "unknown"}`;
@@ -442,7 +448,8 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
   }
   // A carried-over description keeps the clock and the picture facts of the description it came from, so "changed since the last
   // description" is measured against that description and not against the frame that only reused it.
-  const kept = lastDescription.get(input.deviceId);
+  const stored = lastDescription.get(input.deviceId);
+  const kept = stored && now - stored.at < 2 * CAPTION_STALE_MS ? stored : undefined;
   const carried = caption === null && kept !== undefined;
   const text = caption ?? kept?.text ?? "";
   madeAt = carried ? kept.at : now;

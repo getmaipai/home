@@ -737,7 +737,7 @@ const visionFrameRoute = createRoute({
     }),
   },
   responses: {
-    200: { content: { "application/json": { schema: z.object({ ok: z.literal(true), expires_in_s: z.number() }) } }, description: "The picture was described and dropped; the description lasts about a minute." },
+    200: { content: { "application/json": { schema: z.object({ ok: z.literal(true), expires_in_s: z.number(), person: z.boolean() }) } }, description: "The picture was described and dropped; the description lasts about a minute. `person` says whether anyone is in view." },
     ...errorResponses({ 400: "Not a picture", 401: "Not signed in", 403: "Robot vision is off for this robot", 413: "Too large", 415: "Not a JPEG", 429: "Too fast", 503: "The chat model is not reading pictures" }),
   },
 });
@@ -748,7 +748,9 @@ devicesRoutes.openapi(visionFrameRoute, async (c) => {
   const query = c.req.valid("query");
   const outcome = await acceptFrame({ deviceId: c.get("deviceId"), bytes, people: query.people ?? null, brightness: query.light ?? "unknown", purpose: query.purpose });
   if (!outcome.ok) return c.json({ error: outcome.error, code: outcome.code }, outcome.status);
-  return c.json({ ok: true as const, expires_in_s: Math.round((outcome.scene.expiresAt - outcome.scene.at) / 1000) }, 200);
+  // Whether anyone is in view: the Look's own object list or the robot's own face count, either one saying yes.
+  const person = (outcome.scene.look?.objects.some((object) => object.label === "person") ?? false) || (outcome.scene.people ?? 0) > 0;
+  return c.json({ ok: true as const, expires_in_s: Math.round((outcome.scene.expiresAt - outcome.scene.at) / 1000), person }, 200);
 });
 
 // ATTENTIVE-01: listening without a wake word. The robot posts what it senses for one utterance and is told whether it may answer;

@@ -71,7 +71,7 @@ describe("the frame route", () => {
     const res = await robot.postBytes("/api/devices/me/vision?people=1&light=dim", JPEG, "image/jpeg");
     expect(res.status).toBe(200);
     const body = await res.json() as Record<string, unknown>;
-    expect(body).toEqual({ ok: true, expires_in_s: SCENE_TTL_MS / 1000 });
+    expect(body).toEqual({ ok: true, expires_in_s: SCENE_TTL_MS / 1000, person: true });
     expect(JSON.stringify(body)).not.toContain("sofa");
     expect(sceneFor(deviceId)).toMatchObject({ caption: CAPTION, people: 1, brightness: "dim" });
   });
@@ -221,7 +221,7 @@ describe("LOOK-01: the Stack's Look names what is in the picture, and Home keeps
     expect(line).toContain("3 chairs");
     expect(line).toContain("a tv");
     expect(line).toContain("room: living room");
-    expect(line).toContain("colours: blue, white");
+    expect(line).not.toContain("colours");
     expect(line).toContain("Light: bright");
   });
 
@@ -386,7 +386,7 @@ describe("LOOK-01: Home calls the Stack's Look route", () => {
     const line = sceneContextLine(deviceId, 1_002_000)!;
     expect(line).toContain("a couch");
     expect(line).not.toContain("lamp");
-    expect(line).toContain("colours: green");
+    expect(line).not.toContain("colours");
     expect(line).toContain("Light: dim");
   });
 
