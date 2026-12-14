@@ -59,7 +59,7 @@ import { picturesAttachedNote, picturesDescribedNote, picturesNotReadNote, audio
 import { chatModelReadsPictures, describePictures, loadPictureParts, picturePartsAllowed, visionPicturesAllowed } from "@/lib/chatPictures";
 import type { LlmImagePart } from "@/lib/llm";
 import { chatCatalogEntry } from "@/lib/modelCatalog";
-import { sceneContextLine, sceneFor, sceneTiming, waitForLook } from "@/lib/robotVision";
+import { noPictureLine, sceneContextLine, sceneFor, sceneTiming, waitForLook } from "@/lib/robotVision";
 import { dropInterruptedReply, mayCarryInterruptedReply, takeInterruptedReply } from "@/lib/interruptedReply";
 import { surfaceClassOf } from "@/lib/surfaceClass";
 import { carriesCrisisSignal } from "@/lib/safety";
@@ -730,7 +730,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     // A look in flight is waited for, so the answer describes the picture being taken now and not one from a minute ago.
     const waitedFrom = Date.now();
     await waitForLook(state.deviceId);
-    const scene = sceneContextLine(state.deviceId);
+    const scene = sceneContextLine(state.deviceId) ?? noPictureLine(state.deviceId);
     // How fresh the picture behind this answer is: milliseconds only, never what was seen.
     const timing = sceneTiming(state.deviceId);
     console.info(`[robot-vision] turn wait_ms=${Date.now() - waitedFrom} look_age_ms=${timing?.lookAgeMs ?? "none"} description_age_ms=${timing?.descriptionAgeMs ?? "none"}`);

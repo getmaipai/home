@@ -295,6 +295,12 @@ export function __resetRobotVisionForTests(): void {
 /** The one latest description as a labelled line for that robot's turns, or null. It tells the model how old the picture is and what
  * it may and may not say about it. */
 const OLD_PICTURE_S = 15; // older than this no longer says what is in front of the robot
+/** What a robot turn is told when there is no picture at all. Without it the model answers "what do you see" from the conversation. */
+export function noPictureLine(deviceId: string, now = Date.now()): string | null {
+  if (robotVisionMode(deviceId) === "none" || sceneFor(deviceId, now)) return null;
+  return "You have no picture of the room right now. If asked what you see, say you are still looking. Do not describe anything seen or said earlier as what is in front of you.";
+}
+
 /** A description this much older than its look is marked with its own age, so the model does not read it as what is happening now. */
 const DESCRIPTION_LAG_MS = 5_000;
 

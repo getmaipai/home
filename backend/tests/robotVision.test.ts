@@ -8,7 +8,7 @@ import { issueDeviceToken } from "@/lib/deviceTokens";
 import { storeRobotCredential } from "@/lib/robotCredentials";
 import { getDeviceSettingValue, setHouseholdSettingValue, setValue } from "@/lib/settings";
 import {
-  SCENE_TTL_MS, MIN_FRAME_INTERVAL_MS, SCENE_FRAME_INTERVAL_MS, RECAPTION_MIN_GAP_MS, CAPTION_STALE_MS, __resetRobotVisionForTests, __setCaptionForTests, __setLookForTests, acceptFrame, cleanCaption, robotVisionMode, sceneContextLine, sceneFor,
+  SCENE_TTL_MS, MIN_FRAME_INTERVAL_MS, SCENE_FRAME_INTERVAL_MS, RECAPTION_MIN_GAP_MS, CAPTION_STALE_MS, __resetRobotVisionForTests, __setCaptionForTests, __setLookForTests, acceptFrame, cleanCaption, robotVisionMode, noPictureLine, sceneContextLine, sceneFor,
 } from "@/lib/robotVision";
 import { startStackFixture } from "./stackFixture";
 import { __setStackClientForTests } from "@/lib/stackEngine";
@@ -119,6 +119,12 @@ describe("the frame route", () => {
 });
 
 describe("the scene is short-lived and only a robot turn reads it", () => {
+  test("with no picture at all, the turn is told not to answer from the conversation", async () => {
+    const { deviceId } = await household();
+    expect(noPictureLine(deviceId, 3_000_000)).toContain("say you are still looking");
+    await acceptFrame({ deviceId, bytes: JPEG, people: 1, brightness: "bright", purpose: "scene", now: 3_000_000 });
+    expect(noPictureLine(deviceId, 3_000_000 + 5_000)).toBeNull();
+  });
   test("an old picture is never described as what the robot sees now", async () => {
     const { deviceId } = await household();
     await acceptFrame({ deviceId, bytes: JPEG, people: 1, brightness: "bright", purpose: "scene", now: 3_000_000 });
