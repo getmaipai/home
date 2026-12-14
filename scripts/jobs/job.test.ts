@@ -11,7 +11,10 @@ const temps: string[] = [];
 afterAll(() => { for (const t of temps) rmSync(t, { recursive: true, force: true }); });
 function env(extra: Record<string, string> = {}) {
   const state = mkdtempSync(join(tmpdir(), "jobs-")); const guard = mkdtempSync(join(tmpdir(), "guard-")); temps.push(state, guard);
-  return { PATH: process.env.PATH!, HOME: process.env.HOME!, MAIPAI_JOBS_DIR: state, MAIPAI_HOST_GUARD_STATE_DIR: guard, MAIPAI_HOSTMEM_PRESSURE: "1", MAIPAI_JOBS_TICK_MS: "100", MAIPAI_DEV_MODE: "direct", MAIPAI_FAMILY_ACTIVITY: join(state, "no-family.json"), MAIPAI_LEASE_POLL_MS: "100", MAIPAI_JOBS_MIN_DISK_GB: "0", ...extra };
+  // MAIPAI_STRAY_SCOPE: every `orphans --stop` ends with the stray scan, and with a scratch state folder no job is "managed". Unscoped, the
+  // orphan test below sent SIGTERM to every `bun test` on the machine that was over 30 minutes old in a wt/ or worktrees folder: another
+  // session's gate worker ended that way on 2026-12-14 ("a shard did not finish cleanly"). A test names a wider scope itself when it needs one.
+  return { PATH: process.env.PATH!, HOME: process.env.HOME!, MAIPAI_JOBS_DIR: state, MAIPAI_STRAY_SCOPE: state, MAIPAI_HOST_GUARD_STATE_DIR: guard, MAIPAI_HOSTMEM_PRESSURE: "1", MAIPAI_JOBS_TICK_MS: "100", MAIPAI_DEV_MODE: "direct", MAIPAI_FAMILY_ACTIVITY: join(state, "no-family.json"), MAIPAI_LEASE_POLL_MS: "100", MAIPAI_JOBS_MIN_DISK_GB: "0", ...extra };
 }
 const job = (e: Record<string, string>, ...args: string[]) => Bun.spawnSync(["bun", JOB, ...args], { env: e, stdout: "pipe", stderr: "pipe" });
 const actionsAll = (e: Record<string, string>) => { const was = process.env.MAIPAI_JOBS_DIR; process.env.MAIPAI_JOBS_DIR = e.MAIPAI_JOBS_DIR; const a = readAudit(); process.env.MAIPAI_JOBS_DIR = was; if (was === undefined) delete process.env.MAIPAI_JOBS_DIR; return a; };
@@ -284,6 +287,17 @@ describe("stray test runs (GUARD-STRAY-01)", () => {
       await ready(bystander, other);
       expect(job(e, "strays").stdout.toString()).not.toContain(String(bystander.pid));
       job(e, "strays", "--stop");
+      expect(alive(bystander.pid!)).toBe(true);
+    } finally { stop(bystander); }
+  }, 30_000);
+  test("the tests' own environment is scoped: orphans --stop with it never stops a test run elsewhere on the machine", async () => {
+    const other = base(); const e = env({ MAIPAI_STRAY_TEST_MINUTES: "0" });
+    // Checked first, so that an unscoped environment fails here and the scan below never runs across the machine.
+    expect(e.MAIPAI_STRAY_SCOPE).toBe(e.MAIPAI_JOBS_DIR);
+    const bystander = fake(join(other, "wt", "b"));
+    try {
+      await ready(bystander, other);
+      job(e, "orphans", "--stop");
       expect(alive(bystander.pid!)).toBe(true);
     } finally { stop(bystander); }
   }, 30_000);
