@@ -64,7 +64,7 @@ describe("the asked look falls back to the fast tier", () => {
     expect(details).toEqual(["detailed", "fast"]);
     const line = sceneContextLine(deviceId)!;
     expect(line).toContain("a couch");
-    expect(line).toContain("colours: green");
+    expect(line).not.toContain("colours:");
     expect(sceneFor(deviceId)?.look?.objects.map((object) => object.label)).toEqual(["couch"]);
   });
 

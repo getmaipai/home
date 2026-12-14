@@ -724,7 +724,7 @@ describe("POST /api/llm/chat", () => {
     await owner.post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
 
     const res = await owner.post("/api/llm/chat", {
-      role: "vision",
+      role: "image",
       messages: [{ role: "user", content: "what's in this photo" }],
     });
     expect(res.status).toBe(400);
