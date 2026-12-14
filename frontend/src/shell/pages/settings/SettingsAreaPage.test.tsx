@@ -43,6 +43,9 @@ function setWidth(width: number) {
 
 function open(person: Roster, url: string, home: Parameters<typeof mockHome>[0] = {}, width = 1440) {
   setWidth(width);
+  // A test that draws twice restores the first stub before making the second: each stub remembers the fetch it replaced, so two in a
+  // row left the first one installed for every later file in the process (TranscriptPanel.test.tsx then read "{}" as its language list).
+  fixture?.restore();
   fixture = mockHome(home);
   const view = renderWithQueryClient(
     <MemoryRouter initialEntries={[url]}>
