@@ -1,28 +1,28 @@
 ---
 title: Coding setup
-description: What an admin finishes once so people can use coding in Home, and how coding shares the chat model.
+description: Set up coding in Home and learn how it uses the chat model.
 ---
 
 # Coding setup
 
-Coding in Home uses the same model as chat. A coding request takes one more lane of the chat model, so there is no second model to load and nothing to switch. Chat and coding can run at the same time.
+Home uses the chat model for coding. Coding uses one more lane of that model. You don't need a second model or a switch. Chat and coding can run at the same time.
 
-## What an admin finishes once
+## What an admin sets up once
 
-Open **Settings**, **Stack**, **Maintain**, **Coding**, and find **Coding checklist**. Each row says **Ready**, **Needs setup** or **Needs a step from you**, and what to do. People cannot use coding until every row is **Ready**.
+Open **Settings**, **Stack**, **Maintain**, then **Coding**. Find **Coding checklist**. Each row says **Ready**, **Needs setup**, or **Needs a step from you**. It also tells you what to do. People can use coding when every row says **Ready**.
 
 ### Turn on coding
 
-Open **Settings**, **Stack**, **Maintain**, **Coding** and turn **Coding** on.
+Open **Settings**, **Stack**, **Maintain**, then **Coding**. Turn **Coding** on.
 
 ### Check the chat model
 
-Coding needs the chat model installed. If a row asks, finish installing it from the setup screen or the Stack page. Qwen4 is the chat and coding model on a Mac with 128 GB of memory.
+Coding needs the chat model installed. If a row asks, install it from the setup screen or the Stack page. On a Mac with 128 GB of memory, Qwen4 is the chat and coding model.
 
 ### Connect a coding app
 
-At least one coding app must be connected, or you chose **Later** in setup. Make a personal key in **Settings**, **Chat and AI**, **Coding**, then follow the lines it shows for OpenCode, Claude Code or Codex CLI. Home cannot install an app on another computer for you.
+Connect at least one coding app, or choose **Later** during setup. Make a personal key in **Settings**, **Chat and AI**, **Coding**. Then follow the steps shown for OpenCode, Claude Code, or Codex CLI. Home can't install an app on another computer.
 
-## If coding is not answering
+## If coding doesn't answer
 
-Check the **Coding checklist** first. A row that is not **Ready** names the step to do. If every row is **Ready**, open the Status page to see whether chat is running.
+Check the **Coding checklist** first. Any row that isn't **Ready** tells you what to do. If all rows say **Ready**, open the Status page to see if chat is running.
