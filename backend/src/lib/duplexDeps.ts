@@ -5,7 +5,7 @@ import { computeVoiceVerdict } from "@/lib/voiceMatch";
 import { runTurnNextStream } from "@/lib/turnMachine/turnNext";
 import { makeSynthesizer, makeTranscriber } from "@/lib/duplexSpeech";
 import { prewarmPrefix } from "@/lib/prefixPrewarm";
-import type { DuplexDeps } from "@/lib/duplexSession";
+import type { DuplexDeps, GateResult } from "@/lib/duplexSession";
 import type { PersonRow } from "@/types";
 import { StreamSafetyRefusal, type StreamOutcome } from "@/lib/turnShared";
 import { safetyRefusalLine } from "@/lib/failureCopy";
@@ -21,7 +21,7 @@ import { encodeWav } from "@/lib/sttSession";
 import { companionInfo } from "@/lib/robotCompanion";
 import { currentCompanionId } from "@/lib/companionsApp";
 import { automaticTvDirectionDropForTurn, tvDirectionDropForTurn, updateRobotTvDirection } from "@/lib/robotTvDirection";
-import { makeAddressedGate } from "@/lib/robotAddressedGate";
+import { gateOutcome, makeAddressedGate } from "@/lib/robotAddressedGate";
 import { summarizeEvidence } from "@/lib/robotSourceEvidence";
 import { judgeAddressed } from "@/lib/robotAddressedJudge";
 
@@ -139,7 +139,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     return verdict.action;
   }
 
-  function utteranceGate(input: { text: string; directionRad?: number; evidence?: unknown[] }): "drop" | "allow" | "calibrated" {
+  function utteranceGate(input: { text: string; directionRad?: number; evidence?: unknown[] }): GateResult {
     if (!robotDeviceId) return "allow";
     const decision = tvDirectionDropForTurn({ deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId });
     if (decision.calibration) {
@@ -151,10 +151,10 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     if (!decision.learn || !addressed) return "allow";
     const seen = addressed.on() && input.evidence?.length ? summarizeEvidence(input.evidence) : undefined;
     const verdict = addressed.decideSync({ text: input.text, ...(input.directionRad === undefined ? {} : { directionRad: input.directionRad }), ...(seen ? { evidence: seen } : {}) });
-    return verdict && verdict.verdict !== "answer" ? "drop" : "allow";
+    return gateOutcome(verdict);
   }
 
-  async function safetyFirstGate(input: { text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[] }): Promise<"drop" | "allow" | "calibrated"> {
+  async function safetyFirstGate(input: { text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[] }): Promise<GateResult> {
     if (!robotDeviceId) return "allow";
     const voice = await computeVoiceVerdict({ person: actor, clip: input.clip, sampleRate: DUPLEX_SAMPLE_RATE });
     const seen = addressed?.on() && input.evidence?.length ? summarizeEvidence(input.evidence) : undefined;
@@ -167,7 +167,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     // The safety pass sets `learn`; a line it took over is never judged for address.
     if (!decision.learn || !addressed) return "allow";
     const verdict = await addressed.decide({ text: input.text, ...(input.directionRad === undefined ? {} : { directionRad: input.directionRad }), ...(seen ? { evidence: seen } : {}) });
-    return verdict && verdict.verdict !== "answer" ? "drop" : "allow";
+    return gateOutcome(verdict);
   }
 
   async function* reply(

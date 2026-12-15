@@ -9,6 +9,7 @@ import { db } from "@/db";
 import { settingsValues } from "@/db/schema";
 import { attentionStateFor, clearAttentionStates } from "@/lib/attentiveListening";
 import { makeAddressedGate } from "@/lib/robotAddressedGate";
+import { resetOfferStates } from "@/lib/robotAddressedOffer";
 import type { AddressedJudge, JudgeContext } from "@/lib/robotAddressed";
 import { __resetSettingsCacheForTests } from "@/lib/settings";
 import { getRegistryKey } from "@/lib/settingsRegistry";
@@ -37,7 +38,7 @@ const couldBe: AddressedJudge = async (ctx) => { judged.push(ctx); return { styl
 const gate = (judge: AddressedJudge = couldBe, judgeTimeoutMs = 200) =>
   makeAddressedGate({ deviceId: DEVICE, names: () => ["Reachy"], judge, now: () => now, log: (line) => logs.push(line), judgeTimeoutMs, personId: "person" });
 
-beforeEach(() => { now = 1_000_000; logs = []; judged = []; clearAttentionStates(); clearDevice(); });
+beforeEach(() => { resetOfferStates(); now = 1_000_000; logs = []; judged = []; clearAttentionStates(); clearDevice(); });
 afterEach(() => { clearAttentionStates(); clearDevice(); });
 
 describe("the addressed gate on the duplex path", () => {
@@ -73,7 +74,7 @@ describe("the addressed gate on the duplex path", () => {
     expect(decision?.reason).toBe("name_address");
     expect(judged).toEqual([]);
     expect(logs.length).toBe(1);
-    expect(logs[0]).toMatch(/^\[robot-addressed\] verdict=answer reason=name_address chars=34 judged=false ms=\d+ cues=[a-z_,]+$/);
+    expect(logs[0]).toMatch(/^\[robot-addressed\] verdict=answer reason=name_address chars=34 judged=false ms=\d+ cues=[a-z_,]+ offer=[a-z_]+ cue=[a-z,]+$/);
     expect(logs[0]).not.toContain("Lisbon");
   });
 
@@ -90,7 +91,7 @@ describe("the addressed gate on the duplex path", () => {
     expect(decision?.reason).toBe("judge_could_be");
     expect(judged.length).toBe(1);
     expect(judged[0]!.lines.map((l) => l.text)).toEqual(["I can't find the remote."]);
-    expect(logs.at(-1)).toMatch(/verdict=offer reason=judge_could_be chars=\d+ judged=true ms=\d+ cues=[a-z_,]+$/);
+    expect(logs.at(-1)).toMatch(/verdict=offer reason=judge_could_be chars=\d+ judged=true ms=\d+ cues=[a-z_,]+ offer=[a-z_]+ cue=[a-z,]+$/);
   });
 
   test("follow-ups use the one attentive-listening store, and a dismissal closes the window", async () => {

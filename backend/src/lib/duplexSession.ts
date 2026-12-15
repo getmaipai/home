@@ -3,6 +3,7 @@
 import { initialState, step } from "@/lib/duplexPolicy";
 import type { Action, Evidence, State } from "@/lib/duplexPolicy";
 import type { SpeechFrames } from "@/lib/duplexSpeech";
+import type { RobotCueMessage } from "@/lib/robotAddressedCue";
 
 const SAMPLE_RATE = 16000;
 const BYTES_PER_SAMPLE = 2;
@@ -100,7 +101,8 @@ export type DuplexMessage =
   | { type: "flush"; generation: number; fade_ms: number }
   | { type: "transcript"; role: "user" | "assistant"; text: string; final: boolean }
   | { type: "state"; value: "listening" | "thinking" | "speaking" }
-  | { type: "command"; name: "sleep" | "look_at_speaker" | "send_evidence" };
+  | { type: "command"; name: "sleep" | "look_at_speaker" | "send_evidence" }
+  | RobotCueMessage;
 
 const SLEEP_GOODBYE = "Goodbye. Going to sleep now.";
 
@@ -177,6 +179,8 @@ export function isSleepRequest(text: string): boolean {
   return SLEEP_CORES.has(words.join(" "));
 }
 
+export type GateResult = "drop" | "allow" | "calibrated" | { action: "drop" | "allow"; text?: string; cues?: RobotCueMessage[] };
+
 export type DuplexDeps = {
   transcribe: {
     push(pcm: Int16Array): TranscriptEvent[];
@@ -198,8 +202,8 @@ export type DuplexDeps = {
   /** A robot that can turn: "look over here" sends it the command before the reply starts. */
   turnOnRequest?: boolean;
   /** Safety pass before any direction based suppression. */
-  utteranceGate?(input: { text: string; directionRad?: number; evidence?: unknown[] }): "drop" | "allow" | "calibrated";
-  safetyFirstGate?(input: { text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[] }): Promise<"drop" | "allow" | "calibrated">;
+  utteranceGate?(input: { text: string; directionRad?: number; evidence?: unknown[] }): GateResult;
+  safetyFirstGate?(input: { text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[] }): Promise<GateResult>;
   /** True when the hub wants the robot's evidence samples: the session asks for them once, at its start. */
   wantEvidence?(): boolean;
   /** The person stopped speaking: ask for the picture that goes with what they said. True sends the body a "look". */
@@ -635,6 +639,14 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     applyAction(action);
   }
 
+  /** Sends the gate's body cues and says whether the line is dropped and which text is answered. */
+  function applyGate(result: GateResult | undefined, text: string): { drop: boolean; text: string } {
+    if (result === undefined || result === "allow") return { drop: false, text };
+    if (result === "drop" || result === "calibrated") return { drop: true, text };
+    for (const cue of result.cues ?? []) send(cue);
+    return { drop: result.action === "drop", text: result.text ?? text };
+  }
+
   /**
    * Apply one final transcript. `ignored` carries what the partner gate said
    * when a reply was already active: the remark is reported and nothing else
@@ -649,20 +661,26 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (!gated && deps.safetyFirstGate) {
       void deps.safetyFirstGate(input).then((result) => {
         if (closed) return;
-        if (result === "drop" || result === "calibrated") {
+        const applied = applyGate(result, text);
+        if (applied.drop) {
           send({ type: "transcript", role: "user", text, final: true });
           lastFinalAt = null; lastFinalText = null; paused = false; setState("listening");
-        } else handleFinal(text, ignored, true);
+        } else handleFinal(applied.text, ignored, true);
       }).catch(() => { if (!closed) handleFinal(text, ignored, true); });
       return;
     }
     const gateResult = !gated ? deps.utteranceGate?.({ text, evidence, ...(direction === undefined ? {} : { directionRad: direction }) }) : undefined;
-    if (gateResult === "drop" || gateResult === "calibrated") {
+    const applied = applyGate(gateResult, text);
+    if (applied.drop) {
       send({ type: "transcript", role: "user", text, final: true });
       lastFinalAt = null;
       lastFinalText = null;
       if (paused) paused = false;
       setState("listening");
+      return;
+    }
+    if (applied.text !== text) {
+      handleFinal(applied.text, ignored, true);
       return;
     }
     const active = replyActive();

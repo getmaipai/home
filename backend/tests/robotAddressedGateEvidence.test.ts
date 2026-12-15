@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { settingsValues } from "@/db/schema";
 import { clearAttentionStates } from "@/lib/attentiveListening";
 import { makeAddressedGate } from "@/lib/robotAddressedGate";
+import { resetOfferStates } from "@/lib/robotAddressedOffer";
 import type { AddressedJudge } from "@/lib/robotAddressed";
 import { summarizeEvidence } from "@/lib/robotSourceEvidence";
 import { __resetSettingsCacheForTests } from "@/lib/settings";
@@ -34,7 +35,7 @@ const gate = () => makeAddressedGate({ deviceId: DEVICE, names: () => ["Reachy"]
 const empty = () => summarizeEvidence(evidenceSamples("empty"));
 const face = () => summarizeEvidence(evidenceSamples("face"));
 
-beforeEach(() => { now = 1_000_000; logs = []; clearAttentionStates(); clearDevice(); setOn(); });
+beforeEach(() => { resetOfferStates(); now = 1_000_000; logs = []; clearAttentionStates(); clearDevice(); setOn(); });
 afterEach(() => { clearAttentionStates(); clearDevice(); });
 
 describe("the addressed gate with what the robot saw", () => {
@@ -45,7 +46,7 @@ describe("the addressed gate with what the robot saw", () => {
     expect(await g.decide({ text: "Sit down.", directionRad: TV, evidence: empty() })).toMatchObject({ verdict: "offer" });
     now += 4000;
     expect(await g.decide({ text: "Richie, get over here.", directionRad: TV, evidence: empty() })).toMatchObject({ verdict: "offer", reason: "name_no_face" });
-    expect(logs.at(-1)).toMatch(/^\[robot-addressed\] verdict=offer reason=name_no_face chars=22 judged=false ms=\d+ cues=name_address,looked,no_face_at_voice,loudspeaker$/u);
+    expect(logs.at(-1)).toMatch(/^\[robot-addressed\] verdict=offer reason=name_no_face chars=22 judged=false ms=\d+ cues=name_address,looked,no_face_at_voice,loudspeaker offer=[a-z_]+ cue=[a-z,]+$/u);
     // The same words through the fast path get the same answer.
     now += 4000;
     expect(g.decideSync({ text: "Reachy, come here.", directionRad: TV, evidence: empty() })).toMatchObject({ verdict: "offer", reason: "name_no_face" });
@@ -56,16 +57,16 @@ describe("the addressed gate with what the robot saw", () => {
     await g.decide({ text: "Get out.", directionRad: TV, evidence: empty() });
     now += 4000;
     expect(await g.decide({ text: "What's the weather like tomorrow?", directionRad: A, evidence: face() })).toMatchObject({ verdict: "answer", reason: "face_could_be" });
-    expect(logs.at(-1)).toMatch(/ cues=face_at_voice,looked$/u);
+    expect(logs.at(-1)).toMatch(/ cues=face_at_voice,looked offer=[a-z_]+ cue=[a-z,]+$/u);
   });
 
   test("with no evidence the gate behaves as in step 1, and the log says no cue fired", async () => {
     const g = gate();
     expect(await g.decide({ text: "What's the weather like tomorrow?", directionRad: A })).toMatchObject({ verdict: "offer", reason: "judge_could_be" });
-    expect(logs.at(-1)).toMatch(/ cues=none$/u);
+    expect(logs.at(-1)).toMatch(/ cues=none offer=[a-z_]+ cue=[a-z,]+$/u);
     now += 60_000;
     expect(await g.decide({ text: "Reachy, what time is it?", directionRad: A })).toMatchObject({ verdict: "answer", reason: "name_address" });
-    expect(logs.at(-1)).toMatch(/ cues=name_address$/u);
+    expect(logs.at(-1)).toMatch(/ cues=name_address offer=[a-z_]+ cue=[a-z,]+$/u);
   });
 
   test("a voice the robot has not looked toward is never counted against", async () => {

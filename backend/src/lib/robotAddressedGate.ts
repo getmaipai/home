@@ -2,6 +2,7 @@
 // by default. The gate keeps the recent lines, reads "when did the robot last speak" from the store attentive listening already
 // has, bounds the judge call, and logs one line per decision with no words in it. Step 2 adds what the robot saw while the line was
 // spoken: the face reading for this line, whether the robot looked there, and whether that direction has been found empty before.
+// Step 3 runs each decision through the offer state and returns the body cues.
 import { attentionSettings, attentionStateFor, closeFollowUp, noteRobotSpoke } from "@/lib/attentiveListening";
 import { cuesFor, decideAddressed, decideByRules, decideFromJudge, type AddressedDecision, type AddressedInput, type AddressedJudge, type JudgeReading, type RecentLine } from "@/lib/robotAddressed";
 import { makeEmptyDirections, type EvidenceSummary } from "@/lib/robotSourceEvidence";
@@ -10,6 +11,9 @@ import { labelFromNextLine, type PendingDecision } from "@/lib/robotAddressedLab
 import { labelRecordedDecision, recordDecision, tunedOffsetMs } from "@/lib/robotAddressedLog";
 import { tunedFollowUpMs } from "@/lib/robotAddressedTuner";
 import { ROBOT_ADDRESSED_KEY, ROBOT_SELF_TUNE_KEY } from "@/settings/robotAddressedKeys";
+import { robotCue, type RobotCueMessage } from "@/lib/robotAddressedCue";
+import { offerStateFor, type OfferLine, type OfferLineResult } from "@/lib/robotAddressedOffer";
+import type { GateResult } from "@/lib/duplexSession";
 
 /** How long a judge reading may take before the decision falls back to the rules-only reading. */
 export const ADDRESSED_JUDGE_TIMEOUT_MS = 1500;
@@ -30,10 +34,13 @@ export interface AddressedGateOptions {
 
 export interface AddressedGateInput { text: string; directionRad?: number; faceAtVoice?: boolean; evidence?: EvidenceSummary }
 
+/** The addressed decision after the offer state: the text to answer when an offer was accepted, and the body cues to send. */
+export type GateDecision = AddressedDecision & { answerText?: string; cues?: RobotCueMessage[]; offer?: OfferLineResult["reason"] };
+
 export interface AddressedGate {
   on(): boolean;
-  decide(input: AddressedGateInput): Promise<AddressedDecision | null>;
-  decideSync(input: AddressedGateInput): AddressedDecision | null;
+  decide(input: AddressedGateInput): Promise<GateDecision | null>;
+  decideSync(input: AddressedGateInput): GateDecision | null;
   robotReplying(): void;
   robotReplied(text: string): void;
 }
@@ -106,32 +113,47 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
     return built;
   };
 
-  const finish = (input: AddressedGateInput, addressedInput: AddressedInput, decision: AddressedDecision, startedMs: number): AddressedDecision => {
+  const finish = (input: AddressedGateInput, addressedInput: AddressedInput, decision: AddressedDecision, startedMs: number): GateDecision => {
+    const offers = offerStateFor(options.deviceId);
+    // While an offer is pending, a line that is not for the robot, or that comes from a place it looked at and found empty, must not accept it.
+    const refuse = offers.pending() !== null && decision.verdict !== "answer" && (decision.verdict === "ignore" || addressedInput.loudspeakerSuspected === true || addressedInput.noFaceAtVoice === true);
+    const line: OfferLine = { text: input.text, nowMs: addressedInput.nowMs, verdict: refuse ? "ignore" : decision.verdict };
+    if (refuse) line.broadcast = true;
+    if (typeof input.directionRad === "number") line.directionRad = input.directionRad;
+    const outcome = offers.onLine(line);
+    const final: GateDecision = { ...decision, offer: outcome.reason };
+    if (outcome.action === "answer" && outcome.accepted) {
+      final.verdict = "answer";
+      final.answerText = outcome.texts.join(" ");
+      final.cues = [robotCue("relax")];
+    } else if (outcome.action === "offer" || outcome.action === "notice") {
+      final.cues = [robotCue(outcome.action, outcome.bearingRad)];
+    }
     const heard: RecentLine = { role: "heard", text: input.text, atMs: addressedInput.nowMs };
     if (typeof input.directionRad === "number") heard.directionRad = input.directionRad;
     if (addressedInput.noFaceAtVoice === true) heard.noFaceAtVoice = true;
     pushRecent(heard);
-    if (decision.verdict === "answer") answeredDirectionRad = input.directionRad;
-    if (decision.closeWindow) closeFollowUp(options.deviceId);
+    if (final.verdict === "answer") answeredDirectionRad = input.directionRad;
+    if (final.closeWindow) closeFollowUp(options.deviceId);
     const fired = cuesFor(addressedInput);
     try {
       const id = recordDecision({
-        deviceId: options.deviceId, nowMs: now(), step: decision.verdict, reason: decision.reason, cues: fired, judged: decision.judged === true,
-        ...(decision.judged === true && lastReading ? { judge: { style: lastReading.style, couldBeForMe: lastReading.could_be_for_me, nameUse: lastReading.name_use } } : {}),
+        deviceId: options.deviceId, nowMs: now(), step: outcome.action, reason: final.reason, cues: fired, judged: final.judged === true,
+        ...(final.judged === true && lastReading ? { judge: { style: lastReading.style, couldBeForMe: lastReading.could_be_for_me, nameUse: lastReading.name_use } } : {}),
         decisionMs: Date.now() - startedMs, followUpMs: addressedInput.followUpMs,
       });
-      pending = { id, verdict: decision.verdict, atMs: now(), text: input.text };
+      pending = { id, verdict: outcome.action, atMs: now(), text: input.text };
     } catch (error) {
       pending = null;
       log(`[robot-addressed] record failed ${error instanceof Error ? error.name : "error"}`);
     }
-    log(`[robot-addressed] verdict=${decision.verdict} reason=${decision.reason} chars=${input.text.length} judged=${decision.judged === true} ms=${Date.now() - startedMs} cues=${fired.length === 0 ? "none" : fired.join(",")}`);
-    return decision;
+    log(`[robot-addressed] verdict=${final.verdict} reason=${final.reason} chars=${input.text.length} judged=${final.judged === true} ms=${Date.now() - startedMs} cues=${fired.length === 0 ? "none" : fired.join(",")} offer=${outcome.reason} cue=${final.cues ? final.cues.map((c) => c.cue).join(",") : "none"}`);
+    return final;
   };
 
   return {
     on,
-    async decide(input: AddressedGateInput): Promise<AddressedDecision | null> {
+    async decide(input: AddressedGateInput): Promise<GateDecision | null> {
       if (!on()) return null;
       const startedMs = Date.now();
       labelPrevious(input.text);
@@ -146,7 +168,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
       if (timer !== undefined) clearTimeout(timer);
       return finish(input, addressedInput, raced, startedMs);
     },
-    decideSync(input: AddressedGateInput): AddressedDecision | null {
+    decideSync(input: AddressedGateInput): GateDecision | null {
       if (!on()) return null;
       const startedMs = Date.now();
       labelPrevious(input.text);
@@ -167,4 +189,12 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
       if (text.trim() !== "") pushRecent({ role: "robot", text, atMs: at });
     },
   };
+}
+
+/** What the duplex session does with a decision: answer or drop the line, with the text to answer and the cues to send when there are any. */
+export function gateOutcome(decision: GateDecision | null): GateResult {
+  if (decision === null) return "allow";
+  const action = decision.verdict === "answer" ? "allow" : "drop";
+  if (decision.answerText === undefined && decision.cues === undefined) return action;
+  return { action, ...(decision.answerText === undefined ? {} : { text: decision.answerText }), ...(decision.cues === undefined ? {} : { cues: decision.cues }) };
 }
