@@ -43,6 +43,8 @@ export type AddressedJudge = (ctx: JudgeContext) => Promise<JudgeReading | null>
 
 export const JUDGE_WINDOW_MS = 30_000;
 export const SAME_DIRECTION_RAD = 0.35;
+/** A no-name line longer than this is a monologue, not a follow-up. */
+export const FOLLOW_UP_MAX_WORDS = 10;
 
 const OPENERS = new Set(["hey", "hi", "hello", "ok", "okay", "yo", "so", "and", "but", "well", "oh", "um", "uh", "good", "morning", "afternoon", "evening", "night", "thanks", "thank", "you", "please", "sorry", "alright", "right", "now", "listen", "excuse", "me"]); // rule: closed vocabulary, talk-timing step 1
 const ABOUT_BEFORE = new Set(["ask", "asked", "asking", "tell", "told", "telling", "about", "with", "for", "like", "likes", "liked", "love", "loves", "loved", "hate", "hates", "of", "at", "to", "from", "call", "called", "named", "bought", "got", "get", "give", "gave", "the", "my", "our", "your", "that", "this", "a", "an", "and", "or", "than", "on", "by", "near", "show", "showed", "let", "make", "made", "see", "saw", "heard", "hear", "watch", "think", "thinks", "thought", "what", "when", "why", "how", "if", "because", "where", "did", "does", "is", "was", "has"]); // rule: closed vocabulary, talk-timing step 1
@@ -205,7 +207,10 @@ export function decideByRules(input: AddressedInput): AddressedDecision | null {
   }
   if (use === "about") return { verdict: "notice", reason: "name_about" };
   // Step 4b: time alone does not hand the floor over. Inside the window a line is a rule answer only with positive evidence of the same talker; otherwise the judge decides.
-  if (use === "none" && inWindow && sameTalkerEvidence(input)) return { verdict: "answer", reason: "follow_up" };
+  const wordCount = input.text.trim().split(/\s+/).filter(Boolean).length;
+  if (use === "none" && inWindow && wordCount <= FOLLOW_UP_MAX_WORDS && sameTalkerEvidence(input)) {
+    return { verdict: "answer", reason: "follow_up" };
+  }
   return null;
 }
 

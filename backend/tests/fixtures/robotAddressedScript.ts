@@ -9,7 +9,7 @@ export type Kind = "tv_short" | "tv_long" | "video" | "side" | "about" | "to" | 
  *  and no face is there. "elsewhere": it has not looked toward the voice, and a face is in view somewhere else. "unseen": it has not looked. */
 export type Seen = "face" | "empty" | "elsewhere" | "unseen";
 export type Verdict = AddressedDecision["verdict"];
-export type Line = { t: number; dir?: number; text: string; kind: Kind; expect: Verdict; judge?: JudgeReading; ev?: Seen };
+export type Line = { t: number; dir?: number; text: string; kind: Kind; expect: Verdict; judge?: JudgeReading; ev?: Seen; /** What the robot says when it answers this line; the judge reads it. Default "(reply)". */ robot?: string };
 export type Scene = { name: string; lines: Line[] };
 
 export const TV = 4.0;
@@ -250,7 +250,7 @@ export async function runScript(judge: AddressedJudge, script: Scene[] = SCRIPT)
       if (got.verdict === "answer") {
         lastSpokeAtMs = nowMs + REPLY_S * 1000;
         answeredDirectionRad = line.dir;
-        recent.push({ role: "robot", text: "(reply)", atMs: lastSpokeAtMs });
+        recent.push({ role: "robot", text: line.robot ?? "(reply)", atMs: lastSpokeAtMs });
       }
       if (got.closeWindow) lastSpokeAtMs = null;
       out.push({ scene: scene.name, line, got, ms: ms });
