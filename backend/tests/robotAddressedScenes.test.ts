@@ -1,7 +1,7 @@
 // Talk timing: the harder scored scenes. With a recorded judge every scene line gets its expected step (zero false replies, zero
 // misses); the documented known misses keep the wrong step they have today, so a fix is noticed and the line moves to SCENES.
 import { describe, expect, test } from "bun:test";
-import type { AddressedJudge } from "@/lib/robotAddressed";
+import { decideAddressed, type AddressedJudge } from "@/lib/robotAddressed";
 import { KNOWN_MISSES, KNOWN_MISS_SCENES, SCENES } from "./fixtures/robotAddressedScenes";
 import { falseReplies, misses, runScript, show } from "./fixtures/robotAddressedScript";
 
@@ -36,5 +36,18 @@ describe("talk timing: harder scored scenes", () => {
       expect(row!.got.verdict).not.toBe(row!.line.expect);
     }
     console.info(`[addressed-scenes] known misses=${KNOWN_MISSES.length}\n${show(rows.filter((r) => KNOWN_MISSES.some((m) => m.text === r.line.text)))}`);
+  });
+});
+
+describe("a judge that reads broadcast and also name-to is not an answer (found by the real judge bench, 2026-12-15)", () => {
+  const contradictory: AddressedJudge = async () => ({ style: "broadcast", could_be_for_me: "unsure", name_use: "to", continues_exchange: "unsure" });
+  const base = { names: ["Reachy"], nowMs: 0, recent: [], lastSpokeAtMs: null, followUpMs: 8000 };
+  test("with no face at the voice it is an offer, not an answer", async () => {
+    const got = await decideAddressed({ ...base, text: "Reachy has been so slow today." }, contradictory);
+    expect(got.verdict).toBe("offer");
+  });
+  test("with a face at the voice the name still wins", async () => {
+    const got = await decideAddressed({ ...base, text: "Reachy has been so slow today.", faceAtVoice: true, looked: true }, contradictory);
+    expect(got.verdict).toBe("answer");
   });
 });

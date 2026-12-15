@@ -1380,7 +1380,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/retrieval/sourceModeMigration.ts` | RETIRED_WIKIPEDIA_FALLBACK_KEY, migrateWikipediaFallbackToSourceMode |
 | `backend/src/lib/retrieval/wayback.ts` | WAYBACK_FALLBACK_KEY, WAYBACK_AVAILABILITY_URL, WAYBACK_HOST, waybackAllowed, waybackCopy |
 | `backend/src/lib/retrieval/webSources.ts` | WEB_SOURCES_KEY, DEFAULT_WEB_SOURCES, webSourceBuilt, webSourceSearch, __setWebSourceForTests, WEB_SOURCE_IDS |
-| `backend/src/lib/robotAddressed.ts` | JUDGE_WINDOW_MS, SAME_DIRECTION_RAD, nameVariants, nameUse, isDismissal, broadcastNearbyFor |
+| `backend/src/lib/robotAddressed.ts` | JUDGE_WINDOW_MS, SAME_DIRECTION_RAD, FOLLOW_UP_MAX_WORDS, nameVariants, nameUse, isDismissal |
 | `backend/src/lib/robotAddressedCue.ts` | ROBOT_CUES, robotCue, isRobotCueMessage |
 | `backend/src/lib/robotAddressedGate.ts` | ADDRESSED_JUDGE_TIMEOUT_MS, SPEECH_MS_PER_CHAR, makeAddressedGate, gateOutcome |
 | `backend/src/lib/robotAddressedJudge.ts` | ADDRESSED_JUDGE_MODEL_TIMEOUT_MS, judgeAddressed |

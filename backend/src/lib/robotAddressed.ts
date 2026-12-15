@@ -248,6 +248,7 @@ export function decideFromJudge(input: AddressedInput, reading: JudgeReading | n
   }
   if (nameHeard && normalized.name_use === "to") {
     if (input.loudspeakerSuspected === true) return { verdict: "offer", reason: "name_no_face", judged: true };
+    if (normalized.style === "broadcast" && input.faceAtVoice !== true) return { verdict: "offer", reason: "judge_broadcast", judged: true };
     return { verdict: "answer", reason: "judge_to", judged: true };
   }
   if (nameHeard && normalized.name_use === "about") return { verdict: "notice", reason: "judge_about", judged: true };
