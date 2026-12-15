@@ -49,6 +49,19 @@ With full-duplex voice on, you can tell a Reachy "go to sleep". It says goodbye,
 
 The robot does not answer speech that sounds like a video, a show or an advert, even while it can see you. It decides from the words, so a short line from a video can still get through. A TV or other speaker that keeps talking from the same spot for a few minutes is also learned as a place to ignore. It forgets when that sound goes quiet, when you move the robot, or when a person shows up there. Wake words and safety worries are always heard. The robot keeps no audio or words. A household setting called **Ignore videos and TV** turns both off. It is on to start.
 
+### Answer only when spoken to
+
+A robot can stay quiet until you talk to it. Open the robot's card in **Settings**, then **Apps and devices**, then the **Devices** tab, and turn on **Answer only when spoken to**. It is off to start.
+
+With it on, the robot replies in two cases:
+
+- You say its name to it: "Reachy, what time is it?" or "What do you think, Reachy?"
+- You keep talking to it right after it answered. You do not need the name again for a few seconds.
+
+It stays quiet when people talk to each other, when a TV or a video is playing, and when you talk about it ("Reachy is acting weird"). Say "never mind" or "thanks" and it stops waiting for more.
+
+A question with no name gets no reply yet, even when it sounds like it is for the robot. A show where someone is called by the robot's name can still get a reply. Safety worries are always heard.
+
 ## Choose a robot's companion
 
 An owner or admin picks how a robot talks. Open the robot and look for **Companion and controls**.

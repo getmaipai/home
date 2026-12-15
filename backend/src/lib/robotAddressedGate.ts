@@ -1,0 +1,112 @@
+// Talk timing, step 1: the addressed decision wired onto the robot's duplex voice path, behind one per-robot setting that is off
+// by default. The gate keeps the recent lines, reads "when did the robot last speak" from the store attentive listening already
+// has, bounds the judge call, and logs one line per decision with no words in it.
+import { attentionSettings, attentionStateFor, closeFollowUp, noteRobotSpoke } from "@/lib/attentiveListening";
+import { decideAddressed, decideByRules, decideFromJudge, type AddressedDecision, type AddressedInput, type AddressedJudge, type RecentLine } from "@/lib/robotAddressed";
+import { getDeviceSettingValue } from "@/lib/settings";
+import { ROBOT_ADDRESSED_KEY } from "@/settings/robotAddressedKeys";
+
+/** How long a judge reading may take before the decision falls back to the rules-only reading. */
+export const ADDRESSED_JUDGE_TIMEOUT_MS = 1500;
+/** Speech runs at about this many milliseconds per character; used to estimate when a reply finishes playing. */
+export const SPEECH_MS_PER_CHAR = 65;
+
+const MAX_RECENT_LINES = 40;
+
+export interface AddressedGateOptions {
+  deviceId: string;
+  names: () => string[];
+  judge?: AddressedJudge;
+  now?: () => number;
+  log?: (line: string) => void;
+  judgeTimeoutMs?: number;
+  personId?: string | null;
+}
+
+export interface AddressedGateInput { text: string; directionRad?: number; faceAtVoice?: boolean }
+
+export interface AddressedGate {
+  on(): boolean;
+  decide(input: AddressedGateInput): Promise<AddressedDecision | null>;
+  decideSync(input: AddressedGateInput): AddressedDecision | null;
+  robotReplying(): void;
+  robotReplied(text: string): void;
+}
+
+export function makeAddressedGate(options: AddressedGateOptions): AddressedGate {
+  const now = options.now ?? (() => Date.now());
+  const log = options.log ?? ((line: string) => console.info(line));
+  const timeoutMs = options.judgeTimeoutMs ?? ADDRESSED_JUDGE_TIMEOUT_MS;
+  const recent: RecentLine[] = [];
+  let answeredDirectionRad: number | undefined;
+  let replyStartedAt: number | null = null;
+
+  const pushRecent = (line: RecentLine): void => {
+    recent.push(line);
+    while (recent.length > MAX_RECENT_LINES) recent.shift();
+  };
+
+  const on = (): boolean => getDeviceSettingValue(options.deviceId, ROBOT_ADDRESSED_KEY) === true;
+
+  const inputFor = (input: AddressedGateInput): AddressedInput => {
+    const built: AddressedInput = {
+      text: input.text,
+      names: options.names(),
+      nowMs: now(),
+      recent: [...recent],
+      lastSpokeAtMs: attentionStateFor(options.deviceId).lastSpokeAt,
+      followUpMs: attentionSettings(options.deviceId).followUpMs,
+    };
+    if (typeof input.directionRad === "number") built.directionRad = input.directionRad;
+    if (typeof answeredDirectionRad === "number") built.answeredDirectionRad = answeredDirectionRad;
+    if (typeof input.faceAtVoice === "boolean") built.faceAtVoice = input.faceAtVoice;
+    return built;
+  };
+
+  const finish = (input: AddressedGateInput, addressedInput: AddressedInput, decision: AddressedDecision, startedMs: number): AddressedDecision => {
+    const heard: RecentLine = { role: "heard", text: input.text, atMs: addressedInput.nowMs };
+    if (typeof input.directionRad === "number") heard.directionRad = input.directionRad;
+    pushRecent(heard);
+    if (decision.verdict === "answer") answeredDirectionRad = input.directionRad;
+    if (decision.closeWindow) closeFollowUp(options.deviceId);
+    log(`[robot-addressed] verdict=${decision.verdict} reason=${decision.reason} chars=${input.text.length} judged=${decision.judged === true} ms=${Date.now() - startedMs}`);
+    return decision;
+  };
+
+  return {
+    on,
+    async decide(input: AddressedGateInput): Promise<AddressedDecision | null> {
+      if (!on()) return null;
+      const startedMs = Date.now();
+      const addressedInput = inputFor(input);
+      const settled = decideByRules(addressedInput);
+      if (settled) return finish(input, addressedInput, settled, startedMs);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const raced = await Promise.race([
+        decideAddressed(addressedInput, options.judge),
+        new Promise<ReturnType<typeof decideFromJudge>>((resolve) => { timer = setTimeout(() => resolve(decideFromJudge(addressedInput, null)), timeoutMs); }),
+      ]).catch(() => decideFromJudge(addressedInput, null));
+      if (timer !== undefined) clearTimeout(timer);
+      return finish(input, addressedInput, raced, startedMs);
+    },
+    decideSync(input: AddressedGateInput): AddressedDecision | null {
+      if (!on()) return null;
+      const startedMs = Date.now();
+      const addressedInput = inputFor(input);
+      return finish(input, addressedInput, decideByRules(addressedInput) ?? decideFromJudge(addressedInput, null), startedMs);
+    },
+    robotReplying(): void {
+      if (!on()) return;
+      replyStartedAt = now();
+      noteRobotSpoke(options.deviceId, options.personId ?? null, replyStartedAt);
+    },
+    robotReplied(text: string): void {
+      if (!on()) return;
+      const start = replyStartedAt ?? now();
+      const at = Math.max(now(), start + text.length * SPEECH_MS_PER_CHAR);
+      noteRobotSpoke(options.deviceId, options.personId ?? null, at);
+      replyStartedAt = null;
+      if (text.trim() !== "") pushRecent({ role: "robot", text, atMs: at });
+    },
+  };
+}

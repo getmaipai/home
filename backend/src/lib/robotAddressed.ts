@@ -1,0 +1,215 @@
+// Talk timing, step 1: the robot answers a heard line only on positive evidence that it was meant for the robot.
+
+export type AddressedVerdict = "answer" | "notice" | "offer" | "ignore";
+export type AddressedReason =
+  | "name_address" | "name_about" | "follow_up" | "dismissal"
+  | "judge_to" | "judge_about" | "judge_broadcast" | "judge_not_for_me" | "judge_could_be" | "judge_unsure"
+  | "judge_failed_name" | "judge_failed";
+export interface AddressedDecision { verdict: AddressedVerdict; reason: AddressedReason; closeWindow?: boolean; judged?: boolean }
+export interface RecentLine { role: "heard" | "robot"; text: string; atMs: number; directionRad?: number }
+export interface JudgeReading { style: "conversation" | "broadcast"; could_be_for_me: "yes" | "no" | "unsure"; name_use: "to" | "about" | "none" }
+export interface AddressedInput {
+  text: string;
+  /** The robot's name and nicknames, for example ["Reachy"]. */
+  names: string[];
+  nowMs: number;
+  /** Direction of this line's voice in radians, when known. */
+  directionRad?: number;
+  /** Lines heard before this one, and the robot's own replies, oldest first. */
+  recent: RecentLine[];
+  /** When the robot last finished speaking, or null when it has not spoken (or the window was closed). */
+  lastSpokeAtMs: number | null;
+  /** Direction of the voice the robot last answered, when known. */
+  answeredDirectionRad?: number;
+  /** Length of the follow-up window in milliseconds. */
+  followUpMs: number;
+  /** True when a live face sits at the voice's direction. */
+  faceAtVoice?: boolean;
+}
+export interface JudgeContext { text: string; names: string[]; nameHeard: boolean; lines: { role: "heard" | "robot"; text: string; secondsAgo: number }[] }
+/** Returns null on a timeout or unreadable output. */
+export type AddressedJudge = (ctx: JudgeContext) => Promise<JudgeReading | null>;
+
+export const JUDGE_WINDOW_MS = 30_000;
+export const SAME_DIRECTION_RAD = 0.35;
+
+const OPENERS = new Set(["hey", "hi", "hello", "ok", "okay", "yo", "so", "and", "but", "well", "oh", "um", "uh", "good", "morning", "afternoon", "evening", "night", "thanks", "thank", "you", "please", "sorry", "alright", "right", "now", "listen", "excuse", "me"]); // rule: closed vocabulary, talk-timing step 1
+const ABOUT_BEFORE = new Set(["ask", "asked", "asking", "tell", "told", "telling", "about", "with", "for", "like", "likes", "liked", "love", "loves", "loved", "hate", "hates", "of", "at", "to", "from", "call", "called", "named", "bought", "got", "get", "give", "gave", "the", "my", "our", "your", "that", "this", "a", "an", "and", "or", "than", "on", "by", "near", "show", "showed", "let", "make", "made", "see", "saw", "heard", "hear", "watch", "think", "thinks", "thought", "what", "when", "why", "how", "if", "because", "where", "did", "does", "is", "was", "has"]); // rule: closed vocabulary, talk-timing step 1
+const ABOUT_AFTER = new Set(["keeps", "kept", "seems", "seemed", "looks", "looked", "said", "says", "thinks", "thought", "heard", "got", "went", "just", "never", "always", "really", "still", "probably", "needs", "needed", "wants", "wanted", "likes", "liked", "and", "or", "too", "either"]); // rule: closed vocabulary, talk-timing step 1
+const UNSURE_AFTER = new Set(["is", "was", "are", "were", "can", "could", "will", "would", "should", "might", "may", "do", "does", "did", "has", "had", "have", "isn't", "wasn't", "won't", "doesn't", "didn't", "can't"]); // rule: closed vocabulary, talk-timing step 1
+const MID_ABOUT_PREV = new Set(["ask", "asked", "asking", "tell", "told", "telling", "about", "with", "for", "bought", "call", "called", "named", "give", "gave", "show", "showed"]); // rule: closed vocabulary, talk-timing step 1
+const MISHEARINGS: Record<string, string[]> = { reachy: ["richie", "ritchie", "reechy", "reachie", "richy", "reachi"] }; // rule: closed vocabulary, talk-timing step 1
+const DISMISSALS = new Set(["never mind", "nevermind", "thanks", "thank you", "ok thanks", "okay thanks", "ok thank you", "okay thank you", "no thanks", "no thank you", "thats all", "that's all", "thats it", "that's it", "forget it", "im good", "i'm good", "all good", "thanks thats all", "thanks that's all", "thank you thats all", "thank you that's all", "got it thanks", "got it thank you"]); // rule: closed vocabulary, talk-timing step 1
+const PUNCTUATION = new Set([",", ".", "?", "!", ";", ":"]); // rule: closed vocabulary, talk-timing step 1
+
+interface Token { word: string; punctBefore: boolean; punctAfter: boolean }
+
+const WORD_CHAR = /[a-z0-9']/u; // rule: closed vocabulary, talk-timing step 1
+
+/** Splits text into tokens of letters, digits and apostrophes, keeping whether punctuation touches each side. */
+function tokenize(text: string): Token[] {
+  const straight = text.replace(/[\u2018\u2019]/gu, "'"); // rule: closed vocabulary, talk-timing step 1
+  const lower = straight.toLowerCase();
+  const chars = Array.from(lower);
+  const isWordChar = (c: string | undefined): boolean => c !== undefined && WORD_CHAR.test(c);
+  const tokens: Token[] = [];
+  let i = 0;
+  while (i < chars.length) {
+    if (!isWordChar(chars[i])) { i += 1; continue; }
+    const start = i;
+    while (i < chars.length && isWordChar(chars[i])) i += 1;
+    const word = chars.slice(start, i).join("");
+    let j = start - 1;
+    while (j >= 0 && chars[j] === " ") j -= 1;
+    const before = j >= 0 ? chars[j] : undefined;
+    const punctBefore = before !== undefined && PUNCTUATION.has(before);
+    let k = i;
+    while (k < chars.length && chars[k] === " ") k += 1;
+    const after = k < chars.length ? chars[k] : undefined;
+    const punctAfter = after !== undefined && PUNCTUATION.has(after);
+    tokens.push({ word, punctBefore, punctAfter });
+  }
+  return tokens;
+}
+
+export function nameVariants(names: string[]): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of names) {
+    const first = raw.trim().split(/\s+/)[0]; // rule: closed vocabulary, talk-timing step 1
+    if (!first) continue;
+    const base = first.toLowerCase();
+    const candidates = [base, ...(MISHEARINGS[base] ?? [])];
+    for (const variant of candidates) {
+      if (!seen.has(variant)) { seen.add(variant); out.push(variant); }
+    }
+  }
+  return out;
+}
+
+export function nameUse(text: string, names: string[]): "address" | "about" | "unsure" | "none" {
+  const variants = new Set(nameVariants(names));
+  const tokens = tokenize(text);
+  let index = -1;
+  for (let i = 0; i < tokens.length; i += 1) {
+    const candidate = tokens[i];
+    if (!candidate) continue;
+    if (variants.has(candidate.word)) { index = i; break; }
+    if (candidate.word.endsWith("'s") && variants.has(candidate.word.slice(0, -2))) { index = i; break; } // rule: closed vocabulary, talk-timing step 1
+  }
+  if (index === -1) return "none";
+  const n = tokens.length;
+  const found = tokens[index];
+  if (!found) return "none";
+  const tok = found;
+  const prev = index > 0 ? tokens[index - 1]?.word : undefined;
+  const next = index < n - 1 ? tokens[index + 1]?.word : undefined;
+  // A possessive like "reachy's" is the robot talked about.
+  if (tok.word.endsWith("'s")) return "about";
+  // Rule 1: every token is the name or an opener.
+  if (tokens.every((t) => variants.has(t.word) || OPENERS.has(t.word))) return "address";
+  // Rule 2: name at the start, every token before it is an opener (zero counts).
+  if (tokens.slice(0, index).every((t) => OPENERS.has(t.word))) {
+    if (tok.punctAfter) return "address";
+    if (next !== undefined && UNSURE_AFTER.has(next)) return "unsure";
+    if (next !== undefined && ABOUT_AFTER.has(next)) return "about";
+    return "address";
+  }
+  // Rule 3: name is the last token.
+  if (index === n - 1) {
+    if (tok.punctBefore) return "address";
+    if (prev !== undefined && ABOUT_BEFORE.has(prev)) return "about";
+    return "address";
+  }
+  // Rule 4: name in the middle.
+  if (tok.punctBefore && tok.punctAfter) return "address";
+  if (prev !== undefined && ABOUT_BEFORE.has(prev) && MID_ABOUT_PREV.has(prev)) return "about";
+  if (next !== undefined && ABOUT_AFTER.has(next) && !UNSURE_AFTER.has(next)) return "about";
+  return "unsure";
+}
+
+export function isDismissal(text: string, names: string[]): boolean {
+  const straight = text.replace(/[\u2018\u2019]/gu, "'"); // rule: closed vocabulary, talk-timing step 1
+  const variants = new Set(nameVariants(names));
+  const stripped = straight
+    .toLowerCase()
+    .replace(/[^a-z0-9'\s]/gu, " ") // rule: closed vocabulary, talk-timing step 1
+    .split(/\s+/)
+    .filter((token) => token.length > 0 && !variants.has(token))
+    .join(" ");
+  return DISMISSALS.has(stripped);
+}
+
+function circularDistance(a: number, b: number): number {
+  const diff = Math.abs(a - b) % (2 * Math.PI);
+  return Math.min(diff, 2 * Math.PI - diff);
+}
+
+function sameSource(input: AddressedInput): boolean {
+  if (typeof input.directionRad !== "number" || typeof input.answeredDirectionRad !== "number") return true;
+  return circularDistance(input.directionRad, input.answeredDirectionRad) <= SAME_DIRECTION_RAD;
+}
+
+export function decideByRules(input: AddressedInput): AddressedDecision | null {
+  const inWindow = input.lastSpokeAtMs !== null && input.nowMs - input.lastSpokeAtMs < input.followUpMs;
+  const fromSameSource = sameSource(input);
+  if (inWindow && fromSameSource && isDismissal(input.text, input.names)) {
+    return { verdict: "ignore", reason: "dismissal", closeWindow: true };
+  }
+  const use = nameUse(input.text, input.names);
+  if (use === "address") return { verdict: "answer", reason: "name_address" };
+  if (use === "about") return { verdict: "notice", reason: "name_about" };
+  if (use === "none" && inWindow && fromSameSource) return { verdict: "answer", reason: "follow_up" };
+  return null;
+}
+
+export function judgeContextFor(input: AddressedInput): JudgeContext {
+  const lines = input.recent
+    .filter((line) => input.nowMs - line.atMs <= JUDGE_WINDOW_MS)
+    .filter((line) => {
+      if (line.role === "robot") return true;
+      if (typeof line.directionRad !== "number" || typeof input.directionRad !== "number") return true;
+      return circularDistance(line.directionRad, input.directionRad) <= SAME_DIRECTION_RAD;
+    })
+    .map((line) => ({ role: line.role, text: line.text, secondsAgo: Math.round((input.nowMs - line.atMs) / 1000) }))
+    .slice(-12);
+  return { text: input.text, names: nameVariants(input.names), nameHeard: nameUse(input.text, input.names) !== "none", lines };
+}
+
+const STYLES = new Set(["conversation", "broadcast"]);
+const COULD_BE = new Set(["yes", "no", "unsure"]);
+const NAME_USE = new Set(["to", "about", "none"]);
+
+function normalizeReading(reading: JudgeReading | null): JudgeReading | null {
+  if (reading === null) return null;
+  if (!STYLES.has(reading.style) || !COULD_BE.has(reading.could_be_for_me) || !NAME_USE.has(reading.name_use)) return null;
+  return reading;
+}
+
+export function decideFromJudge(input: AddressedInput, reading: JudgeReading | null): AddressedDecision {
+  const normalized = normalizeReading(reading);
+  const nameHeard = nameUse(input.text, input.names) !== "none";
+  if (normalized === null) {
+    return nameHeard ? { verdict: "offer", reason: "judge_failed_name", judged: true } : { verdict: "ignore", reason: "judge_failed", judged: true };
+  }
+  if (nameHeard && normalized.name_use === "to") return { verdict: "answer", reason: "judge_to", judged: true };
+  if (nameHeard && normalized.name_use === "about") return { verdict: "notice", reason: "judge_about", judged: true };
+  if (normalized.style === "broadcast" && input.faceAtVoice !== true) return { verdict: "ignore", reason: "judge_broadcast", judged: true };
+  if (normalized.could_be_for_me === "no") return { verdict: "ignore", reason: "judge_not_for_me", judged: true };
+  if (normalized.could_be_for_me === "yes") return { verdict: "offer", reason: "judge_could_be", judged: true };
+  return nameHeard ? { verdict: "offer", reason: "judge_unsure", judged: true } : { verdict: "ignore", reason: "judge_unsure", judged: true };
+}
+
+export async function decideAddressed(input: AddressedInput, judge?: AddressedJudge): Promise<AddressedDecision> {
+  const byRules = decideByRules(input);
+  if (byRules !== null) return byRules;
+  let reading: JudgeReading | null = null;
+  if (judge) {
+    try {
+      reading = await judge(judgeContextFor(input));
+    } catch {
+      reading = null;
+    }
+  }
+  return decideFromJudge(input, reading);
+}

@@ -1,0 +1,59 @@
+// Talk timing, step 1: the robot answers only on positive evidence that a line was meant for it.
+// This is the labeled script the gate is scored on: TV dialogue (short and long), a video host talking to a camera,
+// two people talking to each other, the robot talked about, the robot talked to, lines with no name that could be for
+// it, follow-ups and dismissals. A "false reply" is an answer to a line that was not for the robot; a "miss" is no
+// answer to a line that was. Both must be zero. No model runs here: the judge is a recording of what a competent
+// judge returns, then a judge that always fails, then a judge that says yes to everything.
+import { describe, expect, test } from "bun:test";
+import type { AddressedJudge } from "@/lib/robotAddressed";
+import { FOR_ROBOT, NOT_FOR_ROBOT, SCRIPT, falseReplies, misses, runScript as run, show } from "./fixtures/robotAddressedScript";
+
+
+const byText = new Map(SCRIPT.flatMap((s) => s.lines).filter((l) => l.judge).map((l) => [l.text, l.judge!]));
+const recordedJudge: AddressedJudge = async (ctx) => byText.get(ctx.text) ?? null;
+const failingJudge: AddressedJudge = async () => null;
+const yesJudge: AddressedJudge = async () => ({ style: "conversation", could_be_for_me: "yes", name_use: "none" });
+
+describe("talk timing step 1: the labeled script", () => {
+  test("the script covers every kind and is about 80 lines", () => {
+    const lines = SCRIPT.flatMap((s) => s.lines);
+    expect(lines.length).toBeGreaterThanOrEqual(80);
+    for (const kind of [...NOT_FOR_ROBOT, ...FOR_ROBOT]) expect(lines.some((l) => l.kind === kind)).toBe(true);
+  });
+
+  test("with a competent judge: zero false replies, zero misses, and every line gets its expected step", async () => {
+    const rows = await run(recordedJudge);
+    const wrong = falseReplies(rows);
+    const missed = misses(rows);
+    const off = rows.filter((r) => r.got.verdict !== r.line.expect);
+    console.info(`[addressed-script] judge=recorded lines=${rows.length} false_replies=${wrong.length} misses=${missed.length} wrong_step=${off.length}`);
+    if (wrong.length) console.info(`false replies:\n${show(wrong)}`);
+    if (missed.length) console.info(`misses:\n${show(missed)}`);
+    if (off.length) console.info(`wrong step:\n${show(off)}`);
+    expect(wrong).toEqual([]);
+    expect(missed).toEqual([]);
+    expect(off).toEqual([]);
+    for (const r of rows) expect(r.got.reason).not.toBe("");
+  });
+
+  test("with a judge that always fails: still zero false replies, and only judge-only lines fall back to an offer", async () => {
+    const rows = await run(failingJudge);
+    const wrong = falseReplies(rows);
+    const missed = misses(rows);
+    console.info(`[addressed-script] judge=failing lines=${rows.length} false_replies=${wrong.length} misses=${missed.length}`);
+    if (wrong.length) console.info(`false replies:\n${show(wrong)}`);
+    expect(wrong).toEqual([]);
+    expect(missed.every((r) => r.line.kind === "to_judge" && r.got.verdict === "offer")).toBe(true);
+    // A failed judge with no name heard is silence, never an offer.
+    for (const r of rows.filter((x) => x.line.kind === "tv_short" || x.line.kind === "tv_long" || x.line.kind === "video")) expect(r.got.verdict).toBe("ignore");
+  });
+
+  test("with a judge that says yes to everything: a line with no name is never answered outside a follow-up", async () => {
+    const rows = await run(yesJudge);
+    const noName = rows.filter((r) => ["tv_short", "tv_long", "video", "side", "maybe", "dismissal"].includes(r.line.kind));
+    const wrong = noName.filter((r) => r.got.verdict === "answer");
+    console.info(`[addressed-script] judge=yes lines=${noName.length} false_replies=${wrong.length}`);
+    if (wrong.length) console.info(`false replies:\n${show(wrong)}`);
+    expect(wrong).toEqual([]);
+  });
+});

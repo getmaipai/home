@@ -21,6 +21,8 @@ import { encodeWav } from "@/lib/sttSession";
 import { companionInfo } from "@/lib/robotCompanion";
 import { currentCompanionId } from "@/lib/companionsApp";
 import { automaticTvDirectionDropForTurn, tvDirectionDropForTurn, updateRobotTvDirection } from "@/lib/robotTvDirection";
+import { makeAddressedGate } from "@/lib/robotAddressedGate";
+import { judgeAddressed } from "@/lib/robotAddressedJudge";
 
 type RunTurn = typeof runTurnNextStream;
 
@@ -117,6 +119,9 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   let partners: PartnerState = newState(null);
   const name = partnerNameFor(actor);
 
+  // Talk timing, step 1: one per-robot switch, off by default. Names: the robot's own name and its companion's.
+  const addressed = robotDeviceId ? makeAddressedGate({ deviceId: robotDeviceId, names: () => [...new Set([robot!.name, name].filter((n): n is string => !!n))], judge: judgeAddressed, personId: actor.id }) : null;
+
   /** Primes the prompt cache while the person is still speaking. Fire and
    * forget: never awaited, errors swallowed, at most once per 20 seconds.
    * This only warms the cache; it does not start a reply. */
@@ -140,7 +145,11 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       if (input.directionRad !== undefined) updateRobotTvDirection(actor, robotDeviceId, input.directionRad, decision.calibration);
       return "calibrated";
     }
-    return decision.drop ? "drop" : "allow";
+    if (decision.drop) return "drop";
+    // The safety pass sets `learn`; a line it took over is never judged for address.
+    if (!decision.learn || !addressed) return "allow";
+    const verdict = addressed.decideSync({ text: input.text, ...(input.directionRad === undefined ? {} : { directionRad: input.directionRad }) });
+    return verdict && verdict.verdict !== "answer" ? "drop" : "allow";
   }
 
   async function safetyFirstGate(input: { text: string; clip: Float32Array; directionRad?: number }): Promise<"drop" | "allow" | "calibrated"> {
@@ -151,55 +160,68 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       if (input.directionRad !== undefined) updateRobotTvDirection(actor, robotDeviceId, input.directionRad, decision.calibration);
       return "calibrated";
     }
-    return decision.drop ? "drop" : "allow";
+    if (decision.drop) return "drop";
+    // The safety pass sets `learn`; a line it took over is never judged for address.
+    if (!decision.learn || !addressed) return "allow";
+    const verdict = await addressed.decide({ text: input.text, ...(input.directionRad === undefined ? {} : { directionRad: input.directionRad }) });
+    return verdict && verdict.verdict !== "answer" ? "drop" : "allow";
   }
 
   async function* reply(
     text: string,
     _history: { role: "user" | "assistant"; text: string }[] = [],
   ): AsyncIterable<string> {
-    const result = await runTurn(actor, "robot", text, { spoken: true, conversationId, ...(robotDeviceId ? { deviceId: robotDeviceId, robotName: robot!.name } : {}) });
-    if (!result.ok) {
-      yield "I could not answer that. Please try again.";
-      return;
-    }
-    if (result.kind === "immediate") {
-      conversationId = result.value.conversation_id;
-      yield result.value.reply.text;
-      return;
-    }
-    conversationId = result.conversationId;
-    // finalize() logs the turn, so it runs exactly once on every path below.
-    let finalized = false;
-    const finalizeOnce = (replyText: string, outcome?: StreamOutcome): void => {
-      if (finalized) return;
-      finalized = true;
-      result.finalize(replyText, outcome);
-    };
-    const iterator = splitSentences(result.tokens)[Symbol.asyncIterator]();
-    let fullText = "";
+    if (addressed) addressed.robotReplying();
+    let spoken = "";
     try {
-      for (;;) {
-        const step = await iterator.next();
-        if (step.done) {
-          finalizeOnce(fullText.trim(), step.value);
-          break;
-        }
-        fullText += step.value;
-        yield step.value;
+      const result = await runTurn(actor, "robot", text, { spoken: true, conversationId, ...(robotDeviceId ? { deviceId: robotDeviceId, robotName: robot!.name } : {}) });
+      if (!result.ok) {
+        spoken = "I could not answer that. Please try again.";
+        yield spoken;
+        return;
       }
-    } catch (err) {
-      if (err instanceof StreamSafetyRefusal) {
-        finalizeOnce(fullText.trim(), err.safety);
-        yield safetyRefusalLine(speakerAgeBand(actor, new Date()), err.safety.categories);
-      } else {
-        const released = fullText.trim();
-        if (released !== "") finalizeOnce(released);
-        yield "I could not finish that answer. Please try again.";
+      if (result.kind === "immediate") {
+        conversationId = result.value.conversation_id;
+        spoken = result.value.reply.text;
+        yield spoken;
+        return;
+      }
+      conversationId = result.conversationId;
+      // finalize() logs the turn, so it runs exactly once on every path below.
+      let finalized = false;
+      const finalizeOnce = (replyText: string, outcome?: StreamOutcome): void => {
+        if (finalized) return;
+        finalized = true;
+        result.finalize(replyText, outcome);
+      };
+      const iterator = splitSentences(result.tokens)[Symbol.asyncIterator]();
+      let fullText = "";
+      try {
+        for (;;) {
+          const step = await iterator.next();
+          if (step.done) {
+            finalizeOnce(fullText.trim(), step.value);
+            break;
+          }
+          fullText += step.value;
+          yield step.value;
+        }
+      } catch (err) {
+        if (err instanceof StreamSafetyRefusal) {
+          finalizeOnce(fullText.trim(), err.safety);
+          yield safetyRefusalLine(speakerAgeBand(actor, new Date()), err.safety.categories);
+        } else {
+          const released = fullText.trim();
+          if (released !== "") finalizeOnce(released);
+          yield "I could not finish that answer. Please try again.";
+        }
+      } finally {
+        spoken = fullText;
+        // The consumer stopped early (the person talked over): log what was said.
+        finalizeOnce(fullText.trim());
       }
     } finally {
-      // The consumer stopped early (the person talked over): log what was said.
-      finalizeOnce(fullText.trim());
+      if (addressed) addressed.robotReplied(spoken);
     }
   }
 

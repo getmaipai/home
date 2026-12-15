@@ -82,6 +82,12 @@ export function noteRobotSpoke(deviceId: string, personId: string | null, now = 
   if (states.size >= MAX_ROBOTS && !states.has(deviceId)) states.delete(states.keys().next().value!);
   states.set(deviceId, { lastSpokeAt: now, lastPersonId: personId });
 }
+/** The person dismissed the robot ("never mind", "thanks"): the follow-up window ends now. Who it last spoke to is kept. */
+export function closeFollowUp(deviceId: string): void {
+  const state = states.get(deviceId);
+  if (state) states.set(deviceId, { ...state, lastSpokeAt: null });
+}
+
 export function clearAttentionStates(): void { states.clear(); }
 
 export function attentionSettings(deviceId: string): AttentionSettings {
