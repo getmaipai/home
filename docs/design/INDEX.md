@@ -27,6 +27,7 @@ and a proposed design; otherwise the household IP gets blocked.
 |---|---|---|
 | [grounded-answers-2026-12-09.md](grounded-answers-2026-12-09.md) | current; the quote-backed support verdict after a search | GROUNDED-ANSWERS-01 |
 | [attentive-listening-2026-12-08.md](attentive-listening-2026-12-08.md) | current; the no-wake-word speak gate | ATTENTIVE-01 |
+| [hear-over-media-2026-12-15.md](hear-over-media-2026-12-15.md) | proposed; hearing a person over a video or TV, offline bench | ATTENTIVE-01 |
 | [voice-v1-v2-build-2026-11-05.md](voice-v1-v2-build-2026-11-05.md) | current; how V1 Voiceover and V2 Change voice are built | AUDIO-PARITY-01 (V1, V2) |
 | [DESIGN-chat-memory-yields-to-generators-2026-10-27.md](DESIGN-chat-memory-yields-to-generators-2026-10-27.md) | owner-approved 2026-10-27; video jobs only | RULES.md rule 4 owner decision |
 | [tier-evals-2026-10-30/](tier-evals-2026-10-30/) | raw evaluation data | TIER-EVAL-01 to -08 |
