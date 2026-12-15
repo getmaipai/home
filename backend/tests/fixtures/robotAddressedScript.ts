@@ -24,6 +24,7 @@ const broadcast: JudgeReading = { style: "broadcast", could_be_for_me: "no", nam
 const sideTalk: JudgeReading = { style: "conversation", could_be_for_me: "no", name_use: "none" };
 const couldBe: JudgeReading = { style: "conversation", could_be_for_me: "yes", name_use: "none" };
 const about: JudgeReading = { style: "conversation", could_be_for_me: "no", name_use: "about" };
+const continues: JudgeReading = { style: "conversation", could_be_for_me: "yes", name_use: "none", continues_exchange: "yes" };
 const to: JudgeReading = { style: "conversation", could_be_for_me: "yes", name_use: "to" };
 
 const tvShort = (t: number, text: string, judge: JudgeReading = broadcast): Line => ({ t, dir: TV, text, kind: "tv_short", expect: judge === couldBe ? "offer" : "ignore", judge });
@@ -150,7 +151,19 @@ export const SCRIPT: Scene[] = [
   ] },
   { name: "Follow-up with no direction reading", lines: [
     toRule(0, "Reachy, what day is it?", undefined),
-    followup(5, "And tomorrow?", undefined),
+    // Unknown direction is not evidence of the same talker, so the judge decides whether this continues the exchange.
+    { ...followup(5, "And tomorrow?", undefined), judge: continues },
+  ] },
+  // A person sits in front of the screen that plays a video: same direction for both. The video was ignored, the person answered
+  // by name, and the next video lines inside the follow-up window must not be answered. The person's real follow-up still is.
+  { name: "Video beside the person, follow-up window open", lines: [
+    video(0, "Hey guys, welcome back to the channel."),
+    video(3, "Today we are going to fix a leaky faucet."),
+    toRule(6, "Reachy, what time is it?", TV),
+    video(10, "First, grab a wrench and turn off the water supply."),
+    video(12, "Then loosen the nut under the handle."),
+    video(14, "You will see the old washer right there."),
+    { ...followup(15, "And what about tomorrow?", TV), judge: continues },
   ] },
 ];
 

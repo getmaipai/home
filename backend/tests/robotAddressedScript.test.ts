@@ -45,7 +45,8 @@ describe("talk timing step 1: the labeled script", () => {
     console.info(`[addressed-script] judge=failing lines=${rows.length} false_replies=${wrong.length} misses=${missed.length}`);
     if (wrong.length) console.info(`false replies:\n${show(wrong)}`);
     expect(wrong).toEqual([]);
-    expect(missed.every((r) => r.line.kind === "to_judge" && r.got.verdict === "offer")).toBe(true);
+    // A follow-up the rules cannot vouch for (no direction, or a video ignored from the same place) needs the judge: with none, silence.
+    expect(missed.every((r) => (r.line.kind === "to_judge" && r.got.verdict === "offer") || (r.line.kind === "followup" && r.got.verdict === "ignore"))).toBe(true);
     // A failed judge with no name heard is silence, never an offer.
     for (const r of rows.filter((x) => x.line.kind === "tv_short" || x.line.kind === "tv_long" || x.line.kind === "video")) expect(r.got.verdict).toBe("ignore");
   });
@@ -57,5 +58,33 @@ describe("talk timing step 1: the labeled script", () => {
     console.info(`[addressed-script] judge=yes lines=${noName.length} false_replies=${wrong.length}`);
     if (wrong.length) console.info(`false replies:\n${show(wrong)}`);
     expect(wrong).toEqual([]);
+  });
+});
+
+describe("talk timing step 4b: the follow-up window needs more than time", () => {
+  const scene = SCRIPT.filter((s) => s.name === "Video beside the person, follow-up window open");
+  test("a video line inside the window is never answered, whatever the judge says; the person's follow-up is answered by the judge", async () => {
+    for (const judge of [recordedJudge, failingJudge, yesJudge]) {
+      const rows = await run(judge, scene);
+      for (const r of rows.filter((x) => x.line.kind === "video")) expect(r.got.verdict).not.toBe("answer");
+    }
+    const rows = await run(recordedJudge, scene);
+    expect(rows.filter((r) => r.line.kind === "video").map((r) => r.got.verdict)).toEqual(["ignore", "ignore", "ignore", "ignore", "ignore"]);
+    expect(rows.find((r) => r.line.kind === "to")?.got.verdict).toBe("answer");
+    const follow = rows.find((r) => r.line.kind === "followup");
+    expect(follow?.got.verdict).toBe("answer");
+    expect(follow?.got.judged).toBe(true);
+  });
+
+  test("a line with no known direction is never a rule follow-up", async () => {
+    const rows = await run(failingJudge, SCRIPT.filter((s) => s.name === "Follow-up with no direction reading"));
+    expect(rows[1]?.got.verdict).not.toBe("answer");
+  });
+
+  test("a follow-up from the person's direction with nothing ignored nearby stays a rule answer, with no judge", async () => {
+    const rows = await run(failingJudge, SCRIPT.filter((s) => s.name === "Follow-ups and dismissals"));
+    const spain = rows.find((r) => r.line.text === "And what about Spain?");
+    expect(spain?.got).toMatchObject({ verdict: "answer", reason: "follow_up" });
+    expect(spain?.got.judged).toBeUndefined();
   });
 });
