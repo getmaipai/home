@@ -3,6 +3,7 @@
 import { initialState, step } from "@/lib/duplexPolicy";
 import type { Action, Evidence, State } from "@/lib/duplexPolicy";
 import type { SpeechFrames } from "@/lib/duplexSpeech";
+import { nameVariants } from "@/lib/robotAddressed";
 import type { RobotCueMessage } from "@/lib/robotAddressedCue";
 
 const SAMPLE_RATE = 16000;
@@ -122,7 +123,6 @@ const SLEEP_LEAD_INS = [
   "you can",
   "alright",
   "okay",
-  "reachy",
   "please",
   "thanks",
   "well",
@@ -135,17 +135,16 @@ const SLEEP_LEAD_INS = [
 ];
 
 /** Words that may close a sleep request without changing what it asks for. */
-const SLEEP_TAIL_WORDS = ["for me", "now", "please", "reachy", "then"];
+const SLEEP_TAIL_WORDS = ["for me", "now", "please", "then"];
+
+/** The robot's name when the session does not say what it is called. */
+const DEFAULT_SLEEP_NAMES = ["reachy"];
 
 /** The bare requests a sleep request has to reduce to, once lead-ins come off. */
 const SLEEP_CORES = new Set(["go to sleep", "go back to sleep", "good night", "goodnight"]);
 
 /** Longest phrase first, so a two word lead-in wins over its own halves. */
-const SLEEP_LEAD_BY_LENGTH = [...SLEEP_LEAD_INS].sort((a, b) => b.length - a.length);
-/** Trailing phrases written backwards, so they can match from the last word in. */
-const SLEEP_TAIL_BY_LENGTH = SLEEP_TAIL_WORDS.map((phrase) =>
-  phrase.split(" ").reverse().join(" "),
-).sort((a, b) => b.length - a.length);
+const byLength = (phrases: string[]) => [...phrases].sort((a, b) => b.length - a.length);
 
 /** How many words of `phrases` sit at the front of `words`, zero when none do. */
 function leadingPhraseLength(words: string[], phrases: string[]): number {
@@ -160,9 +159,15 @@ function leadingPhraseLength(words: string[], phrases: string[]): number {
 /**
  * True when the remark is exactly one sleep request. Lower cases it, drops
  * punctuation, peels any number of lead-ins and trailing words off both ends,
- * and keeps only the four phrasings the robot acts on.
+ * and keeps only the four phrasings the robot acts on. The robot's name comes
+ * off either end in every spelling the addressed gate accepts (nameVariants),
+ * so "Richie, go to sleep." sleeps the robot the gate already knows it is for.
  */
-export function isSleepRequest(text: string): boolean {
+export function isSleepRequest(text: string, names: string[] = DEFAULT_SLEEP_NAMES): boolean {
+  const called = nameVariants(names.length > 0 ? names : DEFAULT_SLEEP_NAMES);
+  const leads = byLength([...SLEEP_LEAD_INS, ...called]);
+  // Trailing phrases written backwards, so they can match from the last word in.
+  const tails = byLength([...SLEEP_TAIL_WORDS, ...called].map((phrase) => phrase.split(" ").reverse().join(" ")));
   let words = text
     .toLowerCase()
     .replace(/[^\p{L}\p{N}\s]+/gu, " ")
@@ -170,9 +175,9 @@ export function isSleepRequest(text: string): boolean {
     .filter((word) => word.length > 0);
   // Lead-ins and trailing words stack, so peel until neither end moves.
   for (;;) {
-    const head = leadingPhraseLength(words, SLEEP_LEAD_BY_LENGTH);
+    const head = leadingPhraseLength(words, leads);
     if (head > 0) words = words.slice(head);
-    const tail = leadingPhraseLength([...words].reverse(), SLEEP_TAIL_BY_LENGTH);
+    const tail = leadingPhraseLength([...words].reverse(), tails);
     if (tail > 0) words = words.slice(0, words.length - tail);
     if (head === 0 && tail === 0) break;
   }
@@ -199,6 +204,8 @@ export type DuplexDeps = {
   gate?(input: { clip: Float32Array; text: string; sustainedMs: number }): Promise<"take" | "ignore">;
   /** Robot-only exact command follow-through after its goodbye audio is confirmed played. */
   sleepAfterGoodbye?: boolean;
+  /** What the robot is called, for peeling its name off a sleep request. Defaults to "reachy". */
+  sleepNames?: () => string[];
   /** A robot that can turn: "look over here" sends it the command before the reply starts. */
   turnOnRequest?: boolean;
   /** Safety pass before any direction based suppression. */
@@ -727,7 +734,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     const inWindow = flushedRecently();
     // Inside the window a four word or longer question always wins, so the
     // short speech bar never stands in its way.
-    const sleepRequest = deps.sleepAfterGoodbye === true && isSleepRequest(text);
+    const sleepRequest = deps.sleepAfterGoodbye === true && isSleepRequest(text, deps.sleepNames?.());
     const swallow = inWindow
       ? !longContent && (stopOnly || fillerOnly)
       : (sleepRequest && speechMs * 1000 < SHORT_SLEEP_MS) ||

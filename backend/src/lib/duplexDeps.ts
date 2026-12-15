@@ -121,7 +121,8 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   const name = partnerNameFor(actor);
 
   // Talk timing, step 1: one per-robot switch, off by default. Names: the robot's own name and its companion's.
-  const addressed = robotDeviceId ? makeAddressedGate({ deviceId: robotDeviceId, names: () => [...new Set([robot!.name, name].filter((n): n is string => !!n))], judge: judgeAddressed, personId: actor.id }) : null;
+  const robotNames = () => [...new Set([robot?.name, name].filter((n): n is string => !!n))];
+  const addressed = robotDeviceId ? makeAddressedGate({ deviceId: robotDeviceId, names: robotNames, judge: judgeAddressed, personId: actor.id }) : null;
 
   /** Primes the prompt cache while the person is still speaking. Fire and
    * forget: never awaited, errors swallowed, at most once per 20 seconds.
@@ -239,7 +240,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     wantEvidence: () => !!addressed && addressed.on(),
     ...(robotDeviceId ? { turnOnRequest: true, askForPicture: () => askForPicture(robotDeviceId) } : {}),
     ...(robotDeviceId && getDeviceSettingValue(robotDeviceId, "robot.sleep.on_request") !== false
-      ? { sleepAfterGoodbye: true }
+      ? { sleepAfterGoodbye: true, sleepNames: robotNames }
       : {}),
     ...(getHouseholdSettingValue("voice.duplex_partner_gate") === true ? { gate } : {}),
   };
