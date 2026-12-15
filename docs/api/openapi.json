@@ -40203,6 +40203,147 @@
         }
       }
     },
+    "/api/devices/robots/{id}/talk-timing": {
+      "get": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "False replies and misses per day for one robot (admin)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30
+            },
+            "required": false,
+            "name": "days",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Per day counts, newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "days": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "day": {
+                            "type": "string"
+                          },
+                          "decisions": {
+                            "type": "integer"
+                          },
+                          "answers": {
+                            "type": "integer"
+                          },
+                          "falseReplies": {
+                            "type": "integer"
+                          },
+                          "misses": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "day",
+                          "decisions",
+                          "answers",
+                          "falseReplies",
+                          "misses"
+                        ]
+                      }
+                    },
+                    "followUpOffsetMs": {
+                      "type": "integer"
+                    },
+                    "selfTune": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "days",
+                    "followUpOffsetMs",
+                    "selfTune"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Robot not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/robots/{id}/talk-timing/reset": {
+      "post": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "Put a robot's learned answer timing back to the defaults (admin)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Labels dropped from the tuning.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "dropped": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "dropped"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Robot not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/devices/me/state": {
       "put": {
         "tags": [
