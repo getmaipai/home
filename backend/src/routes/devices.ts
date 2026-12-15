@@ -19,6 +19,8 @@ import { mediaBandOf } from "@/lib/media/band";
 import { mayHoldMediaOffline, listDevicesForPerson, listDevicesByKind, deleteDevice, getDeviceById, setDeviceOfflineScope, updateDevice } from "@/lib/devices";
 import { forgetRobotSocketAddress, getDeviceState, getPendingMotorRebootOffer, getRobotSocketAddress, markMotorRebootAnswered, recordRobotSocketAddress, resolveRequestDevice, stateForViewer, upsertDeviceState } from "@/lib/deviceStates";
 import { speakerAgeBand } from "@/lib/ageBand";
+import { countsPerDay, resetTuning, tunedOffsetMs } from "@/lib/robotAddressedLog";
+import { ROBOT_SELF_TUNE_KEY } from "@/settings/robotAddressedKeys";
 import { RobotState } from "@maipai/spec/gen/ts/robot-state.js";
 import { discoverRobots } from "@/lib/robotDiscovery";
 import { rotateRobotPassword, readRobotHostKey, RobotPasswordRotationError } from "@/lib/robotSsh";
@@ -162,6 +164,32 @@ devicesRoutes.openapi(listRobotsRoute, (c) => {
     }),
     200,
   );
+});
+
+// Talk timing step 4: how often a robot answered wrongly or stayed quiet when it should have spoken. Counts only, never words.
+const talkTimingParams = z.object({ id: z.string() });
+const talkTimingRoute = createRoute({
+  method: "get", path: "/robots/{id}/talk-timing", tags: ["Devices"], summary: "False replies and misses per day for one robot (admin)",
+  middleware: [requireRole("owner", "admin")] as const,
+  request: { params: talkTimingParams, query: z.object({ days: z.coerce.number().int().min(1).max(30).optional() }) },
+  responses: { 200: { content: { "application/json": { schema: z.object({ days: z.array(z.object({ day: z.string(), decisions: z.number().int(), answers: z.number().int(), falseReplies: z.number().int(), misses: z.number().int() })), followUpOffsetMs: z.number().int(), selfTune: z.boolean() }) } }, description: "Per day counts, newest first." }, ...errorResponses({ 404: "Robot not found" }) },
+});
+devicesRoutes.openapi(talkTimingRoute, (c) => {
+  const { id } = c.req.valid("param");
+  if (getDeviceById(id)?.kind !== "robot") return c.json({ error: "That robot could not be found." }, 404);
+  const { days } = c.req.valid("query");
+  return c.json({ days: countsPerDay(id, days ?? 14, Date.now()), followUpOffsetMs: tunedOffsetMs(id), selfTune: getDeviceSettingValue(id, ROBOT_SELF_TUNE_KEY) === true }, 200);
+});
+const talkTimingResetRoute = createRoute({
+  method: "post", path: "/robots/{id}/talk-timing/reset", tags: ["Devices"], summary: "Put a robot's learned answer timing back to the defaults (admin)",
+  middleware: [requireRole("owner", "admin")] as const,
+  request: { params: talkTimingParams },
+  responses: { 200: { content: { "application/json": { schema: z.object({ dropped: z.number().int() }) } }, description: "Labels dropped from the tuning." }, ...errorResponses({ 404: "Robot not found" }) },
+});
+devicesRoutes.openapi(talkTimingResetRoute, (c) => {
+  const { id } = c.req.valid("param");
+  if (getDeviceById(id)?.kind !== "robot") return c.json({ error: "That robot could not be found." }, 404);
+  return c.json({ dropped: resetTuning(id) }, 200);
 });
 
 const updateMyStateRoute = createRoute({

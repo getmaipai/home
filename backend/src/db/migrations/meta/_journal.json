@@ -1604,6 +1604,13 @@
       "when": 1796692838433,
       "tag": "0229_loose_professor_monster",
       "breakpoints": true
+    },
+    {
+      "idx": 230,
+      "version": "6",
+      "when": 1797315216752,
+      "tag": "0230_glamorous_george_stacy",
+      "breakpoints": true
     }
   ]
 }

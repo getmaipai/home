@@ -1493,6 +1493,29 @@ export const robotOffers = sqliteTable("robot_offers", {
   centreNotifiedAt: text("centre_notified_at"),
 });
 
+// Talk timing step 4: one row per addressed-gate decision. Numbers and reason codes only: no audio, no words, so nothing a
+// television or side talk said is kept. `label` is set from the next few seconds. `tuned` false means a reset dropped it
+// from the tuner (the counts keep it). Rows older than 30 days are deleted.
+export const robotAddressedDecisions = sqliteTable("robot_addressed_decisions", {
+  id: text("id").primaryKey(),
+  deviceId: text("device_id").notNull(),
+  at: text("at").notNull(),
+  step: text("step").notNull(),
+  reason: text("reason").notNull(),
+  cues: text("cues", { mode: "json" }).$type<string[]>().notNull(),
+  judged: integer("judged", { mode: "boolean" }).notNull(),
+  judgeStyle: text("judge_style"),
+  judgeCouldBe: text("judge_could_be"),
+  judgeNameUse: text("judge_name_use"),
+  decisionMs: integer("decision_ms").notNull(),
+  followUpMs: integer("follow_up_ms").notNull(),
+  label: text("label"),
+  labelAt: text("label_at"),
+  tuned: integer("tuned", { mode: "boolean" }).notNull().default(true),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+}, (t) => [index("robot_addressed_decisions_device_idx").on(t.deviceId, t.at)]);
+
 // ROBOT-CARD-01: the latest robot-reported state is a hub-local
 // projection, deliberately separate from the synced Device record.
 export const deviceStates = sqliteTable("device_states", {

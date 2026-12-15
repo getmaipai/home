@@ -3,10 +3,13 @@
 // has, bounds the judge call, and logs one line per decision with no words in it. Step 2 adds what the robot saw while the line was
 // spoken: the face reading for this line, whether the robot looked there, and whether that direction has been found empty before.
 import { attentionSettings, attentionStateFor, closeFollowUp, noteRobotSpoke } from "@/lib/attentiveListening";
-import { cuesFor, decideAddressed, decideByRules, decideFromJudge, type AddressedDecision, type AddressedInput, type AddressedJudge, type RecentLine } from "@/lib/robotAddressed";
+import { cuesFor, decideAddressed, decideByRules, decideFromJudge, type AddressedDecision, type AddressedInput, type AddressedJudge, type JudgeReading, type RecentLine } from "@/lib/robotAddressed";
 import { makeEmptyDirections, type EvidenceSummary } from "@/lib/robotSourceEvidence";
 import { getDeviceSettingValue } from "@/lib/settings";
-import { ROBOT_ADDRESSED_KEY } from "@/settings/robotAddressedKeys";
+import { labelFromNextLine, type PendingDecision } from "@/lib/robotAddressedLabels";
+import { labelRecordedDecision, recordDecision, tunedOffsetMs } from "@/lib/robotAddressedLog";
+import { tunedFollowUpMs } from "@/lib/robotAddressedTuner";
+import { ROBOT_ADDRESSED_KEY, ROBOT_SELF_TUNE_KEY } from "@/settings/robotAddressedKeys";
 
 /** How long a judge reading may take before the decision falls back to the rules-only reading. */
 export const ADDRESSED_JUDGE_TIMEOUT_MS = 1500;
@@ -44,6 +47,12 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
   const empty = makeEmptyDirections();
   let answeredDirectionRad: number | undefined;
   let replyStartedAt: number | null = null;
+  // Step 4: the last decision, held in memory only (its words included) until the next line labels it. The words are never stored.
+  let pending: (PendingDecision & { id: string | null }) | null = null;
+  let lastReading: JudgeReading | null = null;
+  const judge: AddressedJudge | undefined = options.judge
+    ? async (ctx) => { const reading = await options.judge!(ctx); lastReading = reading; return reading; }
+    : undefined;
 
   const pushRecent = (line: RecentLine): void => {
     recent.push(line);
@@ -51,6 +60,27 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
   };
 
   const on = (): boolean => getDeviceSettingValue(options.deviceId, ROBOT_ADDRESSED_KEY) === true;
+  const tuning = (): boolean => getDeviceSettingValue(options.deviceId, ROBOT_SELF_TUNE_KEY) === true;
+
+  /** Labels the previous decision from this line, once, then forgets its words. */
+  const labelPrevious = (text: string): void => {
+    const before = pending;
+    pending = null;
+    lastReading = null;
+    if (!before || before.id === null) return;
+    try {
+      const label = labelFromNextLine(before, { text, atMs: now(), names: options.names(), overRobot: replyStartedAt !== null });
+      if (label) labelRecordedDecision(before.id, label, now());
+    } catch (error) {
+      log(`[robot-addressed] label failed ${error instanceof Error ? error.name : "error"}`);
+    }
+  };
+
+  const followUpFor = (): number => {
+    const base = attentionSettings(options.deviceId).followUpMs;
+    if (!tuning()) return base;
+    try { return tunedFollowUpMs(base, tunedOffsetMs(options.deviceId)); } catch { return base; }
+  };
 
   const inputFor = (input: AddressedGateInput): AddressedInput => {
     const built: AddressedInput = {
@@ -59,7 +89,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
       nowMs: now(),
       recent: [...recent],
       lastSpokeAtMs: attentionStateFor(options.deviceId).lastSpokeAt,
-      followUpMs: attentionSettings(options.deviceId).followUpMs,
+      followUpMs: followUpFor(),
     };
     if (typeof input.directionRad === "number") built.directionRad = input.directionRad;
     if (typeof answeredDirectionRad === "number") built.answeredDirectionRad = answeredDirectionRad;
@@ -84,6 +114,17 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
     if (decision.verdict === "answer") answeredDirectionRad = input.directionRad;
     if (decision.closeWindow) closeFollowUp(options.deviceId);
     const fired = cuesFor(addressedInput);
+    try {
+      const id = recordDecision({
+        deviceId: options.deviceId, nowMs: now(), step: decision.verdict, reason: decision.reason, cues: fired, judged: decision.judged === true,
+        ...(decision.judged === true && lastReading ? { judge: { style: lastReading.style, couldBeForMe: lastReading.could_be_for_me, nameUse: lastReading.name_use } } : {}),
+        decisionMs: Date.now() - startedMs, followUpMs: addressedInput.followUpMs,
+      });
+      pending = { id, verdict: decision.verdict, atMs: now(), text: input.text };
+    } catch (error) {
+      pending = null;
+      log(`[robot-addressed] record failed ${error instanceof Error ? error.name : "error"}`);
+    }
     log(`[robot-addressed] verdict=${decision.verdict} reason=${decision.reason} chars=${input.text.length} judged=${decision.judged === true} ms=${Date.now() - startedMs} cues=${fired.length === 0 ? "none" : fired.join(",")}`);
     return decision;
   };
@@ -93,12 +134,13 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
     async decide(input: AddressedGateInput): Promise<AddressedDecision | null> {
       if (!on()) return null;
       const startedMs = Date.now();
+      labelPrevious(input.text);
       const addressedInput = inputFor(input);
       const settled = decideByRules(addressedInput);
       if (settled) return finish(input, addressedInput, settled, startedMs);
       let timer: ReturnType<typeof setTimeout> | undefined;
       const raced = await Promise.race([
-        decideAddressed(addressedInput, options.judge),
+        decideAddressed(addressedInput, judge),
         new Promise<ReturnType<typeof decideFromJudge>>((resolve) => { timer = setTimeout(() => resolve(decideFromJudge(addressedInput, null)), timeoutMs); }),
       ]).catch(() => decideFromJudge(addressedInput, null));
       if (timer !== undefined) clearTimeout(timer);
@@ -107,6 +149,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
     decideSync(input: AddressedGateInput): AddressedDecision | null {
       if (!on()) return null;
       const startedMs = Date.now();
+      labelPrevious(input.text);
       const addressedInput = inputFor(input);
       return finish(input, addressedInput, decideByRules(addressedInput) ?? decideFromJudge(addressedInput, null), startedMs);
     },

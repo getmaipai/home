@@ -63,6 +63,12 @@ It stays quiet when people talk to each other, when a TV or a video is playing, 
 
 A question with no name gets no reply when the robot does not see you where your voice comes from. Safety worries are always heard.
 
+### Let the robot learn when to answer
+
+With **Answer only when spoken to** on, Home keeps a small count for each robot: how often it answered when it should not have (you said "not you", "never mind", or talked over it) and how often it stayed quiet when you meant it (you said its name, repeated yourself, or said "I was talking to you"). The count holds numbers and reason codes only, never audio or words, and rows are deleted after 30 days. An owner or admin reads the counts per day from the robot's talk timing page in the API (`GET /api/devices/robots/{id}/talk-timing`).
+
+Turn on **Let the robot learn when to answer** (`robot.addressed_self_tune`, per robot, off to start) and those counts slowly change how long the robot keeps listening after it speaks. The usual 8 seconds can move by a fraction of a second per mistake and never goes below 2 seconds or above 20. It looks only at the last 50 mistakes. To put it back, an owner or admin sends `POST /api/devices/robots/{id}/talk-timing/reset`; the counts stay.
+
 A Reachy Mini running MaiPai Spark also tells Home where a voice comes from and whether it sees a face there. It sends facts only, never a picture for this. When the robot has looked at the place a voice comes from more than once and found no face, a name heard from there gets no reply. That is how a TV character saying "Richie" stays unanswered. A voice from a place the robot has not looked at yet is not held against the speaker: say its name and it answers.
 
 The first line from a TV can still get an answer if it has the name in it, before the robot has looked there twice. One person on a phone call in view of the robot can still be mistaken for talking to it.
