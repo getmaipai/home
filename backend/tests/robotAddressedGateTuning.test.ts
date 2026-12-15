@@ -33,10 +33,10 @@ beforeEach(() => {
 afterEach(() => { clearAttentionStates(); db.delete(settingsValues).where(eq(settingsValues.scope, scope)).run(); __resetSettingsCacheForTests(); });
 
 async function replyAndFollowUpWrong(g: ReturnType<typeof gate>): Promise<void> {
-  await g.decide({ text: "Reachy, what time is it?" });
+  await g.decide({ text: "Reachy, what time is it?", directionRad: 0.5 });
   g.robotReplying(); now += 1000; g.robotReplied("It is noon.");
   now += 2000;
-  const follow = await g.decide({ text: "and what about Paris" });
+  const follow = await g.decide({ text: "and what about Paris", directionRad: 0.5 });
   expect(follow?.reason).toBe("follow_up");
   now += 2000;
   await g.decide({ text: "no, not you" });
@@ -66,7 +66,7 @@ describe("the gate's decision log and self tuning", () => {
   test("the next line labels the decision before it", async () => {
     setDevice(ROBOT_ADDRESSED_KEY, true);
     const g = gate();
-    await g.decide({ text: "Reachy, what time is it?" });
+    await g.decide({ text: "Reachy, what time is it?", directionRad: 0.5 });
     now += 2000;
     await g.decide({ text: "never mind" });
     expect(rows().find((r) => r.reason === "name_address")?.label).toBe("false_reply");

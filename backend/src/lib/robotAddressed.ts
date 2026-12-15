@@ -5,10 +5,10 @@ export type AddressedVerdict = "answer" | "notice" | "offer" | "ignore";
 export type AddressedReason =
   | "name_address" | "name_about" | "follow_up" | "dismissal" | "name_no_face" | "face_could_be"
   | "judge_to" | "judge_about" | "judge_broadcast" | "judge_not_for_me" | "judge_could_be" | "judge_unsure"
-  | "judge_failed_name" | "judge_failed";
+  | "judge_failed_name" | "judge_failed" | "follow_up_judge";
 export interface AddressedDecision { verdict: AddressedVerdict; reason: AddressedReason; closeWindow?: boolean; judged?: boolean }
-export interface RecentLine { role: "heard" | "robot"; text: string; atMs: number; directionRad?: number; /** True when the robot looked where this line came from and saw no face. */ noFaceAtVoice?: boolean }
-export interface JudgeReading { style: "conversation" | "broadcast"; could_be_for_me: "yes" | "no" | "unsure"; name_use: "to" | "about" | "none" }
+export interface RecentLine { role: "heard" | "robot"; text: string; atMs: number; directionRad?: number; /** Step 4b: a heard line the robot did not answer (ignored or only offered), a dismissal aside. */ broadcast?: true; /** True when the robot looked where this line came from and saw no face. */ noFaceAtVoice?: boolean }
+export interface JudgeReading { style: "conversation" | "broadcast"; could_be_for_me: "yes" | "no" | "unsure"; name_use: "to" | "about" | "none"; /** Step 4b: asked only inside the follow-up window. */ continues_exchange?: "yes" | "no" | "unsure" }
 export interface AddressedInput {
   text: string;
   /** The robot's name and nicknames, for example ["Reachy"]. */
@@ -34,8 +34,10 @@ export interface AddressedInput {
   faceElsewhere?: boolean;
   /** True for a name or a question from a place found empty more than once. */
   loudspeakerSuspected?: boolean;
+  /** Step 4b: set by the caller to override the computed value. */
+  broadcastNearby?: boolean;
 }
-export interface JudgeContext { text: string; names: string[]; nameHeard: boolean; lines: { role: "heard" | "robot"; text: string; secondsAgo: number }[] }
+export interface JudgeContext { /** Step 4b: true when the robot spoke within the follow-up window. */ inFollowUp?: boolean; text: string; names: string[]; nameHeard: boolean; lines: { role: "heard" | "robot"; text: string; secondsAgo: number }[] }
 /** Returns null on a timeout or unreadable output. */
 export type AddressedJudge = (ctx: JudgeContext) => Promise<JudgeReading | null>;
 
@@ -154,6 +156,24 @@ function circularDistance(a: number, b: number): number {
   return Math.min(diff, 2 * Math.PI - diff);
 }
 
+/** True when a heard line was left unanswered in the last 30 seconds from this line's place (a video, a loudspeaker, side talk). An unknown direction on either side counts as the same place. */
+export function broadcastNearbyFor(input: AddressedInput): boolean {
+  return input.recent.some((line) => {
+    if (line.role !== "heard" || line.broadcast !== true) return false;
+    if (input.nowMs - line.atMs > JUDGE_WINDOW_MS) return false;
+    if (typeof line.directionRad !== "number" || typeof input.directionRad !== "number") return true;
+    return circularDistance(line.directionRad, input.directionRad) <= SAME_DIRECTION_RAD;
+  });
+}
+
+/** Positive evidence the line is the same talker the robot answered: both directions known and matching, nobody seen to be absent there, and no broadcast ignored nearby. */
+function sameTalkerEvidence(input: AddressedInput): boolean {
+  if (typeof input.directionRad !== "number" || typeof input.answeredDirectionRad !== "number") return false;
+  if (circularDistance(input.directionRad, input.answeredDirectionRad) > SAME_DIRECTION_RAD) return false;
+  if (input.noFaceAtVoice === true || input.faceElsewhere === true || input.loudspeakerSuspected === true) return false;
+  return !(input.broadcastNearby ?? broadcastNearbyFor(input));
+}
+
 function sameSource(input: AddressedInput): boolean {
   if (typeof input.directionRad !== "number" || typeof input.answeredDirectionRad !== "number") return true;
   return circularDistance(input.directionRad, input.answeredDirectionRad) <= SAME_DIRECTION_RAD;
@@ -184,10 +204,8 @@ export function decideByRules(input: AddressedInput): AddressedDecision | null {
     return { verdict: "answer", reason: "name_address" };
   }
   if (use === "about") return { verdict: "notice", reason: "name_about" };
-  if (use === "none" && inWindow && fromSameSource) {
-    if (input.loudspeakerSuspected === true) return null;
-    return { verdict: "answer", reason: "follow_up" };
-  }
+  // Step 4b: time alone does not hand the floor over. Inside the window a line is a rule answer only with positive evidence of the same talker; otherwise the judge decides.
+  if (use === "none" && inWindow && sameTalkerEvidence(input)) return { verdict: "answer", reason: "follow_up" };
   return null;
 }
 
@@ -201,16 +219,19 @@ export function judgeContextFor(input: AddressedInput): JudgeContext {
     })
     .map((line) => ({ role: line.role, text: line.text, secondsAgo: Math.round((input.nowMs - line.atMs) / 1000) }))
     .slice(-12);
-  return { text: input.text, names: nameVariants(input.names), nameHeard: nameUse(input.text, input.names) !== "none", lines };
+  const inFollowUp = input.lastSpokeAtMs !== null && input.nowMs - input.lastSpokeAtMs < input.followUpMs;
+  return { ...(inFollowUp ? { inFollowUp } : {}), text: input.text, names: nameVariants(input.names), nameHeard: nameUse(input.text, input.names) !== "none", lines };
 }
 
 const STYLES = new Set(["conversation", "broadcast"]);
 const COULD_BE = new Set(["yes", "no", "unsure"]);
 const NAME_USE = new Set(["to", "about", "none"]);
+const CONTINUES = new Set(["yes", "no", "unsure"]);
 
 function normalizeReading(reading: JudgeReading | null): JudgeReading | null {
   if (reading === null) return null;
   if (!STYLES.has(reading.style) || !COULD_BE.has(reading.could_be_for_me) || !NAME_USE.has(reading.name_use)) return null;
+  if (reading.continues_exchange !== undefined && !CONTINUES.has(reading.continues_exchange)) return null;
   return reading;
 }
 
@@ -227,6 +248,10 @@ export function decideFromJudge(input: AddressedInput, reading: JudgeReading | n
   if (nameHeard && normalized.name_use === "about") return { verdict: "notice", reason: "judge_about", judged: true };
   if (normalized.style === "broadcast" && input.faceAtVoice !== true) return { verdict: "ignore", reason: "judge_broadcast", judged: true };
   if (normalized.could_be_for_me === "no") return { verdict: "ignore", reason: "judge_not_for_me", judged: true };
+  const inWindow = input.lastSpokeAtMs !== null && input.nowMs - input.lastSpokeAtMs < input.followUpMs;
+  if (inWindow && !nameHeard && normalized.style === "conversation" && normalized.continues_exchange === "yes" && input.loudspeakerSuspected !== true) {
+    return { verdict: "answer", reason: "follow_up_judge", judged: true };
+  }
   if (normalized.could_be_for_me === "yes") {
     if (
       normalized.style === "conversation" &&
@@ -249,6 +274,7 @@ export function cuesFor(input: AddressedInput): string[] {
   else if (use === "unsure") cues.push("name_unsure");
   const inWindow = input.lastSpokeAtMs !== null && input.nowMs - input.lastSpokeAtMs < input.followUpMs;
   if (inWindow && sameSource(input)) cues.push("follow_up_window");
+  if (inWindow && (input.broadcastNearby ?? broadcastNearbyFor(input))) cues.push("broadcast_nearby");
   if (input.faceAtVoice === true) cues.push("face_at_voice");
   if (input.looked === true) cues.push("looked");
   if (input.noFaceAtVoice === true) cues.push("no_face_at_voice");

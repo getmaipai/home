@@ -4,7 +4,7 @@
 // spoken: the face reading for this line, whether the robot looked there, and whether that direction has been found empty before.
 // Step 3 runs each decision through the offer state and returns the body cues.
 import { attentionSettings, attentionStateFor, closeFollowUp, noteRobotSpoke } from "@/lib/attentiveListening";
-import { cuesFor, decideAddressed, decideByRules, decideFromJudge, type AddressedDecision, type AddressedInput, type AddressedJudge, type JudgeReading, type RecentLine } from "@/lib/robotAddressed";
+import { SAME_DIRECTION_RAD, cuesFor, decideAddressed, decideByRules, decideFromJudge, type AddressedDecision, type AddressedInput, type AddressedJudge, type JudgeReading, type RecentLine } from "@/lib/robotAddressed";
 import { makeEmptyDirections, type EvidenceSummary } from "@/lib/robotSourceEvidence";
 import { getDeviceSettingValue } from "@/lib/settings";
 import { labelFromNextLine, type PendingDecision } from "@/lib/robotAddressedLabels";
@@ -132,6 +132,12 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
     const heard: RecentLine = { role: "heard", text: input.text, atMs: addressedInput.nowMs };
     if (typeof input.directionRad === "number") heard.directionRad = input.directionRad;
     if (addressedInput.noFaceAtVoice === true) heard.noFaceAtVoice = true;
+    // Step 4b: remember each line the robot did not answer (a dismissal aside), so the follow-up window is not handed to speech from the same place.
+    if ((final.verdict === "ignore" || final.verdict === "offer") && final.reason !== "dismissal") heard.broadcast = true;
+    // An accepted offer answers the lines held for it: they were not left unanswered, so they must not send the next follow-up to the judge.
+    if (final.verdict === "answer" && decision.verdict !== "answer") {
+      for (const line of recent) if (line.role === "heard" && line.broadcast === true && (typeof line.directionRad !== "number" || typeof input.directionRad !== "number" || Math.abs(line.directionRad - input.directionRad) <= SAME_DIRECTION_RAD)) delete line.broadcast;
+    }
     pushRecent(heard);
     if (final.verdict === "answer") answeredDirectionRad = input.directionRad;
     if (final.closeWindow) closeFollowUp(options.deviceId);

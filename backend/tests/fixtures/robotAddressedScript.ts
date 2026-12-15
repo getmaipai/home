@@ -27,6 +27,8 @@ const about: JudgeReading = { style: "conversation", could_be_for_me: "no", name
 const continues: JudgeReading = { style: "conversation", could_be_for_me: "yes", name_use: "none", continues_exchange: "yes" };
 const to: JudgeReading = { style: "conversation", could_be_for_me: "yes", name_use: "to" };
 
+/** The default direction parameters above turn an explicit undefined into A, so a line with no direction reading drops the field here. */
+const noDir = (line: Line): Line => { const { dir: _dir, ...rest } = line; return rest; };
 const tvShort = (t: number, text: string, judge: JudgeReading = broadcast): Line => ({ t, dir: TV, text, kind: "tv_short", expect: judge === couldBe ? "offer" : "ignore", judge });
 const tvLong = (t: number, text: string): Line => ({ t, dir: TV, text, kind: "tv_long", expect: "ignore", judge: broadcast });
 const video = (t: number, text: string): Line => ({ t, dir: TV, text, kind: "video", expect: "ignore", judge: broadcast });
@@ -150,9 +152,9 @@ export const SCRIPT: Scene[] = [
     side(307, B, "Is dinner ready?"),
   ] },
   { name: "Follow-up with no direction reading", lines: [
-    toRule(0, "Reachy, what day is it?", undefined),
+    noDir(toRule(0, "Reachy, what day is it?")),
     // Unknown direction is not evidence of the same talker, so the judge decides whether this continues the exchange.
-    { ...followup(5, "And tomorrow?", undefined), judge: continues },
+    { ...noDir(followup(5, "And tomorrow?")), judge: continues },
   ] },
   // A person sits in front of the screen that plays a video: same direction for both. The video was ignored, the person answered
   // by name, and the next video lines inside the follow-up window must not be answered. The person's real follow-up still is.
@@ -244,7 +246,7 @@ export async function runScript(judge: AddressedJudge, script: Scene[] = SCRIPT)
         ...(answeredDirectionRad === undefined ? {} : { answeredDirectionRad }),
       }, judge);
       const ms = performance.now() - started;
-      recent.push({ role: "heard", text: line.text, atMs: nowMs, ...(line.dir === undefined ? {} : { directionRad: line.dir }), ...(summary?.noFaceAtVoice ? { noFaceAtVoice: true } : {}) });
+      recent.push({ role: "heard", text: line.text, atMs: nowMs, ...(line.dir === undefined ? {} : { directionRad: line.dir }), ...(summary?.noFaceAtVoice ? { noFaceAtVoice: true } : {}), ...((got.verdict === "ignore" || got.verdict === "offer") && got.reason !== "dismissal" ? { broadcast: true as const } : {}) });
       if (got.verdict === "answer") {
         lastSpokeAtMs = nowMs + REPLY_S * 1000;
         answeredDirectionRad = line.dir;

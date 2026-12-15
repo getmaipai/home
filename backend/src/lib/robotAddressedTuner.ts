@@ -14,7 +14,7 @@ export function followUpOffsetMs(labels: TunerLabel[]): number {
   let raw = 0;
   for (const entry of labels.slice(-TUNER_LABELS_USED)) {
     if (entry.label === "miss") raw += TUNER_STEP_MS;
-    else if (entry.label === "false_reply" && entry.reason === "follow_up") raw -= TUNER_STEP_MS;
+    else if (entry.label === "false_reply" && entry.reason.startsWith("follow_up")) raw -= TUNER_STEP_MS;
   }
   return Math.min(TUNER_MAX_OFFSET_MS, Math.max(TUNER_MIN_OFFSET_MS, raw));
 }
