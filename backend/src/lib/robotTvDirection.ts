@@ -1,6 +1,6 @@
 import { assessTvSpeech } from "@/lib/robotTvAssessment";
 import { beginTvObservation, clearLearnedTv, forgetLearnedTv, observeTvDirection } from "@/lib/robotTvLearning";
-import { sceneFor } from "@/lib/robotVision";
+import { sceneFor, type RobotScene } from "@/lib/robotVision";
 import { mediaPlaying } from "@/lib/sceneAutoStates";
 import { sourceGateVerdict } from "@/lib/peopleGate";
 import { getDeviceState } from "@/lib/deviceStates";
@@ -86,7 +86,7 @@ export function tvDirectionDropForTurn(input: { deviceId: string; sourceDirectio
 
 onHouseholdSettingWrite((key, value) => { if (key === ROBOT_TV_LEARNING_KEY && value !== true) clearLearnedTv(); });
 
-type AutomaticTvInput = Parameters<typeof tvDirectionDropForTurn>[0] & { sourceEvidence?: unknown; previousReply?: string };
+type AutomaticTvInput = Parameters<typeof tvDirectionDropForTurn>[0] & { sourceEvidence?: unknown; previousReply?: string; /** The scene the caller already holds; read from the robot's latest picture when absent. */ scene?: RobotScene | null };
 /** Shorter than this is a remark from the room more often than a clip, and is never judged by its words. */
 const CONTENT_MIN_CHARS = 60;
 
@@ -96,21 +96,20 @@ export async function automaticTvDirectionDropForTurn(input: AutomaticTvInput, a
   const evidence = input.speakerEvidence as { basis?: string; level?: string } | undefined;
   // Even a tentative enrolled match is counter-evidence for learning.
   const voice = evidence && ["voice", "voice_and_face"].includes(evidence.basis ?? "");
-  const scene = sceneFor(input.deviceId);
+  const scene = input.scene !== undefined ? input.scene : sceneFor(input.deviceId);
   const faceAtVoice = sourceGateVerdict(input.sourceEvidence).pass;
-  const visiblePerson = faceAtVoice || (scene?.people ?? 0) > 0 || !!scene?.faces && (scene.faces.names.length > 0 || scene.faces.unknown > 0);
   const state = getDeviceState(input.deviceId);
   const moving = state?.reachable && state.motion && state.motion !== "resting";
   const wake = wakePhrasePresent(input.text);
   const enabled = getHouseholdSettingValue(ROBOT_TV_LEARNING_KEY) === true;
   if (!enabled) clearLearnedTv();
   const inPerson = faceAtVoice || wake || (voice && evidence?.level === "confirmed");
-  // A person in view does not make a phone or a television a person: the words decide, unless something ties them to someone here.
+  // A person elsewhere in view does not make a phone or a television a person: only a live face at the voice's direction does.
   const judge = enabled && manual.learn && !manual.drop && !inPerson && input.text.length >= CONTENT_MIN_CHARS;
-  const learnable = manual.learn && !voice && !wake && !visiblePerson && !moving && !manual.drop
+  const learnable = manual.learn && !voice && !wake && !faceAtVoice && !moving && !manual.drop
     && input.sourceDirectionRad !== undefined && input.text.length >= 240 && enabled;
-  if (!manual.learn || voice || wake || visiblePerson || moving) forgetLearnedTv(input.deviceId);
-  const directed = visiblePerson ? { ...manual, drop: false } : manual;
+  if (!manual.learn || voice || wake || faceAtVoice || moving) forgetLearnedTv(input.deviceId);
+  const directed = faceAtVoice ? { ...manual, drop: false } : manual;
   if (manual.drop) return { ...directed, ...(directed.drop ? { reason: "direction" as const } : {}) };
   if (!judge) {
     const why = !enabled ? "off" : !manual.learn ? "safety" : manual.drop ? "direction" : inPerson ? "in_person" : "short";
