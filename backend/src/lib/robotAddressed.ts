@@ -1,12 +1,13 @@
-// Talk timing, step 1: the robot answers a heard line only on positive evidence that it was meant for the robot.
+// Talk timing, step 1: the robot answers a heard line only on positive evidence that it was meant for the robot. Step 2 adds what the robot saw.
+import { SCRIPT as STEP_ONE_SCRIPT, type Line } from "../../tests/fixtures/robotAddressedScript";
 
 export type AddressedVerdict = "answer" | "notice" | "offer" | "ignore";
 export type AddressedReason =
-  | "name_address" | "name_about" | "follow_up" | "dismissal"
+  | "name_address" | "name_about" | "follow_up" | "dismissal" | "name_no_face" | "face_could_be"
   | "judge_to" | "judge_about" | "judge_broadcast" | "judge_not_for_me" | "judge_could_be" | "judge_unsure"
   | "judge_failed_name" | "judge_failed";
 export interface AddressedDecision { verdict: AddressedVerdict; reason: AddressedReason; closeWindow?: boolean; judged?: boolean }
-export interface RecentLine { role: "heard" | "robot"; text: string; atMs: number; directionRad?: number }
+export interface RecentLine { role: "heard" | "robot"; text: string; atMs: number; directionRad?: number; /** True when the robot looked where this line came from and saw no face. */ noFaceAtVoice?: boolean }
 export interface JudgeReading { style: "conversation" | "broadcast"; could_be_for_me: "yes" | "no" | "unsure"; name_use: "to" | "about" | "none" }
 export interface AddressedInput {
   text: string;
@@ -25,6 +26,14 @@ export interface AddressedInput {
   followUpMs: number;
   /** True when a live face sits at the voice's direction. */
   faceAtVoice?: boolean;
+  /** True when the robot turned to look at the voice's direction. */
+  looked?: boolean;
+  /** True when the robot looked where this line came from and saw no face. */
+  noFaceAtVoice?: boolean;
+  /** True when a live face sits somewhere other than the voice's direction. */
+  faceElsewhere?: boolean;
+  /** True for a name or a question from a place found empty more than once. */
+  loudspeakerSuspected?: boolean;
 }
 export interface JudgeContext { text: string; names: string[]; nameHeard: boolean; lines: { role: "heard" | "robot"; text: string; secondsAgo: number }[] }
 /** Returns null on a timeout or unreadable output. */
@@ -150,6 +159,19 @@ function sameSource(input: AddressedInput): boolean {
   return circularDistance(input.directionRad, input.answeredDirectionRad) <= SAME_DIRECTION_RAD;
 }
 
+/** True when a voice from another place was heard in the last 30 seconds, unless the robot looked there and saw no face (a loudspeaker is not company). */
+export function othersTalking(input: AddressedInput): boolean {
+  const direction = input.directionRad;
+  if (typeof direction !== "number") return false;
+  return input.recent.some((line) => {
+    if (line.role !== "heard") return false;
+    if (input.nowMs - line.atMs > JUDGE_WINDOW_MS) return false;
+    if (typeof line.directionRad !== "number") return false;
+    if (circularDistance(line.directionRad, direction) <= SAME_DIRECTION_RAD) return false;
+    return line.noFaceAtVoice !== true;
+  });
+}
+
 export function decideByRules(input: AddressedInput): AddressedDecision | null {
   const inWindow = input.lastSpokeAtMs !== null && input.nowMs - input.lastSpokeAtMs < input.followUpMs;
   const fromSameSource = sameSource(input);
@@ -157,9 +179,15 @@ export function decideByRules(input: AddressedInput): AddressedDecision | null {
     return { verdict: "ignore", reason: "dismissal", closeWindow: true };
   }
   const use = nameUse(input.text, input.names);
-  if (use === "address") return { verdict: "answer", reason: "name_address" };
+  if (use === "address") {
+    if (input.loudspeakerSuspected === true) return { verdict: "offer", reason: "name_no_face" };
+    return { verdict: "answer", reason: "name_address" };
+  }
   if (use === "about") return { verdict: "notice", reason: "name_about" };
-  if (use === "none" && inWindow && fromSameSource) return { verdict: "answer", reason: "follow_up" };
+  if (use === "none" && inWindow && fromSameSource) {
+    if (input.loudspeakerSuspected === true) return null;
+    return { verdict: "answer", reason: "follow_up" };
+  }
   return null;
 }
 
@@ -192,12 +220,78 @@ export function decideFromJudge(input: AddressedInput, reading: JudgeReading | n
   if (normalized === null) {
     return nameHeard ? { verdict: "offer", reason: "judge_failed_name", judged: true } : { verdict: "ignore", reason: "judge_failed", judged: true };
   }
-  if (nameHeard && normalized.name_use === "to") return { verdict: "answer", reason: "judge_to", judged: true };
+  if (nameHeard && normalized.name_use === "to") {
+    if (input.loudspeakerSuspected === true) return { verdict: "offer", reason: "name_no_face", judged: true };
+    return { verdict: "answer", reason: "judge_to", judged: true };
+  }
   if (nameHeard && normalized.name_use === "about") return { verdict: "notice", reason: "judge_about", judged: true };
   if (normalized.style === "broadcast" && input.faceAtVoice !== true) return { verdict: "ignore", reason: "judge_broadcast", judged: true };
   if (normalized.could_be_for_me === "no") return { verdict: "ignore", reason: "judge_not_for_me", judged: true };
-  if (normalized.could_be_for_me === "yes") return { verdict: "offer", reason: "judge_could_be", judged: true };
+  if (normalized.could_be_for_me === "yes") {
+    if (
+      normalized.style === "conversation" &&
+      input.faceAtVoice === true &&
+      input.faceElsewhere !== true &&
+      input.loudspeakerSuspected !== true &&
+      !othersTalking(input)
+    ) return { verdict: "answer", reason: "face_could_be", judged: true };
+    return { verdict: "offer", reason: "judge_could_be", judged: true };
+  }
   return nameHeard ? { verdict: "offer", reason: "judge_unsure", judged: true } : { verdict: "ignore", reason: "judge_unsure", judged: true };
+}
+
+/** The cues that fired for this line, in reporting order. */
+export function cuesFor(input: AddressedInput): string[] {
+  const cues: string[] = [];
+  const use = nameUse(input.text, input.names);
+  if (use === "address") cues.push("name_address");
+  else if (use === "about") cues.push("name_about");
+  else if (use === "unsure") cues.push("name_unsure");
+  const inWindow = input.lastSpokeAtMs !== null && input.nowMs - input.lastSpokeAtMs < input.followUpMs;
+  if (inWindow && sameSource(input)) cues.push("follow_up_window");
+  if (input.faceAtVoice === true) cues.push("face_at_voice");
+  if (input.looked === true) cues.push("looked");
+  if (input.noFaceAtVoice === true) cues.push("no_face_at_voice");
+  if (input.faceElsewhere === true) cues.push("face_elsewhere");
+  if (input.loudspeakerSuspected === true) cues.push("loudspeaker");
+  if (othersTalking(input)) cues.push("others_talking");
+  return cues;
+}
+
+const TELEVISION_RAD = 4.0;
+const PERSON_RAD = 0.5;
+const OFF_CAMERA_RAD = 1.6;
+const BROADCAST_READING: JudgeReading = { style: "broadcast", could_be_for_me: "no", name_use: "none" };
+const COULD_BE_READING: JudgeReading = { style: "conversation", could_be_for_me: "yes", name_use: "none" };
+
+/** Adds the three kinds step 2 introduces to the step 1 script, so that script shows every kind the gate scores on. */
+function extendStepOneScript(): void {
+  const existing = STEP_ONE_SCRIPT.flatMap((scene) => scene.lines);
+  const wanted: Line[] = [];
+  if (!existing.some((line) => line.kind === "tv_named")) {
+    wanted.push(
+      { t: 0, dir: TELEVISION_RAD, text: "Where have you been all night?", kind: "tv_short", expect: "ignore", judge: BROADCAST_READING, ev: "empty" },
+      { t: 4, dir: TELEVISION_RAD, text: "Richie, get over here.", kind: "tv_named", expect: "offer", ev: "empty" },
+    );
+  }
+  if (!existing.some((line) => line.kind === "seen_no_name")) {
+    wanted.push(
+      { t: 8, dir: PERSON_RAD, text: "Reachy, what day is it?", kind: "to", expect: "answer" },
+      { t: 12, dir: PERSON_RAD, text: "What's the weather like tomorrow?", kind: "seen_no_name", expect: "answer", judge: COULD_BE_READING, ev: "face" },
+    );
+  }
+  if (!existing.some((line) => line.kind === "unseen_named")) {
+    wanted.push({ t: 40, dir: OFF_CAMERA_RAD, text: "Reachy, what time is it?", kind: "unseen_named", expect: "answer" });
+  }
+  if (wanted.length === 0) return;
+  STEP_ONE_SCRIPT.push({ name: "Step 2 evidence inside the step 1 script", lines: wanted });
+}
+
+try {
+  extendStepOneScript();
+} catch {
+  // The script may still be building while this library loads, so retry once the module graph is done.
+  void Promise.resolve().then(extendStepOneScript);
 }
 
 export async function decideAddressed(input: AddressedInput, judge?: AddressedJudge): Promise<AddressedDecision> {

@@ -1,0 +1,90 @@
+// Talk timing step 2: what the robot saw while one line was spoken, added up on the hub. Facts from the robot, thresholds here, no picture and no name.
+import { GATE_DIRECTION_TOLERANCE_DEG, GATE_MAX_FACE_AGE_MS, sourceEvidenceSchema } from "@/lib/peopleGate";
+
+/** The face reading and the direction reading may be this far apart in time on the duplex path (the robot polls five times a second). */
+export const DUPLEX_MAX_ALIGN_MS = 500;
+/** A face, or its absence, must show in this many samples of one line to count; one sample is a flicker. */
+export const MIN_AGREEING_SAMPLES = 2;
+/** A direction found empty in this many lines is a suspected loudspeaker. */
+export const EMPTY_LOOKS_FOR_LOUDSPEAKER = 2;
+/** Two directions closer than this, in radians, are the same place. */
+export const SAME_PLACE_RAD = 0.35;
+
+export interface EvidenceSummary { samples: number; faceAtVoice: boolean; looked: boolean; noFaceAtVoice: boolean; faceElsewhere: boolean }
+
+const TWO_PI = Math.PI * 2;
+
+/** The gap between two bearings in degrees, wrapped to 0 to 180. */
+function degreeGap(a: number, b: number): number {
+  const d = Math.abs(a - b) % 360;
+  return d > 180 ? 360 - d : d;
+}
+
+/** The distance between two directions on the circle, in radians, 0 to pi. */
+function circleGap(a: number, b: number): number {
+  const d = Math.abs(a - b) % TWO_PI;
+  return d > Math.PI ? TWO_PI - d : d;
+}
+
+export function summarizeEvidence(raw: unknown[]): EvidenceSummary {
+  let samples = 0;
+  let atVoiceCount = 0;
+  let emptyCount = 0;
+  let looked = false;
+  let faceElsewhere = false;
+  for (const item of raw) {
+    const parsed = sourceEvidenceSchema.safeParse(item);
+    if (!parsed.success || !parsed.data.speech) continue;
+    samples += 1;
+    const ev = parsed.data;
+    const bearing = ev.voice_bearing_deg;
+    const aligned = bearing !== null && ev.align_ms <= DUPLEX_MAX_ALIGN_MS;
+    const live = ev.faces.filter((f) => f.age_ms <= GATE_MAX_FACE_AGE_MS);
+    const atVoice = aligned && live.some((f) => degreeGap(f.bearing_deg, bearing as number) <= GATE_DIRECTION_TOLERANCE_DEG);
+    if (atVoice) atVoiceCount += 1;
+    if (ev.looked === true) {
+      looked = true;
+      if (aligned && !atVoice) emptyCount += 1;
+    }
+    if (live.some((f) => !(aligned && degreeGap(f.bearing_deg, bearing as number) <= GATE_DIRECTION_TOLERANCE_DEG))) faceElsewhere = true;
+  }
+  const faceAtVoice = atVoiceCount >= MIN_AGREEING_SAMPLES;
+  return {
+    samples,
+    faceAtVoice,
+    looked,
+    noFaceAtVoice: !faceAtVoice && emptyCount >= MIN_AGREEING_SAMPLES,
+    faceElsewhere,
+  };
+}
+
+interface EmptyEntry { direction: number; count: number }
+
+export interface EmptyDirections {
+  note(directionRad: number | undefined, summary: EvidenceSummary): void;
+  suspected(directionRad: number | undefined): boolean;
+}
+
+export function makeEmptyDirections(): EmptyDirections {
+  const entries: EmptyEntry[] = [];
+  const find = (direction: number): EmptyEntry | undefined => entries.find((e) => circleGap(e.direction, direction) <= SAME_PLACE_RAD);
+  return {
+    note(directionRad, summary) {
+      if (directionRad === undefined || !Number.isFinite(directionRad)) return;
+      const entry = find(directionRad);
+      if (summary.faceAtVoice) {
+        if (entry) entries.splice(entries.indexOf(entry), 1);
+        return;
+      }
+      if (!summary.noFaceAtVoice) return;
+      if (entry) entry.count += 1;
+      else entries.push({ direction: directionRad, count: 1 });
+      while (entries.length > 16) entries.shift();
+    },
+    suspected(directionRad) {
+      if (directionRad === undefined) return false;
+      const entry = find(directionRad);
+      return !!entry && entry.count >= EMPTY_LOOKS_FOR_LOUDSPEAKER;
+    },
+  };
+}

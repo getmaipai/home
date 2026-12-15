@@ -86,7 +86,7 @@ export function tvDirectionDropForTurn(input: { deviceId: string; sourceDirectio
 
 onHouseholdSettingWrite((key, value) => { if (key === ROBOT_TV_LEARNING_KEY && value !== true) clearLearnedTv(); });
 
-type AutomaticTvInput = Parameters<typeof tvDirectionDropForTurn>[0] & { sourceEvidence?: unknown; previousReply?: string; /** The scene the caller already holds; read from the robot's latest picture when absent. */ scene?: RobotScene | null };
+type AutomaticTvInput = Parameters<typeof tvDirectionDropForTurn>[0] & { sourceEvidence?: unknown; previousReply?: string; /** True when a live face sits at the voice's direction. */ faceAtVoice?: boolean; /** True when the robot looked where the voice came from, more than one reading, and saw no face. */ knownEmpty?: boolean; /** The scene the caller already holds; read from the robot's latest picture when absent. */ scene?: RobotScene | null };
 /** Shorter than this is a remark from the room more often than a clip, and is never judged by its words. */
 const CONTENT_MIN_CHARS = 60;
 
@@ -97,7 +97,8 @@ export async function automaticTvDirectionDropForTurn(input: AutomaticTvInput, a
   // Even a tentative enrolled match is counter-evidence for learning.
   const voice = evidence && ["voice", "voice_and_face"].includes(evidence.basis ?? "");
   const scene = input.scene !== undefined ? input.scene : sceneFor(input.deviceId);
-  const faceAtVoice = sourceGateVerdict(input.sourceEvidence).pass;
+  const faceAtVoice = input.faceAtVoice === true || sourceGateVerdict(input.sourceEvidence).pass;
+  const knownEmpty = input.knownEmpty === true && !faceAtVoice;
   const state = getDeviceState(input.deviceId);
   const moving = state?.reachable && state.motion && state.motion !== "resting";
   const wake = wakePhrasePresent(input.text);
@@ -107,13 +108,19 @@ export async function automaticTvDirectionDropForTurn(input: AutomaticTvInput, a
   // A person elsewhere in view does not make a phone or a television a person: only a live face at the voice's direction does.
   const judge = enabled && manual.learn && !manual.drop && !inPerson && input.text.length >= CONTENT_MIN_CHARS;
   const learnable = manual.learn && !voice && !wake && !faceAtVoice && !moving && !manual.drop
-    && input.sourceDirectionRad !== undefined && input.text.length >= 240 && enabled;
+    && input.sourceDirectionRad !== undefined && (knownEmpty || input.text.length >= 240) && enabled;
   if (!manual.learn || voice || wake || faceAtVoice || moving) forgetLearnedTv(input.deviceId);
   const directed = faceAtVoice ? { ...manual, drop: false } : manual;
   if (manual.drop) return { ...directed, ...(directed.drop ? { reason: "direction" as const } : {}) };
   if (!judge) {
     const why = !enabled ? "off" : !manual.learn ? "safety" : manual.drop ? "direction" : inPerson ? "in_person" : "short";
     console.info(`[robot-tv] not_judged chars=${input.text.length} why=${why}`);
+    // A place the robot looked into and found empty teaches its direction even on short lines, with no words sent to a model.
+    if (learnable && knownEmpty) {
+      const learned = observeTvDirection({ deviceId: input.deviceId, direction: input.sourceDirectionRad, background: true, now, corroborated: true });
+      if (learned) return { ...manual, drop: true, reason: "direction" };
+      return directed;
+    }
     if (!learnable) forgetLearnedTv(input.deviceId);
     return directed;
   }
@@ -130,7 +137,7 @@ export async function automaticTvDirectionDropForTurn(input: AutomaticTvInput, a
     learned = observeTvDirection({ deviceId: input.deviceId, direction: input.sourceDirectionRad,
       background: assessment.background, now,
       // The camera has no screen bearing today: a room-wide screen is only supporting evidence, never a direction assignment.
-      corroborated: playback || (scene?.people === 0 && assessment.screenWithoutPerson),
+      corroborated: playback || knownEmpty || (scene?.people === 0 && assessment.screenWithoutPerson),
     });
   }
   if (learned) return { ...manual, drop: true, reason: "direction" };

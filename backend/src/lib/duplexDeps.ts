@@ -22,6 +22,7 @@ import { companionInfo } from "@/lib/robotCompanion";
 import { currentCompanionId } from "@/lib/companionsApp";
 import { automaticTvDirectionDropForTurn, tvDirectionDropForTurn, updateRobotTvDirection } from "@/lib/robotTvDirection";
 import { makeAddressedGate } from "@/lib/robotAddressedGate";
+import { summarizeEvidence } from "@/lib/robotSourceEvidence";
 import { judgeAddressed } from "@/lib/robotAddressedJudge";
 
 type RunTurn = typeof runTurnNextStream;
@@ -138,7 +139,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     return verdict.action;
   }
 
-  function utteranceGate(input: { text: string; directionRad?: number }): "drop" | "allow" | "calibrated" {
+  function utteranceGate(input: { text: string; directionRad?: number; evidence?: unknown[] }): "drop" | "allow" | "calibrated" {
     if (!robotDeviceId) return "allow";
     const decision = tvDirectionDropForTurn({ deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId });
     if (decision.calibration) {
@@ -148,14 +149,16 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     if (decision.drop) return "drop";
     // The safety pass sets `learn`; a line it took over is never judged for address.
     if (!decision.learn || !addressed) return "allow";
-    const verdict = addressed.decideSync({ text: input.text, ...(input.directionRad === undefined ? {} : { directionRad: input.directionRad }) });
+    const seen = addressed.on() && input.evidence?.length ? summarizeEvidence(input.evidence) : undefined;
+    const verdict = addressed.decideSync({ text: input.text, ...(input.directionRad === undefined ? {} : { directionRad: input.directionRad }), ...(seen ? { evidence: seen } : {}) });
     return verdict && verdict.verdict !== "answer" ? "drop" : "allow";
   }
 
-  async function safetyFirstGate(input: { text: string; clip: Float32Array; directionRad?: number }): Promise<"drop" | "allow" | "calibrated"> {
+  async function safetyFirstGate(input: { text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[] }): Promise<"drop" | "allow" | "calibrated"> {
     if (!robotDeviceId) return "allow";
     const voice = await computeVoiceVerdict({ person: actor, clip: input.clip, sampleRate: DUPLEX_SAMPLE_RATE });
-    const decision = await automaticTvDirectionDropForTurn({ speakerEvidence: voice === "agree" ? { basis: "voice", level: "confirmed" } : undefined, deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId });
+    const seen = addressed?.on() && input.evidence?.length ? summarizeEvidence(input.evidence) : undefined;
+    const decision = await automaticTvDirectionDropForTurn({ speakerEvidence: voice === "agree" ? { basis: "voice", level: "confirmed" } : undefined, deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId, ...(seen ? { faceAtVoice: seen.faceAtVoice, knownEmpty: seen.noFaceAtVoice } : {}) });
     if (decision.calibration) {
       if (input.directionRad !== undefined) updateRobotTvDirection(actor, robotDeviceId, input.directionRad, decision.calibration);
       return "calibrated";
@@ -163,7 +166,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     if (decision.drop) return "drop";
     // The safety pass sets `learn`; a line it took over is never judged for address.
     if (!decision.learn || !addressed) return "allow";
-    const verdict = await addressed.decide({ text: input.text, ...(input.directionRad === undefined ? {} : { directionRad: input.directionRad }) });
+    const verdict = await addressed.decide({ text: input.text, ...(input.directionRad === undefined ? {} : { directionRad: input.directionRad }), ...(seen ? { evidence: seen } : {}) });
     return verdict && verdict.verdict !== "answer" ? "drop" : "allow";
   }
 
@@ -233,6 +236,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     warm,
     utteranceGate,
     safetyFirstGate,
+    wantEvidence: () => !!addressed && addressed.on(),
     ...(robotDeviceId ? { turnOnRequest: true, askForPicture: () => askForPicture(robotDeviceId) } : {}),
     ...(robotDeviceId && getDeviceSettingValue(robotDeviceId, "robot.sleep.on_request") !== false
       ? { sleepAfterGoodbye: true }

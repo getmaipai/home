@@ -73,7 +73,7 @@ describe("the addressed gate on the duplex path", () => {
     expect(decision?.reason).toBe("name_address");
     expect(judged).toEqual([]);
     expect(logs.length).toBe(1);
-    expect(logs[0]).toMatch(/^\[robot-addressed\] verdict=answer reason=name_address chars=34 judged=false ms=\d+$/);
+    expect(logs[0]).toMatch(/^\[robot-addressed\] verdict=answer reason=name_address chars=34 judged=false ms=\d+ cues=[a-z_,]+$/);
     expect(logs[0]).not.toContain("Lisbon");
   });
 
@@ -90,7 +90,7 @@ describe("the addressed gate on the duplex path", () => {
     expect(decision?.reason).toBe("judge_could_be");
     expect(judged.length).toBe(1);
     expect(judged[0]!.lines.map((l) => l.text)).toEqual(["I can't find the remote."]);
-    expect(logs.at(-1)).toMatch(/verdict=offer reason=judge_could_be chars=\d+ judged=true ms=\d+$/);
+    expect(logs.at(-1)).toMatch(/verdict=offer reason=judge_could_be chars=\d+ judged=true ms=\d+ cues=[a-z_,]+$/);
   });
 
   test("follow-ups use the one attentive-listening store, and a dismissal closes the window", async () => {

@@ -53,14 +53,19 @@ The robot does not answer speech that sounds like a video, a show or an advert, 
 
 A robot can stay quiet until you talk to it. Open the robot's card in **Settings**, then **Apps and devices**, then the **Devices** tab, and turn on **Answer only when spoken to**. It is off to start.
 
-With it on, the robot replies in two cases:
+With it on, the robot replies in three cases:
 
 - You say its name to it: "Reachy, what time is it?" or "What do you think, Reachy?"
 - You keep talking to it right after it answered. You do not need the name again for a few seconds.
+- It sees you where your voice comes from, you are the only one talking, and what you said sounds like it could be for the robot. You do not need the name.
 
 It stays quiet when people talk to each other, when a TV or a video is playing, and when you talk about it ("Reachy is acting weird"). Say "never mind" or "thanks" and it stops waiting for more.
 
-A question with no name gets no reply yet, even when it sounds like it is for the robot. A show where someone is called by the robot's name can still get a reply. Safety worries are always heard.
+A question with no name gets no reply when the robot does not see you where your voice comes from. Safety worries are always heard.
+
+A Reachy Mini running MaiPai Spark also tells Home where a voice comes from and whether it sees a face there. It sends facts only, never a picture for this. When the robot has looked at the place a voice comes from more than once and found no face, a name heard from there gets no reply. That is how a TV character saying "Richie" stays unanswered. A voice from a place the robot has not looked at yet is not held against the speaker: say its name and it answers.
+
+The first line from a TV can still get an answer if it has the name in it, before the robot has looked there twice. One person on a phone call in view of the robot can still be mistaken for talking to it.
 
 ## Choose a robot's companion
 

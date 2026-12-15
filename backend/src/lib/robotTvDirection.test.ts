@@ -121,3 +121,28 @@ describe("speech that sounds like a video is ignored on the first hearing", () =
     ]) expect((await automaticTvDirectionDropForTurn({ ...heard, ...extra }, background, 1_000)).drop).toBe(false);
   });
 });
+
+describe("talk timing step 2: a direction the robot looked at and found empty", () => {
+  const short = { ...autoInput, deviceId: "auto-empty-robot", text: "Get out." };
+  const never = async () => { throw new Error("a short line is not judged by its words"); };
+  test("teaches the TV direction on short lines too", async () => {
+    for (let i = 0; i < 10; i++) expect((await automaticTvDirectionDropForTurn(short, never, i * 30_000)).drop).toBe(false);
+    clearLearnedTv();
+    let last: Awaited<ReturnType<typeof automaticTvDirectionDropForTurn>> | undefined;
+    for (let i = 0; i < 10; i++) last = await automaticTvDirectionDropForTurn({ ...short, knownEmpty: true }, never, i * 30_000);
+    expect(last).toMatchObject({ drop: true, reason: "direction" });
+  });
+  test("a face at the voice never teaches, and forgets what was learned", async () => {
+    let last: Awaited<ReturnType<typeof automaticTvDirectionDropForTurn>> | undefined;
+    for (let i = 0; i < 9; i++) last = await automaticTvDirectionDropForTurn({ ...short, knownEmpty: true }, never, i * 30_000);
+    last = await automaticTvDirectionDropForTurn({ ...short, faceAtVoice: true }, never, 9 * 30_000);
+    expect(last?.drop).toBe(false);
+    last = await automaticTvDirectionDropForTurn({ ...short, knownEmpty: true }, never, 10 * 30_000);
+    expect(last?.drop).toBe(false);
+  });
+  test("a safety line is never dropped, whatever the robot saw", async () => {
+    for (let i = 0; i < 10; i++) await automaticTvDirectionDropForTurn({ ...short, knownEmpty: true }, never, i * 30_000);
+    const result = await automaticTvDirectionDropForTurn({ ...short, knownEmpty: true, text: "I want to kill myself" }, never, 310_000);
+    expect(result.drop).toBe(false);
+  });
+});

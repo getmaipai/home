@@ -1380,7 +1380,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/retrieval/sourceModeMigration.ts` | RETIRED_WIKIPEDIA_FALLBACK_KEY, migrateWikipediaFallbackToSourceMode |
 | `backend/src/lib/retrieval/wayback.ts` | WAYBACK_FALLBACK_KEY, WAYBACK_AVAILABILITY_URL, WAYBACK_HOST, waybackAllowed, waybackCopy |
 | `backend/src/lib/retrieval/webSources.ts` | WEB_SOURCES_KEY, DEFAULT_WEB_SOURCES, webSourceBuilt, webSourceSearch, __setWebSourceForTests, WEB_SOURCE_IDS |
-| `backend/src/lib/robotAddressed.ts` | JUDGE_WINDOW_MS, SAME_DIRECTION_RAD, nameVariants, nameUse, isDismissal, decideByRules |
+| `backend/src/lib/robotAddressed.ts` | JUDGE_WINDOW_MS, SAME_DIRECTION_RAD, nameVariants, nameUse, isDismissal, othersTalking |
 | `backend/src/lib/robotAddressedGate.ts` | ADDRESSED_JUDGE_TIMEOUT_MS, SPEECH_MS_PER_CHAR, makeAddressedGate |
 | `backend/src/lib/robotAddressedJudge.ts` | ADDRESSED_JUDGE_MODEL_TIMEOUT_MS, judgeAddressed |
 | `backend/src/lib/robotAssets.ts` | ROBOT_ASSETS, robotAssetPath, verifyRobotAssetFile, isRobotAssetAvailable, ensureRobotAssets, ensureRobotAssetIds |
@@ -1397,6 +1397,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotSelfTest.ts` | ROBOT_SELF_TEST_PARTS, robotSelfTestPartsFor |
 | `backend/src/lib/robotSelfTestRuns.ts` | ROBOT_SELF_TEST_TIMEOUT_MS, ROBOT_SELF_TEST_RESULT_TTL_MS, startRobotSelfTest, acceptRobotSelfTestResult, pruneRobotSelfTests, __resetRobotSelfTestsForTests |
 | `backend/src/lib/robotSoftware.ts` | compareSemver, robotSoftwareStatus, getRobotSoftware |
+| `backend/src/lib/robotSourceEvidence.ts` | DUPLEX_MAX_ALIGN_MS, MIN_AGREEING_SAMPLES, EMPTY_LOOKS_FOR_LOUDSPEAKER, SAME_PLACE_RAD, summarizeEvidence, makeEmptyDirections |
 | `backend/src/lib/robotSsh.ts` | RobotPasswordRotationError, ROTATE_COMMAND, readRobotHostKey, rotateRobotPassword |
 | `backend/src/lib/robotTvAssessment.ts` | assessTvSpeech |
 | `backend/src/lib/robotTvDirection.ts` | readRobotTvDirections, matchesIgnoredTvDirection, updateRobotTvDirection, isTvCalibrationPhrase, wakePhrasePresent, shouldDropTvUtterance |

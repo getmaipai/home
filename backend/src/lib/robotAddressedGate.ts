@@ -1,8 +1,10 @@
 // Talk timing, step 1: the addressed decision wired onto the robot's duplex voice path, behind one per-robot setting that is off
 // by default. The gate keeps the recent lines, reads "when did the robot last speak" from the store attentive listening already
-// has, bounds the judge call, and logs one line per decision with no words in it.
+// has, bounds the judge call, and logs one line per decision with no words in it. Step 2 adds what the robot saw while the line was
+// spoken: the face reading for this line, whether the robot looked there, and whether that direction has been found empty before.
 import { attentionSettings, attentionStateFor, closeFollowUp, noteRobotSpoke } from "@/lib/attentiveListening";
-import { decideAddressed, decideByRules, decideFromJudge, type AddressedDecision, type AddressedInput, type AddressedJudge, type RecentLine } from "@/lib/robotAddressed";
+import { cuesFor, decideAddressed, decideByRules, decideFromJudge, type AddressedDecision, type AddressedInput, type AddressedJudge, type RecentLine } from "@/lib/robotAddressed";
+import { makeEmptyDirections, type EvidenceSummary } from "@/lib/robotSourceEvidence";
 import { getDeviceSettingValue } from "@/lib/settings";
 import { ROBOT_ADDRESSED_KEY } from "@/settings/robotAddressedKeys";
 
@@ -23,7 +25,7 @@ export interface AddressedGateOptions {
   personId?: string | null;
 }
 
-export interface AddressedGateInput { text: string; directionRad?: number; faceAtVoice?: boolean }
+export interface AddressedGateInput { text: string; directionRad?: number; faceAtVoice?: boolean; evidence?: EvidenceSummary }
 
 export interface AddressedGate {
   on(): boolean;
@@ -38,6 +40,8 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
   const log = options.log ?? ((line: string) => console.info(line));
   const timeoutMs = options.judgeTimeoutMs ?? ADDRESSED_JUDGE_TIMEOUT_MS;
   const recent: RecentLine[] = [];
+  // One tally of directions found empty for the whole session, so two short lines in a row can add up.
+  const empty = makeEmptyDirections();
   let answeredDirectionRad: number | undefined;
   let replyStartedAt: number | null = null;
 
@@ -59,17 +63,28 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
     };
     if (typeof input.directionRad === "number") built.directionRad = input.directionRad;
     if (typeof answeredDirectionRad === "number") built.answeredDirectionRad = answeredDirectionRad;
-    if (typeof input.faceAtVoice === "boolean") built.faceAtVoice = input.faceAtVoice;
+    if (input.evidence !== undefined && input.evidence.samples > 0) {
+      empty.note(input.directionRad, input.evidence);
+      if (input.evidence.faceAtVoice) built.faceAtVoice = true;
+      if (input.evidence.looked) built.looked = true;
+      if (input.evidence.noFaceAtVoice) built.noFaceAtVoice = true;
+      if (input.evidence.faceElsewhere) built.faceElsewhere = true;
+      if (empty.suspected(input.directionRad)) built.loudspeakerSuspected = true;
+    } else if (typeof input.faceAtVoice === "boolean") {
+      built.faceAtVoice = input.faceAtVoice;
+    }
     return built;
   };
 
   const finish = (input: AddressedGateInput, addressedInput: AddressedInput, decision: AddressedDecision, startedMs: number): AddressedDecision => {
     const heard: RecentLine = { role: "heard", text: input.text, atMs: addressedInput.nowMs };
     if (typeof input.directionRad === "number") heard.directionRad = input.directionRad;
+    if (addressedInput.noFaceAtVoice === true) heard.noFaceAtVoice = true;
     pushRecent(heard);
     if (decision.verdict === "answer") answeredDirectionRad = input.directionRad;
     if (decision.closeWindow) closeFollowUp(options.deviceId);
-    log(`[robot-addressed] verdict=${decision.verdict} reason=${decision.reason} chars=${input.text.length} judged=${decision.judged === true} ms=${Date.now() - startedMs}`);
+    const fired = cuesFor(addressedInput);
+    log(`[robot-addressed] verdict=${decision.verdict} reason=${decision.reason} chars=${input.text.length} judged=${decision.judged === true} ms=${Date.now() - startedMs} cues=${fired.length === 0 ? "none" : fired.join(",")}`);
     return decision;
   };
 

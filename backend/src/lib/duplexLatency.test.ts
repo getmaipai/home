@@ -16,7 +16,7 @@ type SentMsg =
   | { type: "transcript"; role: "user" | "assistant"; text: string; final: boolean }
   | { type: "state"; value: "listening" | "thinking" | "speaking" }
   | { type: "look" }
-  | { type: "command"; name: "sleep" | "look_at_speaker" };
+  | { type: "command"; name: "sleep" | "look_at_speaker" | "send_evidence" };
 
 const SAMPLE_RATE = 16000;
 const FRAME_MS = 20;

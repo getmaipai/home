@@ -27,9 +27,13 @@ export const sourceEvidenceSchema = z.object({
   voice_bearing_deg: z.number().min(-180).max(180).nullable(),
   /** Largest skew between the face frame and the direction sample, in milliseconds. */
   align_ms: z.number().min(0).max(60_000),
+  /** Head yaw in degrees, left positive; absent when the array gave none. */
+  head_yaw_deg: z.number().min(-180).max(180).optional(),
+  /** True while the camera points toward the voice in this reading, with the head settled and the face finder known to work. */
+  looked: z.boolean().optional(),
   faces: z.array(z.object({
     bearing_deg: z.number().min(-180).max(180),
-    width_px: z.number().int().positive().max(10_000),
+    width_px: z.number().int().positive().max(10_000).optional(),
     age_ms: z.number().min(0).max(600_000),
   }).strict()).max(16),
 }).strict();
@@ -52,7 +56,7 @@ export function sourceGateVerdict(raw: unknown): GateVerdict {
   if (ev.voice_bearing_deg === null) return { pass: false, reason: "no_bearing" };
   if (ev.align_ms > GATE_MAX_ALIGN_MS) return { pass: false, reason: "misaligned" };
   const bearing = ev.voice_bearing_deg;
-  const live = ev.faces.some((f) => f.width_px >= GATE_MIN_FACE_PX && f.age_ms <= GATE_MAX_FACE_AGE_MS && angleGap(f.bearing_deg, bearing) <= GATE_DIRECTION_TOLERANCE_DEG);
+  const live = ev.faces.some((f) => (f.width_px ?? 0) >= GATE_MIN_FACE_PX && f.age_ms <= GATE_MAX_FACE_AGE_MS && angleGap(f.bearing_deg, bearing) <= GATE_DIRECTION_TOLERANCE_DEG);
   return live ? { pass: true, reason: "live_face" } : { pass: false, reason: "no_face_in_direction" };
 }
 

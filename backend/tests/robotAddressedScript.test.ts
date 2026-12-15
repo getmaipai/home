@@ -18,7 +18,9 @@ describe("talk timing step 1: the labeled script", () => {
   test("the script covers every kind and is about 80 lines", () => {
     const lines = SCRIPT.flatMap((s) => s.lines);
     expect(lines.length).toBeGreaterThanOrEqual(80);
-    for (const kind of [...NOT_FOR_ROBOT, ...FOR_ROBOT]) expect(lines.some((l) => l.kind === kind)).toBe(true);
+    // The kinds step 2 added live in EVIDENCE_SCRIPT (robotAddressedEvidenceScript.test.ts).
+    const stepTwo = new Set(["tv_named", "seen_no_name", "unseen_named"]);
+    for (const kind of [...NOT_FOR_ROBOT, ...FOR_ROBOT].filter((k) => !stepTwo.has(k))) expect(lines.some((l) => l.kind === kind)).toBe(true);
   });
 
   test("with a competent judge: zero false replies, zero misses, and every line gets its expected step", async () => {

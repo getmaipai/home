@@ -15,7 +15,7 @@ type SentMsg =
   | { type: "transcript"; role: "user" | "assistant"; text: string; final: boolean }
   | { type: "state"; value: "listening" | "thinking" | "speaking" }
   | { type: "look" }
-  | { type: "command"; name: "sleep" | "look_at_speaker" };
+  | { type: "command"; name: "sleep" | "look_at_speaker" | "send_evidence" };
 
 const SAMPLE_RATE = 16000;
 const FRAME_MS = 20;
@@ -114,6 +114,31 @@ async function settle(): Promise<void> {
 }
 
 describe("duplex session", () => {
+  test("a robot is asked once for what it sees, and the samples sent during a line reach the gate with that line", async () => {
+    const f = makeFakes({ transcriptScript: [[{ type: "speechEnd" }, { type: "final", text: "hello robot" }], [{ type: "speechEnd" }, { type: "final", text: "hello again" }]], sentences: ["Hello!"] });
+    const seen: unknown[][] = [];
+    f.deps.wantEvidence = () => true;
+    f.deps.utteranceGate = ({ evidence }) => { seen.push(evidence ?? []); return "drop"; };
+    const session = createDuplexSession(f.deps, (message) => f.sent.push(message));
+    const asked = () => f.sent.filter((msg) => !(msg instanceof Uint8Array) && msg.type === "command" && msg.name === "send_evidence").length;
+    expect(asked()).toBe(1);
+    session.evidence({ v: 1, n: 1 }); session.evidence({ v: 1, n: 2 }); session.evidence("junk"); session.evidence(null);
+    f.advance(0.02); session.audio(micFrame()); await settle();
+    expect(seen).toEqual([[{ v: 1, n: 1 }, { v: 1, n: 2 }]]);
+    // The next line starts clean, and at most 64 samples are kept for one line.
+    f.advance(0.02); session.audio(micFrame()); await settle();
+    expect(seen[1]).toEqual([]);
+    expect(asked()).toBe(1);
+    session.close();
+  });
+
+  test("a session that does not want evidence never asks for it", () => {
+    const f = makeFakes({});
+    const session = createDuplexSession(f.deps, (message) => f.sent.push(message));
+    expect(f.sent.some((msg) => !(msg instanceof Uint8Array) && msg.type === "command")).toBe(false);
+    session.close();
+  });
+
   test("drops matching direction and answers a clear direction", async () => {
     const f = makeFakes({ transcriptScript: [[{ type: "speechEnd" }, { type: "final", text: "hello robot" }], [{ type: "speechEnd" }, { type: "final", text: "hello again" }]], sentences: ["Hello!"] });
     f.deps.utteranceGate = ({ directionRad }) => directionRad !== undefined && directionRad < 0.5 ? "drop" : "allow";

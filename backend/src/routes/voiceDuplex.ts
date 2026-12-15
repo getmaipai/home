@@ -19,6 +19,8 @@ export const voiceDuplexConfig: {
 };
 
 const TICK_INTERVAL_MS = 20;
+/** A text frame longer than this carries noise, not one evidence sample. */
+const EVIDENCE_MAX_CHARS = 4096;
 /** Close code for a session that failed while handling one socket. */
 const SESSION_ERROR_CODE = 1011;
 
@@ -102,6 +104,13 @@ export function createDuplexSocket(
         if (record.type === "direction") {
           const rad = record.rad;
           if (typeof rad === "number" && Number.isFinite(rad) && rad >= 0 && rad <= 2 * Math.PI) ensureSession().direction(rad);
+          return;
+        }
+        if (record.type === "evidence") {
+          // One sample per frame; an oversized frame is dropped whole.
+          if (data.length > EVIDENCE_MAX_CHARS) return;
+          if (record.source !== null && typeof record.source === "object") ensureSession().evidence(record.source);
+          return;
         }
       } catch (error) {
         failSession(error);

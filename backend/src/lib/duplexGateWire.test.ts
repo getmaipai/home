@@ -28,7 +28,7 @@ type SentMsg =
   | { type: "transcript"; role: "user" | "assistant"; text: string; final: boolean }
   | { type: "state"; value: "listening" | "thinking" | "speaking" }
   | { type: "look" }
-  | { type: "command"; name: "sleep" | "look_at_speaker" };
+  | { type: "command"; name: "sleep" | "look_at_speaker" | "send_evidence" };
 
 type GateCall = { clip: Float32Array; text: string; sustainedMs: number };
 

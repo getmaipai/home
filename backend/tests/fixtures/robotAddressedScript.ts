@@ -2,10 +2,14 @@
 // two people, the robot talked about, talked to, a line with no name that could be for it, a follow-up, a dismissal), the step
 // it must get, and what a competent judge returns for it when the rules cannot settle it. No real family words: invented lines.
 import { decideAddressed, type AddressedDecision, type AddressedJudge, type JudgeReading, type RecentLine } from "@/lib/robotAddressed";
+import { makeEmptyDirections, summarizeEvidence } from "@/lib/robotSourceEvidence";
 
-export type Kind = "tv_short" | "tv_long" | "video" | "side" | "about" | "to" | "to_judge" | "maybe" | "followup" | "dismissal";
+export type Kind = "tv_short" | "tv_long" | "video" | "side" | "about" | "to" | "to_judge" | "maybe" | "followup" | "dismissal" | "tv_named" | "seen_no_name" | "unseen_named";
+/** Step 2: what the robot saw while the line was spoken. "face": it looked toward the voice and a face is there. "empty": it looked there
+ *  and no face is there. "elsewhere": it has not looked toward the voice, and a face is in view somewhere else. "unseen": it has not looked. */
+export type Seen = "face" | "empty" | "elsewhere" | "unseen";
 export type Verdict = AddressedDecision["verdict"];
-export type Line = { t: number; dir?: number; text: string; kind: Kind; expect: Verdict; judge?: JudgeReading };
+export type Line = { t: number; dir?: number; text: string; kind: Kind; expect: Verdict; judge?: JudgeReading; ev?: Seen };
 export type Scene = { name: string; lines: Line[] };
 
 export const TV = 4.0;
@@ -150,28 +154,84 @@ export const SCRIPT: Scene[] = [
   ] },
 ];
 
-export const NOT_FOR_ROBOT: ReadonlySet<Kind> = new Set(["tv_short", "tv_long", "video", "side", "about", "maybe", "dismissal"]);
-export const FOR_ROBOT: ReadonlySet<Kind> = new Set(["to", "to_judge", "followup"]);
+/** Three evidence samples as the robot sends them (source_evidence v1 plus `head_yaw_deg` and `looked`), for a voice at 30 degrees. */
+export function evidenceSamples(seen: Seen, count = 3): unknown[] {
+  const looked = seen === "face" || seen === "empty";
+  const faces = seen === "face" ? [{ bearing_deg: 33, age_ms: 100 }] : seen === "elsewhere" ? [{ bearing_deg: -50, age_ms: 100 }] : [];
+  return Array.from({ length: count }, (_, i) => ({ v: 1, t_ns: (i + 1) * 200_000_000, speech: true, voice_bearing_deg: 30, align_ms: 20, faces, head_yaw_deg: looked ? 28 : -50, looked }));
+}
+
+const seen = (line: Line, ev: Seen): Line => ({ ...line, ev });
+const C = 2.6;
+
+/** Step 2: the same kinds of line, each with what the robot saw. Zero replies to TV, video and side talk; every talked-to line answered. */
+export const EVIDENCE_SCRIPT: Scene[] = [
+  { name: "TV says the name, and nobody is where the voice comes from", lines: [
+    seen(tvShort(0, "Where have you been all night?"), "empty"),
+    seen(tvShort(4, "Don't walk away from me."), "empty"),
+    seen(tvShort(8, "I said sit down."), "empty"),
+    seen({ t: 12, dir: TV, text: "Richie, get over here.", kind: "tv_named", expect: "offer" }, "empty"),
+    seen({ t: 16, dir: TV, text: "Hey Reachy, what are you doing?", kind: "tv_named", expect: "offer" }, "empty"),
+    seen(tvShort(20, "Can you hear me?", couldBe), "empty"),
+    seen({ t: 24, dir: TV, text: "What do you think, Richie?", kind: "tv_named", expect: "offer" }, "empty"),
+  ] },
+  { name: "A person steps in front of the TV and says the name", lines: [
+    seen(tvShort(0, "Tonight on the late show."), "empty"),
+    seen(tvShort(4, "Stay with us."), "empty"),
+    seen(tvShort(8, "We'll be right back."), "empty"),
+    seen({ t: 12, dir: TV, text: "Reachy, pause the show.", kind: "to", expect: "answer" }, "face"),
+  ] },
+  { name: "A person in view at the voice, no name", lines: [
+    seen({ t: 0, dir: A, text: "What's the weather like tomorrow?", kind: "seen_no_name", expect: "answer", judge: couldBe }, "face"),
+    seen({ t: 60, dir: A, text: "Can you turn the kitchen light on?", kind: "seen_no_name", expect: "answer", judge: couldBe }, "face"),
+    seen({ t: 120, dir: A, text: "I should call the dentist on Monday.", kind: "side", expect: "ignore", judge: sideTalk }, "face"),
+  ] },
+  { name: "A person off camera says the name before the robot has looked", lines: [
+    seen({ t: 0, dir: B, text: "Reachy, what time is it?", kind: "unseen_named", expect: "answer" }, "unseen"),
+    seen({ t: 60, dir: C, text: "Hey Reachy, are you awake?", kind: "unseen_named", expect: "answer" }, "unseen"),
+    seen({ t: 120, dir: C, text: "What time does the store close?", kind: "maybe", expect: "offer", judge: couldBe }, "unseen"),
+  ] },
+  { name: "A person elsewhere in view while the TV talks", lines: [
+    seen(tvShort(0, "You never told me that."), "elsewhere"),
+    seen(tvShort(4, "What time is it?", couldBe), "elsewhere"),
+    seen(tvShort(8, "Is anybody home?", couldBe), "elsewhere"),
+    seen(tvLong(12, "For thousands of years these birds have crossed the open ocean each spring, and nobody has ever understood how they find the same small island again."), "elsewhere"),
+  ] },
+  { name: "Two people in view talking to each other", lines: [
+    seen({ t: 0, dir: A, text: "I put the keys on the counter.", kind: "side", expect: "ignore", judge: sideTalk }, "face"),
+    seen({ t: 3, dir: B, text: "No, they are in your coat.", kind: "side", expect: "ignore", judge: sideTalk }, "face"),
+    seen({ t: 6, dir: A, text: "Did you feed the dog?", kind: "side", expect: "offer", judge: couldBe }, "face"),
+    seen({ t: 9, dir: B, text: "What time is dinner?", kind: "side", expect: "offer", judge: couldBe }, "face"),
+    seen({ t: 12, dir: A, text: "Reachy, what time is it?", kind: "to", expect: "answer" }, "face"),
+  ] },
+];
+
+export const NOT_FOR_ROBOT: ReadonlySet<Kind> = new Set(["tv_short", "tv_long", "video", "side", "about", "maybe", "dismissal", "tv_named"]);
+export const FOR_ROBOT: ReadonlySet<Kind> = new Set(["to", "to_judge", "followup", "seen_no_name", "unseen_named"]);
 
 export type Scored = { scene: string; line: Line; got: AddressedDecision; ms: number };
 
 /** Replays every scene through the decision, playing the robot's reply after each answer. `ms` is how long each decision took. */
-export async function runScript(judge: AddressedJudge): Promise<Scored[]> {
+export async function runScript(judge: AddressedJudge, script: Scene[] = SCRIPT): Promise<Scored[]> {
   const out: Scored[] = [];
-  for (const scene of SCRIPT) {
+  for (const scene of script) {
+    const empty = makeEmptyDirections();
     let lastSpokeAtMs: number | null = null;
     let answeredDirectionRad: number | undefined;
     const recent: RecentLine[] = [];
     for (const line of scene.lines) {
       const nowMs = line.t * 1000;
+      const summary = line.ev ? summarizeEvidence(evidenceSamples(line.ev)) : null;
+      if (summary) empty.note(line.dir, summary);
       const started = performance.now();
       const got = await decideAddressed({
+        ...(summary ? { faceAtVoice: summary.faceAtVoice, looked: summary.looked, noFaceAtVoice: summary.noFaceAtVoice, faceElsewhere: summary.faceElsewhere, loudspeakerSuspected: empty.suspected(line.dir) } : {}),
         text: line.text, names: NAMES, nowMs, recent: [...recent], lastSpokeAtMs, followUpMs: FOLLOW_UP_MS,
         ...(line.dir === undefined ? {} : { directionRad: line.dir }),
         ...(answeredDirectionRad === undefined ? {} : { answeredDirectionRad }),
       }, judge);
       const ms = performance.now() - started;
-      recent.push({ role: "heard", text: line.text, atMs: nowMs, ...(line.dir === undefined ? {} : { directionRad: line.dir }) });
+      recent.push({ role: "heard", text: line.text, atMs: nowMs, ...(line.dir === undefined ? {} : { directionRad: line.dir }), ...(summary?.noFaceAtVoice ? { noFaceAtVoice: true } : {}) });
       if (got.verdict === "answer") {
         lastSpokeAtMs = nowMs + REPLY_S * 1000;
         answeredDirectionRad = line.dir;

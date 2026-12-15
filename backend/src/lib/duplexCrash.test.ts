@@ -84,7 +84,7 @@ type SentMsg =
   | { type: "transcript"; role: "user" | "assistant"; text: string; final: boolean }
   | { type: "state"; value: "listening" | "thinking" | "speaking" }
   | { type: "look" }
-  | { type: "command"; name: "sleep" | "look_at_speaker" };
+  | { type: "command"; name: "sleep" | "look_at_speaker" | "send_evidence" };
 
 function micFrame(amplitude = 4000): Int16Array {
   const frame = new Int16Array(FRAME_SAMPLES);

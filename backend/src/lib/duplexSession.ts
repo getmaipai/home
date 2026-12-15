@@ -34,6 +34,9 @@ export const GATE_BUDGET_MS = 400;
 /** Longest utterance kept for a gate, in seconds. Older audio drops off the front. */
 const CLIP_MAX_S = 10;
 
+/** How many "what I see" samples one line may carry to the gates. */
+const EVIDENCE_MAX_SAMPLES = 64;
+
 /** Phrases that cut in the current reply without starting a new turn. */
 const STOP_WORDS = new Set([
   "stop",
@@ -97,7 +100,7 @@ export type DuplexMessage =
   | { type: "flush"; generation: number; fade_ms: number }
   | { type: "transcript"; role: "user" | "assistant"; text: string; final: boolean }
   | { type: "state"; value: "listening" | "thinking" | "speaking" }
-  | { type: "command"; name: "sleep" | "look_at_speaker" };
+  | { type: "command"; name: "sleep" | "look_at_speaker" | "send_evidence" };
 
 const SLEEP_GOODBYE = "Goodbye. Going to sleep now.";
 
@@ -195,8 +198,10 @@ export type DuplexDeps = {
   /** A robot that can turn: "look over here" sends it the command before the reply starts. */
   turnOnRequest?: boolean;
   /** Safety pass before any direction based suppression. */
-  utteranceGate?(input: { text: string; directionRad?: number }): "drop" | "allow" | "calibrated";
-  safetyFirstGate?(input: { text: string; clip: Float32Array; directionRad?: number }): Promise<"drop" | "allow" | "calibrated">;
+  utteranceGate?(input: { text: string; directionRad?: number; evidence?: unknown[] }): "drop" | "allow" | "calibrated";
+  safetyFirstGate?(input: { text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[] }): Promise<"drop" | "allow" | "calibrated">;
+  /** True when the hub wants the robot's evidence samples: the session asks for them once, at its start. */
+  wantEvidence?(): boolean;
   /** The person stopped speaking: ask for the picture that goes with what they said. True sends the body a "look". */
   askForPicture?(): boolean;
 };
@@ -205,6 +210,8 @@ export type DuplexSession = {
   /** One 20 ms mic frame. */
   audio(pcm: Int16Array): void;
   direction(rad: number): void;
+  /** One "what I see" sample from the robot, carried to the gate with the line being spoken. */
+  evidence(sample: unknown): void;
   /** Client reports how many milliseconds of the given generation were played. */
   played(generation: number, ms: number): void;
   /** Send paced audio, at most 200 ms ahead of real time. */
@@ -304,6 +311,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   let clipChunks: Float32Array[] = [];
   let clipSamples = 0;
   let utteranceDirections: number[] = [];
+  let utteranceEvidence: unknown[] = [];
   /** Wall clock second of the previous speechEnd, the fallback start of an utterance. */
   let lastSpeechEndAt: number | null = null;
 
@@ -635,7 +643,9 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
   function handleFinal(text: string, ignored: boolean, gated = false) {
     const direction = medianDirection(utteranceDirections);
     utteranceDirections = [];
-    const input = { text, clip: clipSoFar(), ...(direction === undefined ? {} : { directionRad: direction }) };
+    const evidence = utteranceEvidence;
+    utteranceEvidence = [];
+    const input = { text, clip: clipSoFar(), evidence, ...(direction === undefined ? {} : { directionRad: direction }) };
     if (!gated && deps.safetyFirstGate) {
       void deps.safetyFirstGate(input).then((result) => {
         if (closed) return;
@@ -646,7 +656,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       }).catch(() => { if (!closed) handleFinal(text, ignored, true); });
       return;
     }
-    const gateResult = !gated ? deps.utteranceGate?.({ text, ...(direction === undefined ? {} : { directionRad: direction }) }) : undefined;
+    const gateResult = !gated ? deps.utteranceGate?.({ text, evidence, ...(direction === undefined ? {} : { directionRad: direction }) }) : undefined;
     if (gateResult === "drop" || gateResult === "calibrated") {
       send({ type: "transcript", role: "user", text, final: true });
       lastFinalAt = null;
@@ -745,6 +755,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
           clipChunks = [];
           clipSamples = 0;
           utteranceDirections = [];
+          utteranceEvidence = [];
           // Prime the prompt cache mid-speech so the first token is cheap.
           deps.warm?.();
           break;
@@ -805,6 +816,13 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     utteranceDirections.push(rad);
   }
 
+  /** Keeps the newest samples only, so one long line cannot grow without bound. */
+  function evidence(sample: unknown) {
+    if (closed || sample === null || typeof sample !== "object") return;
+    utteranceEvidence.push(sample);
+    while (utteranceEvidence.length > EVIDENCE_MAX_SAMPLES) utteranceEvidence.shift();
+  }
+
   function played(gen: number, ms: number) {
     if (closed || gen !== generation) return;
     playedMs = Math.max(playedMs, Math.min(streamMs, Math.max(0, ms)));
@@ -859,7 +877,14 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     if (replyTask) void replyTask.catch(() => undefined);
   }
 
-  return { audio, direction, played, tick, close };
+  // Ask once, at the start, whether this session should stream what the robot sees.
+  try {
+    if (deps.wantEvidence?.()) send({ type: "command", name: "send_evidence" });
+  } catch {
+    // A failing setting read must not break the session.
+  }
+
+  return { audio, direction, evidence, played, tick, close };
 }
 
 /** Circular median in the room frame; angles are unwrapped around the first sample. */
