@@ -69,3 +69,26 @@ One line on the Mac Studio, robot kit asleep: `bash /Users/jessetorres/Developer
 - BLOCKED, rule or architect verdict: candidate 2 (matching a voice against a household's prints to choose who is speaking). `person.voice.match` is a person's opt-in to confirm themselves; this use is wider and runs on every room utterance. It touches a consent and privacy rule, so nothing is built.
 - BLOCKED, hardware: the recording in section 6.
 - Not measured: real diarization and TitaNet numbers (models are not on this machine; the downloads are pinned in the Stack catalog and were not fetched), reverberant rooms, real microphone geometry.
+
+## 8. Which model does what (the plain answer)
+
+Yes, the meeting-transcription kind exists and the Stack already installs its parts (`stack/docs/components.md`, "installed beside the model, never selected on its own"):
+
+| Part | Job | Installed | Size, licence |
+|---|---|---|---|
+| silero-vad | Is anyone speaking right now | yes | 0.6 MB, MIT |
+| pyannote-segmentation-3.0 (int8) | Cuts audio into "who speaks when", and flags overlap | yes | 6.6 MB, MIT |
+| titanet-small-en | Turns a speech segment into a voice fingerprint (192 numbers) | yes | 38.4 MB, CC-BY-4.0 |
+| Clustering (in sherpa-onnx) | Groups segments with similar fingerprints into speakers | yes, inside diarization | none |
+
+Meeting tools work offline on a whole recording. Missing here, in order of importance:
+- **Live use.** Diarization runs on transcription jobs, not on the duplex stream. Every segment needs about 1 to 3 s of speech before its fingerprint is reliable, so the first words of a turn are decided late. Not measured.
+- **Overlap.** Segmentation marks the moment two people talk at once, but clustering gives each frame one speaker, and it cannot split the audio. Overlapped speech still reaches speech to text as one mixture. Only a separation or extraction model fixes that.
+- **Far-field audio.** All three models were trained on closer, cleaner speech than a robot microphone across a room, and the chip's beam already filters the sound. Accuracy there is the first thing the section 6 recording must show.
+
+Newer models worth a bench (found by search 2026-12-15; nothing downloaded):
+- **Target speaker extraction, WeSep** (`github.com/wenet-e2e/wesep`): given a few seconds of one person's voice, it returns only that person's speech from a mixture. It is the closest fit to "hear Jesse over the video", but needs enrollment audio of that person (the same consent question as voice prints). The paper says pretrained models and ONNX export exist; the README still listed checkpoints as unfinished, and I did not find its licence. Verify both before any download.
+- **pyannote community-1** (Hugging Face, CC-BY-4.0, needs a login to download): pyannote segmentation, WeSpeaker embeddings and VBx clustering together. Likely more accurate than today's pair, but heavier, and a gated download. Bench only after the recording shows the current pair is the weak point.
+- No speech separation model was verified for the catalog, so none is named. Demucs is for music.
+
+Sources: [WeSep paper](https://arxiv.org/abs/2409.15799), [pyannote community-1](https://huggingface.co/pyannote/speaker-diarization-community-1).
