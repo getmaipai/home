@@ -1381,10 +1381,12 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/retrieval/wayback.ts` | WAYBACK_FALLBACK_KEY, WAYBACK_AVAILABILITY_URL, WAYBACK_HOST, waybackAllowed, waybackCopy |
 | `backend/src/lib/retrieval/webSources.ts` | WEB_SOURCES_KEY, DEFAULT_WEB_SOURCES, webSourceBuilt, webSourceSearch, __setWebSourceForTests, WEB_SOURCE_IDS |
 | `backend/src/lib/robotAddressed.ts` | JUDGE_WINDOW_MS, SAME_DIRECTION_RAD, nameVariants, nameUse, isDismissal, othersTalking |
+| `backend/src/lib/robotAddressedCue.ts` | ROBOT_CUES, robotCue, isRobotCueMessage |
 | `backend/src/lib/robotAddressedGate.ts` | ADDRESSED_JUDGE_TIMEOUT_MS, SPEECH_MS_PER_CHAR, makeAddressedGate |
 | `backend/src/lib/robotAddressedJudge.ts` | ADDRESSED_JUDGE_MODEL_TIMEOUT_MS, judgeAddressed |
 | `backend/src/lib/robotAddressedLabels.ts` | LABEL_WINDOW_MS, overlap, labelFromNextLine |
 | `backend/src/lib/robotAddressedLog.ts` | DECISION_LOG_RETENTION_MS, recordDecision, labelRecordedDecision, tunedOffsetMs, resetTuning, countsPerDay |
+| `backend/src/lib/robotAddressedOffer.ts` | OFFER_TIMING, makeOfferState, offerStateFor, resetOfferStates |
 | `backend/src/lib/robotAddressedTuner.ts` | TUNER_LABELS_USED, TUNER_STEP_MS, TUNER_MIN_OFFSET_MS, TUNER_MAX_OFFSET_MS, FOLLOW_UP_FLOOR_MS, FOLLOW_UP_CEILING_MS |
 | `backend/src/lib/robotAssets.ts` | ROBOT_ASSETS, robotAssetPath, verifyRobotAssetFile, isRobotAssetAvailable, ensureRobotAssets, ensureRobotAssetIds |
 | `backend/src/lib/robotCheckin.ts` | ROBOT_CHECKIN_ONLINE_MS, recordRobotCheckin, getRobotCheckin, getRobotUnitOnlineAt, forgetRobotCheckin |
