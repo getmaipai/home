@@ -324,10 +324,37 @@ export function sceneFor(deviceId: string, now = Date.now()): RobotScene | null 
 }
 
 
+/** What each robot saw earlier: its own sentences (they name nobody), in this process's memory only, gone on restart. */
+export const HISTORY_MS = 60 * 60_000;
+const HISTORY_GAP_MS = 60_000; // one entry a minute at most, and nothing this new counts as earlier
+const HISTORY_KEPT = 30;
+const HISTORY_TOLD = 6;
+const history = new Map<string, { at: number; text: string }[]>();
+
+export function noteHistory(deviceId: string, text: string, now = Date.now()): void {
+  const entries = (history.get(deviceId) ?? []).filter((entry) => now - entry.at < HISTORY_MS);
+  const last = entries.at(-1);
+  if (text && (!last || (last.text !== text && now - last.at >= HISTORY_GAP_MS))) entries.push({ at: now, text });
+  history.set(deviceId, entries.slice(-HISTORY_KEPT));
+}
+
+/** A separate line from the current look, so an earlier view is never read as something in front of the robot now. */
+export function historyLine(deviceId: string, now = Date.now()): string | null {
+  if (robotVisionMode(deviceId) === "none") {
+    history.delete(deviceId);
+    return null;
+  }
+  const earlier = (history.get(deviceId) ?? []).filter((entry) => now - entry.at >= HISTORY_GAP_MS && now - entry.at < HISTORY_MS);
+  if (!earlier.length) return null;
+  const told = earlier.slice(-HISTORY_TOLD).map((entry) => `${Math.round((now - entry.at) / 60_000)} minutes ago: ${entry.text}`);
+  return `Earlier views, not what you see now. Use them only when asked about earlier or what has been happening.\n${told.join("\n")}`;
+}
+
 /** Expired descriptions leave memory on a timer even if nobody asks for them. */
 const sweeper = setInterval(() => {
   const now = Date.now();
   for (const [id, scene] of scenes) if (scene.expiresAt <= now) scenes.delete(id);
+  for (const [id, entries] of history) if (now - (entries.at(-1)?.at ?? 0) >= HISTORY_MS || robotVisionMode(id) === "none") history.delete(id);
   for (const [id, at] of lastFrameAt) if (now - at > 10 * 60_000) lastFrameAt.delete(id);
   for (const [id, at] of lastSceneFrameAt) if (now - at > 10 * 60_000) lastSceneFrameAt.delete(id);
 }, 30_000);
@@ -340,6 +367,7 @@ export function __resetRobotVisionForTests(): void {
   lastDescription.clear();
   lastRecognition.clear();
   forgottenAt.clear();
+  history.clear();
   askedAt.clear();
   captioning.clear();
   looksInFlight.clear();
@@ -573,7 +601,10 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
     ...(look ? { look: mergeLook(scenes.get(input.deviceId)?.look, look, now) } : {}),
     ...(faces ? { faces } : {}),
   };
-  if (now >= (forgottenAt.get(input.deviceId) ?? 0)) scenes.set(input.deviceId, result);
+  if (now >= (forgottenAt.get(input.deviceId) ?? 0)) {
+    scenes.set(input.deviceId, result);
+    if (caption) noteHistory(input.deviceId, caption, now);
+  }
   else lastDescription.delete(input.deviceId);   // this look began in the conversation before
   return { ok: true, scene: result };
 }

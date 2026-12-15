@@ -59,7 +59,7 @@ import { picturesAttachedNote, picturesDescribedNote, picturesNotReadNote, audio
 import { chatModelReadsPictures, describePictures, loadPictureParts, picturePartsAllowed, visionPicturesAllowed } from "@/lib/chatPictures";
 import type { LlmImagePart } from "@/lib/llm";
 import { chatCatalogEntry } from "@/lib/modelCatalog";
-import { noPictureLine, sceneContextLine, sceneFor, sceneTiming, waitForFreshLook } from "@/lib/robotVision";
+import { historyLine, noPictureLine, sceneContextLine, sceneFor, sceneTiming, waitForFreshLook } from "@/lib/robotVision";
 import { dropInterruptedReply, mayCarryInterruptedReply, takeInterruptedReply } from "@/lib/interruptedReply";
 import { surfaceClassOf } from "@/lib/surfaceClass";
 import { carriesCrisisSignal } from "@/lib/safety";
@@ -735,6 +735,8 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
     const timing = sceneTiming(state.deviceId);
     console.info(`[robot-vision] turn wait_ms=${Date.now() - waitedFrom} look_age_ms=${timing?.lookAgeMs ?? "none"} description_age_ms=${timing?.descriptionAgeMs ?? "none"}`);
     if (scene) items.push({ id: "robot-scene", text: scene, source: "camera", subjects: [], disclosure: "child_ok" });
+    const earlier = historyLine(state.deviceId);
+    if (earlier) items.push({ id: "robot-history", text: earlier, source: "camera", subjects: [], disclosure: "child_ok" });
     const song = heardSongFor(state.deviceId, now.getTime());
     if (song) {
       items.push({ id: "heard-song", text: heardSongContextLine(song, now.getTime()), source: "scene", subjects: [], disclosure: "child_ok" });

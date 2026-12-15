@@ -599,6 +599,7 @@ admin picks per robot between always watching (the default), only when asked, an
 Owner-approved: 2026-10-21
 Owner-approved: 2026-10-22 (R1 widened to look results, per docs/design/look-component-2026-10-22.md)
 Owner-approved: 2026-12-13
+Owner-approved: 2026-12-14 (R1: a one-hour history of views, in memory only)
 
 Governs: backend/src/lib/robotVision.ts, backend/src/routes/devices.ts (`/me/vision`), backend/src/lib/turnMachine/**, frontend/src/apps/settings/**
 
@@ -611,9 +612,11 @@ R1. **A picture from a robot is looked at once and dropped.** The robot posts on
     household consented to, keeping those names in this process's memory only under the same 90
     second limit. Home keeps, per robot and in this process's memory only, the latest sentence, tags and details, each for at most 90
     seconds after the object was last seen. It drops the picture and every
-    crop when the call returns. A pending detail request holds its crop in memory only and is dropped when it expires. No picture, crop,
+    crop when the call returns. It also keeps, per robot and in this process's memory only, a history of at most one of those
+    sentences a minute, 30 at most, for up to one hour, across conversations, told back only to that robot's turns as earlier views;
+    a restart or turning the camera off erases it. A pending detail request holds its crop in memory only and is dropped when it expires. No picture, crop,
     sentence, tag or detail is ever written to disk, a stored turn, memory, the library, a backup, a log, a stat, telemetry or a persisted
-    queue. No route returns any of them, and no person, admin included, can read them or their history (there is none). Logs carry counts
+    queue. No route returns any of them, and no person, admin included, can read them; the history above is heard only through that robot. Logs carry counts
     and timings only, never a label, tag or detail.
 R2. **Only the robot's own session reaches it, and the setting decides.** The route is in the robot-session allow-list and nowhere else;
     it needs a robot device session. `robot.vision` is per robot and admin-set: `continual` (default), `on_demand` (a picture only for
