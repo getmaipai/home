@@ -178,13 +178,13 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
           const requestId = newCodingRequestId();
           write({ type: "question", request_id: requestId, question: event.question, options: event.options });
           updateSession(sessionId, { state: "needs_you" });
-          void trigger("coding.needs_you", {}, { personId }); // CODE-NOTIFY-01: no session name or question text in the line (rule 6a)
+          void trigger("coding.needs_you", { session: sessionId }, { personId }); // CODE-NOTIFY-01: no session name or question text in the line (rule 6a)
           return;
         }
         case "review": {
           // W2-I: a review the agent asked for while it keeps working. The card is the transcript part; the session's state stays as it was.
           write({ type: "review", request_id: newCodingRequestId(), summary: event.summary });
-          void trigger("coding.needs_you", {}, { personId }); // CODE-NOTIFY-01: no session name or summary text in the line (rule 6a)
+          void trigger("coding.needs_you", { session: sessionId }, { personId }); // CODE-NOTIFY-01: no session name or summary text in the line (rule 6a)
           return;
         }
       }
@@ -209,7 +209,7 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
       const requestId = newCodingRequestId();
       write({ type: "approval", request_id: requestId, effect: request.effect, status: "pending", ...(detail ? { detail } : {}), ...(SESSION_SCOPED.includes(request.effect) && detail && !isSessionTainted(sessionId) ? { session_scope: true } : {}) });
       updateSession(sessionId, { state: "needs_you" });
-      void trigger("coding.needs_you", {}, { personId }); // CODE-NOTIFY-01: no session name, repository or request in the line (rule 6a)
+      void trigger("coding.needs_you", { session: sessionId }, { personId }); // CODE-NOTIFY-01: no session name, repository or request in the line (rule 6a)
       return await new Promise<PermissionAnswer>((resolve) => {
         const held: Pending = { requestId, sessionId, personId, effect: request.effect, detail: request.detail, messageId: messageId!, parts, resolve };
         pending.set(requestId, held);

@@ -20,7 +20,7 @@ export function noticeToFeedItem(n: NotificationDeliveryView): FeedItem {
     line: null,
     percent: null,
     typicalMinutes: null,
-    href: NOTIFICATION_RESULT_LINKS[n.typeId] ?? null,
+    href: n.typeId === "coding.needs_you" && n.action ? `/${n.action.screen}` : (NOTIFICATION_RESULT_LINKS[n.typeId] ?? null),
     at: n.createdAt,
     thumbnailUrl: null,
     notificationId: n.id,

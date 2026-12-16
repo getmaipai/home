@@ -357,13 +357,18 @@ export interface NotificationDeliveryView {
   toast: boolean;
 }
 
+/** A coding alert's session id, validated so a bad value never lands in a screen path. */
+const CODING_SESSION_OK = /^[A-Za-z0-9_-]+$/;
+
 function toView(row: typeof notificationDeliveries.$inferSelect): NotificationDeliveryView {
+  const values = row.values ? (JSON.parse(row.values) as Record<string, string>) : null;
+  const codingSession = row.typeId === "coding.needs_you" && values?.session && CODING_SESSION_OK.test(values.session) ? values.session : null;
   return {
     id: row.id,
     typeId: row.typeId,
     level: getNotificationType(row.typeId)?.level ?? "passive",
     text: row.text,
-    values: row.values ? (JSON.parse(row.values) as Record<string, string>) : null,
+    values,
     channels: JSON.parse(row.channels) as NotificationChannel[],
     createdAt: row.createdAt,
     readAt: row.readAt,
@@ -372,6 +377,8 @@ function toView(row: typeof notificationDeliveries.$inferSelect): NotificationDe
     ...(row.subjectJobId ? { subjectJobId: row.subjectJobId } : {}),
     memoryIds: row.memoryIds ? (JSON.parse(row.memoryIds) as string[]) : null,
     ...(row.typeId === "browser.needs_you" ? { action: { kind: "open_screen" as const, screen: "browser" } } : {}),
+    // CODE-NOTIFY-01 (alert link): a coding alert opens the session it waits on.
+    ...(codingSession ? { action: { kind: "open_screen" as const, screen: `apps/code/${codingSession}` } } : {}),
     toast: getNotificationType(row.typeId)?.toast ?? true,
   };
 }

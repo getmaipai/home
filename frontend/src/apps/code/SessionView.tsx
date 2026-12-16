@@ -2,7 +2,7 @@
 // request and queue cards, the composer and its one status line fill the middle; Changes, Files, Terminal and Plan are tabs of the kit right pane
 // (pinned open on a wide screen, a sheet on a phone).
 import { i18n } from "@lingui/core";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useBreakpoint } from "@maipai/ui/src/hooks/useBreakpoint";
@@ -40,6 +40,28 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
     return refreshWindow(queryClient.getQueryData<TranscriptWindow>(["code-messages", id]), { messages: page.messages, hasEarlier: page.has_earlier });
   }, retry: false });
   const [loadingEarlier, setLoadingEarlier] = useState(false);
+  // CODE-NOTIFY-01: the alert opens this screen, so the card that waits is brought to the middle once per opening. After that the scroll belongs to the person.
+  const threadBox = useRef<HTMLDivElement | null>(null);
+  const scrolledFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (scrolledFor.current === id || !messages.data) return;
+    const box = threadBox.current;
+    if (!box) return;
+    // A card folded inside a collapsed row only reaches the page once it is opened, so watch for it rather than guessing from the data.
+    let watcher: MutationObserver | null = null;
+    const settle = () => {
+      const cards = box.querySelectorAll('[data-waiting="true"]');
+      const newest = cards.length ? cards[cards.length - 1] : null;
+      if (!newest) return; // nothing waits yet; the next paint tries again
+      scrolledFor.current = id;
+      newest.scrollIntoView({ block: "center" });
+      watcher?.disconnect(); // done for this opening
+    };
+    watcher = new MutationObserver(settle);
+    watcher.observe(box, { childList: true, subtree: true });
+    settle();
+    return () => watcher?.disconnect();
+  }, [id, messages.data]);
   // W2-E: walk back through a long transcript one page at a time; each click prepends the page before the oldest message now shown.
   const loadEarlier = useCallback(async () => {
     const current = queryClient.getQueryData<TranscriptWindow>(["code-messages", id]);
@@ -145,7 +167,7 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
             {maxNext ? <TierChip tier="max" label={i18n._({ id: "Max from the next message", message: "Max from the next message" })} /> : null}
           </div>} />
         <p className="truncate px-4 pb-1 text-body text-muted-foreground" data-slot="code-subtitle">{subtitle}</p>
-        <div className="flex min-h-0 flex-1 flex-col pb-(--phone-nav-offset)" data-slot="code-thread">
+        <div className="flex min-h-0 flex-1 flex-col pb-(--phone-nav-offset)" data-slot="code-thread" ref={threadBox}>
           <ChatComposerNoticeContext.Provider value={readiness.notice}>
           <CodeThread messages={list} tiers={tiers.data?.tiers ?? ["standard"]} tree={tree.data?.entries ?? []} onTier={(next) => void changeTier(next)}
             earlier={{ hasEarlier: messages.data?.hasEarlier ?? false, loading: loadingEarlier, onLoad: () => void loadEarlier() }}

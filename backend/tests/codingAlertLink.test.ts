@@ -1,0 +1,25 @@
+// CODE-NOTIFY-01 (alert link): a "waiting for you" alert opens the card that is waiting. After a held request the owner's
+// notification view carries an open_screen action pointing at the session, and the line names no title, repository or command.
+import { afterEach, describe, expect, test } from "bun:test";
+import { listPending } from "@/lib/notifications";
+import { pendingRequestsFor, answerHostRequest } from "@/lib/codingBridge";
+import { createCodingSession } from "@/lib/codingSessions";
+import { submitTurn, turnFinished } from "@/lib/codingTurns";
+import { input, owner, settled, startRig } from "./codingRig";
+
+let rig: ReturnType<typeof startRig>;
+afterEach(() => { rig?.restore(); });
+
+describe("the coding.needs_you alert links to the session", () => {
+  test("a held request gives the owner's notification view an open_screen action on the session", async () => {
+    rig = startRig({ script: async (host) => { await host.permit({ effect: "file_write", detail: { path: "secret/a.ts" } }); } });
+    const a = owner(); const s = createCodingSession(a, input({ mode: "ask", title: "Private plan" }));
+    const sent = submitTurn(a, s.id, "go"); await settled();
+    const note = listPending(a).find((n) => n.typeId === "coding.needs_you")!;
+    expect(note.action).toEqual({ kind: "open_screen", screen: `apps/code/${s.id}` });
+    // The line holds no title, repository or command (rule 6a); only the ids and counts stay in the log.
+    expect(note.text).not.toMatch(/Private plan|secret|a\.ts/);
+    answerHostRequest(a, s.id, pendingRequestsFor(a.id, s.id)[0]!.request_id, "allow"); await settled();
+    rig.agent.finishAll(); await turnFinished(sent.turn_id); await settled();
+  });
+});

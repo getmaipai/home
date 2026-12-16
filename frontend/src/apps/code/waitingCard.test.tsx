@@ -1,0 +1,88 @@
+// CODE-NOTIFY-01 (alert link): the alert opens the card that is waiting. When a session screen opens and the transcript holds a waiting card,
+// the newest one is brought to the middle once; a settled card is not a waiting card. Written first; red until the screen does it.
+import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import { cleanup, fireEvent, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
+import { CodePage } from "./CodePage";
+import type { CodeMessage } from "./codeApi";
+
+const realFetch = globalThis.fetch;
+const realScrollIntoView = Element.prototype.scrollIntoView;
+const session = { id: "csess-abc123", title: "Fix the thermostat", repo: { kind: "none", base_branch: "main", work_branch: "code/x" }, mode: "ask", state: "needs_you", tier: "standard", changes: { files: 0, additions: 0, deletions: 0 }, last_activity_at: "2026-11-21T10:00:00.000Z" };
+const msg = (seq: number, parts: CodeMessage["parts"]): CodeMessage => ({ id: `m${seq}`, seq, role: "agent", parts, created_at: "2026-11-21T10:00:00.000Z" });
+let transcript: CodeMessage[] = [];
+let scrolls: Element[] = [];
+
+beforeEach(() => {
+  Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 1400 }); // the details pane opens by default only on a wide screen
+  scrolls = []; transcript = [];
+  Element.prototype.scrollIntoView = function (this: Element) { scrolls.push(this); };
+  globalThis.fetch = mock((input: RequestInfo | URL) => {
+    const path = String(input);
+    if (path.endsWith("/context")) return Promise.resolve(Response.json({ used_tokens: 52000, window_tokens: 64000, source: "engine" }));
+    if (path.endsWith("/api/code/readiness")) return Promise.resolve(Response.json({ ready: true, reason: "ready", line: null, can_fix: true }));
+    if (path.endsWith("/git-connections")) return Promise.resolve(Response.json({ connections: [] }));
+    if (path.endsWith("/changes")) return Promise.resolve(Response.json({ available: true, files: [], diff: "", truncated: false }));
+    if (path.endsWith("/files")) return Promise.resolve(Response.json({ entries: [], truncated: false }));
+    if (path.endsWith("/tiers")) return Promise.resolve(Response.json({ tiers: ["standard"], last: "standard" }));
+    if (path.includes("/messages/page")) return Promise.resolve(Response.json({ messages: transcript, has_earlier: false }));
+    if (path.includes("/messages")) return Promise.resolve(Response.json(transcript));
+    if (path.endsWith("/api/code/sessions/csess-abc123")) return Promise.resolve(Response.json({ session, coding_notice: null, waiting: null, requests: [], queued_messages: [], queued: [] }));
+    if (path.endsWith("/api/code/sessions")) return Promise.resolve(Response.json([session]));
+    return Promise.resolve(Response.json({}));
+  }) as unknown as typeof fetch;
+});
+afterEach(() => { cleanup(); globalThis.fetch = realFetch; Element.prototype.scrollIntoView = realScrollIntoView; });
+
+const open = () => renderWithQueryClient(<MemoryRouter initialEntries={["/apps/code/csess-abc123"]}><CodePage /></MemoryRouter>);
+
+describe("the waiting card a session screen opens on", () => {
+  test("a held approval is a waiting card, and the newest one is scrolled into view once", async () => {
+    transcript = [
+      msg(1, [{ type: "text", text: "Starting." }, { type: "approval", request_id: "creq-old", effect: "file_write", status: "allowed" }]),
+      msg(2, [{ type: "approval", request_id: "creq-new", effect: "command", status: "pending" }]),
+    ];
+    open();
+    const cards = await waitFor(() => { const found = document.querySelectorAll('[data-waiting="true"]'); if (!found.length) throw new Error("no waiting card"); return [...found]; });
+    expect(cards).toHaveLength(1); // the settled approval above it is not a waiting card
+    expect(within(cards[0] as HTMLElement).getByText(/Run a command\?/)).toBeTruthy();
+    await waitFor(() => expect(scrolls).toHaveLength(1));
+    expect(scrolls[0]).toBe(cards[0]);
+  });
+  test("an unanswered question is a waiting card, and the newest one takes the scroll", async () => {
+    transcript = [
+      msg(1, [{ type: "question", request_id: "creq-q", question: "Which branch?", options: ["main", "code/x"] }]),
+      msg(2, [{ type: "approval", request_id: "creq-a", effect: "push", status: "pending" }]),
+    ];
+    open();
+    const cards = await waitFor(() => { const found = document.querySelectorAll('[data-waiting="true"]'); if (found.length < 2) throw new Error(`waiting cards missing (${found.length})`); return [...found]; });
+    expect(cards).toHaveLength(2);
+    expect(within(cards[0] as HTMLElement).getByText("Which branch?")).toBeTruthy();
+    expect(within(cards[1] as HTMLElement).getByText(/Push this branch\?/)).toBeTruthy();
+    await waitFor(() => expect(scrolls).toHaveLength(1));
+    expect(scrolls[0]).toBe(cards[cards.length - 1]); // the newest one, not the first
+  });
+  test("a look nobody has taken is a waiting card once its row is opened", async () => {
+    transcript = [msg(1, [{ type: "text", text: "Here is the change." }, { type: "review", request_id: "creq-r", summary: "The refactor is ready for a look" }])];
+    open();
+    const trigger = await waitFor(() => { const el = document.querySelector('[data-slot="tool-group-trigger"]'); if (!el) throw new Error("no tool row"); return el as HTMLElement; });
+    fireEvent.click(trigger);
+    const card = await waitFor(() => { const el = document.querySelector('[data-waiting="true"]'); if (!el) throw new Error("no waiting card"); return el as HTMLElement; });
+    expect(within(card).getByText("A look, when you can")).toBeTruthy();
+    await waitFor(() => expect(scrolls).toHaveLength(1));
+    expect(scrolls[0]).toBe(card);
+  });
+  test("a settled transcript draws no waiting card and moves no scroll", async () => {
+    transcript = [msg(1, [
+      { type: "approval", request_id: "creq-a", effect: "file_write", status: "allowed" },
+      { type: "question", request_id: "creq-b", question: "Which branch?", options: ["main"], answered: "main" },
+      { type: "review", request_id: "creq-c", summary: "Ready for a look", done: true },
+    ])];
+    open();
+    await waitFor(() => expect(document.querySelector('[data-slot="approval-card"]')).toBeTruthy());
+    await new Promise((r) => setTimeout(r, 60));
+    expect(document.querySelector('[data-waiting="true"]')).toBeNull();
+    expect(scrolls).toHaveLength(0);
+  });
+});

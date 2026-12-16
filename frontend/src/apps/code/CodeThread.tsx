@@ -178,18 +178,28 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
       const detail = typeof args.detail === "string" && args.detail.length > 0 ? args.detail : undefined;
       // W2-G: the hub says when "for this session" would actually hold (a command or file write, nothing from outside the house); otherwise it is not offered.
       const scopes: readonly ("once" | "session")[] = args.sessionScope === true ? ["once", "session"] : ["once"];
-      return <ApprovalCard state={status === "pending" ? "request" : status === "allowed" ? "done" : "denied"} icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={words.subtitle}
+      const card = <ApprovalCard state={status === "pending" ? "request" : status === "allowed" ? "done" : "denied"} icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={words.subtitle}
         {...(detail ? { detail } : {})} numbered
         statusLabels={{ done: i18n._({ id: "You said yes", message: "You said yes" }), denied: status === "dismissed" ? i18n._({ id: "Not answered", message: "Not answered" }) : i18n._({ id: "You said no", message: "You said no" }) }}
         {...(status === "pending" ? { scopes, onDecide: (decision: "allow" | "deny", scope: "once" | "session") => s.onAnswer(String(args.request_id), decision, scope) } : {})} />;
+      // CODE-NOTIFY-01: a held request is a waiting card, so the screen that opens from the alert can bring it to the middle.
+      return status === "pending" ? <div data-waiting="true">{card}</div> : card;
     }
     case "stopped": return <>
       <p role="status" className="text-body text-muted-foreground">{stopWords(args.reason as "user" | "wall_clock" | "error" | "denied", String(args.code ?? "") || undefined)}</p>
       {args.last === true && s.canResume ? <Button variant="outline" size="sm" data-slot="code-resume" onClick={() => s.onResume()}>{i18n._({ id: "Resume", message: "Resume" })}</Button> : null}
     </>;
     case "changes": return <ChangedFiles files={args.files as { path: string; additions: number; deletions: number }[]} onOpen={s.onOpenChanges} />;
-    case "question": return <NumberedQuestion requestId={String(args.request_id)} question={String(args.question ?? "")} options={Array.isArray(args.options) ? (args.options as string[]) : []} answered={typeof result?.answered === "string" ? result.answered : undefined} />;
-    case "review": return <ReviewRequest requestId={String(args.request_id)} summary={String(args.summary ?? "")} done={result?.done === true} />;
+    case "question": {
+      const answered = typeof result?.answered === "string" ? result.answered : undefined;
+      const card = <NumberedQuestion requestId={String(args.request_id)} question={String(args.question ?? "")} options={Array.isArray(args.options) ? (args.options as string[]) : []} answered={answered} />;
+      return answered === undefined ? <div data-waiting="true">{card}</div> : card;
+    }
+    case "review": {
+      const done = result?.done === true;
+      const card = <ReviewRequest requestId={String(args.request_id)} summary={String(args.summary ?? "")} done={done} />;
+      return done ? card : <div data-waiting="true">{card}</div>;
+    }
     case "notice": return <p className="text-body text-muted-foreground">{String(args.text ?? "")}</p>;
     default: return null;
   }

@@ -18,6 +18,12 @@ describe("noticeToFeedItem", () => {
   test("a finished clip notice opens the result", () => {
     expect(noticeToFeedItem(notice({ typeId: "video.clip_ready" })).href).toBe("/apps/video/create");
   });
+  test("a coding alert with an action opens its session screen", () => {
+    expect(noticeToFeedItem(notice({ typeId: "coding.needs_you", values: { session: "csess-abc123" }, action: { kind: "open_screen", screen: "apps/code/csess-abc123" } })).href).toBe("/apps/code/csess-abc123");
+  });
+  test("a coding alert with no action keeps the type's own link (none here)", () => {
+    expect(noticeToFeedItem(notice({ typeId: "coding.needs_you", values: { session: "csess-abc123" } })).href).toBeNull();
+  });
 });
 
 describe("mergeFeed", () => {
