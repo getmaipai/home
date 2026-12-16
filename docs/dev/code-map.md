@@ -193,6 +193,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/clock/StopwatchTab.tsx` | StopwatchTab |
 | `frontend/src/apps/clock/TimersTab.tsx` | TimersTab |
 | `frontend/src/apps/clock/WorldClocksTab.tsx` | WorldClocksTab |
+| `frontend/src/apps/code/ActivityTab.tsx` | eventWords, ActivityTab |
 | `frontend/src/apps/code/ApplyBar.tsx` | ApplyBar |
 | `frontend/src/apps/code/CodePage.tsx` | sessionIdOf, CodePage |
 | `frontend/src/apps/code/CodeThread.tsx` | isPendingCard, pendingCards, toThreadMessages, RunsOnFacts, ModelWords, mentionItems |
@@ -203,7 +204,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/ProjectFolder.tsx` | ProjectFolder |
 | `frontend/src/apps/code/SessionList.tsx` | sessionMeta, useCodeSessions, CodeSidebar |
 | `frontend/src/apps/code/SessionRow.tsx` | whereWords, stateLine, SessionRow |
-| `frontend/src/apps/code/SessionTabs.tsx` | ChangesTab, FilesTab, TerminalTab, NotesTab, PlanTab |
+| `frontend/src/apps/code/SessionTabs.tsx` | ChangesTab, FilesTab, NotesTab, PlanTab |
 | `frontend/src/apps/code/SessionView.tsx` | SessionView |
 | `frontend/src/apps/code/TerminalPane.tsx` | terminalSocketUrl, TerminalPane |
 | `frontend/src/apps/code/codeShared.tsx` | codeErrorLine, pollDelay, CodeComposerContexts |
@@ -699,7 +700,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingBridge.ts` | OUTPUT_KEEP, detailOf, isSessionTainted, markSessionTainted, startTaint, pendingRequestsFor |
 | `backend/src/lib/codingChanges.ts` | parseChangeCounts, parseChangeFiles, readChangeSummary, readChangeCounts |
 | `backend/src/lib/codingContext.ts` | __resetCodingWindowCacheForTests, codingWindow, codingModelName, sessionContext |
-| `backend/src/lib/codingEvents.ts` | FOLDER_IMPORT_KINDS, recordCodingEvent, listCodingEvents |
+| `backend/src/lib/codingEvents.ts` | FOLDER_IMPORT_KINDS, recordCodingEvent, listCodingEvents, pageCodingEvents |
 | `backend/src/lib/codingFailureCopy.ts` | CODING_FAILURE_COPY, codingFailureLine |
 | `backend/src/lib/codingGatewayAddress.ts` | DEFAULT_SANDBOX_GATEWAY_HOST, sandboxGatewayPort, sandboxGatewayUrl |
 | `backend/src/lib/codingGitleaks.ts` | GITLEAKS_MISSING_LINE, realGitleaksRunner, findingsFromReport, createGitleaksScanner |
