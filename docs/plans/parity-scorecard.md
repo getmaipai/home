@@ -44,7 +44,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | 9 | Get the morning note on the phone through Telegram (adults) | D M | Partly (on main, never sends while the note is dark) | settings only (dev hub) | owner decision 2 |
 | 10 | Be told when someone replies to mail you sent | O D M | Partly (live; app-password mail accounts, no Microsoft; never tried on a real account) | settings only (dev hub) | PA1, PA2, PA5 |
 | 11 | Read a short summary of that reply, on screen or on the phone | O | Partly (the alert is fixed words; no summary is written) | no | PA4, gap note steps 3 to 5 |
-| 12 | Mute a thread or sender, or choose alert or digest | O D | Partly (main: muted senders as a text setting; no thread mute, no mute button on the alert) | no | PA3, PA6 |
+| 12 | Mute a thread or sender, or choose alert or digest | O D | Partly (main: muted senders as a text setting, and the home's model skips replies that need nothing once the live Stack is updated; no thread mute, no mute button on the alert) | no | PA3, PA6 |
 | 13 | Let an admin allow reply alerts for a child or teen | O | Works on live hub | no | access.reply_alerts |
 | 14 | Be warned about other things it spots, such as a calendar clash | D O M | Not started | no | OPENLOOP-01 and none |
 | 15 | Schedule a task in words that it runs on its own | D O | Partly (the engine for it is on main but dark, and no screen creates one) | no | SCHED-02, ST2 |
