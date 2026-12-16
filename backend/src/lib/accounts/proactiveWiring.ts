@@ -15,6 +15,7 @@ import { briefPersonAllowed } from "./briefReadonly";
 import type { ReplyCheckClient } from "./sessions";
 import { checkReplies, imapPeekSource, imapSentIdsSource, mutedSenderSet } from "./replyAlerts";
 import { replyExcerpt, replyWorth } from "./replyWorth";
+import { readFromAddress } from "./mailTrigger";
 import { summarizeReply, type ReplySummaryDeps } from "./replySummary";
 import type { ProactiveCheck } from "./proactiveScheduler";
 import { listAccounts } from "./store";
@@ -87,17 +88,21 @@ export async function replyAlertChecks(deps: {
               },
               notify: async (reply) => {
                 // The alert keeps its fixed words either way; the only thing the summary adds is a turn to open.
-                let subjectTurnId: string | undefined;
+                let summary: { turnId: string; text: string } | null = null;
                 try {
                   // A summary is a model-written message, so it is only ever made for an adult (never a model-started message to a child or teen).
                   if (briefPersonAllowed({ role: person.role, band: audienceBand(person) }) && await (deps.allowsBackground ?? modelAllowsBackgroundTurns)()) {
-                    const turnId = await summarizeReply(person, await replyExcerpt(client, reply.uid, readSubjectHeader(reply.raw)), deps.summary ?? {});
-                    if (turnId !== null) subjectTurnId = turnId;
+                    summary = await summarizeReply(person, await replyExcerpt(client, reply.uid, readSubjectHeader(reply.raw)), deps.summary ?? {});
                   }
                 } catch {
-                  subjectTurnId = undefined; // an unreadable reply or a failed turn costs nothing but the link
+                  summary = null; // an unreadable reply or a failed turn costs nothing but the link
                 }
-                await trigger("mail.reply_arrived", {}, subjectTurnId === undefined ? { personId: person.id } : { personId: person.id, subjectTurnId });
+                // The sender rides only on the person's own alert row, so "Mute this sender" has something to mute.
+                const from = readFromAddress(reply.raw);
+                await trigger("mail.reply_arrived", from === undefined ? {} : { sender: from }, {
+                  personId: person.id,
+                  ...(summary ? { subjectTurnId: summary.turnId, telegramText: summary.text } : {}),
+                });
               },
               worth: async (uid, raw) => {
                 try {

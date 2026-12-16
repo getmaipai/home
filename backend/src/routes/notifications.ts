@@ -1,4 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
+import { muteSenderFromAlert } from "@/lib/accounts/muteFromAlert";
 import { apiRouter, errorResponses, idParamSchema } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { listPending, listHistory, markRead, dismiss, dismissMany } from "@/lib/notifications";
@@ -93,6 +94,24 @@ notificationsRoutes.openapi(dismissRoute, (c) => {
     return result.status === 403 ? c.json({ error: result.error }, 403) : c.json({ error: result.error }, 404);
   }
   return c.json(result.value, 200);
+});
+
+const muteSenderRoute = createRoute({
+  method: "post",
+  path: "/{id}/mute-sender",
+  tags: ["Notifications"],
+  summary: "Mute the sender of one of the signed-in person's own reply alerts",
+  middleware: [requireAuth] as const,
+  request: { params: IdParamSchema },
+  responses: {
+    200: { content: { "application/json": { schema: z.object({ ok: z.literal(true) }) } }, description: "Muted." },
+    ...errorResponses({ 400: "Cannot mute from this alert", 401: "Not signed in", 404: "No such alert of yours" }),
+  },
+});
+notificationsRoutes.openapi(muteSenderRoute, (c) => {
+  const result = muteSenderFromAlert(c.get("person"), c.req.valid("param").id);
+  if (result.ok) return c.json({ ok: true as const }, 200);
+  return result.status === 404 ? c.json({ error: result.error }, 404) : c.json({ error: result.error }, 400);
 });
 
 // Lane 15 (Jesse's ask from live use): the bell popover's "Dismiss all",

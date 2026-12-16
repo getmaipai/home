@@ -40,3 +40,8 @@ describe("mergeFeed", () => {
 test("a reply alert with a summary opens that chat", () => {
   expect(noticeToFeedItem(notice({ typeId: "mail.reply_arrived", action: { kind: "open_conversation", conversationId: "conv-1" } })).href).toBe("/chat?conversation=conv-1");
 });
+
+test("only a reply alert that names a sender offers Mute this sender", () => {
+  expect(noticeToFeedItem(notice({ typeId: "mail.reply_arrived", values: { sender: "marlow@news.example.com" } })).canMuteSender).toBe(true);
+  expect(noticeToFeedItem(notice({ typeId: "mail.reply_arrived" })).canMuteSender).toBeUndefined();
+});

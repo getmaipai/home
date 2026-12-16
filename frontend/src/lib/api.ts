@@ -1167,6 +1167,7 @@ export const api = {
   sceneWeatherAlerts: () => request<Array<{ id: string; event: string; severity: string; headline: string; ends: string; dismissed: "none" | "you" | "household" }>>("/api/scene/alerts"),
   lists: () => request<ListRecord[]>("/api/lists"),
   comingUp: () => request<ComingUpItem[]>("/api/coming-up"),
+  muteReplySender: (id: string) => request<{ ok: true }>(`/api/notifications/${encodeURIComponent(id)}/mute-sender`, { method: "POST" }),
   connectors: () => request<{ connectors: Connector[] }>("/api/connectors"),
   addConnector: (body: { label: string; address: string; status_page: string }) => request<Connector>("/api/connectors", { method: "POST", body: JSON.stringify(body) }),
   removeConnector: (id: string) => request<{ ok: true }>(`/api/connectors/${encodeURIComponent(id)}`, { method: "DELETE" }),

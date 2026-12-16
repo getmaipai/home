@@ -90,7 +90,7 @@ function resolveRecipients(type: NotificationType, personId?: string): PersonRow
  * attempted" from this list a second time the way trigger() used to. */
 function resolveChannelsFor(type: NotificationType, recipient: PersonRow): NotificationChannel[] {
   // PA5: the note carries mail-derived text, so the adult check is repeated here, whatever a stored value says.
-  const adultOnly = type.id === "brief.ready" && !(speakerAgeBand(recipient, new Date()) === "adult" && (recipient.role === "owner" || recipient.role === "admin" || recipient.role === "adult"));
+  const adultOnly = (type.id === "brief.ready" || type.id === "mail.reply_arrived") && !(speakerAgeBand(recipient, new Date()) === "adult" && (recipient.role === "owner" || recipient.role === "admin" || recipient.role === "adult"));
   const wantsTelegram = adultOnly ? false : type.configurable
     ? (getSettingValueForPerson(recipient.id, `notifications.${type.id}.telegram`) as boolean | undefined) ??
       type.defaultChannels.includes("telegram")
@@ -128,6 +128,8 @@ export interface TriggerOptions {
    * specific rendered message, the same reason subjectPersonId exists. */
   subjectTurnId?: string;
   subjectJobId?: string;
+  /** Words sent to Telegram in place of the alert's own fixed line (a reply summary for an adult who opted in). */
+  telegramText?: string;
   /** The memory record ids a `memory.updated` delivery is actually
    * about (what `remember()`/`supersede()` returned), so chatMemoryChip.tsx
    * has real ids to link to (`/memory?ids=...`) without a second query. */
@@ -258,7 +260,7 @@ async function deliver(type: NotificationType, recipient: PersonRow, text: strin
       // settings lookup in exactly one place.
       const chatId = getSettingValueForPerson(recipient.id, "notifications.telegram.chat_id") as string;
       // I18N-B1: Telegram has no client to translate, so the line is rendered here in the recipient's language; the English text is the fallback.
-      await sendTelegramMessage(chatId, renderNotificationFor(recipient, type.id, vars, now) ?? text);
+      await sendTelegramMessage(chatId, opts.telegramText ?? renderNotificationFor(recipient, type.id, vars, now) ?? text);
     }
     db.insert(notificationDeliveries)
       .values({

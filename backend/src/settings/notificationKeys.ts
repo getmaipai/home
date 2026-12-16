@@ -19,6 +19,8 @@
 import { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
 
 export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
+  // PA4: a reply summary is mail-derived text too, so it follows the note: adults only, off until the person turns it on.
+  SettingsKey.parse({ key: "notifications.mail.reply_arrived.telegram", scope: "person", selector: "boolean", default: false, label: "Send reply summaries to Telegram", help: "The short summary of a reply is sent through Telegram's servers. It can include names and subjects from your mail. Off, only Home shows it.", level: "basic", lives_in: "person.notifications", honoured_by: ["home"] }),
   // PA5: the one place mail-derived text may leave the home (owner's decision, 2026-12-15). Adults only, off until the person turns it on.
   SettingsKey.parse({ key: "notifications.brief.ready.telegram", scope: "person", selector: "boolean", default: false, label: "Send my note to Telegram", help: "Your note is sent through Telegram's servers. It can include names and subjects from your mail and calendar. Links, addresses and phone numbers are taken out.", level: "basic", lives_in: "person.notifications", honoured_by: ["home"] }),
   SettingsKey.parse({ key: "notifications.house.sound_event.telegram", scope: "person", selector: "boolean", default: false, label: "Telegram me about household sounds", level: "basic", lives_in: "person.telegram", honoured_by: ["home"] }),

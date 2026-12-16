@@ -11,6 +11,8 @@ import { replyAlertChecks } from "@/lib/accounts/proactiveWiring";
 import { getConversationTaint } from "@/lib/accounts/taintConversation";
 import type { ImapLike } from "@/lib/accounts/imap";
 import { listPending } from "@/lib/notifications";
+import { muteSenderFromAlert } from "@/lib/accounts/muteFromAlert";
+import { getPersonSettingValue, setHouseholdSettingValue } from "@/lib/settings";
 import { resetDb } from "./reset-db";
 import type { PersonRow } from "@/types";
 
@@ -134,4 +136,37 @@ test("a summary that throws still alerts once, with no action", async () => {
   const view = listPending(sage).find((item) => item.typeId === "mail.reply_arrived")!;
   expect(view.subjectTurnId).toBeNull();
   expect(view.action ?? null).toBeNull();
+});
+
+test("the alert keeps the sender only on the row, and Mute this sender adds it to the muted list once", async () => {
+  const { sage, check } = await setup({ allowsBackground: () => false });
+  await check.run();
+  const row = deliveriesFor(sage).find((item) => item.typeId === "mail.reply_arrived")!;
+  expect(row.values).toContain("marlow@news.example.com");
+  expect(muteSenderFromAlert(person("adult"), row.id).ok).toBe(false);
+  expect(muteSenderFromAlert(sage, row.id)).toEqual({ ok: true });
+  expect(String(getPersonSettingValue(sage, "mail.muted_senders"))).toContain("marlow@news.example.com");
+  expect(deliveriesFor(sage).find((item) => item.id === row.id)!.values).not.toContain("marlow@");
+});
+
+test("an adult who turned Telegram on gets the summary there; otherwise nothing leaves", async () => {
+  const sent: string[] = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = (async (_url: unknown, init?: RequestInit) => { sent.push(String(init?.body ?? "")); return Response.json({ ok: true }); }) as typeof fetch;
+  try {
+    const summary = { runTurn: async () => ({ turnId: "turn-x", text: "They want to plant on Saturday." }) };
+    const off = await setup({ allowsBackground: () => true, summary });
+    setSetting(off.sage, "notifications.telegram.chat_id", "42");
+    await off.check.run();
+    expect(sent.join("")).not.toContain("plant on Saturday");
+    resetDb();
+    const on = await setup({ allowsBackground: () => true, summary });
+    setSetting(on.sage, "notifications.telegram.chat_id", "42");
+    setSetting(on.sage, "notifications.mail.reply_arrived.telegram", true);
+    setHouseholdSettingValue("notifications.telegram.bot_token", "test-token");
+    await on.check.run();
+    expect(sent.join("")).toContain("plant on Saturday");
+  } finally {
+    globalThis.fetch = original;
+  }
 });
