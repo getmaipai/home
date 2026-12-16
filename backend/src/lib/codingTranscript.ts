@@ -13,6 +13,8 @@ export type CodingPart =
   | { type: "plan"; items: { text: string; done: boolean }[] }
   | { type: "tool"; tool: "command" | "file_write" | "read" | "fetch"; status: "running" | "done" | "failed"; summary: string; exit_code?: number; output?: string }
   | { type: "approval"; request_id: string; effect: string; status: "pending" | "allowed" | "denied" | "dismissed" }
+  /** W2-A: one numbered question from the agent (the ask_person tool). `answered` holds the person's words once they answer. */
+  | { type: "question"; request_id: string; question: string; options: string[]; answered?: string }
   | { type: "stopped"; reason: "user" | "wall_clock" | "error" | "denied"; code?: string }
   /** Engine-reported token numbers for one turn (a system message; the app never draws it). The context ring reads the latest. */
   | { type: "usage"; input: number; output: number }
@@ -48,6 +50,18 @@ export function lastErrorStopCode(personId: string, sessionId: string): { code: 
   if (!row || row.role !== "agent") return null;
   const stop = (row.parts as unknown as CodingPart[]).find((p) => p.type === "stopped" && p.reason === "error");
   return stop && stop.type === "stopped" ? { code: stop.code ?? "error", at: row.createdAt } : null;
+}
+
+/** W2-A: every question part of a session, oldest first, with the message that holds it. */
+export function listQuestionParts(personId: string, sessionId: string): { messageId: string; parts: CodingPart[]; part: Extract<CodingPart, { type: "question" }> }[] {
+  return listCodingMessages(personId, sessionId)
+    .flatMap((m) => m.parts.map((part) => ({ messageId: m.id, parts: m.parts, part })))
+    .filter((row) => row.part.type === "question") as { messageId: string; parts: CodingPart[]; part: Extract<CodingPart, { type: "question" }> }[];
+}
+
+/** W2-A: true while the session has a question nobody has answered (the session reads needs_you until then). */
+export function hasUnansweredQuestion(personId: string, sessionId: string): boolean {
+  return listQuestionParts(personId, sessionId).some((row) => row.part.answered === undefined);
 }
 
 /** CODE-FIX-01: the text of the person's newest message, for Retry. Null when there is none. */

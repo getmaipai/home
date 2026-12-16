@@ -25154,6 +25154,11 @@ msgid "Pick a model set. Downloads resume if interrupted."
 msgstr "Elige un conjunto de modelos. Las descargas se reanudan si se interrumpen."
 
 #. js-lingui-explicit-id
+#: src/apps/code/CodeThread.tsx
+msgid "Pick a number or type your own answer below."
+msgstr "Elige un número o escribe tu propia respuesta abajo."
+
+#. js-lingui-explicit-id
 #: src/apps/settings/VoiceBrowserSection.tsx:91
 #, needs-review
 msgid "Pick a person to see or change their voice."

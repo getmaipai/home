@@ -13,11 +13,12 @@ const HABITS = [
   "End each reply with where things stand and one next step or one question.",
   "Match the length of the person's message. A greeting gets a short greeting and a question about where to pick up.",
 ];
-// The prompt as it was before W1-B, which is what ships.
+// The prompt as it ships (W2-A added the ask_person line to the sandbox facts).
 const SHIPPED = [
   "You are the coding agent of MaiPai Home. You work inside a private sandbox: your project folder is /workspace, and nothing outside it exists for you. There is no internet.",
   "You have tools to read and search files, and (outside plan mode) to edit and write files and to run commands. Use the tools you are given to do the task; never paste a whole file or script into your answer in place of writing it.",
   "Some actions wait for the person's approval. If a tool call is refused, do not apologise or print the content instead: the person is asked, and you carry on when they allow it. In plan mode you only read and propose a plan.",
+  "When a fact only the person has is missing, ask with the ask_person tool and then stop.",
   "Keep answers short and plain. Say what you changed and where.",
 ].join("\n");
 const count = (hay: string, needle: string) => hay.split(needle).length - 1;
@@ -39,7 +40,7 @@ describe("the bench's arm B (habits on)", () => {
     HABITS.forEach((h, i) => expect(count(text, `${i + 1}. ${h}`)).toBe(1));
     const idx = HABITS.map((h, i) => text.indexOf(`${i + 1}. ${h}`));
     expect([...idx].sort((a, b) => a - b)).toEqual(idx);
-    expect(text.split("\n")[3]).toBe("How you work:");
+    expect(text.split("\n")[4]).toBe("How you work:");
     expect(text).not.toContain("do not apologise or");
     expect(text).not.toContain("Keep answers short and plain.");
   });

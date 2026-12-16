@@ -39,6 +39,8 @@ export type CodePart =
   | { type: "plan"; items: { text: string; done: boolean }[] }
   | { type: "tool"; tool: "command" | "file_write" | "read" | "fetch"; status: "running" | "done" | "failed"; summary: string; exit_code?: number; output?: string }
   | { type: "approval"; request_id: string; effect: string; status: "pending" | "allowed" | "denied" | "dismissed" }
+  /** W2-A: one numbered question from the agent; `answered` holds the person's words once they answer. */
+  | { type: "question"; request_id: string; question: string; options: string[]; answered?: string }
   | { type: "stopped"; reason: "user" | "wall_clock" | "error" | "denied"; code?: string }
   | { type: "usage"; input: number; output: number }
   | { type: "notice"; text: string }
@@ -99,6 +101,8 @@ export const codeApi = {
   warm: (id: string) => request<{ ok: true }>(`${base}/${id}/warm`, json({})).catch(() => undefined),
   stop: (id: string) => request<{ ok: true }>(`${base}/${id}/stop`, json({})),
   answer: (id: string, requestId: string, answer: "allow" | "deny") => request<{ ok: true }>(`${base}/${id}/requests/${requestId}`, json({ answer })),
+  /** W2-A: answer one of the agent's numbered questions; the answer goes out as the next message. */
+  answerQuestion: (id: string, requestId: string, answer: string) => request<{ turn_id?: string; queued_message_id?: string; position?: number }>(`${base}/${id}/questions/${requestId}`, json({ answer })),
   useStandard: (id: string, turn: string) => request<{ ok: true }>(`${base}/${id}/turns/${turn}/use-standard`, json({})),
   cancelQueued: (id: string, messageId: string) => request<{ ok: true }>(`${base}/${id}/queue/${messageId}`, { method: "DELETE" }),
   push: (id: string) => request<{ ok: true }>(`${base}/${id}/push`, json({ confirm: true })),

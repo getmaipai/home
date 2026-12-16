@@ -25,7 +25,9 @@ export type AgentEvent =
   | { kind: "command"; command: string; exit_code: number; duration_ms: number; output?: string }
   | { kind: "file_write"; path: string }
   | { kind: "external_read" }
-  | { kind: "checkpoint"; id: string; label: string; files: number };
+  | { kind: "checkpoint"; id: string; label: string; files: number }
+  /** W2-A: the agent asked one numbered question (the ask_person tool). The session reads needs_you until the person answers. */
+  | { kind: "question"; question: string; options: string[] };
 
 /** One thing the agent asks to do. `detail` is what the approval card names; it stays in the person's own records. */
 /** The last part of a command's output the transcript keeps (the stored copy is redacted again on the way in). */
@@ -128,6 +130,14 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
           addCheckpoint(sessionId, { id: event.id, label: event.label, files: event.files });
           write({ type: "notice", text: `Checkpoint: ${event.label}` });
           return;
+        case "question": {
+          // W2-A: a held question. The card is the transcript part; the session reads "needs you" until the person answers.
+          const requestId = newCodingRequestId();
+          write({ type: "question", request_id: requestId, question: event.question, options: event.options });
+          updateSession(sessionId, { state: "needs_you" });
+          void trigger("coding.needs_you", {}, { personId }); // CODE-NOTIFY-01: no session name or question text in the line (rule 6a)
+          return;
+        }
       }
     },
     async permit(request) {

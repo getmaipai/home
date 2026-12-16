@@ -22578,6 +22578,11 @@ msgid "Pick a model set. Downloads resume if interrupted."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/CodeThread.tsx
+msgid "Pick a number or type your own answer below."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/VoiceBrowserSection.tsx:91
 msgid "Pick a person to see or change their voice."
 msgstr ""

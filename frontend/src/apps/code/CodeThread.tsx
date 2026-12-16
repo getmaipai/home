@@ -3,13 +3,14 @@
 // passes data and fills the kit's own slots: ComposerQueue (held request cards, the waiting line, failures), ComposerNotice (the status line), ComposerFooterEnd
 // (the context ring) and ToolFallback (commands, file changes, approvals). Nothing is wrapped or restyled.
 import { i18n } from "@lingui/core";
-import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { AssistantRuntimeProvider, ComposerPrimitive, unstable_defaultDirectiveFormatter, useExternalStoreRuntime, type AppendMessage, type AttachmentAdapter, type ThreadMessageLike, type ToolCallMessagePartComponent } from "@assistant-ui/react";
 import { Thread, type ThreadComposerModes, type ThreadGroupPart } from "@maipai/ui/src/elements/thread.aui";
 import { ComposerMentions } from "@maipai/ui/src/elements/composer-mentions.aui";
 import { ApprovalCard } from "@maipai/ui/src/elements/approval-card";
+import { QuestionFlow } from "@maipai/ui/src/elements/question-flow";
 import { ChangedFiles } from "@maipai/ui/src/elements/changed-files";
 import { Button } from "@maipai/ui/src/ui/button";
 import { MessageQueue } from "@maipai/ui/src/elements/message-queue";
@@ -84,6 +85,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], running: bool
       else if (p.type === "tool") content.push({ type: "tool-call", toolCallId: id, toolName: p.tool, args: { summary: p.summary }, ...(p.status === "running" ? {} : { result: { exit_code: p.exit_code ?? (p.status === "failed" ? 1 : 0), output: p.output ?? "" } }) });
       else if (p.type === "plan") content.push({ type: "tool-call", toolCallId: id, toolName: "plan", args: { done: p.items.filter((x) => x.done).length, total: p.items.length }, result: {} });
       else if (p.type === "approval") content.push({ type: "tool-call", toolCallId: id, toolName: "approval", args: { request_id: p.request_id, effect: p.effect }, result: { status: p.status } });
+      else if (p.type === "question") content.push({ type: "tool-call", toolCallId: id, toolName: "question", args: { request_id: p.request_id, question: p.question, options: p.options }, result: { answered: p.answered ?? null } });
       else if (p.type === "stopped") { if (!(hideErrorStop && p.reason === "error" && mi === lastReal)) content.push({ type: "tool-call", toolCallId: id, toolName: "stopped", args: { reason: p.reason, code: p.code ?? "", last: mi === lastStop.mi && i === lastStop.i }, result: {} }); }
       else if (p.type === "notice") content.push({ type: "tool-call", toolCallId: id, toolName: "notice", args: { text: p.text }, result: {} });
       else if (p.type === "changes") content.push({ type: "tool-call", toolCallId: id, toolName: "changes", args: { files: p.files, total: p.total }, result: {} });
@@ -92,6 +94,41 @@ export function toThreadMessages(messages: readonly CodeMessage[], running: bool
     out.push({ id: m.id, role: "assistant", createdAt, content, status: running && mi === messages.length - 1 ? { type: "running" } : { type: "complete", reason: "stop" } });
   });
   return out;
+}
+
+/** W2-A: one numbered question from the agent. Keys 1-9 pick an option (the kit list reads the keys); typing in the composer answers in the person's own words. Out of view the card collapses to one line with an Answer button; once answered it is a receipt. */
+function NumberedQuestion({ requestId, question, options, answered }: { requestId: string; question: string; options: readonly string[]; answered?: string }) {
+  const s = useState_();
+  const queryClient = useQueryClient();
+  const nodeRef = useRef<HTMLDivElement | null>(null);
+  const [seen, setSeen] = useState(false);
+  const [forced, setForced] = useState(false);
+  useEffect(() => {
+    const node = nodeRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver((entries) => { for (const entry of entries) setSeen(entry.isIntersecting); }, { threshold: 0.6 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  const choices = options.map((label, index) => ({ id: String(index), label }));
+  if (answered !== undefined && !choices.some((choice) => choice.label === answered)) choices.push({ id: "own", label: answered });
+  const receipt = answered === undefined ? undefined : { [requestId]: [choices.find((choice) => choice.label === answered)?.id ?? "own"] };
+  return <>
+    <QuestionFlow
+      ref={nodeRef}
+      steps={[{ id: requestId, question, description: i18n._({ id: "Pick a number or type your own answer below.", message: "Pick a number or type your own answer below." }), options: choices }]}
+      numbered
+      collapsed={!seen && !forced && answered === undefined}
+      onExpand={() => setForced(true)}
+      choice={receipt}
+      onComplete={async (answers) => {
+        const picked = answers[requestId]?.[0];
+        const label = choices[Number(picked)]?.label ?? choices[0]?.label ?? question;
+        await codeApi.answerQuestion(s.session.id, requestId, label);
+        await Promise.all([queryClient.invalidateQueries({ queryKey: ["code-session", s.session.id] }), queryClient.invalidateQueries({ queryKey: ["code-messages", s.session.id] })]);
+      }}
+    />
+  </>;
 }
 
 const toolNode = (name: string, args: Record<string, unknown>, result: Record<string, unknown> | undefined, s: CodeThreadState): ReactNode => {
@@ -115,6 +152,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
       {args.last === true && s.canResume ? <Button variant="outline" size="sm" data-slot="code-resume" onClick={() => s.onResume()}>{i18n._({ id: "Resume", message: "Resume" })}</Button> : null}
     </>;
     case "changes": return <ChangedFiles files={args.files as { path: string; additions: number; deletions: number }[]} onOpen={s.onOpenChanges} />;
+    case "question": return <NumberedQuestion requestId={String(args.request_id)} question={String(args.question ?? "")} options={Array.isArray(args.options) ? (args.options as string[]) : []} answered={typeof result?.answered === "string" ? result.answered : undefined} />;
     case "notice": return <p className="text-body text-muted-foreground">{String(args.text ?? "")}</p>;
     default: return null;
   }

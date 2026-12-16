@@ -21,7 +21,7 @@ import { sandboxListenerFailure } from "@/lib/codingSandboxListener";
 import { trigger } from "@/lib/notifications";
 import { readChangeSummary } from "@/lib/codingChanges";
 import { revertInstallArtifacts } from "@/lib/codingAgentDefaults";
-import { appendCodingMessage, lastErrorStopCode, lastUserText, listCodingMessages } from "@/lib/codingTranscript";
+import { appendCodingMessage, hasUnansweredQuestion, lastErrorStopCode, lastUserText, listCodingMessages, listQuestionParts, replaceCodingMessageParts } from "@/lib/codingTranscript";
 import { recordCodingEvent } from "@/lib/codingEvents";
 import type { PersonRow } from "@/types";
 
@@ -299,7 +299,8 @@ async function runTurn(turn: Turn, environmentId: string): Promise<void> {
     const row = getSessionRow(turn.personId, turn.sessionId);
     if (row) {
       const modelId = result.modelId && /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$/.test(result.modelId) ? result.modelId : null;
-      updateSession(row.id, { state: "idle", lastActivityAt: new Date().toISOString(), ...(modelId ? { modelId } : {}),
+      // W2-A: a turn that ended while one of its questions still waits leaves the session on needs_you, like a held approval does.
+      updateSession(row.id, { state: hasUnansweredQuestion(row.personId, row.id) ? "needs_you" : "idle", lastActivityAt: new Date().toISOString(), ...(modelId ? { modelId } : {}),
         usage: { input_tokens: row.usage.input_tokens + (result.usage?.input_tokens ?? 0), output_tokens: row.usage.output_tokens + (result.usage?.output_tokens ?? 0) } });
     }
     if (result.usage && (result.usage.input_tokens > 0 || result.usage.output_tokens > 0)) appendCodingMessage({ sessionId: turn.sessionId, personId: turn.personId, role: "system", parts: [{ type: "usage", input: result.usage.input_tokens, output: result.usage.output_tokens }] });
@@ -391,6 +392,21 @@ export function sendMessage(person: PersonRow, sessionId: string, message: strin
   queue.push({ id, text: message }); messageQueues.set(sessionId, queue);
   appendLogLine(`coding message_queued session=${sessionId} person=${person.id} waiting=${queue.length}`);
   return { queued_message_id: id, position: queue.length };
+}
+/** W2-A: the person answered one of the agent's numbered questions. Marks the part answered and sends the answer as the next message, through the existing send path (so queueing and limits apply). Owner only. */
+export function answerQuestion(person: PersonRow, sessionId: string, requestId: string, answer: string): { turn_id: string; tier: Tier } | { queued_message_id: string; position: number } {
+  requireCodingAccess(person);
+  if (!getSessionRow(person.id, sessionId)) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
+  const rows = listQuestionParts(person.id, sessionId).filter((row) => row.part.request_id === requestId);
+  if (rows.length === 0) throw new CodingSessionError("not_found", "That question is no longer waiting. Send a message instead.");
+  const target = rows[0]!;
+  if (target.part.answered !== undefined) throw new CodingSessionError("busy", "That question is already answered. Send a message instead.");
+  const trimmed = answer.trim();
+  if (!trimmed) throw new CodingSessionError("bad_input", "Write an answer first.");
+  replaceCodingMessageParts(person.id, target.messageId, target.parts.map((p) => (p.type === "question" && p.request_id === requestId ? { ...p, answered: trimmed } : p)));
+  recordCodingEvent({ sessionId, personId: person.id, kind: "approval", detail: { what: "question", answer: trimmed } });
+  appendLogLine(`coding question_answered request=${requestId} session=${sessionId} person=${person.id}`);
+  return sendMessage(person, sessionId, trimmed);
 }
 /** CODE-FIX-01: Retry. Runs the person's last message again for a session whose last turn stopped on an error (failed, or settled to idle with the reason kept). Owner only, like every route here. */
 export function retryLastTurn(person: PersonRow, sessionId: string): { turn_id: string; tier: Tier } {

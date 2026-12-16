@@ -10,7 +10,7 @@ import {
   CodingSessionError, createCodingSession, offeredCodingTiers, CreateCodingSessionInput, getCodingSession, listCodingSessions, setSessionMode, setSessionTier, codingSessionRefusal,
   CodingSessionListed, renameSession, setSessionPinned, setSessionArchived, markSessionOpened,
 } from "@/lib/codingSessions";
-import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMessageIds, queuedMessages, sendMessage, retryLastTurn, resumeTurn, stopCodingSession, turnQueueLine, undoToCheckpoint, activeTurnOf } from "@/lib/codingTurns";
+import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMessageIds, queuedMessages, sendMessage, retryLastTurn, resumeTurn, stopCodingSession, turnQueueLine, undoToCheckpoint, activeTurnOf, answerQuestion } from "@/lib/codingTurns";
 import { answerHostRequest, pendingRequestsFor } from "@/lib/codingBridge";
 import { listCodingMessages } from "@/lib/codingTranscript";
 import { listCodingEvents } from "@/lib/codingEvents";
@@ -291,6 +291,20 @@ const answerR = createRoute({
 codingSessionsRoutes.openapi(answerR, (c) => {
   const p = c.req.valid("param");
   try { answerHostRequest(c.get("person"), p.id, p.request, c.req.valid("json").answer); return c.json({ ok: true as const }, 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+
+/** W2-A: the person answers one of the agent's numbered questions. The answer goes out as the next message, so queueing and limits apply. */
+const questionR = createRoute({
+  method: "post", path: "/{id}/questions/{request}", tags: ["Code"], summary: "Answer one of the agent's numbered questions", middleware: [requireAuth] as const,
+  request: { params: z.object({ id: sessionIdParam.shape.id, request: z.string().regex(/^creq-[a-z0-9]+$/) }), body: { content: { "application/json": { schema: z.object({ answer: z.string().trim().min(1).max(200_000) }).strict() } } } },
+  responses: {
+    202: { content: { "application/json": { schema: z.object({ turn_id: z.string().optional(), tier: Tier.optional(), queued_message_id: z.string().optional(), position: z.number().optional() }) } }, description: "A turn started or queued, or the answer waits in the session's queue." },
+    ...errorResponses(errors),
+  },
+});
+codingSessionsRoutes.openapi(questionR, (c) => {
+  const p = c.req.valid("param");
+  try { return c.json(answerQuestion(c.get("person"), p.id, p.request, c.req.valid("json").answer), 202); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 const cancelQueuedR = createRoute({

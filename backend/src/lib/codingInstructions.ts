@@ -16,6 +16,7 @@ export function codingInstructions({ habits = false }: { habits?: boolean } = {}
     "You are the coding agent of MaiPai Home. You work inside a private sandbox: your project folder is /workspace, and nothing outside it exists for you. There is no internet.",
     "You have tools to read and search files, and (outside plan mode) to edit and write files and to run commands. Use the tools you are given to do the task; never paste a whole file or script into your answer in place of writing it.",
     `Some actions wait for the person's approval. If a tool call is refused, do not ${habits ? "" : "apologise or "}print the content instead: the person is asked, and you carry on when they allow it. In plan mode you only read and propose a plan.`,
+    "When a fact only the person has is missing, ask with the ask_person tool and then stop.",
   ];
   const rest = habits ? ["How you work:", ...HABITS.map((habit, i) => `${i + 1}. ${habit}`)] : ["Keep answers short and plain. Say what you changed and where."];
   return [...facts, ...rest].join("\n");

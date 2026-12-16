@@ -35,6 +35,29 @@ export interface OpenCodeDeps {
 /** What the agent is told it is in (verified against OpenCode 1.19.6: `agent.build.prompt` replaces the stock prompt, which says nothing about this sandbox). */
 export const SANDBOX_PROMPT = codingInstructions();
 
+/** W2-A: the OpenCode config lives in the sandbox's /tmp, never in /workspace, so it can not show up as a change in the person's project. */
+export const OPENCODE_CONFIG_HOME = "/tmp/maipai-config";
+export const OPENCODE_TOOL_DIR = `${OPENCODE_CONFIG_HOME}/opencode/tool`;
+/** The ask_person custom tool (W2-A), written into the sandbox's OpenCode config dir before the run. OpenCode loads it from `<XDG_CONFIG_HOME>/opencode/tool/ask_person.ts`; the name is the file name. No package import works in the sandbox (no network), so it is a plain default export. */
+export const ASK_PERSON_TOOL = [
+  "export default {",
+  "  description: \"Ask the person one question with numbered options when a fact only they have is missing. Then stop and wait for their answer.\",",
+  "  args: {",
+  "    type: \"object\",",
+  "    properties: {",
+  "      question: { type: \"string\", description: \"The question, one short sentence.\" },",
+  "      options: { type: \"array\", items: { type: \"string\" }, description: \"Two to nine short options the person can pick between.\" },",
+  "    },",
+  "    required: [\"question\", \"options\"],",
+  "  },",
+  "  async execute(input) {",
+  "    return \"Question sent to the person. Stop here and wait for their answer; it arrives as your next message.\";",
+  "  },",
+  "};",
+].join("\n");
+/** Writes the tool file into the sandbox before the run (a heredoc keeps the content verbatim; the delimiter never appears in it). */
+export const ASK_PERSON_SETUP_SCRIPT = `mkdir -p ${OPENCODE_TOOL_DIR} && cat > ${OPENCODE_TOOL_DIR}/ask_person.ts <<'MAIPAI_ASK_PERSON_EOF'\n${ASK_PERSON_TOOL}\nMAIPAI_ASK_PERSON_EOF`;
+
 export function openCodeConfig(input: { gatewayUrl: string; key: string; tier: Tier; allowEdit: boolean; allowBash: boolean; readOnly?: boolean; contextTokens?: number }): string {
   // "deny" hides a tool from the model altogether (the model then says it has no such tool and prints the script); "ask" keeps it visible and `opencode run` refuses the call
   // with "rejected permission", which is how a per-action ask starts. Only plan mode (read-only) uses "deny".
@@ -53,6 +76,13 @@ export function openCodeConfig(input: { gatewayUrl: string; key: string; tier: T
 /** One JSON line of OpenCode's run output to bridge events and token counts. Unknown shapes give nothing. */
 export type BlockedAction = { effect: "file_write" | "command"; detail: { command?: string; path?: string } };
 const PERMISSION_ERROR = /permission|denied|rejected|not allowed|disabled/i;
+/** The model may send a list as a list or as its JSON text (OpenCode 1.19.6 does the latter for a custom tool). */
+function stringList(value: unknown): unknown[] {
+  if (Array.isArray(value)) return value;
+  if (typeof value !== "string") return [];
+  try { const parsed: unknown = JSON.parse(value); return Array.isArray(parsed) ? parsed : []; } catch { return []; }
+}
+
 export function mapOpenCodeEvent(raw: unknown): { events: AgentEvent[]; tokens?: { input: number; output: number }; blocked?: BlockedAction } {
   const e = raw as { type?: unknown; part?: Record<string, unknown> } | null;
   if (!e || typeof e !== "object" || !e.part || typeof e.part !== "object") return { events: [] };
@@ -78,6 +108,13 @@ export function mapOpenCodeEvent(raw: unknown): { events: AgentEvent[]; tokens?:
         return { events: [{ kind: "plan", items: todos.map((t) => ({ text: String(t.content ?? ""), done: t.status === "completed" })) }] };
       }
       case "webfetch": return { events: [{ kind: "external_read" }] };
+      case "ask_person": {
+        // W2-A: a completed ask_person call becomes the bridge's question event. Invalid input gives no event.
+        const question = typeof input.question === "string" ? input.question.trim() : "";
+        const options = stringList(input.options).map((o) => String(o).trim()).filter(Boolean);
+        if (!question || options.length < 2 || options.length > 9) return { events: [] };
+        return { events: [{ kind: "question", question, options }] };
+      }
       default: return { events: [] };
     }
   }
@@ -110,7 +147,9 @@ export function createOpenCodeAgent(deps: OpenCodeDeps): CodingAgent {
         const blocked: BlockedAction[] = [];
         const argv = ["opencode", "run", "--format", "json", "--model", `maipai/${GATEWAY_MODEL}`, ...(hadEarlier || round > 0 ? ["--continue"] : []), round === 0 ? guardPrompt(input.message) : CONTINUE_MESSAGE];
         const window = await codingWindow().catch(() => null);
-        const env = agentEnv({ OPENCODE_CONFIG_CONTENT: openCodeConfig({ gatewayUrl: gateway, key, tier: input.tier, allowEdit: granted.edit, allowBash: granted.bash, readOnly: row.mode === "plan", contextTokens: agentContextTokens(window) }) });
+        const env = agentEnv({ OPENCODE_CONFIG_CONTENT: openCodeConfig({ gatewayUrl: gateway, key, tier: input.tier, allowEdit: granted.edit, allowBash: granted.bash, readOnly: row.mode === "plan", contextTokens: agentContextTokens(window) }), XDG_CONFIG_HOME: OPENCODE_CONFIG_HOME });
+        // W2-A: the ask_person tool file goes into the sandbox's OpenCode config dir before the run. Best effort: a sandbox that cannot write it simply has no question tool.
+        for await (const chunk of deps.sandbox.exec({ sessionId: input.sessionId, argv: ["sh", "-c", ASK_PERSON_SETUP_SCRIPT], cwd: "/workspace", env, signal })) { void chunk; }
         let buffer = ""; let exit: number | null = null; let stderrTail = "";
         const feed = (line: string) => {
           if (!line.trim()) return;
