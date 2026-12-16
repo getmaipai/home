@@ -22,6 +22,7 @@ export function registerChatShortcuts({
   setReferenceOpen,
   toggleSidebar,
   onNew,
+  doubleEscape,
 }: {
   aui: AssistantClient;
   isRunning: boolean;
@@ -31,8 +32,12 @@ export function registerChatShortcuts({
   toggleSidebar?: () => void;
   /** CODE-UI-03: another app's own "new" (Code starts a new session); Chat leaves it out and gets a new thread. */
   onNew?: () => void;
+  /** CODE-UI-03: stopping takes two Escapes inside 600 ms, so one stray press does not end a turn. */
+  doubleEscape?: boolean;
 }): () => void {
   const unregisterSidebarShortcut = registerSidebarToggleShortcut(toggleSidebar);
+  // When the first Escape of a pair landed; null while no pair is open.
+  let firstPressAt: number | null = null;
   function onKeyDown(event: KeyboardEvent) {
     const key = event.key.toLowerCase();
     const matches = (id: string) => {
@@ -61,7 +66,17 @@ export function registerChatShortcuts({
       // ACTIVITY-01d: an Esc an open panel or menu already used to close
       // itself (Radix prevents its default) is not also a stop.
       event.preventDefault();
-      aui.thread.cancelRun();
+      if (!doubleEscape) {
+        aui.thread.cancelRun();
+        return;
+      }
+      const now = Date.now();
+      if (firstPressAt !== null && now - firstPressAt <= 600) {
+        firstPressAt = null;
+        aui.thread.cancelRun();
+      } else {
+        firstPressAt = now;
+      }
     }
   }
   window.addEventListener("keydown", onKeyDown);

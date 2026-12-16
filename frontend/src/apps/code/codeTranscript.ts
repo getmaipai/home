@@ -104,11 +104,35 @@ export function parseDiff(diff: string): Record<string, DiffLine[]> {
 const LANGS: Record<string, string> = { ts: "typescript", tsx: "tsx", js: "javascript", jsx: "jsx", json: "json", py: "python", md: "markdown", css: "css", html: "html", sh: "bash", rs: "rust", go: "go", yml: "yaml", yaml: "yaml" };
 export const languageOf = (path: string): string => LANGS[path.split(".").pop()?.toLowerCase() ?? ""] ?? "text";
 
+/** What runs since the person's latest message, counted over the parts still running. Null when nothing runs. */
+export function runningWords(messages: readonly CodeMessage[]): string | null {
+  const lastUser = messages.map((m) => m.role).lastIndexOf("user");
+  let commands = 0; let files = 0;
+  for (const message of messages.slice(lastUser + 1)) {
+    for (const part of message.parts) {
+      if (part.type !== "tool" || part.status !== "running") continue;
+      if (part.tool === "command") commands += 1;
+      if (part.tool === "file_write") files += 1;
+    }
+  }
+  const phrases: string[] = [];
+  if (commands === 1) phrases.push(i18n._({ id: "Running a command", message: "Running a command" }));
+  else if (commands > 1) phrases.push(i18n._({ id: "Running {n} commands", message: "Running {n} commands", values: { n: commands } }));
+  if (files === 1) phrases.push(i18n._({ id: "Writing a file", message: "Writing a file" }));
+  else if (files > 1) phrases.push(i18n._({ id: "Writing {n} files", message: "Writing {n} files", values: { n: files } }));
+  if (phrases.length === 0) return null;
+  if (phrases.length === 1) return phrases[0]!;
+  const second = phrases[1]!;
+  return `${phrases[0]}, ${second.charAt(0).toLowerCase()}${second.slice(1)}`;
+}
+
 /** What the agent is doing right now, in plain words, for the live line under the transcript. */
 export function stageOf(state: CodeState, waitingLine: string | null | undefined, messages: readonly CodeMessage[]): string {
   if (state === "queued") return waitingLine ?? i18n._({ id: "Waiting in line", message: "Waiting in line" });
   if (state === "starting") return i18n._({ id: "Starting the sandbox", message: "Starting the sandbox" });
   if (state === "needs_you") return i18n._({ id: "Waiting for your answer", message: "Waiting for your answer" });
+  const running = runningWords(messages);
+  if (running) return running;
   // Only what the agent has done since the person's latest message counts.
   const lastUser = messages.map((m) => m.role).lastIndexOf("user");
   const last = [...messages.slice(lastUser + 1)].reverse().find((m) => m.role === "agent");

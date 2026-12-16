@@ -21,7 +21,7 @@ const tabs: ShortcutSheetTab[] = [
 export const OPEN_SHORTCUTS_EVENT = "maipai:open-shortcuts";
 
 /** The one keyboard reference sheet. The shell mounts it for "?"; Chat and Code mount their own with their words (Code says "New session") and the shell one steps aside. */
-export function ChatShortcutReference({ newLabel, scope = "shell" }: { newLabel?: string; scope?: "shell" | "page"; description?: string } = {}) {
+export function ChatShortcutReference({ newLabel, stopLabel, scope = "shell" }: { newLabel?: string; stopLabel?: string; scope?: "shell" | "page"; description?: string } = {}) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (scope !== "page") return undefined;
@@ -40,19 +40,22 @@ export function ChatShortcutReference({ newLabel, scope = "shell" }: { newLabel?
     window.addEventListener(OPEN_SHORTCUTS_EVENT, onOpen);
     return () => { window.removeEventListener("keydown", onKeyDown); window.removeEventListener(OPEN_SHORTCUTS_EVENT, onOpen); };
   }, [scope]);
-  const shown = !newLabel ? tabs : [
-    ...tabs.filter((tab) => tab.id === "chat").map((tab) => ({ ...tab, groups: tab.groups.map((group) => ({ ...group, rows: group.rows.map((row) => row.label === "New chat" ? { ...row, label: newLabel } : row) })) })),
+  const shown = !newLabel && !stopLabel ? tabs : [
+    ...tabs.filter((tab) => tab.id === "chat").map((tab) => ({ ...tab, groups: tab.groups.map((group) => ({ ...group, rows: group.rows.map((row) => {
+      const next = newLabel && row.label === "New chat" ? { ...row, label: newLabel } : row;
+      return stopLabel && row.label === "Stop reply" ? { ...next, keys: stopLabel } : next;
+    }) })) })),
     ...tabs.filter((tab) => tab.id !== "chat"),
   ];
   return <ShortcutSheet open={open} onOpenChange={setOpen} tabs={shown} title={i18n._({ id: "Keyboard shortcuts", message: "Keyboard shortcuts" })} />;
 }
 
 /** The Chat and Code keyboard shortcuts (new chat or session, hide the column, stop, and the rest). Draws nothing; Ctrl+/ asks the sheet above to open. */
-export function ChatShortcutRegistration({ onNew }: { onNew?: () => void } = {}) {
+export function ChatShortcutRegistration({ onNew, doubleEscape }: { onNew?: () => void; doubleEscape?: boolean } = {}) {
   const aui = useAui();
   const isRunning = useAuiState((state) => state.thread.isRunning);
   const availability = useContext(ChatAvailabilityContext);
   const chatColumn = useContext(ChatColumnControlContext);
-  useEffect(() => registerChatShortcuts({ aui, isRunning, unavailable: availability === "unavailable", setReferenceOpen: () => { window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT)); }, toggleSidebar: chatColumn?.toggle, onNew }), [aui, availability, isRunning, chatColumn, onNew]);
+  useEffect(() => registerChatShortcuts({ aui, isRunning, unavailable: availability === "unavailable", setReferenceOpen: () => { window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT)); }, toggleSidebar: chatColumn?.toggle, onNew, doubleEscape }), [aui, availability, isRunning, chatColumn, onNew, doubleEscape]);
   return null;
 }
