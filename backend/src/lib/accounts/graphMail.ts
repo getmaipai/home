@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 
 import { accessTokenFor, type OAuthDeps } from "./oauth";
 import type { LinkedAccountVerb } from "./store";
+import { createSentIdCache } from "./imap";
 import {
   MailAttachment,
   MailCreds,
@@ -59,6 +60,8 @@ export function microsoftTokenSource(
 export interface GraphMailSession extends MailSession {
   saveDraft(mail: OutgoingMail): Promise<{ draftId: string }>;
   deleteDraft(draftId: string): Promise<void>;
+  /** The Message-ID set of the newest 200 sent messages, with an in-memory fallback on failure. */
+  sentIds(): Promise<ReadonlySet<string>>;
 }
 
 interface GraphRequest {
@@ -341,6 +344,26 @@ export async function openGraphMailSession(
     requireOk(reply, [204, 200]);
   }
 
+  /** The newest 200 sent messages from the sentitems folder, selecting internetMessageId.
+   * Read only: one GET, no body fetch beyond the select, nothing written. */
+  async function sentMessageIds(): Promise<ReadonlySet<string>> {
+    const params = new URLSearchParams({ $select: "internetMessageId", $top: "200", $orderby: "receivedDateTime desc" });
+    const reply = await call({ method: "GET", path: `/me/mailFolders/sentitems/messages?${params.toString()}` });
+    requireOk(reply, [200]);
+    const values = Array.isArray((reply.json as { value?: unknown })?.value)
+      ? ((reply.json as { value: unknown[] }).value as { internetMessageId?: unknown }[])
+      : [];
+    const ids = new Set<string>();
+    for (const message of values.slice(0, 200)) {
+      const id = str(message.internetMessageId).trim();
+      if (id !== "") ids.add(id);
+    }
+    return ids;
+  }
+
+  // One cache per session (one account): a failed lookup returns the last good set, never throws.
+  const cachedSentIds = createSentIdCache(sentMessageIds);
+
   /** A settle failure never changes what send() reports about the send. */
   async function settleQuietly(id: string, outcome: SendOutcome): Promise<void> {
     if (!intents) return;
@@ -421,6 +444,7 @@ export async function openGraphMailSession(
     readAttachment: (id, part, opts) => guard(() => readAttachment(id, part, opts)),
     saveDraft: (mail) => guard(() => saveDraft(mail)),
     deleteDraft: (draftId) => guard(() => deleteDraft(draftId)),
+    sentIds: () => guard(() => cachedSentIds()),
     send: (mail) => guard(() => send(mail)),
     async close(): Promise<void> {
       closed = true;

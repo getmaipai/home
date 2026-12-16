@@ -138,6 +138,8 @@ export interface ImapFetchedMessage {
 export interface ImapLike {
   connect(): Promise<void>;
   getMailboxLock(name: string, timeout?: number): Promise<unknown>;
+  // Optional so minimal fakes stay valid; the sent lookup treats a missing list as failed.
+  list?(opts?: unknown): Promise<{ path: string; specialUse?: string }[]>;
   search(name: string, criteria: ImapSearchCriteria, opts?: { all?: boolean }): Promise<number[]>;
   fetch(name: string, uids: number[], req: readonly string[], opts?: { uid?: boolean }): Promise<Map<number, ImapFetchedMessage>>;
   fetchOne(name: string, uid: number, req: readonly string[], opts?: { uid?: boolean }): Promise<ImapFetchedMessage>;
@@ -634,4 +636,72 @@ export function openImapSession(
 
     return session;
   })();
+}
+
+/** How many sent message ids one account keeps in memory at most. */
+const SENT_ID_CAP = 200;
+
+/** Folder names that mean "Sent" when no mailbox carries the special-use flag. */
+const SENT_FOLDER_NAMES = ["sent", "sent messages", "sent mail", "[gmail]/sent mail"];
+
+/** The Message-ID header value from a raw header block, unfolded and trimmed. Absent gives undefined. */
+function messageIdOf(raw: string): string | undefined {
+  // the capture keeps folded continuations; unfolding joins them without their leading whitespace
+  const match = raw.match(/^message-id:([^\r\n]*(?:\r?\n[ \t]+[^\r\n]*)*)/im);
+  if (!match) return undefined;
+  const value = (match[1] ?? "").replace(/\r?\n[ \t]+/g, "").trim();
+  return value === "" ? undefined : value;
+}
+
+/**
+ * The Message-ID set of the newest SENT_ID_CAP sent messages. The Sent mailbox is found by its
+ * special-use flag first, then by folder name. Read only: search plus one headers-only PEEK fetch,
+ * no body download, no flag change, no append. Never throws: failures surface as MailError kinds.
+ */
+export async function fetchImapSentIds(client: ImapLike): Promise<ReadonlySet<string>> {
+  let folder: string;
+  try {
+    if (!client.list) throw new MailError("failed");
+    const boxes = await client.list();
+    const flagged = boxes.find((b) => b.specialUse === "\\Sent");
+    const named = boxes.find((b) => SENT_FOLDER_NAMES.includes(b.path.trim().toLowerCase()));
+    const chosen = flagged ?? named;
+    if (!chosen) throw new MailError("failed");
+    folder = chosen.path;
+
+    const uids = await client.search(folder, {}, { all: true });
+    const newestFirst = [...uids].sort((a, b) => b - a).slice(0, SENT_ID_CAP);
+    const ids = new Set<string>();
+    if (newestFirst.length === 0) return ids;
+    const fetched = await client.fetch(folder, newestFirst, ["BODY.PEEK[HEADER.FIELDS (Message-ID)]"], { uid: true });
+    for (const uid of newestFirst) {
+      const headers = fetched.get(uid)?.headers;
+      if (headers === undefined) continue;
+      const value = messageIdOf(typeof headers === "string" ? headers : headers.toString("utf8"));
+      if (value !== undefined) ids.add(value);
+    }
+    return ids;
+  } catch (err) {
+    if (err instanceof MailError) throw err;
+    throw toMailError(err);
+  }
+}
+
+/**
+ * Wrap a sent-id lookup with an in-memory fallback per account: the last good set (capped at
+ * SENT_ID_CAP ids) is kept, a failed lookup returns it, and a first failure returns an empty set.
+ * Never throws. The returned function matches the mailTrigger sentIds dep shape.
+ */
+export function createSentIdCache(lookup: () => Promise<ReadonlySet<string>>): () => Promise<ReadonlySet<string>> {
+  let last: ReadonlySet<string> = new Set();
+  return async (): Promise<ReadonlySet<string>> => {
+    try {
+      const ids = await lookup();
+      // insertion order is newest first, so a plain slice keeps the newest ids
+      last = ids.size > SENT_ID_CAP ? new Set([...ids].slice(0, SENT_ID_CAP)) : ids;
+      return last;
+    } catch {
+      return last;
+    }
+  };
 }
