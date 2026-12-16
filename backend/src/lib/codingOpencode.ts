@@ -176,6 +176,8 @@ export const MAX_ROUNDS = 3;
 /** What OpenCode prints when it cannot reach the gateway at all (refused, reset, timed out, no route, an empty reply): a different fault from the agent itself failing. */
 const GATEWAY_DOWN = /ECONNREFUSED|ConnectionRefused|Unable to connect|ECONNRESET|socket connection was closed|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH|fetch failed|empty reply|Cannot connect to API/i;
 const CONTINUE_MESSAGE = "You now have the permission you asked for. Continue the task.";
+/** AV1: a run that stopped on a tool's result has told the person nothing, so it is asked once to close the turn. */
+const CLOSING_MESSAGE = "Tell me in a few sentences what happened, anything you got wrong, and the next step. Do not run anything.";
 
 export function createOpenCodeAgent(deps: OpenCodeDeps): CodingAgent {
   return {
@@ -197,9 +199,10 @@ export function createOpenCodeAgent(deps: OpenCodeDeps): CodingAgent {
       const projectKey = projectKeyOf(row.repo as { kind?: string; path?: string | null; url?: string | null } | null | undefined);
       const carriedNote = !hadEarlier && projectKey ? noteForNewSession(row.personId, projectKey) : null;
       let tokensIn = 0; let tokensOut = 0;
-      for (let round = 0; round < MAX_ROUNDS; round++) {
+      let lastKind: string | null = null; let closing = false;
+      for (let round = 0; round < MAX_ROUNDS + (closing ? 1 : 0); round++) {
         const blocked: BlockedAction[] = [];
-        const argv = ["opencode", "run", "--format", "json", "--model", `maipai/${GATEWAY_MODEL}`, ...(hadEarlier || round > 0 ? ["--continue"] : []), round === 0 ? (carriedNote ? `${carriedNote}\n\n${guardPrompt(input.message)}` : guardPrompt(input.message)) : CONTINUE_MESSAGE];
+        const argv = ["opencode", "run", "--format", "json", "--model", `maipai/${GATEWAY_MODEL}`, ...(hadEarlier || round > 0 ? ["--continue"] : []), round === 0 ? (carriedNote ? `${carriedNote}\n\n${guardPrompt(input.message)}` : guardPrompt(input.message)) : closing ? CLOSING_MESSAGE : CONTINUE_MESSAGE];
         const window = await codingWindow().catch(() => null);
         const env = agentEnv({ OPENCODE_CONFIG_CONTENT: openCodeConfig({ gatewayUrl: gateway, key, tier: input.tier, allowEdit: granted.edit, allowBash: granted.bash, readOnly: row.mode === "plan", contextTokens: agentContextTokens(window) }), XDG_CONFIG_HOME: OPENCODE_CONFIG_HOME });
         // W2-A: the ask_person tool file goes into the sandbox's OpenCode config dir before the run. Best effort: a sandbox that cannot write it simply has no question tool.
@@ -209,7 +212,7 @@ export function createOpenCodeAgent(deps: OpenCodeDeps): CodingAgent {
           if (!line.trim()) return;
           let parsed: unknown; try { parsed = JSON.parse(line); } catch { return; }
           const mapped = mapOpenCodeEvent(parsed);
-          for (const ev of mapped.events) host.emit(ev);
+          for (const ev of mapped.events) { if (ev.kind !== "project_note") lastKind = ev.kind; host.emit(ev); }
           if (mapped.tokens) { tokensIn += mapped.tokens.input; tokensOut += mapped.tokens.output; }
           if (mapped.blocked) blocked.push(mapped.blocked);
         };
@@ -231,7 +234,9 @@ export function createOpenCodeAgent(deps: OpenCodeDeps): CodingAgent {
           if ((await host.permit({ effect, detail: wanted.detail })) === "allow") { if (effect === "file_write") granted.edit = true; else granted.bash = true; newlyGranted = true; }
           if (signal.aborted) return {};
         }
-        if (!newlyGranted) break;
+        if (newlyGranted) continue;
+        if (closing || lastKind === null || ["text", "question", "review"].includes(lastKind)) break;
+        closing = true;
       }
       return { usage: { input_tokens: tokensIn, output_tokens: tokensOut } };
     },
