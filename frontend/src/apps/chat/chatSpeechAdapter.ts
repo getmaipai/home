@@ -4,7 +4,8 @@ import { readAloudQueue } from "@/lib/readAloudPlayer";
 /** The shipped ActionBarPrimitive.Speak/StopSpeaking wired to Home's read-aloud queue (W2-C): the reply is read sentence by sentence
  * through POST /api/tts, with the sentence bar (ReadAloudBar) showing where it is. The runtime tracks which message is speaking
  * (`s.message.speech`) from this adapter's status, so the kit's own primitives work without Home re-implementing that bookkeeping. */
-export function createChatSpeechAdapter(): SpeechSynthesisAdapter {
+/** `voiceId` (a Code session's companion) is spoken with; without it the hub picks the voice as before. */
+export function createChatSpeechAdapter(voiceId?: string | null): SpeechSynthesisAdapter {
   return {
     speak(text: string): SpeechSynthesisAdapter.Utterance {
       const subscribers = new Set<() => void>();
@@ -15,7 +16,7 @@ export function createChatSpeechAdapter(): SpeechSynthesisAdapter {
         state.status = next;
         for (const callback of subscribers) callback();
       };
-      readAloudQueue.start(text, (reason) => setStatus({ type: "ended", reason }));
+      readAloudQueue.start(text, (reason) => setStatus({ type: "ended", reason }), voiceId ?? undefined);
       setStatus({ type: "running" });
       return {
         get status() {

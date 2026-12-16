@@ -5,7 +5,7 @@ export interface SentencePlayback {
 }
 
 export interface SentencePlayer {
-  play(sentence: string, signal: AbortSignal): SentencePlayback;
+  play(sentence: string, signal: AbortSignal, voice?: string): SentencePlayback;
 }
 
 export type ReadAloudSnapshot = {
@@ -75,7 +75,7 @@ export function splitSentences(markdown: string): string[] {
 
 /** Create a sequential read-aloud queue driven by any SentencePlayer. */
 export function createReadAloudQueue(player: SentencePlayer): {
-  start(text: string, onEnd?: (reason: ReadAloudEnd) => void): void;
+  start(text: string, onEnd?: (reason: ReadAloudEnd) => void, voice?: string): void;
   pause(): void;
   resume(): void;
   next(): void;
@@ -92,6 +92,7 @@ export function createReadAloudQueue(player: SentencePlayer): {
   let generation = 0;
   let active: { controller: AbortController; playback: SentencePlayback; gen: number } | null = null;
   let currentOnEnd: ((reason: ReadAloudEnd) => void) | null = null;
+  let currentVoice: string | undefined;
   let snapshotCache: ReadAloudSnapshot = null;
 
   const notify = () => {
@@ -132,7 +133,7 @@ export function createReadAloudQueue(player: SentencePlayer): {
     notify();
     const controller = new AbortController();
     const sentence = sentences[i] ?? "";
-    const playback = player.play(sentence, controller.signal);
+    const playback = player.play(sentence, controller.signal, currentVoice);
     active = { controller, playback, gen };
     playback.done.then(
       () => {
@@ -154,9 +155,10 @@ export function createReadAloudQueue(player: SentencePlayer): {
   };
 
   return {
-    start(text: string, onEnd?: (reason: ReadAloudEnd) => void) {
+    start(text: string, onEnd?: (reason: ReadAloudEnd) => void, voice?: string) {
       if (running && currentOnEnd) currentOnEnd("cancelled");
       abortActive();
+      currentVoice = voice;
       sentences = splitSentences(text);
       currentOnEnd = onEnd ?? null;
       running = true;

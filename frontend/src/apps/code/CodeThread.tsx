@@ -337,7 +337,8 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
     send: async (attachment) => ({ ...attachment, status: { type: "complete" }, content: [{ type: "text", text: attachment.id }] }),
   }), [sessionId]);
   // W2-C: the same Speak button and sentence bar as Chat.
-  const speech = useMemo(() => createChatSpeechAdapter(), []);
+  const voiceId = state.speaker?.voice_id;
+  const speech = useMemo(() => createChatSpeechAdapter(voiceId), [voiceId]);
   // CODE-UI-04: the same mic as Chat, shown only once the hub's own speech-to-text is installed (nothing leaves the home; never a dead button).
   const sttStatus = useQuery({ queryKey: ["stt-status"], queryFn: api.sttStatus, retry: false });
   const sttInstalled = sttStatus.data?.installed === true;

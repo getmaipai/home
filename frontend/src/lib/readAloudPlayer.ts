@@ -4,7 +4,7 @@ import { normalizeForSpeech } from "@maipai/spec/voice/ts/normalizeForSpeech.js"
 import { audioSession } from "@/shell/audioSession";
 
 /** One sentence: fetch WAV bytes, play them through an HTMLAudioElement, settle when it ends. */
-function playSentence(sentence: string, signal: AbortSignal): SentencePlayback {
+function playSentence(sentence: string, signal: AbortSignal, voice?: string): SentencePlayback {
   let audio: HTMLAudioElement | null = null;
   let objectUrl: string | null = null;
   /** A pause that arrived before the blob did: hold the start until resume(). */
@@ -55,7 +55,7 @@ function playSentence(sentence: string, signal: AbortSignal): SentencePlayback {
 
   void (async () => {
     try {
-      const response = await api.streamSpeech(normalizeForSpeech(sentence), signal);
+      const response = await api.streamSpeech(normalizeForSpeech(sentence), signal, undefined, voice);
       const blob = await response.blob();
       objectUrl = URL.createObjectURL(blob);
       audio = new Audio(objectUrl);
