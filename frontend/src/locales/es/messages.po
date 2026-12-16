@@ -2365,7 +2365,7 @@ msgid "setting.storage.warn_free_gb.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:30
+#: ../backend/src/lib/notificationCopy.ts:31
 #, needs-review
 msgid "notification.mail.reply_arrived"
 msgstr "Llegó una respuesta a un mensaje que enviaste."
@@ -2478,6 +2478,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/PackSection.tsx:69
 msgid "A talking character is a headshot: the clips show the head to the upper chest, never hands or the body, and your own wording is not used for these clips."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: ../backend/src/lib/notificationCopy.ts:30
+msgid "notification.task.finished"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -14753,7 +14758,7 @@ msgid "Home could not change this download. Check the Home connection, then try 
 msgstr "Home no pudo cambiar esta descarga. Comprueba la conexión de Home e inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:31
+#: ../backend/src/lib/notificationCopy.ts:32
 msgid "notification.proactive.check_failed"
 msgstr ""
 

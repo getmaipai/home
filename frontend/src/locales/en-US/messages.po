@@ -2098,7 +2098,7 @@ msgid "setting.storage.warn_free_gb.help"
 msgstr "A Repairs item is raised below this. 0 uses the built-in rule: the larger of 30 GB and 10 percent of the drive."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:30
+#: ../backend/src/lib/notificationCopy.ts:31
 msgid "notification.mail.reply_arrived"
 msgstr "A reply came in to a message you sent."
 
@@ -2206,6 +2206,11 @@ msgstr "A synth the robot is temporarily taking on."
 #: src/shell/pages/companionFlow/PackSection.tsx:69
 msgid "A talking character is a headshot: the clips show the head to the upper chest, never hands or the body, and your own wording is not used for these clips."
 msgstr "A talking character is a headshot: the clips show the head to the upper chest, never hands or the body, and your own wording is not used for these clips."
+
+#. js-lingui-explicit-id
+#: ../backend/src/lib/notificationCopy.ts:30
+msgid "notification.task.finished"
+msgstr "A task you scheduled has run."
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:70
@@ -13230,7 +13235,7 @@ msgid "Home could not change this download. Check the Home connection, then try 
 msgstr "Home could not change this download. Check the Home connection, then try again."
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:31
+#: ../backend/src/lib/notificationCopy.ts:32
 msgid "notification.proactive.check_failed"
 msgstr "Home could not check {mailbox}. Open Settings, then Accounts, and sign in to it again."
 

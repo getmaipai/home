@@ -365,8 +365,8 @@ const CODING_SESSION_OK = /^[A-Za-z0-9_-]+$/;
 function toView(row: typeof notificationDeliveries.$inferSelect): NotificationDeliveryView {
   const values = row.values ? (JSON.parse(row.values) as Record<string, string>) : null;
   const codingSession = row.typeId === "coding.needs_you" && values?.session && CODING_SESSION_OK.test(values.session) ? values.session : null;
-  // The reply alert opens the chat its summary was written in, looked up from the turn it points at.
-  const summaryConversation = row.typeId === "mail.reply_arrived" && row.subjectTurnId
+  // A reply summary or a finished task opens the chat it was written in, looked up from the turn it points at.
+  const summaryConversation = (row.typeId === "mail.reply_arrived" || row.typeId === "task.finished") && row.subjectTurnId
     ? db.select({ conversationId: conversationTurns.conversationId }).from(conversationTurns).where(eq(conversationTurns.id, row.subjectTurnId)).get()?.conversationId ?? null
     : null;
   return {
