@@ -23,4 +23,5 @@ export const NOTIFICATION_ES: Readonly<Record<string, string>> = {
   "safety.alarm_dismissed": "La alarma de seguridad en {area} se mantuvo en silencio durante 15 minutos.",
   "remind.due": "Recordatorio: {task}",
   "timer.done": "Tu temporizador de {duration_text} terminó.",
+  "mail.reply_arrived": "Llegó una respuesta a un mensaje que enviaste.",
 };

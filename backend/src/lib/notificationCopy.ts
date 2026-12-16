@@ -27,4 +27,5 @@ export const NOTIFICATION_COPY: Readonly<Record<string, NotificationLine>> = {
   "safety.alarm_dismissed": /*i18n*/ { id: "notification.safety.alarm_dismissed", message: "The safety alarm in {area} was held for 15 minutes." },
   "remind.due": /*i18n*/ { id: "notification.remind.due", message: "Reminder: {task}" },
   "timer.done": /*i18n*/ { id: "notification.timer.done", message: "Your {duration_text} timer is up." },
+  "mail.reply_arrived": /*i18n*/ { id: "notification.mail.reply_arrived", message: "A reply came in to a message you sent." },
 };

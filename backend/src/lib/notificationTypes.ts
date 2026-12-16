@@ -471,6 +471,9 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   // The Telegram toggles are the spec's `notifications.coding.*.telegram` keys.
   { id: "coding.needs_you", level: "time_sensitive", audience: "person", template: "A coding session is waiting for your answer.", configurable: true, defaultChannels: ["in_app"], toast: true },
   { id: "coding.session_done", level: "passive", audience: "person", template: "A coding session finished its work.", configurable: true, defaultChannels: ["in_app"], toast: true },
+  // W3-D: someone answered a message this person sent. The line names no sender and no subject (rule 6a: those stay in the person's own mail
+  // record). `passive`, `toast: true` and `defaultChannels: ["in_app"]` match coding.session_done exactly; nothing sends it yet.
+  { id: "mail.reply_arrived", level: "passive", audience: "person", template: "A reply came in to a message you sent.", configurable: true, defaultChannels: ["in_app"], toast: true },
   // TIER-LEASE-04 (docs/design/tier-lease-2026-11-22.md sections 5 and 6, S6): the one away-notification of the shared tier lease: the holder was released for a waiting job while on
   // another page. Kinds only, no person, title or id (rule 6a); the notice line (backend/src/lib/tierLeaseCopy.ts) says the same words when they are back on the page.
   { id: "tier_lease.released", level: "passive", audience: "person", template: "Max was released so a waiting job could run. It switches back when you type.", configurable: true, defaultChannels: ["in_app"], toast: true },
