@@ -59,13 +59,15 @@ describe("context", () => {
     appendCodingMessage({ sessionId: s.id, personId: a.id, role: "system", parts: [{ type: "usage", input: 9000, output: 500 }] });
     expect(await sessionContext(a, s.id)).toMatchObject({ used_tokens: 9500, source: "engine" });
   });
-  test("the running coding model's name is the Stack's own words, and null when the Stack names none", async () => {
+  test("the running coding model's name is the Stack's own words (its id when it lists no names), and null when it names no model", async () => {
     const a = owner(); const s = createCodingSession(a, input());
     const roles = (models: { id: string; name: string }[] | undefined) => ({ roles: async () => ({ roles: [{ id: "coding", context_length: 32768, model: { id: "part-a" }, ...(models ? { models } : {}) }] }) }) as unknown as StackClient;
     __setStackClientForTests(roles([{ id: "part-b", name: "Other" }, { id: "part-a", name: "Coder Large" }]));
     try {
       expect(await sessionContext(a, s.id)).toMatchObject({ window_tokens: 32768, model_name: "Coder Large" });
       __resetCodingWindowCacheForTests(); __setStackClientForTests(roles(undefined));
+      expect((await sessionContext(a, s.id)).model_name).toBe("part-a");
+      __resetCodingWindowCacheForTests(); __setStackClientForTests({ roles: async () => ({ roles: [{ id: "coding", context_length: 32768, model: null }] }) } as unknown as StackClient);
       expect((await sessionContext(a, s.id)).model_name).toBeNull();
     } finally { __setStackClientForTests(null); }
   });

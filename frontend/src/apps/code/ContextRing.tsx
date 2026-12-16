@@ -10,9 +10,11 @@ export function ContextRing({ context }: { context: CodeContext | undefined }) {
   const words = context.window_tokens
     ? i18n._({ id: "{used} of {window} tokens used", message: "{used} of {window} tokens used", values: { used: tokenWords(context.used_tokens), window: tokenWords(context.window_tokens) } })
     : i18n._({ id: "{used} tokens used", message: "{used} tokens used", values: { used: tokenWords(context.used_tokens) } });
+  // A little used is not nothing: under half a percent reads "<1%".
+  const percent = fraction === null ? null : context.used_tokens > 0 && fraction < 0.005 ? "<1%" : `${Math.round(fraction * 100)}%`;
   return <span data-slot="code-context" title={words} className="inline-flex items-center gap-1 text-body text-muted-foreground">
     <ProgressRing value={fraction ?? 0} size={18} strokeWidth={3} label={words} animated={false} tone={contextTone(fraction)} />
-    <span className="tabular-nums" {...(contextTone(fraction) === "primary" ? { style: { color: contextInk(fraction) } } : {})}>{fraction === null ? tokenWords(context.used_tokens) : `${Math.round(fraction * 100)}%`}</span>
+    <span className="tabular-nums" {...(contextTone(fraction) === "primary" ? { style: { color: contextInk(fraction) } } : {})}>{percent ?? tokenWords(context.used_tokens)}</span>
   </span>;
 }
 

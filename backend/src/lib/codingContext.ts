@@ -20,7 +20,8 @@ async function codingRole(): Promise<{ value: number | null; name: string | null
     const figure = row?.context_per_slot ?? row?.context_length ?? null;
     value = typeof figure === "number" && figure > 0 ? figure : null;
     // CODE-UI-04: the running model's name as the Stack words it, for the line under the composer.
-    const named = row?.model ? row.models?.find((m) => m.id === row.model!.id)?.name : undefined;
+    // The Stack lists names only for some roles; its id is then its own word for the model.
+    const named = row?.model ? row.models?.find((m) => m.id === row.model!.id)?.name ?? row.model.id : undefined;
     name = typeof named === "string" && named.trim() !== "" ? named.trim() : null;
   } catch { value = null; name = null; }
   windowCache = { at: Date.now(), value, name };
