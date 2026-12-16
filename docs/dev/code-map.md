@@ -676,7 +676,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codeWire.ts` | WIRE_PATH, CodeRequestError, parseBody, personText, DEFAULT_OUTPUT_TOKENS, shapeRequest |
 | `backend/src/lib/codingAgentDefaults.ts` | AGENT_COMMAND_TIMEOUT_SECONDS, AGENT_CONTEXT_TOKENS, AGENT_MAX_OUTPUT_TOKENS, agentContextTokens, TELEMETRY_OFF_ENV, agentEnv |
 | `backend/src/lib/codingBridge.ts` | OUTPUT_KEEP, isSessionTainted, markSessionTainted, startTaint, pendingRequestsFor, answerHostRequest |
-| `backend/src/lib/codingChanges.ts` | parseChangeCounts, readChangeCounts |
+| `backend/src/lib/codingChanges.ts` | parseChangeCounts, parseChangeFiles, readChangeSummary, readChangeCounts |
 | `backend/src/lib/codingContext.ts` | __resetCodingWindowCacheForTests, codingWindow, sessionContext |
 | `backend/src/lib/codingEvents.ts` | recordCodingEvent, listCodingEvents |
 | `backend/src/lib/codingFailureCopy.ts` | CODING_FAILURE_COPY, codingFailureLine |
