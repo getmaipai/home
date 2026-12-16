@@ -25,6 +25,7 @@
 // core's are declared, and get its own settings-key toggle through its
 // manifest's `config[]` (already-spec'd, docs/SETTINGS.md), not by
 // editing this file.
+import { isAdultRole } from "@/lib/audience";
 import { assistantNameFor } from "@/lib/assistantName";
 import { eq, and, isNull, inArray, desc, lte } from "drizzle-orm";
 import { db } from "@/db";
@@ -91,7 +92,7 @@ function resolveRecipients(type: NotificationType, personId?: string): PersonRow
  * attempted" from this list a second time the way trigger() used to. */
 function resolveChannelsFor(type: NotificationType, recipient: PersonRow): NotificationChannel[] {
   // PA5: the note carries mail-derived text, so the adult check is repeated here, whatever a stored value says.
-  const adultOnly = (type.id === "brief.ready" || type.id === "mail.reply_arrived") && !(speakerAgeBand(recipient, new Date()) === "adult" && (recipient.role === "owner" || recipient.role === "admin" || recipient.role === "adult"));
+  const adultOnly = (type.id === "brief.ready" || type.id === "mail.reply_arrived") && !(speakerAgeBand(recipient, new Date()) === "adult" && isAdultRole(recipient.role));
   const wantsTelegram = adultOnly ? false : type.configurable
     ? (getSettingValueForPerson(recipient.id, `notifications.${type.id}.telegram`) as boolean | undefined) ??
       type.defaultChannels.includes("telegram")

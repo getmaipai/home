@@ -1,4 +1,5 @@
 import type { SceneObservation } from "@maipai/spec/gen/ts/scene-observation.js";
+import { isGuestRole } from "@/lib/audience";
 import type { FusedScene } from "@/lib/scene";
 import type { PersonRow } from "@/types";
 import { dismiss as suppressScene, isSuppressed, resume as resumeScene, type SuppressionKind, type SuppressionScope } from "@/lib/sceneSuppression";
@@ -78,7 +79,7 @@ export function runSceneTool(input: { actor: PersonRow; args: Record<string, unk
       // PLACE-04: the person answers the robot's question about the room it just surveyed. Only a recognized household member may
       // answer, and on a shared surface that is whoever the turn's own evidence says.
       const speaker = speakerPerson ? input.roster.find((person) => person.id === speakerPerson) ?? (speakerPerson === input.actor.id ? input.actor : null) : null;
-      if (!speaker || speaker.role === "guest") line = "A household member can set the room name on the Places page.";
+      if (!speaker || isGuestRole(speaker.role)) line = "A household member can set the room name on the Places page.";
       else if (action === "room_confirm") line = confirmPendingRoom({ deviceId: input.deviceId, actor: speaker }).text;
       else if (action === "room_deny") line = denyPendingRoom({ deviceId: input.deviceId, actor: speaker }).text;
       else line = namePendingRoom({ deviceId: input.deviceId, actor: speaker, name: input.args.name }).text;

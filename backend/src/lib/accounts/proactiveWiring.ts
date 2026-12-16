@@ -9,7 +9,7 @@ import { people, replyAlertCursors } from "@/db/schema";
 import { trigger, nextMorning } from "@/lib/notifications";
 import { getPersonSettingValue } from "@/lib/settings";
 import { modelAllowsBackgroundTurns } from "@/lib/schedules/backgroundTurns";
-import { audienceBand } from "@/lib/audience";
+import { audienceBand, isGuestRole } from "@/lib/audience";
 import type { PersonRow } from "@/types";
 import { briefPersonAllowed } from "./briefReadonly";
 import type { ReplyCheckClient } from "./sessions";
@@ -42,7 +42,7 @@ function readSubjectHeader(raw: string): string {
 
 /** Who may have reply alerts at all (C3): adults by default, a child or teen only where an admin has allowed it, never a guest. */
 export function replyAlertsAllowed(person: PersonRow): boolean {
-  return person.role !== "guest" && getPersonSettingValue(person, "access.reply_alerts") === true;
+  return !isGuestRole(person.role) && getPersonSettingValue(person, "access.reply_alerts") === true;
 }
 
 /** One check per active mail account of every switched-on person who is allowed. `openClient` returns null when the account has no

@@ -2494,7 +2494,7 @@ msgstr "Add a place"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:86
-#: src/shell/pages/settings/settingsViews.tsx:127
+#: src/shell/pages/settings/settingsViews.tsx:128
 msgid "Add a robot"
 msgstr "Add a robot"
 
@@ -8419,7 +8419,7 @@ msgid "Could not read the project note. Try again."
 msgstr "Could not read the project note. Try again."
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:39
+#: src/apps/code/ActivityTab.tsx:40
 msgid "Could not read the session record. Try again."
 msgstr "Could not read the session record. Try again."
 
@@ -15589,7 +15589,7 @@ msgid "Keep things as they are"
 msgstr "Keep things as they are"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:173
+#: src/shell/pages/settings/settingsViews.tsx:174
 msgid "Keep this app in the sidebar so it is one tap away."
 msgstr "Keep this app in the sidebar so it is one tap away."
 
@@ -15883,7 +15883,7 @@ msgstr "Lan"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:106
-#: src/shell/pages/settings/settingsViews.tsx:76
+#: src/shell/pages/settings/settingsViews.tsx:77
 msgid "Language"
 msgstr "Language"
 
@@ -17300,6 +17300,11 @@ msgstr "Loading tasks…"
 #: src/shell/pages/PrivacyPage.tsx:56
 msgid "Loading the privacy page"
 msgstr "Loading the privacy page"
+
+#. js-lingui-explicit-id
+#: src/apps/code/ActivityTab.tsx:40
+msgid "Loading the session record"
+msgstr "Loading the session record"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:110
@@ -22613,7 +22618,7 @@ msgid "Pair"
 msgstr "Pair"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:127
+#: src/shell/pages/settings/settingsViews.tsx:128
 msgid "Pair a robot with this home."
 msgstr "Pair a robot with this home."
 
@@ -23495,7 +23500,7 @@ msgstr "Pin example: {phrase}"
 
 #. js-lingui-explicit-id
 #: src/apps/people/NewPersonForm.tsx:134
-#: src/shell/pages/settings/settingsViews.tsx:80
+#: src/shell/pages/settings/settingsViews.tsx:81
 #: src/shell/sessionLockContext.tsx:99
 msgid "PIN or password"
 msgstr "PIN or password"
@@ -24034,7 +24039,7 @@ msgstr "Professional"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PersonProfilePage.tsx:223
-#: src/shell/pages/settings/settingsViews.tsx:66
+#: src/shell/pages/settings/settingsViews.tsx:67
 msgid "Profile"
 msgstr "Profile"
 
@@ -27191,7 +27196,7 @@ msgid "Session lock timeout, minutes, for {name}"
 msgstr "Session lock timeout, minutes, for {name}"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:60
+#: src/apps/code/ActivityTab.tsx:61
 msgid "Session record"
 msgstr "Session record"
 
@@ -27827,8 +27832,8 @@ msgid "Show in Library"
 msgstr "Show in Library"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:172
-#: src/shell/pages/settings/settingsViews.tsx:175
+#: src/shell/pages/settings/settingsViews.tsx:173
+#: src/shell/pages/settings/settingsViews.tsx:176
 msgid "Show in the sidebar"
 msgstr "Show in the sidebar"
 
@@ -28066,7 +28071,7 @@ msgstr "Side chat"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/packageAreas.ts:17
-#: src/shell/pages/settings/settingsViews.tsx:168
+#: src/shell/pages/settings/settingsViews.tsx:169
 msgid "Sidebar"
 msgstr "Sidebar"
 
@@ -33806,7 +33811,7 @@ msgid "notification.calendar.clash"
 msgstr "Two things on your calendar overlap."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:83
+#: src/shell/pages/settings/settingsViews.tsx:84
 msgid "Two-step sign-in"
 msgstr "Two-step sign-in"
 
@@ -33923,7 +33928,7 @@ msgid "Understood the request"
 msgstr "Understood the request"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:52
+#: src/apps/code/ActivityTab.tsx:53
 #: src/apps/code/sessionActions.ts:43
 #: src/apps/settings/AutoLocksSection.tsx:73
 #: src/apps/settings/UndoHistorySection.tsx:83
@@ -34913,7 +34918,7 @@ msgstr "Vocals, drums, bass and the rest. This takes a minute or two. The rows a
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:182
 #: src/shell/pages/CompanionsPage.tsx:374
 #: src/shell/pages/musicComposerMode.ts:136
-#: src/shell/pages/settings/settingsViews.tsx:189
+#: src/shell/pages/settings/settingsViews.tsx:190
 #: src/shell/pages/status/StatusComponents.tsx:30
 msgid "Voice"
 msgstr "Voice"
@@ -35038,7 +35043,7 @@ msgstr "Voiceover"
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:105
 #: src/shell/pages/MusicSpeechPage.tsx:82
-#: src/shell/pages/settings/settingsViews.tsx:105
+#: src/shell/pages/settings/settingsViews.tsx:106
 #: src/shell/pages/VoicesPage.tsx:14
 #: src/shell/pages/VoicesPage.tsx:18
 msgid "Voices"
@@ -35537,7 +35542,7 @@ msgid "What this computer can do"
 msgstr "What this computer can do"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:60
+#: src/apps/code/ActivityTab.tsx:61
 msgid "What this session does shows here."
 msgstr "What this session does shows here."
 
@@ -36766,7 +36771,7 @@ msgid "Your apps"
 msgstr "Your apps"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:72
+#: src/shell/pages/settings/settingsViews.tsx:73
 msgid "Your assistant"
 msgstr "Your assistant"
 

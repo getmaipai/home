@@ -1,4 +1,5 @@
 import { i18n } from "@lingui/core";
+import { isChildOrGuestRole } from "@/lib/audience";
 import { SettingsRenderer } from "@/shell/pages/settings/SettingsRenderer";
 import { Switch } from "@maipai/ui/src/dashboard/components/ui/switch";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@maipai/ui/src/dashboard/components/ui/item";
@@ -68,7 +69,7 @@ function AccountProfile({ person, onPersonChange }: SettingsViewProps) {
           <ProfileForm person={person} canEdit layout="page" onSaved={async (_saved: PersonRosterEntry) => { await Promise.all([queryClient.invalidateQueries({ queryKey: ["people"] }), onPersonChange()]); }} />
         </CardContent>
       </Card>
-      {person.role === "child" || person.role === "guest" ? null : <Card>
+      {isChildOrGuestRole(person.role) ? null : <Card>
         <CardHeader><CardTitle>{i18n._({ id: "Your assistant", message: "Your assistant" })}</CardTitle></CardHeader>
         <CardContent><SettingsRenderer scope="person" scopeValue={`person:${person.id}`} only={["person.persona"]} includeKeys={["persona.assistant_name"]} plainRows /></CardContent>
       </Card>}

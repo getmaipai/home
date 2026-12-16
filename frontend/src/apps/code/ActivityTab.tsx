@@ -3,8 +3,8 @@ import { i18n } from "@lingui/core";
 import { useQuery } from "@tanstack/react-query";
 import { ActivityFeed, type ActivityFeedItem } from "@maipai/ui/src/elements/activity-feed";
 import { TerminalBlock } from "@maipai/ui/src/elements/terminal-block";
-import { ErrorState } from "@maipai/ui/src/elements/error-state";
 import { EmptyState } from "@maipai/ui/src/primitives/EmptyState";
+import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
 import { Button } from "@maipai/ui/src/ui/button";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { codeErrorLine } from "./codeShared";
@@ -36,26 +36,30 @@ export function eventWords(event: CodeEvent): string {
 
 export function ActivityTab({ session, activity, onUndo, busy }: { session: CodeSession; activity: SessionActivity; onUndo: (checkpointId: string) => void; busy: boolean }) {
   const events = useQuery({ queryKey: ["code-events", session.id, session.last_activity_at], queryFn: () => codeApi.events(session.id), retry: false });
-  if (events.isError) return <ErrorState title={codeErrorLine(events.error, i18n._({ id: "Could not read the session record. Try again.", message: "Could not read the session record. Try again." }))} retrying={events.isFetching} onRetry={() => void events.refetch()} layout="inline" />;
-  if (!events.data) return null;
-  // The nth run of a command takes the nth output the transcript kept for that same command.
-  const used = new Map<string, number>();
-  const outputOf = (command: string) => {
-    const nth = used.get(command) ?? 0;
-    used.set(command, nth + 1);
-    return activity.commands.filter((run) => run.command === command)[nth];
-  };
-  const rows: { at: string; item: ActivityFeedItem }[] = events.data.events.map((event) => {
-    const run = event.kind === "command" ? outputOf(text(event.detail.command)) : undefined;
-    return { at: event.at, item: { id: event.id, title: eventWords(event), meta: formatDateTime(event.at, { year: undefined }), ...(run && run.lines.length > 0 ? { line: <TerminalBlock command={run.command} lines={run.lines} truncated={run.truncated} done={run.status !== "running"} streaming={run.status === "running"} exitCode={run.exitCode} /> } : {}) } };
-  });
-  for (const checkpoint of session.checkpoints ?? []) rows.push({ at: checkpoint.at, item: { id: checkpoint.id, title: checkpointLine(checkpoint.label, checkpoint.files), meta: formatDateTime(checkpoint.at, { year: undefined }), action: <Button size="sm" variant="outline" disabled={busy} onClick={() => onUndo(checkpoint.id)}>{i18n._({ id: "Undo", message: "Undo" })}</Button> } });
-  rows.sort((a, b) => a.at.localeCompare(b.at));
-  const days: { id: string; label: string; items: ActivityFeedItem[] }[] = [];
-  for (const row of rows) {
-    const label = formatDate(row.at);
-    if (days.at(-1)?.label !== label) days.push({ id: label, label, items: [] });
-    days.at(-1)!.items.push(row.item);
-  }
-  return <div data-slot="code-record"><ActivityFeed label={i18n._({ id: "Session record", message: "Session record" })} groups={days} empty={<EmptyState icon="clock" text={i18n._({ id: "What this session does shows here.", message: "What this session does shows here." })} />} /></div>;
+  return (
+    <AsyncState data={events.data} error={events.isError} isFetching={events.isFetching} onRetry={() => void events.refetch()} errorMessage={codeErrorLine(events.error, i18n._({ id: "Could not read the session record. Try again.", message: "Could not read the session record. Try again." }))} loadingLabel={i18n._({ id: "Loading the session record", message: "Loading the session record" })}>
+      {(record) => {
+        // The nth run of a command takes the nth output the transcript kept for that same command.
+        const used = new Map<string, number>();
+        const outputOf = (command: string) => {
+          const nth = used.get(command) ?? 0;
+          used.set(command, nth + 1);
+          return activity.commands.filter((run) => run.command === command)[nth];
+        };
+        const rows: { at: string; item: ActivityFeedItem }[] = record.events.map((event) => {
+          const run = event.kind === "command" ? outputOf(text(event.detail.command)) : undefined;
+          return { at: event.at, item: { id: event.id, title: eventWords(event), meta: formatDateTime(event.at, { year: undefined }), ...(run && run.lines.length > 0 ? { line: <TerminalBlock command={run.command} lines={run.lines} truncated={run.truncated} done={run.status !== "running"} streaming={run.status === "running"} exitCode={run.exitCode} /> } : {}) } };
+        });
+        for (const checkpoint of session.checkpoints ?? []) rows.push({ at: checkpoint.at, item: { id: checkpoint.id, title: checkpointLine(checkpoint.label, checkpoint.files), meta: formatDateTime(checkpoint.at, { year: undefined }), action: <Button size="sm" variant="outline" disabled={busy} onClick={() => onUndo(checkpoint.id)}>{i18n._({ id: "Undo", message: "Undo" })}</Button> } });
+        rows.sort((a, b) => a.at.localeCompare(b.at));
+        const days: { id: string; label: string; items: ActivityFeedItem[] }[] = [];
+        for (const row of rows) {
+          const label = formatDate(row.at);
+          if (days.at(-1)?.label !== label) days.push({ id: label, label, items: [] });
+          days.at(-1)!.items.push(row.item);
+        }
+        return <ActivityFeed label={i18n._({ id: "Session record", message: "Session record" })} groups={days} empty={<EmptyState icon="clock" text={i18n._({ id: "What this session does shows here.", message: "What this session does shows here." })} />} />;
+      }}
+    </AsyncState>
+  );
 }

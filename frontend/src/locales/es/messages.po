@@ -2788,7 +2788,7 @@ msgstr "Añade un lugar"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:86
-#: src/shell/pages/settings/settingsViews.tsx:127
+#: src/shell/pages/settings/settingsViews.tsx:128
 msgid "Add a robot"
 msgstr ""
 
@@ -9377,7 +9377,7 @@ msgid "Could not read the project note. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:39
+#: src/apps/code/ActivityTab.tsx:40
 msgid "Could not read the session record. Try again."
 msgstr "No se pudo leer el registro de la sesión. Inténtalo de nuevo."
 
@@ -17372,7 +17372,7 @@ msgid "Keep things as they are"
 msgstr "Dejar las cosas como están"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:173
+#: src/shell/pages/settings/settingsViews.tsx:174
 #, needs-review
 msgid "Keep this app in the sidebar so it is one tap away."
 msgstr "Deja esta app en la barra lateral para tenerla a un toque."
@@ -17714,7 +17714,7 @@ msgstr "LAN"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:106
-#: src/shell/pages/settings/settingsViews.tsx:76
+#: src/shell/pages/settings/settingsViews.tsx:77
 #, needs-review
 msgid "Language"
 msgstr "Idioma"
@@ -19290,6 +19290,11 @@ msgstr "Cargando tareas…"
 #, needs-review
 msgid "Loading the privacy page"
 msgstr "Cargando la página de privacidad"
+
+#. js-lingui-explicit-id
+#: src/apps/code/ActivityTab.tsx:40
+msgid "Loading the session record"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:110
@@ -25151,7 +25156,7 @@ msgid "Pair"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:127
+#: src/shell/pages/settings/settingsViews.tsx:128
 msgid "Pair a robot with this home."
 msgstr ""
 
@@ -26116,7 +26121,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/people/NewPersonForm.tsx:134
-#: src/shell/pages/settings/settingsViews.tsx:80
+#: src/shell/pages/settings/settingsViews.tsx:81
 #: src/shell/sessionLockContext.tsx:99
 #, needs-review
 msgid "PIN or password"
@@ -26720,7 +26725,7 @@ msgstr "Profesional"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PersonProfilePage.tsx:223
-#: src/shell/pages/settings/settingsViews.tsx:66
+#: src/shell/pages/settings/settingsViews.tsx:67
 #, needs-review
 msgid "Profile"
 msgstr "Perfil"
@@ -30230,7 +30235,7 @@ msgid "Session lock timeout, minutes, for {name}"
 msgstr "Tiempo de espera del bloqueo de sesión, en minutos, para {name}"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:60
+#: src/apps/code/ActivityTab.tsx:61
 msgid "Session record"
 msgstr "Registro de la sesión"
 
@@ -30938,8 +30943,8 @@ msgid "Show in Library"
 msgstr "Mostrar en Biblioteca"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:172
-#: src/shell/pages/settings/settingsViews.tsx:175
+#: src/shell/pages/settings/settingsViews.tsx:173
+#: src/shell/pages/settings/settingsViews.tsx:176
 #, needs-review
 msgid "Show in the sidebar"
 msgstr "Mostrar en la barra lateral"
@@ -31202,7 +31207,7 @@ msgstr "Conversación lateral"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/packageAreas.ts:17
-#: src/shell/pages/settings/settingsViews.tsx:168
+#: src/shell/pages/settings/settingsViews.tsx:169
 #, needs-review
 msgid "Sidebar"
 msgstr "Barra lateral"
@@ -37548,7 +37553,7 @@ msgid "notification.calendar.clash"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:83
+#: src/shell/pages/settings/settingsViews.tsx:84
 #, needs-review
 msgid "Two-step sign-in"
 msgstr "Inicio de sesión en dos pasos"
@@ -37682,7 +37687,7 @@ msgid "Understood the request"
 msgstr "Entendió la solicitud"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:52
+#: src/apps/code/ActivityTab.tsx:53
 #: src/apps/code/sessionActions.ts:43
 #: src/apps/settings/AutoLocksSection.tsx:73
 #: src/apps/settings/UndoHistorySection.tsx:83
@@ -38774,7 +38779,7 @@ msgstr ""
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:182
 #: src/shell/pages/CompanionsPage.tsx:374
 #: src/shell/pages/musicComposerMode.ts:136
-#: src/shell/pages/settings/settingsViews.tsx:189
+#: src/shell/pages/settings/settingsViews.tsx:190
 #: src/shell/pages/status/StatusComponents.tsx:30
 #, needs-review
 msgid "Voice"
@@ -38915,7 +38920,7 @@ msgstr "Doblaje"
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:105
 #: src/shell/pages/MusicSpeechPage.tsx:82
-#: src/shell/pages/settings/settingsViews.tsx:105
+#: src/shell/pages/settings/settingsViews.tsx:106
 #: src/shell/pages/VoicesPage.tsx:14
 #: src/shell/pages/VoicesPage.tsx:18
 #, needs-review
@@ -39474,7 +39479,7 @@ msgid "What this computer can do"
 msgstr "Lo que este ordenador puede hacer"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:60
+#: src/apps/code/ActivityTab.tsx:61
 msgid "What this session does shows here."
 msgstr "Aquí aparece lo que hace esta sesión."
 
@@ -40829,7 +40834,7 @@ msgid "Your apps"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:72
+#: src/shell/pages/settings/settingsViews.tsx:73
 msgid "Your assistant"
 msgstr ""
 

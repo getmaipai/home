@@ -17,3 +17,8 @@ export const isChild = (person: { age_band?: AgeBand; role: string } | null | un
 export const isGuestRole = (role: string): boolean => role === "guest";
 /** True for a child age band: the one place that spells the comparison for callers that only hold the band string. */
 export const isChildBand = (band: string | undefined): boolean => band === "child";
+
+/** Child and guest accounts: some personal choices are not offered to them. */
+export function isChildOrGuestRole(role: string): boolean {
+  return role === "child" || role === "guest";
+}

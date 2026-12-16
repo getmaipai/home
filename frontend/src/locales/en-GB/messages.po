@@ -2490,7 +2490,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:86
-#: src/shell/pages/settings/settingsViews.tsx:127
+#: src/shell/pages/settings/settingsViews.tsx:128
 msgid "Add a robot"
 msgstr ""
 
@@ -8416,7 +8416,7 @@ msgid "Could not read the project note. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:39
+#: src/apps/code/ActivityTab.tsx:40
 msgid "Could not read the session record. Try again."
 msgstr ""
 
@@ -15586,7 +15586,7 @@ msgid "Keep things as they are"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:173
+#: src/shell/pages/settings/settingsViews.tsx:174
 msgid "Keep this app in the sidebar so it is one tap away."
 msgstr ""
 
@@ -15880,7 +15880,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:106
-#: src/shell/pages/settings/settingsViews.tsx:76
+#: src/shell/pages/settings/settingsViews.tsx:77
 msgid "Language"
 msgstr ""
 
@@ -17296,6 +17296,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/PrivacyPage.tsx:56
 msgid "Loading the privacy page"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/ActivityTab.tsx:40
+msgid "Loading the session record"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -22600,7 +22605,7 @@ msgid "Pair"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:127
+#: src/shell/pages/settings/settingsViews.tsx:128
 msgid "Pair a robot with this home."
 msgstr ""
 
@@ -23482,7 +23487,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/people/NewPersonForm.tsx:134
-#: src/shell/pages/settings/settingsViews.tsx:80
+#: src/shell/pages/settings/settingsViews.tsx:81
 #: src/shell/sessionLockContext.tsx:99
 msgid "PIN or password"
 msgstr ""
@@ -24021,7 +24026,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PersonProfilePage.tsx:223
-#: src/shell/pages/settings/settingsViews.tsx:66
+#: src/shell/pages/settings/settingsViews.tsx:67
 msgid "Profile"
 msgstr ""
 
@@ -27178,7 +27183,7 @@ msgid "Session lock timeout, minutes, for {name}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:60
+#: src/apps/code/ActivityTab.tsx:61
 msgid "Session record"
 msgstr ""
 
@@ -27814,8 +27819,8 @@ msgid "Show in Library"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:172
-#: src/shell/pages/settings/settingsViews.tsx:175
+#: src/shell/pages/settings/settingsViews.tsx:173
+#: src/shell/pages/settings/settingsViews.tsx:176
 msgid "Show in the sidebar"
 msgstr ""
 
@@ -28053,7 +28058,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/packageAreas.ts:17
-#: src/shell/pages/settings/settingsViews.tsx:168
+#: src/shell/pages/settings/settingsViews.tsx:169
 msgid "Sidebar"
 msgstr ""
 
@@ -33793,7 +33798,7 @@ msgid "notification.calendar.clash"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:83
+#: src/shell/pages/settings/settingsViews.tsx:84
 msgid "Two-step sign-in"
 msgstr ""
 
@@ -33910,7 +33915,7 @@ msgid "Understood the request"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:52
+#: src/apps/code/ActivityTab.tsx:53
 #: src/apps/code/sessionActions.ts:43
 #: src/apps/settings/AutoLocksSection.tsx:73
 #: src/apps/settings/UndoHistorySection.tsx:83
@@ -34900,7 +34905,7 @@ msgstr ""
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:182
 #: src/shell/pages/CompanionsPage.tsx:374
 #: src/shell/pages/musicComposerMode.ts:136
-#: src/shell/pages/settings/settingsViews.tsx:189
+#: src/shell/pages/settings/settingsViews.tsx:190
 #: src/shell/pages/status/StatusComponents.tsx:30
 msgid "Voice"
 msgstr ""
@@ -35025,7 +35030,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:105
 #: src/shell/pages/MusicSpeechPage.tsx:82
-#: src/shell/pages/settings/settingsViews.tsx:105
+#: src/shell/pages/settings/settingsViews.tsx:106
 #: src/shell/pages/VoicesPage.tsx:14
 #: src/shell/pages/VoicesPage.tsx:18
 msgid "Voices"
@@ -35524,7 +35529,7 @@ msgid "What this computer can do"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:60
+#: src/apps/code/ActivityTab.tsx:61
 msgid "What this session does shows here."
 msgstr ""
 
@@ -36753,7 +36758,7 @@ msgid "Your apps"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:72
+#: src/shell/pages/settings/settingsViews.tsx:73
 msgid "Your assistant"
 msgstr ""
 

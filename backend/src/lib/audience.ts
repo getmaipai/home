@@ -48,3 +48,8 @@ export function isGuestRole(role: string): boolean {
 export function isVoicePrintRoleAllowed(role: string): boolean {
   return role !== "child" && !isGuestRole(role);
 }
+
+/** An owner, an admin or an adult by role (not by age band). */
+export function isAdultRole(role: string): boolean {
+  return role === "owner" || role === "admin" || role === "adult";
+}

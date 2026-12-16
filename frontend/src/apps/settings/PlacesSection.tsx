@@ -88,9 +88,9 @@ export function PlacesSection() {
     <Section heading={i18n._({ id: "Places the robot knows", message: "Places the robot knows" })}>
       {error ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={error} /> : null}
       <AsyncState data={query.data} error={query.isError} isFetching={query.isFetching} onRetry={() => query.refetch()} errorMessage={i18n._({ id: "Could not load the places the robot knows.", message: "Could not load the places the robot knows." })} loadingLabel={i18n._({ id: "Loading places", message: "Loading places" })}>
-        {(result) => result.places.length === 0 ? <EmptyState icon="map-pin" text={i18n._({ id: "No places yet. Set the robot down in a room and it looks around.", message: "No places yet. Set the robot down in a room and it looks around." })} /> : (
+        {(result) => (result.places ?? []).length === 0 ? <EmptyState icon="map-pin" text={i18n._({ id: "No places yet. Set the robot down in a room and it looks around.", message: "No places yet. Set the robot down in a room and it looks around." })} /> : (
           <div className="flex flex-col gap-4">
-            {result.places.map((place) => (
+            {(result.places ?? []).map((place) => (
               <Card key={place.id}>
                 <CardHeader>
                   <CardTitle>{place.name}</CardTitle>
