@@ -54,7 +54,8 @@ export function CodePage() {
   const page = id
     ? <SessionView key={id} id={id} {...(phone ? { onOpenSessions: openSessions } : {})} />
     : <div className="flex min-h-0 min-w-0 flex-1 flex-col" data-slot="code-new-session">
-      {phone ? <ChatHeader name={i18n._({ id: "New session", message: "New session" })} media={<TerminalIcon aria-hidden className="size-6" />} onMenu={openSessions} menuExpanded={column.sheetOpen} menuControls="code-sessions-sheet" /> : null}
+      {/* CODE-UI-04: the same header as a session (its name), on every width; the phone's opens the sessions sheet. */}
+      <ChatHeader name={i18n._({ id: "New session", message: "New session" })} media={<TerminalIcon aria-hidden className="size-6" />} {...(phone ? { onMenu: openSessions, menuExpanded: column.sheetOpen, menuControls: "code-sessions-sheet" } : {})} />
       <NewSession />
     </div>;
   const body = refused

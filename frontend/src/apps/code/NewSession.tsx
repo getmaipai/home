@@ -1,8 +1,9 @@
-// CODE-APP-01, CODE-TIER-04 and CODE-UI-02: the New session page, a quiet centred welcome on the kit's own Thread, so the composer is the one Chat and the session
-// view use (same density, the mode and level inside the pill) and cannot drift. The first message creates the session; a new session starts on the tier the
-// person used last (the hub says which). Beneath the composer: the repository and branch where a git connection exists, then a few starting ideas.
+// CODE-APP-01, CODE-TIER-04, CODE-UI-02 and CODE-UI-04: the New session page, a quiet centred welcome on the kit's own Thread, so the composer is the one Chat and
+// the session view use and cannot drift. The first message creates the session; a new session starts on the tier the person used last (the hub says which).
+// Under the composer is ONE quiet line (the kit's centred composer footer): where it runs (a folder chip whose popover holds the folder browser, the uploads and,
+// with a git connection, the repository), then the permission mode, then the level. A readiness problem is the whole sentence on its own line above it.
 import { i18n } from "@lingui/core";
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AssistantRuntimeProvider, useAui, useExternalStoreRuntime, type AppendMessage, type ThreadMessageLike } from "@assistant-ui/react";
@@ -34,6 +35,13 @@ export const CODE_SESSIONS_KEY = ["code-sessions"];
 export const tierOptions = (tiers: readonly CodeTier[]): TierOptionDef[] => tiers.map((id) => ({ id, label: tierWord(id) }));
 
 const ProblemContext = createContext("");
+/** The folder chip's state, read by the composer footer's start slot (the kit draws the slot; this page owns the choice). */
+const WhereContext = createContext<{ folder: string; setFolder: (rel: string) => void; label: string | undefined; repo: ReactNode } | null>(null);
+const WhereChip = () => {
+  const where = useContext(WhereContext);
+  if (!where) return null;
+  return <ProjectFolder value={where.folder} onChange={where.setFolder} label={where.label} extra={where.repo} />;
+};
 const NO_MESSAGES: ThreadMessageLike[] = [];
 
 /** Above the composer: the draft offer (Chat's), and why the start failed, in the kit's error line (the one Chat's error slot uses). */
@@ -42,8 +50,6 @@ const Problem = () => {
   const draft = useComposerDraftRestore();
   return <>{draft ? <DraftRestore {...draft} /> : null}{problem ? <ErrorState title={problem} retrying={false} layout="inline" /> : null}</>;
 };
-/** CODE-UX-02 puts the environment chip here, in the row of choices beneath the composer. */
-const EnvironmentSlot = () => null;
 
 const ideas = () => [
   { title: i18n._({ id: "Fix a failing test", message: "Fix a failing test" }), prompt: i18n._({ id: "Find the failing test, work out why it fails, and fix it.", message: "Find the failing test, work out why it fails, and fix it." }) },
@@ -129,21 +135,18 @@ export function NewSession() {
       if (!(await start(text)) && text) runtime.thread.composer.setText(text);
     },
   });
-  const composerModes = codeComposerModes({ mode, onMode: setMode, tier: value, tiers: offered.length > 0 ? offered : ["standard"], onTier: setTier });
+  const composerModes = { ...codeComposerModes({ mode, onMode: setMode, tier: value, tiers: offered.length > 0 ? offered : ["standard"], onTier: setTier }), footerAlign: "center" as const };
 
-  const choices = <Stack data-slot="code-choices" className="items-center">
-    {active.length > 0 ? <Stack row className="flex-wrap items-center justify-center" data-slot="code-repo">
+  const repo = active.length > 0 ? <Stack data-slot="code-repo" gap="tight">
       <Select aria-label={i18n._({ id: "Repository", message: "Repository" })} value={connectionId} onValueChange={setConnectionId} options={["none", ...active.map((c) => c.id)]}
         getLabel={(id) => { const c = active.find((x) => x.id === id); return c ? i18n._({ id: "{kind}: {account}", message: "{kind}: {account}", values: { kind: c.kind === "github" ? i18n._({ id: "GitHub", message: "GitHub" }) : i18n._({ id: "Gitea", message: "Gitea" }), account: c.account } }) : i18n._({ id: "No repository", message: "No repository" }); }} />
       {chosen ? <>
         <Input value={fullName} onChange={(event) => { setFullName(event.target.value); setProblem(""); }} aria-label={i18n._({ id: "Repository name, for example owner/name", message: "Repository name, for example owner/name" })} placeholder={i18n._({ id: "owner/name", message: "owner/name" })} aria-invalid={fullName !== "" && !repoOk} />
         <Input value={baseBranch} onChange={(event) => setBaseBranch(event.target.value)} aria-label={i18n._({ id: "Starting branch", message: "Starting branch" })} placeholder={i18n._({ id: "main", message: "main" })} />
       </> : null}
-    </Stack> : null}
-    <ProjectFolder value={folder} onChange={(rel) => { setFolder(rel); if (rel) setConnectionId("none"); }} />
-    <EnvironmentSlot />
-    <StartingIdeas />
-  </Stack>;
+    </Stack> : null;
+  const where = { folder, setFolder: (rel: string) => { setFolder(rel); if (rel) setConnectionId("none"); }, label: chosen && fullName.trim() ? fullName.trim() : undefined, repo };
+  const choices = <Stack data-slot="code-choices" className="items-center"><StartingIdeas /></Stack>;
   const welcome = <>
     <EmptyState><EmptyStateGreeting size="lg" className="text-title">{i18n._({ id: "What should we build?", message: "What should we build?" })}</EmptyStateGreeting></EmptyState>
     {/* The same room between the heading and the composer as Chat's welcome. */}
@@ -154,10 +157,12 @@ export function NewSession() {
     <AssistantRuntimeProvider runtime={runtime} key={location.key}>
       <ChatComposerNoticeContext.Provider value={readiness.notice}>
       <ProblemContext.Provider value={problem}>
+      <WhereContext.Provider value={where}>
         <CodeComposerContexts draftId="code-new">
         <ChatShortcutRegistration onNew={() => navigate("/apps/code")} /><ChatShortcutReference scope="page" newLabel={i18n._({ id: "New session", message: "New session" })} />
-        <Thread tourId="code.new" composerTourId="code.new-composer" components={{ composerDensity: THREAD_SLOTS.composerDensity, WelcomeContent: welcome, BelowComposerContent: choices, ComposerQueue: Problem, ComposerNotice: ChatComposerNotice, composerNoticeReserve: true, composerNoticeLayout: "wrap" as const, composerPlaceholder: i18n._({ id: "Describe the task, for example: fix the failing test in the thermostat code.", message: "Describe the task, for example: fix the failing test in the thermostat code." }), composerModes }} />
+        <Thread tourId="code.new" composerTourId="code.new-composer" components={{ composerDensity: THREAD_SLOTS.composerDensity, WelcomeContent: welcome, BelowComposerContent: choices, ComposerQueue: Problem, ComposerNotice: ChatComposerNotice, ComposerFooterStart: WhereChip, composerNoticeLayout: "wrap" as const, composerPlaceholder: i18n._({ id: "Describe the task, for example: fix the failing test in the thermostat code.", message: "Describe the task, for example: fix the failing test in the thermostat code." }), composerModes }} />
         </CodeComposerContexts>
+      </WhereContext.Provider>
       </ProblemContext.Provider>
       </ChatComposerNoticeContext.Provider>
     </AssistantRuntimeProvider>

@@ -1,16 +1,22 @@
-// H3: the Folder chip on the New session page. It picks one of the household's projects folders with the kit's FolderPicker, or uploads a folder or one
-// .zip / .tar.gz archive into a new subfolder. The hub owns every rule (backend/src/routes/codingImport.ts); this only draws and carries the relative path.
+// H3 and CODE-UI-04: where a new session runs, as one quiet chip in the line under the composer. The chip opens a compact popover (the kit Popover) that holds
+// the household's projects folders (the kit FolderPicker, compact), the two uploads (a folder, or one .zip / .tar.gz archive into a new subfolder) and, where
+// a git connection exists, the repository choice. The hub owns every rule (backend/src/routes/codingImport.ts); this only draws and carries the relative path.
 import { i18n } from "@lingui/core";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Button } from "@maipai/ui/src/ui/button";
 import { Input } from "@maipai/ui/src/ui/input";
+import { Popover, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger } from "@maipai/ui/src/ui/popover";
+import { Separator } from "@maipai/ui/src/ui/separator";
 import { FolderPicker, type FolderPickerCopy } from "@maipai/ui/src/primitives/FolderPicker";
+import { getIcon } from "@maipai/ui/src/icons";
 import { Stack } from "./layout";
 import { codeApi, type CodeProjectBrowse } from "./codeApi";
 import { codeErrorLine } from "./codeShared";
 
 /** A folder under another: "" is the projects folder itself. */
 const join = (base: string, name: string): string => (base ? `${base}/${name}` : name);
+const FolderIcon = getIcon("folder");
+const ChevronIcon = getIcon("chevron-down");
 const parentOf = (path: string): string => { const parts = path.split("/").filter(Boolean); parts.pop(); return parts.join("/"); };
 const lastPart = (path: string): string => path.split("/").filter(Boolean).pop() ?? path;
 /** An archive's own name without its extension: thermostat.tar.gz names the folder thermostat. */
@@ -25,20 +31,21 @@ const pickerCopy = (): FolderPickerCopy => ({
   newFolderNameLabel: i18n._({ id: "Name for the new folder", message: "Name for the new folder" }),
   createLabel: i18n._({ id: "Create folder", message: "Create folder" }),
   cancelLabel: i18n._({ id: "Cancel", message: "Cancel" }),
-  emptyText: i18n._({ id: "There are no folders in here yet. Use this folder, upload one below, or make a new one.", message: "There are no folders in here yet. Use this folder, upload one below, or make a new one." }),
+  emptyText: i18n._({ id: "There are no folders in here yet. Use this folder, or upload one below.", message: "There are no folders in here yet. Use this folder, or upload one below." }),
   errorText: browseFailed(),
   retryLabel: i18n._({ id: "Try again", message: "Try again" }),
   loadingLabel: i18n._({ id: "Loading folders", message: "Loading folders" }),
   freeSpaceLabel: (formatted) => i18n._({ id: "{formatted} free on this drive", message: "{formatted} free on this drive", values: { formatted } }),
 });
 
-const listingOf = (browse: CodeProjectBrowse) => ({
-  path: browse.path,
-  parent: browse.path === "" ? null : parentOf(browse.path),
-  rows: browse.folders.map((folder) => ({ name: folder.name, path: join(browse.path, folder.name), writable: true })),
-});
+/** A hub answer missing a field reads as an empty projects folder rather than breaking the popover. */
+const listingOf = (browse: CodeProjectBrowse) => {
+  const path = browse.path ?? "";
+  return { path, parent: path === "" ? null : parentOf(path), rows: (browse.folders ?? []).map((folder) => ({ name: folder.name, path: join(path, folder.name), writable: true })) };
+};
 
-export function ProjectFolder({ value, onChange }: { value: string; onChange: (rel: string) => void }) {
+/** `label` names what the session runs on when no folder is picked (a repository); `extra` is drawn first in the popover (the repository choice). */
+export function ProjectFolder({ value, onChange, label, extra }: { value: string; onChange: (rel: string) => void; label?: string; extra?: ReactNode }) {
   const folderInput = useRef<HTMLInputElement>(null);
   const archiveInput = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
@@ -53,8 +60,7 @@ export function ProjectFolder({ value, onChange }: { value: string; onChange: (r
     finally { setLoading(false); }
   }
 
-  function toggle() {
-    const next = !open;
+  function toggle(next: boolean) {
     setOpen(next);
     if (next) void load(value);
   }
@@ -87,38 +93,48 @@ export function ProjectFolder({ value, onChange }: { value: string; onChange: (r
     finally { setLoading(false); }
   }
 
-  return <Stack data-slot="code-project-folder" className="w-full items-center">
-    <Stack row className="flex-wrap items-center justify-center" gap="tight">
-      <Button type="button" variant="secondary" onClick={toggle} aria-expanded={open}>
-        {i18n._({ id: "Folder", message: "Folder" })}
-        {value ? <span className="break-all font-mono text-body">{lastPart(value)}</span> : null}
+  // The page lays the chip out in the footer line; the popover is the kit's, drawn as it ships.
+  return <Stack row gap="none" data-slot="code-where" className="items-center">
+    <Popover open={open} onOpenChange={toggle}>
+    <PopoverTrigger asChild>
+      <Button type="button" variant="ghost" size="xs" data-slot="code-project-folder" aria-expanded={open}>
+        <FolderIcon aria-hidden />
+        {value ? lastPart(value) : label ?? i18n._({ id: "Folder", message: "Folder" })}
+        <ChevronIcon aria-hidden />
       </Button>
-      {value ? <Button type="button" variant="ghost" onClick={() => onChange("")}>{i18n._({ id: "Clear folder", message: "Clear folder" })}</Button> : null}
-    </Stack>
-    {open ? <>
-      <FolderPicker
-        listing={listing ? listingOf(listing) : undefined}
-        copy={pickerCopy()}
-        loading={loading}
-        error={error !== ""}
-        onRetry={() => void load(listing?.path ?? value)}
-        onOpen={(path) => void load(path.replace(/^\/+/, ""))}
-        onUp={() => { if (listing && listing.path !== "") void load(parentOf(listing.path)); }}
-        onChoose={(path) => choose(path)}
-        // The hub makes a folder only from an upload, so say that rather than pick a folder that is not there.
-        onCreate={() => setError(i18n._({ id: "To add a project, upload a folder or an archive below.", message: "To add a project, upload a folder or an archive below." }))}
-        // At the root there is no folder of your own to pick yet: step into one first.
-        chooseDisabled={loading || listing?.path === ""}
-      />
-      <Stack row className="flex-wrap items-center justify-center" gap="tight">
-        {/* The native file control cannot be styled, so a kit button opens a hidden one. */}
-        <Button variant="outline" onClick={() => folderInput.current?.click()}>{i18n._({ id: "Upload a folder", message: "Upload a folder" })}</Button>
-        <Button variant="outline" onClick={() => archiveInput.current?.click()}>{i18n._({ id: "Upload an archive", message: "Upload an archive" })}</Button>
-        {/* The folder picker attribute is not in React's input types yet; the spread keeps it on the element. */}
-        <Input ref={folderInput} type="file" hidden aria-label={i18n._({ id: "Upload a folder", message: "Upload a folder" })} multiple {...{ webkitdirectory: "" }} onChange={(event) => { if (event.target.files) void uploadFolder(event.target.files); }} />
-        <Input ref={archiveInput} type="file" hidden aria-label={i18n._({ id: "Upload an archive", message: "Upload an archive" })} accept=".zip,.tar.gz" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadArchive(file); }} />
+    </PopoverTrigger>
+    <PopoverContent align="center" side="top" sideOffset={8} width="auto">
+      <Stack data-slot="code-project-folder-panel" className="w-80 max-w-[calc(100vw-2rem)]">
+        <PopoverHeader>
+          <PopoverTitle>{i18n._({ id: "Where this session runs", message: "Where this session runs" })}</PopoverTitle>
+          <PopoverDescription>{i18n._({ id: "Pick a projects folder on this hub, or upload one.", message: "Pick a projects folder on this hub, or upload one." })}</PopoverDescription>
+        </PopoverHeader>
+        {extra ? <>{extra}<Separator /></> : null}
+        <FolderPicker
+          density="compact"
+          listing={listing ? listingOf(listing) : undefined}
+          copy={pickerCopy()}
+          loading={loading}
+          error={error !== "" && listing === undefined}
+          onRetry={() => void load(listing?.path ?? value)}
+          onOpen={(path) => void load(path.replace(/^\/+/, ""))}
+          onUp={() => { if (listing && listing.path !== "") void load(parentOf(listing.path)); }}
+          onChoose={(path) => choose(path)}
+          // At the root there is no folder of your own to pick yet: step into one first.
+          chooseDisabled={loading || listing?.path === ""}
+        />
+        <Stack row className="flex-wrap items-center" gap="tight">
+          {/* The native file control cannot be styled, so a kit button opens a hidden one. */}
+          <Button type="button" variant="ghost" size="sm" onClick={() => folderInput.current?.click()}>{i18n._({ id: "Upload a folder", message: "Upload a folder" })}</Button>
+          <Button type="button" variant="ghost" size="sm" onClick={() => archiveInput.current?.click()}>{i18n._({ id: "Upload an archive", message: "Upload an archive" })}</Button>
+          {value ? <Button type="button" variant="ghost" size="sm" onClick={() => { onChange(""); setOpen(false); }}>{i18n._({ id: "Clear folder", message: "Clear folder" })}</Button> : null}
+          {/* The folder picker attribute is not in React's input types yet; the spread keeps it on the element. */}
+          <Input ref={folderInput} type="file" hidden aria-label={i18n._({ id: "Upload a folder", message: "Upload a folder" })} multiple {...{ webkitdirectory: "" }} onChange={(event) => { if (event.target.files) void uploadFolder(event.target.files); }} />
+          <Input ref={archiveInput} type="file" hidden aria-label={i18n._({ id: "Upload an archive", message: "Upload an archive" })} accept=".zip,.tar.gz" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadArchive(file); }} />
+        </Stack>
+        {error ? <p role="alert" className="text-supporting">{error}</p> : null}
       </Stack>
-      {error ? <p role="alert" className="text-supporting">{error}</p> : null}
-    </> : null}
+    </PopoverContent>
+    </Popover>
   </Stack>;
 }

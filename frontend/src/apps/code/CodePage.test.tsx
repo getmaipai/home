@@ -131,6 +131,8 @@ describe("the Code app page", () => {
   test("the repository picker appears only with an active git connection, and a chosen one asks for owner/name", async () => {
     conns = [{ id: "gitc-abc123", kind: "github", host: "github.com", account: "willow", status: "active" }];
     open("/apps/code");
+    // CODE-UI-04: the repository choice lives in the folder chip's popover under the composer.
+    fireEvent.click(await waitFor(() => { const chip = document.querySelector('[data-slot="code-project-folder"]') as HTMLElement | null; if (!chip) throw new Error("no folder chip"); return chip; }));
     await waitFor(() => expect(document.querySelector('[data-slot="code-repo"]')).toBeTruthy());
     expect(document.querySelector('input[placeholder="owner/name"]')).toBeNull();
   });
