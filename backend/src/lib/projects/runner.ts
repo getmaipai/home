@@ -8,7 +8,7 @@ import { createActor, type Actor } from "xstate";
 import { hotReloadState } from "@/lib/hotReloadState";
 import { createProject, loadProject, saveProject, listResumableProjects, type CreateProjectInput } from "./store";
 import { projectMachine } from "./machine";
-import { refusalFor } from "./steps";
+import { READ_STEP_TOOLS, refusalFor } from "./steps";
 import { planSteps } from "./types";
 import { postProjectResult } from "./post";
 import { toolOutcomeUnknown } from "@/lib/toolAudit";
@@ -129,7 +129,7 @@ export function resumeAll(): void {
       if (stepState.state === "running") {
         // TOOL-INTENT-LINE-01: a tool step cut off after its intent row may already have happened; it is never repeated blindly.
         const planned = planSteps(project.plan).find((s) => s.id === stepState.stepId);
-        if (planned?.kind === "tool" && toolOutcomeUnknown(project.provenance.person, planned.params.tool, `${project.id}:${planned.id}`)) {
+        if (planned?.kind === "tool" && !READ_STEP_TOOLS.has(planned.params.tool) && toolOutcomeUnknown(project.provenance.person, planned.params.tool, `${project.id}:${planned.id}`)) {
           stepState.state = "failed";
           stepState.error = `the "${planned.id}" step was running when the hub stopped, so whether it finished is unknown; it was not run again. Check the result and start it again if needed.`;
           stepState.endedAt = new Date().toISOString();

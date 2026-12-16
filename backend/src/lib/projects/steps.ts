@@ -9,6 +9,11 @@
 // runBatch() is the one place that catches it and marks the step failed.
 import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { people } from "@/db/schema";
+import { isAdultRole } from "@/lib/audience";
+import { runPlugin } from "@/lib/plugins";
 import { complete } from "@/lib/llm";
 import { topicMessagesForId } from "@/lib/topicPrompt";
 import { newProjectArtifactId } from "@/lib/id";
@@ -16,7 +21,7 @@ import { projectsDir } from "@/lib/paths";
 import { gateText } from "./gate";
 import { getAssembler } from "./assemblers";
 import { stepStateFor } from "./types";
-import type { Project, ProjectArtifact, PlanStep, PlanTextStep, PlanAssembleStep, PlanGateStep } from "./types";
+import type { Project, ProjectArtifact, PlanStep, PlanTextStep, PlanAssembleStep, PlanGateStep, PlanToolStep } from "./types";
 
 function projectDir(project: Project): string {
   const dir = join(projectsDir, project.id);
@@ -115,8 +120,11 @@ function runGateStep(project: Project, step: PlanGateStep): void {
 
 const UNIMPLEMENTED_STEP_KINDS: Partial<Record<PlanStep["kind"], string>> = {
   media: "media steps need the Stack image role, not built yet",
-  tool: "tool steps aren't wired to the runner yet",
 };
+
+/** PROJ-TOOLSTEP-01: the only tools a project step may run. Each one only reads, so a step cut off by a restart can run again.
+ * A tool that changes something is never added here; it belongs to an approval card in a turn. */
+export const READ_STEP_TOOLS: ReadonlySet<string> = new Set(["websearch", "weather", "news", "book-lookup", "place-lookup", "media-lookup"]);
 
 /** Refuses a plan before any step ever runs - PROJECT-RUN-01's own
  * scope line ("a plan containing a media step is refused at validation
@@ -127,8 +135,20 @@ export function refusalFor(steps: PlanStep[]): string | null {
   for (const step of steps) {
     const message = UNIMPLEMENTED_STEP_KINDS[step.kind];
     if (message) return message;
+    if (step.kind === "tool" && !READ_STEP_TOOLS.has(step.params.tool)) return `a project step may only look things up, and "${step.params.tool}" is not a lookup tool`;
   }
   return null;
+}
+
+/** An adult's project only: the search and news floors for a child or teen live in the turn, which a project step does not pass through. */
+async function runToolStep(project: Project, step: PlanToolStep): Promise<void> {
+  if (!READ_STEP_TOOLS.has(step.params.tool)) throw new Error(`the "${step.id}" step names a tool a project may not run`);
+  const owner = db.select().from(people).where(eq(people.id, project.provenance.person)).get();
+  if (!owner || !isAdultRole(owner.role)) throw new Error("Looking things up inside a project is for adults for now.");
+  const result = await runPlugin(step.params.tool, owner, step.params.args);
+  if (!result.ok) throw new Error(`the "${step.id}" step could not look that up: ${result.error}`);
+  const found = result.value.data ? JSON.stringify(result.value.data, null, 2) : "";
+  writeAndGateArtifact(project, step, "document", [result.value.reply?.text ?? "", found].filter(Boolean).join("\n\n"));
 }
 
 export async function executeStep(project: Project, step: PlanStep): Promise<void> {
@@ -139,8 +159,9 @@ export async function executeStep(project: Project, step: PlanStep): Promise<voi
       return runAssembleStep(project, step);
     case "gate":
       return runGateStep(project, step);
-    case "media":
     case "tool":
+      return runToolStep(project, step);
+    case "media":
       throw new Error(UNIMPLEMENTED_STEP_KINDS[step.kind]);
   }
 }

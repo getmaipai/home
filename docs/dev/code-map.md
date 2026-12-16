@@ -1369,7 +1369,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/projects/post.ts` | postedProjectArtifact, postProjectResult |
 | `backend/src/lib/projects/projectTypes.ts` | sentenceInitial, registerProjectType, getProjectType, listProjectTypes, __resetProjectTypesForTests |
 | `backend/src/lib/projects/runner.ts` | start, __startWithStartedAtForTests, resumeAll, cancel, waitForSettled, liveProject |
-| `backend/src/lib/projects/steps.ts` | refusalFor, executeStep |
+| `backend/src/lib/projects/steps.ts` | READ_STEP_TOOLS, refusalFor, executeStep |
 | `backend/src/lib/projects/store.ts` | createProject, loadProject, saveProject, listResumableProjects, projectsByTurn |
 | `backend/src/lib/projects/tool.ts` | VIRTUAL_TOOL_REGISTRY, START_PROJECT_TOOL_ID, paramsSummary, startProjectToolSpec, projectTypeForArgs, validateProjectParams |
 | `backend/src/lib/projects/types.ts` | planSteps, stepStateFor |
