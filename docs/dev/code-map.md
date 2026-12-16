@@ -300,6 +300,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/setup/CheckGrid.tsx` | visibleCheckRows, CheckGrid |
 | `frontend/src/apps/setup/CloseAppsStep.tsx` | openStarterApps, useCloseAppsQuestion, CloseAppsStep |
 | `frontend/src/apps/setup/HostTuneStep.tsx` | hostTuneFailure, useHostTuneSupported, HostTuneStep |
+| `frontend/src/apps/setup/MeetAssistant.tsx` | MeetAssistant |
 | `frontend/src/apps/setup/PerformanceStep.tsx` | PerformanceStep |
 | `frontend/src/apps/setup/PlanDiskSummary.tsx` | liveVerdict, PlanDiskSummary |
 | `frontend/src/apps/setup/PlanStep.tsx` | VRAM_CHOICES, PlanStep |
@@ -626,6 +627,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/askForm.ts` | ASK_FORM_TTL_MS, ASK_SUBMITTED_LINE, RESUMED_ASK_CALL_PREFIX, validateAskValues |
 | `backend/src/lib/askNames.ts` | subjectsForTurn, answerWhoTurn, NO_ASK_APPEND, askAppendFor |
 | `backend/src/lib/assistWidened.ts` | WIDENED_SETTING_KEY, WIDENED_PACKAGE_IDS, readWidenedFile, widenedAssistOn, applyWidenedAssist |
+| `backend/src/lib/assistantName.ts` | ASSISTANT_NAME_MAX, assistantNameFor |
 | `backend/src/lib/assistantStreamWire.ts` | createAssistantStreamSink |
 | `backend/src/lib/attachments.ts` | checkAttachmentCapacity, attachmentFilePath, storedFileIntact, toRecord, createAttachment, storeFile |
 | `backend/src/lib/attentiveListening.ts` | NEAR_M, FAR_M, decideAttention, attentionStateFor, noteRobotSpoke, closeFollowUp |
