@@ -70,6 +70,8 @@ interface Turn {
   pauseAfter: boolean;
   /** W2-F: Send now was asked while the turn runs; it stops at the next completed tool event, then the promoted message runs next. */
   sendNowPending: boolean;
+  /** The person pressed Stop: the waiting messages stay for the next send. */
+  keepQueue?: boolean;
   /** W2-F: when set, a cancelled turn still hands its session to the front of the message queue instead of clearing it. */
   advanceOnCancel: boolean;
   stopReason: "user" | "wall_clock" | "denied" | null; abort: AbortController; done: Promise<void>; finish: () => void;
@@ -292,7 +294,7 @@ async function runTurn(turn: Turn, environmentId: string): Promise<void> {
       if (listQueue(turn.sessionId).length === 0) void trigger("coding.session_done", {}, { personId: turn.personId });
       advanceQueue(turn.sessionId, turn.personId);
     } else if (turn.state === "cancelled" && turn.advanceOnCancel) advanceQueue(turn.sessionId, turn.personId);
-    else clearQueue(turn.sessionId);
+    else if (!turn.keepQueue) clearQueue(turn.sessionId);
     refreshHouseholdQueue();
   };
   try {
@@ -524,15 +526,17 @@ export function activeTurnOf(sessionId: string): string | null { return [...turn
 export function turnFinished(turnId: string): Promise<void> { return turns.get(turnId)?.done ?? Promise.resolve(); }
 export function turnState(turnId: string): TurnState | null { return turns.get(turnId)?.state ?? null; }
 
-/** Stop cancels a queued turn and aborts a running one. The session returns to idle and keeps its tier. */
-export function stopCodingSession(person: Pick<PersonRow, "id">, sessionId: string): boolean {
+/** Stop cancels a queued turn and aborts a running one. The session returns to idle and keeps its tier. The person's own Stop passes `keepQueue`: waiting messages stay
+ * and run, in order, with the next one sent. Every other stop (switched off, deleted) clears them. */
+export function stopCodingSession(person: Pick<PersonRow, "id">, sessionId: string, opts: { keepQueue?: boolean } = {}): boolean {
   if (!getSessionRow(person.id, sessionId)) return false;
   for (const turn of turns.values()) {
     if (turn.sessionId !== sessionId) continue;
     if (turn.state === "queued") { turn.stopReason ??= "user"; turn.abort.abort(); settle(turn, "cancelled"); log("turn_cancelled", turn); }
     else if (turn.state === "running") { turn.sendNowPending = false; turn.advanceOnCancel = false; turn.stopReason ??= "user"; turn.abort.abort(); }
   }
-  clearQueue(sessionId);
+  if (opts.keepQueue) for (const turn of turns.values()) { if (turn.sessionId === sessionId) turn.keepQueue = true; }
+  else clearQueue(sessionId);
   denyPendingFor(sessionId);
   revokeSessionKeys(sessionId);
   updateSession(sessionId, { state: "idle" });

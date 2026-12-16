@@ -298,7 +298,7 @@ const stopR = createRoute({
   request: { params: sessionIdParam },
   responses: { 200: { content: { "application/json": { schema: okBody } }, description: "Stopped." }, ...errorResponses(errors) },
 });
-codingSessionsRoutes.openapi(stopR, (c) => stopCodingSession(c.get("person"), c.req.valid("param").id) ? c.json({ ok: true as const }, 200) : c.json({ error: "That session was not found. It may have been deleted." }, 404));
+codingSessionsRoutes.openapi(stopR, (c) => stopCodingSession(c.get("person"), c.req.valid("param").id, { keepQueue: true }) ? c.json({ ok: true as const }, 200) : c.json({ error: "That session was not found. It may have been deleted." }, 404));
 
 const deleteR = createRoute({
   method: "delete", path: "/{id}", tags: ["Code"], summary: "Delete a session: it moves to the household Trash for 30 days and POST /api/trash/coding_session/{id}/restore brings it back", middleware: [requireAuth] as const,

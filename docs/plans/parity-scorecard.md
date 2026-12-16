@@ -83,7 +83,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | 40 | Stop a turn by pressing Escape twice | F S | Works on live hub | no | SC2a |
 | 41 | See what it is doing now, how many and for how long | F S | Works on live hub | no | SC1 |
 | 42 | Stop a turn and then resume it | F S | Works on live hub | no | SC7 |
-| 43 | Stop a turn and keep the messages still waiting | S | Partly (Stop still clears the queue, against the owner's decision) | no | skydive decision 3 |
+| 43 | Stop a turn and keep the messages still waiting | S | On main, not live | no | skydive decision 3 |
 | 44 | Keep waiting messages through a restart | S | On main, not live | no | SC7q |
 | 45 | See the words of a waiting message and take it back | F | Works on live hub | no | C5 |
 | 46 | Send a waiting message now | F S | On main, not live | no | SC2b |
@@ -116,7 +116,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | 68 | See the agent speak as your companion, with plain mode names | F | On main, not live | no | AV2, AV6 |
 | 69 | Get an agent that narrates, admits mistakes and ends with a next step | F | Partly (written, but switched off after failing the blind test) | no | AV1 |
 | 70 | Get the companion's tone in coding replies | F | Not started | no | AV4, gated on the test |
-| 71 | Have it remember notes about a project between sessions | F | Partly (storage only; no tool or screen) | no | AV7 |
+| 71 | Have it remember notes about a project between sessions | F | Partly (on main: the agent saves it and a new session gets it; no screen to see or remove it) | no | AV7 |
 | 72 | Have a reply read aloud as one whole clip in Chat | F | Works on live hub | no | chat Speak |
 | 73 | Hear it sentence by sentence with pause, previous, next and stop | F | On main, not live | no | R2, R3, R4 |
 | 74 | Hear coding replies in your companion's voice | F | Partly (main reads aloud, but does not use the session's companion voice) | no | AV5 |

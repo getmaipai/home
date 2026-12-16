@@ -133,6 +133,17 @@ describe("Stop, the wall-clock budget and the message queue", () => {
     const last = listCodingMessages(a.id, s.id).at(-1)!; expect(last.parts[0]).toEqual({ type: "stopped", reason: "user" });
     expect(listCodingEvents(a.id, s.id).at(-1)).toMatchObject({ kind: "stopped", detail: { reason: "user" } });
   });
+  test("the person's own Stop keeps the waiting messages, and the next send runs them first", async () => {
+    rig = startRig(); const a = owner(); const s = createCodingSession(a, input());
+    const t = submitTurn(a, s.id, "one"); await settled();
+    sendMessage(a, s.id, "two");
+    stopCodingSession(a, s.id, { keepQueue: true }); await turnFinished(t.turn_id); await settled();
+    expect(turnState(t.turn_id)).toBe("cancelled"); expect(queuedMessageIds(a, s.id)).toHaveLength(1);
+    expect(sendMessage(a, s.id, "three")).toMatchObject({ position: 2 });
+    await settled(); expect(queuedMessageIds(a, s.id)).toHaveLength(1);
+    expect(listCodingMessages(a.id, s.id).filter((m) => m.role === "user").map((m) => (m.parts[0] as { text: string }).text)).toEqual(["one", "two"]);
+    rig.agent.finishAll(); await settled(); rig.agent.finishAll(); await settled();
+  });
   test("the wall-clock budget stops the agent and says so", async () => {
     rig = startRig(); __setBudgetMsForTests(30);
     const a = owner(); const s = createCodingSession(a, input());
