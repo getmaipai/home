@@ -18,6 +18,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 
 - **Live hub `sha-50a4ba6` (checked 2026-12-16):** not on it yet are muted senders and the working habits. The counts table above was not recomputed.
 
+- **Rows 3 to 37 updated 2026-12-16** for work landed that day and not on the live hub; the counts table was not recomputed.
 - **Every Coding sessions row rests on its first row.** "Works on live hub" there means the control is in the shipped code, not that a real run was seen.
 - **Seen on screen:** filled for the screens opened on a dev hub on 2026-12-16; "no" means not yet opened. The "Code is not ready" line now wraps in full under the box at every width (CODE-UI-04).
 - **Biggest gaps:** nothing speaks first on the live hub; no coding run has been tried from the live hub; no real mail account is proven.
@@ -30,7 +31,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 |---|---|---|---|---|---|
 | 1 | Chat by typing or talking | D O M | Works on live hub | no | WAKEUX-01 |
 | 2 | Pick a companion with its own name, personality and voice | O M F | Works on live hub | no | COMPANIONS-APP-01 |
-| 3 | Meet and name your assistant at first run, and see that name on alerts | O M | Not started | no | ASSIST-NAME-01 |
+| 3 | Meet and name your assistant at first run, and see that name on alerts | O M | On main | dev hub | ASSIST-NAME-01 |
 | 4 | See, edit, forget and export what it remembers | D O M | Works on live hub | no | MEM-EDIT-01 |
 | 5 | Use the same conversations from another device's browser | D O M | Works on live hub | no | none |
 | 6 | Move playing media to another screen | D O M | Not started | no | HANDOFF-01 |
@@ -43,11 +44,11 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | 8 | Get a morning note about mail and calendar, only when something changed | D M | Partly (switch is live, but no model is allowed to run unattended, so it never runs) | settings only (dev hub) | MN1, HEARTBEAT-01 |
 | 9 | Get the morning note on the phone through Telegram (adults) | D M | Partly (on main, never sends while the note is dark) | settings only (dev hub) | owner decision 2 |
 | 10 | Be told when someone replies to mail you sent | O D M | Partly (live; app-password mail accounts, no Microsoft; never tried on a real account) | settings only (dev hub) | PA1, PA2, PA5 |
-| 11 | Read a short summary of that reply, on screen or on the phone | O | Partly (the alert is fixed words; no summary is written) | no | PA4, gap note steps 3 to 5 |
-| 12 | Mute a thread or sender, or choose alert or digest | O D | Partly (main: muted senders as a text setting, and the home's model skips replies that need nothing once the live Stack is updated; no thread mute, no mute button on the alert) | no | PA3, PA6 |
+| 11 | Read a short summary of that reply, on screen or on the phone | O | On main (adults, when the model may run unattended; otherwise the alert has fixed words) | no | PA4, gap note steps 3 to 5 |
+| 12 | Mute a thread or sender, or choose alert or digest | O D | Partly (on main: a mute button on the alert, and alerts as they arrive or once in the morning; no thread mute) | no | PA3, PA6 |
 | 13 | Let an admin allow reply alerts for a child or teen | O | Works on live hub | no | access.reply_alerts |
-| 14 | Be warned about other things it spots, such as a calendar clash | D O M | Not started | no | OPENLOOP-01 and none |
-| 15 | Schedule a task in words that it runs on its own | D O | Partly (the engine for it is on main but dark, and no screen creates one) | no | SCHED-02, ST2 |
+| 14 | Be warned about other things it spots, such as a calendar clash | D O M | Partly (on main: calendar clash alerts; follow-ups on things you said are not started) | no | OPENLOOP-01 and none |
+| 15 | Schedule a task in words that it runs on its own | D O | Partly (on main: a Tasks screen and a result alert; tasks do not run until a model is approved to run unattended) | dev hub | SCHED-02, ST2 |
 | 16 | Set reminders, timers, alarms and device routines | D M | Works on live hub | no | ASSIST-REMIND-01, schedules |
 | 17 | Be followed up on something you said you would do | M O | Not started | no | OPENLOOP-01 |
 | 18 | Hand it a task that runs for days | D O M | Not started | no | ERRAND-01, PROJ-TOOLSTEP-01 |
@@ -63,18 +64,18 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | # | A person can | Who | Status | Seen | IDs |
 |---|---|---|---|---|---|
 | 25 | Connect mail, calendar and contacts to read, send and organize | D O M | Partly (screens are live; no real account has ever been proven) | no | LIVE-ICLOUD/GOOGLE/MS-01 |
-| 26 | Add other apps and services as connectors | D O M | Partly (connector code exists; no screen to add an outside one was found) | no | AGENT-SVC-01 |
+| 26 | Add other apps and services as connectors | D O M | Partly (on main: add, test and remove an Uptime Kuma under House settings; no other service) | dev hub | AGENT-SVC-01 |
 | 27 | Choose from thousands of connectors | D O | Not planned (a household needs about a dozen that work) | no | gap verdict 9 |
 | 28 | Add skills and plugins | D O | Works on live hub | no | SKILLS-PAGE-02 |
 | 29 | Approve or refuse a sensitive action before it happens | D O M | Works on live hub | no | ASSIST-BRAKE-01 |
 | 30 | Undo an action it took | M | Works on live hub | no | ACTION-UNDO-01..03 |
-| 31 | Set rules for what it may do without asking | M D | Partly (fixed rules only; no settings screen for them) | no | ASSIST-SETTINGS-01 |
-| 32 | See one page of all work: running, waiting, done | M O | Partly (work records exist; no Activity page) | no | ACTIVITY-01 |
+| 31 | Set rules for what it may do without asking | M D | On main | dev hub | ASSIST-SETTINGS-01 |
+| 32 | See one page of all work: running, waiting, done | M O | Partly (on main: the Activity page with stop for a running job; no pause or household roll-up) | dev hub | ACTIVITY-01 |
 | 33 | Rely on a guard that checks what may leave or act | M D O | Works on live hub | no | tool brake, taint |
 | 34 | Know stored sign-ins are used but never shown | M | Works on live hub | no | keystore |
 | 35 | Keep chats out of training and ads | M D O | Not planned (nothing leaves the home, so no switch is needed) | no | gap row 21 |
 | 36 | Watch a hosted browser and drive it yourself (owner and admin) | D M O | Works on live hub | no | /browser |
-| 37 | Have the agent drive that browser while you watch and take over | D M O | Partly (you can drive; the agent cannot; safety note approved) | no | SC9 |
+| 37 | Have the agent drive that browser while you watch and take over | D M O | Partly (on main: the agent drives, holds changing steps and hands passwords to a person; an adult who is not an admin cannot open the viewer to approve) | no | SC9 |
 | 38 | Let it shop and pay | M D | Not planned (an agent that spends is ruled out; errands stop at a cart link) | no | gap verdict 16 |
 
 ## Coding sessions
