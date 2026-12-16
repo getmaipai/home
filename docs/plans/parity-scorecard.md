@@ -94,7 +94,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | 51 | Start a new session here with the same setup | F | Works on live hub | no | N2 |
 | 52 | Pick or upload a folder from your own projects folder | F | On main, not live | yes (dev hub) | H1, H2, H3 |
 | 53 | Pick which computer or environment it runs in | F | Not started | no | N1, CODE-UX-02 |
-| 54 | Apply the session's changes back to your own folder | F | Partly (file code only; no button or route) | no | Apply |
+| 54 | Apply the session's changes back to your own folder | F | On main, not live | no | H-apply |
 | 55 | Answer a numbered question from the agent with a key or in your own words | F | On main, not live | yes (dev hub) | C2 |
 | 56 | See which answer the agent suggests | F | Not started | no | AV3 |
 | 57 | Be asked to review something while the agent keeps working | F | On main, not live | yes (dev hub) | W2-I |

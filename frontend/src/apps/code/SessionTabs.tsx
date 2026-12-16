@@ -14,6 +14,7 @@ import { EmptyState } from "@maipai/ui/src/primitives/EmptyState";
 import { ErrorState } from "@maipai/ui/src/elements/error-state";
 import { codeErrorLine } from "./codeShared";
 import { codeApi, type CodeContext, type CodeSession } from "./codeApi";
+import { ApplyBar } from "./ApplyBar";
 import { ContextRing } from "./ContextRing";
 import { Stack } from "./layout";
 import { checkpointLine, fileTreeOf, languageOf, parseDiff, repoLine, type SessionActivity } from "./codeTranscript";
@@ -33,6 +34,7 @@ export function ChangesTab({ session, activity, context, onUndo, onPush, onPullR
     ? <span className="flex items-center gap-2"><Button size="sm" disabled={busy} onClick={() => { setConfirming(null); run(); }}>{i18n._({ id: "Confirm", message: "Confirm" })}</Button><Button size="sm" variant="ghost" onClick={() => setConfirming(null)}>{i18n._({ id: "Cancel", message: "Cancel" })}</Button></span>
     : <Button size="sm" variant="outline" disabled={busy || files === 0} onClick={() => setConfirming(what)}>{label}</Button>;
   return <Stack data-slot="code-changes">
+    {session.repo.kind === "hub_folder" ? <ApplyBar sessionId={session.id} busy={busy} /> : null}
     <Stack gap="tight" data-slot="code-environment">
       <h3 className="text-body font-semibold">{i18n._({ id: "Environment", message: "Environment" })}</h3>
       <p className="truncate font-mono text-body text-muted-foreground">{repoLine(session.repo)}</p>

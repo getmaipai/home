@@ -147,6 +147,11 @@ msgid "{activeLabel}, {displayTime} remaining"
 msgstr "{activeLabel}, {displayTime} remaining"
 
 #. js-lingui-explicit-id
+#: src/apps/code/ApplyBar.tsx:56
+msgid "{added} added, {modified} modified, {deleted} deleted"
+msgstr "{added} added, {modified} modified, {deleted} deleted"
+
+#. js-lingui-explicit-id
 #: src/shell/skip/SkipPrepStatus.tsx:46
 msgid "{ads} of ads"
 msgstr "{ads} of ads"
@@ -541,7 +546,7 @@ msgid "{feature} level"
 msgstr "{feature} level"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:46
+#: src/apps/code/SessionTabs.tsx:48
 msgid "{files} files changed, +{additions} -{deletions}"
 msgstr "{files} files changed, +{additions} -{deletions}"
 
@@ -3744,6 +3749,11 @@ msgid "Appearance published."
 msgstr "Appearance published."
 
 #. js-lingui-explicit-id
+#: src/apps/code/ApplyBar.tsx:66
+msgid "Applied to your folder."
+msgstr "Applied to your folder."
+
+#. js-lingui-explicit-id
 #: src/apps/setup/HostTuneStep.tsx:156
 msgid "Applied."
 msgstr "Applied."
@@ -3769,6 +3779,7 @@ msgid "Applies to the whole song. Drag on the ruler to pick a part."
 msgstr "Applies to the whole song. Drag on the ruler to pick a part."
 
 #. js-lingui-explicit-id
+#: src/apps/code/ApplyBar.tsx:59
 #: src/apps/settings/HostTuneSettings.tsx:52
 #: src/apps/settings/ReferenceLibrarySettings.tsx:232
 #: src/apps/setup/HostTuneStep.tsx:128
@@ -3796,6 +3807,11 @@ msgstr "Apply EQ"
 #: src/apps/setup/HostTuneStep.tsx:112
 msgid "Apply recommended"
 msgstr "Apply recommended"
+
+#. js-lingui-explicit-id
+#: src/apps/code/ApplyBar.tsx:53
+msgid "Apply to my folder"
+msgstr "Apply to my folder"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HostTuneSettings.tsx:52
@@ -4570,7 +4586,7 @@ msgid "setting.tts.voice_id.option_label.bill_boerst"
 msgstr "Bill Boerst"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:50
+#: src/apps/code/SessionTabs.tsx:52
 msgid "binary file"
 msgstr "binary file"
 
@@ -5054,8 +5070,9 @@ msgid "Can use it now"
 msgstr "Can use it now"
 
 #. js-lingui-explicit-id
+#: src/apps/code/ApplyBar.tsx:60
 #: src/apps/code/ProjectFolder.tsx:27
-#: src/apps/code/SessionTabs.tsx:33
+#: src/apps/code/SessionTabs.tsx:34
 #: src/apps/memory/PersonMemories.tsx:120
 #: src/apps/people/ProfileForm.tsx:195
 #: src/apps/people/ProfileForm.tsx:200
@@ -5396,7 +5413,7 @@ msgid "Changed. Now: {proposed}."
 msgstr "Changed. Now: {proposed}."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:45
+#: src/apps/code/SessionTabs.tsx:47
 #: src/apps/code/SessionView.tsx:159
 #: src/apps/code/SessionView.tsx:175
 msgid "Changes"
@@ -7007,7 +7024,7 @@ msgid "area.Commands"
 msgstr "Commands"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:75
+#: src/apps/code/SessionTabs.tsx:77
 msgid "Commands the agent runs show here."
 msgstr "Commands the agent runs show here."
 
@@ -7111,7 +7128,7 @@ msgid "setting.news.default_topics.teen.option.technology"
 msgstr "Computers, phones, the internet, software, artificial intelligence, gadgets and the companies that make them."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:33
+#: src/apps/code/SessionTabs.tsx:34
 #: src/apps/settings/TwoStepSignInSection.tsx:50
 #: src/shell/components/DataTableRowActions.tsx:57
 #: src/shell/pages/PodcastSegmentsPage.tsx:43
@@ -7283,7 +7300,7 @@ msgid "setting.content.policy.news.label"
 msgstr "Content rules on News"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:42
+#: src/apps/code/SessionTabs.tsx:44
 msgid "Context"
 msgstr "Context"
 
@@ -8181,7 +8198,7 @@ msgid "Could not open that conversation. Check your connection and try again."
 msgstr "Could not open that conversation. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:69
+#: src/apps/code/SessionTabs.tsx:71
 msgid "Could not open that file. Pick it again, or open another file."
 msgstr "Could not open that file. Pick it again, or open another file."
 
@@ -8255,7 +8272,7 @@ msgid "failure.tool.unavailable.verb"
 msgstr "could not reach its service"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:47
+#: src/apps/code/SessionTabs.tsx:49
 msgid "Could not read the changes. Check that the session is still running, then try again."
 msgstr "Could not read the changes. Check that the session is still running, then try again."
 
@@ -10570,7 +10587,7 @@ msgid "setting.news.default_topics.teen.option_label.environment"
 msgstr "Environment"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:37
+#: src/apps/code/SessionTabs.tsx:39
 msgid "Environment"
 msgstr "Environment"
 
@@ -19866,7 +19883,7 @@ msgid "No change was made."
 msgstr "No change was made."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:46
+#: src/apps/code/SessionTabs.tsx:48
 msgid "No changes yet."
 msgstr "No changes yet."
 
@@ -20520,7 +20537,7 @@ msgid "Not known while it is not answering"
 msgstr "Not known while it is not answering"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:43
+#: src/apps/code/SessionTabs.tsx:45
 msgid "Not measured yet."
 msgstr "Not measured yet."
 
@@ -21668,7 +21685,7 @@ msgid "Only shows with this turned on are checked."
 msgstr "Only shows with this turned on are checked."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:68
+#: src/apps/code/SessionTabs.tsx:70
 msgid "Only the first files are listed."
 msgstr "Only the first files are listed."
 
@@ -21870,7 +21887,7 @@ msgid "Open one to play it and see everything you can do."
 msgstr "Open one to play it and see everything you can do."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:54
+#: src/apps/code/SessionTabs.tsx:56
 msgid "Open pull request"
 msgstr "Open pull request"
 
@@ -23182,7 +23199,7 @@ msgid "Plain-language health and medicine pages from the US National Library of 
 msgstr "Plain-language health and medicine pages from the US National Library of Medicine."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:81
+#: src/apps/code/SessionTabs.tsx:83
 #: src/apps/code/SessionView.tsx:162
 msgid "Plan"
 msgstr "Plan"
@@ -23690,7 +23707,7 @@ msgid "Pull request"
 msgstr "Pull request"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:54
+#: src/apps/code/SessionTabs.tsx:56
 msgid "Pull request #{number}"
 msgstr "Pull request #{number}"
 
@@ -23700,7 +23717,7 @@ msgid "Push"
 msgstr "Push"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:53
+#: src/apps/code/SessionTabs.tsx:55
 msgid "Push branch"
 msgstr "Push branch"
 
@@ -30618,7 +30635,7 @@ msgid "The agent wants to write to a file in its workspace."
 msgstr "The agent wants to write to a file in its workspace."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:80
+#: src/apps/code/SessionTabs.tsx:82
 msgid "The agent's plan shows here when it makes one."
 msgstr "The agent's plan shows here when it makes one."
 
@@ -30686,6 +30703,11 @@ msgstr "The answer for \"{label}\" did not fit. Correct that field, then submit 
 #: src/lib/settingCopy.generated.ts:1065
 msgid "setting.integrations.microsoft_client_id.help"
 msgstr "The application ID from your Microsoft Entra app registration. Home uses it to ask Microsoft for mail and calendar access. The value is stored encrypted and can't be read back."
+
+#. js-lingui-explicit-id
+#: src/apps/code/ApplyBar.tsx:18
+msgid "The apply did not go through. Check the session is still running, then try again."
+msgstr "The apply did not go through. Check the session is still running, then try again."
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2186
@@ -30853,7 +30875,7 @@ msgid "The details you want MaiPai to remember."
 msgstr "The details you want MaiPai to remember."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:51
+#: src/apps/code/SessionTabs.tsx:53
 msgid "The diff is long, so only the first part is shown."
 msgstr "The diff is long, so only the first part is shown."
 
@@ -30933,7 +30955,7 @@ msgid "The face samples could not be saved."
 msgstr "The face samples could not be saved."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:65
+#: src/apps/code/SessionTabs.tsx:67
 msgid "The files in the workspace show here."
 msgstr "The files in the workspace show here."
 
@@ -31945,6 +31967,11 @@ msgstr "There is not enough room"
 #: ../backend/src/lib/apiErrorCopy.ts:81
 msgid "api.error.list_restore_none"
 msgstr "There is nothing left to restore. Refresh the list and try again."
+
+#. js-lingui-explicit-id
+#: src/apps/code/ApplyBar.tsx:54
+msgid "There is nothing new to apply."
+msgstr "There is nothing new to apply."
 
 #. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:403
@@ -33338,6 +33365,7 @@ msgid "Understood the request"
 msgstr "Understood the request"
 
 #. js-lingui-explicit-id
+#: src/apps/code/ApplyBar.tsx:67
 #: src/apps/code/sessionActions.ts:43
 #: src/apps/settings/AutoLocksSection.tsx:73
 #: src/apps/settings/UndoHistorySection.tsx:83
@@ -33376,6 +33404,11 @@ msgstr "Undo history"
 #: src/lib/settingCopy.generated.ts:1074
 msgid "setting.integrations.undo_retention_days.label"
 msgstr "Undo history kept (days)"
+
+#. js-lingui-explicit-id
+#: src/apps/code/ApplyBar.tsx:64
+msgid "Undo the last apply"
+msgstr "Undo the last apply"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/UndoHistorySection.tsx:79
@@ -34473,7 +34506,7 @@ msgid "Volume"
 msgstr "Volume"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionTabs.tsx:49
+#: src/apps/code/SessionTabs.tsx:51
 msgid "vs {branch}"
 msgstr "vs {branch}"
 
@@ -36272,6 +36305,11 @@ msgstr "Your family's private AI, in your own home."
 #: src/shell/InstallDock.tsx:126
 msgid "Your film is ready."
 msgstr "Your film is ready."
+
+#. js-lingui-explicit-id
+#: src/apps/code/ApplyBar.tsx:69
+msgid "Your folder is back the way it was."
+msgstr "Your folder is back the way it was."
 
 #. js-lingui-explicit-id
 #: src/apps/setup/SetupWizard.tsx:47

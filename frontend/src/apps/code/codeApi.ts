@@ -66,6 +66,8 @@ export interface GitConnection { id: string; kind: "github" | "gitea"; host: str
 export interface RepoChoice { connectionId: string; fullName: string; baseBranch: string }
 /** H3: a session on one of the household's projects folders. `path` is relative to the projects folder, such as "thermostat". */
 export interface HubFolderChoice { kind: "hub_folder"; path: string; baseBranch?: string }
+/** H3: GET /api/code/sessions/{id}/apply: the three lists plus whether a finished apply already sits behind them. */
+export interface ApplyPlan { added: string[]; modified: string[]; deleted: string[]; applied: boolean }
 /** GET /api/code/import/browse: the subfolders of a projects path. An empty `path` lists the projects folder itself. */
 export interface CodeProjectBrowse { host_id: string; path: string; folders: { name: string; has_git: boolean }[] }
 /** POST /api/code/import/upload: where the upload landed and what it holds. */
@@ -144,6 +146,16 @@ export const codeApi = {
   push: (id: string) => request<{ ok: true }>(`${base}/${id}/push`, json({ confirm: true })),
   pullRequest: (id: string) => request<{ url: string; number: number; draft: boolean }>(`${base}/${id}/pull-request`, json({ confirm: true })),
   undo: (id: string, checkpointId: string) => request<{ ok: true }>(`${base}/${id}/undo`, json({ checkpoint_id: checkpointId })),
+  /** H3: what writing this session's copy into the person's folder would change. */
+  applyPlan: (id: string) => request<ApplyPlan>(`${base}/${id}/apply`),
+  /** H3: write the session's changes into the person's folder. A refusal (409) names the files that caused it, so this one reads the body itself instead of throwing. */
+  apply: async (id: string): Promise<ApplyPlan | { error: string; files?: string[] }> => {
+    const res = await fetch(`${base}/${id}/apply`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" } });
+    const body = await res.json().catch(() => ({})) as Partial<ApplyPlan> & { error?: string; files?: string[] };
+    return res.ok ? (body as ApplyPlan) : { error: typeof body.error === "string" ? body.error : res.statusText, files: body.files };
+  },
+  /** H3: put the folder back the way the last finished apply left it. */
+  applyUndo: (id: string) => request<{ ok: true }>(`${base}/${id}/apply/undo`, { method: "POST" }),
   /** H3: the subfolders of a projects path (an empty path lists the projects folder itself). */
   browseProjects: (path: string) => request<CodeProjectBrowse>(`/api/code/import/browse?path=${encodeURIComponent(path)}`),
   /** H3: put a folder or one .zip / .tar.gz archive into a new subfolder of the projects folder. */
