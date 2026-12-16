@@ -292,7 +292,7 @@ describe("the Code app page", () => {
     expect(all).toContain("elements/draft-restore");
     expect(read("./ContextRing.tsx")).not.toContain("--primary");
   });
-  test("Ctrl+Shift+O in a session starts a new session and Ctrl+/ opens the shortcut reference", async () => {
+  test("Ctrl+Shift+O in a session opens the New session card and Ctrl+/ opens the shortcut reference", async () => {
     open("/apps/code/csess-abc123");
     await waitFor(() => expect(document.querySelector('[data-slot="aui_composer-shell"]')).toBeTruthy());
     fireEvent.keyDown(window, { key: "/", ctrlKey: true });
@@ -300,6 +300,9 @@ describe("the Code app page", () => {
     expect(within(document.querySelector('[role="dialog"]') as HTMLElement).getAllByText("New session").length).toBeGreaterThan(0);
     fireEvent.keyDown(window, { key: "Escape" });
     fireEvent.keyDown(window, { key: "o", ctrlKey: true, shiftKey: true });
+    // CODE-UI-04: in a session the keys open the small New session card; Start goes to the new-session page.
+    expect(await within(document.body).findByText("Starts fresh. This chat stays as it is.")).toBeTruthy();
+    fireEvent.click(within(document.body).getByRole("button", { name: "Start" }));
     expect(await within(document.body).findByText("What should we build?")).toBeTruthy();
   });
   test("the first message of New session is kept as a draft and offered again on return", async () => {

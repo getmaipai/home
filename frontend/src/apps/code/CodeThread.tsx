@@ -283,7 +283,7 @@ const ExtraEnd = () => { const s = useState_(); return <span data-slot="code-sta
 // The density is Chat's, read from its one definition (THREAD_SLOTS), so a change there moves both. The mode, level and context ring sit in the quiet footer row below the composer (owner reversal, 2026-11-22).
 // CODE-UI-04: the @ file list lives inside the composer (its own trigger root around the kit's field), so it opens just above the box
 // as in the friend's design: the file name first, its folder under it.
-const FileIcon = getIcon("file");
+const FileIcon = getIcon("file-text");
 type MentionItem = { id: string; type: string; label: string; description?: string };
 const MentionsContext = createContext<readonly MentionItem[]>([]);
 function CodeInput() {

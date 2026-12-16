@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { i18n } from "@lingui/core";
 import { useNavigate } from "react-router-dom";
+import { CHAT_COMMAND_SHORTCUTS } from "@/apps/chat/chatCommands";
 import { getIcon } from "@maipai/ui/src/icons";
 import { Button } from "@maipai/ui/src/ui/button";
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@maipai/ui/src/ui/dialog";
@@ -16,6 +17,8 @@ import { ProjectFolder } from "./ProjectFolder";
 import { newSessionHereHref } from "./newSessionHere";
 
 const ChevronDownIcon = getIcon("chevron-down");
+// Browsers keep Command N for a new window, so the card names Home's own new-chat keys (the same table the shortcut sheet reads).
+const NEW_KEYS = (CHAT_COMMAND_SHORTCUTS.find((c) => c.id === "new-chat")?.shortcut ?? "").replace("⌘/Ctrl", /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? "") ? "⌘" : "Ctrl");
 const MODES: CodeSession["mode"][] = ["ask", "auto_edit", "plan"];
 
 /** The new-session page link carrying the card's choices. */
@@ -64,6 +67,6 @@ export function NewSessionChoices({ session, computer, speaker, onClose }: { ses
         <Button variant="outline" onClick={onClose}>{i18n._({ id: "Not now", message: "Not now" })}</Button>
         <Button onClick={() => { onClose(); navigate(newSessionChoicesHref(session.id, mode, hubFolder ? folder : "")); }}>{i18n._({ id: "Start", message: "Start" })}</Button>
       </DialogFooter>
-      <p className="text-muted-foreground text-supporting text-center">{/Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? "") ? i18n._({ id: "Also: Command N", message: "Also: Command N" }) : i18n._({ id: "Also: Ctrl N", message: "Also: Ctrl N" })}</p>
+      <p className="text-muted-foreground text-supporting text-center">{i18n._({ id: "Also: {keys}", message: "Also: {keys}", values: { keys: NEW_KEYS } })}</p>
   </div>;
 }
