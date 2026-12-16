@@ -1,23 +1,28 @@
 // CODE-NOTIFY-01 (alert link): the alert opens the card that is waiting. When a session screen opens and the transcript holds a waiting card,
 // the newest one is brought to the middle once; a settled card is not a waiting card. Written first; red until the screen does it.
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { cleanup, fireEvent, waitFor, within } from "@testing-library/react";
+import { cleanup, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 import { CodePage } from "./CodePage";
 import type { CodeMessage } from "./codeApi";
 
 const realFetch = globalThis.fetch;
+const realScrollTo = Element.prototype.scrollTo;
 const realScrollIntoView = Element.prototype.scrollIntoView;
 const session = { id: "csess-abc123", title: "Fix the thermostat", repo: { kind: "none", base_branch: "main", work_branch: "code/x" }, mode: "ask", state: "needs_you", tier: "standard", changes: { files: 0, additions: 0, deletions: 0 }, last_activity_at: "2026-11-21T10:00:00.000Z" };
 const msg = (seq: number, parts: CodeMessage["parts"]): CodeMessage => ({ id: `m${seq}`, seq, role: "agent", parts, created_at: "2026-11-21T10:00:00.000Z" });
 let transcript: CodeMessage[] = [];
 let scrolls: Element[] = [];
+let pageScrolls = 0;
 
 beforeEach(() => {
   Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 1400 }); // the details pane opens by default only on a wide screen
   scrolls = []; transcript = [];
-  Element.prototype.scrollIntoView = function (this: Element) { scrolls.push(this); };
+  // The page shell must never move, so scrollIntoView counts as a failure; the transcript's own scrollTo is what is recorded.
+  Element.prototype.scrollIntoView = function () { pageScrolls += 1; };
+  pageScrolls = 0;
+  Element.prototype.scrollTo = function (this: Element, arg?: ScrollToOptions) { if (this.getAttribute("data-slot") === "aui_thread-viewport" && !arg?.behavior) scrolls.push(this); } as typeof Element.prototype.scrollTo;
   globalThis.fetch = mock((input: RequestInfo | URL) => {
     const path = String(input);
     if (path.endsWith("/context")) return Promise.resolve(Response.json({ used_tokens: 52000, window_tokens: 64000, source: "engine" }));
@@ -33,7 +38,7 @@ beforeEach(() => {
     return Promise.resolve(Response.json({}));
   }) as unknown as typeof fetch;
 });
-afterEach(() => { cleanup(); globalThis.fetch = realFetch; Element.prototype.scrollIntoView = realScrollIntoView; });
+afterEach(() => { cleanup(); globalThis.fetch = realFetch; Element.prototype.scrollIntoView = realScrollIntoView; Element.prototype.scrollTo = realScrollTo; });
 
 const open = () => renderWithQueryClient(<MemoryRouter initialEntries={["/apps/code/csess-abc123"]}><CodePage /></MemoryRouter>);
 
@@ -48,7 +53,8 @@ describe("the waiting card a session screen opens on", () => {
     expect(cards).toHaveLength(1); // the settled approval above it is not a waiting card
     expect(within(cards[0] as HTMLElement).getByText(/Run a command\?/)).toBeTruthy();
     await waitFor(() => expect(scrolls).toHaveLength(1));
-    expect(scrolls[0]).toBe(cards[0]);
+    expect(scrolls[0]!.contains(cards[0]!)).toBe(true);
+    expect(pageScrolls).toBe(0);
   });
   test("an unanswered question is a waiting card, and the newest one takes the scroll", async () => {
     transcript = [
@@ -61,17 +67,15 @@ describe("the waiting card a session screen opens on", () => {
     expect(within(cards[0] as HTMLElement).getByText("Which branch?")).toBeTruthy();
     expect(within(cards[1] as HTMLElement).getByText(/Push this branch\?/)).toBeTruthy();
     await waitFor(() => expect(scrolls).toHaveLength(1));
-    expect(scrolls[0]).toBe(cards[cards.length - 1]); // the newest one, not the first
+    expect(scrolls[0]!.contains(cards[cards.length - 1]!)).toBe(true);
   });
-  test("a look nobody has taken is a waiting card once its row is opened", async () => {
+  test("a look nobody has taken is a waiting card in plain sight", async () => {
     transcript = [msg(1, [{ type: "text", text: "Here is the change." }, { type: "review", request_id: "creq-r", summary: "The refactor is ready for a look" }])];
     open();
-    const trigger = await waitFor(() => { const el = document.querySelector('[data-slot="tool-group-trigger"]'); if (!el) throw new Error("no tool row"); return el as HTMLElement; });
-    fireEvent.click(trigger);
     const card = await waitFor(() => { const el = document.querySelector('[data-waiting="true"]'); if (!el) throw new Error("no waiting card"); return el as HTMLElement; });
     expect(within(card).getByText("A look, when you can")).toBeTruthy();
     await waitFor(() => expect(scrolls).toHaveLength(1));
-    expect(scrolls[0]).toBe(card);
+    expect(scrolls[0]!.contains(card)).toBe(true);
   });
   test("a settled transcript draws no waiting card and moves no scroll", async () => {
     transcript = [msg(1, [

@@ -211,7 +211,7 @@ export function contextInk(fraction: number | null): string {
 /** The kit ring has two tones: quiet while the window has room, the strong one once it is 60% full (the number beside it carries the warning and problem inks). */
 export const contextTone = (fraction: number | null): "muted" | "primary" => (fraction === null || fraction < 0.6 ? "muted" : "primary");
 /** Steps that stay outside every folded group: approvals, stops, notices, plans, the files-changed strip and the agent's numbered questions. */
-export const CODE_UNGROUPED: readonly string[] = ["approval", "stopped", "notice", "plan", "changes", "question"];
+export const CODE_UNGROUPED: readonly string[] = ["approval", "stopped", "notice", "plan", "changes", "question", "review"];
 
 /** What a group of steps holds, in plain words: reads, commands, writes and fetches counted in that order. Undefined when nothing is countable. */
 export function groupWords(parts: readonly { type: string; toolName?: string }[]): string | undefined {

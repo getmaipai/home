@@ -38,7 +38,7 @@ export function PermissionSheet({ open, onOpenChange, session, isPhone }: { open
         <SheetTitle>{i18n._({ id: "Runs in", message: "Runs in" })}</SheetTitle>
         <SheetDescription>{i18n._({ id: "Where this session works and what it may do without asking again.", message: "Where this session works and what it may do without asking again." })}</SheetDescription>
       </SheetHeader>
-      <Stack gap="tight" data-slot="code-permissions">
+      <div className="px-4 pb-4"><Stack gap="tight" data-slot="code-permissions">
         <p className="text-row">{repoLine(session.repo)}</p>
         <p className="text-supporting">{modeName(session.mode)}</p>
         <p className="text-supporting">{i18n._({ id: "Network: only the hosts you allow", message: "Network: only the hosts you allow" })}</p>
@@ -50,7 +50,7 @@ export function PermissionSheet({ open, onOpenChange, session, isPhone }: { open
           <Button size="sm" variant="outline" disabled={remove.isPending} onClick={() => remove.mutate(allowance.id)}>{i18n._({ id: "Remove allowance", message: "Remove allowance" })}</Button>
         </div>)}
         {remove.isError ? <ErrorState title={codeErrorLine(remove.error, i18n._({ id: "That allowance is still on the list. Open the sheet again to see what stands.", message: "That allowance is still on the list. Open the sheet again to see what stands." }))} retrying={remove.isPending} onRetry={() => void allowances.refetch()} layout="inline" /> : null}
-      </Stack>
+      </Stack></div>
     </SheetContent>
   </Sheet></>;
 }
