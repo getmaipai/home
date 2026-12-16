@@ -5787,7 +5787,7 @@ msgstr ""
 #: src/apps/settings/AiLevelAccess.tsx:67
 #: src/apps/settings/AssistantKeysSettings.tsx:98
 #: src/apps/settings/AutoLocksSection.tsx:83
-#: src/apps/settings/CodingComputers.tsx:36
+#: src/apps/settings/CodingComputers.tsx:37
 #: src/apps/settings/CodingSettings.tsx:87
 #: src/apps/settings/CodingSettings.tsx:141
 #: src/apps/settings/CodingSettings.tsx:143
@@ -8158,7 +8158,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/accountsApi.ts:107
-#: src/apps/settings/CodingComputers.tsx:30
+#: src/apps/settings/CodingComputers.tsx:31
 #, needs-review
 msgid "Connected"
 msgstr "Conectado"
@@ -9216,7 +9216,7 @@ msgid "Could not load your away sessions."
 msgstr "No se pudieron cargar tus sesiones fuera de casa."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingComputers.tsx:28
+#: src/apps/settings/CodingComputers.tsx:29
 #, needs-review
 msgid "Could not load your computers."
 msgstr "No se pudieron cargar tus equipos."
@@ -17143,7 +17143,7 @@ msgid "It should be back in a moment."
 msgstr "Debería estar de vuelta en un momento."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingComputers.tsx:36
+#: src/apps/settings/CodingComputers.tsx:37
 #, needs-review
 msgid "It stops at once and needs a new code to connect again."
 msgstr "Se detiene al momento y necesita un código nuevo para volver a conectarse."
@@ -19487,7 +19487,7 @@ msgid "Loading your cast"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingComputers.tsx:28
+#: src/apps/settings/CodingComputers.tsx:29
 #, needs-review
 msgid "Loading your computers"
 msgstr "Cargando tus equipos"
@@ -23369,7 +23369,7 @@ msgid "Not checked yet"
 msgstr "Aún no se ha revisado"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingComputers.tsx:30
+#: src/apps/settings/CodingComputers.tsx:31
 #, needs-review
 msgid "Not connected"
 msgstr "Sin conexión"
@@ -25313,13 +25313,13 @@ msgid "Pair"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingComputers.tsx:26
+#: src/apps/settings/CodingComputers.tsx:27
 #, needs-review
 msgid "Pair a computer"
 msgstr "Emparejar un equipo"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingComputers.tsx:24
+#: src/apps/settings/CodingComputers.tsx:25
 #, needs-review
 msgid "Pair a computer so the agent can work in folders on it. You choose the folders on that computer."
 msgstr "Empareja un equipo para que el agente trabaje en sus carpetas. Las carpetas se eligen en ese equipo."
@@ -34317,7 +34317,7 @@ msgstr "No se envió. Inténtalo de nuevo."
 #: src/apps/settings/AwaySessionsSection.tsx:39
 #: src/apps/settings/BackupsSection.tsx:96
 #: src/apps/settings/BackupsSection.tsx:205
-#: src/apps/settings/CodingComputers.tsx:34
+#: src/apps/settings/CodingComputers.tsx:35
 #: src/apps/settings/CodingSettings.tsx:79
 #: src/apps/settings/CodingSettings.tsx:82
 #: src/apps/settings/CodingSettings.tsx:84
@@ -37869,7 +37869,7 @@ msgid "Type the repository as owner/name, for example willow/thermostat, then se
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingComputers.tsx:27
+#: src/apps/settings/CodingComputers.tsx:28
 #, needs-review
 msgid "Type this code in the MaiPai helper on that computer: {code}. It works once, until {time}."
 msgstr "Escribe este código en el asistente de MaiPai de ese equipo: {code}. Sirve una sola vez, hasta {time}."
@@ -38094,14 +38094,14 @@ msgid "Unmute microphone"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingComputers.tsx:31
-#: src/apps/settings/CodingComputers.tsx:36
+#: src/apps/settings/CodingComputers.tsx:32
+#: src/apps/settings/CodingComputers.tsx:37
 #, needs-review
 msgid "Unpair"
 msgstr "Desemparejar"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingComputers.tsx:36
+#: src/apps/settings/CodingComputers.tsx:37
 #, needs-review
 msgid "Unpair this computer?"
 msgstr "¿Desemparejar este equipo?"
@@ -40992,7 +40992,7 @@ msgid "You have no finished videos to cut yet. Make a video in chat first, then 
 msgstr "Aún no tienes videos terminados para cortar. Crea un video en el chat primero. Luego vuelve."
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingComputers.tsx:29
+#: src/apps/settings/CodingComputers.tsx:30
 #, needs-review
 msgid "You have no paired computers."
 msgstr "No tienes equipos emparejados."
@@ -41232,8 +41232,8 @@ msgid "setting.companions.enabled.label"
 msgstr "Tus compañeros"
 
 #. js-lingui-explicit-id
-#: src/apps/settings/CodingComputers.tsx:24
-#: src/apps/settings/CodingComputers.tsx:29
+#: src/apps/settings/CodingComputers.tsx:25
+#: src/apps/settings/CodingComputers.tsx:30
 #, needs-review
 msgid "Your computers"
 msgstr "Tus equipos"

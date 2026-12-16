@@ -21,18 +21,19 @@ export function CodingComputers({ personId, canPair }: { personId: string; canPa
   const query = useQuery({ queryKey: ["coding-computers"], queryFn: computersApi.list, retry: false, refetchInterval: code ? 3000 : false });
   const failed = (reason: unknown) => setError(errorLine(reason, i18n._({ id: "Home could not do that. Try again.", message: "Home could not do that. Try again." })));
   const makeCode = () => { setError(null); void computersApi.pairingCode().then(setCode).catch(failed); };
-  return <Card><CardHeader><CardTitle>{i18n._({ id: "Your computers", message: "Your computers" })}</CardTitle><CardDescription>{i18n._({ id: "Pair a computer so the agent can work in folders on it. You choose the folders on that computer.", message: "Pair a computer so the agent can work in folders on it. You choose the folders on that computer." })}</CardDescription></CardHeader><CardContent>
+  return <>
+    <Card><CardHeader><CardTitle>{i18n._({ id: "Your computers", message: "Your computers" })}</CardTitle><CardDescription>{i18n._({ id: "Pair a computer so the agent can work in folders on it. You choose the folders on that computer.", message: "Pair a computer so the agent can work in folders on it. You choose the folders on that computer." })}</CardDescription></CardHeader><CardContent>
     <div className="flex flex-col gap-3">
       {canPair ? <Button type="button" onClick={makeCode}>{i18n._({ id: "Pair a computer", message: "Pair a computer" })}</Button> : null}
-      {code ? <p className="text-sm">{i18n._({ id: "Type this code in the MaiPai helper on that computer: {code}. It works once, until {time}.", message: "Type this code in the MaiPai helper on that computer: {code}. It works once, until {time}.", values: { code: code.code, time: formatDateTime(code.expires_at) } })}</p> : null}
+      {code ? <p className="text-supporting">{i18n._({ id: "Type this code in the MaiPai helper on that computer: {code}. It works once, until {time}.", message: "Type this code in the MaiPai helper on that computer: {code}. It works once, until {time}.", values: { code: code.code, time: formatDateTime(code.expires_at) } })}</p> : null}
       <AsyncState data={query.data?.filter((computer) => computer.person_id === personId)} error={query.isError} isFetching={query.isFetching} onRetry={() => void query.refetch()} errorMessage={i18n._({ id: "Could not load your computers.", message: "Could not load your computers." })} loadingLabel={i18n._({ id: "Loading your computers", message: "Loading your computers" })}>
-        {(computers) => computers.length === 0 ? <p className="text-sm text-muted-foreground">{i18n._({ id: "You have no paired computers.", message: "You have no paired computers." })}</p> : <ItemGroup variant="card" aria-label={i18n._({ id: "Your computers", message: "Your computers" })}>{computers.map((computer) => <Item key={computer.id}>
+        {(computers) => computers.length === 0 ? <p className="text-supporting text-muted-foreground">{i18n._({ id: "You have no paired computers.", message: "You have no paired computers." })}</p> : <ItemGroup variant="card" aria-label={i18n._({ id: "Your computers", message: "Your computers" })}>{computers.map((computer) => <Item key={computer.id}>
           <ItemContent><ItemTitle>{computer.name}</ItemTitle><ItemDescription>{computer.online ? i18n._({ id: "Connected", message: "Connected" }) : i18n._({ id: "Not connected", message: "Not connected" })}{computer.folders.length ? ` · ${computer.folders.join(", ")}` : ""}</ItemDescription></ItemContent>
           <ItemActions><Button type="button" variant="outline" onClick={() => setUnpair(computer)}>{i18n._({ id: "Unpair", message: "Unpair" })}</Button></ItemActions>
         </Item>)}</ItemGroup>}
       </AsyncState>
       {error ? <StatusCard kind="problem" title={i18n._({ id: "That did not work", message: "That did not work" })} line={error} /> : null}
-    </div>
+    </div></CardContent></Card>
     <AlertDialog open={unpair !== null} onOpenChange={(open) => { if (!open) setUnpair(null); }}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{i18n._({ id: "Unpair this computer?", message: "Unpair this computer?" })}</AlertDialogTitle><AlertDialogDescription>{i18n._({ id: "It stops at once and needs a new code to connect again.", message: "It stops at once and needs a new code to connect again." })}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>{i18n._({ id: "Cancel", message: "Cancel" })}</AlertDialogCancel><AlertDialogAction variant="destructive" onClick={() => { const pending = unpair; setUnpair(null); if (pending) void computersApi.unpair(pending.id).then(() => client.invalidateQueries({ queryKey: ["coding-computers"] })).catch(failed); }}>{i18n._({ id: "Unpair", message: "Unpair" })}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
-  </CardContent></Card>;
+  </>;
 }
