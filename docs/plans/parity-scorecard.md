@@ -20,7 +20,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 
 - **Every Coding sessions row rests on its first row.** "Works on live hub" there means the control is in the shipped code, not that a real run was seen.
 - **Seen on screen:** filled for the screens opened on a dev hub on 2026-12-16; "no" means not yet opened. The "Code is not ready" line now wraps in full under the box at every width (CODE-UI-04).
-- **Biggest gaps:** nothing speaks first on the live hub; no real coding run is proven; no real mail account is proven.
+- **Biggest gaps:** nothing speaks first on the live hub; no coding run has been tried from the live hub; no real mail account is proven.
 - **Who:** O is Dots, D is Duet, M is Muse, F is the friend's app, S is the Skydive supervision note.
 - **Sources:** the five design notes of 2026-12-15 in this folder. Product claims are theirs and were not rechecked.
 
@@ -81,7 +81,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 
 | # | A person can | Who | Status | Seen | IDs |
 |---|---|---|---|---|---|
-| 39 | Start a coding session and have the agent do real work in a sandbox | F D O M | Partly (screens are live; no real agent turn in a real sandbox has been proven) | no | CODE-AGENT-01, CODE-SANDBOX-01 |
+| 39 | Start a coding session and have the agent do real work in a sandbox | F D O M | Partly (a real agent turn in a real sandbox worked in a dev test against the live Stack on 2026-12-16; not yet tried from the live hub's screen) | no | CODE-AGENT-01, CODE-SANDBOX-01 |
 | 40 | Stop a turn by pressing Escape twice | F S | Works on live hub | no | SC2a |
 | 41 | See what it is doing now, how many and for how long | F S | Works on live hub | no | SC1 |
 | 42 | Stop a turn and then resume it | F S | Works on live hub | no | SC7 |
