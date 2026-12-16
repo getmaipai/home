@@ -219,7 +219,10 @@ companion. Owner-approved: 2026-10-21 (chat).
    prose tool-call fallback, the held resume session (speculative start, STT-SMARTTURN-01: a turn begun privately on the edge partial transcript is held and confirmed only on an exact trimmed match with the final words, a discarded one stores nothing and runs no tool, and it never runs for a minor, a robot, an unconfirmed speaker, crisis, consent or repair turns; counts-only logs; off behind a setting if its exit numbers fail; owner-approved 2026-11-11), the talker-first opener (an identified adult's spoken turn on their own chat or phone surface may open with one short content-free sentence the resident small model writes; it passes the same output gate, is stored as released text, and the main model continues it by the engine's own assistant prefill with its tools still offered; owner-approved 2026-11-12, TALKER-FIRST-01), the chat header (the companion's character
    over a name pill with a menu button and a call button, drawn by the
    kit `ChatHeader` Element because assistant-ui has none; owner-approved
-   2026-10-25, COMPANIONS-DOTS-01 / DOTS-CHAT-01).
+   2026-10-25, COMPANIONS-DOTS-01 / DOTS-CHAT-01), read-aloud of a finished reply (the kit sentence player: the reply is split into sentences, each
+   is spoken in turn through the existing speech adapter, the current sentence is highlighted, and the person can
+   pause, skip or stop; it reads only text already released by the output gate; owner-approved 2026-12-15,
+   CODE-WEB-PARITY-R3).
    One small block-validation checker may validate answer blocks from
    tools before the kit draws them; all drawing stays in shipped kit
    Elements, never hand-written (owner-approved 2026-10-08; GENUI-02).
