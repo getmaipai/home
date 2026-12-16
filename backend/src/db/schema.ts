@@ -255,6 +255,16 @@ export const codingMessages = sqliteTable("coding_messages", {
   hlc: text("hlc").notNull(),
 }, (t) => [index("coding_messages_session_idx").on(t.sessionId, t.seq)]);
 
+// W3-H: the messages waiting behind a running turn. They live in the database so a restart leaves them where they were, in order.
+export const codingQueuedMessages = sqliteTable("coding_queued_messages", {
+  id: text("id").primaryKey(),
+  sessionId: text("session_id").notNull().references(() => codingSessions.id, { onDelete: "cascade" }),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  position: integer("position").notNull(),
+  text: text("text").notNull(),
+  createdAt: text("created_at").notNull(),
+}, (t) => [index("coding_queued_messages_session_idx").on(t.sessionId, t.position)]);
+
 // CODE-AGENT-01: the person's audit trail (spec coding-event). Person scope, owner only; household logs never read it.
 export const codingEvents = sqliteTable("coding_events", {
   id: text("id").primaryKey(),

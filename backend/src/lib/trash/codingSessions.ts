@@ -3,7 +3,7 @@
 // This provider lists, restores and purges. Only the owner sees a session here; an admin sees no one else's.
 import { and, eq, isNotNull, lte } from "drizzle-orm";
 import { db } from "@/db";
-import { codingEvents, codingMessages, codingSessions } from "@/db/schema";
+import { codingEvents, codingMessages, codingQueuedMessages, codingSessions } from "@/db/schema";
 import { nextHlc } from "@/lib/hlc";
 import { appendLogLine } from "@/lib/log";
 import type { PersonRow } from "@/types";
@@ -27,6 +27,7 @@ export function restoreCodingSession(person: Pick<PersonRow, "id">, id: string):
 function purge(id: string): void {
   db.transaction(() => {
     db.delete(codingMessages).where(eq(codingMessages.sessionId, id)).run();
+    db.delete(codingQueuedMessages).where(eq(codingQueuedMessages.sessionId, id)).run();
     db.delete(codingEvents).where(eq(codingEvents.sessionId, id)).run();
     db.delete(codingSessions).where(eq(codingSessions.id, id)).run();
   });

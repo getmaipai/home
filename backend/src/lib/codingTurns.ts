@@ -4,9 +4,9 @@
 // The agent and the sandbox are interfaces: the real OpenCode bridge and the Stack's /stack/v1/sandboxes come later and plug in through
 // `setCodingRuntime`. Rule 6a: a queue job and every log line here carry ids, counts and reason codes only. The message text stays in this
 // process for the agent and is never put in a job, a log or an error.
-import { eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { codingSessions, people } from "@/db/schema";
+import { codingQueuedMessages, codingSessions, people } from "@/db/schema";
 import { randomSuffix } from "@/lib/id";
 import { getHouseholdSettingValue, getPersonSettingValue, onHouseholdSettingWrite } from "@/lib/settings";
 import { appendLogLine } from "@/lib/log";
@@ -156,9 +156,9 @@ export function expirePausedSessions(now: number): number {
   return ended;
 }
 
-/** Writes the messages typed while the agent worked into the transcript and clears the in-memory queue, so a Pause loses none of them across a restart. */
+/** Writes the messages typed while the agent worked into the transcript and clears the queue, so a Pause loses none of them across a restart. */
 function holdPaused(sessionId: string, personId: string): void {
-  for (const m of messageQueues.get(sessionId) ?? []) appendCodingMessage({ sessionId, personId, role: "user", parts: [{ type: "text", text: m.text }] });
+  for (const m of listQueue(sessionId)) appendCodingMessage({ sessionId, personId, role: "user", parts: [{ type: "text", text: m.text }] });
   clearQueue(sessionId);
   updateSession(sessionId, { state: "paused", lastActivityAt: new Date().toISOString() });
   log("session_paused", { id: "none", sessionId, personId });
@@ -289,7 +289,7 @@ async function runTurn(turn: Turn, environmentId: string): Promise<void> {
     if (turn.pauseAfter && turn.state !== "cancelled") holdPaused(turn.sessionId, turn.personId);
     else if (turn.state === "done") {
       // CODE-NOTIFY-01: "finished its work" means nothing is left in the message queue; a person who typed ahead is not pinged between messages.
-      if (!(messageQueues.get(turn.sessionId)?.length)) void trigger("coding.session_done", {}, { personId: turn.personId });
+      if (listQueue(turn.sessionId).length === 0) void trigger("coding.session_done", {}, { personId: turn.personId });
       advanceQueue(turn.sessionId, turn.personId);
     } else if (turn.state === "cancelled" && turn.advanceOnCancel) advanceQueue(turn.sessionId, turn.personId);
     else clearQueue(turn.sessionId);
@@ -385,13 +385,52 @@ export function turnQueueLine(person: PersonRow, turnId: string): string | null 
 }
 
 // The message queue (design 3.3, the kit's `message-queue`): a message typed while the agent works waits here, in order, and a person can take one back.
-// It is per session, in memory, at most MAX_QUEUED long. The next one becomes a turn when the current turn finishes well; Stop or a failure clears the rest.
+// W3-H: it lives in the database (`coding_queued_messages`), one row per waiting message, so a restart leaves it where it was. At most MAX_QUEUED_MESSAGES long per
+// session. The next one becomes a turn when the current turn finishes well; Stop or a failure clears the rest.
 export const MAX_QUEUED_MESSAGES = 10;
 interface QueuedMessage { id: string; text: string }
-const messageQueues = new Map<string, QueuedMessage[]>();
-function clearQueue(sessionId: string): void { messageQueues.delete(sessionId); }
+/** The session's waiting messages, oldest first. */
+function listQueue(sessionId: string): QueuedMessage[] {
+  return db.select().from(codingQueuedMessages).where(eq(codingQueuedMessages.sessionId, sessionId)).orderBy(asc(codingQueuedMessages.position)).all()
+    .map((row) => ({ id: row.id, text: row.text }));
+}
+/** Puts the positions back to 1..n after a change, so the order never depends on timestamps that can tie. */
+function resequence(sessionId: string): void {
+  listQueue(sessionId).forEach((m, i) => { db.update(codingQueuedMessages).set({ position: i + 1 }).where(eq(codingQueuedMessages.id, m.id)).run(); });
+}
+function pushToQueue(sessionId: string, personId: string, text: string): { id: string; position: number } {
+  const position = listQueue(sessionId).length + 1;
+  const id = `cqm-${randomSuffix(8)}`;
+  db.insert(codingQueuedMessages).values({ id, sessionId, personId, position, text, createdAt: new Date().toISOString() }).run();
+  return { id, position };
+}
+function removeFromQueue(sessionId: string, messageId: string): boolean {
+  if (!listQueue(sessionId).some((m) => m.id === messageId)) return false;
+  db.delete(codingQueuedMessages).where(and(eq(codingQueuedMessages.sessionId, sessionId), eq(codingQueuedMessages.id, messageId))).run();
+  resequence(sessionId);
+  return true;
+}
+function takeFirstFromQueue(sessionId: string): QueuedMessage | null {
+  const [next] = listQueue(sessionId);
+  if (!next) return null;
+  removeFromQueue(sessionId, next.id);
+  return next;
+}
+/** Puts one waiting message ahead of all the others and keeps the rest in their order. */
+function moveToFrontOfQueue(sessionId: string, messageId: string): boolean {
+  const rows = listQueue(sessionId);
+  const at = rows.findIndex((m) => m.id === messageId);
+  if (at < 0) return false;
+  const [moved] = rows.splice(at, 1);
+  rows.unshift(moved!);
+  rows.forEach((m, i) => { db.update(codingQueuedMessages).set({ position: i + 1 }).where(eq(codingQueuedMessages.id, m.id)).run(); });
+  return true;
+}
+function clearQueue(sessionId: string): void {
+  db.delete(codingQueuedMessages).where(eq(codingQueuedMessages.sessionId, sessionId)).run();
+}
 function advanceQueue(sessionId: string, personId: string): void {
-  const next = messageQueues.get(sessionId)?.shift();
+  const next = takeFirstFromQueue(sessionId);
   const person = ownerOf(personId);
   if (!next || !person) return;
   try { submitTurn(person, sessionId, next.text); } catch { clearQueue(sessionId); log("queue_dropped", { id: "none", sessionId, personId }); }
@@ -399,17 +438,18 @@ function advanceQueue(sessionId: string, personId: string): void {
 /** The person's message: it starts a turn now, or joins the session's message queue when the agent is still working. */
 export function sendMessage(person: PersonRow, sessionId: string, message: string): { turn_id: string; tier: Tier } | { queued_message_id: string; position: number } {
   const busy = [...turns.values()].some((turn) => turn.sessionId === sessionId && (turn.state === "queued" || turn.state === "running"));
-  if (!busy) return submitTurn(person, sessionId, message);
+  // W3-H: after a restart messages can still be waiting with no turn running. A new one joins behind them and the first one starts, so the order holds.
+  if (!busy && (!getSessionRow(person.id, sessionId) || listQueue(sessionId).length === 0)) return submitTurn(person, sessionId, message);
   const refusal = codingSessionRefusal(person);
   if (refusal) throw new CodingSessionError("not_allowed", refusal);
   if (!getSessionRow(person.id, sessionId)) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
   if (!message.trim() || message.length > 200_000) throw new CodingSessionError("bad_input", "Write a message first, and keep it under 200,000 characters.");
-  const queue = messageQueues.get(sessionId) ?? [];
-  if (queue.length >= MAX_QUEUED_MESSAGES) throw new CodingSessionError("busy", "Too many messages are waiting in this session. Wait for the agent to catch up, or take one back.");
-  const id = `cqm-${randomSuffix(8)}`;
-  queue.push({ id, text: message }); messageQueues.set(sessionId, queue);
-  appendLogLine(`coding message_queued session=${sessionId} person=${person.id} waiting=${queue.length}`);
-  return { queued_message_id: id, position: queue.length };
+  const waiting = listQueue(sessionId).length;
+  if (waiting >= MAX_QUEUED_MESSAGES) throw new CodingSessionError("busy", "Too many messages are waiting in this session. Wait for the agent to catch up, or take one back.");
+  const { id, position } = pushToQueue(sessionId, person.id, message);
+  appendLogLine(`coding message_queued session=${sessionId} person=${person.id} waiting=${position}`);
+  if (!busy) advanceQueue(sessionId, person.id);
+  return { queued_message_id: id, position };
 }
 /** W2-A: the person answered one of the agent's numbered questions. Marks the part answered and sends the answer as the next message, through the existing send path (so queueing and limits apply). Owner only. */
 export function answerQuestion(person: PersonRow, sessionId: string, requestId: string, answer: string): { turn_id: string; tier: Tier } | { queued_message_id: string; position: number } {
@@ -453,24 +493,18 @@ export function resumeTurn(person: PersonRow, sessionId: string): { turn_id: str
 /** The ✕ on a queued message. */
 export function cancelQueuedMessage(person: Pick<PersonRow, "id">, sessionId: string, messageId: string): boolean {
   if (!getSessionRow(person.id, sessionId)) return false;
-  const queue = messageQueues.get(sessionId); const at = queue?.findIndex((m) => m.id === messageId) ?? -1;
-  if (!queue || at < 0) return false;
-  queue.splice(at, 1); return true;
+  return removeFromQueue(sessionId, messageId);
 }
 /** W2-F: Send now. Moves one waiting message to the front of the session's queue and stops the running turn at its next completed tool event, so that message runs next; the other waiting messages keep their order. With no turn running, the front message starts now. Owner only. */
 export function sendNow(person: PersonRow, sessionId: string, messageId: string): { ok: true } {
   requireCodingAccess(person);
   if (!getSessionRow(person.id, sessionId)) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
-  const queue = messageQueues.get(sessionId);
-  const at = queue?.findIndex((m) => m.id === messageId) ?? -1;
-  if (!queue || at < 0) throw new CodingSessionError("not_found", "That message is not waiting any more.");
-  const [moved] = queue.splice(at, 1);
-  queue.unshift(moved!);
+  if (!moveToFrontOfQueue(sessionId, messageId)) throw new CodingSessionError("not_found", "That message is not waiting any more.");
   const turn = [...turns.values()].find((t) => t.sessionId === sessionId && (t.state === "queued" || t.state === "running"));
   if (turn?.state === "running") { turn.sendNowPending = true; turn.advanceOnCancel = true; }
   else if (!turn) {
     // No turn runs: the front message starts now.
-    const next = queue.shift()!;
+    const next = takeFirstFromQueue(sessionId)!;
     try { submitTurn(person, sessionId, next.text); } catch { clearQueue(sessionId); log("queue_dropped", { id: "none", sessionId, personId: person.id }); }
   }
   appendLogLine(`coding message_send_now session=${sessionId} person=${person.id} message=${messageId}`);
@@ -479,9 +513,9 @@ export function sendNow(person: PersonRow, sessionId: string, messageId: string)
 }
 
 /** Messages waiting in a session, as ids and a count (the text is the person's; the page already holds it). */
-export function queuedMessageIds(person: Pick<PersonRow, "id">, sessionId: string): string[] { return getSessionRow(person.id, sessionId) ? (messageQueues.get(sessionId) ?? []).map((m) => m.id) : []; }
+export function queuedMessageIds(person: Pick<PersonRow, "id">, sessionId: string): string[] { return getSessionRow(person.id, sessionId) ? listQueue(sessionId).map((m) => m.id) : []; }
 /** The same waiting messages as copies of their queue entries, so a page can show the person's own words. */
-export function queuedMessages(person: Pick<PersonRow, "id">, sessionId: string): { id: string; text: string }[] { return getSessionRow(person.id, sessionId) ? (messageQueues.get(sessionId) ?? []).map((m) => ({ id: m.id, text: m.text })) : []; }
+export function queuedMessages(person: Pick<PersonRow, "id">, sessionId: string): { id: string; text: string }[] { return getSessionRow(person.id, sessionId) ? listQueue(sessionId) : []; }
 
 /** The id of the session's queued or running turn, if any. */
 export function activeTurnOf(sessionId: string): string | null { return [...turns.values()].find((t) => t.sessionId === sessionId && (t.state === "queued" || t.state === "running"))?.id ?? null; }
@@ -523,7 +557,7 @@ export async function enforceCodingKillSwitch(): Promise<number> {
     if (turn.state === "queued") { noteDenied(turn); settle(turn, "cancelled"); }
     log("turn_killed", turn);
   }
-  messageQueues.clear();
+  db.delete(codingQueuedMessages).run();
   denyAllPending();
   revokeAllSessionKeys();
   const rows = db.select({ id: codingSessions.id, state: codingSessions.state }).from(codingSessions).where(isNull(codingSessions.deletedAt)).all();
@@ -561,9 +595,10 @@ export async function undoToCheckpoint(person: PersonRow, sessionId: string, che
 export async function deleteCodingSession(person: Pick<PersonRow, "id">, sessionId: string): Promise<boolean> {
   if (!getSessionRow(person.id, sessionId)) return false;
   stopCodingSession(person, sessionId);
+  clearQueue(sessionId); // W3-H: a deleted session keeps no waiting messages, in the trash or out of it
   try { await runtime?.sandbox.destroy(sessionId); } catch { /* the sandbox reaper removes what is left */ }
   return markSessionDeleted(person, sessionId);
 }
 
-/** Tests only: forget every turn and the retry timer. */
-export function __resetCodingTurnsForTests(): void { turns.clear(); messageQueues.clear(); budgetOverrideMs = null; runtime = null; capOverride = null; }
+/** Tests only: forget every turn and the retry timer. The waiting messages stay where they are: that is the restart W3-H is about. */
+export function __resetCodingTurnsForTests(): void { turns.clear(); budgetOverrideMs = null; runtime = null; capOverride = null; }

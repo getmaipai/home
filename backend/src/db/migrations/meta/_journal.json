@@ -1618,6 +1618,13 @@
       "when": 1797388179530,
       "tag": "0231_open_sabra",
       "breakpoints": true
+    },
+    {
+      "idx": 232,
+      "version": "6",
+      "when": 1797415762451,
+      "tag": "0232_quick_violations",
+      "breakpoints": true
     }
   ]
 }
