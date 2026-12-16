@@ -201,7 +201,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/PermissionSheet.tsx` | PermissionSheet |
 | `frontend/src/apps/code/ProjectFolder.tsx` | ProjectFolder |
 | `frontend/src/apps/code/SessionList.tsx` | sessionMeta, useCodeSessions, CodeSidebar |
-| `frontend/src/apps/code/SessionRow.tsx` | SessionRow |
+| `frontend/src/apps/code/SessionRow.tsx` | whereWords, stateLine, SessionRow |
 | `frontend/src/apps/code/SessionTabs.tsx` | ChangesTab, FilesTab, TerminalTab, PlanTab |
 | `frontend/src/apps/code/SessionView.tsx` | SessionView |
 | `frontend/src/apps/code/TerminalPane.tsx` | terminalSocketUrl, TerminalPane |
