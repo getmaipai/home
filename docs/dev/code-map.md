@@ -1265,6 +1265,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/news/topicTagger.ts` | TOPIC_OVERRIDE_MARGIN, cosine, chooseTopic, __resetTopicTaggerForTests, classifyPendingTopics |
 | `backend/src/lib/news/topics.ts` | TOPICS, topicsFor, topicById, topicOfferedTo |
 | `backend/src/lib/newsMinorFloor.ts` | applyNewsMinorFloor |
+| `backend/src/lib/noLinkWalk.ts` | walkNoLinks |
 | `backend/src/lib/notAvailable.ts` | NOT_AVAILABLE_HERE |
 | `backend/src/lib/notificationCopy.ts` | NOTIFICATION_COPY |
 | `backend/src/lib/notificationCopyEs.ts` | NOTIFICATION_ES |
