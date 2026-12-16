@@ -11172,7 +11172,7 @@ msgid "setting.person.family_files.exclude.label"
 msgstr "Files Home must skip"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:338
+#: src/apps/code/CodeThread.tsx:356
 msgid "Files I added:"
 msgstr "Files I added:"
 
@@ -16194,7 +16194,7 @@ msgid "setting.coding.api.away.does"
 msgstr "Lets your key connect through your Tailscale when you are out."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:296
+#: src/apps/code/CodeThread.tsx:314
 #: src/apps/code/SessionView.tsx:187
 #: src/shell/library/LibraryViewer.tsx:164
 msgid "Level"
@@ -18444,7 +18444,7 @@ msgid "setting.chat.paused_message.label"
 msgstr "Message shown while chat is paused"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:286
+#: src/apps/code/CodeThread.tsx:304
 msgid "Message the agent. Type @ to point at a file."
 msgstr "Message the agent. Type @ to point at a file."
 
@@ -19569,7 +19569,7 @@ msgstr "New project"
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodePage.tsx:58
-#: src/apps/code/CodeThread.tsx:374
+#: src/apps/code/CodeThread.tsx:392
 #: src/apps/code/NewSession.tsx:164
 #: src/apps/code/SessionList.tsx:52
 #: src/apps/code/SessionList.tsx:64
@@ -22091,7 +22091,7 @@ msgid "Or enter this setup link in your app:"
 msgstr "Or enter this setup link in your app:"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:289
+#: src/apps/code/CodeThread.tsx:307
 msgid "Or type your own answer"
 msgstr "Or type your own answer"
 
