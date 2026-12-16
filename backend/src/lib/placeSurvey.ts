@@ -41,6 +41,13 @@ const open = new Map<string, Pending>();
 
 export function __resetSurveysForTests(): void {
   open.clear();
+  depsForTests = null;
+}
+
+let depsForTests: SurveyDeps | null = null;
+/** Test seam: a survey without a Stack. */
+export function __setSurveyDepsForTests(deps: SurveyDeps | null): void {
+  depsForTests = deps;
 }
 
 function classOf(label: string): ThingClass {
@@ -64,7 +71,8 @@ export interface FrameInput {
   light: "dark" | "dim" | "bright";
 }
 
-export async function acceptSurveyFrame(input: FrameInput, deps: SurveyDeps = stackDeps): Promise<FrameOutcome> {
+export async function acceptSurveyFrame(input: FrameInput, given?: SurveyDeps): Promise<FrameOutcome> {
+  const deps = given ?? depsForTests ?? stackDeps;
   const now = Date.now();
   sweepOld(now);
   const key = `${input.deviceId}:${input.surveyId}`;

@@ -11,7 +11,8 @@ import { db } from "@/db";
 import { people } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { apiRouter, errorResponses, idParamSchema, respond, refuseWith } from "@/lib/openapi";
-import { acceptFrame, MAX_FRAME_BYTES } from "@/lib/robotVision";
+import { acceptFrame, MAX_FRAME_BYTES, robotVisionMode } from "@/lib/robotVision";
+import { acceptSurveyFrame, finishSurvey } from "@/lib/placeSurvey";
 import "@/lib/robotFaces";
 import { LIVE_VIEW_CONTENT_TYPE, getLiveView, liveViewAdmits, liveViewStream, pushLiveFrame, startLiveView, stopLiveView } from "@/lib/liveView";
 import { requireAuth, requireRole, requireDeviceSession, resolveHumanSession } from "@/middleware/auth";
@@ -779,6 +780,60 @@ devicesRoutes.openapi(visionFrameRoute, async (c) => {
   // Whether anyone is in view: the Look's own object list or the robot's own face count, either one saying yes.
   const person = (outcome.scene.look?.objects.some((object) => object.label === "person") ?? false) || (outcome.scene.people ?? 0) > 0;
   return c.json({ ok: true as const, expires_in_s: Math.round((outcome.scene.expiresAt - outcome.scene.at) / 1000), person }, 200);
+});
+
+// PLACE-03: a survey of the spot the robot was set down on (lib/placeSurvey.ts, RULES.md Place memory). One JPEG per head angle is
+// fingerprinted and dropped; finishing matches the survey against the known places and answers with the place's name and counts only.
+const MAX_SURVEY_FRAME_BYTES = 1024 * 1024;
+const surveyIdParam = z.object({ surveyId: z.string().min(1).max(64).regex(/^[A-Za-z0-9_-]+$/) });
+const surveyFrameRoute = createRoute({
+  method: "post",
+  path: "/me/survey/{surveyId}/frame",
+  tags: ["Devices"],
+  summary: "The robot posts one JPEG of a survey, with the head angle it was taken at",
+  middleware: [requireDeviceSession("robot")] as const,
+  request: {
+    params: surveyIdParam,
+    query: z.object({ yaw: z.coerce.number().min(-180).max(180), pitch: z.coerce.number().min(-90).max(90), light: z.enum(["dark", "dim", "bright"]).default("bright") }),
+  },
+  responses: {
+    200: { content: { "application/json": { schema: z.object({ ok: z.literal(true), frames: z.number() }) } }, description: "The picture was fingerprinted and dropped." },
+    ...errorResponses({ 400: "Too many pictures in this survey", 401: "Not signed in", 403: "Robot vision is off for this robot", 413: "Too large", 415: "Not a JPEG", 503: "The Stack cannot fingerprint right now" }),
+  },
+});
+devicesRoutes.openapi(surveyFrameRoute, async (c) => {
+  if (robotVisionMode(c.get("deviceId")) === "none") return c.json({ error: "Robot vision is off for this robot, so it does not survey. An admin can turn it on in the robot's settings." }, 403);
+  if (Number(c.req.header("content-length") ?? "0") > MAX_SURVEY_FRAME_BYTES) return c.json({ error: "A survey picture must be under 1 MB. Send a smaller one." }, 413);
+  const bytes = new Uint8Array(await c.req.arrayBuffer());
+  if (bytes.byteLength > MAX_SURVEY_FRAME_BYTES) return c.json({ error: "A survey picture must be under 1 MB. Send a smaller one." }, 413);
+  if (bytes.byteLength < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return c.json({ error: "A survey picture must be a JPEG. Send the camera's JPEG." }, 415);
+  const query = c.req.valid("query");
+  const outcome = await acceptSurveyFrame({ deviceId: c.get("deviceId"), surveyId: c.req.valid("param").surveyId, jpeg: bytes, yawDeg: query.yaw, pitchDeg: query.pitch, light: query.light });
+  if (!outcome.ok) return c.json({ error: outcome.error, code: outcome.code }, outcome.code === "stack_unavailable" ? 503 : 400);
+  return c.json({ ok: true as const, frames: outcome.frames }, 200);
+});
+
+const surveyFinishRoute = createRoute({
+  method: "post",
+  path: "/me/survey/{surveyId}/finish",
+  tags: ["Devices"],
+  summary: "The robot finishes a survey; Home matches it against the known places",
+  middleware: [requireDeviceSession("robot")] as const,
+  request: { params: surveyIdParam },
+  responses: {
+    200: {
+      content: { "application/json": { schema: z.object({ ok: z.literal(true), verdict: z.enum(["known", "new", "unsure"]), place_id: z.string().nullable(), place_name: z.string().nullable(), seen_again: z.number(), added: z.number(), dropped: z.number() }) } },
+      description: "known: this is a place Home knows. new: a place was made. unsure: it looks like place_name but not clearly; nothing was changed.",
+    },
+    ...errorResponses({ 400: "The survey has no pictures", 401: "Not signed in", 403: "Robot vision is off for this robot" }),
+  },
+});
+devicesRoutes.openapi(surveyFinishRoute, async (c) => {
+  if (robotVisionMode(c.get("deviceId")) === "none") return c.json({ error: "Robot vision is off for this robot, so it does not survey. An admin can turn it on in the robot's settings." }, 403);
+  const outcome = await finishSurvey({ deviceId: c.get("deviceId"), surveyId: c.req.valid("param").surveyId, now: new Date().toISOString() });
+  if (!outcome.ok) return c.json({ error: outcome.error, code: outcome.code }, 400);
+  const { ok: _ok, ...rest } = outcome;
+  return c.json({ ok: true as const, ...rest }, 200);
 });
 
 // ATTENTIVE-01: listening without a wake word. The robot posts what it senses for one utterance and is told whether it may answer;
