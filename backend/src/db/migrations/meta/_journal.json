@@ -1660,6 +1660,13 @@
       "when": 1797460997317,
       "tag": "0237_special_gargoyle",
       "breakpoints": true
+    },
+    {
+      "idx": 238,
+      "version": "6",
+      "when": 1797461272011,
+      "tag": "0238_yellow_randall",
+      "breakpoints": true
     }
   ]
 }

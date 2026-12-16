@@ -1,5 +1,6 @@
 // HANDOFF-01 (docs/design/media-handoff-2026-10-17.md): which screens a person owns, what each is playing, and who may send to
 // which. Presence is read only by its own person and no log line carries a media id, a position or an id next to playback.
+import { isGuestRole } from "@/lib/audience";
 import { and, eq, sql } from "drizzle-orm";
 import { MediaPresence } from "@maipai/spec/gen/ts/media-presence.js";
 import { db } from "@/db";
@@ -12,7 +13,7 @@ export type ScreenRow = typeof devices.$inferSelect;
 
 /** The whole table of section 4: your own screens only, never a robot, never a guest. An admin gets no exception. */
 export function mayCastTo(sender: Pick<PersonRow, "id" | "role">, target: Pick<ScreenRow, "personId" | "kind">): boolean {
-  return sender.role !== "guest" && target.personId === sender.id && SCREEN_KINDS.includes(target.kind);
+  return !isGuestRole(sender.role) && target.personId === sender.id && SCREEN_KINDS.includes(target.kind);
 }
 
 export function ownScreens(person: PersonRow): ScreenRow[] {

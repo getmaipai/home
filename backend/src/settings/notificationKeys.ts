@@ -60,6 +60,17 @@ export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
     honoured_by: ["home"],
   }),
   SettingsKey.parse({
+    key: "notifications.telegram.inbound",
+    scope: "household",
+    selector: "boolean",
+    default: false,
+    label: "Answer messages sent to the bot",
+    help: "Adults who link their account can message MaiPai in Telegram and get answers. Home checks Telegram all the time, and Telegram does not encrypt these chats. No tools run and nothing about your household is used in an answer.",
+    level: "advanced",
+    lives_in: "household.notifications",
+    honoured_by: ["home"],
+  }),
+  SettingsKey.parse({
     key: "notifications.telegram.chat_id",
     scope: "person",
     selector: "text",

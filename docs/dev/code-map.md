@@ -483,6 +483,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/pages/settings/SettingsLinks.tsx` | SettingsLinks |
 | `frontend/src/shell/pages/settings/SettingsRenderer.tsx` | SettingsRenderer |
 | `frontend/src/shell/pages/settings/SettingsSectionContent.tsx` | beforeSettingChange, SettingsSectionContent |
+| `frontend/src/shell/pages/settings/TelegramLink.tsx` | TelegramLink |
 | `frontend/src/shell/pages/settings/WebSearchSettings.tsx` | webSearchStatusLine, WebSearchSettings |
 | `frontend/src/shell/pages/settings/placeAdapter.tsx` | usePlaceAdapter, LocationSetting |
 | `frontend/src/shell/pages/settings/settingsTestKit.tsx` | REGISTRY, makePerson, mockHome |
@@ -972,6 +973,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/impressionTool.ts` | IMPRESSION_UNKNOWN_LINE, impressionAvailable, runImpressionTool |
 | `backend/src/lib/inbound/decide.ts` | decideInbound |
 | `backend/src/lib/inbound/pairing.ts` | createInboundPairing, redeemInboundPairing, __pairingStoreKeysForTests, __resetInboundPairingForTests |
+| `backend/src/lib/inbound/service.ts` | inboundEnabled, linkedCount, unlink, runInboundOnce, startInboundLoop |
 | `backend/src/lib/inbound/telegramReceiver.ts` | pollOnce, defaultTelegramReceiverSend |
 | `backend/src/lib/installActions.ts` | volumesFor, sanitizeSelection, previewPlan, engineNeedsInstall, ensureEngineInstalling, withoutUnfitJobs |
 | `backend/src/lib/installJournal.ts` | journalPath, beginInstall, markInstallStep, finishInstall, readOpenJournals, decideRecovery |
