@@ -2,7 +2,7 @@
 
 Page type: status scorecard (a working record, never published). Audience: the owner and developers. Read against `origin/main` at `c02895fb3`; the live hub runs `sha-50a4ba6`.
 
-Home chats, remembers and acts with approval on the live hub. It does not yet speak first: reply alerts and the morning note are not live, and the note is dark. Coding screens are broad, but a real agent run is unproven.
+Home chats, remembers and acts with approval on the live hub. It does not yet speak first: reply alerts are live but never tried on a real account, and the morning note is dark. Coding screens are broad, but a real agent run is unproven.
 
 ## Counts
 
@@ -15,6 +15,8 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | Skydive note (extra) | 5 of 19 | 5 | 3 | 4 | 2 |
 
 ## Read this first
+
+- **Live hub `sha-50a4ba6` (checked 2026-12-16):** not on it yet are muted senders and the working habits. The counts table above was not recomputed.
 
 - **Every Coding sessions row rests on its first row.** "Works on live hub" there means the control is in the shipped code, not that a real run was seen.
 - **Seen on screen:** filled for the screens opened on a dev hub on 2026-12-16; "no" means not yet opened. Broken there: the "Code is not ready" line is long enough to be cut off; on a phone it shrinks to a dot.
@@ -38,12 +40,12 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 
 | # | A person can | Who | Status | Seen | IDs |
 |---|---|---|---|---|---|
-| 8 | Get a morning note about mail and calendar, only when something changed | D M | Partly (switch exists on main, but no model is allowed to run unattended, so it never runs) | settings only (dev hub) | MN1, HEARTBEAT-01 |
+| 8 | Get a morning note about mail and calendar, only when something changed | D M | Partly (switch is live, but no model is allowed to run unattended, so it never runs) | settings only (dev hub) | MN1, HEARTBEAT-01 |
 | 9 | Get the morning note on the phone through Telegram (adults) | D M | Partly (on main, never sends while the note is dark) | settings only (dev hub) | owner decision 2 |
-| 10 | Be told when someone replies to mail you sent | O D M | Partly (main only; app-password mail accounts, no Microsoft; never tried on a real account) | settings only (dev hub) | PA1, PA2, PA5 |
+| 10 | Be told when someone replies to mail you sent | O D M | Partly (live; app-password mail accounts, no Microsoft; never tried on a real account) | settings only (dev hub) | PA1, PA2, PA5 |
 | 11 | Read a short summary of that reply, on screen or on the phone | O | Partly (the alert is fixed words; no summary is written) | no | PA4, gap note steps 3 to 5 |
 | 12 | Mute a thread or sender, or choose alert or digest | O D | Partly (main: muted senders as a text setting; no thread mute, no mute button on the alert) | no | PA3, PA6 |
-| 13 | Let an admin allow reply alerts for a child or teen | O | On main, not live | no | access.reply_alerts |
+| 13 | Let an admin allow reply alerts for a child or teen | O | Works on live hub | no | access.reply_alerts |
 | 14 | Be warned about other things it spots, such as a calendar clash | D O M | Not started | no | OPENLOOP-01 and none |
 | 15 | Schedule a task in words that it runs on its own | D O | Partly (the engine for it is on main but dark, and no screen creates one) | no | SCHED-02, ST2 |
 | 16 | Set reminders, timers, alarms and device routines | D M | Works on live hub | no | ASSIST-REMIND-01, schedules |
@@ -83,26 +85,26 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | 40 | Stop a turn by pressing Escape twice | F S | Works on live hub | no | SC2a |
 | 41 | See what it is doing now, how many and for how long | F S | Works on live hub | no | SC1 |
 | 42 | Stop a turn and then resume it | F S | Works on live hub | no | SC7 |
-| 43 | Stop a turn and keep the messages still waiting | S | On main, not live | no | skydive decision 3 |
-| 44 | Keep waiting messages through a restart | S | On main, not live | no | SC7q |
+| 43 | Stop a turn and keep the messages still waiting | S | Works on live hub | no | skydive decision 3 |
+| 44 | Keep waiting messages through a restart | S | Works on live hub | no | SC7q |
 | 45 | See the words of a waiting message and take it back | F | Works on live hub | no | C5 |
-| 46 | Send a waiting message now | F S | On main, not live | no | SC2b |
+| 46 | Send a waiting message now | F S | Works on live hub | no | SC2b |
 | 47 | See routine steps folded into one line | F | Works on live hub | no | C1 |
 | 48 | See the files each turn changed and open them | F | Works on live hub | no | C3 |
 | 49 | Read the diff, undo to a checkpoint, push or open a pull request | F S | Works on live hub | no | CODE-APP-01 |
 | 50 | See a line of help for each mode and which folder it runs in | F | Works on live hub | no | C4 |
 | 51 | Start a new session here with the same setup | F | Works on live hub | no | N2 |
-| 52 | Pick or upload a folder from your own projects folder | F | On main, not live | yes (dev hub) | H1, H2, H3 |
+| 52 | Pick or upload a folder from your own projects folder | F | Works on live hub | yes (dev hub) | H1, H2, H3 |
 | 53 | Pick which computer or environment it runs in | F | Not started | no | N1, CODE-UX-02 |
-| 54 | Apply the session's changes back to your own folder | F | On main, not live | yes (dev hub): apply and undo | H-apply |
-| 55 | Answer a numbered question from the agent with a key or in your own words | F | On main, not live | yes (dev hub) | C2 |
+| 54 | Apply the session's changes back to your own folder | F | Works on live hub | yes (dev hub): apply and undo | H-apply |
+| 55 | Answer a numbered question from the agent with a key or in your own words | F | Works on live hub | yes (dev hub) | C2 |
 | 56 | See which answer the agent suggests | F | Not started | no | AV3 |
-| 57 | Be asked to review something while the agent keeps working | F | On main, not live | yes (dev hub) | W2-I |
-| 58 | See the exact command or path before allowing it, once or for the session | F S | On main, not live | yes (dev hub) | SC4 |
-| 59 | See and remove what a session may do without asking | S | On main, not live | no | SC5 |
+| 57 | Be asked to review something while the agent keeps working | F | Works on live hub | yes (dev hub) | W2-I |
+| 58 | See the exact command or path before allowing it, once or for the session | F S | Works on live hub | yes (dev hub) | SC4 |
+| 59 | See and remove what a session may do without asking | S | Works on live hub | no | SC5 |
 | 60 | Get an alert when a session needs you or is done | F S | Works on live hub | no | CODE-NOTIFY-01 |
-| 61 | Tap the alert to land on the waiting card; see why each session waits | F S | On main, not live | no | SC8, CODE-UX-03 |
-| 62 | Open a long session fast and load earlier messages | F | On main, not live | no | F3 |
+| 61 | Tap the alert to land on the waiting card; see why each session waits | F S | Works on live hub | no | SC8, CODE-UX-03 |
+| 62 | Open a long session fast and load earlier messages | F | Works on live hub | no | F3 |
 | 63 | Step through a record of everything a session did | S | Partly (the record is kept; no screen shows it) | no | SC6 |
 | 64 | Open a live terminal in the sandbox | F S | Partly (switch is on main; the pinned Stack lacks the terminal route) | switch only; terminal cannot connect (dev hub) | T1 to T4 |
 | 65 | Use the agent's own terminal interface, with one driver at a time | F S | Not started | no | T5, SC3 |
@@ -113,15 +115,15 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 
 | # | A person can | Who | Status | Seen | IDs |
 |---|---|---|---|---|---|
-| 68 | See the agent speak as your companion, with plain mode names | F | On main, not live | name only (dev hub) | AV2, AV6 |
+| 68 | See the agent speak as your companion, with plain mode names | F | Works on live hub | name only (dev hub) | AV2, AV6 |
 | 69 | Get an agent that narrates, admits mistakes and ends with a next step | F | On main, not live | no | AV1 |
 | 70 | Get the companion's tone in coding replies | F | Not started | no | AV4, gated on the test |
 | 71 | Have it remember notes about a project between sessions | F | Partly (on main: the agent saves it and a new session gets it; no screen to see or remove it) | no screen exists | AV7 |
 | 72 | Have a reply read aloud as one whole clip in Chat | F | Works on live hub | no | chat Speak |
-| 73 | Hear it sentence by sentence with pause, previous, next and stop | F | On main, not live | no | R2, R3, R4 |
+| 73 | Hear it sentence by sentence with pause, previous, next and stop | F | Works on live hub | no | R2, R3, R4 |
 | 74 | Hear coding replies in your companion's voice | F | Partly (main reads aloud, but does not use the session's companion voice) | no | AV5 |
 | 75 | Find text in a chat, with next and previous | F | Works on live hub | no | Command F |
-| 76 | Find in Code too, with every hit counted and marked | F | On main, not live | yes (dev hub) | F1, F2 |
+| 76 | Find in Code too, with every hit counted and marked | F | Works on live hub | yes (dev hub) | F1, F2 |
 
 ## Desktop control (Skydive)
 
