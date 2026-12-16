@@ -89,7 +89,7 @@ export function NotesTab({ sessionId }: { sessionId: string }) {
     try { queryClient.setQueryData(["code-note", sessionId], await fn()); }
     catch (error) { setProblem(codeErrorLine(error, i18n._({ id: "Could not change the note. Try again.", message: "Could not change the note. Try again." }))); }
   }
-  if (note.isError) return <ErrorState title={codeErrorLine(note.error, i18n._({ id: "Could not read the project note. Try again.", message: "Could not read the project note. Try again." }))} retrying={note.isFetching} onRetry={() => void note.refetch()} layout="inline" />;
+  if (note.isError) return <Stack data-slot="code-notes"><ErrorState title={codeErrorLine(note.error, i18n._({ id: "Could not read the project note. Try again.", message: "Could not read the project note. Try again." }))} retrying={note.isFetching} onRetry={() => void note.refetch()} layout="inline" /></Stack>;
   if (!note.data) return null;
   if (!note.data.project) return empty("book-open", i18n._({ id: "A session on a folder or repository can keep notes for next time. This one has neither.", message: "A session on a folder or repository can keep notes for next time. This one has neither." }));
   const saved = note.data.note;
