@@ -13,6 +13,7 @@ import { getPersonSettingValue } from "@/lib/settings";
 import { getStackUrl } from "@/lib/stackEngine";
 import { homeViewToken, HOME_TOKEN_HEADER } from "@/lib/stack/homeViewToken";
 import { inputKind, terminalRefusal, TerminalRelays, terminalUpstream } from "@/lib/codingTerminalRelay";
+import { warmCodingSession } from "@/lib/codingTurns";
 import type { PersonRow } from "@/types";
 
 export const codingTerminalRoutes = apiRouter();
@@ -57,6 +58,10 @@ codingTerminalRoutes.get("/:id/terminal",
         page = ws as never;
         release = terminalRelays.add(sessionId, personId, () => end(1000, "replaced"));
         recheck = setInterval(() => { if (!stillAllowed()) end(1008, "not_allowed"); }, RECHECK_MS);
+        // A session that has not run a turn yet has no sandbox machine to attach to: start it first (the same start a turn uses).
+        const person = db.select().from(people).where(eq(people.id, personId)).get();
+        if (!person || !(await warmCodingSession(person, sessionId))) { end(1011, "no_sandbox"); return; }
+        if (ended) return;
         const base = getStackUrl();
         const token = await homeViewToken().catch(() => null);
         if (ended) return;

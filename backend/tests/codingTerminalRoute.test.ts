@@ -10,13 +10,14 @@ import { terminalRelays } from "@/routes/codingTerminal";
 import { input, owner, startRig } from "./codingRig";
 import { resetDb } from "./reset-db";
 
+let rig: ReturnType<typeof startRig>;
 let home: ReturnType<typeof Bun.serve> | null = null;
 let stack: ReturnType<typeof Bun.serve> | null = null;
 const seen: { path: string; token: string | null; frames: string[] } = { path: "", token: null, frames: [] };
 
 beforeEach(() => {
   resetDb();
-  startRig();
+  rig = startRig();
   seen.path = ""; seen.token = null; seen.frames = [];
 });
 afterEach(() => { home?.stop(true); stack?.stop(true); home = stack = null; });
@@ -56,6 +57,7 @@ test("keys reach the Stack's terminal with the Home token, its output comes back
   page.send(new TextEncoder().encode("ls\n"));
   page.send(JSON.stringify({ resize: { cols: 80, rows: 24 } }));
   for (let i = 0; i < 100 && got.length < 2; i++) await Bun.sleep(10);
+  expect(rig.sandbox.events).toContain(`start:${session.id}`); // the machine exists before the shell is attached
   expect(seen.path).toBe(`/stack/v1/sandboxes/${session.id}/terminal`);
   expect(seen.token?.length).toBeGreaterThanOrEqual(16); // the Home view key, whichever source gave it
   expect(seen.frames).toEqual(["ls\n", '{"resize":{"cols":80,"rows":24}}']);
