@@ -1,0 +1,143 @@
+// PLACE-03: matching a robot's survey against the places Home knows (docs/design/place-memory-2026-12-15.md, section 3.2).
+// Pure functions: no database, no network, no picture. A fingerprint picks the likely places; the things in view confirm it.
+
+export type ThingClass = "object" | "text" | "screen" | "framed_picture" | "mirror" | "window" | "pet";
+
+/** A thing the survey saw this time. */
+export interface SeenThing {
+  label: string;
+  bearing_deg: number;
+  class: ThingClass;
+  brand: string | null;
+}
+
+/** A thing a place remembers. */
+export interface PlaceThing extends SeenThing {
+  id: string;
+  stability: number;
+  distinctiveness: number;
+  times_seen: number;
+  times_missed: number;
+}
+
+export interface PlaceCandidate {
+  id: string;
+  views: number[][];
+  things: PlaceThing[];
+}
+
+export interface SurveyEvidence {
+  views: number[][];
+  things: SeenThing[];
+}
+
+export interface RankedPlace {
+  id: string;
+  score: number;
+}
+
+export type Verdict = { verdict: "known" | "unsure"; id: string } | { verdict: "new"; id: null };
+
+/** Only these help tell one place from another. A screen changes, a mirror shows the room, a window shows the weather, a pet moves. */
+const COUNTED: ReadonlySet<ThingClass> = new Set(["object", "text", "framed_picture"]);
+export const ACCEPT_SCORE = 0.6;
+export const LEAD_MARGIN = 0.1;
+const VIEW_WEIGHT = 0.7;
+const BEARING_TOLERANCE_DEG = 30;
+const DROP_AFTER_MISSES = 3;
+const DROP_BELOW_STABILITY = 0.2;
+const GAIN_WHEN_SEEN = 0.3;
+const KEEP_WHEN_MISSED = 0.7;
+const NEW_THING_STABILITY = 0.4;
+const NEW_THING_DISTINCTIVENESS = 0.5;
+
+export function cosine(a: number[], b: number[]): number {
+  let dot = 0;
+  let na = 0;
+  let nb = 0;
+  const n = Math.min(a.length, b.length);
+  for (let i = 0; i < n; i++) {
+    dot += a[i]! * b[i]!;
+    na += a[i]! * a[i]!;
+    nb += b[i]! * b[i]!;
+  }
+  return na === 0 || nb === 0 ? 0 : dot / Math.sqrt(na * nb);
+}
+
+/** The mean, over the survey's views, of the best match among the place's views. */
+export function sweepScore(query: number[][], known: number[][]): number {
+  if (query.length === 0 || known.length === 0) return 0;
+  let total = 0;
+  for (const view of query) total += Math.max(...known.map((other) => cosine(view, other)));
+  return total / query.length;
+}
+
+function angleBetween(a: number, b: number): number {
+  const diff = Math.abs(a - b) % 360;
+  return diff > 180 ? 360 - diff : diff;
+}
+
+function sameThing(seen: SeenThing, known: SeenThing): boolean {
+  if (seen.class !== known.class) return false;
+  if (seen.label.trim().toLowerCase() !== known.label.trim().toLowerCase()) return false;
+  if (angleBetween(seen.bearing_deg, known.bearing_deg) > BEARING_TOLERANCE_DEG) return false;
+  if (seen.brand && known.brand && seen.brand.trim().toLowerCase() !== known.brand.trim().toLowerCase()) return false;
+  return true;
+}
+
+/** How much of the place's remembered weight was seen again, 0 to 1; null when the survey saw nothing that counts (no evidence either way). */
+export function landmarkScore(seen: SeenThing[], things: PlaceThing[]): number | null {
+  if (!seen.some((thing) => COUNTED.has(thing.class))) return null;
+  const counted = things.filter((thing) => COUNTED.has(thing.class));
+  const total = counted.reduce((sum, thing) => sum + thing.stability * thing.distinctiveness, 0);
+  if (total === 0) return null;
+  const matched = counted.filter((thing) => seen.some((one) => sameThing(one, thing))).reduce((sum, thing) => sum + thing.stability * thing.distinctiveness, 0);
+  return matched / total;
+}
+
+export function rankPlaces(evidence: SurveyEvidence, places: PlaceCandidate[]): RankedPlace[] {
+  return places
+    .map((place) => {
+      const view = sweepScore(evidence.views, place.views);
+      const things = landmarkScore(evidence.things, place.things);
+      return { id: place.id, score: things === null ? view : VIEW_WEIGHT * view + (1 - VIEW_WEIGHT) * things };
+    })
+    .sort((a, b) => b.score - a.score);
+}
+
+export function decide(ranked: RankedPlace[], accept = ACCEPT_SCORE, margin = LEAD_MARGIN): Verdict {
+  const top = ranked[0];
+  if (!top || top.score < accept) return { verdict: "new", id: null };
+  const second = ranked[1];
+  if (!second || top.score - second.score >= margin) return { verdict: "known", id: top.id };
+  return { verdict: "unsure", id: top.id };
+}
+
+export interface SightingResult {
+  updated: PlaceThing[];
+  added: SeenThing[];
+  dropped: PlaceThing[];
+}
+
+/** After a survey of a place it knows: things seen again gain stability, things missed lose it and go after enough misses, new things are added. */
+export function applySighting(known: PlaceThing[], seen: SeenThing[], _now: string): SightingResult {
+  const updated: PlaceThing[] = [];
+  const dropped: PlaceThing[] = [];
+  const matchedSeen = new Set<SeenThing>();
+  for (const thing of known) {
+    if (!COUNTED.has(thing.class)) continue;
+    const match = seen.find((one) => !matchedSeen.has(one) && sameThing(one, thing));
+    if (match) {
+      matchedSeen.add(match);
+      updated.push({ ...thing, stability: thing.stability + (1 - thing.stability) * GAIN_WHEN_SEEN, times_seen: thing.times_seen + 1, bearing_deg: match.bearing_deg, brand: thing.brand ?? match.brand });
+      continue;
+    }
+    const missed: PlaceThing = { ...thing, stability: thing.stability * KEEP_WHEN_MISSED, times_missed: thing.times_missed + 1 };
+    if (missed.times_missed >= DROP_AFTER_MISSES && missed.stability < DROP_BELOW_STABILITY) dropped.push(missed);
+    else updated.push(missed);
+  }
+  const added = seen.filter((one) => COUNTED.has(one.class) && !matchedSeen.has(one));
+  return { updated, added, dropped };
+}
+
+export const NEW_THING_DEFAULTS = { stability: NEW_THING_STABILITY, distinctiveness: NEW_THING_DISTINCTIVENESS };
