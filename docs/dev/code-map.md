@@ -563,7 +563,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/presets.ts` | FASTMAIL_IMAP_PRESET, FASTMAIL_SMTP_PRESET, FASTMAIL_CALDAV_PRESET, OTHER_SERVER_KEY, PresetError, defaultStore |
 | `backend/src/lib/accounts/privacyRows.ts` | accountPrivacyRows |
 | `backend/src/lib/accounts/proactiveScheduler.ts` | createProactiveScheduler |
-| `backend/src/lib/accounts/proactiveWiring.ts` | replyAlertChecks |
+| `backend/src/lib/accounts/proactiveWiring.ts` | replyAlertsAllowed, replyAlertChecks |
 | `backend/src/lib/accounts/redact.ts` | HIDDEN_CODE, createInboundRedactor |
 | `backend/src/lib/accounts/replyAlerts.ts` | checkReplies, REPLY_ALERT_FOLDER, imapPeekSource, imapSentIdsSource |
 | `backend/src/lib/accounts/restoreRecipes.ts` | RestoreConflictError, buildRestoreRunners, recipeToJournalRestore, isRestoreConflict |
