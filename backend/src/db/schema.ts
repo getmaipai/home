@@ -3087,3 +3087,9 @@ export const replyAlertCursors = sqliteTable("reply_alert_cursors", {
   accountId: text("account_id").primaryKey().references(() => linkedAccounts.id, { onDelete: "cascade" }),
   lastUid: integer("last_uid").notNull(),
 });
+
+/** MN1: the last local day a person's morning note was written, so a restart never writes it twice. */
+export const morningNoteRuns = sqliteTable("morning_note_runs", {
+  personId: text("person_id").primaryKey().references(() => people.id, { onDelete: "cascade" }),
+  day: text("day").notNull(),
+});

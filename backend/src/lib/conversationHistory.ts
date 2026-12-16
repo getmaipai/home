@@ -1577,6 +1577,16 @@ const VALID_SURFACES = new Set(Conversation.shape.surface.options as readonly st
 const modeEnum = Conversation.shape.mode.unwrap() as unknown as { options: readonly string[] };
 const VALID_MODES = new Set(modeEnum.options);
 
+/** MN1: the morning note's own side chat. Unlike `createConversation` it closes nothing, so the person's open chat is left as it is. */
+export function createBriefConversation(actor: PersonRow): string {
+  return insertNewConversation(actor, "chat", null, "chat", "side").id;
+}
+
+/** Closes the note's chat once it is written, so no later message lands in it unless the person opens it. */
+export function closeBriefConversation(id: string): void {
+  db.update(conversations).set({ status: "closed", updatedAt: new Date().toISOString(), hlc: nextHlc() }).where(eq(conversations.id, id)).run();
+}
+
 export function createConversation(
   actor: PersonRow,
   opts: { surface?: Surface; placement?: Conversation["placement"]; companionId?: string | null; mode?: Conversation["mode"]; carryFrom?: string | null; folderId?: string | null; deviceId?: string | null } = {},

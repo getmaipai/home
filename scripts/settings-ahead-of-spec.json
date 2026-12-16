@@ -2,6 +2,8 @@
   "alarms.snooze_minutes",
   "alarms.sound",
   "alarms.volume",
+  "brief.morning.enabled",
+  "brief.morning.time",
   "coding.person.terminal",
   "companions.preview_shells",
   "integrations.reply_guard_unlinked",

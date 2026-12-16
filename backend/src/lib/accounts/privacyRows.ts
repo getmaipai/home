@@ -19,7 +19,7 @@ const NAMED_PROVIDERS = ["icloud", "google", "microsoft", "fastmail"] as const;
 
 /** The shared sentence every row's `when` uses: Home only reaches out
  * inside these moments, which is the whole promise. */
-const WHEN = "when someone asks Home about their mail or calendar, and when you send or change something they allowed. With Reply alerts on, Home also looks at the headers of new mail every 15 minutes";
+const WHEN = "when someone asks Home about their mail or calendar, and when you send or change something they allowed. With Reply alerts on, Home also looks at the headers of new mail every 15 minutes, and with Morning note on it reads recent mail and the calendar once a day";
 
 /** One row's fixed text, keyed by provider (or "other" for the
  * combined row). Grade-6 words, American spelling, no em dashes, and no

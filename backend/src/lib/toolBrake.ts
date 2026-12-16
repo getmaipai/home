@@ -82,10 +82,17 @@ export interface BackgroundToolInput {
   band: "child" | "teen" | "adult";
   /** Search results or a page are in view: outside content never widens what an unattended run may do. */
   tainted: boolean;
+  /** MN1: this run is the read-only brief. It may call mail and calendar (the tools themselves refuse every write) and nothing else, the read list included. */
+  readonlyBrief?: boolean;
 }
+
+/** The only tools a read-only brief run may call. */
+const BRIEF_GATE_TOOLS: ReadonlySet<string> = new Set(["mail", "calendar"]);
 
 /** Closed by default: a read-list tool runs; a granted tool runs only for an adult on a run with no outside content. */
 export function backgroundToolDecision(input: BackgroundToolInput): { allow: true } | { allow: false; reason: "background_not_allowed" } {
+  // A brief reads account mail, so anything that could carry it outside (a web search included) stays closed.
+  if (input.readonlyBrief === true) return isAdultBand(input.band) && BRIEF_GATE_TOOLS.has(input.tool) ? { allow: true } : { allow: false, reason: "background_not_allowed" };
   if (BACKGROUND_READ_TOOLS.has(input.tool)) return { allow: true };
   if (isAdultBand(input.band) && !input.tainted && input.grants.includes(input.tool)) return { allow: true };
   return { allow: false, reason: "background_not_allowed" };

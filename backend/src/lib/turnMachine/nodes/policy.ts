@@ -378,7 +378,7 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
     // taint are the same ones the brake below uses. Checked before any tool-specific branch so a new tool cannot slip past it.
     if (state.background) {
       const taintedRun = runTaint(state.context, state.conversationTaint).untrusted;
-      const bg = backgroundToolDecision({ tool: call.tool, grants: state.background.grants(), band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), tainted: taintedRun });
+      const bg = backgroundToolDecision({ tool: call.tool, grants: state.background.grants(), band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), tainted: taintedRun, readonlyBrief: state.background.readonlyBrief === true });
       if (!bg.allow) {
         noteRefusal(bg.reason, call.tool);
         entries.push({ proposal: placeholderProposal(call.tool, call), decision: { allow: false, reason: bg.reason } });

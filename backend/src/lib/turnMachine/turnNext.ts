@@ -182,7 +182,8 @@ export interface RunTurnNextOpts {
   // for any other text.
   ephemeral?: boolean;
   // ACT-POLICY-ALLOWLIST-01: an unattended (scheduled or background) turn; rides onto TurnState.background so the policy node refuses every tool that is not on the read list or granted.
-  background?: { grants: () => readonly string[] };
+  /** `readonlyBrief` is set only by the morning note (MN1): mail and calendar reads, nothing else. No route or client can set it. */
+  background?: { grants: () => readonly string[]; readonlyBrief?: boolean };
 }
 
 function buildTurnValue(state: TurnState, startedAt: number, source: TurnValue["source"], text: string, speech?: string, reasoning?: string, sources?: Source[], contextSegments?: Partial<Record<ContextSegmentKey, number>>, language?: string): TurnValue {
@@ -878,6 +879,8 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     // is load-bearing, not dead.
     reasoning: { emit: false, withheld_for: null },
   };
+  // MN1: the morning note offers mail and calendar and nothing else.
+  if (opts.background?.readonlyBrief === true) state.budget = { ...state.budget, tools_offered: state.budget.tools_offered.filter((id) => id === "mail" || id === "calendar") };
 
   const abortSignal = opts.signal ?? new AbortController().signal;
 

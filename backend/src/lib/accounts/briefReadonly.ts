@@ -4,8 +4,7 @@
 // a Stack engine only, its own conversation that starts with both taint bits set before the first turn, exactly one
 // notification, and never Telegram (the sender is declared so a test can prove it stays untouched).
 //
-// HEARTBEAT-01 (the morning note on SCHED-02/ROUTINES-01) is not built, so runScheduledBrief() below is the seam it
-// will call; there is no second scheduler here, and while BRIEF_SCHEDULER_ENABLED is false nothing runs from it.
+// The morning note's scheduler is morningNote.ts (MN1): a per-person switch, dark until the model is marked for unattended turns.
 // This file injects everything it touches (no db, no network): the wiring hands in the engine check, the
 // conversation store, the taint writer, the turn runner and the notifier.
 import { BRIEF_TOOLS, deliverBrief, parseBriefOutput, type BriefAuditRow } from "./briefQuiet";
@@ -39,7 +38,8 @@ export function markReadonlyBrief(run: object): void {
 
 /** Whether this run is a read-only brief run. False for any other run object. */
 export function isReadonlyBrief(run: object): boolean {
-  return readonlyBriefRuns.has(run);
+  // A turn carries the flag on its own state (`background.readonlyBrief`), so a copied state object cannot lose the lock.
+  return readonlyBriefRuns.has(run) || (run as { background?: { readonlyBrief?: boolean } }).background?.readonlyBrief === true;
 }
 
 export type BriefPerson = { id: string; role: string; band: string };
@@ -101,13 +101,4 @@ export async function runReadonlyBrief({ person, trigger }: { person: BriefPerso
     }
     return { status: "failed" };
   }
-}
-
-/** Whether the scheduled brief runs at all. Off until HEARTBEAT-01 builds the morning note it belongs to. */
-export const BRIEF_SCHEDULER_ENABLED = false as boolean;
-
-/** The scheduler seam: while disabled it touches nothing; when on it runs one schedule-triggered brief. */
-export async function runScheduledBrief(person: BriefPerson, deps: BriefDeps): Promise<BriefResult> {
-  if (!BRIEF_SCHEDULER_ENABLED) return { status: "disabled" };
-  return await runReadonlyBrief({ person, trigger: { kind: "schedule" } }, deps);
 }

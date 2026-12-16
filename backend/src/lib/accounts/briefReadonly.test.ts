@@ -3,8 +3,8 @@
 // starts with both taint bits set, one notification, and never Telegram.
 import { expect, test } from "bun:test";
 import {
-  BRIEF_READ_VERBS, BRIEF_SCHEDULER_ENABLED, briefPersonAllowed, briefVerbAllowed, isReadonlyBrief, markReadonlyBrief,
-  runReadonlyBrief, runScheduledBrief, type BriefDeps,
+  BRIEF_READ_VERBS, briefPersonAllowed, briefVerbAllowed, isReadonlyBrief, markReadonlyBrief,
+  runReadonlyBrief, type BriefDeps,
 } from "./briefReadonly";
 import { runMailTool } from "./mailTool";
 import { runCalendarTool } from "./calendarTool";
@@ -137,9 +137,3 @@ test("a failed turn sends one failure notice through a declared type and never t
   expect(calls.notify).toEqual([{ type: "brief.failed", personId: ADULT.id }]);
 });
 
-test("the scheduler hook is disabled: nothing runs from it", async () => {
-  expect(BRIEF_SCHEDULER_ENABLED).toBe(false);
-  const { d, calls } = deps();
-  expect(await runScheduledBrief(ADULT, d)).toEqual({ status: "disabled" });
-  expect(calls.order).toEqual([]);
-});
