@@ -13,6 +13,7 @@ import { eq } from "drizzle-orm";
 import { apiRouter, errorResponses, idParamSchema, respond, refuseWith } from "@/lib/openapi";
 import { acceptFrame, MAX_FRAME_BYTES, robotVisionMode } from "@/lib/robotVision";
 import { acceptSurveyFrame, finishSurvey } from "@/lib/placeSurvey";
+import { sayForFinish } from "@/lib/placeRoom";
 import "@/lib/robotFaces";
 import { LIVE_VIEW_CONTENT_TYPE, getLiveView, liveViewAdmits, liveViewStream, pushLiveFrame, startLiveView, stopLiveView } from "@/lib/liveView";
 import { requireAuth, requireRole, requireDeviceSession, resolveHumanSession } from "@/middleware/auth";
@@ -823,8 +824,8 @@ const surveyFinishRoute = createRoute({
   request: { params: surveyIdParam },
   responses: {
     200: {
-      content: { "application/json": { schema: z.object({ ok: z.literal(true), verdict: z.enum(["known", "new", "unsure"]), place_id: z.string().nullable(), place_name: z.string().nullable(), seen_again: z.number(), added: z.number(), dropped: z.number() }) } },
-      description: "known: this is a place Home knows. new: a place was made. unsure: it looks like place_name but not clearly; nothing was changed.",
+      content: { "application/json": { schema: z.object({ ok: z.literal(true), verdict: z.enum(["known", "new", "unsure"]), place_id: z.string().nullable(), place_name: z.string().nullable(), seen_again: z.number(), added: z.number(), dropped: z.number(), say: z.null().or(z.object({ text: z.string(), audio_wav_b64: z.string().nullable(), ask: z.boolean() })) }) } },
+      description: "known: this is a place Home knows. new: a place was made. unsure: it looks like place_name but not clearly; nothing was changed. say: what the robot says out loud, or null during quiet hours or when the same known place repeats.",
     },
     ...errorResponses({ 400: "The survey has no pictures", 401: "Not signed in", 403: "Robot vision is off for this robot" }),
   },
@@ -833,8 +834,10 @@ devicesRoutes.openapi(surveyFinishRoute, async (c) => {
   if (robotVisionMode(c.get("deviceId")) === "none") return c.json({ error: "Robot vision is off for this robot, so it does not survey. An admin can turn it on in the robot's settings." }, 403);
   const outcome = await finishSurvey({ deviceId: c.get("deviceId"), surveyId: c.req.valid("param").surveyId, now: new Date().toISOString() });
   if (!outcome.ok) return c.json({ error: outcome.error, code: outcome.code }, 400);
-  const { ok: _ok, ...rest } = outcome;
-  return c.json({ ok: true as const, ...rest }, 200);
+  const { ok: _ok, repeated, ...rest } = outcome;
+  // PLACE-04: the robot says the room name, in its own voice, unless it is quiet hours or the same known place again.
+  const said = await sayForFinish({ deviceId: c.get("deviceId"), verdict: rest.verdict, placeName: rest.place_name, repeated });
+  return c.json({ ok: true as const, ...rest, say: said }, 200);
 });
 
 // ATTENTIVE-01: listening without a wake word. The robot posts what it senses for one utterance and is told whether it may answer;

@@ -4,6 +4,7 @@
 // words in this process's memory only (R1); on finish Home matches them against the known places and writes records, never a picture.
 import { getStackClient } from "@/lib/stackEngine";
 import { createPlace, listPlaces, matchSurvey, recordSighting, type Survey, type SurveyThing, type SurveyView } from "@/lib/placeMemory";
+import { noteFinishedSurvey } from "@/lib/placeRoom";
 import type { ThingClass } from "@/lib/placeMatch";
 
 /** The fingerprint model the Stack pins (modelCatalog.ts, image-tool-dinov2-base). Vectors are only compared when this matches. */
@@ -106,7 +107,7 @@ export function nameFor(things: SurveyThing[]): string {
 }
 
 export type FinishOutcome =
-  | { ok: true; verdict: "known" | "new" | "unsure"; place_id: string | null; place_name: string | null; seen_again: number; added: number; dropped: number }
+  | { ok: true; verdict: "known" | "new" | "unsure"; place_id: string | null; place_name: string | null; seen_again: number; added: number; dropped: number; repeated: boolean }
   | { ok: false; code: "no_frames"; error: string };
 
 export async function finishSurvey(input: { deviceId: string; surveyId: string; now: string }): Promise<FinishOutcome> {
@@ -118,11 +119,17 @@ export async function finishSurvey(input: { deviceId: string; surveyId: string; 
   const match = matchSurvey(survey);
   if (match.verdict === "known" && match.placeId) {
     const counts = recordSighting(match.placeId, survey, input.now);
-    return { ok: true, verdict: "known", place_id: match.placeId, place_name: nameOf(match.placeId), ...counts };
+    // PLACE-04: this robot is in that place from now on, so its next turn knows where it stands.
+    const noted = noteFinishedSurvey({ deviceId: input.deviceId, verdict: "known", placeId: match.placeId, placeName: nameOf(match.placeId), seenAgain: counts.seen_again, added: counts.added, dropped: counts.dropped, survey });
+    return { ok: true, verdict: "known", place_id: match.placeId, place_name: nameOf(match.placeId), ...counts, repeated: noted.repeated };
   }
-  if (match.verdict === "unsure") return { ok: true, verdict: "unsure", place_id: match.placeId, place_name: match.placeId ? nameOf(match.placeId) : null, seen_again: 0, added: 0, dropped: 0 };
+  if (match.verdict === "unsure") {
+    const noted = noteFinishedSurvey({ deviceId: input.deviceId, verdict: "unsure", placeId: match.placeId, placeName: match.placeId ? nameOf(match.placeId) : null, seenAgain: 0, added: 0, dropped: 0, survey });
+    return { ok: true, verdict: "unsure", place_id: match.placeId, place_name: match.placeId ? nameOf(match.placeId) : null, seen_again: 0, added: 0, dropped: 0, repeated: noted.repeated };
+  }
   const id = createPlace({ name: nameFor(survey.things), views: survey.views, things: survey.things, now: input.now });
-  return { ok: true, verdict: "new", place_id: id, place_name: nameOf(id), seen_again: 0, added: survey.things.filter((one) => one.class === "object").length, dropped: 0 };
+  const noted = noteFinishedSurvey({ deviceId: input.deviceId, verdict: "new", placeId: id, placeName: nameOf(id), seenAgain: 0, added: survey.things.filter((one) => one.class === "object").length, dropped: 0, survey });
+  return { ok: true, verdict: "new", place_id: id, place_name: nameOf(id), seen_again: 0, added: survey.things.filter((one) => one.class === "object").length, dropped: 0, repeated: noted.repeated };
 }
 
 function nameOf(placeId: string): string | null {

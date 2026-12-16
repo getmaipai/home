@@ -5,6 +5,7 @@ import { dismiss as suppressScene, isSuppressed, resume as resumeScene, type Sup
 import { applyAlarmAction, applyRobotAlarmAction, listActiveSafetyAlarms } from "@/lib/safetyAlarm";
 import { getDeviceById } from "@/lib/devices";
 import { speakerAgeBand } from "@/lib/ageBand";
+import { confirmPendingRoom, denyPendingRoom, namePendingRoom } from "@/lib/placeRoom";
 
 export const SCENE_TOOL_ID = "scene";
 
@@ -49,7 +50,7 @@ export function sceneObservations(args: Record<string, unknown>, actor: PersonRo
 
 export function runSceneTool(input: { actor: PersonRow; args: Record<string, unknown>; callId: string; conversationId: string; speakerId?: string | null; roster: readonly PersonRow[]; scene?: FusedScene | null; surface: SceneObservation["source"]["surface"]; actorBand: "child" | "teen" | "adult"; deviceId?: string; speakerEvidence?: { person: string | null; basis: string; level: string } | null; observe: (conversationId: string, observations: readonly SceneObservation[]) => unknown }) {
   const { action } = input.args;
-  if (action === "dismiss" || action === "resume" || action === "party") {
+  if (action === "dismiss" || action === "resume" || action === "party" || action === "room_confirm" || action === "room_deny" || action === "room_name") {
     // WHO is speaking decides everything here (A3: the turn's own speaker evidence). On a robot or shared screen the account actor is the
     // device's owner, not the speaker: only a confirmed person in the evidence is the speaker; anyone else is unknown and changes nothing.
     const sharedSurface = input.surface !== "chat" && input.surface !== "phone";
@@ -73,6 +74,14 @@ export function runSceneTool(input: { actor: PersonRow; args: Record<string, unk
         for (const kind of ["music_or_tv", "shouting"] as const) suppressScene({ kind, scope: "household", reason: "party", personId: speakerPerson, deviceId: input.deviceId, room, now, byBand: input.actorBand, byConfirmedAdult: true });
         line = "Done: I will ignore those sounds for everyone here for four hours.";
       }
+    } else if (action === "room_confirm" || action === "room_deny" || action === "room_name") {
+      // PLACE-04: the person answers the robot's question about the room it just surveyed. Only a recognized household member may
+      // answer, and on a shared surface that is whoever the turn's own evidence says.
+      const speaker = speakerPerson ? input.roster.find((person) => person.id === speakerPerson) ?? (speakerPerson === input.actor.id ? input.actor : null) : null;
+      if (!speaker || speaker.role === "guest") line = "A household member can set the room name on the Places page.";
+      else if (action === "room_confirm") line = confirmPendingRoom({ deviceId: input.deviceId, actor: speaker }).text;
+      else if (action === "room_deny") line = denyPendingRoom({ deviceId: input.deviceId, actor: speaker }).text;
+      else line = namePendingRoom({ deviceId: input.deviceId, actor: speaker, name: input.args.name }).text;
     } else if (input.args.kind === "weather_alert") {
       const requested = input.args.scope as SuppressionScope | undefined;
       const scope: SuppressionScope = !confirmedAdult ? "self" : requested ?? "household";

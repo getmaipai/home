@@ -4,6 +4,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireRole } from "@/middleware/auth";
 import { forgetAllPlaces, forgetPlace, forgetThing, listPlaces, renamePlace } from "@/lib/placeMemory";
+import { forgetAllPlaceMemory, forgetPlaceMemory } from "@/lib/placeRoom";
 
 export const placeMemoryRoutes = apiRouter();
 
@@ -38,7 +39,13 @@ placeMemoryRoutes.openapi(createRoute({
   method: "delete", path: "/{id}", tags: ["Place memory"], summary: "Forget one place and everything in it",
   middleware: [requireRole("owner", "admin")] as const, request: { params: idParam },
   responses: { 204: { description: "Forgotten." }, ...errorResponses({ 401: "Not signed in", 403: "Owner or admin only", 404: "No such place" }) },
-}), (c) => (forgetPlace(c.req.valid("param").id) ? c.body(null, 204) : c.json({ error: "There is no such place. Refresh the list." }, 404)));
+}), (c) => {
+  // PLACE-04: a forgotten place leaves no robot pointing at it in memory.
+  const id = c.req.valid("param").id;
+  if (!forgetPlace(id)) return c.json({ error: "There is no such place. Refresh the list." }, 404);
+  forgetPlaceMemory(id);
+  return c.body(null, 204);
+});
 
 placeMemoryRoutes.openapi(createRoute({
   method: "delete", path: "/", tags: ["Place memory"], summary: "Forget every place",
@@ -46,5 +53,6 @@ placeMemoryRoutes.openapi(createRoute({
   responses: { 204: { description: "Everything forgotten." }, ...errorResponses({ 401: "Not signed in", 403: "Owner or admin only" }) },
 }), (c) => {
   forgetAllPlaces();
+  forgetAllPlaceMemory();
   return c.body(null, 204);
 });

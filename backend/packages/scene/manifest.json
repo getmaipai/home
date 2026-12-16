@@ -163,6 +163,47 @@
         ],
         "properties": {
           "action": {
+            "const": "room_confirm"
+          }
+        },
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "const": "room_deny"
+          }
+        },
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "required": [
+          "action",
+          "name"
+        ],
+        "properties": {
+          "action": {
+            "const": "room_name"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60
+          }
+        },
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
             "const": "resume"
           }
         },
@@ -207,7 +248,9 @@
       "we are at the beach now",
       "Willow just walked in",
       "keep track of who is here",
-      "the scene moves to the garden"
+      "the scene moves to the garden",
+      "yes this is the study",
+      "call this room the music corner"
     ],
     "patterns": []
   },
