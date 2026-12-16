@@ -1,0 +1,24 @@
+import { expect, test } from "bun:test";
+import { openChannel, playCommandOf } from "@/shell/screenHandoff";
+
+const command = JSON.stringify({ type: "device-command", id: "1:0:abc:x", kind: "play_media", payload: { media_id: "media-abc123", position_s: 61 } });
+
+test("only a play_media command is acted on", () => {
+  expect(playCommandOf(command)?.payload.position_s).toBe(61);
+  expect(playCommandOf(JSON.stringify({ type: "device-command", kind: "time", payload: {} }))).toBeNull();
+  expect(playCommandOf("not json")).toBeNull();
+});
+
+test("the screen plays what was sent and acks it", async () => {
+  const sent: string[] = [];
+  const socket = { send: (text: string) => sent.push(text), close: () => undefined } as unknown as WebSocket;
+  let url = "";
+  const played: [string, number][] = [];
+  const stop = openChannel("dev-abc123", async (mediaId, position) => { played.push([mediaId, position]); }, (address) => { url = address; return socket; });
+  socket.onmessage!({ data: command } as MessageEvent);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  stop();
+  expect(url).toEndWith("/api/devices/me/events?screen=dev-abc123");
+  expect(played).toEqual([["media-abc123", 61]]);
+  expect(JSON.parse(sent[0]!)).toEqual({ type: "ack", id: "1:0:abc:x" });
+});

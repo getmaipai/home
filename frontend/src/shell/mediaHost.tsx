@@ -20,6 +20,7 @@ import { AdultLockDialog, type UnlockResult } from "@maipai/ui/src/elements/adul
 import { adultCredential } from "@/lib/adultLock";
 import { getPasskeyAssertion, passkeysAvailable } from "@/lib/passkeyAssertion";
 import { WakeWordPersonContext } from "@/apps/chat/chatThreadContexts";
+import { screenHeaders, useScreenHandoff } from "@/shell/screenHandoff";
 import { mediaAppOfPath, playIsAlreadyOpen, playRoute } from "@/shell/mediaApps";
 import { MediaPlayerRegistration } from "@/shell/MediaPlayerRegistration";
 import { useToast } from "@maipai/ui/src/primitives/Toast";
@@ -266,6 +267,12 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
   const host = useMemo<MediaHost>(
     () => ({
       playback: store.playback,
+      ...(personId ? {
+        castTargets: async (item: Record<string, unknown>) => (String(item.id ?? "").startsWith("media-") ? (await request<{ screens: { id: string; name: string; kind: string }[] }>("/api/devices/screens", { headers: screenHeaders(personId) })).screens : []),
+        castTo: async (targetId: string, item: Record<string, unknown>, position: number) => {
+          await request(`/api/devices/${encodeURIComponent(targetId)}/play`, { method: "POST", body: JSON.stringify({ media_id: item.id, position_s: Math.max(0, position) }) });
+        },
+      } : {}),
       // AD-SHEET-01: a tap on the broom opens the ad details sheet for that episode.
       // EPISODE-BAR-02: a podcast episode's 3-dot menu sits at the end of the title row under its player.
       detailsTitleAction: (item) => {
@@ -405,6 +412,15 @@ export function MediaHostProvider({ children, personId, ageBand }: { children: R
   const heldId = current?.id ?? null;
   useEffect(() => { skipAdsThisPlay.follow(heldId); }, [heldId]);
   const hostRef = useRef(host); hostRef.current = host;
+  // HANDOFF-01d: this screen says what it plays and takes what another screen sends it.
+  useScreenHandoff(
+    personId,
+    () => {
+      const held = store.get();
+      return held && held.id.startsWith("media-") ? { id: held.id, position_s: Math.max(0, held.el.currentTime || 0), playing: !held.el.paused && !held.el.ended } : null;
+    },
+    async (mediaId, position) => { await hostRef.current.onPlay(mediaId, {}, { position_s: position }); },
+  );
   const waitingEpisodes = useAnalyseThenPlay();
   useEffect(() => {
     if (!waitingEpisodes.length) return;
