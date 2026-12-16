@@ -1,9 +1,8 @@
 import { i18n } from "@lingui/core";
-import { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useAui, useAuiState } from "@assistant-ui/react";
 import { CommandPaletteDialog } from "@maipai/ui/src/elements/command-palette";
 import { ConversationMap } from "@maipai/ui/src/elements/conversation-map";
-import { ConversationSearch, type SearchHit } from "@maipai/ui/src/elements/conversation-search";
 import { messagesForSearch, useScrollToMessage, useVisibleMessageIds } from "@maipai/ui/src/elements/thread.aui";
 import { ChatExtrasContext } from "@/apps/chat/ChatThread";
 import { buildChatCommands, type ChatCommandAction } from "@/apps/chat/chatCommands";
@@ -25,9 +24,6 @@ export function ChatThreadExtras() {
   const scrollToMessage = useScrollToMessage();
   const { setOn, on: incognitoOn } = useIncognitoContext();
   const availability = useContext(ChatAvailabilityContext);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [activeIndex, setActiveIndex] = useState(0);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState("");
   const [activeCommand, setActiveCommand] = useState("");
@@ -44,22 +40,6 @@ export function ChatThreadExtras() {
     };
   }
   const entries = mapEntriesRef.current.entries;
-  const hits = useMemo<SearchHit[]>(() => {
-    const term = query.trim();
-    if (!term) return [];
-    const lowered = term.toLocaleLowerCase();
-    return searchable.flatMap((message, index) => {
-      const start = message.text.toLocaleLowerCase().indexOf(lowered);
-      if (start < 0) return [];
-      return [{
-        id: message.id,
-        before: message.text.slice(Math.max(0, start - 45), start),
-        match: message.text.slice(start, start + term.length),
-        after: message.text.slice(start + term.length, start + term.length + 70),
-        position: searchable.length <= 1 ? 50 : (index / (searchable.length - 1)) * 100,
-      }];
-    });
-  }, [query, searchable]);
   const actions = useMemo<ChatCommandAction>(() => ({
     // PROJECTS-01b: a plain new chat is never inside a project.
     newChat: () => {
@@ -97,40 +77,6 @@ export function ChatThreadExtras() {
     }
     command?.onRun();
   }, [commands]);
-  const stepSearch = useCallback((delta: number) => {
-    if (hits.length === 0) return;
-    setActiveIndex((index) => (index + delta + hits.length) % hits.length);
-  }, [hits.length]);
-
-  useEffect(() => {
-    if (!searchOpen) return;
-    rootRef.current?.querySelector<HTMLInputElement>('[aria-label="Find in conversation"]')?.focus();
-  }, [rootRef, searchOpen]);
-
-  useEffect(() => {
-    if (searchOpen && hits.length > 0) scrollToMessage(hits[Math.min(activeIndex, hits.length - 1)]!.id);
-  }, [activeIndex, hits, searchOpen, scrollToMessage]);
-
-  // Search is fixed over the thread. Reserve its measured height in the
-  // viewport's content and scrollport so scrollIntoView leaves the selected
-  // message below the entire search card (including its match preview).
-  useLayoutEffect(() => {
-    const viewport = rootRef.current?.querySelector<HTMLElement>('[data-slot="aui_thread-viewport"]');
-    const content = viewport?.firstElementChild as HTMLElement | null | undefined;
-    const search = rootRef.current?.querySelector<HTMLElement>('[data-slot="conversation-search"]');
-    if (!viewport || !content || !search) return;
-
-    const inset = Math.max(16, search.getBoundingClientRect().bottom - viewport.getBoundingClientRect().top + 12);
-    const previousPadding = content.style.paddingTop;
-    const previousScrollPadding = viewport.style.scrollPaddingTop;
-    const basePadding = Number.parseFloat(getComputedStyle(content).paddingTop) || 0;
-    content.style.paddingTop = `${basePadding + inset}px`;
-    viewport.style.scrollPaddingTop = `${inset}px`;
-    return () => {
-      content.style.paddingTop = previousPadding;
-      viewport.style.scrollPaddingTop = previousScrollPadding;
-    };
-  }, [activeIndex, hits, rootRef, searchOpen]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -139,33 +85,16 @@ export function ChatThreadExtras() {
       if (!root || !(target instanceof Node) || !root.contains(target)) return;
       const command = event.metaKey || event.ctrlKey;
       const key = event.key.toLowerCase();
-      if (command && key === "f" && searchable.length > 0) {
-        event.preventDefault();
-        event.stopPropagation();
-        setSearchOpen(true);
-        return;
-      }
       if (command && key === "k") {
         event.preventDefault();
         event.stopPropagation();
         setPaletteOpen(true);
         setActiveCommand(commands[0]?.id ?? "");
-        return;
-      }
-      if (searchOpen && key === "escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        setSearchOpen(false);
-        return;
-      }
-      if (searchOpen && key === "enter") {
-        event.preventDefault();
-        stepSearch(event.shiftKey ? -1 : 1);
       }
     }
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [commands, paletteOpen, rootRef, searchable.length, searchOpen, stepSearch]);
+  }, [commands, paletteOpen, rootRef]);
 
   const paletteCommands = useMemo(() => commands.map((command) => ({
     id: command.id,
@@ -185,17 +114,6 @@ export function ChatThreadExtras() {
           onSelect={scrollToMessage}
           className="hidden lg:flex"
         />
-      )}
-      {searchOpen && searchable.length > 0 && (
-        <div className="fixed inset-x-0 top-20 z-30 flex justify-center px-4">
-          <ConversationSearch
-            query={query}
-            hits={hits}
-            activeIndex={activeIndex}
-            onQueryChange={(next) => { setQuery(next); setActiveIndex(0); }}
-            onStep={stepSearch}
-          />
-        </div>
       )}
       {paletteOpen && (
         <CommandPaletteDialog

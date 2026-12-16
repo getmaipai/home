@@ -5,12 +5,6 @@
       "reason": "NO REASON: to be removed (cleanup item 5, chat wrappers)."
     }
   },
-  "apps/chat/ChatThreadExtras.tsx": {
-    "ChatThreadExtras": {
-      "ed": "ED-034",
-      "reason": "Custom fixed find-bar overlay around ConversationSearch (cleanup item 5, chat wrappers)."
-    }
-  },
   "apps/chat/chatCitationLink.tsx": {
     "ChatCitationLink": {
       "ed": "ED-002",

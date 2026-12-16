@@ -2,9 +2,6 @@
   "apps/chat/ChatThread.tsx": [
     "ChatThread"
   ],
-  "apps/chat/ChatThreadExtras.tsx": [
-    "ChatThreadExtras"
-  ],
   "apps/chat/chatCitationLink.tsx": [
     "ChatCitationLink"
   ],

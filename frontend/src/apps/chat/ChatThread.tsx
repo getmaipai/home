@@ -98,6 +98,9 @@ export function ChatThread({ temporary, onEditSend, thinkingModeVisible = false,
   const chatColumn = useContext(ChatColumnControlContext);
   const focusChatSearch = useCallback(() => chatColumn?.openSearch(), [chatColumn]);
   const toggleSidebar = useCallback(() => chatColumn?.toggle(), [chatColumn]);
+  // W2-D: Command F (Ctrl F off a Mac) opens the kit's find box over this thread, Escape closes it.
+  const [findOpen, setFindOpen] = useState(false);
+  const [findQuery, setFindQuery] = useState("");
   // CHAT-CALM-ERRORS-01d (design section 7): while the engine is down or
   // starting, the person can keep typing but Send waits for `ready`.
   // ENGINE-DOWN-UI-01: the same state also holds every other engine-dependent
@@ -106,6 +109,32 @@ export function ChatThread({ temporary, onEditSend, thinkingModeVisible = false,
   const originMessages = useAuiState((s) => s.thread.messages);
   const originIsLoading = useAuiState((s) => s.thread.isLoading);
   const originRemoteId = useAuiState((s) => s.threadListItem.remoteId);
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      const root = rootRef.current;
+      const target = event.target;
+      if (!root || !(target instanceof Node) || !root.contains(target)) return;
+      const key = event.key.toLowerCase();
+      if ((event.metaKey || event.ctrlKey) && key === "f") {
+        if (originMessages.length === 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        setFindOpen(true);
+        return;
+      }
+      if (findOpen && key === "escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        setFindOpen(false);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [findOpen, originMessages.length]);
+  useEffect(() => {
+    if (!findOpen) return;
+    rootRef.current?.querySelector<HTMLInputElement>('[data-slot="aui_thread-find"] input')?.focus();
+  }, [findOpen]);
   const [originMissing, setOriginMissing] = useState(false);
   const [originHighlight, setOriginHighlight] = useState<OriginHighlightStyle | null>(null);
   const handledOrigin = useRef<string | null>(null);
@@ -262,6 +291,7 @@ export function ChatThread({ temporary, onEditSend, thinkingModeVisible = false,
             sendHeld,
             engineDown,
             replyFace,
+            find: findOpen ? { query: findQuery, onQueryChange: setFindQuery } : undefined,
             // CHAT-ACTION-ROW-01: copy, listen, rate, refresh and more sit under every reply, as in ChatGPT, not only the last.
             assistantActionBarAutohide: "never",
             ThreadViewportExtra: ChatThreadExtras,

@@ -15,7 +15,7 @@ const tabs: ShortcutSheetTab[] = [
     { label: "Delete", keys: "Delete" }, { label: "Ripple delete", keys: ["Shift", "Delete"] }, { label: "Redo", keys: ["Shift", "Z"] }, { label: "New", keys: "N" }, { label: "Keyboard shortcuts", keys: "?" },
   ] }] },
   { id: "library", label: "Library", groups: [{ heading: "Playback", rows: [{ label: "Play or pause", keys: "Space" }, { label: "Delete", keys: "Del" }] }] },
-  { id: "chat", label: "Chat", groups: [{ heading: "Chat", rows: CHAT_SHORTCUTS.map(([label, keys]) => ({ label, keys })) }] },
+  { id: "chat", label: "Chat", groups: [{ heading: "Chat", rows: [...CHAT_SHORTCUTS.map(([label, keys]) => ({ label, keys })), { label: "Find in conversation", keys: ["Mod", "F"] }] }] },
 ];
 
 export const OPEN_SHORTCUTS_EVENT = "maipai:open-shortcuts";
