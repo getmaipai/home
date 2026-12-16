@@ -13,12 +13,12 @@ const realFetch = globalThis.fetch;
 const session = { id: "csess-abc123", title: "Fix the thermostat", repo: { kind: "none", base_branch: "main", work_branch: "code/x" }, mode: "ask", state: "idle", tier: "standard", changes: { files: 0, additions: 0, deletions: 0 }, last_activity_at: "2026-11-21T10:00:00.000Z" };
 let tiers = ["standard", "max"]; let calls: string[] = []; let conns: unknown[] = [];
 let readiness: { ready: boolean; reason: string; line: string | null; can_fix: boolean } = { ready: true, reason: "ready", line: null, can_fix: true };
-let sessionState = "idle"; let failureLine: string | null = null; let waiting: { turn_id: string; line: string; offers_standard: boolean } | null = null;
+let queuedList: { id: string; text: string }[] = []; let sessionState = "idle"; let failureLine: string | null = null; let waiting: { turn_id: string; line: string; offers_standard: boolean } | null = null;
 
 beforeEach(() => {
   Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 1400 }); // the details pane opens by default only on a wide screen
   readiness = { ready: true, reason: "ready", line: null, can_fix: true };
-  tiers = ["standard", "max"]; calls = []; waiting = null; conns = []; sessionState = "idle"; failureLine = null;
+  queuedList = []; tiers = ["standard", "max"]; calls = []; waiting = null; conns = []; sessionState = "idle"; failureLine = null;
   globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
     const path = String(input); calls.push(`${init?.method ?? "GET"} ${path}`);
     if (path.endsWith("/context")) return Promise.resolve(Response.json({ used_tokens: 52000, window_tokens: 64000, source: "engine", model_name: "Coder Large" }));
@@ -32,7 +32,7 @@ beforeEach(() => {
     if (path.endsWith("/tiers")) return Promise.resolve(Response.json({ tiers, last: "standard" }));
     if (path.endsWith("/messages") && (init?.method ?? "GET") === "GET") return Promise.resolve(Response.json([]));
     if (path.includes("/use-standard")) return Promise.resolve(Response.json({ ok: true }));
-    if (path.endsWith("/api/code/sessions/csess-abc123")) return Promise.resolve(Response.json({ session: { ...session, state: waiting ? "queued" : sessionState, tier: "max", failure: failureLine }, waiting, requests: [], queued_messages: [] }));
+    if (path.endsWith("/api/code/sessions/csess-abc123")) return Promise.resolve(Response.json({ session: { ...session, state: waiting ? "queued" : sessionState, tier: "max", failure: failureLine }, waiting, requests: [], queued_messages: queuedList.map((q) => q.id), queued: queuedList }));
     if (path.endsWith("/api/code/sessions")) return Promise.resolve(Response.json([session]));
     return Promise.resolve(Response.json({}));
   }) as unknown as typeof fetch;
@@ -154,6 +154,14 @@ describe("the Code app page", () => {
   test("the header says Scratch folder for a session with no repository", async () => {
     open("/apps/code/csess-abc123");
     await waitFor(() => expect(document.querySelector('[data-slot="code-subtitle"]')?.textContent).toBe("Scratch folder"));
+  });
+  test("a waiting message spans the box with a Take back button that cancels it (CODE-UI-04)", async () => {
+    sessionState = "working"; queuedList = [{ id: "cqm-1", text: "Also keep the live versions" }];
+    open("/apps/code/csess-abc123");
+    const button = await within(document.body).findByRole("button", { name: "Take back" });
+    expect(document.querySelector('[data-slot="message-queue"]')?.getAttribute("data-width")).toBe("fill");
+    fireEvent.click(button);
+    await waitFor(() => expect(calls.some((c) => c.includes("cqm-1"))).toBe(true));
   });
   test("a working session shows the live line with the stage and the time, and the kit's stop button", async () => {
     sessionState = "working";

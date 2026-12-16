@@ -2004,7 +2004,7 @@ msgid "setting.home.access_token.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:157
+#: src/apps/code/CodeThread.tsx:175
 msgid "A look, when you can"
 msgstr ""
 
@@ -5395,7 +5395,7 @@ msgid "Changed"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:175
+#: src/apps/code/CodeThread.tsx:193
 msgid "Changed {path}"
 msgstr ""
 
@@ -11164,7 +11164,7 @@ msgid "setting.person.family_files.exclude.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:281
+#: src/apps/code/CodeThread.tsx:306
 msgid "Files I added:"
 msgstr ""
 
@@ -16186,7 +16186,7 @@ msgid "setting.coding.api.away.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:252
+#: src/apps/code/CodeThread.tsx:274
 #: src/apps/code/SessionView.tsx:183
 #: src/shell/library/LibraryViewer.tsx:164
 msgid "Level"
@@ -18426,7 +18426,7 @@ msgid "setting.chat.paused_message.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:244
+#: src/apps/code/CodeThread.tsx:266
 msgid "Message the agent. Type @ to point at a file."
 msgstr ""
 
@@ -19551,7 +19551,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodePage.tsx:58
-#: src/apps/code/CodeThread.tsx:317
+#: src/apps/code/CodeThread.tsx:342
 #: src/apps/code/NewSession.tsx:162
 #: src/apps/code/SessionList.tsx:52
 #: src/apps/code/SessionList.tsx:64
@@ -20479,7 +20479,7 @@ msgid "Not allowed"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:186
+#: src/apps/code/CodeThread.tsx:204
 msgid "Not answered"
 msgstr ""
 
@@ -20825,7 +20825,7 @@ msgid "Nothing yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:212
+#: src/apps/code/CodeThread.tsx:230
 msgid "Nothing yet. Tell the agent what to do."
 msgstr ""
 
@@ -22719,7 +22719,7 @@ msgid "Pick a model set. Downloads resume if interrupted."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:132
+#: src/apps/code/CodeThread.tsx:149
 msgid "Pick a number or type your own answer below."
 msgstr ""
 
@@ -23202,7 +23202,7 @@ msgid "Plan"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:177
+#: src/apps/code/CodeThread.tsx:195
 msgid "Plan updated: {done} of {total} steps done."
 msgstr ""
 
@@ -24782,7 +24782,7 @@ msgid "Replies: \"{text}\""
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:163
+#: src/apps/code/CodeThread.tsx:181
 msgid "Reply"
 msgstr ""
 
@@ -25012,8 +25012,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/clock/StopwatchTab.tsx:68
-#: src/apps/code/CodeThread.tsx:193
-#: src/apps/code/CodeThread.tsx:223
+#: src/apps/code/CodeThread.tsx:211
+#: src/apps/code/CodeThread.tsx:244
 msgid "Resume"
 msgstr ""
 
@@ -25057,7 +25057,7 @@ msgstr ""
 #: src/apps/clock/AlarmsTab.tsx:71
 #: src/apps/clock/AlarmsTab.tsx:72
 #: src/apps/clock/TimersTab.tsx:148
-#: src/apps/code/CodeThread.tsx:223
+#: src/apps/code/CodeThread.tsx:244
 #: src/apps/code/SessionRow.tsx:108
 #: src/apps/reminders/RemindersPage.tsx:193
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
@@ -25172,7 +25172,7 @@ msgid "Review your computers, files, checks, and plan."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:164
+#: src/apps/code/CodeThread.tsx:182
 msgid "Reviewed"
 msgstr ""
 
@@ -25643,7 +25643,7 @@ msgid "Runs in"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:233
+#: src/apps/code/CodeThread.tsx:254
 #: src/apps/code/codeTranscript.ts:248
 msgid "Runs in {where}"
 msgstr ""
@@ -25994,7 +25994,7 @@ msgid "Say what to change, review it, then Home makes it."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:161
+#: src/apps/code/CodeThread.tsx:179
 msgid "Say what to change, then send."
 msgstr ""
 
@@ -26660,7 +26660,7 @@ msgid "setting.chat.photo_uploads.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:162
+#: src/apps/code/CodeThread.tsx:180
 msgid "Send reply"
 msgstr ""
 
@@ -29676,6 +29676,11 @@ msgid "Take a quick tour"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/CodeThread.tsx:243
+msgid "Take back"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:215
 msgid "Takes"
 msgstr ""
@@ -30591,7 +30596,7 @@ msgid "The agent is asking first"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:223
+#: src/apps/code/CodeThread.tsx:244
 #: src/apps/code/codeTranscript.ts:63
 msgid "The agent stopped"
 msgstr ""
@@ -36054,17 +36059,17 @@ msgid "You need Chrome or Edge on a computer, Home opened at its https address, 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:158
+#: src/apps/code/CodeThread.tsx:176
 msgid "You reviewed it"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:186
+#: src/apps/code/CodeThread.tsx:204
 msgid "You said no"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:186
+#: src/apps/code/CodeThread.tsx:204
 msgid "You said yes"
 msgstr ""
 
@@ -36495,7 +36500,7 @@ msgid "api.error.upload_profile_gone"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:161
+#: src/apps/code/CodeThread.tsx:179
 msgid "Your reply"
 msgstr ""
 
