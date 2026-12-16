@@ -25,6 +25,7 @@ import {
   checkAddress,
 } from "./mailSession";
 import { gmailRawQuery } from "./google";
+import { imapFlowClient } from "./imapFlowClient";
 
 export interface ImapPreset {
   host: string;
@@ -398,9 +399,8 @@ export function openImapSession(
       secure: preset.secure,
       auth,
     };
-    // imapflow's public types are wider than the minimal ImapLike seam, so the
-    // default client is narrowed here; it satisfies the surface at runtime.
-    const client: ImapLike = deps?.createClient?.(connectOpts) ?? (new ImapFlow({ ...connectOpts, logger: false }) as unknown as ImapLike);
+    // The default client is a live ImapFlow connection behind the ImapLike adapter.
+    const client: ImapLike = deps?.createClient?.(connectOpts) ?? imapFlowClient(new ImapFlow({ ...connectOpts, logger: false }));
 
     try {
       await client.connect();
