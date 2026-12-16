@@ -1683,6 +1683,53 @@ export const biometricPrints = sqliteTable(
   (table) => [index("biometric_prints_person_id_idx").on(table.personId)],
 );
 
+// PLACE-03: place memory (docs/design/place-memory-2026-12-15.md, RULES.md "Place memory"). A room is an entities row (kind place,
+// place_kind area); these two tables hang off it. Fingerprints and everything that names a thing are encrypted at rest (P2); the plain
+// columns are numbers and a class, never a word. Deleting is a real delete (P6), so there is no tombstone.
+export const placeViews = sqliteTable(
+  "place_views",
+  {
+    id: text("id").primaryKey(),
+    placeId: text("place_id").notNull(),
+    yawDeg: real("yaw_deg").notNull(),
+    pitchDeg: real("pitch_deg").notNull(),
+    light: text("light").notNull(), // "dark" | "dim" | "bright"
+    modelId: text("model_id").notNull(),
+    modelSha256: text("model_sha256").notNull(),
+    dim: integer("dim").notNull(),
+    embeddingEncrypted: text("embedding_encrypted").notNull(),
+    source: text("source").notNull(),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+    hlc: text("hlc").notNull(),
+  },
+  (table) => [index("place_views_place_id_idx").on(table.placeId)],
+);
+
+export const placeLandmarks = sqliteTable(
+  "place_landmarks",
+  {
+    id: text("id").primaryKey(),
+    placeId: text("place_id").notNull(),
+    thingId: text("thing_id"),
+    class: text("class").notNull(),
+    bearingDeg: real("bearing_deg").notNull(),
+    stability: real("stability").notNull(),
+    distinctiveness: real("distinctiveness").notNull(),
+    timesSeen: integer("times_seen").notNull(),
+    timesMissed: integer("times_missed").notNull(),
+    firstSeenAt: text("first_seen_at").notNull(),
+    lastSeenAt: text("last_seen_at").notNull(),
+    // JSON of { label, brand, model, color, text, fingerprint, guesses }, encrypted.
+    detailEncrypted: text("detail_encrypted").notNull(),
+    source: text("source").notNull(),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+    hlc: text("hlc").notNull(),
+  },
+  (table) => [index("place_landmarks_place_id_idx").on(table.placeId)],
+);
+
 // --- Session F, step 7: entities, relationships, grants, approvals ---
 //
 // Mirrors spec/schemas/entity.schema.json. aliases is JSON text (sqlite

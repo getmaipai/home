@@ -40,6 +40,16 @@ export function newCodingEventId(): string {
 export const newCodingMessageId = (): string => `cmsg-${randomSuffix(10)}`;
 export const newCodingRequestId = (): string => `creq-${randomSuffix(10)}`;
 
+/** Matches spec/schemas/place-view.schema.json's `^pview-[a-z0-9]{6,}$`. */
+export function newPlaceViewId(): string {
+  return `pview-${randomSuffix(10)}`;
+}
+
+/** Matches spec/schemas/place-landmark.schema.json's `^plm-[a-z0-9]{6,}$`. */
+export function newPlaceLandmarkId(): string {
+  return `plm-${randomSuffix(10)}`;
+}
+
 /** Matches spec/schemas/biometric-print.schema.json's `^print-[a-z0-9]{6,}$`. */
 export function newBiometricPrintId(): string {
   return `print-${randomSuffix(10)}`;

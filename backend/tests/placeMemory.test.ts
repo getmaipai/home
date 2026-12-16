@@ -1,0 +1,89 @@
+// PLACE-03: the place store. Rooms are entities; views and things are encrypted rows (RULES.md, Place memory P1, P2, P6).
+import { beforeEach, describe, expect, test } from "bun:test";
+import { resetDb } from "./reset-db";
+import { db } from "@/db";
+import { entities, placeLandmarks, placeViews } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { createPlace, forgetAllPlaces, forgetPlace, forgetThing, listPlaces, matchSurvey, recordSighting, renamePlace, type SurveyThing, type SurveyView } from "@/lib/placeMemory";
+
+beforeEach(() => resetDb());
+
+const SHA = "320d1012a6fc65b101fc85ca30ee7a47b2e4f6a2e8bd78fb9d7036def0e30cb0";
+const view = (vector: number[], yaw = 0): SurveyView => ({ yaw_deg: yaw, pitch_deg: 0, light: "bright", model_id: "image-tool-dinov2-base", model_sha256: SHA, vector });
+const thing = (label: string, bearing: number, extra: Partial<SurveyThing> = {}): SurveyThing => ({ label, class: "object", bearing_deg: bearing, ...extra });
+const NOW = "2026-12-16T01:00:00.000Z";
+
+describe("creating and finding a place", () => {
+  test("a new place is an area entity with encrypted views and things", () => {
+    const id = createPlace({ name: "The room with the hutch", views: [view([1, 0, 0])], things: [thing("hutch", 40, { brand: null }), thing("3D printer", 90, { brand: "Bambu Lab", model: "P1S" })], now: NOW });
+    const row = db.select().from(entities).where(eq(entities.id, id)).get()!;
+    expect(row.kind).toBe("place");
+    expect(row.placeKind).toBe("area");
+    expect(row.name).toBe("The room with the hutch");
+    expect(row.source).toBe("inferred");
+    const raw = JSON.stringify([db.select().from(placeViews).all(), db.select().from(placeLandmarks).all()]);
+    expect(raw).not.toContain("hutch");
+    expect(raw).not.toContain("Bambu");
+    expect(raw).not.toContain("P1S");
+  });
+
+  test("the same room again is known, and another room is new", () => {
+    const id = createPlace({ name: "Den", views: [view([1, 0, 0])], things: [thing("hutch", 40)], now: NOW });
+    const same = matchSurvey({ views: [view([0.98, 0.1, 0])], things: [thing("hutch", 42)] });
+    expect(same.verdict).toBe("known");
+    expect(same.placeId).toBe(id);
+    const other = matchSurvey({ views: [view([0, 0, 1])], things: [thing("desk", 0)] });
+    expect(other.verdict).toBe("new");
+    expect(other.placeId).toBeNull();
+  });
+
+  test("with no places yet, a survey is new", () => {
+    expect(matchSurvey({ views: [view([1, 0, 0])], things: [] }).verdict).toBe("new");
+  });
+});
+
+describe("a return visit", () => {
+  test("records what was seen again, adds new things, and keeps the view count bounded", () => {
+    const id = createPlace({ name: "Den", views: [view([1, 0, 0])], things: [thing("hutch", 40)], now: NOW });
+    const later = "2026-12-17T01:00:00.000Z";
+    const result = recordSighting(id, { views: [view([0.99, 0.1, 0], 10)], things: [thing("hutch", 41), thing("lamp", -60)] }, later);
+    expect(result).toMatchObject({ seen_again: 1, added: 1, dropped: 0 });
+    const listed = listPlaces().find((place) => place.id === id)!;
+    expect(listed.things.map((one) => one.label).sort()).toEqual(["hutch", "lamp"]);
+    expect(listed.things.find((one) => one.label === "hutch")!.times_seen).toBe(2);
+    for (let i = 0; i < 40; i++) recordSighting(id, { views: [view([1, i / 100, 0], i)], things: [] }, later);
+    expect(db.select().from(placeViews).where(eq(placeViews.placeId, id)).all().length).toBeLessThanOrEqual(28);
+  });
+});
+
+describe("naming, listing and forgetting", () => {
+  test("a person can rename a place and the list shows the new name", () => {
+    const id = createPlace({ name: "The room with the hutch", views: [view([1, 0, 0])], things: [], now: NOW });
+    expect(renamePlace(id, "Living room")).toBe(true);
+    expect(listPlaces()[0]!.name).toBe("Living room");
+    expect(renamePlace("ent-missing", "x")).toBe(false);
+  });
+
+  test("forgetting one thing, one place and everything really deletes the rows", () => {
+    const a = createPlace({ name: "A", views: [view([1, 0, 0])], things: [thing("hutch", 0), thing("lamp", 90)], now: NOW });
+    const b = createPlace({ name: "B", views: [view([0, 1, 0])], things: [thing("desk", 0)], now: NOW });
+    const hutch = listPlaces().find((place) => place.id === a)!.things.find((one) => one.label === "hutch")!;
+    expect(forgetThing(hutch.id)).toBe(true);
+    expect(db.select().from(placeLandmarks).where(eq(placeLandmarks.id, hutch.id)).all()).toEqual([]);
+    expect(forgetPlace(a)).toBe(true);
+    expect(db.select().from(placeViews).where(eq(placeViews.placeId, a)).all()).toEqual([]);
+    expect(db.select().from(placeLandmarks).where(eq(placeLandmarks.placeId, a)).all()).toEqual([]);
+    expect(db.select().from(entities).where(eq(entities.id, a)).all()).toEqual([]);
+    expect(listPlaces().map((place) => place.id)).toEqual([b]);
+    forgetAllPlaces();
+    expect(listPlaces()).toEqual([]);
+    expect(db.select().from(placeViews).all()).toEqual([]);
+    expect(db.select().from(entities).where(eq(entities.id, b)).all()).toEqual([]);
+  });
+
+  test("a vector from another model is never compared", () => {
+    createPlace({ name: "Den", views: [view([1, 0, 0])], things: [], now: NOW });
+    const otherModel = { ...view([1, 0, 0]), model_sha256: "a".repeat(64) };
+    expect(matchSurvey({ views: [otherModel], things: [] }).verdict).toBe("new");
+  });
+});

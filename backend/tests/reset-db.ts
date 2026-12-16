@@ -128,6 +128,8 @@ import {
   passkeyCredentials,
   totpSecrets,
   biometricPrints,
+  placeViews,
+  placeLandmarks,
   deviceStates,
   relationships,
   entities,
@@ -226,6 +228,8 @@ export function resetDb(): void {
   db.delete(passkeyCredentials).run();
   db.delete(totpSecrets).run();
   db.delete(biometricPrints).run();
+  db.delete(placeViews).run();
+  db.delete(placeLandmarks).run();
   db.delete(hubEndpoints).run();
   db.delete(hubIdentity).run();
   db.delete(routingEmbeddings).run();
