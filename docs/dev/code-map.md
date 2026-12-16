@@ -317,6 +317,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/shell/BrowserAlerts.tsx` | shouldShowBrowserAlert, requestBrowserAlertPermission, BrowserAlerts |
 | `frontend/src/shell/GlobalMiniPlayer.tsx` | onPlayPageOf, useFullPlayerOnPage, GlobalMiniPlayer |
 | `frontend/src/shell/ImmersivePlayerBack.tsx` | useImmersivePlayer, ImmersivePlayerBack |
+| `frontend/src/shell/IncomingCall.tsx` | RING_MS, callFor, IncomingCall |
 | `frontend/src/shell/InstallDock.tsx` | makingJobs, filmDockItems, buildDock, finishedLine, InstallDock |
 | `frontend/src/shell/InstallDockRow.tsx` | InstallDockRow |
 | `frontend/src/shell/InstallStrip.tsx` | installTitle, InstallStrip |
@@ -1353,6 +1354,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/plugins.ts` | almanacHostInputs, bundledPackageIds, listPackageIds, hasNonDefaultInstalledPackage, __resetPackageCachesForTests, loadManifestOnly |
 | `backend/src/lib/ports.ts` | DEFAULT_HOME_PORT, DEFAULT_STACK_PORT, homePort, stackPort, defaultStackBaseUrl |
 | `backend/src/lib/prefixPrewarm.ts` | prewarmFailureReason, notePrefix, hasRecordedPrefix, prewarmPrefix, prewarmConversation, rewarmConversation |
+| `backend/src/lib/priceWatch/readPrice.ts` | parseAmount, readPrice |
 | `backend/src/lib/privacy.ts` | platformConnections, pluginConnections, offlinePluginNames, privacyConnections, privacyPageData |
 | `backend/src/lib/projects/assemblers.ts` | registerAssembler, getAssembler |
 | `backend/src/lib/projects/fromManifest.ts` | buildProjectTypeFromManifest |
