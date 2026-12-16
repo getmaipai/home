@@ -43,6 +43,8 @@ export function ActivityPage() {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [clearFailed, setClearFailed] = useState(false);
+  const [stopping, setStopping] = useState<FeedItem | null>(null);
+  const [stopFailed, setStopFailed] = useState(false);
   const clearable = feed.items.some(isFinished);
   const noticeIds = feed.items.flatMap((item) => (item.source === "notice" && item.notificationId ? [item.notificationId] : []));
 
@@ -62,6 +64,16 @@ export function ActivityPage() {
     } catch { setClearFailed(true); } finally { setBusy(false); setConfirming(false); }
   }
 
+  // A running background job (id "job:…") is the only row that can be stopped from here.
+  async function stop(item: FeedItem) {
+    setBusy(true);
+    setStopFailed(false);
+    try {
+      await api.stopJob(item.id.slice("job:".length));
+      void client.invalidateQueries({ queryKey: ACTIVITY_KEY });
+    } catch { setStopFailed(true); } finally { setBusy(false); setStopping(null); }
+  }
+
   // Opening the page clears the "finished, not opened" dot: record it once the list has been read.
   useEffect(() => {
     if (!feed.activity.data || marked.current) return;
@@ -77,6 +89,9 @@ export function ActivityPage() {
       </header>
       {clearFailed ? (
         <StatusCard kind="problem" stateWord={i18n._({ id: "Could not finish", message: "Could not finish" })} title={i18n._({ id: "Activity was not cleared", message: "Activity was not cleared" })} line={i18n._({ id: "Check that this computer is online, then try again.", message: "Check that this computer is online, then try again." })} icon={leadIcon("failed")} />
+      ) : null}
+      {stopFailed ? (
+        <StatusCard kind="problem" stateWord={i18n._({ id: "Could not finish", message: "Could not finish" })} title={i18n._({ id: "The work was not stopped", message: "The work was not stopped" })} line={i18n._({ id: "It may have finished already. Refresh the page and try again.", message: "It may have finished already. Refresh the page and try again." })} icon={leadIcon("failed")} />
       ) : null}
       <AsyncState
         data={feed.activity.data ?? (feed.items.length ? { items: [], seenAt: null, dot: "none" as const } : undefined)}
@@ -105,7 +120,7 @@ export function ActivityPage() {
                         thumb={item.thumbnailUrl ?? undefined}
                         icon={feedIcon(item)}
                         progress={item.state === "making" && item.percent !== null ? item.percent : undefined}
-                        secondary={isFinished(item) ? { label: i18n._({ id: "Clear this", message: "Clear this" }), onSelect: () => { void (item.source === "notice" && item.notificationId ? clear(null, [item.notificationId]) : clear({ keys: [item.id] })); } } : undefined}
+                        secondary={isFinished(item) ? { label: i18n._({ id: "Clear this", message: "Clear this" }), onSelect: () => { void (item.source === "notice" && item.notificationId ? clear(null, [item.notificationId]) : clear({ keys: [item.id] })); } } : item.state === "making" && item.id.startsWith("job:") ? { label: i18n._({ id: "Stop", message: "Stop" }), onSelect: () => setStopping(item) } : undefined}
                         action={item.href ? { label: actionLabel(item), onSelect: () => navigate(item.href!), tone: item.state === "waiting" || item.state === "making" ? "quiet" : "primary" } : undefined}
                       />
                     </li>
@@ -116,6 +131,18 @@ export function ActivityPage() {
           </>
         )}
       </AsyncState>
+      <AlertDialog open={stopping !== null} onOpenChange={(open) => { if (!open && !busy) setStopping(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{i18n._({ id: "Stop this work?", message: "Stop this work?" })}</AlertDialogTitle>
+            <AlertDialogDescription>{i18n._({ id: "What is done so far is lost.", message: "What is done so far is lost." })}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy}>{i18n._({ id: "Keep going", message: "Keep going" })}</AlertDialogCancel>
+            <AlertDialogAction disabled={busy} onClick={(event) => { event.preventDefault(); if (stopping) void stop(stopping); }}>{i18n._({ id: "Stop", message: "Stop" })}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog open={confirming} onOpenChange={(open) => { if (!open && !busy) setConfirming(false); }}>
         <AlertDialogContent>
           <AlertDialogHeader>

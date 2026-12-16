@@ -2009,7 +2009,7 @@ msgid "setting.home.access_token.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:185
+#: src/apps/code/CodeThread.tsx:186
 msgid "A look, when you can"
 msgstr ""
 
@@ -2380,7 +2380,7 @@ msgstr ""
 #: src/shell/InstallDock.tsx:263
 #: src/shell/InstallDock.tsx:293
 #: src/shell/pages/ActivityPage.tsx:36
-#: src/shell/pages/ActivityPage.tsx:75
+#: src/shell/pages/ActivityPage.tsx:87
 #: src/shell/pages/CompanionsPage.tsx:334
 #: src/shell/pages/CompanionsPage.tsx:336
 msgid "Activity"
@@ -2392,7 +2392,7 @@ msgid "area.Activity"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:86
+#: src/shell/pages/ActivityPage.tsx:101
 msgid "Activity could not load. Check that this computer is online, then try again."
 msgstr ""
 
@@ -2402,7 +2402,7 @@ msgid "setting.ui.activity_seen_at.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:79
+#: src/shell/pages/ActivityPage.tsx:91
 msgid "Activity was not cleared"
 msgstr ""
 
@@ -4077,7 +4077,7 @@ msgid "Asking the bare model…"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:240
+#: src/apps/code/codeTranscript.ts:245
 msgid "Asks before it changes a file or runs a command."
 msgstr ""
 
@@ -4881,7 +4881,7 @@ msgid "Brain"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:265
+#: src/apps/code/CodeThread.tsx:266
 msgid "Branch {branch}"
 msgstr ""
 
@@ -5124,7 +5124,7 @@ msgstr ""
 #: src/apps/setup/StorageStep.tsx:32
 #: src/apps/setup/StorageStep.tsx:190
 #: src/shell/components/DataTableRowActions.tsx:53
-#: src/shell/pages/ActivityPage.tsx:126
+#: src/shell/pages/ActivityPage.tsx:153
 #: src/shell/pages/ChatPage.tsx:1712
 #: src/shell/pages/ChatPage.tsx:1728
 #: src/shell/pages/CompanionAudienceDialog.tsx:64
@@ -5427,7 +5427,7 @@ msgid "Changed"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:203
+#: src/apps/code/CodeThread.tsx:204
 msgid "Changed {path}"
 msgstr ""
 
@@ -5796,7 +5796,7 @@ msgid "failure.advice.unreachable.next_step"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:79
+#: src/shell/pages/ActivityPage.tsx:91
 msgid "Check that this computer is online, then try again."
 msgstr ""
 
@@ -6631,8 +6631,8 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:442
 #: src/apps/settings/VoiceLibraryBrowser.tsx:204
-#: src/shell/pages/ActivityPage.tsx:76
-#: src/shell/pages/ActivityPage.tsx:127
+#: src/shell/pages/ActivityPage.tsx:88
+#: src/shell/pages/ActivityPage.tsx:154
 #: src/shell/pages/StoragePage.tsx:227
 #: src/shell/pages/StoragePage.tsx:237
 msgid "Clear all"
@@ -6644,7 +6644,7 @@ msgid "Clear All"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:122
+#: src/shell/pages/ActivityPage.tsx:149
 msgid "Clear all finished activity?"
 msgstr ""
 
@@ -6705,7 +6705,7 @@ msgid "Clear the search"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:108
+#: src/shell/pages/ActivityPage.tsx:123
 msgid "Clear this"
 msgstr ""
 
@@ -7785,7 +7785,8 @@ msgstr ""
 #: src/shell/activityRows.tsx:17
 #: src/shell/InstallDock.tsx:259
 #: src/shell/InstallDock.tsx:314
-#: src/shell/pages/ActivityPage.tsx:79
+#: src/shell/pages/ActivityPage.tsx:91
+#: src/shell/pages/ActivityPage.tsx:94
 #: src/shell/pages/musicSongStatus.tsx:37
 msgid "Could not finish"
 msgstr ""
@@ -10371,7 +10372,7 @@ msgid "Edits by itself"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:241
+#: src/apps/code/codeTranscript.ts:246
 msgid "Edits files and runs commands by itself."
 msgstr ""
 
@@ -11227,12 +11228,12 @@ msgid "setting.music.album_art_online.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:231
+#: src/apps/code/codeTranscript.ts:236
 msgid "Fetched {n} pages"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:230
+#: src/apps/code/codeTranscript.ts:235
 msgid "Fetched 1 page"
 msgstr ""
 
@@ -11249,7 +11250,7 @@ msgid "api.error.file_unavailable_to_share"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:295
+#: src/apps/code/CodeThread.tsx:296
 #: src/apps/code/SessionView.tsx:168
 msgid "Files"
 msgstr ""
@@ -11260,12 +11261,12 @@ msgid "setting.person.family_files.exclude.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:361
+#: src/apps/code/CodeThread.tsx:362
 msgid "Files I added:"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:295
+#: src/apps/code/CodeThread.tsx:296
 msgid "Files in {folder}"
 msgstr ""
 
@@ -12628,7 +12629,7 @@ msgid "Good morning, {displayName}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:90
+#: src/shell/pages/ActivityPage.tsx:105
 msgid "Good to know"
 msgstr ""
 
@@ -13237,7 +13238,7 @@ msgid "Home could not change this download. Check the Home connection, then try 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:32
+#: ../backend/src/lib/notificationCopy.ts:33
 msgid "notification.proactive.check_failed"
 msgstr ""
 
@@ -15146,6 +15147,11 @@ msgid "It is shared with everyone in the home."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/ActivityPage.tsx:94
+msgid "It may have finished already. Refresh the page and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/status/StatusBanner.tsx:18
 msgid "It should be back in a moment."
 msgstr ""
@@ -15323,6 +15329,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1953
 msgid "setting.storage.library.generated.mode.help"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/ActivityPage.tsx:141
+msgid "Keep going"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -16321,7 +16332,7 @@ msgid "setting.coding.api.away.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:319
+#: src/apps/code/CodeThread.tsx:320
 #: src/apps/code/SessionView.tsx:191
 #: src/shell/library/LibraryViewer.tsx:164
 msgid "Level"
@@ -16854,7 +16865,7 @@ msgid "Loading {name}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:87
+#: src/shell/pages/ActivityPage.tsx:102
 msgid "Loading activity"
 msgstr ""
 
@@ -18566,7 +18577,7 @@ msgid "setting.chat.paused_message.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:309
+#: src/apps/code/CodeThread.tsx:310
 msgid "Message the agent. Type @ to point at a file."
 msgstr ""
 
@@ -19701,7 +19712,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodePage.tsx:58
-#: src/apps/code/CodeThread.tsx:397
+#: src/apps/code/CodeThread.tsx:398
 #: src/apps/code/NewSession.tsx:167
 #: src/apps/code/NewSessionChoices.tsx:41
 #: src/apps/code/SessionList.tsx:52
@@ -20645,7 +20656,7 @@ msgid "Not allowed"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:214
+#: src/apps/code/CodeThread.tsx:215
 msgid "Not answered"
 msgstr ""
 
@@ -20865,7 +20876,7 @@ msgid "Nothing has finished yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:90
+#: src/shell/pages/ActivityPage.tsx:105
 msgid "Nothing here yet"
 msgstr ""
 
@@ -21002,7 +21013,7 @@ msgid "Nothing yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:240
+#: src/apps/code/CodeThread.tsx:241
 msgid "Nothing yet. Tell the agent what to do."
 msgstr ""
 
@@ -22256,7 +22267,7 @@ msgid "Or enter this setup link in your app:"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:312
+#: src/apps/code/CodeThread.tsx:313
 msgid "Or type your own answer"
 msgstr ""
 
@@ -22907,7 +22918,7 @@ msgid "Pick a model set. Downloads resume if interrupted."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:159
+#: src/apps/code/CodeThread.tsx:160
 msgid "Pick a number or type your own answer below."
 msgstr ""
 
@@ -23257,7 +23268,7 @@ msgid "setting.access.tier.max.option.pictures"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:90
+#: src/shell/pages/ActivityPage.tsx:105
 msgid "Pictures, videos, songs and messages show up here."
 msgstr ""
 
@@ -23395,7 +23406,7 @@ msgid "Plan"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:205
+#: src/apps/code/CodeThread.tsx:206
 msgid "Plan updated: {done} of {total} steps done."
 msgstr ""
 
@@ -24151,12 +24162,12 @@ msgid "Raise or lower volume"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:225
+#: src/apps/code/codeTranscript.ts:230
 msgid "Ran {n} commands"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:224
+#: src/apps/code/codeTranscript.ts:229
 msgid "Ran 1 command"
 msgstr ""
 
@@ -24188,12 +24199,12 @@ msgid "setting.engines.stack.remote.allow_tailnet.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:222
+#: src/apps/code/codeTranscript.ts:227
 msgid "Read {n} files"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:221
+#: src/apps/code/codeTranscript.ts:226
 msgid "Read 1 file"
 msgstr ""
 
@@ -24266,7 +24277,7 @@ msgid "Reading the details…"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:242
+#: src/apps/code/codeTranscript.ts:247
 msgid "Reads and proposes a plan. Changes nothing."
 msgstr ""
 
@@ -24987,7 +24998,7 @@ msgid "Replies: \"{text}\""
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:191
+#: src/apps/code/CodeThread.tsx:192
 msgid "Reply"
 msgstr ""
 
@@ -25217,8 +25228,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/clock/StopwatchTab.tsx:68
-#: src/apps/code/CodeThread.tsx:221
-#: src/apps/code/CodeThread.tsx:254
+#: src/apps/code/CodeThread.tsx:222
+#: src/apps/code/CodeThread.tsx:255
 msgid "Resume"
 msgstr ""
 
@@ -25262,7 +25273,7 @@ msgstr ""
 #: src/apps/clock/AlarmsTab.tsx:71
 #: src/apps/clock/AlarmsTab.tsx:72
 #: src/apps/clock/TimersTab.tsx:148
-#: src/apps/code/CodeThread.tsx:254
+#: src/apps/code/CodeThread.tsx:255
 #: src/apps/code/SessionRow.tsx:108
 #: src/apps/reminders/RemindersPage.tsx:198
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
@@ -25377,7 +25388,7 @@ msgid "Review your computers, files, checks, and plan."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:192
+#: src/apps/code/CodeThread.tsx:193
 msgid "Reviewed"
 msgstr ""
 
@@ -25848,13 +25859,13 @@ msgid "Runs in"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:275
-#: src/apps/code/codeTranscript.ts:248
+#: src/apps/code/CodeThread.tsx:276
+#: src/apps/code/codeTranscript.ts:253
 msgid "Runs in {where}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:264
+#: src/apps/code/CodeThread.tsx:265
 msgid "Runs on {computer}"
 msgstr ""
 
@@ -26215,7 +26226,7 @@ msgid "Say what to change, review it, then Home makes it."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:189
+#: src/apps/code/CodeThread.tsx:190
 msgid "Say what to change, then send."
 msgstr ""
 
@@ -26886,7 +26897,7 @@ msgid "setting.chat.photo_uploads.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:190
+#: src/apps/code/CodeThread.tsx:191
 msgid "Send reply"
 msgstr ""
 
@@ -29442,6 +29453,8 @@ msgstr ""
 #: src/apps/settings/VoiceLibraryBrowser.tsx:251
 #: src/apps/settings/VoiceManagerSection.tsx:123
 #: src/shell/InstallDock.tsx:293
+#: src/shell/pages/ActivityPage.tsx:123
+#: src/shell/pages/ActivityPage.tsx:142
 #: src/shell/pages/companionFlow/AnimateStep.tsx:139
 #: src/shell/pages/companionFlow/AnimateStep.tsx:148
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:310
@@ -29506,6 +29519,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:218
 msgid "Stop this robot's installation."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/shell/pages/ActivityPage.tsx:137
+msgid "Stop this work?"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -29910,7 +29928,7 @@ msgid "Take a quick tour"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:253
+#: src/apps/code/CodeThread.tsx:254
 msgid "Take back"
 msgstr ""
 
@@ -30858,7 +30876,7 @@ msgid "The agent may"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:254
+#: src/apps/code/CodeThread.tsx:255
 #: src/apps/code/codeTranscript.ts:63
 msgid "The agent stopped"
 msgstr ""
@@ -32193,6 +32211,11 @@ msgid "The weather needs a Home location."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/ActivityPage.tsx:94
+msgid "The work was not stopped"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/PrivacyPage.tsx:112
 msgid "Their memories, conversations, settings and private files are deleted right away."
 msgstr ""
@@ -32527,7 +32550,7 @@ msgid "This month"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/ActivityPage.tsx:123
+#: src/shell/pages/ActivityPage.tsx:150
 msgid "This only removes the list. Your pictures, videos and songs stay where they are."
 msgstr ""
 
@@ -33513,7 +33536,7 @@ msgid "Two computers"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:31
+#: ../backend/src/lib/notificationCopy.ts:32
 msgid "notification.calendar.clash"
 msgstr ""
 
@@ -35137,6 +35160,11 @@ msgid "area.What is doing the work behind the scenes?"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/shell/pages/ActivityPage.tsx:138
+msgid "What is done so far is lost."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2418
 msgid "area.What is downloading, and can I pause or stop it?"
 msgstr ""
@@ -36014,12 +36042,12 @@ msgid "Written for you. Edit anything, then press Make."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:228
+#: src/apps/code/codeTranscript.ts:233
 msgid "Wrote {n} files"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:227
+#: src/apps/code/codeTranscript.ts:232
 msgid "Wrote 1 file"
 msgstr ""
 
@@ -36346,17 +36374,17 @@ msgid "You need Chrome or Edge on a computer, Home opened at its https address, 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:186
+#: src/apps/code/CodeThread.tsx:187
 msgid "You reviewed it"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:214
+#: src/apps/code/CodeThread.tsx:215
 msgid "You said no"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:214
+#: src/apps/code/CodeThread.tsx:215
 msgid "You said yes"
 msgstr ""
 
@@ -36602,7 +36630,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/setup/SetupWizard.tsx:47
-#: src/shell/pages/ActivityPage.tsx:75
+#: src/shell/pages/ActivityPage.tsx:87
 msgid "Your Home"
 msgstr ""
 
@@ -36787,7 +36815,7 @@ msgid "api.error.upload_profile_gone"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:189
+#: src/apps/code/CodeThread.tsx:190
 msgid "Your reply"
 msgstr ""
 
