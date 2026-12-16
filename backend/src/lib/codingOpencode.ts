@@ -14,6 +14,7 @@ import type { AgentEvent, CodingHost } from "@/lib/codingBridge";
 import type { ExecSandbox } from "@/lib/codingSandbox";
 import { listCodingMessages } from "@/lib/codingTranscript";
 import { codingWindow } from "@/lib/codingContext";
+import { codingInstructions } from "@/lib/codingInstructions";
 import { guardPrompt, agentContextTokens, agentEnv, AGENT_CONTEXT_TOKENS, AGENT_MAX_OUTPUT_TOKENS } from "@/lib/codingAgentDefaults";
 
 import type { Tier } from "@/lib/tiers";
@@ -32,12 +33,7 @@ export interface OpenCodeDeps {
 }
 
 /** What the agent is told it is in (verified against OpenCode 1.19.6: `agent.build.prompt` replaces the stock prompt, which says nothing about this sandbox). */
-export const SANDBOX_PROMPT = [
-  "You are the coding agent of MaiPai Home. You work inside a private sandbox: your project folder is /workspace, and nothing outside it exists for you. There is no internet.",
-  "You have tools to read and search files, and (outside plan mode) to edit and write files and to run commands. Use the tools you are given to do the task; never paste a whole file or script into your answer in place of writing it.",
-  "Some actions wait for the person's approval. If a tool call is refused, do not apologise or print the content instead: the person is asked, and you carry on when they allow it. In plan mode you only read and propose a plan.",
-  "Keep answers short and plain. Say what you changed and where.",
-].join("\n");
+export const SANDBOX_PROMPT = codingInstructions();
 
 export function openCodeConfig(input: { gatewayUrl: string; key: string; tier: Tier; allowEdit: boolean; allowBash: boolean; readOnly?: boolean; contextTokens?: number }): string {
   // "deny" hides a tool from the model altogether (the model then says it has no such tool and prints the script); "ask" keeps it visible and `opencode run` refuses the call
