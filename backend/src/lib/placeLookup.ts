@@ -15,6 +15,7 @@ import { decryptSecret, encryptSecret } from "@/lib/secrets";
 import { nextHlc } from "@/lib/hlc";
 import { SEARXNG_ATTEMPT_LIMIT_MS, webSearchToolDeadlineMs } from "@/lib/webSearchBudget";
 import type { Guess, SurveyThing } from "@/lib/placeMemory";
+import type { ThingClass } from "@/lib/placeMatch";
 
 /** The vision role that reads brands, the same role robotVision.ts writes its descriptions on. */
 export const BRAND_READ_ROLE = "vision";
@@ -24,11 +25,18 @@ const READ_TIMEOUT_MS = 20_000;
 const READ_OPTIONS = { max_tokens: 400, temperature: 0.1, thinking: false, dropReasoning: true } as const;
 const SCREEN_LABELS = new Set(["tv", "laptop", "monitor", "cell phone"]);
 
-/** One thing the vision role read off the masked picture. Free text never rides along: only these three fields. */
+/** The classes the vision role may name for one thing. Everything else falls back to object. */
+const READ_CLASSES: ReadonlySet<ThingClass> = new Set(["object", "framed_picture", "mirror", "window", "screen"]);
+
+/** One thing the vision role read off the masked picture. Free text never rides along: only these fields. */
 export interface ReadThing {
   label: string;
   brand: string | null;
   model: string | null;
+  /** PLACE-06a: what kind of thing it is, so screens, framed pictures, mirrors and windows can be told apart. Defaults to object. */
+  class?: ThingClass;
+  /** PLACE-06a: where it sat in the frame, as fractions (x1 y1 x2 y2), used to mask it before the fingerprint. */
+  box?: number[];
 }
 
 type CompleteFn = typeof import("@/lib/llm").complete;
@@ -51,7 +59,9 @@ export function __setPlaceLookupDepsForTests(deps: LookupDeps | null): void {
 const READ_SYSTEM = [
   "You read brands and models off one camera picture of a room, for a home inventory.",
   "Answer with strict JSON only, no markdown and no prose: an array named things, each object having exactly the keys label (a short noun like printer or safe), brand (the maker's name or null), model (the model name or null) and box (four numbers x1 y1 x2 y2 between 0 and 1).",
-  "Never read screens. Never read paper, mail, documents or medicine labels. Never write anything naming a person, and never include a person entry.",
+  "Give every entry a key class holding one of object, framed_picture, mirror, window or screen.",
+  "A screen, a framed picture, a mirror or a window gets brand null and model null.",
+  "Never read screens. Never read paper, mail, documents or medicine labels. Never write anything naming a person, and never include a person entry: nobody in a picture is described.",
   "Keep brand and model to letters, digits, spaces and hyphens, at most 40 characters each. No emails, addresses, phone numbers or personal names anywhere.",
 ].join(" ");
 
@@ -102,6 +112,14 @@ function dropPersonal(raw: unknown, names: Set<string>): string | null {
   return value;
 }
 
+/** Four finite numbers between 0 and 1, or null when the entry has no usable box. */
+function asBox(value: unknown): number[] | null {
+  if (!Array.isArray(value) || value.length !== 4) return null;
+  const nums = value as unknown[];
+  if (!nums.every((one) => typeof one === "number" && Number.isFinite(one) && one >= 0 && one <= 1)) return null;
+  return nums as number[];
+}
+
 /** Parse the vision role's strict JSON answer into clean ReadThings. A bad answer is an empty list, never an error. */
 export function parseReadAnswer(text: string, names: Set<string>): ReadThing[] {
   let parsed: unknown;
@@ -114,12 +132,15 @@ export function parseReadAnswer(text: string, names: Set<string>): ReadThing[] {
   if (!Array.isArray(raw)) return [];
   const out: ReadThing[] = [];
   for (const entry of raw) {
-    const one = entry as { label?: unknown; brand?: unknown; model?: unknown };
+    const one = entry as { label?: unknown; brand?: unknown; model?: unknown; class?: unknown; box?: unknown };
     const label = sanitizeField(one.label);
     if (!label || !/^[A-Za-z][A-Za-z0-9 -]*$/.test(label)) continue;
-    const brand = dropPersonal(one.brand, names);
-    const model = dropPersonal(one.model, names);
-    out.push({ label, brand, model });
+    const klass: ThingClass = READ_CLASSES.has(one.class as ThingClass) ? (one.class as ThingClass) : "object";
+    // A screen, framed picture, mirror or window carries no maker and no model.
+    const brand = klass === "object" ? dropPersonal(one.brand, names) : null;
+    const model = klass === "object" ? dropPersonal(one.model, names) : null;
+    const box = asBox(one.box);
+    out.push({ label, brand, model, class: klass, ...(box ? { box } : {}) });
   }
   return out;
 }
@@ -166,11 +187,12 @@ export function mergeReadIntoThings(things: SurveyThing[], read: ReadThing[], bo
     }) : undefined)
       ?? merged.find((thing) => thing.label.toLowerCase() === one.label.toLowerCase());
     if (target) {
+      if (one.class && one.class !== "object") target.class = one.class;
       if (one.brand && !target.brand) target.brand = one.brand;
       if (one.model && !target.model) target.model = one.model;
       continue;
     }
-    merged.push({ label: one.label, class: "object", bearing_deg: 0, brand: one.brand, model: one.model });
+    merged.push({ label: one.label, class: one.class ?? "object", bearing_deg: 0, brand: one.brand, model: one.model });
   }
   return merged;
 }

@@ -7,7 +7,7 @@ import sharp from "sharp";
 import { activeTurnCount } from "@/lib/turnActivity";
 import { createPlace, listPlaces, matchSurvey, recordSighting, type Survey, type SurveyThing, type SurveyView } from "@/lib/placeMemory";
 import { noteFinishedSurvey } from "@/lib/placeRoom";
-import { maskBoxes, queueLookups, readBrands, mergeReadIntoThings } from "@/lib/placeLookup";
+import { maskBoxes, queueLookups, readBrands, mergeReadIntoThings, type ReadThing } from "@/lib/placeLookup";
 import type { ThingClass } from "@/lib/placeMatch";
 
 /** The fingerprint model the Stack pins (modelCatalog.ts, image-tool-dinov2-base). Vectors are only compared when this matches. */
@@ -21,6 +21,8 @@ const MAX_OPEN_SURVEYS = 8;
 const HFOV_DEG = 70;
 const SAME_THING_DEG = 25;
 const SCREEN_LABELS = new Set(["tv", "laptop", "monitor", "cell phone"]);
+/** PLACE-06a: the classes a read may name. Each one gets its own box masked before the fingerprint. */
+const READ_MASK_CLASSES: ReadonlySet<ThingClass> = new Set(["screen", "framed_picture", "mirror", "window"]);
 const PET_LABELS = new Set(["cat", "dog", "bird"]);
 const LOOK_TIMEOUT_MS = 20_000;
 
@@ -91,6 +93,19 @@ export async function acceptSurveyFrame(input: FrameInput, given?: SurveyDeps): 
   const found = look?.objects ?? [];
   // P3: people and screens are masked before the fingerprint, so neither shapes the place's vector.
   const masks = found.filter((one) => one.label === "person" || classOf(one.label) === "screen").map((one) => one.box);
+  // PLACE-05 step 1: black out every person and screen box before the picture goes to the vision role. A picture that cannot be
+  // masked is never read (P3), and the read is awaited so no picture outlives this call (R1). It waits for no chat turn: it skips.
+  let read: ReadThing[] | null = null;
+  if (activeTurnCount() === 0) {
+    try {
+      const meta = await sharp(input.jpeg).metadata();
+      if (meta.width && meta.height) read = await readBrands(await maskBoxes(input.jpeg, masks, meta.width, meta.height));
+    } catch {
+      // A masking or read failure is skipped quietly; the survey still works.
+    }
+  }
+  // PLACE-06a: whatever the read called a screen, framed picture, mirror or window joins the masks, so those boxes reach the model too.
+  for (const one of read ?? []) if (one.class && READ_MASK_CLASSES.has(one.class) && one.box) masks.push(one.box);
   const print = await deps.fingerprint(input.jpeg, { masks });
   if (!print) return { ok: false, code: "stack_unavailable", error: "The Stack could not fingerprint this picture. Check that the Look part is installed, then survey again." };
   const things: SurveyThing[] = found
@@ -102,19 +117,7 @@ export async function acceptSurveyFrame(input: FrameInput, given?: SurveyDeps): 
     const same = entry.things.find((one) => one.label === thing.label && Math.abs(one.bearing_deg - thing.bearing_deg) <= SAME_THING_DEG);
     if (!same) entry.things.push({ label: thing.label, class: thing.class, bearing_deg: thing.bearing_deg });
   }
-  // PLACE-05 step 1: black out every person and screen box before the picture goes to the vision role. A picture that cannot be
-  // masked is never read (P3), and the read is awaited so no picture outlives this call (R1). It waits for no chat turn: it skips.
-  if (activeTurnCount() === 0) {
-    try {
-      const meta = await sharp(input.jpeg).metadata();
-      if (meta.width && meta.height) {
-        const read = await readBrands(await maskBoxes(input.jpeg, masks, meta.width, meta.height));
-        if (read?.length) entry.things.splice(0, entry.things.length, ...mergeReadIntoThings(entry.things, read, boxesOf(things)));
-      }
-    } catch {
-      // A masking or read failure is skipped quietly; the survey still works.
-    }
-  }
+  if (read?.length) entry.things.splice(0, entry.things.length, ...mergeReadIntoThings(entry.things, read, boxesOf(things)));
   open.set(key, entry);
   return { ok: true, frames: entry.views.length };
 }

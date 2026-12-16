@@ -61,7 +61,7 @@ test("parseReadAnswer keeps label brand model and drops contact-like or personal
     { label: "safe", brand: "Sage", model: null, box: [0.3, 0.3, 0.6, 0.7] },
   ] }), names);
   expect(read.length).toBe(3);
-  expect(read[0]).toEqual({ label: "printer", brand: "Bambu Lab", model: "P1S" });
+  expect(read[0]).toMatchObject({ label: "printer", brand: "Bambu Lab", model: "P1S" });
   expect(read[1]!.brand).toBeNull();
   expect(read[1]!.model).toBeNull();
   expect(read[2]!.brand).toBeNull();
