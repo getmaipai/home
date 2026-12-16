@@ -72,6 +72,26 @@ describe("back in the same room, set down facing another way", () => {
   });
 });
 
+describe("a few glances instead of a full look", () => {
+  const room = [thing("hutch", 0), thing("couch", 90), thing("lamp", -90)];
+
+  test("what it did not look toward is neither missed nor held against the room", () => {
+    const id = createPlace({ name: "Den", views: [view([1, 0, 0])], things: room, now: NOW });
+    const glance = { views: [view([0.8, 0.6, 0], 0)], things: [thing("hutch", 5)] };
+    expect(matchSurvey(glance)).toMatchObject({ verdict: "known", placeId: id });
+    for (let i = 0; i < 5; i++) recordSighting(id, glance, NOW);
+    expect(listPlaces()[0]!.things.map((one) => one.label).sort()).toEqual(["couch", "hutch", "lamp"]);
+    expect(listPlaces()[0]!.things.find((one) => one.label === "couch")!.stability).toBe(0.4);
+  });
+
+  test("what it looked at and did not find still fades", () => {
+    const id = createPlace({ name: "Den", views: [view([1, 0, 0])], things: room, now: NOW });
+    recordSighting(id, { views: [view([1, 0, 0], 0), view([1, 0, 0], 90)], things: [thing("hutch", 0)] }, NOW);
+    expect(listPlaces()[0]!.things.find((one) => one.label === "couch")!.stability).toBeLessThan(0.4);
+    expect(listPlaces()[0]!.things.find((one) => one.label === "lamp")!.stability).toBe(0.4);
+  });
+});
+
 describe("naming, listing and forgetting", () => {
   test("a person can rename a place and the list shows the new name", () => {
     const id = createPlace({ name: "The room with the hutch", views: [view([1, 0, 0])], things: [], now: NOW });

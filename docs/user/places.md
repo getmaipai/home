@@ -12,7 +12,7 @@ Set your robot down in a room and it looks around, then remembers the room so it
 
 ## What happens
 
-1. Set the robot down and leave it for a moment. It turns its head and looks.
+1. Set the robot down and leave it for a moment. It glances around, the way a person does, and stops once it knows the room or someone speaks.
 2. It says nothing. It remembers the room, or recognizes one it has been in, even if you set it down facing another way.
 3. When you want to, ask it which room it is in, or tell it the name. A new room starts with a made-up name, such as "the room with the couch".
 

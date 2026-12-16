@@ -29,6 +29,8 @@ export interface PlaceCandidate {
 export interface SurveyEvidence {
   views: number[][];
   things: SeenThing[];
+  /** Where the robot looked (bearings), when it looked only here and there. Absent means everywhere. */
+  yaws?: number[];
 }
 
 export interface RankedPlace {
@@ -131,20 +133,31 @@ export function turnedBy<T extends { bearing_deg: number }>(seen: T[], offset: n
   return offset === 0 ? seen : seen.map((one) => ({ ...one, bearing_deg: turn(one.bearing_deg, offset) }));
 }
 
+/** Half the camera's horizontal field of view: a thing this close to a look was in the picture. */
+const HALF_VIEW_DEG = 35;
+
+/** Could the robot have seen this thing? `looked` is in the place's own bearings; undefined means it looked everywhere. */
+function inView(thing: SeenThing, looked: number[] | undefined): boolean {
+  return !looked || looked.some((yaw) => angleBetween(yaw, thing.bearing_deg) <= HALF_VIEW_DEG);
+}
+
 /** How much of the place's remembered weight was seen again, 0 to 1; null when the survey saw nothing that counts (no evidence either way). */
-export function landmarkScore(seen: SeenThing[], things: PlaceThing[]): number | null {
+export function landmarkScore(seen: SeenThing[], things: PlaceThing[], yaws?: number[]): number | null {
   if (!seen.some((thing) => COUNTED.has(thing.class))) return null;
   const counted = things.filter((thing) => COUNTED.has(thing.class));
-  const total = counted.reduce((sum, thing) => sum + thing.stability * thing.distinctiveness, 0);
+  const offset = bearingOffset(seen, things);
+  const { weight } = matchedAt(offset, seen, counted);
+  const looked = yaws?.map((yaw) => turn(yaw, offset));
+  const total = counted.filter((thing) => inView(thing, looked)).reduce((sum, thing) => sum + thing.stability * thing.distinctiveness, 0);
   if (total === 0) return null;
-  return matchedAt(bearingOffset(seen, things), seen, counted).weight / total;
+  return Math.min(1, weight / total);
 }
 
 export function rankPlaces(evidence: SurveyEvidence, places: PlaceCandidate[]): RankedPlace[] {
   return places
     .map((place) => {
       const view = sweepScore(evidence.views, place.views);
-      const things = landmarkScore(evidence.things, place.things);
+      const things = landmarkScore(evidence.things, place.things, evidence.yaws);
       return { id: place.id, score: things === null ? view : VIEW_WEIGHT * view + (1 - VIEW_WEIGHT) * things };
     })
     .sort((a, b) => b.score - a.score);
@@ -165,7 +178,7 @@ export interface SightingResult {
 }
 
 /** After a survey of a place it knows: things seen again gain stability, things missed lose it and go after enough misses, new things are added. */
-export function applySighting(known: PlaceThing[], seen: SeenThing[], _now: string): SightingResult {
+export function applySighting(known: PlaceThing[], seen: SeenThing[], _now: string, looked?: number[]): SightingResult {
   const updated: PlaceThing[] = [];
   const dropped: PlaceThing[] = [];
   const matchedSeen = new Set<SeenThing>();
@@ -177,6 +190,7 @@ export function applySighting(known: PlaceThing[], seen: SeenThing[], _now: stri
       updated.push({ ...thing, stability: thing.stability + (1 - thing.stability) * GAIN_WHEN_SEEN, times_seen: thing.times_seen + 1, bearing_deg: match.bearing_deg, brand: thing.brand ?? match.brand });
       continue;
     }
+    if (!inView(thing, looked)) continue; // not looked at: it keeps what it had
     const missed: PlaceThing = { ...thing, stability: thing.stability * KEEP_WHEN_MISSED, times_missed: thing.times_missed + 1 };
     if (missed.times_missed >= DROP_AFTER_MISSES && missed.stability < DROP_BELOW_STABILITY) dropped.push(missed);
     else updated.push(missed);
