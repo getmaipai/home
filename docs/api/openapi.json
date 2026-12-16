@@ -156,6 +156,34 @@
           "connections",
           "offlinePlugins"
         ]
+      },
+      "TurnScheduleCreate": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "once_at": {
+            "type": "string"
+          },
+          "time": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            }
+          }
+        },
+        "required": [
+          "text"
+        ]
       }
     },
     "parameters": {}
@@ -52528,6 +52556,279 @@
           },
           "404": {
             "description": "No such job of yours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/turn-schedules": {
+      "get": {
+        "tags": [
+          "ScheduledJobs"
+        ],
+        "summary": "List my scheduled tasks",
+        "responses": {
+          "200": {
+            "description": "Own tasks, and whether the model in use may run one unattended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tasks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "once_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "time": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "days": {
+                            "type": "array",
+                            "nullable": true,
+                            "items": {
+                              "type": "number"
+                            }
+                          },
+                          "zone": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "state": {
+                            "type": "string"
+                          },
+                          "next_run": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "text",
+                          "once_at",
+                          "time",
+                          "days",
+                          "zone",
+                          "state",
+                          "next_run"
+                        ]
+                      }
+                    },
+                    "can_run": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "tasks",
+                    "can_run"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in to see your tasks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not available",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ScheduledJobs"
+        ],
+        "summary": "Create a scheduled task",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TurnScheduleCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "once_at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "time": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "days": {
+                      "type": "array",
+                      "nullable": true,
+                      "items": {
+                        "type": "number"
+                      }
+                    },
+                    "zone": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "state": {
+                      "type": "string"
+                    },
+                    "next_run": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "text",
+                    "once_at",
+                    "time",
+                    "days",
+                    "zone",
+                    "state",
+                    "next_run"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The task could not be saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in to add a task",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not available",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/turn-schedules/{id}": {
+      "delete": {
+        "tags": [
+          "ScheduledJobs"
+        ],
+        "summary": "Cancel one of my scheduled tasks",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cancelled.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in to cancel a task",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not available",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such task of yours",
             "content": {
               "application/json": {
                 "schema": {
