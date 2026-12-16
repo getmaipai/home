@@ -1,0 +1,20 @@
+CREATE TABLE `errands` (
+	`id` text PRIMARY KEY NOT NULL,
+	`person_id` text NOT NULL,
+	`goal` text NOT NULL,
+	`status` text NOT NULL,
+	`step` text NOT NULL,
+	`choices` text NOT NULL,
+	`found` text NOT NULL,
+	`question` text,
+	`link` text,
+	`error` text,
+	`budget` text NOT NULL,
+	`used` text NOT NULL,
+	`created_at` text NOT NULL,
+	`updated_at` text NOT NULL,
+	`deleted_at` text,
+	`provenance` text NOT NULL,
+	`hlc` text NOT NULL,
+	FOREIGN KEY (`person_id`) REFERENCES `people`(`id`) ON UPDATE no action ON DELETE cascade
+);

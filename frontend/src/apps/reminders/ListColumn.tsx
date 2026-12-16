@@ -47,6 +47,9 @@ export function ListColumn({ lists, view, todayCount, scheduledCount, deviceCoun
       {showPrices ? <Button variant={view.kind === "prices" ? "secondary" : "ghost"} onClick={() => onSelect({ kind: "prices" })}>
         <ScheduledIcon aria-hidden /><span className="flex-1 text-left">{i18n._({ id: "Prices", message: "Prices" })}</span>
       </Button> : null}
+      {showPrices ? <Button variant={view.kind === "errands" ? "secondary" : "ghost"} onClick={() => onSelect({ kind: "errands" })}>
+        <ScheduledIcon aria-hidden /><span className="flex-1 text-left">{i18n._({ id: "Errands", message: "Errands" })}</span>
+      </Button> : null}
       <hr className="my-2" />
       {lists.map((list, index) => {
         const name = iconFor(list);

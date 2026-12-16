@@ -31,6 +31,9 @@ export const NOTIFICATION_COPY: Readonly<Record<string, NotificationLine>> = {
   "mail.reply_arrived": /*i18n*/ { id: "notification.mail.reply_arrived", message: "A reply came in to a message you sent." },
   "watch.triggered": /*i18n*/ { id: "notification.watch.triggered", message: "{label} is now {price}." },
   "watch.stuck": /*i18n*/ { id: "notification.watch.stuck", message: "The price of {label} could not be read three times in a row." },
+  "errand.question": /*i18n*/ { id: "notification.errand.question", message: "An errand has a question for you." },
+  "errand.done": /*i18n*/ { id: "notification.errand.done", message: "An errand is finished." },
+  "errand.stopped": /*i18n*/ { id: "notification.errand.stopped", message: "An errand stopped before it finished." },
   "calendar.clash": /*i18n*/ { id: "notification.calendar.clash", message: "Two things on your calendar overlap." },
   "proactive.check_failed": /*i18n*/ { id: "notification.proactive.check_failed", message: "Home could not check {mailbox}. Open Settings, then Accounts, and sign in to it again." },
 };

@@ -28,6 +28,7 @@ import { recomputeNightlyMixes, pruneReads } from "@/lib/news/records";
 // own `host.schedule` real implementation (packageHost.ts) now carry a
 // recipe's own `schedule` step's `inputs` field through for real.
 import { fireHubDeviceTask } from "@/lib/schedules/executor";
+import { runDueErrands } from "@/lib/errands/errand";
 import { checkDueWatches } from "@/lib/priceWatch/watch";
 import { reconcileAllInstances } from "@/lib/schedules/reconcile";
 import { sweepLiveViews } from "@/lib/liveView";
@@ -552,6 +553,8 @@ const CORE_JOBS: Record<string, CoreJobHandler> = {
   },
   // PRICEWATCH-01: each watch is read at most once every six hours.
   "watch.check": async () => { await checkDueWatches(); },
+  // ERRAND-01: one step of each working errand.
+  "errand.tick": async () => { await runDueErrands(); },
   "answer_images.sweep": () => {
     sweepAnswerImages();
   },
@@ -632,7 +635,7 @@ let inFlight: Promise<{ ran: number; errors: number }> | null = null;
  * a companion's daily life, engine updates) or reaches outside the hub (devices through Home Assistant, the Tailscale certificate,
  * the update check). Everything a person starts by hand still works. */
 export const WORKBENCH_SKIPPED_JOBS = ["packages.warm", "stack.updates.maintenance", "talent.life.tick", "talent.history.refresh", "talent.shows.due",
-  "schedules.device.fire", "schedules.reconcile", "tailscale.renew_certificate", "updates.check", "voice.whisper_samples", "watch.check"] as const;
+  "schedules.device.fire", "schedules.reconcile", "tailscale.renew_certificate", "updates.check", "voice.whisper_samples", "watch.check", "errand.tick"] as const;
 export function isWorkbench(env: Record<string, string | undefined> = process.env): boolean {
   return env.MAIPAI_WORKBENCH === "1";
 }

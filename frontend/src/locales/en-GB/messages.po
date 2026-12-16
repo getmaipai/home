@@ -375,7 +375,7 @@ msgid "{count, plural, one {Forget # memory? This cannot be undone.} other {Forg
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:193
+#: src/apps/reminders/RemindersPage.tsx:195
 msgid "{count, plural, one {Its # item goes too.} other {Its # items go too.}}"
 msgstr ""
 
@@ -2689,7 +2689,7 @@ msgid "Add to household"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:280
+#: src/shell/mediaHost.tsx:287
 msgid "Add to queue"
 msgstr ""
 
@@ -3580,8 +3580,23 @@ msgid "An encyclopedia written for children."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:421
+#: src/shell/mediaHost.tsx:437
 msgid "An episode you asked for is ready. Use Play without ads when you want to listen."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: ../backend/src/lib/notificationCopy.ts:34
+msgid "notification.errand.question"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: ../backend/src/lib/notificationCopy.ts:35
+msgid "notification.errand.done"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: ../backend/src/lib/notificationCopy.ts:36
+msgid "notification.errand.stopped"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -4886,7 +4901,7 @@ msgid "Body software {version}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:283
+#: src/shell/mediaHost.tsx:290
 msgid "Bookmark"
 msgstr ""
 
@@ -5190,7 +5205,8 @@ msgstr ""
 #: src/apps/memory/PersonMemories.tsx:120
 #: src/apps/people/ProfileForm.tsx:195
 #: src/apps/people/ProfileForm.tsx:200
-#: src/apps/reminders/RemindersPage.tsx:196
+#: src/apps/reminders/ErrandsView.tsx:48
+#: src/apps/reminders/RemindersPage.tsx:198
 #: src/apps/settings/AddRobotSection.tsx:258
 #: src/apps/settings/AddVoiceForm.tsx:150
 #: src/apps/settings/AiLevelAccess.tsx:67
@@ -6134,7 +6150,7 @@ msgid "setting.person.robot.topics.option_label.chit_chat"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:646
+#: src/shell/mediaHost.tsx:662
 msgid "Choose a clip"
 msgstr ""
 
@@ -6376,7 +6392,7 @@ msgid "Choose one computer, or add a bigger one for the AI."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:647
+#: src/shell/mediaHost.tsx:663
 msgid "Choose one of your own pictures, or add a new one."
 msgstr ""
 
@@ -8069,7 +8085,7 @@ msgid "Could not load quick timers. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:201
+#: src/apps/reminders/RemindersPage.tsx:203
 msgid "Could not load reminders. Check your connection and try again."
 msgstr ""
 
@@ -9003,7 +9019,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/reminders/CreateListSheet.tsx:41
 #: src/apps/reminders/ListColumn.tsx:32
-#: src/apps/reminders/RemindersPage.tsx:34
+#: src/apps/reminders/RemindersPage.tsx:35
 msgid "Create list"
 msgstr ""
 
@@ -9574,7 +9590,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/clock/TimersTab.tsx:184
-#: src/apps/reminders/RemindersPage.tsx:192
+#: src/apps/reminders/RemindersPage.tsx:194
 #: src/shell/pages/CompanionsPage.tsx:187
 msgid "Delete {name}?"
 msgstr ""
@@ -9618,7 +9634,7 @@ msgid "Delete forever?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:197
+#: src/apps/reminders/RemindersPage.tsx:199
 msgid "Delete list"
 msgstr ""
 
@@ -9925,6 +9941,11 @@ msgid "Did not bring in a folder"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/ErrandsView.tsx:18
+msgid "Did not finish"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/code/ActivityTab.tsx:34
 msgid "Did not save the changes to the folder"
 msgstr ""
@@ -10116,6 +10137,7 @@ msgstr ""
 #: src/apps/people/FaceEnrollmentPage.tsx:603
 #: src/apps/reminders/ComingUpRow.tsx:43
 #: src/apps/reminders/ComingUpRow.tsx:58
+#: src/apps/reminders/ErrandsView.tsx:16
 #: src/apps/reminders/TaskSchedulesView.tsx:66
 #: src/apps/settings/AddRobotSection.tsx:213
 #: src/apps/settings/AddRobotSection.tsx:229
@@ -10213,7 +10235,7 @@ msgid "Download CSV"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:282
+#: src/shell/mediaHost.tsx:289
 msgid "Download episode"
 msgstr ""
 
@@ -10877,6 +10899,12 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:956
 msgid "setting.generation.picture_quick_model.option_label.ernie"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/ErrandsView.tsx:33
+#: src/apps/reminders/ListColumn.tsx:51
+msgid "Errands"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -12601,7 +12629,7 @@ msgid "Getting the score. It will appear in Activity."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:323
+#: src/shell/mediaHost.tsx:330
 msgid "Getting this episode ready. It will start without ads when it is done."
 msgstr ""
 
@@ -13407,7 +13435,7 @@ msgid "Home could not change this download. Check the Home connection, then try 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:35
+#: ../backend/src/lib/notificationCopy.ts:38
 msgid "notification.proactive.check_failed"
 msgstr ""
 
@@ -15610,7 +15638,7 @@ msgid "Keep the defaults or pick your own."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListColumn.tsx:65
+#: src/apps/reminders/ListColumn.tsx:68
 msgid "Keep the little things somewhere safe, so you can stay with the moment."
 msgstr ""
 
@@ -16811,7 +16839,7 @@ msgid "Link your own mail and calendar so Home can answer questions about them. 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:192
+#: src/apps/reminders/RemindersPage.tsx:194
 msgid "list"
 msgstr ""
 
@@ -19136,7 +19164,7 @@ msgid "More actions"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:278
+#: src/shell/mediaHost.tsx:285
 msgid "More actions for this episode"
 msgstr ""
 
@@ -19764,6 +19792,11 @@ msgid "Needs you"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/ErrandsView.tsx:14
+msgid "Needs your answer"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:330
 #: src/shell/pages/CompanionsPage.tsx:336
 msgid "Needs your choice"
@@ -20190,7 +20223,7 @@ msgid "No ads skipped yet. When an episode's ads are found and skipped, the time
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:426
+#: src/shell/mediaHost.tsx:442
 msgid "No ads were found in this episode. Playing it as it is."
 msgstr ""
 
@@ -20369,6 +20402,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/EnginesPage.tsx:173
 msgid "No engines are installed yet."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/ErrandsView.tsx:40
+msgid "No errands yet. Home looks things up, asks you which, and never buys."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -22410,6 +22448,11 @@ msgid "setting.ui.reasoning_open.help"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/ErrandsView.tsx:58
+msgid "Open the page you picked"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1261
 msgid "setting.news.reader_open.option.site"
 msgstr ""
@@ -22835,6 +22878,7 @@ msgid "setting.tts.voice_id.option_label.paul"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/ErrandsView.tsx:46
 #: src/apps/settings/ReferenceLibrarySettings.tsx:277
 #: src/shell/pages/MusicStudioView.tsx:161
 msgid "Pause"
@@ -22875,6 +22919,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:61
 #: src/apps/reminders/DeviceSchedulesView.tsx:29
+#: src/apps/reminders/ErrandsView.tsx:15
 #: src/apps/settings/AssistantKeysSettings.tsx:65
 #: src/apps/settings/ReferenceLibrarySettings.tsx:89
 #: src/shell/pages/settings/RoutinesView.tsx:20
@@ -23268,7 +23313,7 @@ msgid "Pick one and it goes into the bar above."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:647
+#: src/shell/mediaHost.tsx:663
 msgid "Pick one of your own clips to put after this one."
 msgstr ""
 
@@ -24855,7 +24900,7 @@ msgid "setting.ui.activity_seen_at.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:87
+#: src/apps/reminders/RemindersPage.tsx:88
 msgid "Reminder"
 msgstr ""
 
@@ -25005,7 +25050,7 @@ msgid "Remove echo and room sound (uses the echo remover model)"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:280
+#: src/shell/mediaHost.tsx:287
 msgid "Remove from queue"
 msgstr ""
 
@@ -25046,7 +25091,7 @@ msgid "Remove the connected Hugging Face token?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:281
+#: src/shell/mediaHost.tsx:288
 msgid "Remove the saved copy"
 msgstr ""
 
@@ -25540,6 +25585,7 @@ msgstr ""
 #: src/apps/clock/StopwatchTab.tsx:68
 #: src/apps/code/CodeThread.tsx:222
 #: src/apps/code/CodeThread.tsx:255
+#: src/apps/reminders/ErrandsView.tsx:47
 msgid "Resume"
 msgstr ""
 
@@ -25585,7 +25631,7 @@ msgstr ""
 #: src/apps/clock/TimersTab.tsx:148
 #: src/apps/code/CodeThread.tsx:255
 #: src/apps/code/SessionRow.tsx:109
-#: src/apps/reminders/RemindersPage.tsx:201
+#: src/apps/reminders/RemindersPage.tsx:203
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
 #: src/apps/settings/StackChanInstallDialog.tsx:147
 #: src/shell/GlobalMiniPlayer.tsx:167
@@ -26327,7 +26373,7 @@ msgid "Save name and area"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:281
+#: src/shell/mediaHost.tsx:288
 msgid "Save on the hub"
 msgstr ""
 
@@ -28680,6 +28726,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/DeviceSchedulesView.tsx:17
+#: src/apps/reminders/ErrandsView.tsx:32
 #: src/apps/reminders/PriceWatchesView.tsx:38
 #: src/apps/reminders/SmartListView.tsx:17
 #: src/apps/reminders/TaskSchedulesView.tsx:39
@@ -29497,6 +29544,11 @@ msgid "setting.voice.speculative_start.label"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/ErrandsView.tsx:37
+msgid "Start errand"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:79
 msgid "Start fresh from the base"
 msgstr ""
@@ -29900,6 +29952,7 @@ msgid "Stop this work?"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/ErrandsView.tsx:17
 #: src/apps/reminders/PriceWatchesView.tsx:18
 #: src/apps/reminders/TaskSchedulesView.tsx:66
 #: src/shell/pages/CompanionsPage.tsx:316
@@ -30820,7 +30873,7 @@ msgstr ""
 #: src/apps/people/ProfileForm.tsx:180
 #: src/apps/people/ProfileForm.tsx:191
 #: src/apps/people/VoiceEnrollmentBody.tsx:103
-#: src/apps/reminders/RemindersPage.tsx:201
+#: src/apps/reminders/RemindersPage.tsx:203
 #: src/apps/settings/AddVoiceForm.tsx:101
 #: src/apps/settings/AddVoiceForm.tsx:147
 #: src/apps/settings/AssistantKeysSettings.tsx:74
@@ -32885,12 +32938,12 @@ msgid "This device's camera"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:430
+#: src/shell/mediaHost.tsx:446
 msgid "This episode could not be made ready for ad skipping. It still plays, with its ads."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:423
+#: src/shell/mediaHost.tsx:439
 msgid "This episode is ready. Press Play to listen without ads."
 msgstr ""
 
@@ -33165,7 +33218,7 @@ msgid "This song is locked. Unlock it from the Library to open it."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/mediaHost.tsx:367
+#: src/shell/mediaHost.tsx:374
 msgid "This song is not available. Go back to Music and choose another."
 msgstr ""
 
@@ -33961,7 +34014,7 @@ msgid "Two computers"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:34
+#: ../backend/src/lib/notificationCopy.ts:37
 msgid "notification.calendar.clash"
 msgstr ""
 
@@ -35687,6 +35740,11 @@ msgid "What runs in the terminal"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/ErrandsView.tsx:36
+msgid "What should Home find out?"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/reminders/TaskSchedulesView.tsx:45
 msgid "What should it do?"
 msgstr ""
@@ -36105,6 +36163,11 @@ msgid "Which of Standard, Boost and Max this computer can ever run for each kind
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/ErrandsView.tsx:52
+msgid "Which one should I open?"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1920
 msgid "setting.search.web_sources.help"
 msgstr ""
@@ -36395,6 +36458,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotBody.tsx:45
 msgid "Working on a stuck motor"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/ErrandsView.tsx:13
+msgid "Working on it"
 msgstr ""
 
 #. js-lingui-explicit-id
