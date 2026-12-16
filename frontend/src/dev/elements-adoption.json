@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T04:25:10.512Z",
+  "generatedAt": "2026-12-16T04:54:10.114Z",
   "kitTag": "ui-v0.5.949",
   "items": [
     {
@@ -478,7 +478,7 @@
       "group": "changed",
       "verdict": "later",
       "verdictReason": "New in ui-v0.5.949; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
-      "implemented": false
+      "implemented": true
     },
     {
       "file": "character-hero.tsx",
