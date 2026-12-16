@@ -5104,7 +5104,7 @@ msgstr ""
 #: src/apps/settings/CodingSettings.tsx:141
 #: src/apps/settings/ConnectedAccounts.tsx:196
 #: src/apps/settings/PersonMore.tsx:87
-#: src/apps/settings/PlacesSection.tsx:112
+#: src/apps/settings/PlacesSection.tsx:122
 #: src/apps/settings/ReferenceLibrarySettings.tsx:242
 #: src/apps/settings/RobotPasswordSection.tsx:110
 #: src/apps/settings/UsersSection.tsx:284
@@ -7786,17 +7786,17 @@ msgid "Could not fix that repair."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PlacesSection.tsx:73
+#: src/apps/settings/PlacesSection.tsx:83
 msgid "Could not forget every place."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PlacesSection.tsx:62
+#: src/apps/settings/PlacesSection.tsx:72
 msgid "Could not forget that place."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PlacesSection.tsx:51
+#: src/apps/settings/PlacesSection.tsx:61
 msgid "Could not forget that thing."
 msgstr ""
 
@@ -8036,7 +8036,7 @@ msgid "Could not load the pause setting."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PlacesSection.tsx:80
+#: src/apps/settings/PlacesSection.tsx:90
 msgid "Could not load the places the robot knows."
 msgstr ""
 
@@ -8361,7 +8361,7 @@ msgid "Could not remove those people. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PlacesSection.tsx:40
+#: src/apps/settings/PlacesSection.tsx:50
 msgid "Could not rename that place."
 msgstr ""
 
@@ -11753,19 +11753,20 @@ msgid "For the household"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PlacesSection.tsx:100
+#: src/apps/settings/PlacesSection.tsx:142
+#: src/apps/settings/PlacesSection.tsx:146
 #: src/apps/settings/RobotWifi.tsx:56
 #: src/shell/pages/CompanionsPage.tsx:350
 msgid "Forget"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PlacesSection.tsx:104
+#: src/apps/settings/PlacesSection.tsx:146
 msgid "Forget {label}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PlacesSection.tsx:123
+#: src/apps/settings/PlacesSection.tsx:109
 msgid "Forget {name}"
 msgstr ""
 
@@ -11785,8 +11786,8 @@ msgid "Forget all {total} memories, including those not loaded yet? This cannot 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PlacesSection.tsx:131
-#: src/apps/settings/PlacesSection.tsx:135
+#: src/apps/settings/PlacesSection.tsx:159
+#: src/apps/settings/PlacesSection.tsx:163
 msgid "Forget all places"
 msgstr ""
 
@@ -11811,8 +11812,8 @@ msgid "Forget selected"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PlacesSection.tsx:119
-#: src/apps/settings/PlacesSection.tsx:123
+#: src/apps/settings/PlacesSection.tsx:103
+#: src/apps/settings/PlacesSection.tsx:109
 msgid "Forget this place"
 msgstr ""
 
@@ -11820,11 +11821,6 @@ msgstr ""
 #: src/apps/settings/HouseholdRobotsSection.tsx:218
 #: src/apps/settings/HouseholdRobotsSection.tsx:218
 msgid "Forget this robot"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/settings/PlacesSection.tsx:104
-msgid "Forget this thing"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -15314,8 +15310,8 @@ msgstr ""
 #: src/apps/settings/DevicesSection.tsx:142
 #: src/apps/settings/DevicesSection.tsx:223
 #: src/apps/settings/HouseholdRobotsSection.tsx:218
-#: src/apps/settings/PlacesSection.tsx:101
-#: src/apps/settings/PlacesSection.tsx:120
+#: src/apps/settings/PlacesSection.tsx:104
+#: src/apps/settings/PlacesSection.tsx:143
 #: src/shell/pages/FilesPage.tsx:467
 #: src/shell/pages/MusicStudioPages.tsx:189
 #: src/shell/pages/settings/WebSearchSettings.tsx:130
@@ -15392,7 +15388,7 @@ msgstr ""
 #: src/apps/memory/PersonMemories.tsx:456
 #: src/apps/memory/PersonMemories.tsx:477
 #: src/apps/settings/PersonMore.tsx:106
-#: src/apps/settings/PlacesSection.tsx:132
+#: src/apps/settings/PlacesSection.tsx:160
 #: src/apps/settings/UsersSection.tsx:242
 #: src/shell/library/LibraryTrash.tsx:28
 #: src/shell/pages/StoragePage.tsx:213
@@ -15846,7 +15842,7 @@ msgid "last seen {time}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PlacesSection.tsx:86
+#: src/apps/settings/PlacesSection.tsx:97
 msgid "Last seen {whenText}"
 msgstr ""
 
@@ -16985,7 +16981,7 @@ msgid "Loading performance"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PlacesSection.tsx:80
+#: src/apps/settings/PlacesSection.tsx:90
 msgid "Loading places"
 msgstr ""
 
@@ -19650,7 +19646,7 @@ msgid "New lyrics (optional)"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PlacesSection.tsx:110
+#: src/apps/settings/PlacesSection.tsx:120
 msgid "New name for this place"
 msgstr ""
 
@@ -20198,7 +20194,7 @@ msgid "No places yet"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PlacesSection.tsx:81
+#: src/apps/settings/PlacesSection.tsx:91
 msgid "No places yet. Set the robot down in a room and it looks around."
 msgstr ""
 
@@ -23328,7 +23324,7 @@ msgid "setting.weather.places.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PlacesSection.tsx:78
+#: src/apps/settings/PlacesSection.tsx:88
 msgid "Places the robot knows"
 msgstr ""
 
@@ -24764,7 +24760,7 @@ msgstr ""
 #: src/apps/code/SessionRow.tsx:116
 #: src/apps/reminders/ListMenu.tsx:36
 #: src/apps/settings/CodingSettings.tsx:133
-#: src/apps/settings/PlacesSection.tsx:116
+#: src/apps/settings/PlacesSection.tsx:108
 #: src/apps/settings/VoiceManagerSection.tsx:126
 #: src/shell/library/LibraryItems.tsx:49
 #: src/shell/library/LibraryItems.tsx:50
@@ -24775,7 +24771,7 @@ msgid "Rename"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PlacesSection.tsx:116
+#: src/apps/settings/PlacesSection.tsx:108
 msgid "Rename {name}"
 msgstr ""
 
@@ -25898,7 +25894,7 @@ msgstr ""
 #: src/apps/settings/CodingSettings.tsx:141
 #: src/apps/settings/HuggingFaceTokenSection.tsx:108
 #: src/apps/settings/PersonMore.tsx:86
-#: src/apps/settings/PlacesSection.tsx:111
+#: src/apps/settings/PlacesSection.tsx:121
 #: src/apps/settings/VoiceLibraryBrowser.tsx:252
 #: src/shell/pages/MusicSongDetails.tsx:143
 #: src/shell/pages/MusicSpeechPage.tsx:110
@@ -30378,7 +30374,7 @@ msgstr ""
 #: src/apps/settings/PersonAccessEditor.tsx:122
 #: src/apps/settings/PersonMore.tsx:73
 #: src/apps/settings/PersonMore.tsx:99
-#: src/apps/settings/PlacesSection.tsx:79
+#: src/apps/settings/PlacesSection.tsx:89
 #: src/apps/settings/ReferenceLibrarySettings.tsx:225
 #: src/apps/settings/RoutingStatsSection.tsx:33
 #: src/apps/settings/SignInSecretSection.tsx:72
@@ -32185,6 +32181,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/FilesPage.tsx:466
 msgid "They lose access now."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/PlacesSection.tsx:125
+msgid "Things in {name}"
 msgstr ""
 
 #. js-lingui-explicit-id

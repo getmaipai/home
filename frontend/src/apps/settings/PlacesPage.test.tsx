@@ -46,7 +46,7 @@ describe("PLACE-07 the Places section", () => {
       expect((await findAllByText(/Last seen/)).length).toBe(2);
       await findAllByText("kettle · Fellow · Stagg");
       await findAllByText("Likely a kettle (Fellow Stagg)");
-      await findAllByText("https://example.com/kettle");
+      await findAllByText("example.com");
     } finally { restore(); }
   });
 
