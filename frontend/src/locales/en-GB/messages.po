@@ -683,7 +683,7 @@ msgid "{kind} from {start} to {end}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:147
+#: src/apps/code/NewSession.tsx:171
 msgid "{kind}: {account}"
 msgstr ""
 
@@ -1048,7 +1048,7 @@ msgid "{name} isn't working: {cause}."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSessionChoices.tsx:51
+#: src/apps/code/NewSessionChoices.tsx:65
 msgid "{name} may"
 msgstr ""
 
@@ -1056,6 +1056,11 @@ msgstr ""
 #: src/shell/statusApps.ts:20
 #: src/shell/statusApps.ts:99
 msgid "{name} needs attention."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/NewSession.tsx:39
+msgid "{name} on {computer}"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -2484,12 +2489,12 @@ msgid "Add a robot"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:59
+#: src/apps/code/NewSession.tsx:75
 msgid "Add a small feature"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:59
+#: src/apps/code/NewSession.tsx:75
 msgid "Add a small feature: "
 msgstr ""
 
@@ -3426,7 +3431,7 @@ msgid "Already set."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSessionChoices.tsx:70
+#: src/apps/code/NewSessionChoices.tsx:84
 msgid "Also: {keys}"
 msgstr ""
 
@@ -7132,7 +7137,7 @@ msgid "Complexity"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSessionChoices.tsx:45
+#: src/apps/code/NewSessionChoices.tsx:54
 msgid "Computer"
 msgstr ""
 
@@ -8675,7 +8680,7 @@ msgid "Could not start the camera"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:129
+#: src/apps/code/NewSession.tsx:153
 msgid "Could not start the session. Try again."
 msgstr ""
 
@@ -9651,7 +9656,7 @@ msgid "Describe the sound you want, like a door creaking or rain on a tin roof."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:168
+#: src/apps/code/NewSession.tsx:192
 msgid "Describe the task, for example: fix the failing test in the thermostat code."
 msgstr ""
 
@@ -10679,6 +10684,9 @@ msgid "setting.news.default_topics.teen.option_label.environment"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/NewSession.tsx:57
+#: src/apps/code/NewSessionChoices.tsx:60
+#: src/apps/code/NewSessionChoices.tsx:61
 #: src/apps/code/SessionTabs.tsx:40
 msgid "Environment"
 msgstr ""
@@ -11007,7 +11015,7 @@ msgid "setting.topics.teen.risk.option_label.informative"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:58
+#: src/apps/code/NewSession.tsx:74
 msgid "Explain this code"
 msgstr ""
 
@@ -11391,7 +11399,7 @@ msgid "setting.radio.directory.enabled.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:57
+#: src/apps/code/NewSession.tsx:73
 msgid "Find the failing test, work out why it fails, and fix it."
 msgstr ""
 
@@ -11524,7 +11532,7 @@ msgid "Fix"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:57
+#: src/apps/code/NewSession.tsx:73
 msgid "Fix a failing test"
 msgstr ""
 
@@ -11545,7 +11553,7 @@ msgid "setting.music.eq_preset.option_label.flat"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSessionChoices.tsx:47
+#: src/apps/code/NewSessionChoices.tsx:56
 #: src/apps/code/ProjectFolder.tsx:102
 msgid "Folder"
 msgstr ""
@@ -12482,12 +12490,12 @@ msgid "setting.coding.person.git_hosts.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:147
+#: src/apps/code/NewSession.tsx:171
 msgid "Gitea"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:147
+#: src/apps/code/NewSession.tsx:171
 msgid "GitHub"
 msgstr ""
 
@@ -17630,7 +17638,7 @@ msgid "area.Mail and calendar sign-in"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:150
+#: src/apps/code/NewSession.tsx:174
 msgid "main"
 msgstr ""
 
@@ -19713,8 +19721,8 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/CodePage.tsx:58
 #: src/apps/code/CodeThread.tsx:398
-#: src/apps/code/NewSession.tsx:167
-#: src/apps/code/NewSessionChoices.tsx:41
+#: src/apps/code/NewSession.tsx:191
+#: src/apps/code/NewSessionChoices.tsx:50
 #: src/apps/code/SessionList.tsx:52
 #: src/apps/code/SessionList.tsx:64
 msgid "New session"
@@ -20291,7 +20299,7 @@ msgid "setting.mail.muted_senders.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:147
+#: src/apps/code/NewSession.tsx:171
 msgid "No repository"
 msgstr ""
 
@@ -20716,7 +20724,7 @@ msgid "Not measured yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSessionChoices.tsx:67
+#: src/apps/code/NewSessionChoices.tsx:81
 #: src/apps/settings/FeatureAccess.tsx:44
 #: src/apps/setup/CloseAppsStep.tsx:56
 #: src/apps/setup/CloseAppsStep.tsx:73
@@ -22382,7 +22390,7 @@ msgid "Owner"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:149
+#: src/apps/code/NewSession.tsx:173
 msgid "owner/name"
 msgstr ""
 
@@ -25019,12 +25027,12 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:163
-#: src/apps/code/NewSession.tsx:146
+#: src/apps/code/NewSession.tsx:170
 msgid "Repository"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:149
+#: src/apps/code/NewSession.tsx:173
 msgid "Repository name, for example owner/name"
 msgstr ""
 
@@ -29122,7 +29130,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/clock/StopwatchTab.tsx:68
 #: src/apps/clock/TimersTab.tsx:124
-#: src/apps/code/NewSessionChoices.tsx:68
+#: src/apps/code/NewSessionChoices.tsx:82
 #: src/shell/pages/EnginesPage.tsx:176
 #: src/shell/pages/packageAppHeaderBar.tsx:92
 #: src/shell/pages/status/StatusComponents.tsx:136
@@ -29253,7 +29261,7 @@ msgid "Starting {title}…"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:150
+#: src/apps/code/NewSession.tsx:174
 msgid "Starting branch"
 msgstr ""
 
@@ -29333,7 +29341,7 @@ msgid "Starts at (seconds)"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSessionChoices.tsx:42
+#: src/apps/code/NewSessionChoices.tsx:51
 msgid "Starts fresh. This chat stays as it is."
 msgstr ""
 
@@ -30871,7 +30879,7 @@ msgid "The agent keeps this note about the project and reads it when a new sessi
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSessionChoices.tsx:51
+#: src/apps/code/NewSessionChoices.tsx:65
 msgid "The agent may"
 msgstr ""
 
@@ -33597,7 +33605,7 @@ msgid "Type it again"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:117
+#: src/apps/code/NewSession.tsx:140
 msgid "Type the repository as owner/name, for example willow/thermostat, then send again."
 msgstr ""
 
@@ -34947,7 +34955,7 @@ msgid "area.Wake word"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:58
+#: src/apps/code/NewSession.tsx:74
 msgid "Walk me through how this project is laid out and where to start."
 msgstr ""
 
@@ -35235,12 +35243,12 @@ msgid "What should it sound like?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:156
+#: src/apps/code/NewSession.tsx:180
 msgid "What should we build?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSessionChoices.tsx:53
+#: src/apps/code/NewSessionChoices.tsx:67
 msgid "What the agent may do"
 msgstr ""
 
