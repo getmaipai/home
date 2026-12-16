@@ -12,7 +12,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | Claude Duet | 9 of 27 | 0 | 9 | 5 | 4 |
 | Meta Muse | 11 of 31 | 0 | 9 | 8 | 3 |
 | Friend's app | 13 of 35 | 10 | 6 | 6 | 0 |
-| Skydive note (extra) | 5 of 19 | 5 | 3 | 4 | 2 |
+| Skydive note (extra) | 5 of 19 | 6 | 3 | 3 | 2 |
 
 ## Read this first
 
@@ -97,7 +97,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | 52 | Pick or upload a folder from your own projects folder | F | Works on live hub | yes (dev hub) | H1, H2, H3 |
 | 53 | Pick which computer or environment it runs in | F | Not started | no | N1, CODE-UX-02 |
 | 54 | Apply the session's changes back to your own folder | F | Works on live hub | yes (dev hub): apply and undo | H-apply |
-| 55 | Answer a numbered question from the agent with a key or in your own words | F | Works on live hub | yes (dev hub, above the box) | C2 |
+| 55 | Answer a numbered question from the agent with a key or in your own words | F | Works on live hub | yes (dev hub, compact ask above the box) | C2 |
 | 56 | See which answer the agent suggests | F | Not started | no | AV3 |
 | 57 | Be asked to review something while the agent keeps working | F | Works on live hub | yes (dev hub, above the box) | W2-I |
 | 58 | See the exact command or path before allowing it, once or for the session | F S | Works on live hub | yes (dev hub, above the box) | SC4 |
@@ -123,7 +123,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | 73 | Hear it sentence by sentence with pause, previous, next and stop | F | Works on live hub | no | R2, R3, R4 |
 | 74 | Hear coding replies in your companion's voice | F | Partly (main reads aloud, but does not use the session's companion voice) | no | AV5 |
 | 75 | Find text in a chat, with next and previous | F | Works on live hub | no | Command F |
-| 76 | Find in Code too, with every hit counted and marked | F | Works on live hub | yes (dev hub) | F1, F2 |
+| 76 | Find in Code too, with every hit counted and marked | F | Works on live hub | yes (dev hub, pinned, "1 of 6", Done) | F1, F2 |
 
 ## Desktop control (Skydive)
 
@@ -131,5 +131,5 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 |---|---|---|---|---|---|
 | 77 | Let it see and act on your whole desktop | S | Not started | no | deferred to the other computers note |
 | 78 | Have it draw on your screen | S | Not planned (not possible from a web page) | no | skydive row 3 |
-| 79 | Speak a request to a coding session | S | Not started | no | skydive row 15 |
+| 79 | Speak a request to a coding session | S | On main, not live (the mic shows once the hub has speech-to-text) | yes (dev hub) | skydive row 15 |
 | 80 | Let a risky step go ahead after a short pause | S | Not planned (a click is stricter and stays) | no | skydive conflict 4 |
