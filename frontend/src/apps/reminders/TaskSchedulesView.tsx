@@ -36,7 +36,7 @@ export function TaskSchedulesView({ data, onChanged }: { data: TurnSchedules | u
   const rows = data?.tasks ?? [];
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
     <header className="border-b px-4 py-4">
-      <p className="m-0 text-xs tracking-wider text-muted-foreground">{i18n._({ id: "SMART LIST", message: "SMART LIST" })}</p>
+      <p className="m-0 text-supporting tracking-wider text-muted-foreground">{i18n._({ id: "SMART LIST", message: "SMART LIST" })}</p>
       <h1 className="m-0 text-title">{i18n._({ id: "Tasks", message: "Tasks" })}</h1>
     </header>
     {data && !data.can_run ? <p className="m-0 border-b px-4 py-3 text-muted-foreground">{i18n._({ id: "Tasks are saved but will not run yet: the model in use has not been approved to work with nobody watching.", message: "Tasks are saved but will not run yet: the model in use has not been approved to work with nobody watching." })}</p> : null}
@@ -60,7 +60,7 @@ export function TaskSchedulesView({ data, onChanged }: { data: TurnSchedules | u
       {rows.map((task) => <li key={task.id} className="flex flex-col gap-3 border-b py-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="m-0 break-words">{task.text}</p>
-          <p className="m-0 text-xs text-muted-foreground">{whenLabel(task)}</p>
+          <p className="m-0 text-supporting text-muted-foreground">{whenLabel(task)}</p>
         </div>
         <div className="flex items-center gap-2">
           <Badge variant={task.state === "active" ? "secondary" : "outline"}>{task.state === "active" ? i18n._({ id: "On", message: "On" }) : task.state === "done" ? i18n._({ id: "Done", message: "Done" }) : i18n._({ id: "Stopped", message: "Stopped" })}</Badge>

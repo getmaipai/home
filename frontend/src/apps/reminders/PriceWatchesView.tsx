@@ -35,7 +35,7 @@ export function PriceWatchesView() {
   const rows = query.data ?? [];
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
     <header className="border-b px-4 py-4">
-      <p className="m-0 text-xs tracking-wider text-muted-foreground">{i18n._({ id: "SMART LIST", message: "SMART LIST" })}</p>
+      <p className="m-0 text-supporting tracking-wider text-muted-foreground">{i18n._({ id: "SMART LIST", message: "SMART LIST" })}</p>
       <h1 className="m-0 text-title">{i18n._({ id: "Prices", message: "Prices" })}</h1>
     </header>
     <form className="grid gap-3 border-b p-4" onSubmit={(event) => { event.preventDefault(); if (url.trim() && Number(below) > 0) void create.run(undefined); }}>
@@ -53,12 +53,12 @@ export function PriceWatchesView() {
         return <li key={watch.id} className="flex flex-col gap-3 border-b py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <p className="m-0 break-words">{name}</p>
-            <p className="m-0 text-xs text-muted-foreground">
+            <p className="m-0 text-supporting text-muted-foreground">
               {watch.price === null ? i18n._({ id: "No price read yet", message: "No price read yet" }) : i18n._({ id: "Read {price}", message: "Read {price}", values: { price: money(watch, watch.price) } })}
               {" · "}{i18n._({ id: "waiting for {price}", message: "waiting for {price}", values: { price: money(watch, watch.below) } })}
               {watch.checked_at ? ` · ${formatDate(watch.checked_at, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : ""}
             </p>
-            {watch.error ? <p className="m-0 text-xs text-muted-foreground">{i18n._({ id: "The page gave no price Home can read. Open it and check the address.", message: "The page gave no price Home can read. Open it and check the address." })}</p> : null}
+            {watch.error ? <p className="m-0 text-supporting text-muted-foreground">{i18n._({ id: "The page gave no price Home can read. Open it and check the address.", message: "The page gave no price Home can read. Open it and check the address." })}</p> : null}
           </div>
           <div className="flex items-center gap-2">
             <Badge variant={watch.status === "stuck" ? "outline" : "secondary"}>{stateLabel(watch)}</Badge>
