@@ -617,7 +617,8 @@ R1. **A picture from a robot is looked at once and dropped.** The robot posts on
     a restart or turning the camera off erases it. A pending detail request holds its crop in memory only and is dropped when it expires. No picture, crop,
     sentence, tag or detail is ever written to disk, a stored turn, memory, the library, a backup, a log, a stat, telemetry or a persisted
     queue. No route returns any of them, and no person, admin included, can read them; the history above is heard only through that robot. Logs carry counts
-    and timings only, never a label, tag or detail.
+    and timings only, never a label, tag or detail. The one exception is the place records of the Place memory section below, which are
+    records of a place and never a picture, a crop or a person.
 R2. **Only the robot's own session reaches it, and the setting decides.** The route is in the robot-session allow-list and nowhere else;
     it needs a robot device session. `robot.vision` is per robot and admin-set: `continual` (default), `on_demand` (a picture only for
     an ask) or `none` (every picture refused, nothing kept). Pictures are rate limited, size limited and must be JPEG.
@@ -627,6 +628,20 @@ R3. **The look is context, never a claim.** A live description rides into that r
 R4. **A robot turn still carries no picture.** The turn route's rule that pictures ride only on written chat turns is unchanged; the
     robot's look reaches the model only as the description above.
 R5. Recognition only names; it never raises an age band, opens memory or authorizes an action.
+
+## Place memory
+
+Record: [place memory](place-memory-2026-12-15.md). Owner-approved: 2026-12-15 (chat): Jesse approved the seven rules below as drafted.
+
+Governs: backend/src/lib/placeMemory*.ts, backend/src/routes/devices.ts (`/me/survey`), backend/src/lib/robotVision.ts, frontend/src/apps/settings/**
+
+P1. **A place is kept as records, never as pictures.** From a robot's survey Home may keep, per place, in the database: a name, a room type guess, one fingerprint vector per view, and one record per thing (kind, label, brand, model, text printed on it, bearing, counts, an optional fingerprint of that thing, and guesses with their confidence and source links). It never keeps a picture, a crop, a person's face or body, a face embedding, or anything shown on a screen. Robot vision R1 still holds for every picture: it is looked at once and dropped.
+P2. **The records are encrypted and never logged.** Fingerprints and thing records are encrypted at rest with the household keystore, as biometric prints are. No label, text, brand, vector or place name is written to a log, a stat, telemetry or a clear backup. Logs carry counts and milliseconds only.
+P3. **People and screens are masked and never read.** Before a fingerprint is made, people and screens are masked. No text is read from a screen, and no text from paper, mail or a label that could name a person. A framed picture of a person is a picture of a person; R3 holds: nothing identifies anyone from how they look.
+P4. **Lookups send words, never pictures.** Learning about a thing may send a short text query (a brand and a description) through Home's web search and its budget. No picture, crop or description of a person leaves the home.
+P5. **Who may know what.** A household member hears place details. A guest hears the room name at most. A child's turn gets the room and common things, never a guess about a person. A guess is worded as a guess.
+P6. **An admin can see and forget everything.** A page lists every place and thing. An admin can rename, forget one thing, one place or all of it, and forgetting deletes the rows and vectors. The robot setting `robot.vision` `none` also stops surveys.
+P7. **A survey never moves a held robot.** A survey sweep stops and keeps the motors off the moment the robot is lifted or lying down; the kit's carry watch decides.
 
 ## Ambient sensing
 

@@ -1,6 +1,6 @@
 # Place memory: the robot knows where it is and what is around it (2026-12-15)
 
-Status: proposed. Needs the architect and the owner's approval of section 6 (the rule text) before any code that stores a record.
+Status: accepted 2026-12-15. The owner approved the rules in section 6; they are now in RULES.md under Place memory.
 
 Summary: a robot that is carried and set down surveys the spot, and Home keeps a small encrypted record of the place: a fingerprint per view and one record per thing (kind, brand, model, text, bearing). It recognizes the place again from a few stable things, names it itself, and looks up what it finds. Pictures are never kept.
 
@@ -84,11 +84,11 @@ The Stack owns models and the fingerprint route. Home owns records, matching, na
 
 Each step has a replay test on the recorded sweeps. The proof scripts (`scripts/place-proof/` in the Reachy repo, `scripts/bench/place-fingerprint-bench.sh` in the Stack) are retired when step 3 lands.
 
-## 6. Proposed RULES.md section (for the owner to approve; not applied)
+## 6. The RULES.md section (approved 2026-12-15)
 
 > ## Place memory
 >
-> Record: [place memory](place-memory-2026-12-15.md). Owner-approved: pending.
+> Record: [place memory](place-memory-2026-12-15.md). Owner-approved: 2026-12-15.
 >
 > Governs: backend/src/lib/placeMemory*.ts, backend/src/routes/devices.ts (`/me/survey`), backend/src/lib/robotVision.ts, frontend/src/apps/settings/**
 >
