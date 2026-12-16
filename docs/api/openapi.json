@@ -62388,6 +62388,77 @@
         }
       }
     },
+    "/api/code/sessions/environments": {
+      "get": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "The coding environments this person may start a session in, and the default one",
+        "responses": {
+          "200": {
+            "description": "The default environment is always present.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "environments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "computer": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "computer"
+                        ]
+                      }
+                    },
+                    "default_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "environments",
+                    "default_id"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Coding is not available to this person",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/code/sessions/{id}": {
       "get": {
         "tags": [

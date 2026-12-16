@@ -197,7 +197,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/CodePage.tsx` | sessionIdOf, CodePage |
 | `frontend/src/apps/code/CodeThread.tsx` | isPendingCard, pendingCards, toThreadMessages, RunsOnFacts, ModelWords, mentionItems |
 | `frontend/src/apps/code/ContextRing.tsx` | ContextRing |
-| `frontend/src/apps/code/NewSession.tsx` | CODE_TIERS_KEY, CODE_SESSIONS_KEY, tierOptions, NewSession |
+| `frontend/src/apps/code/NewSession.tsx` | CODE_TIERS_KEY, CODE_SESSIONS_KEY, CODE_ENVIRONMENTS_KEY, environmentWords, tierOptions, NewSession |
 | `frontend/src/apps/code/NewSessionChoices.tsx` | newSessionChoicesHref, NewSessionChoices |
 | `frontend/src/apps/code/PermissionSheet.tsx` | PermissionSheet |
 | `frontend/src/apps/code/ProjectFolder.tsx` | ProjectFolder |
