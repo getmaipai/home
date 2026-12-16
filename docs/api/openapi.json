@@ -42813,6 +42813,255 @@
         }
       }
     },
+    "/api/devices/me/survey/{surveyId}/frame": {
+      "post": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "The robot posts one JPEG of a survey, with the head angle it was taken at",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            "required": true,
+            "name": "surveyId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "number",
+              "nullable": true,
+              "minimum": -180,
+              "maximum": 180
+            },
+            "required": false,
+            "name": "yaw",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "number",
+              "nullable": true,
+              "minimum": -90,
+              "maximum": 90
+            },
+            "required": false,
+            "name": "pitch",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "dark",
+                "dim",
+                "bright"
+              ],
+              "default": "bright"
+            },
+            "required": false,
+            "name": "light",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The picture was fingerprinted and dropped.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "frames": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "frames"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Too many pictures in this survey",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Robot vision is off for this robot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Not a JPEG",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The Stack cannot fingerprint right now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/me/survey/{surveyId}/finish": {
+      "post": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "The robot finishes a survey; Home matches it against the known places",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            "required": true,
+            "name": "surveyId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "known: this is a place Home knows. new: a place was made. unsure: it looks like place_name but not clearly; nothing was changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "known",
+                        "new",
+                        "unsure"
+                      ]
+                    },
+                    "place_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "place_name": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "seen_again": {
+                      "type": "number"
+                    },
+                    "added": {
+                      "type": "number"
+                    },
+                    "dropped": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "verdict",
+                    "place_id",
+                    "place_name",
+                    "seen_again",
+                    "added",
+                    "dropped"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The survey has no pictures",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Robot vision is off for this robot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/devices/me/attention": {
       "post": {
         "tags": [
@@ -47459,114 +47708,257 @@
         }
       }
     },
-    "/api/places/resolve": {
-      "post": {
+    "/api/place-memory": {
+      "get": {
         "tags": [
-          "Places"
+          "Place memory"
         ],
-        "summary": "Resolve the place for a location surface",
+        "summary": "Every place the robots remember, with what is in it",
+        "responses": {
+          "200": {
+            "description": "No fingerprints, only names and facts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "places": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "views": {
+                            "type": "number"
+                          },
+                          "updated_at": {
+                            "type": "string"
+                          },
+                          "things": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "label": {
+                                  "type": "string"
+                                },
+                                "class": {
+                                  "type": "string"
+                                },
+                                "brand": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "model": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "color": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "text": {
+                                  "type": "string",
+                                  "nullable": true
+                                },
+                                "guesses": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "statement": {
+                                        "type": "string"
+                                      },
+                                      "confidence": {
+                                        "type": "number"
+                                      },
+                                      "basis": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "audience": {
+                                        "type": "string",
+                                        "enum": [
+                                          "household",
+                                          "admin"
+                                        ]
+                                      },
+                                      "source_urls": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "statement",
+                                      "confidence",
+                                      "basis",
+                                      "audience"
+                                    ]
+                                  }
+                                },
+                                "stability": {
+                                  "type": "number"
+                                },
+                                "times_seen": {
+                                  "type": "number"
+                                },
+                                "last_seen_at": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "label",
+                                "class",
+                                "brand",
+                                "model",
+                                "color",
+                                "text",
+                                "guesses",
+                                "stability",
+                                "times_seen",
+                                "last_seen_at"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "views",
+                          "updated_at",
+                          "things"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "places"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Owner or admin only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Place memory"
+        ],
+        "summary": "Forget every place",
+        "responses": {
+          "204": {
+            "description": "Everything forgotten."
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Owner or admin only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/place-memory/{id}": {
+      "put": {
+        "tags": [
+          "Place memory"
+        ],
+        "summary": "Rename a place",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
                 "properties": {
-                  "surface": {
+                  "name": {
                     "type": "string",
-                    "enum": [
-                      "weather",
-                      "maps"
-                    ]
-                  },
-                  "named": {
-                    "type": "string",
-                    "nullable": true,
-                    "maxLength": 200
-                  },
-                  "current": {
-                    "type": "object",
-                    "nullable": true,
-                    "properties": {
-                      "lat": {
-                        "type": "number",
-                        "minimum": -90,
-                        "maximum": 90
-                      },
-                      "lon": {
-                        "type": "number",
-                        "minimum": -180,
-                        "maximum": 180
-                      },
-                      "area": {
-                        "type": "string",
-                        "nullable": true,
-                        "maxLength": 200
-                      }
-                    },
-                    "required": [
-                      "lat",
-                      "lon"
-                    ]
+                    "minLength": 1,
+                    "maxLength": 80
                   }
                 },
                 "required": [
-                  "surface"
-                ],
-                "additionalProperties": false
+                  "name"
+                ]
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Resolved place; request coordinates are not persisted.",
+            "description": "Renamed.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "label": {
-                      "type": "string"
-                    },
-                    "area": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "lat": {
-                      "type": "number",
-                      "nullable": true
-                    },
-                    "lon": {
-                      "type": "number",
-                      "nullable": true
-                    },
-                    "precision": {
-                      "type": "string",
-                      "nullable": true,
+                    "ok": {
+                      "type": "boolean",
                       "enum": [
-                        "exact",
-                        "area",
-                        null
-                      ]
-                    },
-                    "from": {
-                      "type": "string",
-                      "enum": [
-                        "named",
-                        "saved",
-                        "current",
-                        "household",
-                        "none"
+                        true
                       ]
                     }
                   },
                   "required": [
-                    "label",
-                    "area",
-                    "lat",
-                    "lon",
-                    "precision",
-                    "from"
+                    "ok"
                   ]
                 }
               }
@@ -47581,61 +47973,49 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Owner or admin only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such place",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
-      }
-    },
-    "/api/places/search": {
-      "get": {
+      },
+      "delete": {
         "tags": [
-          "Places"
+          "Place memory"
         ],
-        "summary": "Search for map places",
+        "summary": "Forget one place and everything in it",
         "parameters": [
           {
             "schema": {
               "type": "string",
-              "maxLength": 200
+              "minLength": 1,
+              "maxLength": 64
             },
             "required": true,
-            "name": "q",
-            "in": "query"
+            "name": "id",
+            "in": "path"
           }
         ],
         "responses": {
-          "200": {
-            "description": "Geocoding candidates, coarsened for a child.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "name": {
-                        "type": "string"
-                      },
-                      "area": {
-                        "type": "string",
-                        "nullable": true
-                      },
-                      "lat": {
-                        "type": "number"
-                      },
-                      "lon": {
-                        "type": "number"
-                      }
-                    },
-                    "required": [
-                      "name",
-                      "area",
-                      "lat",
-                      "lon"
-                    ]
-                  }
-                }
-              }
-            }
+          "204": {
+            "description": "Forgotten."
           },
           "401": {
             "description": "Not signed in",
@@ -47647,8 +48027,18 @@
               }
             }
           },
-          "502": {
-            "description": "The place search service could not be reached; an empty list means it answered with no match",
+          "403": {
+            "description": "Owner or admin only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such place",
             "content": {
               "application/json": {
                 "schema": {
@@ -47660,65 +48050,27 @@
         }
       }
     },
-    "/api/places/local-search": {
-      "get": {
+    "/api/place-memory/things/{id}": {
+      "delete": {
         "tags": [
-          "Places"
+          "Place memory"
         ],
-        "summary": "Find a city by name in the offline gazetteer",
+        "summary": "Forget one thing in a place",
         "parameters": [
           {
             "schema": {
               "type": "string",
-              "maxLength": 200
+              "minLength": 1,
+              "maxLength": 64
             },
             "required": true,
-            "name": "q",
-            "in": "query"
+            "name": "id",
+            "in": "path"
           }
         ],
         "responses": {
-          "200": {
-            "description": "Up to five cities, coordinates rounded to 2 decimals. Nothing leaves the home.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "name": {
-                        "type": "string"
-                      },
-                      "area": {
-                        "type": "string",
-                        "nullable": true
-                      },
-                      "lat": {
-                        "type": "number"
-                      },
-                      "lon": {
-                        "type": "number"
-                      },
-                      "country": {
-                        "type": "string"
-                      },
-                      "zone": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "name",
-                      "area",
-                      "lat",
-                      "lon",
-                      "country",
-                      "zone"
-                    ]
-                  }
-                }
-              }
-            }
+          "204": {
+            "description": "Forgotten."
           },
           "401": {
             "description": "Not signed in",
@@ -47729,83 +48081,19 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "/api/places/nearest": {
-      "get": {
-        "tags": [
-          "Places"
-        ],
-        "summary": "Name the city nearest a point, offline",
-        "parameters": [
-          {
-            "schema": {
-              "type": "number",
-              "nullable": true,
-              "minimum": -90,
-              "maximum": 90
-            },
-            "required": false,
-            "name": "lat",
-            "in": "query"
           },
-          {
-            "schema": {
-              "type": "number",
-              "nullable": true,
-              "minimum": -180,
-              "maximum": 180
-            },
-            "required": false,
-            "name": "lon",
-            "in": "query"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The nearest city within 150 km, or null. The point is not stored or logged.",
+          "403": {
+            "description": "Owner or admin only",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "nullable": true,
-                  "properties": {
-                    "name": {
-                      "type": "string"
-                    },
-                    "area": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "lat": {
-                      "type": "number"
-                    },
-                    "lon": {
-                      "type": "number"
-                    },
-                    "country": {
-                      "type": "string"
-                    },
-                    "zone": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "name",
-                    "area",
-                    "lat",
-                    "lon",
-                    "country",
-                    "zone"
-                  ]
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
           },
-          "401": {
-            "description": "Not signed in",
+          "404": {
+            "description": "No such thing",
             "content": {
               "application/json": {
                 "schema": {
@@ -59979,6 +60267,364 @@
           },
           "403": {
             "description": "Signed in, but not a robot device with the camera capability - an ordinary person session included",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/places/resolve": {
+      "post": {
+        "tags": [
+          "Places"
+        ],
+        "summary": "Resolve the place for a location surface",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "surface": {
+                    "type": "string",
+                    "enum": [
+                      "weather",
+                      "maps"
+                    ]
+                  },
+                  "named": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 200
+                  },
+                  "current": {
+                    "type": "object",
+                    "nullable": true,
+                    "properties": {
+                      "lat": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90
+                      },
+                      "lon": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                      },
+                      "area": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 200
+                      }
+                    },
+                    "required": [
+                      "lat",
+                      "lon"
+                    ]
+                  }
+                },
+                "required": [
+                  "surface"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resolved place; request coordinates are not persisted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "area": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "lat": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "lon": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "precision": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "exact",
+                        "area",
+                        null
+                      ]
+                    },
+                    "from": {
+                      "type": "string",
+                      "enum": [
+                        "named",
+                        "saved",
+                        "current",
+                        "household",
+                        "none"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "area",
+                    "lat",
+                    "lon",
+                    "precision",
+                    "from"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/places/search": {
+      "get": {
+        "tags": [
+          "Places"
+        ],
+        "summary": "Search for map places",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": true,
+            "name": "q",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Geocoding candidates, coarsened for a child.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "area": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "lat": {
+                        "type": "number"
+                      },
+                      "lon": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "area",
+                      "lat",
+                      "lon"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The place search service could not be reached; an empty list means it answered with no match",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/places/local-search": {
+      "get": {
+        "tags": [
+          "Places"
+        ],
+        "summary": "Find a city by name in the offline gazetteer",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": true,
+            "name": "q",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Up to five cities, coordinates rounded to 2 decimals. Nothing leaves the home.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "area": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "lat": {
+                        "type": "number"
+                      },
+                      "lon": {
+                        "type": "number"
+                      },
+                      "country": {
+                        "type": "string"
+                      },
+                      "zone": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "area",
+                      "lat",
+                      "lon",
+                      "country",
+                      "zone"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/places/nearest": {
+      "get": {
+        "tags": [
+          "Places"
+        ],
+        "summary": "Name the city nearest a point, offline",
+        "parameters": [
+          {
+            "schema": {
+              "type": "number",
+              "nullable": true,
+              "minimum": -90,
+              "maximum": 90
+            },
+            "required": false,
+            "name": "lat",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "number",
+              "nullable": true,
+              "minimum": -180,
+              "maximum": 180
+            },
+            "required": false,
+            "name": "lon",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The nearest city within 150 km, or null. The point is not stored or logged.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "nullable": true,
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "area": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "lat": {
+                      "type": "number"
+                    },
+                    "lon": {
+                      "type": "number"
+                    },
+                    "country": {
+                      "type": "string"
+                    },
+                    "zone": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "area",
+                    "lat",
+                    "lon",
+                    "country",
+                    "zone"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
             "content": {
               "application/json": {
                 "schema": {
