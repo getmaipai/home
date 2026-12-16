@@ -57,7 +57,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | 21 | Get push alerts through a self-hosted Bark server | O M | Not started | no | NOTIFY-BARK-01 |
 | 22 | Message it like a contact from a chat app and get answers back | M | Not started | no | GATEWAY-01 |
 | 23 | Use it inside WhatsApp, Slack or Teams | M O | Not planned (sends family content through a third party) | no | gap verdict 13 |
-| 24 | Call it, or have it call you | D O | Not started | no | gap row 14 |
+| 24 | Call it, or have it call you | D O | On main (with the switch on, Home rings for a reminder or the morning note while it is open; not opened on screen yet) | no | gap row 14 |
 
 ## Accounts, actions and safety
 
