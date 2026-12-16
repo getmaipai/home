@@ -77,7 +77,7 @@ With **Answer only when spoken to** on, Home keeps a small count for each robot:
 
 Turn on **Let the robot learn when to answer** (`robot.addressed_self_tune`, per robot, off to start) and those counts slowly change how long the robot keeps listening after it speaks. The usual 8 seconds can move by a fraction of a second per mistake and never goes below 2 seconds or above 20. It looks only at the last 50 mistakes. To put it back, an owner or admin sends `POST /api/devices/robots/{id}/talk-timing/reset`; the counts stay.
 
-A Reachy Mini running MaiPai Spark also tells Home where a voice comes from and whether it sees a face there. It sends facts only, never a picture for this. When the robot has looked at the place a voice comes from more than once and found no face, a name heard from there gets no reply. That is how a TV character saying "Richie" stays unanswered. A voice from a place the robot has not looked at yet is not held against the speaker: say its name and it answers.
+A Reachy Mini running the MaiPai Agent also tells Home where a voice comes from and whether it sees a face there. It sends facts only, never a picture for this. When the robot has looked at the place a voice comes from more than once and found no face, a name heard from there gets no reply. That is how a TV character saying "Richie" stays unanswered. A voice from a place the robot has not looked at yet is not held against the speaker: say its name and it answers.
 
 The first line from a TV can still get an answer if it has the name in it, before the robot has looked there twice. One person on a phone call in view of the robot can still be mistaken for talking to it.
 
