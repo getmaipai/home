@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T08:21:10.444Z",
+  "generatedAt": "2026-12-16T08:47:20.104Z",
   "kitTag": "ui-v0.5.953",
   "items": [
     {
@@ -1696,7 +1696,7 @@
       "group": "composer",
       "verdict": "later",
       "verdictReason": "Vendored by ELT-T1-K01a; wired by an ELEMENTS-ADOPT-01 batch, not yet.",
-      "implemented": false
+      "implemented": true
     },
     {
       "file": "quota-banner.tsx",
