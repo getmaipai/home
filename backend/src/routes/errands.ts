@@ -1,0 +1,69 @@
+import { createRoute, z } from "@hono/zod-openapi";
+import { apiRouter, errorResponses, idParamSchema } from "@/lib/openapi";
+import { requireAuth } from "@/middleware/auth";
+import { isAdultRole } from "@/lib/audience";
+import { answerErrand, cancelErrand, createErrand, listErrands, pauseErrand, resumeErrand, type ErrandRow } from "@/lib/errands/errand";
+
+export const errandRoutes = apiRouter();
+
+const ADULTS = "Errands are for adults.";
+const rowSchema = z.object({
+  id: z.string(),
+  goal: z.string(),
+  status: z.enum(["working", "waiting", "paused", "done", "stopped", "failed"]),
+  step: z.enum(["look", "compare", "ask", "finish"]),
+  question: z.string().nullable(),
+  choices: z.array(z.object({ title: z.string(), detail: z.string().optional(), url: z.string() })),
+  link: z.string().nullable(),
+  error: z.string().nullable(),
+  created_at: z.string(),
+});
+const view = (row: ErrandRow) => ({ id: row.id, goal: row.goal, status: row.status as "working", step: row.step as "look", question: row.question, choices: row.choices, link: row.link, error: row.error, created_at: row.createdAt });
+const json = <T extends z.ZodTypeAny>(schema: T, description: string) => ({ content: { "application/json": { schema } }, description });
+const refusals = errorResponses({ 401: "Not signed in", 403: ADULTS });
+
+errandRoutes.openapi(createRoute({
+  method: "get", path: "/", tags: ["Errands"], summary: "My errands", middleware: [requireAuth] as const,
+  responses: { 200: json(z.array(rowSchema), "The caller's own errands."), ...refusals },
+}), (context) => {
+  const person = context.get("person");
+  if (!isAdultRole(person.role)) return context.json({ error: ADULTS }, 403);
+  return context.json(listErrands(person.id).map(view).reverse(), 200);
+});
+
+errandRoutes.openapi(createRoute({
+  method: "post", path: "/", tags: ["Errands"], summary: "Give Home an errand", middleware: [requireAuth] as const,
+  request: { body: json(z.object({ goal: z.string().trim().min(3).max(500) }).strict(), "What to find out.") },
+  responses: { 201: json(rowSchema, "Started."), ...errorResponses({ 400: "Home can't take that on", 409: "Too many open errands" }), ...refusals },
+}), async (context) => {
+  const person = context.get("person");
+  if (!isAdultRole(person.role)) return context.json({ error: ADULTS }, 403);
+  const row = await createErrand(person.id, context.req.valid("json").goal);
+  if (row === "refused") return context.json({ error: "Home can't take that on. Try asking for something else." }, 400);
+  if (row === "full") return context.json({ error: "You already have 10 errands open. Cancel one to start another." }, 409);
+  return context.json(view(row), 201);
+});
+
+errandRoutes.openapi(createRoute({
+  method: "post", path: "/{id}/answer", tags: ["Errands"], summary: "Pick one of the choices", middleware: [requireAuth] as const,
+  request: { params: idParamSchema("id", "errand-abc123"), body: json(z.object({ choice: z.number().int().min(0).max(2) }).strict(), "Which choice.") },
+  responses: { 200: json(rowSchema, "Answered."), ...errorResponses({ 404: "No question waiting" }), ...refusals },
+}), (context) => {
+  const person = context.get("person");
+  if (!isAdultRole(person.role)) return context.json({ error: ADULTS }, 403);
+  const row = answerErrand(person.id, context.req.valid("param").id, context.req.valid("json").choice);
+  return row ? context.json(view(row), 200) : context.json({ error: "That errand has no question waiting." }, 404);
+});
+
+for (const [action, summary, run] of [["pause", "Pause an errand", pauseErrand], ["resume", "Carry on with an errand", resumeErrand], ["cancel", "Cancel an errand", cancelErrand]] as const) {
+  errandRoutes.openapi(createRoute({
+    method: "post", path: `/{id}/${action}`, tags: ["Errands"], summary, middleware: [requireAuth] as const,
+    request: { params: idParamSchema("id", "errand-abc123") },
+    responses: { 200: json(rowSchema, "Done."), ...errorResponses({ 404: "No such errand" }), ...refusals },
+  }), (context) => {
+    const person = context.get("person");
+    if (!isAdultRole(person.role)) return context.json({ error: ADULTS }, 403);
+    const row = run(person.id, context.req.valid("param").id);
+    return row ? context.json(view(row), 200) : context.json({ error: "No errand like that to change." }, 404);
+  });
+}

@@ -3161,3 +3161,24 @@ export const inboundCursor = sqliteTable("inbound_cursor", {
   id: integer("id").primaryKey(),
   nextUpdate: integer("next_update").notNull(),
 });
+
+/** ERRAND-01 (spec errand). `found` is the working copy of the search results between the look and compare steps. */
+export const errands = sqliteTable("errands", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  goal: text("goal").notNull(),
+  status: text("status").notNull(),
+  step: text("step").notNull(),
+  choices: text("choices", { mode: "json" }).$type<{ title: string; detail?: string; url: string }[]>().notNull(),
+  found: text("found", { mode: "json" }).$type<{ title: string; url: string; text: string }[]>().notNull(),
+  question: text("question"),
+  link: text("link"),
+  error: text("error"),
+  budget: text("budget", { mode: "json" }).$type<{ steps_max: number; model_calls_max: number; deadline: string }>().notNull(),
+  used: text("used", { mode: "json" }).$type<{ steps: number; model_calls: number }>().notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+  deletedAt: text("deleted_at"),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+});

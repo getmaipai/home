@@ -9,7 +9,7 @@ import type { Database } from "bun:sqlite";
 // ACTION-UNDO-01: change_journal table
 // MAIL-ANALYZE-06: mail_local_rules table
 // CODE-COMPUTER-01: coding_computers table and coding_sessions.computer_folder
-export const CURRENT_SCHEMA_VERSION = 184;
+export const CURRENT_SCHEMA_VERSION = 185;
 
 export class SchemaTooNewError extends Error {
   constructor(

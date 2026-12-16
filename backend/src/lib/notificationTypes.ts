@@ -477,6 +477,10 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   // PRICEWATCH-01: the two things a price watch tells its owner.
   { id: "watch.triggered", level: "passive", audience: "person", template: "{label} is now {price}.", configurable: true, defaultChannels: ["in_app"], toast: true },
   { id: "watch.stuck", level: "passive", audience: "person", template: "The price of {label} could not be read three times in a row.", configurable: true, defaultChannels: ["in_app"], toast: true },
+  // ERRAND-01: fixed words, no goal or choice in the alert.
+  { id: "errand.question", level: "time_sensitive", audience: "person", template: "An errand has a question for you.", configurable: true, defaultChannels: ["in_app"], toast: true },
+  { id: "errand.done", level: "passive", audience: "person", template: "An errand is finished.", configurable: true, defaultChannels: ["in_app"], toast: true },
+  { id: "errand.stopped", level: "passive", audience: "person", template: "An errand stopped before it finished.", configurable: true, defaultChannels: ["in_app"], toast: true },
   { id: "mail.reply_arrived", level: "passive", audience: "person", template: "A reply came in to a message you sent.", configurable: true, defaultChannels: ["in_app"], toast: true },
   // CALENDAR-CLASH: two timed events on this person's calendar overlap. Fixed words, no title, person or time (rule 6a); the
   // details live in the person's own calendar. `time_sensitive`: a clash is something to resolve soon, not a record for later.

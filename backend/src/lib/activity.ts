@@ -2,6 +2,7 @@
 // apps as one list, read from the job records that already exist (picture_jobs, video_jobs, music_jobs and the unified jobs table). No new
 // table, no new poller. Rule 6a: only the viewer's own rows, an admin included. A locked or adult-only item is left out entirely (the same
 // lock checks as the Library), so this list never names one. A child's titles are the child-safe label, never the prompt.
+import { isOpen, listErrands } from "@/lib/errands/errand";
 import { plainPrompt } from "@/lib/pictures/quality";
 import { and, desc, eq, inArray, isNull, lt } from "drizzle-orm";
 import { db } from "@/db";
@@ -250,8 +251,17 @@ function dismissedKeys(actor: PersonRow): Set<string> {
   return new Set(db.select({ key: activityDismissals.rowKey }).from(activityDismissals).where(eq(activityDismissals.personId, actor.id)).all().map((row) => row.key));
 }
 
+/** ERRAND-01: the person's open errands; pause and cancel are on the Errands screen the row opens. */
+function errandItems(actor: PersonRow): ActivityItem[] {
+  return listErrands(actor.id).filter((row) => isOpen(row.status)).map((row) => ({
+    id: `errand:${row.id}`, source: "job" as const, state: row.status === "waiting" ? "attention" as const : row.status === "paused" ? "waiting" as const : "making" as const,
+    title: oneLine(row.goal), line: row.status === "waiting" ? "This is waiting for your answer." : row.status === "paused" ? "Paused." : null,
+    percent: null, typicalMinutes: null, href: "/reminders", at: row.updatedAt,
+  }));
+}
+
 function allItems(actor: PersonRow): ActivityItem[] {
-  return [...pictureItems(actor), ...videoItems(actor), ...songItems(actor), ...otherItems(actor), ...filmItems(actor)].sort((a, b) => b.at.localeCompare(a.at));
+  return [...pictureItems(actor), ...videoItems(actor), ...songItems(actor), ...otherItems(actor), ...filmItems(actor), ...errandItems(actor)].sort((a, b) => b.at.localeCompare(a.at));
 }
 
 /** The viewer's own work, newest change first, without the rows they cleared. */
