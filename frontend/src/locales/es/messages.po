@@ -7398,7 +7398,7 @@ msgid "Clear filters"
 msgstr "Borrar filtros"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ProjectFolder.tsx:94
+#: src/apps/code/ProjectFolder.tsx:96
 #, needs-review
 msgid "Clear folder"
 msgstr "Quitar carpeta"
@@ -12765,7 +12765,7 @@ msgid "setting.music.eq_preset.option_label.flat"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ProjectFolder.tsx:91
+#: src/apps/code/ProjectFolder.tsx:93
 #, needs-review
 msgid "Folder"
 msgstr "Carpeta"
@@ -35332,8 +35332,8 @@ msgid "The update did not finish"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ProjectFolder.tsx:75
-#: src/apps/code/ProjectFolder.tsx:84
+#: src/apps/code/ProjectFolder.tsx:77
+#: src/apps/code/ProjectFolder.tsx:86
 #, needs-review
 msgid "The upload did not land. Try again."
 msgstr "La subida no llegó. Inténtalo de nuevo."
@@ -36250,7 +36250,7 @@ msgid "To 0:30"
 msgstr "Hasta 0:30"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ProjectFolder.tsx:107
+#: src/apps/code/ProjectFolder.tsx:109
 #, needs-review
 msgid "To add a project, upload a folder or an archive below."
 msgstr "Para añadir un proyecto, sube una carpeta o un archivo comprimido abajo."
@@ -37483,6 +37483,7 @@ msgstr "Subir"
 
 #. js-lingui-explicit-id
 #: src/apps/code/ProjectFolder.tsx:115
+#: src/apps/code/ProjectFolder.tsx:118
 #, needs-review
 msgid "Upload a folder"
 msgstr "Subir una carpeta"
@@ -37494,6 +37495,7 @@ msgid "Upload a replacement"
 msgstr "Subir un reemplazo"
 
 #. js-lingui-explicit-id
+#: src/apps/code/ProjectFolder.tsx:116
 #: src/apps/code/ProjectFolder.tsx:119
 #, needs-review
 msgid "Upload an archive"

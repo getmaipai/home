@@ -1,7 +1,7 @@
 // H3: the Folder chip on the New session page. It picks one of the household's projects folders with the kit's FolderPicker, or uploads a folder or one
 // .zip / .tar.gz archive into a new subfolder. The hub owns every rule (backend/src/routes/codingImport.ts); this only draws and carries the relative path.
 import { i18n } from "@lingui/core";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@maipai/ui/src/ui/button";
 import { Input } from "@maipai/ui/src/ui/input";
 import { FolderPicker, type FolderPickerCopy } from "@maipai/ui/src/primitives/FolderPicker";
@@ -39,6 +39,8 @@ const listingOf = (browse: CodeProjectBrowse) => ({
 });
 
 export function ProjectFolder({ value, onChange }: { value: string; onChange: (rel: string) => void }) {
+  const folderInput = useRef<HTMLInputElement>(null);
+  const archiveInput = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [listing, setListing] = useState<CodeProjectBrowse | undefined>(undefined);
   const [error, setError] = useState("");
@@ -109,15 +111,12 @@ export function ProjectFolder({ value, onChange }: { value: string; onChange: (r
         chooseDisabled={loading || listing?.path === ""}
       />
       <Stack row className="flex-wrap items-center justify-center" gap="tight">
-        <label className="text-supporting">
-          {/* The folder picker attribute is not in React's input types yet; the spread keeps it on the element. */}
-          <Input type="file" multiple {...{ webkitdirectory: "" }} onChange={(event) => { if (event.target.files) void uploadFolder(event.target.files); }} />
-          {i18n._({ id: "Upload a folder", message: "Upload a folder" })}
-        </label>
-        <label className="text-supporting">
-          <Input type="file" accept=".zip,.tar.gz" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadArchive(file); }} />
-          {i18n._({ id: "Upload an archive", message: "Upload an archive" })}
-        </label>
+        {/* The native file control cannot be styled, so a kit button opens a hidden one. */}
+        <Button variant="outline" onClick={() => folderInput.current?.click()}>{i18n._({ id: "Upload a folder", message: "Upload a folder" })}</Button>
+        <Button variant="outline" onClick={() => archiveInput.current?.click()}>{i18n._({ id: "Upload an archive", message: "Upload an archive" })}</Button>
+        {/* The folder picker attribute is not in React's input types yet; the spread keeps it on the element. */}
+        <Input ref={folderInput} type="file" hidden aria-label={i18n._({ id: "Upload a folder", message: "Upload a folder" })} multiple {...{ webkitdirectory: "" }} onChange={(event) => { if (event.target.files) void uploadFolder(event.target.files); }} />
+        <Input ref={archiveInput} type="file" hidden aria-label={i18n._({ id: "Upload an archive", message: "Upload an archive" })} accept=".zip,.tar.gz" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadArchive(file); }} />
       </Stack>
       {error ? <p role="alert" className="text-supporting">{error}</p> : null}
     </> : null}

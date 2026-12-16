@@ -17,7 +17,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 ## Read this first
 
 - **Every Coding sessions row rests on its first row.** "Works on live hub" there means the control is in the shipped code, not that a real run was seen.
-- **Seen on screen:** filled for the screens opened on a dev hub on 2026-12-16; "no" means not yet opened. Broken there: unstyled upload buttons; the "Code is not ready" line names a developer setting and is cut off; on a phone it shrinks to a dot.
+- **Seen on screen:** filled for the screens opened on a dev hub on 2026-12-16; "no" means not yet opened. Broken there: the "Code is not ready" line is long enough to be cut off; on a phone it shrinks to a dot.
 - **Biggest gaps:** nothing speaks first on the live hub; no real coding run is proven; no real mail account is proven.
 - **Who:** O is Dots, D is Duet, M is Muse, F is the friend's app, S is the Skydive supervision note.
 - **Sources:** the five design notes of 2026-12-15 in this folder. Product claims are theirs and were not rechecked.
@@ -92,7 +92,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | 49 | Read the diff, undo to a checkpoint, push or open a pull request | F S | Works on live hub | no | CODE-APP-01 |
 | 50 | See a line of help for each mode and which folder it runs in | F | Works on live hub | no | C4 |
 | 51 | Start a new session here with the same setup | F | Works on live hub | no | N2 |
-| 52 | Pick or upload a folder from your own projects folder | F | On main, not live | yes (dev hub); upload buttons are unstyled | H1, H2, H3 |
+| 52 | Pick or upload a folder from your own projects folder | F | On main, not live | yes (dev hub) | H1, H2, H3 |
 | 53 | Pick which computer or environment it runs in | F | Not started | no | N1, CODE-UX-02 |
 | 54 | Apply the session's changes back to your own folder | F | Partly (file code only; no button or route) | no | Apply |
 | 55 | Answer a numbered question from the agent with a key or in your own words | F | On main, not live | yes (dev hub) | C2 |
