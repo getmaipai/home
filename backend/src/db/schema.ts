@@ -3081,3 +3081,9 @@ export const settingsChanges = sqliteTable("settings_changes", {
   changedAt: text("changed_at").notNull(),
   hlc: text("hlc").notNull(),
 }, (table) => [index("settings_changes_changed_at_idx").on(table.changedAt)]);
+
+/** W3-B2: how far each linked mail account has been checked for replies. A uid only, no mail content; it goes with the account. */
+export const replyAlertCursors = sqliteTable("reply_alert_cursors", {
+  accountId: text("account_id").primaryKey().references(() => linkedAccounts.id, { onDelete: "cascade" }),
+  lastUid: integer("last_uid").notNull(),
+});

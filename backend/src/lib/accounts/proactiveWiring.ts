@@ -1,0 +1,65 @@
+// W3-B2 part B1: the reply alerts wiring. Turns the mail.reply_alerts switch into scheduled checks: every adult with the
+// switch on gets one check per active mail account that grants a read verb. Each run peeks headers above the account's
+// remembered uid cursor (reply_alert_cursors), counts the replies to something this person sent, and fires at most one
+// "mail.reply_arrived" alert for the whole run. The first run parks the cursor at the newest uid, so turning the switch
+// on never floods old mail.
+import { eq, isNull } from "drizzle-orm";
+import { db } from "@/db";
+import { people, replyAlertCursors } from "@/db/schema";
+import { audienceBand } from "@/lib/audience";
+import { trigger } from "@/lib/notifications";
+import { getPersonSettingValue } from "@/lib/settings";
+import type { PersonRow } from "@/types";
+import type { ReplyCheckClient } from "./sessions";
+import { checkReplies, imapPeekSource, imapSentIdsSource } from "./replyAlerts";
+import type { ProactiveCheck } from "./proactiveScheduler";
+import { listAccounts } from "./store";
+
+/** Fifteen minutes: how often Home looks at the headers of new mail while the switch is on. */
+const EVERY_MS = 15 * 60_000;
+
+/** One check per active mail account of every switched-on adult. `openClient` returns null when the account has no
+ * usable credentials right now; the check then stays quiet until the next tick instead of failing. */
+export async function replyAlertChecks(deps: { openClient(person: PersonRow, account: ReturnType<typeof listAccounts>[number]): Promise<ReplyCheckClient | null> }): Promise<ProactiveCheck[]> {
+  const rows = db.select().from(people).where(isNull(people.deletedAt)).all() as PersonRow[];
+  const checks: ProactiveCheck[] = [];
+  for (const person of rows) {
+    if (audienceBand(person) !== "adult") continue;
+    if (getPersonSettingValue(person, "mail.reply_alerts") !== true) continue;
+    for (const account of listAccounts(person.id)) {
+      if (account.status !== "active") continue;
+      if (!account.verbs.includes("mail_read")) continue; // a calendar or contacts grant is not leave to read mail
+      checks.push({
+        id: account.id,
+        personId: person.id,
+        mailboxLabel: account.account,
+        everyMs: EVERY_MS,
+        async run(): Promise<void> {
+          const opened = await deps.openClient(person, account);
+          if (opened === null) return;
+          const { client, authservId } = opened;
+          try {
+            await checkReplies({
+              peekHeaders: imapPeekSource(client),
+              sentIds: imapSentIdsSource(client),
+              authservId,
+              latestUid: async () => {
+                const uids = await client.search("INBOX", {}, { all: true });
+                return uids.length === 0 ? 0 : Math.max(...uids);
+              },
+              getCursor: () => db.select().from(replyAlertCursors).where(eq(replyAlertCursors.accountId, account.id)).get()?.lastUid ?? null,
+              setCursor: (uid) => {
+                db.insert(replyAlertCursors).values({ accountId: account.id, lastUid: uid })
+                  .onConflictDoUpdate({ target: replyAlertCursors.accountId, set: { lastUid: uid } }).run();
+              },
+              notify: async () => { await trigger("mail.reply_arrived", {}, { personId: person.id }); },
+            });
+          } finally {
+            await client.logout();
+          }
+        },
+      });
+    }
+  }
+  return checks;
+}

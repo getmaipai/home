@@ -6,6 +6,7 @@
   "companions.preview_shells",
   "integrations.reply_guard_unlinked",
   "integrations.undo_retention_days",
+  "mail.reply_alerts",
   "mail.send_allowlist",
   "media.brief.prefs",
   "news.default_topics.adult",

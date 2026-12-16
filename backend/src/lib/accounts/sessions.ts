@@ -14,7 +14,9 @@ import { openCaldavSession, toCalendarError } from "./caldav";
 import { googleTokenSource } from "./google";
 import { microsoftTokenSource, openGraphMailSession } from "./graphMail";
 import { openGraphCalendarSession } from "./graphCal";
-import { openImapSession, toMailErrorFromToken, type SmtpSessionConfig } from "./imap";
+import { ImapFlow } from "imapflow";
+import { openImapSession, toMailErrorFromToken, type ImapLike, type SmtpSessionConfig } from "./imap";
+import { imapFlowClient } from "./imapFlowClient";
 import { CalendarError, type CalendarSession } from "./calendarSession";
 import { carddavPresetFor, openCarddavSession, toContactsError } from "./contactsDav";
 import { ContactsError, type ContactsSession } from "./contactsSession";
@@ -127,6 +129,37 @@ export async function openMailSessionFor(
 }
 
 /** One calendar session for one linked account, chosen by its provider. Throws CalendarError with a kind only. */
+/** The server name a provider writes at the top of Authentication-Results, by IMAP host. Only names Home is sure of: a reply whose sender check cannot be made alerts nothing (PA2). */
+const AUTHSERV_IDS: Readonly<Record<string, string>> = { "imap.gmail.com": "mx.google.com" };
+
+export type ReplyCheckClient = { client: ImapLike; authservId: string };
+
+/** W3-B2: a connected read-only IMAP client for the reply check, or null when this account cannot be checked (Microsoft, the narrow Gmail grant, a server whose sender stamp Home does not know). */
+export async function openReplyCheckClient(
+  actor: { id: string },
+  account: LinkedAccountWire,
+  deps: SessionDeps & { createClient?: (opts: ConstructorParameters<typeof ImapFlow>[0]) => ImapLike } = {},
+): Promise<ReplyCheckClient | null> {
+  if (!pairingOk(account) || account.provider === "microsoft") return null;
+  if (account.provider === "google" && account.granted_scopes.includes("https://www.googleapis.com/auth/gmail.readonly")) return null;
+  const kind: PresetKind = account.provider === "google" || account.provider === "fastmail" || account.provider === "other" ? account.provider : "icloud";
+  const preset = resolvePreset(kind, presetStore(deps));
+  const authservId = preset === null ? undefined : AUTHSERV_IDS[preset.imap.host.toLowerCase()];
+  if (preset === null || authservId === undefined) return null;
+  let auth: { user: string; pass: string } | { user: string; accessToken: string };
+  if (account.provider === "google") {
+    auth = { user: account.account, accessToken: await googleTokenSource(actor, account.id, "mail_read", deps.oauth)() };
+  } else {
+    const secret = secretFor(actor, account.id, "mail_read");
+    if (secret === null) return null;
+    auth = { user: account.account, pass: secret };
+  }
+  const opts = { host: preset.imap.host, port: preset.imap.port, secure: preset.imap.secure, auth, logger: false as const };
+  const client = deps.createClient?.(opts) ?? imapFlowClient(new ImapFlow(opts));
+  await client.connect();
+  return { client, authservId };
+}
+
 export async function openCalendarSessionFor(
   actor: { id: string },
   account: LinkedAccountWire,

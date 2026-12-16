@@ -1,4 +1,7 @@
 import { resumeMusicJobs } from "@/lib/music/jobs";
+import { createProactiveScheduler } from "@/lib/accounts/proactiveScheduler";
+import { replyAlertChecks } from "@/lib/accounts/proactiveWiring";
+import { openReplyCheckClient } from "@/lib/accounts/sessions";
 import { sweepNowPlaying } from "@/lib/music/nowPlaying";
 // SINGLE-INSTANCE-01 (#194): must stay the FIRST import. It refuses a stray
 // data directory and takes the data directory's one-hub lock before any
@@ -170,6 +173,9 @@ function sweepDownloads(): void {
 }
 sweepDownloads();
 setInterval(sweepDownloads, 60 * 60 * 1000).unref();
+// W3-B2: reply alerts. The scheduler decides what is due; a check exists only for an adult who turned the switch on.
+const proactive = createProactiveScheduler({ checks: () => replyAlertChecks({ openClient: (person, account) => openReplyCheckClient(person, account) }) });
+setInterval(() => { void proactive.tick().catch(() => console.error("[proactive] the scheduled checks could not run")); }, 60_000).unref();
 await recordBootGap();
 void recordStatusSample();
 watchForFpcalc();
