@@ -7,7 +7,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { AssistantRuntimeProvider, ComposerPrimitive, unstable_defaultDirectiveFormatter, useExternalStoreRuntime, type AppendMessage, type AttachmentAdapter, type ThreadMessageLike, type ToolCallMessagePartComponent } from "@assistant-ui/react";
-import { Thread, type ThreadComposerModes, type ThreadGroupPart } from "@maipai/ui/src/elements/thread.aui";
+import { Thread, type ThreadComposerModes, type ThreadEarlierOptions, type ThreadGroupPart } from "@maipai/ui/src/elements/thread.aui";
 import { ComposerMentions } from "@maipai/ui/src/elements/composer-mentions.aui";
 import { ApprovalCard } from "@maipai/ui/src/elements/approval-card";
 import { QuestionFlow } from "@maipai/ui/src/elements/question-flow";
@@ -195,9 +195,9 @@ export function codeComposerModes({ mode, onMode, tier, tiers, onTier, facts }: 
   return { modes, mode, placement: "footer" as const, onModeChange: (id) => onMode(id as CodeSession["mode"]), ...(tiers.length > 1 ? { quality } : {}), ...(facts ? { facts } : {}) };
 }
 
-export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tree }: {
+export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tree, earlier }: {
   state: CodeThreadState; messages: readonly CodeMessage[]; tiers: readonly CodeTier[]; onTier: (tier: CodeTier) => void;
-  onSend: (text: string) => Promise<void>; onStop: () => void; tree: readonly TreeEntry[];
+  onSend: (text: string) => Promise<void>; onStop: () => void; tree: readonly TreeEntry[]; earlier?: ThreadEarlierOptions;
 }) {
   const { session } = state;
   const sessionId = session.id;
@@ -255,7 +255,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
       <CodeComposerContexts draftId={`code-${sessionId}`} onRetry={() => { void queryClient.invalidateQueries({ queryKey: ["code-session", sessionId] }); void queryClient.invalidateQueries({ queryKey: ["code-messages", sessionId] }); }}>
       <ChatShortcutRegistration onNew={() => navigate("/apps/code")} doubleEscape /><ChatShortcutReference scope="page" newLabel={i18n._({ id: "New session", message: "New session" })} stopLabel="Esc Esc" />
       <ComposerPrimitive.Unstable_TriggerPopoverRoot>
-        <Thread tourId="code.thread" composerTourId="code.composer" components={{ ...THREAD_COMPONENTS, composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery } } : {}) }} />
+        <Thread tourId="code.thread" composerTourId="code.composer" components={{ ...THREAD_COMPONENTS, composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery } } : {}), ...(earlier ? { earlier } : {}) }} />
         {mentions.length > 0 ? <ComposerMentions items={mentions} formatter={unstable_defaultDirectiveFormatter} /> : null}
       </ComposerPrimitive.Unstable_TriggerPopoverRoot>
       </CodeComposerContexts>

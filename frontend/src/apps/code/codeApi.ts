@@ -67,11 +67,18 @@ const base = "/api/code/sessions";
 export const workBranchFor = (title: string): string => `maipai/${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30) || "session"}-${Math.random().toString(36).slice(2, 7)}`;
 const json = (body: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
 
+/** One page of a transcript: up to `limit` messages older than `before`, oldest first, plus whether earlier ones remain. */
+export type CodeMessagePage = { messages: CodeMessage[]; has_earlier: boolean };
+
 export const codeApi = {
   list: () => request<CodeSession[]>(base),
   tiers: () => request<{ tiers: CodeTier[]; last: CodeTier }>(`${base}/tiers`),
   view: (id: string) => request<CodeView>(`${base}/${id}`),
   messages: (id: string) => request<CodeMessage[]>(`${base}/${id}/messages`),
+  /** W2-E: only the messages newer than `after` (a seq), oldest first. The poll cursor for a busy session. */
+  messagesAfter: (id: string, after: number) => request<CodeMessage[]>(`${base}/${id}/messages?after=${after}`),
+  /** W2-E: one page of the transcript, oldest first. Omit `before` for the newest window; `limit` caps the page (1..100). */
+  messagePage: (id: string, before: number | undefined, limit: number) => request<CodeMessagePage>(`${base}/${id}/messages/page?limit=${limit}${before === undefined ? "" : `&before=${before}`}`),
   create: (title: string, tier: CodeTier, repo?: RepoChoice & { kind: "github" | "gitea" }) => request<CodeSession>(base, json({ title, tier, environment_id: DEFAULT_ENVIRONMENT_ID,
     repo: repo ? { kind: repo.kind, connection_id: repo.connectionId, full_name: repo.fullName, base_branch: repo.baseBranch, work_branch: workBranchFor(title) } : { kind: "none", base_branch: "main", work_branch: workBranchFor(title) } })),
   changes: (id: string) => request<CodeChanges>(`${base}/${id}/changes`),

@@ -2,7 +2,7 @@
 // request and queue cards, the composer and its one status line fill the middle; Changes, Files, Terminal and Plan are tabs of the kit right pane
 // (pinned open on a wide screen, a sheet on a phone).
 import { i18n } from "@lingui/core";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useBreakpoint } from "@maipai/ui/src/hooks/useBreakpoint";
@@ -14,6 +14,7 @@ import { Button } from "@maipai/ui/src/ui/button";
 import { getIcon } from "@maipai/ui/src/icons";
 import { ApiError } from "@/lib/api";
 import { codeApi, type CodeTier } from "./codeApi";
+import { mergeMessages, pollCursor, refreshWindow, type TranscriptWindow } from "./transcriptWindow";
 import { stopWords, activityOf, canResume, changesTabTarget, elapsedWords, isBusy, queuedWords, repoLine, stageOf, stateWord, tierWord } from "./codeTranscript";
 import { CODE_SESSIONS_KEY, CODE_TIERS_KEY, tierOptions } from "./NewSession";
 import { ChangesTab, FilesTab, PlanTab, TerminalTab } from "./SessionTabs";
@@ -24,13 +25,29 @@ import { useCodeReadiness } from "./useCodeReadiness";
 import { ChatComposerNoticeContext } from "@/apps/chat/chatThreadContexts";
 
 const TerminalIcon = getIcon("terminal");
+/** W2-E: how many messages the transcript opens on; earlier pages load in chunks of the same size. */
+const TRANSCRIPT_PAGE = 50;
 
 export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions?: () => void }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const phone = useBreakpoint().tier === "phone";
   const view = useQuery({ queryKey: ["code-session", id], queryFn: () => codeApi.view(id), retry: false, refetchInterval: (q) => q.state.data && isBusy(q.state.data.session.state) ? 1000 : pollDelay({ hidden: typeof document !== "undefined" && document.hidden, failures: q.state.errorUpdateCount }, 6000), refetchIntervalInBackground: true });
-  const messages = useQuery({ queryKey: ["code-messages", id], queryFn: () => codeApi.messages(id), retry: false, refetchInterval: view.data && isBusy(view.data.session.state) ? 1000 : false });
+  // W2-E: the transcript opens on its last TRANSCRIPT_PAGE messages. The window lives in this one cache entry: earlier pages prepend into it, polling appends, and a refetch keeps what was loaded.
+  const messages = useQuery({ queryKey: ["code-messages", id], queryFn: async () => {
+    const page = await codeApi.messagePage(id, undefined, TRANSCRIPT_PAGE);
+    return refreshWindow(queryClient.getQueryData<TranscriptWindow>(["code-messages", id]), { messages: page.messages, hasEarlier: page.has_earlier });
+  }, retry: false });
+  const [loadingEarlier, setLoadingEarlier] = useState(false);
+  // W2-E: walk back through a long transcript one page at a time; each click prepends the page before the oldest message now shown.
+  const loadEarlier = useCallback(async () => {
+    const current = queryClient.getQueryData<TranscriptWindow>(["code-messages", id]);
+    setLoadingEarlier(true);
+    try {
+      const page = await codeApi.messagePage(id, current?.messages[0]?.seq, TRANSCRIPT_PAGE);
+      queryClient.setQueryData<TranscriptWindow>(["code-messages", id], (old) => ({ messages: mergeMessages(old?.messages ?? [], page.messages), hasEarlier: page.has_earlier }));
+    } finally { setLoadingEarlier(false); }
+  }, [id, queryClient]);
   const tiers = useQuery({ queryKey: CODE_TIERS_KEY, queryFn: codeApi.tiers, retry: false });
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
@@ -46,7 +63,7 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
   const context = useQuery({ queryKey: ["code-context", id], queryFn: () => codeApi.context(id), retry: false, refetchInterval: (q) => q.state.data && view.data && isBusy(view.data.session.state) ? 4000 : 20000 });
   const readiness = useCodeReadiness();
   const ready = useQuery({ queryKey: ["code-ready"], queryFn: codeApi.ready, retry: false, enabled: false });
-  const list = (messages.data ?? []).filter((m) => !m.parts.every((p) => p.type === "usage"));
+  const list = (messages.data?.messages ?? []).filter((m) => !m.parts.every((p) => p.type === "usage"));
   const session = view.data?.session;
   const state = session?.state;
   const busyNow = state ? isBusy(state) : false;
@@ -59,6 +76,20 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
   useEffect(() => { void codeApi.warm(id); }, [id]);
   useEffect(() => { if (failed) void checkReady(); }, [failed, checkReady]);
   useEffect(() => { if (state && !isBusy(state)) setMaxNext(false); }, [state]);
+  // W2-E: while the session works, only the tail from pollCursor() is fetched and merged.
+  useEffect(() => {
+    if (!busyNow) return;
+    const timer = setInterval(() => {
+      const held = queryClient.getQueryData<TranscriptWindow>(["code-messages", id]);
+      if (!held) return;
+      void codeApi.messagesAfter(id, pollCursor(held.messages)).then((tail) => {
+        queryClient.setQueryData<TranscriptWindow>(["code-messages", id], (old) => (old ? { ...old, messages: mergeMessages(old.messages, tail) } : old));
+      }).catch(() => { /* the next tick tries again */ });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [busyNow, id, queryClient]);
+  // The last rows can land as the session stops working, so the newest page is read once more then.
+  useEffect(() => { if (state && !isBusy(state)) void queryClient.invalidateQueries({ queryKey: ["code-messages", id] }); }, [state, id, queryClient]);
 
   const refresh = async () => { await Promise.all([queryClient.invalidateQueries({ queryKey: ["code-session", id] }), queryClient.invalidateQueries({ queryKey: ["code-messages", id] }), queryClient.invalidateQueries({ queryKey: CODE_SESSIONS_KEY })]); };
   const run = async (action: () => Promise<unknown>, fallback: string) => {
@@ -116,6 +147,7 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
         <div className="flex min-h-0 flex-1 flex-col pb-(--phone-nav-offset)" data-slot="code-thread">
           <ChatComposerNoticeContext.Provider value={readiness.notice}>
           <CodeThread messages={list} tiers={tiers.data?.tiers ?? ["standard"]} tree={tree.data?.entries ?? []} onTier={(next) => void changeTier(next)}
+            earlier={{ hasEarlier: messages.data?.hasEarlier ?? false, loading: loadingEarlier, onLoad: () => void loadEarlier() }}
             onSend={(message) => run(() => codeApi.send(id, message), i18n._({ id: "Could not send that. Try again.", message: "Could not send that. Try again." }))}
             onStop={() => void run(() => codeApi.stop(id), i18n._({ id: "Could not stop. Try again.", message: "Could not stop. Try again." }))}
             state={{ session, context: context.data, statusLine, busy: busyNow, problem, notices: notices.map((n) => n.text), held: useStandard,

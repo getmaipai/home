@@ -1,6 +1,6 @@
 // CODE-AGENT-01: a Code session's transcript, stored like a conversation's message list in part form. Every part is credential-redacted on the way in
 // (lib/codingRedact.ts); what is stored is what the page shows, so a leaked token is never recoverable from disk.
-import { and, asc, desc, eq, max } from "drizzle-orm";
+import { and, asc, desc, eq, gt, lt, max } from "drizzle-orm";
 import { db } from "@/db";
 import { codingMessages } from "@/db/schema";
 import { newCodingMessageId } from "@/lib/id";
@@ -39,9 +39,24 @@ export function replaceCodingMessageParts(personId: string, messageId: string, p
   db.update(codingMessages).set({ parts: clean.value as unknown as Record<string, unknown>[], hlc: nextHlc() }).where(and(eq(codingMessages.id, messageId), eq(codingMessages.personId, personId))).run();
 }
 
+const toWire = (r: typeof codingMessages.$inferSelect): CodingMessageWire => ({ id: r.id, session_id: r.sessionId, seq: r.seq, role: r.role, parts: r.parts as unknown as CodingPart[], created_at: r.createdAt });
+
 export function listCodingMessages(personId: string, sessionId: string): CodingMessageWire[] {
-  return db.select().from(codingMessages).where(and(eq(codingMessages.sessionId, sessionId), eq(codingMessages.personId, personId))).orderBy(asc(codingMessages.seq)).all()
-    .map((r) => ({ id: r.id, session_id: r.sessionId, seq: r.seq, role: r.role, parts: r.parts as unknown as CodingPart[], created_at: r.createdAt }));
+  return db.select().from(codingMessages).where(and(eq(codingMessages.sessionId, sessionId), eq(codingMessages.personId, personId))).orderBy(asc(codingMessages.seq)).all().map(toWire);
+}
+
+/** W2-E: only the messages newer than `after` (seq greater than it), oldest first. The poll cursor: an empty tail is an empty list. */
+export function listCodingMessagesAfter(personId: string, sessionId: string, after: number): CodingMessageWire[] {
+  return db.select().from(codingMessages).where(and(eq(codingMessages.sessionId, sessionId), eq(codingMessages.personId, personId), gt(codingMessages.seq, after))).orderBy(asc(codingMessages.seq)).all().map(toWire);
+}
+
+/** W2-E: one page of at most `limit` messages older than `before` (seq less than it), returned oldest first. `has_earlier` is true while a message sits below the window, so the reader knows whether another page is worth asking for. With no `before`, the newest window of the whole transcript. */
+export function pageCodingMessages(personId: string, sessionId: string, before: number | undefined, limit: number): { messages: CodingMessageWire[]; has_earlier: boolean } {
+  const scope = and(eq(codingMessages.sessionId, sessionId), eq(codingMessages.personId, personId));
+  const rows = db.select().from(codingMessages).where(before === undefined ? scope : and(scope, lt(codingMessages.seq, before))).orderBy(desc(codingMessages.seq)).limit(limit).all();
+  const messages = [...rows].reverse().map(toWire);
+  const hasEarlier = messages.length > 0 && db.select({ seq: codingMessages.seq }).from(codingMessages).where(and(scope, lt(codingMessages.seq, messages[0]!.seq))).limit(1).get() !== undefined;
+  return { messages, has_earlier: hasEarlier };
 }
 
 /** CODE-FIX-01: the reason code of the session's last stop when it was an error and nothing came after it (the agent's stopped part is the newest message), else null. */

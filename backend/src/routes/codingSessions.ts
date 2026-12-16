@@ -12,7 +12,7 @@ import {
 } from "@/lib/codingSessions";
 import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMessageIds, queuedMessages, sendMessage, retryLastTurn, resumeTurn, stopCodingSession, turnQueueLine, undoToCheckpoint, activeTurnOf, answerQuestion } from "@/lib/codingTurns";
 import { answerHostRequest, pendingRequestsFor } from "@/lib/codingBridge";
-import { listCodingMessages } from "@/lib/codingTranscript";
+import { listCodingMessages, listCodingMessagesAfter, pageCodingMessages } from "@/lib/codingTranscript";
 import { listCodingEvents } from "@/lib/codingEvents";
 import { sessionContext } from "@/lib/codingContext";
 import { uploadToWorkspace } from "@/lib/codingUpload";
@@ -184,14 +184,29 @@ codingSessionsRoutes.openapi(messageR, (c) => {
 
 const transcriptR = createRoute({
   method: "get", path: "/{id}/messages", tags: ["Code"], summary: "The transcript (credentials already removed)", middleware: [requireAuth] as const,
-  request: { params: sessionIdParam },
-  responses: { 200: { content: { "application/json": { schema: z.array(z.object({ id: z.string(), session_id: z.string(), seq: z.number(), role: z.enum(["user", "agent", "system"]), parts: z.array(z.record(z.string(), z.any())), created_at: z.string() })) } }, description: "Oldest first." }, ...errorResponses(errors) },
+  request: { params: sessionIdParam, query: z.object({ after: z.coerce.number().int().nonnegative().optional() }) },
+  responses: { 200: { content: { "application/json": { schema: z.array(z.object({ id: z.string(), session_id: z.string(), seq: z.number(), role: z.enum(["user", "agent", "system"]), parts: z.array(z.record(z.string(), z.any())), created_at: z.string() })) } }, description: "Oldest first. With `after`, only the messages newer than that seq." }, ...errorResponses(errors) },
 });
 codingSessionsRoutes.openapi(transcriptR, (c) => {
   const person = c.get("person"); const id = c.req.valid("param").id;
   const refusal = codingSessionRefusal(person); if (refusal) return c.json({ error: refusal }, 403);
   if (!getCodingSession(person, id)) return c.json({ error: "That session was not found. It may have been deleted." }, 404);
-  return c.json(listCodingMessages(person.id, id), 200);
+  const { after } = c.req.valid("query");
+  return c.json(after === undefined ? listCodingMessages(person.id, id) : listCodingMessagesAfter(person.id, id, after), 200);
+});
+
+/** W2-E: one page of the transcript for walking back through a long session. `before` is the seq to stop below (omit for the newest window); `limit` caps the page at 1..100. */
+const messagePageR = createRoute({
+  method: "get", path: "/{id}/messages/page", tags: ["Code"], summary: "One page of the transcript, oldest first, with whether earlier messages remain", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam, query: z.object({ before: z.coerce.number().int().positive().optional(), limit: z.coerce.number().int().min(1).max(100).optional() }) },
+  responses: { 200: { content: { "application/json": { schema: z.object({ messages: z.array(z.object({ id: z.string(), session_id: z.string(), seq: z.number(), role: z.enum(["user", "agent", "system"]), parts: z.array(z.record(z.string(), z.any())), created_at: z.string() })), has_earlier: z.boolean() }) } }, description: "At most `limit` messages older than `before`, oldest first; has_earlier says whether more sit below." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(messagePageR, (c) => {
+  const person = c.get("person"); const id = c.req.valid("param").id;
+  const refusal = codingSessionRefusal(person); if (refusal) return c.json({ error: refusal }, 403);
+  if (!getCodingSession(person, id)) return c.json({ error: "That session was not found. It may have been deleted." }, 404);
+  const { before, limit } = c.req.valid("query");
+  return c.json(pageCodingMessages(person.id, id, before, limit ?? 50), 200);
 });
 
 const okBody = z.object({ ok: z.literal(true) });
