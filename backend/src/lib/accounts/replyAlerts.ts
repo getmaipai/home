@@ -1,0 +1,81 @@
+// W3-B2 part A: reply alerts for one mail account. Headers only, counts only. The first run parks the cursor at the
+// newest uid so turning the switch on never floods old mail; after that every message above the cursor is checked for
+// being a reply to something this person sent, and however many replies arrive in one run produce exactly one alert.
+// Nothing about the mail is stored beyond the uid cursor. Logs and results carry counts, never content.
+import { isReplyToSent, parseReplyHeaders } from "./mailHeaders";
+import { imapHeaderSource, readFromAddress } from "./mailTrigger";
+import { checkTriggerAuth } from "./triggerAuth";
+import { fetchImapSentIds, type ImapLike } from "./imap";
+
+export interface ReplyAlertDeps {
+	/** Header-only peek of messages above the cursor, oldest first. Never downloads, never flags. */
+	peekHeaders(sinceUid: number): Promise<{ uid: number; raw: string }[]>;
+	/** Newest uid currently in the mailbox. */
+	latestUid(): Promise<number>;
+	/** Message ids this person sent, for the reply check. */
+	sentIds(): Promise<ReadonlySet<string>>;
+	/** The preset's authserv-id this account's provider stamps, if any. */
+	authservId: string | undefined;
+	getCursor(): number | null;
+	setCursor(uid: number): void;
+	/** One "a reply came in" alert, with no sender or subject in it. */
+	notify(): Promise<void>;
+}
+
+/** What one run did, as counts only: no address, subject, id or uid ever appears here. */
+export type ReplyAlertCounts = { seen: number; replies: number; failedAuth: number };
+
+/**
+ * One reply check for one account: peek headers above the cursor, count the replies to something sent, and send a
+ * single alert for the whole run. The cursor moves only after the alert succeeded, so a throwing notify leaves it
+ * where it was and the next run looks at the same messages again.
+ */
+export async function checkReplies(deps: ReplyAlertDeps): Promise<ReplyAlertCounts> {
+	const counts: ReplyAlertCounts = { seen: 0, replies: 0, failedAuth: 0 };
+
+	const cursor = deps.getCursor();
+	if (cursor === null) {
+		// First run: park at the newest uid and say nothing, so old mail never floods the alert.
+		deps.setCursor(await deps.latestUid());
+		return counts;
+	}
+
+	const messages = await deps.peekHeaders(cursor);
+	const sentIds = await deps.sentIds();
+
+	let highest = cursor;
+	for (const msg of messages) {
+		counts.seen += 1;
+		if (msg.uid > highest) highest = msg.uid;
+		try {
+			const headers = await parseReplyHeaders(msg.raw);
+			if (!isReplyToSent(headers, sentIds)) continue;
+			const auth = checkTriggerAuth(msg.raw, { authservId: deps.authservId, fromAddress: readFromAddress(msg.raw) });
+			if (!auth.ok) {
+				counts.failedAuth += 1;
+				continue;
+			}
+			counts.replies += 1;
+		} catch {
+			// a per-message failure changes nothing else; the loop goes on with the next message
+		}
+	}
+
+	if (counts.replies > 0) await deps.notify();
+	deps.setCursor(highest);
+	return counts;
+}
+
+/** The folder one account's replies are watched in. Kept in one place so every run reads the same folder. */
+export const REPLY_ALERT_FOLDER = "INBOX";
+
+/** The header-only peek for one account: the same lock, search and PEEK sweep the trigger poll uses. */
+export function imapPeekSource(imap: ImapLike): ReplyAlertDeps["peekHeaders"] {
+	const source = imapHeaderSource(imap);
+	return async (sinceUid) => source.peekHeaders(REPLY_ALERT_FOLDER, sinceUid);
+}
+
+/** The sent-id lookup for one account. A failed lookup throws: an empty set would move the cursor past real replies and nobody would know. */
+export function imapSentIdsSource(imap: ImapLike): ReplyAlertDeps["sentIds"] {
+	return async () => fetchImapSentIds(imap);
+}

@@ -75,7 +75,7 @@ function unfold(raw: string): string[] {
 }
 
 /** The From address of a raw header block: first From header, angle address or bare address, lowercased. */
-function readFromAddress(raw: string): string | undefined {
+export function readFromAddress(raw: string): string | undefined {
   let value: string | undefined;
   for (const line of unfold(raw)) {
     const colon = line.indexOf(":");
