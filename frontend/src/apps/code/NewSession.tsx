@@ -24,7 +24,7 @@ import { codeApi, type CodeSession, type CodeTier } from "./codeApi";
 import { startingChoicesFrom } from "./newSessionHere";
 import { ProjectFolder } from "./ProjectFolder";
 import { tierWord } from "./codeTranscript";
-import { codeComposerModes } from "./CodeThread";
+import { ModelWords, RunsOnFacts, codeComposerModes } from "./CodeThread";
 import { CodeComposerContexts, codeErrorLine } from "./codeShared";
 import { ChatShortcutReference, ChatShortcutRegistration } from "@/shell/pages/ChatShortcutReference";
 
@@ -36,12 +36,14 @@ export const tierOptions = (tiers: readonly CodeTier[]): TierOptionDef[] => tier
 
 const ProblemContext = createContext("");
 /** The folder chip's state, read by the composer footer's start slot (the kit draws the slot; this page owns the choice). */
-const WhereContext = createContext<{ folder: string; setFolder: (rel: string) => void; label: string | undefined; repo: ReactNode } | null>(null);
+const WhereContext = createContext<{ folder: string; setFolder: (rel: string) => void; label: string | undefined; repo: ReactNode; computer?: string | undefined; modelName?: string | null | undefined } | null>(null);
 const WhereChip = () => {
   const where = useContext(WhereContext);
   if (!where) return null;
-  return <ProjectFolder value={where.folder} onChange={where.setFolder} label={where.label} extra={where.repo} />;
+  // CODE-UI-04: the folder, then the computer a new session runs on; no branch until the session has a workspace.
+  return <span data-slot="code-where" className="inline-flex min-w-0 flex-wrap items-center gap-x-3"><ProjectFolder value={where.folder} onChange={where.setFolder} label={where.label} extra={where.repo} /><RunsOnFacts computer={where.computer} /></span>;
 };
+const ModelLead = () => { const where = useContext(WhereContext); return <ModelWords name={where?.modelName} />; };
 const NO_MESSAGES: ThreadMessageLike[] = [];
 
 /** Above the composer: the draft offer (Chat's), and why the start failed, in the kit's error line (the one Chat's error slot uses). */
@@ -135,7 +137,7 @@ export function NewSession() {
       if (!(await start(text)) && text) runtime.thread.composer.setText(text);
     },
   });
-  const composerModes = { ...codeComposerModes({ mode, onMode: setMode, tier: value, tiers: offered.length > 0 ? offered : ["standard"], onTier: setTier }), footerAlign: "center" as const };
+  const composerModes = codeComposerModes({ mode, onMode: setMode, tier: value, tiers: offered.length > 0 ? offered : ["standard"], onTier: setTier });
 
   const repo = active.length > 0 ? <Stack data-slot="code-repo" gap="tight">
       <Select aria-label={i18n._({ id: "Repository", message: "Repository" })} value={connectionId} onValueChange={setConnectionId} options={["none", ...active.map((c) => c.id)]}
@@ -145,7 +147,7 @@ export function NewSession() {
         <Input value={baseBranch} onChange={(event) => setBaseBranch(event.target.value)} aria-label={i18n._({ id: "Starting branch", message: "Starting branch" })} placeholder={i18n._({ id: "main", message: "main" })} />
       </> : null}
     </Stack> : null;
-  const where = { folder, setFolder: (rel: string) => { setFolder(rel); if (rel) setConnectionId("none"); }, label: chosen && fullName.trim() ? fullName.trim() : undefined, repo };
+  const where = { folder, setFolder: (rel: string) => { setFolder(rel); if (rel) setConnectionId("none"); }, label: chosen && fullName.trim() ? fullName.trim() : undefined, repo, computer: readiness.computer, modelName: readiness.modelName };
   const choices = <Stack data-slot="code-choices" className="items-center"><StartingIdeas /></Stack>;
   const welcome = <>
     <EmptyState><EmptyStateGreeting size="lg" className="text-title">{i18n._({ id: "What should we build?", message: "What should we build?" })}</EmptyStateGreeting></EmptyState>
@@ -160,7 +162,7 @@ export function NewSession() {
       <WhereContext.Provider value={where}>
         <CodeComposerContexts draftId="code-new">
         <ChatShortcutRegistration onNew={() => navigate("/apps/code")} /><ChatShortcutReference scope="page" newLabel={i18n._({ id: "New session", message: "New session" })} />
-        <Thread tourId="code.new" composerTourId="code.new-composer" components={{ composerDensity: THREAD_SLOTS.composerDensity, WelcomeContent: welcome, BelowComposerContent: choices, ComposerQueue: Problem, ComposerNotice: ChatComposerNotice, ComposerFooterStart: WhereChip, composerNoticeLayout: "wrap" as const, composerPlaceholder: i18n._({ id: "Describe the task, for example: fix the failing test in the thermostat code.", message: "Describe the task, for example: fix the failing test in the thermostat code." }), composerModes }} />
+        <Thread tourId="code.new" composerTourId="code.new-composer" components={{ composerDensity: THREAD_SLOTS.composerDensity, WelcomeContent: welcome, BelowComposerContent: choices, ComposerQueue: Problem, ComposerNotice: ChatComposerNotice, ComposerFooterStart: WhereChip, ComposerFooterLead: ModelLead, composerNoticeLayout: "wrap" as const, composerPlaceholder: i18n._({ id: "Describe the task, for example: fix the failing test in the thermostat code.", message: "Describe the task, for example: fix the failing test in the thermostat code." }), composerModes }} />
         </CodeComposerContexts>
       </WhereContext.Provider>
       </ProblemContext.Provider>

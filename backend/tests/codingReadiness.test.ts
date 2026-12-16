@@ -8,6 +8,7 @@ import { invalidateSessionCacheForPerson } from "@/middleware/auth";
 import { __READY_FOR_TESTS, __setCodingReadinessForTests, readinessFrom, readinessLineFor, type CodingReadiness } from "@/lib/codingReadiness";
 import type { CodeReadyId } from "@/lib/codeReady";
 import { TestClient } from "./client";
+import { getHubName } from "@/lib/hubIdentity";
 import { ENV, startRig } from "./codingRig";
 
 const missing = (id: CodeReadyId, say: string) => ({ ready: false, first_missing: { id, say, who: "an admin" as const } });
@@ -79,7 +80,8 @@ describe("GET /api/code/readiness", () => {
   test("ready reads ready with no line", async () => {
     const res = await client.get("/api/code/readiness");
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ready: true, reason: "ready", line: null, can_fix: true });
+    // CODE-UI-04: it also names the computer a new session runs on and the Stack's name for the coding model (null here: no Stack names one).
+    expect(await res.json()).toEqual({ ready: true, reason: "ready", line: null, can_fix: true, computer: getHubName(), model_name: null });
   });
   test("not ready: an owner reads the detail and can_fix; an adult the plain line", async () => {
     __setCodingReadinessForTests(async () => notReady);

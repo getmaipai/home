@@ -25,6 +25,7 @@ import { ThinkingIndicator } from "@maipai/ui/src/elements/thinking-indicator";
 import type { ComposerModeData, ComposerQualityData } from "@maipai/ui/src/elements/composer-parts";
 import { getIcon } from "@maipai/ui/src/icons";
 import { codeApi, type CodeContext, type CodeMessage, type CodePart, type CodeSession, type CodeTier, type TreeEntry } from "./codeApi";
+import { whereWords } from "./SessionRow";
 import { CODE_UNGROUPED, approvalWords, groupWords, modeHelp, outputLines, repoLine, stopWords, tierWord } from "./codeTranscript";
 import { messageWords, modeName } from "./codeWords";
 import { THREAD_SLOTS } from "@/apps/chat/elementBindings";
@@ -39,6 +40,8 @@ import { ChatShortcutReference, ChatShortcutRegistration } from "@/shell/pages/C
 
 const ShieldIcon = getIcon("shield-check");
 const FolderIcon = getIcon("folder");
+const ComputerIcon = getIcon("monitor");
+const BranchIcon = getIcon("git-branch");
 
 /** What the Thread's slots read: the session's live bits the host owns. */
 export interface CodeThreadState {
@@ -60,6 +63,8 @@ export interface CodeThreadState {
   onEngage?: () => void;
   /** CODE-UI-04: the folder chip in the line under the composer opens "Runs in" (where the session runs and what the agent may do). */
   onWhere?: () => void;
+  /** CODE-UI-04: the computer the session runs on and its workspace branch, for the row under the box. */
+  runsOn?: { computer: string; branch: string | null };
   onAnswer: (requestId: string, answer: "allow" | "deny", scope?: "once" | "session") => void;
   onCancelQueued: (id: string) => void;
   /** W2-F: send a waiting message now: it moves to the front of the queue and runs after the current tool step. */
@@ -248,18 +253,30 @@ const Queue = () => {
 };
 /** The composer line: Chat's notice while Code cannot run a message (CODE-FIX-02), else the session's own status line. */
 const Notice = () => { const s = useState_(); const readiness = useContext(ChatComposerNoticeContext); return readiness ? <ChatComposerNotice /> : <span data-slot="code-status">{s.statusLine}{s.onEngage ? <ComposerEngage onEngage={s.onEngage} /> : null}</span>; };
-/** CODE-UI-04: first in the line under the composer: where the session runs, as a quiet chip that opens Runs in. */
+/** CODE-UI-04: the computer and the branch in the row under the box, each with its icon; the branch is left out when the workspace has none. */
+export function RunsOnFacts({ computer, branch }: { computer?: string | undefined; branch?: string | null | undefined }) {
+  return <>
+    {computer ? <span data-slot="code-computer" title={i18n._({ id: "Runs on {computer}", message: "Runs on {computer}", values: { computer } })} className="inline-flex min-w-0 items-center gap-1"><ComputerIcon aria-hidden className="size-3.5 shrink-0" /><span className="max-w-40 truncate">{computer}</span></span> : null}
+    {branch ? <span data-slot="code-branch" title={i18n._({ id: "Branch {branch}", message: "Branch {branch}", values: { branch } })} className="inline-flex min-w-0 items-center gap-1"><BranchIcon aria-hidden className="size-3.5 shrink-0" /><span className="max-w-48 truncate">{branch}</span></span> : null}
+  </>;
+}
+/** CODE-UI-04: the Stack's own words for the running coding model (rule E1), first on the right of the row; nothing when it names none. */
+export function ModelWords({ name }: { name?: string | null | undefined }) {
+  return name ? <span data-slot="code-model" className="max-w-40 truncate px-1.5">{name}</span> : null;
+}
+/** CODE-UI-04: the left of the row under the box: the folder (opens Runs in), the computer and the branch. */
 const WhereStart = () => {
   const s = useState_();
-  return <span data-slot="code-where" className="inline-flex items-center"><Button type="button" variant="ghost" size="xs" data-slot="code-runs-in" aria-label={i18n._({ id: "Runs in {where}", message: "Runs in {where}", values: { where: repoLine(s.session.repo) } })} onClick={() => s.onWhere?.()}>
-    <FolderIcon aria-hidden /><span data-slot="code-subtitle">{repoLine(s.session.repo)}</span>
-  </Button></span>;
+  return <span data-slot="code-where" className="inline-flex min-w-0 flex-wrap items-center gap-x-3"><Button type="button" variant="ghost" size="xs" data-slot="code-runs-in" aria-label={i18n._({ id: "Runs in {where}", message: "Runs in {where}", values: { where: repoLine(s.session.repo) } })} onClick={() => s.onWhere?.()}>
+    <FolderIcon aria-hidden /><span data-slot="code-subtitle">{whereWords(s.session.repo) || repoLine(s.session.repo)}</span>
+  </Button><RunsOnFacts computer={s.runsOn?.computer} branch={s.runsOn?.branch} /></span>;
 };
 // CODE-UI-04: the model's name as the Stack words it, then how full the context is.
-const ExtraEnd = () => { const s = useState_(); const model = s.context?.model_name; return <span data-slot="code-statusbar" className="flex shrink-0 items-center gap-2 text-body text-muted-foreground">{model ? <span data-slot="code-model" className="max-w-40 truncate">{model}</span> : null}<ContextRing context={s.context} /></span>; };
+const ModelLead = () => { const s = useState_(); return <ModelWords name={s.context?.model_name} />; };
+const ExtraEnd = () => { const s = useState_(); return <span data-slot="code-statusbar" className="flex shrink-0 items-center gap-2 text-muted-foreground"><ContextRing context={s.context} /></span>; };
 
 // The density is Chat's, read from its one definition (THREAD_SLOTS), so a change there moves both. The mode, level and context ring sit in the quiet footer row below the composer (owner reversal, 2026-11-22).
-const THREAD_COMPONENTS = { composerDensity: THREAD_SLOTS.composerDensity, ToolFallback: CodeToolFallback, ungroupedTools: CODE_UNGROUPED, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeLayout: "wrap" as const, ComposerFooterStart: WhereStart, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
+const THREAD_COMPONENTS = { composerDensity: THREAD_SLOTS.composerDensity, ToolFallback: CodeToolFallback, ungroupedTools: CODE_UNGROUPED, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeLayout: "wrap" as const, ComposerFooterStart: WhereStart, ComposerFooterLead: ModelLead, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
 
 /** The composer's mode pill and level chip, one definition for the session view and the New session page so they cannot drift. */
 export function codeComposerModes({ mode, onMode, tier, tiers, onTier, facts, speaker }: { mode: CodeSession["mode"]; onMode: (mode: CodeSession["mode"]) => void; tier: CodeTier; tiers: readonly CodeTier[]; onTier: (tier: CodeTier) => void; facts?: readonly string[]; speaker?: { name: string; voice_id: string | null } }): ThreadComposerModes {
@@ -268,12 +285,13 @@ export function codeComposerModes({ mode, onMode, tier, tiers, onTier, facts, sp
   const opening = speaker ? messageWords(speaker.name) : placeholder;
   const modes: ComposerModeData[] = [
     { id: "ask", label: modeName("ask"), icon: "shield-check", placeholder: opening, description: modeHelp("ask") },
-    { id: "auto_edit", label: modeName("auto_edit"), icon: "pencil", placeholder: opening, description: modeHelp("auto_edit") },
+    // CODE-UI-04: acting without asking is the risky mode, so the row draws its name in the attention colour.
+    { id: "auto_edit", label: modeName("auto_edit"), icon: "pencil", placeholder: opening, description: modeHelp("auto_edit"), tone: "risky" },
     { id: "plan", label: modeName("plan"), icon: "square-pen", placeholder: opening, description: modeHelp("plan") },
   ];
   const quality: ComposerQualityData = { value: tier, onValueChange: (v) => onTier(v as CodeTier), options: tiers.map((t) => ({ value: t, label: tierWord(t) })), band: "adult", label: i18n._({ id: "Level", message: "Level" }) };
-  // One tier on offer is no choice, so the chip is left out.
-  return { modes, mode, placement: "footer" as const, footerAlign: "center" as const, onModeChange: (id) => onMode(id as CodeSession["mode"]), ...(tiers.length > 1 ? { quality } : {}), ...(facts ? { facts } : {}) };
+  // CODE-UI-04: the row spans the box; one tier on offer shows as plain words (the kit draws it), never hidden.
+  return { modes, mode, placement: "footer" as const, footerAlign: "split" as const, onModeChange: (id) => onMode(id as CodeSession["mode"]), quality, ...(facts ? { facts } : {}) };
 }
 
 export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tree, earlier }: {

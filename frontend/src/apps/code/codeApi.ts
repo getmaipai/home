@@ -36,6 +36,8 @@ export interface CodeView {
   queued_messages: string[];
   /** W3-F: whether this person may open the live terminal. */
   terminal_allowed?: boolean;
+  /** CODE-UI-04: the computer the session runs on and its workspace branch (null when the workspace is not a git repository). */
+  runs_on?: { computer: string; branch: string | null };
   /** The held messages with their text, so the queue can show what waits (beside queued_messages). */
   queued: { id: string; text: string }[];
   /** W2-B: who the session speaks as: the person's own companion (the plain default when companions are off) and its voice. */
@@ -78,7 +80,8 @@ export interface CodeContext { used_tokens: number; window_tokens: number | null
 /** W3-G: one thing this session already allows. `detail` is the command or path, with credentials removed. */
 export interface CodeAllowance { id: string; effect: string; detail: string }
 /** CODE-FIX-02: GET /api/code/readiness. `line` is the plain sentence with the next step (the owner's or admin's detail when `can_fix`); `reason` is a code for tests, never shown. */
-export interface CodeReadiness { ready: boolean; reason: string; line: string | null; can_fix: boolean }
+/** CODE-UI-04: `computer` is where a new session runs (this hub); `model_name` the Stack's words for the running coding model (null when it names none). */
+export interface CodeReadiness { ready: boolean; reason: string; line: string | null; can_fix: boolean; computer?: string; model_name?: string | null }
 export interface CodeReady { ready: boolean; first_missing: { id: string; say: string; who: string } | null }
 
 export const DEFAULT_ENVIRONMENT_ID = "cenv-default";

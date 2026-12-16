@@ -9,11 +9,12 @@ import type { ChatComposerNoticeValue } from "@/apps/chat/chatThreadContexts";
 
 export const CODE_READINESS_KEY = ["code-readiness"];
 
-export function useCodeReadiness(): { ready: boolean | null; notice: ChatComposerNoticeValue | null } {
+export function useCodeReadiness(): { ready: boolean | null; notice: ChatComposerNoticeValue | null; computer?: string; modelName?: string | null } {
   const query = useQuery({ queryKey: CODE_READINESS_KEY, queryFn: codeApi.readiness, retry: false, refetchInterval: 15_000, staleTime: 5_000 });
   const data = query.data;
   if (!data) return { ready: null, notice: null };
-  if (data.ready !== false) return { ready: true, notice: null };
+  const where = { ...(data.computer ? { computer: data.computer } : {}), modelName: data.model_name ?? null };
+  if (data.ready !== false) return { ready: true, notice: null, ...where };
   const text = data.line ? translateServerLine(data.line, false) : i18n._({ id: "Code is not ready. Ask an admin to check it in Settings, Coding.", message: "Code is not ready. Ask an admin to check it in Settings, Coding." });
-  return { ready: false, notice: { text, repairsLink: data.can_fix ? i18n._({ id: "Open Repairs", message: "Open Repairs" }) : null, level: "red" } };
+  return { ready: false, notice: { text, repairsLink: data.can_fix ? i18n._({ id: "Open Repairs", message: "Open Repairs" }) : null, level: "red" }, ...where };
 }

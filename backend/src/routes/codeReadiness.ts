@@ -6,6 +6,8 @@ import { requireAuth } from "@/middleware/auth";
 import { codingSessionRefusal } from "@/lib/codingSessions";
 import { codingReadiness, readinessLineFor } from "@/lib/codingReadiness";
 import { isOwnerOrAdmin } from "@/lib/access";
+import { getHubName } from "@/lib/hubIdentity";
+import { codingModelName } from "@/lib/codingContext";
 
 export const codeReadinessRoutes = apiRouter();
 
@@ -14,6 +16,8 @@ const Readiness = z.object({
   reason: z.string().describe("One reason code, `ready` when a message can run; for logs and tests, never shown to a person."),
   line: z.string().nullable().describe("The plain sentence with the next step; null when ready."),
   can_fix: z.boolean().describe("True for an owner or admin: the line names the fix and the app shows a Repairs link."),
+  computer: z.string().describe("CODE-UI-04: the computer a new session runs on (this hub)."),
+  model_name: z.string().nullable().describe("CODE-UI-04: the Stack's own words for the running coding model; null when it names none."),
 });
 const readinessR = createRoute({
   method: "get", path: "/", tags: ["Code"], summary: "Can a Code message run right now, and if not, why and what to do", middleware: [requireAuth] as const,
@@ -25,5 +29,5 @@ codeReadinessRoutes.openapi(readinessR, async (c) => {
   if (refusal) return c.json({ error: refusal }, 403);
   const canFix = isOwnerOrAdmin(person);
   const readiness = await codingReadiness();
-  return c.json({ ready: readiness.ready, reason: readiness.reason, line: readiness.ready ? null : readinessLineFor(readiness, canFix), can_fix: canFix }, 200);
+  return c.json({ ready: readiness.ready, reason: readiness.reason, line: readiness.ready ? null : readinessLineFor(readiness, canFix), can_fix: canFix, computer: getHubName(), model_name: await codingModelName() }, 200);
 });

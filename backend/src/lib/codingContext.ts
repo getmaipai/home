@@ -27,6 +27,8 @@ async function codingRole(): Promise<{ value: number | null; name: string | null
   return windowCache;
 }
 export async function codingWindow(): Promise<number | null> { return (await codingRole()).value; }
+/** CODE-UI-04: the Stack's name for the running coding model, for screens that have no session yet; null when it names none. */
+export async function codingModelName(): Promise<string | null> { return (await codingRole()).name; }
 
 export async function sessionContext(person: PersonRow, sessionId: string): Promise<SessionContext> {
   const refusal = codingSessionRefusal(person);

@@ -32,7 +32,7 @@ beforeEach(() => {
     if (path.endsWith("/tiers")) return Promise.resolve(Response.json({ tiers, last: "standard" }));
     if (path.endsWith("/messages") && (init?.method ?? "GET") === "GET") return Promise.resolve(Response.json([]));
     if (path.includes("/use-standard")) return Promise.resolve(Response.json({ ok: true }));
-    if (path.endsWith("/api/code/sessions/csess-abc123")) return Promise.resolve(Response.json({ session: { ...session, state: waiting ? "queued" : sessionState, tier: "max", failure: failureLine }, waiting, requests: [], queued_messages: queuedList.map((q) => q.id), queued: queuedList }));
+    if (path.endsWith("/api/code/sessions/csess-abc123")) return Promise.resolve(Response.json({ session: { ...session, state: waiting ? "queued" : sessionState, tier: "max", failure: failureLine }, waiting, requests: [], queued_messages: queuedList.map((q) => q.id), queued: queuedList, runs_on: { computer: "rover", branch: "maipai/fix" } }));
     if (path.endsWith("/api/code/sessions")) return Promise.resolve(Response.json([session]));
     return Promise.resolve(Response.json({}));
   }) as unknown as typeof fetch;
@@ -192,6 +192,14 @@ describe("the Code app page", () => {
     expect(document.querySelector('[data-slot="composer-input"], textarea.aui-composer-input')).toBeTruthy();
     // CODE-UI-04: the Stack's name for the running model sits beside the context figure.
     expect(document.querySelector('[data-slot="code-model"]')?.textContent).toBe("Coder Large");
+    // CODE-UI-04: one row spans the box: folder, computer and branch at the left; model, level, mode and context at the right.
+    const row = document.querySelector('[data-slot="aui_composer-footer"]')!;
+    expect(row.getAttribute("data-align")).toBe("split");
+    const left = row.querySelector('[data-slot="aui_composer-footer-start"]')!;
+    expect(left.querySelector('[data-slot="code-computer"]')?.textContent).toBe("rover");
+    expect(left.querySelector('[data-slot="code-branch"]')?.textContent).toBe("maipai/fix");
+    const right = row.querySelector('[data-slot="aui_composer-footer-end"]')!;
+    expect([...right.querySelectorAll('[data-slot="code-model"], [data-slot="composer-quality"], [data-slot="composer-mode-pill"], [data-slot="code-context"]')].map((el) => el.getAttribute("data-slot"))).toEqual(["code-model", "composer-quality", "composer-mode-pill", "code-context"]);
   });
 
   test("the composer has Chat's density, with the mode, level and context ring in the footer row below it, not in the pill", async () => {
