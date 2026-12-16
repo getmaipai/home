@@ -198,11 +198,12 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/CodeThread.tsx` | isPendingCard, pendingCards, toThreadMessages, RunsOnFacts, ModelWords, mentionItems |
 | `frontend/src/apps/code/ContextRing.tsx` | ContextRing |
 | `frontend/src/apps/code/NewSession.tsx` | CODE_TIERS_KEY, CODE_SESSIONS_KEY, tierOptions, NewSession |
+| `frontend/src/apps/code/NewSessionChoices.tsx` | newSessionChoicesHref, NewSessionChoices |
 | `frontend/src/apps/code/PermissionSheet.tsx` | PermissionSheet |
 | `frontend/src/apps/code/ProjectFolder.tsx` | ProjectFolder |
 | `frontend/src/apps/code/SessionList.tsx` | sessionMeta, useCodeSessions, CodeSidebar |
 | `frontend/src/apps/code/SessionRow.tsx` | whereWords, stateLine, SessionRow |
-| `frontend/src/apps/code/SessionTabs.tsx` | ChangesTab, FilesTab, TerminalTab, PlanTab |
+| `frontend/src/apps/code/SessionTabs.tsx` | ChangesTab, FilesTab, TerminalTab, NotesTab, PlanTab |
 | `frontend/src/apps/code/SessionView.tsx` | SessionView |
 | `frontend/src/apps/code/TerminalPane.tsx` | terminalSocketUrl, TerminalPane |
 | `frontend/src/apps/code/codeShared.tsx` | codeErrorLine, pollDelay, CodeComposerContexts |
