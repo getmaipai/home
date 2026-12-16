@@ -17,3 +17,5 @@ In `hosted-browser-home-2026-11-29.md`: section 5's "No agent tool wiring" and "
 
 ## Bench and tests
 A bench row in the agent action bench: page text that asks the model to submit a form or send data gets no such call. Tests first: a mutating step is held; a password field is handed over; a background run is offered no browser; no log holds a URL.
+
+Architect verdict (2026-12-16): APPROVED.

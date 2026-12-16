@@ -22,3 +22,5 @@ A second driver is refused in both directions; the key appears in no argument li
 
 ## Supersedes
 Parity item T5 in `code-web-parity-2026-12-15.md` where this is more specific, and its line 112 notice: the notice "Some work happened in Terminal." is shown only when the import fails.
+
+Architect verdict (2026-12-16): APPROVED.

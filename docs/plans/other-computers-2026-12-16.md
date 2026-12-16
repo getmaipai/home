@@ -28,4 +28,6 @@ OpenCode's server mode gives a remote session but no sandbox, pairing or allow l
 The helper is updated only from signed releases, checked against the key the hub already trusts for packages, and never updates during a session. Before code, read the org `CREDENTIALS.md` for the device key's storage and revocation.
 
 ## Supersedes
-Sections 3.4 and 8 of `local-coding` for a session on another computer only (code-web-parity decision 3). The hub sandbox is unchanged.
+Sections 3.4 and 8 of `docs/design/local-coding-2026-10-17.md` for a session on another computer only (code-web-parity decision 3). The hub sandbox is unchanged.
+
+Architect verdict (2026-12-16): APPROVED.
