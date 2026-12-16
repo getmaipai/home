@@ -1,69 +1,29 @@
 import type { SpeechSynthesisAdapter } from "@assistant-ui/react";
-import { api } from "@/lib/api";
-import { StreamingWavPlayer } from "@/lib/streamingWavPlayer";
-import { normalizeForSpeech } from "@maipai/spec/voice/ts/normalizeForSpeech.js";
+import { readAloudQueue } from "@/lib/readAloudPlayer";
 
-/** slice 5(e): the shipped ActionBarPrimitive.Speak/StopSpeaking (kit
- * commons ui-v0.5.23) wired to Home's own real speech route, POST
- * /api/tts using StreamingWavPlayer, api.streamSpeech and
- * normalizeForSpeech through assistant-ui's own adapter/capability
- * mechanism instead of a second,
- * hand-rolled button and store: once this is passed to useLocalRuntime's
- * `adapters.speech`, the runtime itself tracks which message is
- * currently speaking (`s.message.speech`), the same way `feedback`
- * already tracks submitted feedback, so the kit's own Speak/StopSpeaking
- * primitives just work without Home re-implementing that bookkeeping. */
+/** The shipped ActionBarPrimitive.Speak/StopSpeaking wired to Home's read-aloud queue (W2-C): the reply is read sentence by sentence
+ * through POST /api/tts, with the sentence bar (ReadAloudBar) showing where it is. The runtime tracks which message is speaking
+ * (`s.message.speech`) from this adapter's status, so the kit's own primitives work without Home re-implementing that bookkeeping. */
 export function createChatSpeechAdapter(): SpeechSynthesisAdapter {
   return {
     speak(text: string): SpeechSynthesisAdapter.Utterance {
-      const abortController = new AbortController();
-      const player = new StreamingWavPlayer();
       const subscribers = new Set<() => void>();
-      // A plain `let` here gets over-narrowed by TypeScript's control-flow
-      // analysis across the closures below (setStatus's own reassignment
-      // isn't visible to a sibling closure's read) - an object property
-      // read doesn't carry that same narrowing, the standard workaround.
+      // An object property, so TypeScript does not narrow the status across the closures below.
       const state: { status: SpeechSynthesisAdapter.Status } = { status: { type: "starting" } };
-
       const setStatus = (next: SpeechSynthesisAdapter.Status) => {
         if (state.status.type === "ended") return;
         state.status = next;
         for (const callback of subscribers) callback();
       };
-
-      player.onFirstAudio = () => setStatus({ type: "running" });
-      player.onEnded = () => setStatus({ type: "ended", reason: "finished" });
-
-      void (async () => {
-        try {
-          const response = await api.streamSpeech(normalizeForSpeech(text), abortController.signal);
-          const reader = response.body!.getReader();
-          for (;;) {
-            const { done, value } = await reader.read();
-            if (state.status.type === "ended") {
-              player.stop();
-              return;
-            }
-            if (done) break;
-            if (value) player.addChunk(value);
-          }
-          player.finish();
-        } catch (err) {
-          if (state.status.type === "ended") return;
-          player.stop();
-          setStatus({ type: "ended", reason: abortController.signal.aborted ? "cancelled" : "error", error: err });
-        }
-      })();
-
+      readAloudQueue.start(text, (reason) => setStatus({ type: "ended", reason }));
+      setStatus({ type: "running" });
       return {
         get status() {
           return state.status;
         },
         cancel: () => {
-          if (state.status.type === "ended") return;
-          abortController.abort();
-          player.stop();
-          setStatus({ type: "ended", reason: "cancelled" });
+          // Only the reply being read stops the queue: a finished or replaced one has nothing of its own left to stop.
+          if (state.status.type !== "ended") readAloudQueue.stop();
         },
         subscribe: (callback) => {
           subscribers.add(callback);

@@ -1734,9 +1734,9 @@
       "file": "read-aloud.tsx",
       "name": "read-aloud",
       "group": "voice",
-      "verdict": "wire-after",
-      "verdictReason": "Deferred until per-word timing from the voice engine (VOICE-LIVE-*).",
-      "implemented": false
+      "verdict": "wire-now",
+      "verdictReason": "The sentence panel is the read-aloud bar in Chat and Code (W2-C); the word-timed panel waits for VOICE-LIVE-*.",
+      "implemented": true
     },
     {
       "file": "reasoning-effort.tsx",

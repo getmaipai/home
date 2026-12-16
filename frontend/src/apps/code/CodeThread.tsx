@@ -27,6 +27,8 @@ import { codeApi, type CodeContext, type CodeMessage, type CodeSession, type Cod
 import { CODE_UNGROUPED, approvalWords, groupWords, modeHelp, outputLines, runsInFacts, stopWords, tierWord } from "./codeTranscript";
 import { messageWords, modeName } from "./codeWords";
 import { THREAD_SLOTS } from "@/apps/chat/elementBindings";
+import { createChatSpeechAdapter } from "@/apps/chat/chatSpeechAdapter";
+import { ReadAloudBar } from "@/apps/chat/ReadAloudBar";
 import { ChatComposerNotice, ComposerEngage } from "@/apps/chat/chatThreadSlots";
 import { ChatComposerNoticeContext } from "@/apps/chat/chatThreadContexts";
 import { ContextRing } from "./ContextRing";
@@ -217,6 +219,8 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
     remove: async () => undefined,
     send: async (attachment) => ({ ...attachment, status: { type: "complete" }, content: [{ type: "text", text: attachment.id }] }),
   }), [sessionId]);
+  // W2-C: the same Speak button and sentence bar as Chat.
+  const speech = useMemo(() => createChatSpeechAdapter(), []);
   const runtime = useExternalStoreRuntime<ThreadMessageLike>({
     messages: useMemo(() => toThreadMessages(messages, state.busy, state.failure !== null), [messages, state.busy, state.failure]),
     isRunning: state.busy,
@@ -228,7 +232,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
       await onSend(files.length ? `${text}\n\n${i18n._({ id: "Files I added:", message: "Files I added:" })} ${files.join(", ")}`.trim() : text);
     },
     onCancel: async () => onStop(),
-    adapters: { attachments },
+    adapters: { attachments, speech },
   });
   const composerModes = codeComposerModes({ mode: session.mode, onMode: state.onMode, tier: session.tier ?? "standard", tiers, onTier, facts: runsInFacts(session), speaker: state.speaker });
   const mentions = tree.filter((e) => e.kind === "file").slice(0, 400).map((e) => ({ id: e.path, type: "file", label: e.path }));
@@ -263,6 +267,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
       <CodeComposerContexts draftId={`code-${sessionId}`} onRetry={() => { void queryClient.invalidateQueries({ queryKey: ["code-session", sessionId] }); void queryClient.invalidateQueries({ queryKey: ["code-messages", sessionId] }); }}>
       <ChatShortcutRegistration onNew={() => navigate("/apps/code")} doubleEscape /><ChatShortcutReference scope="page" newLabel={i18n._({ id: "New session", message: "New session" })} stopLabel="Esc Esc" />
       <ComposerPrimitive.Unstable_TriggerPopoverRoot>
+        <ReadAloudBar />
         <Thread tourId="code.thread" composerTourId="code.composer" components={{ ...THREAD_COMPONENTS, composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery } } : {}), ...(earlier ? { earlier } : {}) }} />
         {mentions.length > 0 ? <ComposerMentions items={mentions} formatter={unstable_defaultDirectiveFormatter} /> : null}
       </ComposerPrimitive.Unstable_TriggerPopoverRoot>
