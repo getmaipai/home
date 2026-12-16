@@ -34,6 +34,7 @@ export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
     help: "While MaiPai is open, a due reminder or your morning note rings like a call. Answer to talk about it.",
     level: "basic",
     lives_in: "person.notifications",
+    copy: { does: "Rings for a due reminder or your morning note while MaiPai is open." },
     honoured_by: ["home"],
   }),
   SettingsKey.parse({
@@ -68,6 +69,7 @@ export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
     help: "Adults who link their account can message MaiPai in Telegram and get answers. Home checks Telegram all the time, and Telegram does not encrypt these chats. No tools run and nothing about your household is used in an answer.",
     level: "advanced",
     lives_in: "household.notifications",
+    copy: { does: "Lets linked adults message MaiPai from Telegram and get answers." },
     honoured_by: ["home"],
   }),
   SettingsKey.parse({
