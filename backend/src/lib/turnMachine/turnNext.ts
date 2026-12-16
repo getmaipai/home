@@ -181,6 +181,8 @@ export interface RunTurnNextOpts {
   // card's exact fixed question (isFixedHomeCardQuery()); it is never trusted
   // for any other text.
   ephemeral?: boolean;
+  // ACT-POLICY-ALLOWLIST-01: an unattended (scheduled or background) turn; rides onto TurnState.background so the policy node refuses every tool that is not on the read list or granted.
+  background?: { grants: () => readonly string[] };
 }
 
 function buildTurnValue(state: TurnState, startedAt: number, source: TurnValue["source"], text: string, speech?: string, reasoning?: string, sources?: Source[], contextSegments?: Partial<Record<ContextSegmentKey, number>>, language?: string): TurnValue {
@@ -855,6 +857,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     end: null,
     temporary,
     spoken: opts.spoken === true,
+    ...(opts.background ? { background: opts.background } : {}),
     ...(opts.currentLocation ? { currentLocation: opts.currentLocation } : {}),
     ...(bare ? { bare: true } : {}),
     ...(supersedes ? { supersedes } : {}),

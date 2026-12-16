@@ -14,6 +14,10 @@ import { performHouseAction, type HouseActionInput, type HouseActionResult } fro
 import type { EffectivePermission } from "@/lib/house/access";
 import type { HouseEntity, HouseRegistryResult } from "@/lib/house/registry";
 import { checkTargets, instancesOf, isUnknownReason, loadScheduleRegistry, scheduleActor } from "./guard";
+import { modelAllowsBackgroundTurns } from "./backgroundTurns";
+import type { RunTurnNextOpts, TurnImmediateResult } from "@/lib/turnMachine/turnNext";
+import type { Surface } from "@/lib/turnShared";
+import type { PersonRow } from "@/types";
 import type { TaskRow } from "./store";
 
 export const HUB_FIRE_JOB = "schedules.device.fire";
@@ -24,6 +28,9 @@ export type ExecutorDeps = {
   permissionsOf?: (personId: string) => EffectivePermission[];
   perform?: (entity: HouseEntity, action: HouseActionInput) => Promise<HouseActionResult>;
   now?: () => Date;
+  /** W3-A: whether this model may run an unattended turn; defaults to the model record's own flag. */
+  allowsBackground?: () => boolean;
+  runTurn?: (actor: PersonRow, surface: Surface, text: string, opts: RunTurnNextOpts) => Promise<TurnImmediateResult>;
 };
 
 /** The next time a hub task is due after `after`, or null when it has no further run. Recurrence is the scheduler's own `nextOccurrence`. */
@@ -81,6 +88,7 @@ export async function fireHubDeviceTask(job: JobRow, deps: ExecutorDeps = {}): P
   const taskId = (JSON.parse(job.inputs) as { taskId?: unknown }).taskId;
   const row = typeof taskId === "string" ? db.select().from(scheduledTasks).where(eq(scheduledTasks.id, taskId)).get() : undefined;
   if (!row || row.deletedAt !== null || row.state !== "active" || row.executor !== "hub") return;
+  if (row.kind === "turn") { await fireHubTurnTask(job, deps); return; }
 
   // Queue the following run first, so a failed run never ends a repeating schedule. A one-shot is marked done only after it fires.
   const once = row.onceAt !== null;
@@ -123,5 +131,37 @@ export async function fireHubDeviceTask(job: JobRow, deps: ExecutorDeps = {}): P
   if (failed > 0) {
     if (once) { markFailed(row.id, now); cancelOtherFires(row.id, job.id); }
     throw new Error("A scheduled home action could not reach every device.");
+  }
+}
+
+/** W3-A: a scheduled turn task (row.kind "turn") runs as the person with no one present: a normal chat turn whose state carries `background`. Same order as the device path: queue the next run first, load the person, claim a one-shot before running. */
+export async function fireHubTurnTask(job: JobRow, deps: ExecutorDeps = {}): Promise<void> {
+  const now = (deps.now ?? (() => new Date()))();
+  const taskId = (JSON.parse(job.inputs) as { taskId?: unknown }).taskId;
+  const row = typeof taskId === "string" ? db.select().from(scheduledTasks).where(eq(scheduledTasks.id, taskId)).get() : undefined;
+  if (!row || row.deletedAt !== null || row.state !== "active" || row.executor !== "hub") return;
+
+  const once = row.onceAt !== null;
+  if (!once) queueHubRun(row, new Date(Math.max(now.getTime(), Date.parse(job.nextRunAt))));
+  if (once && now.getTime() > Date.parse(row.onceAt!) + ONCE_GRACE_MS) { markDone(row.id, now); return; }
+
+  const person = db.select().from(people).where(eq(people.id, row.person)).get();
+  if (!person || person.deletedAt !== null || !person.enabled) { pauseTask(row.id, "grant_revoked", now); return; }
+  const what = JSON.parse(row.what) as { text: string };
+
+  // A one-shot that can not run is marked failed, so it never stays "active" with no job left to fire it.
+  if (!(deps.allowsBackground ?? modelAllowsBackgroundTurns)()) {
+    if (once) markFailed(row.id, now);
+    throw new Error("This model is not marked for unattended turns, so the scheduled message did not run.");
+  }
+
+  // Claimed (done) BEFORE the turn runs, so a crash mid-run can never fire it twice.
+  if (once) markDone(row.id, now);
+  // Imported late: the turn machine pulls in most of the hub, and a static import here closed a module cycle.
+  const { runTurnNext } = await import("@/lib/turnMachine/turnNext");
+  const result = await (deps.runTurn ?? runTurnNext)(person, "chat", what.text, { background: { grants: () => [] } });
+  if (!result.ok) {
+    if (once) markFailed(row.id, now);
+    throw new Error("The scheduled message did not finish. It will run again at its next time, if it has one.");
   }
 }
