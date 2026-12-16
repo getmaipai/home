@@ -687,7 +687,7 @@ msgid "{hours} h {remainder} min"
 msgstr "{hours} h {remainder} min"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/HouseSettings.tsx:50
+#: src/shell/pages/settings/HouseSettings.tsx:51
 #, needs-review
 msgid "{item} access for {person}"
 msgstr "Acceso a {item} para {person}"
@@ -1472,7 +1472,7 @@ msgid "{roles, plural, one {# role} other {# roles}}, {engines, plural, one {# e
 msgstr "{roles, plural, one {# rol} other {# roles}}, {engines, plural, one {# motor} other {# motores}} -"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/HouseSettings.tsx:49
+#: src/shell/pages/settings/HouseSettings.tsx:50
 #, needs-review
 msgid "{room} access for {person}"
 msgstr "Acceso a {room} para {person}"
@@ -2933,6 +2933,11 @@ msgid "Add seconds"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/ServiceConnections.tsx:71
+msgid "Add service"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/UsersSection.tsx:273
 msgid "Add someone to your household."
 msgstr ""
@@ -3019,6 +3024,11 @@ msgid "Add world clock"
 msgstr "Añadir reloj mundial"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/ServiceConnections.tsx:44
+msgid "Add your own Uptime Kuma so an adult can ask whether your services are up. Home reads its public status page and needs no password."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/library/LibraryUploads.tsx:72
 #, needs-review
 msgid "Added"
@@ -3040,6 +3050,11 @@ msgstr "Añadido antes de guardar autores"
 #, needs-review
 msgid "Added by {name}"
 msgstr "Añadido por {name}"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/ServiceConnections.tsx:49
+msgid "Added services"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/ChatSkillsSection.tsx:79
@@ -3084,6 +3099,7 @@ msgstr "Añadiendo…"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ConnectedAccounts.tsx:166
+#: src/apps/settings/ServiceConnections.tsx:69
 #: src/shell/pages/EnginesPage.tsx:41
 #, needs-review
 msgid "Address"
@@ -3835,8 +3851,8 @@ msgid "Also: {keys}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/HouseSettings.tsx:49
 #: src/shell/pages/settings/HouseSettings.tsx:50
+#: src/shell/pages/settings/HouseSettings.tsx:51
 #, needs-review
 msgid "Always allowed"
 msgstr "Siempre permitido"
@@ -7992,7 +8008,7 @@ msgstr ""
 #: src/apps/settings/TwoStepSignInSection.tsx:50
 #: src/shell/components/DataTableRowActions.tsx:57
 #: src/shell/pages/PodcastSegmentsPage.tsx:43
-#: src/shell/pages/settings/HouseSettings.tsx:50
+#: src/shell/pages/settings/HouseSettings.tsx:51
 #: src/shell/pages/settings/SettingsRenderer.tsx:189
 #: src/shell/pages/UpdatesPage.tsx:322
 #, needs-review
@@ -8043,7 +8059,7 @@ msgid "Connected"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/HouseSettings.tsx:22
+#: src/shell/pages/settings/HouseSettings.tsx:23
 #, needs-review
 msgid "Connected · {rooms, plural, one {# room} other {# rooms}} · {devices, plural, one {# device} other {# devices}}"
 msgstr "Conectado · {rooms, plural, one {# habitación} other {# habitaciones}} · {devices, plural, one {# dispositivo} other {# dispositivos}}"
@@ -8090,8 +8106,8 @@ msgstr "Conectando al StackChan. Esto puede tardar hasta 30 segundos."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:179
-#: src/shell/pages/settings/HouseSettings.tsx:45
-#: src/shell/pages/settings/HouseSettings.tsx:45
+#: src/shell/pages/settings/HouseSettings.tsx:46
+#: src/shell/pages/settings/HouseSettings.tsx:46
 msgid "Connection"
 msgstr ""
 
@@ -8218,8 +8234,8 @@ msgid "setting.ease.contrast.label"
 msgstr "Contraste"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/HouseSettings.tsx:49
 #: src/shell/pages/settings/HouseSettings.tsx:50
+#: src/shell/pages/settings/HouseSettings.tsx:51
 #, needs-review
 msgid "Control"
 msgstr "Control"
@@ -8739,7 +8755,7 @@ msgid "Could not load"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/HouseSettings.tsx:47
+#: src/shell/pages/settings/HouseSettings.tsx:48
 #, needs-review
 msgid "Could not load access rules. Check your connection and try again."
 msgstr "No se pudieron cargar las reglas de acceso. Revisa tu conexión e inténtalo de nuevo."
@@ -8791,7 +8807,7 @@ msgid "Could not load creations."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/HouseSettings.tsx:47
+#: src/shell/pages/settings/HouseSettings.tsx:48
 #, needs-review
 msgid "Could not load effective access. Check your connection and try again."
 msgstr "No se pudo cargar el acceso efectivo. Revisa tu conexión e inténtalo de nuevo."
@@ -8960,7 +8976,7 @@ msgstr "No se pudo cargar el hogar."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/UsersSection.tsx:173
-#: src/shell/pages/settings/HouseSettings.tsx:47
+#: src/shell/pages/settings/HouseSettings.tsx:48
 #, needs-review
 msgid "Could not load the household. Check your connection and try again."
 msgstr "No se pudo cargar el hogar. Revisa tu conexión e inténtalo de nuevo."
@@ -14743,6 +14759,11 @@ msgid "Home could not add that file. Try again."
 msgstr "Home no pudo agregar ese archivo. Vuelve a intentarlo."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/ServiceConnections.tsx:38
+msgid "Home could not add that service. Check the details and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/SoundExtras.tsx:68
 msgid "Home could not add the sound to that song. Try again."
 msgstr ""
@@ -14899,6 +14920,11 @@ msgid "Home could not load your Library. Check that Home is running, then try ag
 msgstr "Home no pudo cargar tu Biblioteca. Comprueba que Home está activo y vuelve a intentarlo."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/ServiceConnections.tsx:47
+msgid "Home could not load your services. Try again."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/FilesPage.tsx:376
 #, needs-review
 msgid "Home could not load your Trash. Check that Home is running, then try again."
@@ -14934,10 +14960,20 @@ msgid "Home could not read the web search settings. Reload the page, and check t
 msgstr "Home no pudo leer la configuración de búsqueda web. Recarga la página y comprueba que Home está en ejecución."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/ServiceConnections.tsx:40
+msgid "Home could not remove that service. Try again."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/TrashPage.tsx:50
 #, needs-review
 msgid "Home could not restore this item. Refresh Trash and try again."
 msgstr "Home no pudo restaurar este elemento. Actualiza la Papelera y vuelve a intentarlo."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/ServiceConnections.tsx:39
+msgid "Home could not run the test. Try again."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/CloseAppsSettings.tsx:31
@@ -16055,6 +16091,11 @@ msgid "setting.robot.vision.help"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/ServiceConnections.tsx:69
+msgid "http://192.168.1.20:3001"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/setup/WebSearchStep.tsx:67
 #: src/shell/pages/settings/WebSearchSettings.tsx:97
 #, needs-review
@@ -16938,6 +16979,11 @@ msgid "It will wait until you answer."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/settings/ServiceConnections.tsx:46
+msgid "It works"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/EngineLinkCredentialSection.tsx:255
 #, needs-review
 msgid "It works once and expires at {toLocaleTimeString}. The command prints a check code. Keep it for the next step."
@@ -16949,7 +16995,7 @@ msgid "Italian"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/HouseSettings.tsx:48
+#: src/shell/pages/settings/HouseSettings.tsx:49
 #: src/shell/pages/StoragePage.tsx:203
 #, needs-review
 msgid "Item"
@@ -17140,6 +17186,7 @@ msgstr ""
 #: src/apps/settings/HouseholdRobotsSection.tsx:218
 #: src/apps/settings/PlacesSection.tsx:126
 #: src/apps/settings/PlacesSection.tsx:143
+#: src/apps/settings/ServiceConnections.tsx:57
 #: src/shell/pages/FilesPage.tsx:467
 #: src/shell/pages/MusicStudioPages.tsx:189
 #: src/shell/pages/settings/WebSearchSettings.tsx:130
@@ -19078,6 +19125,11 @@ msgid "Loading saved data…"
 msgstr "Cargando datos guardados…"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/ServiceConnections.tsx:47
+msgid "Loading services"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/DevicesSection.tsx:182
 #, needs-review
 msgid "Loading sessions"
@@ -19268,7 +19320,7 @@ msgstr "Cargando tus sonidos"
 
 #. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:512
-#: src/shell/pages/settings/HouseSettings.tsx:47
+#: src/shell/pages/settings/HouseSettings.tsx:48
 #: src/shell/pages/settings/RoutinesView.tsx:59
 #, needs-review
 msgid "Loading…"
@@ -19309,7 +19361,7 @@ msgid "Locked after inactivity."
 msgstr "Bloqueado por inactividad."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/HouseSettings.tsx:50
+#: src/shell/pages/settings/HouseSettings.tsx:51
 #, needs-review
 msgid "Locked by rule"
 msgstr "Bloqueado por regla"
@@ -21497,6 +21549,8 @@ msgstr ""
 #: src/apps/settings/CodingSettings.tsx:139
 #: src/apps/settings/CodingSettings.tsx:141
 #: src/apps/settings/HouseholdRobotsSection.tsx:217
+#: src/apps/settings/ServiceConnections.tsx:68
+#: src/apps/settings/ServiceConnections.tsx:68
 #: src/shell/library/useSaveAsCharacter.tsx:52
 #: src/shell/pages/FilesPage.tsx:490
 #: src/shell/pages/MusicComposer.tsx:270
@@ -22910,8 +22964,8 @@ msgstr "Nodo"
 #: src/shell/media/VisualizerMenu.tsx:23
 #: src/shell/pages/musicComposerMode.ts:163
 #: src/shell/pages/musicComposerMode.ts:165
-#: src/shell/pages/settings/HouseSettings.tsx:49
 #: src/shell/pages/settings/HouseSettings.tsx:50
+#: src/shell/pages/settings/HouseSettings.tsx:51
 #, needs-review
 msgid "None"
 msgstr "Ninguna"
@@ -23260,6 +23314,11 @@ msgstr "Nota"
 #. js-lingui-explicit-id
 #: src/apps/code/SessionView.tsx:171
 msgid "Notes"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/ServiceConnections.tsx:48
+msgid "Nothing added yet."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -27406,6 +27465,8 @@ msgstr "Remixa esta canción"
 #: src/apps/settings/DevicesSection.tsx:151
 #: src/apps/settings/HouseholdRobotsSection.tsx:218
 #: src/apps/settings/HuggingFaceTokenSection.tsx:112
+#: src/apps/settings/ServiceConnections.tsx:56
+#: src/apps/settings/ServiceConnections.tsx:62
 #: src/shell/pages/MusicWorkspacePage.tsx:154
 #: src/shell/pages/WikipediaPage.tsx:100
 #: src/shell/pages/WikipediaPage.tsx:100
@@ -28157,9 +28218,9 @@ msgstr "Retirado. El MaiPai Stack ahora decide qué motor hace cada tarea, así 
 #: src/shell/pages/PodcastCategoriesPage.tsx:16
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:89
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:159
-#: src/shell/pages/settings/HouseSettings.tsx:47
-#: src/shell/pages/settings/HouseSettings.tsx:47
-#: src/shell/pages/settings/HouseSettings.tsx:47
+#: src/shell/pages/settings/HouseSettings.tsx:48
+#: src/shell/pages/settings/HouseSettings.tsx:48
+#: src/shell/pages/settings/HouseSettings.tsx:48
 #: src/shell/pages/settings/RoutinesView.tsx:60
 #, needs-review
 msgid "Retry"
@@ -28986,7 +29047,7 @@ msgstr "Guardar tu clave de copia de seguridad"
 #. js-lingui-explicit-id
 #: src/shell/pages/MusicSpeechPage.tsx:110
 #: src/shell/pages/PodcastSkipSettingsPage.tsx:126
-#: src/shell/pages/settings/HouseSettings.tsx:47
+#: src/shell/pages/settings/HouseSettings.tsx:48
 #: src/shell/pages/WikipediaPage.tsx:91
 #: src/shell/pages/WikipediaPage.tsx:92
 #: src/shell/pages/WikipediaPage.tsx:157
@@ -29766,8 +29827,8 @@ msgid "Secure DNS addresses"
 msgstr "Direcciones seguras de DNS"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/HouseSettings.tsx:49
 #: src/shell/pages/settings/HouseSettings.tsx:50
+#: src/shell/pages/settings/HouseSettings.tsx:51
 #, needs-review
 msgid "See"
 msgstr "Ver"
@@ -32662,6 +32723,12 @@ msgid "Status page"
 msgstr "Página de estado"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/ServiceConnections.tsx:70
+#: src/apps/settings/ServiceConnections.tsx:70
+msgid "Status page name"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicRemix.tsx:53
 msgid "Stay close"
 msgstr ""
@@ -33656,6 +33723,7 @@ msgid "setting.companion.voice.tessa.label"
 msgstr "Voz de Tessa"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/ServiceConnections.tsx:61
 #: src/apps/settings/VoiceBrowserSection.tsx:95
 #: src/apps/settings/VoiceBrowserSection.tsx:96
 #: src/apps/settings/VoiceBrowserSection.tsx:99
@@ -33679,7 +33747,7 @@ msgid "Test build"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/HouseSettings.tsx:46
+#: src/shell/pages/settings/HouseSettings.tsx:47
 #, needs-review
 msgid "Test connection"
 msgstr "Probar conexión"
@@ -33713,7 +33781,7 @@ msgstr "Prueba"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotSelfTests.tsx:39
-#: src/shell/pages/settings/HouseSettings.tsx:46
+#: src/shell/pages/settings/HouseSettings.tsx:47
 msgid "Testing…"
 msgstr ""
 
@@ -33884,6 +33952,7 @@ msgstr "No se envió. Inténtalo de nuevo."
 #: src/apps/settings/PlacesSection.tsx:89
 #: src/apps/settings/ReferenceLibrarySettings.tsx:225
 #: src/apps/settings/RoutingStatsSection.tsx:33
+#: src/apps/settings/ServiceConnections.tsx:45
 #: src/apps/settings/SignInSecretSection.tsx:72
 #: src/apps/settings/SiteBlocksSection.tsx:53
 #: src/apps/settings/StackChanInstallDialog.tsx:128
@@ -35624,6 +35693,11 @@ msgstr "No se pudo conectar con la terminal. Inténtalo de nuevo en un momento."
 #, needs-review
 msgid "The terminal is not available to you right now. Ask a guardian or the household owner."
 msgstr "La terminal no está disponible para ti ahora. Pregunta a un tutor o al dueño de la casa."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/ServiceConnections.tsx:46
+msgid "The test failed"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/coreLabels.ts:32
@@ -37874,6 +37948,11 @@ msgid "setting.storage.library.uploads.threshold_percent.label"
 msgstr "Aviso de almacenamiento de subidas (%)"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/ServiceConnections.tsx:43
+msgid "Uptime Kuma"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/RobotActions.tsx:53
 msgid "Urgent"
 msgstr ""
@@ -39666,8 +39745,8 @@ msgid "area.Who can code"
 msgstr "Quién puede programar"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/HouseSettings.tsx:47
-#: src/shell/pages/settings/HouseSettings.tsx:47
+#: src/shell/pages/settings/HouseSettings.tsx:48
+#: src/shell/pages/settings/HouseSettings.tsx:48
 #, needs-review
 msgid "Who can control what"
 msgstr "Quién puede controlar qué"

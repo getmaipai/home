@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@maipai/ui/src/dashboard/components/ui/collapsible";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@maipai/ui/src/dashboard/components/ui/table";
 import { useHubMutation } from "@/lib/useHubMutation";
+import { ServiceConnections } from "@/apps/settings/ServiceConnections";
 
 type Level = "none" | "see" | "control";
 export function HouseSettings({ person }: SettingsViewProps) {
@@ -50,5 +51,6 @@ export function HouseSettings({ person }: SettingsViewProps) {
         {room.entities.map((item) => <TableRow key={item.id}><TableCell>{item.name}</TableCell>{registry.data.people.map((p) => p.role === "owner" ? <TableCell key={p.id}>{i18n._({ id: "Always allowed", message: "Always allowed" })}</TableCell> : item.sensitive && (p.role === "child" || (p.role === "teen" && effective.get(p.id)?.entities[item.id]?.see === false && effective.get(p.id)?.entities[item.id]?.control === false)) ? <TableCell key={p.id}>{i18n._({ id: "Locked by rule", message: "Locked by rule" })}</TableCell> : <TableCell key={p.id}><Select disabled={saveAction.busy} value={effective.get(p.id)?.entities[item.id]?.control ? "control" : effective.get(p.id)?.entities[item.id]?.see ? "see" : "none"} onValueChange={(v) => void save(p.id, `entity:${item.id}`, v as Level)}><SelectTrigger aria-label={i18n._({ id: "{item} access for {person}", message: "{item} access for {person}", values: { item: item.name, person: p.name } })}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">{i18n._({ id: "None", message: "None" })}</SelectItem><SelectItem value="see">{i18n._({ id: "See", message: "See" })}</SelectItem><SelectItem value="control">{i18n._({ id: "Control", message: "Control" })}</SelectItem></SelectContent></Select>{item.sensitive && p.role === "adult" ? <label><input type="checkbox" disabled={saveAction.busy} checked={effective.get(p.id)?.entities[item.id]?.confirm ?? false} onChange={(e) => void save(p.id, `house.confirm:entity:${item.id}`, e.target.checked)} /> {i18n._({ id: "Confirm", message: "Confirm" })}</label> : null}</TableCell>)}</TableRow>)}
       </TableBody></Table></CollapsibleContent></Collapsible>)}
     </section>
+    <ServiceConnections />
   </div>;
 }

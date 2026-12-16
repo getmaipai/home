@@ -1160,11 +1160,17 @@ export interface PersonAccess { role: string; ceiling: Record<string, string>; o
 /** UNSEEN-01: household counts of what the filters held back since the hub started. Counts only. */
 export interface HeldBack { since: string; surfaces: Array<{ surface: "news" | "shelf" | "reference" | "search"; count: number }> }
 
+export type Connector = { id: string; type: string; instance: string; label: string; address: string; status_page: string };
+
 export const api = {
   installComponent: (id: string) => request<{ job: string | null; component: string }>(`/api/components/${encodeURIComponent(id)}/install`, { method: "POST", body: JSON.stringify({}) }),
   sceneWeatherAlerts: () => request<Array<{ id: string; event: string; severity: string; headline: string; ends: string; dismissed: "none" | "you" | "household" }>>("/api/scene/alerts"),
   lists: () => request<ListRecord[]>("/api/lists"),
   comingUp: () => request<ComingUpItem[]>("/api/coming-up"),
+  connectors: () => request<{ connectors: Connector[] }>("/api/connectors"),
+  addConnector: (body: { label: string; address: string; status_page: string }) => request<Connector>("/api/connectors", { method: "POST", body: JSON.stringify(body) }),
+  removeConnector: (id: string) => request<{ ok: true }>(`/api/connectors/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  testConnector: (id: string) => request<{ ok: boolean; message: string }>(`/api/connectors/${encodeURIComponent(id)}/test`, { method: "POST" }),
   turnSchedules: () => request<TurnSchedules>("/api/turn-schedules"),
   createTurnSchedule: (body: TurnScheduleCreate) => request<TurnSchedule>("/api/turn-schedules", { method: "POST", body: JSON.stringify(body) }),
   cancelTurnSchedule: (id: string) => request<{ ok: true }>(`/api/turn-schedules/${encodeURIComponent(id)}`, { method: "DELETE" }),
