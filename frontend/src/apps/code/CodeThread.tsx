@@ -127,7 +127,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], running: bool
 }
 
 /** W2-A: one numbered question from the agent. Keys 1-9 pick an option (the kit list reads the keys); typing in the composer answers in the person's own words. Out of view the card collapses to one line with an Answer button; once answered it is a receipt. */
-function NumberedQuestion({ requestId, question, options, answered }: { requestId: string; question: string; options: readonly string[]; answered?: string }) {
+function NumberedQuestion({ requestId, question, options, answered, fill = false }: { requestId: string; question: string; options: readonly string[]; answered?: string; fill?: boolean }) {
   const s = useState_();
   const queryClient = useQueryClient();
   const nodeRef = useRef<HTMLDivElement | null>(null);
@@ -148,6 +148,7 @@ function NumberedQuestion({ requestId, question, options, answered }: { requestI
       ref={nodeRef}
       steps={[{ id: requestId, question, description: i18n._({ id: "Pick a number or type your own answer below.", message: "Pick a number or type your own answer below." }), options: choices }]}
       numbered
+      {...(fill ? { width: "fill" as const } : {})}
       {...(s.speaker ? { askedBy: s.speaker.name } : {})}
       collapsed={!seen && !forced && answered === undefined}
       onExpand={() => setForced(true)}
@@ -183,7 +184,7 @@ function ReviewRequest({ requestId, summary, done }: { requestId: string; summar
   </>;
 }
 
-const toolNode = (name: string, args: Record<string, unknown>, result: Record<string, unknown> | undefined, s: CodeThreadState): ReactNode => {
+const toolNode = (name: string, args: Record<string, unknown>, result: Record<string, unknown> | undefined, s: CodeThreadState, fill = false): ReactNode => {
   switch (name) {
     case "command": {
       const lines = outputLines(typeof result?.output === "string" ? result.output : undefined);
@@ -198,7 +199,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
       const detail = typeof args.detail === "string" && args.detail.length > 0 ? args.detail : undefined;
       // W2-G: the hub says when "for this session" would actually hold (a command or file write, nothing from outside the house); otherwise it is not offered.
       const scopes: readonly ("once" | "session")[] = args.sessionScope === true ? ["once", "session"] : ["once"];
-      const card = <ApprovalCard state={status === "pending" ? "request" : status === "allowed" ? "done" : "denied"} icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={words.subtitle}
+      const card = <ApprovalCard {...(fill ? { width: "fill" as const } : {})} state={status === "pending" ? "request" : status === "allowed" ? "done" : "denied"} icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={words.subtitle}
         {...(detail ? { detail } : {})} numbered
         statusLabels={{ done: i18n._({ id: "You said yes", message: "You said yes" }), denied: status === "dismissed" ? i18n._({ id: "Not answered", message: "Not answered" }) : i18n._({ id: "You said no", message: "You said no" }) }}
         {...(status === "pending" ? { scopes, onDecide: (decision: "allow" | "deny", scope: "once" | "session") => s.onAnswer(String(args.request_id), decision, scope) } : {})} />;
@@ -212,7 +213,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
     case "changes": return <ChangedFiles files={args.files as { path: string; additions: number; deletions: number }[]} onOpen={s.onOpenChanges} />;
     case "question": {
       const answered = typeof result?.answered === "string" ? result.answered : undefined;
-      const card = <NumberedQuestion requestId={String(args.request_id)} question={String(args.question ?? "")} options={Array.isArray(args.options) ? (args.options as string[]) : []} answered={answered} />;
+      const card = <NumberedQuestion fill={fill} requestId={String(args.request_id)} question={String(args.question ?? "")} options={Array.isArray(args.options) ? (args.options as string[]) : []} answered={answered} />;
       return answered === undefined ? <div data-waiting="true">{card}</div> : card;
     }
     case "review": {
@@ -236,7 +237,7 @@ const Queue = () => {
   return <>
     {s.notices.map((n, i) => <p key={i} role="status" className="text-center text-body text-muted-foreground">{n}</p>)}
     {/* CODE-UI-04: what waits on the person sits right above the box, newest last, as in the references. */}
-    {waiting.map((w) => <Fragment key={w.id}>{toolNode(w.name, w.args, w.result, s)}</Fragment>)}
+    {waiting.map((w) => <Fragment key={w.id}>{toolNode(w.name, w.args, w.result, s, true)}</Fragment>)}
     {s.stage && waiting.length === 0 ? <ThinkingIndicator label={s.stage.label} elapsed={s.stage.elapsed} /> : null}
     {s.held.length > 0 ? <PendingActions actions={[...s.held]} /> : null}
     {s.queued.length > 0 ? <MessageQueue running={s.statusLine} queued={s.queued} onCancel={s.onCancelQueued} onSendNow={s.onSendNow} /> : null}
