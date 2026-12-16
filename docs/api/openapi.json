@@ -62447,6 +62447,22 @@
                           "text"
                         ]
                       }
+                    },
+                    "speaker": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "voice_id": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "voice_id"
+                      ]
                     }
                   },
                   "required": [
@@ -62455,7 +62471,8 @@
                     "waiting",
                     "requests",
                     "queued_messages",
-                    "queued"
+                    "queued",
+                    "speaker"
                   ]
                 }
               }
