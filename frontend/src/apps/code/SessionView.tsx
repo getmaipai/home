@@ -62,8 +62,12 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
       // Only the transcript scrolls: scrollIntoView also moves the page shell and pushes the session header out of view.
       const viewport = newest.closest('[data-slot="aui_thread-viewport"]');
       if (viewport) {
-        const card = newest.getBoundingClientRect(), view = viewport.getBoundingClientRect();
-        viewport.scrollTo?.({ top: viewport.scrollTop + (card.top - view.top) - (view.height - card.height) / 2 });
+        // CODE-UI-04: a card pinned above the box is always in view, so the transcript goes to its newest lines (the context of the ask).
+        if (newest.closest('[data-slot="aui_composer-queue"]')) viewport.scrollTo?.({ top: viewport.scrollHeight });
+        else {
+          const card = newest.getBoundingClientRect(), view = viewport.getBoundingClientRect();
+          viewport.scrollTo?.({ top: viewport.scrollTop + (card.top - view.top) - (view.height - card.height) / 2 });
+        }
       }
       watcher?.disconnect(); // done for this opening
     };

@@ -4,7 +4,11 @@
 // (the context ring) and ToolFallback (commands, file changes, approvals). Nothing is wrapped or restyled.
 import { i18n } from "@lingui/core";
 import { Fragment, createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { api } from "@/lib/api";
+import { createSttDictationAdapter } from "@/lib/voice/sttDictationAdapter";
+import { createSttSocket } from "@/lib/voice/sttSocket";
 import { useNavigate } from "react-router-dom";
 import { AssistantRuntimeProvider, ComposerPrimitive, unstable_defaultDirectiveFormatter, useExternalStoreRuntime, type AppendMessage, type AttachmentAdapter, type ThreadMessageLike, type ToolCallMessagePartComponent } from "@assistant-ui/react";
 import { Thread, type ThreadComposerModes, type ThreadEarlierOptions, type ThreadGroupPart } from "@maipai/ui/src/elements/thread.aui";
@@ -153,7 +157,7 @@ function NumberedQuestion({ requestId, question, options, answered, fill = false
       ref={nodeRef}
       steps={[{ id: requestId, question, description: i18n._({ id: "Pick a number or type your own answer below.", message: "Pick a number or type your own answer below." }), options: choices }]}
       numbered
-      {...(fill ? { width: "fill" as const } : {})}
+      {...(fill ? { width: "fill" as const, layout: "inline" as const } : {})}
       {...(s.speaker ? { askedBy: s.speaker.name } : {})}
       collapsed={!seen && !forced && answered === undefined}
       onExpand={() => setForced(true)}
@@ -276,13 +280,14 @@ const ModelLead = () => { const s = useState_(); return <ModelWords name={s.cont
 const ExtraEnd = () => { const s = useState_(); return <span data-slot="code-statusbar" className="flex shrink-0 items-center gap-2 text-muted-foreground"><ContextRing context={s.context} /></span>; };
 
 // The density is Chat's, read from its one definition (THREAD_SLOTS), so a change there moves both. The mode, level and context ring sit in the quiet footer row below the composer (owner reversal, 2026-11-22).
-const THREAD_COMPONENTS = { composerDensity: THREAD_SLOTS.composerDensity, ToolFallback: CodeToolFallback, ungroupedTools: CODE_UNGROUPED, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeLayout: "wrap" as const, ComposerFooterStart: WhereStart, ComposerFooterLead: ModelLead, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
+const THREAD_COMPONENTS = { composerDensity: THREAD_SLOTS.composerDensity, ToolFallback: CodeToolFallback, ungroupedTools: CODE_UNGROUPED, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeLayout: "wrap" as const, ComposerFooterStart: WhereStart, ComposerFooterLead: ModelLead, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, footerSpace: "none" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
 
 /** The composer's mode pill and level chip, one definition for the session view and the New session page so they cannot drift. */
-export function codeComposerModes({ mode, onMode, tier, tiers, onTier, facts, speaker }: { mode: CodeSession["mode"]; onMode: (mode: CodeSession["mode"]) => void; tier: CodeTier; tiers: readonly CodeTier[]; onTier: (tier: CodeTier) => void; facts?: readonly string[]; speaker?: { name: string; voice_id: string | null } }): ThreadComposerModes {
+export function codeComposerModes({ mode, onMode, tier, tiers, onTier, facts, speaker, answering = false }: { answering?: boolean; mode: CodeSession["mode"]; onMode: (mode: CodeSession["mode"]) => void; tier: CodeTier; tiers: readonly CodeTier[]; onTier: (tier: CodeTier) => void; facts?: readonly string[]; speaker?: { name: string; voice_id: string | null } }): ThreadComposerModes {
   const placeholder = i18n._({ id: "Message the agent. Type @ to point at a file.", message: "Message the agent. Type @ to point at a file." });
   // W2-B: with a speaker the placeholder names the companion; without one the plain line stands.
-  const opening = speaker ? messageWords(speaker.name) : placeholder;
+  // CODE-UI-04: while a question waits above the box, the box is where the person types an answer of their own.
+  const opening = answering ? i18n._({ id: "Or type your own answer", message: "Or type your own answer" }) : speaker ? messageWords(speaker.name) : placeholder;
   const modes: ComposerModeData[] = [
     { id: "ask", label: modeName("ask"), icon: "shield-check", placeholder: opening, description: modeHelp("ask") },
     // CODE-UI-04: acting without asking is the risky mode, so the row draws its name in the attention colour.
@@ -310,6 +315,16 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   }), [sessionId]);
   // W2-C: the same Speak button and sentence bar as Chat.
   const speech = useMemo(() => createChatSpeechAdapter(), []);
+  // CODE-UI-04: the same mic as Chat: the hub's own speech-to-text fills the box (nothing leaves the home); a hub without it says so.
+  const sttStatus = useQuery({ queryKey: ["stt-status"], queryFn: api.sttStatus, retry: false });
+  const sttInstalled = sttStatus.data?.installed ?? true;
+  const dictation = useMemo(() => createSttDictationAdapter({
+    createSocket: createSttSocket,
+    turnSchedulerRef: { current: null },
+    sttInstalled: () => sttInstalled,
+    onNotInstalled: () => toast.error(i18n._({ id: "Voice input needs a one-time download that hasn't finished on this hub yet.", message: "Voice input needs a one-time download that hasn't finished on this hub yet." }), { id: "stt-not-installed" }),
+    onFinalReady: () => undefined,
+  }), [sttInstalled]);
   // CODE-UI-04: a session that waits on the person is not thinking, so no "Thinking" line and no stop button in the box (the header keeps Stop).
   const running = state.busy && session.state !== "needs_you";
   const waiting = useMemo(() => pendingCards(messages), [messages]);
@@ -324,9 +339,9 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
       await onSend(files.length ? `${text}\n\n${i18n._({ id: "Files I added:", message: "Files I added:" })} ${files.join(", ")}`.trim() : text);
     },
     onCancel: async () => onStop(),
-    adapters: { attachments, speech },
+    adapters: { attachments, speech, dictation },
   });
-  const composerModes = codeComposerModes({ mode: session.mode, onMode: state.onMode, tier: session.tier ?? "standard", tiers, onTier, speaker: state.speaker });
+  const composerModes = codeComposerModes({ mode: session.mode, onMode: state.onMode, tier: session.tier ?? "standard", tiers, onTier, speaker: state.speaker, answering: waiting.some((w) => w.name === "question") });
   const mentions = tree.filter((e) => e.kind === "file").slice(0, 400).map((e) => ({ id: e.path, type: "file", label: e.path }));
   // W2-D: Command F (Ctrl F off a Mac) opens the kit's find box over the transcript; Escape closes it and
   // leaves the turn running, since stopping takes its own double Escape here.
