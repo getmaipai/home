@@ -12,7 +12,7 @@ export const CODING_FAILURE_COPY = {
   agent_exit: "The coding agent quit unexpectedly. Tap Retry.",
   bad_request: "The sandbox refused that step. Tap Retry, and if it fails again ask an admin to check Settings, Coding.",
   failed: "The sandbox could not finish that step. Tap Retry, and if it fails again ask an admin to check Settings, Coding.",
-  restarted: "Home restarted while this was stopped. Nothing is running. Tap Retry to run your last message again.",
+  restarted: "Home restarted while this was stopped. Nothing is running. Tap Resume to carry on from where it stopped.",
 } as const;
 
 export type CodingFailureCode = keyof typeof CODING_FAILURE_COPY;

@@ -101,3 +101,10 @@ describe("a failure does not outlive the person looking at it", () => {
     expect(getCodingSession(boss, s.id)).toMatchObject({ state: "idle", failure: CODING_FAILURE_COPY.restarted });
   });
 });
+
+describe("W1-F: the restart line offers Resume", () => {
+  test("the copy for a restart names Resume, not Retry", () => {
+    expect(CODING_FAILURE_COPY.restarted).toMatch(/Resume/);
+    expect(CODING_FAILURE_COPY.restarted).not.toMatch(/Retry/);
+  });
+});

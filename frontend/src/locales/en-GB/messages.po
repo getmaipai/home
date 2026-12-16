@@ -3949,7 +3949,7 @@ msgid "Ask anything"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:149
+#: src/apps/code/CodeThread.tsx:151
 msgid "Ask before changes"
 msgstr ""
 
@@ -4130,7 +4130,7 @@ msgid "setting.podcasts.skip.mode.option_label.auto"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:150
+#: src/apps/code/CodeThread.tsx:152
 msgid "Auto edit"
 msgstr ""
 
@@ -5361,7 +5361,7 @@ msgid "Changed"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:101
+#: src/apps/code/CodeThread.tsx:103
 msgid "Changed {path}"
 msgstr ""
 
@@ -8294,7 +8294,7 @@ msgid "Could not restore this chat. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:130
+#: src/apps/code/SessionView.tsx:131
 msgid "Could not resume. Try again."
 msgstr ""
 
@@ -11102,7 +11102,7 @@ msgid "setting.person.family_files.exclude.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:180
+#: src/apps/code/CodeThread.tsx:182
 msgid "Files I added:"
 msgstr ""
 
@@ -16093,7 +16093,7 @@ msgid "setting.coding.api.away.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:153
+#: src/apps/code/CodeThread.tsx:155
 #: src/apps/code/SessionView.tsx:112
 #: src/shell/library/LibraryViewer.tsx:164
 msgid "Level"
@@ -18327,7 +18327,7 @@ msgid "setting.chat.paused_message.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:147
+#: src/apps/code/CodeThread.tsx:149
 msgid "Message the agent. Type @ to point at a file."
 msgstr ""
 
@@ -19425,7 +19425,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodePage.tsx:57
-#: src/apps/code/CodeThread.tsx:190
+#: src/apps/code/CodeThread.tsx:192
 #: src/apps/code/NewSession.tsx:151
 #: src/apps/code/SessionList.tsx:51
 #: src/apps/code/SessionList.tsx:63
@@ -20348,7 +20348,7 @@ msgid "Not allowed"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:108
+#: src/apps/code/CodeThread.tsx:110
 msgid "Not answered"
 msgstr ""
 
@@ -20689,7 +20689,7 @@ msgid "Nothing was idle, so nothing changed."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:122
+#: src/apps/code/CodeThread.tsx:124
 msgid "Nothing yet. Tell the agent what to do."
 msgstr ""
 
@@ -23040,14 +23040,14 @@ msgid "Plain-language health and medicine pages from the US National Library of 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:151
+#: src/apps/code/CodeThread.tsx:153
 #: src/apps/code/SessionTabs.tsx:81
 #: src/apps/code/SessionView.tsx:96
 msgid "Plan"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:103
+#: src/apps/code/CodeThread.tsx:105
 msgid "Plan updated: {done} of {total} steps done."
 msgstr ""
 
@@ -24821,7 +24821,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/clock/StopwatchTab.tsx:68
-#: src/apps/code/CodeThread.tsx:113
+#: src/apps/code/CodeThread.tsx:115
+#: src/apps/code/CodeThread.tsx:135
 msgid "Resume"
 msgstr ""
 
@@ -24865,7 +24866,7 @@ msgstr ""
 #: src/apps/clock/AlarmsTab.tsx:71
 #: src/apps/clock/AlarmsTab.tsx:72
 #: src/apps/clock/TimersTab.tsx:148
-#: src/apps/code/CodeThread.tsx:133
+#: src/apps/code/CodeThread.tsx:135
 #: src/apps/code/SessionRow.tsx:83
 #: src/apps/reminders/RemindersPage.tsx:193
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
@@ -30355,7 +30356,7 @@ msgid "The agent is asking first"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:133
+#: src/apps/code/CodeThread.tsx:135
 #: src/apps/code/codeTranscript.ts:63
 msgid "The agent stopped"
 msgstr ""
@@ -35740,12 +35741,12 @@ msgid "You need Chrome or Edge on a computer, Home opened at its https address, 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:108
+#: src/apps/code/CodeThread.tsx:110
 msgid "You said no"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:108
+#: src/apps/code/CodeThread.tsx:110
 msgid "You said yes"
 msgstr ""
 

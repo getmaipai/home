@@ -55,6 +55,8 @@ export interface CodeThreadState {
   /** W1-F: the session settled on a stop, so carrying on is offered under the newest stop line. */
   canResume: boolean;
   onResume: () => void;
+  /** The newest stop is the one a restart left, so the failure card offers Resume (carry on) in place of Retry (run the last message again). */
+  restarted: boolean;
   /** W1-E: a row of the files-changed strip was pressed, or its "All N files" button with a null path. */
   onOpenChanges: (path: string | null) => void;
 }
@@ -130,7 +132,7 @@ const Queue = () => {
     {s.stage ? <ThinkingIndicator label={s.stage.label} elapsed={s.stage.elapsed} /> : null}
     {s.held.length > 0 ? <PendingActions actions={[...s.held]} /> : null}
     {s.queued.length > 0 ? <MessageQueue running={s.statusLine} queued={s.queued} onCancel={s.onCancelQueued} /> : null}
-    {s.failure ? <StatusCard kind="problem" title={i18n._({ id: "The agent stopped", message: "The agent stopped" })} line={s.failure} action={{ label: i18n._({ id: "Retry", message: "Retry" }), onSelect: s.onRetry }} /> : null}
+    {s.failure ? <StatusCard kind="problem" title={i18n._({ id: "The agent stopped", message: "The agent stopped" })} line={s.failure} action={s.restarted && s.canResume ? { label: i18n._({ id: "Resume", message: "Resume" }), onSelect: s.onResume } : { label: i18n._({ id: "Retry", message: "Retry" }), onSelect: s.onRetry }} /> : null}
     {s.problem ? <ErrorState title={s.problem} retrying={false} layout="inline" /> : null}
     {draft ? <DraftRestore {...draft} /> : null}
   </>;

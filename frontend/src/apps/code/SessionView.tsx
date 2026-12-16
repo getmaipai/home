@@ -127,6 +127,7 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
               onAnswer: (rid, answer) => void run(() => codeApi.answer(id, rid, answer), i18n._({ id: "Could not send your answer. Try again.", message: "Could not send your answer. Try again." })),
               onCancelQueued: (qid) => void run(() => codeApi.cancelQueued(id, qid), i18n._({ id: "That message is not waiting any more.", message: "That message is not waiting any more." })),
               canResume: canResume(session.state, list),
+              restarted: stoppedCode === "restarted",
               onResume: () => void run(() => codeApi.resume(id), i18n._({ id: "Could not resume. Try again.", message: "Could not resume. Try again." })),
               onOpenChanges: (path) => { const target = changesTabTarget(path); setChangesPath(target.path); setPaneTab(target.tab); setPaneOpen(true); } }} />
           </ChatComposerNoticeContext.Provider>
