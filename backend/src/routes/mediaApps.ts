@@ -203,7 +203,7 @@ export function createMediaAppRoutes(appId: MediaAppId) {
     // CLIPS-FEED-01: the Clips page is open to every role and binds `recipes`; a null from the hook would fall through to the package runner (a 502), so a person below
     // the Create floor asking for any scope but `short` is answered 404 here.
     if (appId === "video" && c.req.param("dataId") === "recipes" && !meetsMinRole(person.role, "adult") && !["short", "making-films", "unfinished-films"].includes(String((await jsonBody(c)).scope))) return c.json({ error: "no such data" }, 404);
-    const dataParams = { ...paramsOf(await jsonBody(c)), ...(appId === "audio" ? { device: deviceKeyOf(c) } : {}) };
+    const dataParams = { ...paramsOf(await jsonBody(c)), ...(appId === "audio" ? { device: deviceKeyOf(c) } : {}), screen: c.req.header("x-maipai-screen") };
     // A previewed episode (id `<feed address>#<position>`) is read from the held preview; when that has expired but the show is still a directory result, read the feed again first.
     if (appId === "podcasts" && c.req.param("dataId") === "item" && typeof dataParams.id === "string" && dataParams.id.includes("#") && !previewEpisodeView(person, dataParams.id)) {
       const cut = dataParams.id.lastIndexOf("#");

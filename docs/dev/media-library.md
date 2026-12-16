@@ -418,3 +418,7 @@ Reviewed against the pre-rebuild hub's `RadioMiniBar`, `YoutubeMiniBar`, `Podcas
 - Still open, each a kit (`commons`) change or its own item: a seek bar and Previous inside the kit's bar itself, the video picture inside the bar (the kit's mini hides it), drag and
   resize, Up next, lyrics, Ask and About on the stage, star rating and a format badge, the equalizer, Cast.
 
+
+## Screen handoff (HANDOFF-01)
+
+A signed-in browser joins as a screen (`POST /api/devices/me/screen`), reports what it plays (`PUT /api/devices/me/media`), and a person sends an item to another of their own screens (`POST /api/devices/{id}/play`). Privacy: nothing leaves the home; one row per device (item id, position, playing, time), gone after 10 minutes and not in backups; a play command lives at most 60 seconds. Who may send to what is fixed in `lib/handoff.ts`. Design: [media-handoff](../design/media-handoff-2026-10-17.md).
