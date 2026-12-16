@@ -134,7 +134,7 @@ Cap of four at a time. Each set shares no file.
 
 - **Set 1, day one:** K1, W1-A, W1-B, W1-C.
 - **Set 2, when K1 is tagged:** W1-D, AV0, K2, ST1.
-- **Set 3:** W1-E, K3, W3-E, W3-D (H1 may take a free slot once its verdict is recorded).
+- **Set 3:** W1-E, K3, W3-E, W3-D (H1 may take a free slot; its verdict is recorded).
 - **After that,** one Code lane slice at a time, in the order W1-F, W2-A, W2-B, W2-C, W2-D, W2-E, W2-F, W2-G, W2-I (they all share `CodeThread.tsx`, `SessionView.tsx` or `codeApi.ts`). W2-H, H3 and Apply take a turn in this same lane. Beside it run the proactive lane (W3-A, W3-B, W3-C, W3-C2) and the terminal lane (W3-E, W3-F). H1 runs beside any Code lane slice, but not beside W3-F (both edit `backend/src/app.ts`). H2 shares `codingSessions.ts` with W1-F, W2-B and W2-H, so it does not run beside them. W3-B, W3-D and W2-H share `notificationTypes.ts`, so they land one at a time.
 
 ## Gated, and what unblocks each
@@ -142,7 +142,7 @@ Cap of four at a time. Each set shares no file.
 | Item | Unblocked by |
 |---|---|
 | AV4, written voice block | The blind bench AV0 passes arm C against B (bars in the voice note); then a line in `docs/design/RULES.md` recording the measured exception to rule 14 for Code, carrying `Owner-approved: <date>` (only Jesse changes a rule); Elements ledger rows for the name slot and the "suggests" tag (they land with K2). Then full `check.sh` and `code-review` at medium |
-| H1, H2, H3 (folder picker) | The architect's verdict on the revised [safety note](hub-folder-picker-safety-2026-12-16.md), recorded |
+| H2 (folder picker) | A `commons/spec` slice adding the `folder_import` and `folder_import_refused` event kinds, tagged and pinned. H1 and H3 are not gated: the architect's APPROVED record for `HUB-FOLDER-PICKER-2026-12-16` covers them |
 | Apply (folder picker) | H3 landed, then its own architect verdict covering crash-safe all-or-nothing behavior, a change recheck at write time, and never deleting a file that was not copied |
 | AV7, project note | A spec record `coding-project-note` in `commons/spec` with its tag; its own safety note covering minors (the note's decision 2 says on for everyone, the architect asked for the note anyway); W3-G for the "Remembers about this project" row; full `check.sh` and review |
 | AV8, pack wording | A second coding model failing arm B on the neutral text. Waits |

@@ -2,7 +2,7 @@
 
 Let a person start a Code session from a folder on the hub, but never let the agent touch that folder. The picker browses only the signed-in person's own projects folder, Home copies the chosen folder into the session's sandbox workspace, and the original changes only when the person presses Apply. No host mount in this version.
 
-Page type: design plan (a working record, never published as a docs page). Audience: developer. Status: proposed, owner decisions (section 7) and architect review fixes applied (item `CODE-HUB-FOLDER-2026-12-16`). Nothing here is built. Read from this worktree at `202b508d1`; nothing fetched.
+Page type: design plan (a working record, never published as a docs page). Audience: developer. Status: proposed, owner decisions (section 7) and architect review fixes applied (item `HUB-FOLDER-PICKER-2026-12-16`). Nothing here is built. Read from this worktree at `202b508d1`; nothing fetched.
 
 ## 1. What the person wants
 
@@ -82,7 +82,7 @@ Names below are proposed (`lib/codingImportRoots.ts`, `lib/codingImport.ts`, `ro
 
 **Copy.**
 
-11. It never copies `.git` (the whole folder, so hooks, `config` remotes and tokens, filters and LFS state stay behind), names in `FILES_ALWAYS_EXCLUDED`, `.env*`, `*.pem`, `*.key`, `*.kdbx`, `id_*`, `.ssh`, `.aws`, `.npmrc`, `.netrc`, `.DS_Store`, or the build and package folders `node_modules`, `.venv`, `venv`, `target`, `__pycache__`, `.gradle`. A `.gitmodules` file or an LFS-tracked file refuses the import with the same sentences `gitHost.ts` uses.
+11. It never copies `.git` (the whole folder, so hooks, `config` remotes and tokens, filters and LFS state stay behind), names in `FILES_ALWAYS_EXCLUDED`, `.env*`, `*.pem`, `*.key`, `*.kdbx`, `id_*`, `.ssh`, `.aws`, `.npmrc`, `.netrc`, `.DS_Store`, or the build and package folders `node_modules`, `.venv`, `venv`, `target`, `__pycache__`, `.gradle`. A `.gitmodules` file or an LFS-tracked file refuses the import with the same sentences `gitHost.ts` uses. The names in this list match a whole file or folder name or the listed pattern, never a substring of a longer name, so a file such as `tokenizer.py` is kept.
 12. Limits: 20,000 files, 500 MB in all (`DEFAULT_MAX_REPO_BYTES`), 50 MB per file, depth 20, 60 seconds, and the per-person storage cap (`coding.storage_gb_per_person` in the design record; no such key is in `backend/src` today). Over a limit the step stops, removes the partial result and says which limit and what to do.
 13. After the copy, Home runs the gitleaks scan over it. A finding blocks the session start with path and line, never the value, and the partial workspace is removed. The text-file credential check of `codingUpload.ts` runs per file as well.
 14. The import runs on the hub, as a person's own click on the first message, never in the sandbox. Home walks the source with per-component `lstat`, opens each file with `O_NOFOLLOW`, then re-checks the opened file's identity (device and inode) against the path, the pattern `workspaceFs.ts` already uses. Regular files and folders only: links, sockets, devices, files with a link count above 1 and anything on another device are skipped and counted ("3 links were left out").
@@ -135,11 +135,14 @@ Rule check (`docs/design/RULES.md`; nothing here needs a rule change, so there i
 - `docs/design/local-coding-2026-10-17.md` section 3.4 "Filesystem": replaces the planned read-only "Add a folder from Home" mount with copy-in from the person's own projects folder. The `mounts` field of `coding-session` stays in the spec, empty, and is not built.
 - The same note, section 3.4 "Git connections": "a hub folder repository is a path under household storage that the person may read" becomes "a folder inside the person's own coding projects folder".
 - The same note, section 3.7: nothing is superseded. All minor floors stay.
+- The same note, section 3.3, "Push branch for a hub folder": there is no push branch for an imported folder. Work goes back through Apply or a patch download.
 - The same note, section 8: "only four destructive actions" becomes five when Apply lands (`apply_to_folder`).
 - `docs/plans/code-web-parity-2026-12-15.md` item N1: "readable household folders" becomes "My projects"; its failing test stays, with `path` as `projects/<relative>`. N2 gains rule 22.
 - `docs/plans/skydive-control-2026-12-15.md` SC5: `apply_to_folder` joins the effects that can never be an allowance.
 
 ## 6. Tests and work items
+
+Before H2: add `folder_import` and `folder_import_refused` to the `coding-event` kinds in `commons/spec`, tagged and pinned (spec first).
 
 Failing-first tests (each is red until its slice lands):
 
