@@ -15,6 +15,7 @@ import type { StackClient } from "@/lib/stack/client";
 import { appendLogLine } from "@/lib/log";
 import { sandboxGatewayUrl } from "@/lib/codingGatewayAddress";
 import { codingWorkspace, handWorkspaceToEngine } from "@/lib/codingShare";
+import { seedWorkspaceForSession } from "@/lib/codingImport";
 import { db } from "@/db";
 import { codingSessions } from "@/db/schema";
 import { and, eq, isNull } from "drizzle-orm";
@@ -81,6 +82,9 @@ export function createStackSandbox(getClient: () => Pick<StackClient, "sandboxCa
       else await existing.body?.cancel().catch(() => undefined);
       const workspace = codingWorkspace(row.personId, sessionId);
       await mkdir(workspace, { recursive: true });
+      // Rule 15: a hub folder session is copied and given its baseline before the machine exists, because the Stack mounts this very folder.
+      const seeded = await seedWorkspaceForSession(row.personId, sessionId);
+      if (!seeded.ok) appendLogLine(`coding.folder_refused session=${sessionId} person=${row.personId} reason=not_there`);
       handWorkspaceToEngine(row.personId, sessionId);
       const created = await call("POST", "/stack/v1/sandboxes", { id, workspace, network: { policy: "none", hosts: [] }, ...gatewayPortBody() });
       if (created.status !== 201) await refuse(created, "create");

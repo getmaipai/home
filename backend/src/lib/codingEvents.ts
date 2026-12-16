@@ -11,6 +11,9 @@ import { redactDeep } from "@/lib/codingRedact";
 
 export type CodingEventKind = CodingEvent["kind"];
 export type CodingEventWire = CodingEvent;
+/** H2 rule 23: the two hub folder import kinds. One row per import; a refusal carries a reason code and nothing else.
+ *  An import carries the stored relative path, the file and byte counts, how many entries were left out and what the secret check said. */
+export const FOLDER_IMPORT_KINDS = { imported: "folder_import", refused: "folder_import_refused" } as const satisfies Record<string, CodingEventKind>;
 const MAX_TEXT = 500;
 
 const clip = (v: unknown): unknown => (typeof v === "string" && v.length > MAX_TEXT ? `${v.slice(0, MAX_TEXT)}...` : v);

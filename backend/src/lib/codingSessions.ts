@@ -13,6 +13,7 @@ import { codeAdmission, revokeSessionKeys } from "@/lib/apiKeys";
 import { gitConnectionRefusal, listGitConnections } from "@/lib/gitConnections";
 import { authorizeTier, isTier, readSlot, type Tier, type TierChoice } from "@/lib/tiers";
 import { missingCodingPiece } from "@/lib/stackCodingPieces";
+import { parseStoredRepoPath } from "@/lib/codingImportRoots";
 import { appendLogLine } from "@/lib/log";
 import { codingFailureLine } from "@/lib/codingFailureCopy";
 import { appendCodingMessage, lastErrorStopCode, listCodingMessages, replaceCodingMessageParts } from "@/lib/codingTranscript";
@@ -114,6 +115,10 @@ export function createCodingSession(person: PersonRow, input: z.input<typeof Cre
   const parsed = CreateCodingSessionInput.safeParse(input);
   if (!parsed.success) throw new CodingSessionError("bad_input", "The session details are invalid. Give it a title, a repository choice and an environment, then try again.");
   const body = parsed.data;
+  // A hub folder session names its source as `projects/<relative>` (rule 17). Anything else is bad input, said plainly.
+  if (body.repo.kind === "hub_folder" && !parseStoredRepoPath(body.repo.path)) {
+    throw new CodingSessionError("bad_input", "That folder path is not valid. Pick a folder inside your projects folder, then start the session again.");
+  }
   if (body.repo.kind === "github" || body.repo.kind === "gitea") {
     // A minor reaches no git host (the same rule as connecting one): a connection their record held from before a role change is not theirs to use.
     const gitRefusal = gitConnectionRefusal(person);
