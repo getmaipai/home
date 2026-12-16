@@ -4,8 +4,10 @@ import { audienceBand } from "@/lib/audience";
 // lives in lib/codingSessions.ts, lib/codingTurns.ts, lib/codingBridge.ts and lib/codingShare.ts. Every route needs a signed-in person and reads only that
 // person's own sessions; a refusal says what went wrong and what to do (the household's admission copy). No route returns a token or another person's record.
 import { createRoute, z } from "@hono/zod-openapi";
+import { getCookie } from "hono/cookie";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
+import { sessionKeyOf } from "@/lib/adultLock";
 import { CodingSession } from "@maipai/spec/gen/ts/coding-session.js";
 import { CodingEvent } from "@maipai/spec/gen/ts/coding-event.js";
 import {
@@ -13,6 +15,8 @@ import {
   CodingSessionListed, renameSession, setSessionPinned, setSessionArchived, markSessionOpened, requireCodingAccess,
 } from "@/lib/codingSessions";
 import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMessageIds, queuedMessages, sendMessage, retryLastTurn, resumeTurn, sendNow, stopCodingSession, turnQueueLine, undoToCheckpoint, activeTurnOf, answerQuestion } from "@/lib/codingTurns";
+import { ApplyRefusal } from "@/lib/codingApply";
+import { applyFor, applyPlanFor, undoFor } from "@/lib/codingApplySession";
 import { answerHostRequest, assertReviewWaiting, dropAllowancesFor, listAllowances, markReviewDone, pendingRequestsFor, removeAllowance } from "@/lib/codingBridge";
 import { listCodingMessages, listCodingMessagesAfter, pageCodingMessages } from "@/lib/codingTranscript";
 import { listCodingEvents } from "@/lib/codingEvents";
@@ -425,6 +429,49 @@ const undoR = createRoute({
 });
 codingSessionsRoutes.openapi(undoR, async (c) => {
   try { await undoToCheckpoint(c.get("person"), c.req.valid("param").id, c.req.valid("json").checkpoint_id); return c.json({ ok: true as const }, 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+
+/** "Apply to folder": a hub folder session's copy goes back into the person's own folder. Own session only; an unknown or foreign id is the same not-found. */
+const applyPlanBody = z.object({ added: z.array(z.string()), modified: z.array(z.string()), deleted: z.array(z.string()), applied: z.boolean() });
+/** The two apply POSTs run from the person's own browser session. A paired device's session has no session key (routes/codingTerminal.ts checks the same way). */
+const deviceRefusalLine = (cookie: string | undefined): string | null =>
+  sessionKeyOf(cookie) === null ? "A paired device cannot apply into a folder. Do it from the app on your own screen." : null;
+
+const applyPlanR = createRoute({
+  method: "get", path: "/{id}/apply", tags: ["Code"], summary: "What applying this session's copy into your folder would change, and whether an apply already ran", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam },
+  responses: { 200: { content: { "application/json": { schema: applyPlanBody } }, description: "The three lists plus whether a finished apply sits behind them." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(applyPlanR, async (c) => {
+  try { return c.json(await applyPlanFor(c.get("person").id, c.req.valid("param").id), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+
+const applyR = createRoute({
+  method: "post", path: "/{id}/apply", tags: ["Code"], summary: "Write the session's changes into the person's folder", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam },
+  responses: { ...errorResponses(errors), 200: { content: { "application/json": { schema: applyPlanBody } }, description: "Applied, with what changed." }, 409: { content: { "application/json": { schema: z.object({ error: z.string(), files: z.array(z.string()).optional() }) } }, description: "The apply refused; the files that caused it are named." } },
+});
+codingSessionsRoutes.openapi(applyR, async (c) => {
+  const device = deviceRefusalLine(getCookie(c, "session")); if (device) return c.json({ error: device }, 403);
+  try { return c.json(await applyFor(c.get("person").id, c.req.valid("param").id), 200); }
+  catch (e) {
+    if (e instanceof ApplyRefusal) return c.json({ error: e.message, files: e.files }, 409);
+    const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e;
+  }
+});
+
+const applyUndoR = createRoute({
+  method: "post", path: "/{id}/apply/undo", tags: ["Code"], summary: "Put the folder back the way the last finished apply left it", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam },
+  responses: { ...errorResponses(errors), 200: { content: { "application/json": { schema: okBody } }, description: "Restored." }, 409: { content: { "application/json": { schema: z.object({ error: z.string(), files: z.array(z.string()).optional() }) } }, description: "The undo refused; the files that caused it are named." } },
+});
+codingSessionsRoutes.openapi(applyUndoR, async (c) => {
+  const device = deviceRefusalLine(getCookie(c, "session")); if (device) return c.json({ error: device }, 403);
+  try { await undoFor(c.get("person").id, c.req.valid("param").id); return c.json({ ok: true as const }, 200); }
+  catch (e) {
+    if (e instanceof ApplyRefusal) return c.json({ error: e.message, files: e.files }, 409);
+    const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e;
+  }
 });
 
 

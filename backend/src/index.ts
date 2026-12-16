@@ -58,6 +58,7 @@ import { websocket } from "hono/bun";
 import { seedHlcFromDatabase } from "@/lib/hlc";
 import { reclaimQueuedBlobsInBackground } from "@/lib/fileBlobs";
 import { recoverInterruptedJobsAtBoot } from "@/lib/modelDownloadJobs";
+import { recoverAllApplies } from "@/lib/codingApplyRecover";
 import { startupUrls } from "@/lib/startupUrls";
 import { detectLanIps } from "@/lib/hubEndpoints";
 import { getTailscaleLeafForServer } from "@/lib/tailscale";
@@ -190,6 +191,7 @@ setInterval(() => { void kickFingerprintPass(); }, 60 * 60 * 1000).unref();
 // forever. Correcting it once, here, before anything else touches
 // download-job state.
 recoverInterruptedJobsAtBoot();
+void recoverAllApplies().catch(() => undefined); // picks up applies that stopped between the journal and the last write
 try { const { recoverInterruptedPackageInstalls } = await import("@/lib/store"); const result = recoverInterruptedPackageInstalls(); if (result.handled || result.repairNeeded.length) console.log(`[boot] recovered ${result.handled} interrupted package install(s); repair needed: ${result.repairNeeded.join(", ") || "none"}`); } catch { /* package recovery is disposable */ }
 registerCompanionReadGate((actor, id) => { const synth = synthById(id); return !!synth && maySeeSynth(actor, synth); });
 migrateOwnerJsonAll();
