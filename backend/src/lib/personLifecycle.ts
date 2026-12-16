@@ -307,6 +307,7 @@ export function erasePersonData(personId: string, blobsAfterCommit: string[], pr
   // MEDIA-PROGRESS-01: a person's watching and listening history and their media collections are theirs and go with
   // them. A source they owned stays for the household (owner cleared); one only they could see is put in the trash.
   const mediaNow = new Date().toISOString();
+  sqlite.query("DELETE FROM price_watches WHERE person_id = ?").run(personId);
   sqlite.query("DELETE FROM media_progress WHERE person_id = ?").run(personId);
   sqlite.query("DELETE FROM media_watch_sessions WHERE person_id = ?").run(personId);
   sqlite.query("DELETE FROM media_watch_days WHERE person_id = ?").run(personId);

@@ -483,6 +483,7 @@ startTrashSweeper();
 // expiry and size-cap mechanics.
 ensureCoreJob("favicons.sweep", "every:1d");
 ensureCoreJob("answer_images.sweep", "every:1d");
+ensureCoreJob("watch.check", "every:1h");
 // KS-07: the search fetch cache (lib/retrieval/fetchCache.ts), same daily cadence.
 ensureCoreJob("fetch_cache.sweep", "every:1d");
 // DATA-LIFE-02: remove package-cache entries past their stale window daily.

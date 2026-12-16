@@ -1653,6 +1653,13 @@
       "when": 1797457925672,
       "tag": "0236_unique_black_bird",
       "breakpoints": true
+    },
+    {
+      "idx": 237,
+      "version": "6",
+      "when": 1797460997317,
+      "tag": "0237_special_gargoyle",
+      "breakpoints": true
     }
   ]
 }
