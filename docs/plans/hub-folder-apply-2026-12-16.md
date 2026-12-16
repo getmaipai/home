@@ -20,3 +20,15 @@ One `coding-event` `folder_apply` {files, added, deleted} for the person; househ
 
 ## Failing tests first
 Original changed since copy; changed between check and rename; kill after the second rename then restart; a deleted path not in the manifest; symlinked parent; Undo after a hand edit; a paired device and another person are refused.
+
+## Supersedes
+Nothing. It extends section 4 (Apply) and the conflicts in section 5 of the safety note.
+
+## Reuse check
+Link-safe opens come from `workspaceFs.ts`, used as they are. `restoreStaging.ts` swaps a whole data directory at boot and cannot swap a few files inside a person's folder that may hold files the session never copied, so Apply keeps its own per-file journal; it follows the same rule (stage, flush, rename, state file last). `instanceLock.ts` is one lock for the whole hub process, so Apply takes its own per-folder lock in the journal directory, with the same stale-owner check.
+
+## More conditions
+- Undo is the same `apply_to_folder` brake: the person's own click, never a device token or a tool.
+- One lock per source folder: two sessions from the same folder cannot Apply at once (failing test first).
+- Snapshots stay out of household backups, and deleting a person removes them.
+- The `commons/spec` event-kind tag lands before any Home code.

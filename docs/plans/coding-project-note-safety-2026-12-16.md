@@ -23,3 +23,15 @@ The note is made only from that child's or teen's own session. The same safety f
 - No log, event or notification holds note text (rule 6a).
 - Over 1,200 characters is refused, not cut.
 - Remove makes it absent from the next session.
+
+## Supersedes
+The agent voice plan's earlier line "off for minors by default", dropped by the owner's decision 2. Nothing else.
+
+## Reuse check
+A memory fact is about a person and is recalled into chat by relevance. A project note is one replaceable text bound to a repo, read only by a Code session in that repo, and must never reach chat recall, so it is its own record. It adds no second mechanism: the data label comes from `memoryFraming.ts`, the minor floor from the memory content policy, encryption from the envelope memory facts use.
+
+## Backups
+The same as memory facts: in a backup only encrypted, never as clear text.
+
+## One more failing test
+A minor's refused note leaves none of its text in the "not saved" message the agent gets.
