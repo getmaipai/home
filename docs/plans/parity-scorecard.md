@@ -106,7 +106,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | 61 | Tap the alert to land on the waiting card; see why each session waits | F S | Works on live hub | no | SC8, CODE-UX-03 |
 | 62 | Open a long session fast and load earlier messages | F | Works on live hub | no | F3 |
 | 63 | Step through a record of everything a session did | S | Partly (the record is kept; no screen shows it) | no | SC6 |
-| 64 | Open a live terminal in the sandbox | F S | Partly (switch is on main; the pinned Stack lacks the terminal route) | switch only; terminal cannot connect (dev hub) | T1 to T4 |
+| 64 | Open a live terminal in the sandbox | F S | On main, not live (a shell ran commands in a real sandbox on a dev hub and followed a phone-width screen; Home pins Stack 79b09d0; the live hub needs a ship and its sandbox image rebuilt with tmux) | yes (dev hub) | T1 to T4 |
 | 65 | Use the agent's own terminal interface, with one driver at a time | F S | Not started | no | T5, SC3 |
 | 66 | Run a session on another computer | F S | Not started | no | safety note approved |
 | 67 | Keep a session going in a terminal on your own computer | F | Not started | no | CODE-ATTACH-01 |
