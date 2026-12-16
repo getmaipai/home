@@ -38,6 +38,7 @@ beforeEach(() => {
     if (failNext && path.includes(failNext)) { failNext = null; return Promise.resolve(Response.json({ error: "The hub could not do that." }, { status: 500 })); }
     const id = /csess-[a-z]+/.exec(path)?.[0]; const row = rows.find((r) => r.id === id);
     if (path.endsWith("/messages") && method === "GET") return Promise.resolve(Response.json([]));
+    if (path.endsWith("/handoff")) return Promise.resolve(Response.json({ transcript: "# Fix", patch: "diff", left_out: [] }));
     if (path.endsWith("/context")) return Promise.resolve(Response.json({ used_tokens: 0, window_tokens: null, source: "estimate" }));
     if (path.endsWith("/files")) return Promise.resolve(Response.json({ entries: [], truncated: false }));
     if (path.endsWith("/title") && row) { row.title = JSON.parse(String(init!.body)).title; return Promise.resolve(Response.json(row)); }
@@ -155,5 +156,22 @@ describe("the sessions column manages sessions", () => {
     open("/apps/code/csess-aaaaaa");
     await choose("Fix the thermostat", "Delete");
     expect(await within(document.body).findByText("What should we build?")).toBeTruthy();
+  });
+});
+
+describe("Continue on your computer", () => {
+  test("the row menu asks the hub for the copy and saves the transcript and the patch", async () => {
+    const saved: string[] = [];
+    const click = HTMLAnchorElement.prototype.click;
+    const create = URL.createObjectURL; const revoke = URL.revokeObjectURL;
+    HTMLAnchorElement.prototype.click = function () { if (this.download) saved.push(this.download); };
+    URL.createObjectURL = () => "blob:x"; URL.revokeObjectURL = () => {};
+    try {
+      const view = renderWithQueryClient(<MemoryRouter initialEntries={["/apps/code"]}><CodePage /></MemoryRouter>);
+      fireEvent.click(await view.findByRole("button", { name: "More options for Fix the thermostat" }));
+      fireEvent.click(await within(document.body).findByRole("menuitem", { name: "Continue on your computer" }));
+      await waitFor(() => expect(saved).toEqual(["maipai-csess-aaaaaa.md", "maipai-csess-aaaaaa.patch"]));
+      expect(calls).toContain("GET /api/code/sessions/csess-aaaaaa/handoff");
+    } finally { HTMLAnchorElement.prototype.click = click; URL.createObjectURL = create; URL.revokeObjectURL = revoke; }
   });
 });

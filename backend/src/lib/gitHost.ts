@@ -291,3 +291,44 @@ export async function diffBranchAgainstBase(input: { workspace: string; branch: 
     return { files, diff: truncated ? body.stdout.slice(0, DIFF_BODY_CAP) : body.stdout, truncated };
   } finally { await fs.rm(copy, { recursive: true, force: true }); }
 }
+
+/** CODE-ATTACH-01 (handoff copy): the committed work of the session's branch since it left the base, one text section per file, from a clean copy the hub makes. Read from a
+ * file in the copy, never from stdout, so nothing is cut or re-encoded. A binary, non-UTF-8, link or submodule change has no section and is named in `skipped`. Null when
+ * there is no repository or no such branch. */
+export interface BranchPatch { baseCommit: string; sections: { path: string; text: string }[]; skipped: string[] }
+const PATCH_MAX_BYTES = 5 * 1024 * 1024;
+
+export async function committedPatch(input: { workspace: string; branch: string; baseBranch: string }): Promise<BranchPatch | null> {
+  const { branch, baseBranch } = input;
+  if (!BRANCH_PATTERN.test(branch) || branch.includes("..") || /[\s~^:?*\[\\]/.test(baseBranch) || baseBranch.includes("..") || baseBranch.startsWith("-")) return null;
+  const git = path.join(input.workspace, ".git");
+  const info = await fs.lstat(git).catch(() => null);
+  if (!info || !info.isDirectory()) return null;
+  await inspectWorkspaceGit(git);
+  const copy = await fs.mkdtemp(path.join(os.tmpdir(), "maipai-patch-"));
+  try {
+    if ((await runGit(["init", "--quiet", "--template=", copy])).code !== 0) throw new GitHostError("Home could not read the work. Try again.");
+    const fetched = await runGit(["fetch", "--quiet", "--no-tags", "--no-recurse-submodules", git, `refs/heads/${baseBranch}:refs/heads/base`, `refs/heads/${branch}:refs/heads/work`], { cwd: copy, allowFile: true, extraConfig: [["safe.directory", "*"]] });
+    if (fetched.code !== 0) return null;
+    const merge = await runGit(["merge-base", "refs/heads/base", "refs/heads/work"], { cwd: copy });
+    const baseCommit = merge.stdout.trim();
+    if (merge.code !== 0 || !baseCommit) return null;
+    const out = path.join(copy, ".git", "handoff.patch");
+    const diff = await runGit(["diff", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames", "--full-index", "-U3", `--output=${out}`, baseCommit, "refs/heads/work"], { cwd: copy });
+    if (diff.code !== 0) throw new GitHostError("Home could not read the work. Try again.");
+    if ((await fs.stat(out)).size > PATCH_MAX_BYTES) throw new GitHostError("The committed changes are too large to download. Push the branch instead.");
+    // latin1 keeps every byte, so each section is checked as UTF-8 on its own. Content lines start with +, - or a space, so only a header starts "diff --git".
+    const sections: BranchPatch["sections"] = []; const skipped: string[] = [];
+    for (const raw of (await fs.readFile(out)).toString("latin1").split(/^(?=diff --git )/m)) {
+      if (!raw) continue;
+      const bytes = Buffer.from(raw, "latin1");
+      const name = /^diff --git "?a\/(.+?)"? "?b\//.exec(bytes.toString("utf8"))?.[1] ?? "a file";
+      let text: string;
+      try { text = new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { skipped.push(name); continue; }
+      const head = text.split("\n@@")[0]!;
+      if (/^(Binary files |GIT binary patch)/m.test(head) || /^((new|deleted) file mode|new mode|index [0-9a-f]+\.\.[0-9a-f]+) (120000|160000)$/m.test(head)) { skipped.push(name); continue; }
+      sections.push({ path: name, text });
+    }
+    return { baseCommit, sections, skipped };
+  } finally { await fs.rm(copy, { recursive: true, force: true }); }
+}

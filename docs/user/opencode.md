@@ -100,6 +100,17 @@ opencode run "say hello"
 
 You'll know it worked when the model answers. The first answer can take a minute, because Home loads the coding model the first time someone asks.
 
+## Continue a Code session on your computer
+
+You can take work you started in the Code app and carry on in OpenCode.
+
+1. In the Code app, open the menu on the session and choose **Continue on your computer**.
+2. You get two files: the transcript (`.md`) and the changes that were committed (`.patch`). Work that was not committed is not included.
+3. In your own copy of the project, run the `git apply` command at the top of the transcript.
+4. Start OpenCode there, set up as above with your own key.
+
+It is a copy. Nothing you do on your computer goes back to Home. Home removes the passwords and keys it recognizes. If a file cannot be included safely, the transcript names it.
+
 ## If it stops working
 
 - **401 or "key not valid".** The key was copied wrong, expired or revoked. Make a new one in Settings, Coding.

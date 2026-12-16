@@ -3958,7 +3958,7 @@ msgstr "Apps to leave closed"
 #. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:226
 #: src/apps/chat/chatHeaderBar.tsx:315
-#: src/apps/code/SessionRow.tsx:120
+#: src/apps/code/SessionRow.tsx:122
 msgid "Archive"
 msgstr "Archive"
 
@@ -7455,6 +7455,11 @@ msgid "Continue in Chat"
 msgstr "Continue in Chat"
 
 #. js-lingui-explicit-id
+#: src/apps/code/SessionRow.tsx:121
+msgid "Continue on your computer"
+msgstr "Continue on your computer"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/WikipediaPage.tsx:114
 #: src/shell/pages/WikipediaPage.tsx:115
 msgid "Continue reading"
@@ -9517,7 +9522,7 @@ msgstr "Degrees Fahrenheit, like 72 F."
 #: src/apps/chat/chatHeaderBar.tsx:318
 #: src/apps/clock/AlarmEditor.tsx:115
 #: src/apps/clock/TimersTab.tsx:165
-#: src/apps/code/SessionRow.tsx:122
+#: src/apps/code/SessionRow.tsx:124
 #: src/apps/people/VoiceEnrollmentBody.tsx:105
 #: src/apps/reminders/ListMenu.tsx:38
 #: src/apps/settings/CommandsSection.tsx:203
@@ -9643,7 +9648,7 @@ msgid "Delete voice"
 msgstr "Delete voice"
 
 #. js-lingui-explicit-id
-#: src/apps/code/sessionActions.ts:42
+#: src/apps/code/sessionActions.ts:62
 msgid "Deleted ‘{title}’. It stays in Trash for 30 days."
 msgstr "Deleted ‘{title}’. It stays in Trash for 30 days."
 
@@ -10110,7 +10115,7 @@ msgid "Done ({count})"
 msgstr "Done ({count})"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:35
+#: src/apps/code/SessionRow.tsx:36
 msgid "Done {ago}"
 msgstr "Done {ago}"
 
@@ -10221,6 +10226,16 @@ msgstr "Download this version"
 #: src/apps/setup/SetupWizard.tsx:481
 msgid "Download your backup key to continue."
 msgstr "Download your backup key to continue."
+
+#. js-lingui-explicit-id
+#: src/apps/code/sessionActions.ts:53
+msgid "Downloaded the transcript and the patch. Open the transcript to see how to apply it."
+msgstr "Downloaded the transcript and the patch. Open the transcript to see how to apply it."
+
+#. js-lingui-explicit-id
+#: src/apps/code/sessionActions.ts:54
+msgid "Downloaded the transcript. There is no patch; the transcript says why."
+msgstr "Downloaded the transcript. There is no patch; the transcript says why."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ReferenceLibrarySettings.tsx:91
@@ -19124,7 +19139,7 @@ msgid "More options for {name}"
 msgstr "More options for {name}"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:111
+#: src/apps/code/SessionRow.tsx:112
 msgid "More options for {title}"
 msgstr "More options for {title}"
 
@@ -19817,8 +19832,8 @@ msgid "New"
 msgstr "New"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:45
-#: src/apps/code/SessionRow.tsx:106
+#: src/apps/code/SessionRow.tsx:46
+#: src/apps/code/SessionRow.tsx:107
 msgid "New activity"
 msgstr "New activity"
 
@@ -19916,7 +19931,7 @@ msgid "New session"
 msgstr "New session"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:115
+#: src/apps/code/SessionRow.tsx:116
 msgid "New session here"
 msgstr "New session here"
 
@@ -23484,7 +23499,7 @@ msgid "Pictures, videos, songs and messages show up here."
 msgstr "Pictures, videos, songs and messages show up here."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:118
+#: src/apps/code/SessionRow.tsx:119
 #: src/shell/pages/ProjectsPage.tsx:184
 msgid "Pin"
 msgstr "Pin"
@@ -25037,7 +25052,7 @@ msgstr "Removing…"
 #: src/apps/chat/chatHeaderBar.tsx:256
 #: src/apps/chat/chatHeaderBar.tsx:306
 #: src/apps/clock/TimersTab.tsx:164
-#: src/apps/code/SessionRow.tsx:116
+#: src/apps/code/SessionRow.tsx:117
 #: src/apps/reminders/ListMenu.tsx:36
 #: src/apps/settings/CodingSettings.tsx:133
 #: src/apps/settings/PlacesSection.tsx:147
@@ -25086,7 +25101,7 @@ msgid "Rename quick timer"
 msgstr "Rename quick timer"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:85
+#: src/apps/code/SessionRow.tsx:86
 msgid "Rename session"
 msgstr "Rename session"
 
@@ -25498,7 +25513,7 @@ msgstr "Off, Home's own engine does this. Turn on only after the Stack has been 
 #: src/apps/clock/AlarmsTab.tsx:72
 #: src/apps/clock/TimersTab.tsx:148
 #: src/apps/code/CodeThread.tsx:255
-#: src/apps/code/SessionRow.tsx:108
+#: src/apps/code/SessionRow.tsx:109
 #: src/apps/reminders/RemindersPage.tsx:198
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
 #: src/apps/settings/StackChanInstallDialog.tsx:147
@@ -33919,7 +33934,7 @@ msgid "Typical reply ({turns, plural, one {# recent reply} other {# recent repli
 msgstr "Typical reply ({turns, plural, one {# recent reply} other {# recent replies}})"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:120
+#: src/apps/code/SessionRow.tsx:122
 #: src/apps/code/SessionView.tsx:183
 msgid "Unarchive"
 msgstr "Unarchive"
@@ -33956,7 +33971,7 @@ msgstr "Understood the request"
 
 #. js-lingui-explicit-id
 #: src/apps/code/ActivityTab.tsx:57
-#: src/apps/code/sessionActions.ts:43
+#: src/apps/code/sessionActions.ts:63
 #: src/apps/settings/AutoLocksSection.tsx:73
 #: src/apps/settings/UndoHistorySection.tsx:83
 #: src/lib/draft/DraftControls.tsx:24
@@ -34096,7 +34111,7 @@ msgid "Unmute microphone"
 msgstr "Unmute microphone"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:118
+#: src/apps/code/SessionRow.tsx:119
 #: src/shell/pages/ProjectsPage.tsx:184
 msgid "Unpin"
 msgstr "Unpin"

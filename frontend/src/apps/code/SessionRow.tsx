@@ -22,6 +22,7 @@ const PinOffIcon = getIcon("pin-off");
 const PencilIcon = getIcon("pencil");
 const ArchiveIcon = getIcon("archive");
 const TrashIcon = getIcon("trash");
+const DownloadIcon = getIcon("download");
 
 /** Where a session runs, in the fewest words: the folder's own name or the repository. Nothing for a scratch folder. */
 export function whereWords(repo: CodeSession["repo"]): string {
@@ -117,6 +118,7 @@ export function SessionRow({ session, currentId, actions, onOpen, mobile = false
           <DropdownMenuItem onClick={() => void actions.pin(session.id, !pinned)}>
             {pinned ? <PinOffIcon aria-hidden className="size-4" /> : <PinIcon aria-hidden className="size-4" />}{pinned ? i18n._({ id: "Unpin", message: "Unpin" }) : i18n._({ id: "Pin", message: "Pin" })}
           </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => void actions.handoff(session.id)}><DownloadIcon aria-hidden className="size-4" />{i18n._({ id: "Continue on your computer", message: "Continue on your computer" })}</DropdownMenuItem>
           <DropdownMenuItem disabled={!mayArchive} onClick={() => void actions.archive(session.id, !archived)}><ArchiveIcon aria-hidden className="size-4" />{archived ? i18n._({ id: "Unarchive", message: "Unarchive" }) : i18n._({ id: "Archive", message: "Archive" })}</DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" onClick={() => void actions.remove(session)}><TrashIcon aria-hidden className="size-4" />{i18n._({ id: "Delete", message: "Delete" })}</DropdownMenuItem>

@@ -8,6 +8,14 @@ import { useHubMutation } from "@/lib/useHubMutation";
 import { codeApi, type CodeSession } from "./codeApi";
 import { CODE_SESSIONS_KEY } from "./NewSession";
 
+function save(name: string, text: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url; link.download = name;
+  document.body.appendChild(link); link.click(); link.remove();
+  URL.revokeObjectURL(url);
+}
+
 export function useSessionActions(currentId: string | undefined) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -21,6 +29,7 @@ export function useSessionActions(currentId: string | undefined) {
   const remove = useHubMutation({ verb: "delete this session", mutationFn: (session: Pick<CodeSession, "id" | "title">) => codeApi.remove(session.id).then(() => session) });
   const retry = useHubMutation({ verb: "retry this session", mutationFn: (id: string) => codeApi.retry(id), onSuccess: (_, id) => { void refresh(); void queryClient.invalidateQueries({ queryKey: ["code-session", id] }); void queryClient.invalidateQueries({ queryKey: ["code-messages", id] }); } });
   const restore = useHubMutation({ verb: "bring this session back", mutationFn: (id: string) => codeApi.restore(id), onSuccess: () => void refresh() });
+  const handoff = useHubMutation({ verb: "download this session", mutationFn: (id: string) => codeApi.handoff(id).then((copy) => ({ id, copy })) });
   /** A failed action leaves the row as the hub has it: ask again at once. */
   const settle = (result: unknown): boolean => { if (result === undefined) void refresh(); return result !== undefined; };
   return {
@@ -32,6 +41,17 @@ export function useSessionActions(currentId: string | undefined) {
       const done = await retry.run(id);
       if (done === undefined) { void refresh(); return false; }
       queryClient.setQueryData<CodeSession[]>(CODE_SESSIONS_KEY, (rows) => rows?.map((row) => (row.id === id ? { ...row, state: "queued", failure: null } : row)));
+      return true;
+    },
+    /** CODE-ATTACH-01: save the transcript, and the committed patch when there is one, as files on this computer. */
+    handoff: async (id: string): Promise<boolean> => {
+      const done = await handoff.run(id);
+      if (!done) return false;
+      save(`maipai-${id}.md`, done.copy.transcript);
+      if (done.copy.patch) save(`maipai-${id}.patch`, done.copy.patch);
+      toast(done.copy.patch
+        ? i18n._({ id: "Downloaded the transcript and the patch. Open the transcript to see how to apply it.", message: "Downloaded the transcript and the patch. Open the transcript to see how to apply it." })
+        : i18n._({ id: "Downloaded the transcript. There is no patch; the transcript says why.", message: "Downloaded the transcript. There is no patch; the transcript says why." }));
       return true;
     },
     /** Moves the session to the household Trash and offers Undo on the toast. */

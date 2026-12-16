@@ -118,6 +118,7 @@ export const codeApi = {
     repo: !repo ? { kind: "none", base_branch: "main", work_branch: workBranchFor(title) }
       : repo.kind === "hub_folder" ? { kind: repo.kind, path: repo.path, base_branch: repo.baseBranch ?? "main", work_branch: workBranchFor(title) }
         : { kind: repo.kind, connection_id: repo.connectionId, full_name: repo.fullName, base_branch: repo.baseBranch, work_branch: workBranchFor(title) } })),
+  handoff: (id: string) => request<{ transcript: string; patch: string; left_out: string[] }>(`${base}/${id}/handoff`),
   changes: (id: string) => request<CodeChanges>(`${base}/${id}/changes`),
   tree: (id: string) => request<{ entries: TreeEntry[]; truncated: boolean }>(`${base}/${id}/files`),
   file: (id: string, path: string) => request<{ path: string; content: string }>(`${base}/${id}/file?path=${encodeURIComponent(path)}`),

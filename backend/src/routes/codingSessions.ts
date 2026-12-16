@@ -28,6 +28,7 @@ import { uploadToWorkspace } from "@/lib/codingUpload";
 import { sessionChanges, sessionFile, sessionTree, workspaceBranch } from "@/lib/codingWorkspaceView";
 import { getHubName } from "@/lib/hubIdentity";
 import { pushCodingSession } from "@/lib/codingShare";
+import { sessionHandoff } from "@/lib/codingHandoff";
 import { createCodingPullRequest } from "@/lib/codingPullRequest";
 import { codingConcern } from "@/lib/roleHealth";
 import { codingReadiness, readinessLineFor } from "@/lib/codingReadiness";
@@ -275,6 +276,15 @@ const changesR = createRoute({
 });
 codingSessionsRoutes.openapi(changesR, async (c) => {
   try { return c.json(await sessionChanges(c.get("person"), c.req.valid("param").id), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+
+const handoffR = createRoute({
+  method: "get", path: "/{id}/handoff", tags: ["Code"], summary: "A copy to continue on your own computer: the redacted transcript and the committed patch (nothing syncs back)", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam },
+  responses: { 200: { content: { "application/json": { schema: z.object({ transcript: z.string(), patch: z.string(), left_out: z.array(z.string()) }) } }, description: "The patch is empty when there is nothing committed." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(handoffR, async (c) => {
+  try { c.header("cache-control", "private, no-store"); return c.json(await sessionHandoff(c.get("person"), c.req.valid("param").id), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 const treeR = createRoute({
