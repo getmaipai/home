@@ -10,7 +10,7 @@ import {
   CodingSessionError, createCodingSession, offeredCodingTiers, CreateCodingSessionInput, getCodingSession, listCodingSessions, setSessionMode, setSessionTier, codingSessionRefusal,
   CodingSessionListed, renameSession, setSessionPinned, setSessionArchived, markSessionOpened,
 } from "@/lib/codingSessions";
-import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMessageIds, sendMessage, retryLastTurn, resumeTurn, stopCodingSession, turnQueueLine, undoToCheckpoint, activeTurnOf } from "@/lib/codingTurns";
+import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMessageIds, queuedMessages, sendMessage, retryLastTurn, resumeTurn, stopCodingSession, turnQueueLine, undoToCheckpoint, activeTurnOf } from "@/lib/codingTurns";
 import { answerHostRequest, pendingRequestsFor } from "@/lib/codingBridge";
 import { listCodingMessages } from "@/lib/codingTranscript";
 import { listCodingEvents } from "@/lib/codingEvents";
@@ -39,7 +39,7 @@ async function view(person: PersonRow, id: string) {
   if (!session) return null;
   const turn = activeTurnOf(id);
   const concern = await codingConcern();
-  return { session, coding_notice: concern.cause ? codingNotice(concern.cause) : null, waiting: turn ? { turn_id: turn, line: turnQueueLine(person, turn) } : null, requests: pendingRequestsFor(person.id, id), queued_messages: queuedMessageIds(person, id) };
+  return { session, coding_notice: concern.cause ? codingNotice(concern.cause) : null, waiting: turn ? { turn_id: turn, line: turnQueueLine(person, turn) } : null, requests: pendingRequestsFor(person.id, id), queued_messages: queuedMessageIds(person, id), queued: queuedMessages(person, id) };
 }
 const ViewSchema = z.object({
   session: CodingSessionListed,
@@ -48,6 +48,8 @@ const ViewSchema = z.object({
   waiting: z.object({ turn_id: z.string(), line: z.string().nullable() }).nullable(),
   requests: z.array(z.object({ request_id: z.string(), effect: z.string() })),
   queued_messages: z.array(z.string()),
+  /** The waiting messages with the person's own words, in queue order. */
+  queued: z.array(z.object({ id: z.string(), text: z.string() })),
 });
 
 const createR = createRoute({

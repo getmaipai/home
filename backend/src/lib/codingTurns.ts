@@ -425,6 +425,8 @@ export function cancelQueuedMessage(person: Pick<PersonRow, "id">, sessionId: st
 }
 /** Messages waiting in a session, as ids and a count (the text is the person's; the page already holds it). */
 export function queuedMessageIds(person: Pick<PersonRow, "id">, sessionId: string): string[] { return getSessionRow(person.id, sessionId) ? (messageQueues.get(sessionId) ?? []).map((m) => m.id) : []; }
+/** The same waiting messages as copies of their queue entries, so a page can show the person's own words. */
+export function queuedMessages(person: Pick<PersonRow, "id">, sessionId: string): { id: string; text: string }[] { return getSessionRow(person.id, sessionId) ? (messageQueues.get(sessionId) ?? []).map((m) => ({ id: m.id, text: m.text })) : []; }
 
 /** The id of the session's queued or running turn, if any. */
 export function activeTurnOf(sessionId: string): string | null { return [...turns.values()].find((t) => t.sessionId === sessionId && (t.state === "queued" || t.state === "running"))?.id ?? null; }
