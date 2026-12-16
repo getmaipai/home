@@ -2,7 +2,7 @@
 // `createDeviceSchedule` validates, checks the creator's access, makes the Home Assistant automation and writes the row;
 // when the automation API is unavailable the row is written with the hub executor instead. Nothing here logs, audits or
 // raises an issue with a task id, an automation id, an instance slug, an entity id or a person id (rule 6a, C3).
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { scheduledTasks } from "@/db/schema";
 import { ScheduledTask } from "@maipai/spec/gen/ts/scheduled-task.js";
@@ -243,11 +243,11 @@ export async function cancelSchedule(personId: string, taskId: string, deps: Sch
 
 /** A person sees only their own schedules; the opaque automation reference and the grant snapshot stay inside. */
 export function listOwnSchedules(personId: string): PublicSchedule[] {
-  return db.select().from(scheduledTasks).where(and(eq(scheduledTasks.person, personId), isNull(scheduledTasks.deletedAt))).all().map(publicOf);
+  return db.select().from(scheduledTasks).where(and(eq(scheduledTasks.person, personId), ne(scheduledTasks.kind, "turn"), isNull(scheduledTasks.deletedAt))).all().map(publicOf);
 }
 
 /** Counts, never names or owners (rule 6a). */
 export function adminScheduleCount(): { total: number; active: number; paused: number } {
-  const rows = db.select({ state: scheduledTasks.state }).from(scheduledTasks).where(isNull(scheduledTasks.deletedAt)).all();
+  const rows = db.select({ state: scheduledTasks.state }).from(scheduledTasks).where(and(ne(scheduledTasks.kind, "turn"), isNull(scheduledTasks.deletedAt))).all();
   return { total: rows.length, active: rows.filter((row) => row.state === "active").length, paused: rows.filter((row) => row.state === "paused").length };
 }
