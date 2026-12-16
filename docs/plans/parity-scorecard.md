@@ -52,12 +52,12 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | 16 | Set reminders, timers, alarms and device routines | D M | Works on live hub | no | ASSIST-REMIND-01, schedules |
 | 17 | Be followed up on something you said you would do | M O | Not started | no | OPENLOOP-01 |
 | 18 | Hand it a task that runs for days | D O M | Partly (a project step can look things up; no errand yet) | no | ERRAND-01, PROJ-TOOLSTEP-01 |
-| 19 | Ask it to watch a price | M | On main (price screen and hourly check; needs an adult owner; not opened on screen yet) | no | PRICEWATCH-01 |
+| 19 | Ask it to watch a price | M | On main (price screen and hourly check; needs an adult owner; screen checked at both widths, no real page watched yet) | no | PRICEWATCH-01 |
 | 20 | Get a phone or browser alert outside the app (Telegram, browser alerts) | D O M | Works on live hub | no | NOTIFY-OUT-01 |
 | 21 | Get push alerts through a self-hosted Bark server | O M | Not started | no | NOTIFY-BARK-01 |
 | 22 | Message it like a contact from a chat app and get answers back | M | On main (off by default; adults only, no tools or household facts; not tried with a real bot) | no | GATEWAY-01 |
 | 23 | Use it inside WhatsApp, Slack or Teams | M O | Not planned (sends family content through a third party) | no | gap verdict 13 |
-| 24 | Call it, or have it call you | D O | On main (with the switch on, Home rings for a reminder or the morning note while it is open; not opened on screen yet) | no | gap row 14 |
+| 24 | Call it, or have it call you | D O | On main (with the switch on, Home rings for a reminder or the morning note while it is open; ring seen on screen, Answer not tried with voice) | no | gap row 14 |
 
 ## Accounts, actions and safety
 
