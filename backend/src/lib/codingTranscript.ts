@@ -1,6 +1,6 @@
 // CODE-AGENT-01: a Code session's transcript, stored like a conversation's message list in part form. Every part is credential-redacted on the way in
 // (lib/codingRedact.ts); what is stored is what the page shows, so a leaked token is never recoverable from disk.
-import { and, asc, desc, eq, gt, lt, max } from "drizzle-orm";
+import { and, asc, desc, eq, gt, lt, max, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { codingMessages } from "@/db/schema";
 import { newCodingMessageId } from "@/lib/id";
@@ -16,6 +16,8 @@ export type CodingPart =
   | { type: "approval"; request_id: string; effect: string; status: "pending" | "allowed" | "denied" | "dismissed"; detail?: string; session_scope?: boolean }
   /** W2-A: one numbered question from the agent (the ask_person tool). `answered` holds the person's words once they answer. */
   | { type: "question"; request_id: string; question: string; options: string[]; answered?: string }
+  /** W2-I: a look the agent asked for while it kept working (the request_review tool). `done` is set when the owner marks it reviewed. */
+  | { type: "review"; request_id: string; summary: string; done?: boolean }
   | { type: "stopped"; reason: "user" | "wall_clock" | "error" | "denied"; code?: string }
   /** Engine-reported token numbers for one turn (a system message; the app never draws it). The context ring reads the latest. */
   | { type: "usage"; input: number; output: number }
@@ -78,6 +80,18 @@ export function listQuestionParts(personId: string, sessionId: string): { messag
 /** W2-A: true while the session has a question nobody has answered (the session reads needs_you until then). */
 export function hasUnansweredQuestion(personId: string, sessionId: string): boolean {
   return listQuestionParts(personId, sessionId).some((row) => row.part.answered === undefined);
+}
+
+/** W2-I: every review part of a session, oldest first, with the message that holds it. */
+export function listReviewParts(personId: string, sessionId: string): { messageId: string; parts: CodingPart[]; part: Extract<CodingPart, { type: "review" }> }[] {
+  return listCodingMessages(personId, sessionId)
+    .flatMap((m) => m.parts.map((part) => ({ messageId: m.id, parts: m.parts, part })))
+    .filter((row) => row.part.type === "review") as { messageId: string; parts: CodingPart[]; part: Extract<CodingPart, { type: "review" }> }[];
+}
+
+/** W2-I: how many reviews of this session the owner has not marked reviewed yet (the list counts them and its Needs you filter reads them). */
+export function countWaitingReviews(personId: string, sessionId: string): number {
+  return listReviewParts(personId, sessionId).filter((row) => row.part.done !== true).length;
 }
 
 /** CODE-FIX-01: the text of the person's newest message, for Retry. Null when there is none. */

@@ -11,6 +11,7 @@ import { Thread, type ThreadComposerModes, type ThreadEarlierOptions, type Threa
 import { ComposerMentions } from "@maipai/ui/src/elements/composer-mentions.aui";
 import { ApprovalCard } from "@maipai/ui/src/elements/approval-card";
 import { QuestionFlow } from "@maipai/ui/src/elements/question-flow";
+import { Input } from "@maipai/ui/src/ui/input";
 import { ChangedFiles } from "@maipai/ui/src/elements/changed-files";
 import { Button } from "@maipai/ui/src/ui/button";
 import { MessageQueue } from "@maipai/ui/src/elements/message-queue";
@@ -32,6 +33,7 @@ import { ReadAloudBar } from "@/apps/chat/ReadAloudBar";
 import { ChatComposerNotice, ComposerEngage } from "@/apps/chat/chatThreadSlots";
 import { ChatComposerNoticeContext } from "@/apps/chat/chatThreadContexts";
 import { ContextRing } from "./ContextRing";
+import { CODE_SESSIONS_KEY } from "./NewSession";
 import { CodeComposerContexts } from "./codeShared";
 import { ChatShortcutReference, ChatShortcutRegistration } from "@/shell/pages/ChatShortcutReference";
 
@@ -93,6 +95,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], running: bool
       else if (p.type === "plan") content.push({ type: "tool-call", toolCallId: id, toolName: "plan", args: { done: p.items.filter((x) => x.done).length, total: p.items.length }, result: {} });
       else if (p.type === "approval") content.push({ type: "tool-call", toolCallId: id, toolName: "approval", args: { request_id: p.request_id, effect: p.effect, ...(p.detail ? { detail: p.detail } : {}), sessionScope: p.session_scope === true }, result: { status: p.status } });
       else if (p.type === "question") content.push({ type: "tool-call", toolCallId: id, toolName: "question", args: { request_id: p.request_id, question: p.question, options: p.options }, result: { answered: p.answered ?? null } });
+      else if (p.type === "review") content.push({ type: "tool-call", toolCallId: id, toolName: "review", args: { request_id: p.request_id, summary: p.summary }, result: { done: p.done === true } });
       else if (p.type === "stopped") { if (!(hideErrorStop && p.reason === "error" && mi === lastReal)) content.push({ type: "tool-call", toolCallId: id, toolName: "stopped", args: { reason: p.reason, code: p.code ?? "", last: mi === lastStop.mi && i === lastStop.i }, result: {} }); }
       else if (p.type === "notice") content.push({ type: "tool-call", toolCallId: id, toolName: "notice", args: { text: p.text }, result: {} });
       else if (p.type === "changes") content.push({ type: "tool-call", toolCallId: id, toolName: "changes", args: { files: p.files, total: p.total }, result: {} });
@@ -139,6 +142,27 @@ function NumberedQuestion({ requestId, question, options, answered }: { requestI
   </>;
 }
 
+/** W2-I: a look the agent asked for while it kept working. Reviewed marks it seen; Reply sends the person's words on as their next message. */
+function ReviewRequest({ requestId, summary, done }: { requestId: string; summary: string; done: boolean }) {
+  const s = useState_();
+  const queryClient = useQueryClient();
+  const [replying, setReplying] = useState(false);
+  const [draft, setDraft] = useState("");
+  const refresh = async () => { await Promise.all([queryClient.invalidateQueries({ queryKey: ["code-session", s.session.id] }), queryClient.invalidateQueries({ queryKey: ["code-messages", s.session.id] }), queryClient.invalidateQueries({ queryKey: CODE_SESSIONS_KEY })]); };
+  const send = async (reply?: string) => { await codeApi.answerReview(s.session.id, requestId, reply); await refresh(); };
+  return <>
+    <ApprovalCard state={done ? "done" : "request"} icon={<ShieldIcon aria-hidden />} title={i18n._({ id: "A look, when you can", message: "A look, when you can" })} subtitle={summary}
+      statusLabels={{ done: i18n._({ id: "You reviewed it", message: "You reviewed it" }) }} />
+    {done ? null : <div data-slot="code-review-actions">
+      {replying ? <form onSubmit={(event) => { event.preventDefault(); const text = draft.trim(); if (!text) return; setDraft(""); setReplying(false); void send(text); }}>
+        <Input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={i18n._({ id: "Say what to change, then send.", message: "Say what to change, then send." })} aria-label={i18n._({ id: "Your reply", message: "Your reply" })} />
+        <Button variant="outline" size="sm" type="submit">{i18n._({ id: "Send reply", message: "Send reply" })}</Button>
+      </form> : <Button variant="outline" size="sm" onClick={() => setReplying(true)}>{i18n._({ id: "Reply", message: "Reply" })}</Button>}
+      <Button variant="ghost" size="sm" onClick={() => void send()}>{i18n._({ id: "Reviewed", message: "Reviewed" })}</Button>
+    </div>}
+  </>;
+}
+
 const toolNode = (name: string, args: Record<string, unknown>, result: Record<string, unknown> | undefined, s: CodeThreadState): ReactNode => {
   switch (name) {
     case "command": {
@@ -165,6 +189,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
     </>;
     case "changes": return <ChangedFiles files={args.files as { path: string; additions: number; deletions: number }[]} onOpen={s.onOpenChanges} />;
     case "question": return <NumberedQuestion requestId={String(args.request_id)} question={String(args.question ?? "")} options={Array.isArray(args.options) ? (args.options as string[]) : []} answered={typeof result?.answered === "string" ? result.answered : undefined} />;
+    case "review": return <ReviewRequest requestId={String(args.request_id)} summary={String(args.summary ?? "")} done={result?.done === true} />;
     case "notice": return <p className="text-body text-muted-foreground">{String(args.text ?? "")}</p>;
     default: return null;
   }

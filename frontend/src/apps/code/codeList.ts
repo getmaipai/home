@@ -6,10 +6,13 @@ import type { CodeSession } from "./codeApi";
 
 export type RowMarker = "needs_you" | "working" | "failed" | "unread" | null;
 
+/** W2-I: a session waits on the owner when its state says so, or when it holds a review nobody has marked reviewed yet. */
+export const waitsOnOwner = (session: Pick<CodeSession, "state" | "reviews_waiting">): boolean => session.state === "needs_you" || (session.reviews_waiting ?? 0) > 0;
+
 /** What a row says beside its title. "Needs you" and a working or failed turn follow the session's state; "unread" is the hub's own flag (it settled after the
  *  owner last opened it) and never shows on the session that is open right now, because the owner is looking at it. */
-export function rowMarker(session: Pick<CodeSession, "id" | "state" | "unread">, currentId: string | undefined): RowMarker {
-  if (session.state === "needs_you") return "needs_you";
+export function rowMarker(session: Pick<CodeSession, "id" | "state" | "unread" | "reviews_waiting">, currentId: string | undefined): RowMarker {
+  if (waitsOnOwner(session)) return "needs_you";
   if (session.state === "working" || session.state === "starting" || session.state === "queued") return "working";
   if (session.state === "failed") return "failed";
   return session.unread === true && session.id !== currentId ? "unread" : null;
@@ -28,9 +31,9 @@ export function arrangeSessions(sessions: readonly CodeSession[], { query = "", 
   const q = query.trim().toLowerCase();
   const matches = (s: CodeSession) => !q || `${s.title} ${s.repo.full_name ?? ""}`.toLowerCase().includes(q);
   const open = sessions.filter((s) => !s.archived_at);
-  const needsYouCount = open.filter((s) => s.state === "needs_you").length;
+  const needsYouCount = open.filter(waitsOnOwner).length;
   // With nothing left waiting the filter is off: its button is gone, so it must not leave an empty list behind.
-  const live = open.filter((s) => !onlyNeedsYou || needsYouCount === 0 || s.state === "needs_you");
+  const live = open.filter((s) => !onlyNeedsYou || needsYouCount === 0 || waitsOnOwner(s));
   const archived = sessions.filter((s) => s.archived_at);
   const groups: SessionGroup[] = [];
   const byActivity = (a: CodeSession, b: CodeSession) => Date.parse(b.last_activity_at) - Date.parse(a.last_activity_at);

@@ -8,10 +8,10 @@ import { CodingSession } from "@maipai/spec/gen/ts/coding-session.js";
 import { CodingEvent } from "@maipai/spec/gen/ts/coding-event.js";
 import {
   CodingSessionError, createCodingSession, offeredCodingTiers, CreateCodingSessionInput, getCodingSession, listCodingSessions, setSessionMode, setSessionTier, codingSessionRefusal,
-  CodingSessionListed, renameSession, setSessionPinned, setSessionArchived, markSessionOpened,
+  CodingSessionListed, renameSession, setSessionPinned, setSessionArchived, markSessionOpened, requireCodingAccess,
 } from "@/lib/codingSessions";
 import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMessageIds, queuedMessages, sendMessage, retryLastTurn, resumeTurn, sendNow, stopCodingSession, turnQueueLine, undoToCheckpoint, activeTurnOf, answerQuestion } from "@/lib/codingTurns";
-import { answerHostRequest, pendingRequestsFor } from "@/lib/codingBridge";
+import { answerHostRequest, assertReviewWaiting, markReviewDone, pendingRequestsFor } from "@/lib/codingBridge";
 import { listCodingMessages, listCodingMessagesAfter, pageCodingMessages } from "@/lib/codingTranscript";
 import { listCodingEvents } from "@/lib/codingEvents";
 import { sessionContext } from "@/lib/codingContext";
@@ -327,6 +327,28 @@ const questionR = createRoute({
 codingSessionsRoutes.openapi(questionR, (c) => {
   const p = c.req.valid("param");
   try { return c.json(answerQuestion(c.get("person"), p.id, p.request, c.req.valid("json").answer), 202); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+
+/** W2-I: the person marks one of the agent's review requests reviewed. With a reply it goes out as the next message through the existing send path, so queueing and limits apply. Owner only. */
+const reviewR = createRoute({
+  method: "post", path: "/{id}/reviews/{request}", tags: ["Code"], summary: "Mark one of the agent's review requests reviewed, with an optional reply", middleware: [requireAuth] as const,
+  request: { params: z.object({ id: sessionIdParam.shape.id, request: z.string().regex(/^creq-[a-z0-9]+$/) }), body: { content: { "application/json": { schema: z.object({ reply: z.string().trim().min(1).max(200_000).optional() }).strict() } } } },
+  responses: {
+    202: { content: { "application/json": { schema: z.object({ done: z.boolean(), turn_id: z.string().optional(), tier: Tier.optional(), queued_message_id: z.string().optional(), position: z.number().optional() }) } }, description: "Marked reviewed, and a reply started a turn or joined the message queue." },
+    ...errorResponses(errors),
+  },
+});
+codingSessionsRoutes.openapi(reviewR, (c) => {
+  const p = c.req.valid("param");
+  try {
+    requireCodingAccess(c.get("person"));
+    assertReviewWaiting(c.get("person").id, p.id, p.request);
+    const reply = c.req.valid("json").reply;
+    // The reply goes first: if it cannot be sent (too many waiting), the review stays waiting and nothing is lost.
+    const sent = reply === undefined ? {} : sendMessage(c.get("person"), p.id, reply);
+    markReviewDone(c.get("person").id, p.id, p.request);
+    return c.json({ done: true, ...sent }, 202);
+  } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 const cancelQueuedR = createRoute({

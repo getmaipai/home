@@ -12,7 +12,7 @@ import { audienceBand } from "@/lib/audience";
 import { brakeFor, type BrakeMode, type CodeEffect } from "@/lib/toolBrake";
 import { appendLogLine } from "@/lib/log";
 import { newCodingRequestId } from "@/lib/id";
-import { appendCodingMessage, replaceCodingMessageParts, type CodingPart } from "@/lib/codingTranscript";
+import { appendCodingMessage, listReviewParts, replaceCodingMessageParts, type CodingPart } from "@/lib/codingTranscript";
 import { recordCodingEvent } from "@/lib/codingEvents";
 import { addCheckpoint, CodingSessionError, getSessionRow, requireCodingAccess, updateSession } from "@/lib/codingSessions";
 import { trigger } from "@/lib/notifications";
@@ -27,7 +27,9 @@ export type AgentEvent =
   | { kind: "external_read" }
   | { kind: "checkpoint"; id: string; label: string; files: number }
   /** W2-A: the agent asked one numbered question (the ask_person tool). The session reads needs_you until the person answers. */
-  | { kind: "question"; question: string; options: string[] };
+  | { kind: "question"; question: string; options: string[] }
+  /** W2-I: the agent asked for a look at its work (the request_review tool) and carried on. It does not stop the turn and does not change the session state. */
+  | { kind: "review"; summary: string };
 
 /** One thing the agent asks to do. `detail` is what the approval card names; it stays in the person's own records. */
 /** The last part of a command's output the transcript keeps (the stored copy is redacted again on the way in). */
@@ -42,6 +44,8 @@ export interface CodingHost { emit(event: AgentEvent): void; permit(request: Per
 interface Pending { requestId: string; sessionId: string; personId: string; effect: CodeEffect; detail: PermissionRequest["detail"]; messageId: string; parts: CodingPart[]; resolve: (a: PermissionAnswer) => void }
 const pending = new Map<string, Pending>();
 const tainted = new Set<string>();
+/** W2-I: reviews the owner marked while the turn that asked for them may still be writing; the turn's next write keeps the mark. */
+const reviewed = new Set<string>();
 
 /** W2-G: what the person allowed for the whole session. Keyed by session; each entry is `effect\0detail`, so an identical ask does not come back. */
 const allowances = new Map<string, Set<string>>();
@@ -107,6 +111,23 @@ export function denyAllPending(): number {
   return all.length;
 }
 
+/** The person marks one review request reviewed, with an optional reply of their own. Owner only, like every other answer here. */
+export function assertReviewWaiting(personId: string, sessionId: string, requestId: string): void {
+  if (!getSessionRow(personId, sessionId)) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
+  const row = listReviewParts(personId, sessionId).find((r) => r.part.request_id === requestId);
+  if (!row) throw new CodingSessionError("not_found", "That review is no longer waiting. Send a message instead.");
+  if (row.part.done === true) throw new CodingSessionError("busy", "That review is already marked reviewed. Send a message instead.");
+}
+
+export function markReviewDone(personId: string, sessionId: string, requestId: string): void {
+  assertReviewWaiting(personId, sessionId, requestId);
+  const target = listReviewParts(personId, sessionId).find((r) => r.part.request_id === requestId)!;
+  reviewed.add(requestId);
+  replaceCodingMessageParts(personId, target.messageId, target.parts.map((p) => (p.type === "review" && p.request_id === requestId ? { ...p, done: true } : p)));
+  recordCodingEvent({ sessionId, personId, kind: "approval", detail: { what: "review" } });
+  appendLogLine(`coding review_marked request=${requestId} session=${sessionId} person=${personId}`);
+}
+
 /** The host object for one turn. `signal` ends any wait: an aborted turn denies what it was waiting for. */
 export function createTurnHost(input: { sessionId: string; personId: string; signal: AbortSignal }): CodingHost {
   const { sessionId, personId, signal } = input;
@@ -114,7 +135,10 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
   const parts: CodingPart[] = [];
   const flush = (): void => {
     if (!messageId) messageId = appendCodingMessage({ sessionId, personId, role: "agent", parts }).id;
-    else replaceCodingMessageParts(personId, messageId, parts);
+    else {
+      parts.forEach((part, i) => { if (part.type === "review" && reviewed.has(part.request_id)) parts[i] = { ...part, done: true }; });
+      replaceCodingMessageParts(personId, messageId, parts);
+    }
   };
   const write = (part: CodingPart, replaceLast = false): void => { if (replaceLast) parts.splice(-1, 1, part); else parts.push(part); flush(); };
   const owner = (): PersonRow | undefined => db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined;
@@ -157,6 +181,12 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
           void trigger("coding.needs_you", {}, { personId }); // CODE-NOTIFY-01: no session name or question text in the line (rule 6a)
           return;
         }
+        case "review": {
+          // W2-I: a review the agent asked for while it keeps working. The card is the transcript part; the session's state stays as it was.
+          write({ type: "review", request_id: newCodingRequestId(), summary: event.summary });
+          void trigger("coding.needs_you", {}, { personId }); // CODE-NOTIFY-01: no session name or summary text in the line (rule 6a)
+          return;
+        }
       }
     },
     async permit(request) {
@@ -190,4 +220,4 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
 }
 
 /** Test and shutdown helper. */
-export function __resetBridgeForTests(): void { pending.clear(); tainted.clear(); allowances.clear(); }
+export function __resetBridgeForTests(): void { pending.clear(); tainted.clear(); allowances.clear(); reviewed.clear(); }
