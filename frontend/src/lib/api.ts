@@ -27,6 +27,9 @@ import type { List as ListRecord } from "@maipai/spec/gen/ts/list.js";
 import type { Alarm } from "@maipai/spec/gen/ts/alarm.js";
 
 export type HouseScheduleItem = { id: string; what: string; when: string; state: "active" | "paused"; note: string | null };
+export type TurnSchedule = { id: string; text: string; once_at: string | null; time: string | null; days: number[] | null; zone: string | null; state: string; next_run: string | null };
+export type TurnSchedules = { tasks: TurnSchedule[]; can_run: boolean };
+export type TurnScheduleCreate = { text: string; once_at?: string; time?: string; days?: number[] };
 export type HouseSchedules = { schedules: HouseScheduleItem[]; others: number | null };
 export type ComingUpItem = { id: string; kind: "alarm" | "reminder" | "timer"; text: string; at: string; total_seconds?: number };
 export type QuickTimerView = { id: string; name: string; minutes: number; position: number };
@@ -1162,6 +1165,9 @@ export const api = {
   sceneWeatherAlerts: () => request<Array<{ id: string; event: string; severity: string; headline: string; ends: string; dismissed: "none" | "you" | "household" }>>("/api/scene/alerts"),
   lists: () => request<ListRecord[]>("/api/lists"),
   comingUp: () => request<ComingUpItem[]>("/api/coming-up"),
+  turnSchedules: () => request<TurnSchedules>("/api/turn-schedules"),
+  createTurnSchedule: (body: TurnScheduleCreate) => request<TurnSchedule>("/api/turn-schedules", { method: "POST", body: JSON.stringify(body) }),
+  cancelTurnSchedule: (id: string) => request<{ ok: true }>(`/api/turn-schedules/${encodeURIComponent(id)}`, { method: "DELETE" }),
   houseSchedules: () => request<HouseSchedules>("/api/house/schedules"),
   cancelHouseSchedule: (id: string) => request<{ ok: true }>(`/api/house/schedules/${encodeURIComponent(id)}`, { method: "DELETE" }),
   startTimer: (label: string, minutes: number) => request<{ id: string }>("/api/coming-up/timers", { method: "POST", body: JSON.stringify({ label, minutes }) }),

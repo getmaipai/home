@@ -17,11 +17,13 @@ type Props = {
   scheduledCount: number;
   /** Adults only: the HOUSE-04 schedule verdict keeps teens and children out for now. */
   deviceCount: number | null;
+  /** Adults only: the person's own scheduled tasks; null hides the entry. */
+  taskCount: number | null;
   onCreate: () => void;
   onSelect: (view: ReminderView) => void;
 };
 
-export function ListColumn({ lists, view, todayCount, scheduledCount, deviceCount, onCreate, onSelect }: Props) {
+export function ListColumn({ lists, view, todayCount, scheduledCount, deviceCount, taskCount, onCreate, onSelect }: Props) {
   return <aside className="flex w-full shrink-0 flex-col border-r p-3 sm:w-72" aria-label={i18n._({ id: "Reminder lists", message: "Reminder lists" })}>
     <div className="flex items-center justify-between px-3 py-2">
       <h2 className="text-lg font-semibold">{i18n._({ id: "Lists", message: "Lists" })}</h2>
@@ -36,6 +38,9 @@ export function ListColumn({ lists, view, todayCount, scheduledCount, deviceCoun
       </Button>
       {deviceCount !== null ? <Button variant={view.kind === "devices" ? "secondary" : "ghost"} onClick={() => onSelect({ kind: "devices" })}>
         <DevicesIcon aria-hidden /><span className="flex-1 text-left">{i18n._({ id: "Device schedules", message: "Device schedules" })}</span>{deviceCount > 0 ? <span className="text-muted-foreground">{deviceCount}</span> : null}
+      </Button> : null}
+      {taskCount !== null ? <Button variant={view.kind === "tasks" ? "secondary" : "ghost"} onClick={() => onSelect({ kind: "tasks" })}>
+        <ScheduledIcon aria-hidden /><span className="flex-1 text-left">{i18n._({ id: "Tasks", message: "Tasks" })}</span>{taskCount > 0 ? <span className="text-muted-foreground">{taskCount}</span> : null}
       </Button> : null}
       <hr className="my-2" />
       {lists.map((list, index) => {

@@ -15,6 +15,7 @@ import { RemindersIcon } from "./remindersIcon";
 import { ListColumn } from "./ListColumn";
 import { ListMain } from "./ListMain";
 import { DeviceSchedulesView } from "./DeviceSchedulesView";
+import { TaskSchedulesView } from "./TaskSchedulesView";
 import { SmartListView, type SmartItem } from "./SmartListView";
 import { labelFor, type ListIcon, type ReminderView } from "./reminderTypes";
 import { useHubMutation } from "@/lib/useHubMutation";
@@ -24,6 +25,7 @@ const PlusIcon = getIcon("plus");
 const LISTS_QUERY_KEY = ["household-lists"];
 const COMING_QUERY_KEY = ["household-coming-up"];
 const DEVICES_QUERY_KEY = ["house-schedules"];
+const TASKS_QUERY_KEY = ["turn-schedules"];
 
 export { RemindersIcon };
 
@@ -57,6 +59,7 @@ export function RemindersPage() {
   // HOUSE-04: device schedules are adults only for now; a teen or child never asks for them or sees the entry.
   const showDevices = person?.role === "owner" || person?.role === "admin" || person?.role === "adult";
   const devicesQuery = useQuery({ queryKey: DEVICES_QUERY_KEY, queryFn: api.houseSchedules, enabled: showDevices });
+  const tasksQuery = useQuery({ queryKey: TASKS_QUERY_KEY, queryFn: api.turnSchedules, enabled: showDevices });
   const action = useHubMutation({ verb: "update reminders", mutationFn: async (perform: () => Promise<unknown>) => { await perform(); return true; }, onSuccess: refresh });
   const lists = useMemo(() => orderLists(listsQuery.data ?? []), [listsQuery.data]);
   const [view, setView] = useState<ReminderView>({ kind: "list", id: "" });
@@ -152,6 +155,7 @@ export function RemindersPage() {
         todayCount={todayCount}
         scheduledCount={scheduledCount}
         deviceCount={showDevices ? devicesQuery.data?.schedules?.length ?? 0 : null}
+        taskCount={showDevices ? tasksQuery.data?.tasks?.length ?? 0 : null}
         onCreate={() => setSheetOpen(true)}
         onSelect={(next) => {
           setView(next);
@@ -171,7 +175,8 @@ export function RemindersPage() {
         onDelete={() => setConfirmDelete(true)}
       /> : null}
       {(!isPhone || phoneShowingList) && view.kind === "devices" ? <DeviceSchedulesView data={devicesQuery.data} onChanged={() => void devicesQuery.refetch()} /> : null}
-      {(!isPhone || phoneShowingList) && view.kind !== "list" && view.kind !== "devices" ? <SmartListView
+      {(!isPhone || phoneShowingList) && view.kind === "tasks" ? <TaskSchedulesView data={tasksQuery.data} onChanged={() => void tasksQuery.refetch()} /> : null}
+      {(!isPhone || phoneShowingList) && view.kind !== "list" && view.kind !== "devices" && view.kind !== "tasks" ? <SmartListView
         view={view}
         items={smartItems}
         onChanged={() => void comingQuery.refetch()}

@@ -1,0 +1,84 @@
+import { i18n } from "@lingui/core";
+import { useState } from "react";
+import { Badge } from "@maipai/ui/src/ui/badge";
+import { Button } from "@maipai/ui/src/ui/button";
+import { Checkbox } from "@maipai/ui/src/ui/checkbox";
+import { Input } from "@maipai/ui/src/ui/input";
+import { Textarea } from "@maipai/ui/src/ui/textarea";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@maipai/ui/src/ui/alert-dialog";
+import { api, type TurnSchedule, type TurnSchedules } from "@/lib/api";
+import { useHubMutation } from "@/lib/useHubMutation";
+import { formatDate } from "@/lib/format";
+
+/** ISO weekday 1 (Monday) to 7, with a short name from the reader's own locale (5 January 2026 was a Monday). */
+const DAYS = [1, 2, 3, 4, 5, 6, 7];
+const dayName = (day: number): string => formatDate(new Date(2026, 0, 4 + day).toISOString(), { weekday: "short" });
+
+function whenLabel(task: TurnSchedule): string {
+  if (task.once_at) return formatDate(task.once_at, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const days = task.days && task.days.length > 0 ? task.days.map(dayName).join(", ") : i18n._({ id: "Every day", message: "Every day" });
+  return `${days} · ${task.time ?? ""}`;
+}
+
+/** SCHED-02: a message a person writes for the assistant to run at a time, on its own. */
+export function TaskSchedulesView({ data, onChanged }: { data: TurnSchedules | undefined; onChanged: () => void }) {
+  const [text, setText] = useState("");
+  const [time, setTime] = useState("08:00");
+  const [date, setDate] = useState("");
+  const [days, setDays] = useState<number[]>([]);
+  const [pending, setPending] = useState<TurnSchedule | null>(null);
+  const create = useHubMutation({
+    verb: "save the task",
+    mutationFn: () => api.createTurnSchedule(date ? { text: text.trim(), once_at: new Date(`${date}T${time}`).toISOString() } : { text: text.trim(), time, days }),
+    onSuccess: () => { setText(""); setDate(""); setDays([]); onChanged(); },
+  });
+  const cancel = useHubMutation({ verb: "cancel the task", mutationFn: (id: string) => api.cancelTurnSchedule(id), onSuccess: () => { setPending(null); onChanged(); } });
+  const rows = data?.tasks ?? [];
+  return <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+    <header className="border-b px-4 py-4">
+      <p className="m-0 text-caption tracking-wider text-muted-foreground">{i18n._({ id: "SMART LIST", message: "SMART LIST" })}</p>
+      <h1 className="m-0 text-title">{i18n._({ id: "Tasks", message: "Tasks" })}</h1>
+    </header>
+    {data && !data.can_run ? <p className="m-0 border-b px-4 py-3 text-muted-foreground">{i18n._({ id: "Tasks are saved but will not run yet: the model in use has not been approved to work with nobody watching.", message: "Tasks are saved but will not run yet: the model in use has not been approved to work with nobody watching." })}</p> : null}
+    <form className="grid gap-3 border-b p-4" onSubmit={(event) => { event.preventDefault(); if (text.trim()) void create.run(undefined); }}>
+      <label className="grid gap-1">
+        <span>{i18n._({ id: "What should it do?", message: "What should it do?" })}</span>
+        <Textarea value={text} maxLength={500} placeholder={i18n._({ id: "Tell me what is on my calendar today.", message: "Tell me what is on my calendar today." })} onChange={(event) => setText(event.target.value)} />
+      </label>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="grid gap-1"><span>{i18n._({ id: "Time", message: "Time" })}</span><Input type="time" required value={time} onChange={(event) => setTime(event.target.value)} /></label>
+        <label className="grid gap-1"><span>{i18n._({ id: "Only on one date", message: "Only on one date" })}</span><Input type="date" value={date} onChange={(event) => setDate(event.target.value)} /></label>
+      </div>
+      {date ? null : <fieldset className="m-0 flex flex-wrap gap-3 border-0 p-0">
+        <legend className="mb-1">{i18n._({ id: "Days (none means every day)", message: "Days (none means every day)" })}</legend>
+        {DAYS.map((day) => <label key={day} className="flex items-center gap-2"><Checkbox checked={days.includes(day)} onCheckedChange={(on) => setDays((current) => on === true ? [...current, day].sort() : current.filter((value) => value !== day))} />{dayName(day)}</label>)}
+      </fieldset>}
+      <div><Button type="submit" disabled={create.busy || !text.trim()}>{i18n._({ id: "Save task", message: "Save task" })}</Button></div>
+    </form>
+    <ul className="m-0 list-none p-4">
+      {data && rows.length === 0 ? <li className="py-3 text-muted-foreground">{i18n._({ id: "No tasks yet.", message: "No tasks yet." })}</li> : null}
+      {rows.map((task) => <li key={task.id} className="flex flex-col gap-3 border-b py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <p className="m-0 break-words">{task.text}</p>
+          <p className="m-0 text-caption text-muted-foreground">{whenLabel(task)}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Badge variant={task.state === "active" ? "secondary" : "outline"}>{task.state === "active" ? i18n._({ id: "On", message: "On" }) : task.state === "done" ? i18n._({ id: "Done", message: "Done" }) : i18n._({ id: "Stopped", message: "Stopped" })}</Badge>
+          <Button variant="outline" disabled={cancel.busy} aria-label={i18n._({ id: "Delete task: {what}", message: "Delete task: {what}", values: { what: task.text } })} onClick={() => setPending(task)}>{i18n._({ id: "Delete task", message: "Delete task" })}</Button>
+        </div>
+      </li>)}
+    </ul>
+    <AlertDialog open={pending !== null} onOpenChange={(open) => { if (!open) setPending(null); }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{i18n._({ id: "Delete this task?", message: "Delete this task?" })}</AlertDialogTitle>
+          <AlertDialogDescription>{pending?.text ?? ""}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{i18n._({ id: "Keep it", message: "Keep it" })}</AlertDialogCancel>
+          <Button type="button" variant="destructive" disabled={cancel.busy} onClick={() => pending && void cancel.run(pending.id)}>{i18n._({ id: "Delete task", message: "Delete task" })}</Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  </section>;
+}
