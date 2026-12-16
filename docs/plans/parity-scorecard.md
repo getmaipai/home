@@ -87,20 +87,20 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | 42 | Stop a turn and then resume it | F S | Works on live hub | no | SC7 |
 | 43 | Stop a turn and keep the messages still waiting | S | Works on live hub | no | skydive decision 3 |
 | 44 | Keep waiting messages through a restart | S | Works on live hub | no | SC7q |
-| 45 | See the words of a waiting message and take it back | F | Works on live hub | no | C5 |
-| 46 | Send a waiting message now | F S | Works on live hub | no | SC2b |
+| 45 | See the words of a waiting message and take it back | F | Works on live hub | yes (dev hub): words and Take back span the box | C5 |
+| 46 | Send a waiting message now | F S | Works on live hub | yes (dev hub) | SC2b |
 | 47 | See routine steps folded into one line | F | Works on live hub | yes (dev hub, CODE-UI-04 look) | C1 |
 | 48 | See the files each turn changed and open them | F | Works on live hub | yes (dev hub, CODE-UI-04 look) | C3 |
-| 49 | Read the diff, undo to a checkpoint, push or open a pull request | F S | Works on live hub | no | CODE-APP-01 |
+| 49 | Read the diff, undo to a checkpoint, push or open a pull request | F S | Works on live hub | diff yes (dev hub, seeded workspace) | CODE-APP-01 |
 | 50 | See a line of help for each mode and which folder it runs in | F | Works on live hub | yes (dev hub): folder, mode and context in one line under the box | C4 |
 | 51 | Start a new session here with the same setup | F | Works on live hub | no | N2 |
 | 52 | Pick or upload a folder from your own projects folder | F | Works on live hub | yes (dev hub) | H1, H2, H3 |
 | 53 | Pick which computer or environment it runs in | F | Not started | no | N1, CODE-UX-02 |
 | 54 | Apply the session's changes back to your own folder | F | Works on live hub | yes (dev hub): apply and undo | H-apply |
-| 55 | Answer a numbered question from the agent with a key or in your own words | F | Works on live hub | yes (dev hub; card sits in the transcript, not above the box) | C2 |
+| 55 | Answer a numbered question from the agent with a key or in your own words | F | Works on live hub | yes (dev hub, above the box) | C2 |
 | 56 | See which answer the agent suggests | F | Not started | no | AV3 |
-| 57 | Be asked to review something while the agent keeps working | F | Works on live hub | yes (dev hub) | W2-I |
-| 58 | See the exact command or path before allowing it, once or for the session | F S | Works on live hub | yes (dev hub) | SC4 |
+| 57 | Be asked to review something while the agent keeps working | F | Works on live hub | yes (dev hub, above the box) | W2-I |
+| 58 | See the exact command or path before allowing it, once or for the session | F S | Works on live hub | yes (dev hub, above the box) | SC4 |
 | 59 | See and remove what a session may do without asking | S | Works on live hub | no | SC5 |
 | 60 | Get an alert when a session needs you or is done | F S | Works on live hub | no | CODE-NOTIFY-01 |
 | 61 | Tap the alert to land on the waiting card; see why each session waits | F S | Works on live hub | no | SC8, CODE-UX-03 |

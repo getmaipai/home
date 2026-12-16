@@ -53,7 +53,7 @@ export function CodeSidebar({ sessions, currentId, column, mobile = false }: { s
     {sessions.length > 0 ? <Input type="search" data-slot="code-sheet-search" value={column.search} onChange={(event) => column.setSearch(event.target.value)} aria-label={i18n._({ id: "Search sessions", message: "Search sessions" })} placeholder={i18n._({ id: "Search sessions", message: "Search sessions" })} /> : null}
     {list}
   </div>;
-  return <SectionSidebar standalone density="compact" title={i18n._({ id: "Sessions", message: "Sessions" })}
+  return <SectionSidebar standalone height="fill" density="compact" title={i18n._({ id: "Sessions", message: "Sessions" })}
     collapsed={column.collapsed}
     onCollapsedChange={column.setCollapsedPreference}
     collapseLabels={{ hide: i18n._({ id: "Hide sessions", message: "Hide sessions" }), show: i18n._({ id: "Show sessions", message: "Show sessions" }), pin: i18n._({ id: "Keep sessions open", message: "Keep sessions open" }) }}
