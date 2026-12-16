@@ -24,8 +24,6 @@ export interface CodeSession {
   failure?: string | null;
   /** W2-H: why the session waits on the owner, set while it reads needs_you: the question's own text, else the plain line for the held effect. */
   waiting_reason?: string | null;
-  /** W2-I: how many reviews the agent asked for and the owner has not marked reviewed yet. It counts whatever state the session is in. */
-  reviews_waiting?: number;
 }
 
 export interface CodeView {
@@ -44,11 +42,9 @@ export type CodePart =
   | { type: "text"; text: string }
   | { type: "plan"; items: { text: string; done: boolean }[] }
   | { type: "tool"; tool: "command" | "file_write" | "read" | "fetch"; status: "running" | "done" | "failed"; summary: string; exit_code?: number; output?: string }
-  | { type: "approval"; request_id: string; effect: string; status: "pending" | "allowed" | "denied" | "dismissed" }
+  | { type: "approval"; request_id: string; effect: string; status: "pending" | "allowed" | "denied" | "dismissed"; detail?: string; session_scope?: boolean }
   /** W2-A: one numbered question from the agent; `answered` holds the person's words once they answer. */
   | { type: "question"; request_id: string; question: string; options: string[]; answered?: string }
-  /** W2-I: a look the agent asked for while it kept working; `done` is set once the owner marks it reviewed. */
-  | { type: "review"; request_id: string; summary: string; done?: boolean }
   | { type: "stopped"; reason: "user" | "wall_clock" | "error" | "denied"; code?: string }
   | { type: "usage"; input: number; output: number }
   | { type: "notice"; text: string }
@@ -123,11 +119,10 @@ export const codeApi = {
   /** Start the session's sandbox in the background (the next message then pays no start). Best effort. */
   warm: (id: string) => request<{ ok: true }>(`${base}/${id}/warm`, json({})).catch(() => undefined),
   stop: (id: string) => request<{ ok: true }>(`${base}/${id}/stop`, json({})),
-  answer: (id: string, requestId: string, answer: "allow" | "deny") => request<{ ok: true }>(`${base}/${id}/requests/${requestId}`, json({ answer })),
+  /** W2-G: `scope` "session" keeps an allow for commands and file writes for the rest of this session. */
+  answer: (id: string, requestId: string, answer: "allow" | "deny", scope: "once" | "session" = "once") => request<{ ok: true }>(`${base}/${id}/requests/${requestId}`, json({ answer, scope })),
   /** W2-A: answer one of the agent's numbered questions; the answer goes out as the next message. */
   answerQuestion: (id: string, requestId: string, answer: string) => request<{ turn_id?: string; queued_message_id?: string; position?: number }>(`${base}/${id}/questions/${requestId}`, json({ answer })),
-  /** W2-I: mark one of the agent's review requests reviewed; a reply goes out as the next message. */
-  answerReview: (id: string, requestId: string, reply?: string) => request<{ done: boolean; turn_id?: string; queued_message_id?: string; position?: number }>(`${base}/${id}/reviews/${requestId}`, json(reply === undefined ? {} : { reply })),
   useStandard: (id: string, turn: string) => request<{ ok: true }>(`${base}/${id}/turns/${turn}/use-standard`, json({})),
   cancelQueued: (id: string, messageId: string) => request<{ ok: true }>(`${base}/${id}/queue/${messageId}`, { method: "DELETE" }),
   /** W2-F: move a waiting message to the front; the running turn stops at its next tool step and this message runs next. */

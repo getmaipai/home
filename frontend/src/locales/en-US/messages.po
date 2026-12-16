@@ -2003,11 +2003,6 @@ msgid "setting.home.access_token.help"
 msgstr "A long-lived access token from your Home Assistant profile page, used to control your smart-home devices."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:154
-msgid "A look, when you can"
-msgstr "A look, when you can"
-
-#. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:907
 msgid "A new chat always uses one of your companions. Choose a companion to switch."
 msgstr "A new chat always uses one of your companions. Choose a companion to switch."
@@ -3875,7 +3870,7 @@ msgid "Archive \"{text}\""
 msgstr "Archive \"{text}\""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeList.ts:49
+#: src/apps/code/codeList.ts:46
 #: src/apps/code/codeTranscript.ts:64
 msgid "Archived"
 msgstr "Archived"
@@ -5371,7 +5366,7 @@ msgid "Changed"
 msgstr "Changed"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:172
+#: src/apps/code/CodeThread.tsx:148
 msgid "Changed {path}"
 msgstr "Changed {path}"
 
@@ -11128,7 +11123,7 @@ msgid "setting.person.family_files.exclude.label"
 msgstr "Files Home must skip"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:257
+#: src/apps/code/CodeThread.tsx:236
 msgid "Files I added:"
 msgstr "Files I added:"
 
@@ -16125,7 +16120,7 @@ msgid "setting.coding.api.away.does"
 msgstr "Lets your key connect through your Tailscale when you are out."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:228
+#: src/apps/code/CodeThread.tsx:207
 #: src/apps/code/SessionView.tsx:144
 #: src/shell/library/LibraryViewer.tsx:164
 msgid "Level"
@@ -18375,7 +18370,7 @@ msgid "setting.chat.paused_message.label"
 msgstr "Message shown while chat is paused"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:220
+#: src/apps/code/CodeThread.tsx:199
 msgid "Message the agent. Type @ to point at a file."
 msgstr "Message the agent. Type @ to point at a file."
 
@@ -19485,7 +19480,7 @@ msgstr "New project"
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodePage.tsx:57
-#: src/apps/code/CodeThread.tsx:293
+#: src/apps/code/CodeThread.tsx:272
 #: src/apps/code/NewSession.tsx:158
 #: src/apps/code/SessionList.tsx:55
 #: src/apps/code/SessionList.tsx:67
@@ -20408,7 +20403,7 @@ msgid "Not allowed"
 msgstr "Not allowed"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:179
+#: src/apps/code/CodeThread.tsx:159
 msgid "Not answered"
 msgstr "Not answered"
 
@@ -20749,7 +20744,7 @@ msgid "Nothing was idle, so nothing changed."
 msgstr "Nothing was idle, so nothing changed."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:195
+#: src/apps/code/CodeThread.tsx:174
 msgid "Nothing yet. Tell the agent what to do."
 msgstr "Nothing yet. Tell the agent what to do."
 
@@ -22633,7 +22628,7 @@ msgid "Pick a model set. Downloads resume if interrupted."
 msgstr "Pick a model set. Downloads resume if interrupted."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:129
+#: src/apps/code/CodeThread.tsx:126
 msgid "Pick a number or type your own answer below."
 msgstr "Pick a number or type your own answer below."
 
@@ -23031,7 +23026,7 @@ msgid "Pink"
 msgstr "Pink"
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeList.ts:41
+#: src/apps/code/codeList.ts:38
 #: src/apps/settings/AiFeatureModes.tsx:80
 msgid "Pinned"
 msgstr "Pinned"
@@ -23111,7 +23106,7 @@ msgid "Plan"
 msgstr "Plan"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:174
+#: src/apps/code/CodeThread.tsx:150
 msgid "Plan updated: {done} of {total} steps done."
 msgstr "Plan updated: {done} of {total} steps done."
 
@@ -24676,11 +24671,6 @@ msgid "Replies: \"{text}\""
 msgstr "Replies: \"{text}\""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:160
-msgid "Reply"
-msgstr "Reply"
-
-#. js-lingui-explicit-id
 #: src/shell/pages/PerformancePage.tsx:75
 msgid "Reply time per day"
 msgstr "Reply time per day"
@@ -24896,8 +24886,8 @@ msgstr "Results copied."
 
 #. js-lingui-explicit-id
 #: src/apps/clock/StopwatchTab.tsx:68
-#: src/apps/code/CodeThread.tsx:184
-#: src/apps/code/CodeThread.tsx:206
+#: src/apps/code/CodeThread.tsx:164
+#: src/apps/code/CodeThread.tsx:185
 msgid "Resume"
 msgstr "Resume"
 
@@ -24941,7 +24931,7 @@ msgstr "Off, Home's own engine does this. Turn on only after the Stack has been 
 #: src/apps/clock/AlarmsTab.tsx:71
 #: src/apps/clock/AlarmsTab.tsx:72
 #: src/apps/clock/TimersTab.tsx:148
-#: src/apps/code/CodeThread.tsx:206
+#: src/apps/code/CodeThread.tsx:185
 #: src/apps/code/SessionRow.tsx:86
 #: src/apps/reminders/RemindersPage.tsx:193
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
@@ -25054,11 +25044,6 @@ msgstr "Review the steps Home will complete."
 #: src/apps/setup/SetupReviewPage.tsx:61
 msgid "Review your computers, files, checks, and plan."
 msgstr "Review your computers, files, checks, and plan."
-
-#. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:161
-msgid "Reviewed"
-msgstr "Reviewed"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AssistantKeysSettings.tsx:68
@@ -25872,11 +25857,6 @@ msgid "Say what to change, review it, then Home makes it."
 msgstr "Say what to change, review it, then Home makes it."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:158
-msgid "Say what to change, then send."
-msgstr "Say what to change, then send."
-
-#. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:239
 msgid "Say what to change. You see the request before anything is made, and the earlier version is kept."
 msgstr "Say what to change. You see the request before anything is made, and the earlier version is kept."
@@ -26531,11 +26511,6 @@ msgstr "Send marked range"
 #: src/lib/settingCopy.generated.ts:113
 msgid "setting.chat.photo_uploads.label"
 msgstr "Send photos in chat"
-
-#. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:159
-msgid "Send reply"
-msgstr "Send reply"
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1281
@@ -30446,7 +30421,7 @@ msgid "The agent is asking first"
 msgstr "The agent is asking first"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:206
+#: src/apps/code/CodeThread.tsx:185
 #: src/apps/code/codeTranscript.ts:63
 msgid "The agent stopped"
 msgstr "The agent stopped"
@@ -35865,17 +35840,12 @@ msgid "You need Chrome or Edge on a computer, Home opened at its https address, 
 msgstr "You need Chrome or Edge on a computer, Home opened at its https address, and the StackChan plugged into this computer with a USB-C data cable."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:155
-msgid "You reviewed it"
-msgstr "You reviewed it"
-
-#. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:179
+#: src/apps/code/CodeThread.tsx:159
 msgid "You said no"
 msgstr "You said no"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:179
+#: src/apps/code/CodeThread.tsx:159
 msgid "You said yes"
 msgstr "You said yes"
 
@@ -36294,11 +36264,6 @@ msgstr "Your Plex token"
 #: ../backend/src/lib/apiErrorCopy.ts:106
 msgid "api.error.upload_profile_gone"
 msgstr "Your profile is no longer available. Sign in again."
-
-#. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:158
-msgid "Your reply"
-msgstr "Your reply"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/performance/WaterfallBody.tsx:33

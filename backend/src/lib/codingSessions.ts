@@ -16,7 +16,7 @@ import { missingCodingPiece } from "@/lib/stackCodingPieces";
 import { parseStoredRepoPath } from "@/lib/codingImportRoots";
 import { appendLogLine } from "@/lib/log";
 import { codingFailureLine } from "@/lib/codingFailureCopy";
-import { appendCodingMessage, countWaitingReviews, lastErrorStopCode, listCodingMessages, listQuestionParts, replaceCodingMessageParts } from "@/lib/codingTranscript";
+import { appendCodingMessage, lastErrorStopCode, listCodingMessages, listQuestionParts, replaceCodingMessageParts } from "@/lib/codingTranscript";
 import { pendingRequestsFor } from "@/lib/codingBridge";
 import { trigger } from "@/lib/notifications";
 import type { PersonRow } from "@/types";
@@ -34,8 +34,6 @@ export const CodingSessionListed = CodingSession.extend({
   failure: z.string().nullable(),
   /** W2-H: why the session waits on the owner, set while it reads needs_you: the question's own text, else the plain line for the held effect. Owner view only (rule 6a). */
   waiting_reason: z.string().nullable(),
-  /** W2-I: how many reviews the agent asked for and the owner has not marked reviewed yet. It counts over the whole transcript, whatever state the session is in. */
-  reviews_waiting: z.number(),
 });
 export type CodingSessionWire = z.infer<typeof CodingSessionListed>;
 export type CodingSessionState = Row["state"];
@@ -112,7 +110,7 @@ function wire(row: Row): CodingSessionWire {
   // A later run (a retry that worked, or a new message) moves the activity time past the card, so a kept failure never outlives a good turn.
   const found = row.state === "failed" || row.state === "idle" ? lastErrorStopCode(row.personId, row.id) : null;
   const kept = found && (row.state === "failed" || row.lastActivityAt <= found.at) ? found : null;
-  return { ...spec, pinned_at: row.pinnedAt, archived_at: row.archivedAt, unread: isUnread(row), failure: kept ? codingFailureLine(kept.code) : (row.state === "failed" ? codingFailureLine(null) : null), waiting_reason: waitingReason(row), reviews_waiting: countWaitingReviews(row.personId, row.id) };
+  return { ...spec, pinned_at: row.pinnedAt, archived_at: row.archivedAt, unread: isUnread(row), failure: kept ? codingFailureLine(kept.code) : (row.state === "failed" ? codingFailureLine(null) : null), waiting_reason: waitingReason(row) };
 }
 
 /** What an admin sees (rule 6a): ids, state and tier only. No title, repository or path. */

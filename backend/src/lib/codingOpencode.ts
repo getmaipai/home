@@ -55,24 +55,8 @@ export const ASK_PERSON_TOOL = [
   "  },",
   "};",
 ].join("\n");
-/** W2-I: the request_review custom tool. It returns at once, so the turn carries on while the person looks. */
-export const REQUEST_REVIEW_TOOL = [
-  "export default {",
-  "  description: \"Ask the person for a look at what you have done so far, then carry on working without waiting.\",",
-  "  args: {",
-  "    type: \"object\",",
-  "    properties: {",
-  "      summary: { type: \"string\", description: \"One short sentence on what to look at.\" },",
-  "    },",
-  "    required: [\"summary\"],",
-  "  },",
-  "  async execute(input) {",
-  "    return \"Noted. Keep working.\";",
-  "  },",
-  "};",
-].join("\n");
-/** Writes the tool files into the sandbox before the run (a heredoc keeps the content verbatim; the delimiter never appears in it). */
-export const ASK_PERSON_SETUP_SCRIPT = `mkdir -p ${OPENCODE_TOOL_DIR} && cat > ${OPENCODE_TOOL_DIR}/ask_person.ts <<'MAIPAI_ASK_PERSON_EOF'\n${ASK_PERSON_TOOL}\nMAIPAI_ASK_PERSON_EOF\ncat > ${OPENCODE_TOOL_DIR}/request_review.ts <<'MAIPAI_REQUEST_REVIEW_EOF'\n${REQUEST_REVIEW_TOOL}\nMAIPAI_REQUEST_REVIEW_EOF`;
+/** Writes the tool file into the sandbox before the run (a heredoc keeps the content verbatim; the delimiter never appears in it). */
+export const ASK_PERSON_SETUP_SCRIPT = `mkdir -p ${OPENCODE_TOOL_DIR} && cat > ${OPENCODE_TOOL_DIR}/ask_person.ts <<'MAIPAI_ASK_PERSON_EOF'\n${ASK_PERSON_TOOL}\nMAIPAI_ASK_PERSON_EOF`;
 
 export function openCodeConfig(input: { gatewayUrl: string; key: string; tier: Tier; allowEdit: boolean; allowBash: boolean; readOnly?: boolean; contextTokens?: number }): string {
   // "deny" hides a tool from the model altogether (the model then says it has no such tool and prints the script); "ask" keeps it visible and `opencode run` refuses the call
@@ -130,12 +114,6 @@ export function mapOpenCodeEvent(raw: unknown): { events: AgentEvent[]; tokens?:
         const options = stringList(input.options).map((o) => String(o).trim()).filter(Boolean);
         if (!question || options.length < 2 || options.length > 9) return { events: [] };
         return { events: [{ kind: "question", question, options }] };
-      }
-      case "request_review": {
-        // W2-I: a completed request_review call becomes the bridge's review event. The turn keeps running.
-        const summary = typeof input.summary === "string" ? input.summary.trim() : "";
-        if (!summary) return { events: [] };
-        return { events: [{ kind: "review", summary }] };
       }
       default: return { events: [] };
     }

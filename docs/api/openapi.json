@@ -61927,9 +61927,6 @@
                       "waiting_reason": {
                         "type": "string",
                         "nullable": true
-                      },
-                      "reviews_waiting": {
-                        "type": "number"
                       }
                     },
                     "required": [
@@ -61951,8 +61948,7 @@
                       "archived_at",
                       "unread",
                       "failure",
-                      "waiting_reason",
-                      "reviews_waiting"
+                      "waiting_reason"
                     ],
                     "additionalProperties": false
                   }
@@ -62374,9 +62370,6 @@
                         "waiting_reason": {
                           "type": "string",
                           "nullable": true
-                        },
-                        "reviews_waiting": {
-                          "type": "number"
                         }
                       },
                       "required": [
@@ -62398,8 +62391,7 @@
                         "archived_at",
                         "unread",
                         "failure",
-                        "waiting_reason",
-                        "reviews_waiting"
+                        "waiting_reason"
                       ],
                       "additionalProperties": false
                     },
@@ -63788,9 +63780,6 @@
                     "waiting_reason": {
                       "type": "string",
                       "nullable": true
-                    },
-                    "reviews_waiting": {
-                      "type": "number"
                     }
                   },
                   "required": [
@@ -63812,8 +63801,7 @@
                     "archived_at",
                     "unread",
                     "failure",
-                    "waiting_reason",
-                    "reviews_waiting"
+                    "waiting_reason"
                   ],
                   "additionalProperties": false
                 }
@@ -64214,9 +64202,6 @@
                     "waiting_reason": {
                       "type": "string",
                       "nullable": true
-                    },
-                    "reviews_waiting": {
-                      "type": "number"
                     }
                   },
                   "required": [
@@ -64238,8 +64223,7 @@
                     "archived_at",
                     "unread",
                     "failure",
-                    "waiting_reason",
-                    "reviews_waiting"
+                    "waiting_reason"
                   ],
                   "additionalProperties": false
                 }
@@ -64640,9 +64624,6 @@
                     "waiting_reason": {
                       "type": "string",
                       "nullable": true
-                    },
-                    "reviews_waiting": {
-                      "type": "number"
                     }
                   },
                   "required": [
@@ -64664,8 +64645,7 @@
                     "archived_at",
                     "unread",
                     "failure",
-                    "waiting_reason",
-                    "reviews_waiting"
+                    "waiting_reason"
                   ],
                   "additionalProperties": false
                 }
@@ -65048,9 +65028,6 @@
                     "waiting_reason": {
                       "type": "string",
                       "nullable": true
-                    },
-                    "reviews_waiting": {
-                      "type": "number"
                     }
                   },
                   "required": [
@@ -65072,8 +65049,7 @@
                     "archived_at",
                     "unread",
                     "failure",
-                    "waiting_reason",
-                    "reviews_waiting"
+                    "waiting_reason"
                   ],
                   "additionalProperties": false
                 }
@@ -66622,7 +66598,7 @@
         "tags": [
           "Code"
         ],
-        "summary": "Answer a held request from the agent (allow or deny)",
+        "summary": "Answer a held request from the agent (allow or deny), and how long an allow lasts",
         "parameters": [
           {
             "schema": {
@@ -66655,6 +66631,14 @@
                       "allow",
                       "deny"
                     ]
+                  },
+                  "scope": {
+                    "type": "string",
+                    "enum": [
+                      "once",
+                      "session"
+                    ],
+                    "default": "once"
                   }
                 },
                 "required": [
@@ -66812,138 +66796,6 @@
                       "type": "number"
                     }
                   }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The request is not valid",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Not allowed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "The session is busy, or Code is not ready to run a message (the error says why and what to do)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/code/sessions/{id}/reviews/{request}": {
-      "post": {
-        "tags": [
-          "Code"
-        ],
-        "summary": "Mark one of the agent's review requests reviewed, with an optional reply",
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "pattern": "^csess-[a-z0-9]{6,}$"
-            },
-            "required": true,
-            "name": "id",
-            "in": "path"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "pattern": "^creq-[a-z0-9]+$"
-            },
-            "required": true,
-            "name": "request",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "reply": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 200000
-                  }
-                },
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "202": {
-            "description": "Marked reviewed, and a reply started a turn or joined the message queue.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "done": {
-                      "type": "boolean"
-                    },
-                    "turn_id": {
-                      "type": "string"
-                    },
-                    "tier": {
-                      "type": "string",
-                      "enum": [
-                        "standard",
-                        "boost",
-                        "max"
-                      ]
-                    },
-                    "queued_message_id": {
-                      "type": "string"
-                    },
-                    "position": {
-                      "type": "number"
-                    }
-                  },
-                  "required": [
-                    "done"
-                  ]
                 }
               }
             }

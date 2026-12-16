@@ -8,10 +8,10 @@ import { CodingSession } from "@maipai/spec/gen/ts/coding-session.js";
 import { CodingEvent } from "@maipai/spec/gen/ts/coding-event.js";
 import {
   CodingSessionError, createCodingSession, offeredCodingTiers, CreateCodingSessionInput, getCodingSession, listCodingSessions, setSessionMode, setSessionTier, codingSessionRefusal,
-  CodingSessionListed, renameSession, setSessionPinned, setSessionArchived, markSessionOpened, requireCodingAccess,
+  CodingSessionListed, renameSession, setSessionPinned, setSessionArchived, markSessionOpened,
 } from "@/lib/codingSessions";
 import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMessageIds, queuedMessages, sendMessage, retryLastTurn, resumeTurn, sendNow, stopCodingSession, turnQueueLine, undoToCheckpoint, activeTurnOf, answerQuestion } from "@/lib/codingTurns";
-import { answerHostRequest, assertReviewWaiting, markReviewDone, pendingRequestsFor } from "@/lib/codingBridge";
+import { answerHostRequest, pendingRequestsFor } from "@/lib/codingBridge";
 import { listCodingMessages, listCodingMessagesAfter, pageCodingMessages } from "@/lib/codingTranscript";
 import { listCodingEvents } from "@/lib/codingEvents";
 import { sessionContext } from "@/lib/codingContext";
@@ -305,13 +305,14 @@ const deleteR = createRoute({
 codingSessionsRoutes.openapi(deleteR, async (c) => (await deleteCodingSession(c.get("person"), c.req.valid("param").id)) ? c.json({ ok: true as const }, 200) : c.json({ error: "That session was not found. It may have been deleted." }, 404));
 
 const answerR = createRoute({
-  method: "post", path: "/{id}/requests/{request}", tags: ["Code"], summary: "Answer a held request from the agent (allow or deny)", middleware: [requireAuth] as const,
-  request: { params: z.object({ id: sessionIdParam.shape.id, request: z.string().regex(/^creq-[a-z0-9]+$/) }), body: { content: { "application/json": { schema: z.object({ answer: z.enum(["allow", "deny"]) }).strict() } } } },
+  method: "post", path: "/{id}/requests/{request}", tags: ["Code"], summary: "Answer a held request from the agent (allow or deny), and how long an allow lasts",
+  middleware: [requireAuth] as const,
+  request: { params: z.object({ id: sessionIdParam.shape.id, request: z.string().regex(/^creq-[a-z0-9]+$/) }), body: { content: { "application/json": { schema: z.object({ answer: z.enum(["allow", "deny"]), scope: z.enum(["once", "session"]).default("once") }).strict() } } } },
   responses: { 200: { content: { "application/json": { schema: okBody } }, description: "Answered." }, ...errorResponses(errors) },
 });
 codingSessionsRoutes.openapi(answerR, (c) => {
   const p = c.req.valid("param");
-  try { answerHostRequest(c.get("person"), p.id, p.request, c.req.valid("json").answer); return c.json({ ok: true as const }, 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+  try { answerHostRequest(c.get("person"), p.id, p.request, c.req.valid("json").answer, c.req.valid("json").scope); return c.json({ ok: true as const }, 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 /** W2-A: the person answers one of the agent's numbered questions. The answer goes out as the next message, so queueing and limits apply. */
@@ -326,28 +327,6 @@ const questionR = createRoute({
 codingSessionsRoutes.openapi(questionR, (c) => {
   const p = c.req.valid("param");
   try { return c.json(answerQuestion(c.get("person"), p.id, p.request, c.req.valid("json").answer), 202); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
-});
-
-/** W2-I: the person marks one of the agent's review requests reviewed. With a reply it goes out as the next message through the existing send path, so queueing and limits apply. Owner only. */
-const reviewR = createRoute({
-  method: "post", path: "/{id}/reviews/{request}", tags: ["Code"], summary: "Mark one of the agent's review requests reviewed, with an optional reply", middleware: [requireAuth] as const,
-  request: { params: z.object({ id: sessionIdParam.shape.id, request: z.string().regex(/^creq-[a-z0-9]+$/) }), body: { content: { "application/json": { schema: z.object({ reply: z.string().trim().min(1).max(200_000).optional() }).strict() } } } },
-  responses: {
-    202: { content: { "application/json": { schema: z.object({ done: z.boolean(), turn_id: z.string().optional(), tier: Tier.optional(), queued_message_id: z.string().optional(), position: z.number().optional() }) } }, description: "Marked reviewed, and a reply started a turn or joined the message queue." },
-    ...errorResponses(errors),
-  },
-});
-codingSessionsRoutes.openapi(reviewR, (c) => {
-  const p = c.req.valid("param");
-  try {
-    requireCodingAccess(c.get("person"));
-    assertReviewWaiting(c.get("person").id, p.id, p.request);
-    const reply = c.req.valid("json").reply;
-    // The reply goes first: if it cannot be sent (too many waiting), the review stays waiting and nothing is lost.
-    const sent = reply === undefined ? {} : sendMessage(c.get("person"), p.id, reply);
-    markReviewDone(c.get("person").id, p.id, p.request);
-    return c.json({ done: true, ...sent }, 202);
-  } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 const cancelQueuedR = createRoute({
