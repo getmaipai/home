@@ -61081,13 +61081,24 @@
                     "can_fix": {
                       "type": "boolean",
                       "description": "True for an owner or admin: the line names the fix and the app shows a Repairs link."
+                    },
+                    "computer": {
+                      "type": "string",
+                      "description": "CODE-UI-04: the computer a new session runs on (this hub)."
+                    },
+                    "model_name": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "CODE-UI-04: the Stack's own words for the running coding model; null when it names none."
                     }
                   },
                   "required": [
                     "ready",
                     "reason",
                     "line",
-                    "can_fix"
+                    "can_fix",
+                    "computer",
+                    "model_name"
                   ]
                 }
               }
@@ -62484,6 +62495,22 @@
                     },
                     "terminal_allowed": {
                       "type": "boolean"
+                    },
+                    "runs_on": {
+                      "type": "object",
+                      "properties": {
+                        "computer": {
+                          "type": "string"
+                        },
+                        "branch": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "computer",
+                        "branch"
+                      ]
                     }
                   },
                   "required": [
@@ -62494,7 +62521,8 @@
                     "queued_messages",
                     "queued",
                     "speaker",
-                    "terminal_allowed"
+                    "terminal_allowed",
+                    "runs_on"
                   ]
                 }
               }
