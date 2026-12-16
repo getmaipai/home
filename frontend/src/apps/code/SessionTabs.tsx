@@ -2,7 +2,8 @@
 // committed branch against its base, the file tree, one text file); Terminal reads the commands and their output the transcript keeps; Plan reads the plan.
 import { i18n } from "@lingui/core";
 import { useState, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { formatRelative } from "@/lib/format";
 import { AgentPlan } from "@maipai/ui/src/elements/agent-plan";
 import { CodeDiff } from "@maipai/ui/src/elements/code-diff";
 import { CodeView } from "@maipai/ui/src/elements/code-view";
@@ -13,7 +14,7 @@ import { Button } from "@maipai/ui/src/ui/button";
 import { EmptyState } from "@maipai/ui/src/primitives/EmptyState";
 import { ErrorState } from "@maipai/ui/src/elements/error-state";
 import { codeErrorLine } from "./codeShared";
-import { codeApi, type CodeContext, type CodeSession } from "./codeApi";
+import { codeApi, type CodeContext, type CodeSession, type ProjectNoteView } from "./codeApi";
 import { ApplyBar } from "./ApplyBar";
 import { ContextRing } from "./ContextRing";
 import { Stack } from "./layout";
@@ -76,6 +77,34 @@ export function FilesTab({ session, activity }: { session: CodeSession; activity
 export function TerminalTab({ activity }: { activity: SessionActivity }) {
   if (activity.commands.length === 0) return empty("terminal", i18n._({ id: "Commands the agent runs show here.", message: "Commands the agent runs show here." }));
   return <Stack data-slot="code-terminal">{activity.commands.map((run) => <TerminalBlock key={run.key} command={run.command} lines={run.lines} truncated={run.truncated} done={run.status !== "running"} streaming={run.status === "running"} exitCode={run.exitCode} />)}</Stack>;
+}
+
+/** CODE-UI-04 (AV7): what the agent keeps about this project for its next session, with Undo for the last save and Remove. */
+export function NotesTab({ sessionId }: { sessionId: string }) {
+  const queryClient = useQueryClient();
+  const note = useQuery({ queryKey: ["code-note", sessionId], queryFn: () => codeApi.note(sessionId), retry: false });
+  const [problem, setProblem] = useState("");
+  async function act(fn: () => Promise<ProjectNoteView>) {
+    setProblem("");
+    try { queryClient.setQueryData(["code-note", sessionId], await fn()); }
+    catch (error) { setProblem(codeErrorLine(error, i18n._({ id: "Could not change the note. Try again.", message: "Could not change the note. Try again." }))); }
+  }
+  if (note.isError) return <ErrorState title={codeErrorLine(note.error, i18n._({ id: "Could not read the project note. Try again.", message: "Could not read the project note. Try again." }))} retrying={note.isFetching} onRetry={() => void note.refetch()} layout="inline" />;
+  if (!note.data) return null;
+  if (!note.data.project) return empty("book-open", i18n._({ id: "A session on a folder or repository can keep notes for next time. This one has neither.", message: "A session on a folder or repository can keep notes for next time. This one has neither." }));
+  const saved = note.data.note;
+  return <Stack data-slot="code-notes" gap="tight">
+    <p className="text-supporting text-muted-foreground">{i18n._({ id: "The agent keeps this note about the project and reads it when a new session starts here.", message: "The agent keeps this note about the project and reads it when a new session starts here." })}</p>
+    {saved ? <>
+      <p className="text-body whitespace-pre-wrap" data-slot="code-note-text">{saved.text}</p>
+      <p className="text-supporting text-muted-foreground">{i18n._({ id: "Saved {ago}", message: "Saved {ago}", values: { ago: formatRelative(saved.updated_at) } })}</p>
+      <Stack row gap="tight">
+        <Button size="sm" variant="ghost" onClick={() => void act(() => codeApi.noteUndo(sessionId))}>{i18n._({ id: "Undo the last save", message: "Undo the last save" })}</Button>
+        <Button size="sm" variant="ghost" onClick={() => void act(() => codeApi.noteRemove(sessionId))}>{i18n._({ id: "Remove", message: "Remove" })}</Button>
+      </Stack>
+    </> : empty("book-open", i18n._({ id: "No note yet. The agent saves one when it learns something worth keeping about this project.", message: "No note yet. The agent saves one when it learns something worth keeping about this project." }))}
+    {problem ? <ErrorState title={problem} retrying={false} layout="inline" /> : null}
+  </Stack>;
 }
 
 export function PlanTab({ activity }: { activity: SessionActivity }) {

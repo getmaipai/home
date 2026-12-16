@@ -12,8 +12,10 @@ import { CodingSession } from "@maipai/spec/gen/ts/coding-session.js";
 import { CodingEvent } from "@maipai/spec/gen/ts/coding-event.js";
 import {
   CodingSessionError, createCodingSession, offeredCodingTiers, CreateCodingSessionInput, getCodingSession, listCodingSessions, setSessionMode, setSessionTier, codingSessionRefusal,
-  CodingSessionListed, renameSession, setSessionPinned, setSessionArchived, markSessionOpened, requireCodingAccess,
+  CodingSessionListed, renameSession, setSessionPinned, setSessionArchived, markSessionOpened, requireCodingAccess, getSessionRow,
 } from "@/lib/codingSessions";
+import { projectKeyOf } from "@/lib/codingProjectKey";
+import { getProjectNote, removeProjectNote, undoProjectNote } from "@/lib/codingProjectNotes";
 import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMessageIds, queuedMessages, sendMessage, retryLastTurn, resumeTurn, sendNow, stopCodingSession, turnQueueLine, undoToCheckpoint, activeTurnOf, answerQuestion } from "@/lib/codingTurns";
 import { ApplyRefusal } from "@/lib/codingApply";
 import { applyFor, applyPlanFor, undoFor } from "@/lib/codingApplySession";
@@ -479,6 +481,51 @@ codingSessionsRoutes.openapi(applyUndoR, async (c) => {
   }
 });
 
+
+// CODE-UI-04 (AV7): the project note a session's agent saved, for the Notes tab: read it, undo the last save, or remove it. The note belongs to the
+// person and the session's project (folder or repository); a session with no project has no note.
+const NoteView = z.object({ project: z.string().nullable(), note: z.object({ text: z.string(), updated_at: z.string() }).nullable() });
+function noteViewFor(personId: string, sessionId: string): { project: string | null; note: { text: string; updated_at: string } | null } | null {
+  const row = getSessionRow(personId, sessionId);
+  if (!row) return null;
+  const project = projectKeyOf(row.repo as { kind?: string; path?: string | null; url?: string | null } | null | undefined);
+  if (!project) return { project: null, note: null };
+  const live = getProjectNote(personId, project);
+  return { project, note: live ? { text: live.text, updated_at: live.updated_at } : null };
+}
+const noteR = createRoute({
+  method: "get", path: "/{id}/note", tags: ["Code"], summary: "The project note this session's project carries into new sessions", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam },
+  responses: { 200: { content: { "application/json": { schema: NoteView } }, description: "The note, or null when there is none." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(noteR, (c) => {
+  const view = noteViewFor(c.get("person").id, c.req.valid("param").id);
+  return view ? c.json(view, 200) : c.json({ error: "That session was not found." }, 404);
+});
+const noteUndoR = createRoute({
+  method: "post", path: "/{id}/note/undo", tags: ["Code"], summary: "Put back the project note as it was before its last save", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam },
+  responses: { 200: { content: { "application/json": { schema: NoteView } }, description: "The note as it is now." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(noteUndoR, (c) => {
+  const personId = c.get("person").id, id = c.req.valid("param").id;
+  const view = noteViewFor(personId, id);
+  if (!view) return c.json({ error: "That session was not found." }, 404);
+  if (view.project) undoProjectNote(personId, view.project);
+  return c.json(noteViewFor(personId, id)!, 200);
+});
+const noteRemoveR = createRoute({
+  method: "delete", path: "/{id}/note", tags: ["Code"], summary: "Remove the project note so new sessions start without it", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam },
+  responses: { 200: { content: { "application/json": { schema: NoteView } }, description: "The note is gone." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(noteRemoveR, (c) => {
+  const personId = c.get("person").id, id = c.req.valid("param").id;
+  const view = noteViewFor(personId, id);
+  if (!view) return c.json({ error: "That session was not found." }, 404);
+  if (view.project) removeProjectNote(personId, view.project);
+  return c.json(noteViewFor(personId, id)!, 200);
+});
 
 const prR = createRoute({
   method: "post", path: "/{id}/pull-request", tags: ["Code"], summary: "Open a pull request for the session's branch (the person's confirmation; the secret check runs first)", middleware: [requireAuth] as const,

@@ -94,6 +94,8 @@ const json = (body: unknown): RequestInit => ({ method: "POST", body: JSON.strin
 /** One page of a transcript: up to `limit` messages older than `before`, oldest first, plus whether earlier ones remain. */
 export type CodeMessagePage = { messages: CodeMessage[]; has_earlier: boolean };
 
+export interface ProjectNoteView { project: string | null; note: { text: string; updated_at: string } | null }
+
 export const codeApi = {
   list: () => request<CodeSession[]>(base),
   tiers: () => request<{ tiers: CodeTier[]; last: CodeTier }>(`${base}/tiers`),
@@ -160,6 +162,10 @@ export const codeApi = {
   },
   /** H3: put the folder back the way the last finished apply left it. */
   applyUndo: (id: string) => request<{ ok: true }>(`${base}/${id}/apply/undo`, { method: "POST" }),
+  /** CODE-UI-04 (AV7): the project note this session's project carries into new sessions; undo puts back the text before its last save. */
+  note: (id: string) => request<ProjectNoteView>(`${base}/${id}/note`),
+  noteUndo: (id: string) => request<ProjectNoteView>(`${base}/${id}/note/undo`, { method: "POST" }),
+  noteRemove: (id: string) => request<ProjectNoteView>(`${base}/${id}/note`, { method: "DELETE" }),
   /** H3: the subfolders of a projects path (an empty path lists the projects folder itself). */
   browseProjects: (path: string) => request<CodeProjectBrowse>(`/api/code/import/browse?path=${encodeURIComponent(path)}`),
   /** H3: put a folder or one .zip / .tar.gz archive into a new subfolder of the projects folder. */

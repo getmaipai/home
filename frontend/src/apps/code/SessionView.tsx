@@ -23,7 +23,7 @@ import { NewSessionChoices } from "./NewSessionChoices";
 import { Dialog, DialogContent } from "@maipai/ui/src/ui/dialog";
 import { TerminalPane } from "./TerminalPane";
 import { ToggleGroup, ToggleGroupItem } from "@maipai/ui/src/ui/toggle-group";
-import { ChangesTab, FilesTab, PlanTab, TerminalTab } from "./SessionTabs";
+import { ChangesTab, FilesTab, PlanTab, NotesTab, TerminalTab } from "./SessionTabs";
 import { Stack } from "./layout";
 import { codeErrorLine, pollDelay } from "./codeShared";
 import { CodeThread } from "./CodeThread";
@@ -168,6 +168,7 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
     { id: "files", label: i18n._({ id: "Files", message: "Files" }), content: <FilesTab session={session} activity={activity} /> },
     { id: "terminal", label: i18n._({ id: "Terminal", message: "Terminal" }), content: <TerminalTab activity={activity} /> },
     { id: "plan", label: i18n._({ id: "Plan", message: "Plan" }), content: <PlanTab activity={activity} /> },
+    { id: "notes", label: i18n._({ id: "Notes", message: "Notes" }), content: <NotesTab sessionId={id} /> },
   ];
   const [first, ...rest] = tabs;
   const pane = <RightPane open={paneOpen} onOpenChange={setPaneOpen} pinned={phone ? false : pinned} onPinnedChange={setPinned} companionTab={first!} tabs={rest} activeTab={paneTab} onActiveTabChange={setPaneTab} avatar={null} pinLabel={i18n._({ id: "Keep open", message: "Keep open" })} closeLabel={i18n._({ id: "Close", message: "Close" })} label={i18n._({ id: "Session details", message: "Session details" })} />;
