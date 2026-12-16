@@ -53,7 +53,7 @@ test("a word appearing four times in two messages reports 4 hits", async () => {
   act(() => { document.dispatchEvent(new KeyboardEvent("keydown", { key: "f", ctrlKey: true, bubbles: true, cancelable: true })); });
   const input = await waitFor(() => findBox(view.container)!.querySelector("input") as HTMLInputElement);
   fireEvent.change(input, { target: { value: "backup" } });
-  await waitFor(() => expect(view.container.textContent).toContain("4 matches"));
+  await waitFor(() => expect(view.container.textContent).toContain("1 of 4"));
   expect(findStatus(view.container)).toBe("Match 1 of 4");
   fireEvent.click(view.getByRole("button", { name: "Next match" }));
   expect(findStatus(view.container)).toBe("Match 2 of 4");
