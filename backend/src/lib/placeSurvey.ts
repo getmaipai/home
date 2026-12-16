@@ -70,7 +70,10 @@ function sweepOld(now: number): void {
   for (const [key, one] of open) if (one.expiresAt <= now) open.delete(key);
 }
 
-export type FrameOutcome = { ok: true; frames: number } | { ok: false; code: "stack_unavailable" | "too_many_frames" | "too_many_surveys"; error: string };
+/** One glance can look like any room; two that agree are enough for the robot to stop looking. */
+const RECOGNIZE_AFTER_FRAMES = 2;
+
+export type FrameOutcome = { ok: true; frames: number; recognized: boolean } | { ok: false; code: "stack_unavailable" | "too_many_frames" | "too_many_surveys"; error: string };
 
 export interface FrameInput {
   deviceId: string;
@@ -119,7 +122,8 @@ export async function acceptSurveyFrame(input: FrameInput, given?: SurveyDeps): 
   }
   if (read?.length) entry.things.splice(0, entry.things.length, ...mergeReadIntoThings(entry.things, read, boxesOf(things)));
   open.set(key, entry);
-  return { ok: true, frames: entry.views.length };
+  const recognized = entry.views.length >= RECOGNIZE_AFTER_FRAMES && matchSurvey({ views: entry.views, things: entry.things }).verdict === "known";
+  return { ok: true, frames: entry.views.length, recognized };
 }
 
 /** The robot names the room from the things that make it its own. A person can rename it. */

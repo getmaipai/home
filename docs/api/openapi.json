@@ -43192,7 +43192,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The picture was fingerprinted and dropped.",
+            "description": "The picture was fingerprinted and dropped. recognized: Home already knows this room, so the robot can stop looking.",
             "content": {
               "application/json": {
                 "schema": {
@@ -43206,11 +43206,15 @@
                     },
                     "frames": {
                       "type": "number"
+                    },
+                    "recognized": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "ok",
-                    "frames"
+                    "frames",
+                    "recognized"
                   ]
                 }
               }

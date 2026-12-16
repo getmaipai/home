@@ -802,7 +802,7 @@ const surveyFrameRoute = createRoute({
     query: z.object({ yaw: z.coerce.number().min(-180).max(180), pitch: z.coerce.number().min(-90).max(90), light: z.enum(["dark", "dim", "bright"]).default("bright") }),
   },
   responses: {
-    200: { content: { "application/json": { schema: z.object({ ok: z.literal(true), frames: z.number() }) } }, description: "The picture was fingerprinted and dropped." },
+    200: { content: { "application/json": { schema: z.object({ ok: z.literal(true), frames: z.number(), recognized: z.boolean() }) } }, description: "The picture was fingerprinted and dropped. recognized: Home already knows this room, so the robot can stop looking." },
     ...errorResponses({ 400: "Too many pictures in this survey", 401: "Not signed in", 403: "Robot vision is off for this robot", 413: "Too large", 415: "Not a JPEG", 503: "The Stack cannot fingerprint right now" }),
   },
 });
@@ -815,7 +815,7 @@ devicesRoutes.openapi(surveyFrameRoute, async (c) => {
   const query = c.req.valid("query");
   const outcome = await acceptSurveyFrame({ deviceId: c.get("deviceId"), surveyId: c.req.valid("param").surveyId, jpeg: bytes, yawDeg: query.yaw, pitchDeg: query.pitch, light: query.light });
   if (!outcome.ok) return c.json({ error: outcome.error, code: outcome.code }, outcome.code === "stack_unavailable" ? 503 : 400);
-  return c.json({ ok: true as const, frames: outcome.frames }, 200);
+  return c.json({ ok: true as const, frames: outcome.frames, recognized: outcome.recognized }, 200);
 });
 
 const surveyFinishRoute = createRoute({

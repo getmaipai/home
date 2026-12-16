@@ -145,7 +145,7 @@ export interface MatchResult {
 
 export function matchSurvey(survey: Survey): MatchResult {
   const seen: SeenThing[] = survey.things.map((thing) => ({ label: thing.label, bearing_deg: thing.bearing_deg, class: thing.class, brand: thing.brand ?? null }));
-  const ranked = rankPlaces({ views: survey.views.map((view) => view.vector), things: seen }, loadCandidates(new Set(survey.views.map((view) => view.model_sha256))));
+  const ranked = rankPlaces({ views: survey.views.map((view) => view.vector), things: seen, yaws: survey.views.map((view) => view.yaw_deg) }, loadCandidates(new Set(survey.views.map((view) => view.model_sha256))));
   const verdict: Verdict = decide(ranked);
   return { verdict: verdict.verdict, placeId: verdict.id, ranked };
 }
@@ -163,7 +163,8 @@ export function recordSighting(placeId: string, survey: Survey, now: string): Si
   const offset = bearingOffset(asSeen, known);
   const things = turnedBy(survey.things, offset);
   const seen = turnedBy(asSeen, offset);
-  const result = applySighting(known, seen, now);
+  const looked = turnedBy(survey.views.map((view) => ({ bearing_deg: view.yaw_deg })), offset).map((one) => one.bearing_deg);
+  const result = applySighting(known, seen, now, looked);
   const before = new Map(known.map((thing) => [thing.id, thing]));
   let seenAgain = 0;
   db.transaction(() => {
