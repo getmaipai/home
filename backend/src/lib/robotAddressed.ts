@@ -5,7 +5,7 @@ export type AddressedVerdict = "answer" | "notice" | "offer" | "ignore";
 export type AddressedReason =
   | "name_address" | "name_about" | "follow_up" | "dismissal" | "name_no_face" | "face_could_be"
   | "judge_to" | "judge_about" | "judge_broadcast" | "judge_not_for_me" | "judge_could_be" | "judge_unsure"
-  | "judge_failed_name" | "judge_failed" | "follow_up_judge";
+  | "judge_failed_name" | "judge_failed" | "follow_up_judge" | "judge_name_unheard";
 export interface AddressedDecision { verdict: AddressedVerdict; reason: AddressedReason; closeWindow?: boolean; judged?: boolean }
 export interface RecentLine { role: "heard" | "robot"; text: string; atMs: number; directionRad?: number; /** Step 4b: a heard line the robot did not answer (ignored or only offered), a dismissal aside. */ broadcast?: true; /** True when the robot looked where this line came from and saw no face. */ noFaceAtVoice?: boolean }
 export interface JudgeReading { style: "conversation" | "broadcast"; could_be_for_me: "yes" | "no" | "unsure"; name_use: "to" | "about" | "none"; /** Step 4b: asked only inside the follow-up window. */ continues_exchange?: "yes" | "no" | "unsure" }
@@ -53,7 +53,7 @@ const ABOUT_BEFORE = new Set(["ask", "asked", "asking", "tell", "told", "telling
 const ABOUT_AFTER = new Set(["keeps", "kept", "seems", "seemed", "looks", "looked", "said", "says", "thinks", "thought", "heard", "got", "went", "just", "never", "always", "really", "still", "probably", "needs", "needed", "wants", "wanted", "likes", "liked", "and", "or", "too", "either"]); // rule: closed vocabulary, talk-timing step 1
 const UNSURE_AFTER = new Set(["is", "was", "are", "were", "can", "could", "will", "would", "should", "might", "may", "do", "does", "did", "has", "had", "have", "isn't", "wasn't", "won't", "doesn't", "didn't", "can't"]); // rule: closed vocabulary, talk-timing step 1
 const MID_ABOUT_PREV = new Set(["ask", "asked", "asking", "tell", "told", "telling", "about", "with", "for", "bought", "call", "called", "named", "give", "gave", "show", "showed"]); // rule: closed vocabulary, talk-timing step 1
-const MISHEARINGS: Record<string, string[]> = { reachy: ["richie", "ritchie", "reechy", "reachie", "richy", "reachi"] }; // rule: closed vocabulary, talk-timing step 1
+const MISHEARINGS: Record<string, string[]> = { reachy: ["richie", "ritchie", "reechy", "reachie", "richy", "reachi", "richey", "ritchey", "ritchy", "reechie", "reachey", "reechi", "richi", "ritchi", "reachee", "richee", "reechee"] }; // rule: closed vocabulary, talk-timing step 1
 const DISMISSALS = new Set(["never mind", "nevermind", "thanks", "thank you", "ok thanks", "okay thanks", "ok thank you", "okay thank you", "no thanks", "no thank you", "thats all", "that's all", "thats it", "that's it", "forget it", "im good", "i'm good", "all good", "thanks thats all", "thanks that's all", "thank you thats all", "thank you that's all", "got it thanks", "got it thank you"]); // rule: closed vocabulary, talk-timing step 1
 const PUNCTUATION = new Set([",", ".", "?", "!", ";", ":"]); // rule: closed vocabulary, talk-timing step 1
 
@@ -270,6 +270,8 @@ export function decideFromJudge(input: AddressedInput, reading: JudgeReading | n
     ) return { verdict: "answer", reason: "face_could_be", judged: true };
     return { verdict: "offer", reason: "judge_could_be", judged: true };
   }
+  // The judge read the robot's name spoken to it in a spelling the rules do not know: offer, never ignore.
+  if (!nameHeard && normalized.name_use === "to" && normalized.style === "conversation" && input.loudspeakerSuspected !== true) return { verdict: "offer", reason: "judge_name_unheard", judged: true };
   return nameHeard ? { verdict: "offer", reason: "judge_unsure", judged: true } : { verdict: "ignore", reason: "judge_unsure", judged: true };
 }
 
