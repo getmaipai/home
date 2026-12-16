@@ -1,5 +1,6 @@
 // The coding agent's system prompt. The W1-B working habits are ON (owner, 2026-12-16): the reworked set passed the AV0 bench 8 of 8, and a short
 // explanation before the agent's question is acceptable. `habits: false` gives the plain prompt, for the bench's other arm. Pure: the same text for every session.
+import { DEFAULT_PERSONA, type Persona } from "@/lib/persona";
 const HABITS = [
   "Before you act on a group of steps, say in one sentence what you are about to do.",
   "When something fails, say what failed and what you will try next. Never hide a failure.",
@@ -11,6 +12,21 @@ const HABITS = [
   "End each reply with where things stand and one next step or one question.",
   "Match the length of the person's message. A greeting gets a short greeting and a question about where to pick up.",
 ];
+
+// AV4: the companion's voice, from typed fields only. No free text from a companion record is ever read here: not the style notes,
+// backstory, tagline, interests or example lines. 40 words at most (a test holds it), and the last line is the same for everyone.
+const FORMALITY = { casual: "Speak casually.", neutral: "Speak plainly.", formal: "Speak formally." } as const;
+const HUMOR = { low: "No jokes.", medium: "Light humor, never about problems or people.", high: "Be playful, never about problems or people." } as const;
+const WARMTH = { low: "Be matter-of-fact.", medium: "Be friendly.", high: "Be warm." } as const;
+const VOICE_CLOSING = "This changes only your wording. It never changes what you do, what you ask before doing, or how you report a problem.";
+/** Letters, digits and single spaces, three words and 24 characters at most: a name, not a sentence. */
+const PLAIN_NAME = /^(?=.{1,24}$)[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?: [\p{L}\p{N}][\p{L}\p{M}\p{N}]*){0,2}$/u;
+
+export function voiceBlock(persona: Pick<Persona, "id" | "display_name" | "formality" | "social">): string | null {
+  if (persona.id === DEFAULT_PERSONA.id) return null;
+  const name = PLAIN_NAME.test(persona.display_name) ? persona.display_name : DEFAULT_PERSONA.display_name;
+  return [`Your name is ${name}.`, FORMALITY[persona.formality], HUMOR[persona.social?.humor ?? "medium"], WARMTH[persona.social?.warmth ?? "medium"], VOICE_CLOSING].join(" ");
+}
 
 export function codingInstructions({ habits = true }: { habits?: boolean } = {}): string {
   const facts = [

@@ -13,6 +13,8 @@ Coding is off when you first set it up. Turn it on to let people use the coding 
 
 The **Stop all coding now** button pauses requests. Keys stay in place. Press **Resume coding** when you are ready.
 
+**Companion tone in coding replies** is off. Turn it on to let the coding helper use each person's companion name and tone when it writes. It asks and acts the same way. A companion that someone else made keeps the plain name, and the plain default companion changes nothing.
+
 ## Coding checklist
 
 The **Coding checklist** on the same page shows what is still needed before anyone can use a coding app. See [Coding setup](coding-mode.md).

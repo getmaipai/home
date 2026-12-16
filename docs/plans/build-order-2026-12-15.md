@@ -143,7 +143,7 @@ Cap of four at a time. Each set shares no file.
 
 | Item | Unblocked by |
 |---|---|
-| AV4, written voice block | The blind bench AV0 passes arm C against B (bars in the voice note); then a line in `docs/design/RULES.md` recording the measured exception to rule 14 for Code, carrying `Owner-approved: <date>` (only Jesse changes a rule); Elements ledger rows for the name slot and the "suggests" tag (they land with K2). Then full `check.sh` and `code-review` at medium |
+| AV4, written voice block (built 2026-12-16 behind `coding.companion_tone`, off by default) | Turning the setting on: the blind bench AV0 passes arm C against B (bars in the voice note), and a real reply is read |
 | H2 (folder picker) | A `commons/spec` slice adding the `folder_import` and `folder_import_refused` event kinds, tagged and pinned. H1 and H3 are not gated: the architect's APPROVED record for `HUB-FOLDER-PICKER-2026-12-16` covers them |
 | Apply (folder picker) | H3 landed, then its own architect verdict covering crash-safe all-or-nothing behavior, a change recheck at write time, and never deleting a file that was not copied |
 | AV7, project note | A spec record `coding-project-note` in `commons/spec` with its tag; its own safety note covering minors (the note's decision 2 says on for everyone, the architect asked for the note anyway); W3-G for the "Remembers about this project" row; full `check.sh` and review |

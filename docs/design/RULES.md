@@ -369,6 +369,13 @@ companion. Owner-approved: 2026-10-21 (chat).
 14. **Companion voice is a per-request mechanism, never prompt prose.**
     Voice adapters are chosen per request and keyed by base model; the
     rules above are compatible with a companion chosen per turn.
+    One exception, for Code only: while the household setting
+    `coding.companion_tone` is on (off by default), the coding agent's
+    instructions may end with one voice block of at most 40 words built from
+    typed companion fields and the companion's plain name, never its free
+    text; no child or safety gate loosens
+    ([agent voice](../plans/agent-voice-companion-2026-12-15.md), AV4).
+    Owner-approved: 2026-12-16.
 
 ## App shell
 

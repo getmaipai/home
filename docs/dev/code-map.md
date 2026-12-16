@@ -716,7 +716,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingHealthIssue.ts` | syncCodingHealthIssue |
 | `backend/src/lib/codingImport.ts` | IMPORT_LIMITS, ImportRefusal, __setImportHooksForTests, setImportScanner, setStorageCapBytes, excludedName |
 | `backend/src/lib/codingImportRoots.ts` | projectsRootFor, ensureProjectsRoot, parseStoredRepoPath, deniedReason, resolveBrowseTarget, listBrowseFolders |
-| `backend/src/lib/codingInstructions.ts` | codingInstructions |
+| `backend/src/lib/codingInstructions.ts` | voiceBlock, codingInstructions |
 | `backend/src/lib/codingMode.ts` | codingModeReadiness |
 | `backend/src/lib/codingModelTrouble.ts` | noteModelCall, modelTrouble |
 | `backend/src/lib/codingOpencode.ts` | MAX_ARG_CHARS, GATEWAY_MODEL, SANDBOX_PROMPT, OPENCODE_CONFIG_HOME, OPENCODE_TOOL_DIR, ASK_PERSON_TOOL |
@@ -735,6 +735,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingTranscript.ts` | appendCodingMessage, replaceCodingMessageParts, listCodingMessages, listCodingMessagesAfter, pageCodingMessages, lastErrorStopCode |
 | `backend/src/lib/codingTurns.ts` | CodingTurnError, setCodingRuntime, DEFAULT_MESSAGE_MINUTES, __setBudgetMsForTests, messageBudgetMs, DEFAULT_MAX_SESSIONS |
 | `backend/src/lib/codingUpload.ts` | UPLOAD_MAX_BYTES, UPLOAD_MAX_FILES, uploadToWorkspace |
+| `backend/src/lib/codingVoice.ts` | codingVoiceFor |
 | `backend/src/lib/codingWorkspaceView.ts` | FILE_VIEW_CAP, sessionChanges, workspaceBranch, sessionTree, sessionFile |
 | `backend/src/lib/comingUp.ts` | listComingUp, createTimer, extendTimer, doneComingUp, snoozeComingUp |
 | `backend/src/lib/commands.ts` | __resetCommandsCacheForTests, createCommand, listCommands, deleteCommand, matchCommand, runCommand |

@@ -10,6 +10,7 @@ It sits beside [the Code and Chat web parity plan](code-web-parity-2026-12-15.md
 
 - `backend/src/lib/codingOpencode.ts` `SANDBOX_PROMPT`, the lines "Keep answers short and plain. Say what you changed and where." and "do not apologise": item AV1 replaces them with the habit list below. The sandbox facts in that prompt stay.
 - Parity item R4, "Code passes a speech adapter": extended by item AV5, which names the voice. Without it a Code reply is read in the voice of the person's latest Chat conversation.
+- Home [RULES.md](../design/RULES.md) rule 14, for Code only (owner, 2026-12-16): the voice block may be prompt prose while `coding.companion_tone` is on. This also replaces decision 3's condition: AV4 is built before the bench, off by default. The humor lines below are shortened in `codingInstructions.ts` so the block stays within 40 words, and a household companion's name reaches only its author's agent.
 - Nothing in either earlier plan is replaced. The section "How this changes the two earlier plans" lists each item that gains a voice dimension.
 
 ## What makes the reference agent feel human

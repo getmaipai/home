@@ -118,7 +118,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 |---|---|---|---|---|---|
 | 68 | See the agent speak as your companion, with plain mode names | F | Works on live hub | name only (dev hub) | AV2, AV6 |
 | 69 | Get an agent that narrates, admits mistakes and ends with a next step | F | On main, not live (it narrates; a run that stops on a command result is now asked once to close, tested with a stand-in agent, not yet seen with the real model) | yes (dev hub) | AV1 |
-| 70 | Get the companion's tone in coding replies | F | Not started | no | AV4, gated on the test |
+| 70 | Get the companion's tone in coding replies | F | On main, not live (behind "Companion tone in coding replies", off by default; the blind test has not run and no real model reply was read) | no | AV4 |
 | 71 | Have it remember notes about a project between sessions | F | On main, not live (the Notes tab keeps it and a new session repeated it on a dev hub) | yes (dev hub, Notes tab) | AV7 |
 | 72 | Have a reply read aloud as one whole clip in Chat | F | Works on live hub | no | chat Speak |
 | 73 | Hear it sentence by sentence with pause, previous, next and stop | F | Works on live hub | no | R2, R3, R4 |
