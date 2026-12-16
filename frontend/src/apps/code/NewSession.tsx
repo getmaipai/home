@@ -96,12 +96,15 @@ export function NewSession() {
     const source = list?.find((s) => s.id === likeId);
     if (!source || !connections.data) return;
     const choices = startingChoicesFrom(source, connections.data.connections);
-    setMode(choices.mode);
+    // CODE-UI-04: the small New session card carries its own picks (?mode=, ?folder=) over the source session's.
+    const params = new URLSearchParams(location.search);
+    const pickedMode = params.get("mode");
+    setMode(pickedMode === "ask" || pickedMode === "auto_edit" || pickedMode === "plan" ? pickedMode : choices.mode);
     if (choices.tier) setTier(choices.tier);
     setConnectionId(choices.connectionId);
     setFullName(choices.fullName);
     setBaseBranch(choices.baseBranch);
-    setFolder(source.repo.kind === "hub_folder" ? (source.repo.path ?? "").replace(/^projects\//, "") : "");
+    setFolder(params.get("folder") ?? (source.repo.kind === "hub_folder" ? (source.repo.path ?? "").replace(/^projects\//, "") : ""));
     hereApplied.current = location.key;
   }, [likeId, location.key, cachedSessions, listQuery.data, connections.data]);
   const chosen = active.find((c) => c.id === connectionId);

@@ -48,6 +48,8 @@ const BranchIcon = getIcon("git-branch");
 
 /** What the Thread's slots read: the session's live bits the host owns. */
 export interface CodeThreadState {
+  /** CODE-UI-04: Command N opens the small New session card instead of leaving the session. */
+  onNewSession?: () => void;
   session: CodeSession;
   context: CodeContext | undefined;
   statusLine: string;
@@ -281,13 +283,16 @@ const ExtraEnd = () => { const s = useState_(); return <span data-slot="code-sta
 // The density is Chat's, read from its one definition (THREAD_SLOTS), so a change there moves both. The mode, level and context ring sit in the quiet footer row below the composer (owner reversal, 2026-11-22).
 // CODE-UI-04: the @ file list lives inside the composer (its own trigger root around the kit's field), so it opens just above the box
 // as in the friend's design: the file name first, its folder under it.
+const FileIcon = getIcon("file");
 type MentionItem = { id: string; type: string; label: string; description?: string };
 const MentionsContext = createContext<readonly MentionItem[]>([]);
 function CodeInput() {
   const mentions = useContext(MentionsContext);
+  const state = useContext(StateContext);
+  const folder = state ? whereWords(state.session.repo) : "";
   return <ComposerPrimitive.Unstable_TriggerPopoverRoot>
     <ComposerInputField />
-    {mentions.length > 0 ? <ComposerMentions items={mentions} formatter={unstable_defaultDirectiveFormatter} /> : null}
+    {mentions.length > 0 ? <ComposerMentions items={mentions} formatter={unstable_defaultDirectiveFormatter} fallbackIcon={FileIcon} width="fill" heading={folder ? i18n._({ id: "Files in {folder}", message: "Files in {folder}", values: { folder } }) : i18n._({ id: "Files", message: "Files" })} /> : null}
   </ComposerPrimitive.Unstable_TriggerPopoverRoot>;
 }
 export function mentionItems(tree: readonly TreeEntry[]): MentionItem[] {
@@ -389,7 +394,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   return <AssistantRuntimeProvider runtime={runtime}>
     <StateContext.Provider value={state}><WaitingContext.Provider value={waiting}>
       <CodeComposerContexts draftId={`code-${sessionId}`} onRetry={() => { void queryClient.invalidateQueries({ queryKey: ["code-session", sessionId] }); void queryClient.invalidateQueries({ queryKey: ["code-messages", sessionId] }); }}>
-      <ChatShortcutRegistration onNew={() => navigate("/apps/code")} doubleEscape /><ChatShortcutReference scope="page" newLabel={i18n._({ id: "New session", message: "New session" })} stopLabel="Esc Esc" />
+      <ChatShortcutRegistration onNew={() => (state.onNewSession ? state.onNewSession() : navigate("/apps/code"))} doubleEscape /><ChatShortcutReference scope="page" newLabel={i18n._({ id: "New session", message: "New session" })} stopLabel="Esc Esc" />
       <MentionsContext.Provider value={mentions}>
         <ReadAloudBar />
         <Thread tourId="code.thread" composerTourId="code.composer" components={{ ...THREAD_COMPONENTS, composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery, onClose: () => setFindOpen(false) } } : {}), ...(earlier ? { earlier } : {}) }} />

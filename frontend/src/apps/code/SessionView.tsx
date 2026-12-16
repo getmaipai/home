@@ -19,6 +19,8 @@ import { mergeMessages, pollCursor, refreshWindow, type TranscriptWindow } from 
 import { stopWords, activityOf, canResume, changesTabTarget, elapsedWords, isBusy, queuedWords, stageOf, stateWord, tierWord } from "./codeTranscript";
 import { CODE_SESSIONS_KEY, CODE_TIERS_KEY, tierOptions } from "./NewSession";
 import { PermissionSheet } from "./PermissionSheet";
+import { NewSessionChoices } from "./NewSessionChoices";
+import { Dialog, DialogContent } from "@maipai/ui/src/ui/dialog";
 import { TerminalPane } from "./TerminalPane";
 import { ToggleGroup, ToggleGroupItem } from "@maipai/ui/src/ui/toggle-group";
 import { ChangesTab, FilesTab, PlanTab, TerminalTab } from "./SessionTabs";
@@ -95,6 +97,7 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
   const [paneTab, setPaneTab] = useState("changes");
   /** W3-G: the "Runs in" sheet, open from the header. */
   const [permissionsOpen, setPermissionsOpen] = useState(false);
+  const [newOpen, setNewOpen] = useState(false);
   // W1-E: the file a row of the transcript's files-changed strip pointed at, kept so the Changes tab opens there.
   const [changesPath, setChangesPath] = useState<string | null>(null);
   const [pinned, setPinned] = useState(true);
@@ -188,6 +191,7 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
             {maxNext ? <TierChip tier="max" label={i18n._({ id: "Max from the next message", message: "Max from the next message" })} /> : null}
           </div>} />
         {surface === "terminal" && view.data.terminal_allowed ? <TerminalPane id={id} /> : null}
+        <Dialog open={newOpen} onOpenChange={setNewOpen}><DialogContent size="sm">{newOpen ? <NewSessionChoices session={session} computer={view.data.runs_on?.computer} speaker={view.data.speaker?.name} onClose={() => setNewOpen(false)} /> : null}</DialogContent></Dialog>
         <PermissionSheet open={permissionsOpen} onOpenChange={setPermissionsOpen} session={session} isPhone={phone} />
         <div className={surface === "terminal" && view.data.terminal_allowed ? "hidden" : "flex min-h-0 flex-1 flex-col pb-(--phone-nav-offset)"} data-slot="code-thread" ref={threadBox}>
           <ChatComposerNoticeContext.Provider value={readiness.notice}>
@@ -198,7 +202,7 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
             state={{ session, context: context.data, statusLine, busy: busyNow, problem, notices: notices.map((n) => n.text), held: useStandard, speaker: view.data.speaker,
               stage: busyNow ? { label: stageOf(session.state, waiting?.line, list), elapsed: elapsedWords(now - Date.parse([...list].reverse().find((m) => m.role === "user")?.created_at ?? new Date(now).toISOString())) } : null,
               queued: (view.data.queued ?? queued.map((qid, index) => ({ id: qid, text: i18n._({ id: "Message {n} is waiting", message: "Message {n} is waiting", values: { n: index + 1 } }) }))).map((q) => ({ id: q.id, text: queuedWords(q.text) })),
-              onWhere: () => setPermissionsOpen(true), ...(view.data.runs_on ? { runsOn: view.data.runs_on } : {}),
+              onWhere: () => setPermissionsOpen(true), onNewSession: () => setNewOpen(true), ...(view.data.runs_on ? { runsOn: view.data.runs_on } : {}),
               onRetry: () => void run(() => codeApi.retry(id), i18n._({ id: "Could not retry. Try again.", message: "Could not retry. Try again." })),
               failure: failed ? `${session.failure ?? stopWords("error", stoppedCode)}${ready.data && !ready.data.ready && ready.data.first_missing ? ` ${ready.data.first_missing.say} ${i18n._({ id: "Who can fix this: {who}.", message: "Who can fix this: {who}.", values: { who: ready.data.first_missing.who } })}` : ""}` : null,
               onMode: (mode) => void run(() => codeApi.setMode(id, mode), i18n._({ id: "Could not change that. Try again.", message: "Could not change that. Try again." })),
