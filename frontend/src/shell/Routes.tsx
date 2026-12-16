@@ -56,6 +56,7 @@ import { RobotFace } from "@maipai/ui/src/elements/robot-face";
 import { AmbientRingProvider, ambientRingFromWake, effectiveAmbientRing, type AmbientRing, type AmbientWakeIndicator } from "@/shell/ambientRing";
 import { ChatAvailabilityContext, useChatAvailability } from "@/apps/chat/useChatAvailability";
 import { RailProfile } from "@/shell/RailProfile";
+import { IncomingCall } from "@/shell/IncomingCall";
 import { BrowserAlerts } from "@/shell/BrowserAlerts";
 import { AlarmRinger } from "@/shell/AlarmRinger";
 import { useWakeWordListening } from "@/apps/chat/useWakeWordListening";
@@ -597,6 +598,7 @@ function RoutesWithIncognito({ person, onPersonChange, onSignedOut, appCatalog }
         { to: "/files", icon: "folder", label: i18n._({ id: "Library", message: "Library" }) },
       ]} /> : null}
       <BrowserAlerts person={person} />
+      <IncomingCall person={person} />
       <AlarmRinger person={person} />
       {/* When ambient mode is off, keep the docked launcher here; moving it to the top right is a later slice. */}
       {shellWake.indicator && !ambient ? <LauncherBubble docked open={false} unread={0} greeting="" prompts={[]} {...shellWake.indicator} /> : null}

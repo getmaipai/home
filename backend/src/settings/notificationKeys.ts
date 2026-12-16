@@ -26,6 +26,17 @@ export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
   SettingsKey.parse({ key: "notifications.house.sound_event.telegram", scope: "person", selector: "boolean", default: false, label: "Telegram me about household sounds", level: "basic", lives_in: "person.telegram", honoured_by: ["home"] }),
   SettingsKey.parse({ key: "notifications.house.sound_event_alarm.telegram", scope: "person", selector: "boolean", default: false, label: "Telegram me about a household alarm sound", level: "basic", lives_in: "person.telegram", honoured_by: ["home"] }),
   SettingsKey.parse({
+    key: "notifications.call.enabled",
+    scope: "person",
+    selector: "boolean",
+    default: false,
+    label: "Ring me for reminders and my morning note",
+    help: "While MaiPai is open, a due reminder or your morning note rings like a call. Answer to talk about it.",
+    level: "basic",
+    lives_in: "person.notifications",
+    honoured_by: ["home"],
+  }),
+  SettingsKey.parse({
     key: "notifications.browser.enabled",
     scope: "person",
     selector: "boolean",
