@@ -99,7 +99,7 @@ describe("a failed turn says why", () => {
 describe("a turn through the driver", () => {
   test("auto edit runs opencode in the workspace, streams events into the transcript and trail, takes a checkpoint first, and records usage", async () => {
     rig = startRig();
-    const sbx = execSandbox(() => play([
+    const sbx = execSandbox((i) => play(i.argv.at(-1)!.startsWith("Tell me") ? [{ exit: 0 }] : [
       { stream: "stdout", text: line({ type: "text", part: { text: "Fixing. " } }) + bash("npm test") },
       { stream: "stdout", text: line({ type: "tool_use", part: { tool: "edit", state: { status: "completed", input: { filePath: "src/a.ts" } } } }) },
       { stream: "stderr", text: "SECRET-IN-STDERR" },
@@ -120,6 +120,15 @@ describe("a turn through the driver", () => {
     expect(sbx.events).toEqual([`start:${s.id}`, "snapshot:Before your message"]);
     expect(getCodingSession(a, s.id)).toMatchObject({ state: "idle", usage: { input_tokens: 40, output_tokens: 9 }, checkpoints: [{ label: "Before your message", files: 2 }] });
   });
+  test("a run that stops on a tool result is asked once to say what happened", async () => {
+    rig = startRig();
+    const sbx = execSandbox((i) => play(i.argv.at(-1)!.startsWith("Tell me") ? [{ stream: "stdout", text: line({ type: "text", part: { text: "Done: the tests ran." } }) }, { exit: 0 }] : [{ stream: "stdout", text: bash("npm test") }, { exit: 0 }]));
+    wire(sbx);
+    const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit" }));
+    const t = submitTurn(a, s.id, "run the tests"); await turnFinished(t.turn_id);
+    expect(sbx.execs.length).toBe(2); expect(sbx.execs[1]!.argv).toContain("--continue");
+    expect(listCodingMessages(a.id, s.id)[1]!.parts.map((p) => p.type)).toEqual(["tool", "text"]);
+  });
   test("a second message continues the OpenCode session", async () => {
     rig = startRig(); const sbx = execSandbox(() => play([{ exit: 0 }])); wire(sbx);
     const a = owner(); const s = createCodingSession(a, input({ mode: "auto_edit" }));
@@ -136,21 +145,21 @@ describe("a turn through the driver", () => {
     rig = startRig();
     const refused = (command: string) => line({ type: "tool_use", part: { tool: "bash", state: { status: "error", error: "The user has not granted permission to run this command", input: { command } } } });
     let round = 0;
-    const sbx = execSandbox(() => play(round++ === 0 ? [{ stream: "stdout", text: refused("npm install left-pad") }, { exit: 0 }] : [{ stream: "stdout", text: bash("npm install left-pad") }, { exit: 0 }]));
+    const sbx = execSandbox((i) => play(i.argv.at(-1)!.startsWith("Tell me") ? [{ exit: 0 }] : round++ === 0 ? [{ stream: "stdout", text: refused("npm install left-pad") }, { exit: 0 }] : [{ stream: "stdout", text: bash("npm install left-pad") }, { exit: 0 }]));
     wire(sbx);
     const a = owner(); const s = createCodingSession(a, input({ mode: "ask" }));
     const t = submitTurn(a, s.id, "add left-pad"); await settled();
     expect(JSON.parse(sbx.execs[0]!.env!.OPENCODE_CONFIG_CONTENT!).permission).toEqual({ edit: "ask", bash: "ask", webfetch: "deny" }); // nothing was asked up front
     const held = pendingRequestsFor(a.id, s.id); expect(held).toHaveLength(1); expect(held[0]!.effect).toBe("command");
     answerHostRequest(a, s.id, held[0]!.request_id, "allow"); await turnFinished(t.turn_id);
-    expect(sbx.execs).toHaveLength(2);
+    expect(sbx.execs).toHaveLength(3); // the third closes the turn: it ended on a command
     expect(sbx.execs[1]!.argv).toContain("--continue"); expect(sbx.execs[1]!.argv.at(-1)).toBe("You now have the permission you asked for. Continue the task.");
     expect(JSON.parse(sbx.execs[1]!.env!.OPENCODE_CONFIG_CONTENT!).permission).toEqual({ edit: "ask", bash: "allow", webfetch: "deny" }); // only what was allowed
     expect(listCodingEvents(a.id, s.id).map((e) => e.kind)).toEqual(["approval", "command"]);
     // a deny ends it with one round
     round = 0; const s2 = createCodingSession(a, input({ mode: "ask", title: "Two" })); const t2 = submitTurn(a, s2.id, "again"); await settled();
     answerHostRequest(a, s2.id, pendingRequestsFor(a.id, s2.id)[0]!.request_id, "deny"); await turnFinished(t2.turn_id);
-    expect(sbx.execs).toHaveLength(3); expect(turnState(t2.turn_id)).toBe("done");
+    expect(sbx.execs).toHaveLength(4); expect(turnState(t2.turn_id)).toBe("done");
   });
   test("a permission error is mapped to the blocked action; other errors are not", () => {
     expect(mapOpenCodeEvent({ type: "tool_use", part: { tool: "edit", state: { status: "error", error: "permission denied", input: { filePath: "a.ts" } } } }).blocked).toEqual({ effect: "file_write", detail: { path: "a.ts" } });

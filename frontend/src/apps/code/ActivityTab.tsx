@@ -1,5 +1,6 @@
 // SC6: the session record. Everything the session did, in time order and in plain words, from the hub's own trail; a checkpoint row can be undone.
 import { i18n } from "@lingui/core";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ActivityFeed, type ActivityFeedItem } from "@maipai/ui/src/elements/activity-feed";
 import { TerminalBlock } from "@maipai/ui/src/elements/terminal-block";
@@ -8,6 +9,7 @@ import { AsyncState } from "@maipai/ui/src/primitives/AsyncState";
 import { Button } from "@maipai/ui/src/ui/button";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { codeErrorLine } from "./codeShared";
+import { Stack } from "./layout";
 import { codeApi, type CodeEvent, type CodeSession } from "./codeApi";
 import { checkpointLine, type SessionActivity } from "./codeTranscript";
 
@@ -35,6 +37,8 @@ export function eventWords(event: CodeEvent): string {
 }
 
 export function ActivityTab({ session, activity, onUndo, busy }: { session: CodeSession; activity: SessionActivity; onUndo: (checkpointId: string) => void; busy: boolean }) {
+  // SC6: null is the whole record; a number steps through it one entry at a time.
+  const [step, setStep] = useState<number | null>(null);
   const events = useQuery({ queryKey: ["code-events", session.id, session.last_activity_at], queryFn: () => codeApi.events(session.id), retry: false });
   return (
     <AsyncState data={events.data} error={events.isError} isFetching={events.isFetching} onRetry={() => void events.refetch()} errorMessage={codeErrorLine(events.error, i18n._({ id: "Could not read the session record. Try again.", message: "Could not read the session record. Try again." }))} loadingLabel={i18n._({ id: "Loading the session record", message: "Loading the session record" })}>
@@ -52,13 +56,30 @@ export function ActivityTab({ session, activity, onUndo, busy }: { session: Code
         });
         for (const checkpoint of session.checkpoints ?? []) rows.push({ at: checkpoint.at, item: { id: checkpoint.id, title: checkpointLine(checkpoint.label, checkpoint.files), meta: formatDateTime(checkpoint.at, { year: undefined }), action: <Button size="sm" variant="outline" disabled={busy} onClick={() => onUndo(checkpoint.id)}>{i18n._({ id: "Undo", message: "Undo" })}</Button> } });
         rows.sort((a, b) => a.at.localeCompare(b.at));
+        const at = step === null || rows.length === 0 ? null : Math.min(step, rows.length - 1);
         const days: { id: string; label: string; items: ActivityFeedItem[] }[] = [];
-        for (const row of rows) {
+        for (const row of at === null ? rows : [rows[at]!]) {
           const label = formatDate(row.at);
           if (days.at(-1)?.label !== label) days.push({ id: label, label, items: [] });
           days.at(-1)!.items.push(row.item);
         }
-        return <ActivityFeed label={i18n._({ id: "Session record", message: "Session record" })} groups={days} empty={<EmptyState icon="clock" text={i18n._({ id: "What this session does shows here.", message: "What this session does shows here." })} />} />;
+        const feed = <ActivityFeed label={i18n._({ id: "Session record", message: "Session record" })} groups={days} empty={<EmptyState icon="clock" text={i18n._({ id: "What this session does shows here.", message: "What this session does shows here." })} />} />;
+        if (rows.length < 2) return feed;
+        return (
+          <Stack gap="tight">
+            <Stack row gap="tight" className="items-center">
+              {at === null ? <Button size="sm" variant="outline" onClick={() => setStep(0)}>{i18n._({ id: "Step through", message: "Step through" })}</Button> : (
+                <>
+                  <Button size="sm" variant="outline" disabled={at === 0} onClick={() => setStep(at - 1)}>{i18n._({ id: "Previous", message: "Previous" })}</Button>
+                  <Button size="sm" variant="outline" disabled={at === rows.length - 1} onClick={() => setStep(at + 1)}>{i18n._({ id: "Next", message: "Next" })}</Button>
+                  <span className="text-supporting text-muted-foreground">{i18n._({ id: "{n} of {total}", message: "{n} of {total}", values: { n: at + 1, total: rows.length } })}</span>
+                  <Button size="sm" variant="ghost" onClick={() => setStep(null)}>{i18n._({ id: "Show all", message: "Show all" })}</Button>
+                </>
+              )}
+            </Stack>
+            {feed}
+          </Stack>
+        );
       }}
     </AsyncState>
   );

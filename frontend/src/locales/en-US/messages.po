@@ -879,6 +879,11 @@ msgid "{n} min"
 msgstr "{n} min"
 
 #. js-lingui-explicit-id
+#: src/apps/code/ActivityTab.tsx:75
+msgid "{n} of {total}"
+msgstr "{n} of {total}"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicSongDetails.tsx:171
 #: src/shell/pages/MusicSongDetails.tsx:171
 #: src/shell/pages/MusicSongDetails.tsx:171
@@ -3406,7 +3411,7 @@ msgid "Allowed for this session"
 msgstr "Allowed for this session"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:24
+#: src/apps/code/ActivityTab.tsx:26
 msgid "Allowed the site {host}"
 msgstr "Allowed the site {host}"
 
@@ -4714,7 +4719,7 @@ msgid "setting.search.blocklists.teen.label"
 msgstr "Blocked sites with teen controls"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:25
+#: src/apps/code/ActivityTab.tsx:27
 msgid "Blocked the site {host}"
 msgstr "Blocked the site {host}"
 
@@ -4972,7 +4977,7 @@ msgid "Bring a song to change its style, remove vocals, split stems, or sing it 
 msgstr "Bring a song to change its style, remove vocals, split stems, or sing it in another household voice."
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:29
+#: src/apps/code/ActivityTab.tsx:31
 msgid "Brought in a folder from the hub"
 msgstr "Brought in a folder from the hub"
 
@@ -8424,7 +8429,7 @@ msgid "Could not read the project note. Try again."
 msgstr "Could not read the project note. Try again."
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:40
+#: src/apps/code/ActivityTab.tsx:44
 msgid "Could not read the session record. Try again."
 msgstr "Could not read the session record. Try again."
 
@@ -9883,12 +9888,12 @@ msgid "Dictionaries"
 msgstr "Dictionaries"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:30
+#: src/apps/code/ActivityTab.tsx:32
 msgid "Did not bring in a folder"
 msgstr "Did not bring in a folder"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:32
+#: src/apps/code/ActivityTab.tsx:34
 msgid "Did not save the changes to the folder"
 msgstr "Did not save the changes to the folder"
 
@@ -11982,7 +11987,7 @@ msgid "Forward 30 seconds"
 msgstr "Forward 30 seconds"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:26
+#: src/apps/code/ActivityTab.tsx:28
 msgid "Found a secret in {path} and held it back"
 msgstr "Found a secret in {path} and held it back"
 
@@ -17307,7 +17312,7 @@ msgid "Loading the privacy page"
 msgstr "Loading the privacy page"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:40
+#: src/apps/code/ActivityTab.tsx:44
 msgid "Loading the session record"
 msgstr "Loading the session record"
 
@@ -20027,6 +20032,7 @@ msgid "setting.news.lists.child.option.feeds-children"
 msgstr "News written for young readers."
 
 #. js-lingui-explicit-id
+#: src/apps/code/ActivityTab.tsx:74
 #: src/apps/settings/EngineLinkCredentialSection.tsx:286
 #: src/apps/settings/EngineLinkCredentialSection.tsx:287
 #: src/shell/components/DataTableControls.tsx:34
@@ -22386,7 +22392,7 @@ msgid "OpenCode · same key"
 msgstr "OpenCode · same key"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:28
+#: src/apps/code/ActivityTab.tsx:30
 msgid "Opened a pull request"
 msgstr "Opened a pull request"
 
@@ -23989,6 +23995,7 @@ msgid "Preview. Nothing is downloaded, installed or saved."
 msgstr "Preview. Nothing is downloaded, installed or saved."
 
 #. js-lingui-explicit-id
+#: src/apps/code/ActivityTab.tsx:73
 #: src/shell/components/DataTableControls.tsx:33
 #: src/shell/pages/RepairsPage.tsx:148
 #: src/shell/pages/useDataTableControls.tsx:118
@@ -24133,7 +24140,7 @@ msgid "Push this branch?"
 msgstr "Push this branch?"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:27
+#: src/apps/code/ActivityTab.tsx:29
 msgid "Pushed the branch {branch}"
 msgstr "Pushed the branch {branch}"
 
@@ -24372,7 +24379,7 @@ msgid "Raise or lower volume"
 msgstr "Raise or lower volume"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:19
+#: src/apps/code/ActivityTab.tsx:21
 msgid "Ran {command}"
 msgstr "Ran {command}"
 
@@ -26347,7 +26354,7 @@ msgid "Saved place"
 msgstr "Saved place"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:31
+#: src/apps/code/ActivityTab.tsx:33
 msgid "Saved the changes to the folder"
 msgstr "Saved the changes to the folder"
 
@@ -27201,7 +27208,7 @@ msgid "Session lock timeout, minutes, for {name}"
 msgstr "Session lock timeout, minutes, for {name}"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:61
+#: src/apps/code/ActivityTab.tsx:66
 msgid "Session record"
 msgstr "Session record"
 
@@ -27787,6 +27794,11 @@ msgstr "Show advanced reply stats"
 #: src/lib/settingCopy.generated.ts:1273
 msgid "setting.notifications.browser.enabled.label"
 msgstr "Show alerts on this device"
+
+#. js-lingui-explicit-id
+#: src/apps/code/ActivityTab.tsx:76
+msgid "Show all"
+msgstr "Show all"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/FilesPage.tsx:388
@@ -28748,7 +28760,7 @@ msgid "Someone in your home"
 msgstr "Someone in your home"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:33
+#: src/apps/code/ActivityTab.tsx:35
 msgid "Something else happened"
 msgstr "Something else happened"
 
@@ -29668,6 +29680,11 @@ msgstr "Step {step} of 3 · {line}"
 #: src/apps/settings/EngineLinkCredentialSection.tsx:224
 msgid "Step {value} of {length}: {STEPS}"
 msgstr "Step {value} of {length}: {STEPS}"
+
+#. js-lingui-explicit-id
+#: src/apps/code/ActivityTab.tsx:71
+msgid "Step through"
+msgstr "Step through"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/musicSongStatus.tsx:45
@@ -32159,7 +32176,7 @@ msgid "setting.reason.stricter_robot.admin.line"
 msgstr "The robot's setting is stricter here."
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:22
+#: src/apps/code/ActivityTab.tsx:24
 msgid "The run stopped"
 msgstr "The run stopped"
 
@@ -33938,7 +33955,7 @@ msgid "Understood the request"
 msgstr "Understood the request"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:53
+#: src/apps/code/ActivityTab.tsx:57
 #: src/apps/code/sessionActions.ts:43
 #: src/apps/settings/AutoLocksSection.tsx:73
 #: src/apps/settings/UndoHistorySection.tsx:83
@@ -35557,7 +35574,7 @@ msgid "What this computer can do"
 msgstr "What this computer can do"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:61
+#: src/apps/code/ActivityTab.tsx:66
 msgid "What this session does shows here."
 msgstr "What this session does shows here."
 
@@ -36363,7 +36380,7 @@ msgid "Wrote {n} files"
 msgstr "Wrote {n} files"
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:20
+#: src/apps/code/ActivityTab.tsx:22
 msgid "Wrote {path}"
 msgstr "Wrote {path}"
 
@@ -36550,7 +36567,7 @@ msgid "api.error.upload_too_many"
 msgstr "You already have three uploads running. Finish or cancel one, then try again."
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:21
+#: src/apps/code/ActivityTab.tsx:23
 msgid "You answered a request"
 msgstr "You answered a request"
 
@@ -36740,7 +36757,7 @@ msgid "setting.reason.set_by_guardian.admin.on"
 msgstr "You turned this on for {person}."
 
 #. js-lingui-explicit-id
-#: src/apps/code/ActivityTab.tsx:23
+#: src/apps/code/ActivityTab.tsx:25
 msgid "You went back to a checkpoint"
 msgstr "You went back to a checkpoint"
 

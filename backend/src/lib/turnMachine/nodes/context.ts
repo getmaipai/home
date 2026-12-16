@@ -330,7 +330,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
   const deviceMotion = Number.isFinite(motionReportedAt) && sceneNow - motionReportedAt < 30_000 ? { state: latestRobotState?.motion ?? null, pose: latestRobotState?.motion_pose ?? null, reportedAtMs: motionReportedAt } : null;
   const currentScene = fuseScene(getScene(conversation.id, sceneNow), observationsForTurn({ surface: state.surface, deviceId: state.deviceId, deviceArea: roomDevice?.area, deviceKind: roomDevice?.kind, deviceMotion, currentLocation: state.currentLocation, actorId: state.actor.id, actorBand: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(sceneNow), state.deviceId), speakerEvidence: state.speakerEvidence, present: state.present, lookPeople: lookCount, haStates: ownHaState ? [ownHaState] : [], ownHaEntityId: typeof ownHaEntityId === "string" ? ownHaEntityId : null, now: sceneNow }), sceneNow, conversation.id, speakerForScene);
   currentScene.weather = null;
-  if (!state.bare) {
+  if (!state.bare && !state.inbound) {
     const weatherInput = { conversationId: conversation.id, actor: state.actor, band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(sceneNow), state.deviceId), deviceKind: roomDevice?.kind, currentLocation: state.currentLocation, now: sceneNow };
     const [weatherCue, alertCues] = await Promise.all([fetchSceneWeatherForContext(weatherInput), fetchSceneWeatherAlertsForContext(weatherInput)]);
     currentScene.weather = weatherCue;
@@ -404,7 +404,7 @@ export const contextNode: Node<ContextInput, ContextOutput> = async (state, inpu
 
   // THIN-7C (bare mode): the raw model sees the conversation and nothing the
   // household's own data adds: no memory, profile, episode, clock or roster.
-  if (state.bare) {
+  if (state.bare || state.inbound) {
     const windowStart = Date.now();
     pushWindow(await buildConversationWindow(conversation, windowOpts));
     stageMs.window_ms = (stageMs.window_ms ?? 0) + elapsed(windowStart);

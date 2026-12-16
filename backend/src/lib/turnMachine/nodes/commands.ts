@@ -85,6 +85,7 @@ function remindListAction(pattern: string): "add_items" | "show_list" | null {
 }
 
 export const commandsNode: Node<CommandsInput, CommandsOutput> = async (state, input) => {
+  if (state.inbound) return { outcome: { ok: true }, output: { matched: false } };
   // INITIATIVE-01: the answer to a robot offer comes first; the prepared text is the reply and no model runs.
   if (state.offer) {
     const outcome = outcomeOf({ callId: `offer:${state.offer.id}`, packageId: "engine", status: "succeeded", via: "command", userMessage: state.offer.reply });

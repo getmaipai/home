@@ -23,3 +23,17 @@ test("events show in time order and the checkpoint row undoes", async () => {
   fireEvent.click(within(view.container).getByRole("button", { name: "Undo" }));
   expect(undone).toEqual(["ck-1"]);
 });
+
+test("a person steps through the record one entry at a time", async () => {
+  const view = renderWithQueryClient(<ActivityTab session={session} activity={{ commands: [], files: [], plan: null }} onUndo={() => undefined} busy={false} />);
+  const at = within(view.container);
+  fireEvent.click(await at.findByRole("button", { name: "Step through" }));
+  expect(view.container.textContent).toContain("1 of 6");
+  expect(view.container.textContent).toContain("Ran ls"); expect(view.container.textContent).not.toContain("Wrote a.txt");
+  fireEvent.click(at.getByRole("button", { name: "Next" }));
+  expect(view.container.textContent).toContain("Wrote a.txt"); expect(view.container.textContent).not.toContain("Ran ls");
+  fireEvent.click(at.getByRole("button", { name: "Previous" }));
+  expect(view.container.textContent).toContain("Ran ls");
+  fireEvent.click(at.getByRole("button", { name: "Show all" }));
+  expect(view.container.textContent).toContain("Pushed the branch code/x");
+});

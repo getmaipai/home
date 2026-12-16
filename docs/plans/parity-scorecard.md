@@ -82,7 +82,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 
 | # | A person can | Who | Status | Seen | IDs |
 |---|---|---|---|---|---|
-| 39 | Start a coding session and have the agent do real work in a sandbox | F D O M | Partly (a real agent turn in a real sandbox worked in a dev test against the live Stack on 2026-12-16; not yet tried from the live hub's screen) | no | CODE-AGENT-01, CODE-SANDBOX-01 |
+| 39 | Start a coding session and have the agent do real work in a sandbox | F D O M | On main, not live (a real agent wrote a file and ran commands in the sandbox on a dev hub on 2026-12-16, using the live engine for the model) | yes (dev hub) | CODE-AGENT-01, CODE-SANDBOX-01 |
 | 40 | Stop a turn by pressing Escape twice | F S | Works on live hub | no | SC2a |
 | 41 | See what it is doing now, how many and for how long | F S | Works on live hub | no | SC1 |
 | 42 | Stop a turn and then resume it | F S | Works on live hub | no | SC7 |
@@ -106,9 +106,9 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | 60 | Get an alert when a session needs you or is done | F S | Works on live hub | no | CODE-NOTIFY-01 |
 | 61 | Tap the alert to land on the waiting card; see why each session waits | F S | Works on live hub | no | SC8, CODE-UX-03 |
 | 62 | Open a long session fast and load earlier messages | F | Works on live hub | no | F3 |
-| 63 | Step through a record of everything a session did | S | Partly (the Activity tab lists the record with command output and undo; Previous and Next stepping is not built) | no | SC6 |
+| 63 | Step through a record of everything a session did | S | On main, not live (the Activity tab lists the record, steps through it with Previous and Next, and undoes) | no | SC6 |
 | 64 | Open a live terminal in the sandbox | F S | On main, not live (a shell ran commands in a real sandbox on a dev hub and followed a phone-width screen; Home pins Stack 79b09d0; the live hub needs a ship and its sandbox image rebuilt with tmux) | yes (dev hub) | T1 to T4 |
-| 65 | Use the agent's own terminal interface, with one driver at a time | F S | Not started | no | T5, SC3 |
+| 65 | Use the agent's own terminal interface, with one driver at a time | F S | On main, not live (Shell or Agent in the Terminal view; Chat cannot send while the agent is open there. The live Stack needs its next install. Work done in Terminal is not yet copied into the transcript) | no | T5, SC3 |
 | 66 | Run a session on another computer | F S | Not started (threat review landed; its first slice needs a new key scope, so it waits for the owner) | no | safety note approved |
 | 67 | Keep a session going in a terminal on your own computer | F | Not started | no | CODE-ATTACH-01 |
 
@@ -117,9 +117,9 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | # | A person can | Who | Status | Seen | IDs |
 |---|---|---|---|---|---|
 | 68 | See the agent speak as your companion, with plain mode names | F | Works on live hub | name only (dev hub) | AV2, AV6 |
-| 69 | Get an agent that narrates, admits mistakes and ends with a next step | F | On main, not live | no | AV1 |
+| 69 | Get an agent that narrates, admits mistakes and ends with a next step | F | On main, not live (it narrates; a run that stops on a command result is now asked once to close, tested with a stand-in agent, not yet seen with the real model) | yes (dev hub) | AV1 |
 | 70 | Get the companion's tone in coding replies | F | Not started | no | AV4, gated on the test |
-| 71 | Have it remember notes about a project between sessions | F | On main, not live (the Notes tab shows it, with Undo and Remove) | yes (dev hub, Notes tab) | AV7 |
+| 71 | Have it remember notes about a project between sessions | F | On main, not live (the Notes tab keeps it and a new session repeated it on a dev hub) | yes (dev hub, Notes tab) | AV7 |
 | 72 | Have a reply read aloud as one whole clip in Chat | F | Works on live hub | no | chat Speak |
 | 73 | Hear it sentence by sentence with pause, previous, next and stop | F | Works on live hub | no | R2, R3, R4 |
 | 74 | Hear coding replies in your companion's voice | F | On main, not live (tests only; not heard) | no | AV5 |
@@ -132,5 +132,5 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 |---|---|---|---|---|---|
 | 77 | Let it see and act on your whole desktop | S | Not started | no | deferred to the other computers note |
 | 78 | Have it draw on your screen | S | Not planned (not possible from a web page) | no | skydive row 3 |
-| 79 | Speak a request to a coding session | S | On main, not live (the mic shows once the hub has speech-to-text) | yes (dev hub) | skydive row 15 |
+| 79 | Speak a request to a coding session | S | On main, not live (the mic turned a synthesized sentence into text on a dev hub; a real microphone was not tried) | yes (dev hub) | skydive row 15 |
 | 80 | Let a risky step go ahead after a short pause | S | Not planned (a click is stricter and stays) | no | skydive conflict 4 |
