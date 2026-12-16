@@ -66360,12 +66360,17 @@
                         "engine",
                         "estimate"
                       ]
+                    },
+                    "model_name": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "required": [
                     "used_tokens",
                     "window_tokens",
-                    "source"
+                    "source",
+                    "model_name"
                   ]
                 }
               }
