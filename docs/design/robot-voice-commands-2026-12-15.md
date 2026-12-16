@@ -25,7 +25,7 @@ Rules: the cap is 30 degrees a second for every move above, and the robot clamps
 
 ## Demo mode (2026-12-16)
 
-"Demo mode on" and "demo mode off" (and "turn on demo mode", "start demo mode", "stop demo mode", "exit demo mode") are Home-only requests in `backend/src/lib/robotDemoMode.ts`. The robot gets no message; it hears one confirmation line.
+"Demo mode on" and "demo mode off" (and "turn on demo mode", "start demo mode", "stop demo mode", "exit demo mode") are Home-only requests in `backend/src/lib/robotDemoMode.ts`. So are the plain ways of saying it (owner, 2026-12-16): "start always listening", "keep listening", "listen all the time"; and "stop always listening", "stop listening", "only answer when I say your name". The whole remark must be the request. The robot gets no message; it hears one confirmation line. "Stop listening" is not a sleep request or `be_quiet`.
 
 - Demo mode is a flag in memory for one robot. While it is set, the addressed gate reports itself off. The saved `robot.answer_when_addressed` value is never written, so a hub restart also ends it.
 - It ends on "demo mode off", on a spoken sleep request, and on a check-in whose `activity` is `asleep`.

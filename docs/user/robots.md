@@ -63,13 +63,13 @@ It stays quiet when people talk to each other, when a TV or a video is playing, 
 
 A question with no name gets no reply when the robot does not see you where your voice comes from. Safety worries are always heard.
 
-### Show the robot to visitors with demo mode
+### Keep the robot listening
 
-When you show the robot to visitors, say "demo mode on". The robot answers "Okay, demo mode is on", and then it replies to everyone without its name. You do not need the name for this request.
+Say "Reachy, start always listening" (or "keep listening", or "demo mode on"). The robot answers "Okay, I'll keep listening", and then it replies to everyone without its name. You do not need the name for this request.
 
-Say "demo mode off" to put the rule back. Demo mode also ends when the robot goes to sleep, and it never changes the saved setting.
+Say "stop listening" (or "stop always listening", "only answer when I say your name", or "demo mode off") to put the rule back. The robot still hears its name after that. This also ends when the robot goes to sleep, and it never changes the saved setting.
 
-Demo mode turns on only for an adult's robot that is set to adult controls. Any other robot says it can't and tells you why. Anyone can turn it off. Speakers like the TV are still ignored, and safety worries are always heard.
+Always listening turns on only for an adult's robot that is set to adult controls. Any other robot says it can't and tells you why. Anyone can turn it off. Speakers like the TV are still ignored, and safety worries are always heard.
 
 ### Let the robot learn when to answer
 

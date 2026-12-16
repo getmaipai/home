@@ -1,13 +1,16 @@
-// Demo mode for a robot: a spoken command ("demo mode on") lets people talk without saying its name, and another
-// ("demo mode off") puts the addressed rule back. It is a flag in memory per robot, never saved, and it ends when the
+// Always listening (demo mode) for a robot: a spoken command ("start always listening", "keep listening", "demo mode on") lets people
+// talk without saying its name, and another ("stop listening", "only answer when I say your name", "demo mode off") puts the addressed rule
+// back. It is a flag in memory per robot, never saved, and it ends when the
 // robot sleeps. The peeling approach mirrors parseRobotCommand in robotCommands.ts.
 
 import { nameVariants } from "@/lib/robotAddressed";
+import { getDeviceSettingValue } from "@/lib/settings";
+import { ROBOT_ADDRESSED_KEY } from "@/settings/robotAddressedKeys";
 
 export type DemoWant = "on" | "off";
 
-const LEAD_INS = ["can you", "could you", "would you", "will you", "all right", "alright", "okay", "please", "just", "hey", "ok", "so", "um", "uh"];
-const TAILS = ["for me", "for us", "please", "thanks", "thank you", "now", "then", "again"];
+const LEAD_INS = ["from now on", "you can", "can you", "could you", "would you", "will you", "all right", "alright", "okay", "please", "just", "hey", "ok", "so", "um", "uh"];
+const TAILS = ["from now on", "for me", "for us", "please", "thanks", "thank you", "now", "then", "again"];
 
 const byLength = (phrases: string[]) => [...phrases].sort((a, b) => b.length - a.length);
 
@@ -19,8 +22,16 @@ function leading(words: string[], phrases: string[]): number {
   return 0;
 }
 
-const ON_RE = /^((turn|switch) on (the )?demo mode|(turn|switch) (the )?demo mode on|demo mode on|(start|enter|begin) (the )?demo mode|go (in|into|to) (the )?demo mode)$/;
-const OFF_RE = /^((turn|switch) off (the )?demo mode|(turn|switch) (the )?demo mode off|demo mode off|(stop|exit|end|leave|quit) (the )?demo mode|(get|go) out of (the )?demo mode)$/;
+// Whole remarks only, after the lead-ins and the name come off: "stop listening to that song" is talk, not a command.
+const DEMO_ON = "(turn|switch) on (the )?demo mode|(turn|switch) (the )?demo mode on|demo mode on|(start|enter|begin) (the )?demo mode|go (in|into|to) (the )?demo mode";
+const LISTEN_ON = "(start|begin) (always listening|listening all the time)|(turn|switch) on always listening|(turn|switch) always listening on|always listening( mode)? on"
+  + "|(keep|stay) (on )?listening( to (me|us))?|dont stop listening( to (me|us))?|always (listen|be listening)|listen all the time";
+const DEMO_OFF = "(turn|switch) off (the )?demo mode|(turn|switch) (the )?demo mode off|demo mode off|(stop|exit|end|leave|quit) (the )?demo mode|(get|go) out of (the )?demo mode";
+// "when I say Reachy" has lost the name by the time it gets here.
+const LISTEN_OFF = "stop (always )?listening( all the time)?|(turn|switch) off always listening|(turn|switch) always listening off|always listening( mode)? off"
+  + "|only (answer|respond|reply|talk|listen)( (to )?(me|us))? (when|if) (i|we) (say|use)( your name)?";
+const ON_RE = new RegExp(`^(${DEMO_ON}|${LISTEN_ON})$`);
+const OFF_RE = new RegExp(`^(${DEMO_OFF}|${LISTEN_OFF})$`);
 
 /** The demo mode command a remark is, or null. Pure; never touches the robot. */
 export function parseDemoCommand(text: string, names: string[] = ["reachy"]): DemoWant | null {
@@ -69,13 +80,14 @@ export function noteRobotActivity(deviceId: string, activity: unknown): void {
 export function runDemoCommand(want: DemoWant, ctx: { deviceId: string; mayTurnOn: boolean }): { say: string; messages: [] } {
   if (want === "off") {
     setDemoMode(ctx.deviceId, false);
-    return { say: "Okay, demo mode is off. Say my name when you want me.", messages: [] };
+    const ruled = getDeviceSettingValue(ctx.deviceId, ROBOT_ADDRESSED_KEY) === true;
+    return { say: ruled ? "Okay, I'll only answer when you say my name." : "Okay, but this robot is still set to answer without its name. Turn on Answer only when spoken to in its settings.", messages: [] };
   }
   if (ctx.mayTurnOn) {
     setDemoMode(ctx.deviceId, true);
-    return { say: "Okay, demo mode is on. You can talk to me without saying my name.", messages: [] };
+    return { say: "Okay, I'll keep listening. You don't need to say my name.", messages: [] };
   }
-  return { say: "I can't turn on demo mode here. An adult can turn it on for a robot set to adult controls.", messages: [] };
+  return { say: "I can't keep listening here. An adult can turn that on for a robot set to adult controls.", messages: [] };
 }
 
 export function __resetDemoModeForTests(): void {
