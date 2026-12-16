@@ -60,7 +60,7 @@ const ALWAYS_NAMES = [".git", ".ssh", ".aws", ".npmrc", ".netrc", ".ds_store", "
 const EXTENSIONS = [...FILES_ALWAYS_EXCLUDED.filter((w) => w.startsWith(".")), ".p12", ".pfx"];
 const WORDS = FILES_ALWAYS_EXCLUDED.filter((w) => !w.startsWith(".") && w !== "id_rsa");
 
-function excludedName(name: string): boolean {
+export function excludedName(name: string): boolean {
   const lower = name.toLowerCase();
   if (ALWAYS_NAMES.includes(lower)) return true;
   if (WORDS.some((word) => lower === word || lower.startsWith(`${word}_`) || lower.endsWith(`_${word}`))) return true;
