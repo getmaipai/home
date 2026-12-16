@@ -43131,7 +43131,7 @@
         ],
         "responses": {
           "200": {
-            "description": "known: this is a place Home knows. new: a place was made. unsure: it looks like place_name but not clearly; nothing was changed. say: what the robot says out loud, or null during quiet hours or when the same known place repeats.",
+            "description": "known: this is a place Home knows. new: a place was made. unsure: it looks like place_name but not clearly; nothing was changed. say: always null; a survey is silent.",
             "content": {
               "application/json": {
                 "schema": {
