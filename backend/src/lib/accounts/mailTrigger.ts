@@ -3,7 +3,7 @@
 // that message uid and nothing about the mail is stored, only the uid cursor. Logs carry counts, never content.
 // SCHED-02/ROUTINES-01 is not built, so runScheduledMailTriggers below is the seam the scheduler will call every
 // TRIGGER_POLL_MS; there is no second scheduler here and nothing stores mail.
-import { HEADER_FIELDS } from "./mailHeaders";
+import { HEADER_FIELDS, isReplyToSent, parseReplyHeaders } from "./mailHeaders";
 import { briefPersonAllowed, type BriefPerson } from "./briefReadonly";
 import { checkTriggerAuth, senderMatches } from "./triggerAuth";
 import type { ImapLike } from "./imap";
@@ -49,6 +49,8 @@ export type TriggerDeps = {
   setCursor(filter: TriggerFilter, uid: number): void;
   /** Runs started by this filter in the trailing hour. */
   recentRuns(filter: TriggerFilter, now: Date): number;
+  /** Message ids this person sent, for the reply check. Optional: without it only the sender filter runs. */
+  sentIds?(): Promise<ReadonlySet<string>>;
   recordRun(filter: TriggerFilter, now: Date): void;
   /** Counts only; the entry never holds mail content. */
   log(entry: TriggerCounts): void;
@@ -102,6 +104,7 @@ export async function pollMailTrigger(filter: TriggerFilter, deps: TriggerDeps):
   const counts: TriggerCounts = { ...ZERO };
   const sinceUid = deps.getCursor(filter);
   const messages = await deps.peekHeaders(filter, sinceUid);
+  const sentIds = deps.sentIds !== undefined ? await deps.sentIds() : null;
 
   let highest = sinceUid;
   for (const msg of messages) {
@@ -109,8 +112,10 @@ export async function pollMailTrigger(filter: TriggerFilter, deps: TriggerDeps):
     if (msg.uid > highest) highest = msg.uid;
     try {
       const fromAddress = readFromAddress(msg.raw);
-      if (fromAddress === undefined) continue; // unreadable From: skip it
-      if (!senderMatches(filter.senders, fromAddress)) continue;
+      // A message counts when its sender is on the list or it replies to something sent; only those are auth checked.
+      const senderHit = fromAddress !== undefined && senderMatches(filter.senders, fromAddress);
+      const replyHit = sentIds !== null && isReplyToSent(await parseReplyHeaders(msg.raw), sentIds);
+      if (fromAddress === undefined || (!senderHit && !replyHit)) continue;
       const auth = checkTriggerAuth(msg.raw, { authservId: deps.authservId(filter), fromAddress });
       if (!auth.ok) {
         counts.failedAuth += 1;

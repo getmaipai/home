@@ -20,7 +20,49 @@ export const HEADER_FIELDS: readonly string[] = [
 	"Authentication-Results",
 	"Auto-Submitted",
 	"Reply-To",
+	"Message-ID",
+	"In-Reply-To",
+	"References",
 ];
+
+/** The threading and list headers a reply check needs, exactly as fetched (angle brackets kept). */
+export type ReplyHeaders = {
+	messageId?: string;
+	inReplyTo?: string;
+	references?: string;
+	listId?: string;
+	autoSubmitted?: string;
+};
+
+/**
+ * Whether a message is a real reply to something this person sent: not a list mail, not an automated reply,
+ * and its trimmed In-Reply-To is one of the sent message ids (exact string match, angle brackets kept).
+ */
+export function isReplyToSent(h: ReplyHeaders, sentMessageIds: ReadonlySet<string>): boolean {
+	if (h.listId !== undefined && h.listId.trim() !== "") return false;
+	if (h.autoSubmitted !== undefined && h.autoSubmitted.trim().toLowerCase() !== "no") return false;
+	const irt = h.inReplyTo?.trim();
+	if (irt === undefined || irt === "") return false;
+	return sentMessageIds.has(irt);
+}
+
+/** Parse a fetched header block into ReplyHeaders. Missing headers stay absent; nothing throws. */
+export async function parseReplyHeaders(raw: string): Promise<ReplyHeaders> {
+	const parsed = await simpleParser(raw);
+	const pick = (name: string) => rawHeader(parsed.headerLines, name);
+	const out: ReplyHeaders = {};
+	const messageId = pick("Message-ID");
+	if (messageId !== undefined) out.messageId = messageId;
+	const inReplyTo = pick("In-Reply-To");
+	if (inReplyTo !== undefined) out.inReplyTo = inReplyTo;
+	const references = pick("References");
+	if (references !== undefined) out.references = references;
+	const listId = pick("List-Id");
+	if (listId !== undefined) out.listId = listId;
+	const autoSubmitted = pick("Auto-Submitted");
+	if (autoSubmitted !== undefined) out.autoSubmitted = autoSubmitted;
+	return out;
+}
 
 /** Unfold a raw header line and return the value after the first colon, trimmed. Absent gives undefined. */
 function rawHeader(headerLines: ReadonlyArray<{ key: string; line: string }>, name: string): string | undefined {
