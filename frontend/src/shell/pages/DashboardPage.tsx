@@ -1,3 +1,4 @@
+import { assistantNameFrom } from "@/lib/useAssistantName";
 import { i18n } from "@lingui/core";
 import { useRef } from "react";
 import { useSharedReads } from "@/lib/sharedReads";
@@ -37,6 +38,7 @@ export function DashboardPage({ person }: { person: Roster }) {
   const layoutValue = layoutSetting.data?.find((row) => row.key === "ui.home_layout");
   const rawLayout = layoutValue?.value;
   const layout = (layoutValue?.layer === "band" && layoutValue?.source === "default" ? "ask" : rawLayout === "ask" || rawLayout === "board" || rawLayout === "shelves" ? rawLayout : "shelves");
+  const assistantName = assistantNameFrom(layoutSetting.data);
   const familyName = useQuery({ queryKey: ["settings", "household", "household.family_name"], queryFn: async () => (await reads.settingsValues("household")).find((row) => row.key === "household.family_name") ?? null, retry: false });
   const media = useQuery({ queryKey: ["home-media"], queryFn: api.mediaHome, retry: false });
   const companion = useAmbientCompanion(person);
@@ -56,7 +58,7 @@ export function DashboardPage({ person }: { person: Roster }) {
 
   const renderBlock = (block: HomeBlockId) => {
     switch (block) {
-      case "greeting": return <div key={block} className="md:col-span-2 lg:col-span-12"><Greeting displayName={person.display_name} familyName={familyName.data?.value} /></div>;
+      case "greeting": return <div key={block} className="md:col-span-2 lg:col-span-12"><Greeting displayName={person.display_name} familyName={familyName.data?.value} assistantName={assistantName} /></div>;
       case "admin": return admin ? <div key={block} className="md:col-span-2 lg:col-span-12"><Attention /></div> : null;
       case "ask": return <div key={block} ref={askRef} className="mx-auto w-full max-w-2xl md:col-span-2 lg:col-span-12"><AskBox /></div>;
       case "make": return <div key={block} className="md:col-span-2 lg:col-span-12"><MakeShelf role={person.role} /></div>;

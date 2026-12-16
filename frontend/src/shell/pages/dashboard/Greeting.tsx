@@ -1,3 +1,4 @@
+import { i18n } from "@lingui/core";
 import { familyLabel, greetingFor } from "@/apps/home/greeting";
 
 /** Mirrors `@maipai/ui/src/dashboard/components/dashboards/modern/overview-tab.tsx`:
@@ -19,7 +20,7 @@ import { familyLabel, greetingFor } from "@/apps/home/greeting";
  * than freezing a computed value in `useState` from a mount-only
  * effect - the second bug the review found, since a frozen value never
  * updates across an hour boundary while the page stays open. */
-export function Greeting({ displayName, familyName }: { displayName: string; familyName?: unknown }) {
+export function Greeting({ displayName, familyName, assistantName }: { displayName: string; familyName?: unknown; assistantName?: string | null }) {
   const family = familyLabel(familyName);
 
   return (
@@ -28,6 +29,7 @@ export function Greeting({ displayName, familyName }: { displayName: string; fam
       <h2 className="text-title">
         {greetingFor(new Date(), displayName)}
       </h2>
+      {assistantName ? <p className="text-supporting text-muted-foreground">{i18n._({ id: "{assistantName} is ready when you are.", message: "{assistantName} is ready when you are.", values: { assistantName } })}</p> : null}
     </div>
   );
 }

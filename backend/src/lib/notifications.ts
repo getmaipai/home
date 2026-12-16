@@ -25,6 +25,7 @@
 // core's are declared, and get its own settings-key toggle through its
 // manifest's `config[]` (already-spec'd, docs/SETTINGS.md), not by
 // editing this file.
+import { assistantNameFor } from "@/lib/assistantName";
 import { eq, and, isNull, inArray, desc, lte } from "drizzle-orm";
 import { db } from "@/db";
 import { conversationTurns, deviceCommands, devices, notificationDeliveries, notificationHolds, people } from "@/db/schema";
@@ -198,26 +199,28 @@ export async function trigger(typeId: string, vars: Record<string, string> = {},
   const text = renderNotification(type.id, vars, "en-US") ?? renderTemplate(type.template, vars);
 
   for (const recipient of recipients) {
+    const named = assistantNameFor(recipient.id);
+    const line = named ? `${named}: ${text}` : text;
     if (opts.repeatKey && db.select({ id: notificationDeliveries.id }).from(notificationDeliveries)
       .where(and(eq(notificationDeliveries.typeId, type.id), eq(notificationDeliveries.recipientId, recipient.id), eq(notificationDeliveries.repeatKey, opts.repeatKey))).get()) continue;
     const now = new Date();
     if (type.level === "immediate") {
-      await deliver(type, recipient, text, vars, opts, now);
+      await deliver(type, recipient, line, vars, opts, now);
       continue;
     }
     // An alarm the person set for themselves rings at its time, so a 6:30 alarm is not held to the
     // end of quiet hours. A child's alarm still waits (the hours an admin set bind a child).
     if (RINGS_THROUGH_QUIET_HOURS.has(type.id) && ["adult", "teen"].includes(speakerAgeBand(recipient, now))) {
-      await deliver(type, recipient, text, vars, opts, now);
+      await deliver(type, recipient, line, vars, opts, now);
       continue;
     }
     const quiet = quietHours(recipient, now);
     if (quiet.active) {
       const duplicateHold = opts.repeatKey && db.select().from(notificationHolds).where(and(eq(notificationHolds.typeId, type.id), eq(notificationHolds.recipientId, recipient.id))).all().some((h) => (JSON.parse(h.options) as TriggerOptions).repeatKey === opts.repeatKey);
-      if (!duplicateHold) db.insert(notificationHolds).values({ id: newNotificationId(), typeId: type.id, recipientId: recipient.id, text, values: JSON.stringify(vars), options: JSON.stringify(opts), deliverAfter: quiet.endAt.toISOString() }).run();
+      if (!duplicateHold) db.insert(notificationHolds).values({ id: newNotificationId(), typeId: type.id, recipientId: recipient.id, text: line, values: JSON.stringify(vars), options: JSON.stringify(opts), deliverAfter: quiet.endAt.toISOString() }).run();
       continue;
     }
-    await deliver(type, recipient, text, vars, opts, now);
+    await deliver(type, recipient, line, vars, opts, now);
   }
 }
 

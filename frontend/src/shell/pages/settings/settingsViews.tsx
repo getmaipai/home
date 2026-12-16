@@ -68,6 +68,10 @@ function AccountProfile({ person, onPersonChange }: SettingsViewProps) {
           <ProfileForm person={person} canEdit layout="page" onSaved={async (_saved: PersonRosterEntry) => { await Promise.all([queryClient.invalidateQueries({ queryKey: ["people"] }), onPersonChange()]); }} />
         </CardContent>
       </Card>
+      {person.role === "child" || person.role === "guest" ? null : <Card>
+        <CardHeader><CardTitle>{i18n._({ id: "Your assistant", message: "Your assistant" })}</CardTitle></CardHeader>
+        <CardContent><SettingsRenderer scope="person" scopeValue={`person:${person.id}`} only={["person.persona"]} includeKeys={["persona.assistant_name"]} plainRows /></CardContent>
+      </Card>}
       <Card>
         <CardHeader><CardTitle>{i18n._({ id: "Language", message: "Language" })}</CardTitle></CardHeader>
         <CardContent><SettingsRenderer scope="person" scopeValue={`person:${person.id}`} only={["person.profile"]} includeKeys={["person.locale"]} plainRows /></CardContent>

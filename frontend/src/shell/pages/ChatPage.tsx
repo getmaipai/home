@@ -1,3 +1,4 @@
+import { useAssistantName } from "@/lib/useAssistantName";
 import { i18n } from "@lingui/core";
 import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, } from "react";
 import { PageHeaderTitle } from "@/shell/pageHeaderTitle";
@@ -868,6 +869,7 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
   const defaultCompanionId = (typeof activeCompanionId === "string" && companionList.data?.companions?.some(({ id }) => id === activeCompanionId) ? activeCompanionId : undefined)
     ?? companionList.data?.default_id
     ?? null;
+  const assistantName = useAssistantName(person.id);
   const title = useAuiState((s) => s.threadListItem.title) ?? "";
   const pinned = useAuiState((s) => isThreadPinned(s.threadListItem.custom));
   const assistantReplySignal = useAuiState((s) => {
@@ -892,7 +894,8 @@ function ChatHeaderDataBridge({ autoReadReplies, setAutoReadReplies, ttsAvailabl
     pinned,
     companionId: conversation.data?.companion_id ?? null,
     conversationExists: Boolean(conversationId),
-    companionName: answeredByName,
+    // ASSIST-NAME-01: the person's own name for their assistant stands for their default companion only.
+    companionName: assistantName && (!conversation.data?.companion_id || conversation.data.companion_id === defaultCompanionId) ? assistantName : answeredByName,
     assistantReplySignal,
     defaultCompanionId,
     companions: companionChoices,
