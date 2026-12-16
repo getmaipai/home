@@ -69,13 +69,9 @@ Settings shape: reuse `household.quiet_hours.from` and `.to` (exist, default 21:
 
 Supersedes: nothing. It extends [scene awareness](scene-awareness-2026-11-13.md) (decision 17: sound is a hint, never a safety input) and `sound-events-2026-11-28.md`.
 
-Verdict: **NEEDS-RULE-CHANGE**, read inline by the writing session against `RULES.md`, because the architect agent could not be launched (the routing hook refused a Claude helper while the local lane was full). It is not the agent's verdict and no verdict file was written. Rerun the agent before landing a build row.
-- A1 (class never on disk) is met: the note keeps no day log and the notice wording names no class.
-- A2 (`device.ambient` default `none`, an admin turns `continual` on per robot) is met, but it is silent on listening while the robot sleeps. A5 says it.
-- A3 (an event is context; a notable event may become an offer and a notice for an away adult; anything else never speaks or notifies) allows the owner notice. It does not cover moving the head or waking the robot. A5 adds that.
-- Decision 17 (sound is never a safety input) is kept: A5 keeps the event out of the safety-alarm module.
-- Child and guest gates: A2 already bars a child's device and a guest; A5 repeats it.
-- The owner's quiet-hours default (22:00) differs from `household.quiet_hours.from` (21:00): a settings choice, not a rule.
+Verdict (architect agent, 2026-12-15, files `data-scratch/architect/ATTENTIVE-03.verdict` and `ATTENTIVE-04.verdict`):
+- **ATTENTIVE-03: NEEDS-RULE-CHANGE.** Rule A5 allows only a doorbell or knock look and the wake, look and owner notice for smoke, siren, glass and shouting. Table rows for baby crying and for pets (look once), and speech turns, are not in A5. Fix chosen: cut those rows from this item until A5 is extended (an owner decision); the safety and doorbell parts fit. A1, A2 and decision 17 are met.
+- **ATTENTIVE-04 (voice cue): APPROVED** under A6 and A2. Non-blocking: a child's or guest's voice can reach "person", so keep the test that age and role stay out of the gate, and never let `knownVoice` loosen the strict child and unknown-voice test of ATTENTIVE-01. The 0.55 threshold is unmeasured.
 
 Draft of rule A5, for the "Ambient sensing" area of `docs/design/RULES.md`. Not edited here: only Jesse commits it, with `Owner-approved: 2026-12-15`.
 
