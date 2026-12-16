@@ -1,7 +1,7 @@
 // W3-B2 part A: reply alerts for one mail account. Headers only, counts only, and one alert per run however many
 // replies arrived. Nothing here stores mail content; the cursor is the only thing kept between runs.
 import { expect, test } from "bun:test";
-import { checkReplies, type ReplyAlertDeps } from "@/lib/accounts/replyAlerts";
+import { checkReplies, mutedSenderSet, type ReplyAlertDeps } from "@/lib/accounts/replyAlerts";
 
 const ID = "mx.example.net";
 const SENT_ID = "<sent-1@example.com>";
@@ -113,4 +113,11 @@ test("an unparseable message is skipped and the loop goes on", async () => {
   expect(res.replies).toBe(1);
   expect(t.notifies()).toBe(1);
   expect(t.cursor()).toBe(6);
+});
+test("a reply from a muted sender stays silent and still moves the cursor", async () => {
+  const t = deps({ cursor: 1, peek: [reply(5)], mutedSenders: mutedSenderSet("someone@example.com, NOVA@news.example.com") });
+  const counts = await checkReplies(t.d);
+  expect(counts.replies).toBe(0);
+  expect(t.notifies()).toBe(0);
+  expect(t.cursor()).toBe(5);
 });

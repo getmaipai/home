@@ -16,6 +16,8 @@ export interface ReplyAlertDeps {
 	sentIds(): Promise<ReadonlySet<string>>;
 	/** The preset's authserv-id this account's provider stamps, if any. */
 	authservId: string | undefined;
+	/** Addresses (lower case) this person muted; a reply from one is not alerted. */
+	mutedSenders?: ReadonlySet<string>;
 	getCursor(): number | null;
 	setCursor(uid: number): void;
 	/** One "a reply came in" alert, with no sender or subject in it. */
@@ -55,6 +57,8 @@ export async function checkReplies(deps: ReplyAlertDeps): Promise<ReplyAlertCoun
 				counts.failedAuth += 1;
 				continue;
 			}
+			const from = readFromAddress(msg.raw);
+			if (from !== undefined && deps.mutedSenders?.has(from)) continue;
 			counts.replies += 1;
 		} catch {
 			// a per-message failure changes nothing else; the loop goes on with the next message
@@ -64,6 +68,11 @@ export async function checkReplies(deps: ReplyAlertDeps): Promise<ReplyAlertCoun
 	if (counts.replies > 0) await deps.notify();
 	deps.setCursor(highest);
 	return counts;
+}
+
+/** The addresses in the muted-senders text, lower case. */
+export function mutedSenderSet(value: unknown): ReadonlySet<string> {
+	return new Set(String(value ?? "").toLowerCase().split(/[\s,;]+/).filter((part) => part.includes("@")));
 }
 
 /** The folder one account's replies are watched in. Kept in one place so every run reads the same folder. */

@@ -6,4 +6,8 @@ export const REPLY_ALERT_SETTINGS_KEYS = [SettingsKey.parse({
   key: "mail.reply_alerts", scope: "person", selector: "boolean", default: false, label: "Reply alerts",
   help: "Tells you when someone answers a message you sent. Home looks at the headers of new mail every 15 minutes. Works with Gmail for now.",
   level: "basic", lives_in: "person.notifications", honoured_by: ["home"],
+}), SettingsKey.parse({
+  key: "mail.muted_senders", scope: "person", selector: "text", default: "", label: "Muted senders",
+  help: "No reply alert for mail from these addresses. Separate them with commas or spaces.",
+  level: "basic", lives_in: "person.notifications", honoured_by: ["home"],
 })];

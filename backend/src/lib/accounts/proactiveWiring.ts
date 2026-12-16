@@ -10,7 +10,7 @@ import { trigger } from "@/lib/notifications";
 import { getPersonSettingValue } from "@/lib/settings";
 import type { PersonRow } from "@/types";
 import type { ReplyCheckClient } from "./sessions";
-import { checkReplies, imapPeekSource, imapSentIdsSource } from "./replyAlerts";
+import { checkReplies, imapPeekSource, imapSentIdsSource, mutedSenderSet } from "./replyAlerts";
 import type { ProactiveCheck } from "./proactiveScheduler";
 import { listAccounts } from "./store";
 
@@ -47,6 +47,7 @@ export async function replyAlertChecks(deps: { openClient(person: PersonRow, acc
               peekHeaders: imapPeekSource(client),
               sentIds: imapSentIdsSource(client),
               authservId,
+              mutedSenders: mutedSenderSet(getPersonSettingValue(person, "mail.muted_senders")),
               latestUid: async () => {
                 const uids = await client.search("INBOX", {}, { all: true });
                 return uids.length === 0 ? 0 : Math.max(...uids);
