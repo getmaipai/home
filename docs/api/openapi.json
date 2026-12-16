@@ -66946,6 +66946,122 @@
         }
       }
     },
+    "/api/code/import/browse": {
+      "get": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "List the subfolders of your projects folder, relative paths only",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "A relative path such as \"thermostat/firmware\"; empty lists the projects folder itself."
+            },
+            "required": false,
+            "description": "A relative path such as \"thermostat/firmware\"; empty lists the projects folder itself.",
+            "name": "path",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The listing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "host_id": {
+                      "type": "string",
+                      "description": "Always \"hub\" today; a second computer adds a root with its own host id."
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "The relative path that was listed, empty for the projects folder itself."
+                    },
+                    "folders": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "has_git": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "has_git"
+                        ]
+                      },
+                      "description": "Subfolders only, dot folders hidden, links skipped, at most 500."
+                    }
+                  },
+                  "required": [
+                    "host_id",
+                    "path",
+                    "folders"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The path is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "That folder is not there any more",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/search/web-results": {
       "get": {
         "tags": [
