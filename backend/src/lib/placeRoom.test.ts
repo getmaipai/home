@@ -1,4 +1,4 @@
-// PLACE-04: the robot says the room name after a survey, its next turn is told where it stands, and a person's answer goes through the
+// PLACE-04: a survey is silent; the robot's next turn is told where it stands, and a person's answer goes through the
 // scene tool (docs/design/place-memory-2026-12-15.md section 3.2; RULES.md Place memory P2 and P5).
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { db } from "@/db";
@@ -9,7 +9,7 @@ import { createDevice } from "@/lib/devices";
 import { setValue } from "@/lib/settings";
 import { acceptSurveyFrame, finishSurvey, __resetSurveysForTests, __setSurveyDepsForTests } from "@/lib/placeSurvey";
 import { listPlaces, renamePlace } from "@/lib/placeMemory";
-import { cleanRoomName, confirmPendingRoom, currentPlace, denyPendingRoom, forgetAllPlaceMemory, forgetPlaceMemory, namePendingRoom, noteFinishedSurvey, pendingQuestion, roomCueLine, sayForFinish, __resetRoomsForTests, __setRoomSpeechForTests } from "@/lib/placeRoom";
+import { cleanRoomName, confirmPendingRoom, currentPlace, denyPendingRoom, forgetAllPlaceMemory, forgetPlaceMemory, namePendingRoom, noteFinishedSurvey, pendingQuestion, roomCueLine, __resetRoomsForTests } from "@/lib/placeRoom";
 import { runSceneTool } from "@/lib/sceneTool";
 import { resetDb } from "../../tests/reset-db";
 
@@ -44,7 +44,6 @@ beforeEach(() => {
   __resetSurveysForTests();
   __resetRoomsForTests();
   __setSurveyDepsForTests(surveyDeps);
-  __setRoomSpeechForTests(null);
   sage = addPerson("person-sage-room", "Sage", "owner");
   robotId = createDevice("robot", "Rivet", sage.id).id;
 });
@@ -68,50 +67,14 @@ test("a finished survey leaves the robot in that place, in this process only", a
   expect(currentPlace(other)).toBeNull();
 });
 
-test("the robot says the room name for each verdict, with audio in the robot's voice", async () => {
+test("the robot's turn is told the room, never to bring it up, and that an unsure room was not asked about", async () => {
   const first = await survey(robotId, "s1", 0);
-  const noted = noteFinishedSurvey({ deviceId: robotId, verdict: "new", placeId: first.ok ? first.place_id : null, placeName: first.ok ? first.place_name : null, seenAgain: 0, added: 2, dropped: 0, survey: { views: [viewOf(1, 0)], things: [chairThing, lampThing] } });
-  const said = await sayForFinish({ deviceId: robotId, verdict: "new", placeName: "The room with the chair and the lamp", repeated: noted.repeated });
-  expect(said?.text).toBe("I'm calling this room the room with the chair and the lamp. You can rename it.");
-  expect(said?.ask).toBe(false);
-  expect(typeof said?.audio_wav_b64).toBe("string");
-  expect(Buffer.from(said!.audio_wav_b64!, "base64").length).toBeGreaterThan(0);
-});
-
-test("an unsure survey asks once, and a known place is not repeated", async () => {
-  const first = await survey(robotId, "s1", 0);
-  const placeId = first.ok ? first.place_id! : "";
-  const asked = await sayForFinish({ deviceId: robotId, verdict: "unsure", placeName: "The study", repeated: false });
-  expect(asked).toMatchObject({ text: "Is this the study?", ask: true });
-  const again = await sayForFinish({ deviceId: robotId, verdict: "known", placeName: "The study", repeated: true });
-  expect(again).toBeNull();
-  expect(placeId.length).toBeGreaterThan(0);
-});
-
-test("a Spanish-speaking owner hears Spanish; a TTS failure gives no audio and never an error", async () => {
-  setValue(sage, `person:${sage.id}`, "person.locale", "es");
-  const said = await sayForFinish({ deviceId: robotId, verdict: "known", placeName: "The living room", repeated: false });
-  expect(said?.text).toBe("Estoy en the living room.");
-  __setRoomSpeechForTests(async () => ({ ok: false as const, status: 503, code: "unavailable" as const, error: "Home can't speak right now." }));
-  const quietAudio = await sayForFinish({ deviceId: robotId, verdict: "known", placeName: "The living room", repeated: false });
-  expect(quietAudio?.text).toBeTruthy();
-  expect(quietAudio?.audio_wav_b64).toBeNull();
-});
-
-test("during the owner's quiet hours there is nothing to say", async () => {
-  // Quiet hours are 21:00 to 07:00 by default; this test runs at 10:00 UTC, so widen them over the whole day.
-  setValue(sage, `household`, "household.quiet_hours.from", "00:00");
-  setValue(sage, `household`, "household.quiet_hours.to", "23:59");
-  expect(await sayForFinish({ deviceId: robotId, verdict: "known", placeName: "The study", repeated: false })).toBeNull();
-});
-
-test("the robot's turn is told the room, and what it asked while a question waits", async () => {
-  const first = await survey(robotId, "s1", 0);
-  expect(roomCueLine(robotId)).toBe("Room: you are in the room with the chair and the lamp.");
-  expect(roomCueLine(robotId)).toContain("Room: you are in ");
+  expect(roomCueLine(robotId)).toBe("Room: you are in the room with the chair and the lamp. Say so only if asked.");
   noteFinishedSurvey({ deviceId: robotId, verdict: "unsure", placeId: first.ok ? first.place_id : null, placeName: "The study", seenAgain: 0, added: 0, dropped: 0, survey: { views: [viewOf(2, 0)], things: [chairThing] } });
   const cue = roomCueLine(robotId);
-  expect(cue).toContain("you asked whether this is the study");
+  expect(cue).toContain("this may be the study");
+  expect(cue).toContain("Do not bring it up");
+  expect(cue).not.toContain("you asked");
   expect(cue).toContain("room_confirm");
   expect(pendingQuestion(robotId)?.placeId).toBe(first.ok ? first.place_id : null);
 });

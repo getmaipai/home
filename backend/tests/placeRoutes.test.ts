@@ -45,7 +45,7 @@ describe("the robot's survey routes", () => {
     expect(await second.json()).toEqual({ ok: true, frames: 2 });
     const done = await robot.post("/api/devices/me/survey/s1/finish", {});
     expect(done.status).toBe(200);
-    expect(await done.json()).toMatchObject({ ok: true, verdict: "new", place_name: "The room with the couch" });
+    expect(await done.json()).toMatchObject({ ok: true, verdict: "new", place_name: "The room with the couch", say: null });
     expect(listPlaces().length).toBe(1);
   });
 

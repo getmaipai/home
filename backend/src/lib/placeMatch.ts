@@ -85,14 +85,59 @@ function sameThing(seen: SeenThing, known: SeenThing): boolean {
   return true;
 }
 
+const turn = (bearing: number, offset: number) => ((((bearing - offset + 180) % 360) + 360) % 360) - 180;
+
+/** The remembered things this survey saw when turned by `offset`, each seen thing standing for one at most, and how far off they sat. */
+function matchedAt(offset: number, seen: SeenThing[], counted: PlaceThing[]): { weight: number; count: number; error: number } {
+  const free = seen.map((one) => ({ ...one, bearing_deg: turn(one.bearing_deg, offset) }));
+  let weight = 0;
+  let count = 0;
+  let error = 0;
+  for (const thing of counted) {
+    let best = -1;
+    for (let i = 0; i < free.length; i++) if (sameThing(free[i]!, thing) && (best < 0 || angleBetween(free[i]!.bearing_deg, thing.bearing_deg) < angleBetween(free[best]!.bearing_deg, thing.bearing_deg))) best = i;
+    if (best < 0) continue;
+    weight += thing.stability * thing.distinctiveness;
+    count++;
+    error += angleBetween(free[best]!.bearing_deg, thing.bearing_deg);
+    free.splice(best, 1);
+  }
+  return { weight, count, error };
+}
+
+/**
+ * How far this survey is turned from the way the place was remembered. Bearings are measured from the robot's own front, so a robot set
+ * down facing another way sees everything shifted by one angle. One thing alone never turns the room: any lone chair would fit any other.
+ */
+export function bearingOffset(seen: SeenThing[], things: PlaceThing[]): number {
+  const counted = things.filter((thing) => COUNTED.has(thing.class)).sort((a, b) => b.stability * b.distinctiveness - a.stability * a.distinctiveness);
+  let offset = 0;
+  let found = matchedAt(0, seen, counted);
+  for (const one of seen) {
+    for (const thing of counted) {
+      if (!sameThing({ ...one, bearing_deg: thing.bearing_deg }, thing)) continue;
+      const candidate = turn(one.bearing_deg, thing.bearing_deg);
+      const next = matchedAt(candidate, seen, counted);
+      if (next.count < 2 || next.weight < found.weight || (next.weight === found.weight && next.error >= found.error)) continue;
+      offset = candidate;
+      found = next;
+    }
+  }
+  return offset;
+}
+
+/** The survey's things turned into the place's own bearings. */
+export function turnedBy<T extends { bearing_deg: number }>(seen: T[], offset: number): T[] {
+  return offset === 0 ? seen : seen.map((one) => ({ ...one, bearing_deg: turn(one.bearing_deg, offset) }));
+}
+
 /** How much of the place's remembered weight was seen again, 0 to 1; null when the survey saw nothing that counts (no evidence either way). */
 export function landmarkScore(seen: SeenThing[], things: PlaceThing[]): number | null {
   if (!seen.some((thing) => COUNTED.has(thing.class))) return null;
   const counted = things.filter((thing) => COUNTED.has(thing.class));
   const total = counted.reduce((sum, thing) => sum + thing.stability * thing.distinctiveness, 0);
   if (total === 0) return null;
-  const matched = counted.filter((thing) => seen.some((one) => sameThing(one, thing))).reduce((sum, thing) => sum + thing.stability * thing.distinctiveness, 0);
-  return matched / total;
+  return matchedAt(bearingOffset(seen, things), seen, counted).weight / total;
 }
 
 export function rankPlaces(evidence: SurveyEvidence, places: PlaceCandidate[]): RankedPlace[] {

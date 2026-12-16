@@ -1,6 +1,6 @@
 // PLACE-03: matching a survey against known places. Pure functions, no database.
 import { describe, expect, test } from "bun:test";
-import { cosine, sweepScore, landmarkScore, rankPlaces, decide, applySighting, type SeenThing, type PlaceThing } from "@/lib/placeMatch";
+import { cosine, sweepScore, landmarkScore, rankPlaces, decide, applySighting, bearingOffset, type SeenThing, type PlaceThing } from "@/lib/placeMatch";
 
 const unit = (...v: number[]) => {
   const n = Math.hypot(...v);
@@ -44,6 +44,24 @@ describe("landmark confirmation", () => {
     expect(landmarkScore([seen("tv", 0, { class: "screen" })], [thing("tv", 0, { class: "screen" })])).toBeNull();
     expect(landmarkScore([seen("dog", 0, { class: "pet" })], [thing("dog", 0, { class: "pet" })])).toBeNull();
     expect(landmarkScore([], [])).toBeNull();
+  });
+});
+
+describe("a robot set down facing another way", () => {
+  const place = [thing("hutch", 0, { stability: 1, distinctiveness: 1 }), thing("couch", 70, { stability: 1, distinctiveness: 1 }), thing("lamp", -100, { stability: 1, distinctiveness: 1 })];
+  test("the same things in the same arrangement still match", () => {
+    expect(landmarkScore([seen("hutch", 135), seen("couch", -155), seen("lamp", 35)], place)).toBe(1);
+  });
+  test("the turn is reported, so a sighting is stored the way the room was first seen", () => {
+    expect(bearingOffset([seen("hutch", 135), seen("couch", -155)], place)).toBe(135);
+    expect(bearingOffset([seen("hutch", 5), seen("couch", 70)], place)).toBe(0);
+  });
+  test("one thing alone never turns the room to fit", () => {
+    expect(landmarkScore([seen("hutch", 135)], place)).toBe(0);
+  });
+  test("one seen thing cannot stand for two remembered ones", () => {
+    const chairs = [thing("chair", 0, { id: "a" }), thing("chair", 20, { id: "b" })];
+    expect(landmarkScore([seen("chair", 10)], chairs)).toBe(0.5);
   });
 });
 
