@@ -2347,6 +2347,12 @@ msgid "setting.storage.warn_free_gb.help"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: ../backend/src/lib/notificationCopy.ts:30
+#, needs-review
+msgid "notification.mail.reply_arrived"
+msgstr "Llegó una respuesta a un mensaje que enviaste."
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MakeSongPage.tsx:162
 #, needs-review
 msgid "A saved sound to start from. Pick it again to clear it."
