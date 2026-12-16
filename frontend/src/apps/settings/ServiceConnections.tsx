@@ -49,7 +49,7 @@ export function ServiceConnections() {
           <List items={connectors} getKey={(row) => row.id} label={i18n._({ id: "Added services", message: "Added services" })} renderItem={(row) => (
             <div className="flex min-w-0 flex-1 flex-col gap-1 py-1">
               <span className="truncate text-body font-medium">{row.label}</span>
-              <span className="truncate text-caption text-muted-foreground">{row.address}</span>
+              <span className="truncate text-supporting text-muted-foreground">{row.address}</span>
             </div>
           )} renderAction={(row) => confirming === row.id ? (
             <div className="flex gap-2">

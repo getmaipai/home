@@ -26,7 +26,7 @@ export function MeetAssistant() {
     <div className="flex flex-col gap-2 pt-3">
       <Label htmlFor="setup-assistant-name">{i18n._({ id: "Meet your assistant. What would you like to call it?", message: "Meet your assistant. What would you like to call it?" })}</Label>
       <Input id="setup-assistant-name" maxLength={40} value={name} placeholder={i18n._({ id: "Leave empty to keep its own name", message: "Leave empty to keep its own name" })} onChange={(event) => { setName(event.target.value); setState("idle"); }} onBlur={() => void save()} />
-      {state === "idle" ? null : <p role="status" className="text-caption text-muted-foreground">{state === "saved" ? i18n._({ id: "Saved", message: "Saved" }) : state}</p>}
+      {state === "idle" ? null : <p role="status" className="text-supporting text-muted-foreground">{state === "saved" ? i18n._({ id: "Saved", message: "Saved" }) : state}</p>}
     </div>
   );
 }
