@@ -63272,6 +63272,14 @@
                         "voice_id"
                       ]
                     },
+                    "driver": {
+                      "type": "string",
+                      "enum": [
+                        "agent",
+                        "person",
+                        "none"
+                      ]
+                    },
                     "terminal_allowed": {
                       "type": "boolean"
                     },
@@ -63300,6 +63308,7 @@
                     "queued_messages",
                     "queued",
                     "speaker",
+                    "driver",
                     "terminal_allowed",
                     "runs_on"
                   ]
