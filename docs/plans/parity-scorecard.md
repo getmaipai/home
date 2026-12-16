@@ -1,6 +1,6 @@
 # Parity scorecard: Dots, Duet, Muse and the friend's app
 
-Page type: status scorecard (a working record, never published). Audience: the owner and developers. Read against `origin/main` at `c02895fb3`; the live hub runs `sha-dfcd1f7`.
+Page type: status scorecard (a working record, never published). Audience: the owner and developers. Read against `origin/main` at `c02895fb3`; the live hub runs `sha-50a4ba6`.
 
 Home chats, remembers and acts with approval on the live hub. It does not yet speak first: reply alerts and the morning note are not live, and the note is dark. Coding screens are broad, but a real agent run is unproven.
 
@@ -114,7 +114,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | # | A person can | Who | Status | Seen | IDs |
 |---|---|---|---|---|---|
 | 68 | See the agent speak as your companion, with plain mode names | F | On main, not live | name only (dev hub) | AV2, AV6 |
-| 69 | Get an agent that narrates, admits mistakes and ends with a next step | F | Partly (written, but switched off after failing the blind test) | no | AV1 |
+| 69 | Get an agent that narrates, admits mistakes and ends with a next step | F | On main, not live | no | AV1 |
 | 70 | Get the companion's tone in coding replies | F | Not started | no | AV4, gated on the test |
 | 71 | Have it remember notes about a project between sessions | F | Partly (on main: the agent saves it and a new session gets it; no screen to see or remove it) | no screen exists | AV7 |
 | 72 | Have a reply read aloud as one whole clip in Chat | F | Works on live hub | no | chat Speak |

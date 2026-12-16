@@ -1,4 +1,4 @@
-// W1-B (AV1): the coding agent's working habits. Off in the shipped prompt until they pass the AV0 bench (owner, 2026-12-16); only the bench turns them on.
+// W1-B (AV1): the coding agent's working habits. On in the shipped prompt (owner, 2026-12-16); the plain prompt stays for the bench's other arm.
 import { describe, expect, test } from "bun:test";
 import { codingInstructions } from "@/lib/codingInstructions";
 import { SANDBOX_PROMPT } from "@/lib/codingOpencode";
@@ -25,16 +25,20 @@ const SHIPPED = [
 const count = (hay: string, needle: string) => hay.split(needle).length - 1;
 
 describe("the shipped prompt", () => {
-  test("has no habits block and is the pre-W1-B text, which is what OpenCode gets", () => {
+  test("carries the habits, which is what OpenCode gets", () => {
     const text = codingInstructions();
-    expect(text).toBe(SHIPPED);
-    expect(text).not.toContain("How you work:");
-    for (const h of HABITS) expect(text).not.toContain(h);
+    expect(text).toBe(codingInstructions({ habits: true }));
+    expect(text).toContain("How you work:");
     expect(SANDBOX_PROMPT).toBe(text);
+  });
+  test("habits off is the pre-W1-B text", () => {
+    const text = codingInstructions({ habits: false });
+    expect(text).toBe(SHIPPED);
+    for (const h of HABITS) expect(text).not.toContain(h);
   });
 });
 
-describe("the bench's arm B (habits on)", () => {
+describe("the habits", () => {
   const on = () => codingInstructions({ habits: true });
   test("each of the nine habit lines appears exactly once, numbered in order", () => {
     const text = on();

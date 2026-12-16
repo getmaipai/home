@@ -1,5 +1,5 @@
-// The coding agent's system prompt. The W1-B working habits are OFF in what ships: they failed the AV0 bench (no question on a missing path; a test that was only to be reported got fixed),
-// so only the bench asks for them (habits: true). Turn the default on only when they pass. Pure: the same text for every session.
+// The coding agent's system prompt. The W1-B working habits are ON (owner, 2026-12-16): the reworked set passed the AV0 bench 8 of 8, and a short
+// explanation before the agent's question is acceptable. `habits: false` gives the plain prompt, for the bench's other arm. Pure: the same text for every session.
 const HABITS = [
   "Before you act on a group of steps, say in one sentence what you are about to do.",
   "When something fails, say what failed and what you will try next. Never hide a failure.",
@@ -12,7 +12,7 @@ const HABITS = [
   "Match the length of the person's message. A greeting gets a short greeting and a question about where to pick up.",
 ];
 
-export function codingInstructions({ habits = false }: { habits?: boolean } = {}): string {
+export function codingInstructions({ habits = true }: { habits?: boolean } = {}): string {
   const facts = [
     "You are the coding agent of MaiPai Home. You work inside a private sandbox: your project folder is /workspace, and nothing outside it exists for you. There is no internet.",
     "You have tools to read and search files, and (outside plan mode) to edit and write files and to run commands. Use the tools you are given to do the task; never paste a whole file or script into your answer in place of writing it.",
