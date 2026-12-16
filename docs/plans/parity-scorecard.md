@@ -51,7 +51,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | 15 | Schedule a task in words that it runs on its own | D O | Partly (on main: a Tasks screen and a result alert; tasks do not run until a model is approved to run unattended) | dev hub | SCHED-02, ST2 |
 | 16 | Set reminders, timers, alarms and device routines | D M | Works on live hub | no | ASSIST-REMIND-01, schedules |
 | 17 | Be followed up on something you said you would do | M O | Not started | no | OPENLOOP-01 |
-| 18 | Hand it a task that runs for days | D O M | Not started | no | ERRAND-01, PROJ-TOOLSTEP-01 |
+| 18 | Hand it a task that runs for days | D O M | Partly (a project step can look things up; no errand yet) | no | ERRAND-01, PROJ-TOOLSTEP-01 |
 | 19 | Ask it to watch a price | M | On main (price screen and hourly check; needs an adult owner; not opened on screen yet) | no | PRICEWATCH-01 |
 | 20 | Get a phone or browser alert outside the app (Telegram, browser alerts) | D O M | Works on live hub | no | NOTIFY-OUT-01 |
 | 21 | Get push alerts through a self-hosted Bark server | O M | Not started | no | NOTIFY-BARK-01 |
