@@ -5,6 +5,7 @@ import Carbon.HIToolbox
 
 let args = Array(CommandLine.arguments.dropFirst())
 let sessions = URL(fileURLWithPath: args[0]).appendingPathComponent("sessions").path
+let desktopOn = URL(fileURLWithPath: args[0]).appendingPathComponent("desktop-on").path
 let stopCommand = Array(args.dropFirst())
 
 func runStop() {
@@ -50,7 +51,7 @@ final class Indicator: NSObject, NSApplicationDelegate {
   }
 
   func refresh() {
-    let acting = !((try? FileManager.default.contentsOfDirectory(atPath: sessions)) ?? []).filter { $0.hasSuffix(".json") }.isEmpty
+    let acting = !((try? FileManager.default.contentsOfDirectory(atPath: sessions)) ?? []).filter { $0.hasSuffix(".json") }.isEmpty || FileManager.default.fileExists(atPath: desktopOn)
     item.button?.title = acting ? "● Agent acting" : "MaiPai"
     if acting { label.orderFrontRegardless() } else { label.orderOut(nil) }
     if getppid() == 1 { NSApp.terminate(nil) }

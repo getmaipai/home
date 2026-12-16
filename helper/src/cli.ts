@@ -4,6 +4,8 @@ import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { join } from "node:path";
+import { createInterface } from "node:readline/promises";
+import { allowApp, createDesktop, forgetApp, hubAllows, listedApps, macDesktop, turnDesktopOff, turnDesktopOn, type Why } from "./desktop";
 import { allowFolder, forgetFolder } from "./folders";
 import { createHelper, stopLocally } from "./helper";
 import { fetchHubCertificate, fingerprint, hubOrigin, pair } from "./hub";
@@ -21,6 +23,12 @@ maipai-helper status                   show pairing and running sessions
 maipai-helper install-agent <release.json> <opencode>
 maipai-helper update <release.json> <helper.js>
 maipai-helper build-indicator          build the menu bar stop button
+maipai-helper desktop on|off           let this computer's desktop be used, or stop
+maipai-helper desktop allow <app-id>   list an app (also: forget <app-id>, apps)
+maipai-helper desktop capture <app-id>
+maipai-helper desktop click <app-id> <x> <y>
+maipai-helper desktop type <app-id> <text>
+maipai-helper desktop build            build the screen and input program
 Developers add --test-root <public.pem> to trust a test signing key.`;
 
 const args = process.argv.slice(2);
@@ -29,6 +37,57 @@ const rootKeys = at >= 0 ? [readFileSync(args.splice(at, 2)[1]!, "utf8")] : CATA
 const [command, first, second] = args;
 const state = openState();
 const need = (value: string | undefined): string => { if (!value) { console.error(USAGE); process.exit(2); } return value; };
+
+function startIndicator() {
+  const button = join(state.dir, "indicator");
+  return existsSync(button) ? spawn(button, [state.dir, process.execPath, import.meta.path, "stop"], { stdio: "ignore" }) : null;
+}
+
+/** The allow for one step, typed at this computer. A script or an agent with no terminal cannot answer it. */
+async function approve(question: string, signal: AbortSignal): Promise<boolean> {
+  if (!process.stdin.isTTY) return false;
+  const terminal = createInterface({ input: process.stdin, output: process.stdout });
+  try { return (await terminal.question(`${question} Type yes: `, { signal })).trim().toLowerCase() === "yes"; }
+  finally { terminal.close(); }
+}
+
+const PROBLEMS: Record<Why, string> = {
+  off: "Desktop control is off. Run: desktop on", app_not_allowed: "That app is not listed. Run: desktop allow <app-id>",
+  not_permitted: "Your hub did not allow it. Check the hub is reachable, or ask an admin.", not_approved: "You did not type yes, so nothing was done. Run it again to be asked.",
+  bad_action: "That step is not valid. Use whole numbers, or one line of up to 500 characters.", stopped: "It was stopped. Run desktop on to use it again.",
+  person: "You used the keyboard or pointer, so it stopped. Try again without touching them.", not_front: "Another window was in the way. Bring the app to the front, then try again.",
+  outside: "That point is outside the window. Use a smaller number.", no_window: "That app has no open window. Open one, then try again.",
+  no_permission: "macOS has not allowed it. Turn on Screen Recording and Accessibility in System Settings.", failed: "The step failed. Build the screen program again, then retry.",
+};
+
+async function desktopCommand([action, app, ...rest]: string[]): Promise<void> {
+  const tool = join(state.dir, "desktop-tool");
+  if (action === "on") { turnDesktopOn(state); console.log("Desktop control is on. Every step still asks you. Turn it off with: desktop off"); }
+  else if (action === "off") { turnDesktopOff(state); console.log("Desktop control is off."); }
+  else if (action === "apps") console.log(listedApps(state).join("\n") || "No apps listed yet.");
+  else if (action === "allow") {
+    if (!allowApp(state, need(app))) throw new Error("That app cannot be listed. Use its bundle id, such as com.apple.Notes. Known terminals, System Settings and password apps are never listed.");
+    console.log("Listed.");
+  } else if (action === "forget") { forgetApp(state, need(app)); console.log("Removed."); }
+  else if (action === "build") {
+    const built = Bun.spawnSync(["/usr/bin/swiftc", "-O", join(import.meta.dir, "../desktop/Desktop.swift"), "-o", tool], { stdio: ["ignore", "inherit", "inherit"] });
+    if (built.exitCode !== 0) throw new Error("The build failed. Install the Xcode command line tools, then try again.");
+    console.log("Built. macOS needs you to allow it under Screen Recording and Accessibility in System Settings.");
+  } else if (action === "capture" || action === "click" || action === "type") {
+    if (!existsSync(tool)) throw new Error("The screen program is not built. Run: desktop build");
+    const desktop = createDesktop({ state, ...macDesktop(tool), approve, allowed: hubAllows(state, keychain()) });
+    // No step without the stop key and the sign that shows it is acting.
+    const indicator = startIndicator();
+    if (!indicator) throw new Error("The stop button is not built, so nothing was done. Run: build-indicator");
+    const result = action === "capture" ? await desktop.capture(need(app))
+      : action === "click" ? await desktop.act(need(app), { kind: "click", x: Number(need(rest[0])), y: Number(need(rest[1])) })
+      : await desktop.act(need(app), { kind: "type", text: need(rest.join(" ")) });
+    desktop.close();
+    indicator?.kill();
+    if (!result.ok) throw new Error(`${PROBLEMS[result.why]}${action === "type" && ["person", "not_front", "stopped", "failed"].includes(result.why) ? " Part of the text may already be typed: look before you try again." : ""}`);
+    console.log("bytes" in result ? `Captured ${result.bytes} bytes, kept in memory only and now discarded.` : "Done.");
+  } else need(undefined);
+}
 
 async function main(): Promise<void> {
   if (command === "self-check") return void state.read();
@@ -54,13 +113,14 @@ async function main(): Promise<void> {
   } else if (command === "connect") {
     const helper = createHelper({ state, keys: keychain(), rootKeys, log: (line) => console.log(line) });
     await helper.start();
-    const button = join(state.dir, "indicator");
-    const indicator = existsSync(button) ? spawn(button, [state.dir, process.execPath, import.meta.path, "stop"], { stdio: "ignore" }) : null;
+    const indicator = startIndicator();
     if (!indicator) console.log("No menu bar stop button. Run build-indicator, or use the stop command.");
     const quit = () => { indicator?.kill(); void helper.close().then(() => process.exit(0)); };
     process.on("SIGINT", quit);
     process.on("SIGTERM", quit);
     await new Promise(() => {});
+  } else if (command === "desktop") {
+    await desktopCommand(args.slice(1));
   } else if (command === "stop") {
     const stopped = await stopLocally(state);
     console.log(stopped.length ? `Stopped ${stopped.length} session(s).` : "No session is running.");

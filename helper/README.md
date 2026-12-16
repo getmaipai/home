@@ -20,6 +20,18 @@ The catalog's signing key is not built in yet, so steps 3 and 5 need a test key 
 
 Press Control-Option-Command-period, choose **Stop the agent** in the menu bar, or run `bun helper/src/cli.ts stop`. None of these needs the hub. The hub is told later.
 
+## Desktop control
+
+You can list an app, then capture one of its windows, click in it or type into it. It is off until you turn it on, every step asks you to type `yes`, and only an adult's computer can use it. Nothing drives it from the hub yet, and the picture never leaves your Mac.
+
+1. Build it and the stop button: `bun helper/src/cli.ts desktop build`, then `bun helper/src/cli.ts build-indicator`.
+2. In System Settings, allow Screen Recording and Accessibility for the app you run it from.
+3. List an app: `bun helper/src/cli.ts desktop allow com.apple.Notes`.
+4. Turn it on: `bun helper/src/cli.ts desktop on`.
+5. Try a step: `bun helper/src/cli.ts desktop type com.apple.Notes "milk"`.
+
+The stop key and `stop` turn it off. Known terminals and password apps cannot be listed, but the list cannot name every app that holds secrets. It has been tested with stand-ins only, not on a real screen.
+
 ## What the agent can reach
 
 | Can | Cannot |

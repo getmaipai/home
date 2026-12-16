@@ -14,6 +14,7 @@ import { tailnetServeAllows } from "@/lib/tailnetNode";
 import { tryConsume } from "@/lib/rateLimiter";
 import { getClientIp } from "@maipai/core/src/secretThrottle";
 import { isOwnerOrAdmin } from "@/lib/access";
+import { audienceBand } from "@/lib/audience";
 import {
   canPair, computerById, computerByKey, createPairingCode, dropChannel, isFolderName, listAllComputers, listOwnComputers, openChannel, pairComputer, PAIRING_REFUSAL,
   revokeComputer, SHUT_REASON, touchComputer, type Channel, type ShutCode,
@@ -87,6 +88,19 @@ function helperOf(secret: string | undefined): { personId: string; computerId: s
   const computer = outcome.ok ? computerByKey(outcome.key.id) : null;
   return outcome.ok && computer && computer.personId === outcome.person.id ? { personId: computer.personId, computerId: computer.id } : null;
 }
+
+// Whether the person who owns this computer may use desktop control on it now (RULES D1). The helper asks before each step. Adults only: a
+// child, teen or guest is refused whatever grant let them pair, and no override opens it.
+codingComputersRoutes.get("/desktop", async (c) => {
+  const refused = await transport(c);
+  if (refused) return c.json({ error: refused.message }, 403);
+  const who = helperOf(c.req.header("x-api-key"));
+  if (!who) return c.json({ error: "Unpaired. Pair this computer again from Code settings." }, 401);
+  const person = db.select().from(people).where(eq(people.id, who.personId)).get() as PersonRow | undefined;
+  const away = isTailnetAddress(getClientIp(c, { trustProxy: false }) ?? "");
+  const may = !!person && person.role !== "guest" && audienceBand(person) === "adult" && canPair(person) && !codingKilled() && (!away || getHouseholdSettingValue("coding.api.away") === true);
+  return may ? c.json({ ok: true }) : c.json({ error: "Desktop control is not available. Ask an admin." }, 403);
+});
 
 codingComputersRoutes.get("/channel",
   async (c, next) => {

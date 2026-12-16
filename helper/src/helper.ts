@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
+import { turnDesktopOff } from "./desktop";
 import { resolveFolder } from "./folders";
 import { gatewayProxy, tlsFor } from "./hub";
 import type { Keys } from "./keychain";
@@ -26,6 +27,7 @@ export function killTree(pid: number): void {
 
 /** The stop key and `stop` command: no call to the hub. It tells a running helper, ends any agent still standing, and records the stop to send. */
 export async function stopLocally(state: State): Promise<string[]> {
+  turnDesktopOff(state);
   const marks = state.sessions();
   for (const mark of marks) state.addPendingStop(mark.id);
   const daemon = readJson<{ pid: number }>(join(state.dir, "daemon.json"));
@@ -91,6 +93,7 @@ export function createHelper(options: HelperOptions) {
   async function unpair(): Promise<void> {
     closed = true;
     endAll("unpaired");
+    turnDesktopOff(state);
     await keys.remove();
     const { folders } = state.read();
     state.write({ folders });

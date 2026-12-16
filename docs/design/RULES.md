@@ -852,3 +852,14 @@ C10. **A person is never told they are filtered (Owner-approved 2026-11-16).** A
     not a filter notice. An admin sees each person's role, ceilings and overrides, and household counts of what was held back that
     name no person and no item (rule 6a). Crisis handling is the exception and always speaks plainly.
 C11. **Only a person or an automated check locks something.** Owner-approved: Jesse, 2026-11-20, his words: "Things only get locked if a) a human locks it or b) we have an automated system to do it (like a porn detector - which we haven't built). That's it". Something is marked adult-only or locked only when a person locks it or an automated check finds it adult. Not having been checked is never, by itself, a reason to mark or lock it. In force now for a clip's sound: sound no check has heard does not make a clip adult-only or locked. Holding back a possible sexual image of a child (rule 0, rule 10, C6) is not a lock and does not change. Other rules that hold back an unchecked item (C4, C6, C9, E6) stand until the owner rules on each.
+
+## Computer desktop
+
+Record: [desktop control threat review](../plans/desktop-control-threat-review-2026-12-16.md). Owner asked directly; Owner-approved: 2026-12-16.
+Child and safety gates get no looser.
+
+Governs: helper/src/desktop.ts, helper/desktop/**, backend/src/routes/codingComputers.ts
+
+D1. **Only a paired computer's helper sees or drives its desktop, started there.** Off for child, teen, guest and unknown speakers by default (C3).
+    Each action waits for that person's allow; their input and stop key win; no frame is stored or leaves the home; rule 0 applies.
+    (Owner-approved: 2026-12-16.)

@@ -247,3 +247,31 @@ describe("a session on a paired computer", () => {
     expect(() => submitTurn(p, s.id, "go")).toThrow(/not connected/);
   });
 });
+
+describe("desktop control is for an adult's own computer (RULES D1)", () => {
+  const ask = async (key?: string) => (await app.request("https://localhost/api/code/computers/desktop", { headers: { host: "localhost", ...(key ? { "x-api-key": key } : {}) } }, { server: { requestIP: () => ({ address: "127.0.0.1", family: "IPv4", port: 1 }) } })).status;
+  test("an adult may; no key and a revoked key may not", async () => {
+    const a = pair();
+    expect(await ask(a.key)).toBe(200);
+    expect(await ask()).toBe(401);
+    revokeComputer(a.id);
+    expect(await ask(a.key)).toBe(401);
+  });
+  test("a child or teen is refused even with the admin's grant that let them pair", async () => {
+    const boss = owner();
+    for (const role of ["child", "teen"] as const) {
+      const p = person(role);
+      createGrant({ id: boss.id, role: "owner" }, { person: p.id, action: "use:code", effect: "allow" });
+      writeLayerRow(p.id, "coding.person.api_keys", "true");
+      expect(await ask(pair(p).key)).toBe(403);
+    }
+  });
+  test("a person made a child or a guest after pairing is refused at the next ask", async () => {
+    for (const role of ["child", "teen", "guest"] as const) {
+      const p = person(); const a = pair(p);
+      expect(await ask(a.key)).toBe(200);
+      db.update(people).set({ role }).where(eq(people.id, p.id)).run();
+      expect(await ask(a.key)).not.toBe(200);
+    }
+  });
+});

@@ -11,8 +11,8 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | ChatGPT Dots | 9 of 30 | 1 | 8 | 8 | 4 |
 | Claude Duet | 9 of 27 | 0 | 9 | 5 | 4 |
 | Meta Muse | 11 of 31 | 0 | 9 | 8 | 3 |
-| Friend's app | 13 of 35 | 12 | 5 | 5 | 0 |
-| Skydive note (extra) | 5 of 19 | 6 | 3 | 3 | 2 |
+| Friend's app | 13 of 35 | 13 | 5 | 4 | 0 |
+| Skydive note (extra) | 5 of 19 | 7 | 4 | 1 | 2 |
 
 ## Read this first
 
@@ -109,7 +109,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | 63 | Step through a record of everything a session did | S | On main, not live (the Activity tab lists the record, steps through it with Previous and Next, and undoes) | no | SC6 |
 | 64 | Open a live terminal in the sandbox | F S | On main, not live (a shell ran commands in a real sandbox on a dev hub and followed a phone-width screen; Home pins Stack 79b09d0; the live hub needs a ship and its sandbox image rebuilt with tmux) | yes (dev hub) | T1 to T4 |
 | 65 | Use the agent's own terminal interface, with one driver at a time | F S | On main, not live (Shell or Agent in the Terminal view; Chat cannot send while the agent is open there. The live Stack needs its next install. Work done in Terminal is not yet copied into the transcript) | no | T5, SC3 |
-| 66 | Run a session on another computer | F S | Not started (threat review landed; its first slice needs a new key scope, so it waits for the owner) | no | safety note approved |
+| 66 | Run a session on another computer | F S | On main, not live (hub pairing and channel plus a macOS helper; tested with stand-ins only, not against a real hub or a second computer; no installer or signed release) | no | safety note approved |
 | 67 | Keep a session going in a terminal on your own computer | F | On main, not live (a handoff copy: transcript and committed patch download; tests apply the patch with git; the menu was not clicked in a browser and no OpenCode run continued from a copy) | no | CODE-ATTACH-01 |
 
 ## Voice and character of the coding agent, and reading
@@ -130,7 +130,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 
 | # | A person can | Who | Status | Seen | IDs |
 |---|---|---|---|---|---|
-| 77 | Let it see and act on your whole desktop | S | Not started | no | deferred to the other computers note |
+| 77 | Let it see and act on your whole desktop | S | Partly (on main: one listed window captured, a click or typing, each allowed at that computer, adults only; fakes only, never run on a real screen; the hub and the model cannot ask for it, no picture leaves the computer, no whole-desktop view) | no | desktop control review, RULES D1 |
 | 78 | Have it draw on your screen | S | Not planned (not possible from a web page) | no | skydive row 3 |
 | 79 | Speak a request to a coding session | S | On main, not live (the mic turned a synthesized sentence into text on a dev hub; a real microphone was not tried) | yes (dev hub) | skydive row 15 |
 | 80 | Let a risky step go ahead after a short pause | S | Not planned (a click is stricter and stays) | no | skydive conflict 4 |
