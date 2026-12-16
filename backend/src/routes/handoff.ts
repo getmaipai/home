@@ -3,10 +3,10 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { createMiddleware } from "hono/factory";
 import type { apiRouter } from "@/lib/openapi";
-import { createDevice } from "@/lib/devices";
+import { createDevice, touchDevice } from "@/lib/devices";
 import { issueDeviceCommand, isDeviceConnected, PLAY_COMMAND_MS } from "@/lib/deviceCommands";
 import { resolveRequestDevice } from "@/lib/deviceStates";
-import { mayCastTo, ownBrowserScreen, ownScreens, setMediaPresence } from "@/lib/handoff";
+import { mayCastTo, ownBrowserScreen, ownScreens, reusableScreen, setMediaPresence } from "@/lib/handoff";
 import { readableItem } from "@/lib/media/access";
 import { mediaTimeUpRefusal } from "@/lib/media/watchTime";
 import { sameHostOrigin } from "@/lib/browserRelay";
@@ -50,7 +50,8 @@ export function registerHandoffRoutes(routes: ReturnType<typeof apiRouter>): voi
     const person = c.get("person") as PersonRow;
     if (person.role === "guest") return c.json({ error: "Guests have no screens of their own." }, 403);
     const asked = c.req.valid("json").device_id;
-    const reused = asked ? ownBrowserScreen(person, asked) : null;
+    const reused = (asked ? ownBrowserScreen(person, asked) : null) ?? reusableScreen(person);
+    if (reused) touchDevice(reused.id);
     const screen = reused ?? createDevice("browser", screenNameOf(c.req.header("user-agent") ?? ""), person.id);
     return c.json({ id: screen.id, name: screen.name }, 200);
   });

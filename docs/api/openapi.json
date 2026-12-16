@@ -39722,6 +39722,175 @@
         }
       }
     },
+    "/api/devices/me/screen": {
+      "post": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "This browser joins as one of your screens",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "device_id": {
+                    "type": "string",
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "403": {
+            "description": "Not allowed."
+          },
+          "404": {
+            "description": "No such screen."
+          }
+        }
+      }
+    },
+    "/api/devices/me/media": {
+      "put": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "What this screen is playing now, or null when it closes",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "media": {
+                    "type": "object",
+                    "nullable": true,
+                    "properties": {
+                      "media_id": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "pattern": "^media-"
+                      },
+                      "position_s": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      },
+                      "playing": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "media_id",
+                      "position_s",
+                      "playing"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "media"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "403": {
+            "description": "Not allowed."
+          },
+          "404": {
+            "description": "No such screen."
+          }
+        }
+      }
+    },
+    "/api/devices/screens": {
+      "get": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "Your other screens that are on now",
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "403": {
+            "description": "Not allowed."
+          },
+          "404": {
+            "description": "No such screen."
+          }
+        }
+      }
+    },
+    "/api/devices/{id}/play": {
+      "post": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "Play something on another of your screens",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "media_id": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "pattern": "^media-"
+                  },
+                  "position_s": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1000000
+                  }
+                },
+                "required": [
+                  "media_id",
+                  "position_s"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "403": {
+            "description": "Not allowed."
+          },
+          "404": {
+            "description": "No such screen."
+          }
+        }
+      }
+    },
     "/api/devices": {
       "get": {
         "tags": [

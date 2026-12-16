@@ -7,6 +7,9 @@
 // gets converted to this style as part of touching it"), and this file's
 // new response fields would otherwise be invisible to /api/docs and its
 // consumers (Go, Desktop, firmware pods).
+import type { PersonRow } from "@/types";
+import { ownScreens } from "@/lib/handoff";
+import { closeDeviceCommandChannel } from "@/lib/deviceCommands";
 import { createRoute, z } from "@hono/zod-openapi";
 import { getCookie, deleteCookie } from "hono/cookie";
 import { and, eq, isNull, isNotNull, ne } from "drizzle-orm";
@@ -397,6 +400,9 @@ const logoutRoute = createRoute({
 });
 auth.openapi(logoutRoute, (c) => {
   const token = getCookie(c, "session");
+  // HANDOFF-01: a signed-out browser must take no more play commands. The person's other signed-in screens reconnect by themselves.
+  const leaving = c.get("person") as PersonRow;
+  for (const screen of ownScreens(leaving)) if (screen.kind !== "robot") closeDeviceCommandChannel(screen.id);
   if (token) {
     db.delete(sessions).where(eq(sessions.tokenHash, hashSessionToken(token))).run();
     invalidateSessionCache(token);

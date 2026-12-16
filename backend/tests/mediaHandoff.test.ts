@@ -9,7 +9,7 @@ import { stampSeededMedia } from "./support/stampSeeded";
 import { createDevice } from "@/lib/devices";
 import { issueDeviceCommand, PLAY_COMMAND_MS } from "@/lib/deviceCommands";
 import { getDeviceState } from "@/lib/deviceStates";
-import { freshMediaPresence, mayCastTo, PRESENCE_STALE_MS, setMediaPresence } from "@/lib/handoff";
+import { freshMediaPresence, MAX_BROWSER_SCREENS, mayCastTo, ownScreens, PRESENCE_STALE_MS, setMediaPresence } from "@/lib/handoff";
 import type { PersonRow } from "@/types";
 import { resetDb } from "./reset-db";
 import { TestClient } from "./client";
@@ -72,4 +72,9 @@ test("continue here offers the other screen's item and position, not the asking 
   setMediaPresence(phone.id, { media_id: "media-video001", position_s: 7.6, playing: false });
   expect(mediaAppData(me, "video", "continue_here", { screen: desk.id })).toMatchObject([{ id: "media-video001", position_s: 7, copy_label: "On Safari on iPhone" }]);
   expect(mediaAppData(me, "video", "continue_here", { screen: phone.id })).toEqual([]);
+});
+
+test("a browser that keeps registering does not fill Devices", async () => {
+  for (let i = 0; i < MAX_BROWSER_SCREENS + 3; i++) await client.post("/api/devices/me/screen", {});
+  expect(ownScreens(me)).toHaveLength(MAX_BROWSER_SCREENS);
 });

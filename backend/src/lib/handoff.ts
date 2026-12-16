@@ -51,3 +51,11 @@ export function freshMediaPresence(person: PersonRow, now = Date.now()): { devic
     .flatMap((row) => (row.media && mayCastTo(person, row.device) ? [{ device: row.device, media: row.media }] : []))
     .sort((a, b) => b.media.updated_at.localeCompare(a.media.updated_at));
 }
+
+/** Browser rows a person may collect before the oldest is used again: storage gets cleared, and a loop must not fill Devices. */
+export const MAX_BROWSER_SCREENS = 10;
+
+export function reusableScreen(person: PersonRow): ScreenRow | null {
+  const browsers = ownScreens(person).filter((row) => row.kind === "browser" && ownBrowserScreen(person, row.id));
+  return browsers.length < MAX_BROWSER_SCREENS ? null : browsers.sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))[0]!;
+}
