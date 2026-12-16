@@ -16,6 +16,7 @@ import { ListColumn } from "./ListColumn";
 import { ListMain } from "./ListMain";
 import { DeviceSchedulesView } from "./DeviceSchedulesView";
 import { TaskSchedulesView } from "./TaskSchedulesView";
+import { PriceWatchesView } from "./PriceWatchesView";
 import { SmartListView, type SmartItem } from "./SmartListView";
 import { labelFor, type ListIcon, type ReminderView } from "./reminderTypes";
 import { useHubMutation } from "@/lib/useHubMutation";
@@ -156,6 +157,7 @@ export function RemindersPage() {
         scheduledCount={scheduledCount}
         deviceCount={showDevices ? devicesQuery.data?.schedules?.length ?? 0 : null}
         taskCount={showDevices ? tasksQuery.data?.tasks?.length ?? 0 : null}
+        showPrices={showDevices}
         onCreate={() => setSheetOpen(true)}
         onSelect={(next) => {
           setView(next);
@@ -175,8 +177,9 @@ export function RemindersPage() {
         onDelete={() => setConfirmDelete(true)}
       /> : null}
       {(!isPhone || phoneShowingList) && view.kind === "devices" ? <DeviceSchedulesView data={devicesQuery.data} onChanged={() => void devicesQuery.refetch()} /> : null}
+      {(!isPhone || phoneShowingList) && view.kind === "prices" ? <PriceWatchesView /> : null}
       {(!isPhone || phoneShowingList) && view.kind === "tasks" ? <TaskSchedulesView data={tasksQuery.data} onChanged={() => void tasksQuery.refetch()} /> : null}
-      {(!isPhone || phoneShowingList) && view.kind !== "list" && view.kind !== "devices" && view.kind !== "tasks" ? <SmartListView
+      {(!isPhone || phoneShowingList) && view.kind !== "list" && view.kind !== "devices" && view.kind !== "tasks" && view.kind !== "prices" ? <SmartListView
         view={view}
         items={smartItems}
         onChanged={() => void comingQuery.refetch()}

@@ -221,6 +221,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/reminders/ListColumn.tsx` | ListColumn |
 | `frontend/src/apps/reminders/ListMain.tsx` | ListMain |
 | `frontend/src/apps/reminders/ListMenu.tsx` | ListMenu |
+| `frontend/src/apps/reminders/PriceWatchesView.tsx` | PRICE_WATCHES_QUERY_KEY, PriceWatchesView |
 | `frontend/src/apps/reminders/RemindersPage.tsx` | RemindersPage |
 | `frontend/src/apps/reminders/SmartListView.tsx` | SmartListView |
 | `frontend/src/apps/reminders/TaskSchedulesView.tsx` | TaskSchedulesView |
@@ -1357,6 +1358,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/ports.ts` | DEFAULT_HOME_PORT, DEFAULT_STACK_PORT, homePort, stackPort, defaultStackBaseUrl |
 | `backend/src/lib/prefixPrewarm.ts` | prewarmFailureReason, notePrefix, hasRecordedPrefix, prewarmPrefix, prewarmConversation, rewarmConversation |
 | `backend/src/lib/priceWatch/readPrice.ts` | parseAmount, readPrice |
+| `backend/src/lib/priceWatch/watch.ts` | MAX_WATCHES, fetchPage, listWatches, checkWatch, createWatch, confirmWatch |
 | `backend/src/lib/privacy.ts` | platformConnections, pluginConnections, offlinePluginNames, privacyConnections, privacyPageData |
 | `backend/src/lib/projects/assemblers.ts` | registerAssembler, getAssembler |
 | `backend/src/lib/projects/fromManifest.ts` | buildProjectTypeFromManifest |
