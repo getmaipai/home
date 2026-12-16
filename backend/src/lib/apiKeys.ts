@@ -9,6 +9,7 @@ import { hashApiKeySecret } from "@/lib/secret";
 import { newApiKeyId } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
 import { mayUse } from "@/lib/filter/pass";
+import { audienceBand } from "@/lib/audience";
 import { getHouseholdSettingValue, getPersonSettingValue } from "@/lib/settings";
 import { missingCodingPiece } from "@/lib/stackCodingPieces";
 import type { PersonRow } from "@/types";
@@ -88,7 +89,8 @@ function personMayHoldKeys(person: PersonRow): boolean {
 }
 /** A paired computer's key works only while its person may use Coding with keys. Coding off or paused is not a reason to unpair: runs are refused then. */
 export function mayHoldHelperKey(person: PersonRow): boolean {
-  return personMayHoldKeys(person) && person.role !== "guest" && mayUse(person, "code") && getPersonSettingValue(person, "coding.person.api_keys") === true;
+  // codeAdmission refuses a guest first, whatever else is set.
+  return personMayHoldKeys(person) && codeAdmission(person) !== "not_allowed" && mayUse(person, "code") && getPersonSettingValue(person, "coding.person.api_keys") === true;
 }
 function mayHoldKey(person: PersonRow, scope: ApiKeyScope): boolean {
   if (!personMayHoldKeys(person)) return false;
@@ -270,7 +272,7 @@ export function createSessionKey(person: PersonRow, sessionId: string, lifetimeM
 /** The key a computer gets when it is paired: scope `helper` only, hash stored, the secret returned once. */
 export function createHelperKey(person: PersonRow, name: string): { keyId: string; secret: string } {
   if (codeAdmission(person) !== "ok") throw new Error("Coding is not available to you right now. Ask an admin to check your Coding access in Settings.");
-  const days = person.role === "child" || person.role === "teen" ? 30 : 365;
+  const days = audienceBand(person) === "adult" ? 365 : 30;
   const id = newApiKeyId();
   const secret = `maipai_${id}_${base32(crypto.randomBytes(32))}`;
   const at = new Date().toISOString();

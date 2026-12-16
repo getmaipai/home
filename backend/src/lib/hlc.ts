@@ -32,6 +32,7 @@ export const HLC_BEARING_TABLES = [
   "api_keys",
   "git_connections",
   "coding_sessions",
+  "coding_computers",
   "coding_messages",
   "coding_events",
   "coding_project_notes",
