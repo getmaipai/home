@@ -42978,7 +42978,7 @@
         ],
         "responses": {
           "200": {
-            "description": "known: this is a place Home knows. new: a place was made. unsure: it looks like place_name but not clearly; nothing was changed.",
+            "description": "known: this is a place Home knows. new: a place was made. unsure: it looks like place_name but not clearly; nothing was changed. say: what the robot says out loud, or null during quiet hours or when the same known place repeats.",
             "content": {
               "application/json": {
                 "schema": {
@@ -43014,6 +43014,33 @@
                     },
                     "dropped": {
                       "type": "number"
+                    },
+                    "say": {
+                      "anyOf": [
+                        {
+                          "nullable": true
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "text": {
+                              "type": "string"
+                            },
+                            "audio_wav_b64": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "ask": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "text",
+                            "audio_wav_b64",
+                            "ask"
+                          ]
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -43023,7 +43050,8 @@
                     "place_name",
                     "seen_again",
                     "added",
-                    "dropped"
+                    "dropped",
+                    "say"
                   ]
                 }
               }

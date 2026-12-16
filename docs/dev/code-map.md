@@ -1328,6 +1328,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/placeMatch.ts` | ACCEPT_SCORE, LEAD_MARGIN, cosine, sweepScore, landmarkScore, rankPlaces |
 | `backend/src/lib/placeMemory.ts` | MAX_VIEWS_PER_PLACE, createPlace, matchSurvey, recordSighting, listPlaces, renamePlace |
 | `backend/src/lib/placePrivacy.ts` | childSafeAreaLabel |
+| `backend/src/lib/placeRoom.ts` | ROOM_NAME_MAX, __resetRoomsForTests, __setRoomSpeechForTests, currentPlace, pendingQuestion, noteFinishedSurvey |
 | `backend/src/lib/placeSurvey.ts` | PLACE_MODEL_ID, PLACE_MODEL_SHA256, __resetSurveysForTests, __setSurveyDepsForTests, acceptSurveyFrame, nameFor |
 | `backend/src/lib/placement.ts` | defaultModelBytes, minimum, checkPlacement |
 | `backend/src/lib/places.ts` | householdHomeCountryName, householdHomeSkyInput, homeOrAway, householdHomePlaceName, resolvePlace, PlaceSearchUnavailable |
