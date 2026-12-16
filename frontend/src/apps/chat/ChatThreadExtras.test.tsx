@@ -147,9 +147,8 @@ test("the find box counts every match and Escape closes it", async () => {
     act(() => root.dispatchEvent(new KeyboardEvent("keydown", { key: "f", ctrlKey: true, bubbles: true, cancelable: true })));
     const input = await view.findByRole("textbox", { name: "Find in conversation" });
     fireEvent.change(input, { target: { value: "needle" } });
-    await waitFor(() => expect(view.container.textContent).toContain("3 matches"));
     const status = () => view.container.querySelector('[data-slot="aui_thread-find-status"]')?.textContent;
-    expect(status()).toBe("Match 1 of 3");
+    await waitFor(() => expect(status()).toBe("Match 1 of 3"));
     fireEvent.click(view.getByRole("button", { name: "Next match" }));
     expect(status()).toBe("Match 2 of 3");
     fireEvent.keyDown(input, { key: "Escape" });
