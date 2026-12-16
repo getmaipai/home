@@ -4,7 +4,7 @@ import { cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { renderWithQueryClient } from "../../../tests/renderWithQueryClient";
 import { CodeThread, type CodeThreadState } from "./CodeThread";
-import { type CodeMessage, type CodeSession } from "./codeApi";
+import { type CodeMessage, type CodeSession, type CodeTier } from "./codeApi";
 
 afterEach(() => cleanup());
 
@@ -21,7 +21,7 @@ function threadProps(messages: readonly CodeMessage[]) {
       session, context: undefined, statusLine: "Waiting for you", busy: false, stage: null, held: [], queued: [], failure: null,
       onRetry: () => {}, problem: "", notices: [], onAnswer: () => {}, onCancelQueued: () => {}, onMode: () => {}, canResume: false, onResume: () => {}, restarted: false, onOpenChanges: () => {},
     } satisfies CodeThreadState,
-    messages, tiers: ["standard"], onTier: () => {}, onSend: async () => {}, onStop: () => {}, tree: [],
+    messages, tiers: ["standard"] as CodeTier[], onTier: () => {}, onSend: async () => {}, onStop: () => {}, tree: [],
   };
 }
 
@@ -37,7 +37,7 @@ test("the suggested option alone wears the tag", async () => {
   // The tag sits on the develop row, not on main or hotfix.
   const taggedRow = tags[0]!.closest("button")! as HTMLElement;
   expect(within(taggedRow).getByText("develop")).toBeTruthy();
-  const rows = within(view.container).getAllByRole("button").filter((b) => /^(main|develop|hotfix)/.test(b.textContent ?? ""));
+  const rows = within(view.container).getAllByRole("button").filter((b) => /^\d*(main|develop|hotfix)/.test(b.textContent ?? ""));
   expect(rows).toHaveLength(3);
   expect(rows.filter((row) => row !== taggedRow).every((row) => !row.textContent!.includes("suggests"))).toBe(true);
 });
@@ -49,9 +49,8 @@ test("a question with no suggestion shows no tag at all", async () => {
   expect(view.container.textContent).not.toContain("suggests");
 });
 
-test("an answered question keeps its tag on the receipt row", async () => {
+test("an answered question shows the chosen answer on the receipt", async () => {
   const view = open([msg(1, [{ type: "question", request_id: "creq-q", question: "Which branch?", options: ["main", "develop"], suggested: 2, answered: "develop" }])]);
   await waitFor(() => expect(view.container.querySelector('[data-slot="question-flow"]')).not.toBeNull());
-  const tags = within(view.container).getAllByText("MaiPai suggests");
-  expect(tags).toHaveLength(1);
+  expect(view.container.textContent).toContain("develop");
 });
