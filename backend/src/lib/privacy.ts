@@ -26,6 +26,9 @@ import { HOSTED_SEARCH_HOST, hostedSearchKey } from "@/lib/hostedSearch";
 import { ACOUSTID_HOST, acoustIdKey, identifyMode, shazamEnabled } from "@/lib/music/identify";
 import { webSourcesPicked } from "@/lib/retrieval/webSources";
 import { DDGS_DESTINATION_HOST } from "@/lib/retrieval/ddgsSource";
+import { db } from "@/db";
+import { priceWatches } from "@/db/schema";
+import { isNull } from "drizzle-orm";
 import { ddgsConfigured } from "@/lib/retrieval/ddgsConfig";
 import { NEWS_FULL_TEXT_PREFETCH_KEY } from "@/settings/newsKeys";
 import { shelfEnabled } from "@/lib/shelf/shelfPolicy";
@@ -101,6 +104,7 @@ export function platformConnections(): PrivacyConnection[] {
   const botReleaseHosts = hasBotReleaseAssets() ? "github.com, objects.githubusercontent.com" : null;
   const voiceHost = hostsOf([voiceCatalogUrl()]);
   const sttHosts = hostsOf([SILERO_VAD_ASSET.url]);
+  const watchedHosts = hostsOf(db.select({ url: priceWatches.url }).from(priceWatches).where(isNull(priceWatches.deletedAt)).all().map((r) => r.url));
   const internetProbeOn = getHouseholdSettingValue(INTERNET_PROBE_ENABLED_KEY) !== false;
   const internetProbeDns = String(getHouseholdSettingValue(INTERNET_PROBE_DNS_NAME_KEY) ?? "example.com");
   const internetProbeAddress = String(getHouseholdSettingValue(INTERNET_PROBE_TCP_ADDRESS_KEY) ?? "1.1.1.1");
@@ -177,6 +181,10 @@ export function platformConnections(): PrivacyConnection[] {
     // an unconfigured household reaches nothing, and the table should say
     // so by omission, the same "no host, no row" rule every row above
     // already follows.
+    row("platform:price-watch", watchedHosts, {
+      when: "every six hours, for each price an adult asked Home to watch",
+      what: "a request for that one page, and your home's internet address. Nothing anyone in the house said or saved goes with it.",
+    }),
     row("platform:telegram", telegramConfigured() ? "api.telegram.org" : null, {
       when: "when a notification you or your household chose to send to Telegram fires",
       what: "The rendered notification text and your linked Telegram chat id. Reminder and alarm labels and times are sent to Telegram when you turn those notifications on. Telegram does not encrypt them. An adult who turns on Send my note to Telegram also sends their morning note, which can include names and subjects from their mail and calendar, with links, addresses and phone numbers removed. Nothing anyone in the house said or asked otherwise is sent.",

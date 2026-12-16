@@ -3110,3 +3110,20 @@ export const codingProjectNotes = sqliteTable("coding_project_notes", {
   deletedAt: text("deleted_at"),
   hlc: text("hlc").notNull(),
 }, (table) => ({ onePerProject: uniqueIndex("coding_project_notes_person_project").on(table.personId, table.project) }));
+
+/** PRICEWATCH-01 (spec price-watch): one page one person watches for a price at or below their number. */
+export const priceWatches = sqliteTable("price_watches", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  url: text("url").notNull(),
+  label: text("label"),
+  below: real("below").notNull(),
+  currency: text("currency"),
+  status: text("status").notNull(),
+  failures: integer("failures").notNull(),
+  observations: text("observations", { mode: "json" }).$type<{ at: string; price?: number; error?: string }[]>().notNull(),
+  createdAt: text("created_at").notNull(),
+  deletedAt: text("deleted_at"),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+}, (table) => [index("price_watches_person_idx").on(table.personId)]);
