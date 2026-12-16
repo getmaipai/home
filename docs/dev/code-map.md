@@ -222,6 +222,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/reminders/ListMenu.tsx` | ListMenu |
 | `frontend/src/apps/reminders/RemindersPage.tsx` | RemindersPage |
 | `frontend/src/apps/reminders/SmartListView.tsx` | SmartListView |
+| `frontend/src/apps/reminders/TaskSchedulesView.tsx` | TaskSchedulesView |
 | `frontend/src/apps/settings/AddRobotSection.tsx` | AddRobotSection |
 | `frontend/src/apps/settings/AddVoiceBox.tsx` | AddVoiceBox |
 | `frontend/src/apps/settings/AddVoiceForm.tsx` | AddVoiceForm |
