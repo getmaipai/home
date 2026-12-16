@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T19:35:34.610Z",
+  "generatedAt": "2026-12-16T04:25:10.512Z",
   "kitTag": "ui-v0.5.949",
   "items": [
     {
@@ -471,6 +471,14 @@
       "verdict": "wire-now",
       "verdictReason": "Selected for current Home UI adoption because the shipped Element fits a current or accepted Home feature.",
       "implemented": true
+    },
+    {
+      "file": "changed-files.tsx",
+      "name": "changed-files",
+      "group": "changed",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.949; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
+      "implemented": false
     },
     {
       "file": "character-hero.tsx",
