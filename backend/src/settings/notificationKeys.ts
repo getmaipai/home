@@ -69,7 +69,7 @@ export const NOTIFICATION_SETTINGS_KEYS: SettingsKey[] = [
     help: "Adults who link their account can message MaiPai in Telegram and get answers. Home checks Telegram all the time, and Telegram does not encrypt these chats. No tools run and nothing about your household is used in an answer.",
     level: "advanced",
     lives_in: "household.notifications",
-    copy: { does: "Lets linked adults message MaiPai from Telegram and get answers." },
+    copy: { does: "Lets a linked account message MaiPai from Telegram and get answers." },
     honoured_by: ["home"],
   }),
   SettingsKey.parse({
