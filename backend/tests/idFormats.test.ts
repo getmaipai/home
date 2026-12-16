@@ -22,6 +22,8 @@ const TABLE: ReadonlyArray<readonly [string, string, number]> = [
   ["newDeviceId", "device-", 10],
   ["newDeviceTokenId", "devtok-", 10],
   ["newEntityId", "ent-", 10],
+  ["newPlaceViewId", "pview-", 10],
+  ["newPlaceLandmarkId", "plm-", 10],
   ["newRelationshipId", "rel-", 10],
   ["newOpenQuestionId", "oq-", 10],
   ["newGrantId", "grant-", 10],
