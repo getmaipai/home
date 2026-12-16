@@ -16,17 +16,19 @@ import { codeErrorLine } from "./codeShared";
 import { codeApi, type CodeContext, type CodeSession } from "./codeApi";
 import { ContextRing } from "./ContextRing";
 import { Stack } from "./layout";
-import { fileTreeOf, languageOf, parseDiff, repoLine, type SessionActivity } from "./codeTranscript";
+import { checkpointLine, fileTreeOf, languageOf, parseDiff, repoLine, type SessionActivity } from "./codeTranscript";
 
 const empty = (icon: string, text: string) => <EmptyState icon={icon} text={text} />;
 
-export function ChangesTab({ session, activity, context, onUndo, onPush, onPullRequest, busy }: { session: CodeSession; context: CodeContext | undefined; activity: SessionActivity; onUndo: (checkpointId: string) => void; onPush: () => void; onPullRequest: () => void; busy: boolean }) {
+export function ChangesTab({ session, activity, context, onUndo, onPush, onPullRequest, busy, selectedPath }: { session: CodeSession; context: CodeContext | undefined; activity: SessionActivity; onUndo: (checkpointId: string) => void; onPush: () => void; onPullRequest: () => void; busy: boolean; /** The file a row of the transcript's strip pointed at, shown first. */ selectedPath?: string | null }) {
   const [confirming, setConfirming] = useState<"push" | "pr" | null>(null);
   const changes = useQuery({ queryKey: ["code-changes", session.id, session.last_activity_at], queryFn: () => codeApi.changes(session.id), retry: false });
   const { files, additions, deletions } = session.changes;
   const hosted = session.repo.kind === "github" || session.repo.kind === "gitea";
   const byFile = parseDiff(changes.data?.diff ?? "");
   const listed = changes.data?.available ? changes.data.files : activity.files.map((path) => ({ path, additions: 0, deletions: 0, binary: false }));
+  // A file opened from the transcript leads the list, so the person lands on it.
+  const ordered = selectedPath ? [...listed].sort((a, b) => (a.path === selectedPath ? -1 : b.path === selectedPath ? 1 : 0)) : listed;
   const ask = (what: "push" | "pr", label: string, run: () => void): ReactNode => confirming === what
     ? <span className="flex items-center gap-2"><Button size="sm" disabled={busy} onClick={() => { setConfirming(null); run(); }}>{i18n._({ id: "Confirm", message: "Confirm" })}</Button><Button size="sm" variant="ghost" onClick={() => setConfirming(null)}>{i18n._({ id: "Cancel", message: "Cancel" })}</Button></span>
     : <Button size="sm" variant="outline" disabled={busy || files === 0} onClick={() => setConfirming(what)}>{label}</Button>;
@@ -43,7 +45,7 @@ export function ChangesTab({ session, activity, context, onUndo, onPush, onPullR
     <h3 className="text-body font-semibold">{i18n._({ id: "Changes", message: "Changes" })}</h3>
     <p className="text-body text-muted-foreground">{files === 0 && listed.length === 0 ? i18n._({ id: "No changes yet.", message: "No changes yet." }) : i18n._({ id: "{files} files changed, +{additions} -{deletions}", message: "{files} files changed, +{additions} -{deletions}", values: { files: files || listed.length, additions, deletions } })}</p>
     {changes.isError ? <ErrorState title={codeErrorLine(changes.error, i18n._({ id: "Could not read the changes. Check that the session is still running, then try again.", message: "Could not read the changes. Check that the session is still running, then try again." }))} retrying={changes.isFetching} onRetry={() => void changes.refetch()} layout="inline" /> : null}
-    {listed.map((file) => byFile[file.path] && byFile[file.path]!.length > 0
+    {ordered.map((file) => byFile[file.path] && byFile[file.path]!.length > 0
       ? <div key={file.path}><CodeDiff filename={file.path} additions={file.additions} deletions={file.deletions} lines={byFile[file.path]!} compareLabel={i18n._({ id: "vs {branch}", message: "vs {branch}", values: { branch: session.repo.base_branch } })} /></div>
       : <p key={file.path} className="truncate font-mono text-body">{file.path}{file.binary ? ` (${i18n._({ id: "binary file", message: "binary file" })})` : ""}</p>)}
     {changes.data?.truncated ? <p className="text-body text-muted-foreground">{i18n._({ id: "The diff is long, so only the first part is shown.", message: "The diff is long, so only the first part is shown." })}</p> : null}
@@ -51,7 +53,7 @@ export function ChangesTab({ session, activity, context, onUndo, onPush, onPullR
       {ask("push", i18n._({ id: "Push branch", message: "Push branch" }), onPush)}
       {session.pull_request ? <a className="text-body underline" href={session.pull_request.url} target="_blank" rel="noreferrer">{i18n._({ id: "Pull request #{number}", message: "Pull request #{number}", values: { number: session.pull_request.number } })}</a> : ask("pr", i18n._({ id: "Open pull request", message: "Open pull request" }), onPullRequest)}
     </div> : null}
-    {(session.checkpoints ?? []).slice().reverse().map((checkpoint) => <div key={checkpoint.id}><Confirmation icon="clock" sentence={i18n._({ id: "{label}: {files} files saved", message: "{label}: {files} files saved", values: { label: checkpoint.label, files: checkpoint.files } })} undo={{ label: "Undo", action: "undo" }} onUndo={() => onUndo(checkpoint.id)} /></div>)}
+    {(session.checkpoints ?? []).slice().reverse().map((checkpoint) => <div key={checkpoint.id}><Confirmation icon="clock" sentence={checkpointLine(checkpoint.label, checkpoint.files)} undo={{ label: "Undo", action: "undo" }} onUndo={() => onUndo(checkpoint.id)} /></div>)}
   </Stack>;
 }
 

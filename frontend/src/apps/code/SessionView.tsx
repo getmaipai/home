@@ -14,7 +14,7 @@ import { Button } from "@maipai/ui/src/ui/button";
 import { getIcon } from "@maipai/ui/src/icons";
 import { ApiError } from "@/lib/api";
 import { codeApi, type CodeTier } from "./codeApi";
-import { stopWords, activityOf, elapsedWords, isBusy, queuedWords, repoLine, stageOf, stateWord, tierWord } from "./codeTranscript";
+import { stopWords, activityOf, canResume, changesTabTarget, elapsedWords, isBusy, queuedWords, repoLine, stageOf, stateWord, tierWord } from "./codeTranscript";
 import { CODE_SESSIONS_KEY, CODE_TIERS_KEY, tierOptions } from "./NewSession";
 import { ChangesTab, FilesTab, PlanTab, TerminalTab } from "./SessionTabs";
 import { Stack } from "./layout";
@@ -38,6 +38,8 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
   const [maxNext, setMaxNext] = useState(false);
   const [paneOpen, setPaneOpen] = useState(!phone && (typeof window === "undefined" || window.innerWidth >= 1280));
   const [paneTab, setPaneTab] = useState("changes");
+  // W1-E: the file a row of the transcript's files-changed strip pointed at, kept so the Changes tab opens there.
+  const [changesPath, setChangesPath] = useState<string | null>(null);
   const [pinned, setPinned] = useState(true);
   const tree = useQuery({ queryKey: ["code-tree", id, view.data?.session.last_activity_at], queryFn: () => codeApi.tree(id), retry: false, enabled: view.data !== undefined });
   const [now, setNow] = useState(() => Date.now());
@@ -88,7 +90,7 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
   const useStandard = waiting?.offers_standard ? [{ label: i18n._({ id: "Use Standard for this message", message: "Use Standard for this message" }), onSelect: () => void run(() => codeApi.useStandard(id, waiting.turn_id), i18n._({ id: "That message is not waiting for Max any more.", message: "That message is not waiting for Max any more." })) }] : [];
   const statusLine = waiting?.line ?? view.data.coding_notice ?? stateWord(session.state);
   const tabs = [
-    { id: "changes", label: i18n._({ id: "Changes", message: "Changes" }), content: <ChangesTab session={session} context={context.data} activity={activity} busy={busy} onUndo={(cid) => void run(() => codeApi.undo(id, cid), i18n._({ id: "Could not undo that. Try again.", message: "Could not undo that. Try again." }))} onPush={() => void run(() => codeApi.push(id), i18n._({ id: "Could not push. Try again.", message: "Could not push. Try again." }))} onPullRequest={() => void run(() => codeApi.pullRequest(id), i18n._({ id: "Could not open the pull request. Try again.", message: "Could not open the pull request. Try again." }))} /> },
+    { id: "changes", label: i18n._({ id: "Changes", message: "Changes" }), content: <ChangesTab session={session} context={context.data} activity={activity} busy={busy} selectedPath={changesPath} onUndo={(cid) => void run(() => codeApi.undo(id, cid), i18n._({ id: "Could not undo that. Try again.", message: "Could not undo that. Try again." }))} onPush={() => void run(() => codeApi.push(id), i18n._({ id: "Could not push. Try again.", message: "Could not push. Try again." }))} onPullRequest={() => void run(() => codeApi.pullRequest(id), i18n._({ id: "Could not open the pull request. Try again.", message: "Could not open the pull request. Try again." }))} /> },
     { id: "files", label: i18n._({ id: "Files", message: "Files" }), content: <FilesTab session={session} activity={activity} /> },
     { id: "terminal", label: i18n._({ id: "Terminal", message: "Terminal" }), content: <TerminalTab activity={activity} /> },
     { id: "plan", label: i18n._({ id: "Plan", message: "Plan" }), content: <PlanTab activity={activity} /> },
@@ -123,7 +125,10 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
               failure: failed ? `${session.failure ?? stopWords("error", stoppedCode)}${ready.data && !ready.data.ready && ready.data.first_missing ? ` ${ready.data.first_missing.say} ${i18n._({ id: "Who can fix this: {who}.", message: "Who can fix this: {who}.", values: { who: ready.data.first_missing.who } })}` : ""}` : null,
               onMode: (mode) => void run(() => codeApi.setMode(id, mode), i18n._({ id: "Could not change that. Try again.", message: "Could not change that. Try again." })),
               onAnswer: (rid, answer) => void run(() => codeApi.answer(id, rid, answer), i18n._({ id: "Could not send your answer. Try again.", message: "Could not send your answer. Try again." })),
-              onCancelQueued: (qid) => void run(() => codeApi.cancelQueued(id, qid), i18n._({ id: "That message is not waiting any more.", message: "That message is not waiting any more." })) }} />
+              onCancelQueued: (qid) => void run(() => codeApi.cancelQueued(id, qid), i18n._({ id: "That message is not waiting any more.", message: "That message is not waiting any more." })),
+              canResume: canResume(session.state, list),
+              onResume: () => void run(() => codeApi.resume(id), i18n._({ id: "Could not resume. Try again.", message: "Could not resume. Try again." })),
+              onOpenChanges: (path) => { const target = changesTabTarget(path); setChangesPath(target.path); setPaneTab(target.tab); setPaneOpen(true); } }} />
           </ChatComposerNoticeContext.Provider>
         </div>
       </Stack>

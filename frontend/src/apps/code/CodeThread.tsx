@@ -10,6 +10,8 @@ import { AssistantRuntimeProvider, ComposerPrimitive, unstable_defaultDirectiveF
 import { Thread, type ThreadComposerModes, type ThreadGroupPart } from "@maipai/ui/src/elements/thread.aui";
 import { ComposerMentions } from "@maipai/ui/src/elements/composer-mentions.aui";
 import { ApprovalCard } from "@maipai/ui/src/elements/approval-card";
+import { ChangedFiles } from "@maipai/ui/src/elements/changed-files";
+import { Button } from "@maipai/ui/src/ui/button";
 import { MessageQueue } from "@maipai/ui/src/elements/message-queue";
 import { PendingActions, type PendingAction } from "@maipai/ui/src/elements/pending-actions";
 import { DraftRestore } from "@maipai/ui/src/elements/draft-restore";
@@ -50,6 +52,11 @@ export interface CodeThreadState {
   onAnswer: (requestId: string, answer: "allow" | "deny") => void;
   onCancelQueued: (id: string) => void;
   onMode: (mode: CodeSession["mode"]) => void;
+  /** W1-F: the session settled on a stop, so carrying on is offered under the newest stop line. */
+  canResume: boolean;
+  onResume: () => void;
+  /** W1-E: a row of the files-changed strip was pressed, or its "All N files" button with a null path. */
+  onOpenChanges: (path: string | null) => void;
 }
 const StateContext = createContext<CodeThreadState | null>(null);
 const useState_ = (): CodeThreadState => { const s = useContext(StateContext); if (!s) throw new Error("CodeThread slots render inside CodeThread"); return s; };
@@ -58,6 +65,12 @@ const useState_ = (): CodeThreadState => { const s = useContext(StateContext); i
 export function toThreadMessages(messages: readonly CodeMessage[], running: boolean, hideErrorStop = false): ThreadMessageLike[] {
   const out: ThreadMessageLike[] = [];
   const lastReal = messages.reduce((at, m, i) => (m.role === "system" ? at : i), -1);
+  // The newest stop that is drawn carries the Resume button, so a long transcript shows it once.
+  let lastStop = { mi: -1, i: -1 };
+  messages.forEach((m, mi) => {
+    if (m.role === "system" || m.parts.every((p) => p.type === "usage")) return;
+    m.parts.forEach((p, i) => { if (p.type === "stopped" && !(hideErrorStop && p.reason === "error" && mi === lastReal)) lastStop = { mi, i }; });
+  });
   messages.forEach((m, mi) => {
     if (m.role === "system" || m.parts.every((p) => p.type === "usage")) return;
     const createdAt = new Date(m.created_at);
@@ -69,7 +82,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], running: bool
       else if (p.type === "tool") content.push({ type: "tool-call", toolCallId: id, toolName: p.tool, args: { summary: p.summary }, ...(p.status === "running" ? {} : { result: { exit_code: p.exit_code ?? (p.status === "failed" ? 1 : 0), output: p.output ?? "" } }) });
       else if (p.type === "plan") content.push({ type: "tool-call", toolCallId: id, toolName: "plan", args: { done: p.items.filter((x) => x.done).length, total: p.items.length }, result: {} });
       else if (p.type === "approval") content.push({ type: "tool-call", toolCallId: id, toolName: "approval", args: { request_id: p.request_id, effect: p.effect }, result: { status: p.status } });
-      else if (p.type === "stopped") { if (!(hideErrorStop && p.reason === "error" && mi === lastReal)) content.push({ type: "tool-call", toolCallId: id, toolName: "stopped", args: { reason: p.reason, code: p.code ?? "" }, result: {} }); }
+      else if (p.type === "stopped") { if (!(hideErrorStop && p.reason === "error" && mi === lastReal)) content.push({ type: "tool-call", toolCallId: id, toolName: "stopped", args: { reason: p.reason, code: p.code ?? "", last: mi === lastStop.mi && i === lastStop.i }, result: {} }); }
       else if (p.type === "notice") content.push({ type: "tool-call", toolCallId: id, toolName: "notice", args: { text: p.text }, result: {} });
       else if (p.type === "changes") content.push({ type: "tool-call", toolCallId: id, toolName: "changes", args: { files: p.files, total: p.total }, result: {} });
     });
@@ -79,7 +92,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], running: bool
   return out;
 }
 
-const toolNode = (name: string, args: Record<string, unknown>, result: Record<string, unknown> | undefined, onAnswer: CodeThreadState["onAnswer"]): ReactNode => {
+const toolNode = (name: string, args: Record<string, unknown>, result: Record<string, unknown> | undefined, s: CodeThreadState): ReactNode => {
   switch (name) {
     case "command": {
       const lines = outputLines(typeof result?.output === "string" ? result.output : undefined);
@@ -92,16 +105,20 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
       const words = approvalWords(String(args.effect ?? ""));
       const status = String(result?.status ?? "pending");
       return <ApprovalCard state={status === "pending" ? "request" : status === "allowed" ? "done" : "denied"} icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={words.subtitle}
-        statusLabels={{ done: i18n._({ id: "You said yes", message: "You said yes" }), denied: i18n._({ id: "You said no", message: "You said no" }) }}
-        {...(status === "pending" ? { onAllowOnce: () => onAnswer(String(args.request_id), "allow"), onDeny: () => onAnswer(String(args.request_id), "deny") } : {})} />;
+        statusLabels={{ done: i18n._({ id: "You said yes", message: "You said yes" }), denied: status === "dismissed" ? i18n._({ id: "Not answered", message: "Not answered" }) : i18n._({ id: "You said no", message: "You said no" }) }}
+        {...(status === "pending" ? { onAllowOnce: () => s.onAnswer(String(args.request_id), "allow"), onDeny: () => s.onAnswer(String(args.request_id), "deny") } : {})} />;
     }
-    case "stopped": return <p role="status" className="text-body text-muted-foreground">{stopWords(args.reason as "user" | "wall_clock" | "error" | "denied", String(args.code ?? "") || undefined)}</p>;
+    case "stopped": return <>
+      <p role="status" className="text-body text-muted-foreground">{stopWords(args.reason as "user" | "wall_clock" | "error" | "denied", String(args.code ?? "") || undefined)}</p>
+      {args.last === true && s.canResume ? <Button variant="outline" size="sm" data-slot="code-resume" onClick={() => s.onResume()}>{i18n._({ id: "Resume", message: "Resume" })}</Button> : null}
+    </>;
+    case "changes": return <ChangedFiles files={args.files as { path: string; additions: number; deletions: number }[]} onOpen={s.onOpenChanges} />;
     case "notice": return <p className="text-body text-muted-foreground">{String(args.text ?? "")}</p>;
     default: return null;
   }
 };
 
-const CodeToolFallback: ToolCallMessagePartComponent = ({ toolName, args, result }) => <>{toolNode(toolName, args as Record<string, unknown>, result as Record<string, unknown> | undefined, useState_().onAnswer)}</>;
+const CodeToolFallback: ToolCallMessagePartComponent = ({ toolName, args, result }) => { const s = useState_(); return <>{toolNode(toolName, args as Record<string, unknown>, result as Record<string, unknown> | undefined, s)}</>; };
 const Welcome = () => <p className="p-6 text-center text-body text-muted-foreground">{i18n._({ id: "Nothing yet. Tell the agent what to do.", message: "Nothing yet. Tell the agent what to do." })}</p>;
 
 /** Above the composer: what the agent is doing, held requests, the waiting messages, a failure, a problem. */
