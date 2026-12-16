@@ -112,6 +112,8 @@ export const codeApi = {
   answerQuestion: (id: string, requestId: string, answer: string) => request<{ turn_id?: string; queued_message_id?: string; position?: number }>(`${base}/${id}/questions/${requestId}`, json({ answer })),
   useStandard: (id: string, turn: string) => request<{ ok: true }>(`${base}/${id}/turns/${turn}/use-standard`, json({})),
   cancelQueued: (id: string, messageId: string) => request<{ ok: true }>(`${base}/${id}/queue/${messageId}`, { method: "DELETE" }),
+  /** W2-F: move a waiting message to the front; the running turn stops at its next tool step and this message runs next. */
+  sendNow: (id: string, messageId: string) => request<{ ok: true }>(`${base}/${id}/queue/${messageId}/now`, { method: "POST" }),
   push: (id: string) => request<{ ok: true }>(`${base}/${id}/push`, json({ confirm: true })),
   pullRequest: (id: string) => request<{ url: string; number: number; draft: boolean }>(`${base}/${id}/pull-request`, json({ confirm: true })),
   undo: (id: string, checkpointId: string) => request<{ ok: true }>(`${base}/${id}/undo`, json({ checkpoint_id: checkpointId })),

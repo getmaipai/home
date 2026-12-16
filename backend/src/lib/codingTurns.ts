@@ -68,6 +68,10 @@ interface Turn {
   startedAt: number | null;
   /** TIER-LEASE-03: Pause was asked while the turn runs; it takes effect at the turn boundary, never mid-turn. */
   pauseAfter: boolean;
+  /** W2-F: Send now was asked while the turn runs; it stops at the next completed tool event, then the promoted message runs next. */
+  sendNowPending: boolean;
+  /** W2-F: when set, a cancelled turn still hands its session to the front of the message queue instead of clearing it. */
+  advanceOnCancel: boolean;
   stopReason: "user" | "wall_clock" | "denied" | null; abort: AbortController; done: Promise<void>; finish: () => void;
 }
 const turns = new Map<string, Turn>();
@@ -280,6 +284,17 @@ async function runTurn(turn: Turn, environmentId: string): Promise<void> {
   const t0 = Date.now(); const marks: string[] = [`queue=${t0 - turn.createdAt}`];
   const mark = (name: string, from: number): number => { const now = Date.now(); marks.push(`${name}=${now - from}`); return now; };
   const logStages = (): void => log("stages", turn, marks.join(" "));
+  // What happens to the session's message queue when the turn ends (W2-F: a Send now stop hands the session to the front of the queue).
+  const endOfTurn = (): void => {
+    if (turn.pauseAfter && turn.state !== "cancelled") holdPaused(turn.sessionId, turn.personId);
+    else if (turn.state === "done") {
+      // CODE-NOTIFY-01: "finished its work" means nothing is left in the message queue; a person who typed ahead is not pinged between messages.
+      if (!(messageQueues.get(turn.sessionId)?.length)) void trigger("coding.session_done", {}, { personId: turn.personId });
+      advanceQueue(turn.sessionId, turn.personId);
+    } else if (turn.state === "cancelled" && turn.advanceOnCancel) advanceQueue(turn.sessionId, turn.personId);
+    else clearQueue(turn.sessionId);
+    refreshHouseholdQueue();
+  };
   try {
     let at = Date.now();
     await startSandboxOnce(rt, turn.sessionId, environmentId); at = mark("sandbox", at);
@@ -291,11 +306,20 @@ async function runTurn(turn: Turn, environmentId: string): Promise<void> {
       catch (e) { log("checkpoint_failed", turn, `reason=${(e as { reason?: string }).reason ?? "error"}`); }
       at = mark("snapshot", at);
     }
-    if (turn.abort.signal.aborted) { updateSession(turn.sessionId, { state: "idle" }); stopped(); settle(turn, "cancelled"); clearQueue(turn.sessionId); refreshHouseholdQueue(); return; }
+    if (turn.abort.signal.aborted) { updateSession(turn.sessionId, { state: "idle" }); stopped(); settle(turn, "cancelled"); endOfTurn(); return; }
     updateSession(turn.sessionId, { state: "working" });
-    const host = timedHost(createTurnHost({ sessionId: turn.sessionId, personId: turn.personId, signal: turn.abort.signal }), (kind) => { mark(kind, at); });
+    const inner = timedHost(createTurnHost({ sessionId: turn.sessionId, personId: turn.personId, signal: turn.abort.signal }), (kind) => { mark(kind, at); });
+    // W2-F: the tool-step boundary. The event is written first (the step ends), then the turn is stopped; the promoted message runs next.
+    const host: CodingHost = { ...inner, emit(event) {
+      inner.emit(event);
+      if (turn.sendNowPending && (event.kind === "command" || event.kind === "file_write" || event.kind === "external_read")) {
+        turn.sendNowPending = false;
+        turn.stopReason ??= "user";
+        turn.abort.abort();
+      }
+    } };
     const result = await rt.agent.runTurn({ sessionId: turn.sessionId, turnId: turn.id, tier: turn.tier, message: turn.message, signal: turn.abort.signal, host });
-    if (turn.abort.signal.aborted) { updateSession(turn.sessionId, { state: "idle", lastActivityAt: new Date().toISOString() }); stopped(); settle(turn, "cancelled"); return; }
+    if (turn.abort.signal.aborted) { updateSession(turn.sessionId, { state: "idle", lastActivityAt: new Date().toISOString() }); stopped(); settle(turn, "cancelled"); endOfTurn(); return; }
     const row = getSessionRow(turn.personId, turn.sessionId);
     if (row) {
       const modelId = result.modelId && /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$/.test(result.modelId) ? result.modelId : null;
@@ -320,13 +344,7 @@ const why = String((e as { reason?: unknown }).reason ?? (e as { name?: unknown 
     // The sandbox listener lives only while a turn runs: the last one out lets it go.
     if (rt.gateway && ![...turns.values()].some((t) => t.state === "running" && t !== turn)) rt.gateway.release();
   }
-  if (turn.pauseAfter && turn.state !== "cancelled") { holdPaused(turn.sessionId, turn.personId); }
-  else if (turn.state === "done") {
-    // CODE-NOTIFY-01: "finished its work" means nothing is left in the message queue; a person who typed ahead is not pinged between messages.
-    if (!(messageQueues.get(turn.sessionId)?.length)) void trigger("coding.session_done", {}, { personId: turn.personId });
-    advanceQueue(turn.sessionId, turn.personId);
-  } else clearQueue(turn.sessionId);
-  refreshHouseholdQueue();
+  endOfTurn();
 }
 
 /** The person sends a message: it becomes one turn in the household queue. One turn per session at a time; messages typed meanwhile belong to the message queue (UI slice). */
@@ -346,7 +364,7 @@ export function submitTurn(person: PersonRow, sessionId: string, message: string
   let finish = () => undefined as void;
   const done = new Promise<void>((resolve) => { finish = resolve; });
   const turn: Turn = { id: newTurnId(), sessionId, personId: person.id, message, tier: choice.tier, state: "queued", createdAt: Date.now(), capReason: null,
-    queueReason: null, position: null, startedAt: null, pauseAfter: false, stopReason: null, abort: new AbortController(), done, finish };
+    queueReason: null, position: null, startedAt: null, pauseAfter: false, sendNowPending: false, advanceOnCancel: false, stopReason: null, abort: new AbortController(), done, finish };
   turns.set(turn.id, turn);
   startTaint(sessionId, (session.repo as { kind?: string }).kind ?? "none");
   // A retry runs the message already in the transcript again: it is not written twice.
@@ -439,6 +457,27 @@ export function cancelQueuedMessage(person: Pick<PersonRow, "id">, sessionId: st
   if (!queue || at < 0) return false;
   queue.splice(at, 1); return true;
 }
+/** W2-F: Send now. Moves one waiting message to the front of the session's queue and stops the running turn at its next completed tool event, so that message runs next; the other waiting messages keep their order. With no turn running, the front message starts now. Owner only. */
+export function sendNow(person: PersonRow, sessionId: string, messageId: string): { ok: true } {
+  requireCodingAccess(person);
+  if (!getSessionRow(person.id, sessionId)) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
+  const queue = messageQueues.get(sessionId);
+  const at = queue?.findIndex((m) => m.id === messageId) ?? -1;
+  if (!queue || at < 0) throw new CodingSessionError("not_found", "That message is not waiting any more.");
+  const [moved] = queue.splice(at, 1);
+  queue.unshift(moved!);
+  const turn = [...turns.values()].find((t) => t.sessionId === sessionId && (t.state === "queued" || t.state === "running"));
+  if (turn?.state === "running") { turn.sendNowPending = true; turn.advanceOnCancel = true; }
+  else if (!turn) {
+    // No turn runs: the front message starts now.
+    const next = queue.shift()!;
+    try { submitTurn(person, sessionId, next.text); } catch { clearQueue(sessionId); log("queue_dropped", { id: "none", sessionId, personId: person.id }); }
+  }
+  appendLogLine(`coding message_send_now session=${sessionId} person=${person.id} message=${messageId}`);
+  refreshHouseholdQueue();
+  return { ok: true };
+}
+
 /** Messages waiting in a session, as ids and a count (the text is the person's; the page already holds it). */
 export function queuedMessageIds(person: Pick<PersonRow, "id">, sessionId: string): string[] { return getSessionRow(person.id, sessionId) ? (messageQueues.get(sessionId) ?? []).map((m) => m.id) : []; }
 /** The same waiting messages as copies of their queue entries, so a page can show the person's own words. */
@@ -457,7 +496,7 @@ export function stopCodingSession(person: Pick<PersonRow, "id">, sessionId: stri
   for (const turn of turns.values()) {
     if (turn.sessionId !== sessionId) continue;
     if (turn.state === "queued") { turn.stopReason ??= "user"; turn.abort.abort(); settle(turn, "cancelled"); log("turn_cancelled", turn); }
-    else if (turn.state === "running") { turn.stopReason ??= "user"; turn.abort.abort(); }
+    else if (turn.state === "running") { turn.sendNowPending = false; turn.advanceOnCancel = false; turn.stopReason ??= "user"; turn.abort.abort(); }
   }
   clearQueue(sessionId);
   denyPendingFor(sessionId);

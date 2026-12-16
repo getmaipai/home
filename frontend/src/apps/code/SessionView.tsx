@@ -158,6 +158,7 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
               onMode: (mode) => void run(() => codeApi.setMode(id, mode), i18n._({ id: "Could not change that. Try again.", message: "Could not change that. Try again." })),
               onAnswer: (rid, answer) => void run(() => codeApi.answer(id, rid, answer), i18n._({ id: "Could not send your answer. Try again.", message: "Could not send your answer. Try again." })),
               onCancelQueued: (qid) => void run(() => codeApi.cancelQueued(id, qid), i18n._({ id: "That message is not waiting any more.", message: "That message is not waiting any more." })),
+              onSendNow: (qid) => void run(() => codeApi.sendNow(id, qid), i18n._({ id: "Could not send that message now. Try again.", message: "Could not send that message now. Try again." })),
               canResume: canResume(session.state, list),
               restarted: stoppedCode === "restarted",
               onResume: () => void run(() => codeApi.resume(id), i18n._({ id: "Could not resume. Try again.", message: "Could not resume. Try again." })),

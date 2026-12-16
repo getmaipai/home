@@ -10,7 +10,7 @@ import {
   CodingSessionError, createCodingSession, offeredCodingTiers, CreateCodingSessionInput, getCodingSession, listCodingSessions, setSessionMode, setSessionTier, codingSessionRefusal,
   CodingSessionListed, renameSession, setSessionPinned, setSessionArchived, markSessionOpened,
 } from "@/lib/codingSessions";
-import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMessageIds, queuedMessages, sendMessage, retryLastTurn, resumeTurn, stopCodingSession, turnQueueLine, undoToCheckpoint, activeTurnOf, answerQuestion } from "@/lib/codingTurns";
+import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMessageIds, queuedMessages, sendMessage, retryLastTurn, resumeTurn, sendNow, stopCodingSession, turnQueueLine, undoToCheckpoint, activeTurnOf, answerQuestion } from "@/lib/codingTurns";
 import { answerHostRequest, pendingRequestsFor } from "@/lib/codingBridge";
 import { listCodingMessages, listCodingMessagesAfter, pageCodingMessages } from "@/lib/codingTranscript";
 import { listCodingEvents } from "@/lib/codingEvents";
@@ -330,6 +330,17 @@ const cancelQueuedR = createRoute({
 codingSessionsRoutes.openapi(cancelQueuedR, (c) => {
   const p = c.req.valid("param");
   return cancelQueuedMessage(c.get("person"), p.id, p.message) ? c.json({ ok: true as const }, 200) : c.json({ error: "That message is not waiting any more." }, 404);
+});
+
+/** W2-F: Send now. The message moves to the front of the queue; a running turn stops at its next completed tool event and the message runs next. */
+const sendNowR = createRoute({
+  method: "post", path: "/{id}/queue/{message}/now", tags: ["Code"], summary: "Send a waiting message ahead of the run in flight", middleware: [requireAuth] as const,
+  request: { params: z.object({ id: sessionIdParam.shape.id, message: z.string().regex(/^cqm-[a-z0-9]+$/) }) },
+  responses: { 200: { content: { "application/json": { schema: okBody } }, description: "The message leads the queue; the running turn stops at its next tool step." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(sendNowR, (c) => {
+  const p = c.req.valid("param");
+  try { sendNow(c.get("person"), p.id, p.message); return c.json({ ok: true as const }, 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 const pushR = createRoute({

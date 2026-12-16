@@ -52,6 +52,8 @@ export interface CodeThreadState {
   onEngage?: () => void;
   onAnswer: (requestId: string, answer: "allow" | "deny") => void;
   onCancelQueued: (id: string) => void;
+  /** W2-F: send a waiting message now: it moves to the front of the queue and runs after the current tool step. */
+  onSendNow?: (id: string) => void;
   onMode: (mode: CodeSession["mode"]) => void;
   /** W1-F: the session settled on a stop, so carrying on is offered under the newest stop line. */
   canResume: boolean;
@@ -169,7 +171,7 @@ const Queue = () => {
     {s.notices.map((n, i) => <p key={i} role="status" className="text-center text-body text-muted-foreground">{n}</p>)}
     {s.stage ? <ThinkingIndicator label={s.stage.label} elapsed={s.stage.elapsed} /> : null}
     {s.held.length > 0 ? <PendingActions actions={[...s.held]} /> : null}
-    {s.queued.length > 0 ? <MessageQueue running={s.statusLine} queued={s.queued} onCancel={s.onCancelQueued} /> : null}
+    {s.queued.length > 0 ? <MessageQueue running={s.statusLine} queued={s.queued} onCancel={s.onCancelQueued} onSendNow={s.onSendNow} /> : null}
     {s.failure ? <StatusCard kind="problem" title={i18n._({ id: "The agent stopped", message: "The agent stopped" })} line={s.failure} action={s.restarted && s.canResume ? { label: i18n._({ id: "Resume", message: "Resume" }), onSelect: s.onResume } : { label: i18n._({ id: "Retry", message: "Retry" }), onSelect: s.onRetry }} /> : null}
     {s.problem ? <ErrorState title={s.problem} retrying={false} layout="inline" /> : null}
     {draft ? <DraftRestore {...draft} /> : null}
