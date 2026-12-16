@@ -552,7 +552,7 @@ msgid "{first}, and {second}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ProjectFolder.tsx:32
+#: src/apps/code/ProjectFolder.tsx:38
 #: src/apps/setup/StorageStep.tsx:37
 msgid "{formatted} free on this drive"
 msgstr ""
@@ -683,7 +683,7 @@ msgid "{kind} from {start} to {end}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:137
+#: src/apps/code/NewSession.tsx:142
 msgid "{kind}: {account}"
 msgstr ""
 
@@ -2469,12 +2469,12 @@ msgid "Add a robot"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:51
+#: src/apps/code/NewSession.tsx:57
 msgid "Add a small feature"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:51
+#: src/apps/code/NewSession.tsx:57
 msgid "Add a small feature: "
 msgstr ""
 
@@ -3887,7 +3887,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:226
 #: src/apps/chat/chatHeaderBar.tsx:315
-#: src/apps/code/SessionRow.tsx:98
+#: src/apps/code/SessionRow.tsx:120
 msgid "Archive"
 msgstr ""
 
@@ -5068,7 +5068,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/ApplyBar.tsx:60
-#: src/apps/code/ProjectFolder.tsx:27
+#: src/apps/code/ProjectFolder.tsx:33
 #: src/apps/code/SessionTabs.tsx:34
 #: src/apps/memory/PersonMemories.tsx:120
 #: src/apps/people/ProfileForm.tsx:195
@@ -6637,7 +6637,7 @@ msgid "Clear filters"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ProjectFolder.tsx:96
+#: src/apps/code/ProjectFolder.tsx:131
 msgid "Clear folder"
 msgstr ""
 
@@ -6788,11 +6788,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1683
 msgid "setting.robot.face.color.option_label.cloud"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/apps/code/SessionList.tsx:59
-msgid "Code"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -8607,7 +8602,7 @@ msgid "Could not start the camera"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:118
+#: src/apps/code/NewSession.tsx:124
 msgid "Could not start the session. Try again."
 msgstr ""
 
@@ -8791,7 +8786,7 @@ msgid "Create command"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ProjectFolder.tsx:26
+#: src/apps/code/ProjectFolder.tsx:32
 #: src/apps/setup/StorageStep.tsx:31
 msgid "Create folder"
 msgstr ""
@@ -9346,7 +9341,7 @@ msgstr ""
 #: src/apps/chat/chatHeaderBar.tsx:318
 #: src/apps/clock/AlarmEditor.tsx:115
 #: src/apps/clock/TimersTab.tsx:165
-#: src/apps/code/SessionRow.tsx:100
+#: src/apps/code/SessionRow.tsx:122
 #: src/apps/people/VoiceEnrollmentBody.tsx:105
 #: src/apps/reminders/ListMenu.tsx:38
 #: src/apps/settings/CommandsSection.tsx:203
@@ -9562,7 +9557,7 @@ msgid "Describe the sound you want, like a door creaking or rain on a tin roof."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:159
+#: src/apps/code/NewSession.tsx:163
 msgid "Describe the task, for example: fix the failing test in the thermostat code."
 msgstr ""
 
@@ -9908,6 +9903,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/reminders/ListMain.tsx:67
 msgid "Done ({count})"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/SessionRow.tsx:35
+msgid "Done {ago}"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -10911,7 +10911,7 @@ msgid "setting.topics.teen.risk.option_label.informative"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:50
+#: src/apps/code/NewSession.tsx:56
 msgid "Explain this code"
 msgstr ""
 
@@ -11289,7 +11289,7 @@ msgid "setting.radio.directory.enabled.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:49
+#: src/apps/code/NewSession.tsx:55
 msgid "Find the failing test, work out why it fails, and fix it."
 msgstr ""
 
@@ -11422,7 +11422,7 @@ msgid "Fix"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:49
+#: src/apps/code/NewSession.tsx:55
 msgid "Fix a failing test"
 msgstr ""
 
@@ -11443,7 +11443,7 @@ msgid "setting.music.eq_preset.option_label.flat"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ProjectFolder.tsx:93
+#: src/apps/code/ProjectFolder.tsx:102
 msgid "Folder"
 msgstr ""
 
@@ -12355,12 +12355,12 @@ msgid "setting.coding.person.git_hosts.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:137
+#: src/apps/code/NewSession.tsx:142
 msgid "Gitea"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:137
+#: src/apps/code/NewSession.tsx:142
 msgid "GitHub"
 msgstr ""
 
@@ -12720,7 +12720,7 @@ msgid "setting.generation.styles.adult_only.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionList.tsx:50
+#: src/apps/code/SessionList.tsx:47
 msgid "Hide archived"
 msgstr ""
 
@@ -12742,7 +12742,7 @@ msgid "Hide done"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionList.tsx:62
+#: src/apps/code/SessionList.tsx:59
 msgid "Hide sessions"
 msgstr ""
 
@@ -13383,7 +13383,7 @@ msgid "Home couldn't make your backup key. Press Download again. If it fails aga
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ProjectFolder.tsx:18
+#: src/apps/code/ProjectFolder.tsx:24
 #: src/apps/setup/StorageStep.tsx:20
 msgid "Home couldn't open that folder. Go up a level or pick another folder, then try again."
 msgstr ""
@@ -15245,7 +15245,7 @@ msgid "setting.storage.library.pictures.mode.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionList.tsx:62
+#: src/apps/code/SessionList.tsx:59
 msgid "Keep sessions open"
 msgstr ""
 
@@ -16816,7 +16816,7 @@ msgid "Loading feature access"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ProjectFolder.tsx:31
+#: src/apps/code/ProjectFolder.tsx:37
 #: src/apps/setup/StorageStep.tsx:36
 msgid "Loading folders"
 msgstr ""
@@ -17479,7 +17479,7 @@ msgid "area.Mail and calendar sign-in"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:140
+#: src/apps/code/NewSession.tsx:145
 msgid "main"
 msgstr ""
 
@@ -18790,7 +18790,7 @@ msgid "More options for {name}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:89
+#: src/apps/code/SessionRow.tsx:111
 msgid "More options for {title}"
 msgstr ""
 
@@ -19093,7 +19093,7 @@ msgid "setting.news.my_mix.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ProjectFolder.tsx:21
+#: src/apps/code/ProjectFolder.tsx:27
 msgid "My projects"
 msgstr ""
 
@@ -19133,7 +19133,7 @@ msgid "Name for {name}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ProjectFolder.tsx:25
+#: src/apps/code/ProjectFolder.tsx:31
 #: src/apps/setup/StorageStep.tsx:30
 msgid "Name for the new folder"
 msgstr ""
@@ -19365,11 +19365,6 @@ msgid "Needs you"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionList.tsx:47
-msgid "Needs you ({count})"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:330
 #: src/shell/pages/CompanionsPage.tsx:336
 msgid "Needs your choice"
@@ -19471,8 +19466,8 @@ msgid "setting.topics.family_stories.option.keep"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:30
-#: src/apps/code/SessionRow.tsx:84
+#: src/apps/code/SessionRow.tsx:45
+#: src/apps/code/SessionRow.tsx:106
 msgid "New activity"
 msgstr ""
 
@@ -19519,7 +19514,7 @@ msgid "setting.podcasts.auto_download.option.followed"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ProjectFolder.tsx:24
+#: src/apps/code/ProjectFolder.tsx:30
 #: src/apps/setup/StorageStep.tsx:29
 msgid "New folder"
 msgstr ""
@@ -19555,16 +19550,16 @@ msgid "New project"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodePage.tsx:57
+#: src/apps/code/CodePage.tsx:58
 #: src/apps/code/CodeThread.tsx:307
-#: src/apps/code/NewSession.tsx:158
-#: src/apps/code/SessionList.tsx:55
-#: src/apps/code/SessionList.tsx:67
+#: src/apps/code/NewSession.tsx:162
+#: src/apps/code/SessionList.tsx:52
+#: src/apps/code/SessionList.tsx:64
 msgid "New session"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:93
+#: src/apps/code/SessionRow.tsx:115
 msgid "New session here"
 msgstr ""
 
@@ -20124,7 +20119,7 @@ msgid "setting.mail.muted_senders.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:137
+#: src/apps/code/NewSession.tsx:142
 msgid "No repository"
 msgstr ""
 
@@ -21807,7 +21802,7 @@ msgid "Open chat"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodePage.tsx:61
+#: src/apps/code/CodePage.tsx:62
 msgid "Open Chat"
 msgstr ""
 
@@ -22188,7 +22183,7 @@ msgid "Owner"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:139
+#: src/apps/code/NewSession.tsx:144
 msgid "owner/name"
 msgstr ""
 
@@ -22734,6 +22729,11 @@ msgid "Pick a person to see or change their voice."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/ProjectFolder.tsx:111
+msgid "Pick a projects folder on this hub, or upload one."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/SoundExtras.tsx:73
 msgid "Pick a song and the second where the sound starts. Home makes a new version of the song and keeps the first one."
 msgstr ""
@@ -23074,7 +23074,7 @@ msgid "Pictures, videos, songs and messages show up here."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:96
+#: src/apps/code/SessionRow.tsx:118
 #: src/shell/pages/ProjectsPage.tsx:184
 msgid "Pin"
 msgstr ""
@@ -24603,7 +24603,7 @@ msgstr ""
 #: src/apps/chat/chatHeaderBar.tsx:256
 #: src/apps/chat/chatHeaderBar.tsx:306
 #: src/apps/clock/TimersTab.tsx:164
-#: src/apps/code/SessionRow.tsx:94
+#: src/apps/code/SessionRow.tsx:116
 #: src/apps/reminders/ListMenu.tsx:36
 #: src/apps/settings/CodingSettings.tsx:133
 #: src/apps/settings/VoiceManagerSection.tsx:126
@@ -24646,7 +24646,7 @@ msgid "Rename quick timer"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:68
+#: src/apps/code/SessionRow.tsx:85
 msgid "Rename session"
 msgstr ""
 
@@ -24803,12 +24803,12 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:163
-#: src/apps/code/NewSession.tsx:136
+#: src/apps/code/NewSession.tsx:141
 msgid "Repository"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:139
+#: src/apps/code/NewSession.tsx:144
 msgid "Repository name, for example owner/name"
 msgstr ""
 
@@ -25058,7 +25058,7 @@ msgstr ""
 #: src/apps/clock/AlarmsTab.tsx:72
 #: src/apps/clock/TimersTab.tsx:148
 #: src/apps/code/CodeThread.tsx:220
-#: src/apps/code/SessionRow.tsx:86
+#: src/apps/code/SessionRow.tsx:108
 #: src/apps/reminders/RemindersPage.tsx:193
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
 #: src/apps/settings/StackChanInstallDialog.tsx:147
@@ -26328,9 +26328,9 @@ msgid "Search rows…"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionList.tsx:56
-#: src/apps/code/SessionList.tsx:56
-#: src/apps/code/SessionList.tsx:64
+#: src/apps/code/SessionList.tsx:53
+#: src/apps/code/SessionList.tsx:53
+#: src/apps/code/SessionList.tsx:61
 msgid "Search sessions"
 msgstr ""
 
@@ -26732,9 +26732,10 @@ msgid "Session lock timeout, minutes, for {name}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodePage.tsx:71
-#: src/apps/code/SessionList.tsx:54
-#: src/apps/code/SessionList.tsx:66
+#: src/apps/code/CodePage.tsx:72
+#: src/apps/code/SessionList.tsx:51
+#: src/apps/code/SessionList.tsx:56
+#: src/apps/code/SessionList.tsx:63
 #: src/apps/settings/DevicesSection.tsx:191
 msgid "Sessions"
 msgstr ""
@@ -27314,7 +27315,7 @@ msgid "Show all files"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionList.tsx:50
+#: src/apps/code/SessionList.tsx:47
 msgid "Show archived ({count})"
 msgstr ""
 
@@ -27413,7 +27414,7 @@ msgid "Show section {title}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionList.tsx:62
+#: src/apps/code/SessionList.tsx:59
 msgid "Show sessions"
 msgstr ""
 
@@ -29014,7 +29015,7 @@ msgid "Starting {title}…"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:140
+#: src/apps/code/NewSession.tsx:145
 msgid "Starting branch"
 msgstr ""
 
@@ -31800,8 +31801,8 @@ msgid "The update did not finish"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ProjectFolder.tsx:77
-#: src/apps/code/ProjectFolder.tsx:86
+#: src/apps/code/ProjectFolder.tsx:83
+#: src/apps/code/ProjectFolder.tsx:92
 msgid "The upload did not land. Try again."
 msgstr ""
 
@@ -31941,8 +31942,8 @@ msgid "them"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ProjectFolder.tsx:28
-msgid "There are no folders in here yet. Use this folder, upload one below, or make a new one."
+#: src/apps/code/ProjectFolder.tsx:34
+msgid "There are no folders in here yet. Use this folder, or upload one below."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -32623,11 +32624,6 @@ msgid "To 0:30"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ProjectFolder.tsx:109
-msgid "To add a project, upload a folder or an archive below."
-msgstr ""
-
-#. js-lingui-explicit-id
 #: src/apps/setup/SetupWizard.tsx:468
 msgid "To install"
 msgstr ""
@@ -32931,7 +32927,7 @@ msgid "Trim the list to about 8 descriptors."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ProjectFolder.tsx:30
+#: src/apps/code/ProjectFolder.tsx:36
 #: src/apps/people/FaceEnrollmentPage.tsx:111
 #: src/apps/people/FaceEnrollmentPage.tsx:690
 #: src/apps/settings/AutoLocksSection.tsx:77
@@ -33301,7 +33297,7 @@ msgid "Type it again"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:106
+#: src/apps/code/NewSession.tsx:112
 msgid "Type the repository as owner/name, for example willow/thermostat, then send again."
 msgstr ""
 
@@ -33326,7 +33322,7 @@ msgid "Typical reply ({turns, plural, one {# recent reply} other {# recent repli
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:98
+#: src/apps/code/SessionRow.tsx:120
 #: src/apps/code/SessionView.tsx:174
 msgid "Unarchive"
 msgstr ""
@@ -33498,7 +33494,7 @@ msgid "Unmute microphone"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:96
+#: src/apps/code/SessionRow.tsx:118
 #: src/shell/pages/ProjectsPage.tsx:184
 msgid "Unpin"
 msgstr ""
@@ -33600,7 +33596,7 @@ msgid "Up next"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ProjectFolder.tsx:22
+#: src/apps/code/ProjectFolder.tsx:28
 #: src/apps/setup/StorageStep.tsx:27
 msgid "Up one level"
 msgstr ""
@@ -33728,8 +33724,8 @@ msgid "Upload"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ProjectFolder.tsx:115
-#: src/apps/code/ProjectFolder.tsx:118
+#: src/apps/code/ProjectFolder.tsx:129
+#: src/apps/code/ProjectFolder.tsx:133
 msgid "Upload a folder"
 msgstr ""
 
@@ -33739,8 +33735,8 @@ msgid "Upload a replacement"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ProjectFolder.tsx:116
-#: src/apps/code/ProjectFolder.tsx:119
+#: src/apps/code/ProjectFolder.tsx:130
+#: src/apps/code/ProjectFolder.tsx:134
 msgid "Upload an archive"
 msgstr ""
 
@@ -33972,7 +33968,7 @@ msgid "Use this character"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/ProjectFolder.tsx:23
+#: src/apps/code/ProjectFolder.tsx:29
 #: src/apps/setup/StorageStep.tsx:28
 msgid "Use this folder"
 msgstr ""
@@ -34647,7 +34643,7 @@ msgid "area.Wake word"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:50
+#: src/apps/code/NewSession.tsx:56
 msgid "Walk me through how this project is laid out and where to start."
 msgstr ""
 
@@ -34925,7 +34921,7 @@ msgid "What should it sound like?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:148
+#: src/apps/code/NewSession.tsx:151
 msgid "What should we build?"
 msgstr ""
 
@@ -35175,6 +35171,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2420
 msgid "area.Where the Stack keeps its files, and how full each drive is."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/ProjectFolder.tsx:110
+msgid "Where this session runs"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -36197,7 +36198,7 @@ msgid "Your Coding keys"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodePage.tsx:72
+#: src/apps/code/CodePage.tsx:73
 msgid "Your coding sessions"
 msgstr ""
 
