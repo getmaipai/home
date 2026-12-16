@@ -59,7 +59,7 @@ describe("a restart keeps waiting messages", () => {
     expect(next.calls.map((c) => c.message)).toEqual(["two", "three"]);
     expect(rowsOf(s.id).length).toBe(1);
   });
-  test("Stop clears them", async () => {
+  test("the person's Stop keeps them", async () => {
     await fresh();
     const s = await make();
     await client.post(`/api/code/sessions/${s.id}/messages`, { text: "one" });
@@ -69,8 +69,8 @@ describe("a restart keeps waiting messages", () => {
     expect((await view(s.id)).queued.map((q) => q.text)).toEqual(["two", "three"]);
     await client.post(`/api/code/sessions/${s.id}/stop`);
     await settled();
-    expect((await view(s.id)).queued).toEqual([]);
-    expect(rowsOf(s.id)).toEqual([]);
+    expect((await view(s.id)).queued.map((q) => q.text)).toEqual(["two", "three"]);
+    expect(rowsOf(s.id).length).toBe(2);
   });
   test("deleting the session removes the rows", async () => {
     await fresh();
