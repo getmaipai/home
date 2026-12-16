@@ -16,6 +16,8 @@ import { listCodingMessages } from "@/lib/codingTranscript";
 import { codingWindow } from "@/lib/codingContext";
 import { codingInstructions } from "@/lib/codingInstructions";
 import { guardPrompt, agentContextTokens, agentEnv, AGENT_CONTEXT_TOKENS, AGENT_MAX_OUTPUT_TOKENS } from "@/lib/codingAgentDefaults";
+import { noteForNewSession } from "@/lib/codingProjectNotes";
+import { projectKeyOf } from "@/lib/codingProjectKey";
 
 import type { Tier } from "@/lib/tiers";
 
@@ -71,8 +73,24 @@ export const REQUEST_REVIEW_TOOL = [
   "  },",
   "};",
 ].join("\n");
+/** AV7: the save_project_note custom tool. It returns at once; the bridge saves the note for the next session in this project. */
+export const SAVE_PROJECT_NOTE_TOOL = [
+  "export default {",
+  "  description: \"Save one short note about where this project stands, for the next session in it. Replaces the earlier note.\",",
+  "  args: {",
+  "    type: \"object\",",
+  "    properties: {",
+  "      text: { type: \"string\", description: \"The note itself, one or two short sentences.\" },",
+  "    },",
+  "    required: [\"text\"],",
+  "  },",
+  "  async execute(input) {",
+  "    return \"Noted.\";",
+  "  },",
+  "};",
+].join("\n");
 /** Writes the tool files into the sandbox before the run (a heredoc keeps the content verbatim; the delimiter never appears in it). */
-export const ASK_PERSON_SETUP_SCRIPT = `mkdir -p ${OPENCODE_TOOL_DIR} && cat > ${OPENCODE_TOOL_DIR}/ask_person.ts <<'MAIPAI_ASK_PERSON_EOF'\n${ASK_PERSON_TOOL}\nMAIPAI_ASK_PERSON_EOF\ncat > ${OPENCODE_TOOL_DIR}/request_review.ts <<'MAIPAI_REQUEST_REVIEW_EOF'\n${REQUEST_REVIEW_TOOL}\nMAIPAI_REQUEST_REVIEW_EOF`;
+export const ASK_PERSON_SETUP_SCRIPT = `mkdir -p ${OPENCODE_TOOL_DIR} && cat > ${OPENCODE_TOOL_DIR}/ask_person.ts <<'MAIPAI_ASK_PERSON_EOF'\n${ASK_PERSON_TOOL}\nMAIPAI_ASK_PERSON_EOF\ncat > ${OPENCODE_TOOL_DIR}/request_review.ts <<'MAIPAI_REQUEST_REVIEW_EOF'\n${REQUEST_REVIEW_TOOL}\nMAIPAI_REQUEST_REVIEW_EOF\ncat > ${OPENCODE_TOOL_DIR}/save_project_note.ts <<'MAIPAI_SAVE_PROJECT_NOTE_EOF'\n${SAVE_PROJECT_NOTE_TOOL}\nMAIPAI_SAVE_PROJECT_NOTE_EOF`;
 
 export function openCodeConfig(input: { gatewayUrl: string; key: string; tier: Tier; allowEdit: boolean; allowBash: boolean; readOnly?: boolean; contextTokens?: number }): string {
   // "deny" hides a tool from the model altogether (the model then says it has no such tool and prints the script); "ask" keeps it visible and `opencode run` refuses the call
@@ -137,6 +155,12 @@ export function mapOpenCodeEvent(raw: unknown): { events: AgentEvent[]; tokens?:
         if (!summary) return { events: [] };
         return { events: [{ kind: "review", summary }] };
       }
+      case "save_project_note": {
+        // AV7: a completed save_project_note call becomes the bridge's project note event. Empty text gives no event.
+        const text = typeof input.text === "string" ? input.text.trim() : "";
+        if (!text) return { events: [] };
+        return { events: [{ kind: "project_note", text }] };
+      }
       default: return { events: [] };
     }
   }
@@ -164,10 +188,13 @@ export function createOpenCodeAgent(deps: OpenCodeDeps): CodingAgent {
       const key = await deps.sessionKey({ personId: row.personId, sessionId: row.id, tier: input.tier });
       if (!key) throw new Error("no_session_key");
       const hadEarlier = listCodingMessages(row.personId, row.id).filter((m) => m.role === "user").length > 1;
+      // AV7: a new session of a project that already has a saved note starts with that note ahead of the first message.
+      const projectKey = projectKeyOf(row.repo as { kind?: string; path?: string | null; url?: string | null } | null | undefined);
+      const carriedNote = !hadEarlier && projectKey ? noteForNewSession(row.personId, projectKey) : null;
       let tokensIn = 0; let tokensOut = 0;
       for (let round = 0; round < MAX_ROUNDS; round++) {
         const blocked: BlockedAction[] = [];
-        const argv = ["opencode", "run", "--format", "json", "--model", `maipai/${GATEWAY_MODEL}`, ...(hadEarlier || round > 0 ? ["--continue"] : []), round === 0 ? guardPrompt(input.message) : CONTINUE_MESSAGE];
+        const argv = ["opencode", "run", "--format", "json", "--model", `maipai/${GATEWAY_MODEL}`, ...(hadEarlier || round > 0 ? ["--continue"] : []), round === 0 ? (carriedNote ? `${carriedNote}\n\n${guardPrompt(input.message)}` : guardPrompt(input.message)) : CONTINUE_MESSAGE];
         const window = await codingWindow().catch(() => null);
         const env = agentEnv({ OPENCODE_CONFIG_CONTENT: openCodeConfig({ gatewayUrl: gateway, key, tier: input.tier, allowEdit: granted.edit, allowBash: granted.bash, readOnly: row.mode === "plan", contextTokens: agentContextTokens(window) }), XDG_CONFIG_HOME: OPENCODE_CONFIG_HOME });
         // W2-A: the ask_person tool file goes into the sandbox's OpenCode config dir before the run. Best effort: a sandbox that cannot write it simply has no question tool.
