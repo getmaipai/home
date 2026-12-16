@@ -1,13 +1,15 @@
 // MODEL-BG-SPEC-01: whether an unattended turn may run is a property of the model's own record, never of its id or of Home's
 // configuration. The flag lives on the chat record's turn budget (`background_turns`, absent means false), so every proactive
 // feature asks this one function: the morning note (morningNote.ts) and the scheduled turn task (executor.ts).
-import { chatCatalogEntry } from "@/lib/modelCatalog";
+import { chatCatalogEntry, MEASURED_UNATTENDED } from "@/lib/modelCatalog";
 import { cachedRoleHealth } from "@/lib/roleHealth";
 import { getHouseholdSettingValue } from "@/lib/settings";
 
 /** The record's own word about unattended turns. No model, no record, no turn budget: false (rule 8, fail safe). */
 function recordAllows(engineModelId: string | undefined): boolean {
-  return chatCatalogEntry(engineModelId)?.turn_budget?.background_turns === true;
+  const entry = chatCatalogEntry(engineModelId);
+  if (entry) return entry.turn_budget?.background_turns === true;
+  return engineModelId !== undefined && Object.hasOwn(MEASURED_UNATTENDED, engineModelId);
 }
 
 /** The model the engine runs right now: what the last health read reported, or the household's own pick until it reports one.
