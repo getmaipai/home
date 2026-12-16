@@ -6,7 +6,6 @@
 import { eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { people, replyAlertCursors } from "@/db/schema";
-import { audienceBand } from "@/lib/audience";
 import { trigger } from "@/lib/notifications";
 import { getPersonSettingValue } from "@/lib/settings";
 import type { PersonRow } from "@/types";
@@ -18,13 +17,18 @@ import { listAccounts } from "./store";
 /** Fifteen minutes: how often Home looks at the headers of new mail while the switch is on. */
 const EVERY_MS = 15 * 60_000;
 
-/** One check per active mail account of every switched-on adult. `openClient` returns null when the account has no
+/** Who may have reply alerts at all (C3): adults by default, a child or teen only where an admin has allowed it, never a guest. */
+export function replyAlertsAllowed(person: PersonRow): boolean {
+  return person.role !== "guest" && getPersonSettingValue(person, "access.reply_alerts") === true;
+}
+
+/** One check per active mail account of every switched-on person who is allowed. `openClient` returns null when the account has no
  * usable credentials right now; the check then stays quiet until the next tick instead of failing. */
 export async function replyAlertChecks(deps: { openClient(person: PersonRow, account: ReturnType<typeof listAccounts>[number]): Promise<ReplyCheckClient | null> }): Promise<ProactiveCheck[]> {
   const rows = db.select().from(people).where(isNull(people.deletedAt)).all() as PersonRow[];
   const checks: ProactiveCheck[] = [];
   for (const person of rows) {
-    if (audienceBand(person) !== "adult") continue;
+    if (!replyAlertsAllowed(person)) continue;
     if (getPersonSettingValue(person, "mail.reply_alerts") !== true) continue;
     for (const account of listAccounts(person.id)) {
       if (account.status !== "active") continue;

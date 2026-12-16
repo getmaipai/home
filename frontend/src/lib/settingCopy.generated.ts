@@ -3,6 +3,9 @@ import { i18n } from "@lingui/core";
 
 /** Registry copy by id: `en` is the spec English (a translation is used only while the incoming text still equals it). */
 export const SETTING_COPY: Record<string, { en: string; t: () => string }> = {
+  "setting.access.reply_alerts.label": { en: "Reply alerts allowed", t: () => i18n._({ id: "setting.access.reply_alerts.label", message: "Reply alerts allowed" }) },
+  "setting.access.reply_alerts.help": { en: "Lets this person ask to be told when someone answers mail they sent. Children and teens cannot until an admin allows it.", t: () => i18n._({ id: "setting.access.reply_alerts.help", message: "Lets this person ask to be told when someone answers mail they sent. Children and teens cannot until an admin allows it." }) },
+  "setting.access.reply_alerts.does": { en: "Lets this person ask to hear about answers to their mail.", t: () => i18n._({ id: "setting.access.reply_alerts.does", message: "Lets this person ask to hear about answers to their mail." }) },
   "setting.access.thinking.label": { en: "Thinking before answering", t: () => i18n._({ id: "setting.access.thinking.label", message: "Thinking before answering" }) },
   "setting.access.thinking.help": { en: "Lets Home think longer before it answers.", t: () => i18n._({ id: "setting.access.thinking.help", message: "Lets Home think longer before it answers." }) },
   "setting.access.thinking.does": { en: "Lets Home think longer before it answers.", t: () => i18n._({ id: "setting.access.thinking.does", message: "Lets Home think longer before it answers." }) },

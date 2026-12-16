@@ -1,4 +1,5 @@
 [
+  "access.reply_alerts",
   "alarms.snooze_minutes",
   "alarms.sound",
   "alarms.volume",

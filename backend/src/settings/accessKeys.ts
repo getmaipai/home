@@ -43,7 +43,14 @@ function select(key: string, options: readonly string[], dflt: string, label: st
 }
 const allKinds = { child: "default", teen: "default", adult: "default" };
 
+export const ACCESS_REPLY_ALERTS_KEY = "access.reply_alerts";
+
 export const ACCESS_SETTINGS_KEYS: SettingsKey[] = [
+  SettingsKey.parse({
+    key: ACCESS_REPLY_ALERTS_KEY, selector: "boolean", default: true, label: "Reply alerts allowed",
+    help: "Lets this person ask to be told when someone answers mail they sent. Children and teens cannot until an admin allows it.", copy: { does: "Lets this person ask to hear about answers to their mail." },
+    ...base, layers: ["band", "household", "person"], band_default: { child: false, teen: false, adult: true },
+  }),
   select(CONTENT_CEILING_KEY, CEILING_LEVELS, "X", "Content level", "The most grown-up things this person can see anywhere in Home. The household's role default applies until an admin changes it.", "Sets how grown-up the things shown anywhere in Home may be.", LEVEL_LINES, ["band", "household", "person"], ceilingBands),
   ...CONTENT_KINDS.map((kind) => select(`${CONTENT_CEILING_KEY}.${kind}`, ["default", ...CEILING_LEVELS], "default", `Content level for ${KIND_NAME[kind]}`, `The most grown-up things this person can see in ${KIND_NAME[kind]}. Default follows the content level above.`, `How grown-up ${KIND_PHRASE[kind]} may be, or default to the main setting.`, LEVEL_LINES, ["band", "household", "person"], allKinds)),
   SettingsKey.parse({
