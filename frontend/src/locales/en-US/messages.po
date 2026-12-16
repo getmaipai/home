@@ -681,7 +681,7 @@ msgid "{kind} from {start} to {end}"
 msgstr "{kind} from {start} to {end}"
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:111
+#: src/apps/code/NewSession.tsx:131
 msgid "{kind}: {account}"
 msgstr "{kind}: {account}"
 
@@ -2447,12 +2447,12 @@ msgid "Add a robot"
 msgstr "Add a robot"
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:49
+#: src/apps/code/NewSession.tsx:50
 msgid "Add a small feature"
 msgstr "Add a small feature"
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:49
+#: src/apps/code/NewSession.tsx:50
 msgid "Add a small feature: "
 msgstr "Add a small feature: "
 
@@ -3849,7 +3849,7 @@ msgstr "Apps to leave closed"
 #. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:226
 #: src/apps/chat/chatHeaderBar.tsx:315
-#: src/apps/code/SessionRow.tsx:90
+#: src/apps/code/SessionRow.tsx:95
 msgid "Archive"
 msgstr "Archive"
 
@@ -8540,7 +8540,7 @@ msgid "Could not start the camera"
 msgstr "Could not start the camera"
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:92
+#: src/apps/code/NewSession.tsx:112
 msgid "Could not start the session. Try again."
 msgstr "Could not start the session. Try again."
 
@@ -9278,7 +9278,7 @@ msgstr "Degrees Fahrenheit, like 72 F."
 #: src/apps/chat/chatHeaderBar.tsx:318
 #: src/apps/clock/AlarmEditor.tsx:115
 #: src/apps/clock/TimersTab.tsx:165
-#: src/apps/code/SessionRow.tsx:92
+#: src/apps/code/SessionRow.tsx:97
 #: src/apps/people/VoiceEnrollmentBody.tsx:105
 #: src/apps/reminders/ListMenu.tsx:38
 #: src/apps/settings/CommandsSection.tsx:203
@@ -9494,7 +9494,7 @@ msgid "Describe the sound you want, like a door creaking or rain on a tin roof."
 msgstr "Describe the sound you want, like a door creaking or rain on a tin roof."
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:132
+#: src/apps/code/NewSession.tsx:152
 msgid "Describe the task, for example: fix the failing test in the thermostat code."
 msgstr "Describe the task, for example: fix the failing test in the thermostat code."
 
@@ -10833,7 +10833,7 @@ msgid "setting.topics.teen.risk.option_label.informative"
 msgstr "Explain the real risks (recommended)"
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:48
+#: src/apps/code/NewSession.tsx:49
 msgid "Explain this code"
 msgstr "Explain this code"
 
@@ -11200,7 +11200,7 @@ msgid "setting.radio.directory.enabled.label"
 msgstr "Find radio stations online"
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:47
+#: src/apps/code/NewSession.tsx:48
 msgid "Find the failing test, work out why it fails, and fix it."
 msgstr "Find the failing test, work out why it fails, and fix it."
 
@@ -11333,7 +11333,7 @@ msgid "Fix"
 msgstr "Fix"
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:47
+#: src/apps/code/NewSession.tsx:48
 msgid "Fix a failing test"
 msgstr "Fix a failing test"
 
@@ -12261,12 +12261,12 @@ msgid "setting.coding.person.git_hosts.label"
 msgstr "Git hosts"
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:111
+#: src/apps/code/NewSession.tsx:131
 msgid "Gitea"
 msgstr "Gitea"
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:111
+#: src/apps/code/NewSession.tsx:131
 msgid "GitHub"
 msgstr "GitHub"
 
@@ -17353,7 +17353,7 @@ msgid "area.Mail and calendar sign-in"
 msgstr "Mail and calendar sign-in"
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:114
+#: src/apps/code/NewSession.tsx:134
 msgid "main"
 msgstr "main"
 
@@ -18669,7 +18669,7 @@ msgid "More options for {name}"
 msgstr "More options for {name}"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:82
+#: src/apps/code/SessionRow.tsx:86
 msgid "More options for {title}"
 msgstr "More options for {title}"
 
@@ -19319,8 +19319,8 @@ msgid "setting.topics.family_stories.option.keep"
 msgstr "Never says a story is real or not, and plays along."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:27
-#: src/apps/code/SessionRow.tsx:77
+#: src/apps/code/SessionRow.tsx:30
+#: src/apps/code/SessionRow.tsx:81
 msgid "New activity"
 msgstr "New activity"
 
@@ -19404,11 +19404,16 @@ msgstr "New project"
 #. js-lingui-explicit-id
 #: src/apps/code/CodePage.tsx:57
 #: src/apps/code/CodeThread.tsx:173
-#: src/apps/code/NewSession.tsx:131
+#: src/apps/code/NewSession.tsx:151
 #: src/apps/code/SessionList.tsx:51
 #: src/apps/code/SessionList.tsx:63
 msgid "New session"
 msgstr "New session"
+
+#. js-lingui-explicit-id
+#: src/apps/code/SessionRow.tsx:90
+msgid "New session here"
+msgstr "New session here"
 
 #. js-lingui-explicit-id
 #: src/shell/library/TranscriptPanel.tsx:401
@@ -19961,7 +19966,7 @@ msgid "No replies timed yet."
 msgstr "No replies timed yet."
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:111
+#: src/apps/code/NewSession.tsx:131
 msgid "No repository"
 msgstr "No repository"
 
@@ -22005,7 +22010,7 @@ msgid "Owner"
 msgstr "Owner"
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:113
+#: src/apps/code/NewSession.tsx:133
 msgid "owner/name"
 msgstr "owner/name"
 
@@ -22886,7 +22891,7 @@ msgid "Pictures, videos, songs and messages show up here."
 msgstr "Pictures, videos, songs and messages show up here."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:88
+#: src/apps/code/SessionRow.tsx:93
 #: src/shell/pages/ProjectsPage.tsx:184
 msgid "Pin"
 msgstr "Pin"
@@ -24370,7 +24375,7 @@ msgstr "Removing…"
 #: src/apps/chat/chatHeaderBar.tsx:256
 #: src/apps/chat/chatHeaderBar.tsx:306
 #: src/apps/clock/TimersTab.tsx:164
-#: src/apps/code/SessionRow.tsx:86
+#: src/apps/code/SessionRow.tsx:91
 #: src/apps/reminders/ListMenu.tsx:36
 #: src/apps/settings/CodingSettings.tsx:133
 #: src/apps/settings/VoiceManagerSection.tsx:126
@@ -24413,7 +24418,7 @@ msgid "Rename quick timer"
 msgstr "Rename quick timer"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:62
+#: src/apps/code/SessionRow.tsx:66
 msgid "Rename session"
 msgstr "Rename session"
 
@@ -24555,12 +24560,12 @@ msgstr "Reply time per day"
 
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:159
-#: src/apps/code/NewSession.tsx:110
+#: src/apps/code/NewSession.tsx:130
 msgid "Repository"
 msgstr "Repository"
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:113
+#: src/apps/code/NewSession.tsx:133
 msgid "Repository name, for example owner/name"
 msgstr "Repository name, for example owner/name"
 
@@ -24808,7 +24813,7 @@ msgstr "Off, Home's own engine does this. Turn on only after the Stack has been 
 #: src/apps/clock/AlarmsTab.tsx:72
 #: src/apps/clock/TimersTab.tsx:148
 #: src/apps/code/CodeThread.tsx:116
-#: src/apps/code/SessionRow.tsx:79
+#: src/apps/code/SessionRow.tsx:83
 #: src/apps/reminders/RemindersPage.tsx:193
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
 #: src/apps/settings/StackChanInstallDialog.tsx:147
@@ -28732,7 +28737,7 @@ msgid "Starting {title}…"
 msgstr "Starting {title}…"
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:114
+#: src/apps/code/NewSession.tsx:134
 msgid "Starting branch"
 msgstr "Starting branch"
 
@@ -32960,7 +32965,7 @@ msgid "Type it again"
 msgstr "Type it again"
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:82
+#: src/apps/code/NewSession.tsx:102
 msgid "Type the repository as owner/name, for example willow/thermostat, then send again."
 msgstr "Type the repository as owner/name, for example willow/thermostat, then send again."
 
@@ -32985,7 +32990,7 @@ msgid "Typical reply ({turns, plural, one {# recent reply} other {# recent repli
 msgstr "Typical reply ({turns, plural, one {# recent reply} other {# recent replies}})"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:90
+#: src/apps/code/SessionRow.tsx:95
 #: src/apps/code/SessionView.tsx:106
 msgid "Unarchive"
 msgstr "Unarchive"
@@ -33151,7 +33156,7 @@ msgid "Unmute microphone"
 msgstr "Unmute microphone"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:88
+#: src/apps/code/SessionRow.tsx:93
 #: src/shell/pages/ProjectsPage.tsx:184
 msgid "Unpin"
 msgstr "Unpin"
@@ -34280,7 +34285,7 @@ msgid "area.Wake word"
 msgstr "Wake word"
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:48
+#: src/apps/code/NewSession.tsx:49
 msgid "Walk me through how this project is laid out and where to start."
 msgstr "Walk me through how this project is laid out and where to start."
 
@@ -34558,7 +34563,7 @@ msgid "What should it sound like?"
 msgstr "What should it sound like?"
 
 #. js-lingui-explicit-id
-#: src/apps/code/NewSession.tsx:121
+#: src/apps/code/NewSession.tsx:141
 msgid "What should we build?"
 msgstr "What should we build?"
 
