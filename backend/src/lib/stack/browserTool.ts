@@ -63,6 +63,11 @@ export function browserToolSpec(): ToolSpec {
   };
 }
 
+/** SC9: a run nobody is watching (a scheduled task, the morning note) is never offered the browser. */
+export function browserToolsFor<T extends string>(offered: readonly T[], background: boolean): T[] {
+  return background ? offered.filter((id) => id !== BROWSER_TOOL_ID) : [...offered];
+}
+
 export type BrowserAllowedInput = {
   actor: { role: string };
   band: string;

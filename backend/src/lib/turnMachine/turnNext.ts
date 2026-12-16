@@ -84,6 +84,7 @@ import { scheduleSummaryRefresh } from "@/lib/summaryRefresh";
 import { scheduleConversationTitle } from "@/lib/conversationTitle";
 import { StreamGate, gateGrainFor } from "./nodes/outputGate";
 import { resolveTurnBudgetAndEngineModel, toolsOfferedStat } from "./budget";
+import { browserToolsFor } from "@/lib/stack/browserTool";
 import { budgetWithTurnToolGates, calendarRoleOverride, mailRoleOverride } from "./toolGates";
 import { capabilityNote, hasAccountGap, type ReadyDeps, type ReadyInput } from "@/lib/accounts/integrationReady";
 import { INTEGRATIONS_REPLY_GUARD_UNLINKED_KEY } from "@/settings/integrationsUndoKeys";
@@ -880,6 +881,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     reasoning: { emit: false, withheld_for: null },
   };
   // MN1: the morning note offers mail and calendar and nothing else.
+  if (opts.background) state.budget = { ...state.budget, tools_offered: browserToolsFor(state.budget.tools_offered, true) };
   if (opts.background?.readonlyBrief === true) state.budget = { ...state.budget, tools_offered: state.budget.tools_offered.filter((id) => id === "mail" || id === "calendar") };
 
   const abortSignal = opts.signal ?? new AbortController().signal;
