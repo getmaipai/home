@@ -11,11 +11,29 @@ import { getPersonSettingValue } from "@/lib/settings";
 import type { PersonRow } from "@/types";
 import type { ReplyCheckClient } from "./sessions";
 import { checkReplies, imapPeekSource, imapSentIdsSource, mutedSenderSet } from "./replyAlerts";
+import { replyExcerpt, replyWorth } from "./replyWorth";
 import type { ProactiveCheck } from "./proactiveScheduler";
 import { listAccounts } from "./store";
 
 /** Fifteen minutes: how often Home looks at the headers of new mail while the switch is on. */
 const EVERY_MS = 15 * 60_000;
+
+/** The Subject header value of a raw header block, unfolded and trimmed. Absent gives an empty string. */
+function readSubjectHeader(raw: string): string {
+  const lines = raw.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+  let value: string | undefined;
+  for (const line of lines) {
+    if (line === "") break; // end of the header block
+    if (/^[ \t]/.test(line)) {
+      if (value !== undefined) value += ` ${line.trim()}`;
+      continue;
+    }
+    const colon = line.indexOf(":");
+    if (colon <= 0) continue;
+    if (line.slice(0, colon).trim().toLowerCase() === "subject") { value = line.slice(colon + 1).trim(); break; }
+  }
+  return value ?? "";
+}
 
 /** Who may have reply alerts at all (C3): adults by default, a child or teen only where an admin has allowed it, never a guest. */
 export function replyAlertsAllowed(person: PersonRow): boolean {
@@ -58,6 +76,14 @@ export async function replyAlertChecks(deps: { openClient(person: PersonRow, acc
                   .onConflictDoUpdate({ target: replyAlertCursors.accountId, set: { lastUid: uid } }).run();
               },
               notify: async () => { await trigger("mail.reply_arrived", {}, { personId: person.id }); },
+              worth: async (uid, raw) => {
+                try {
+                  const subject = readSubjectHeader(raw);
+                  return await replyWorth(await replyExcerpt(client, uid, subject));
+                } catch {
+                  return "digest"; // an unreadable reply still counts, as the safe middle
+                }
+              },
             });
           } finally {
             await client.logout();

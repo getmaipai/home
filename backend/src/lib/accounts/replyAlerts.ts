@@ -6,6 +6,7 @@ import { isReplyToSent, parseReplyHeaders } from "./mailHeaders";
 import { imapHeaderSource, readFromAddress } from "./mailTrigger";
 import { checkTriggerAuth } from "./triggerAuth";
 import { fetchImapSentIds, type ImapLike } from "./imap";
+import type { Worth } from "./replyWorth";
 
 export interface ReplyAlertDeps {
 	/** Header-only peek of messages above the cursor, oldest first. Never downloads, never flags. */
@@ -22,6 +23,8 @@ export interface ReplyAlertDeps {
 	setCursor(uid: number): void;
 	/** One "a reply came in" alert, with no sender or subject in it. */
 	notify(): Promise<void>;
+	/** What one reply is worth to the home's own model. Optional: without it every counted reply alerts. */
+	worth?(uid: number, raw: string): Promise<Worth>;
 }
 
 /** What one run did, as counts only: no address, subject, id or uid ever appears here. */
@@ -59,6 +62,16 @@ export async function checkReplies(deps: ReplyAlertDeps): Promise<ReplyAlertCoun
 			}
 			const from = readFromAddress(msg.raw);
 			if (from !== undefined && deps.mutedSenders?.has(from)) continue;
+			// Past the muted and auth checks: the model reads the reply before it counts.
+			let worthValue: Worth = "digest";
+			if (deps.worth !== undefined) {
+				try {
+					worthValue = await deps.worth(msg.uid, msg.raw);
+				} catch {
+					worthValue = "digest"; // a failed read still counts, as the safe middle
+				}
+			}
+			if (worthValue === "silent") continue;
 			counts.replies += 1;
 		} catch {
 			// a per-message failure changes nothing else; the loop goes on with the next message
