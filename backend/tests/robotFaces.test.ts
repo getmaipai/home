@@ -13,6 +13,7 @@ import type { Face } from "@/lib/pictures/likeness/faces";
 import { storeRobotCredential } from "@/lib/robotCredentials";
 import { __setFaceModelForTests, FACE_MATCH_THRESHOLD, recognizeFaces, type FaceModelSeam } from "@/lib/robotFaces";
 import { __resetRobotVisionForTests, __setCaptionForTests, __setLookForTests, acceptFrame, sceneContextLine, sceneFor, SCENE_TTL_MS } from "@/lib/robotVision";
+import { __setPicturedForTests } from "@/lib/picturedRegions";
 import { encryptSecret } from "@/lib/secrets";
 import { setHouseholdSettingValue, setValue } from "@/lib/settings";
 import type { PersonRow } from "@/types";
@@ -30,6 +31,7 @@ const KIT_PRINT = Array.from({ length: 128 }, (_, i) => (i === 96 ? 1 : 0));
 
 beforeEach(() => {
   __setLookForTests(null);
+  __setPicturedForTests(async (bytes) => bytes);
   resetDb();
   setHouseholdSettingValue("home.robots.enabled", true);
   __resetRobotVisionForTests();
@@ -297,5 +299,20 @@ describe("ROBOT-FACE-NAMING: the match and the scene line", () => {
     const cameraOff = sceneContextLine(deviceId, 1_004_000)!;
     expect(cameraOff).not.toContain("Sage");
     expect(cameraOff).not.toContain("Recognized from enrolled faces");
+  });
+});
+
+describe("PLACE-06: a pictured face is never present", () => {
+  test("a picture that cannot be checked for framed pictures and screens is never matched", async () => {
+    const { ownerRow, deviceId } = await household();
+    setWatch(ownerRow, ownerRow.id, "identify");
+    enroll(ownerRow.id, SAGE_PRINT);
+    const seam = seamWith([Float32Array.from(SAGE_PRINT)]);
+    __setFaceModelForTests(seam);
+    __setPicturedForTests(async () => null);
+    const outcome = await acceptFrame({ deviceId, bytes: JPEG, people: 1, brightness: "unknown", purpose: "ask", now: 1_000_000 });
+    expect(outcome.ok).toBe(true);
+    expect(seam.calls.detect).toBe(0);
+    expect(namedNames(sceneFor(deviceId, 1_000_000) ?? {})).toEqual([]);
   });
 });

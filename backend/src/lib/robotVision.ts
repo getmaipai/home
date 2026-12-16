@@ -12,6 +12,7 @@ import { getDeviceSettingValue, getHouseholdSettingValue } from "@/lib/settings"
 import { activeTurnCount } from "@/lib/turnActivity";
 import { getStackClient } from "@/lib/stackEngine";
 import { ROBOT_VISION_KEY } from "@/settings/robotVisionKeys";
+import { maskPictured } from "@/lib/picturedRegions";
 import type { LookResult } from "@maipai/spec/gen/ts/look-result.js";
 
 export type RobotVisionMode = "continual" | "on_demand" | "none";
@@ -567,8 +568,11 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
     }
     const faceSignature = `${signature}|${input.people ?? "unknown"}`;
     const facesWorthRunning = eligible.length > 0 && (input.purpose === "ask" || !rememberedFaces || rememberedFaces.signature !== faceSignature || now - rememberedFaces.at >= FACE_RECOGNITION_STALE_MS);
-    if (facesWorthRunning && !(scene && activeTurnCount() > 0)) {
-      const matched = await faceHooks!.recognize(input.bytes, input.deviceId);
+    // PLACE-06: a face in a picture or on a screen is never someone here, so those are painted black first. A picture that cannot be
+    // checked is not matched: the names already kept stand.
+    const safe = facesWorthRunning && !(scene && activeTurnCount() > 0) ? await maskPictured(input.bytes) : null;
+    if (safe) {
+      const matched = await faceHooks!.recognize(safe, input.deviceId);
       faces = { names: matched.names, unknown: matched.unknown, at: now };
       lastRecognition.set(input.deviceId, { at: now, signature: faceSignature });
     } else {
