@@ -29,7 +29,7 @@ export type ExecutorDeps = {
   perform?: (entity: HouseEntity, action: HouseActionInput) => Promise<HouseActionResult>;
   now?: () => Date;
   /** W3-A: whether this model may run an unattended turn; defaults to the model record's own flag. */
-  allowsBackground?: () => boolean;
+  allowsBackground?: () => boolean | Promise<boolean>;
   runTurn?: (actor: PersonRow, surface: Surface, text: string, opts: RunTurnNextOpts) => Promise<TurnImmediateResult>;
 };
 
@@ -150,7 +150,7 @@ export async function fireHubTurnTask(job: JobRow, deps: ExecutorDeps = {}): Pro
   const what = JSON.parse(row.what) as { text: string };
 
   // A one-shot that can not run is marked failed, so it never stays "active" with no job left to fire it.
-  if (!(deps.allowsBackground ?? modelAllowsBackgroundTurns)()) {
+  if (!(await (deps.allowsBackground ?? modelAllowsBackgroundTurns)())) {
     if (once) markFailed(row.id, now);
     throw new Error("This model is not marked for unattended turns, so the scheduled message did not run.");
   }

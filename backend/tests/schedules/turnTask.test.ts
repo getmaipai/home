@@ -77,7 +77,7 @@ describe("a scheduled turn task fires as the person with no one present", () => 
     expect(message).toContain("This model is not marked for unattended turns, so the scheduled message did not run.");
     expect(calls).toEqual([]);
     // The default reads the model record itself, which is not marked today.
-    expect(modelAllowsBackgroundTurns()).toBe(false);
+    expect(await modelAllowsBackgroundTurns()).toBe(false);
     message = "";
     try { await fireHubTurnTask(fireJob(turnTask()), { now: () => new Date(AT), runTurn }); } catch (error) { message = String(error); }
     expect(message).toContain("not marked for unattended turns");

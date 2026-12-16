@@ -2,7 +2,11 @@
 // built by a turn that may only look, never touch: the allowlist below is enforced in code at the tool (mailTool.ts
 // and calendarTool.ts ask isReadonlyBrief/briefVerbAllowed), not left to the model's good behaviour. Adults only,
 // a Stack engine only, its own conversation that starts with both taint bits set before the first turn, exactly one
-// notification, and never Telegram (the sender is declared so a test can prove it stays untouched).
+// notification.
+//
+// That one notice goes in app always, and through Telegram too once the adult has turned `notifications.brief.ready.telegram`
+// on and linked their own chat id: lib/notifications.ts's resolveChannelsFor() picks the channels from those two settings and
+// repeats the adult check itself. This module never sends anything, so the choice stays entirely with the notifier it is handed.
 //
 // The morning note's scheduler is morningNote.ts (MN1): a per-person switch, dark until the model is marked for unattended turns.
 // This file injects everything it touches (no db, no network): the wiring hands in the engine check, the
@@ -59,7 +63,8 @@ export type BriefDeps = {
   notify(typeId: string, vars: Record<string, string>, personId: string): Promise<void>;
   /** What the tools did in this run and what policy decided; none wired means no rows. */
   auditRows?(conversationId: string): Promise<BriefAuditRow[]>;
-  /** Declared so a test can prove the brief never uses it; this module never calls it. */
+  /** A second sender a caller may wire for its own reasons; this module never calls it, so the notice above rides whatever
+   * channels the notifier resolves. */
   sendTelegram?(): Promise<void>;
 };
 
@@ -69,7 +74,8 @@ export type BriefResult =
   | { status: "failed" }
   | { status: "disabled" };
 
-/** One brief: own chat, both taint bits set before the turn, one in-app notice, never Telegram. Never throws out. */
+/** One brief: own chat, both taint bits set before the turn, one notice on the channels the notifier resolves (in app, plus
+ * Telegram for an adult who asked for it). Never throws out. */
 export async function runReadonlyBrief({ person, trigger }: { person: BriefPerson; trigger: BriefTrigger }, deps: BriefDeps): Promise<BriefResult> {
   // The two checks come first and touch nothing: no conversation, no taint, no turn, no notice.
   if (!briefPersonAllowed(person)) return { status: "skipped", reason: "not_adult" };
