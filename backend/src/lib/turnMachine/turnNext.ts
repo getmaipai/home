@@ -185,6 +185,8 @@ export interface RunTurnNextOpts {
   // ACT-POLICY-ALLOWLIST-01: an unattended (scheduled or background) turn; rides onto TurnState.background so the policy node refuses every tool that is not on the read list or granted.
   /** `readonlyBrief` is set only by the morning note (MN1): mail and calendar reads, nothing else. No route or client can set it. */
   background?: { grants: () => readonly string[]; readonlyBrief?: boolean };
+  /** A message from outside the home (docs/plans/inbound-telegram-wiring-2026-12-16.md). Only the receiver sets it; no route can. */
+  inbound?: boolean;
 }
 
 function buildTurnValue(state: TurnState, startedAt: number, source: TurnValue["source"], text: string, speech?: string, reasoning?: string, sources?: Source[], contextSegments?: Partial<Record<ContextSegmentKey, number>>, language?: string): TurnValue {
@@ -377,7 +379,7 @@ function logResult(state: TurnState, actor: PersonRow, surface: Surface, text: s
   // A turn cut off before any of its reply reached the person (a Stop right after sending, a reopened voice turn) leaves no
   // judge-eligible row, however its words classify: nothing was said back, so nothing is learned from it.
   const nothingDelivered = value.reply.text.trim() === "";
-  logTurn(actor, surface, text, value, { ...opts, answeredBy: value.answered_by ?? null, judgeStatus: state.bare || minorPictureTurn || nothingDelivered ? "skipped" : judgeStatusAtInsert(value, state.signal, text) });
+  logTurn(actor, surface, text, value, { ...opts, answeredBy: value.answered_by ?? null, judgeStatus: state.bare || state.inbound || minorPictureTurn || nothingDelivered ? "skipped" : judgeStatusAtInsert(value, state.signal, text) });
   // THIN-7E (ASK-01): the question the reply ended with stands as the conversation's pending ask only
   // now that the delivered text is known to carry it (a refusal that lost it commits nothing).
   state.askCommit?.(value.reply.text);
@@ -578,7 +580,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
   // THIN-7C: the pending ask and the stale-tap 409 come before a document is
   // stored, so a refused request leaves no provisional row or file behind.
   // THIN-7C: an edit never resumes an ask (the old path cleared it first).
-  const pendingAsk = temporary || opts.bare === true || supersedes || continuation || opts.ephemeral === true ? null : getPendingAsk(conversation.id);
+  const pendingAsk = temporary || opts.bare === true || opts.inbound === true || supersedes || continuation || opts.ephemeral === true ? null : getPendingAsk(conversation.id);
   const band = turnAgeBand(surface, actor, opts.speakerEvidence, new Date(), opts.deviceId);
   const speaker = { surface, actor, speakerEvidence: opts.speakerEvidence ?? null };
   const pendingAskDecision = pendingAsk?.kind === "confirm" ? decidePendingAsk(pendingAsk, actor, { band, anonymous: speakerIsAnonymous(speaker) }) : null;
@@ -860,6 +862,7 @@ async function beginTurn(actor: PersonRow, surface: Surface, text: string, opts:
     temporary,
     spoken: opts.spoken === true,
     ...(opts.background ? { background: opts.background } : {}),
+    ...(opts.inbound ? { inbound: true } : {}),
     ...(opts.currentLocation ? { currentLocation: opts.currentLocation } : {}),
     ...(bare ? { bare: true } : {}),
     ...(supersedes ? { supersedes } : {}),

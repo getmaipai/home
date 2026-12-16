@@ -403,6 +403,9 @@ export interface TurnState {
    * thinking on. The safety node and the output gate still run, as for every
    * turn; nothing here can skip them. */
   bare?: boolean;
+  /** A message from outside the home (Telegram): no household data in the prompt, no command runs, every tool call is refused.
+   * Unlike `bare`, the persona, the plan and every safety check stay. */
+  inbound?: boolean;
   /** THIN-7C (getmaipai/home#60, #88): the turn this one replaces (an edited
    * and resent message), already checked to be a turn of this conversation
    * (resolveSupersedes()); absent otherwise. The replaced turn leaves the

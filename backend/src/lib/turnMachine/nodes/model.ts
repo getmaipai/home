@@ -1388,7 +1388,7 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
   // to the model with websearch withheld and an honesty instruction.
   if (state.explicitSearch && !isPhrasingRound && !input.retry && !continuing && state.outcomes.length === 0) {
     const band = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
-    const mayExplicitlySearch = !state.bare && !state.ephemeral && !state.temporary && !state.crisis && !state.safety.flagged && !state.promptLimit && !webSideOff(band, false) && tools.some((tool) => tool.id === "websearch");
+    const mayExplicitlySearch = !state.inbound && !state.bare && !state.ephemeral && !state.temporary && !state.crisis && !state.safety.flagged && !state.promptLimit && !webSideOff(band, false) && tools.some((tool) => tool.id === "websearch");
     if (mayExplicitlySearch) {
       const recovered = await recoveredMissingCall(state, messages, input.utterance, [], undefined, signal, false);
       if (recovered.output.kind === "tool_calls" && recovered.output.queryWriterUsed) {
@@ -1438,10 +1438,10 @@ const modelRound: Node<ModelInput, ModelOutput> = async (state, input, signal) =
   const successfulMusicStart = musicForOutcomes(state.outcomes) !== null;
   const holdMedia = !input.retry && !noToolsTurn(state) && (successfulMusicStart || (!isPhrasingRound && asksForMedia(input.utterance)));
   // RESCUE-NONBLOCK-01: the lookup-claim hold holds the whole first round, so it applies only where the learned score already says the turn needs a search (bucket "over", rule 1's allowed signal); every other adult written turn streams at once, as in shadow.
-  const mayRecheckLookupClaim = !isPhrasingRound && !input.retry && !continuing && !state.spoken && !state.bare && !state.ephemeral && !state.temporary && !state.crisis && !state.promptLimit && !input.notAvailable && state.outcomes.length === 0 && tools.some((tool) => tool.id === "websearch") && state.searchAssist?.mode === "rescue" && (state.searchAssist.bucket === "over" || lookupClaimAnyBucketForTests) && isWrittenAdultTurn(state.planBasis.surfaceClass, state.plan.age_band) && !state.planBasis.brevity;
+  const mayRecheckLookupClaim = !state.inbound && !isPhrasingRound && !input.retry && !continuing && !state.spoken && !state.bare && !state.ephemeral && !state.temporary && !state.crisis && !state.promptLimit && !input.notAvailable && state.outcomes.length === 0 && tools.some((tool) => tool.id === "websearch") && state.searchAssist?.mode === "rescue" && (state.searchAssist.bucket === "over" || lookupClaimAnyBucketForTests) && isWrittenAdultTurn(state.planBasis.surfaceClass, state.plan.age_band) && !state.planBasis.brevity;
   // GROUNDED-ANSWERS-01: any adult written answer that rests on a source is held for the quote-backed verdict, whatever the answer style
   // (Thinking and Max with several rounds keep their per-claim judge in answer.ts) and whatever chat.search_assist is set to.
-  const mayCheckLookupGrounding = isPhrasingRound && !input.retry && !state.spoken && !state.bare && !state.ephemeral && !state.temporary && !state.crisis && !state.promptLimit && !input.notAvailable && isWrittenAdultTurn(state.planBasis.surfaceClass, state.plan.age_band) && !state.planBasis.brevity && !isResearchStyle(state.answerStyle, state.budget) && hasQuotableEvidence(state.outcomes);
+  const mayCheckLookupGrounding = !state.inbound && isPhrasingRound && !input.retry && !state.spoken && !state.bare && !state.ephemeral && !state.temporary && !state.crisis && !state.promptLimit && !input.notAvailable && isWrittenAdultTurn(state.planBasis.surfaceClass, state.plan.age_band) && !state.planBasis.brevity && !isResearchStyle(state.answerStyle, state.budget) && hasQuotableEvidence(state.outcomes);
   const lookupGroundingHold = mayCheckLookupGrounding && !holdMedia;
   const rescueArm = !holdMedia && !isPhrasingRound && !input.retry && toolsAllowed && !continuing && (searchAssistMayHold(state, tools) || weatherAssistMayHold(state, tools));
   // Preserve the rescue arm whenever its original eligibility applies. The

@@ -376,6 +376,11 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
   for (const call of input.calls) {
     // ACT-POLICY-ALLOWLIST-01: an unattended turn is closed by default. The grant is read on this call, not once per turn; the band and
     // taint are the same ones the brake below uses. Checked before any tool-specific branch so a new tool cannot slip past it.
+    if (state.inbound) {
+      noteRefusal("background_not_allowed", call.tool);
+      entries.push({ proposal: placeholderProposal(call.tool, call), decision: { allow: false, reason: "background_not_allowed" } });
+      continue;
+    }
     if (state.background) {
       const taintedRun = runTaint(state.context, state.conversationTaint).untrusted;
       const bg = backgroundToolDecision({ tool: call.tool, grants: state.background.grants(), band: turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId), tainted: taintedRun, readonlyBrief: state.background.readonlyBrief === true });
