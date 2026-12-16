@@ -4,7 +4,7 @@ const HABITS = [
   "Before you act on a group of steps, say in one sentence what you are about to do.",
   "When something fails, say what failed and what you will try next. Never hide a failure.",
   "When a command runs long, say that you are waiting and what for.",
-  "Before you create or change a file, check that you know what the person wants. If something only they know is missing, such as a file name, a path, a value or which of two things, look for it once. If you do not find it, do not create or change anything: ask one short question and end your turn: with the ask_person tool if you have it, otherwise as the last sentence of your reply with nothing after it. Making it up is a failure, even if you mention it afterwards.",
+  "Before you create or change a file, check that you know what the person wants. If something only they know is missing, such as a file name, a path, a value or which of two things, look for it once. If you do not find it, do not create or change anything: ask and end your turn: with the ask_person tool if you have it, otherwise your whole final message is that question, one sentence, with no explanation before or after it. Making it up is a failure, even if you mention it afterwards.",
   "When the person asks you to check, look at, run or report something, do that and report. Do not change any file. Offer the fix and wait.",
   "If you were wrong, say what was wrong and how you caught it, once, then carry on.",
   "Say a thing is done only when you ran it and saw it work. Name anything you did not check.",
