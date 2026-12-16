@@ -2,6 +2,7 @@
 // kit's dropdown; the labels, the order and the inline rename follow Chat's thread list. The row's marker rule is `rowMarker` in codeList.ts.
 import { i18n } from "@lingui/core";
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@maipai/ui/src/dashboard/components/ui/dropdown-menu";
 import { Button } from "@maipai/ui/src/ui/button";
 import { Input } from "@maipai/ui/src/ui/input";
@@ -9,10 +10,12 @@ import { getIcon } from "@maipai/ui/src/icons";
 import { cn } from "@maipai/ui/src/utils";
 import type { CodeSession } from "./codeApi";
 import { rowMarker } from "./codeList";
+import { newSessionHereHref } from "./newSessionHere";
 import { stateWord } from "./codeTranscript";
 import type { useSessionActions } from "./sessionActions";
 
 const MoreIcon = getIcon("more-horizontal");
+const PlusIcon = getIcon("plus");
 const PinIcon = getIcon("pin");
 const PinOffIcon = getIcon("pin-off");
 const PencilIcon = getIcon("pencil");
@@ -31,6 +34,7 @@ function Marker({ session, currentId }: { session: CodeSession; currentId: strin
 }
 
 export function SessionRow({ session, currentId, actions, onOpen, mobile = false }: { session: CodeSession; currentId: string | undefined; actions: ReturnType<typeof useSessionActions>; onOpen: (id: string) => void; mobile?: boolean }) {
+  const navigate = useNavigate();
   const active = session.id === currentId;
   const pinned = Boolean(session.pinned_at);
   const archived = Boolean(session.archived_at);
@@ -83,6 +87,7 @@ export function SessionRow({ session, currentId, actions, onOpen, mobile = false
           <MoreIcon aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" side={mobile ? "bottom" : "right"} sideOffset={6}>
+          <DropdownMenuItem onClick={() => navigate(newSessionHereHref(session.id))}><PlusIcon aria-hidden className="size-4" />{i18n._({ id: "New session here", message: "New session here" })}</DropdownMenuItem>
           <DropdownMenuItem onClick={startRename}><PencilIcon aria-hidden className="size-4" />{i18n._({ id: "Rename", message: "Rename" })}</DropdownMenuItem>
           <DropdownMenuItem onClick={() => void actions.pin(session.id, !pinned)}>
             {pinned ? <PinOffIcon aria-hidden className="size-4" /> : <PinIcon aria-hidden className="size-4" />}{pinned ? i18n._({ id: "Unpin", message: "Unpin" }) : i18n._({ id: "Pin", message: "Pin" })}

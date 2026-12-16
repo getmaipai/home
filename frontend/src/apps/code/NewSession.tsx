@@ -2,7 +2,7 @@
 // view use (same density, the mode and level inside the pill) and cannot drift. The first message creates the session; a new session starts on the tier the
 // person used last (the hub says which). Beneath the composer: the repository and branch where a git connection exists, then a few starting ideas.
 import { i18n } from "@lingui/core";
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AssistantRuntimeProvider, useAui, useExternalStoreRuntime, type AppendMessage, type ThreadMessageLike } from "@assistant-ui/react";
@@ -20,6 +20,7 @@ import { ChatComposerNoticeContext } from "@/apps/chat/chatThreadContexts";
 import { useCodeReadiness } from "./useCodeReadiness";
 import { Stack } from "./layout";
 import { codeApi, type CodeSession, type CodeTier } from "./codeApi";
+import { startingChoicesFrom } from "./newSessionHere";
 import { tierWord } from "./codeTranscript";
 import { codeComposerModes } from "./CodeThread";
 import { CodeComposerContexts, codeErrorLine } from "./codeShared";
@@ -72,6 +73,25 @@ export function NewSession() {
   const [connectionId, setConnectionId] = useState("none");
   const [fullName, setFullName] = useState("");
   const [baseBranch, setBaseBranch] = useState("main");
+  // W1-C (N2): ?like=<id> starts a new session with the same folder, branch, mode and level. The choices are applied once per navigation key, so a choice
+  // the person already made is never overwritten.
+  const likeId = new URLSearchParams(location.search).get("like");
+  const cachedSessions = queryClient.getQueryData<CodeSession[]>(CODE_SESSIONS_KEY);
+  const listQuery = useQuery({ queryKey: CODE_SESSIONS_KEY, queryFn: codeApi.list, enabled: Boolean(likeId) && !cachedSessions, retry: false });
+  const hereApplied = useRef<string | null>(null);
+  useEffect(() => {
+    if (!likeId || hereApplied.current === location.key) return;
+    const list = cachedSessions ?? listQuery.data;
+    const source = list?.find((s) => s.id === likeId);
+    if (!source || !connections.data) return;
+    const choices = startingChoicesFrom(source, connections.data.connections);
+    setMode(choices.mode);
+    if (choices.tier) setTier(choices.tier);
+    setConnectionId(choices.connectionId);
+    setFullName(choices.fullName);
+    setBaseBranch(choices.baseBranch);
+    hereApplied.current = location.key;
+  }, [likeId, location.key, cachedSessions, listQuery.data, connections.data]);
   const chosen = active.find((c) => c.id === connectionId);
   const repoOk = !chosen || /^[\w.-]+\/[\w.-]+$/.test(fullName.trim());
   const offered = tiers.data?.tiers ?? [];
