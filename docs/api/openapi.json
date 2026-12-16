@@ -62429,6 +62429,24 @@
                       "items": {
                         "type": "string"
                       }
+                    },
+                    "queued": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "text"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -62436,7 +62454,8 @@
                     "coding_notice",
                     "waiting",
                     "requests",
-                    "queued_messages"
+                    "queued_messages",
+                    "queued"
                   ]
                 }
               }
