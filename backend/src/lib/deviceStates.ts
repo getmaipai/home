@@ -172,13 +172,13 @@ export interface DeviceState extends RobotStateFrame {
 
 export function getDeviceState(deviceId: string): DeviceState | null {
   const row = db.select().from(deviceStates).where(eq(deviceStates.deviceId, deviceId)).get() as DeviceStateRow | undefined;
-  if (!row) return null;
+  if (!row || row.activity === null) return null;
   const reachable = Date.now() - new Date(row.reportedAt).getTime() <= ROBOT_STATE_STALE_MS;
   const pending = pendingMotorRebootOffer(row);
   return {
     activity: row.activity as RobotStateFrame["activity"],
-    muted: row.muted,
-    tracking: row.tracking,
+    muted: row.muted ?? false,
+    tracking: row.tracking ?? false,
     on_battery: row.onBattery,
     battery_level: row.batteryLevel,
     daemon_version: row.daemonVersion,

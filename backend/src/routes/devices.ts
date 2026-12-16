@@ -4,6 +4,7 @@
 // scope BACKLOG.md's "Sessions per device under Profile with revoke"
 // describes - not a household-wide admin view (that's a later, undecided
 // feature; nothing in this wave's contract asks for one).
+import { registerHandoffRoutes, requireChannelDevice } from "@/routes/handoff";
 import { getCookie } from "hono/cookie";
 import { createRoute, z } from "@hono/zod-openapi";
 import { upgradeWebSocket } from "hono/bun";
@@ -60,12 +61,13 @@ export const devicesRoutes = apiRouter();
 // transport library is added here.
 devicesRoutes.get(
   "/me/events",
-  requireDeviceSession("robot"),
+  requireChannelDevice,
   upgradeWebSocket((c) => {
-    const device = resolveRequestDevice(c);
-    return device ? deviceCommandWebSocket(device.id, c.req.header("last-event-id")) : {};
+    const channel = c.get("channelDevice");
+    return channel ? deviceCommandWebSocket(channel.id, c.req.header("last-event-id"), channel.screen) : {};
   }),
 );
+registerHandoffRoutes(devicesRoutes);
 
 const DeviceSchema = z.object({
   id: z.string(),

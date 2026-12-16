@@ -21,6 +21,7 @@
 //    that simply vanishes is indistinguishable, to a robot syncing later,
 //    from a row it has not been told about yet, so the delete would
 //    silently undo itself on the next sync. A tombstone transfers.
+import { clearMediaPresence } from "@/lib/handoff";
 import { emitScheduleRecheck } from "@/lib/house/connectHooks";
 import { revokeAllApiKeys } from "@/lib/apiKeys";
 import { revokeAllGitConnections } from "@/lib/gitConnections";
@@ -637,6 +638,7 @@ function revokeAllCredentialsAndSessions(personId: string): { sessions: number }
     const deviceMemoryIds = sqlite.query("SELECT id FROM memory_records WHERE device_id = ?").all(device.id) as Array<{ id: string }>;
     tombstoneMemoryRecords(deviceMemoryIds.map((row) => row.id));
     db.delete(deviceTokens).where(eq(deviceTokens.deviceId, device.id)).run();
+    clearMediaPresence(device.id);
     // Step 8: same foreign-key gap a code review (2026-09-06) found in
     // lib/devices.ts's deleteDevice() - received_backups.device_id has
     // no cascade, so the devices delete below would throw for any

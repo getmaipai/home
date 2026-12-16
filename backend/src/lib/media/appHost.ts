@@ -24,6 +24,7 @@ import { itemDetail } from "./items";
 import { titleMatch } from "./textMatch";
 import type { MediaBudget } from "./watchTime";
 import { listLibrary } from "@/lib/library";
+import { freshMediaPresence } from "@/lib/handoff";
 import { stationItemView, previewStationItemView } from "./radio";
 import { previewStationFor } from "./radioDirectory";
 import { previewEpisodeView } from "./podcasts";
@@ -393,6 +394,8 @@ export const collectionIds = (person: PersonRow, kind: "liked" | "watch_later" |
 // ---- the data ids ---------------------------------------------------------------------------------------------------------------
 
 export interface DataParams {
+  /** HANDOFF-01: the screen asking, so `continue-here` never offers it what it is itself playing. */
+  screen?: string;
   id?: string;
   /** What `id` names, for a data id that serves more than one page (Audio's `header`: album, artist or playlist). */
   scope?: string;
@@ -622,6 +625,15 @@ export function mediaAppDataRaw(person: PersonRow, appId: MediaAppId, dataId: st
   if (noDiscovery(person) && (DISCOVERY_IDS as readonly string[]).includes(dataId)) return [];
   // Up next outside Audio is a suggestion list (series order, then the newest); Audio's up-next is the person's own queue.
   if (noDiscovery(person) && dataId === "up-next" && appId !== "audio") return [];
+  // HANDOFF-01: at most one row, the newest thing another of the person's screens is playing in this app, readable now.
+  if (dataId === "continue-here") {
+    for (const { device, media } of freshMediaPresence(person)) {
+      if (device.id === params.screen) continue;
+      const item = readableIn(person, appId, media.media_id);
+      if (item) return rowsOf(person, [item]).map((row) => ({ ...row, position_s: Math.floor(media.position_s), copy_label: `On ${device.name}` }));
+    }
+    return [];
+  }
   if (appId === "shows") return showsData(person, dataId, params, limit) as ReturnType<typeof mediaAppData>;
   if (appId === "books") {
     const titles = () => queryItems(person, "books", { all: true, order: [sql`lower(${mediaItems.title})`] });

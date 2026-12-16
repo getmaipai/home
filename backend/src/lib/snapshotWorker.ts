@@ -32,6 +32,7 @@ if (parentPort) {
       try {
         snapshot.exec("PRAGMA secure_delete = ON");
         snapshot.exec("DELETE FROM device_tokens");
+        snapshot.exec("UPDATE device_states SET media = NULL");
         snapshot.exec("VACUUM");
       } finally { snapshot.close(); }
       parentPort?.postMessage({ ok: true });
