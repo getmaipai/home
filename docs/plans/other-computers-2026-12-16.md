@@ -16,7 +16,16 @@ Only folders the person picked on that computer, named in an allow list per app 
 - No stored frames or screen recordings.
 
 ## Who
-Adults, per computer, chosen by the person at that computer. No child or teen session. Unpairing ends every session and removes the key.
+Chosen per computer by the person at that computer. Off for a child or teen by default; an admin may allow it for one person (C3), and then the allow list is set by an adult. Unpairing ends every session and removes the key.
 
 ## Before any code
 A threat review of the helper's update path and pairing, and tests first for: a folder outside the list, a missing sandbox, a revoked key, and the stop key with the hub unreachable.
+
+## Reuse check
+OpenCode's server mode gives a remote session but no sandbox, pairing or allow list. Devcontainers give the sandbox but need an editor or a CLI and their own images; they are the preferred container path inside the helper. Tailscale SSH gives transport but hands the hub a shell, which this design refuses. So the helper is small: pairing, allow list, stop key, and it starts the pinned agent in an existing sandbox.
+
+## Updates, signing, credentials
+The helper is updated only from signed releases, checked against the key the hub already trusts for packages, and never updates during a session. Before code, read the org `CREDENTIALS.md` for the device key's storage and revocation.
+
+## Supersedes
+Sections 3.4 and 8 of `local-coding` for a session on another computer only (code-web-parity decision 3). The hub sandbox is unchanged.

@@ -6,7 +6,7 @@ Design and safety note for parity item T5 with SC3. No code yet. The plain shell
 Inside the session's sandbox only: the same image, mount, host-only network and `agent` user as the shell. It talks only to the Stack's `/code/v1` with a key minted per attach, so floors, queue and caps hold as in Chat. No second CLI ships.
 
 ## The key never rides a command line
-Today `exec` passes environment values as arguments. The terminal writes the agent's config, with the key, to a memory-backed file inside the machine over the terminal's input, readable by `agent` only, removed on detach. The key is revoked when the window closes or `coding.paused` turns on.
+The fix is in the Stack's `exec`, not a workaround: the Stack writes the agent's config, with a key minted for this attach, to a memory-backed file inside the machine through the runtime's file copy (never the terminal's input, so nothing echoes or reaches shell history), readable by `agent` only, removed on detach. The same change stops `exec` passing secrets as arguments. The key is revoked when the window closes or `coding.paused` turns on.
 
 ## One driver at a time
 The session view gains `driver: "agent" | "person" | "none"` (SC3). While the `agent` window has a live process, Home refuses new chat messages with "The agent is open in Terminal. Close it there to send from here." While a Home turn works, the window is not offered. The Stack enforces the same lock, so a second client cannot write the store.
@@ -18,4 +18,7 @@ The terminal gate as built: the person's own browser session, never a paired dev
 After the window closes, Home imports the store's new messages through `mapOpenCodeEvent` and `codingRedact`. A failed import shows "Some work happened in Terminal." and keeps nothing raw. Terminal bytes are never logged or stored.
 
 ## Failing tests first
-A second driver is refused in both directions; the key appears in no argument list, log or event; pause kills the window and the key; an imported message with a secret is redacted; a minor without the switch is refused.
+A second driver is refused in both directions; the key appears in no argument list, log or event; pause kills the window and the key; an imported message with a secret is redacted; for a minor without the terminal switch the window is absent (C10): no control, no message.
+
+## Supersedes
+Parity item T5 in `code-web-parity-2026-12-15.md` where this is more specific, and its line 112 notice: the notice "Some work happened in Terminal." is shown only when the import fails.
