@@ -66391,150 +66391,6 @@
         }
       }
     },
-    "/api/code/sessions/{id}/events": {
-      "get": {
-        "tags": [
-          "Code"
-        ],
-        "summary": "The person's audit trail for the session",
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "pattern": "^csess-[a-z0-9]{6,}$"
-            },
-            "required": true,
-            "name": "id",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Oldest first. Owner only.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "pattern": "^cevt-[a-z0-9]{6,}$"
-                      },
-                      "session_id": {
-                        "type": "string",
-                        "pattern": "^csess-[a-z0-9]{6,}$"
-                      },
-                      "at": {
-                        "type": "string",
-                        "format": "date-time"
-                      },
-                      "kind": {
-                        "type": "string",
-                        "enum": [
-                          "command",
-                          "file_write",
-                          "host_allowed",
-                          "host_blocked",
-                          "approval",
-                          "push",
-                          "pull_request",
-                          "secret_found",
-                          "checkpoint_restored",
-                          "stopped",
-                          "folder_import",
-                          "folder_import_refused",
-                          "folder_apply",
-                          "folder_apply_refused"
-                        ]
-                      },
-                      "detail": {
-                        "type": "object",
-                        "additionalProperties": {
-                          "nullable": true
-                        },
-                        "description": "The fields for the kind. command: command, exit_code, duration_ms. file_write: path. host_allowed and host_blocked: host. approval: what, answer. push: branch. pull_request: url. secret_found: path, line. checkpoint_restored: checkpoint_id. stopped: reason. folder_import: relative, files, bytes, skipped, scan. folder_import_refused: reason. folder_apply: files, added, deleted. folder_apply_refused: reason."
-                      },
-                      "provenance": {
-                        "type": "string",
-                        "minLength": 1
-                      },
-                      "hlc": {
-                        "type": "string",
-                        "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$",
-                        "description": "Hybrid logical clock: wall_ms:counter:node."
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "session_id",
-                      "at",
-                      "kind",
-                      "detail",
-                      "provenance",
-                      "hlc"
-                    ],
-                    "additionalProperties": false,
-                    "description": "CODE-SPEC-01 (Home docs/design/local-coding-2026-10-17.md section 4.2). One line of a Code session's audit trail: what the agent did. Person scope, owner only, exportable with the session. `secret_found` carries the path and line, never the value. Household logs never carry this record; they hold typed events with no person, text, path or id."
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The request is not valid",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Not allowed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "The session is busy, or Code is not ready to run a message (the error says why and what to do)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/code/sessions/{id}/messages/page": {
       "get": {
         "tags": [
@@ -66725,6 +66581,150 @@
                   "required": [
                     "ok"
                   ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The session is busy, or Code is not ready to run a message (the error says why and what to do)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/code/sessions/{id}/events": {
+      "get": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "The person's audit trail for the session",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^csess-[a-z0-9]{6,}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Oldest first. Owner only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^cevt-[a-z0-9]{6,}$"
+                      },
+                      "session_id": {
+                        "type": "string",
+                        "pattern": "^csess-[a-z0-9]{6,}$"
+                      },
+                      "at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "command",
+                          "file_write",
+                          "host_allowed",
+                          "host_blocked",
+                          "approval",
+                          "push",
+                          "pull_request",
+                          "secret_found",
+                          "checkpoint_restored",
+                          "stopped",
+                          "folder_import",
+                          "folder_import_refused",
+                          "folder_apply",
+                          "folder_apply_refused"
+                        ]
+                      },
+                      "detail": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "nullable": true
+                        },
+                        "description": "The fields for the kind. command: command, exit_code, duration_ms. file_write: path. host_allowed and host_blocked: host. approval: what, answer. push: branch. pull_request: url. secret_found: path, line. checkpoint_restored: checkpoint_id. stopped: reason. folder_import: relative, files, bytes, skipped, scan. folder_import_refused: reason. folder_apply: files, added, deleted. folder_apply_refused: reason."
+                      },
+                      "provenance": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "hlc": {
+                        "type": "string",
+                        "pattern": "^[0-9]+:[0-9]+:[a-z0-9]{6,}$",
+                        "description": "Hybrid logical clock: wall_ms:counter:node."
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "session_id",
+                      "at",
+                      "kind",
+                      "detail",
+                      "provenance",
+                      "hlc"
+                    ],
+                    "additionalProperties": false,
+                    "description": "CODE-SPEC-01 (Home docs/design/local-coding-2026-10-17.md section 4.2). One line of a Code session's audit trail: what the agent did. Person scope, owner only, exportable with the session. `secret_found` carries the path and line, never the value. Household logs never carry this record; they hold typed events with no person, text, path or id."
+                  }
                 }
               }
             }

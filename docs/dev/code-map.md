@@ -703,7 +703,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingBridge.ts` | OUTPUT_KEEP, detailOf, isSessionTainted, markSessionTainted, startTaint, pendingRequestsFor |
 | `backend/src/lib/codingChanges.ts` | parseChangeCounts, parseChangeFiles, readChangeSummary, readChangeCounts |
 | `backend/src/lib/codingContext.ts` | __resetCodingWindowCacheForTests, codingWindow, codingModelName, sessionContext |
-| `backend/src/lib/codingEvents.ts` | FOLDER_IMPORT_KINDS, recordCodingEvent, listCodingEvents, pageCodingEvents |
+| `backend/src/lib/codingEvents.ts` | FOLDER_IMPORT_KINDS, recordCodingEvent, listCodingEvents |
 | `backend/src/lib/codingFailureCopy.ts` | CODING_FAILURE_COPY, codingFailureLine |
 | `backend/src/lib/codingGatewayAddress.ts` | DEFAULT_SANDBOX_GATEWAY_HOST, sandboxGatewayPort, sandboxGatewayUrl |
 | `backend/src/lib/codingGitleaks.ts` | GITLEAKS_MISSING_LINE, realGitleaksRunner, findingsFromReport, createGitleaksScanner |
