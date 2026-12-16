@@ -1,0 +1,133 @@
+# Parity scorecard: Dots, Duet, Muse and the friend's app
+
+Page type: status scorecard (a working record, never published). Audience: the owner and developers. Read against `origin/main` at `c02895fb3`; the live hub runs `sha-dfcd1f7`.
+
+Home chats, remembers and acts with approval on the live hub. It does not yet speak first: reply alerts and the morning note are not live, and the note is dark. Coding screens are broad, but a real agent run is unproven.
+
+## Counts
+
+| Source | Working on live hub | On main, not live | Partly | Not started | Not planned |
+|---|---|---|---|---|---|
+| ChatGPT Dots | 9 of 30 | 1 | 8 | 8 | 4 |
+| Claude Duet | 9 of 27 | 0 | 9 | 5 | 4 |
+| Meta Muse | 11 of 31 | 0 | 9 | 8 | 3 |
+| Friend's app | 13 of 35 | 10 | 6 | 6 | 0 |
+| Skydive note (extra) | 5 of 19 | 5 | 3 | 4 | 2 |
+
+## Read this first
+
+- **Every Coding sessions row rests on its first row.** "Works on live hub" there means the control is in the shipped code, not that a real run was seen.
+- **Nothing was tried on screen for this scorecard.** No record showing otherwise was found, so "Seen" is "no" everywhere.
+- **Biggest gaps:** nothing speaks first on the live hub; no real coding run is proven; no real mail account is proven.
+- **Who:** O is Dots, D is Duet, M is Muse, F is the friend's app, S is the Skydive supervision note.
+- **Sources:** the five design notes of 2026-12-15 in this folder. Product claims are theirs and were not rechecked.
+
+## Talking, memory and personality
+
+| # | A person can | Who | Status | Seen | IDs |
+|---|---|---|---|---|---|
+| 1 | Chat by typing or talking | D O M | Works on live hub | no | WAKEUX-01 |
+| 2 | Pick a companion with its own name, personality and voice | O M F | Works on live hub | no | COMPANIONS-APP-01 |
+| 3 | Meet and name your assistant at first run, and see that name on alerts | O M | Not started | no | ASSIST-NAME-01 |
+| 4 | See, edit, forget and export what it remembers | D O M | Works on live hub | no | MEM-EDIT-01 |
+| 5 | Use the same conversations from another device's browser | D O M | Works on live hub | no | none |
+| 6 | Move playing media to another screen | D O M | Not started | no | HANDOFF-01 |
+| 7 | Keep everything in one single ongoing conversation | D O | Not planned (alerts get their own chat so mail text never mixes in) | no | row 19 of gap note |
+
+## Speaking first and working alone
+
+| # | A person can | Who | Status | Seen | IDs |
+|---|---|---|---|---|---|
+| 8 | Get a morning note about mail and calendar, only when something changed | D M | Partly (switch exists on main, but no model is allowed to run unattended, so it never runs) | no | MN1, HEARTBEAT-01 |
+| 9 | Get the morning note on the phone through Telegram (adults) | D M | Partly (on main, never sends while the note is dark) | no | owner decision 2 |
+| 10 | Be told when someone replies to mail you sent | O D M | Partly (main only; app-password mail accounts, no Microsoft; never tried on a real account) | no | PA1, PA2, PA5 |
+| 11 | Read a short summary of that reply, on screen or on the phone | O | Partly (the alert is fixed words; no summary is written) | no | PA4, gap note steps 3 to 5 |
+| 12 | Mute a thread or sender, or choose alert or digest | O D | Not started | no | PA3, PA6 |
+| 13 | Let an admin allow reply alerts for a child or teen | O | On main, not live | no | access.reply_alerts |
+| 14 | Be warned about other things it spots, such as a calendar clash | D O M | Not started | no | OPENLOOP-01 and none |
+| 15 | Schedule a task in words that it runs on its own | D O | Partly (the engine for it is on main but dark, and no screen creates one) | no | SCHED-02, ST2 |
+| 16 | Set reminders, timers, alarms and device routines | D M | Works on live hub | no | ASSIST-REMIND-01, schedules |
+| 17 | Be followed up on something you said you would do | M O | Not started | no | OPENLOOP-01 |
+| 18 | Hand it a task that runs for days | D O M | Not started | no | ERRAND-01, PROJ-TOOLSTEP-01 |
+| 19 | Ask it to watch a price | M | Not started | no | PRICEWATCH-01 |
+| 20 | Get a phone or browser alert outside the app (Telegram, browser alerts) | D O M | Works on live hub | no | NOTIFY-OUT-01 |
+| 21 | Get push alerts through a self-hosted Bark server | O M | Not started | no | NOTIFY-BARK-01 |
+| 22 | Message it like a contact from a chat app and get answers back | M | Not started | no | GATEWAY-01 |
+| 23 | Use it inside WhatsApp, Slack or Teams | M O | Not planned (sends family content through a third party) | no | gap verdict 13 |
+| 24 | Call it, or have it call you | D O | Not started | no | gap row 14 |
+
+## Accounts, actions and safety
+
+| # | A person can | Who | Status | Seen | IDs |
+|---|---|---|---|---|---|
+| 25 | Connect mail, calendar and contacts to read, send and organize | D O M | Partly (screens are live; no real account has ever been proven) | no | LIVE-ICLOUD/GOOGLE/MS-01 |
+| 26 | Add other apps and services as connectors | D O M | Partly (connector code exists; no screen to add an outside one was found) | no | AGENT-SVC-01 |
+| 27 | Choose from thousands of connectors | D O | Not planned (a household needs about a dozen that work) | no | gap verdict 9 |
+| 28 | Add skills and plugins | D O | Works on live hub | no | SKILLS-PAGE-02 |
+| 29 | Approve or refuse a sensitive action before it happens | D O M | Works on live hub | no | ASSIST-BRAKE-01 |
+| 30 | Undo an action it took | M | Works on live hub | no | ACTION-UNDO-01..03 |
+| 31 | Set rules for what it may do without asking | M D | Partly (fixed rules only; no settings screen for them) | no | ASSIST-SETTINGS-01 |
+| 32 | See one page of all work: running, waiting, done | M O | Partly (work records exist; no Activity page) | no | ACTIVITY-01 |
+| 33 | Rely on a guard that checks what may leave or act | M D O | Works on live hub | no | tool brake, taint |
+| 34 | Know stored sign-ins are used but never shown | M | Works on live hub | no | keystore |
+| 35 | Keep chats out of training and ads | M D O | Not planned (nothing leaves the home, so no switch is needed) | no | gap row 21 |
+| 36 | Watch a hosted browser and drive it yourself (owner and admin) | D M O | Works on live hub | no | /browser |
+| 37 | Have the agent drive that browser while you watch and take over | D M O | Partly (you can drive; the agent cannot; safety note approved) | no | SC9 |
+| 38 | Let it shop and pay | M D | Not planned (an agent that spends is ruled out; errands stop at a cart link) | no | gap verdict 16 |
+
+## Coding sessions
+
+| # | A person can | Who | Status | Seen | IDs |
+|---|---|---|---|---|---|
+| 39 | Start a coding session and have the agent do real work in a sandbox | F D O M | Partly (screens are live; no real agent turn in a real sandbox has been proven) | no | CODE-AGENT-01, CODE-SANDBOX-01 |
+| 40 | Stop a turn by pressing Escape twice | F S | Works on live hub | no | SC2a |
+| 41 | See what it is doing now, how many and for how long | F S | Works on live hub | no | SC1 |
+| 42 | Stop a turn and then resume it | F S | Works on live hub | no | SC7 |
+| 43 | Stop a turn and keep the messages still waiting | S | Partly (Stop still clears the queue, against the owner's decision) | no | skydive decision 3 |
+| 44 | Keep waiting messages through a restart | S | On main, not live | no | SC7q |
+| 45 | See the words of a waiting message and take it back | F | Works on live hub | no | C5 |
+| 46 | Send a waiting message now | F S | On main, not live | no | SC2b |
+| 47 | See routine steps folded into one line | F | Works on live hub | no | C1 |
+| 48 | See the files each turn changed and open them | F | Works on live hub | no | C3 |
+| 49 | Read the diff, undo to a checkpoint, push or open a pull request | F S | Works on live hub | no | CODE-APP-01 |
+| 50 | See a line of help for each mode and which folder it runs in | F | Works on live hub | no | C4 |
+| 51 | Start a new session here with the same setup | F | Works on live hub | no | N2 |
+| 52 | Pick or upload a folder from your own projects folder | F | On main, not live | no | H1, H2, H3 |
+| 53 | Pick which computer or environment it runs in | F | Not started | no | N1, CODE-UX-02 |
+| 54 | Apply the session's changes back to your own folder | F | Partly (file code only; no button or route) | no | Apply |
+| 55 | Answer a numbered question from the agent with a key or in your own words | F | On main, not live | no | C2 |
+| 56 | See which answer the agent suggests | F | Not started | no | AV3 |
+| 57 | Be asked to review something while the agent keeps working | F | On main, not live | no | W2-I |
+| 58 | See the exact command or path before allowing it, once or for the session | F S | On main, not live | no | SC4 |
+| 59 | See and remove what a session may do without asking | S | On main, not live | no | SC5 |
+| 60 | Get an alert when a session needs you or is done | F S | Works on live hub | no | CODE-NOTIFY-01 |
+| 61 | Tap the alert to land on the waiting card; see why each session waits | F S | On main, not live | no | SC8, CODE-UX-03 |
+| 62 | Open a long session fast and load earlier messages | F | On main, not live | no | F3 |
+| 63 | Step through a record of everything a session did | S | Partly (the record is kept; no screen shows it) | no | SC6 |
+| 64 | Open a live terminal in the sandbox | F S | Partly (switch is on main; the pinned Stack lacks the terminal route) | no | T1 to T4 |
+| 65 | Use the agent's own terminal interface, with one driver at a time | F S | Not started | no | T5, SC3 |
+| 66 | Run a session on another computer | F S | Not started | no | safety note approved |
+| 67 | Keep a session going in a terminal on your own computer | F | Not started | no | CODE-ATTACH-01 |
+
+## Voice and character of the coding agent, and reading
+
+| # | A person can | Who | Status | Seen | IDs |
+|---|---|---|---|---|---|
+| 68 | See the agent speak as your companion, with plain mode names | F | On main, not live | no | AV2, AV6 |
+| 69 | Get an agent that narrates, admits mistakes and ends with a next step | F | Partly (written, but switched off after failing the blind test) | no | AV1 |
+| 70 | Get the companion's tone in coding replies | F | Not started | no | AV4, gated on the test |
+| 71 | Have it remember notes about a project between sessions | F | Partly (storage only; no tool or screen) | no | AV7 |
+| 72 | Have a reply read aloud as one whole clip in Chat | F | Works on live hub | no | chat Speak |
+| 73 | Hear it sentence by sentence with pause, previous, next and stop | F | On main, not live | no | R2, R3, R4 |
+| 74 | Hear coding replies in your companion's voice | F | Partly (main reads aloud, but does not use the session's companion voice) | no | AV5 |
+| 75 | Find text in a chat, with next and previous | F | Works on live hub | no | Command F |
+| 76 | Find in Code too, with every hit counted and marked | F | On main, not live | no | F1, F2 |
+
+## Desktop control (Skydive)
+
+| # | A person can | Who | Status | Seen | IDs |
+|---|---|---|---|---|---|
+| 77 | Let it see and act on your whole desktop | S | Not started | no | deferred to the other computers note |
+| 78 | Have it draw on your screen | S | Not planned (not possible from a web page) | no | skydive row 3 |
+| 79 | Speak a request to a coding session | S | Not started | no | skydive row 15 |
+| 80 | Let a risky step go ahead after a short pause | S | Not planned (a click is stricter and stays) | no | skydive conflict 4 |
