@@ -14,6 +14,7 @@ import { ROBOT_ADDRESSED_KEY, ROBOT_SELF_TUNE_KEY } from "@/settings/robotAddres
 import { robotCue, type RobotCueMessage } from "@/lib/robotAddressedCue";
 import { offerStateFor, type OfferLine, type OfferLineResult } from "@/lib/robotAddressedOffer";
 import type { GateResult } from "@/lib/duplexSession";
+import { heardBeforeFor } from "@/lib/voiceHeardBefore";
 
 /** How long a judge reading may take before the decision falls back to the rules-only reading. */
 export const ADDRESSED_JUDGE_TIMEOUT_MS = 1500;
@@ -32,7 +33,9 @@ export interface AddressedGateOptions {
   personId?: string | null;
 }
 
-export interface AddressedGateInput { text: string; directionRad?: number; faceAtVoice?: boolean; evidence?: EvidenceSummary }
+/** `voicePrint` is the speaker embedding of this turn, held in memory only (rule A6). It becomes a cue about where the line came from
+ * ("a voice heard before", or a learned media voice); it carries no name and never changes what a child may do, only whether the robot answers. */
+export interface AddressedGateInput { text: string; directionRad?: number; faceAtVoice?: boolean; evidence?: EvidenceSummary; voicePrint?: number[] }
 
 /** The addressed decision after the offer state: the text to answer when an offer was accepted, and the body cues to send. */
 export type GateDecision = AddressedDecision & { answerText?: string; cues?: RobotCueMessage[]; offer?: OfferLineResult["reason"] };
@@ -110,6 +113,13 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
       if (empty.suspected(input.directionRad) && input.evidence.mixed !== true) built.loudspeakerSuspected = true;
     } else if (typeof input.faceAtVoice === "boolean") {
       built.faceAtVoice = input.faceAtVoice;
+    }
+    if (input.voicePrint && input.voicePrint.length > 0) {
+      // Order of evidence is kept: a face at the voice, then the empty-place marks, then this cue. A learned media voice marks the line as a
+      // loudspeaker unless a face is at the voice; a voice heard with a face at it before counts as a person's. Neither is a name.
+      const kind = heardBeforeFor(options.deviceId).observe(input.voicePrint, { faceAtVoice: built.faceAtVoice === true, loudspeaker: built.loudspeakerSuspected === true || built.noFaceAtVoice === true }, built.nowMs);
+      if (kind === "media" && built.faceAtVoice !== true) built.loudspeakerSuspected = true;
+      if (kind === "person" && built.loudspeakerSuspected !== true) built.knownVoice = true;
     }
     return built;
   };

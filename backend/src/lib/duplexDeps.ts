@@ -182,7 +182,9 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     if (decision.drop) return "drop";
     // The safety pass sets `learn`; a line it took over is never judged for address.
     if (!decision.learn || !addressed) return "allow";
-    const verdict = await addressed.decide({ text: input.text, ...(input.directionRad === undefined ? {} : { directionRad: input.directionRad }), ...(seen ? { evidence: seen } : {}) });
+    // Rule A6: the turn's speaker embedding is a cue for the addressed gate only (a voice heard before), held in memory, never a name.
+    const voicePrint = addressed?.on() ? await embedClip(input.clip) : null;
+    const verdict = await addressed.decide({ text: input.text, ...(input.directionRad === undefined ? {} : { directionRad: input.directionRad }), ...(seen ? { evidence: seen } : {}), ...(voicePrint ? { voicePrint } : {}) });
     return gateOutcome(verdict);
   }
 

@@ -34,6 +34,8 @@ export interface AddressedInput {
   faceElsewhere?: boolean;
   /** True for a name or a question from a place found empty more than once. */
   loudspeakerSuspected?: boolean;
+  /** Rule A6: the voice was heard with a face at it before (held in memory, no name). Counts like a face, one step weaker. */
+  knownVoice?: boolean;
   /** Step 4b: set by the caller to override the computed value. */
   broadcastNearby?: boolean;
 }
@@ -261,7 +263,7 @@ export function decideFromJudge(input: AddressedInput, reading: JudgeReading | n
   if (normalized.could_be_for_me === "yes") {
     if (
       normalized.style === "conversation" &&
-      input.faceAtVoice === true &&
+      (input.faceAtVoice === true || input.knownVoice === true) &&
       input.faceElsewhere !== true &&
       input.loudspeakerSuspected !== true &&
       !othersTalking(input)
