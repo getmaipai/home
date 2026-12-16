@@ -21,8 +21,8 @@ export interface ReplyAlertDeps {
 	mutedSenders?: ReadonlySet<string>;
 	getCursor(): number | null;
 	setCursor(uid: number): void;
-	/** One "a reply came in" alert, with no sender or subject in it. */
-	notify(): Promise<void>;
+	/** One "a reply came in" alert for the newest counted reply of the run, with no sender or subject in it. */
+	notify(reply: { uid: number; raw: string }): Promise<void>;
 	/** What one reply is worth to the home's own model. Optional: without it every counted reply alerts. */
 	worth?(uid: number, raw: string): Promise<Worth>;
 }
@@ -49,6 +49,8 @@ export async function checkReplies(deps: ReplyAlertDeps): Promise<ReplyAlertCoun
 	const sentIds = await deps.sentIds();
 
 	let highest = cursor;
+	// The newest counted reply, so the one alert of a run can be about the message that just landed.
+	let newest: { uid: number; raw: string } | undefined;
 	for (const msg of messages) {
 		counts.seen += 1;
 		if (msg.uid > highest) highest = msg.uid;
@@ -73,12 +75,13 @@ export async function checkReplies(deps: ReplyAlertDeps): Promise<ReplyAlertCoun
 			}
 			if (worthValue === "silent") continue;
 			counts.replies += 1;
+			newest = { uid: msg.uid, raw: msg.raw };
 		} catch {
 			// a per-message failure changes nothing else; the loop goes on with the next message
 		}
 	}
 
-	if (counts.replies > 0) await deps.notify();
+	if (counts.replies > 0 && newest !== undefined) await deps.notify(newest);
 	deps.setCursor(highest);
 	return counts;
 }

@@ -8,10 +8,14 @@ import { db } from "@/db";
 import { people, replyAlertCursors } from "@/db/schema";
 import { trigger } from "@/lib/notifications";
 import { getPersonSettingValue } from "@/lib/settings";
+import { modelAllowsBackgroundTurns } from "@/lib/schedules/backgroundTurns";
+import { audienceBand } from "@/lib/audience";
 import type { PersonRow } from "@/types";
+import { briefPersonAllowed } from "./briefReadonly";
 import type { ReplyCheckClient } from "./sessions";
 import { checkReplies, imapPeekSource, imapSentIdsSource, mutedSenderSet } from "./replyAlerts";
 import { replyExcerpt, replyWorth } from "./replyWorth";
+import { summarizeReply, type ReplySummaryDeps } from "./replySummary";
 import type { ProactiveCheck } from "./proactiveScheduler";
 import { listAccounts } from "./store";
 
@@ -42,7 +46,13 @@ export function replyAlertsAllowed(person: PersonRow): boolean {
 
 /** One check per active mail account of every switched-on person who is allowed. `openClient` returns null when the account has no
  * usable credentials right now; the check then stays quiet until the next tick instead of failing. */
-export async function replyAlertChecks(deps: { openClient(person: PersonRow, account: ReturnType<typeof listAccounts>[number]): Promise<ReplyCheckClient | null> }): Promise<ProactiveCheck[]> {
+export async function replyAlertChecks(deps: {
+  openClient(person: PersonRow, account: ReturnType<typeof listAccounts>[number]): Promise<ReplyCheckClient | null>;
+  /** Whether the household model is marked for unattended turns. Injected so a test can flip it; the real check reads the model record. */
+  allowsBackground?(): boolean | Promise<boolean>;
+  /** The summary's own deps, handed straight to summarizeReply() (its turn runner among them). */
+  summary?: ReplySummaryDeps;
+}): Promise<ProactiveCheck[]> {
   const rows = db.select().from(people).where(isNull(people.deletedAt)).all() as PersonRow[];
   const checks: ProactiveCheck[] = [];
   for (const person of rows) {
@@ -75,7 +85,20 @@ export async function replyAlertChecks(deps: { openClient(person: PersonRow, acc
                 db.insert(replyAlertCursors).values({ accountId: account.id, lastUid: uid })
                   .onConflictDoUpdate({ target: replyAlertCursors.accountId, set: { lastUid: uid } }).run();
               },
-              notify: async () => { await trigger("mail.reply_arrived", {}, { personId: person.id }); },
+              notify: async (reply) => {
+                // The alert keeps its fixed words either way; the only thing the summary adds is a turn to open.
+                let subjectTurnId: string | undefined;
+                try {
+                  // A summary is a model-written message, so it is only ever made for an adult (never a model-started message to a child or teen).
+                  if (briefPersonAllowed({ role: person.role, band: audienceBand(person) }) && await (deps.allowsBackground ?? modelAllowsBackgroundTurns)()) {
+                    const turnId = await summarizeReply(person, await replyExcerpt(client, reply.uid, readSubjectHeader(reply.raw)), deps.summary ?? {});
+                    if (turnId !== null) subjectTurnId = turnId;
+                  }
+                } catch {
+                  subjectTurnId = undefined; // an unreadable reply or a failed turn costs nothing but the link
+                }
+                await trigger("mail.reply_arrived", {}, subjectTurnId === undefined ? { personId: person.id } : { personId: person.id, subjectTurnId });
+              },
               worth: async (uid, raw) => {
                 try {
                   const subject = readSubjectHeader(raw);

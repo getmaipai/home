@@ -36,3 +36,7 @@ describe("mergeFeed", () => {
     expect(out.map((row) => row.id)).toEqual(["picture:1"]);
   });
 });
+
+test("a reply alert with a summary opens that chat", () => {
+  expect(noticeToFeedItem(notice({ typeId: "mail.reply_arrived", action: { kind: "open_conversation", conversationId: "conv-1" } })).href).toBe("/chat?conversation=conv-1");
+});

@@ -27,7 +27,7 @@
 // editing this file.
 import { eq, and, isNull, inArray, desc, lte } from "drizzle-orm";
 import { db } from "@/db";
-import { deviceCommands, devices, notificationDeliveries, notificationHolds, people } from "@/db/schema";
+import { conversationTurns, deviceCommands, devices, notificationDeliveries, notificationHolds, people } from "@/db/schema";
 import { newNotificationId } from "@/lib/id";
 import { getSettingValueForPerson, getHouseholdSettingValue } from "@/lib/settings";
 import { sendTelegramMessage } from "@/lib/telegramChannel";
@@ -349,7 +349,7 @@ export interface NotificationDeliveryView {
   subjectTurnId: string | null;
   subjectJobId?: string | null;
   memoryIds: string[] | null;
-  action?: { kind: "open_screen"; screen: string } | null;
+  action?: { kind: "open_screen"; screen: string } | { kind: "open_conversation"; conversationId: string } | null;
   /** Whether the shell's NotificationBell fires a Toast for this delivery,
    * declared once on NotificationType (lib/notificationTypes.ts) and
    * carried here so the frontend reads one field instead of string-matching
@@ -365,6 +365,10 @@ const CODING_SESSION_OK = /^[A-Za-z0-9_-]+$/;
 function toView(row: typeof notificationDeliveries.$inferSelect): NotificationDeliveryView {
   const values = row.values ? (JSON.parse(row.values) as Record<string, string>) : null;
   const codingSession = row.typeId === "coding.needs_you" && values?.session && CODING_SESSION_OK.test(values.session) ? values.session : null;
+  // The reply alert opens the chat its summary was written in, looked up from the turn it points at.
+  const summaryConversation = row.typeId === "mail.reply_arrived" && row.subjectTurnId
+    ? db.select({ conversationId: conversationTurns.conversationId }).from(conversationTurns).where(eq(conversationTurns.id, row.subjectTurnId)).get()?.conversationId ?? null
+    : null;
   return {
     id: row.id,
     typeId: row.typeId,
@@ -381,6 +385,7 @@ function toView(row: typeof notificationDeliveries.$inferSelect): NotificationDe
     ...(row.typeId === "browser.needs_you" ? { action: { kind: "open_screen" as const, screen: "browser" } } : {}),
     // CODE-NOTIFY-01 (alert link): a coding alert opens the session it waits on.
     ...(codingSession ? { action: { kind: "open_screen" as const, screen: `apps/code/${codingSession}` } } : {}),
+    ...(summaryConversation ? { action: { kind: "open_conversation" as const, conversationId: summaryConversation } } : {}),
     toast: getNotificationType(row.typeId)?.toast ?? true,
   };
 }
