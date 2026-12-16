@@ -18,6 +18,8 @@ export type CodingPart =
   | { type: "question"; request_id: string; question: string; options: string[]; answered?: string }
   /** W2-I: a look the agent asked for while it kept working (the request_review tool). `done` is set when the owner marks it reviewed. */
   | { type: "review"; request_id: string; summary: string; done?: boolean }
+  /** AV7: the note the agent saved for this project. `saved` carries the whole stored text; `waiting` means the run had read outside content, so the save waits for the person's click. */
+  | { type: "project_note"; text: string; request_id: string; state: "saved" | "waiting" }
   | { type: "stopped"; reason: "user" | "wall_clock" | "error" | "denied"; code?: string }
   /** Engine-reported token numbers for one turn (a system message; the app never draws it). The context ring reads the latest. */
   | { type: "usage"; input: number; output: number }

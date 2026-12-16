@@ -14,6 +14,8 @@ import { appendLogLine } from "@/lib/log";
 import { newCodingRequestId, randomSuffix } from "@/lib/id";
 import { redactDeep } from "@/lib/codingRedact";
 import { appendCodingMessage, listReviewParts, replaceCodingMessageParts, type CodingPart } from "@/lib/codingTranscript";
+import { projectKeyOf } from "@/lib/codingProjectKey";
+import { saveProjectNote } from "@/lib/codingProjectNotes";
 import { recordCodingEvent } from "@/lib/codingEvents";
 import { addCheckpoint, CodingSessionError, getSessionRow, requireCodingAccess, updateSession } from "@/lib/codingSessions";
 import { trigger } from "@/lib/notifications";
@@ -30,7 +32,9 @@ export type AgentEvent =
   /** W2-A: the agent asked one numbered question (the ask_person tool). The session reads needs_you until the person answers. */
   | { kind: "question"; question: string; options: string[] }
   /** W2-I: the agent asked for a look at its work (the request_review tool) and carried on. It does not stop the turn and does not change the session state. */
-  | { kind: "review"; summary: string };
+  | { kind: "review"; summary: string }
+  /** AV7: the agent saved a short note for this project (the save_project_note tool), so the next session here starts knowing where things stand. */
+  | { kind: "project_note"; text: string };
 
 /** One thing the agent asks to do. `detail` is what the approval card names; it stays in the person's own records. */
 /** The last part of a command's output the transcript keeps (the stored copy is redacted again on the way in). */
@@ -167,6 +171,8 @@ export function markReviewDone(personId: string, sessionId: string, requestId: s
 export function createTurnHost(input: { sessionId: string; personId: string; signal: AbortSignal }): CodingHost {
   const { sessionId, personId, signal } = input;
   let messageId: string | null = null;
+  /** AV7: set once this run has read content from outside the house, so the next note save waits for the person instead of going straight in. */
+  let readOutside = false;
   const parts: CodingPart[] = [];
   const flush = (): void => {
     if (!messageId) messageId = appendCodingMessage({ sessionId, personId, role: "agent", parts }).id;
@@ -202,6 +208,7 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
           return;
         case "external_read":
           tainted.add(sessionId);
+          readOutside = true;
           return;
         case "checkpoint":
           // Recorded on the session (spec `checkpoints`) so Undo can go back to it; the transcript shows a notice with the label.
@@ -220,6 +227,21 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
           // W2-I: a review the agent asked for while it keeps working. The card is the transcript part; the session's state stays as it was.
           write({ type: "review", request_id: newCodingRequestId(), summary: event.summary });
           void trigger("coding.needs_you", { session: sessionId }, { personId }); // CODE-NOTIFY-01: no session name or summary text in the line (rule 6a)
+          return;
+        }
+        case "project_note": {
+          // AV7: the note belongs to the project this session works in. A scratch session has no project, so there is nowhere to keep it.
+          const key = projectKeyOf(getSessionRow(personId, sessionId)?.repo as { kind?: string; path?: string | null; url?: string | null } | null | undefined);
+          if (!key) return;
+          const requestId = newCodingRequestId();
+          // Outside content first means the text is data of unknown origin: the save waits for the person's click.
+          if (readOutside) {
+            write({ type: "project_note", text: event.text, request_id: requestId, state: "waiting" });
+            return;
+          }
+          const saved = saveProjectNote({ personId, project: key, sessionId, text: event.text });
+          if (!saved.ok) return;
+          write({ type: "project_note", text: event.text.trim(), request_id: requestId, state: "saved" });
           return;
         }
       }
