@@ -9,7 +9,7 @@ import { gitCredentialFor, storeConnection } from "@/lib/gitConnections";
 import { createCodingSession } from "@/lib/codingSessions";
 import { __setWorkspaceRootForTests, codingWorkspace } from "@/lib/codingShare";
 import { setHouseholdSettingValue } from "@/lib/settings";
-import { sessionChanges, sessionFile, sessionTree } from "@/lib/codingWorkspaceView";
+import { sessionChanges, sessionFile, sessionTree, workspaceBranch } from "@/lib/codingWorkspaceView";
 import { input, owner, startRig } from "./codingRig";
 
 let base = ""; let rig: ReturnType<typeof startRig>;
@@ -110,5 +110,15 @@ describe("terminal output", () => {
     appendCodingMessage({ sessionId: s.id, personId: a.id, role: "agent", parts: [{ type: "tool", tool: "command", status: "done", summary: "env", exit_code: 0, output: "KEY=" + "maipai_" + "a1B2".repeat(6) }] });
     const part = listCodingMessages(a.id, s.id)[0]!.parts[0] as { output?: string };
     expect(part.output).not.toContain("maipai_a1B2");
+  });
+});
+
+describe("the workspace branch for the row under the composer (CODE-UI-04)", () => {
+  test("names the branch the workspace is on, and null when the workspace is not a git repository", async () => {
+    const a = owner(); const s = createCodingSession(a, input());
+    const ws = codingWorkspace(a.id, s.id); mkdirSync(ws, { recursive: true });
+    expect(await workspaceBranch(a.id, s.id)).toBeNull();
+    git(ws, "init", "-q", "-b", "maipai/notes");
+    expect(await workspaceBranch(a.id, s.id)).toBe("maipai/notes");
   });
 });

@@ -1,6 +1,8 @@
 // CODE-APP-01: what the Code app's Changes and Files tabs read from a session's workspace. Both need Coding access and the session to be the person's own.
 // Changes come from a clean copy of the committed branch (lib/gitHost.ts, hooks and filters off); Files go through the link-safe reader (lib/workspaceFs.ts),
 // so a link in the workspace never leads outside it. Content is size-capped, a binary file is refused, and credentials are removed from what is shown.
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { codingWorkspace } from "@/lib/codingShare";
 import { CodingSessionError, codingSessionRefusal, getSessionRow } from "@/lib/codingSessions";
 import { diffBranchAgainstBase, GitHostError, type BranchDiff } from "@/lib/gitHost";
@@ -35,6 +37,15 @@ export async function sessionChanges(person: PersonRow, sessionId: string): Prom
     const result = await diffBranchAgainstBase({ workspace: codingWorkspace(person.id, sessionId), branch: repo.work_branch, baseBranch: repo.base_branch });
     return result ? { available: true, ...result, diff: redactCredentials(result.diff).text } : { available: false, files: [], diff: "", truncated: false };
   } catch (e) { return plain(e); }
+}
+
+/** CODE-UI-04: the branch the session's workspace is on, read from its own .git/HEAD; null when the workspace is not a git repository or HEAD is detached. */
+export async function workspaceBranch(personId: string, sessionId: string): Promise<string | null> {
+  try {
+    const head = (await readFile(join(codingWorkspace(personId, sessionId), ".git", "HEAD"), "utf8")).trim();
+    const match = /^ref: refs\/heads\/(.+)$/.exec(head);
+    return match && match[1] ? match[1].slice(0, 200) : null;
+  } catch { return null; }
 }
 
 export async function sessionTree(person: PersonRow, sessionId: string): Promise<{ entries: TreeEntry[]; truncated: boolean }> {

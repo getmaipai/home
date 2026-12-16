@@ -22,7 +22,8 @@ import { listCodingMessages, listCodingMessagesAfter, pageCodingMessages } from 
 import { listCodingEvents } from "@/lib/codingEvents";
 import { sessionContext } from "@/lib/codingContext";
 import { uploadToWorkspace } from "@/lib/codingUpload";
-import { sessionChanges, sessionFile, sessionTree } from "@/lib/codingWorkspaceView";
+import { sessionChanges, sessionFile, sessionTree, workspaceBranch } from "@/lib/codingWorkspaceView";
+import { getHubName } from "@/lib/hubIdentity";
 import { pushCodingSession } from "@/lib/codingShare";
 import { createCodingPullRequest } from "@/lib/codingPullRequest";
 import { codingConcern } from "@/lib/roleHealth";
@@ -49,7 +50,9 @@ async function view(person: PersonRow, id: string) {
   const { conversationPersona } = await import("@/lib/turnMachine/turnNext");
   const { companionOwnVoice } = await import("@/lib/voiceForSpeech");
   const persona = conversationPersona(person, null);
-  return { session, coding_notice: concern.cause ? codingNotice(concern.cause) : null, waiting: turn ? { turn_id: turn, line: turnQueueLine(person, turn) } : null, requests: pendingRequestsFor(person.id, id), queued_messages: queuedMessageIds(person, id), queued: queuedMessages(person, id), terminal_allowed: audienceBand(person) === "adult" || getPersonSettingValue(person, "coding.person.terminal") === true, speaker: { name: persona.display_name, voice_id: companionOwnVoice(persona.id) ?? null } };
+  // CODE-UI-04: the computer the session runs on (the hub, whose sandbox runs it) and its workspace branch, for the row under the composer.
+  const runsOn = { computer: getHubName(), branch: await workspaceBranch(person.id, id) };
+  return { runs_on: runsOn, session, coding_notice: concern.cause ? codingNotice(concern.cause) : null, waiting: turn ? { turn_id: turn, line: turnQueueLine(person, turn) } : null, requests: pendingRequestsFor(person.id, id), queued_messages: queuedMessageIds(person, id), queued: queuedMessages(person, id), terminal_allowed: audienceBand(person) === "adult" || getPersonSettingValue(person, "coding.person.terminal") === true, speaker: { name: persona.display_name, voice_id: companionOwnVoice(persona.id) ?? null } };
 }
 const ViewSchema = z.object({
   session: CodingSessionListed,
@@ -63,6 +66,8 @@ const ViewSchema = z.object({
   /** W2-B: who the session speaks as: the person's own companion (the plain default when companions are off) and its voice. */
   speaker: z.object({ name: z.string(), voice_id: z.string().nullable() }),
   terminal_allowed: z.boolean(),
+  /** CODE-UI-04: the computer the session runs on and its workspace's git branch (null when the workspace is not a git repository). */
+  runs_on: z.object({ computer: z.string(), branch: z.string().nullable() }),
 });
 
 const createR = createRoute({
