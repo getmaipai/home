@@ -473,6 +473,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   { id: "coding.session_done", level: "passive", audience: "person", template: "A coding session finished its work.", configurable: true, defaultChannels: ["in_app"], toast: true },
   // W3-D: someone answered a message this person sent. The line names no sender and no subject (rule 6a: those stay in the person's own mail
   // record). `passive`, `toast: true` and `defaultChannels: ["in_app"]` match coding.session_done exactly; nothing sends it yet.
+  { id: "task.finished", level: "passive", audience: "person", template: "A task you scheduled has run.", configurable: true, defaultChannels: ["in_app"], toast: true },
   { id: "mail.reply_arrived", level: "passive", audience: "person", template: "A reply came in to a message you sent.", configurable: true, defaultChannels: ["in_app"], toast: true },
   // W3-B part 1: a scheduled mail check stopped working, so its owner is told what to do about it
   // (lib/accounts/proactiveScheduler.ts). Same posture as coding.needs_you: `time_sensitive`, `person`

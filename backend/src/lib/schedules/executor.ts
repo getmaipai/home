@@ -14,6 +14,7 @@ import { performHouseAction, type HouseActionInput, type HouseActionResult } fro
 import type { EffectivePermission } from "@/lib/house/access";
 import type { HouseEntity, HouseRegistryResult } from "@/lib/house/registry";
 import { checkTargets, instancesOf, isUnknownReason, loadScheduleRegistry, scheduleActor } from "./guard";
+import { trigger } from "@/lib/notifications";
 import { modelAllowsBackgroundTurns } from "./backgroundTurns";
 import type { RunTurnNextOpts, TurnImmediateResult } from "@/lib/turnMachine/turnNext";
 import type { Surface } from "@/lib/turnShared";
@@ -164,4 +165,6 @@ export async function fireHubTurnTask(job: JobRow, deps: ExecutorDeps = {}): Pro
     if (once) markFailed(row.id, now);
     throw new Error("The scheduled message did not finish. It will run again at its next time, if it has one.");
   }
+  // The result is told in fixed words; the reply itself stays in its own chat, which the alert opens (rule 6a).
+  await trigger("task.finished", {}, { personId: person.id, ...(result.kind === "immediate" ? { subjectTurnId: result.value.turn_id } : {}) });
 }
