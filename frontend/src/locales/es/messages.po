@@ -3432,6 +3432,11 @@ msgid "after: {text}"
 msgstr "después de: {text}"
 
 #. js-lingui-explicit-id
+#: src/apps/code/TerminalPane.tsx:57
+msgid "Agent"
+msgstr "Agente"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2297
 #, needs-review
 msgid "area.AI and models"
@@ -24653,7 +24658,7 @@ msgid "Open Activity"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/TerminalPane.tsx:54
+#: src/apps/code/TerminalPane.tsx:60
 #, needs-review
 msgid "Open again"
 msgstr "Abrir de nuevo"
@@ -24899,7 +24904,7 @@ msgid "Opening the app"
 msgstr "Abriendo la app"
 
 #. js-lingui-explicit-id
-#: src/apps/code/TerminalPane.tsx:14
+#: src/apps/code/TerminalPane.tsx:15
 #, needs-review
 msgid "Opening the terminal…"
 msgstr "Abriendo la terminal…"
@@ -30788,6 +30793,11 @@ msgid "Shelf"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/TerminalPane.tsx:56
+msgid "Shell"
+msgstr "Consola"
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2206
 #, needs-review
 msgid "setting.ui.home_layout.option_label.shelves"
@@ -33855,7 +33865,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionView.tsx:188
-#: src/apps/code/TerminalPane.tsx:53
+#: src/apps/code/TerminalPane.tsx:59
 #, needs-review
 msgid "Terminal"
 msgstr "Terminal"
@@ -35852,19 +35862,19 @@ msgid "The talking character could not be made. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/TerminalPane.tsx:15
+#: src/apps/code/TerminalPane.tsx:16
 #, needs-review
 msgid "The terminal closed."
 msgstr "La terminal se cerró."
 
 #. js-lingui-explicit-id
-#: src/apps/code/TerminalPane.tsx:17
+#: src/apps/code/TerminalPane.tsx:18
 #, needs-review
 msgid "The terminal could not be reached. Try again in a moment."
 msgstr "No se pudo conectar con la terminal. Inténtalo de nuevo en un momento."
 
 #. js-lingui-explicit-id
-#: src/apps/code/TerminalPane.tsx:16
+#: src/apps/code/TerminalPane.tsx:17
 #, needs-review
 msgid "The terminal is not available to you right now. Ask a guardian or the household owner."
 msgstr "La terminal no está disponible para ti ahora. Pregunta a un tutor o al dueño de la casa."
@@ -39443,6 +39453,11 @@ msgstr "Lo que MaiPai dice de vuelta"
 #, needs-review
 msgid "What needs doing"
 msgstr "Lo que hay que hacer"
+
+#. js-lingui-explicit-id
+#: src/apps/code/TerminalPane.tsx:55
+msgid "What runs in the terminal"
+msgstr "Qué se ejecuta en el terminal"
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/TaskSchedulesView.tsx:45
