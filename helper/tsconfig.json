@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target": "ESNext", "module": "ESNext", "moduleResolution": "bundler", "lib": ["ESNext"], "types": ["bun"],
+    "typeRoots": ["../node_modules/@types", "../backend/node_modules/@types"],
+    "strict": true, "noUncheckedIndexedAccess": true, "skipLibCheck": true, "noEmit": true, "allowImportingTsExtensions": true
+  },
+  "include": ["src", "tests"]
+}

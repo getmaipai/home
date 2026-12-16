@@ -1,0 +1,207 @@
+// The channel and the sessions. The helper dials the hub, runs the pinned agent for a named folder inside the sandbox, and ends it on a stop
+// from the hub, a stop on this computer (which needs no hub) or a revoked key. Logs hold session ids, reason codes and durations only.
+import { spawn } from "node:child_process";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { createInterface } from "node:readline";
+import { resolveFolder } from "./folders";
+import { gatewayProxy, tlsFor } from "./hub";
+import type { Keys } from "./keychain";
+import { findSandbox, probeSandbox, sandboxArgv, toolPath, type Box } from "./sandbox";
+import { readJson, type State } from "./state";
+import { verifyAgent } from "./update";
+
+export interface HelperOptions { state: State; keys: Keys; rootKeys: string[]; sandboxPath?: string; log?: (line: string) => void }
+interface Session { pid: number; ended?: "stopped" | "hub" | "unpaired" }
+interface RunFrame { t: "run"; session_id: string; folder: string; message: string; continue: boolean; config: string }
+
+/** The process group and everything that descends from it, so a child that made its own group goes too. */
+export function killTree(pid: number): void {
+  if (!(pid > 1)) return;
+  const rows = Bun.spawnSync(["/bin/ps", "-A", "-o", "pid=,ppid=,pgid="]).stdout.toString().trim().split("\n").map((l) => l.trim().split(/\s+/).map(Number));
+  const doomed = new Set(rows.filter(([p, , g]) => p === pid || g === pid).map(([p]) => p!));
+  for (let grew = true; grew; ) { grew = false; for (const [p, parent] of rows) if (doomed.has(parent!) && !doomed.has(p!)) { doomed.add(p!); grew = true; } }
+  for (const target of [-pid, ...doomed]) { try { process.kill(target, "SIGKILL"); } catch { /* already gone */ } }
+}
+
+/** The stop key and `stop` command: no call to the hub. It tells a running helper, ends any agent still standing, and records the stop to send. */
+export async function stopLocally(state: State): Promise<string[]> {
+  const marks = state.sessions();
+  for (const mark of marks) state.addPendingStop(mark.id);
+  const daemon = readJson<{ pid: number }>(join(state.dir, "daemon.json"));
+  if (daemon?.pid && marks.length) { try { process.kill(daemon.pid, "SIGUSR1"); await Bun.sleep(150); } catch { /* not running */ } }
+  for (const mark of marks) { killTree(mark.pgid); state.removeSession(mark.id); }
+  return marks.map((m) => m.id);
+}
+
+/** The hub's config with every provider pointed at the helper's loopback door. */
+function localConfig(config: string, port: number): string {
+  const parsed = JSON.parse(config) as { provider?: Record<string, { options?: { baseURL?: string } }> };
+  for (const provider of Object.values(parsed.provider ?? {})) {
+    if (provider.options?.baseURL) provider.options.baseURL = `http://127.0.0.1:${port}${new URL(provider.options.baseURL).pathname}`;
+  }
+  return JSON.stringify(parsed);
+}
+
+export function createHelper(options: HelperOptions) {
+  const { state, keys } = options;
+  const log = options.log ?? (() => {});
+  const sessions = new Map<string, Session>();
+  const queued: Record<string, unknown>[] = [];
+  let socket: WebSocket | null = null;
+  let closed = false;
+  let retry: ReturnType<typeof setTimeout> | undefined;
+
+  const open = () => socket?.readyState === WebSocket.OPEN;
+  const send = (frame: Record<string, unknown>): void => {
+    if (open()) socket!.send(JSON.stringify(frame));
+    else if (frame.t !== "event") queued.push(frame);
+  };
+  const channelUrl = () => `${state.read().hub}/api/code/computers/channel`;
+  /** 0 when the hub cannot be reached at all. */
+  const status = async (key: string): Promise<number> =>
+    fetch(channelUrl(), { headers: { "x-api-key": key }, redirect: "error", signal: AbortSignal.timeout(2000), ...tlsFor(state.read().ca) }).then((r) => r.status, () => 0);
+  /** A socket can look open for a while after the hub is gone, and the protocol has no acknowledgement: a stop is crossed off only when the hub
+   * also answers a plain request afterwards. Sending one twice is harmless. */
+  const flush = async (): Promise<void> => {
+    if (!open()) return;
+    const through = socket;
+    for (const frame of queued.splice(0)) send(frame);
+    const stops = state.pendingStops();
+    if (!stops.length) return;
+    for (const id of stops) send({ t: "stopped", session_id: id });
+    const key = await keys.get();
+    const answer = key ? await status(key) : 0;
+    if (answer && answer !== 401 && socket === through && open()) for (const id of stops) state.removePendingStop(id);
+  };
+
+  const end = (id: string, why: NonNullable<Session["ended"]>): void => {
+    const session = sessions.get(id);
+    if (!session || session.ended) return;
+    session.ended = why;
+    if (why === "stopped") state.addPendingStop(id);
+    killTree(session.pid);
+    log(`session=${id} ended=${why}`);
+  };
+  const endAll = (why: NonNullable<Session["ended"]>): void => { for (const id of [...sessions.keys()]) end(id, why); };
+  const onStopSignal = (): void => { endAll("stopped"); void flush(); };
+
+  async function unpair(): Promise<void> {
+    closed = true;
+    endAll("unpaired");
+    await keys.remove();
+    const { folders } = state.read();
+    state.write({ folders });
+    socket?.close();
+    log("Unpaired. Pair this computer again from the hub.");
+  }
+
+  async function run(frame: RunFrame): Promise<void> {
+    const id = frame.session_id;
+    if (typeof id !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(id) || sessions.has(id)) return;
+    const refuse = (reason: string): void => { log(`session=${id} refused=${reason}`); send({ t: "refused", session_id: id, reason }); };
+    const folder = resolveFolder(state, frame.folder);
+    if (!folder) return refuse("folder_not_allowed");
+    if (typeof frame.message !== "string" || typeof frame.config !== "string") return;
+    const tool = findSandbox(options.sandboxPath);
+    if (!tool) return refuse("sandbox_missing");
+    const agent = verifyAgent(state, options.rootKeys);
+    // The protocol has no reason for a missing or changed agent; an update is what fixes it.
+    if (!agent) return refuse("update_pending");
+    const session: Session = { pid: 0 };
+    sessions.set(id, session);
+    state.writeSession(id, { pgid: 0 });
+    const began = Date.now();
+    const { hub, ca } = state.read();
+    const door = gatewayProxy(hub!, ca);
+    try {
+      const scratch = join(state.dir, "run", id);
+      for (const sub of ["home", "tmp", "data", "cache", "config", "state"]) mkdirSync(join(scratch, sub), { recursive: true, mode: 0o700 });
+      const box: Box = { tool, folder, scratch, agent, hubPort: door.port };
+      const leak = await probeSandbox(box);
+      if (leak) return refuse(leak);
+      if (session.ended || closed) return refuse("stopped");
+      const env = {
+        PATH: toolPath(), HOME: join(scratch, "home"), TMPDIR: join(scratch, "tmp"), LANG: "en_US.UTF-8",
+        XDG_DATA_HOME: join(scratch, "data"), XDG_CACHE_HOME: join(scratch, "cache"), XDG_CONFIG_HOME: join(scratch, "config"), XDG_STATE_HOME: join(scratch, "state"),
+        OPENCODE_DISABLE_AUTOUPDATE: "1", OPENCODE_DISABLE_MODELS_FETCH: "1", OPENCODE_DISABLE_LSP_DOWNLOAD: "true", OPENCODE_DISABLE_CLAUDE_CODE: "1", DO_NOT_TRACK: "1",
+        OPENCODE_CONFIG_CONTENT: localConfig(frame.config, door.port),
+      };
+      const argv = sandboxArgv(box, [agent, "run", "--format", "json", ...(frame.continue ? ["--continue"] : []), "--", frame.message]);
+      const child = spawn(argv[0]!, argv.slice(1), { cwd: folder, env, detached: true, stdio: ["ignore", "pipe", "ignore"] });
+      const exited = new Promise<number>((done) => { child.on("error", () => done(127)); child.on("close", (code) => done(code ?? 137)); });
+      session.pid = child.pid ?? 0;
+      state.writeSession(id, { pgid: session.pid });
+      log(`session=${id} started`);
+      createInterface({ input: child.stdout! }).on("line", (line) => { if (!session.ended && line.trim()) send({ t: "event", session_id: id, line }); });
+      child.on("exit", () => killTree(session.pid));
+      const exit = await exited;
+      // A `stop` run from another process may have ended the agent before this one was told.
+      if (!session.ended && state.pendingStops().includes(id)) session.ended = "stopped";
+      if (session.ended === "stopped") void flush();
+      else if (session.ended !== "unpaired") send({ t: "done", session_id: id, exit });
+      log(`session=${id} exit=${exit} ms=${Date.now() - began}`);
+    } catch {
+      refuse("sandbox_missing");
+    } finally {
+      door.stop();
+      sessions.delete(id);
+      state.removeSession(id);
+    }
+  }
+
+  function receive(text: string): void {
+    let frame: { t?: unknown; session_id?: unknown };
+    try { frame = JSON.parse(text); } catch { return; }
+    if (frame?.t === "run") void run(frame as unknown as RunFrame);
+    else if (frame?.t === "stop" && typeof frame.session_id === "string") end(frame.session_id, "hub");
+  }
+
+  /** Resolves once connected, or once the hub is found unreachable (it keeps trying). Throws when the key is refused. */
+  async function connect(): Promise<void> {
+    const { hub, ca, folders } = state.read();
+    const key = await keys.get();
+    if (!hub || !key) throw new Error("Unpaired. Run pair with a code from the hub.");
+    const http = channelUrl();
+    const opened = await new Promise<boolean>((done) => {
+      const ws = new WebSocket(http.replace(/^http/, "ws"), { headers: { "x-api-key": key }, ...tlsFor(ca) } as unknown as string[]);
+      ws.onopen = () => { socket = ws; ws.send(JSON.stringify({ t: "hello", folders: folders.map((f) => f.name) })); void flush(); done(true); };
+      ws.onmessage = (e) => { if (!closed) receive(String(e.data)); };
+      ws.onerror = () => done(false);
+      ws.onclose = (e) => {
+        done(false);
+        if (socket !== ws) return;
+        socket = null;
+        if (e.code === 4401) void unpair(); else again();
+      };
+    });
+    if (opened) return;
+    // A WebSocket does not report the status of a refused upgrade, so ask plainly.
+    if ((await status(key)) === 401) { await unpair(); throw new Error("Unpaired. The hub refused this computer's key. Pair it again from the hub."); }
+    again();
+  }
+  function again(): void {
+    if (closed) return;
+    clearTimeout(retry);
+    retry = setTimeout(() => void connect().catch(() => {}), 1000);
+  }
+
+  return {
+    async start(): Promise<void> {
+      process.on("SIGUSR1", onStopSignal);
+      writeFileSync(join(state.dir, "daemon.json"), JSON.stringify({ pid: process.pid }), { mode: 0o600 });
+      // Marks left by a helper that died: end what they point at.
+      for (const mark of state.sessions()) { killTree(mark.pgid); state.removeSession(mark.id); }
+      await connect();
+    },
+    async close(): Promise<void> {
+      closed = true;
+      clearTimeout(retry);
+      endAll("stopped");
+      for (let i = 0; sessions.size && i < 100; i++) await Bun.sleep(20);
+      socket?.close();
+      process.off("SIGUSR1", onStopSignal);
+      rmSync(join(state.dir, "daemon.json"), { force: true });
+    },
+  };
+}

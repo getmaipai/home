@@ -1,0 +1,9 @@
+{
+  "name": "@maipai/home-helper",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0",
+  "type": "module",
+  "bin": { "maipai-helper": "src/cli.ts" },
+  "scripts": { "test": "bun test", "indicator": "bun src/cli.ts build-indicator" }
+}

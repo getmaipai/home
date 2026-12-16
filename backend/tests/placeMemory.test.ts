@@ -56,6 +56,22 @@ describe("a return visit", () => {
   });
 });
 
+describe("back in the same room, set down facing another way", () => {
+  const room = [thing("hutch", 0), thing("couch", 70), thing("lamp", -100)];
+  const turned = [thing("hutch", 135), thing("couch", -155), thing("lamp", 35)];
+  // cosine 0.75 with the stored view: the same room from other angles
+  const otherAngle = view([0.75, Math.sqrt(1 - 0.75 ** 2), 0]);
+
+  test("it is the room it was, not a new one, and its things are not stored twice", () => {
+    const id = createPlace({ name: "Den", views: [view([1, 0, 0])], things: room, now: NOW });
+    expect(matchSurvey({ views: [otherAngle], things: turned })).toMatchObject({ verdict: "known", placeId: id });
+    expect(recordSighting(id, { views: [otherAngle], things: turned }, NOW)).toEqual({ seen_again: 3, added: 0, dropped: 0 });
+    // stored the way the room was first seen, so the next visit lines up too
+    expect(recordSighting(id, { views: [otherAngle], things: [...turned, thing("desk", 165)] }, NOW)).toEqual({ seen_again: 3, added: 1, dropped: 0 });
+    expect(recordSighting(id, { views: [otherAngle], things: [...room, thing("desk", 30)] }, NOW)).toEqual({ seen_again: 4, added: 0, dropped: 0 });
+  });
+});
+
 describe("naming, listing and forgetting", () => {
   test("a person can rename a place and the list shows the new name", () => {
     const id = createPlace({ name: "The room with the hutch", views: [view([1, 0, 0])], things: [], now: NOW });

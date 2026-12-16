@@ -39,7 +39,7 @@ People and pets that live in the house are not landmarks. A person is never stor
 1. Set down, or idle for a long time: the robot sweeps and posts frames with `purpose=survey`, a sweep id and the head angle. It stops the moment it is lifted (the carry watch; a sweep never moves a held robot).
 2. Home asks the Stack for a fingerprint per frame (`POST /v1/images/places/fingerprint`, optional box and masks) after masking people and screens. It asks the vision model for the things in view with kind and any readable text. Pictures are dropped when the calls return.
 3. Matching: the fingerprints pick the best places; landmarks and text confirm. The score weights a landmark by its stability and distinctiveness and adds bearing agreement. Accept only above a threshold with a clear margin to the second place.
-4. Outcomes: known place (update it), new place (create it and name it), unsure (ask once: "Is this the living room?"). In the dark it says it cannot tell.
+4. Outcomes: known place (update it), new place (create it and name it), unsure (ask once: "Is this the living room?"). In the dark it says it cannot tell. Changed by the owner, 2026-12-16: a survey is silent. The robot names no room and asks nothing; a person asks or tells it.
 5. Update: a thing seen again gains stability; a thing missed while its bearing was in view loses it and is dropped after enough misses. That is how moved furniture stops mattering.
 
 ### 3.3 Naming and room type

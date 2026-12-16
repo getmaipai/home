@@ -13,8 +13,8 @@ Set your robot down in a room and it looks around, then remembers the room so it
 ## What happens
 
 1. Set the robot down and leave it for a moment. It turns its head and looks.
-2. It says the room name, if its software can speak it yet. For a new room it makes one up, such as "the room with the couch".
-3. If it is not sure, it asks, "Is this the living room?" Say yes, say no, or say the right name.
+2. It says nothing. It remembers the room, or recognizes one it has been in, even if you set it down facing another way.
+3. When you want to, ask it which room it is in, or tell it the name. A new room starts with a made-up name, such as "the room with the couch".
 
 You'll know it worked when the room shows up on the Places list.
 
@@ -43,7 +43,7 @@ Open the robot's settings and set **Robot vision** to **Camera off**. The robot 
 
 ## If it gets a room wrong
 
-- Say the right name when it asks, or rename the place on the Places list.
+- Tell the robot the right name, or rename the place on the Places list.
 - If a room keeps coming out wrong, forget it and set the robot down again.
 - A dark room is hard to recognize. Turn on a light and try again.
 

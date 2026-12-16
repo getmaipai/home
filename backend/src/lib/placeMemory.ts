@@ -7,7 +7,7 @@ import { entities, placeLandmarks, placeViews } from "@/db/schema";
 import { newEntityId, newPlaceLandmarkId, newPlaceViewId } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
 import { decryptSecret, encryptSecret } from "@/lib/secrets";
-import { applySighting, decide, NEW_THING_DEFAULTS, rankPlaces, type PlaceCandidate, type PlaceThing, type RankedPlace, type SeenThing, type ThingClass, type Verdict } from "@/lib/placeMatch";
+import { applySighting, bearingOffset, decide, NEW_THING_DEFAULTS, rankPlaces, turnedBy, type PlaceCandidate, type PlaceThing, type RankedPlace, type SeenThing, type ThingClass, type Verdict } from "@/lib/placeMatch";
 
 /** Each place keeps at most this many views, oldest first out, so a place that is visited often does not grow without end. */
 export const MAX_VIEWS_PER_PLACE = 28;
@@ -158,7 +158,11 @@ export interface SightingCounts {
 
 export function recordSighting(placeId: string, survey: Survey, now: string): SightingCounts {
   const known = loadThings(placeId);
-  const seen: SeenThing[] = survey.things.map((thing) => ({ label: thing.label, bearing_deg: thing.bearing_deg, class: thing.class, brand: thing.brand ?? null }));
+  const asSeen: SeenThing[] = survey.things.map((thing) => ({ label: thing.label, bearing_deg: thing.bearing_deg, class: thing.class, brand: thing.brand ?? null }));
+  // Stored in the place's own bearings, whichever way the robot faced this time.
+  const offset = bearingOffset(asSeen, known);
+  const things = turnedBy(survey.things, offset);
+  const seen = turnedBy(asSeen, offset);
   const result = applySighting(known, seen, now);
   const before = new Map(known.map((thing) => [thing.id, thing]));
   let seenAgain = 0;
@@ -175,7 +179,7 @@ export function recordSighting(placeId: string, survey: Survey, now: string): Si
     }
     if (result.dropped.length > 0) db.delete(placeLandmarks).where(inArray(placeLandmarks.id, result.dropped.map((thing) => thing.id))).run();
     for (const added of result.added) {
-      const source = survey.things.find((thing) => thing.label === added.label && thing.bearing_deg === added.bearing_deg && thing.class === added.class);
+      const source = things.find((thing) => thing.label === added.label && thing.bearing_deg === added.bearing_deg && thing.class === added.class);
       if (source) insertThing(placeId, source, NEW_THING_DEFAULTS.stability, NEW_THING_DEFAULTS.distinctiveness, 1, now);
     }
     for (const view of survey.views) insertView(placeId, view, now);

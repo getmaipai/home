@@ -1,19 +1,16 @@
-// PLACE-04: what a robot says about the room it just surveyed, and what its next turn is told about where it stands.
-// Everything here lives in this process's memory only (R1): per robot device the current place, and for an unsure survey the one
-// question Home asks. The records themselves are lib/placeMemory.ts; nothing in this file is stored or logged but counts and milliseconds.
+// PLACE-04: what a robot's turn is told about the room it last surveyed. A survey itself is silent: the robot says nothing about a room
+// until a person asks or names it (owner, 2026-12-16).
+// Everything here lives in this process's memory only (R1): per robot device the current place, and for an unsure survey the match
+// still waiting for a person's word. The records themselves are lib/placeMemory.ts; nothing in this file is stored or logged but counts and milliseconds.
 import { setupI18n } from "@lingui/core";
 import { compileMessage } from "@lingui/message-utils/compileMessage";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { people } from "@/db/schema";
 import type { PersonRow } from "@/types";
-import { getDeviceById } from "@/lib/devices";
-import { quietHours } from "@/lib/notifications";
 import { resolveLocale } from "@/lib/locale";
 import { notificationLanguage } from "@/lib/i18nServer";
 import { speakerAgeBand } from "@/lib/ageBand";
-import { voiceForSpeech } from "@/lib/voiceForSpeech";
-import { synthesizeSpeech } from "@/lib/tts";
 import { nameFor } from "@/lib/placeSurvey";
 import { createPlace, listPlaces, recordSighting, renamePlace, type Survey, type SurveyThing, type SurveyView } from "@/lib/placeMemory";
 
@@ -39,20 +36,11 @@ export interface PendingQuestion {
   expiresAt: number;
 }
 
-export interface RoomSay {
-  text: string;
-  audio_wav_b64: string | null;
-  ask: boolean;
-}
-
 const current = new Map<string, CurrentPlace>();
 const questions = new Map<string, PendingQuestion>();
 
 /** The English template of every line this module says. An i18n magic comment marks each literal so `lingui extract` sees them. */
 const COPY = {
-  known: /*i18n*/ { id: "room.survey.known", message: "I'm in {name}." },
-  fresh: /*i18n*/ { id: "room.survey.new", message: "I'm calling this room {name}. You can rename it." },
-  unsure: /*i18n*/ { id: "room.survey.unsure", message: "Is this {name}?" },
   confirmed: /*i18n*/ { id: "room.answer.confirmed", message: "Done: this is {name}, and I will remember it." },
   matched: /*i18n*/ { id: "room.answer.matched", message: "Done: I kept this as {name}." },
   renamed: /*i18n*/ { id: "room.answer.renamed", message: "Done: this room is called {name} now." },
@@ -67,9 +55,6 @@ type CopyKey = keyof typeof COPY;
 
 /** Hand-written Spanish for the same lines, keyed like COPY. */
 const ES: Record<CopyKey, string> = {
-  known: "Estoy en {name}.",
-  fresh: "Le voy a decir a esta habitación {name}. Puedes cambiarle el nombre.",
-  unsure: "¿Es esta {name}?",
   confirmed: "Listo: esta es {name}, y lo voy a recordar.",
   matched: "Listo: lo guardé como {name}.",
   renamed: "Listo: ahora esta habitación se llama {name}.",
@@ -113,11 +98,6 @@ function spokenName(name: string): string {
   return name.replace(/^The\b/, "the");
 }
 
-function ownerOf(deviceId: string): PersonRow | null {
-  const personId = deviceId ? getDeviceById(deviceId)?.personId : null;
-  return personId ? db.select().from(people).where(eq(people.id, personId)).get() ?? null : null;
-}
-
 function nameOf(placeId: string): string | null {
   return listPlaces().find((place) => place.id === placeId)?.name ?? null;
 }
@@ -134,13 +114,6 @@ function remember(deviceId: string, placeId: string, name: string): void {
 export function __resetRoomsForTests(): void {
   current.clear();
   questions.clear();
-  speech = null;
-}
-
-let speech: ((text: string, voiceUrl?: string) => Promise<Awaited<ReturnType<typeof synthesizeSpeech>>>) | null = null;
-/** Test seam: how the line is synthesized. Without one, lib/tts.ts does it in the robot's own voice. */
-export function __setRoomSpeechForTests(next: ((text: string, voiceUrl?: string) => Promise<Awaited<ReturnType<typeof synthesizeSpeech>>>) | null): void {
-  speech = next;
 }
 
 /** Where this robot stands now, or null when it has not finished a survey yet. */
@@ -169,32 +142,6 @@ export function noteFinishedSurvey(input: { deviceId: string; verdict: "known" |
   return { repeated };
 }
 
-async function wavFor(text: string, owner: PersonRow | null, deviceId: string): Promise<string | null> {
-  try {
-    const voiceUrl = owner ? voiceForSpeech({ actor: owner, deviceId }) : undefined;
-    const result = await (speech ? speech(text, voiceUrl) : synthesizeSpeech(text, voiceUrl));
-    if (!result.ok) return null;
-    const bytes = new Uint8Array(await new Response(result.value.stream).arrayBuffer());
-    return bytes.length > 0 ? Buffer.from(bytes).toString("base64") : null;
-  } catch {
-    return null;
-  }
-}
-
-/** What the robot says out loud when a survey finishes: null during the owner's quiet hours, or when the same known place repeats. */
-export async function sayForFinish(input: { deviceId: string; verdict: "known" | "new" | "unsure"; placeName: string | null; repeated: boolean; now?: Date }): Promise<RoomSay | null> {
-  const now = input.now ?? new Date();
-  const owner = ownerOf(input.deviceId);
-  if (owner && quietHours(owner, now).active) return null;
-  if (input.repeated) return null;
-  const name = input.placeName?.trim();
-  if (!name) return null;
-  const lang = langFor(owner, now);
-  const key: CopyKey = input.verdict === "known" ? "known" : input.verdict === "new" ? "fresh" : "unsure";
-  const text = line(key, { name: spokenName(name) }, lang);
-  return { text, audio_wav_b64: await wavFor(text, owner, input.deviceId), ask: input.verdict === "unsure" };
-}
-
 /** One line for a robot turn: where it stands, or what it asked while a question waits. Room name only (P5). */
 export function roomCueLine(deviceId: string): string | null {
   if (!deviceId) return null;
@@ -202,11 +149,10 @@ export function roomCueLine(deviceId: string): string | null {
   const pending = questions.get(deviceId);
   if (pending) {
     const name = pending.candidateName ?? (pending.placeId ? nameOf(pending.placeId) : null);
-    // The question is asked once, so the cue keeps saying it until the person answers.
-    if (name) return `Room: you asked whether this is ${spokenName(name)}. When the person answers, use the scene tool with action room_confirm, room_deny or room_name.`;
+    if (name) return `Room: this may be ${spokenName(name)}, not confirmed. Do not bring it up. If the person asks or says what room this is, answer and use the scene tool with action room_confirm, room_deny or room_name.`;
   }
   const place = current.get(deviceId);
-  return place?.name ? `Room: you are in ${spokenName(place.name)}.` : null;
+  return place?.name ? `Room: you are in ${spokenName(place.name)}. Say so only if asked.` : null;
 }
 
 /** A name a person gave: trimmed, capped, without control characters or brackets. Null when nothing is left. */

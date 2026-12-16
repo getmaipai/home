@@ -1,0 +1,41 @@
+# MaiPai computer helper
+
+Let the coding agent on your hub work in folders on your own Mac. You choose the folders on the Mac, the agent runs in a macOS sandbox there, and you can stop it even when the hub is unreachable.
+
+This is an early version for developers, on macOS only. It has no installer and no signed release yet.
+
+## Set it up
+
+You need Bun, this repository, and a pairing code from your hub.
+
+1. Pair: `bun helper/src/cli.ts pair https://hub.example.com ABCD2345`. Check that the certificate fingerprint matches, then type `yes`.
+2. Allow a folder: `bun helper/src/cli.ts allow ~/Projects/thermostat`.
+3. Install the pinned agent: `bun helper/src/cli.ts install-agent release.json opencode --test-root test-root.pem`.
+4. Build the stop button: `bun helper/src/cli.ts build-indicator`.
+5. Connect: `bun helper/src/cli.ts connect --test-root test-root.pem`.
+
+The catalog's signing key is not built in yet, so steps 3 and 5 need a test key and a release you signed with it.
+
+## Stop it
+
+Press Control-Option-Command-period, choose **Stop the agent** in the menu bar, or run `bun helper/src/cli.ts stop`. None of these needs the hub. The hub is told later.
+
+## What the agent can reach
+
+| Can | Cannot |
+|---|---|
+| Read and write the one folder of the session | Read your home folder or keychain |
+| Run system programs and developer tools | Reach any host except your hub's coding gateway |
+| Commit with git | Change git hooks or git config |
+
+Before every session the helper tries to break out of its own sandbox. If it can, or the sandbox is missing, nothing starts. Your key stays in the macOS Keychain.
+
+## Not done yet
+
+- Updates are checked and stored, but nothing runs the stored build yet, and the helper does not download them.
+- It has not been run against a real hub, on a second computer or under a separate user account.
+- Windows and Linux are not supported.
+
+## Test
+
+Run `bun test` in `helper/`. The tests use temporary folders, a stand-in hub and one temporary Keychain entry that they delete.

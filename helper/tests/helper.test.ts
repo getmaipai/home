@@ -1,0 +1,269 @@
+// The threat review's four tests and extras (docs/plans/other-computers-threat-review-2026-12-16.md). The hub is a stand-in that speaks the protocol.
+// Everything lives in temp folders; the one Keychain entry is uniquely named and deleted at the end. P2 (a child cannot pair) is the hub's test.
+import { afterAll, describe, expect, test } from "bun:test";
+import { generateKeyPairSync, randomUUID, sign, createHash } from "node:crypto";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { allowFolder, resolveFolder } from "../src/folders";
+import { openState, type State } from "../src/state";
+import { keychain } from "../src/keychain";
+import { findSandbox, probeSandbox } from "../src/sandbox";
+import { createHelper, stopLocally } from "../src/helper";
+import { pair } from "../src/hub";
+import { applyUpdate, installAgent, installedVersion, verifyAgent, type ReleaseEnvelope } from "../src/update";
+
+const temps: string[] = [];
+const temp = (name: string) => { const d = realpathSync(mkdtempSync(join(tmpdir(), `mph-${name}-`))); temps.push(d); return d; };
+const service = `com.maipai.helper.test-${randomUUID()}`;
+const keys = keychain(service);
+afterAll(async () => { await keys.remove(); for (const d of temps) rmSync(d, { recursive: true, force: true }); });
+
+const rootPair = generateKeyPairSync("ed25519");
+const rootPem = rootPair.publicKey.export({ type: "spki", format: "pem" }) as string;
+const sorted = (v: unknown): unknown => Array.isArray(v) ? v.map(sorted) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted((v as Record<string, unknown>)[k])])) : v;
+function release(kind: "helper" | "agent", version: string, bytes: Buffer, key = rootPair.privateKey): ReleaseEnvelope {
+  const signed = { type: "helper-release" as const, kind, version, expires: new Date(Date.now() + 86_400_000).toISOString(), length: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") };
+  return { signed, signatures: [{ keyid: "test", sig: sign(null, Buffer.from(JSON.stringify(sorted(signed))), key).toString("base64") }] };
+}
+
+/** A fake agent: writes into the folder, prints one JSON line, leaves a child running, then waits. */
+const AGENT = `#!/bin/sh
+echo "{\\"type\\":\\"text\\"}"
+echo ran > ran.txt
+/bin/sleep 60 &
+echo $! > child.pid
+wait
+`;
+
+function setup() {
+  const state = openState(temp("state"));
+  const project = temp("project");
+  allowFolder(state, project, "proj");
+  const bytes = Buffer.from(AGENT);
+  const file = join(temp("dl"), "opencode");
+  writeFileSync(file, bytes);
+  installAgent(state, release("agent", "1.0.0", bytes), file, [rootPem]);
+  return { state, project };
+}
+
+function fakeHub() {
+  let revoked = false;
+  const frames: Record<string, unknown>[] = [];
+  const sockets = new Set<{ send(d: string): unknown; close(c?: number): void }>();
+  let server: ReturnType<typeof Bun.serve>;
+  const start = (port = 0) => {
+    server = Bun.serve({
+      port, hostname: "127.0.0.1",
+      async fetch(req, srv) {
+        const path = new URL(req.url).pathname;
+        if (path === "/api/code/computers/pair") return Response.json({ computer_id: "c1", key: "mp_test_" + randomUUID() });
+        if (path === "/api/code/computers/channel") {
+          if (revoked) return new Response("revoked", { status: 401 });
+          return srv.upgrade(req, { data: undefined }) ? undefined : new Response("no upgrade", { status: 400 });
+        }
+        return new Response("gateway");
+      },
+      websocket: { open: (ws) => { sockets.add(ws); }, close: (ws) => { sockets.delete(ws); }, message: (_ws, m) => { frames.push(JSON.parse(String(m))); } },
+    });
+  };
+  start();
+  const port = () => server.port!;
+  const fixed = port();
+  return {
+    url: `http://127.0.0.1:${fixed}`, frames,
+    send: (f: unknown) => { for (const s of sockets) s.send(JSON.stringify(f)); },
+    revoke: () => { revoked = true; for (const s of sockets) s.close(4401); },
+    block: () => { server.stop(true); sockets.clear(); },
+    unblock: () => start(fixed),
+    stop: () => server.stop(true),
+  };
+}
+
+async function until(check: () => boolean | Promise<boolean>, ms = 8000): Promise<void> {
+  const end = Date.now() + ms;
+  while (!(await check())) { if (Date.now() > end) throw new Error("timed out"); await Bun.sleep(25); }
+}
+const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+const run = (folder: string, extra: Record<string, unknown> = {}) => ({ t: "run", session_id: randomUUID(), folder, message: "hi", continue: false, config: JSON.stringify({ provider: { maipai: { options: { baseURL: "http://192.0.2.1:3000/code/v1", apiKey: "k" } } } }), ...extra });
+
+async function connected(state: State, hub: ReturnType<typeof fakeHub>, sandboxPath?: string) {
+  await pair({ state, keys, hub: hub.url, code: "ABCD1234", name: "test" });
+  const helper = createHelper({ state, keys, rootKeys: [rootPem], sandboxPath });
+  await helper.start();
+  await until(() => hub.frames.some((f) => f.t === "hello"));
+  return helper;
+}
+
+describe("1. a folder outside the list", () => {
+  test("is refused before the sandbox starts and nothing is written", async () => {
+    const { state, project } = setup();
+    const outside = temp("elsewhere");
+    symlinkSync(outside, join(project, "out"));
+    for (const name of [outside, "..", "proj/..", "proj/out", "nope"]) expect(resolveFolder(state, name)).toBeNull();
+    const hub = fakeHub();
+    const helper = await connected(state, hub);
+    for (const name of [outside, "../x", "proj/out"]) hub.send(run(name));
+    await until(() => hub.frames.filter((f) => f.t === "refused" && f.reason === "folder_not_allowed").length === 3);
+    expect(readdirSync(outside)).toEqual([]);
+    expect(existsSync(join(state.dir, "run"))).toBe(false);
+    await helper.close(); hub.stop();
+  }, 30_000);
+  test("a link given to allow, and an allowed folder later swapped for a link, are refused", () => {
+    const state = openState(temp("state"));
+    const real = temp("real"), holder = temp("holder");
+    symlinkSync(real, join(holder, "l"));
+    expect(() => allowFolder(state, join(holder, "l"))).toThrow(/link/);
+    const dir = join(holder, "d"); mkdirSync(dir);
+    allowFolder(state, dir, "d");
+    renameSync(dir, `${dir}-old`); symlinkSync(real, dir);
+    expect(resolveFolder(state, "d")).toBeNull();
+    expect(() => allowFolder(state, "/")).toThrow();
+  });
+  test("a hub frame cannot add or widen a folder (P7)", async () => {
+    const { state } = setup();
+    const before = JSON.stringify(state.read().folders);
+    const hub = fakeHub();
+    const helper = await connected(state, hub);
+    hub.send({ t: "allow", folder: "evil", path: "/tmp" });
+    hub.send(run("evil", { path: temp("evil"), folders: ["evil"] }));
+    await until(() => hub.frames.some((f) => f.t === "refused"));
+    expect(JSON.stringify(state.read().folders)).toBe(before);
+    await helper.close(); hub.stop();
+  }, 30_000);
+});
+
+describe("2. a missing or leaking sandbox", () => {
+  test("no sandbox tool on the path: refused", async () => {
+    expect(findSandbox(temp("emptybin"))).toBeNull();
+    const { state, project } = setup();
+    const hub = fakeHub();
+    const helper = await connected(state, hub, temp("emptybin"));
+    hub.send(run("proj"));
+    await until(() => hub.frames.some((f) => f.t === "refused" && f.reason === "sandbox_missing"));
+    expect(existsSync(join(project, "ran.txt"))).toBe(false);
+    await helper.close(); hub.stop();
+  }, 30_000);
+  test("a fake sandbox that lets the canary through: refused", async () => {
+    const bin = temp("fakebin");
+    writeFileSync(join(bin, "sandbox-exec"), '#!/bin/sh\nshift 2\nexec "$@"\n'); chmodSync(join(bin, "sandbox-exec"), 0o755);
+    const { state, project } = setup();
+    const hub = fakeHub();
+    const helper = await connected(state, hub, bin);
+    hub.send(run("proj"));
+    await until(() => hub.frames.some((f) => f.t === "refused" && f.reason === "sandbox_leaks"));
+    expect(existsSync(join(project, "ran.txt"))).toBe(false);
+    await helper.close(); hub.stop();
+  }, 30_000);
+  test("the real sandbox passes the probe and blocks a write and a read outside", async () => {
+    const project = temp("p"), outside = temp("o");
+    writeFileSync(join(outside, "secret"), "s");
+    const box = findSandbox()!;
+    expect(await probeSandbox({ tool: box, folder: project, scratch: temp("s"), agent: "/bin/sh", hubPort: 0 })).toBeNull();
+    const { sandboxArgv } = await import("../src/sandbox");
+    const argv = sandboxArgv({ tool: box, folder: project, scratch: temp("s2"), agent: "/bin/sh", hubPort: 1 }, ["/bin/sh", "-c", `echo x > in.txt; cat ${outside}/secret; echo y > ${outside}/new; /usr/bin/security list-keychains`]);
+    const p = Bun.spawnSync(argv, { cwd: project, env: {} });
+    expect(readFileSync(join(project, "in.txt"), "utf8")).toBe("x\n");
+    expect(p.stdout.toString()).not.toContain("s\n");
+    expect(p.stdout.toString()).not.toContain("keychain");
+    expect(existsSync(join(outside, "new"))).toBe(false);
+  }, 30_000);
+});
+
+describe("3. a revoked key", () => {
+  test("ends the agent within 5 seconds, deletes the Keychain entry, and a new connect gets no session", async () => {
+    const { state, project } = setup();
+    const hub = fakeHub();
+    const helper = await connected(state, hub);
+    expect(await keys.get()).toStartWith("mp_test_");
+    hub.send(run("proj"));
+    await until(() => existsSync(join(project, "child.pid")) && readFileSync(join(project, "child.pid"), "utf8").endsWith("\n"));
+    const child = Number(readFileSync(join(project, "child.pid"), "utf8"));
+    expect(alive(child)).toBe(true);
+    const at = Date.now();
+    hub.revoke();
+    await until(async () => !alive(child) && (await keys.get()) === null, 5000);
+    expect(Date.now() - at).toBeLessThan(5000);
+    const frames = hub.frames.length;
+    const again = createHelper({ state, keys, rootKeys: [rootPem] });
+    await expect(again.start()).rejects.toThrow(/Unpaired/);
+    expect(hub.frames.length).toBe(frames);
+    await helper.close(); hub.stop();
+  }, 30_000);
+  test("a 401 at connect with a stored key deletes it", async () => {
+    const { state } = setup();
+    const hub = fakeHub();
+    await pair({ state, keys, hub: hub.url, code: "ABCD1234", name: "test" });
+    hub.revoke();
+    await expect(createHelper({ state, keys, rootKeys: [rootPem] }).start()).rejects.toThrow(/Unpaired/);
+    expect(await keys.get()).toBeNull();
+    hub.stop();
+  }, 30_000);
+});
+
+describe("4. stop with the hub unreachable", () => {
+  test("the process group is gone within 2 seconds and the stop is sent later", async () => {
+    const { state, project } = setup();
+    const hub = fakeHub();
+    const helper = await connected(state, hub);
+    const frame = run("proj");
+    hub.send(frame);
+    await until(() => existsSync(join(project, "child.pid")) && readFileSync(join(project, "child.pid"), "utf8").endsWith("\n"));
+    const child = Number(readFileSync(join(project, "child.pid"), "utf8"));
+    hub.block();
+    const at = Date.now();
+    await stopLocally(state);
+    await until(() => !alive(child), 2000);
+    expect(Date.now() - at).toBeLessThan(2000);
+    expect(state.pendingStops()).toContain(frame.session_id);
+    hub.unblock();
+    await until(() => hub.frames.some((f) => f.t === "stopped" && f.session_id === frame.session_id), 15_000);
+    await until(() => state.pendingStops().length === 0);
+    await helper.close(); hub.stop();
+  }, 40_000);
+});
+
+describe("signed updates (U1 to U6)", () => {
+  const bytes = Buffer.from("process.exit(0);\n");
+  const file = () => { const f = join(temp("u"), "helper.js"); writeFileSync(f, bytes); return f; };
+  test("bad signature, lower or equal version, and an update during a session are refused", () => {
+    const state = openState(temp("state"));
+    const trust = { rootKeys: [rootPem] };
+    expect(applyUpdate(state, release("helper", "0.3.0", bytes), file(), trust).ok).toBe(true);
+    const other = generateKeyPairSync("ed25519").privateKey;
+    expect(applyUpdate(state, release("helper", "0.4.0", bytes, other), file(), trust)).toEqual({ ok: false, why: "bad_signature" });
+    expect(applyUpdate(state, release("helper", "0.2.0", bytes), file(), trust)).toEqual({ ok: false, why: "lower_version" });
+    expect(applyUpdate(state, release("helper", "0.3.0", bytes), file(), trust)).toEqual({ ok: false, why: "lower_version" });
+    state.writeSession("s1", { pgid: 0 });
+    expect(applyUpdate(state, release("helper", "0.4.0", bytes), file(), trust)).toEqual({ ok: false, why: "session_running" });
+    state.removeSession("s1");
+    expect(applyUpdate(state, release("helper", "0.4.0", bytes), file(), { rootKeys: [] })).toEqual({ ok: false, why: "bad_signature" });
+    expect(installedVersion(state)).toBe("0.3.0");
+  });
+  test("a build that fails its self-check is not switched to", () => {
+    const state = openState(temp("state"));
+    const bad = Buffer.from("process.exit(1);\n"); const f = join(temp("u"), "helper.js"); writeFileSync(f, bad);
+    expect(applyUpdate(state, release("helper", "0.2.0", bad), f, { rootKeys: [rootPem] })).toEqual({ ok: false, why: "self_check_failed" });
+    expect(installedVersion(state)).toBe("0.1.0");
+  });
+  test("a swapped agent binary is refused before it starts (U6)", () => {
+    const { state } = setup();
+    const agent = verifyAgent(state, [rootPem])!;
+    chmodSync(agent, 0o700); writeFileSync(agent, "#!/bin/sh\n");
+    expect(verifyAgent(state, [rootPem])).toBeNull();
+  });
+});
+
+test("a refused pairing stores nothing", async () => {
+  const server = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => Response.json({ error: "no" }, { status: 403 }) });
+  const state = openState(temp("state"));
+  await keys.remove();
+  await expect(pair({ state, keys, hub: `http://127.0.0.1:${server.port}`, code: "ABCD1234", name: "t" })).rejects.toThrow();
+  expect(await keys.get()).toBeNull();
+  expect(state.read().hub).toBeUndefined();
+  server.stop(true);
+});
+
+test("plain http to a hub that is not this computer is refused", async () => {
+  await expect(pair({ state: openState(temp("state")), keys, hub: "http://192.0.2.10:3000", code: "ABCD1234", name: "t" })).rejects.toThrow(/https/);
+});
