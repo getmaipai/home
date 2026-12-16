@@ -375,7 +375,7 @@ msgid "{count, plural, one {Forget # memory? This cannot be undone.} other {Forg
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:190
+#: src/apps/reminders/RemindersPage.tsx:193
 msgid "{count, plural, one {Its # item goes too.} other {Its # items go too.}}"
 msgstr ""
 
@@ -720,6 +720,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: ../backend/src/lib/notificationCopy.ts:9
 msgid "notification.house.sound_event_alarm"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: ../backend/src/lib/notificationCopy.ts:32
+msgid "notification.watch.triggered"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -4179,6 +4184,11 @@ msgid "At the start"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/PriceWatchesView.tsx:17
+msgid "At your price"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/library/appPresentation.ts:18
 msgid "Attention"
 msgstr ""
@@ -5170,7 +5180,7 @@ msgstr ""
 #: src/apps/memory/PersonMemories.tsx:120
 #: src/apps/people/ProfileForm.tsx:195
 #: src/apps/people/ProfileForm.tsx:200
-#: src/apps/reminders/RemindersPage.tsx:193
+#: src/apps/reminders/RemindersPage.tsx:196
 #: src/apps/settings/AddRobotSection.tsx:258
 #: src/apps/settings/AddVoiceForm.tsx:150
 #: src/apps/settings/AiLevelAccess.tsx:67
@@ -5902,6 +5912,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: ../backend/src/lib/apiErrorCopy.ts:127
 msgid "api.next.invalid_input"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/PriceWatchesView.tsx:15
+msgid "Check the price"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -8044,7 +8059,7 @@ msgid "Could not load quick timers. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:198
+#: src/apps/reminders/RemindersPage.tsx:201
 msgid "Could not load reminders. Check your connection and try again."
 msgstr ""
 
@@ -8977,8 +8992,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/CreateListSheet.tsx:41
-#: src/apps/reminders/ListColumn.tsx:30
-#: src/apps/reminders/RemindersPage.tsx:33
+#: src/apps/reminders/ListColumn.tsx:32
+#: src/apps/reminders/RemindersPage.tsx:34
 msgid "Create list"
 msgstr ""
 
@@ -9549,7 +9564,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/clock/TimersTab.tsx:184
-#: src/apps/reminders/RemindersPage.tsx:189
+#: src/apps/reminders/RemindersPage.tsx:192
 #: src/shell/pages/CompanionsPage.tsx:187
 msgid "Delete {name}?"
 msgstr ""
@@ -9593,7 +9608,7 @@ msgid "Delete forever?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:194
+#: src/apps/reminders/RemindersPage.tsx:197
 msgid "Delete list"
 msgstr ""
 
@@ -9844,7 +9859,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/DeviceSchedulesView.tsx:18
-#: src/apps/reminders/ListColumn.tsx:40
+#: src/apps/reminders/ListColumn.tsx:42
 msgid "Device schedules"
 msgstr ""
 
@@ -13377,7 +13392,7 @@ msgid "Home could not change this download. Check the Home connection, then try 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:33
+#: ../backend/src/lib/notificationCopy.ts:35
 msgid "notification.proactive.check_failed"
 msgstr ""
 
@@ -15580,7 +15595,7 @@ msgid "Keep the defaults or pick your own."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListColumn.tsx:60
+#: src/apps/reminders/ListColumn.tsx:65
 msgid "Keep the little things somewhere safe, so you can stay with the moment."
 msgstr ""
 
@@ -16776,7 +16791,7 @@ msgid "Link your own mail and calendar so Home can answer questions about them. 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:189
+#: src/apps/reminders/RemindersPage.tsx:192
 msgid "list"
 msgstr ""
 
@@ -16849,7 +16864,7 @@ msgid "setting.stack.engines.stt.smart_turn.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListColumn.tsx:29
+#: src/apps/reminders/ListColumn.tsx:31
 #: src/apps/reminders/ListMain.tsx:51
 msgid "Lists"
 msgstr ""
@@ -19481,6 +19496,7 @@ msgid "Name"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/PriceWatchesView.tsx:45
 #: src/apps/settings/ConnectedAccounts.tsx:168
 msgid "Name (optional)"
 msgstr ""
@@ -20454,6 +20470,16 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/music/MusicPlayerBar.tsx:44
 msgid "No playable songs are left. Check the song files and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/PriceWatchesView.tsx:57
+msgid "No price read yet"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/PriceWatchesView.tsx:50
+msgid "No prices being watched."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -22632,6 +22658,11 @@ msgid "Page {value} of {pageCount}"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/PriceWatchesView.tsx:42
+msgid "Page address"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/NotFoundPage.tsx:8
 msgid "Page not found"
 msgstr ""
@@ -24026,6 +24057,12 @@ msgid "Previous song"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/ListColumn.tsx:48
+#: src/apps/reminders/PriceWatchesView.tsx:39
+msgid "Prices"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/BackupsSection.tsx:99
 msgid "Print"
 msgstr ""
@@ -24439,6 +24476,11 @@ msgid "Read {n} files"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/PriceWatchesView.tsx:57
+msgid "Read {price}"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:226
 msgid "Read 1 file"
 msgstr ""
@@ -24788,7 +24830,7 @@ msgid "setting.ui.activity_seen_at.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:86
+#: src/apps/reminders/RemindersPage.tsx:87
 msgid "Reminder"
 msgstr ""
 
@@ -24798,7 +24840,7 @@ msgid "setting.tools.remind.mode.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListColumn.tsx:27
+#: src/apps/reminders/ListColumn.tsx:29
 msgid "Reminder lists"
 msgstr ""
 
@@ -24847,6 +24889,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/clock/WorldClocksTab.tsx:154
 #: src/apps/code/SessionTabs.tsx:97
+#: src/apps/reminders/PriceWatchesView.tsx:66
 #: src/apps/settings/AiToolParts.tsx:54
 #: src/apps/settings/CloseAppsSettings.tsx:65
 #: src/apps/settings/DevicesSection.tsx:151
@@ -25000,6 +25043,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/settings/AddVoiceForm.tsx:104
 msgid "Remove voice"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/PriceWatchesView.tsx:66
+msgid "Remove watch: {what}"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -25512,7 +25560,7 @@ msgstr ""
 #: src/apps/clock/TimersTab.tsx:148
 #: src/apps/code/CodeThread.tsx:255
 #: src/apps/code/SessionRow.tsx:109
-#: src/apps/reminders/RemindersPage.tsx:198
+#: src/apps/reminders/RemindersPage.tsx:201
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
 #: src/apps/settings/StackChanInstallDialog.tsx:147
 #: src/shell/GlobalMiniPlayer.tsx:167
@@ -26597,7 +26645,7 @@ msgid "Schedule maintenance"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListColumn.tsx:37
+#: src/apps/reminders/ListColumn.tsx:39
 #: src/apps/reminders/SmartListView.tsx:14
 #: src/shell/pages/status/StatusBoard.tsx:26
 msgid "Scheduled"
@@ -28597,6 +28645,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/DeviceSchedulesView.tsx:17
+#: src/apps/reminders/PriceWatchesView.tsx:38
 #: src/apps/reminders/SmartListView.tsx:17
 #: src/apps/reminders/TaskSchedulesView.tsx:39
 msgid "SMART LIST"
@@ -29816,6 +29865,7 @@ msgid "Stop this work?"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/PriceWatchesView.tsx:18
 #: src/apps/reminders/TaskSchedulesView.tsx:66
 #: src/shell/pages/CompanionsPage.tsx:316
 #: src/shell/pages/CompanionsPage.tsx:331
@@ -30263,7 +30313,7 @@ msgid "Task"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListColumn.tsx:43
+#: src/apps/reminders/ListColumn.tsx:45
 #: src/apps/reminders/TaskSchedulesView.tsx:40
 #: src/shell/pages/CompanionsPage.tsx:334
 #: src/shell/pages/CompanionsPage.tsx:339
@@ -30476,6 +30526,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/MakeSongPage.tsx:192
 msgid "Tell Home what you want to hear. Add your own words, a saved style or a band's sound if you like."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/PriceWatchesView.tsx:44
+msgid "Tell me at or below"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -30725,7 +30780,7 @@ msgstr ""
 #: src/apps/people/ProfileForm.tsx:180
 #: src/apps/people/ProfileForm.tsx:191
 #: src/apps/people/VoiceEnrollmentBody.tsx:103
-#: src/apps/reminders/RemindersPage.tsx:198
+#: src/apps/reminders/RemindersPage.tsx:201
 #: src/apps/settings/AddVoiceForm.tsx:101
 #: src/apps/settings/AddVoiceForm.tsx:147
 #: src/apps/settings/AssistantKeysSettings.tsx:74
@@ -31133,6 +31188,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: ../backend/src/lib/failureCopy.ts:155
 msgid "failure.context_too_large.minor"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/PriceWatchesView.tsx:65
+msgid "That's the price"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -31977,6 +32037,11 @@ msgid "The page did not load"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/PriceWatchesView.tsx:61
+msgid "The page gave no price Home can read. Open it and check the address."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/UsersSection.tsx:283
 #: src/shell/pages/settings/SettingField.tsx:265
 msgid "The person may have grown attached to their AI companions. Turn them off with care. Their companion and personality data will be kept."
@@ -32016,6 +32081,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:832
 msgid "setting.engines.stack.remote.local_port.help"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: ../backend/src/lib/notificationCopy.ts:33
+msgid "notification.watch.stuck"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -33245,7 +33315,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/clock/WorldClocksTab.tsx:50
-#: src/apps/reminders/ListColumn.tsx:34
+#: src/apps/reminders/ListColumn.tsx:36
 #: src/apps/reminders/SmartListView.tsx:14
 #: src/i18n.chain.test.tsx:96
 #: src/i18n.test.tsx:53
@@ -33851,7 +33921,7 @@ msgid "Two computers"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: ../backend/src/lib/notificationCopy.ts:32
+#: ../backend/src/lib/notificationCopy.ts:34
 msgid "notification.calendar.clash"
 msgstr ""
 
@@ -35161,6 +35231,11 @@ msgid "Waiting for {name}"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/PriceWatchesView.tsx:58
+msgid "waiting for {price}"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:34
 #: src/apps/settings/RobotBody.tsx:181
 msgid "Waiting for first report"
@@ -35303,6 +35378,12 @@ msgid "Warning"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/PriceWatchesView.tsx:47
+msgid "Watch price"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/PriceWatchesView.tsx:16
 #: src/shell/pages/status/StatusComponents.tsx:159
 msgid "Watching"
 msgstr ""
