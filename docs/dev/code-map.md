@@ -270,6 +270,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/RobotWifi.tsx` | RobotWifi |
 | `frontend/src/apps/settings/RoutingStatsSection.tsx` | RoutingStatsSection |
 | `frontend/src/apps/settings/SafetyChangesSection.tsx` | SafetyChangesSection |
+| `frontend/src/apps/settings/ServiceConnections.tsx` | ServiceConnections |
 | `frontend/src/apps/settings/SignInSecretSection.tsx` | SignInSecretSection |
 | `frontend/src/apps/settings/SiteBlocksSection.tsx` | SiteBlocksSection |
 | `frontend/src/apps/settings/StackAdminLink.tsx` | useStackAdminLink, stackAdminButton, stackAdminHelp, StackAdminLink |
@@ -752,6 +753,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/composerHint.ts` | composerHintAllowed, resolveComposerHint, composerHintItem, fillComposerDefaults |
 | `backend/src/lib/computerMemory.ts` | describeComputerMemory |
 | `backend/src/lib/connectors/instances.ts` | DEFAULT_INSTANCE, listInstances, resolveInstance, instanceLanFetch, addressLanFetch |
+| `backend/src/lib/connectors/manage.ts` | ADDABLE_TYPE, MAX_INSTANCES, LABEL_MAX, listConnectors, addConnector, removeConnector |
 | `backend/src/lib/consentVocab.ts` | CONSENT_WORD, AFFIRMATIVE_RE, NEGATIVE_RE, SHORT_ANSWERS |
 | `backend/src/lib/contactSheet.ts` | SHEET_MAX_TILES, composeContactSheet, SheetError, SHEET_NEEDS_ONE, SHEET_TOO_MANY, __setSheetFramesForTests |
 | `backend/src/lib/contentCeiling.ts` | CONTENT_CEILINGS, getCeilingForBand, getMinorCeilingForBand, hasUnrestrictedGrant, dialsFor, projectionOf |
