@@ -70261,6 +70261,10 @@
                         "items": {
                           "type": "string"
                         }
+                      },
+                      "set_up_by": {
+                        "type": "string",
+                        "nullable": true
                       }
                     },
                     "required": [
@@ -70271,7 +70275,8 @@
                       "created_at",
                       "last_seen_at",
                       "online",
-                      "folders"
+                      "folders",
+                      "set_up_by"
                     ]
                   }
                 }
