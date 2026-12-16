@@ -34,15 +34,31 @@ test("while the window is open Chat cannot send, and closing gives the session b
   calls.length = 0; revoked.length = 0;
   const session = createCodingSession(actor, input({}));
   expect(driverOf(session.id)).toBe("none");
-  expect(await openAgentWindow(actor, session.id, deps)).toBe("ok");
+  const window = await openAgentWindow(actor, session.id, deps);
+  expect(typeof window).toBe("number");
   expect(driverOf(session.id)).toBe("person");
   expect(() => sendMessage(actor, session.id, "hello")).toThrow(AGENT_IN_TERMINAL);
   const sent = calls[0]!.body as { config: string };
   expect(sent.config).toContain("sk-window-secret");
   expect(JSON.parse(sent.config).enabled_providers).toEqual(["maipai"]);
-  await closeAgentWindow(session.id, deps);
+  await closeAgentWindow(session.id, window as number, deps);
   expect(driverOf(session.id)).toBe("none");
   expect(revoked).toEqual([session.id]);
+  expect(calls.at(-1)!.method).toBe("DELETE");
+});
+
+test("an older window closing never takes the newer window's config", async () => {
+  calls.length = 0; revoked.length = 0;
+  const session = createCodingSession(actor, input({}));
+  const first = openAgentWindow(actor, session.id, deps);
+  const second = openAgentWindow(actor, session.id, deps);
+  const old = (await first) as number;
+  await closeAgentWindow(session.id, old, deps);
+  expect(typeof (await second)).toBe("number");
+  expect(driverOf(session.id)).toBe("person");
+  expect(calls.map((c) => c.method)).toEqual(["POST", "POST"]);
+  expect(revoked).toEqual([]);
+  await closeAgentWindow(session.id, (await second) as number, deps);
   expect(calls.at(-1)!.method).toBe("DELETE");
 });
 

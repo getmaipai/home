@@ -40,6 +40,7 @@ codingTerminalRoutes.get("/:id/terminal",
     let upstream: WebSocket | null = null;
     let page: { close(code?: number, reason?: string): void; send(data: string | ArrayBuffer | Uint8Array): void } | null = null;
     let ended = false;
+    let agentWindow: number | null = null;
     let recheck: ReturnType<typeof setInterval> | null = null;
     let release: () => void = () => undefined;
     // Keys typed before the Stack's side is open wait here, so the first characters are not lost.
@@ -49,7 +50,7 @@ codingTerminalRoutes.get("/:id/terminal",
       ended = true;
       if (recheck) clearInterval(recheck);
       release();
-      if (agent) void closeAgentWindow(sessionId);
+      if (agentWindow !== null) void closeAgentWindow(sessionId, agentWindow);
       try { upstream?.close(); } catch { /* already gone */ }
       try { page?.close(code, reason); } catch { /* already gone */ }
     };
@@ -68,8 +69,9 @@ codingTerminalRoutes.get("/:id/terminal",
         if (ended) return;
         if (agent) {
           const opened = await openAgentWindow(person, sessionId);
-          if (opened !== "ok") { end(1011, opened); return; }
-          if (ended) { void closeAgentWindow(sessionId); return; }
+          if (typeof opened !== "number") { end(1011, opened); return; }
+          if (ended) { void closeAgentWindow(sessionId, opened); return; }
+          agentWindow = opened;
         }
         const base = getStackUrl();
         const token = await homeViewToken().catch(() => null);
@@ -80,7 +82,12 @@ codingTerminalRoutes.get("/:id/terminal",
         } catch { end(1011, "unreachable"); return; }
         upstream.binaryType = "arraybuffer";
         upstream.onopen = () => { for (const frame of early.splice(0)) upstream?.send(frame); };
-        upstream.onmessage = (message) => { if (!ended) page?.send(message.data as string | ArrayBuffer); };
+        upstream.onmessage = (message) => {
+          if (ended) return;
+          // The Stack's refusal is a JSON frame meant for Home, not for the screen: the page gets the close code and its own words.
+          if (typeof message.data === "string" && message.data.startsWith('{"t":"error"')) { end(1011, "unreachable"); return; }
+          page?.send(message.data as string | ArrayBuffer);
+        };
         upstream.onclose = () => end(1000, "closed");
         upstream.onerror = () => end(1011, "unreachable");
       },
