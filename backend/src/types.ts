@@ -5,6 +5,7 @@ export type MemoryRecordRow = typeof memoryRecords.$inferSelect;
 
 export type AppEnv = {
   Variables: {
+    channelDevice?: { id: string; screen: boolean };
     person: PersonRow;
     sessionId: string;
     deviceId: string;

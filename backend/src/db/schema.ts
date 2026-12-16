@@ -8,6 +8,7 @@ import type { StatusComponent } from "@maipai/spec/gen/ts/status-component.js";
 // validated shape; this is its storage). `role` and `source` are the
 // schema's enums; sqlite has no enum type so they're stored as text and
 // validated by the Zod schema before a write ever reaches here.
+import type { MediaPresence } from "@maipai/spec/gen/ts/media-presence.js";
 export const people = sqliteTable("people", {
   id: text("id").primaryKey(),
   displayName: text("display_name").notNull(),
@@ -1532,9 +1533,12 @@ export const deviceStates = sqliteTable("device_states", {
   deviceId: text("device_id")
     .primaryKey()
     .references(() => devices.id, { onDelete: "cascade" }),
-  activity: text("activity").notNull(),
-  muted: integer("muted", { mode: "boolean" }).notNull(),
-  tracking: integer("tracking", { mode: "boolean" }).notNull(),
+  // Null on a screen's row, which holds only `media` (HANDOFF-01); a robot's frame always sets all three.
+  activity: text("activity"),
+  muted: integer("muted", { mode: "boolean" }),
+  tracking: integer("tracking", { mode: "boolean" }),
+  // HANDOFF-01: what this screen is playing ({media_id, position_s, playing, updated_at}); gone after 10 minutes, never in a backup.
+  media: text("media", { mode: "json" }).$type<MediaPresence>(),
   onBattery: integer("on_battery", { mode: "boolean" }),
   batteryLevel: real("battery_level"),
   daemonVersion: text("daemon_version"),

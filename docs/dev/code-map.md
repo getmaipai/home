@@ -785,7 +785,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/deliveryChoice.ts` | DELIVERY_DEADLINE_MS, parseDelivery, chooseDelivery, __setDeliveryRunnerForTests |
 | `backend/src/lib/deliveryTags.ts` | planDelivery, deliveryNote |
 | `backend/src/lib/denoHost.ts` | buildDenoRunArgs, denoEnv, killLiveProcessForInstallChange, callTier1Handle, startIdleSweep, registerDenoHostGracefulExit |
-| `backend/src/lib/deviceCommands.ts` | DEVICE_COMMAND_RETENTION_MS, DEVICE_HEARTBEAT_MS, registerDeviceAlarmActionHandler, isDeviceConnected, issueDeviceCommand, sendEphemeralDeviceCommand |
+| `backend/src/lib/deviceCommands.ts` | DEVICE_COMMAND_RETENTION_MS, DEVICE_HEARTBEAT_MS, PLAY_COMMAND_MS, registerDeviceAlarmActionHandler, isDeviceConnected, issueDeviceCommand |
 | `backend/src/lib/deviceId.ts` | getDeviceId6 |
 | `backend/src/lib/deviceStates.ts` | ROBOT_STATE_STALE_MS, recordRobotSocketAddress, getRobotSocketAddress, forgetRobotSocketAddress, resolveRequestDevice, latchedRebootOffer |
 | `backend/src/lib/deviceTokens.ts` | hashDeviceToken, issueDeviceToken, deviceHasToken, redeemDeviceToken, pruneExpiredDeviceTokens, hasRedeemedDeviceToken |
@@ -895,6 +895,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/grants.ts` | grantActionClassificationIsComplete, createGrant, listGrants, revokeGrant, isGrantActive, personIsGranted |
 | `backend/src/lib/guards.ts` | EMPTIED_LINES, MALFORMED, CLOSER_RE, isCloserSentence, trimClosers, OBJECTION_RE |
 | `backend/src/lib/guestControlsNotice.ts` | noticeGuestsWithoutControls |
+| `backend/src/lib/handoff.ts` | PRESENCE_STALE_MS, mayCastTo, ownScreens, ownBrowserScreen, sweepStalePresence, setMediaPresence |
 | `backend/src/lib/healthSnapshot.ts` | __resetChatPauseTrackingForTests, collectHealth |
 | `backend/src/lib/hear.ts` | createHearState, decideSoundEvent |
 | `backend/src/lib/hearNotify.ts` | notifySoundEvent |

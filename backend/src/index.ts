@@ -12,6 +12,7 @@ import { instanceLock } from "@/lib/bootGuard";
 import { startLiveArtSweep } from "@/lib/companionArtCheck";
 import { reconcileInterruptedPackJobs } from "@/lib/companionPackMaker";
 import { reconcileInterruptedEditJobs } from "@/lib/imageEdit";
+import { sweepStalePresence } from "@/lib/handoff";
 import { sweepAbandonedDrafts } from "@/lib/sweepAbandonedDrafts";
 import { sweepStaleDownloads } from "@/lib/modelDownload";
 import { startTrashSweeper } from "@/lib/trash/sweep";
@@ -166,6 +167,7 @@ startLiveArtSweep();
 try { reconcileInterruptedPackJobs(); } catch (error) { console.warn(`[pack-maker] could not reconcile interrupted jobs: ${(error as Error).message}`); }
 try { reconcileInterruptedEditJobs(); } catch (error) { console.warn(`[image-edit] could not reconcile interrupted edits: ${(error as Error).message}`); }
 try { sweepAbandonedDrafts(); } catch { /* maintenance sweep is disposable */ }
+try { sweepStalePresence(); } catch { /* the next read or write sweeps again */ }
 setInterval(() => { try { sweepAbandonedDrafts(); } catch { /* maintenance sweep is disposable */ } }, 60 * 60 * 1000).unref();
 setInterval(() => { try { sweepNowPlaying(); } catch { /* expiry maintenance is disposable */ } }, 30_000).unref();
 function sweepDownloads(): void {

@@ -17,6 +17,9 @@ import { getHouseholdSettingValue, getDeviceSettingValue, getSettingValueForPers
 
 export const DEVICE_COMMAND_RETENTION_MS = 24 * 60 * 60 * 1000;
 export const DEVICE_HEARTBEAT_MS = 15_000;
+/** HANDOFF-01: a "play this" nobody received in a minute must not start a film an hour later. */
+export const PLAY_COMMAND_MS = 60_000;
+const retentionFor = (kind: string): number => (kind === "play_media" ? PLAY_COMMAND_MS : DEVICE_COMMAND_RETENTION_MS);
 
 type DeviceCommandKind = DeviceCommandShape["kind"];
 type DeviceCommandPayload = Record<string, unknown>;
@@ -67,7 +70,7 @@ function eventFromRow(row: CommandRow): DeviceCommandEvent {
     kind: row.kind,
     payload: JSON.parse(row.payload) as unknown,
     issued_at: row.issuedAt,
-    expires_at: new Date(Date.parse(row.issuedAt) + DEVICE_COMMAND_RETENTION_MS).toISOString(),
+    expires_at: new Date(Date.parse(row.issuedAt) + retentionFor(row.kind)).toISOString(),
     hlc,
   }) as DeviceCommandShape;
   return { type: "device-command", ...command } as DeviceCommandEvent;
@@ -89,7 +92,7 @@ function commandRows(deviceId: string): CommandRow[] {
     .where(and(eq(deviceCommands.deviceId, deviceId), gte(deviceCommands.issuedAt, cutoff)))
     .orderBy(asc(deviceCommands.issuedAt), asc(deviceCommands.id))
     .all();
-  return rows as CommandRow[];
+  return (rows as CommandRow[]).filter((row) => Date.now() - Date.parse(row.issuedAt) <= retentionFor(row.kind));
 }
 
 function replayRows(deviceId: string, lastEventId?: string): CommandRow[] {
@@ -126,6 +129,7 @@ function sendPending(connection: ActiveConnection): void {
 function pruneOldCommands(): void {
   const cutoff = new Date(Date.now() - DEVICE_COMMAND_RETENTION_MS).toISOString();
   db.delete(deviceCommands).where(lt(deviceCommands.issuedAt, cutoff)).run();
+  db.delete(deviceCommands).where(and(eq(deviceCommands.kind, "play_media"), lt(deviceCommands.issuedAt, new Date(Date.now() - PLAY_COMMAND_MS).toISOString()))).run();
 }
 
 /** Persist and, when connected, deliver a typed command. Its id contains
@@ -258,11 +262,13 @@ export function publishAssetChanged(manifestVersion: string, deviceId?: string):
 }
 
 function ackCommand(deviceId: string, id: string, muted: boolean | undefined): boolean {
-  const row = db.select({ id: deviceCommands.id }).from(deviceCommands)
+  const row = db.select({ id: deviceCommands.id, kind: deviceCommands.kind }).from(deviceCommands)
     .where(and(eq(deviceCommands.id, id), eq(deviceCommands.deviceId, deviceId), isNull(deviceCommands.ackedAt))).get();
   if (!row) return false;
   const ackedAt = new Date().toISOString();
-  db.update(deviceCommands).set({ ackedAt }).where(eq(deviceCommands.id, id)).run();
+  // A delivered play command is removed, so the table never holds a record of what was played.
+  if (row.kind === "play_media") db.delete(deviceCommands).where(eq(deviceCommands.id, id)).run();
+  else db.update(deviceCommands).set({ ackedAt }).where(eq(deviceCommands.id, id)).run();
   if (muted !== undefined) updateMutedFromDeviceCommand(deviceId, muted);
   return true;
 }
@@ -299,11 +305,11 @@ function disposeConnection(connection: ActiveConnection, code?: number, reason?:
 
 /** Hono's existing Bun WebSocket adapter invokes these after the existing
  * device-session middleware has authenticated and scoped the robot. */
-export function deviceCommandWebSocket(deviceId: string, lastEventId?: string): WSEvents {
+export function deviceCommandWebSocket(deviceId: string, lastEventId?: string, screen = false): WSEvents {
   let connection: ActiveConnection | undefined;
   return {
     onOpen(_event, ws) {
-      if (!robotsEnabled()) {
+      if (!screen && !robotsEnabled()) {
         ws.close(4403, "robots_off");
         return;
       }
@@ -318,7 +324,7 @@ export function deviceCommandWebSocket(deviceId: string, lastEventId?: string): 
         timer: undefined,
       };
       connections.set(deviceId, connection);
-      replacePendingSettingsSnapshot(deviceId, robotSettingsSnapshot(deviceId));
+      if (!screen) replacePendingSettingsSnapshot(deviceId, robotSettingsSnapshot(deviceId));
       // Every new session gets the current hub clock as a spec command;
       // subsequent heartbeat frames carry hub_time so the client can track drift.
       const hubTime = new Date().toISOString();
@@ -360,6 +366,11 @@ export function deviceCommandWebSocket(deviceId: string, lastEventId?: string): 
           return;
         }
         connection.lastEventId = message.id;
+        return;
+      }
+      // A screen only beats and acks; the robot's frames are not its to send.
+      if (screen) {
+        sendControl(connection, { type: "error", message: "unknown device channel message" });
         return;
       }
       const alarmAction = parseAlarmAction(message);

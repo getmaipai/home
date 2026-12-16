@@ -42,12 +42,13 @@ test("keys reach the Stack's terminal with the Home token, its output comes back
   const cookie = await signIn();
   const session = createCodingSession(me(), input());
   stack = Bun.serve({
+    hostname: "127.0.0.1",
     port: 0,
     fetch(req, server) { seen.path = new URL(req.url).pathname; seen.token = req.headers.get("x-maipai-home-token"); return server.upgrade(req, { data: undefined }) ? undefined : new Response("no", { status: 400 }); },
     websocket: { message(ws, message) { seen.frames.push(typeof message === "string" ? message : new TextDecoder().decode(message)); ws.send(`echo:${seen.frames.at(-1)}`); } },
   });
   setHouseholdSettingValue("engines.stack.url", `http://127.0.0.1:${stack.port}`);
-  home = Bun.serve({ port: 0, fetch: (req, server) => app.fetch(req, server), websocket });
+  home = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: (req, server) => app.fetch(req, server), websocket });
   const host = `127.0.0.1:${home.port}`;
   const page = new WebSocket(`ws://${host}/api/code/sessions/${session.id}/terminal`, { headers: { cookie, origin: `http://${host}` } } as never);
   const got: string[] = [];
