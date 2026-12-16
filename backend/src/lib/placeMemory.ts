@@ -38,6 +38,8 @@ export interface SurveyThing {
   color?: string | null;
   text?: string | null;
   guesses?: Guess[];
+  /** PLACE-05: where the thing sat in the frame it was first seen in, as fractions (x1 y1 x2 y2). Used to merge a brand read. */
+  box?: number[] | null;
 }
 
 export interface Survey {

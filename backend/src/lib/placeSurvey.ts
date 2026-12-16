@@ -3,8 +3,11 @@
 // Stack fingerprints the rest, and the picture is dropped when the call returns. What waits for the end of the survey is numbers and
 // words in this process's memory only (R1); on finish Home matches them against the known places and writes records, never a picture.
 import { getStackClient } from "@/lib/stackEngine";
+import sharp from "sharp";
+import { activeTurnCount } from "@/lib/turnActivity";
 import { createPlace, listPlaces, matchSurvey, recordSighting, type Survey, type SurveyThing, type SurveyView } from "@/lib/placeMemory";
 import { noteFinishedSurvey } from "@/lib/placeRoom";
+import { maskBoxes, queueLookups, readBrands, mergeReadIntoThings } from "@/lib/placeLookup";
 import type { ThingClass } from "@/lib/placeMatch";
 
 /** The fingerprint model the Stack pins (modelCatalog.ts, image-tool-dinov2-base). Vectors are only compared when this matches. */
@@ -57,6 +60,10 @@ function classOf(label: string): ThingClass {
   return "object";
 }
 
+function boxesOf(things: SurveyThing[]): Map<string, number[]> {
+  return new Map(things.flatMap((thing) => (thing.box ? [[`${thing.label}||`, thing.box] as [string, number[]]] : [])));
+}
+
 function sweepOld(now: number): void {
   for (const [key, one] of open) if (one.expiresAt <= now) open.delete(key);
 }
@@ -88,12 +95,25 @@ export async function acceptSurveyFrame(input: FrameInput, given?: SurveyDeps): 
   if (!print) return { ok: false, code: "stack_unavailable", error: "The Stack could not fingerprint this picture. Check that the Look part is installed, then survey again." };
   const things: SurveyThing[] = found
     .filter((one) => one.label !== "person")
-    .map((one) => ({ label: one.label, class: classOf(one.label), bearing_deg: input.yawDeg + ((one.box[0]! + one.box[2]!) / 2 - 0.5) * HFOV_DEG, score: one.score }));
-  const entry = existing ?? { deviceId: input.deviceId, views: [], things: [], expiresAt: now + SURVEY_TTL_MS };
+    .map((one) => ({ label: one.label, class: classOf(one.label), bearing_deg: input.yawDeg + ((one.box[0]! + one.box[2]!) / 2 - 0.5) * HFOV_DEG, score: one.score, box: one.box }));
+  const entry: Pending = existing ?? { deviceId: input.deviceId, views: [], things: [], expiresAt: now + SURVEY_TTL_MS };
   entry.views.push({ yaw_deg: input.yawDeg, pitch_deg: input.pitchDeg, light: input.light, model_id: print.model_id, model_sha256: print.model_sha256, vector: print.vector });
   for (const thing of things) {
     const same = entry.things.find((one) => one.label === thing.label && Math.abs(one.bearing_deg - thing.bearing_deg) <= SAME_THING_DEG);
     if (!same) entry.things.push({ label: thing.label, class: thing.class, bearing_deg: thing.bearing_deg });
+  }
+  // PLACE-05 step 1: black out every person and screen box before the picture goes to the vision role. A picture that cannot be
+  // masked is never read (P3), and the read is awaited so no picture outlives this call (R1). It waits for no chat turn: it skips.
+  if (activeTurnCount() === 0) {
+    try {
+      const meta = await sharp(input.jpeg).metadata();
+      if (meta.width && meta.height) {
+        const read = await readBrands(await maskBoxes(input.jpeg, masks, meta.width, meta.height));
+        if (read?.length) entry.things.splice(0, entry.things.length, ...mergeReadIntoThings(entry.things, read, boxesOf(things)));
+      }
+    } catch {
+      // A masking or read failure is skipped quietly; the survey still works.
+    }
   }
   open.set(key, entry);
   return { ok: true, frames: entry.views.length };
@@ -119,6 +139,8 @@ export async function finishSurvey(input: { deviceId: string; surveyId: string; 
   const match = matchSurvey(survey);
   if (match.verdict === "known" && match.placeId) {
     const counts = recordSighting(match.placeId, survey, input.now);
+    // PLACE-05 step 2: queue the after-survey lookups in the background; the response below is never delayed by them.
+    queueLookups(match.placeId, pending.things);
     // PLACE-04: this robot is in that place from now on, so its next turn knows where it stands.
     const noted = noteFinishedSurvey({ deviceId: input.deviceId, verdict: "known", placeId: match.placeId, placeName: nameOf(match.placeId), seenAgain: counts.seen_again, added: counts.added, dropped: counts.dropped, survey });
     return { ok: true, verdict: "known", place_id: match.placeId, place_name: nameOf(match.placeId), ...counts, repeated: noted.repeated };
@@ -128,6 +150,8 @@ export async function finishSurvey(input: { deviceId: string; surveyId: string; 
     return { ok: true, verdict: "unsure", place_id: match.placeId, place_name: match.placeId ? nameOf(match.placeId) : null, seen_again: 0, added: 0, dropped: 0, repeated: noted.repeated };
   }
   const id = createPlace({ name: nameFor(survey.things), views: survey.views, things: survey.things, now: input.now });
+  // PLACE-05 step 2: a new place gets its lookups queued too, once its records exist.
+  queueLookups(id, pending.things);
   const noted = noteFinishedSurvey({ deviceId: input.deviceId, verdict: "new", placeId: id, placeName: nameOf(id), seenAgain: 0, added: survey.things.filter((one) => one.class === "object").length, dropped: 0, survey });
   return { ok: true, verdict: "new", place_id: id, place_name: nameOf(id), seen_again: 0, added: survey.things.filter((one) => one.class === "object").length, dropped: 0, repeated: noted.repeated };
 }
