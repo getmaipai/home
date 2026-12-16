@@ -1,3 +1,4 @@
+import { pageCodingEvents } from "@/lib/codingEvents";
 import { getPersonSettingValue } from "@/lib/settings";
 import { audienceBand } from "@/lib/audience";
 // CODE-AGENT-01 (slice two): the Code app's session routes, /api/code/sessions. Thin: every rule (access, admission copy, tier clamp, queue, brake, redaction)
@@ -211,6 +212,20 @@ const messageR = createRoute({
 });
 codingSessionsRoutes.openapi(messageR, (c) => {
   try { return c.json(sendMessage(c.get("person"), c.req.valid("param").id, c.req.valid("json").text), 202); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+
+const eventsR = createRoute({
+  method: "get", path: "/{id}/events", tags: ["Code"], summary: "The record of what this session did", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam, query: z.object({ after: z.string().max(64).optional(), limit: z.coerce.number().int().min(1).max(200).default(100) }) },
+  responses: { 200: { content: { "application/json": { schema: z.object({ events: z.array(z.object({ id: z.string(), at: z.string(), kind: z.string(), detail: z.record(z.string(), z.any()) })) }) } }, description: "Oldest first; without `after`, the newest page." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(eventsR, (c) => {
+  const person = c.get("person"); const refusal = codingSessionRefusal(person);
+  if (refusal) return c.json({ error: refusal }, 403);
+  const { id } = c.req.valid("param");
+  if (!getCodingSession(person, id)) return c.json({ error: "That session was not found. It may have been deleted." }, 404);
+  const { after, limit } = c.req.valid("query");
+  return c.json({ events: pageCodingEvents(person.id, id, { after, limit }).map((e) => ({ id: e.id, at: e.at, kind: e.kind, detail: e.detail as Record<string, unknown> })) }, 200);
 });
 
 const transcriptR = createRoute({

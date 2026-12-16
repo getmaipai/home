@@ -97,11 +97,11 @@ describe("the Code app page", () => {
     await waitFor(() => expect(calls).toContain("POST /api/code/sessions/csess-abc123/turns/ctrn-x1/use-standard"));
     expect((await within(document.body).findAllByText("Waiting for Max, 2 ahead")).length).toBeGreaterThan(0);
   });
-  test("the session view has Changes, Files, Terminal and Plan tabs", async () => {
+  test("the session view has Changes, Files, Activity and Plan tabs", async () => {
     open("/apps/code/csess-abc123");
     // CODE-UI-04: the changes panel opens beside the chat from the header's Changes.
     fireEvent.click(await within(document.body).findByRole("button", { name: "Changes" }));
-    for (const name of ["Changes", "Files", "Terminal", "Plan"]) expect((await within(document.body).findAllByText(name)).length).toBeGreaterThan(0);
+    for (const name of ["Changes", "Files", "Activity", "Plan"]) expect((await within(document.body).findAllByText(name)).length).toBeGreaterThan(0);
   });
   test("the New session page is the kit's Thread with Chat's composer, one quiet heading and starting ideas that fill the box", async () => {
     open("/apps/code");

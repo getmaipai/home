@@ -23,7 +23,8 @@ import { NewSessionChoices } from "./NewSessionChoices";
 import { Dialog, DialogContent } from "@maipai/ui/src/ui/dialog";
 import { TerminalPane } from "./TerminalPane";
 import { ToggleGroup, ToggleGroupItem } from "@maipai/ui/src/ui/toggle-group";
-import { ChangesTab, FilesTab, PlanTab, NotesTab, TerminalTab } from "./SessionTabs";
+import { ChangesTab, FilesTab, PlanTab, NotesTab } from "./SessionTabs";
+import { ActivityTab } from "./ActivityTab";
 import { Stack } from "./layout";
 import { codeErrorLine, pollDelay } from "./codeShared";
 import { CodeThread } from "./CodeThread";
@@ -166,7 +167,7 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
   const tabs = [
     { id: "changes", label: i18n._({ id: "Changes", message: "Changes" }), content: <ChangesTab session={session} context={context.data} activity={activity} busy={busy} selectedPath={changesPath} onUndo={(cid) => void run(() => codeApi.undo(id, cid), i18n._({ id: "Could not undo that. Try again.", message: "Could not undo that. Try again." }))} onPush={() => void run(() => codeApi.push(id), i18n._({ id: "Could not push. Try again.", message: "Could not push. Try again." }))} onPullRequest={() => void run(() => codeApi.pullRequest(id), i18n._({ id: "Could not open the pull request. Try again.", message: "Could not open the pull request. Try again." }))} /> },
     { id: "files", label: i18n._({ id: "Files", message: "Files" }), content: <FilesTab session={session} activity={activity} /> },
-    { id: "terminal", label: i18n._({ id: "Terminal", message: "Terminal" }), content: <TerminalTab activity={activity} /> },
+    { id: "activity", label: i18n._({ id: "Activity", message: "Activity" }), content: <ActivityTab session={session} activity={activity} busy={busy} onUndo={(cid) => void run(() => codeApi.undo(id, cid), i18n._({ id: "Could not undo that. Try again.", message: "Could not undo that. Try again." }))} /> },
     { id: "plan", label: i18n._({ id: "Plan", message: "Plan" }), content: <PlanTab activity={activity} /> },
     { id: "notes", label: i18n._({ id: "Notes", message: "Notes" }), content: <NotesTab sessionId={id} /> },
   ];

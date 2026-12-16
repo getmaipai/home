@@ -1,0 +1,61 @@
+// SC6: the session record. Everything the session did, in time order and in plain words, from the hub's own trail; a checkpoint row can be undone.
+import { i18n } from "@lingui/core";
+import { useQuery } from "@tanstack/react-query";
+import { ActivityFeed, type ActivityFeedItem } from "@maipai/ui/src/elements/activity-feed";
+import { TerminalBlock } from "@maipai/ui/src/elements/terminal-block";
+import { ErrorState } from "@maipai/ui/src/elements/error-state";
+import { EmptyState } from "@maipai/ui/src/primitives/EmptyState";
+import { Button } from "@maipai/ui/src/ui/button";
+import { formatDate, formatDateTime } from "@/lib/format";
+import { codeErrorLine } from "./codeShared";
+import { codeApi, type CodeEvent, type CodeSession } from "./codeApi";
+import { checkpointLine, type SessionActivity } from "./codeTranscript";
+
+const text = (value: unknown): string => (typeof value === "string" || typeof value === "number" ? String(value) : "");
+
+export function eventWords(event: CodeEvent): string {
+  const d = event.detail;
+  switch (event.kind) {
+    case "command": return i18n._({ id: "Ran {command}", message: "Ran {command}", values: { command: text(d.command) } });
+    case "file_write": return i18n._({ id: "Wrote {path}", message: "Wrote {path}", values: { path: text(d.path) } });
+    case "approval": return i18n._({ id: "You answered a request", message: "You answered a request" });
+    case "stopped": return i18n._({ id: "The run stopped", message: "The run stopped" });
+    case "checkpoint_restored": return i18n._({ id: "You went back to a checkpoint", message: "You went back to a checkpoint" });
+    case "host_allowed": return i18n._({ id: "Allowed the site {host}", message: "Allowed the site {host}", values: { host: text(d.host) } });
+    case "host_blocked": return i18n._({ id: "Blocked the site {host}", message: "Blocked the site {host}", values: { host: text(d.host) } });
+    case "secret_found": return i18n._({ id: "Found a secret in {path} and held it back", message: "Found a secret in {path} and held it back", values: { path: text(d.path) } });
+    case "push": return i18n._({ id: "Pushed the branch {branch}", message: "Pushed the branch {branch}", values: { branch: text(d.branch) } });
+    case "pull_request": return i18n._({ id: "Opened a pull request", message: "Opened a pull request" });
+    case "folder_import": return i18n._({ id: "Brought in a folder from the hub", message: "Brought in a folder from the hub" });
+    case "folder_import_refused": return i18n._({ id: "Did not bring in a folder", message: "Did not bring in a folder" });
+    case "folder_apply": return i18n._({ id: "Saved the changes to the folder", message: "Saved the changes to the folder" });
+    case "folder_apply_refused": return i18n._({ id: "Did not save the changes to the folder", message: "Did not save the changes to the folder" });
+    default: return i18n._({ id: "Something else happened", message: "Something else happened" });
+  }
+}
+
+export function ActivityTab({ session, activity, onUndo, busy }: { session: CodeSession; activity: SessionActivity; onUndo: (checkpointId: string) => void; busy: boolean }) {
+  const events = useQuery({ queryKey: ["code-events", session.id, session.last_activity_at], queryFn: () => codeApi.events(session.id), retry: false });
+  if (events.isError) return <ErrorState title={codeErrorLine(events.error, i18n._({ id: "Could not read the session record. Try again.", message: "Could not read the session record. Try again." }))} retrying={events.isFetching} onRetry={() => void events.refetch()} layout="inline" />;
+  if (!events.data) return null;
+  // The nth run of a command takes the nth output the transcript kept for that same command.
+  const used = new Map<string, number>();
+  const outputOf = (command: string) => {
+    const nth = used.get(command) ?? 0;
+    used.set(command, nth + 1);
+    return activity.commands.filter((run) => run.command === command)[nth];
+  };
+  const rows: { at: string; item: ActivityFeedItem }[] = events.data.events.map((event) => {
+    const run = event.kind === "command" ? outputOf(text(event.detail.command)) : undefined;
+    return { at: event.at, item: { id: event.id, title: eventWords(event), meta: formatDateTime(event.at, { year: undefined }), ...(run && run.lines.length > 0 ? { line: <TerminalBlock command={run.command} lines={run.lines} truncated={run.truncated} done={run.status !== "running"} streaming={run.status === "running"} exitCode={run.exitCode} /> } : {}) } };
+  });
+  for (const checkpoint of session.checkpoints ?? []) rows.push({ at: checkpoint.at, item: { id: checkpoint.id, title: checkpointLine(checkpoint.label, checkpoint.files), meta: formatDateTime(checkpoint.at, { year: undefined }), action: <Button size="sm" variant="outline" disabled={busy} onClick={() => onUndo(checkpoint.id)}>{i18n._({ id: "Undo", message: "Undo" })}</Button> } });
+  rows.sort((a, b) => a.at.localeCompare(b.at));
+  const days: { id: string; label: string; items: ActivityFeedItem[] }[] = [];
+  for (const row of rows) {
+    const label = formatDate(row.at);
+    if (days.at(-1)?.label !== label) days.push({ id: label, label, items: [] });
+    days.at(-1)!.items.push(row.item);
+  }
+  return <div data-slot="code-record"><ActivityFeed label={i18n._({ id: "Session record", message: "Session record" })} groups={days} empty={<EmptyState icon="clock" text={i18n._({ id: "What this session does shows here.", message: "What this session does shows here." })} />} /></div>;
+}

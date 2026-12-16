@@ -86,6 +86,7 @@ export interface CodeReady { ready: boolean; first_missing: { id: string; say: s
 
 /** CODE-UX-02 (N1): one coding environment a session may start in, and the computer it runs on. A list, so a paired computer's environments can join later. */
 export interface CodeEnvironment { id: string; name: string; computer: string }
+export interface CodeEvent { id: string; at: string; kind: string; detail: Record<string, unknown> }
 export interface CodeEnvironments { environments: CodeEnvironment[]; default_id: string }
 
 export const DEFAULT_ENVIRONMENT_ID = "cenv-default";
@@ -103,6 +104,8 @@ export interface ProjectNoteView { project: string | null; note: { text: string;
 export const codeApi = {
   list: () => request<CodeSession[]>(base),
   tiers: () => request<{ tiers: CodeTier[]; last: CodeTier }>(`${base}/tiers`),
+  /** SC6: the record of what a session did, newest page, oldest first. */
+  events: (id: string) => request<{ events: CodeEvent[] }>(`${base}/${id}/events`),
   /** CODE-UX-02 (N1): the environments this person may start a session in, default first, each naming the computer it runs on. */
   environments: () => request<CodeEnvironments>(`${base}/environments`),
   view: (id: string) => request<CodeView>(`${base}/${id}`),

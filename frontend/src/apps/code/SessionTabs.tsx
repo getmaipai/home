@@ -1,5 +1,5 @@
-// CODE-APP-01: the tabs of the session's right pane: Changes, Files, Terminal, Plan. Changes and Files read the workspace through the hub (a diff of the
-// committed branch against its base, the file tree, one text file); Terminal reads the commands and their output the transcript keeps; Plan reads the plan.
+// CODE-APP-01: the tabs of the session's right pane: Changes, Files, Activity, Plan. Changes and Files read the workspace through the hub (a diff of the
+// committed branch against its base, the file tree, one text file); ActivityTab.tsx is the session record; Plan reads the plan.
 import { i18n } from "@lingui/core";
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -9,7 +9,6 @@ import { CodeDiff } from "@maipai/ui/src/elements/code-diff";
 import { CodeView } from "@maipai/ui/src/elements/code-view";
 import { Confirmation } from "@maipai/ui/src/elements/confirmation";
 import { FileTree, type FileTreeNode } from "@maipai/ui/src/elements/file-tree";
-import { TerminalBlock } from "@maipai/ui/src/elements/terminal-block";
 import { Button } from "@maipai/ui/src/ui/button";
 import { EmptyState } from "@maipai/ui/src/primitives/EmptyState";
 import { ErrorState } from "@maipai/ui/src/elements/error-state";
@@ -72,11 +71,6 @@ export function FilesTab({ session, activity }: { session: CodeSession; activity
     {file.isError ? <ErrorState title={codeErrorLine(file.error, i18n._({ id: "Could not open that file. Pick it again, or open another file.", message: "Could not open that file. Pick it again, or open another file." }))} retrying={file.isFetching} onRetry={() => void file.refetch()} layout="inline" /> : null}
     {file.data && selected ? <div><CodeView code={file.data.content} language={languageOf(selected)} filename={selected} /></div> : null}
   </Stack>;
-}
-
-export function TerminalTab({ activity }: { activity: SessionActivity }) {
-  if (activity.commands.length === 0) return empty("terminal", i18n._({ id: "Commands the agent runs show here.", message: "Commands the agent runs show here." }));
-  return <Stack data-slot="code-terminal">{activity.commands.map((run) => <TerminalBlock key={run.key} command={run.command} lines={run.lines} truncated={run.truncated} done={run.status !== "running"} streaming={run.status === "running"} exitCode={run.exitCode} />)}</Stack>;
 }
 
 /** CODE-UI-04 (AV7): what the agent keeps about this project for its next session, with Undo for the last save and Remove. */

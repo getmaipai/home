@@ -35,3 +35,10 @@ export function listCodingEvents(personId: string, sessionId: string): CodingEve
   return db.select().from(codingEvents).where(and(eq(codingEvents.sessionId, sessionId), eq(codingEvents.personId, personId))).orderBy(sql`rowid`).all()
     .map((r) => CodingEvent.parse({ id: r.id, session_id: r.sessionId, at: r.at, kind: r.kind, detail: r.detail, provenance: r.provenance, hlc: r.hlc }));
 }
+
+/** SC6: one page of the owner's trail for the session record screen: the newest `limit` lines, or those after the line `after`, oldest first. */
+export function pageCodingEvents(personId: string, sessionId: string, options: { after?: string | undefined; limit: number }): CodingEventWire[] {
+  const all = listCodingEvents(personId, sessionId);
+  const start = options.after ? all.findIndex((e) => e.id === options.after) + 1 : 0;
+  return options.after ? all.slice(start, start + options.limit) : all.slice(-options.limit);
+}
