@@ -61923,6 +61923,10 @@
                       "failure": {
                         "type": "string",
                         "nullable": true
+                      },
+                      "waiting_reason": {
+                        "type": "string",
+                        "nullable": true
                       }
                     },
                     "required": [
@@ -61943,7 +61947,8 @@
                       "pinned_at",
                       "archived_at",
                       "unread",
-                      "failure"
+                      "failure",
+                      "waiting_reason"
                     ],
                     "additionalProperties": false
                   }
@@ -62361,6 +62366,10 @@
                         "failure": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "waiting_reason": {
+                          "type": "string",
+                          "nullable": true
                         }
                       },
                       "required": [
@@ -62381,7 +62390,8 @@
                         "pinned_at",
                         "archived_at",
                         "unread",
-                        "failure"
+                        "failure",
+                        "waiting_reason"
                       ],
                       "additionalProperties": false
                     },
@@ -63766,6 +63776,10 @@
                     "failure": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "waiting_reason": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "required": [
@@ -63786,7 +63800,8 @@
                     "pinned_at",
                     "archived_at",
                     "unread",
-                    "failure"
+                    "failure",
+                    "waiting_reason"
                   ],
                   "additionalProperties": false
                 }
@@ -64183,6 +64198,10 @@
                     "failure": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "waiting_reason": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "required": [
@@ -64203,7 +64222,8 @@
                     "pinned_at",
                     "archived_at",
                     "unread",
-                    "failure"
+                    "failure",
+                    "waiting_reason"
                   ],
                   "additionalProperties": false
                 }
@@ -64600,6 +64620,10 @@
                     "failure": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "waiting_reason": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "required": [
@@ -64620,7 +64644,8 @@
                     "pinned_at",
                     "archived_at",
                     "unread",
-                    "failure"
+                    "failure",
+                    "waiting_reason"
                   ],
                   "additionalProperties": false
                 }
@@ -64999,6 +65024,10 @@
                     "failure": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "waiting_reason": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "required": [
@@ -65019,7 +65048,8 @@
                     "pinned_at",
                     "archived_at",
                     "unread",
-                    "failure"
+                    "failure",
+                    "waiting_reason"
                   ],
                   "additionalProperties": false
                 }
