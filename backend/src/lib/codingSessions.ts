@@ -15,7 +15,7 @@ import { authorizeTier, isTier, readSlot, type Tier, type TierChoice } from "@/l
 import { missingCodingPiece } from "@/lib/stackCodingPieces";
 import { appendLogLine } from "@/lib/log";
 import { codingFailureLine } from "@/lib/codingFailureCopy";
-import { appendCodingMessage, lastErrorStopCode } from "@/lib/codingTranscript";
+import { appendCodingMessage, lastErrorStopCode, listCodingMessages, replaceCodingMessageParts } from "@/lib/codingTranscript";
 import { trigger } from "@/lib/notifications";
 import type { PersonRow } from "@/types";
 
@@ -251,7 +251,6 @@ export function markSessionDeleted(person: Pick<PersonRow, "id">, id: string): b
 
 /** Startup: a turn does not survive a restart (its transcript store is a later slice), so a session that was queued or working reads as idle again. The stored tier stays. */
 export function settleSessionsAtStartup(): number {
-  const at = new Date().toISOString();
   // CODE-FIX-01: a failed session is settled too: nobody can still be looking at that failure, so it gets a stopped message and goes quiet with its reason kept.
   const failed = db.select().from(codingSessions).where(eq(codingSessions.state, "failed")).all();
   for (const row of failed) {
@@ -259,7 +258,22 @@ export function settleSessionsAtStartup(): number {
     appendCodingMessage({ sessionId: row.id, personId: row.personId, role: "agent", parts: [{ type: "stopped", reason: "error", code: kept?.code ?? "restarted" }] });
     updateSession(row.id, { state: "idle" });
   }
-  return failed.length + db.update(codingSessions).set({ state: "idle", updatedAt: at, hlc: nextHlc() }).where(inArray(codingSessions.state, ["queued", "starting", "working"])).returning({ id: codingSessions.id }).all().length;
+  // W1-F: a session that was mid-turn when Home stopped is settled too. An approval nobody could answer is dismissed, one stopped line says where it ended, and the
+  // session goes quiet so Resume can pick it up.
+  const busy = db.select().from(codingSessions).where(inArray(codingSessions.state, ["queued", "starting", "working", "needs_you"])).all();
+  for (const row of busy) {
+    const messages = listCodingMessages(row.personId, row.id);
+    for (const message of messages) {
+      if (!message.parts.some((p) => p.type === "approval" && p.status === "pending")) continue;
+      replaceCodingMessageParts(row.personId, message.id, message.parts.map((p) => (p.type === "approval" && p.status === "pending" ? { ...p, status: "dismissed" } : p)));
+    }
+    const newestAgent = [...messages].reverse().find((m) => m.role === "agent");
+    const last = newestAgent?.parts.at(-1);
+    const alreadyStopped = !!last && last.type === "stopped" && last.reason === "error" && last.code === "restarted";
+    if (!alreadyStopped) appendCodingMessage({ sessionId: row.id, personId: row.personId, role: "agent", parts: [{ type: "stopped", reason: "error", code: "restarted" }] });
+    updateSession(row.id, { state: "idle" });
+  }
+  return failed.length + busy.length;
 }
 
 export const TIER_NOT_OFFERED_LINE = "This level of coding is not offered on this computer. Ask an admin to turn it on in Settings, AI and models.";

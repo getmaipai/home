@@ -10,7 +10,7 @@ import {
   CodingSessionError, createCodingSession, offeredCodingTiers, CreateCodingSessionInput, getCodingSession, listCodingSessions, setSessionMode, setSessionTier, codingSessionRefusal,
   CodingSessionListed, renameSession, setSessionPinned, setSessionArchived, markSessionOpened,
 } from "@/lib/codingSessions";
-import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMessageIds, sendMessage, retryLastTurn, stopCodingSession, turnQueueLine, undoToCheckpoint, activeTurnOf } from "@/lib/codingTurns";
+import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMessageIds, sendMessage, retryLastTurn, resumeTurn, stopCodingSession, turnQueueLine, undoToCheckpoint, activeTurnOf } from "@/lib/codingTurns";
 import { answerHostRequest, pendingRequestsFor } from "@/lib/codingBridge";
 import { listCodingMessages } from "@/lib/codingTranscript";
 import { listCodingEvents } from "@/lib/codingEvents";
@@ -157,6 +157,15 @@ const retryR = createRoute({
 });
 codingSessionsRoutes.openapi(retryR, (c) => {
   try { return c.json(retryLastTurn(c.get("person"), c.req.valid("param").id), 202); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
+});
+
+const resumeR = createRoute({
+  method: "post", path: "/{id}/resume", tags: ["Code"], summary: "Carry on after a stop", middleware: [requireAuth] as const,
+  request: { params: sessionIdParam },
+  responses: { 202: { content: { "application/json": { schema: z.object({ turn_id: z.string(), tier: Tier }) } }, description: "The turn started or queued." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(resumeR, (c) => {
+  try { return c.json(resumeTurn(c.get("person"), c.req.valid("param").id), 202); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }
 });
 
 const messageR = createRoute({

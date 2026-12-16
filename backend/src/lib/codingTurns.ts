@@ -401,6 +401,21 @@ export function retryLastTurn(person: PersonRow, sessionId: string): { turn_id: 
   if (text === null) throw new CodingSessionError("bad_input", "There is nothing to retry in this session. Send a new message instead.");
   return submitTurn(person, sessionId, text, { retry: true });
 }
+/** W1-F: Resume after a stop. One new turn that asks the agent to carry on from where it stopped. Owner only, like every route here. */
+export const RESUME_MESSAGE = "Carry on from where you stopped.";
+export function resumeTurn(person: PersonRow, sessionId: string): { turn_id: string; tier: Tier } {
+  requireCodingAccess(person);
+  const session = getSessionRow(person.id, sessionId);
+  if (!session) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
+  // A resume needs somewhere to carry on from: an idle session whose newest agent message ends on a stopped part.
+  const messages = listCodingMessages(person.id, sessionId);
+  const newestAgent = [...messages].reverse().find((m) => m.role === "agent");
+  const lastPart = newestAgent?.parts.at(-1);
+  if (session.state !== "idle" || !lastPart || lastPart.type !== "stopped") {
+    throw new CodingSessionError("bad_input", "There is nothing to resume in this session. Send a new message instead.");
+  }
+  return submitTurn(person, sessionId, RESUME_MESSAGE);
+}
 /** The ✕ on a queued message. */
 export function cancelQueuedMessage(person: Pick<PersonRow, "id">, sessionId: string, messageId: string): boolean {
   if (!getSessionRow(person.id, sessionId)) return false;

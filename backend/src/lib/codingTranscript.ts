@@ -12,7 +12,7 @@ export type CodingPart =
   | { type: "text"; text: string }
   | { type: "plan"; items: { text: string; done: boolean }[] }
   | { type: "tool"; tool: "command" | "file_write" | "read" | "fetch"; status: "running" | "done" | "failed"; summary: string; exit_code?: number; output?: string }
-  | { type: "approval"; request_id: string; effect: string; status: "pending" | "allowed" | "denied" }
+  | { type: "approval"; request_id: string; effect: string; status: "pending" | "allowed" | "denied" | "dismissed" }
   | { type: "stopped"; reason: "user" | "wall_clock" | "error" | "denied"; code?: string }
   /** Engine-reported token numbers for one turn (a system message; the app never draws it). The context ring reads the latest. */
   | { type: "usage"; input: number; output: number }
