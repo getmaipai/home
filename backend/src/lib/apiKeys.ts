@@ -10,6 +10,7 @@ import { newApiKeyId } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
 import { mayUse } from "@/lib/filter/pass";
 import { audienceBand } from "@/lib/audience";
+import { isGrantActive, listGrants } from "@/lib/grants";
 import { getHouseholdSettingValue, getPersonSettingValue } from "@/lib/settings";
 import { missingCodingPiece } from "@/lib/stackCodingPieces";
 import type { PersonRow } from "@/types";
@@ -87,10 +88,21 @@ function personMayHoldKeys(person: PersonRow): boolean {
   if (person.role === "guest" && person.guestExpiresAt && Date.parse(person.guestExpiresAt) <= Date.now()) return false;
   return true;
 }
+/** P2: the admin whose `use:code` grant lets this child or teen set up a computer; null when no grant in force names one who can still act. */
+export function adultWhoAllowed(person: PersonRow): string | null {
+  const now = new Date().toISOString();
+  for (const grant of listGrants(person.id)) {
+    if (grant.action !== "use:code" || grant.effect !== "allow" || !isGrantActive({ validFrom: grant.valid_from, validTo: grant.valid_to }, now)) continue;
+    const by = db.select().from(people).where(eq(people.id, grant.granted_by_person_id)).get() as PersonRow | undefined;
+    if (by && by.id !== person.id && mayHoldSettingsKey(by) && audienceBand(by) === "adult") return by.id;
+  }
+  return null;
+}
 /** A paired computer's key works only while its person may use Coding with keys. Coding off or paused is not a reason to unpair: runs are refused then. */
 export function mayHoldHelperKey(person: PersonRow): boolean {
   // codeAdmission refuses a guest first, whatever else is set.
-  return personMayHoldKeys(person) && codeAdmission(person) !== "not_allowed" && mayUse(person, "code") && getPersonSettingValue(person, "coding.person.api_keys") === true;
+  return personMayHoldKeys(person) && codeAdmission(person) !== "not_allowed" && mayUse(person, "code") && getPersonSettingValue(person, "coding.person.api_keys") === true
+    && (audienceBand(person) === "adult" || adultWhoAllowed(person) !== null);
 }
 function mayHoldKey(person: PersonRow, scope: ApiKeyScope): boolean {
   if (!personMayHoldKeys(person)) return false;

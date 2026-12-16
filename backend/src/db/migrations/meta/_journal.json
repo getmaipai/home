@@ -1674,6 +1674,13 @@
       "when": 1797463381601,
       "tag": "0239_late_hellfire_club",
       "breakpoints": true
+    },
+    {
+      "idx": 240,
+      "version": "6",
+      "when": 1797464134958,
+      "tag": "0240_naive_nicolaos",
+      "breakpoints": true
     }
   ]
 }

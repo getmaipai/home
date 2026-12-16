@@ -13,7 +13,9 @@ import { createCodingSession, listCodingEnvironments, settleSessionsAtStartup } 
 import { setCodingRuntime, stopCodingSession, submitTurn, turnFinished } from "@/lib/codingTurns";
 import { mintSessionKeyFor } from "@/lib/codingRuntime";
 import { listCodingMessages } from "@/lib/codingTranscript";
-import { writeLayerRow } from "@/lib/settings";
+import { setHouseholdSettingValue, writeLayerRow } from "@/lib/settings";
+import { createGrant } from "@/lib/grants";
+import type { PersonRow } from "@/types";
 import { __resetRateLimiterForTests } from "@/lib/rateLimiter";
 import { fakeAgent, fakeSandbox } from "./codingFakes";
 import { input, owner, person, startRig } from "./codingRig";
@@ -29,6 +31,9 @@ afterEach(() => { for (const s of sockets.splice(0)) s.close(); home?.stop(true)
 const pair = (p = owner()) => { const { code } = createPairingCode(p); const got = pairComputer({ code, name: "Studio", platform: "macos" })!; return { p, id: got.computer_id, key: got.key }; };
 const cookieFor = (personId: string) => { const token = `t-${crypto.randomUUID()}`; db.insert(sessions).values({ id: token, personId, tokenHash: createHash("sha256").update(token).digest("hex"), createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 3_600_000).toISOString() }).run(); return `session=${token}`; };
 const until = async (check: () => unknown) => { for (let i = 0; i < 400; i++) { if (check()) return; await new Promise((r) => setTimeout(r, 5)); } throw new Error("timed out"); };
+
+/** A hub that sees every caller as a tailnet device over https. */
+const tailnetHome = () => Bun.serve({ port: 0, websocket, fetch: (req, server) => app.fetch(new Request(req.url.replace(/^http:/, "https:"), req), { requestIP: () => ({ address: "100.64.0.5", family: "IPv4", port: 1 }), upgrade: (_r: Request, options: never) => server.upgrade(req, options) }) });
 
 async function connect(key: string, folders = ["site"]) {
   home ??= Bun.serve({ port: 0, fetch: (req, server) => app.fetch(req, server), websocket });
@@ -105,6 +110,53 @@ describe("the helper key", () => {
     writeLayerRow(a.p.id, "coding.person.api_keys", "false");
     c.send({ t: "hello", folders: ["site"] });
     await until(() => c.closed.includes(4401));
+  });
+});
+
+describe("who set up a minor's computer (P2)", () => {
+  const allow = (by: PersonRow, to: PersonRow) => {
+    expect(createGrant({ id: by.id, role: "owner" }, { person: to.id, action: "use:code", effect: "allow" }).ok).toBe(true);
+    writeLayerRow(to.id, "coding.person.api_keys", "true");
+  };
+  test("the computer records the adult the grant names, and the admin list shows them", async () => {
+    const boss = owner(); const teen = person("teen"); allow(boss, teen);
+    const a = pair(teen);
+    expect(computerById(a.id)!.setUpByPersonId).toBe(boss.id);
+    const res = await app.request("https://localhost/api/code/computers", { headers: { host: "localhost", cookie: cookieFor(boss.id) } }, { server: { requestIP: () => ({ address: "127.0.0.1", family: "IPv4", port: 1 }) } });
+    expect(await res.json()).toMatchObject([{ id: a.id, set_up_by: boss.displayName }]);
+    const own = pair(boss);
+    expect(computerById(own.id)!.setUpByPersonId).toBeNull();
+  });
+  test("a grant whose granter is no longer an adult who can act names nobody: refused, and an open channel closes", async () => {
+    const boss = owner(); const teen = person("teen"); allow(boss, teen);
+    const c = await connect(pair(teen).key);
+    const { code } = createPairingCode(teen);
+    db.update(people).set({ enabled: false }).where(eq(people.id, boss.id)).run();
+    expect(pairComputer({ code, name: "B", platform: "macos" })).toBeNull();
+    c.send({ t: "hello", folders: ["site"] });
+    await until(() => c.closed.length);
+  });
+});
+
+describe("an open channel and the household's switches", () => {
+  for (const [name, key, value] of [["coding turned off", "coding.enabled", false], ["coding paused", "coding.paused", true]] as const) {
+    test(`${name} closes it without unpairing, and no new one opens`, async () => {
+      const a = pair(); const c = await connect(a.key);
+      setHouseholdSettingValue(key, value);
+      c.send({ t: "hello", folders: ["site"] });
+      await until(() => c.closed.includes(4403));
+      await expect(connect(a.key)).rejects.toThrow();
+      expect(resolveApiKeyOutcome(a.key, "helper").ok).toBe(true);
+    });
+  }
+  test("turning away access off closes a channel from a tailnet address", async () => {
+    setHouseholdSettingValue("coding.api.away", true);
+    home = tailnetHome();
+    const a = pair(); const c = await connect(a.key);
+    await until(() => listOwnComputers(a.p.id)[0]?.folders.length);
+    setHouseholdSettingValue("coding.api.away", false);
+    c.send({ t: "hello", folders: ["site"] });
+    await until(() => c.closed.includes(4403));
   });
 });
 

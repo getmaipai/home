@@ -221,6 +221,8 @@ export const codingComputers = sqliteTable("coding_computers", {
   keyId: text("key_id").notNull(),
   name: text("name").notNull(),
   platform: text("platform", { enum: ["macos"] }).notNull(),
+  /** P2: on a child's or teen's computer, the admin whose grant let it be set up. Null on an adult's. */
+  setUpByPersonId: text("set_up_by_person_id").references(() => people.id),
   createdAt: text("created_at").notNull(),
   lastSeenAt: text("last_seen_at"),
   revokedAt: text("revoked_at"),

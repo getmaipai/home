@@ -5,7 +5,8 @@ import { randomInt } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { apiKeys, codingComputers, people } from "@/db/schema";
-import { createHelperKey, codeAdmission, mayHoldHelperKey, revokeApiKey } from "@/lib/apiKeys";
+import { adultWhoAllowed, createHelperKey, codeAdmission, mayHoldHelperKey, revokeApiKey } from "@/lib/apiKeys";
+import { audienceBand } from "@/lib/audience";
 import { randomSuffix } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
 import { appendLogLine } from "@/lib/log";
@@ -39,11 +40,12 @@ export function pairComputer(input: { code: string; name: string; platform: "mac
   const personId = spendCode(input.code, now);
   const person = personId ? db.select().from(people).where(eq(people.id, personId)).get() as PersonRow | undefined : undefined;
   // Read again now: a person who lost access after making the code pairs nothing (P2).
-  if (!person || codeAdmission(person) !== "ok") return null;
+  if (!person || !canPair(person)) return null;
+  const setUpByPersonId = audienceBand(person) === "adult" ? null : adultWhoAllowed(person);
   const id = `pc${randomSuffix(10)}`;
   const key = createHelperKey(person, input.name);
   const at = new Date(now).toISOString();
-  db.insert(codingComputers).values({ id, personId: person.id, keyId: key.keyId, name: input.name, platform: input.platform, createdAt: at, provenance: "Paired with a code", hlc: nextHlc(), updatedAt: at }).run();
+  db.insert(codingComputers).values({ id, personId: person.id, keyId: key.keyId, name: input.name, platform: input.platform, setUpByPersonId, createdAt: at, provenance: "Paired with a code", hlc: nextHlc(), updatedAt: at }).run();
   appendLogLine(`coding computer_paired computer=${id} person=${person.id}`);
   return { computer_id: id, key: key.secret };
 }
@@ -58,9 +60,10 @@ export const computerByKey = (keyId: string): Row | null => db.select().from(cod
 export const computerById = (id: string): Row | null => db.select().from(codingComputers).where(eq(codingComputers.id, id)).get() ?? null;
 export const computerOfEnvironment = (environmentId: string): Row | null => (environmentId.startsWith("cenv-pc") ? computerById(environmentId.slice(5)) : null);
 
-export interface ComputerWire { id: string; name: string; platform: string; person_id: string; created_at: string; last_seen_at: string | null; online: boolean; folders: string[] }
+export interface ComputerWire { id: string; name: string; platform: string; person_id: string; created_at: string; last_seen_at: string | null; online: boolean; folders: string[]; set_up_by: string | null }
 const wire = (row: Row): ComputerWire => ({ id: row.id, name: row.name, platform: row.platform, person_id: row.personId, created_at: row.createdAt, last_seen_at: row.lastSeenAt,
-  online: channels.has(row.id), folders: channels.get(row.id)?.folders ?? [] });
+  online: channels.has(row.id), folders: channels.get(row.id)?.folders ?? [],
+  set_up_by: row.setUpByPersonId ? db.select().from(people).where(eq(people.id, row.setUpByPersonId)).get()?.displayName ?? null : null });
 const pairedRows = (): Row[] => db.select().from(codingComputers).where(isNull(codingComputers.revokedAt)).all().filter((row) => keyLive(row.keyId));
 export const listOwnComputers = (personId: string): ComputerWire[] => pairedRows().filter((r) => r.personId === personId).map(wire);
 export const listAllComputers = (): ComputerWire[] => pairedRows().map(wire);
@@ -87,20 +90,24 @@ export type HubFrame =
   | { t: "run"; session_id: string; folder: string; message: string; continue: boolean; config: string }
   | { t: "stop"; session_id: string };
 export type RunReply = { t: "event"; line: string } | { t: "done"; exit: number } | { t: "refused"; reason: string } | { t: "offline" };
+/** 4401 ends the pairing on the computer; 4403 only closes, and the computer comes back when the household allows it. */
+export type ShutCode = 4401 | 4403;
+export const SHUT_REASON: Record<ShutCode, string> = { 4401: "revoked", 4403: "not available" };
 export interface Channel {
   computerId: string; folders: string[]; gatewayUrl: string;
   send(frame: HubFrame): void;
   close(code: number, reason: string): void;
-  /** The key is read again before anything is sent (P5). */
-  alive(): boolean;
+  /** The key and the household's switches, read again before anything is sent (P5): the close code when the channel must go, else null. */
+  shut(): ShutCode | null;
   runs: Map<string, (reply: RunReply) => void>;
 }
 const channels = new Map<string, Channel>();
 export const channelOf = (computerId: string): Channel | null => {
   const channel = channels.get(computerId);
   if (!channel) return null;
-  if (channel.alive()) return channel;
-  channel.close(4401, "revoked");
+  const shut = channel.shut();
+  if (shut === null) return channel;
+  channel.close(shut, SHUT_REASON[shut]);
   return null;
 };
 /** One channel per computer: a newer connection replaces the older one. */

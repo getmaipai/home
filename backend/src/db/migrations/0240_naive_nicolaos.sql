@@ -1,0 +1,1 @@
+ALTER TABLE `coding_computers` ADD `set_up_by_person_id` text REFERENCES people(id);

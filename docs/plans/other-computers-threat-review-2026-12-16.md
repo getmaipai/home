@@ -89,4 +89,4 @@ websocket), computers in the Code environments list, and session turns sent over
 `backend/src/lib/codingComputerAgent.ts`, `backend/src/routes/codingComputers.ts`; tests in `backend/tests/codingComputers.test.ts`).
 A session record keeps the spec environment id `cenv-<computer id>`; the app and the API name it `computer:<computer id>`.
 
-Still to build: the helper, adding `helper` to the spec's `api-key` scopes, and the P2 record of which adult sets a minor's allow list.
+Still to build: the helper and adding `helper` to the spec's `api-key` scopes.

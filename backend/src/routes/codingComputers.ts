@@ -8,17 +8,18 @@ import { people } from "@/db/schema";
 import { apiRouter, errorResponses } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { resolveApiKeyOutcome } from "@/lib/apiKeys";
-import { transportRefusal } from "@/lib/codeGate";
+import { isTailnetAddress, transportRefusal } from "@/lib/codeGate";
+import { getHouseholdSettingValue } from "@/lib/settings";
 import { tailnetServeAllows } from "@/lib/tailnetNode";
 import { tryConsume } from "@/lib/rateLimiter";
 import { getClientIp } from "@maipai/core/src/secretThrottle";
 import { isOwnerOrAdmin } from "@/lib/access";
 import {
   canPair, computerById, computerByKey, createPairingCode, dropChannel, isFolderName, listAllComputers, listOwnComputers, openChannel, pairComputer, PAIRING_REFUSAL,
-  revokeComputer, touchComputer, type Channel,
+  revokeComputer, SHUT_REASON, touchComputer, type Channel, type ShutCode,
 } from "@/lib/codingComputers";
 import { getSessionRow } from "@/lib/codingSessions";
-import { stopCodingSession } from "@/lib/codingTurns";
+import { codingKilled, stopCodingSession } from "@/lib/codingTurns";
 import type { PersonRow } from "@/types";
 import type { Context } from "hono";
 
@@ -32,7 +33,7 @@ async function transport(c: Context) {
   return refusal?.code === "public_address" && await tailnetServeAllows(c) ? null : refusal;
 }
 
-const Computer = z.object({ id: z.string(), name: z.string(), platform: z.string(), person_id: z.string(), created_at: z.string(), last_seen_at: z.string().nullable(), online: z.boolean(), folders: z.array(z.string()) });
+const Computer = z.object({ id: z.string(), name: z.string(), platform: z.string(), person_id: z.string(), created_at: z.string(), last_seen_at: z.string().nullable(), online: z.boolean(), folders: z.array(z.string()), set_up_by: z.string().nullable() });
 
 const pairingR = createRoute({
   method: "post", path: "/pairing", tags: ["Code"], summary: "Make a one-time code to pair a computer to me (10 minutes, one live code)", middleware: [requireAuth] as const,
@@ -91,7 +92,9 @@ codingComputersRoutes.get("/channel",
   async (c, next) => {
     const refused = await transport(c);
     if (refused) return c.json({ error: refused.message }, 403);
-    return helperOf(c.req.header("x-api-key")) ? next() : c.json({ error: "Unpaired. Pair this computer again from Code settings." }, 401);
+    if (!helperOf(c.req.header("x-api-key"))) return c.json({ error: "Unpaired. Pair this computer again from Code settings." }, 401);
+    // 403, never 401: the computer stays paired and tries again.
+    return codingKilled() ? c.json({ error: "Coding is off or paused on this home. The computer connects again when an admin turns it on." }, 403) : next();
   },
   upgradeWebSocket((c) => {
     const secret = c.req.header("x-api-key")!;
@@ -100,20 +103,27 @@ codingComputersRoutes.get("/channel",
     const gatewayUrl = `${new URL(c.req.url).protocol === "https:" ? "https" : "http"}://${host}/code/v1`;
     let channel: Channel | null = null;
     let recheck: ReturnType<typeof setInterval> | null = null;
-    const alive = (): boolean => helperOf(secret)?.computerId === who?.computerId;
+    // Read at the upgrade: the request's peer cannot be asked for again later. A proxied caller got here only through Tailscale Serve.
+    const away = isTailnetAddress(getClientIp(c, { trustProxy: false }) ?? "") || transportRefusal(c)?.code === "public_address";
+    const shut = (): ShutCode | null => {
+      if (helperOf(secret)?.computerId !== who?.computerId) return 4401;
+      return codingKilled() || (away && getHouseholdSettingValue("coding.api.away") !== true) ? 4403 : null;
+    };
+    const check = (): boolean => { const code = shut(); if (code !== null) channel?.close(code, SHUT_REASON[code]); return code === null; };
     const end = (): void => { if (recheck) clearInterval(recheck); if (channel) dropChannel(channel); channel = null; };
     return {
       onOpen(_event, ws) {
-        if (!who || !alive()) { ws.close(4401, "revoked"); return; }
-        channel = { computerId: who.computerId, folders: [], gatewayUrl, alive, runs: new Map(),
+        const code = who ? shut() : 4401;
+        if (!who || code !== null) { ws.close(code ?? 4401, SHUT_REASON[code ?? 4401]); return; }
+        channel = { computerId: who.computerId, folders: [], gatewayUrl, shut, runs: new Map(),
           send: (frame) => ws.send(JSON.stringify(frame)),
           close: (code, reason) => { end(); ws.close(code, reason); } };
         openChannel(channel);
-        recheck = setInterval(() => { if (!alive()) channel?.close(4401, "revoked"); }, CHANNEL_RECHECK_MS);
+        recheck = setInterval(check, CHANNEL_RECHECK_MS);
       },
       onMessage(event) {
         if (!channel || !who) return;
-        if (!alive()) { channel.close(4401, "revoked"); return; }
+        if (!check()) return;
         if (typeof event.data !== "string" || event.data.length > MAX_FRAME_CHARS) return;
         let frame: Record<string, unknown>;
         try { frame = JSON.parse(event.data) as Record<string, unknown>; } catch { return; }

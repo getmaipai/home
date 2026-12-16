@@ -11,7 +11,7 @@ import { findSandbox, probeSandbox, sandboxArgv, toolPath, type Box } from "./sa
 import { readJson, type State } from "./state";
 import { verifyAgent } from "./update";
 
-export interface HelperOptions { state: State; keys: Keys; rootKeys: string[]; sandboxPath?: string; log?: (line: string) => void }
+export interface HelperOptions { state: State; keys: Keys; rootKeys: string[]; sandboxPath?: string; dropGraceMs?: number; log?: (line: string) => void }
 interface Session { pid: number; ended?: "stopped" | "hub" | "unpaired"; gone?: Promise<void> }
 interface RunFrame { t: "run"; session_id: string; folder: string; message: string; continue: boolean; config: string }
 
@@ -186,13 +186,21 @@ export function createHelper(options: HelperOptions) {
         done(false);
         if (socket !== ws) return;
         socket = null;
-        if (e.code === 4401) void unpair(); else again();
+        if (e.code === 4401) return void unpair();
+        dropped();
+        again();
       };
     });
     if (opened) return;
     // A WebSocket does not report the status of a refused upgrade, so ask plainly.
     if ((await status(key)) === 401) { await unpair(); throw new Error("Unpaired. The hub refused this computer's key. Pair it again from the hub."); }
     again();
+  }
+  /** The hub gives up a run the moment its channel drops, and can no longer stop it: end the agents that were running then. */
+  function dropped(): void {
+    const running = [...sessions];
+    if (closed || !running.length) return;
+    setTimeout(() => { for (const [id, session] of running) if (sessions.get(id) === session) end(id, "hub"); }, options.dropGraceMs ?? 5000);
   }
   function again(): void {
     if (closed) return;

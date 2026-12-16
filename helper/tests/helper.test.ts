@@ -268,6 +268,25 @@ describe("4. stop with the hub unreachable", () => {
   }, 40_000);
 });
 
+describe("a dropped hub connection", () => {
+  test("ends the agent's process group after the grace period, not before", async () => {
+    const { state, project } = setup();
+    const hub = fakeHub();
+    await pair({ state, keys, hub: hub.url, code: "ABCD1234", name: "test" });
+    const helper = createHelper({ state, keys, rootKeys: [rootPem], dropGraceMs: 500 });
+    await helper.start();
+    await until(() => hub.frames.some((f) => f.t === "hello"));
+    hub.send(run("proj"));
+    await until(() => existsSync(join(project, "child.pid")) && readFileSync(join(project, "child.pid"), "utf8").endsWith("\n"));
+    const child = Number(readFileSync(join(project, "child.pid"), "utf8"));
+    hub.block();
+    await Bun.sleep(200);
+    expect(alive(child)).toBe(true);
+    await until(() => !alive(child), 2000);
+    await helper.close();
+  }, 30_000);
+});
+
 describe("signed updates (U1 to U6)", () => {
   const bytes = Buffer.from("process.exit(0);\n");
   const file = () => { const f = join(temp("u"), "helper.js"); writeFileSync(f, bytes); return f; };
