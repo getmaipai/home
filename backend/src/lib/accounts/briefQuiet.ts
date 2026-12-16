@@ -55,6 +55,15 @@ export function needsYouLines(rows: readonly BriefAuditRow[]): string[] {
   return lines;
 }
 
+/** Links, mail addresses and phone numbers taken out of the note: a mail that steers the model could plant them, and the note may reach a phone. */
+export function scrubNote(text: string): string {
+  return text
+    .replace(/\b(?:https?:\/\/|www\.)\S+/gi, "[link]")
+    .replace(/[^\s@<>]+@[^\s@<>]+\.[^\s@<>.,;:]+/g, "[address]")
+    .replace(/\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|co|info|biz|ru|cn|xyz|top)(?:\/\S*)?(?![\w.])/gi, "[link]")
+    .replace(/\+?\(?\d[\d\s().-]{7,}\d/g, (match) => (match.replace(/\D/g, "").length >= 9 ? "[number]" : match));
+}
+
 /** Say the note once, or stay silent. Text = summary, then each item, then the needs-you lines, joined by newlines. */
 export async function deliverBrief(
   output: BriefOutput,
@@ -64,6 +73,6 @@ export async function deliverBrief(
 ): Promise<{ sent: boolean }> {
   if (output.nothing_new) return { sent: false };
   const parts = [output.summary, ...output.items.map((item) => item.text), ...needsYouLines(auditRows)];
-  await notify("brief.ready", { text: parts.join("\n") }, personId);
+  await notify("brief.ready", { text: scrubNote(parts.join("\n")) }, personId);
   return { sent: true };
 }

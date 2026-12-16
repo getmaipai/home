@@ -69,6 +69,7 @@ function writableValue(key: ReturnType<typeof getRegistry>[number], fallbackPers
 // from the key default). Written out here so a drift in the registry fails the test instead of being read back from itself.
 const CODING_PERSON_BAND_DEFAULTS: Record<string, { child: unknown; teen: unknown; adult?: unknown }> = {
   "coding.person.api_keys": { child: false, teen: false },
+  "coding.person.terminal": { child: false, teen: false },
   "coding.person.git_hosts": { child: false, teen: false },
   "coding.person.network_hosts": { child: [], teen: [] },
   "coding.person.max_sessions": { child: 1, teen: 1 },

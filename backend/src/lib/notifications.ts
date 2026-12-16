@@ -89,7 +89,9 @@ function resolveRecipients(type: NotificationType, personId?: string): PersonRow
  * same return value, so a caller never has to re-derive "was it really
  * attempted" from this list a second time the way trigger() used to. */
 function resolveChannelsFor(type: NotificationType, recipient: PersonRow): NotificationChannel[] {
-  const wantsTelegram = type.configurable
+  // PA5: the note carries mail-derived text, so the adult check is repeated here, whatever a stored value says.
+  const adultOnly = type.id === "brief.ready" && !(speakerAgeBand(recipient, new Date()) === "adult" && (recipient.role === "owner" || recipient.role === "admin" || recipient.role === "adult"));
+  const wantsTelegram = adultOnly ? false : type.configurable
     ? (getSettingValueForPerson(recipient.id, `notifications.${type.id}.telegram`) as boolean | undefined) ??
       type.defaultChannels.includes("telegram")
     : type.defaultChannels.includes("telegram");

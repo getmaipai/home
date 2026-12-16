@@ -576,7 +576,7 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
     level: "passive",
     audience: "person",
     template: "{text}",
-    configurable: true,
+    configurable: false,
     defaultChannels: ["in_app"],
     toast: false,
   },

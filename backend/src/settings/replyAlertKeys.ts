@@ -5,5 +5,5 @@ import { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
 export const REPLY_ALERT_SETTINGS_KEYS = [SettingsKey.parse({
   key: "mail.reply_alerts", scope: "person", selector: "boolean", default: false, label: "Reply alerts",
   help: "Tells you when someone answers a message you sent. Home looks at the headers of new mail every 15 minutes. Works with Gmail for now.",
-  level: "basic", lives_in: "hub", honoured_by: ["home"],
+  level: "basic", lives_in: "person.notifications", honoured_by: ["home"],
 })];

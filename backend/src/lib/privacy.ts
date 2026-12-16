@@ -179,7 +179,7 @@ export function platformConnections(): PrivacyConnection[] {
     // already follows.
     row("platform:telegram", telegramConfigured() ? "api.telegram.org" : null, {
       when: "when a notification you or your household chose to send to Telegram fires",
-      what: "The rendered notification text and your linked Telegram chat id. Reminder and alarm labels and times are sent to Telegram when you turn those notifications on. Telegram does not encrypt them. Nothing anyone in the house said or asked otherwise is sent.",
+      what: "The rendered notification text and your linked Telegram chat id. Reminder and alarm labels and times are sent to Telegram when you turn those notifications on. Telegram does not encrypt them. An adult who turns on Send my note to Telegram also sends their morning note, which can include names and subjects from their mail and calendar, with links, addresses and phone numbers removed. Nothing anyone in the house said or asked otherwise is sent.",
     }),
     // HL-07: place search on OpenStreetMap, listed only while the household switched it on.
     getHouseholdSettingValue("household.places.enabled") === true ? {
