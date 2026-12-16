@@ -10,7 +10,7 @@ import { createSttDictationAdapter } from "@/lib/voice/sttDictationAdapter";
 import { createSttSocket } from "@/lib/voice/sttSocket";
 import { useNavigate } from "react-router-dom";
 import { AssistantRuntimeProvider, ComposerPrimitive, unstable_defaultDirectiveFormatter, useExternalStoreRuntime, type AppendMessage, type AttachmentAdapter, type ThreadMessageLike, type ToolCallMessagePartComponent } from "@assistant-ui/react";
-import { Thread, type ThreadComposerModes, type ThreadEarlierOptions, type ThreadGroupPart } from "@maipai/ui/src/elements/thread.aui";
+import { ComposerInputField, Thread, type ThreadComposerModes, type ThreadEarlierOptions, type ThreadGroupPart } from "@maipai/ui/src/elements/thread.aui";
 import { ComposerMentions } from "@maipai/ui/src/elements/composer-mentions.aui";
 import { ApprovalCard } from "@maipai/ui/src/elements/approval-card";
 import { QuestionFlow } from "@maipai/ui/src/elements/question-flow";
@@ -279,7 +279,25 @@ const ModelLead = () => { const s = useState_(); return <ModelWords name={s.cont
 const ExtraEnd = () => { const s = useState_(); return <span data-slot="code-statusbar" className="flex shrink-0 items-center gap-2 text-muted-foreground"><ContextRing context={s.context} /></span>; };
 
 // The density is Chat's, read from its one definition (THREAD_SLOTS), so a change there moves both. The mode, level and context ring sit in the quiet footer row below the composer (owner reversal, 2026-11-22).
-const THREAD_COMPONENTS = { composerDensity: THREAD_SLOTS.composerDensity, ToolFallback: CodeToolFallback, ungroupedTools: CODE_UNGROUPED, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeLayout: "wrap" as const, ComposerFooterStart: WhereStart, ComposerFooterLead: ModelLead, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, footerSpace: "none" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
+// CODE-UI-04: the @ file list lives inside the composer (its own trigger root around the kit's field), so it opens just above the box
+// as in the friend's design: the file name first, its folder under it.
+type MentionItem = { id: string; type: string; label: string; description?: string };
+const MentionsContext = createContext<readonly MentionItem[]>([]);
+function CodeInput() {
+  const mentions = useContext(MentionsContext);
+  return <ComposerPrimitive.Unstable_TriggerPopoverRoot>
+    <ComposerInputField />
+    {mentions.length > 0 ? <ComposerMentions items={mentions} formatter={unstable_defaultDirectiveFormatter} /> : null}
+  </ComposerPrimitive.Unstable_TriggerPopoverRoot>;
+}
+export function mentionItems(tree: readonly TreeEntry[]): MentionItem[] {
+  return tree.filter((e) => e.kind === "file").slice(0, 400).map((e) => {
+    const slash = e.path.lastIndexOf("/");
+    return slash < 0 ? { id: e.path, type: "file", label: e.path } : { id: e.path, type: "file", label: e.path.slice(slash + 1), description: e.path.slice(0, slash) };
+  });
+}
+
+const THREAD_COMPONENTS = { ComposerInputOverride: CodeInput, composerDensity: THREAD_SLOTS.composerDensity, ToolFallback: CodeToolFallback, ungroupedTools: CODE_UNGROUPED, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeLayout: "wrap" as const, ComposerFooterStart: WhereStart, ComposerFooterLead: ModelLead, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, footerSpace: "none" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
 
 /** The composer's mode pill and level chip, one definition for the session view and the New session page so they cannot drift. */
 export function codeComposerModes({ mode, onMode, tier, tiers, onTier, facts, speaker, answering = false }: { answering?: boolean; mode: CodeSession["mode"]; onMode: (mode: CodeSession["mode"]) => void; tier: CodeTier; tiers: readonly CodeTier[]; onTier: (tier: CodeTier) => void; facts?: readonly string[]; speaker?: { name: string; voice_id: string | null } }): ThreadComposerModes {
@@ -341,7 +359,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
     adapters: { attachments, speech, ...(dictation ? { dictation } : {}) },
   });
   const composerModes = codeComposerModes({ mode: session.mode, onMode: state.onMode, tier: session.tier ?? "standard", tiers, onTier, speaker: state.speaker, answering: waiting.some((w) => w.name === "question") });
-  const mentions = tree.filter((e) => e.kind === "file").slice(0, 400).map((e) => ({ id: e.path, type: "file", label: e.path }));
+  const mentions = useMemo(() => mentionItems(tree), [tree]);
   // W2-D: Command F (Ctrl F off a Mac) opens the kit's find box over the transcript; Escape closes it and
   // leaves the turn running, since stopping takes its own double Escape here.
   const [findOpen, setFindOpen] = useState(false);
@@ -372,11 +390,10 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
     <StateContext.Provider value={state}><WaitingContext.Provider value={waiting}>
       <CodeComposerContexts draftId={`code-${sessionId}`} onRetry={() => { void queryClient.invalidateQueries({ queryKey: ["code-session", sessionId] }); void queryClient.invalidateQueries({ queryKey: ["code-messages", sessionId] }); }}>
       <ChatShortcutRegistration onNew={() => navigate("/apps/code")} doubleEscape /><ChatShortcutReference scope="page" newLabel={i18n._({ id: "New session", message: "New session" })} stopLabel="Esc Esc" />
-      <ComposerPrimitive.Unstable_TriggerPopoverRoot>
+      <MentionsContext.Provider value={mentions}>
         <ReadAloudBar />
-        <Thread tourId="code.thread" composerTourId="code.composer" components={{ ...THREAD_COMPONENTS, composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery } } : {}), ...(earlier ? { earlier } : {}) }} />
-        {mentions.length > 0 ? <ComposerMentions items={mentions} formatter={unstable_defaultDirectiveFormatter} /> : null}
-      </ComposerPrimitive.Unstable_TriggerPopoverRoot>
+        <Thread tourId="code.thread" composerTourId="code.composer" components={{ ...THREAD_COMPONENTS, composerModes, ...(findOpen ? { find: { query: findQuery, onQueryChange: setFindQuery, onClose: () => setFindOpen(false) } } : {}), ...(earlier ? { earlier } : {}) }} />
+      </MentionsContext.Provider>
       </CodeComposerContexts>
     </WaitingContext.Provider></StateContext.Provider>
   </AssistantRuntimeProvider>;
