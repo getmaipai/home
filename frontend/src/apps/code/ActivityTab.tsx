@@ -46,7 +46,7 @@ export function ActivityTab({ session, activity, onUndo, busy }: { session: Code
           used.set(command, nth + 1);
           return activity.commands.filter((run) => run.command === command)[nth];
         };
-        const rows: { at: string; item: ActivityFeedItem }[] = record.events.map((event) => {
+        const rows: { at: string; item: ActivityFeedItem }[] = record.map((event) => {
           const run = event.kind === "command" ? outputOf(text(event.detail.command)) : undefined;
           return { at: event.at, item: { id: event.id, title: eventWords(event), meta: formatDateTime(event.at, { year: undefined }), ...(run && run.lines.length > 0 ? { line: <TerminalBlock command={run.command} lines={run.lines} truncated={run.truncated} done={run.status !== "running"} streaming={run.status === "running"} exitCode={run.exitCode} /> } : {}) } };
         });

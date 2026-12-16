@@ -3076,6 +3076,11 @@ msgid "after: {text}"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/TerminalPane.tsx:57
+msgid "Agent"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2297
 msgid "area.AI and models"
 msgstr ""
@@ -22158,7 +22163,7 @@ msgid "Open Activity"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/TerminalPane.tsx:54
+#: src/apps/code/TerminalPane.tsx:60
 msgid "Open again"
 msgstr ""
 
@@ -22378,7 +22383,7 @@ msgid "Opening the app"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/TerminalPane.tsx:14
+#: src/apps/code/TerminalPane.tsx:15
 msgid "Opening the terminal…"
 msgstr ""
 
@@ -27682,6 +27687,11 @@ msgid "Shelf"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/TerminalPane.tsx:56
+msgid "Shell"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:2206
 msgid "setting.ui.home_layout.option_label.shelves"
 msgstr ""
@@ -30468,7 +30478,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionView.tsx:188
-#: src/apps/code/TerminalPane.tsx:53
+#: src/apps/code/TerminalPane.tsx:59
 msgid "Terminal"
 msgstr ""
 
@@ -32292,17 +32302,17 @@ msgid "The talking character could not be made. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/TerminalPane.tsx:15
+#: src/apps/code/TerminalPane.tsx:16
 msgid "The terminal closed."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/TerminalPane.tsx:17
+#: src/apps/code/TerminalPane.tsx:18
 msgid "The terminal could not be reached. Try again in a moment."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/TerminalPane.tsx:16
+#: src/apps/code/TerminalPane.tsx:17
 msgid "The terminal is not available to you right now. Ask a guardian or the household owner."
 msgstr ""
 
@@ -35495,6 +35505,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/reminders/ListMain.tsx:31
 msgid "What needs doing"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/TerminalPane.tsx:55
+msgid "What runs in the terminal"
 msgstr ""
 
 #. js-lingui-explicit-id

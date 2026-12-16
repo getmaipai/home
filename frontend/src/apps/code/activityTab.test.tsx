@@ -6,7 +6,7 @@ import { ActivityTab } from "./ActivityTab";
 import { codeApi, type CodeSession } from "./codeApi";
 
 const kinds = [["command", { command: "ls" }], ["file_write", { path: "a.txt" }], ["approval", { what: "question" }], ["host_blocked", { host: "example.com" }], ["push", { branch: "code/x" }]] as const;
-const spy = spyOn(codeApi, "events").mockImplementation(async () => ({ events: kinds.map(([kind, detail], i) => ({ id: `cev-${i}`, at: `2026-12-16T10:0${i}:00Z`, kind, detail })) }));
+const spy = spyOn(codeApi, "events").mockImplementation(async () => kinds.map(([kind, detail], i) => ({ id: `cev-${i}`, at: `2026-12-16T10:0${i}:00Z`, kind, detail })));
 afterEach(() => cleanup());
 afterAll(() => { spy.mockRestore(); });
 
