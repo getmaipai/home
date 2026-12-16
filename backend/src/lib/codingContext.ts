@@ -6,22 +6,27 @@ import { listCodingMessages } from "@/lib/codingTranscript";
 import { getStackClient } from "@/lib/stackEngine";
 import type { PersonRow } from "@/types";
 
-export interface SessionContext { used_tokens: number; window_tokens: number | null; source: "engine" | "estimate" }
+/** `model_name` is the words the Stack sends for the coding role's running model (rules E1: Home prints the Stack's words, holds none); null when the Stack names none. */
+export interface SessionContext { used_tokens: number; window_tokens: number | null; source: "engine" | "estimate"; model_name: string | null }
 
-let windowCache: { at: number; value: number | null } | null = null;
+let windowCache: { at: number; value: number | null; name: string | null } | null = null;
 export function __resetCodingWindowCacheForTests(): void { windowCache = null; }
-export async function codingWindow(): Promise<number | null> {
-  if (windowCache && Date.now() - windowCache.at < 60_000) return windowCache.value;
-  let value: number | null = null;
+async function codingRole(): Promise<{ value: number | null; name: string | null }> {
+  if (windowCache && Date.now() - windowCache.at < 60_000) return windowCache;
+  let value: number | null = null; let name: string | null = null;
   try {
     const roles = await getStackClient().roles();
-    const row = roles.roles.find((r) => r.id === "coding") as { context_per_slot?: number | null; context_length?: number | null } | undefined;
+    const row = roles.roles.find((r) => r.id === "coding") as { context_per_slot?: number | null; context_length?: number | null; model?: { id: string } | null; models?: { id: string; name: string }[] } | undefined;
     const figure = row?.context_per_slot ?? row?.context_length ?? null;
     value = typeof figure === "number" && figure > 0 ? figure : null;
-  } catch { value = null; }
-  windowCache = { at: Date.now(), value };
-  return value;
+    // CODE-UI-04: the running model's name as the Stack words it, for the line under the composer.
+    const named = row?.model ? row.models?.find((m) => m.id === row.model!.id)?.name : undefined;
+    name = typeof named === "string" && named.trim() !== "" ? named.trim() : null;
+  } catch { value = null; name = null; }
+  windowCache = { at: Date.now(), value, name };
+  return windowCache;
 }
+export async function codingWindow(): Promise<number | null> { return (await codingRole()).value; }
 
 export async function sessionContext(person: PersonRow, sessionId: string): Promise<SessionContext> {
   const refusal = codingSessionRefusal(person);
@@ -30,10 +35,10 @@ export async function sessionContext(person: PersonRow, sessionId: string): Prom
   const messages = listCodingMessages(person.id, sessionId);
   let used: SessionContext | null = null; let bytes = 0;
   for (const m of messages) for (const part of m.parts) {
-    if (part.type === "usage") used = { used_tokens: part.input + part.output, window_tokens: null, source: "engine" };
+    if (part.type === "usage") used = { used_tokens: part.input + part.output, window_tokens: null, source: "engine", model_name: null };
     else if (part.type === "text") bytes += Buffer.byteLength(part.text);
     else if (part.type === "tool") bytes += Buffer.byteLength(part.summary) + Buffer.byteLength(part.output ?? "");
   }
-  const window = await codingWindow();
-  return { ...(used ?? { used_tokens: Math.ceil(bytes / 4), source: "estimate" as const }), window_tokens: window };
+  const role = await codingRole();
+  return { ...(used ?? { used_tokens: Math.ceil(bytes / 4), source: "estimate" as const, model_name: null }), window_tokens: role.value, model_name: role.name };
 }

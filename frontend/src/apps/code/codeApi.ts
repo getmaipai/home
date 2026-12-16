@@ -73,7 +73,8 @@ export interface CodeProjectBrowse { host_id: string; path: string; folders: { n
 /** POST /api/code/import/upload: where the upload landed and what it holds. */
 export interface CodeProjectUpload { host_id: string; path: string; files: number; bytes: number; skipped: number; scan: string }
 
-export interface CodeContext { used_tokens: number; window_tokens: number | null; source: "engine" | "estimate" }
+/** `model_name`: the Stack's words for the running coding model (CODE-UI-04); null or absent when it names none. */
+export interface CodeContext { used_tokens: number; window_tokens: number | null; source: "engine" | "estimate"; model_name?: string | null }
 /** W3-G: one thing this session already allows. `detail` is the command or path, with credentials removed. */
 export interface CodeAllowance { id: string; effect: string; detail: string }
 /** CODE-FIX-02: GET /api/code/readiness. `line` is the plain sentence with the next step (the owner's or admin's detail when `can_fix`); `reason` is a code for tests, never shown. */

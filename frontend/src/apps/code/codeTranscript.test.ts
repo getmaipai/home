@@ -87,7 +87,7 @@ test("the context ring goes calm, then warning, then critical, and says nothing 
   expect(tokenWords(1_000_000)).toBe("1.0M");
 });
 
-import { toThreadMessages } from "./CodeThread";
+import { pendingCards, toThreadMessages } from "./CodeThread";
 test("the hub's transcript becomes thread messages: text, commands with output, requests, and no usage rows", () => {
   const out = toThreadMessages([
     { id: "u1", seq: 1, role: "user", parts: [{ type: "text", text: "go" }], created_at: "2026-11-21T10:00:00.000Z" },
@@ -96,5 +96,12 @@ test("the hub's transcript becomes thread messages: text, commands with output, 
   ], false, true);
   expect(out.map((m) => m.role)).toEqual(["user", "assistant"]);
   const parts = out[1]!.content as { type: string; toolName?: string }[];
-  expect(parts.map((p) => p.toolName ?? p.type)).toEqual(["text", "command", "approval"]);
+  // CODE-UI-04: the pending approval sits above the composer, so the transcript leaves it out.
+  expect(parts.map((p) => p.toolName ?? p.type)).toEqual(["text", "command"]);
+});
+test("waiting cards leave the transcript and sit above the composer, oldest first; settled ones stay put", () => {
+  const list = [msg(1, [{ type: "question", request_id: "q", question: "Which?", options: ["a"] }, { type: "approval", request_id: "a1", effect: "push", status: "allowed" }]), msg(2, [{ type: "approval", request_id: "a2", effect: "command", status: "pending" }, { type: "review", request_id: "r", summary: "Look", done: true }])];
+  expect(pendingCards(list).map((c) => c.name)).toEqual(["question", "approval"]);
+  const shown = toThreadMessages(list, false).flatMap((m) => (m.content as readonly { toolName?: string }[]).map((p) => p.toolName));
+  expect(shown).toEqual(["approval", "review"]);
 });

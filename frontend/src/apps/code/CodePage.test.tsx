@@ -21,7 +21,7 @@ beforeEach(() => {
   tiers = ["standard", "max"]; calls = []; waiting = null; conns = []; sessionState = "idle"; failureLine = null;
   globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => {
     const path = String(input); calls.push(`${init?.method ?? "GET"} ${path}`);
-    if (path.endsWith("/context")) return Promise.resolve(Response.json({ used_tokens: 52000, window_tokens: 64000, source: "engine" }));
+    if (path.endsWith("/context")) return Promise.resolve(Response.json({ used_tokens: 52000, window_tokens: 64000, source: "engine", model_name: "Coder Large" }));
     if (path.endsWith("/upload")) return Promise.resolve(Response.json({ path: "uploads/notes.md", bytes: 5 }, { status: 201 }));
     if (path.endsWith("/api/code/readiness")) return Promise.resolve(Response.json(readiness));
     if (path.endsWith("/api/coding/ready")) return Promise.resolve(Response.json({ ready: false, first_missing: { id: "engine", say: "The coding engine needs an update.", who: "an admin" }, items: [] }));
@@ -182,6 +182,8 @@ describe("the Code app page", () => {
     await waitFor(() => expect(document.querySelector('[data-slot="code-context"]')?.getAttribute("title")).toBe("52K of 64K tokens used"));
     expect(document.querySelector('[data-slot="composer-mode-pill"]')!.textContent).toContain("Asks first");
     expect(document.querySelector('[data-slot="composer-input"], textarea.aui-composer-input')).toBeTruthy();
+    // CODE-UI-04: the Stack's name for the running model sits beside the context figure.
+    expect(document.querySelector('[data-slot="code-model"]')?.textContent).toBe("Coder Large");
   });
 
   test("the composer has Chat's density, with the mode, level and context ring in the footer row below it, not in the pill", async () => {

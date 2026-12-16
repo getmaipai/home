@@ -278,7 +278,7 @@ codingSessionsRoutes.openapi(fileR, async (c) => {
 const contextR = createRoute({
   method: "get", path: "/{id}/context", tags: ["Code"], summary: "How full the session's context is (engine numbers, or text size divided by four) and the model's window when the Stack reports one", middleware: [requireAuth] as const,
   request: { params: sessionIdParam },
-  responses: { 200: { content: { "application/json": { schema: z.object({ used_tokens: z.number(), window_tokens: z.number().nullable(), source: z.enum(["engine", "estimate"]) }) } }, description: "Token figures." }, ...errorResponses(errors) },
+  responses: { 200: { content: { "application/json": { schema: z.object({ used_tokens: z.number(), window_tokens: z.number().nullable(), source: z.enum(["engine", "estimate"]), model_name: z.string().nullable() }) } }, description: "Token figures." }, ...errorResponses(errors) },
 });
 codingSessionsRoutes.openapi(contextR, async (c) => {
   try { return c.json(await sessionContext(c.get("person"), c.req.valid("param").id), 200); } catch (e) { const f = failure(e); if (f) return c.json({ error: f.error }, f.status); throw e; }

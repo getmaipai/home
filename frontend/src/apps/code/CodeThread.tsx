@@ -3,7 +3,7 @@
 // passes data and fills the kit's own slots: ComposerQueue (held request cards, the waiting line, failures), ComposerNotice (the status line), ComposerFooterEnd
 // (the context ring) and ToolFallback (commands, file changes, approvals). Nothing is wrapped or restyled.
 import { i18n } from "@lingui/core";
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { AssistantRuntimeProvider, ComposerPrimitive, unstable_defaultDirectiveFormatter, useExternalStoreRuntime, type AppendMessage, type AttachmentAdapter, type ThreadMessageLike, type ToolCallMessagePartComponent } from "@assistant-ui/react";
@@ -24,7 +24,7 @@ import { TerminalBlock } from "@maipai/ui/src/elements/terminal-block";
 import { ThinkingIndicator } from "@maipai/ui/src/elements/thinking-indicator";
 import type { ComposerModeData, ComposerQualityData } from "@maipai/ui/src/elements/composer-parts";
 import { getIcon } from "@maipai/ui/src/icons";
-import { codeApi, type CodeContext, type CodeMessage, type CodeSession, type CodeTier, type TreeEntry } from "./codeApi";
+import { codeApi, type CodeContext, type CodeMessage, type CodePart, type CodeSession, type CodeTier, type TreeEntry } from "./codeApi";
 import { CODE_UNGROUPED, approvalWords, groupWords, modeHelp, outputLines, repoLine, stopWords, tierWord } from "./codeTranscript";
 import { messageWords, modeName } from "./codeWords";
 import { THREAD_SLOTS } from "@/apps/chat/elementBindings";
@@ -74,9 +74,24 @@ export interface CodeThreadState {
   onOpenChanges: (path: string | null) => void;
 }
 const StateContext = createContext<CodeThreadState | null>(null);
+const WaitingContext = createContext<ReturnType<typeof pendingCards>>([]);
 const useState_ = (): CodeThreadState => { const s = useContext(StateContext); if (!s) throw new Error("CodeThread slots render inside CodeThread"); return s; };
 
 /** The hub's transcript as assistant-ui messages: the agent's text as text, each command, file change, plan, request and stop as a tool-call part the fallback draws. */
+/** CODE-UI-04: an approval, question or look that still waits on the person. */
+export const isPendingCard = (p: CodePart): boolean => (p.type === "approval" && p.status === "pending") || (p.type === "question" && p.answered === undefined) || (p.type === "review" && p.done !== true);
+/** CODE-UI-04: the waiting cards, oldest first, as the tool parts the transcript would have drawn. */
+type WaitingCard = { id: string; name: string; args: Record<string, unknown>; result: Record<string, unknown> | undefined };
+export function pendingCards(messages: readonly CodeMessage[]): WaitingCard[] {
+  return messages.flatMap((m): WaitingCard[] => m.role === "system" ? [] : m.parts.flatMap((p, i): WaitingCard[] => {
+    if (!isPendingCard(p)) return [];
+    const id = `${m.id}:${i}`;
+    if (p.type === "approval") return [{ id, name: "approval", args: { request_id: p.request_id, effect: p.effect, ...(p.detail ? { detail: p.detail } : {}), sessionScope: p.session_scope === true }, result: { status: p.status } }];
+    if (p.type === "question") return [{ id, name: "question", args: { request_id: p.request_id, question: p.question, options: p.options }, result: { answered: null } }];
+    if (p.type === "review") return [{ id, name: "review", args: { request_id: p.request_id, summary: p.summary }, result: { done: false } }];
+    return [];
+  }));
+}
 export function toThreadMessages(messages: readonly CodeMessage[], running: boolean, hideErrorStop = false): ThreadMessageLike[] {
   const out: ThreadMessageLike[] = [];
   const lastReal = messages.reduce((at, m, i) => (m.role === "system" ? at : i), -1);
@@ -96,6 +111,8 @@ export function toThreadMessages(messages: readonly CodeMessage[], running: bool
       if (p.type === "text") content.push({ type: "text", text: p.text });
       else if (p.type === "tool") content.push({ type: "tool-call", toolCallId: id, toolName: p.tool, args: { summary: p.summary }, ...(p.status === "running" ? {} : { result: { exit_code: p.exit_code ?? (p.status === "failed" ? 1 : 0), output: p.output ?? "" } }) });
       else if (p.type === "plan") content.push({ type: "tool-call", toolCallId: id, toolName: "plan", args: { done: p.items.filter((x) => x.done).length, total: p.items.length }, result: {} });
+      // CODE-UI-04: a card still waiting on the person sits above the composer (pendingCards), not in the transcript.
+      else if (isPendingCard(p)) return;
       else if (p.type === "approval") content.push({ type: "tool-call", toolCallId: id, toolName: "approval", args: { request_id: p.request_id, effect: p.effect, ...(p.detail ? { detail: p.detail } : {}), sessionScope: p.session_scope === true }, result: { status: p.status } });
       else if (p.type === "question") content.push({ type: "tool-call", toolCallId: id, toolName: "question", args: { request_id: p.request_id, question: p.question, options: p.options }, result: { answered: p.answered ?? null } });
       else if (p.type === "review") content.push({ type: "tool-call", toolCallId: id, toolName: "review", args: { request_id: p.request_id, summary: p.summary }, result: { done: p.done === true } });
@@ -215,9 +232,12 @@ const Welcome = () => <p className="p-6 text-center text-body text-muted-foregro
 const Queue = () => {
   const s = useState_();
   const draft = useComposerDraftRestore();
+  const waiting = useContext(WaitingContext);
   return <>
     {s.notices.map((n, i) => <p key={i} role="status" className="text-center text-body text-muted-foreground">{n}</p>)}
-    {s.stage ? <ThinkingIndicator label={s.stage.label} elapsed={s.stage.elapsed} /> : null}
+    {/* CODE-UI-04: what waits on the person sits right above the box, newest last, as in the references. */}
+    {waiting.map((w) => <Fragment key={w.id}>{toolNode(w.name, w.args, w.result, s)}</Fragment>)}
+    {s.stage && waiting.length === 0 ? <ThinkingIndicator label={s.stage.label} elapsed={s.stage.elapsed} /> : null}
     {s.held.length > 0 ? <PendingActions actions={[...s.held]} /> : null}
     {s.queued.length > 0 ? <MessageQueue running={s.statusLine} queued={s.queued} onCancel={s.onCancelQueued} onSendNow={s.onSendNow} /> : null}
     {s.failure ? <StatusCard kind="problem" title={i18n._({ id: "The agent stopped", message: "The agent stopped" })} line={s.failure} action={s.restarted && s.canResume ? { label: i18n._({ id: "Resume", message: "Resume" }), onSelect: s.onResume } : { label: i18n._({ id: "Retry", message: "Retry" }), onSelect: s.onRetry }} /> : null}
@@ -234,7 +254,8 @@ const WhereStart = () => {
     <FolderIcon aria-hidden /><span data-slot="code-subtitle">{repoLine(s.session.repo)}</span>
   </Button></span>;
 };
-const ExtraEnd = () => { const s = useState_(); return <span data-slot="code-statusbar" className="flex shrink-0 items-center gap-2 text-body text-muted-foreground"><ContextRing context={s.context} /></span>; };
+// CODE-UI-04: the model's name as the Stack words it, then how full the context is.
+const ExtraEnd = () => { const s = useState_(); const model = s.context?.model_name; return <span data-slot="code-statusbar" className="flex shrink-0 items-center gap-2 text-body text-muted-foreground">{model ? <span data-slot="code-model" className="max-w-40 truncate">{model}</span> : null}<ContextRing context={s.context} /></span>; };
 
 // The density is Chat's, read from its one definition (THREAD_SLOTS), so a change there moves both. The mode, level and context ring sit in the quiet footer row below the composer (owner reversal, 2026-11-22).
 const THREAD_COMPONENTS = { composerDensity: THREAD_SLOTS.composerDensity, ToolFallback: CodeToolFallback, ungroupedTools: CODE_UNGROUPED, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeLayout: "wrap" as const, ComposerFooterStart: WhereStart, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
@@ -270,9 +291,12 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   }), [sessionId]);
   // W2-C: the same Speak button and sentence bar as Chat.
   const speech = useMemo(() => createChatSpeechAdapter(), []);
+  // CODE-UI-04: a session that waits on the person is not thinking, so no "Thinking" line and no stop button in the box (the header keeps Stop).
+  const running = state.busy && session.state !== "needs_you";
+  const waiting = useMemo(() => pendingCards(messages), [messages]);
   const runtime = useExternalStoreRuntime<ThreadMessageLike>({
-    messages: useMemo(() => toThreadMessages(messages, state.busy, state.failure !== null), [messages, state.busy, state.failure]),
-    isRunning: state.busy,
+    messages: useMemo(() => toThreadMessages(messages, running, state.failure !== null), [messages, running, state.failure]),
+    isRunning: running,
     convertMessage: (m) => m,
     onNew: async (message: AppendMessage) => {
       const text = message.content.map((p) => (p.type === "text" ? p.text : "")).join("").replace(/:file\[[^\]]*\]\{name=([^}]*)\}/g, "@$1").trim();
@@ -312,7 +336,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
     document.querySelector<HTMLInputElement>('[data-slot="aui_thread-find"] input')?.focus();
   }, [findOpen]);
   return <AssistantRuntimeProvider runtime={runtime}>
-    <StateContext.Provider value={state}>
+    <StateContext.Provider value={state}><WaitingContext.Provider value={waiting}>
       <CodeComposerContexts draftId={`code-${sessionId}`} onRetry={() => { void queryClient.invalidateQueries({ queryKey: ["code-session", sessionId] }); void queryClient.invalidateQueries({ queryKey: ["code-messages", sessionId] }); }}>
       <ChatShortcutRegistration onNew={() => navigate("/apps/code")} doubleEscape /><ChatShortcutReference scope="page" newLabel={i18n._({ id: "New session", message: "New session" })} stopLabel="Esc Esc" />
       <ComposerPrimitive.Unstable_TriggerPopoverRoot>
@@ -321,6 +345,6 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
         {mentions.length > 0 ? <ComposerMentions items={mentions} formatter={unstable_defaultDirectiveFormatter} /> : null}
       </ComposerPrimitive.Unstable_TriggerPopoverRoot>
       </CodeComposerContexts>
-    </StateContext.Provider>
+    </WaitingContext.Provider></StateContext.Provider>
   </AssistantRuntimeProvider>;
 }
