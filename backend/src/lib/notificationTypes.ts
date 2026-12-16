@@ -474,6 +474,13 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   // W3-D: someone answered a message this person sent. The line names no sender and no subject (rule 6a: those stay in the person's own mail
   // record). `passive`, `toast: true` and `defaultChannels: ["in_app"]` match coding.session_done exactly; nothing sends it yet.
   { id: "mail.reply_arrived", level: "passive", audience: "person", template: "A reply came in to a message you sent.", configurable: true, defaultChannels: ["in_app"], toast: true },
+  // W3-B part 1: a scheduled mail check stopped working, so its owner is told what to do about it
+  // (lib/accounts/proactiveScheduler.ts). Same posture as coding.needs_you: `time_sensitive`, `person`
+  // audience, in-app only, and `configurable: true` like coding.needs_you itself (the `notifications.<id>.telegram`
+  // toggle key for this id is a settings-registry change; declaring it configurable here is what lets that key attach
+  // when it lands). `{mailbox}` is the account's own label - the one thing this line may name; the provider's error
+  // text stays out of it (rule 6a).
+  { id: "proactive.check_failed", level: "time_sensitive", audience: "person", template: "Home could not check {mailbox}. Open Settings, then Accounts, and sign in to it again.", configurable: true, defaultChannels: ["in_app"], toast: true },
   // TIER-LEASE-04 (docs/design/tier-lease-2026-11-22.md sections 5 and 6, S6): the one away-notification of the shared tier lease: the holder was released for a waiting job while on
   // another page. Kinds only, no person, title or id (rule 6a); the notice line (backend/src/lib/tierLeaseCopy.ts) says the same words when they are back on the page.
   { id: "tier_lease.released", level: "passive", audience: "person", template: "Max was released so a waiting job could run. It switches back when you type.", configurable: true, defaultChannels: ["in_app"], toast: true },

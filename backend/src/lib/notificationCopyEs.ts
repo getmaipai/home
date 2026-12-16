@@ -24,4 +24,5 @@ export const NOTIFICATION_ES: Readonly<Record<string, string>> = {
   "remind.due": "Recordatorio: {task}",
   "timer.done": "Tu temporizador de {duration_text} terminó.",
   "mail.reply_arrived": "Llegó una respuesta a un mensaje que enviaste.",
+  "proactive.check_failed": "Home no pudo revisar {mailbox}. Abre Ajustes, luego Cuentas, y vuelve a iniciar sesión en ella.",
 };
