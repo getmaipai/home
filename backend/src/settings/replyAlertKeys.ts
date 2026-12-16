@@ -12,6 +12,10 @@ export const REPLY_ALERT_SETTINGS_KEYS = [SettingsKey.parse({
   help: "No reply alert for mail from these addresses. Separate them with commas or spaces.",
   level: "basic", lives_in: "person.notifications", honoured_by: ["home"],
 }), SettingsKey.parse({
+  key: "mail.reply_delivery", scope: "person", selector: "select", range: { options: ["now", "morning"], option_labels: { now: "As they arrive", morning: "Once, in the morning" } }, default: "now", label: "When to tell you about replies",
+  help: "Choose an alert as each reply arrives, or keep them until 8 in the morning.", copy: { does: "Alert as replies arrive, or keep them until 8 in the morning." },
+  level: "basic", lives_in: "person.notifications", honoured_by: ["home"],
+}), SettingsKey.parse({
   key: "calendar.clash_alerts", scope: "person", selector: "boolean", default: false, label: "Calendar clash alerts",
   help: "Tells you when two things on your calendar overlap. Home looks at the next seven days every hour.",
   level: "basic", lives_in: "person.notifications", honoured_by: ["home"],

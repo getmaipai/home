@@ -131,6 +131,8 @@ export interface TriggerOptions {
   subjectJobId?: string;
   /** Words sent to Telegram in place of the alert's own fixed line (a reply summary for an adult who opted in). */
   telegramText?: string;
+  /** Deliver no earlier than this time (a person who wants reply alerts once, in the morning). */
+  holdUntil?: string;
   /** The memory record ids a `memory.updated` delivery is actually
    * about (what `remember()`/`supersede()` returned), so chatMemoryChip.tsx
    * has real ids to link to (`/memory?ids=...`) without a second query. */
@@ -204,6 +206,10 @@ export async function trigger(typeId: string, vars: Record<string, string> = {},
     if (opts.repeatKey && db.select({ id: notificationDeliveries.id }).from(notificationDeliveries)
       .where(and(eq(notificationDeliveries.typeId, type.id), eq(notificationDeliveries.recipientId, recipient.id), eq(notificationDeliveries.repeatKey, opts.repeatKey))).get()) continue;
     const now = new Date();
+    if (opts.holdUntil && new Date(opts.holdUntil) > now) {
+      db.insert(notificationHolds).values({ id: newNotificationId(), typeId: type.id, recipientId: recipient.id, text: line, values: JSON.stringify(vars), options: JSON.stringify(opts), deliverAfter: opts.holdUntil }).run();
+      continue;
+    }
     if (type.level === "immediate") {
       await deliver(type, recipient, line, vars, opts, now);
       continue;
@@ -231,6 +237,14 @@ function validTime(value: unknown): number | undefined {
   if (typeof value !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) return undefined;
   const [hour, minute] = value.split(":").map(Number);
   return hour! * 60 + minute!;
+}
+
+/** The next 08:00 on the recipient's own clock. */
+export function nextMorning(recipient: PersonRow, now: Date): Date {
+  const zoneValue = getSettingValueForPerson(recipient.id, "time.time_zone");
+  const current = wallClockMinutes(now, typeof zoneValue === "string" ? zoneValue : undefined);
+  const minutes = (8 * 60 - current + 1440) % 1440 || 1440;
+  return new Date(now.getTime() - (now.getSeconds() * 1000 + now.getMilliseconds()) + minutes * 60_000);
 }
 
 export function quietHours(recipient: PersonRow, now: Date): { active: boolean; endAt: Date } {

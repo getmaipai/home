@@ -6,7 +6,7 @@
 import { eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { people, replyAlertCursors } from "@/db/schema";
-import { trigger } from "@/lib/notifications";
+import { trigger, nextMorning } from "@/lib/notifications";
 import { getPersonSettingValue } from "@/lib/settings";
 import { modelAllowsBackgroundTurns } from "@/lib/schedules/backgroundTurns";
 import { audienceBand } from "@/lib/audience";
@@ -102,6 +102,7 @@ export async function replyAlertChecks(deps: {
                 await trigger("mail.reply_arrived", from === undefined ? {} : { sender: from }, {
                   personId: person.id,
                   ...(summary ? { subjectTurnId: summary.turnId, telegramText: summary.text } : {}),
+                  ...(getPersonSettingValue(person, "mail.reply_delivery") === "morning" ? { holdUntil: nextMorning(person, new Date()).toISOString() } : {}),
                 });
               },
               worth: async (uid, raw) => {
