@@ -1325,6 +1325,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/pictures/stack.ts` | StackPicturesError, __setPicturesFetchForTests, submitGeneration, submitEdit, waitPicture, getGenerationJob |
 | `backend/src/lib/pictures/tool.ts` | __setTemplateMediaOpRunnerForTests, __setPictureToolLoraReaderForTests, PICTURE_SIZES, audienceOf, refusalFor, runGenerateImage |
 | `backend/src/lib/pictures/wordsQuestion.ts` | PICTURE_WORDS_UNAVAILABLE_LINE, __setWordsQuestionCompleterForTests, PICTURE_WORDS_RESPONSE_FORMAT, picturePromptNeedsWordsQuestion, askPictureWords |
+| `backend/src/lib/placeLookup.ts` | BRAND_READ_ROLE, MAX_LOOKUPS_PER_SURVEY, __setPlaceLookupDepsForTests, maskBoxes, sanitizeField, looksContactLike |
 | `backend/src/lib/placeMatch.ts` | ACCEPT_SCORE, LEAD_MARGIN, cosine, sweepScore, landmarkScore, rankPlaces |
 | `backend/src/lib/placeMemory.ts` | MAX_VIEWS_PER_PLACE, createPlace, matchSurvey, recordSighting, listPlaces, renamePlace |
 | `backend/src/lib/placePrivacy.ts` | childSafeAreaLabel |
