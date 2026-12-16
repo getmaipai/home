@@ -104,7 +104,7 @@ export function platformConnections(): PrivacyConnection[] {
   const botReleaseHosts = hasBotReleaseAssets() ? "github.com, objects.githubusercontent.com" : null;
   const voiceHost = hostsOf([voiceCatalogUrl()]);
   const sttHosts = hostsOf([SILERO_VAD_ASSET.url]);
-  const watchedHosts = hostsOf(db.select({ url: priceWatches.url }).from(priceWatches).where(isNull(priceWatches.deletedAt)).all().map((r) => r.url));
+  const watching = db.select({ id: priceWatches.id }).from(priceWatches).where(isNull(priceWatches.deletedAt)).all().length > 0;
   const internetProbeOn = getHouseholdSettingValue(INTERNET_PROBE_ENABLED_KEY) !== false;
   const internetProbeDns = String(getHouseholdSettingValue(INTERNET_PROBE_DNS_NAME_KEY) ?? "example.com");
   const internetProbeAddress = String(getHouseholdSettingValue(INTERNET_PROBE_TCP_ADDRESS_KEY) ?? "1.1.1.1");
@@ -181,7 +181,7 @@ export function platformConnections(): PrivacyConnection[] {
     // an unconfigured household reaches nothing, and the table should say
     // so by omission, the same "no host, no row" rule every row above
     // already follows.
-    row("platform:price-watch", watchedHosts, {
+    row("platform:price-watch", watching ? "the sites of the pages adults asked Home to watch" : null, {
       when: "every six hours, for each price an adult asked Home to watch",
       what: "a request for that one page, and your home's internet address. Nothing anyone in the house said or saved goes with it.",
     }),

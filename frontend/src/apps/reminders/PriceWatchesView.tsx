@@ -39,7 +39,7 @@ export function PriceWatchesView() {
       <h1 className="m-0 text-title">{i18n._({ id: "Prices", message: "Prices" })}</h1>
     </header>
     <form className="grid gap-3 border-b p-4" onSubmit={(event) => { event.preventDefault(); if (url.trim() && Number(below) > 0) void create.run(undefined); }}>
-      <label className="grid gap-1"><span>{i18n._({ id: "Page address", message: "Page address" })}</span><Input type="url" required pattern="https://.*" value={url} placeholder="https://example.com/kettle" onChange={(event) => setUrl(event.target.value)} /></label>
+      <label className="grid gap-1"><span>{i18n._({ id: "Page address", message: "Page address" })}</span><Input type="url" required pattern="https://.*" value={url} onChange={(event) => setUrl(event.target.value)} /></label>
       <div className="flex flex-wrap items-end gap-3">
         <label className="grid gap-1"><span>{i18n._({ id: "Tell me at or below", message: "Tell me at or below" })}</span><Input type="number" required min="0.01" step="0.01" value={below} onChange={(event) => setBelow(event.target.value)} /></label>
         <label className="grid min-w-0 flex-1 gap-1"><span>{i18n._({ id: "Name (optional)", message: "Name (optional)" })}</span><Input value={label} maxLength={120} onChange={(event) => setLabel(event.target.value)} /></label>
