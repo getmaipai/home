@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T12:58:40.371Z",
+  "generatedAt": "2026-12-16T13:03:47.316Z",
   "kitTag": "ui-v0.5.953",
   "items": [
     {
@@ -2124,7 +2124,7 @@
       "group": "terminal",
       "verdict": "later",
       "verdictReason": "New in ui-v0.5.953; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
-      "implemented": false
+      "implemented": true
     },
     {
       "file": "thinking-indicator.tsx",
