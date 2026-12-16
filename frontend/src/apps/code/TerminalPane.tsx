@@ -3,10 +3,11 @@ import { i18n } from "@lingui/core";
 import { useEffect, useState } from "react";
 import { TerminalView, type TerminalLink } from "@maipai/ui/src/elements/terminal-view";
 import { Button } from "@maipai/ui/src/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@maipai/ui/src/ui/toggle-group";
 import { Stack } from "./layout";
 
-export const terminalSocketUrl = (id: string, at: { protocol: string; host: string } = window.location) =>
-  `${at.protocol === "https:" ? "wss" : "ws"}://${at.host}/api/code/sessions/${encodeURIComponent(id)}/terminal`;
+export const terminalSocketUrl = (id: string, at: { protocol: string; host: string } = window.location, agent = false) =>
+  `${at.protocol === "https:" ? "wss" : "ws"}://${at.host}/api/code/sessions/${encodeURIComponent(id)}/terminal${agent ? "?window=agent" : ""}`;
 
 type State = "connecting" | "open" | "closed" | "not_allowed" | "unreachable";
 
@@ -20,12 +21,13 @@ function words(state: State): string | undefined {
 
 export function TerminalPane({ id, connect = (url: string) => new WebSocket(url) }: { id: string; connect?: (url: string) => WebSocket }) {
   const [attempt, setAttempt] = useState(0);
+  const [which, setWhich] = useState<"shell" | "agent">("shell");
   const [state, setState] = useState<State>("connecting");
   const [link, setLink] = useState<TerminalLink | null>(null);
 
   useEffect(() => {
     setState("connecting");
-    const socket = connect(terminalSocketUrl(id));
+    const socket = connect(terminalSocketUrl(id, undefined, which === "agent"));
     socket.binaryType = "arraybuffer";
     // The view sizes itself before the socket is open, and output can arrive before it listens: both wait here.
     const unsent: (string | Uint8Array)[] = [];
@@ -45,12 +47,16 @@ export function TerminalPane({ id, connect = (url: string) => new WebSocket(url)
     });
     return () => { socket.onclose = null; socket.close(); setLink(null); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `connect` is only replaced by tests; a new socket belongs to a new session or a new try.
-  }, [id, attempt]);
+  }, [id, attempt, which]);
 
   const ended = state !== "connecting" && state !== "open";
   return (
     <Stack gap="tight" className="min-h-0 flex-1 px-4 pb-4" data-slot="code-terminal">
-      <TerminalView key={attempt} link={link} label={i18n._({ id: "Terminal", message: "Terminal" })} {...(words(state) ? { status: words(state)! } : {})} />
+      <ToggleGroup type="single" variant="outline" size="sm" aria-label={i18n._({ id: "What runs in the terminal", message: "What runs in the terminal" })} value={which} onValueChange={(next) => { if (next) setWhich(next as "shell" | "agent"); }}>
+        <ToggleGroupItem value="shell">{i18n._({ id: "Shell", message: "Shell" })}</ToggleGroupItem>
+        <ToggleGroupItem value="agent">{i18n._({ id: "Agent", message: "Agent" })}</ToggleGroupItem>
+      </ToggleGroup>
+      <TerminalView key={`${which}-${attempt}`} link={link} label={i18n._({ id: "Terminal", message: "Terminal" })} {...(words(state) ? { status: words(state)! } : {})} />
       {ended ? <div><Button size="sm" variant="outline" onClick={() => setAttempt((n) => n + 1)}>{i18n._({ id: "Open again", message: "Open again" })}</Button></div> : null}
     </Stack>
   );

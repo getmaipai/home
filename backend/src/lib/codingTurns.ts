@@ -4,6 +4,7 @@
 // The agent and the sandbox are interfaces: the real OpenCode bridge and the Stack's /stack/v1/sandboxes come later and plug in through
 // `setCodingRuntime`. Rule 6a: a queue job and every log line here carry ids, counts and reason codes only. The message text stays in this
 // process for the agent and is never put in a job, a log or an error.
+import { agentInTerminal, AGENT_IN_TERMINAL } from "@/lib/codingDriver";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { codingQueuedMessages, codingSessions, people } from "@/db/schema";
@@ -358,6 +359,7 @@ export function submitTurn(person: PersonRow, sessionId: string, message: string
   if (notReady) throw new CodingSessionError("not_allowed", notReady);
   const session = getSessionRow(person.id, sessionId);
   if (!session) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
+  if (agentInTerminal(sessionId)) throw new CodingSessionError("busy", AGENT_IN_TERMINAL);
   if (!message.trim() || message.length > 200_000) throw new CodingSessionError("bad_input", "Write a message first, and keep it under 200,000 characters.");
   if ([...turns.values()].some((turn) => turn.sessionId === sessionId && (turn.state === "queued" || turn.state === "running"))) {
     throw new CodingSessionError("busy", "This session is still working on your last message. Wait for it, or stop it first.");
