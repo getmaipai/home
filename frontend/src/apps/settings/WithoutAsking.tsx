@@ -10,7 +10,7 @@ export function WithoutAsking() {
   return (
     <Section heading={i18n._({ id: "What it may do without asking", message: "What it may do without asking" })}>
       <p className="text-body text-muted-foreground">{i18n._({ id: "Choose for each kind of change: do it at once, ask first, or never. Safety checks may still ask first.", message: "Choose for each kind of change: do it at once, ask first, or never. Safety checks may still ask first." })}</p>
-      <SettingsRenderer scope="household" scopeValue="household" includeKeys={WITHOUT_ASKING_KEYS} />
+      <SettingsRenderer scope="household" scopeValue="household" includeKeys={WITHOUT_ASKING_KEYS} plainRows />
     </Section>
   );
 }
