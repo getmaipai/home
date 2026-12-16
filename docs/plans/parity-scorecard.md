@@ -11,7 +11,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | ChatGPT Dots | 9 of 30 | 1 | 8 | 8 | 4 |
 | Claude Duet | 9 of 27 | 0 | 9 | 5 | 4 |
 | Meta Muse | 11 of 31 | 0 | 9 | 8 | 3 |
-| Friend's app | 13 of 35 | 10 | 6 | 6 | 0 |
+| Friend's app | 13 of 35 | 11 | 5 | 6 | 0 |
 | Skydive note (extra) | 5 of 19 | 6 | 3 | 3 | 2 |
 
 ## Read this first
@@ -118,7 +118,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | 68 | See the agent speak as your companion, with plain mode names | F | Works on live hub | name only (dev hub) | AV2, AV6 |
 | 69 | Get an agent that narrates, admits mistakes and ends with a next step | F | On main, not live | no | AV1 |
 | 70 | Get the companion's tone in coding replies | F | Not started | no | AV4, gated on the test |
-| 71 | Have it remember notes about a project between sessions | F | Partly (on main: the agent saves it and a new session gets it; no screen to see or remove it) | no screen exists | AV7 |
+| 71 | Have it remember notes about a project between sessions | F | On main, not live (the Notes tab shows it, with Undo and Remove) | yes (dev hub, Notes tab) | AV7 |
 | 72 | Have a reply read aloud as one whole clip in Chat | F | Works on live hub | no | chat Speak |
 | 73 | Hear it sentence by sentence with pause, previous, next and stop | F | Works on live hub | no | R2, R3, R4 |
 | 74 | Hear coding replies in your companion's voice | F | Partly (main reads aloud, but does not use the session's companion voice) | no | AV5 |

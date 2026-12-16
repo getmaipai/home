@@ -27,11 +27,12 @@ Quiet grey text, one row spanning the box. The readiness line sits above the box
 
 - **Sessions list:** dot, title, folder, a state line ("Needs you · why", "Working", "Done 4 min ago"); no separate Needs-you filter button. (F, S, V)
 - **New session:** one centred box with "What should we build?" and starting ideas; the folder popover holds the folder browser and uploads. No separate sheet. (F, P)
+- **New session card:** inside a session, the new-chat keys (⌘ Shift O; browsers keep Command N for a new window) open a small card: Computer, Folder, "{name} may", Not now and Start. Start opens the new-session page with those picks; this chat stays as it is. (F)
 - **Header:** session name in the middle; Stop while busy; Changes; Chat and Terminal as an icon switch. (F)
 - **Transcript:** short, plain progress lines; routine steps folded into one line ("Read 1 file, ran 1 command"); the files-changed card under the reply opens the diff. Approvals, questions, stops and notices never fold. (F, P)
 - **Waiting cards:** questions, permission asks and look requests sit above the box at its full width, not in the transcript; numbered keys 1 to 9 answer; no "Thinking" line while a session waits on the person. (F, P, S) A single question is the compact ask: "{name} asks", a short title, the choices side by side, and the box reads "Or type your own answer"; no step count or progress bar. (F)
 - **Queued messages:** the person's own words above the box with Send now and Take back. (P, S, V)
-- **Changes panel:** opens beside the chat from Changes or a changed file; diff per file; Apply to my folder with Undo. (F, P, S)
+- **Changes panel:** opens beside the chat from Changes or a changed file; diff per file. Apply to my folder lists the plan grouped as New, Changed and Removed; a finished apply is the same Confirmation with Undo as a checkpoint; a refusal is the kit status card naming the files. A Notes tab shows the project note the agent keeps, with Undo the last save and Remove. (F, P, S)
 - **Find and @ files:** Command F opens a find box pinned at the top: "3 of 12", up and down, Enter steps, Done or Escape closes. @ opens the file list just above the box, the file name first and its folder under it. (F, P)
 - **Read aloud:** the shared sentence player from Chat. (P, V)
 
@@ -43,4 +44,3 @@ Quiet grey text, one row spanning the box. The readiness line sits above the box
 - Personality in status words or approval cards, and the companion's free text in coding prompts: rejected in V (prompt injection).
 - New banners, toasts or dots for waiting sessions: rule S6.
 - Mic in the box when the hub has no speech-to-text: the mic shows only once it is installed (Chat's own dictation, nothing leaves the home), never a dead button.
-- A project-notes screen: notes are saved and used, but a screen waits for its own design pass.
