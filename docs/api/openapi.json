@@ -65642,7 +65642,9 @@
                           "pull_request",
                           "secret_found",
                           "checkpoint_restored",
-                          "stopped"
+                          "stopped",
+                          "folder_import",
+                          "folder_import_refused"
                         ]
                       },
                       "detail": {
@@ -65650,7 +65652,7 @@
                         "additionalProperties": {
                           "nullable": true
                         },
-                        "description": "The fields for the kind. command: command, exit_code, duration_ms. file_write: path. host_allowed and host_blocked: host. approval: what, answer. push: branch. pull_request: url. secret_found: path, line. checkpoint_restored: checkpoint_id. stopped: reason."
+                        "description": "The fields for the kind. command: command, exit_code, duration_ms. file_write: path. host_allowed and host_blocked: host. approval: what, answer. push: branch. pull_request: url. secret_found: path, line. checkpoint_restored: checkpoint_id. stopped: reason. folder_import: relative, files, bytes, skipped, scan. folder_import_refused: reason."
                       },
                       "provenance": {
                         "type": "string",
