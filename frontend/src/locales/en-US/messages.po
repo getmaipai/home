@@ -2478,7 +2478,7 @@ msgstr "Add a place"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:86
-#: src/shell/pages/settings/settingsViews.tsx:121
+#: src/shell/pages/settings/settingsViews.tsx:122
 msgid "Add a robot"
 msgstr "Add a robot"
 
@@ -5107,6 +5107,7 @@ msgstr "Can use it now"
 #: src/apps/settings/CodingSettings.tsx:141
 #: src/apps/settings/ConnectedAccounts.tsx:196
 #: src/apps/settings/PersonMore.tsx:87
+#: src/apps/settings/PlacesSection.tsx:112
 #: src/apps/settings/ReferenceLibrarySettings.tsx:242
 #: src/apps/settings/RobotPasswordSection.tsx:110
 #: src/apps/settings/UsersSection.tsx:284
@@ -7788,6 +7789,21 @@ msgid "Could not fix that repair."
 msgstr "Could not fix that repair."
 
 #. js-lingui-explicit-id
+#: src/apps/settings/PlacesSection.tsx:73
+msgid "Could not forget every place."
+msgstr "Could not forget every place."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/PlacesSection.tsx:62
+msgid "Could not forget that place."
+msgstr "Could not forget that place."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/PlacesSection.tsx:51
+msgid "Could not forget that thing."
+msgstr "Could not forget that thing."
+
+#. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:289
 msgid "Could not forget this life beat. Check your connection and try again."
 msgstr "Could not forget this life beat. Check your connection and try again."
@@ -8021,6 +8037,11 @@ msgstr "Could not load the household's robots."
 #: src/apps/settings/CodingSettings.tsx:81
 msgid "Could not load the pause setting."
 msgstr "Could not load the pause setting."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/PlacesSection.tsx:80
+msgid "Could not load the places the robot knows."
+msgstr "Could not load the places the robot knows."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PrivacyPage.tsx:55
@@ -8341,6 +8362,11 @@ msgstr "Could not remove this voice. Try again."
 #: src/apps/settings/UsersSection.tsx:158
 msgid "Could not remove those people. Check your connection and try again."
 msgstr "Could not remove those people. Check your connection and try again."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/PlacesSection.tsx:40
+msgid "Could not rename that place."
+msgstr "Could not rename that place."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/ChatPage.tsx:952
@@ -11730,10 +11756,21 @@ msgid "For the household"
 msgstr "For the household"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/PlacesSection.tsx:100
 #: src/apps/settings/RobotWifi.tsx:56
 #: src/shell/pages/CompanionsPage.tsx:350
 msgid "Forget"
 msgstr "Forget"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/PlacesSection.tsx:104
+msgid "Forget {label}"
+msgstr "Forget {label}"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/PlacesSection.tsx:123
+msgid "Forget {name}"
+msgstr "Forget {name}"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/RobotWifi.tsx:56
@@ -11749,6 +11786,12 @@ msgstr "Forget {name}?"
 #: src/apps/memory/PersonMemories.tsx:462
 msgid "Forget all {total} memories, including those not loaded yet? This cannot be undone."
 msgstr "Forget all {total} memories, including those not loaded yet? This cannot be undone."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/PlacesSection.tsx:131
+#: src/apps/settings/PlacesSection.tsx:135
+msgid "Forget all places"
+msgstr "Forget all places"
 
 #. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:245
@@ -11771,10 +11814,21 @@ msgid "Forget selected"
 msgstr "Forget selected"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/PlacesSection.tsx:119
+#: src/apps/settings/PlacesSection.tsx:123
+msgid "Forget this place"
+msgstr "Forget this place"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:218
 #: src/apps/settings/HouseholdRobotsSection.tsx:218
 msgid "Forget this robot"
 msgstr "Forget this robot"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/PlacesSection.tsx:104
+msgid "Forget this thing"
+msgstr "Forget this thing"
 
 #. js-lingui-explicit-id
 #: src/apps/memory/PersonMemories.tsx:253
@@ -15263,6 +15317,8 @@ msgstr "Keep installing"
 #: src/apps/settings/DevicesSection.tsx:142
 #: src/apps/settings/DevicesSection.tsx:223
 #: src/apps/settings/HouseholdRobotsSection.tsx:218
+#: src/apps/settings/PlacesSection.tsx:101
+#: src/apps/settings/PlacesSection.tsx:120
 #: src/shell/pages/FilesPage.tsx:467
 #: src/shell/pages/MusicStudioPages.tsx:189
 #: src/shell/pages/settings/WebSearchSettings.tsx:130
@@ -15339,6 +15395,7 @@ msgstr "Keep the voice"
 #: src/apps/memory/PersonMemories.tsx:456
 #: src/apps/memory/PersonMemories.tsx:477
 #: src/apps/settings/PersonMore.tsx:106
+#: src/apps/settings/PlacesSection.tsx:132
 #: src/apps/settings/UsersSection.tsx:242
 #: src/shell/library/LibraryTrash.tsx:28
 #: src/shell/pages/StoragePage.tsx:213
@@ -15351,7 +15408,7 @@ msgid "Keep things as they are"
 msgstr "Keep things as they are"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:166
+#: src/shell/pages/settings/settingsViews.tsx:167
 msgid "Keep this app in the sidebar so it is one tap away."
 msgstr "Keep this app in the sidebar so it is one tap away."
 
@@ -15645,7 +15702,7 @@ msgstr "Lan"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:106
-#: src/shell/pages/settings/settingsViews.tsx:70
+#: src/shell/pages/settings/settingsViews.tsx:71
 msgid "Language"
 msgstr "Language"
 
@@ -15790,6 +15847,11 @@ msgstr "Last seen {format} · IP address {ip}"
 #: src/apps/settings/DevicesSection.tsx:124
 msgid "last seen {time}"
 msgstr "last seen {time}"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/PlacesSection.tsx:86
+msgid "Last seen {whenText}"
+msgstr "Last seen {whenText}"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AwaySessionsSection.tsx:45
@@ -16924,6 +16986,11 @@ msgstr "Loading offline books"
 #: src/shell/pages/PerformancePage.tsx:65
 msgid "Loading performance"
 msgstr "Loading performance"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/PlacesSection.tsx:80
+msgid "Loading places"
+msgstr "Loading places"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PodcastCategoriesPage.tsx:15
@@ -19596,6 +19663,11 @@ msgid "New lyrics (optional)"
 msgstr "New lyrics (optional)"
 
 #. js-lingui-explicit-id
+#: src/apps/settings/PlacesSection.tsx:110
+msgid "New name for this place"
+msgstr "New name for this place"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/SignInSecretSection.tsx:70
 msgid "New password"
 msgstr "New password"
@@ -20137,6 +20209,11 @@ msgstr "No PIN or password set for this profile"
 #: src/apps/clock/WorldClocksTab.tsx:136
 msgid "No places yet"
 msgstr "No places yet"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/PlacesSection.tsx:81
+msgid "No places yet. Set the robot down in a room and it looks around."
+msgstr "No places yet. Set the robot down in a room and it looks around."
 
 #. js-lingui-explicit-id
 #: src/shell/music/MusicPlayerBar.tsx:44
@@ -22302,7 +22379,7 @@ msgid "Pair"
 msgstr "Pair"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:121
+#: src/shell/pages/settings/settingsViews.tsx:122
 msgid "Pair a robot with this home."
 msgstr "Pair a robot with this home."
 
@@ -23184,7 +23261,7 @@ msgstr "Pin example: {phrase}"
 
 #. js-lingui-explicit-id
 #: src/apps/people/NewPersonForm.tsx:134
-#: src/shell/pages/settings/settingsViews.tsx:74
+#: src/shell/pages/settings/settingsViews.tsx:75
 #: src/shell/sessionLockContext.tsx:99
 msgid "PIN or password"
 msgstr "PIN or password"
@@ -23262,6 +23339,11 @@ msgstr "Places saved for this surface."
 #: src/lib/settingCopy.generated.ts:2251
 msgid "setting.weather.places.help"
 msgstr "Places saved for weather answers."
+
+#. js-lingui-explicit-id
+#: src/apps/settings/PlacesSection.tsx:78
+msgid "Places the robot knows"
+msgstr "Places the robot knows"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CreateCharacterStep.tsx:311
@@ -23718,7 +23800,7 @@ msgstr "Professional"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PersonProfilePage.tsx:223
-#: src/shell/pages/settings/settingsViews.tsx:64
+#: src/shell/pages/settings/settingsViews.tsx:65
 msgid "Profile"
 msgstr "Profile"
 
@@ -24695,6 +24777,7 @@ msgstr "Removing…"
 #: src/apps/code/SessionRow.tsx:116
 #: src/apps/reminders/ListMenu.tsx:36
 #: src/apps/settings/CodingSettings.tsx:133
+#: src/apps/settings/PlacesSection.tsx:116
 #: src/apps/settings/VoiceManagerSection.tsx:126
 #: src/shell/library/LibraryItems.tsx:49
 #: src/shell/library/LibraryItems.tsx:50
@@ -24703,6 +24786,11 @@ msgstr "Removing…"
 #: src/shell/pages/MusicSongDetails.tsx:158
 msgid "Rename"
 msgstr "Rename"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/PlacesSection.tsx:116
+msgid "Rename {name}"
+msgstr "Rename {name}"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:145
@@ -25823,6 +25911,7 @@ msgstr "Sat"
 #: src/apps/settings/CodingSettings.tsx:141
 #: src/apps/settings/HuggingFaceTokenSection.tsx:108
 #: src/apps/settings/PersonMore.tsx:86
+#: src/apps/settings/PlacesSection.tsx:111
 #: src/apps/settings/VoiceLibraryBrowser.tsx:252
 #: src/shell/pages/MusicSongDetails.tsx:143
 #: src/shell/pages/MusicSpeechPage.tsx:110
@@ -27466,8 +27555,8 @@ msgid "Show in Library"
 msgstr "Show in Library"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:165
-#: src/shell/pages/settings/settingsViews.tsx:168
+#: src/shell/pages/settings/settingsViews.tsx:166
+#: src/shell/pages/settings/settingsViews.tsx:169
 msgid "Show in the sidebar"
 msgstr "Show in the sidebar"
 
@@ -27705,7 +27794,7 @@ msgstr "Side chat"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/packageAreas.ts:17
-#: src/shell/pages/settings/settingsViews.tsx:161
+#: src/shell/pages/settings/settingsViews.tsx:162
 msgid "Sidebar"
 msgstr "Sidebar"
 
@@ -30302,6 +30391,7 @@ msgstr "That did not send. Try again."
 #: src/apps/settings/PersonAccessEditor.tsx:122
 #: src/apps/settings/PersonMore.tsx:73
 #: src/apps/settings/PersonMore.tsx:99
+#: src/apps/settings/PlacesSection.tsx:79
 #: src/apps/settings/ReferenceLibrarySettings.tsx:225
 #: src/apps/settings/RoutingStatsSection.tsx:33
 #: src/apps/settings/SignInSecretSection.tsx:72
@@ -33365,7 +33455,7 @@ msgid "Two computers"
 msgstr "Two computers"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:77
+#: src/shell/pages/settings/settingsViews.tsx:78
 msgid "Two-step sign-in"
 msgstr "Two-step sign-in"
 
@@ -34466,7 +34556,7 @@ msgstr "Vocals, drums, bass and the rest. This takes a minute or two. The rows a
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:182
 #: src/shell/pages/CompanionsPage.tsx:374
 #: src/shell/pages/musicComposerMode.ts:136
-#: src/shell/pages/settings/settingsViews.tsx:182
+#: src/shell/pages/settings/settingsViews.tsx:183
 #: src/shell/pages/status/StatusComponents.tsx:30
 msgid "Voice"
 msgstr "Voice"
@@ -34591,7 +34681,7 @@ msgstr "Voiceover"
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:105
 #: src/shell/pages/MusicSpeechPage.tsx:82
-#: src/shell/pages/settings/settingsViews.tsx:99
+#: src/shell/pages/settings/settingsViews.tsx:100
 #: src/shell/pages/VoicesPage.tsx:14
 #: src/shell/pages/VoicesPage.tsx:18
 msgid "Voices"

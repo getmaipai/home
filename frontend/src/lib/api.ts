@@ -536,6 +536,26 @@ export interface SessionInfo {
   expiresAt: string;
   isCurrent: boolean;
 }
+// PLACE-07: hand-typed to match backend/src/routes/placeMemory.ts's Place and Thing schemas, same reasoning as SessionInfo above (inline zod, no @/wire export yet).
+export interface PlaceInfo {
+  id: string;
+  name: string;
+  views: number;
+  updated_at: string;
+  things: Array<{
+    id: string;
+    label: string;
+    class: string;
+    brand: string | null;
+    model: string | null;
+    color: string | null;
+    text: string | null;
+    guesses: Array<{ statement: string; confidence: number; source_urls?: string[] }>;
+    stability: number;
+    times_seen: number;
+    last_seen_at: string;
+  }>;
+}
 // ACTION-UNDO-03 part D: hand-typed to match backend/src/routes/changeJournal.ts's
 // JournalEntrySchema, same reasoning as SessionInfo above (inline zod, no
 // @/wire export yet). The listing never carries the restore recipe or the
@@ -1349,6 +1369,18 @@ export const api = {
   awaySessions: () => request<SessionInfo[]>("/api/auth/sessions/away"),
   revokeSession: (id: string) =>
     request<{ success: true }>(`/api/auth/sessions/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  // PLACE-07: the admin's view of what the robots remember about places.
+  // The three DELETE routes answer 204 with an empty body, which request()
+  // already turns into {} for non-GET methods.
+  places: () => request<{ places: PlaceInfo[] }>("/api/place-memory"),
+  renamePlace: (id: string, name: string) =>
+    request<{ ok: true }>(`/api/place-memory/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ name }) }),
+  forgetPlaceThing: (id: string) =>
+    request<Record<string, never>>(`/api/place-memory/things/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  forgetPlace: (id: string) =>
+    request<Record<string, never>>(`/api/place-memory/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  forgetAllPlaces: () =>
+    request<Record<string, never>>("/api/place-memory", { method: "DELETE" }),
   // ACTION-UNDO-03 part D: the change journal listing is wrapped in
   // { entries }, unlike the bare-array listings above, matching the route.
   changeJournal: () => request<{ entries: JournalEntryInfo[] }>("/api/change-journal"),
