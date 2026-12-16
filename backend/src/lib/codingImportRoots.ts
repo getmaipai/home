@@ -11,6 +11,7 @@ import { codingWorkspaceRoot } from "@/lib/codingShare";
 import { listNasMounts } from "@/lib/nasMounts";
 import { refusedReason } from "@/lib/folderBrowse";
 import { stackDataDir } from "@/lib/localStackService";
+import { walkNoLinks } from "@/lib/noLinkWalk";
 
 export interface BrowseFolderRow { name: string; has_git: boolean }
 export type BrowseTarget = { ok: true; dir: string; relative: string } | { ok: false; status: 400 | 403 | 404; error: string };
@@ -134,17 +135,13 @@ export function resolveBrowseTarget(personId: string, requested: string | undefi
     const why = error instanceof ProjectsRootError ? error.message : "Ask an admin to check the Code workspace folder in Settings, then browse again.";
     return { ok: false, status: 403, error: `Your projects folder is not usable yet. ${why}` };
   }
-  let dir = rootReal;
-  for (const part of relative.split("/")) {
-    if (!part) continue;
-    const next = join(dir, part);
-    let st;
-    try { st = lstatSync(next); }
-    catch { return { ok: false, status: 404, error: "That folder is not there any more. Go back to your projects folder and pick another one." }; }
-    if (st.isSymbolicLink()) return { ok: false, status: 403, error: "One folder along that path is a link. Replace the link with a real folder, then browse again." };
-    if (!st.isDirectory()) return { ok: false, status: 400, error: "That is a file, not a folder. Pick a folder from the list instead." };
-    dir = next;
+  const walked = walkNoLinks(rootReal, relative.split("/"));
+  if (!walked.ok) {
+    if (walked.why === "missing") return { ok: false, status: 404, error: "That folder is not there any more. Go back to your projects folder and pick another one." };
+    if (walked.why === "link") return { ok: false, status: 403, error: "One folder along that path is a link. Replace the link with a real folder, then browse again." };
+    return { ok: false, status: 400, error: "That is a file, not a folder. Pick a folder from the list instead." };
   }
+  const dir = walked.dir;
   const refusal = deniedReason(dir, personId);
   if (refusal) return { ok: false, status: 403, error: refusal };
   return { ok: true, dir, relative };
