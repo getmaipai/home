@@ -1,0 +1,162 @@
+// PLACE-03: a robot's survey of the spot it was set down on (docs/design/place-memory-2026-12-15.md, section 3.2; RULES.md Place memory).
+// The robot posts one JPEG per head angle. Each is looked at once: the Stack's Look finds the things, people and screens are masked, the
+// Stack fingerprints the rest, and the picture is dropped when the call returns. What waits for the end of the survey is numbers and
+// words in this process's memory only (R1); on finish Home matches them against the known places and writes records, never a picture.
+import { getStackClient } from "@/lib/stackEngine";
+import { createPlace, listPlaces, matchSurvey, recordSighting, type Survey, type SurveyThing, type SurveyView } from "@/lib/placeMemory";
+import type { ThingClass } from "@/lib/placeMatch";
+
+/** The fingerprint model the Stack pins (modelCatalog.ts, image-tool-dinov2-base). Vectors are only compared when this matches. */
+export const PLACE_MODEL_ID = "image-tool-dinov2-base";
+export const PLACE_MODEL_SHA256 = "320d1012a6fc65b101fc85ca30ee7a47b2e4f6a2e8bd78fb9d7036def0e30cb0";
+
+const MAX_FRAMES = 12;
+const SURVEY_TTL_MS = 10 * 60_000;
+const MAX_OPEN_SURVEYS = 8;
+/** The camera's horizontal field of view, used to turn where a thing sits in the picture into a bearing. */
+const HFOV_DEG = 70;
+const SAME_THING_DEG = 25;
+const SCREEN_LABELS = new Set(["tv", "laptop", "monitor", "cell phone"]);
+const PET_LABELS = new Set(["cat", "dog", "bird"]);
+const LOOK_TIMEOUT_MS = 20_000;
+
+export interface SeenBox {
+  label: string;
+  score: number;
+  box: number[];
+}
+
+export interface SurveyDeps {
+  look(jpeg: Uint8Array): Promise<{ objects: SeenBox[] } | null>;
+  fingerprint(jpeg: Uint8Array, options: { masks: number[][] }): Promise<{ vector: number[]; model_id: string; model_sha256: string } | null>;
+}
+
+interface Pending {
+  deviceId: string;
+  views: SurveyView[];
+  things: SurveyThing[];
+  expiresAt: number;
+}
+const open = new Map<string, Pending>();
+
+export function __resetSurveysForTests(): void {
+  open.clear();
+}
+
+function classOf(label: string): ThingClass {
+  if (SCREEN_LABELS.has(label)) return "screen";
+  if (PET_LABELS.has(label)) return "pet";
+  return "object";
+}
+
+function sweepOld(now: number): void {
+  for (const [key, one] of open) if (one.expiresAt <= now) open.delete(key);
+}
+
+export type FrameOutcome = { ok: true; frames: number } | { ok: false; code: "stack_unavailable" | "too_many_frames" | "too_many_surveys"; error: string };
+
+export interface FrameInput {
+  deviceId: string;
+  surveyId: string;
+  jpeg: Uint8Array;
+  yawDeg: number;
+  pitchDeg: number;
+  light: "dark" | "dim" | "bright";
+}
+
+export async function acceptSurveyFrame(input: FrameInput, deps: SurveyDeps = stackDeps): Promise<FrameOutcome> {
+  const now = Date.now();
+  sweepOld(now);
+  const key = `${input.deviceId}:${input.surveyId}`;
+  const existing = open.get(key);
+  if (!existing && open.size >= MAX_OPEN_SURVEYS) return { ok: false, code: "too_many_surveys", error: "Too many surveys are open at once. Finish or wait for one to expire, then start again." };
+  if (existing && existing.views.length >= MAX_FRAMES) return { ok: false, code: "too_many_frames", error: `A survey takes at most ${MAX_FRAMES} pictures. Finish this one and start another.` };
+  const look = await deps.look(input.jpeg);
+  const found = look?.objects ?? [];
+  // P3: people and screens are masked before the fingerprint, so neither shapes the place's vector.
+  const masks = found.filter((one) => one.label === "person" || classOf(one.label) === "screen").map((one) => one.box);
+  const print = await deps.fingerprint(input.jpeg, { masks });
+  if (!print) return { ok: false, code: "stack_unavailable", error: "The Stack could not fingerprint this picture. Check that the Look part is installed, then survey again." };
+  const things: SurveyThing[] = found
+    .filter((one) => one.label !== "person")
+    .map((one) => ({ label: one.label, class: classOf(one.label), bearing_deg: input.yawDeg + ((one.box[0]! + one.box[2]!) / 2 - 0.5) * HFOV_DEG, score: one.score }));
+  const entry = existing ?? { deviceId: input.deviceId, views: [], things: [], expiresAt: now + SURVEY_TTL_MS };
+  entry.views.push({ yaw_deg: input.yawDeg, pitch_deg: input.pitchDeg, light: input.light, model_id: print.model_id, model_sha256: print.model_sha256, vector: print.vector });
+  for (const thing of things) {
+    const same = entry.things.find((one) => one.label === thing.label && Math.abs(one.bearing_deg - thing.bearing_deg) <= SAME_THING_DEG);
+    if (!same) entry.things.push({ label: thing.label, class: thing.class, bearing_deg: thing.bearing_deg });
+  }
+  open.set(key, entry);
+  return { ok: true, frames: entry.views.length };
+}
+
+/** The robot names the room from the things that make it its own. A person can rename it. */
+export function nameFor(things: SurveyThing[]): string {
+  const labels = [...new Set(things.filter((one) => one.class === "object").map((one) => one.label))].slice(0, 2);
+  if (labels.length === 0) return "A new room";
+  return `The room with the ${labels.join(" and the ")}`;
+}
+
+export type FinishOutcome =
+  | { ok: true; verdict: "known" | "new" | "unsure"; place_id: string | null; place_name: string | null; seen_again: number; added: number; dropped: number }
+  | { ok: false; code: "no_frames"; error: string };
+
+export async function finishSurvey(input: { deviceId: string; surveyId: string; now: string }): Promise<FinishOutcome> {
+  const key = `${input.deviceId}:${input.surveyId}`;
+  const pending = open.get(key);
+  open.delete(key);
+  if (!pending || pending.views.length === 0) return { ok: false, code: "no_frames", error: "This survey has no pictures. Post at least one picture before finishing." };
+  const survey: Survey = { views: pending.views, things: pending.things };
+  const match = matchSurvey(survey);
+  if (match.verdict === "known" && match.placeId) {
+    const counts = recordSighting(match.placeId, survey, input.now);
+    return { ok: true, verdict: "known", place_id: match.placeId, place_name: nameOf(match.placeId), ...counts };
+  }
+  if (match.verdict === "unsure") return { ok: true, verdict: "unsure", place_id: match.placeId, place_name: match.placeId ? nameOf(match.placeId) : null, seen_again: 0, added: 0, dropped: 0 };
+  const id = createPlace({ name: nameFor(survey.things), views: survey.views, things: survey.things, now: input.now });
+  return { ok: true, verdict: "new", place_id: id, place_name: nameOf(id), seen_again: 0, added: survey.things.filter((one) => one.class === "object").length, dropped: 0 };
+}
+
+function nameOf(placeId: string): string | null {
+  return listPlaces().find((place) => place.id === placeId)?.name ?? null;
+}
+
+const asNumbers = (value: unknown): number[] | null => (Array.isArray(value) && value.length === 4 && value.every((n) => typeof n === "number") ? (value as number[]) : null);
+
+/** The real Stack: Look for the things and boxes, the place route for the fingerprint. A refusal or failure is a plain null. */
+export const stackDeps: SurveyDeps = {
+  async look(jpeg) {
+    try {
+      const form = new FormData();
+      form.set("image", new Blob([jpeg], { type: "image/jpeg" }), "camera.jpg");
+      form.set("source", "robot-survey");
+      form.set("detail", "fast");
+      const raw = (await getStackClient().look(form, { signal: AbortSignal.timeout(LOOK_TIMEOUT_MS) })) as { objects?: unknown };
+      const objects: SeenBox[] = [];
+      for (const entry of Array.isArray(raw.objects) ? raw.objects : []) {
+        const one = entry as { label?: unknown; score?: unknown; box?: unknown };
+        const box = asNumbers(one.box);
+        if (typeof one.label === "string" && box) objects.push({ label: one.label, score: typeof one.score === "number" ? one.score : 0, box });
+      }
+      return { objects };
+    } catch {
+      return null;
+    }
+  },
+  async fingerprint(jpeg, options) {
+    try {
+      const form = new FormData();
+      form.set("image", new Blob([jpeg], { type: "image/jpeg" }), "camera.jpg");
+      form.set("source", "robot-survey");
+      if (options.masks.length > 0) form.set("masks", JSON.stringify(options.masks));
+      const raw = (await getStackClient().placeFingerprint(form, { signal: AbortSignal.timeout(LOOK_TIMEOUT_MS) })) as { vector_b64?: unknown; dims?: unknown; model?: unknown };
+      if (typeof raw.vector_b64 !== "string" || raw.model !== PLACE_MODEL_ID) return null;
+      const bytes = Buffer.from(raw.vector_b64, "base64");
+      const floats = new Float32Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+      if (floats.length !== raw.dims) return null;
+      return { vector: Array.from(floats), model_id: PLACE_MODEL_ID, model_sha256: PLACE_MODEL_SHA256 };
+    } catch {
+      return null;
+    }
+  },
+};
