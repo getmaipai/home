@@ -18,6 +18,7 @@ import type { Tier } from "@/lib/tiers";
 import { revokeAllSessionKeys, revokeSessionKeys } from "@/lib/apiKeys";
 import { addCheckpoint, CodingSessionError, codingSessionRefusal, correctStoredTier, getSessionRow, markSessionDeleted, requireCodingAccess, updateSession } from "@/lib/codingSessions";
 import { createTurnHost, denyAllPending, denyPendingFor, startTaint, type CodingHost } from "@/lib/codingBridge";
+import { computerOfEnvironment } from "@/lib/codingComputers";
 import { sandboxListenerFailure } from "@/lib/codingSandboxListener";
 import { trigger } from "@/lib/notifications";
 import { readChangeSummary } from "@/lib/codingChanges";
@@ -31,7 +32,7 @@ export interface CodingTurnResult { modelId?: string; usage?: { input_tokens: nu
 /** The agent bridge (CODE-AGENT-01, later: OpenCode events to message parts). It runs at the tier it is given; Home maps no tier to a model. */
 export interface CodingAgent {
   /** A plain sentence when the agent cannot run now (no gateway key, no driver), else null. Checked before a turn is queued, so nothing starts that cannot finish. */
-  ready?(): string | null;
+  ready?(sessionId?: string): string | null;
   /** `host` is how the agent reports events and asks to act (lib/codingBridge.ts); an agent that needs nothing from it may ignore it. */
   runTurn(input: { sessionId: string; turnId: string; tier: Tier; message: string; signal: AbortSignal; host: CodingHost }): Promise<CodingTurnResult>;
 }
@@ -47,10 +48,14 @@ export interface CodingSandbox {
 }
 /** The sandbox's door to the coding gateway (lib/codingSandboxListener.ts): `ensure` binds it and says whether it is up; `release` lets it go when no turn runs. */
 export interface CodingGatewayDoor { ensure(): Promise<boolean>; release(): void }
-export interface CodingRuntime { agent: CodingAgent; sandbox: CodingSandbox; gateway?: CodingGatewayDoor }
+export interface CodingRuntime { agent: CodingAgent; sandbox: CodingSandbox; gateway?: CodingGatewayDoor; computerAgent?: CodingAgent }
+/** A session on a paired computer has no hub sandbox: its helper starts, confines and stops the work there. */
+const NO_HUB_SANDBOX: CodingSandbox = { start: async () => undefined, stop: async () => undefined, destroy: async () => undefined };
+const runtimeFor = (rt: CodingRuntime, environmentId: string): CodingRuntime => !computerOfEnvironment(environmentId) ? rt
+  : { agent: rt.computerAgent ?? { ready: () => "Coding on another computer is not available on this home yet.", runTurn: async () => { throw new CodingTurnError("computer_offline"); } }, sandbox: NO_HUB_SANDBOX };
 /** A turn failure with a reason code the log and the app can tell apart. */
 export class CodingTurnError extends Error {
-  constructor(readonly reason: "gateway_unreachable" | "gateway_port_in_use" | "agent_exit" | "model_refused" | "model_failed") { super(reason); this.name = "CodingTurnError"; }
+  constructor(readonly reason: "gateway_unreachable" | "gateway_port_in_use" | "agent_exit" | "model_refused" | "model_failed" | "computer_offline" | "folder_not_allowed" | "sandbox_missing" | "sandbox_leaks" | "stopped" | "update_pending") { super(reason); this.name = "CodingTurnError"; }
 }
 
 let runtime: CodingRuntime | null = null;
@@ -265,14 +270,14 @@ function startSandboxOnce(rt: CodingRuntime, sessionId: string, environmentId: s
 export async function warmCodingSession(person: PersonRow, sessionId: string): Promise<boolean> {
   if (!runtime || codingSessionRefusal(person)) return false;
   const row = getSessionRow(person.id, sessionId);
-  if (!row || row.deletedAt) return false;
+  if (!row || row.deletedAt || computerOfEnvironment(row.environmentId)) return false;
   const t0 = Date.now();
   try { await startSandboxOnce(runtime, sessionId, row.environmentId); log("warmed", { id: "none", sessionId, personId: person.id }, `ms=${Date.now() - t0}`); return true; }
   catch (e) { log("warm_failed", { id: "none", sessionId, personId: person.id }, `reason=${(e as { reason?: string }).reason ?? "error"}`); return false; }
 }
 
 async function runTurn(turn: Turn, environmentId: string): Promise<void> {
-  const rt = runtime!;
+  const rt = runtimeFor(runtime!, environmentId);
   log("turn_started", turn, `tier=${turn.tier}`);
   const owner = ownerOf(turn.personId);
   const timer = owner ? setTimeout(() => { turn.stopReason ??= "wall_clock"; turn.abort.abort(); }, budgetMs(owner)) : null;
@@ -331,7 +336,8 @@ async function runTurn(turn: Turn, environmentId: string): Promise<void> {
         usage: { input_tokens: row.usage.input_tokens + (result.usage?.input_tokens ?? 0), output_tokens: row.usage.output_tokens + (result.usage?.output_tokens ?? 0) } });
     }
     if (result.usage && (result.usage.input_tokens > 0 || result.usage.output_tokens > 0)) appendCodingMessage({ sessionId: turn.sessionId, personId: turn.personId, role: "system", parts: [{ type: "usage", input: result.usage.input_tokens, output: result.usage.output_tokens }] });
-    await recordChanges(rt, turn.sessionId, turn.personId); marks.push(`total=${Date.now() - t0}`); logStages();
+    if (!computerOfEnvironment(environmentId)) await recordChanges(rt, turn.sessionId, turn.personId);
+    marks.push(`total=${Date.now() - t0}`); logStages();
     log("turn_done", turn, `in=${result.usage?.input_tokens ?? 0} out=${result.usage?.output_tokens ?? 0}`);
     settle(turn, "done");
   } catch (e) {
@@ -355,9 +361,9 @@ export function submitTurn(person: PersonRow, sessionId: string, message: string
   const refusal = codingSessionRefusal(person);
   if (refusal) throw new CodingSessionError("not_allowed", refusal);
   if (!runtime) throw new CodingSessionError("not_allowed", "Code sessions are not available on this home yet. Try again after the next update.");
-  const notReady = runtime.agent.ready?.();
-  if (notReady) throw new CodingSessionError("not_allowed", notReady);
   const session = getSessionRow(person.id, sessionId);
+  const notReady = runtimeFor(runtime, session?.environmentId ?? "").agent.ready?.(sessionId);
+  if (notReady) throw new CodingSessionError("not_allowed", notReady);
   if (!session) throw new CodingSessionError("not_found", "That session was not found. It may have been deleted.");
   if (agentInTerminal(sessionId)) throw new CodingSessionError("busy", AGENT_IN_TERMINAL);
   if (!message.trim() || message.length > 200_000) throw new CodingSessionError("bad_input", "Write a message first, and keep it under 200,000 characters.");
@@ -370,7 +376,7 @@ export function submitTurn(person: PersonRow, sessionId: string, message: string
   const turn: Turn = { id: newTurnId(), sessionId, personId: person.id, message, tier: choice.tier, state: "queued", createdAt: Date.now(), capReason: null,
     queueReason: null, position: null, startedAt: null, pauseAfter: false, sendNowPending: false, advanceOnCancel: false, stopReason: null, abort: new AbortController(), done, finish };
   turns.set(turn.id, turn);
-  startTaint(sessionId, (session.repo as { kind?: string }).kind ?? "none");
+  startTaint(sessionId, computerOfEnvironment(session.environmentId) ? "github" : (session.repo as { kind?: string }).kind ?? "none");
   // A retry runs the message already in the transcript again: it is not written twice.
   if (!opts.retry) appendCodingMessage({ sessionId, personId: person.id, role: "user", parts: [{ type: "text", text: message }] });
   const now = new Date().toISOString();

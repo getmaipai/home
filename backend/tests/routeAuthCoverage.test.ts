@@ -17,6 +17,7 @@ const WRITE_ROUTE_ALLOWLIST: Array<{ method: string; path: string; reason: strin
   { method: "POST", path: "/api/auth/quick-connect/code", reason: "Quick Connect starts device pairing before a household session exists" },
   { method: "POST", path: "/api/auth/quick-connect/approve", reason: "Quick Connect approval is an explicit pairing-code exchange" },
   { method: "POST", path: "/api/auth/totp/challenge", reason: "TOTP challenge completes a pending primary-factor sign-in" },
+  { method: "POST", path: "/api/code/computers/pair", reason: "a computer redeems a one-time pairing code that a signed-in person made; home network only" },
   { method: "POST", path: "/api/client-errors", reason: "client error reporting is a bounded anonymous diagnostic intake" },
 ];
 

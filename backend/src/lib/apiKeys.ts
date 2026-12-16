@@ -14,7 +14,8 @@ import { missingCodingPiece } from "@/lib/stackCodingPieces";
 import type { PersonRow } from "@/types";
 import { isOwnerOrAdmin } from "@/lib/access";
 
-export type ApiKeyScope = "turn" | "code" | "settings" | "diagnose" | "engine";
+/** `helper` (owner-approved 2026-12-16) opens only the computer helper channel; it is made by pairing (createHelperKey), never in Settings. */
+export type ApiKeyScope = "turn" | "code" | "settings" | "diagnose" | "engine" | "helper";
 export type KeyOrigin = { place: "home_network" | "away"; address: string };
 type KeyRow = typeof apiKeys.$inferSelect;
 const DAY = 86_400_000;
@@ -85,11 +86,16 @@ function personMayHoldKeys(person: PersonRow): boolean {
   if (person.role === "guest" && person.guestExpiresAt && Date.parse(person.guestExpiresAt) <= Date.now()) return false;
   return true;
 }
+/** A paired computer's key works only while its person may use Coding with keys. Coding off or paused is not a reason to unpair: runs are refused then. */
+export function mayHoldHelperKey(person: PersonRow): boolean {
+  return personMayHoldKeys(person) && person.role !== "guest" && mayUse(person, "code") && getPersonSettingValue(person, "coding.person.api_keys") === true;
+}
 function mayHoldKey(person: PersonRow, scope: ApiKeyScope): boolean {
   if (!personMayHoldKeys(person)) return false;
   if (scope === "settings") return mayHoldSettingsKey(person);
   if (scope === "diagnose") return mayHoldDiagnoseKey(person);
   if (scope === "engine") return mayHoldEngineKey(person);
+  if (scope === "helper") return mayHoldHelperKey(person);
   if (scope === "turn") return true; // Preserve the interim voice token's admission rules.
   return codeAdmission(person) === "ok";
 }
@@ -109,14 +115,15 @@ function wire(row: KeyRow, person: PersonRow) {
         : admission === "keys_off" ? "An admin turned off API keys for your account."
           : admission === "not_allowed" ? "Your Coding access changed. Ask an admin to check it."
             : "Your key is not active.";
-  return { id: row.id, person_id: row.personId, name: row.name, scopes: row.scopes,
+  return { id: row.id, person_id: row.personId, name: row.name, scopes: row.scopes as Exclude<ApiKeyScope, "helper">[], // helper keys never reach a wire list
     created_at: row.createdAt, expires_at: row.expiresAt, revoked_at: row.revokedAt,
     status: currentStatus, suspended_reason: suspendedReason, last_used_at: row.lastUsedAt, last_used_from: row.lastUsedFrom,
     limits: row.limits, hint: row.hint, provenance: row.provenance, hlc: row.hlc };
 }
 export function listApiKeys(person: PersonRow) {
   // A per-session coding key is internal: it is never listed or counted, and no one is ever shown it.
-  return db.select().from(apiKeys).where(and(eq(apiKeys.personId, person.id), isNull(apiKeys.sessionId))).all().map(r => wire(r, person));
+  // A paired computer's key is managed under Computers, not in this list.
+  return db.select().from(apiKeys).where(and(eq(apiKeys.personId, person.id), isNull(apiKeys.sessionId))).all().filter(r => !r.scopes.includes("helper")).map(r => wire(r, person));
 }
 /** Explicit whitelist: administrative reads carry the short key hint, never a name or activity. */
 export function listApiKeysForAdmin(person: PersonRow) {
@@ -216,6 +223,7 @@ export function resolveApiKeyOutcome(secret: string, scope: ApiKeyScope, origin?
   if (scope === "settings" && !mayHoldSettingsKey(person)) return invalid;
   if (scope === "diagnose" && !mayHoldDiagnoseKey(person)) return invalid;
   if (scope === "engine" && !mayHoldEngineKey(person)) return invalid;
+  if (scope === "helper" && !mayHoldHelperKey(person)) return invalid;
   const at = new Date().toISOString();
   if (legacy || !row.lastUsedAt || Date.now() - Date.parse(row.lastUsedAt) >= 60_000) {
     db.update(apiKeys).set({ lastUsedAt: at, ...(origin ? { lastUsedFrom: origin } : {}),
@@ -258,6 +266,17 @@ export function createSessionKey(person: PersonRow, sessionId: string, lifetimeM
       secretHash: hashApiKeySecret(secret), compatibility: false, provenance: "Made for one Code session turn", hlc: nextHlc(), updatedAt: at }).run();
     return secret;
   });
+}
+/** The key a computer gets when it is paired: scope `helper` only, hash stored, the secret returned once. */
+export function createHelperKey(person: PersonRow, name: string): { keyId: string; secret: string } {
+  if (codeAdmission(person) !== "ok") throw new Error("Coding is not available to you right now. Ask an admin to check your Coding access in Settings.");
+  const days = person.role === "child" || person.role === "teen" ? 30 : 365;
+  const id = newApiKeyId();
+  const secret = `maipai_${id}_${base32(crypto.randomBytes(32))}`;
+  const at = new Date().toISOString();
+  db.insert(apiKeys).values({ id, personId: person.id, name, scopes: ["helper"], createdAt: at, expiresAt: new Date(Date.now() + days * DAY).toISOString(), status: "active",
+    hint: hintOf(secret), limits: { requests_per_minute: 60 }, secretHash: hashApiKeySecret(secret), compatibility: false, provenance: "Made by pairing a computer", hlc: nextHlc(), updatedAt: at }).run();
+  return { keyId: id, secret };
 }
 /** Ends every live key of a session. Returns how many (a count; the log never names a key). */
 export function revokeSessionKeys(sessionId: string): number {

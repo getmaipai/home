@@ -14,6 +14,7 @@ function mockKeys(keys: unknown[] = []) {
     if (url.endsWith("/api/settings/coding-access")) return Promise.resolve(Response.json({ allowed: true, can_create: true }));
     if (url.endsWith("/api/settings/api-keys") && init?.method === "POST") return create(input, init);
     if (url.endsWith("/api/settings/api-keys")) return Promise.resolve(Response.json({ keys }));
+    if (url.endsWith("/api/code/computers")) return Promise.resolve(Response.json([]));
     throw new Error(`unstubbed fetch: ${url}`);
   }) as unknown as typeof fetch;
   return { restore: () => { globalThis.fetch = original; }, create };

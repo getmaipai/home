@@ -35,7 +35,7 @@ export const CODE_ENVIRONMENTS_KEY = ["code-environments"];
 
 /** CODE-UX-02 (N1): what an environment is called on the quiet line. Its computer joins the words only once the list holds more than one computer, so a single hub stays plain. */
 export function environmentWords(environment: CodeEnvironment, others: readonly CodeEnvironment[]): string {
-  return others.some((other) => other.computer !== environment.computer)
+  return environment.name !== environment.computer && others.some((other) => other.computer !== environment.computer)
     ? i18n._({ id: "{name} on {computer}", message: "{name} on {computer}", values: { name: environment.name, computer: environment.computer } })
     : environment.name;
 }
@@ -45,7 +45,7 @@ export const tierOptions = (tiers: readonly CodeTier[]): TierOptionDef[] => tier
 
 const ProblemContext = createContext("");
 /** The folder chip's state, read by the composer footer's start slot (the kit draws the slot; this page owns the choice). */
-const WhereContext = createContext<{ folder: string; setFolder: (rel: string) => void; label: string | undefined; repo: ReactNode; computer?: string | undefined; modelName?: string | null | undefined; environments?: CodeEnvironment[]; environment?: string; setEnvironment?: (id: string) => void } | null>(null);
+const WhereContext = createContext<{ folder: string; setFolder: (rel: string) => void; label: string | undefined; repo: ReactNode; computer?: string | undefined; computerFolders?: string[] | undefined; computerFolder?: string; setComputerFolder?: (name: string) => void; modelName?: string | null | undefined; environments?: CodeEnvironment[]; environment?: string; setEnvironment?: (id: string) => void } | null>(null);
 const WhereChip = () => {
   const where = useContext(WhereContext);
   if (!where) return null;
@@ -53,7 +53,8 @@ const WhereChip = () => {
   // CODE-UI-04: the folder, then the computer a new session runs on; no branch until the session has a workspace.
   // CODE-UX-02 (N1): with more than one environment the pick sits here too; with one the line stays as it is.
   return <span data-slot="code-where" className="inline-flex min-w-0 flex-wrap items-center gap-x-3">
-      <ProjectFolder value={where.folder} onChange={where.setFolder} label={where.label} extra={where.repo} />
+      {where.computerFolders ? <Select aria-label={i18n._({ id: "Folder on that computer", message: "Folder on that computer" })} value={where.computerFolder ?? ""} onValueChange={(name) => where.setComputerFolder?.(name)} options={where.computerFolders} getLabel={(name) => name} />
+        : <ProjectFolder value={where.folder} onChange={where.setFolder} label={where.label} extra={where.repo} />}
       {many && where.environments && where.setEnvironment ? <Select aria-label={i18n._({ id: "Environment", message: "Environment" })} value={where.environment ?? DEFAULT_ENVIRONMENT_ID} onValueChange={where.setEnvironment}
         options={where.environments.map((e) => e.id)} getLabel={(id) => { const e = where.environments?.find((x) => x.id === id); return e ? environmentWords(e, where.environments ?? []) : id; }} /> : null}
       <RunsOnFacts computer={where.computer} />
@@ -97,6 +98,10 @@ export function NewSession() {
   const environmentOptions = environments.data?.environments ?? [];
   const environment = environmentId && environmentOptions.some((e) => e.id === environmentId) ? environmentId : environments.data?.default_id ?? DEFAULT_ENVIRONMENT_ID;
   const [mode, setMode] = useState<CodeSession["mode"]>("ask");
+  // A paired computer's folders: the environment carries them only for a computer.
+  const computerFolders = environmentOptions.find((e) => e.id === environment)?.folders;
+  const [pickedComputerFolder, setComputerFolder] = useState("");
+  const computerFolder = computerFolders?.includes(pickedComputerFolder) ? pickedComputerFolder : computerFolders?.[0] ?? "";
   const [problem, setProblem] = useState("");
   const connections = useQuery({ queryKey: ["git-connections"], queryFn: codeApi.connections, retry: false });
   const active = (connections.data?.connections ?? []).filter((c) => c.status === "active");
@@ -141,9 +146,9 @@ export function NewSession() {
     setProblem("");
     try {
       const session = await codeApi.create(message.split("\n")[0]!.slice(0, 100), value,
-        folder ? { kind: "hub_folder", path: `projects/${folder}`, baseBranch: baseBranch.trim() || "main" }
+        computerFolders ? undefined : folder ? { kind: "hub_folder", path: `projects/${folder}`, baseBranch: baseBranch.trim() || "main" }
           : chosen ? { kind: chosen.kind, connectionId: chosen.id, fullName: fullName.trim(), baseBranch: baseBranch.trim() || "main" } : undefined,
-        environment);
+        environment, computerFolders ? computerFolder : undefined);
       if (mode !== "ask") await codeApi.setMode(session.id, mode);
       await codeApi.send(session.id, message);
       await queryClient.invalidateQueries({ queryKey: CODE_SESSIONS_KEY });
@@ -174,7 +179,7 @@ export function NewSession() {
         <Input value={baseBranch} onChange={(event) => setBaseBranch(event.target.value)} aria-label={i18n._({ id: "Starting branch", message: "Starting branch" })} placeholder={i18n._({ id: "main", message: "main" })} />
       </> : null}
     </Stack> : null;
-  const where = { folder, setFolder: (rel: string) => { setFolder(rel); if (rel) setConnectionId("none"); }, label: chosen && fullName.trim() ? fullName.trim() : undefined, repo, computer: readiness.computer, modelName: readiness.modelName, environments: environmentOptions, environment, setEnvironment: setEnvironmentId };
+  const where = { folder, setFolder: (rel: string) => { setFolder(rel); if (rel) setConnectionId("none"); }, label: chosen && fullName.trim() ? fullName.trim() : undefined, repo, computer: computerFolders ? environmentOptions.find((e) => e.id === environment)?.computer : readiness.computer, computerFolders, computerFolder, setComputerFolder, modelName: readiness.modelName, environments: environmentOptions, environment, setEnvironment: setEnvironmentId };
   const choices = <Stack data-slot="code-choices" className="items-center"><StartingIdeas /></Stack>;
   const welcome = <>
     <EmptyState><EmptyStateGreeting size="lg" className="text-title">{i18n._({ id: "What should we build?", message: "What should we build?" })}</EmptyStateGreeting></EmptyState>

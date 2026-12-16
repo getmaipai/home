@@ -26,10 +26,15 @@ import type { Tier } from "@/lib/tiers";
 export const MAX_ARG_CHARS = 100_000;
 export const GATEWAY_MODEL = "coding";
 
+/** One run of the agent somewhere else than the hub's sandbox (a paired computer). */
+export type RunRound = (input: { sessionId: string; message: string; continued: boolean; config: string; signal: AbortSignal; onLine: (line: string) => void }) => Promise<{ exit: number | null; stderrTail: string }>;
+
 export interface OpenCodeDeps {
-  sandbox: ExecSandbox;
+  /** The hub's sandbox. Absent when `runRound` runs the agent. */
+  sandbox?: ExecSandbox;
+  runRound?: RunRound;
   /** The gateway's address as the sandbox sees it (host-only network), e.g. `http://192.0.2.1:3000/code/v1`; null when not configured. */
-  gatewayUrl: () => string | null;
+  gatewayUrl: (sessionId?: string) => string | null;
   /** The session-scoped key the agent presents to the gateway; null when none can be made. Never logged, never stored in a record. */
   /** Whether session keys can be made at all; false keeps every turn from starting (nothing would be able to reach the gateway). */
   canMintKeys: () => boolean;
@@ -193,7 +198,7 @@ export function createOpenCodeAgent(deps: OpenCodeDeps): CodingAgent {
       const { host, signal } = input;
       const row = sessionById(input.sessionId);
       if (!row) throw new Error("session_missing");
-      const gateway = deps.gatewayUrl(); if (!gateway) throw new Error("gateway_missing");
+      const gateway = deps.gatewayUrl(input.sessionId); if (!gateway) throw new Error("gateway_missing");
       if (input.message.length > MAX_ARG_CHARS) throw new Error("message_too_long");
       // Ask mode starts with nothing granted and asks per action; auto edit asks the brake once; plan grants nothing.
       const granted = row.mode === "auto_edit" ? await permissions(host, row.mode) : { edit: false, bash: false };
@@ -208,12 +213,10 @@ export function createOpenCodeAgent(deps: OpenCodeDeps): CodingAgent {
       let lastKind: string | null = null; let closing = false;
       for (let round = 0; round < MAX_ROUNDS + (closing ? 1 : 0); round++) {
         const blocked: BlockedAction[] = [];
-        const argv = ["opencode", "run", "--format", "json", "--model", `maipai/${GATEWAY_MODEL}`, ...(hadEarlier || round > 0 ? ["--continue"] : []), round === 0 ? (carriedNote ? `${carriedNote}\n\n${guardPrompt(input.message)}` : guardPrompt(input.message)) : closing ? CLOSING_MESSAGE : CONTINUE_MESSAGE];
+        const continued = hadEarlier || round > 0;
+        const message = round === 0 ? (carriedNote ? `${carriedNote}\n\n${guardPrompt(input.message)}` : guardPrompt(input.message)) : closing ? CLOSING_MESSAGE : CONTINUE_MESSAGE;
         const window = await codingWindow().catch(() => null);
-        const env = agentEnv({ OPENCODE_CONFIG_CONTENT: openCodeConfig({ gatewayUrl: gateway, key, tier: input.tier, allowEdit: granted.edit, allowBash: granted.bash, readOnly: row.mode === "plan", contextTokens: agentContextTokens(window), voice: voiceFor(row.personId) }), XDG_CONFIG_HOME: OPENCODE_CONFIG_HOME });
-        // W2-A: the ask_person tool file goes into the sandbox's OpenCode config dir before the run. Best effort: a sandbox that cannot write it simply has no question tool.
-        for await (const chunk of deps.sandbox.exec({ sessionId: input.sessionId, argv: ["sh", "-c", ASK_PERSON_SETUP_SCRIPT], cwd: "/workspace", env, signal })) { void chunk; }
-        let buffer = ""; let exit: number | null = null; let stderrTail = "";
+        const config = openCodeConfig({ gatewayUrl: gateway, key, tier: input.tier, allowEdit: granted.edit, allowBash: granted.bash, readOnly: row.mode === "plan", contextTokens: agentContextTokens(window), voice: voiceFor(row.personId) });
         const feed = (line: string) => {
           if (!line.trim()) return;
           let parsed: unknown; try { parsed = JSON.parse(line); } catch { return; }
@@ -222,13 +225,24 @@ export function createOpenCodeAgent(deps: OpenCodeDeps): CodingAgent {
           if (mapped.tokens) { tokensIn += mapped.tokens.input; tokensOut += mapped.tokens.output; }
           if (mapped.blocked) blocked.push(mapped.blocked);
         };
-        for await (const chunk of deps.sandbox.exec({ sessionId: input.sessionId, argv, cwd: "/workspace", env, signal })) {
-          if ("exit" in chunk) { exit = chunk.exit; continue; }
-          if (chunk.stream !== "stdout") { stderrTail = (stderrTail + chunk.text).slice(-2000); continue; } // stderr can hold anything the tools print; it is only matched for a connection failure here, never stored or logged
-          buffer += chunk.text;
-          let at: number; while ((at = buffer.indexOf("\n")) >= 0) { feed(buffer.slice(0, at)); buffer = buffer.slice(at + 1); }
+        let exit: number | null = null; let stderrTail = "";
+        if (deps.runRound) {
+          ({ exit, stderrTail } = await deps.runRound({ sessionId: input.sessionId, message, continued, config, signal, onLine: feed }));
+        } else {
+          const sandbox = deps.sandbox!;
+          const argv = ["opencode", "run", "--format", "json", "--model", `maipai/${GATEWAY_MODEL}`, ...(continued ? ["--continue"] : []), message];
+          const env = agentEnv({ OPENCODE_CONFIG_CONTENT: config, XDG_CONFIG_HOME: OPENCODE_CONFIG_HOME });
+          // W2-A: the ask_person tool file goes into the sandbox's OpenCode config dir before the run. Best effort: a sandbox that cannot write it simply has no question tool.
+          for await (const chunk of sandbox.exec({ sessionId: input.sessionId, argv: ["sh", "-c", ASK_PERSON_SETUP_SCRIPT], cwd: "/workspace", env, signal })) { void chunk; }
+          let buffer = "";
+          for await (const chunk of sandbox.exec({ sessionId: input.sessionId, argv, cwd: "/workspace", env, signal })) {
+            if ("exit" in chunk) { exit = chunk.exit; continue; }
+            if (chunk.stream !== "stdout") { stderrTail = (stderrTail + chunk.text).slice(-2000); continue; } // stderr can hold anything the tools print; it is only matched for a connection failure here, never stored or logged
+            buffer += chunk.text;
+            let at: number; while ((at = buffer.indexOf("\n")) >= 0) { feed(buffer.slice(0, at)); buffer = buffer.slice(at + 1); }
+          }
+          feed(buffer);
         }
-        feed(buffer);
         if (signal.aborted) return {};
         if (exit !== 0) throw new CodingTurnError(GATEWAY_DOWN.test(stderrTail) ? "gateway_unreachable" : modelTrouble(input.sessionId) ?? "agent_exit");
         // Per-action asks: each distinct permission the agent was refused is put to the brake with the action it wanted; an allow turns it on for the next round.

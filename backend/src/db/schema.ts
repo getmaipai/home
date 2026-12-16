@@ -128,7 +128,7 @@ export const apiKeys = sqliteTable("api_keys", {
   id: text("id").primaryKey(),
   personId: text("person_id").notNull().references(() => people.id),
   name: text("name").notNull(),
-  scopes: text("scopes", { mode: "json" }).$type<("turn" | "code" | "settings" | "diagnose" | "engine")[]>().notNull(),
+  scopes: text("scopes", { mode: "json" }).$type<("turn" | "code" | "settings" | "diagnose" | "engine" | "helper")[]>().notNull(),
   createdAt: text("created_at").notNull(),
   expiresAt: text("expires_at").notNull(),
   revokedAt: text("revoked_at"),
@@ -213,12 +213,30 @@ export const mailLocalRules = sqliteTable("mail_local_rules", {
 
 // CODE-AGENT-01: a Code app session (spec coding-session). `tier` is the person's stored choice and survives a restart; each turn clamps it and
 // writes the corrected value back (lib/codingSessions.ts). The transcript is not stored here. Nothing in the queue or logs reads title or repo (rule 6a).
+// A computer paired for "coding on another computer". Hub-only: the helper key is in `api_keys`; folder names are reported live and never stored.
+// A revoked row stays, so a session that ran on it is never taken for a hub session.
+export const codingComputers = sqliteTable("coding_computers", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id),
+  keyId: text("key_id").notNull(),
+  name: text("name").notNull(),
+  platform: text("platform", { enum: ["macos"] }).notNull(),
+  createdAt: text("created_at").notNull(),
+  lastSeenAt: text("last_seen_at"),
+  revokedAt: text("revoked_at"),
+  provenance: text("provenance").notNull(),
+  hlc: text("hlc").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
 export const codingSessions = sqliteTable("coding_sessions", {
   id: text("id").primaryKey(),
   personId: text("person_id").notNull().references(() => people.id),
   title: text("title").notNull(),
   repo: text("repo", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
   environmentId: text("environment_id").notNull(),
+  /** The folder name on a paired computer this session works in (never a path). Null for a session on this hub. */
+  computerFolder: text("computer_folder"),
   mode: text("mode", { enum: ["plan", "ask", "auto_edit"] }).notNull(),
   state: text("state", { enum: ["queued", "starting", "working", "needs_you", "idle", "paused", "done", "failed", "archived"] }).notNull(),
   tier: text("tier", { enum: ["standard", "boost", "max"] }).notNull().default("standard"),

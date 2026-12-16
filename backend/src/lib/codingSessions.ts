@@ -10,6 +10,7 @@ import { codingSessions, people } from "@/db/schema";
 import { newCodingSessionId } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
 import { codeAdmission, revokeSessionKeys } from "@/lib/apiKeys";
+import { computerOfEnvironment, listOwnComputers } from "@/lib/codingComputers";
 import { gitConnectionRefusal, listGitConnections } from "@/lib/gitConnections";
 import { authorizeTier, isTier, readSlot, type Tier, type TierChoice } from "@/lib/tiers";
 import { missingCodingPiece } from "@/lib/stackCodingPieces";
@@ -51,7 +52,10 @@ export class CodingSessionError extends Error {
 export const CreateCodingSessionInput = z.object({
   title: z.string().trim().min(1).max(120),
   repo: CodingSession.shape.repo,
-  environment_id: z.string().regex(/^cenv-[a-z0-9]{6,}$/),
+  /** `computer:<id>` is a paired computer; the record keeps it as `cenv-<id>` (spec coding-session). */
+  environment_id: z.string().regex(/^(cenv-[a-z0-9]{6,}|computer:pc[a-z0-9]{6,})$/),
+  /** The folder name on a paired computer. Never a path. */
+  folder: z.string().max(100).optional(),
   mode: z.enum(["plan", "ask", "auto_edit"]).default("ask"),
   /** Absent means the tier the person used last in Code (design 3.2), clamped to what they may run now. */
   tier: z.enum(["standard", "boost", "max"]).optional(),
@@ -134,11 +138,12 @@ function lastTierOf(personId: string): Tier {
 export const DEFAULT_CODING_ENVIRONMENT_ID = "cenv-default";
 
 /** CODE-UX-02 (N1): one coding environment a session can start from, and the computer it runs on. Today every environment runs on this hub; the shape is a list so a paired computer's environments can join later. */
-export interface CodingEnvironmentOption { id: string; name: string; computer: string }
+export interface CodingEnvironmentOption { id: string; name: string; computer: string; folders?: string[]; online?: boolean }
 
 /** CODE-UX-02 (N1): the coding environments this person may start a session in. Today the household holds exactly one, the default, which is always present; person and household records (spec `coding-environment`) join this list as they arrive. */
-export function listCodingEnvironments(): CodingEnvironmentOption[] {
-  return [{ id: DEFAULT_CODING_ENVIRONMENT_ID, name: "Default", computer: getHubName() }];
+export function listCodingEnvironments(person?: Pick<PersonRow, "id">): CodingEnvironmentOption[] {
+  return [{ id: DEFAULT_CODING_ENVIRONMENT_ID, name: "Default", computer: getHubName() },
+    ...(person ? listOwnComputers(person.id) : []).map((c) => ({ id: `computer:${c.id}`, name: c.name, computer: c.name, folders: c.folders, online: c.online }))];
 }
 
 /** CODE-TIER-04: the tiers this person may run for coding right now (a tier they may not use is absent, never shown locked) and the one a new session starts on. */
@@ -168,10 +173,20 @@ export function createCodingSession(person: PersonRow, input: z.input<typeof Cre
       throw new CodingSessionError("bad_input", "That git connection is not available. Reconnect it in Settings, Coding, then start the session again.");
     }
   }
+  const environmentId = body.environment_id.startsWith("computer:") ? `cenv-${body.environment_id.slice("computer:".length)}` : body.environment_id;
+  let computerFolder: string | null = null;
+  if (body.environment_id.startsWith("computer:") || computerOfEnvironment(environmentId)) {
+    // Only the person's own computer, and only a folder it reports right now.
+    const computer = listOwnComputers(person.id).find((c) => `cenv-${c.id}` === environmentId);
+    if (!computer) throw new CodingSessionError("bad_input", "That computer is not paired to you. Pair it in Code settings, then start the session again.");
+    if (body.repo.kind !== "none") throw new CodingSessionError("bad_input", "A session on your computer works in a folder there, not in a repository. Start it without one.");
+    computerFolder = body.folder ?? (computer.folders.length === 1 ? computer.folders[0]! : null);
+    if (!computerFolder || !computer.folders.includes(computerFolder)) throw new CodingSessionError("bad_input", "Pick a folder that the computer allows. Make sure it is connected, then start the session again.");
+  }
   const tier = authorizeTier({ person, category: "coding", requested: body.tier ?? lastTierOf(person.id) }).tier;
   const at = new Date().toISOString();
   const row = db.insert(codingSessions).values({
-    id: newCodingSessionId(), personId: person.id, title: body.title, repo: body.repo, environmentId: body.environment_id, mode: body.mode, state: "idle", tier,
+    id: newCodingSessionId(), personId: person.id, title: body.title, repo: body.repo, environmentId, computerFolder, mode: body.mode, state: "idle", tier,
     network: body.network, mounts: body.mounts ?? null, usage: { input_tokens: 0, output_tokens: 0 }, changes: { files: 0, additions: 0, deletions: 0 },
     createdAt: at, lastActivityAt: at, lastOpenedAt: at, provenance: "Started in the Code app", hlc: nextHlc(), updatedAt: at,
   }).returning().get();

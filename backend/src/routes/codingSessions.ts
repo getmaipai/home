@@ -15,6 +15,7 @@ import {
   CodingSessionError, createCodingSession, offeredCodingTiers, CreateCodingSessionInput, getCodingSession, listCodingSessions, setSessionMode, setSessionTier, codingSessionRefusal,
   CodingSessionListed, renameSession, setSessionPinned, setSessionArchived, markSessionOpened, requireCodingAccess, getSessionRow, listCodingEnvironments, DEFAULT_CODING_ENVIRONMENT_ID,
 } from "@/lib/codingSessions";
+import { computerOfEnvironment } from "@/lib/codingComputers";
 import { projectKeyOf } from "@/lib/codingProjectKey";
 import { getProjectNote, removeProjectNote, undoProjectNote } from "@/lib/codingProjectNotes";
 import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMessageIds, queuedMessages, sendMessage, retryLastTurn, resumeTurn, sendNow, stopCodingSession, turnQueueLine, undoToCheckpoint, activeTurnOf, answerQuestion } from "@/lib/codingTurns";
@@ -38,6 +39,14 @@ import type { PersonRow } from "@/types";
 
 export const codingSessionsRoutes = apiRouter();
 
+// A session on a paired computer has no workspace on this hub: nothing here reads, writes, applies or pushes one for it.
+const HUB_WORKSPACE = /\/(upload|tree|file|changes|apply|apply-plan|undo|push|pull-request|terminal)(\/|$)/;
+codingSessionsRoutes.use("/:id/*", requireAuth, async (c, next) => {
+  const row = HUB_WORKSPACE.test(new URL(c.req.url).pathname) ? getSessionRow(c.get("person").id, c.req.param("id") ?? "") : null;
+  if (row && computerOfEnvironment(row.environmentId)) return c.json({ error: "This session works on your computer, so this is not available here. Open the folder on that computer." }, 409);
+  return next();
+});
+
 const STATUS = { not_allowed: 403, not_found: 404, bad_input: 400, busy: 409 } as const;
 const failure = (e: unknown): { status: 400 | 403 | 404 | 409; error: string } | null => (e instanceof CodingSessionError ? { status: STATUS[e.code], error: e.message } : null);
 const errors = { 400: "The request is not valid", 401: "Not signed in", 403: "Not allowed", 404: "Not found", 409: "The session is busy, or Code is not ready to run a message (the error says why and what to do)" };
@@ -55,8 +64,9 @@ async function view(person: PersonRow, id: string) {
   const { companionOwnVoice } = await import("@/lib/voiceForSpeech");
   const persona = conversationPersona(person, null);
   // CODE-UI-04: the computer the session runs on (the hub, whose sandbox runs it) and its workspace branch, for the row under the composer.
-  const runsOn = { computer: getHubName(), branch: await workspaceBranch(person.id, id) };
-  return { runs_on: runsOn, session, coding_notice: concern.cause ? codingNotice(concern.cause) : null, waiting: turn ? { turn_id: turn, line: turnQueueLine(person, turn) } : null, requests: pendingRequestsFor(person.id, id), queued_messages: queuedMessageIds(person, id), queued: queuedMessages(person, id), terminal_allowed: audienceBand(person) === "adult" || getPersonSettingValue(person, "coding.person.terminal") === true, speaker: { name: persona.display_name, voice_id: companionOwnVoice(persona.id) ?? null }, driver: driverOf(id) };
+  const computer = computerOfEnvironment(session.environment_id);
+  const runsOn = computer ? { computer: computer.name, branch: null } : { computer: getHubName(), branch: await workspaceBranch(person.id, id) };
+  return { runs_on: runsOn, session, coding_notice: concern.cause ? codingNotice(concern.cause) : null, waiting: turn ? { turn_id: turn, line: turnQueueLine(person, turn) } : null, requests: pendingRequestsFor(person.id, id), queued_messages: queuedMessageIds(person, id), queued: queuedMessages(person, id), terminal_allowed: !computer && (audienceBand(person) === "adult" || getPersonSettingValue(person, "coding.person.terminal") === true), speaker: { name: persona.display_name, voice_id: companionOwnVoice(persona.id) ?? null }, driver: driverOf(id) };
 }
 const ViewSchema = z.object({
   session: CodingSessionListed,
@@ -114,12 +124,12 @@ codingSessionsRoutes.openapi(tiersR, (c) => {
 /** CODE-UX-02 (N1): the coding environments this person may start a session in, plus the default one. A list, so a paired computer can join later; each names the computer it runs on (today this hub). */
 const environmentsR = createRoute({
   method: "get", path: "/environments", tags: ["Code"], summary: "The coding environments this person may start a session in, and the default one", middleware: [requireAuth] as const,
-  responses: { 200: { content: { "application/json": { schema: z.object({ environments: z.array(z.object({ id: z.string(), name: z.string(), computer: z.string() })), default_id: z.string() }) } }, description: "The default environment is always present." }, ...errorResponses({ 401: "Not signed in", 403: "Coding is not available to this person" }) },
+  responses: { 200: { content: { "application/json": { schema: z.object({ environments: z.array(z.object({ id: z.string(), name: z.string(), computer: z.string(), folders: z.array(z.string()).optional(), online: z.boolean().optional() })), default_id: z.string() }) } }, description: "The default environment is always present." }, ...errorResponses({ 401: "Not signed in", 403: "Coding is not available to this person" }) },
 });
 codingSessionsRoutes.openapi(environmentsR, (c) => {
   const person = c.get("person"); const refusal = codingSessionRefusal(person);
   if (refusal) return c.json({ error: refusal }, 403);
-  return c.json({ environments: listCodingEnvironments(), default_id: DEFAULT_CODING_ENVIRONMENT_ID }, 200);
+  return c.json({ environments: listCodingEnvironments(person), default_id: DEFAULT_CODING_ENVIRONMENT_ID }, 200);
 });
 
 const getR = createRoute({

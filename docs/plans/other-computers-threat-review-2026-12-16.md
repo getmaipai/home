@@ -81,3 +81,12 @@ Hub and helper both run on the same Mac, the helper as a separate user account s
 
 ## Supersedes
 Nothing. This review adds controls to `other-computers-2026-12-16.md` and changes no rule.
+
+## Built: the hub side of slice 1 (2026-12-16)
+
+The owner approved the `helper` key scope. The hub has pairing codes, `/api/code/computers` (pair, list, unpair and the channel
+websocket), computers in the Code environments list, and session turns sent over the channel (`backend/src/lib/codingComputers.ts`,
+`backend/src/lib/codingComputerAgent.ts`, `backend/src/routes/codingComputers.ts`; tests in `backend/tests/codingComputers.test.ts`).
+A session record keeps the spec environment id `cenv-<computer id>`; the app and the API name it `computer:<computer id>`.
+
+Still to build: the helper, adding `helper` to the spec's `api-key` scopes, and the P2 record of which adult sets a minor's allow list.

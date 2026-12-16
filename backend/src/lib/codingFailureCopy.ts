@@ -15,6 +15,12 @@ export const CODING_FAILURE_COPY = {
   bad_request: "The sandbox refused that step. Tap Retry, and if it fails again ask an admin to check Settings, Coding.",
   failed: "The sandbox could not finish that step. Tap Retry, and if it fails again ask an admin to check Settings, Coding.",
   restarted: "Home restarted while this was stopped. Nothing is running. Tap Resume to carry on from where it stopped.",
+  computer_offline: "Your computer lost its connection to Home. Wake it, check its MaiPai helper is running, then tap Retry.",
+  folder_not_allowed: "The computer does not allow that folder. Add it in the helper's window there, then tap Retry.",
+  sandbox_missing: "The computer has no sandbox to work in, so nothing ran. Open the MaiPai helper there to see what to install, then tap Retry.",
+  sandbox_leaks: "The computer's sandbox failed its safety check, so nothing ran. Open the MaiPai helper there to see what to fix, then tap Retry.",
+  stopped: "The work was stopped on the computer. Tap Retry to run it again.",
+  update_pending: "The computer's helper is waiting to update. Let it finish, then tap Retry.",
 } as const;
 
 export type CodingFailureCode = keyof typeof CODING_FAILURE_COPY;

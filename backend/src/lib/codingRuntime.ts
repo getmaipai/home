@@ -2,6 +2,7 @@
 // sandboxes and a session key exist the agent reports "not ready", so a message is refused with a plain line and no sandbox is started.
 import { createStackSandbox } from "@/lib/codingSandbox";
 import { createOpenCodeAgent } from "@/lib/codingOpencode";
+import { createComputerCodingAgent } from "@/lib/codingComputerAgent";
 import { setCodingRuntime, watchCodingKillSwitch } from "@/lib/codingTurns";
 import { notifyExpiringWorkspaces, settleSessionsAtStartup } from "@/lib/codingSessions";
 import { ensureSandboxListener, stopSandboxListener } from "@/lib/codingSandboxListener";
@@ -31,6 +32,7 @@ export function startCodingRuntime(): void {
   setInterval(sweep, 60 * 60 * 1000).unref();
   const sandbox = createStackSandbox(() => getStackClient());
   const agent = createOpenCodeAgent({ sandbox, gatewayUrl, canMintKeys: () => true, sessionKey: async (who) => mintSessionKeyFor(who) });
-  setCodingRuntime({ agent, sandbox, gateway: { ensure: ensureSandboxListener, release: stopSandboxListener } });
+  const computerAgent = createComputerCodingAgent(async (who) => mintSessionKeyFor(who));
+  setCodingRuntime({ agent, computerAgent, sandbox, gateway: { ensure: ensureSandboxListener, release: stopSandboxListener } });
   watchCodingKillSwitch();
 }
