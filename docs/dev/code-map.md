@@ -242,6 +242,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/settings/CapabilityTable.tsx` | capabilityWords, CapabilityTable |
 | `frontend/src/apps/settings/ClipRecorder.tsx` | ClipRecorder |
 | `frontend/src/apps/settings/CloseAppsSettings.tsx` | CloseAppsSettings |
+| `frontend/src/apps/settings/CodingComputers.tsx` | CodingComputers |
 | `frontend/src/apps/settings/CodingSettings.tsx` | CodingAdminSettings, CodingKeysSettings |
 | `frontend/src/apps/settings/CommandsSection.tsx` | CommandsSection |
 | `frontend/src/apps/settings/ConnectedAccounts.tsx` | ConnectedAccountsSettings |
@@ -706,6 +707,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingApplySession.ts` | applyPlanFor, applyFor, undoFor |
 | `backend/src/lib/codingBridge.ts` | OUTPUT_KEEP, detailOf, isSessionTainted, markSessionTainted, startTaint, pendingRequestsFor |
 | `backend/src/lib/codingChanges.ts` | parseChangeCounts, parseChangeFiles, readChangeSummary, readChangeCounts |
+| `backend/src/lib/codingComputerAgent.ts` | createComputerCodingAgent |
+| `backend/src/lib/codingComputers.ts` | PAIRING_MINUTES, PAIRING_TRIES, createPairingCode, PAIRING_REFUSAL, pairComputer, computerByKey |
 | `backend/src/lib/codingContext.ts` | __resetCodingWindowCacheForTests, codingWindow, codingModelName, sessionContext |
 | `backend/src/lib/codingDriver.ts` | AGENT_IN_TERMINAL, agentInTerminal, setAgentInTerminal |
 | `backend/src/lib/codingEvents.ts` | FOLDER_IMPORT_KINDS, recordCodingEvent, listCodingEvents |
