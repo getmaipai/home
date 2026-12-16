@@ -3127,3 +3127,17 @@ export const priceWatches = sqliteTable("price_watches", {
   provenance: text("provenance").notNull(),
   hlc: text("hlc").notNull(),
 }, (table) => [index("price_watches_person_idx").on(table.personId)]);
+
+/** INBOUND-TELEGRAM-01: a Telegram account one adult linked to their own profile (the numeric id only). Never synced. */
+export const inboundBindings = sqliteTable("inbound_bindings", {
+  externalId: text("external_id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  conversationId: text("conversation_id"),
+  createdAt: text("created_at").notNull(),
+});
+
+/** The next Telegram update to ask for, so a restart never replays a message. One row. */
+export const inboundCursor = sqliteTable("inbound_cursor", {
+  id: integer("id").primaryKey(),
+  nextUpdate: integer("next_update").notNull(),
+});

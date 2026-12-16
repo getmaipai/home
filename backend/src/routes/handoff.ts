@@ -1,5 +1,6 @@
 // HANDOFF-01: a signed-in browser joins as a screen, says what it is playing, lists the person's other screens and sends one
 // of them something to play. The rules are lib/handoff.ts; the command channel is the device one.
+import { isGuestRole } from "@/lib/audience";
 import { createRoute, z } from "@hono/zod-openapi";
 import { createMiddleware } from "hono/factory";
 import type { apiRouter } from "@/lib/openapi";
@@ -48,7 +49,7 @@ const position = z.number().min(0).max(1_000_000);
 export function registerHandoffRoutes(routes: ReturnType<typeof apiRouter>): void {
   routes.openapi(createRoute({ method: "post", path: "/me/screen", tags: ["Devices"], summary: "This browser joins as one of your screens", middleware: [requireAuth] as const, request: { body: json(z.object({ device_id: z.string().max(80).optional() }).strict()) }, responses: answers }), (c) => {
     const person = c.get("person") as PersonRow;
-    if (person.role === "guest") return c.json({ error: "Guests have no screens of their own." }, 403);
+    if (isGuestRole(person.role)) return c.json({ error: "Guests have no screens of their own." }, 403);
     const asked = c.req.valid("json").device_id;
     const reused = (asked ? ownBrowserScreen(person, asked) : null) ?? reusableScreen(person);
     if (reused) touchDevice(reused.id);
@@ -60,7 +61,7 @@ export function registerHandoffRoutes(routes: ReturnType<typeof apiRouter>): voi
     const person = c.get("person") as PersonRow;
     const paired = resolveRequestDevice(c);
     const header = c.req.header(SCREEN_HEADER);
-    const screen = paired && NATIVE_SCREENS.includes(paired.kind) && person.role !== "guest" ? paired.id : !paired && header ? ownBrowserScreen(person, header)?.id : undefined;
+    const screen = paired && NATIVE_SCREENS.includes(paired.kind) && !isGuestRole(person.role) ? paired.id : !paired && header ? ownBrowserScreen(person, header)?.id : undefined;
     if (!screen) return c.json({ error: "That screen is not one of yours." }, 403);
     setMediaPresence(screen, c.req.valid("json").media);
     return c.json({ ok: true }, 200);

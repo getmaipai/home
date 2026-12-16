@@ -1,3 +1,4 @@
+import { TelegramLink } from "./TelegramLink";
 import { i18n } from "@lingui/core";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -162,7 +163,7 @@ export function SettingsSectionContent(props: SectionContentProps) {
         if (card.links) return <SettingsLinks key={card.label} label={card.label} links={card.links.map((link) => ({ label: link.label, href: resolveHref(link.href, viewer) }))} />;
         return <div key={`${card.scope}:${card.group}`}>
           {incognito && drawsPlaces ? <p className="text-sm text-muted-foreground">{i18n._({ id: "Incognito is on, so places cannot be added or renamed until you turn it off.", message: "Incognito is on, so places cannot be added or renamed until you turn it off." })}</p> : null}
-{keysCard(card, viewer, props, returnPath, places)}</div>;
+{keysCard(card, viewer, props, returnPath, places)}{card.group === "person.notifications" && viewer.selfId === person.id ? <TelegramLink /> : null}</div>;
       })}
       {section.trail_view && (section.view_tab === undefined || section.view_tab === props.tab) ? <SettingsView view={section.trail_view} {...viewProps} /> : null}
       {section.id === "data" && (props.tab === undefined || props.tab === "data") && canViewFaceEnrollment(person, person) ? <KitCard><FaceEnrollmentBody profile={person} viewer={person} /></KitCard> : null}

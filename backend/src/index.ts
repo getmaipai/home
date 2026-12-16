@@ -1,3 +1,4 @@
+import { startInboundLoop } from "@/lib/inbound/service";
 import { resumeMusicJobs } from "@/lib/music/jobs";
 import { createProactiveScheduler } from "@/lib/accounts/proactiveScheduler";
 import { replyAlertChecks } from "@/lib/accounts/proactiveWiring";
@@ -28,7 +29,7 @@ import { getHouseholdSettingValue } from "@/lib/settings";
 import { resumePictureJobs } from "@/lib/pictures/jobs";
 import { resumeVideoJobs } from "@/lib/videos/jobs";
 import { app } from "@/app";
-import { ensureCoreJob, runDueJobs, runTimeCriticalJobs } from "@/lib/scheduler";
+import { ensureCoreJob, isWorkbench, runDueJobs, runTimeCriticalJobs } from "@/lib/scheduler";
 import { kickFingerprintPass, watchForFpcalc } from "@/lib/music/fingerprintStore";
 import { registerScheduleReconcile, registerScheduleRecheck } from "@/lib/schedules/reconcile";
 import { warmHostIndex } from "@/lib/blocklists/hostLists";
@@ -484,6 +485,7 @@ startTrashSweeper();
 ensureCoreJob("favicons.sweep", "every:1d");
 ensureCoreJob("answer_images.sweep", "every:1d");
 ensureCoreJob("watch.check", "every:1h");
+if (!isWorkbench()) startInboundLoop();
 // KS-07: the search fetch cache (lib/retrieval/fetchCache.ts), same daily cadence.
 ensureCoreJob("fetch_cache.sweep", "every:1d");
 // DATA-LIFE-02: remove package-cache entries past their stale window daily.
