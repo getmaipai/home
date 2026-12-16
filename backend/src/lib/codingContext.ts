@@ -16,12 +16,14 @@ async function codingRole(): Promise<{ value: number | null; name: string | null
   let value: number | null = null; let name: string | null = null;
   try {
     const roles = await getStackClient().roles();
-    const row = roles.roles.find((r) => r.id === "coding") as { context_per_slot?: number | null; context_length?: number | null; model?: { id: string } | null; models?: { id: string; name: string }[] } | undefined;
+    const row = roles.roles.find((r) => r.id === "coding") as { context_per_slot?: number | null; context_length?: number | null; model?: { id: string } | null; choice?: { model?: string | null } | null; models?: { id: string; name: string }[] } | undefined;
     const figure = row?.context_per_slot ?? row?.context_length ?? null;
     value = typeof figure === "number" && figure > 0 ? figure : null;
     // CODE-UI-04: the running model's name as the Stack words it, for the line under the composer.
     // The Stack lists names only for some roles; its id is then its own word for the model.
-    const named = row?.model ? row.models?.find((m) => m.id === row.model!.id)?.name ?? row.model.id : undefined;
+    // Coding loads on demand: with no loaded record the Stack still names the chosen model.
+    const id = row?.model?.id ?? row?.choice?.model ?? null;
+    const named = id ? row?.models?.find((m) => m.id === id)?.name ?? id : undefined;
     name = typeof named === "string" && named.trim() !== "" ? named.trim() : null;
   } catch { value = null; name = null; }
   windowCache = { at: Date.now(), value, name };

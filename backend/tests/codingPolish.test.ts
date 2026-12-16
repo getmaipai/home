@@ -69,6 +69,8 @@ describe("context", () => {
       expect((await sessionContext(a, s.id)).model_name).toBe("part-a");
       __resetCodingWindowCacheForTests(); __setStackClientForTests({ roles: async () => ({ roles: [{ id: "coding", context_length: 32768, model: null }] }) } as unknown as StackClient);
       expect((await sessionContext(a, s.id)).model_name).toBeNull();
+      __resetCodingWindowCacheForTests(); __setStackClientForTests({ roles: async () => ({ roles: [{ id: "coding", context_length: 32768, model: null, choice: { model: "part-c" } }] }) } as unknown as StackClient);
+      expect((await sessionContext(a, s.id)).model_name).toBe("part-c");
     } finally { __setStackClientForTests(null); }
   });
   test("a usage part is stored but is not text a person reads", () => {
