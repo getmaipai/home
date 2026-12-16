@@ -2,7 +2,7 @@
 import { i18n } from "@lingui/core";
 import type { FileTreeNode } from "@maipai/ui/src/elements/file-tree";
 import type { DiffLine } from "@maipai/ui/src/elements/code-diff";
-import type { CodeMessage, CodePart, CodeState } from "./codeApi";
+import type { CodeMessage, CodePart, CodeSession, CodeState } from "./codeApi";
 
 export interface CommandRun { key: string; command: string; status: "running" | "done" | "failed"; exitCode: number; lines: string[]; truncated: boolean }
 
@@ -186,4 +186,48 @@ export function contextInk(fraction: number | null): string {
 }
 /** The kit ring has two tones: quiet while the window has room, the strong one once it is 60% full (the number beside it carries the warning and problem inks). */
 export const contextTone = (fraction: number | null): "muted" | "primary" => (fraction === null || fraction < 0.6 ? "muted" : "primary");
+/** Steps that stay outside every folded group: approvals, stops, notices, plans and the files-changed strip. */
+export const CODE_UNGROUPED: readonly string[] = ["approval", "stopped", "notice", "plan", "changes"];
+
+/** What a group of steps holds, in plain words: reads, commands, writes and fetches counted in that order. Undefined when nothing is countable. */
+export function groupWords(parts: readonly { type: string; toolName?: string }[]): string | undefined {
+  const count = (toolName: string) => parts.filter((part) => part.type === "tool-call" && part.toolName === toolName).length;
+  const phrases: string[] = [];
+  const reads = count("read");
+  if (reads === 1) phrases.push(i18n._({ id: "Read 1 file", message: "Read 1 file" }));
+  else if (reads > 1) phrases.push(i18n._({ id: "Read {n} files", message: "Read {n} files", values: { n: reads } }));
+  const commands = count("command");
+  if (commands === 1) phrases.push(i18n._({ id: "Ran 1 command", message: "Ran 1 command" }));
+  else if (commands > 1) phrases.push(i18n._({ id: "Ran {n} commands", message: "Ran {n} commands", values: { n: commands } }));
+  const writes = count("file_write");
+  if (writes === 1) phrases.push(i18n._({ id: "Wrote 1 file", message: "Wrote 1 file" }));
+  else if (writes > 1) phrases.push(i18n._({ id: "Wrote {n} files", message: "Wrote {n} files", values: { n: writes } }));
+  const fetches = count("fetch");
+  if (fetches === 1) phrases.push(i18n._({ id: "Fetched 1 page", message: "Fetched 1 page" }));
+  else if (fetches > 1) phrases.push(i18n._({ id: "Fetched {n} pages", message: "Fetched {n} pages", values: { n: fetches } }));
+  if (phrases.length === 0) return undefined;
+  const joined = phrases.map((phrase, index) => (index === 0 ? phrase : `${phrase.charAt(0).toLowerCase()}${phrase.slice(1)}`)).join(", ");
+  return `${joined.charAt(0).toUpperCase()}${joined.slice(1)}`;
+}
+
+/** One line of help for what the mode does before it touches the workspace. */
+export function modeHelp(mode: CodeSession["mode"]): string {
+  switch (mode) {
+    case "ask": return i18n._({ id: "Asks before it changes a file or runs a command.", message: "Asks before it changes a file or runs a command." });
+    case "auto_edit": return i18n._({ id: "Edits files and runs commands by itself.", message: "Edits files and runs commands by itself." });
+    default: return i18n._({ id: "Reads and proposes a plan. Changes nothing.", message: "Reads and proposes a plan. Changes nothing." });
+  }
+}
+
+/** The footer's facts: where this session runs. */
+export function runsInFacts(session: CodeSession): string[] {
+  return [i18n._({ id: "Runs in {where}", message: "Runs in {where}", values: { where: repoLine(session.repo) } })];
+}
+
+/** The person's queued message on one line, cut at 80 characters with an ellipsis. */
+export function queuedWords(text: string): string {
+  const oneLine = text.replace(/\s+/g, " ").trim();
+  return oneLine.length > 80 ? `${oneLine.slice(0, 79)}\u2026` : oneLine;
+}
+
 export const tokenWords = (n: number): string => n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : n >= 1000 ? `${(n / 1000).toFixed(n >= 100_000 || n % 1000 === 0 ? 0 : 1)}K` : String(n);
