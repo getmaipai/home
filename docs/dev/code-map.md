@@ -197,6 +197,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `frontend/src/apps/code/CodeThread.tsx` | toThreadMessages, codeComposerModes, CodeThread |
 | `frontend/src/apps/code/ContextRing.tsx` | ContextRing |
 | `frontend/src/apps/code/NewSession.tsx` | CODE_TIERS_KEY, CODE_SESSIONS_KEY, tierOptions, NewSession |
+| `frontend/src/apps/code/ProjectFolder.tsx` | ProjectFolder |
 | `frontend/src/apps/code/SessionList.tsx` | sessionMeta, useCodeSessions, CodeSidebar |
 | `frontend/src/apps/code/SessionRow.tsx` | SessionRow |
 | `frontend/src/apps/code/SessionTabs.tsx` | ChangesTab, FilesTab, TerminalTab, PlanTab |

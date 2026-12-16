@@ -21,6 +21,7 @@ import { useCodeReadiness } from "./useCodeReadiness";
 import { Stack } from "./layout";
 import { codeApi, type CodeSession, type CodeTier } from "./codeApi";
 import { startingChoicesFrom } from "./newSessionHere";
+import { ProjectFolder } from "./ProjectFolder";
 import { tierWord } from "./codeTranscript";
 import { codeComposerModes } from "./CodeThread";
 import { CodeComposerContexts, codeErrorLine } from "./codeShared";
@@ -73,6 +74,8 @@ export function NewSession() {
   const [connectionId, setConnectionId] = useState("none");
   const [fullName, setFullName] = useState("");
   const [baseBranch, setBaseBranch] = useState("main");
+  // H3: a projects folder chosen with the Folder chip. Picking one sets the repository choice aside; the session runs on that folder.
+  const [folder, setFolder] = useState("");
   // W1-C (N2): ?like=<id> starts a new session with the same folder, branch, mode and level. The choices are applied once per navigation key, so a choice
   // the person already made is never overwritten.
   const likeId = new URLSearchParams(location.search).get("like");
@@ -90,6 +93,7 @@ export function NewSession() {
     setConnectionId(choices.connectionId);
     setFullName(choices.fullName);
     setBaseBranch(choices.baseBranch);
+    setFolder(source.repo.kind === "hub_folder" ? (source.repo.path ?? "").replace(/^projects\//, "") : "");
     hereApplied.current = location.key;
   }, [likeId, location.key, cachedSessions, listQuery.data, connections.data]);
   const chosen = active.find((c) => c.id === connectionId);
@@ -102,7 +106,9 @@ export function NewSession() {
     if (!repoOk) { setProblem(i18n._({ id: "Type the repository as owner/name, for example willow/thermostat, then send again.", message: "Type the repository as owner/name, for example willow/thermostat, then send again." })); return false; }
     setProblem("");
     try {
-      const session = await codeApi.create(message.split("\n")[0]!.slice(0, 100), value, chosen ? { kind: chosen.kind, connectionId: chosen.id, fullName: fullName.trim(), baseBranch: baseBranch.trim() || "main" } : undefined);
+      const session = await codeApi.create(message.split("\n")[0]!.slice(0, 100), value,
+        folder ? { kind: "hub_folder", path: `projects/${folder}`, baseBranch: baseBranch.trim() || "main" }
+          : chosen ? { kind: chosen.kind, connectionId: chosen.id, fullName: fullName.trim(), baseBranch: baseBranch.trim() || "main" } : undefined);
       if (mode !== "ask") await codeApi.setMode(session.id, mode);
       await codeApi.send(session.id, message);
       await queryClient.invalidateQueries({ queryKey: CODE_SESSIONS_KEY });
@@ -134,6 +140,7 @@ export function NewSession() {
         <Input value={baseBranch} onChange={(event) => setBaseBranch(event.target.value)} aria-label={i18n._({ id: "Starting branch", message: "Starting branch" })} placeholder={i18n._({ id: "main", message: "main" })} />
       </> : null}
     </Stack> : null}
+    <ProjectFolder value={folder} onChange={(rel) => { setFolder(rel); if (rel) setConnectionId("none"); }} />
     <EnvironmentSlot />
     <StartingIdeas />
   </Stack>;

@@ -155,7 +155,11 @@ export function elapsedWords(ms: number): string {
 /** The header's second line: a session with no repository says so plainly; one with a repository names it and its branch. No ids. */
 export function repoLine(repo: { kind: string; full_name?: string; work_branch: string; path?: string }): string {
   if (repo.kind === "none") return i18n._({ id: "Scratch folder", message: "Scratch folder" });
-  if (repo.kind === "hub_folder") return repo.path ? i18n._({ id: "Folder {path}", message: "Folder {path}", values: { path: repo.path } }) : i18n._({ id: "Home folder", message: "Home folder" });
+  if (repo.kind === "hub_folder") {
+    // H3: name the folder itself, without the projects/ prefix the hub stores.
+    const rel = repo.path ? repo.path.replace(/^projects\//, "") : "";
+    return rel ? i18n._({ id: "Folder {path}", message: "Folder {path}", values: { path: rel } }) : i18n._({ id: "Home folder", message: "Home folder" });
+  }
   return `${repo.full_name ?? i18n._({ id: "Repository", message: "Repository" })} · ${repo.work_branch}`;
 }
 

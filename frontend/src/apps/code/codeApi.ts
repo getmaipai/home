@@ -58,6 +58,12 @@ export interface CodeChanges { available: boolean; files: ChangedFile[]; diff: s
 export interface TreeEntry { path: string; name: string; depth: number; kind: "folder" | "file" }
 export interface GitConnection { id: string; kind: "github" | "gitea"; host: string; account: string; status: string }
 export interface RepoChoice { connectionId: string; fullName: string; baseBranch: string }
+/** H3: a session on one of the household's projects folders. `path` is relative to the projects folder, such as "thermostat". */
+export interface HubFolderChoice { kind: "hub_folder"; path: string; baseBranch?: string }
+/** GET /api/code/import/browse: the subfolders of a projects path. An empty `path` lists the projects folder itself. */
+export interface CodeProjectBrowse { host_id: string; path: string; folders: { name: string; has_git: boolean }[] }
+/** POST /api/code/import/upload: where the upload landed and what it holds. */
+export interface CodeProjectUpload { host_id: string; path: string; files: number; bytes: number; skipped: number; scan: string }
 
 export interface CodeContext { used_tokens: number; window_tokens: number | null; source: "engine" | "estimate" }
 /** CODE-FIX-02: GET /api/code/readiness. `line` is the plain sentence with the next step (the owner's or admin's detail when `can_fix`); `reason` is a code for tests, never shown. */
@@ -83,8 +89,10 @@ export const codeApi = {
   messagesAfter: (id: string, after: number) => request<CodeMessage[]>(`${base}/${id}/messages?after=${after}`),
   /** W2-E: one page of the transcript, oldest first. Omit `before` for the newest window; `limit` caps the page (1..100). */
   messagePage: (id: string, before: number | undefined, limit: number) => request<CodeMessagePage>(`${base}/${id}/messages/page?limit=${limit}${before === undefined ? "" : `&before=${before}`}`),
-  create: (title: string, tier: CodeTier, repo?: RepoChoice & { kind: "github" | "gitea" }) => request<CodeSession>(base, json({ title, tier, environment_id: DEFAULT_ENVIRONMENT_ID,
-    repo: repo ? { kind: repo.kind, connection_id: repo.connectionId, full_name: repo.fullName, base_branch: repo.baseBranch, work_branch: workBranchFor(title) } : { kind: "none", base_branch: "main", work_branch: workBranchFor(title) } })),
+  create: (title: string, tier: CodeTier, repo?: RepoChoice & { kind: "github" | "gitea" } | HubFolderChoice) => request<CodeSession>(base, json({ title, tier, environment_id: DEFAULT_ENVIRONMENT_ID,
+    repo: !repo ? { kind: "none", base_branch: "main", work_branch: workBranchFor(title) }
+      : repo.kind === "hub_folder" ? { kind: repo.kind, path: repo.path, base_branch: repo.baseBranch ?? "main", work_branch: workBranchFor(title) }
+        : { kind: repo.kind, connection_id: repo.connectionId, full_name: repo.fullName, base_branch: repo.baseBranch, work_branch: workBranchFor(title) } })),
   changes: (id: string) => request<CodeChanges>(`${base}/${id}/changes`),
   tree: (id: string) => request<{ entries: TreeEntry[]; truncated: boolean }>(`${base}/${id}/files`),
   file: (id: string, path: string) => request<{ path: string; content: string }>(`${base}/${id}/file?path=${encodeURIComponent(path)}`),
@@ -121,4 +129,15 @@ export const codeApi = {
   push: (id: string) => request<{ ok: true }>(`${base}/${id}/push`, json({ confirm: true })),
   pullRequest: (id: string) => request<{ url: string; number: number; draft: boolean }>(`${base}/${id}/pull-request`, json({ confirm: true })),
   undo: (id: string, checkpointId: string) => request<{ ok: true }>(`${base}/${id}/undo`, json({ checkpoint_id: checkpointId })),
+  /** H3: the subfolders of a projects path (an empty path lists the projects folder itself). */
+  browseProjects: (path: string) => request<CodeProjectBrowse>(`/api/code/import/browse?path=${encodeURIComponent(path)}`),
+  /** H3: put a folder or one .zip / .tar.gz archive into a new subfolder of the projects folder. */
+  uploadProject: (folder: string, source: { files: File[] } | { archive: File }) => {
+    const form = new FormData();
+    form.append("folder", folder);
+    if ("archive" in source) form.append("archive", source.archive);
+    // Each file goes up under its path inside the picked folder ("src/app.ts"), so the folder keeps its shape.
+    else for (const file of source.files) form.append("files", file, file.webkitRelativePath?.split("/").slice(1).join("/") || file.name);
+    return request<CodeProjectUpload>("/api/code/import/upload", { method: "POST", body: form });
+  },
 };

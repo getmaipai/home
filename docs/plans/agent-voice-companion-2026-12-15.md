@@ -18,7 +18,7 @@ Evidence: three screen recordings, ten stills, and the audio transcript. The spo
 
 | # | Behavior | The phrase that shows it |
 |---|---|---|
-| 1 | Says what it is about to do before it acts | "Good! Backup created. Now let me build the experimental v1_6 branch" and "This is a much bigger story. Let me add a section for it." |
+| 1 | Says what it is about to do before it acts | "Good! Backup created. Now let me build the experimental v1_6 branch" and "This is a much bigger story. Let me add a section for it." | <!-- prose-lint: allow -->
 | 2 | Says what went wrong and what it tries instead | "The script is having trouble connecting to GitHub. Let me check if there's a network issue or if we need to authenticate. Let me try a different approach" |
 | 3 | Says when it is waiting | "The build is still running. Let me wait a bit and check the output" |
 | 4 | Asks for the one missing fact, after trying | "About forehand: I couldn't find it. Can you give me the full path?" |
@@ -27,7 +27,7 @@ Evidence: three screen recordings, ten stills, and the audio transcript. The spo
 | 7 | Ends with the state and one next step or one question | "Switch to Ledger or Signal and tell me what you see." and "What's next? Still want to push it further, or ready to call it done?" |
 | 8 | Leaves things resumable when told to pause | "Got it. The page is live at [address] and the artifact is published. Everything's saved in the repo. Pick up whenever you're ready." |
 | 9 | Matches the person's length and takes a compliment in one line | "Hi" gets "Hey. Where do you want to pick up?" and "Whoa this is pretty good" gets "Glad you like it." |
-| 10 | Reacts to a real finding like a colleague | "Holy shit! [The bridge] is a whole other layer." followed at once by what it means for the task |
+| 10 | Reacts to a real finding like a colleague | "Holy shit! [The bridge] is a whole other layer." followed at once by what it means for the task | <!-- prose-lint: allow -->
 
 Rows 1 to 9 are habits. Only row 10's strength, and the casual register throughout, is tone.
 
@@ -38,7 +38,7 @@ The interface around the replies uses plain words and a name: "[Name] asks", "[N
 - The reference agent's instructions were not seen. The habits may come from its prompt, its agent program or the model's own default register.
 - Every "pick up" exchange happens inside one session with the context under half full. Memory across sessions is not shown.
 - The coding surface speaks under the model's name. A separate named character with an avatar appears on another screen of the same client. Nothing shows that character's personality feeding the coding agent.
-- The terminal recording and the chat stills differ in register. The terminal says "Perfect!" and "Good!" before checking; the stills are calmer and self-critical. They may be different builds.
+- The terminal recording and the chat stills differ in register. The terminal says "Perfect!" and "Good!" before checking; the stills are calmer and self-critical. They may be different builds. <!-- prose-lint: allow -->
 - One terminal line reads "let me create a final summary for the user". That is raw model narration, not designed copy.
 - The desk demo shows an uncensored model build, so the swearing may be the model's default.
 - Three clips and ten stills are a small sample and probably the best moments. Stills 2, 3 and 7 are mockups, not a running product.
