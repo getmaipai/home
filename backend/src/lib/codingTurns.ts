@@ -19,9 +19,9 @@ import { addCheckpoint, CodingSessionError, codingSessionRefusal, correctStoredT
 import { createTurnHost, denyAllPending, denyPendingFor, startTaint, type CodingHost } from "@/lib/codingBridge";
 import { sandboxListenerFailure } from "@/lib/codingSandboxListener";
 import { trigger } from "@/lib/notifications";
-import { readChangeCounts } from "@/lib/codingChanges";
+import { readChangeSummary } from "@/lib/codingChanges";
 import { revertInstallArtifacts } from "@/lib/codingAgentDefaults";
-import { appendCodingMessage, lastErrorStopCode, lastUserText } from "@/lib/codingTranscript";
+import { appendCodingMessage, lastErrorStopCode, lastUserText, listCodingMessages } from "@/lib/codingTranscript";
 import { recordCodingEvent } from "@/lib/codingEvents";
 import type { PersonRow } from "@/types";
 
@@ -212,12 +212,24 @@ async function startTurn(turn: Turn): Promise<void> {
   void runTurn(turn, session.environmentId);
 }
 
-/** The Changes count after a turn that ran: read inside the sandbox; when it cannot be read the old number stays. */
-async function recordChanges(rt: CodingRuntime, sessionId: string): Promise<void> {
-  const exec = (rt.sandbox as { exec?: Parameters<typeof readChangeCounts>[0] }).exec?.bind(rt.sandbox);
+/** The Changes count after a turn that ran: read inside the sandbox; when it cannot be read the old number stays.
+ * When files remain changed, the newest `changes` part of the session is compared with the new state; a different one is appended (W1-E). */
+async function recordChanges(rt: CodingRuntime, sessionId: string, personId: string): Promise<void> {
+  const exec = (rt.sandbox as { exec?: Parameters<typeof readChangeSummary>[0] }).exec?.bind(rt.sandbox);
   await revertInstallArtifacts(exec, sessionId); // a package manager's side effects are not the person's change; before the count so Changes does not include them
-  const counts = await readChangeCounts(exec, sessionId);
-  if (counts) updateSession(sessionId, { changes: counts });
+  const summary = await readChangeSummary(exec, sessionId);
+  if (!summary) return;
+  const { counts, files } = summary;
+  updateSession(sessionId, { changes: counts });
+  if (counts.files <= 0) return;
+  const strip = (fs: { path: string; additions: number; deletions: number }[]): string => JSON.stringify(fs.map((f) => [f.path, f.additions, f.deletions]));
+  const next = files.slice(0, 20);
+  let last: { path: string; additions: number; deletions: number }[] | null = null;
+  for (const m of listCodingMessages(personId, sessionId)) {
+    for (const p of m.parts) if (p.type === "changes") last = p.files;
+  }
+  if (last && last.length === next.length && strip(last) === strip(next)) return;
+  appendCodingMessage({ sessionId, personId, role: "agent", parts: [{ type: "changes", files: next, total: counts.files }] });
 }
 
 /** The stopped-run card and trail line for a turn ended because the person's access, or Coding itself, ended. */
@@ -291,7 +303,7 @@ async function runTurn(turn: Turn, environmentId: string): Promise<void> {
         usage: { input_tokens: row.usage.input_tokens + (result.usage?.input_tokens ?? 0), output_tokens: row.usage.output_tokens + (result.usage?.output_tokens ?? 0) } });
     }
     if (result.usage && (result.usage.input_tokens > 0 || result.usage.output_tokens > 0)) appendCodingMessage({ sessionId: turn.sessionId, personId: turn.personId, role: "system", parts: [{ type: "usage", input: result.usage.input_tokens, output: result.usage.output_tokens }] });
-    await recordChanges(rt, turn.sessionId); marks.push(`total=${Date.now() - t0}`); logStages();
+    await recordChanges(rt, turn.sessionId, turn.personId); marks.push(`total=${Date.now() - t0}`); logStages();
     log("turn_done", turn, `in=${result.usage?.input_tokens ?? 0} out=${result.usage?.output_tokens ?? 0}`);
     settle(turn, "done");
   } catch (e) {
@@ -468,7 +480,7 @@ export async function undoToCheckpoint(person: PersonRow, sessionId: string, che
   const known = (getSessionRow(person.id, sessionId)?.checkpoints ?? []).some((c) => c.id === checkpointId);
   if (!/^[A-Za-z0-9_.-]{1,80}$/.test(checkpointId) || !known) throw new CodingSessionError("bad_input", "That checkpoint is not valid. Pick one from the session's history.");
   await runtime.sandbox.restoreCheckpoint({ sessionId, checkpointId });
-  await recordChanges(runtime, sessionId); // the files changed under the count
+  await recordChanges(runtime, sessionId, person.id); // the files changed under the count
   recordCodingEvent({ sessionId, personId: person.id, kind: "checkpoint_restored", detail: { checkpoint_id: checkpointId } });
   appendLogLine(`coding checkpoint_restored session=${sessionId} person=${person.id}`);
 }
