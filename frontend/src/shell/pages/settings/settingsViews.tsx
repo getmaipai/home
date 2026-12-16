@@ -10,6 +10,7 @@ import { VoiceEnrollmentBody } from "@/apps/people/VoiceEnrollmentBody";
 import { ProfileForm } from "@/apps/people/ProfileForm";
 import { DevicesSection } from "@/apps/settings/DevicesSection";
 import { AwaySessionsSection } from "@/apps/settings/AwaySessionsSection";
+import { WithoutAsking } from "@/apps/settings/WithoutAsking";
 import { UndoHistorySection } from "@/apps/settings/UndoHistorySection";
 import { SignInSecretSection } from "@/apps/settings/SignInSecretSection";
 import { TwoStepSignInSection } from "@/apps/settings/TwoStepSignInSection";
@@ -130,6 +131,7 @@ export const SETTINGS_VIEWS: Record<string, ComponentType<SettingsViewProps>> = 
   "account.coding_keys": CodingKeysSettings,
   "account.connected_accounts": ConnectedAccountsSettings,
   "account.voice": AccountVoiceControls,
+  "home.without_asking": WithoutAsking,
   "home.commands": HomeCommandsSettings,
   "home.voice_catalog": HomeVoiceCatalogSettings,
   "home.engine_admin": withStackDown(HomeEngineAdminSettings),

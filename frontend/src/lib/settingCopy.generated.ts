@@ -2421,6 +2421,7 @@ export const AREA_COPY: Record<string, () => string> = {
   "What is it doing right now?": () => i18n._({ id: "area.What is it doing right now?", message: "What is it doing right now?" }),
   "What is the hosted browser doing, and do you want to take over?": () => i18n._({ id: "area.What is the hosted browser doing, and do you want to take over?", message: "What is the hosted browser doing, and do you want to take over?" }),
   "What is using my disks?": () => i18n._({ id: "area.What is using my disks?", message: "What is using my disks?" }),
+  "What it may do without asking": () => i18n._({ id: "area.What it may do without asking", message: "What it may do without asking" }),
   "Where the Stack keeps its files, and how full each drive is.": () => i18n._({ id: "area.Where the Stack keeps its files, and how full each drive is.", message: "Where the Stack keeps its files, and how full each drive is." }),
   "Which Homes and tools can use this Stack, and which proxy routes its web traffic can take?": () => i18n._({ id: "area.Which Homes and tools can use this Stack, and which proxy routes its web traffic can take?", message: "Which Homes and tools can use this Stack, and which proxy routes its web traffic can take?" }),
   "Which features are on, and which model does each one use?": () => i18n._({ id: "area.Which features are on, and which model does each one use?", message: "Which features are on, and which model does each one use?" }),

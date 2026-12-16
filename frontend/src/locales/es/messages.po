@@ -2783,7 +2783,7 @@ msgstr "Añade un lugar"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:86
-#: src/shell/pages/settings/settingsViews.tsx:122
+#: src/shell/pages/settings/settingsViews.tsx:123
 msgid "Add a robot"
 msgstr ""
 
@@ -6965,6 +6965,11 @@ msgstr "Elige tu compañía"
 #, needs-review
 msgid "Choose files to add"
 msgstr "Elige archivos para añadir"
+
+#. js-lingui-explicit-id
+#: src/apps/settings/WithoutAsking.tsx:12
+msgid "Choose for each kind of change: do it at once, ask first, or never. Safety checks may still ask first."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/setup/StorageStep.tsx:23
@@ -17322,7 +17327,7 @@ msgid "Keep things as they are"
 msgstr "Dejar las cosas como están"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:167
+#: src/shell/pages/settings/settingsViews.tsx:169
 #, needs-review
 msgid "Keep this app in the sidebar so it is one tap away."
 msgstr "Deja esta app en la barra lateral para tenerla a un toque."
@@ -17664,7 +17669,7 @@ msgstr "LAN"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:106
-#: src/shell/pages/settings/settingsViews.tsx:71
+#: src/shell/pages/settings/settingsViews.tsx:72
 #, needs-review
 msgid "Language"
 msgstr "Idioma"
@@ -25081,7 +25086,7 @@ msgid "Pair"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:122
+#: src/shell/pages/settings/settingsViews.tsx:123
 msgid "Pair a robot with this home."
 msgstr ""
 
@@ -26046,7 +26051,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/people/NewPersonForm.tsx:134
-#: src/shell/pages/settings/settingsViews.tsx:75
+#: src/shell/pages/settings/settingsViews.tsx:76
 #: src/shell/sessionLockContext.tsx:99
 #, needs-review
 msgid "PIN or password"
@@ -26650,7 +26655,7 @@ msgstr "Profesional"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PersonProfilePage.tsx:223
-#: src/shell/pages/settings/settingsViews.tsx:65
+#: src/shell/pages/settings/settingsViews.tsx:66
 #, needs-review
 msgid "Profile"
 msgstr "Perfil"
@@ -30867,8 +30872,8 @@ msgid "Show in Library"
 msgstr "Mostrar en Biblioteca"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:166
-#: src/shell/pages/settings/settingsViews.tsx:169
+#: src/shell/pages/settings/settingsViews.tsx:168
+#: src/shell/pages/settings/settingsViews.tsx:171
 #, needs-review
 msgid "Show in the sidebar"
 msgstr "Mostrar en la barra lateral"
@@ -31131,7 +31136,7 @@ msgstr "Conversación lateral"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/packageAreas.ts:17
-#: src/shell/pages/settings/settingsViews.tsx:162
+#: src/shell/pages/settings/settingsViews.tsx:164
 #, needs-review
 msgid "Sidebar"
 msgstr "Barra lateral"
@@ -37472,7 +37477,7 @@ msgid "notification.calendar.clash"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:78
+#: src/shell/pages/settings/settingsViews.tsx:79
 #, needs-review
 msgid "Two-step sign-in"
 msgstr "Inicio de sesión en dos pasos"
@@ -38698,7 +38703,7 @@ msgstr ""
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:182
 #: src/shell/pages/CompanionsPage.tsx:374
 #: src/shell/pages/musicComposerMode.ts:136
-#: src/shell/pages/settings/settingsViews.tsx:183
+#: src/shell/pages/settings/settingsViews.tsx:185
 #: src/shell/pages/status/StatusComponents.tsx:30
 #, needs-review
 msgid "Voice"
@@ -38839,7 +38844,7 @@ msgstr "Doblaje"
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:105
 #: src/shell/pages/MusicSpeechPage.tsx:82
-#: src/shell/pages/settings/settingsViews.tsx:100
+#: src/shell/pages/settings/settingsViews.tsx:101
 #: src/shell/pages/VoicesPage.tsx:14
 #: src/shell/pages/VoicesPage.tsx:18
 #, needs-review
@@ -39324,6 +39329,16 @@ msgid "What it can do"
 msgstr "Lo que puede hacer"
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2424
+msgid "area.What it may do without asking"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/WithoutAsking.tsx:11
+msgid "What it may do without asking"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/PrivacyPage.tsx:22
 #, needs-review
 msgid "What it sends:"
@@ -39651,7 +39666,7 @@ msgid "setting.reference.library_dir.help"
 msgstr "Dónde están los archivos de conocimiento offline del hogar: una carpeta local, un disco externo o una unidad NAS. Si está vacío, usa la carpeta de datos propia de Home. Mover esto más tarde mueve los archivos y actualiza los registros de la biblioteca."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2424
+#: src/lib/settingCopy.generated.ts:2425
 #, needs-review
 msgid "area.Where the Stack keeps its files, and how full each drive is."
 msgstr "Dónde guarda el Stack sus archivos y qué tan llena está cada unidad."
@@ -39737,13 +39752,13 @@ msgid "setting.robot.controls.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2426
+#: src/lib/settingCopy.generated.ts:2427
 #, needs-review
 msgid "area.Which features are on, and which model does each one use?"
 msgstr "¿Qué funciones están activadas y qué modelo usa cada una?"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2425
+#: src/lib/settingCopy.generated.ts:2426
 msgid "area.Which Homes and tools can use this Stack, and which proxy routes its web traffic can take?"
 msgstr ""
 
@@ -39790,7 +39805,7 @@ msgid "setting.generation.picture_quick_model.help"
 msgstr "Qué modelo crea imágenes Rápidas. ERNIE sigue tus palabras de cerca. FLUX.2 Klein también cambia imágenes y es el respaldo. Si el que eliges no está en este ordenador, Rápido usa el otro."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2427
+#: src/lib/settingCopy.generated.ts:2428
 #, needs-review
 msgid "area.Which model terms have been accepted?"
 msgstr "¿Qué términos de modelos se han aceptado?"
@@ -39839,7 +39854,7 @@ msgid "Who"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2428
+#: src/lib/settingCopy.generated.ts:2429
 #, needs-review
 msgid "area.Who can code"
 msgstr "Quién puede programar"
@@ -40876,7 +40891,7 @@ msgid "Your current PIN or password is not right. Try again."
 msgstr "Tu PIN o contraseña actual no es correcto. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2429
+#: src/lib/settingCopy.generated.ts:2430
 #, needs-review
 msgid "area.Your data"
 msgstr "Tus datos"
@@ -41312,7 +41327,7 @@ msgid "Yours"
 msgstr "Tus"
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2430
+#: src/lib/settingCopy.generated.ts:2431
 #, needs-review
 msgid "area.Yours"
 msgstr "Tuyo"

@@ -2485,7 +2485,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/HouseholdRobotsSection.tsx:86
-#: src/shell/pages/settings/settingsViews.tsx:122
+#: src/shell/pages/settings/settingsViews.tsx:123
 msgid "Add a robot"
 msgstr ""
 
@@ -6238,6 +6238,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/FilesPage.tsx:438
 msgid "Choose files to add"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/WithoutAsking.tsx:12
+msgid "Choose for each kind of change: do it at once, ask first, or never. Safety checks may still ask first."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -15536,7 +15541,7 @@ msgid "Keep things as they are"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:167
+#: src/shell/pages/settings/settingsViews.tsx:169
 msgid "Keep this app in the sidebar so it is one tap away."
 msgstr ""
 
@@ -15830,7 +15835,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/VoiceManagerSection.tsx:106
-#: src/shell/pages/settings/settingsViews.tsx:71
+#: src/shell/pages/settings/settingsViews.tsx:72
 msgid "Language"
 msgstr ""
 
@@ -22530,7 +22535,7 @@ msgid "Pair"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:122
+#: src/shell/pages/settings/settingsViews.tsx:123
 msgid "Pair a robot with this home."
 msgstr ""
 
@@ -23412,7 +23417,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/people/NewPersonForm.tsx:134
-#: src/shell/pages/settings/settingsViews.tsx:75
+#: src/shell/pages/settings/settingsViews.tsx:76
 #: src/shell/sessionLockContext.tsx:99
 msgid "PIN or password"
 msgstr ""
@@ -23951,7 +23956,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PersonProfilePage.tsx:223
-#: src/shell/pages/settings/settingsViews.tsx:65
+#: src/shell/pages/settings/settingsViews.tsx:66
 msgid "Profile"
 msgstr ""
 
@@ -27743,8 +27748,8 @@ msgid "Show in Library"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:166
-#: src/shell/pages/settings/settingsViews.tsx:169
+#: src/shell/pages/settings/settingsViews.tsx:168
+#: src/shell/pages/settings/settingsViews.tsx:171
 msgid "Show in the sidebar"
 msgstr ""
 
@@ -27982,7 +27987,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/packageAreas.ts:17
-#: src/shell/pages/settings/settingsViews.tsx:162
+#: src/shell/pages/settings/settingsViews.tsx:164
 msgid "Sidebar"
 msgstr ""
 
@@ -33717,7 +33722,7 @@ msgid "notification.calendar.clash"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/shell/pages/settings/settingsViews.tsx:78
+#: src/shell/pages/settings/settingsViews.tsx:79
 msgid "Two-step sign-in"
 msgstr ""
 
@@ -34824,7 +34829,7 @@ msgstr ""
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:182
 #: src/shell/pages/CompanionsPage.tsx:374
 #: src/shell/pages/musicComposerMode.ts:136
-#: src/shell/pages/settings/settingsViews.tsx:183
+#: src/shell/pages/settings/settingsViews.tsx:185
 #: src/shell/pages/status/StatusComponents.tsx:30
 msgid "Voice"
 msgstr ""
@@ -34949,7 +34954,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pageHeaderTitle.tsx:105
 #: src/shell/pages/MusicSpeechPage.tsx:82
-#: src/shell/pages/settings/settingsViews.tsx:100
+#: src/shell/pages/settings/settingsViews.tsx:101
 #: src/shell/pages/VoicesPage.tsx:14
 #: src/shell/pages/VoicesPage.tsx:18
 msgid "Voices"
@@ -35382,6 +35387,16 @@ msgid "What it can do"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/lib/settingCopy.generated.ts:2424
+msgid "area.What it may do without asking"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/settings/WithoutAsking.tsx:11
+msgid "What it may do without asking"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/PrivacyPage.tsx:22
 msgid "What it sends:"
 msgstr ""
@@ -35675,7 +35690,7 @@ msgid "setting.reference.library_dir.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2424
+#: src/lib/settingCopy.generated.ts:2425
 msgid "area.Where the Stack keeps its files, and how full each drive is."
 msgstr ""
 
@@ -35755,12 +35770,12 @@ msgid "setting.robot.controls.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2426
+#: src/lib/settingCopy.generated.ts:2427
 msgid "area.Which features are on, and which model does each one use?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2425
+#: src/lib/settingCopy.generated.ts:2426
 msgid "area.Which Homes and tools can use this Stack, and which proxy routes its web traffic can take?"
 msgstr ""
 
@@ -35805,7 +35820,7 @@ msgid "setting.generation.picture_quick_model.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2427
+#: src/lib/settingCopy.generated.ts:2428
 msgid "area.Which model terms have been accepted?"
 msgstr ""
 
@@ -35850,7 +35865,7 @@ msgid "Who"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2428
+#: src/lib/settingCopy.generated.ts:2429
 msgid "area.Who can code"
 msgstr ""
 
@@ -36790,7 +36805,7 @@ msgid "Your current PIN or password is not right. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2429
+#: src/lib/settingCopy.generated.ts:2430
 msgid "area.Your data"
 msgstr ""
 
@@ -37181,7 +37196,7 @@ msgid "Yours"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/lib/settingCopy.generated.ts:2430
+#: src/lib/settingCopy.generated.ts:2431
 msgid "area.Yours"
 msgstr ""
 
