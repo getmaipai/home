@@ -20,7 +20,7 @@ import { ChatComposerNotice } from "@/apps/chat/chatThreadSlots";
 import { ChatComposerNoticeContext } from "@/apps/chat/chatThreadContexts";
 import { useCodeReadiness } from "./useCodeReadiness";
 import { Stack } from "./layout";
-import { codeApi, type CodeSession, type CodeTier } from "./codeApi";
+import { codeApi, DEFAULT_ENVIRONMENT_ID, type CodeEnvironment, type CodeSession, type CodeTier } from "./codeApi";
 import { startingChoicesFrom } from "./newSessionHere";
 import { ProjectFolder } from "./ProjectFolder";
 import { tierWord } from "./codeTranscript";
@@ -30,18 +30,34 @@ import { ChatShortcutReference, ChatShortcutRegistration } from "@/shell/pages/C
 
 export const CODE_TIERS_KEY = ["code-tiers"];
 export const CODE_SESSIONS_KEY = ["code-sessions"];
+/** CODE-UX-02 (N1): the coding environments this person may start a session in. */
+export const CODE_ENVIRONMENTS_KEY = ["code-environments"];
+
+/** CODE-UX-02 (N1): what an environment is called on the quiet line. Its computer joins the words only once the list holds more than one computer, so a single hub stays plain. */
+export function environmentWords(environment: CodeEnvironment, others: readonly CodeEnvironment[]): string {
+  return others.some((other) => other.computer !== environment.computer)
+    ? i18n._({ id: "{name} on {computer}", message: "{name} on {computer}", values: { name: environment.name, computer: environment.computer } })
+    : environment.name;
+}
 
 /** The kit's tier options for the tiers the hub offers (a tier left out is not drawn). */
 export const tierOptions = (tiers: readonly CodeTier[]): TierOptionDef[] => tiers.map((id) => ({ id, label: tierWord(id) }));
 
 const ProblemContext = createContext("");
 /** The folder chip's state, read by the composer footer's start slot (the kit draws the slot; this page owns the choice). */
-const WhereContext = createContext<{ folder: string; setFolder: (rel: string) => void; label: string | undefined; repo: ReactNode; computer?: string | undefined; modelName?: string | null | undefined } | null>(null);
+const WhereContext = createContext<{ folder: string; setFolder: (rel: string) => void; label: string | undefined; repo: ReactNode; computer?: string | undefined; modelName?: string | null | undefined; environments?: CodeEnvironment[]; environment?: string; setEnvironment?: (id: string) => void } | null>(null);
 const WhereChip = () => {
   const where = useContext(WhereContext);
   if (!where) return null;
+  const many = (where.environments?.length ?? 0) > 1;
   // CODE-UI-04: the folder, then the computer a new session runs on; no branch until the session has a workspace.
-  return <span data-slot="code-where" className="inline-flex min-w-0 flex-wrap items-center gap-x-3"><ProjectFolder value={where.folder} onChange={where.setFolder} label={where.label} extra={where.repo} /><RunsOnFacts computer={where.computer} /></span>;
+  // CODE-UX-02 (N1): with more than one environment the pick sits here too; with one the line stays as it is.
+  return <span data-slot="code-where" className="inline-flex min-w-0 flex-wrap items-center gap-x-3">
+      <ProjectFolder value={where.folder} onChange={where.setFolder} label={where.label} extra={where.repo} />
+      {many && where.environments && where.setEnvironment ? <Select aria-label={i18n._({ id: "Environment", message: "Environment" })} value={where.environment ?? DEFAULT_ENVIRONMENT_ID} onValueChange={where.setEnvironment}
+        options={where.environments.map((e) => e.id)} getLabel={(id) => { const e = where.environments?.find((x) => x.id === id); return e ? environmentWords(e, where.environments ?? []) : id; }} /> : null}
+      <RunsOnFacts computer={where.computer} />
+    </span>;
 };
 const ModelLead = () => { const where = useContext(WhereContext); return <ModelWords name={where?.modelName} />; };
 const NO_MESSAGES: ThreadMessageLike[] = [];
@@ -74,7 +90,12 @@ export function NewSession() {
   const queryClient = useQueryClient();
   const readiness = useCodeReadiness();
   const tiers = useQuery({ queryKey: CODE_TIERS_KEY, queryFn: codeApi.tiers, retry: false });
+  const environments = useQuery({ queryKey: CODE_ENVIRONMENTS_KEY, queryFn: codeApi.environments, retry: false });
   const [tier, setTier] = useState<CodeTier | null>(null);
+  // CODE-UX-02 (N1): the environment a new session starts in. Nothing chosen means the default the hub names.
+  const [environmentId, setEnvironmentId] = useState<string | null>(null);
+  const environmentOptions = environments.data?.environments ?? [];
+  const environment = environmentId && environmentOptions.some((e) => e.id === environmentId) ? environmentId : environments.data?.default_id ?? DEFAULT_ENVIRONMENT_ID;
   const [mode, setMode] = useState<CodeSession["mode"]>("ask");
   const [problem, setProblem] = useState("");
   const connections = useQuery({ queryKey: ["git-connections"], queryFn: codeApi.connections, retry: false });
@@ -104,6 +125,8 @@ export function NewSession() {
     setConnectionId(choices.connectionId);
     setFullName(choices.fullName);
     setBaseBranch(choices.baseBranch);
+    const pickedEnvironment = params.get("env");
+    if (pickedEnvironment) setEnvironmentId(pickedEnvironment);
     setFolder(params.get("folder") ?? (source.repo.kind === "hub_folder" ? (source.repo.path ?? "").replace(/^projects\//, "") : ""));
     hereApplied.current = location.key;
   }, [likeId, location.key, cachedSessions, listQuery.data, connections.data]);
@@ -119,7 +142,8 @@ export function NewSession() {
     try {
       const session = await codeApi.create(message.split("\n")[0]!.slice(0, 100), value,
         folder ? { kind: "hub_folder", path: `projects/${folder}`, baseBranch: baseBranch.trim() || "main" }
-          : chosen ? { kind: chosen.kind, connectionId: chosen.id, fullName: fullName.trim(), baseBranch: baseBranch.trim() || "main" } : undefined);
+          : chosen ? { kind: chosen.kind, connectionId: chosen.id, fullName: fullName.trim(), baseBranch: baseBranch.trim() || "main" } : undefined,
+        environment);
       if (mode !== "ask") await codeApi.setMode(session.id, mode);
       await codeApi.send(session.id, message);
       await queryClient.invalidateQueries({ queryKey: CODE_SESSIONS_KEY });
@@ -150,7 +174,7 @@ export function NewSession() {
         <Input value={baseBranch} onChange={(event) => setBaseBranch(event.target.value)} aria-label={i18n._({ id: "Starting branch", message: "Starting branch" })} placeholder={i18n._({ id: "main", message: "main" })} />
       </> : null}
     </Stack> : null;
-  const where = { folder, setFolder: (rel: string) => { setFolder(rel); if (rel) setConnectionId("none"); }, label: chosen && fullName.trim() ? fullName.trim() : undefined, repo, computer: readiness.computer, modelName: readiness.modelName };
+  const where = { folder, setFolder: (rel: string) => { setFolder(rel); if (rel) setConnectionId("none"); }, label: chosen && fullName.trim() ? fullName.trim() : undefined, repo, computer: readiness.computer, modelName: readiness.modelName, environments: environmentOptions, environment, setEnvironment: setEnvironmentId };
   const choices = <Stack data-slot="code-choices" className="items-center"><StartingIdeas /></Stack>;
   const welcome = <>
     <EmptyState><EmptyStateGreeting size="lg" className="text-title">{i18n._({ id: "What should we build?", message: "What should we build?" })}</EmptyStateGreeting></EmptyState>

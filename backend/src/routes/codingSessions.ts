@@ -12,7 +12,7 @@ import { CodingSession } from "@maipai/spec/gen/ts/coding-session.js";
 import { CodingEvent } from "@maipai/spec/gen/ts/coding-event.js";
 import {
   CodingSessionError, createCodingSession, offeredCodingTiers, CreateCodingSessionInput, getCodingSession, listCodingSessions, setSessionMode, setSessionTier, codingSessionRefusal,
-  CodingSessionListed, renameSession, setSessionPinned, setSessionArchived, markSessionOpened, requireCodingAccess, getSessionRow,
+  CodingSessionListed, renameSession, setSessionPinned, setSessionArchived, markSessionOpened, requireCodingAccess, getSessionRow, listCodingEnvironments, DEFAULT_CODING_ENVIRONMENT_ID,
 } from "@/lib/codingSessions";
 import { projectKeyOf } from "@/lib/codingProjectKey";
 import { getProjectNote, removeProjectNote, undoProjectNote } from "@/lib/codingProjectNotes";
@@ -106,6 +106,17 @@ codingSessionsRoutes.openapi(tiersR, (c) => {
   const person = c.get("person"); const refusal = codingSessionRefusal(person);
   if (refusal) return c.json({ error: refusal }, 403);
   return c.json(offeredCodingTiers(person), 200);
+});
+
+/** CODE-UX-02 (N1): the coding environments this person may start a session in, plus the default one. A list, so a paired computer can join later; each names the computer it runs on (today this hub). */
+const environmentsR = createRoute({
+  method: "get", path: "/environments", tags: ["Code"], summary: "The coding environments this person may start a session in, and the default one", middleware: [requireAuth] as const,
+  responses: { 200: { content: { "application/json": { schema: z.object({ environments: z.array(z.object({ id: z.string(), name: z.string(), computer: z.string() })), default_id: z.string() }) } }, description: "The default environment is always present." }, ...errorResponses({ 401: "Not signed in", 403: "Coding is not available to this person" }) },
+});
+codingSessionsRoutes.openapi(environmentsR, (c) => {
+  const person = c.get("person"); const refusal = codingSessionRefusal(person);
+  if (refusal) return c.json({ error: refusal }, 403);
+  return c.json({ environments: listCodingEnvironments(), default_id: DEFAULT_CODING_ENVIRONMENT_ID }, 200);
 });
 
 const getR = createRoute({

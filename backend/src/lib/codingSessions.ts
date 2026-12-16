@@ -18,6 +18,7 @@ import { appendLogLine } from "@/lib/log";
 import { codingFailureLine } from "@/lib/codingFailureCopy";
 import { appendCodingMessage, countWaitingReviews, lastErrorStopCode, listCodingMessages, listQuestionParts, replaceCodingMessageParts } from "@/lib/codingTranscript";
 import { pendingRequestsFor } from "@/lib/codingBridge";
+import { getHubName } from "@/lib/hubIdentity";
 import { trigger } from "@/lib/notifications";
 import type { PersonRow } from "@/types";
 
@@ -127,6 +128,17 @@ const ownerOf = (personId: string): PersonRow | undefined => db.select().from(pe
 function lastTierOf(personId: string): Tier {
   const last = db.select({ tier: codingSessions.tier }).from(codingSessions).where(eq(codingSessions.personId, personId)).orderBy(desc(codingSessions.createdAt)).limit(1).get();
   return last && isTier(last.tier) ? last.tier : "standard";
+}
+
+/** CODE-UX-02 (N1): the environment every new session starts in until the person picks another (spec `coding-environment`). */
+export const DEFAULT_CODING_ENVIRONMENT_ID = "cenv-default";
+
+/** CODE-UX-02 (N1): one coding environment a session can start from, and the computer it runs on. Today every environment runs on this hub; the shape is a list so a paired computer's environments can join later. */
+export interface CodingEnvironmentOption { id: string; name: string; computer: string }
+
+/** CODE-UX-02 (N1): the coding environments this person may start a session in. Today the household holds exactly one, the default, which is always present; person and household records (spec `coding-environment`) join this list as they arrive. */
+export function listCodingEnvironments(): CodingEnvironmentOption[] {
+  return [{ id: DEFAULT_CODING_ENVIRONMENT_ID, name: "Default", computer: getHubName() }];
 }
 
 /** CODE-TIER-04: the tiers this person may run for coding right now (a tier they may not use is absent, never shown locked) and the one a new session starts on. */

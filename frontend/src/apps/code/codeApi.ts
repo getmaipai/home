@@ -84,6 +84,10 @@ export interface CodeAllowance { id: string; effect: string; detail: string }
 export interface CodeReadiness { ready: boolean; reason: string; line: string | null; can_fix: boolean; computer?: string; model_name?: string | null }
 export interface CodeReady { ready: boolean; first_missing: { id: string; say: string; who: string } | null }
 
+/** CODE-UX-02 (N1): one coding environment a session may start in, and the computer it runs on. A list, so a paired computer's environments can join later. */
+export interface CodeEnvironment { id: string; name: string; computer: string }
+export interface CodeEnvironments { environments: CodeEnvironment[]; default_id: string }
+
 export const DEFAULT_ENVIRONMENT_ID = "cenv-default";
 
 const base = "/api/code/sessions";
@@ -99,13 +103,15 @@ export interface ProjectNoteView { project: string | null; note: { text: string;
 export const codeApi = {
   list: () => request<CodeSession[]>(base),
   tiers: () => request<{ tiers: CodeTier[]; last: CodeTier }>(`${base}/tiers`),
+  /** CODE-UX-02 (N1): the environments this person may start a session in, default first, each naming the computer it runs on. */
+  environments: () => request<CodeEnvironments>(`${base}/environments`),
   view: (id: string) => request<CodeView>(`${base}/${id}`),
   messages: (id: string) => request<CodeMessage[]>(`${base}/${id}/messages`),
   /** W2-E: only the messages newer than `after` (a seq), oldest first. The poll cursor for a busy session. */
   messagesAfter: (id: string, after: number) => request<CodeMessage[]>(`${base}/${id}/messages?after=${after}`),
   /** W2-E: one page of the transcript, oldest first. Omit `before` for the newest window; `limit` caps the page (1..100). */
   messagePage: (id: string, before: number | undefined, limit: number) => request<CodeMessagePage>(`${base}/${id}/messages/page?limit=${limit}${before === undefined ? "" : `&before=${before}`}`),
-  create: (title: string, tier: CodeTier, repo?: RepoChoice & { kind: "github" | "gitea" } | HubFolderChoice) => request<CodeSession>(base, json({ title, tier, environment_id: DEFAULT_ENVIRONMENT_ID,
+  create: (title: string, tier: CodeTier, repo?: RepoChoice & { kind: "github" | "gitea" } | HubFolderChoice, environmentId?: string) => request<CodeSession>(base, json({ title, tier, environment_id: environmentId ?? DEFAULT_ENVIRONMENT_ID,
     repo: !repo ? { kind: "none", base_branch: "main", work_branch: workBranchFor(title) }
       : repo.kind === "hub_folder" ? { kind: repo.kind, path: repo.path, base_branch: repo.baseBranch ?? "main", work_branch: workBranchFor(title) }
         : { kind: repo.kind, connection_id: repo.connectionId, full_name: repo.fullName, base_branch: repo.baseBranch, work_branch: workBranchFor(title) } })),
