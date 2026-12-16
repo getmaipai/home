@@ -2,7 +2,8 @@
 // the one the page states about itself (readPrice.ts), and the comparison is arithmetic on the person's own number. Nothing is bought.
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { priceWatches } from "@/db/schema";
+import { people, priceWatches } from "@/db/schema";
+import { isAdultRole } from "@/lib/audience";
 import { nextHlc } from "@/lib/hlc";
 import { newPriceWatchId } from "@/lib/id";
 import { guardedGet } from "@/lib/outbound";
@@ -94,6 +95,8 @@ export function removeWatch(personId: string, id: string): boolean {
 export async function checkDueWatches(read: PageReader = fetchPage, now = new Date()): Promise<number> {
   const due = db.select().from(priceWatches).where(isNull(priceWatches.deletedAt)).all()
     .filter((row) => (row.status === "watching" || row.status === "reached") && now.getTime() - Date.parse(row.observations.at(-1)?.at ?? row.createdAt) >= CHECK_EVERY_MS);
-  for (const row of due) await checkWatch(row, read, now);
-  return due.length;
+  const adults = new Set(db.select().from(people).all().filter((person) => !person.deletedAt && isAdultRole(person.role)).map((person) => person.id));
+  const mine = due.filter((row) => adults.has(row.personId));
+  for (const row of mine) await checkWatch(row, read, now);
+  return mine.length;
 }

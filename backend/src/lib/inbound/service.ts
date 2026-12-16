@@ -15,6 +15,8 @@ import { redeemInboundPairing } from "./pairing";
 import { pollOnce, type ReceiverDeps, type ReceiverEvent } from "./telegramReceiver";
 
 const HOURLY = { capacity: 20, refillPerSecond: 20 / 3600 };
+// A stranger gets two notices an hour at most, so they cannot spend the bot's send budget that alerts share.
+const NOTICES = { capacity: 2, refillPerSecond: 2 / 3600 };
 const SLOW_DOWN = "That is a lot of messages. Try again in a while.";
 
 export type InboundDeps = {
@@ -69,7 +71,7 @@ export async function runInboundOnce(deps: InboundDeps = {}): Promise<number> {
     // The person's role is read again before every answer, so a stored band is never trusted.
     bindings: () => db.select().from(inboundBindings).all().filter((row) => adult(row.personId)).map((row) => ({ externalId: row.externalId, personId: row.personId, band: "adult" as const, capabilities: [] })),
     redeem: redeemInboundPairing,
-    send,
+    send: async (chatId, text) => (tryConsume(`telegram-in-notice:${chatId}`, NOTICES) ? send(chatId, text) : false),
     onBinding: (binding) => {
       if (!adult(binding.personId)) return;
       db.insert(inboundBindings).values({ externalId: binding.externalId, personId: binding.personId, createdAt: new Date().toISOString() })

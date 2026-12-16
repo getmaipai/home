@@ -55,3 +55,12 @@ test("a child cannot use it, and an address that is not https is refused", async
   await child.post("/api/auth/verify-secret", { personId: made.id, secret: "0000" });
   expect((await child.get("/api/price-watches")).status).toBe(403);
 });
+
+test("a watch is left alone once its owner is no longer an adult", async () => {
+  const { person } = await sage();
+  const row = await createWatch(person.id, { url: "https://example.com/kettle", below: 30 }, async () => page(40));
+  if (row === "full") throw new Error("full");
+  await confirmWatch(person.id, row.id);
+  db.update(people).set({ role: "teen" }).where(eq(people.id, person.id)).run();
+  expect(await checkDueWatches(async () => page(1), later(7))).toBe(0);
+});
