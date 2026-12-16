@@ -161,10 +161,11 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       if (input.directionRad !== undefined) updateRobotTvDirection(actor, robotDeviceId, input.directionRad, decision.calibration);
       return "calibrated";
     }
-    if (decision.drop) return "drop";
+    // A live face at the voice means a person is talking, even when the chip's reading falls on the TV's place: the direction alone must not drop it.
+    const seen = addressed?.on() && input.evidence?.length ? summarizeEvidence(input.evidence) : undefined;
+    if (decision.drop && seen?.faceAtVoice !== true) return "drop";
     // The safety pass sets `learn`; a line it took over is never judged for address.
     if (!decision.learn || !addressed) return "allow";
-    const seen = addressed.on() && input.evidence?.length ? summarizeEvidence(input.evidence) : undefined;
     const verdict = addressed.decideSync({ text: input.text, ...(input.directionRad === undefined ? {} : { directionRad: input.directionRad }), ...(seen ? { evidence: seen } : {}) });
     return gateOutcome(verdict);
   }

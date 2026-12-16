@@ -92,3 +92,17 @@ Newer models worth a bench (found by search 2026-12-15; nothing downloaded):
 - No speech separation model was verified for the catalog, so none is named. Demucs is for music.
 
 Sources: [WeSep paper](https://arxiv.org/abs/2409.15799), [pyannote community-1](https://huggingface.co/pyannote/speaker-diarization-community-1).
+
+## 9. Phase 1 built: a mixed line, no voice prints (2026-12-15)
+
+Built and landed, no voice prints, no rule change: `summarizeEvidence` now says `mixed` when one line holds a face at the voice and a place the robot looked at and found empty (a person talking over a loudspeaker). The gate then answers on the face, keeps the empty place marked as a loudspeaker (before, a face at the voice erased the mark), and the fast duplex path no longer drops a line on direction alone when a face is at the voice (the safety path already did that). Tests: `robotAddressedMixed.test.ts` and one scene in `robotAddressedScenes.ts`, failing first.
+
+Measured: the scenes and unit tests pass (synthetic evidence samples). Guessed: that the chip's direction really falls on the video while the person speaks, which is the likely cause of the 2026-12-15 silence, and that "a face at the voice" survives the room. Needs a real recording: section 6.
+
+## 10. Rule A6, for Jesse to commit (not edited into RULES.md)
+
+The owner said yes to A6 on 2026-12-15 (relayed by the coordinator session). A ready patch for A5 and A6 together is `data-scratch/rules-a5-a6.patch` in the Home checkout (apply with `patch -p1`, commit with `Owner-approved: 2026-12-15`). A6 as drafted:
+
+> A6. **A voice print is held in memory only, for enrolled adults, and says whether a voice is a known person, never who it is.** A device may compare a heard turn with the prints of adults who turned on `person.voice.match`, only to give the addressed gate a "known person" or "not a known person" cue, and may hold a print of a media voice heard repeatedly beside a suspected loudspeaker for at most 24 hours. No print is written to disk, a log or a backup, a restart clears them all, and none is made of a guest or a child, whose device never runs this. This narrows A1 and A2 instead of breaking them: prints join the things A1 keeps off disk, and A2's "never identify a person it is not enrolled to recognise" still holds because a non-match stays "not a known person", never a name.
+
+Until A6 is committed and the architect agent returns a verdict, the voice-print cue is not built.

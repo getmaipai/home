@@ -108,6 +108,14 @@ export const SCENES: Scene[] = [
     line(0, P, "Reachy, what's the capital of Italy?", "to", "answer"),                                   // answer
     line(25, P, "And what about Portugal?", "seen_no_name", "answer", { judge: couldBe, ev: "face" }),    // answer: no window, but a face is at the voice and nobody else is talking
   ] },
+  // (hear over media, phase 1) The person talks over a video. The chip's direction follows the louder voice, the video's place, but the
+  // robot's evidence shows a face at the voice and an empty place in the same line: a mixture. The person is answered; the video alone is not.
+  { name: "A person talks over a video and the video's place stays marked", lines: [
+    line(0, TV, "Welcome back to the channel everyone.", "tv_short", "ignore", { judge: broadcast, ev: "empty" }),
+    line(4, TV, "Today we are building a bookshelf.", "tv_short", "ignore", { judge: broadcast, ev: "empty" }),
+    line(8, TV, "Reachy, what's the weather tomorrow?", "to", "answer", { ev: "mixed" }),   // answer: a face is at the voice, the video is the empty place beside it
+    line(30, TV, "Richie, get over here.", "tv_named", "offer", { ev: "empty" }),            // offer: the video alone says the name; its place is still marked
+  ] },
 ];
 
 /** Lines the gate gets wrong today and that no small, clearly right change fixes. Each stays here with the step it should get and the

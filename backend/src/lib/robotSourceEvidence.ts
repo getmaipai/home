@@ -10,7 +10,7 @@ export const EMPTY_LOOKS_FOR_LOUDSPEAKER = 2;
 /** Two directions closer than this, in radians, are the same place. */
 export const SAME_PLACE_RAD = 0.35;
 
-export interface EvidenceSummary { samples: number; faceAtVoice: boolean; looked: boolean; noFaceAtVoice: boolean; faceElsewhere: boolean }
+export interface EvidenceSummary { samples: number; faceAtVoice: boolean; looked: boolean; noFaceAtVoice: boolean; faceElsewhere: boolean; /** A face at the voice AND a place the robot looked at and found empty, in one line: a person talking over a loudspeaker. Present only when true. */ mixed?: true }
 
 const TWO_PI = Math.PI * 2;
 
@@ -49,12 +49,14 @@ export function summarizeEvidence(raw: unknown[]): EvidenceSummary {
     if (live.some((f) => !(aligned && degreeGap(f.bearing_deg, bearing as number) <= GATE_DIRECTION_TOLERANCE_DEG))) faceElsewhere = true;
   }
   const faceAtVoice = atVoiceCount >= MIN_AGREEING_SAMPLES;
+  const mixed = faceAtVoice && emptyCount >= MIN_AGREEING_SAMPLES;
   return {
     samples,
     faceAtVoice,
     looked,
     noFaceAtVoice: !faceAtVoice && emptyCount >= MIN_AGREEING_SAMPLES,
     faceElsewhere,
+    ...(mixed ? { mixed: true as const } : {}),
   };
 }
 
@@ -73,7 +75,8 @@ export function makeEmptyDirections(): EmptyDirections {
       if (directionRad === undefined || !Number.isFinite(directionRad)) return;
       const entry = find(directionRad);
       if (summary.faceAtVoice) {
-        if (entry) entries.splice(entries.indexOf(entry), 1);
+        // A person talking over a loudspeaker does not clear the loudspeaker's mark: its empty place is still there.
+        if (entry && summary.mixed !== true) entries.splice(entries.indexOf(entry), 1);
         return;
       }
       if (!summary.noFaceAtVoice) return;

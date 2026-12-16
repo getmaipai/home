@@ -7,7 +7,7 @@ import { makeEmptyDirections, summarizeEvidence } from "@/lib/robotSourceEvidenc
 export type Kind = "tv_short" | "tv_long" | "video" | "side" | "about" | "to" | "to_judge" | "maybe" | "followup" | "dismissal" | "tv_named" | "seen_no_name" | "unseen_named";
 /** Step 2: what the robot saw while the line was spoken. "face": it looked toward the voice and a face is there. "empty": it looked there
  *  and no face is there. "elsewhere": it has not looked toward the voice, and a face is in view somewhere else. "unseen": it has not looked. */
-export type Seen = "face" | "empty" | "elsewhere" | "unseen";
+export type Seen = "face" | "empty" | "elsewhere" | "unseen" | "mixed";
 export type Verdict = AddressedDecision["verdict"];
 export type Line = { t: number; dir?: number; text: string; kind: Kind; expect: Verdict; judge?: JudgeReading; ev?: Seen; /** What the robot says when it answers this line; the judge reads it. Default "(reply)". */ robot?: string };
 export type Scene = { name: string; lines: Line[] };
@@ -171,6 +171,10 @@ export const SCRIPT: Scene[] = [
 
 /** Three evidence samples as the robot sends them (source_evidence v1 plus `head_yaw_deg` and `looked`), for a voice at 30 degrees. */
 export function evidenceSamples(seen: Seen, count = 3): unknown[] {
+  // A person talking over a video: the chip's reading swings between the person (30 deg, face there) and the video (-40 deg, no face, looked).
+  if (seen === "mixed") {
+    return Array.from({ length: Math.max(count, 4) }, (_, i) => ({ v: 1, t_ns: (i + 1) * 200_000_000, speech: true, voice_bearing_deg: i % 2 === 0 ? 30 : -40, align_ms: 20, faces: [{ bearing_deg: 33, age_ms: 100 }], head_yaw_deg: 28, looked: true }));
+  }
   const looked = seen === "face" || seen === "empty";
   const faces = seen === "face" ? [{ bearing_deg: 33, age_ms: 100 }] : seen === "elsewhere" ? [{ bearing_deg: -50, age_ms: 100 }] : [];
   return Array.from({ length: count }, (_, i) => ({ v: 1, t_ns: (i + 1) * 200_000_000, speech: true, voice_bearing_deg: 30, align_ms: 20, faces, head_yaw_deg: looked ? 28 : -50, looked }));
@@ -240,7 +244,7 @@ export async function runScript(judge: AddressedJudge, script: Scene[] = SCRIPT)
       if (summary) empty.note(line.dir, summary);
       const started = performance.now();
       const got = await decideAddressed({
-        ...(summary ? { faceAtVoice: summary.faceAtVoice, looked: summary.looked, noFaceAtVoice: summary.noFaceAtVoice, faceElsewhere: summary.faceElsewhere, loudspeakerSuspected: empty.suspected(line.dir) } : {}),
+        ...(summary ? { faceAtVoice: summary.faceAtVoice, looked: summary.looked, noFaceAtVoice: summary.noFaceAtVoice, faceElsewhere: summary.faceElsewhere, loudspeakerSuspected: empty.suspected(line.dir) && summary.mixed !== true } : {}),
         text: line.text, names: NAMES, nowMs, recent: [...recent], lastSpokeAtMs, followUpMs: FOLLOW_UP_MS,
         ...(line.dir === undefined ? {} : { directionRad: line.dir }),
         ...(answeredDirectionRad === undefined ? {} : { answeredDirectionRad }),
