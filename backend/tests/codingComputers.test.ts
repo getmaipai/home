@@ -1,14 +1,15 @@
 // Coding on another computer, slice 1 (threat review P1-P7). Risky surface: a new key scope, pairing and a channel that drives a person's computer.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
+import { createHash } from "node:crypto";
 import { websocket } from "hono/bun";
 import { app } from "@/app";
 import { db } from "@/db";
-import { codingSessions, people } from "@/db/schema";
+import { codingSessions, people, sessions } from "@/db/schema";
 import { listApiKeys, resolveApiKeyOutcome, revokeApiKey } from "@/lib/apiKeys";
 import { __resetComputersForTests, computerById, createPairingCode, listOwnComputers, pairComputer, revokeComputer } from "@/lib/codingComputers";
 import { createComputerCodingAgent } from "@/lib/codingComputerAgent";
-import { createCodingSession, listCodingEnvironments } from "@/lib/codingSessions";
+import { createCodingSession, listCodingEnvironments, settleSessionsAtStartup } from "@/lib/codingSessions";
 import { setCodingRuntime, stopCodingSession, submitTurn, turnFinished } from "@/lib/codingTurns";
 import { mintSessionKeyFor } from "@/lib/codingRuntime";
 import { listCodingMessages } from "@/lib/codingTranscript";
@@ -26,6 +27,7 @@ beforeEach(() => {
 afterEach(() => { for (const s of sockets.splice(0)) s.close(); home?.stop(true); home = null; __resetComputersForTests(); rig.restore(); });
 
 const pair = (p = owner()) => { const { code } = createPairingCode(p); const got = pairComputer({ code, name: "Studio", platform: "macos" })!; return { p, id: got.computer_id, key: got.key }; };
+const cookieFor = (personId: string) => { const token = `t-${crypto.randomUUID()}`; db.insert(sessions).values({ id: token, personId, tokenHash: createHash("sha256").update(token).digest("hex"), createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 3_600_000).toISOString() }).run(); return `session=${token}`; };
 const until = async (check: () => unknown) => { for (let i = 0; i < 400; i++) { if (check()) return; await new Promise((r) => setTimeout(r, 5)); } throw new Error("timed out"); };
 
 async function connect(key: string, folders = ["site"]) {
@@ -145,6 +147,30 @@ describe("a session on a paired computer", () => {
     c.send({ t: "refused", session_id: s.id, reason: "sandbox_leaks" });
     await turnFinished(turn_id);
     expect(JSON.stringify(listCodingMessages(p.id, s.id))).toContain("sandbox_leaks");
+  });
+  test("a computer whose agent could not be checked says so", async () => {
+    const { p, c, s } = await session();
+    const { turn_id } = submitTurn(p, s.id, "go");
+    await until(() => c.frames.length);
+    c.send({ t: "refused", session_id: s.id, reason: "agent_unverified" });
+    await turnFinished(turn_id);
+    expect(JSON.stringify(listCodingMessages(p.id, s.id))).toContain("agent_unverified");
+  });
+  test("no hub workspace is opened for it: files and handoff are refused too", async () => {
+    const { p, s } = await session();
+    for (const path of ["files", "handoff", "changes"]) {
+      const res = await app.request(`https://localhost/api/code/sessions/${s.id}/${path}`, { headers: { host: "localhost", cookie: cookieFor(p.id) } }, { server: { requestIP: () => ({ address: "127.0.0.1", family: "IPv4", port: 1 }) } });
+      expect([path, res.status]).toEqual([path, 409]);
+    }
+  });
+  test("a hub restart ends the key a computer still holds", async () => {
+    const { p, c, s } = await session();
+    submitTurn(p, s.id, "go");
+    await until(() => c.frames.length);
+    const key = JSON.parse(String(c.frames[0]!.config)).provider.maipai.options.apiKey;
+    expect(resolveApiKeyOutcome(key, "code").ok).toBe(true);
+    settleSessionsAtStartup();
+    expect(resolveApiKeyOutcome(key, "code").ok).toBe(false);
   });
   test("stop on the hub sends stop; stop on the computer ends the turn", async () => {
     const { p, c, s } = await session();

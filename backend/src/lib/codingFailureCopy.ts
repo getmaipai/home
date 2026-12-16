@@ -21,6 +21,7 @@ export const CODING_FAILURE_COPY = {
   sandbox_leaks: "The computer's sandbox failed its safety check, so nothing ran. Open the MaiPai helper there to see what to fix, then tap Retry.",
   stopped: "The work was stopped on the computer. Tap Retry to run it again.",
   update_pending: "The computer's helper is waiting to update. Let it finish, then tap Retry.",
+  agent_unverified: "The computer's helper could not check its coding agent, so nothing ran. Install the agent again on that computer, then tap Retry.",
 } as const;
 
 export type CodingFailureCode = keyof typeof CODING_FAILURE_COPY;

@@ -12,7 +12,7 @@ import { readJson, type State } from "./state";
 import { verifyAgent } from "./update";
 
 export interface HelperOptions { state: State; keys: Keys; rootKeys: string[]; sandboxPath?: string; log?: (line: string) => void }
-interface Session { pid: number; ended?: "stopped" | "hub" | "unpaired" }
+interface Session { pid: number; ended?: "stopped" | "hub" | "unpaired"; gone?: Promise<void> }
 interface RunFrame { t: "run"; session_id: string; folder: string; message: string; continue: boolean; config: string }
 
 /** The process group and everything that descends from it, so a child that made its own group goes too. */
@@ -47,6 +47,8 @@ export function createHelper(options: HelperOptions) {
   const { state, keys } = options;
   const log = options.log ?? (() => {});
   const sessions = new Map<string, Session>();
+  /** A run waiting for the same session's previous agent to die. A stop takes it out. */
+  const waiting = new Map<string, RunFrame>();
   const queued: Record<string, unknown>[] = [];
   let socket: WebSocket | null = null;
   let closed = false;
@@ -98,7 +100,16 @@ export function createHelper(options: HelperOptions) {
 
   async function run(frame: RunFrame): Promise<void> {
     const id = frame.session_id;
-    if (typeof id !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(id) || sessions.has(id)) return;
+    if (typeof id !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(id)) return;
+    // The hub sends a run only when it holds no other one for this session, so an agent still here is a leftover: end it, then start.
+    const held = sessions.get(id);
+    if (held) {
+      waiting.set(id, frame);
+      end(id, "hub");
+      await held.gone;
+      if (waiting.get(id) !== frame || closed) return;
+      waiting.delete(id);
+    }
     const refuse = (reason: string): void => { log(`session=${id} refused=${reason}`); send({ t: "refused", session_id: id, reason }); };
     const folder = resolveFolder(state, frame.folder);
     if (!folder) return refuse("folder_not_allowed");
@@ -106,9 +117,9 @@ export function createHelper(options: HelperOptions) {
     const tool = findSandbox(options.sandboxPath);
     if (!tool) return refuse("sandbox_missing");
     const agent = verifyAgent(state, options.rootKeys);
-    // The protocol has no reason for a missing or changed agent; an update is what fixes it.
-    if (!agent) return refuse("update_pending");
-    const session: Session = { pid: 0 };
+    if (!agent) return refuse("agent_unverified");
+    let gone = (): void => {};
+    const session: Session = { pid: 0, gone: new Promise<void>((done) => { gone = done; }) };
     sessions.set(id, session);
     state.writeSession(id, { pgid: 0 });
     const began = Date.now();
@@ -120,6 +131,8 @@ export function createHelper(options: HelperOptions) {
       const box: Box = { tool, folder, scratch, agent, hubPort: door.port };
       const leak = await probeSandbox(box);
       if (leak) return refuse(leak);
+      // The hub ended this run itself and may already have the next one: a late answer would be taken for that one.
+      if (session.ended === "hub") return;
       if (session.ended || closed) return refuse("stopped");
       const env = {
         PATH: toolPath(), HOME: join(scratch, "home"), TMPDIR: join(scratch, "tmp"), LANG: "en_US.UTF-8",
@@ -139,7 +152,7 @@ export function createHelper(options: HelperOptions) {
       // A `stop` run from another process may have ended the agent before this one was told.
       if (!session.ended && state.pendingStops().includes(id)) session.ended = "stopped";
       if (session.ended === "stopped") void flush();
-      else if (session.ended !== "unpaired") send({ t: "done", session_id: id, exit });
+      else if (!session.ended) send({ t: "done", session_id: id, exit });
       log(`session=${id} exit=${exit} ms=${Date.now() - began}`);
     } catch {
       refuse("sandbox_missing");
@@ -147,6 +160,7 @@ export function createHelper(options: HelperOptions) {
       door.stop();
       sessions.delete(id);
       state.removeSession(id);
+      gone();
     }
   }
 
@@ -154,7 +168,7 @@ export function createHelper(options: HelperOptions) {
     let frame: { t?: unknown; session_id?: unknown };
     try { frame = JSON.parse(text); } catch { return; }
     if (frame?.t === "run") void run(frame as unknown as RunFrame);
-    else if (frame?.t === "stop" && typeof frame.session_id === "string") end(frame.session_id, "hub");
+    else if (frame?.t === "stop" && typeof frame.session_id === "string") { waiting.delete(frame.session_id); end(frame.session_id, "hub"); }
   }
 
   /** Resolves once connected, or once the hub is found unreachable (it keeps trying). Throws when the key is refused. */

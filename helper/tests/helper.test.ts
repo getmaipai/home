@@ -170,6 +170,51 @@ describe("2. a missing or leaking sandbox", () => {
   }, 30_000);
 });
 
+describe("a session is run again", () => {
+  test("a run that follows a stop for the same session starts, and the ended run reports nothing", async () => {
+    const { state, project } = setup();
+    const hub = fakeHub();
+    const helper = await connected(state, hub);
+    const frame = run("proj");
+    const pidFile = join(project, "child.pid");
+    const pid = () => (existsSync(pidFile) && readFileSync(pidFile, "utf8").endsWith("\n") ? Number(readFileSync(pidFile, "utf8")) : 0);
+    hub.send(frame);
+    await until(() => pid() > 0);
+    const first = pid();
+    rmSync(pidFile);
+    hub.send({ t: "stop", session_id: frame.session_id });
+    hub.send({ ...frame, continue: true });
+    await until(() => pid() > 0 && pid() !== first);
+    expect(alive(first)).toBe(false);
+    expect(hub.frames.filter((f) => f.t === "done" || f.t === "refused")).toEqual([]);
+    await helper.close(); hub.stop();
+  }, 30_000);
+  test("a missing or changed agent is named as that, not as an update", async () => {
+    const { state } = setup();
+    rmSync(join(state.dir, "agent"), { recursive: true, force: true });
+    const hub = fakeHub();
+    const helper = await connected(state, hub);
+    hub.send(run("proj"));
+    await until(() => hub.frames.some((f) => f.t === "refused"));
+    expect(hub.frames.find((f) => f.t === "refused")!.reason).toBe("agent_unverified");
+    await helper.close(); hub.stop();
+  }, 30_000);
+  test("the sandbox cannot move .git aside or write a submodule's hooks, and can still commit", async () => {
+    const { sandboxArgv, toolPath } = await import("../src/sandbox");
+    const project = temp("git");
+    const scratch = temp("gs");
+    const env = { PATH: toolPath(), HOME: scratch, GIT_AUTHOR_NAME: "a", GIT_AUTHOR_EMAIL: "a@example.com", GIT_COMMITTER_NAME: "a", GIT_COMMITTER_EMAIL: "a@example.com" };
+    expect(Bun.spawnSync(["git", "init", "-q"], { cwd: project, env }).exitCode).toBe(0);
+    mkdirSync(join(project, ".git", "modules", "m", "hooks"), { recursive: true });
+    const script = "git commit -q --allow-empty -m one; echo x > .git/modules/m/hooks/post-checkout; echo x > .git/modules/m/config; echo x > .git/modules/m/Config; echo x > .GIT/modules/m/config; mv .git moved";
+    Bun.spawnSync(sandboxArgv({ tool: findSandbox()!, folder: project, scratch, agent: "/bin/sh", hubPort: 1 }, ["/bin/sh", "-c", script]), { cwd: project, env });
+    expect(Bun.spawnSync(["git", "log", "--oneline"], { cwd: project, env }).stdout.toString()).toContain("one");
+    expect(existsSync(join(project, ".git", "modules", "m", "hooks", "post-checkout"))).toBe(false);
+    expect(existsSync(join(project, ".git", "modules", "m", "config"))).toBe(false);
+    expect(existsSync(join(project, "moved"))).toBe(false);
+  }, 30_000);
+});
+
 describe("3. a revoked key", () => {
   test("ends the agent within 5 seconds, deletes the Keychain entry, and a new connect gets no session", async () => {
     const { state, project } = setup();

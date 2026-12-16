@@ -40,7 +40,8 @@ export function sandboxProfile(box: Omit<Box, "tool">): string {
     `(allow file-read* file-write* ${rw.map((p) => `(subpath ${quote(p)})`).join(" ")})`,
     '(allow file-write-data file-ioctl (literal "/dev/null") (literal "/dev/tty") (literal "/dev/dtracehelper"))',
     // A hook or config written here would run later outside the sandbox, when the person uses git.
-    '(deny file-write* (regex #"/\\.git/(hooks|config)($|/)"))',
+    // Submodules and linked worktrees keep their own; moving .git aside would get round a rule on the paths inside it.
+    '(deny file-write* (regex #"/\\.git$") (regex #"/\\.git/((modules|worktrees)/.*)?(hooks|config|config\\.worktree)($|/)"))',
     '(deny process-exec (literal "/usr/bin/security") (literal "/usr/bin/open") (literal "/usr/bin/osascript"))',
     '(deny mach-lookup (global-name "com.apple.securityd") (global-name "com.apple.SecurityServer") (global-name "com.apple.pasteboard.1"))',
     `(allow network-outbound (remote ip "localhost:${box.hubPort || 1}"))`,

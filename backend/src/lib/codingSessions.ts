@@ -9,7 +9,7 @@ import { db } from "@/db";
 import { codingSessions, people } from "@/db/schema";
 import { newCodingSessionId } from "@/lib/id";
 import { nextHlc } from "@/lib/hlc";
-import { codeAdmission, revokeSessionKeys } from "@/lib/apiKeys";
+import { codeAdmission, revokeAllSessionKeys, revokeSessionKeys } from "@/lib/apiKeys";
 import { computerOfEnvironment, listOwnComputers } from "@/lib/codingComputers";
 import { gitConnectionRefusal, listGitConnections } from "@/lib/gitConnections";
 import { authorizeTier, isTier, readSlot, type Tier, type TierChoice } from "@/lib/tiers";
@@ -310,6 +310,8 @@ export function markSessionDeleted(person: Pick<PersonRow, "id">, id: string): b
 
 /** Startup: a turn does not survive a restart (its transcript store is a later slice), so a session that was queued or working reads as idle again. The stored tier stays. */
 export function settleSessionsAtStartup(): number {
+  // No turn outlives Home, so no turn key may: an agent on a paired computer can still be running with one.
+  revokeAllSessionKeys();
   // CODE-FIX-01: a failed session is settled too: nobody can still be looking at that failure, so it gets a stopped message and goes quiet with its reason kept.
   const failed = db.select().from(codingSessions).where(eq(codingSessions.state, "failed")).all();
   for (const row of failed) {

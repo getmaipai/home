@@ -9,7 +9,7 @@ import { CodingTurnError, type CodingAgent } from "@/lib/codingTurns";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import type { Tier } from "@/lib/tiers";
 
-const REFUSALS = ["folder_not_allowed", "sandbox_missing", "sandbox_leaks", "stopped", "update_pending"] as const;
+const REFUSALS = ["folder_not_allowed", "sandbox_missing", "sandbox_leaks", "stopped", "update_pending", "agent_unverified"] as const;
 type Refusal = (typeof REFUSALS)[number];
 
 const sessionRow = (id: string) => db.select().from(codingSessions).where(eq(codingSessions.id, id)).get();
