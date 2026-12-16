@@ -30,7 +30,8 @@ export type AgentEvent =
   | { kind: "external_read" }
   | { kind: "checkpoint"; id: string; label: string; files: number }
   /** W2-A: the agent asked one numbered question (the ask_person tool). The session reads needs_you until the person answers. */
-  | { kind: "question"; question: string; options: string[] }
+  /** AV3: `suggested` is the 1-based number of the option the agent would pick, when it named one. */
+  | { kind: "question"; question: string; options: string[]; suggested?: number }
   /** W2-I: the agent asked for a look at its work (the request_review tool) and carried on. It does not stop the turn and does not change the session state. */
   | { kind: "review"; summary: string }
   /** AV7: the agent saved a short note for this project (the save_project_note tool), so the next session here starts knowing where things stand. */
@@ -218,7 +219,7 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
         case "question": {
           // W2-A: a held question. The card is the transcript part; the session reads "needs you" until the person answers.
           const requestId = newCodingRequestId();
-          write({ type: "question", request_id: requestId, question: event.question, options: event.options });
+          write({ type: "question", request_id: requestId, question: event.question, options: event.options, ...(event.suggested !== undefined ? { suggested: event.suggested } : {}) });
           updateSession(sessionId, { state: "needs_you" });
           void trigger("coding.needs_you", { session: sessionId }, { personId }); // CODE-NOTIFY-01: no session name or question text in the line (rule 6a)
           return;

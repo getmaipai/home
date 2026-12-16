@@ -49,6 +49,7 @@ export const ASK_PERSON_TOOL = [
   "    properties: {",
   "      question: { type: \"string\", description: \"The question, one short sentence.\" },",
   "      options: { type: \"array\", items: { type: \"string\" }, description: \"Two to nine short options the person can pick between.\" },",
+  "      suggested: { type: \"number\", description: \"Optional: the 1-based number of the option you would pick, when one is clearly better.\" },",
   "    },",
   "    required: [\"question\", \"options\"],",
   "  },",
@@ -147,7 +148,10 @@ export function mapOpenCodeEvent(raw: unknown): { events: AgentEvent[]; tokens?:
         const question = typeof input.question === "string" ? input.question.trim() : "";
         const options = stringList(input.options).map((o) => String(o).trim()).filter(Boolean);
         if (!question || options.length < 2 || options.length > 9) return { events: [] };
-        return { events: [{ kind: "question", question, options }] };
+        // AV3: an optional suggested answer (1-based). Kept only when it is a whole number within the option range; anything else is dropped.
+        const suggestedRaw = Number(input.suggested);
+        const suggested = Number.isInteger(suggestedRaw) && suggestedRaw >= 1 && suggestedRaw <= options.length ? suggestedRaw : undefined;
+        return { events: [{ kind: "question", question, options, ...(suggested !== undefined ? { suggested } : {}) }] };
       }
       case "request_review": {
         // W2-I: a completed request_review call becomes the bridge's review event. The turn keeps running.

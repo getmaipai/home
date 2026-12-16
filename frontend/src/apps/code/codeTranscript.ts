@@ -213,6 +213,11 @@ export const contextTone = (fraction: number | null): "muted" | "primary" => (fr
 /** Steps that stay outside every folded group: approvals, stops, notices, plans, the files-changed strip and the agent's numbered questions. */
 export const CODE_UNGROUPED: readonly string[] = ["approval", "stopped", "notice", "plan", "changes", "question", "review"];
 
+/** AV3: the choices of a numbered question, each carrying whether it is the option the agent suggested. `suggested` is 1-based; anything outside the range marks nothing. */
+export function questionChoices(options: readonly string[], suggested?: number): { id: string; label: string; suggested?: boolean }[] {
+  return options.map((label, index) => ({ id: String(index), label, ...(suggested === index + 1 ? { suggested: true } : {}) }));
+}
+
 /** What a group of steps holds, in plain words: reads, commands, writes and fetches counted in that order. Undefined when nothing is countable. */
 export function groupWords(parts: readonly { type: string; toolName?: string }[]): string | undefined {
   const count = (toolName: string) => parts.filter((part) => part.type === "tool-call" && part.toolName === toolName).length;

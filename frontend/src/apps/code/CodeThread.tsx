@@ -29,7 +29,7 @@ import type { ComposerModeData, ComposerQualityData } from "@maipai/ui/src/eleme
 import { getIcon } from "@maipai/ui/src/icons";
 import { codeApi, type CodeContext, type CodeMessage, type CodePart, type CodeSession, type CodeTier, type TreeEntry } from "./codeApi";
 import { whereWords } from "./SessionRow";
-import { CODE_UNGROUPED, approvalWords, groupWords, modeHelp, outputLines, repoLine, stopWords, tierWord } from "./codeTranscript";
+import { CODE_UNGROUPED, approvalWords, groupWords, modeHelp, outputLines, questionChoices, repoLine, stopWords, tierWord } from "./codeTranscript";
 import { messageWords, modeName } from "./codeWords";
 import { THREAD_SLOTS } from "@/apps/chat/elementBindings";
 import { createChatSpeechAdapter } from "@/apps/chat/chatSpeechAdapter";
@@ -97,7 +97,7 @@ export function pendingCards(messages: readonly CodeMessage[]): WaitingCard[] {
     if (!isPendingCard(p)) return [];
     const id = `${m.id}:${i}`;
     if (p.type === "approval") return [{ id, name: "approval", args: { request_id: p.request_id, effect: p.effect, ...(p.detail ? { detail: p.detail } : {}), sessionScope: p.session_scope === true }, result: { status: p.status } }];
-    if (p.type === "question") return [{ id, name: "question", args: { request_id: p.request_id, question: p.question, options: p.options }, result: { answered: null } }];
+    if (p.type === "question") return [{ id, name: "question", args: { request_id: p.request_id, question: p.question, options: p.options, ...(p.suggested !== undefined ? { suggested: p.suggested } : {}) }, result: { answered: null } }];
     if (p.type === "review") return [{ id, name: "review", args: { request_id: p.request_id, summary: p.summary }, result: { done: false } }];
     return [];
   }));
@@ -124,7 +124,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], running: bool
       // CODE-UI-04: a card still waiting on the person sits above the composer (pendingCards), not in the transcript.
       else if (isPendingCard(p)) return;
       else if (p.type === "approval") content.push({ type: "tool-call", toolCallId: id, toolName: "approval", args: { request_id: p.request_id, effect: p.effect, ...(p.detail ? { detail: p.detail } : {}), sessionScope: p.session_scope === true }, result: { status: p.status } });
-      else if (p.type === "question") content.push({ type: "tool-call", toolCallId: id, toolName: "question", args: { request_id: p.request_id, question: p.question, options: p.options }, result: { answered: p.answered ?? null } });
+      else if (p.type === "question") content.push({ type: "tool-call", toolCallId: id, toolName: "question", args: { request_id: p.request_id, question: p.question, options: p.options, ...(p.suggested !== undefined ? { suggested: p.suggested } : {}) }, result: { answered: p.answered ?? null } });
       else if (p.type === "review") content.push({ type: "tool-call", toolCallId: id, toolName: "review", args: { request_id: p.request_id, summary: p.summary }, result: { done: p.done === true } });
       else if (p.type === "stopped") { if (!(hideErrorStop && p.reason === "error" && mi === lastReal)) content.push({ type: "tool-call", toolCallId: id, toolName: "stopped", args: { reason: p.reason, code: p.code ?? "", last: mi === lastStop.mi && i === lastStop.i }, result: {} }); }
       else if (p.type === "notice") content.push({ type: "tool-call", toolCallId: id, toolName: "notice", args: { text: p.text }, result: {} });
@@ -137,7 +137,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], running: bool
 }
 
 /** W2-A: one numbered question from the agent. Keys 1-9 pick an option (the kit list reads the keys); typing in the composer answers in the person's own words. Out of view the card collapses to one line with an Answer button; once answered it is a receipt. */
-function NumberedQuestion({ requestId, question, options, answered, fill = false }: { requestId: string; question: string; options: readonly string[]; answered?: string; fill?: boolean }) {
+function NumberedQuestion({ requestId, question, options, suggested, answered, fill = false }: { requestId: string; question: string; options: readonly string[]; suggested?: number; answered?: string; fill?: boolean }) {
   const s = useState_();
   const queryClient = useQueryClient();
   const nodeRef = useRef<HTMLDivElement | null>(null);
@@ -150,7 +150,8 @@ function NumberedQuestion({ requestId, question, options, answered, fill = false
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-  const choices = options.map((label, index) => ({ id: String(index), label }));
+  // AV3: the option the agent suggested wears the kit's tag; every other option stays plain.
+  const choices = questionChoices(options, suggested);
   if (answered !== undefined && !choices.some((choice) => choice.label === answered)) choices.push({ id: "own", label: answered });
   const receipt = answered === undefined ? undefined : { [requestId]: [choices.find((choice) => choice.label === answered)?.id ?? "own"] };
   return <>
@@ -223,7 +224,7 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
     case "changes": return <ChangedFiles files={args.files as { path: string; additions: number; deletions: number }[]} onOpen={s.onOpenChanges} />;
     case "question": {
       const answered = typeof result?.answered === "string" ? result.answered : undefined;
-      const card = <NumberedQuestion fill={fill} requestId={String(args.request_id)} question={String(args.question ?? "")} options={Array.isArray(args.options) ? (args.options as string[]) : []} answered={answered} />;
+      const card = <NumberedQuestion fill={fill} requestId={String(args.request_id)} question={String(args.question ?? "")} options={Array.isArray(args.options) ? (args.options as string[]) : []} {...(typeof args.suggested === "number" ? { suggested: args.suggested } : {})} answered={answered} />;
       return answered === undefined ? <div data-waiting="true">{card}</div> : card;
     }
     case "review": {
