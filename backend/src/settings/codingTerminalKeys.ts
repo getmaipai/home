@@ -1,0 +1,7 @@
+import { SettingsKey } from "@maipai/spec/gen/ts/settings-key.js";
+
+export const CODING_TERMINAL_SETTINGS_KEYS = [SettingsKey.parse({
+  key: "coding.person.terminal", scope: "person", selector: "boolean", default: false, label: "Terminal",
+  help: "Lets this child or teen open a terminal in their coding session and type commands. Adults always can.",
+  level: "basic", lives_in: "hub", honoured_by: ["home"],
+})];
