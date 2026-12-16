@@ -124,7 +124,7 @@ export async function codeReady(deps: CodeReadyDeps = realDeps): Promise<CodeRea
 
   const root = deps.workspaceRoot();
   const stackFolder = deps.stackCodingFolder();
-  if (stackFolder !== null && path.resolve(root) !== path.resolve(stackFolder)) add("folder", false, "The AI engine cannot open Code's work folder. Point Code at the engine's coding folder, then restart Home.", "the computer's owner");
+  if (stackFolder !== null && path.resolve(root) !== path.resolve(stackFolder)) add("folder", false, "Home and the AI engine keep coding work in two different folders. Set them to the same folder, then restart Home.", "the computer's owner");
   else if (!deps.folderWritable(root)) add("folder", false, "Home cannot write to the Code work folder. Make the folder writable by Home, then try again.", "the computer's owner");
   else add("folder", true, "The Code work folder is where the engine looks, and Home can write to it.");
 

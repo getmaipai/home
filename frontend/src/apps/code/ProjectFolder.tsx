@@ -103,7 +103,8 @@ export function ProjectFolder({ value, onChange, label, extra }: { value: string
         <ChevronIcon aria-hidden />
       </Button>
     </PopoverTrigger>
-    <PopoverContent align="center" side="top" sideOffset={8} width="auto">
+    {/* Focus moves into the popover without scrolling the page shell behind it. */}
+    <PopoverContent align="center" side="top" sideOffset={8} width="auto" onOpenAutoFocus={(event) => { event.preventDefault(); (event.currentTarget as HTMLElement | null)?.focus({ preventScroll: true }); }}>
       <Stack data-slot="code-project-folder-panel" className="w-80 max-w-[calc(100vw-2rem)]">
         <PopoverHeader>
           <PopoverTitle>{i18n._({ id: "Where this session runs", message: "Where this session runs" })}</PopoverTitle>
