@@ -105,3 +105,7 @@ Each step has a replay test on the recorded sweeps. The proof scripts (`scripts/
 1. How long a thing is kept after it was last seen (my default: 90 days unseen, then dropped).
 2. Whether a household with a child present should survey at all in that room (my default: yes, same masks).
 3. Whether the Places page shows fingerprints' nearest places for debugging (my default: admin only).
+
+## Supersedes
+
+Nothing.

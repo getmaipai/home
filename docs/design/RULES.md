@@ -705,6 +705,10 @@ A3. **An event is context, never a claim, and speaks only through the existing p
 A4. **A device turn still carries no audio.** The turn route accepts no sound; events reach the model
     only as the scene block.
 
+A5. **A heard sound may move a robot's head and wake it, never speak for it.** On a robot an admin set to `continual` (A2), a doorbell or knock earns one slow look toward the sound, and a smoke alarm, siren, glass break or shouting may also wake it and send each owner one notice, "Something may be wrong, check the room." The robot says nothing aloud, makes no detection or safety claim, never sends the event to the safety-alarm module (A3, decision 17), and stores no class, score or bearing (A1); looks and scans pause in quiet hours, safety events do not, and a child's device or a guest never enables it.
+
+A6. **A voice print is held in memory only, for any voice, and says whether a voice is the same one heard before, never who it is.** A device may keep a print of any voice it hears (an adult, a child, a guest or a loudspeaker), only to tell whether a new turn is a voice it has heard before and to give the addressed gate a cue about it. No print is written to disk, a log, a backup or the cloud, a print expires after 30 days of not being heard, and a restart clears them all. A print never carries a name or a person id, and linking a print to a person still needs that person's own `person.voice.match` opt-in (A2). This narrows A1 and A2 instead of breaking them: prints join the things A1 keeps off disk, and A2's "never identify a person it is not enrolled to recognise" still holds because an unlinked print stays "a voice heard before", never a name.
+
 ## Words in pictures
 
 Record: the owner's rule of 2026-11-13, design in the link [text in pictures](text-in-pictures-2026-11-14.md).
