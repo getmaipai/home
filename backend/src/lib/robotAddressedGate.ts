@@ -15,6 +15,7 @@ import { robotCue, type RobotCueMessage } from "@/lib/robotAddressedCue";
 import { offerStateFor, type OfferLine, type OfferLineResult } from "@/lib/robotAddressedOffer";
 import type { GateResult } from "@/lib/duplexSession";
 import { heardBeforeFor } from "@/lib/voiceHeardBefore";
+import { demoModeOn } from "@/lib/robotDemoMode";
 
 /** How long a judge reading may take before the decision falls back to the rules-only reading. */
 export const ADDRESSED_JUDGE_TIMEOUT_MS = 1500;
@@ -69,7 +70,7 @@ export function makeAddressedGate(options: AddressedGateOptions): AddressedGate 
     while (recent.length > MAX_RECENT_LINES) recent.shift();
   };
 
-  const on = (): boolean => getDeviceSettingValue(options.deviceId, ROBOT_ADDRESSED_KEY) === true;
+  const on = (): boolean => getDeviceSettingValue(options.deviceId, ROBOT_ADDRESSED_KEY) === true && !demoModeOn(options.deviceId);
   const tuning = (): boolean => getDeviceSettingValue(options.deviceId, ROBOT_SELF_TUNE_KEY) === true;
 
   /** Labels the previous decision from this line, once, then forgets its words. */

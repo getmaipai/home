@@ -63,6 +63,14 @@ It stays quiet when people talk to each other, when a TV or a video is playing, 
 
 A question with no name gets no reply when the robot does not see you where your voice comes from. Safety worries are always heard.
 
+### Show the robot to visitors with demo mode
+
+When you show the robot to visitors, say "demo mode on". The robot answers "Okay, demo mode is on", and then it replies to everyone without its name. You do not need the name for this request.
+
+Say "demo mode off" to put the rule back. Demo mode also ends when the robot goes to sleep, and it never changes the saved setting.
+
+Demo mode turns on only for an adult's robot that is set to adult controls. Any other robot says it can't and tells you why. Anyone can turn it off. Speakers like the TV are still ignored, and safety worries are always heard.
+
 ### Let the robot learn when to answer
 
 With **Answer only when spoken to** on, Home keeps a small count for each robot: how often it answered when it should not have (you said "not you", "never mind", or talked over it) and how often it stayed quiet when you meant it (you said its name, repeated yourself, or said "I was talking to you"). The count holds numbers and reason codes only, never audio or words, and rows are deleted after 30 days. An owner or admin reads the counts per day from the robot's talk timing page in the API (`GET /api/devices/robots/{id}/talk-timing`).

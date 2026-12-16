@@ -17,6 +17,9 @@ import { voiceForSpeech } from "@/lib/voiceForSpeech";
 import { decide, newState, type PartnerState } from "@/lib/duplexPartner";
 import { getDeviceSettingValue, getHouseholdSettingValue, getSettingValueForPerson, setValue } from "@/lib/settings";
 import { parseRobotCommand, runRobotCommand, VOLUME_FLOOR } from "@/lib/robotCommands";
+import { parseDemoCommand, runDemoCommand, setDemoMode } from "@/lib/robotDemoMode";
+import { robotControlsOf } from "@/lib/robotCompanion";
+import { isSleepRequest } from "@/lib/duplexSession";
 import { getStackClient } from "@/lib/stackEngine";
 import { encodeWav } from "@/lib/sttSession";
 import { companionInfo } from "@/lib/robotCompanion";
@@ -127,6 +130,8 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
 
   /** A spoken command for this robot, or null. Volume goes through the robot's own robot.volume setting, as the speaker. */
   function robotCommandFor(text: string, deviceId: string) {
+    const demo = parseDemoCommand(text, robotNames());
+    if (demo) return runDemoCommand(demo, { deviceId, mayTurnOn: speakerAgeBand(actor, new Date()) === "adult" && robotControlsOf(deviceId) === "adult" });
     const parsed = parseRobotCommand(text, robotNames());
     if (!parsed) return null;
     return runRobotCommand(parsed, {
@@ -154,6 +159,13 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     return verdict.action;
   }
 
+  /** True when this line is a demo mode command. A sleep request also ends demo mode for this robot. */
+  const demoLine = (text: string): boolean => {
+    if (!robotDeviceId) return false;
+    if (isSleepRequest(text, robotNames())) setDemoMode(robotDeviceId, false);
+    return parseDemoCommand(text, robotNames()) !== null;
+  };
+
   function utteranceGate(input: { text: string; directionRad?: number; evidence?: unknown[] }): GateResult {
     if (!robotDeviceId) return "allow";
     const decision = tvDirectionDropForTurn({ deviceId: robotDeviceId, sourceDirectionRad: input.directionRad, text: input.text, actor, robotTalking: true, conversationId });
@@ -166,6 +178,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     if (decision.drop && seen?.faceAtVoice !== true) return "drop";
     // The safety pass sets `learn`; a line it took over is never judged for address.
     if (!decision.learn || !addressed) return "allow";
+    if (demoLine(input.text)) return "allow";
     const verdict = addressed.decideSync({ text: input.text, ...(input.directionRad === undefined ? {} : { directionRad: input.directionRad }), ...(seen ? { evidence: seen } : {}) });
     return gateOutcome(verdict);
   }
@@ -182,6 +195,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     if (decision.drop) return "drop";
     // The safety pass sets `learn`; a line it took over is never judged for address.
     if (!decision.learn || !addressed) return "allow";
+    if (demoLine(input.text)) return "allow";
     // Rule A6: the turn's speaker embedding is a cue for the addressed gate only (a voice heard before), held in memory, never a name.
     const voicePrint = addressed?.on() ? await embedClip(input.clip) : null;
     const verdict = await addressed.decide({ text: input.text, ...(input.directionRad === undefined ? {} : { directionRad: input.directionRad }), ...(seen ? { evidence: seen } : {}), ...(voicePrint ? { voicePrint } : {}) });

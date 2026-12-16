@@ -23,6 +23,15 @@ Detection, wording, the volume setting and the confirmation line live in Home (`
 
 Rules: the cap is 30 degrees a second for every move above, and the robot clamps again on its side. `motor_guard.py` limits still apply. Home sends the confirmation audio on the normal reply path, so the robot plays it like any reply.
 
+## Demo mode (2026-12-16)
+
+"Demo mode on" and "demo mode off" (and "turn on demo mode", "start demo mode", "stop demo mode", "exit demo mode") are Home-only requests in `backend/src/lib/robotDemoMode.ts`. The robot gets no message; it hears one confirmation line.
+
+- Demo mode is a flag in memory for one robot. While it is set, the addressed gate reports itself off. The saved `robot.answer_when_addressed` value is never written, so a hub restart also ends it.
+- It ends on "demo mode off", on a spoken sleep request, and on a check-in whose `activity` is `asleep`.
+- Only an adult's robot set to adult controls may turn it on. Anyone may turn it off.
+- An exact demo request passes the addressed decision with no name said, so it works with the gate on. The TV drop and the safety pass still run before it.
+
 ## Done for the robot task
 
 1. `_listen` handles the five new names; unknown names stay ignored.

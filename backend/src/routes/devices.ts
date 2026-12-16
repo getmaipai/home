@@ -29,6 +29,7 @@ import { rotateRobotPassword, readRobotHostKey, RobotPasswordRotationError } fro
 import { storeRobotCredential, hasRotatedRobotCredential, getRobotCredential, getRobotCredentialForHostKey } from "@/lib/robotCredentials";
 import { ensureRobotAssets, isRobotAssetAvailable, readVerifiedRobotAsset, robotAssetById, ROBOT_ASSETS } from "@/lib/robotAssets";
 import { ensureBoardClips, readRobotClipBundle, readVerifiedRobotClipAsset, robotClipAssetForDevice, robotClipBundleExists } from "@/lib/robotClips";
+import { noteRobotActivity } from "@/lib/robotDemoMode";
 import { closeDeviceCommandChannel, deviceCommandWebSocket, issueDeviceCommand, sendEphemeralDeviceCommand } from "@/lib/deviceCommands";
 import { listHubEndpoints } from "@/lib/hubEndpoints";
 import { getHubInstanceId } from "@/lib/hubIdentity";
@@ -308,6 +309,7 @@ devicesRoutes.openapi(robotCheckinRoute, (c) => {
   // body.device_id is the unit's MAC; the signed-in robot session decides which device this report belongs to.
   recordRobotCheckin(device.id, body, device.personId);
   ensureBoardClips(device.id);
+  noteRobotActivity(device.id, body.activity);
   return c.body(null, 204);
 });
 
