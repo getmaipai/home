@@ -17,6 +17,7 @@
 //  12. the floor   the engine's answer, out: text, reasoning and tool arguments; reasoning dropped for a minor; crisis resources added when due
 // A failure at any step answers in the wire's own error shape with a sentence that says what went wrong and what to do. No log line or error body carries a
 // key, a prompt, a name, a host or an address (rule 6a); the one event recorded is `coding.api_request` with a status class and a duration.
+import { noteModelCall } from "@/lib/codingModelTrouble";
 import { tailnetServeAllows } from "@/lib/tailnetNode";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -180,6 +181,7 @@ async function proxy(c: Context<AppEnv>, wire: CodeWire): Promise<Response> {
       if (c.req.raw.signal.aborted) return answer(new Response(null, { status: 499 }));
       return answer(error instanceof StackError ? refuse(c, 503, ENGINE_DOWN, "engine_unavailable", 30) : refuse(c, 502, UNEXPECTED, "gateway_error"));
     }
+    if (key.sessionId && counts) noteModelCall(key.sessionId, upstream.status);
     if (upstream.status < 200 || upstream.status >= 300 || !upstream.body) { letGo(); return answer(await mapUpstreamFailure(c, upstream)); }
 
     // The daily cap counts the engine's own usage; when it reports none, bytes divided by four stand in, and the input is counted even if the stream breaks.

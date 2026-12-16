@@ -10,6 +10,8 @@ export const CODING_FAILURE_COPY = {
   gateway_unreachable: "The coding gateway is not ready. Wait a minute, then tap Retry. If it keeps happening, ask an admin to check Settings, Coding.",
   gateway_port_in_use: "Another program is using the port the coding gateway needs. Ask an admin to close it or change the gateway port in Settings, Coding, then tap Retry.",
   agent_exit: "The coding agent quit unexpectedly. Tap Retry.",
+  model_refused: "The AI engine refused Home's request. Ask an admin to check the AI engine's connection in Settings, then tap Retry.",
+  model_failed: "The AI engine failed while answering. Check that it is running, then tap Retry.",
   bad_request: "The sandbox refused that step. Tap Retry, and if it fails again ask an admin to check Settings, Coding.",
   failed: "The sandbox could not finish that step. Tap Retry, and if it fails again ask an admin to check Settings, Coding.",
   restarted: "Home restarted while this was stopped. Nothing is running. Tap Resume to carry on from where it stopped.",

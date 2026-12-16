@@ -49,7 +49,7 @@ export interface CodingGatewayDoor { ensure(): Promise<boolean>; release(): void
 export interface CodingRuntime { agent: CodingAgent; sandbox: CodingSandbox; gateway?: CodingGatewayDoor }
 /** A turn failure with a reason code the log and the app can tell apart. */
 export class CodingTurnError extends Error {
-  constructor(readonly reason: "gateway_unreachable" | "gateway_port_in_use" | "agent_exit") { super(reason); this.name = "CodingTurnError"; }
+  constructor(readonly reason: "gateway_unreachable" | "gateway_port_in_use" | "agent_exit" | "model_refused" | "model_failed") { super(reason); this.name = "CodingTurnError"; }
 }
 
 let runtime: CodingRuntime | null = null;

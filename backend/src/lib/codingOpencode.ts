@@ -9,6 +9,7 @@
 // "allow" turns that permission on and the run continues (`--continue`) at most MAX_ROUNDS times. So the person is asked about the command or file the agent
 // actually wanted, not about a whole turn. Auto edit asks the brake once up front (a command after outside content asks); plan never writes. Network fetches are
 // always off (the sandbox has no network and a new host is the person's click). Truly mid-run asks need OpenCode's server mode, which needs a port to the sandbox.
+import { modelTrouble } from "@/lib/codingModelTrouble";
 import { CodingTurnError, type CodingAgent, type CodingTurnResult } from "@/lib/codingTurns";
 import type { AgentEvent, CodingHost } from "@/lib/codingBridge";
 import type { ExecSandbox } from "@/lib/codingSandbox";
@@ -220,7 +221,7 @@ export function createOpenCodeAgent(deps: OpenCodeDeps): CodingAgent {
         }
         feed(buffer);
         if (signal.aborted) return {};
-        if (exit !== 0) throw new CodingTurnError(GATEWAY_DOWN.test(stderrTail) ? "gateway_unreachable" : "agent_exit");
+        if (exit !== 0) throw new CodingTurnError(GATEWAY_DOWN.test(stderrTail) ? "gateway_unreachable" : modelTrouble(input.sessionId) ?? "agent_exit");
         // Per-action asks: each distinct permission the agent was refused is put to the brake with the action it wanted; an allow turns it on for the next round.
         let newlyGranted = false;
         for (const effect of ["file_write", "command"] as const) {
