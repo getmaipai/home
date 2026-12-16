@@ -88,6 +88,13 @@ describe("the projects folder and the deny list", () => {
     expect(listBrowseFolders(root, "person-list000001").map((f) => f.name)).toEqual(["open"]);
   });
 
+  test.if(process.platform === "darwin")("another letter case does not slip past a denied folder", () => {
+    const root = ensureProjectsRoot("person-case000001");
+    mkdirSync(join(root, "nas"));
+    expect(createNasMount("Case", join(root, "nas"), []).ok).toBe(true);
+    expect(deniedReason(join(root, "NAS"), "person-case000001")).not.toBeNull();
+  });
+
   test("the stored form parses in one place", () => {
     expect(parseStoredRepoPath("projects/thermostat")).toEqual({ relative: "thermostat" });
     expect(parseStoredRepoPath("projects/a/b")).toEqual({ relative: "a/b" });

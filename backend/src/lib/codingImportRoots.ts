@@ -24,9 +24,17 @@ function realpathOrSelf(path: string): string {
   try { return realpathSync(path); } catch { return path; }
 }
 
-function samePathOrInside(path: string, root: string): boolean {
+/** macOS and Windows disks ignore letter case, so a comparison that did not would let "NAS" walk past an entry for "nas". */
+const fold = (path: string): string => (process.platform === "darwin" || process.platform === "win32" ? path.toLowerCase() : path);
+
+function samePathOrInside(pathIn: string, rootIn: string): boolean {
+  const path = fold(pathIn);
+  const root = fold(rootIn);
   return path === root || path.startsWith(root.endsWith(sep) ? root : root + sep);
 }
+
+/** A refusal written for the person; any other error's text can carry a host path and is never shown (rule 10). */
+class ProjectsRootError extends Error {}
 
 /** Creates the person's projects folder on first use (rule 4), readable and writable by the hub's account only, and returns its realpath. A link in its
  * place is refused (rule 5). */
@@ -39,8 +47,8 @@ export function ensureProjectsRoot(personId: string): string {
     dir = join(dir, part);
     try { mkdirSync(dir); } catch (error) { if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error; }
     const st = lstatSync(dir);
-    if (st.isSymbolicLink()) throw new Error(`The "${part}" folder is a link. Replace it with a real folder, then browse again.`);
-    if (!st.isDirectory()) throw new Error(`The "${part}" folder is not a folder. Remove whatever sits in its place, then browse again.`);
+    if (st.isSymbolicLink()) throw new ProjectsRootError(`The "${part}" folder is a link. Replace it with a real folder, then browse again.`);
+    if (!st.isDirectory()) throw new ProjectsRootError(`The "${part}" folder is not a folder. Remove whatever sits in its place, then browse again.`);
   }
   chmodSync(root, 0o700);
   const real = realpathSync(root);
@@ -122,7 +130,10 @@ export function resolveBrowseTarget(personId: string, requested: string | undefi
   }
   let rootReal: string;
   try { rootReal = ensureProjectsRoot(personId); }
-  catch (error) { return { ok: false, status: 403, error: `Your projects folder is not usable yet. ${(error as Error).message}` }; }
+  catch (error) {
+    const why = error instanceof ProjectsRootError ? error.message : "Ask an admin to check the Code workspace folder in Settings, then browse again.";
+    return { ok: false, status: 403, error: `Your projects folder is not usable yet. ${why}` };
+  }
   let dir = rootReal;
   for (const part of relative.split("/")) {
     if (!part) continue;
@@ -144,6 +155,7 @@ export function listBrowseFolders(dir: string, personId: string): BrowseFolderRo
   let entries: Dirent[];
   try { entries = readdirSync(dir, { withFileTypes: true }); }
   catch { return []; }
+  entries.sort((a, b) => a.name.localeCompare(b.name));
   const rows: BrowseFolderRow[] = [];
   for (const entry of entries) {
     if (rows.length >= 500) break;
@@ -155,6 +167,5 @@ export function listBrowseFolders(dir: string, personId: string): BrowseFolderRo
     if (deniedReason(full, personId)) continue;
     rows.push({ name: entry.name, has_git: existsSync(join(full, ".git")) });
   }
-  rows.sort((a, b) => a.name.localeCompare(b.name));
   return rows;
 }
