@@ -59,6 +59,8 @@ Day one, in parallel: K1 and slices W1-A, W1-B, W1-C. W1-D and W1-E start when K
 
 **AV0, the blind bench** (M, CX, bench lane, not a lander slice): the three arm texts, eight task repositories, scorer, blind page; report in `data-scratch/coding-voice/RESULTS.md`. Test: `data-scratch/coding-voice/scorer.test.ts` NEW, `bun test ./data-scratch/coding-voice/scorer.test.ts` from the worktree root. Gate: `check.sh --bench`. It starts beside W1-B and is the first thing the owner opens that needs his eyes (15 minutes).
 
+**W1-B status:** Habits are off in the shipped prompt until the AV0 bench passes (owner, 2026-12-16): arm B did not ask on a missing path and fixed a test it was only asked to report.
+
 ### What the local coder's brief for W1-B carries
 
 - Create `backend/src/lib/codingInstructions.ts` exporting `codingInstructions(): string`. It returns the three sandbox-fact lines of today's `SANDBOX_PROMPT` joined with `"\n"`, with the third line changed to: "Some actions wait for the person's approval. If a tool call is refused, do not print the content instead: the person is asked, and you carry on when they allow it. In plan mode you only read and propose a plan." Then the line "How you work:" and these eight lines, in order, each starting with its number and a period:

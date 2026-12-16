@@ -1,4 +1,4 @@
-// W1-B (AV1): the coding agent's working habits. Written first; fails until backend/src/lib/codingInstructions.ts exists.
+// W1-B (AV1): the coding agent's working habits. Off in the shipped prompt until they pass the AV0 bench (owner, 2026-12-16); only the bench turns them on.
 import { describe, expect, test } from "bun:test";
 import { codingInstructions } from "@/lib/codingInstructions";
 import { SANDBOX_PROMPT } from "@/lib/codingOpencode";
@@ -13,35 +13,38 @@ const HABITS = [
   "End each reply with where things stand and one next step or one question.",
   "Match the length of the person's message. A greeting gets a short greeting and a question about where to pick up.",
 ];
+// The prompt as it was before W1-B, which is what ships.
+const SHIPPED = [
+  "You are the coding agent of MaiPai Home. You work inside a private sandbox: your project folder is /workspace, and nothing outside it exists for you. There is no internet.",
+  "You have tools to read and search files, and (outside plan mode) to edit and write files and to run commands. Use the tools you are given to do the task; never paste a whole file or script into your answer in place of writing it.",
+  "Some actions wait for the person's approval. If a tool call is refused, do not apologise or print the content instead: the person is asked, and you carry on when they allow it. In plan mode you only read and propose a plan.",
+  "Keep answers short and plain. Say what you changed and where.",
+].join("\n");
 const count = (hay: string, needle: string) => hay.split(needle).length - 1;
 
-describe("codingInstructions", () => {
-  test("each of the eight habit lines appears exactly once, numbered in order", () => {
+describe("the shipped prompt", () => {
+  test("has no habits block and is the pre-W1-B text, which is what OpenCode gets", () => {
     const text = codingInstructions();
+    expect(text).toBe(SHIPPED);
+    expect(text).not.toContain("How you work:");
+    for (const h of HABITS) expect(text).not.toContain(h);
+    expect(SANDBOX_PROMPT).toBe(text);
+  });
+});
+
+describe("the bench's arm B (habits on)", () => {
+  const on = () => codingInstructions({ habits: true });
+  test("each of the eight habit lines appears exactly once, numbered in order", () => {
+    const text = on();
     HABITS.forEach((h, i) => expect(count(text, `${i + 1}. ${h}`)).toBe(1));
     const idx = HABITS.map((h, i) => text.indexOf(`${i + 1}. ${h}`));
     expect([...idx].sort((a, b) => a - b)).toEqual(idx);
-    expect(text).toContain("How you work:");
-  });
-  test("keeps the three sandbox lines, with the new third line", () => {
-    const lines = codingInstructions().split("\n");
-    expect(lines[0]).toStartWith("You are the coding agent of MaiPai Home.");
-    expect(lines[1]).toStartWith("You have tools to read and search files");
-    expect(lines[2]).toBe("Some actions wait for the person's approval. If a tool call is refused, do not print the content instead: the person is asked, and you carry on when they allow it. In plan mode you only read and propose a plan.");
-    expect(lines[3]).toBe("How you work:");
+    expect(text.split("\n")[3]).toBe("How you work:");
+    expect(text).not.toContain("do not apologise or");
+    expect(text).not.toContain("Keep answers short and plain.");
   });
   test("no word-count number and no model names", () => {
-    const text = codingInstructions();
-    expect(/\b\d+\s+words?\b/i.test(text)).toBe(false);
-    for (const name of ["qwen", "llama", "gpt", "claude", "huihui"]) expect(text.toLowerCase()).not.toContain(name);
-  });
-  test("two calls return identical strings", () => {
-    expect(codingInstructions()).toBe(codingInstructions());
-  });
-  test("the old closing line and the apology wording are gone, and SANDBOX_PROMPT is the same text", () => {
-    const text = codingInstructions();
-    expect(text).not.toContain("Keep answers short and plain. Say what you changed and where.");
-    expect(text).not.toContain("do not apologise or");
-    expect(SANDBOX_PROMPT).toBe(text);
+    expect(/\b\d+\s+words?\b/i.test(on())).toBe(false);
+    for (const name of ["qwen", "llama", "gpt", "claude", "huihui"]) expect(on().toLowerCase()).not.toContain(name);
   });
 });

@@ -199,6 +199,7 @@ One worktree each. Every Home item ends with `bash scripts/verify.sh code|ui`, a
 **Phase 1, same for everyone**
 
 - **AV1, behavior rules** (S, `home`). Files: new `lib/codingInstructions.ts`, `lib/codingOpencode.ts`, tests. Failing first: each of B1 to B8 appears once; the text holds no model name and no word count; two people with no companion get byte-identical text. Done: arm B meets its bars.
+  Habits are off in the shipped prompt until the AV0 bench passes (owner, 2026-12-16): arm B did not ask on a missing path and fixed a test it was only asked to report.
 - **AV2, interface words** (M, `home` frontend; kit props first where a slot is missing). Files: new `apps/code/codeWords.ts`, `codeTranscript.ts`, `CodeThread.tsx`, `lib/codingFailureCopy.ts`. Failing first: every state, live line, card frame and stop reason comes from the table; no string says "the agent" when a name is given; approval and stop lines are equal for two names apart from the name; no exclamation point. Done: judged at 1440 and 390, with and without a companion.
 - **AV3, the suggested answer** (S, with parity C2). Failing first: a fake-agent question whose second option is flagged shows the tag on that option only.
 
