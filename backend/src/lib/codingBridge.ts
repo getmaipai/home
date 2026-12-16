@@ -7,11 +7,12 @@
 // Rule 6a: household log lines written here carry ids, counts and reason codes only; the text, command, path and host stay in the person's own records.
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { people } from "@/db/schema";
+import { codingSessions, people } from "@/db/schema";
 import { audienceBand } from "@/lib/audience";
 import { brakeFor, type BrakeMode, type CodeEffect } from "@/lib/toolBrake";
 import { appendLogLine } from "@/lib/log";
-import { newCodingRequestId } from "@/lib/id";
+import { newCodingRequestId, randomSuffix } from "@/lib/id";
+import { redactDeep } from "@/lib/codingRedact";
 import { appendCodingMessage, listReviewParts, replaceCodingMessageParts, type CodingPart } from "@/lib/codingTranscript";
 import { recordCodingEvent } from "@/lib/codingEvents";
 import { addCheckpoint, CodingSessionError, getSessionRow, requireCodingAccess, updateSession } from "@/lib/codingSessions";
@@ -47,8 +48,11 @@ const tainted = new Set<string>();
 /** W2-I: reviews the owner marked while the turn that asked for them may still be writing; the turn's next write keeps the mark. */
 const reviewed = new Set<string>();
 
-/** W2-G: what the person allowed for the whole session. Keyed by session; each entry is `effect\0detail`, so an identical ask does not come back. */
-const allowances = new Map<string, Set<string>>();
+/** W3-G: one thing the person allowed for the whole session. `id` is stable while the allowance stands, so the sheet can name it and Remove can take it back. */
+export interface SessionAllowance { id: string; effect: CodeEffect; detail: string }
+/** W2-G: what the person allowed for the whole session. Keyed by session, then by `effect\0detail`, so an identical ask does not come back. */
+const allowances = new Map<string, Map<string, SessionAllowance>>();
+const newAllowanceId = (): string => `callow-${randomSuffix(10)}`;
 /** The two effects a session allowance covers: a command and a file write both repeat inside one run. */
 const SESSION_SCOPED: readonly CodeEffect[] = ["command", "file_write"];
 /** What the approval card names: the command, else the path, else the host, else the branch. */
@@ -93,10 +97,41 @@ export function answerHostRequest(person: PersonRow, sessionId: string, requestI
   settleRequest(p, answer);
   const detail = detailOf(p.detail);
   if (answer === "allow" && scope === "session" && SESSION_SCOPED.includes(p.effect) && detail) {
-    const mine = allowances.get(sessionId) ?? new Set<string>();
-    mine.add(allowanceKey(p.effect, detail)); allowances.set(sessionId, mine);
+    const key = allowanceKey(p.effect, detail);
+    const mine = allowances.get(sessionId) ?? new Map<string, SessionAllowance>();
+    // The same command allowed twice keeps the id it already has, so the sheet lists it once.
+    if (!mine.has(key)) mine.set(key, { id: newAllowanceId(), effect: p.effect, detail });
+    allowances.set(sessionId, mine);
   }
 }
+
+/** Whether the session still stands: a deleted record sits in the Trash with its allowances gone. */
+function sessionStands(sessionId: string): boolean {
+  const row = db.select({ deletedAt: codingSessions.deletedAt }).from(codingSessions).where(eq(codingSessions.id, sessionId)).get();
+  return !!row && row.deletedAt === null;
+}
+
+/** W3-G: what this session already allows, oldest first, with credentials removed the way the transcript removes them. */
+export function listAllowances(sessionId: string): SessionAllowance[] {
+  // A session deleted since the last ask keeps nothing: its allowances go with it, whoever deleted it.
+  if (allowances.has(sessionId) && !sessionStands(sessionId)) allowances.delete(sessionId);
+  return redactDeep([...(allowances.get(sessionId)?.values() ?? [])]).value;
+}
+
+/** W3-G: take one allowance back. True when it stood; the same ask shows a card again afterwards. */
+export function removeAllowance(sessionId: string, id: string): boolean {
+  const mine = allowances.get(sessionId);
+  if (!mine) return false;
+  const at = [...mine.entries()].find(([, allowance]) => allowance.id === id);
+  if (!at) return false;
+  mine.delete(at[0]);
+  if (mine.size === 0) allowances.delete(sessionId);
+  appendLogLine(`coding allowance_removed session=${sessionId} allowance=${id}`);
+  return true;
+}
+
+/** W3-G: deleting the session drops what it allowed, so restoring the record starts with a clean sheet. */
+export function dropAllowancesFor(sessionId: string): void { allowances.delete(sessionId); }
 /** Stop or delete: every held request of the session is denied, so the agent's wait ends. */
 export function denyPendingFor(sessionId: string): number {
   const mine = [...pending.values()].filter((p) => p.sessionId === sessionId);

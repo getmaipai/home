@@ -18,6 +18,7 @@ import { waitingWords } from "./codeWords";
 import { mergeMessages, pollCursor, refreshWindow, type TranscriptWindow } from "./transcriptWindow";
 import { stopWords, activityOf, canResume, changesTabTarget, elapsedWords, isBusy, queuedWords, repoLine, stageOf, stateWord, tierWord } from "./codeTranscript";
 import { CODE_SESSIONS_KEY, CODE_TIERS_KEY, tierOptions } from "./NewSession";
+import { PermissionSheet } from "./PermissionSheet";
 import { ChangesTab, FilesTab, PlanTab, TerminalTab } from "./SessionTabs";
 import { Stack } from "./layout";
 import { codeErrorLine, pollDelay } from "./codeShared";
@@ -78,6 +79,8 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
   const [maxNext, setMaxNext] = useState(false);
   const [paneOpen, setPaneOpen] = useState(!phone && (typeof window === "undefined" || window.innerWidth >= 1280));
   const [paneTab, setPaneTab] = useState("changes");
+  /** W3-G: the "Runs in" sheet, open from the header. */
+  const [permissionsOpen, setPermissionsOpen] = useState(false);
   // W1-E: the file a row of the transcript's files-changed strip pointed at, kept so the Changes tab opens there.
   const [changesPath, setChangesPath] = useState<string | null>(null);
   const [pinned, setPinned] = useState(true);
@@ -161,12 +164,14 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
             {working ? <Button size="sm" variant="outline" onClick={() => void run(() => codeApi.stop(id), i18n._({ id: "Could not stop. Try again.", message: "Could not stop. Try again." }))}>{i18n._({ id: "Stop", message: "Stop" })}</Button> : null}
             {session.archived_at ? <Button size="sm" variant="outline" data-slot="code-unarchive" onClick={() => void run(() => codeApi.archive(id, false), i18n._({ id: "Could not unarchive this session. Try again.", message: "Could not unarchive this session. Try again." }))}>{i18n._({ id: "Unarchive", message: "Unarchive" })}</Button> : null}
             {!paneOpen || phone ? <Button size="sm" variant="ghost" onClick={() => setPaneOpen(true)}>{i18n._({ id: "Changes", message: "Changes" })}</Button> : null}
+            <Button size="sm" variant="outline" data-slot="code-runs-in" onClick={() => setPermissionsOpen(true)}>{i18n._({ id: "Runs in", message: "Runs in" })}</Button>
           </>}
           end={<div className="flex flex-wrap items-center gap-2" data-slot="code-header-tier">
             {(tiers.data?.tiers.length ?? 0) > 1 ? <TierSegment value={tier} onValueChange={(next) => void changeTier(next)} tiers={tierOptions(tiers.data!.tiers)} presentation={phone ? "dropdown" : "segment"} density="compact" label={i18n._({ id: "Level", message: "Level" })} /> : <TierChip tier={tier} />}
             {maxNext ? <TierChip tier="max" label={i18n._({ id: "Max from the next message", message: "Max from the next message" })} /> : null}
           </div>} />
         <p className="truncate px-4 pb-1 text-body text-muted-foreground" data-slot="code-subtitle">{subtitle}</p>
+        <PermissionSheet open={permissionsOpen} onOpenChange={setPermissionsOpen} session={session} isPhone={phone} />
         <div className="flex min-h-0 flex-1 flex-col pb-(--phone-nav-offset)" data-slot="code-thread" ref={threadBox}>
           <ChatComposerNoticeContext.Provider value={readiness.notice}>
           <CodeThread messages={list} tiers={tiers.data?.tiers ?? ["standard"]} tree={tree.data?.entries ?? []} onTier={(next) => void changeTier(next)}

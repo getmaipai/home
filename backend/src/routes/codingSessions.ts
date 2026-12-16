@@ -11,7 +11,7 @@ import {
   CodingSessionListed, renameSession, setSessionPinned, setSessionArchived, markSessionOpened, requireCodingAccess,
 } from "@/lib/codingSessions";
 import { warmCodingSession, cancelQueuedMessage, deleteCodingSession, queuedMessageIds, queuedMessages, sendMessage, retryLastTurn, resumeTurn, sendNow, stopCodingSession, turnQueueLine, undoToCheckpoint, activeTurnOf, answerQuestion } from "@/lib/codingTurns";
-import { answerHostRequest, assertReviewWaiting, markReviewDone, pendingRequestsFor } from "@/lib/codingBridge";
+import { answerHostRequest, assertReviewWaiting, dropAllowancesFor, listAllowances, markReviewDone, pendingRequestsFor, removeAllowance } from "@/lib/codingBridge";
 import { listCodingMessages, listCodingMessagesAfter, pageCodingMessages } from "@/lib/codingTranscript";
 import { listCodingEvents } from "@/lib/codingEvents";
 import { sessionContext } from "@/lib/codingContext";
@@ -302,7 +302,41 @@ const deleteR = createRoute({
   request: { params: sessionIdParam },
   responses: { 200: { content: { "application/json": { schema: okBody } }, description: "Deleted." }, ...errorResponses(errors) },
 });
-codingSessionsRoutes.openapi(deleteR, async (c) => (await deleteCodingSession(c.get("person"), c.req.valid("param").id)) ? c.json({ ok: true as const }, 200) : c.json({ error: "That session was not found. It may have been deleted." }, 404));
+codingSessionsRoutes.openapi(deleteR, async (c) => {
+  const id = c.req.valid("param").id;
+  if (!(await deleteCodingSession(c.get("person"), id))) return c.json({ error: "That session was not found. It may have been deleted." }, 404);
+  // W3-G: the allowances go with the session, so restoring the record starts with a clean sheet.
+  dropAllowancesFor(id);
+  return c.json({ ok: true as const }, 200);
+});
+
+/** W3-G: what this session already allows. Owner only; another person gets the same not-found as a missing session (rule 6a). */
+const allowanceRow = z.object({ id: z.string(), effect: z.string(), detail: z.string() });
+const allowancesR = createRoute({
+  method: "get", path: "/{id}/allowances", tags: ["Code"], summary: "What the session already allows for commands and file writes",
+  middleware: [requireAuth] as const,
+  request: { params: sessionIdParam },
+  responses: { 200: { content: { "application/json": { schema: z.array(allowanceRow) } }, description: "Oldest first, credentials removed. Empty when nothing is allowed yet." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(allowancesR, (c) => {
+  const person = c.get("person"); const id = c.req.valid("param").id;
+  const refusal = codingSessionRefusal(person); if (refusal) return c.json({ error: refusal }, 403);
+  if (!getCodingSession(person, id)) return c.json({ error: "That session was not found. It may have been deleted." }, 404);
+  return c.json(listAllowances(id), 200);
+});
+
+const removeAllowanceR = createRoute({
+  method: "delete", path: "/{id}/allowances/{allowance}", tags: ["Code"], summary: "Take one allowance back, so the same ask shows a card again",
+  middleware: [requireAuth] as const,
+  request: { params: z.object({ id: sessionIdParam.shape.id, allowance: z.string().regex(/^callow-[a-z0-9]+$/) }) },
+  responses: { 200: { content: { "application/json": { schema: okBody } }, description: "Taken back." }, ...errorResponses(errors) },
+});
+codingSessionsRoutes.openapi(removeAllowanceR, (c) => {
+  const person = c.get("person"); const p = c.req.valid("param");
+  const refusal = codingSessionRefusal(person); if (refusal) return c.json({ error: refusal }, 403);
+  if (!getCodingSession(person, p.id)) return c.json({ error: "That session was not found. It may have been deleted." }, 404);
+  return removeAllowance(p.id, p.allowance) ? c.json({ ok: true as const }, 200) : c.json({ error: "That allowance is not on the list any more. Open the sheet again to see what stands." }, 404);
+});
 
 const answerR = createRoute({
   method: "post", path: "/{id}/requests/{request}", tags: ["Code"], summary: "Answer a held request from the agent (allow or deny), and how long an allow lasts",

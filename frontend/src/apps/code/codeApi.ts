@@ -70,6 +70,8 @@ export interface CodeProjectBrowse { host_id: string; path: string; folders: { n
 export interface CodeProjectUpload { host_id: string; path: string; files: number; bytes: number; skipped: number; scan: string }
 
 export interface CodeContext { used_tokens: number; window_tokens: number | null; source: "engine" | "estimate" }
+/** W3-G: one thing this session already allows. `detail` is the command or path, with credentials removed. */
+export interface CodeAllowance { id: string; effect: string; detail: string }
 /** CODE-FIX-02: GET /api/code/readiness. `line` is the plain sentence with the next step (the owner's or admin's detail when `can_fix`); `reason` is a code for tests, never shown. */
 export interface CodeReadiness { ready: boolean; reason: string; line: string | null; can_fix: boolean }
 export interface CodeReady { ready: boolean; first_missing: { id: string; say: string; who: string } | null }
@@ -125,6 +127,10 @@ export const codeApi = {
   stop: (id: string) => request<{ ok: true }>(`${base}/${id}/stop`, json({})),
   /** W2-G: `scope` "session" keeps an allow for commands and file writes for the rest of this session. */
   answer: (id: string, requestId: string, answer: "allow" | "deny", scope: "once" | "session" = "once") => request<{ ok: true }>(`${base}/${id}/requests/${requestId}`, json({ answer, scope })),
+  /** W3-G: what this session already allows for commands and file writes, oldest first. */
+  allowances: (id: string) => request<CodeAllowance[]>(`${base}/${id}/allowances`),
+  /** W3-G: take one allowance back, so the same ask shows a card again. */
+  removeAllowance: (id: string, allowanceId: string) => request<{ ok: true }>(`${base}/${id}/allowances/${allowanceId}`, { method: "DELETE" }),
   /** W2-A: answer one of the agent's numbered questions; the answer goes out as the next message. */
   answerQuestion: (id: string, requestId: string, answer: string) => request<{ turn_id?: string; queued_message_id?: string; position?: number }>(`${base}/${id}/questions/${requestId}`, json({ answer })),
   /** W2-I: mark one of the agent's review requests reviewed; a reply goes out as the next message. */
