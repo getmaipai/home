@@ -71,6 +71,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], running: bool
       else if (p.type === "approval") content.push({ type: "tool-call", toolCallId: id, toolName: "approval", args: { request_id: p.request_id, effect: p.effect }, result: { status: p.status } });
       else if (p.type === "stopped") { if (!(hideErrorStop && p.reason === "error" && mi === lastReal)) content.push({ type: "tool-call", toolCallId: id, toolName: "stopped", args: { reason: p.reason, code: p.code ?? "" }, result: {} }); }
       else if (p.type === "notice") content.push({ type: "tool-call", toolCallId: id, toolName: "notice", args: { text: p.text }, result: {} });
+      else if (p.type === "changes") content.push({ type: "tool-call", toolCallId: id, toolName: "changes", args: { files: p.files, total: p.total }, result: {} });
     });
     if (content.length === 0) return;
     out.push({ id: m.id, role: "assistant", createdAt, content, status: running && mi === messages.length - 1 ? { type: "running" } : { type: "complete", reason: "stop" } });

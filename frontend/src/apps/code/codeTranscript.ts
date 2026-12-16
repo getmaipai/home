@@ -159,12 +159,32 @@ export function repoLine(repo: { kind: string; full_name?: string; work_branch: 
   return `${repo.full_name ?? i18n._({ id: "Repository", message: "Repository" })} · ${repo.work_branch}`;
 }
 
+/** W1-E/W1-F: Resume is offered when the session is idle and the newest agent message ends on a stop. */
+export function canResume(state: CodeState, messages: readonly CodeMessage[]): boolean {
+  if (state !== "idle") return false;
+  const last = [...messages].reverse().find((m) => m.role === "agent");
+  const part = last?.parts[last.parts.length - 1];
+  return part?.type === "stopped";
+}
+
+/** Where the Changes link goes: the tab, opened at one file when given. */
+export function changesTabTarget(path: string | null): { tab: "changes"; path: string | null } {
+  return { tab: "changes", path };
+}
+
+/** A checkpoint row: says how many files it saved only when it saved some. */
+export function checkpointLine(label: string, files: number): string {
+  if (files <= 0) return label;
+  return files === 1 ? i18n._({ id: "{label}: 1 file saved", message: "{label}: 1 file saved", values: { label } }) : i18n._({ id: "{label}: {files} files saved", message: "{label}: {files} files saved", values: { label, files } });
+}
+
 /** Why a turn stopped, in plain words with the next step. `code` is the reason code the hub kept (never error text); `reason` is the part's own kind. */
 export function stopWords(reason: "user" | "wall_clock" | "error" | "denied", code?: string): string {
-  if (reason === "user") return i18n._({ id: "You stopped this. Nothing more is running. Send a message to carry on.", message: "You stopped this. Nothing more is running. Send a message to carry on." });
+  if (reason === "user") return i18n._({ id: "You stopped this. Nothing more is running. Press Resume to carry on, or send a message.", message: "You stopped this. Nothing more is running. Press Resume to carry on, or send a message." });
   if (reason === "denied") return i18n._({ id: "Stopped because you said no. Send a message to carry on another way.", message: "Stopped because you said no. Send a message to carry on another way." });
   if (reason === "wall_clock") return i18n._({ id: "This step used up its time. Send a message to carry on, or break the task into smaller parts.", message: "This step used up its time. Send a message to carry on, or break the task into smaller parts." });
   const c = (code ?? "").toLowerCase();
+  if (c === "restarted") return i18n._({ id: "Home restarted while this was running. Press Resume to carry on.", message: "Home restarted while this was running. Press Resume to carry on." });
   if (c === "feature_missing" || c.includes("old")) return i18n._({ id: "The coding engine is too old for this. Ask an admin to update it in Settings, then send your message again.", message: "The coding engine is too old for this. Ask an admin to update it in Settings, then send your message again." });
   if (c === "lock_not_ready" || c.includes("sandbox")) return i18n._({ id: "The sandbox is not ready yet. Wait a minute, then send your message again.", message: "The sandbox is not ready yet. Wait a minute, then send your message again." });
   if (c === "gateway_port_in_use") return i18n._({ id: "Another program is using the port the coding gateway needs (3100 unless changed). Ask an admin to close it or change the gateway port in Settings, Coding, then send your message again.", message: "Another program is using the port the coding gateway needs (3100 unless changed). Ask an admin to close it or change the gateway port in Settings, Coding, then send your message again." });

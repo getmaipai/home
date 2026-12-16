@@ -38,10 +38,11 @@ export type CodePart =
   | { type: "text"; text: string }
   | { type: "plan"; items: { text: string; done: boolean }[] }
   | { type: "tool"; tool: "command" | "file_write" | "read" | "fetch"; status: "running" | "done" | "failed"; summary: string; exit_code?: number; output?: string }
-  | { type: "approval"; request_id: string; effect: string; status: "pending" | "allowed" | "denied" }
+  | { type: "approval"; request_id: string; effect: string; status: "pending" | "allowed" | "denied" | "dismissed" }
   | { type: "stopped"; reason: "user" | "wall_clock" | "error" | "denied"; code?: string }
   | { type: "usage"; input: number; output: number }
-  | { type: "notice"; text: string };
+  | { type: "notice"; text: string }
+  | { type: "changes"; files: { path: string; additions: number; deletions: number }[]; total: number };
 
 export interface CodeMessage { id: string; seq: number; role: "user" | "agent" | "system"; parts: CodePart[]; created_at: string }
 
@@ -88,6 +89,8 @@ export const codeApi = {
   archive: (id: string, archived: boolean) => request<CodeSession>(`${base}/${id}/archive`, { method: "PUT", body: JSON.stringify({ archived }) }),
   /** CODE-FIX-01: run the last message again after a turn that stopped on an error. */
   retry: (id: string) => request<{ turn_id: string; tier: CodeTier }>(`${base}/${id}/retry`, json({})),
+  /** W1-F: carry on from where a stopped turn left off. */
+  resume: (id: string) => request<{ turn_id: string; tier: CodeTier }>(`${base}/${id}/resume`, { method: "POST" }),
   opened: (id: string) => request<CodeSession>(`${base}/${id}/opened`, json({})),
   /** Delete moves the session to the household Trash; restore is the Trash's own route (the Undo on the toast). */
   remove: (id: string) => request<{ ok: true }>(`${base}/${id}`, { method: "DELETE" }),
