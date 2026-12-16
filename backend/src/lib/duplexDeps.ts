@@ -15,7 +15,8 @@ import { getDeviceById } from "@/lib/devices";
 import { askForPicture } from "@/lib/robotVision";
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
 import { decide, newState, type PartnerState } from "@/lib/duplexPartner";
-import { getDeviceSettingValue, getHouseholdSettingValue, getSettingValueForPerson } from "@/lib/settings";
+import { getDeviceSettingValue, getHouseholdSettingValue, getSettingValueForPerson, setValue } from "@/lib/settings";
+import { parseRobotCommand, runRobotCommand, VOLUME_FLOOR } from "@/lib/robotCommands";
 import { getStackClient } from "@/lib/stackEngine";
 import { encodeWav } from "@/lib/sttSession";
 import { companionInfo } from "@/lib/robotCompanion";
@@ -123,6 +124,19 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   // Talk timing, step 1: one per-robot switch, off by default. Names: the robot's own name and its companion's.
   const robotNames = () => [...new Set([robot?.name, name].filter((n): n is string => !!n))];
   const addressed = robotDeviceId ? makeAddressedGate({ deviceId: robotDeviceId, names: robotNames, judge: judgeAddressed, personId: actor.id }) : null;
+
+  /** A spoken command for this robot, or null. Volume goes through the robot's own robot.volume setting, as the speaker. */
+  function robotCommandFor(text: string, deviceId: string) {
+    const parsed = parseRobotCommand(text, robotNames());
+    if (!parsed) return null;
+    return runRobotCommand(parsed, {
+      currentVolume: () => {
+        const value = getDeviceSettingValue(deviceId, "robot.volume");
+        return typeof value === "number" && Number.isFinite(value) ? value : 70;
+      },
+      setVolume: (level) => setValue(actor, `device:${deviceId}`, "robot.volume", Math.max(VOLUME_FLOOR, level)).ok,
+    });
+  }
 
   /** Primes the prompt cache while the person is still speaking. Fire and
    * forget: never awaited, errors swallowed, at most once per 20 seconds.
@@ -239,6 +253,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
     safetyFirstGate,
     wantEvidence: () => !!addressed && addressed.on(),
     ...(robotDeviceId ? { turnOnRequest: true, askForPicture: () => askForPicture(robotDeviceId) } : {}),
+    ...(robotDeviceId ? { robotCommand: (text: string) => robotCommandFor(text, robotDeviceId) } : {}),
     ...(robotDeviceId && getDeviceSettingValue(robotDeviceId, "robot.sleep.on_request") !== false
       ? { sleepAfterGoodbye: true, sleepNames: robotNames }
       : {}),

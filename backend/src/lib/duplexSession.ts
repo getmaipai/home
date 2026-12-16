@@ -5,6 +5,7 @@ import type { Action, Evidence, State } from "@/lib/duplexPolicy";
 import type { SpeechFrames } from "@/lib/duplexSpeech";
 import { nameVariants } from "@/lib/robotAddressed";
 import type { RobotCueMessage } from "@/lib/robotAddressedCue";
+import type { RobotCommandMessage, RobotCommandOutcome } from "@/lib/robotCommands";
 
 const SAMPLE_RATE = 16000;
 const BYTES_PER_SAMPLE = 2;
@@ -103,6 +104,7 @@ export type DuplexMessage =
   | { type: "transcript"; role: "user" | "assistant"; text: string; final: boolean }
   | { type: "state"; value: "listening" | "thinking" | "speaking" }
   | { type: "command"; name: "sleep" | "look_at_speaker" | "send_evidence" }
+  | RobotCommandMessage
   | RobotCueMessage;
 
 const SLEEP_GOODBYE = "Goodbye. Going to sleep now.";
@@ -206,6 +208,8 @@ export type DuplexDeps = {
   sleepAfterGoodbye?: boolean;
   /** What the robot is called, for peeling its name off a sleep request. Defaults to "reachy". */
   sleepNames?: () => string[];
+  /** A robot that obeys spoken commands: the exact command a line is, with the one line to say and what its body gets. Null for every other line. */
+  robotCommand?(text: string): RobotCommandOutcome | null;
   /** A robot that can turn: "look over here" sends it the command before the reply starts. */
   turnOnRequest?: boolean;
   /** Safety pass before any direction based suppression. */
@@ -466,7 +470,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
    * Start one reply generation. With `modelTurn` false no model call happens:
    * the fixed goodbye is synthesized straight away instead.
    */
-  function startReply(text: string, modelTurn = true) {
+  function startReply(text: string, modelTurn = true, fixedLine = SLEEP_GOODBYE) {
     generation += 1;
     stream = new Uint8Array(0);
     streamMs = 0;
@@ -516,7 +520,7 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
       try {
         if (!modelTurn) {
           if (firstPieceAt === null) firstPieceAt = deps.now();
-          await speak(SLEEP_GOODBYE);
+          await speak(fixedLine);
         } else {
           const iterator = deps.reply(text, history)[Symbol.asyncIterator]();
           replyIterator = iterator;
@@ -753,6 +757,18 @@ export function createDuplexSession(deps: DuplexDeps, send: (msg: DuplexMessage)
     const merged = mergePending(lastFinalText, text);
     lastFinalAt = deps.now();
     lastFinalText = merged ?? text;
+    // A spoken command ("lower your volume", "look left"): the body gets the move, the robot says one short line, no model turn.
+    let spoken: RobotCommandOutcome | null = null;
+    try {
+      spoken = sleepRequest ? null : (deps.robotCommand?.(text) ?? null);
+    } catch {
+      spoken = null;
+    }
+    if (spoken) {
+      for (const message of spoken.messages) send(message);
+      startReply(lastFinalText, false, spoken.say);
+      return;
+    }
     if (deps.turnOnRequest === true && isLookRequest(text)) send({ type: "command", name: "look_at_speaker" });
     startReply(lastFinalText, !sleepRequest);
     if (sleepRequest) sleepGeneration = generation;

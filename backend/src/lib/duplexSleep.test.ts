@@ -15,7 +15,7 @@ type SentMsg =
   | { type: "transcript"; role: "user" | "assistant"; text: string; final: boolean }
   | { type: "state"; value: "listening" | "thinking" | "speaking" }
   | { type: "look" }
-  | { type: "command"; name: "sleep" | "look_at_speaker" | "send_evidence" }
+  | { type: "command"; name: string }
   | { type: "cue"; cue: "notice" | "offer" | "relax"; bearing_rad?: number };
 
 const SAMPLE_RATE = 16000;
@@ -101,9 +101,9 @@ function audioBytes(sent: SentMsg[]): Uint8Array[] {
   return sent.filter((msg): msg is Uint8Array => msg instanceof Uint8Array);
 }
 
-function commandsOf(sent: SentMsg[]): { type: "command"; name: "sleep" | "look_at_speaker" | "send_evidence" }[] {
+function commandsOf(sent: SentMsg[]): { type: "command"; name: string }[] {
   return sent.filter(
-    (msg): msg is { type: "command"; name: "sleep" | "look_at_speaker" | "send_evidence" } => !(msg instanceof Uint8Array) && msg.type === "command",
+    (msg): msg is { type: "command"; name: string } => !(msg instanceof Uint8Array) && msg.type === "command",
   );
 }
 

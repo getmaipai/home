@@ -73,6 +73,16 @@ A Reachy Mini running MaiPai Spark also tells Home where a voice comes from and 
 
 The first line from a TV can still get an answer if it has the name in it, before the robot has looked there twice. One person on a phone call in view of the robot can still be mistaken for talking to it.
 
+## Tell a robot what to do with your voice
+
+Say its name, then one short request. The robot does it and answers with one short line, such as "Okay, quieter."
+
+- **Volume:** "lower your volume", "louder", "volume 50 percent". Each step is 10 points, and the robot never goes under 20.
+- **Turning:** "turn around", "look left", "look right", "look up", "look down", "look at me", "face front". The robot turns slowly.
+- **Stopping:** "hold still" keeps the body still for two minutes. "Be quiet" stops the talking.
+
+A request has to be the whole sentence. "Turn the TV down" or "tell him to turn around" goes to the robot as ordinary talk and changes nothing. If the robot ignores a request, say its name first. If a child's profile may not change settings, the robot says it can't change its volume.
+
 ## Choose a robot's companion
 
 An owner or admin picks how a robot talks. Open the robot and look for **Companion and controls**.
