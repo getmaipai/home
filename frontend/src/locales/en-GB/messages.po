@@ -3855,7 +3855,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/chat/chatHeaderBar.tsx:226
 #: src/apps/chat/chatHeaderBar.tsx:315
-#: src/apps/code/SessionRow.tsx:95
+#: src/apps/code/SessionRow.tsx:98
 msgid "Archive"
 msgstr ""
 
@@ -3865,7 +3865,7 @@ msgid "Archive \"{text}\""
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeList.ts:42
+#: src/apps/code/codeList.ts:46
 #: src/apps/code/codeTranscript.ts:64
 msgid "Archived"
 msgstr ""
@@ -6751,7 +6751,7 @@ msgid "setting.robot.face.color.option_label.cloud"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionList.tsx:55
+#: src/apps/code/SessionList.tsx:59
 msgid "Code"
 msgstr ""
 
@@ -9295,7 +9295,7 @@ msgstr ""
 #: src/apps/chat/chatHeaderBar.tsx:318
 #: src/apps/clock/AlarmEditor.tsx:115
 #: src/apps/clock/TimersTab.tsx:165
-#: src/apps/code/SessionRow.tsx:97
+#: src/apps/code/SessionRow.tsx:100
 #: src/apps/people/VoiceEnrollmentBody.tsx:105
 #: src/apps/reminders/ListMenu.tsx:38
 #: src/apps/settings/CommandsSection.tsx:203
@@ -10666,7 +10666,7 @@ msgid "setting.generation.video.adult_adapters.option.allowed"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionList.tsx:37
+#: src/apps/code/SessionList.tsx:38
 msgid "Every session is archived. Show archived sessions to see them."
 msgstr ""
 
@@ -12663,7 +12663,7 @@ msgid "setting.generation.styles.adult_only.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionList.tsx:46
+#: src/apps/code/SessionList.tsx:50
 msgid "Hide archived"
 msgstr ""
 
@@ -12685,7 +12685,7 @@ msgid "Hide done"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionList.tsx:58
+#: src/apps/code/SessionList.tsx:62
 msgid "Hide sessions"
 msgstr ""
 
@@ -15177,7 +15177,7 @@ msgid "setting.storage.library.pictures.mode.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionList.tsx:58
+#: src/apps/code/SessionList.tsx:62
 msgid "Keep sessions open"
 msgstr ""
 
@@ -18706,7 +18706,7 @@ msgid "More options for {name}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:86
+#: src/apps/code/SessionRow.tsx:89
 msgid "More options for {title}"
 msgstr ""
 
@@ -19260,6 +19260,11 @@ msgid "Needs you"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/SessionList.tsx:47
+msgid "Needs you ({count})"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/CompanionsPage.tsx:330
 #: src/shell/pages/CompanionsPage.tsx:336
 msgid "Needs your choice"
@@ -19357,7 +19362,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionRow.tsx:30
-#: src/apps/code/SessionRow.tsx:81
+#: src/apps/code/SessionRow.tsx:84
 msgid "New activity"
 msgstr ""
 
@@ -19442,13 +19447,13 @@ msgstr ""
 #: src/apps/code/CodePage.tsx:57
 #: src/apps/code/CodeThread.tsx:264
 #: src/apps/code/NewSession.tsx:151
-#: src/apps/code/SessionList.tsx:51
-#: src/apps/code/SessionList.tsx:63
+#: src/apps/code/SessionList.tsx:55
+#: src/apps/code/SessionList.tsx:67
 msgid "New session"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:90
+#: src/apps/code/SessionRow.tsx:93
 msgid "New session here"
 msgstr ""
 
@@ -20059,7 +20064,7 @@ msgid "No saved online data."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionList.tsx:37
+#: src/apps/code/SessionList.tsx:38
 msgid "No session matches that. Clear the search to see them all."
 msgstr ""
 
@@ -22938,7 +22943,7 @@ msgid "Pictures, videos, songs and messages show up here."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:93
+#: src/apps/code/SessionRow.tsx:96
 #: src/shell/pages/ProjectsPage.tsx:184
 msgid "Pin"
 msgstr ""
@@ -22986,7 +22991,7 @@ msgid "Pink"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeList.ts:34
+#: src/apps/code/codeList.ts:38
 #: src/apps/settings/AiFeatureModes.tsx:80
 msgid "Pinned"
 msgstr ""
@@ -24452,7 +24457,7 @@ msgstr ""
 #: src/apps/chat/chatHeaderBar.tsx:256
 #: src/apps/chat/chatHeaderBar.tsx:306
 #: src/apps/clock/TimersTab.tsx:164
-#: src/apps/code/SessionRow.tsx:91
+#: src/apps/code/SessionRow.tsx:94
 #: src/apps/reminders/ListMenu.tsx:36
 #: src/apps/settings/CodingSettings.tsx:133
 #: src/apps/settings/VoiceManagerSection.tsx:126
@@ -24495,7 +24500,7 @@ msgid "Rename quick timer"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:66
+#: src/apps/code/SessionRow.tsx:68
 msgid "Rename session"
 msgstr ""
 
@@ -24892,7 +24897,7 @@ msgstr ""
 #: src/apps/clock/AlarmsTab.tsx:72
 #: src/apps/clock/TimersTab.tsx:148
 #: src/apps/code/CodeThread.tsx:179
-#: src/apps/code/SessionRow.tsx:83
+#: src/apps/code/SessionRow.tsx:86
 #: src/apps/reminders/RemindersPage.tsx:193
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
 #: src/apps/settings/StackChanInstallDialog.tsx:147
@@ -26145,9 +26150,9 @@ msgid "Search rows…"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionList.tsx:52
-#: src/apps/code/SessionList.tsx:52
-#: src/apps/code/SessionList.tsx:60
+#: src/apps/code/SessionList.tsx:56
+#: src/apps/code/SessionList.tsx:56
+#: src/apps/code/SessionList.tsx:64
 msgid "Search sessions"
 msgstr ""
 
@@ -26540,8 +26545,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodePage.tsx:71
-#: src/apps/code/SessionList.tsx:50
-#: src/apps/code/SessionList.tsx:62
+#: src/apps/code/SessionList.tsx:54
+#: src/apps/code/SessionList.tsx:66
 #: src/apps/settings/DevicesSection.tsx:191
 msgid "Sessions"
 msgstr ""
@@ -27121,7 +27126,7 @@ msgid "Show all files"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionList.tsx:46
+#: src/apps/code/SessionList.tsx:50
 msgid "Show archived ({count})"
 msgstr ""
 
@@ -27220,7 +27225,7 @@ msgid "Show section {title}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionList.tsx:58
+#: src/apps/code/SessionList.tsx:62
 msgid "Show sessions"
 msgstr ""
 
@@ -33074,7 +33079,7 @@ msgid "Typical reply ({turns, plural, one {# recent reply} other {# recent repli
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:95
+#: src/apps/code/SessionRow.tsx:98
 #: src/apps/code/SessionView.tsx:140
 msgid "Unarchive"
 msgstr ""
@@ -33240,7 +33245,7 @@ msgid "Unmute microphone"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionRow.tsx:93
+#: src/apps/code/SessionRow.tsx:96
 #: src/shell/pages/ProjectsPage.tsx:184
 msgid "Unpin"
 msgstr ""
@@ -36207,7 +36212,7 @@ msgid "settings.attention.robots.line"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionList.tsx:36
+#: src/apps/code/SessionList.tsx:37
 msgid "Your sessions will show up here. Start one with New session."
 msgstr ""
 

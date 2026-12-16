@@ -16,7 +16,8 @@ import { missingCodingPiece } from "@/lib/stackCodingPieces";
 import { parseStoredRepoPath } from "@/lib/codingImportRoots";
 import { appendLogLine } from "@/lib/log";
 import { codingFailureLine } from "@/lib/codingFailureCopy";
-import { appendCodingMessage, lastErrorStopCode, listCodingMessages, replaceCodingMessageParts } from "@/lib/codingTranscript";
+import { appendCodingMessage, lastErrorStopCode, listCodingMessages, listQuestionParts, replaceCodingMessageParts } from "@/lib/codingTranscript";
+import { pendingRequestsFor } from "@/lib/codingBridge";
 import { trigger } from "@/lib/notifications";
 import type { PersonRow } from "@/types";
 
@@ -31,6 +32,8 @@ export const CodingSessionListed = CodingSession.extend({
   unread: z.boolean(),
   /** CODE-FIX-01: why the last turn stopped, as a plain sentence with the next step, or null. Set while the session is failed, and after a restart or an open settled it to idle with the reason kept. Retry is offered whenever this is set. */
   failure: z.string().nullable(),
+  /** W2-H: why the session waits on the owner, set while it reads needs_you: the question's own text, else the plain line for the held effect. Owner view only (rule 6a). */
+  waiting_reason: z.string().nullable(),
 });
 export type CodingSessionWire = z.infer<typeof CodingSessionListed>;
 export type CodingSessionState = Row["state"];
@@ -74,6 +77,28 @@ const UNREAD_STATES: readonly CodingSessionState[] = ["idle", "done", "failed", 
 export const isUnread = (row: Pick<Row, "state" | "lastActivityAt" | "lastOpenedAt" | "archivedAt">): boolean =>
   !row.archivedAt && UNREAD_STATES.includes(row.state) && row.lastOpenedAt !== null && row.lastActivityAt > row.lastOpenedAt;
 
+/** W2-H: the plain line for a held effect, said the way the approval card asks it. */
+function effectWaitingLine(effect: string): string {
+  switch (effect) {
+    case "command": return "Allow running the command?";
+    case "file_write": return "Allow changing a file?";
+    case "host_new": return "Allow reaching a new website?";
+    case "push": return "Allow pushing this branch?";
+    case "pull_request": return "Allow opening a pull request?";
+    case "delete_session": return "Allow deleting this session?";
+    default: return "Allow this action?";
+  }
+}
+
+/** W2-H: why this session waits on the owner, or null. The newest unanswered question wins; else the first held request's effect line. Rule 6a: this rides on the owner's view only. */
+function waitingReason(row: Row): string | null {
+  if (row.state !== "needs_you") return null;
+  const question = listQuestionParts(row.personId, row.id).filter((q) => q.part.answered === undefined).at(-1);
+  if (question) return question.part.question;
+  const held = pendingRequestsFor(row.personId, row.id)[0];
+  return held ? effectWaitingLine(held.effect) : null;
+}
+
 function wire(row: Row): CodingSessionWire {
   const spec = CodingSession.parse({
     id: row.id, person_id: row.personId, title: row.title, repo: row.repo, environment_id: row.environmentId, mode: row.mode, state: row.state, tier: row.tier,
@@ -85,7 +110,7 @@ function wire(row: Row): CodingSessionWire {
   // A later run (a retry that worked, or a new message) moves the activity time past the card, so a kept failure never outlives a good turn.
   const found = row.state === "failed" || row.state === "idle" ? lastErrorStopCode(row.personId, row.id) : null;
   const kept = found && (row.state === "failed" || row.lastActivityAt <= found.at) ? found : null;
-  return { ...spec, pinned_at: row.pinnedAt, archived_at: row.archivedAt, unread: isUnread(row), failure: kept ? codingFailureLine(kept.code) : (row.state === "failed" ? codingFailureLine(null) : null) };
+  return { ...spec, pinned_at: row.pinnedAt, archived_at: row.archivedAt, unread: isUnread(row), failure: kept ? codingFailureLine(kept.code) : (row.state === "failed" ? codingFailureLine(null) : null), waiting_reason: waitingReason(row) };
 }
 
 /** What an admin sees (rule 6a): ids, state and tier only. No title, repository or path. */

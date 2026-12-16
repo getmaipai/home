@@ -28,8 +28,9 @@ export function CodeSidebar({ sessions, currentId, column, mobile = false }: { s
   const navigate = useNavigate();
   const actions = useSessionActions(currentId);
   const [showArchived, setShowArchived] = useState(false);
+  const [onlyNeedsYou, setOnlyNeedsYou] = useState(false);
   const query = column.search.trim();
-  const { groups, archivedCount, shown } = arrangeSessions(sessions, { query, showArchived });
+  const { groups, archivedCount, needsYouCount, shown } = arrangeSessions(sessions, { query, showArchived, onlyNeedsYou });
   const open = (id: string) => { navigate(`/apps/code/${id}`); column.setSearch(""); if (mobile) column.setSheetOpen(false); };
   const go = (to: string) => { navigate(to); if (mobile) column.setSheetOpen(false); };
   const empty = sessions.length === 0
@@ -42,6 +43,9 @@ export function CodeSidebar({ sessions, currentId, column, mobile = false }: { s
       {group.rows.map((row) => <SessionRow key={row.id} session={row} currentId={currentId} actions={actions} onOpen={open} mobile={mobile} />)}
     </div>)}
     {empty ? <p data-slot="code-column-empty" className={mobile ? "px-3 py-2 text-body text-muted-foreground" : "px-2.5 py-2 text-body text-muted-foreground"}>{empty}</p> : null}
+    {needsYouCount > 0 ? <Button type="button" variant="ghost" data-slot="code-needs-you-toggle" aria-pressed={onlyNeedsYou} onClick={() => setOnlyNeedsYou((on) => !on)}>
+      {i18n._({ id: "Needs you ({count})", message: "Needs you ({count})", values: { count: needsYouCount } })}
+    </Button> : null}
     {archivedCount > 0 ? <Button type="button" variant="ghost" data-slot="code-archived-toggle" aria-pressed={showArchived} onClick={() => setShowArchived((on) => !on)}>
       {showArchived ? i18n._({ id: "Hide archived", message: "Hide archived" }) : i18n._({ id: "Show archived ({count})", message: "Show archived ({count})", values: { count: archivedCount } })}
     </Button> : null}

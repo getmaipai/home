@@ -41,6 +41,8 @@ export function SessionRow({ session, currentId, actions, onOpen, mobile = false
   const unread = rowMarker(session, currentId) === "unread";
   // CODE-FIX-01: a failed row says why in one plain line and offers Retry; the red dot is off once it is opened or retried.
   const failedLine = session.state === "failed" ? (session.failure ?? null) : null;
+  // W2-H: a session waiting on you says why in one plain supporting line under its title.
+  const waitingLine = session.state === "needs_you" ? (session.waiting_reason ?? null) : null;
   // A session that is working or waiting for you is not archived (the hub refuses it too): the item is off, not hidden.
   const mayArchive = archived || !["queued", "starting", "working", "needs_you"].includes(session.state);
   const [renaming, setRenaming] = useState(false);
@@ -61,7 +63,7 @@ export function SessionRow({ session, currentId, actions, onOpen, mobile = false
     void actions.rename(session.id, next).then((ok) => { if (ok) finish(focus); else { settled.current = false; inputRef.current?.focus(); } });
   };
   return <div data-slot="code-session-row" data-active={active ? "" : undefined} data-unread={unread ? "" : undefined} data-archived={archived ? "" : undefined}
-    className={cn("group relative flex items-center gap-1 rounded-lg pe-1 transition-colors hover:bg-muted has-focus-visible:bg-muted has-aria-expanded:bg-muted data-active:bg-muted", failedLine ? "min-h-12 py-1" : mobile ? "min-h-12" : "h-9 min-h-9")}>
+    className={cn("group relative flex items-center gap-1 rounded-lg pe-1 transition-colors hover:bg-muted has-focus-visible:bg-muted has-aria-expanded:bg-muted data-active:bg-muted", failedLine || waitingLine ? "min-h-12 py-1" : mobile ? "min-h-12" : "h-9 min-h-9")}>
     {renaming
       ? <Input ref={inputRef} data-slot="code-session-rename" aria-label={i18n._({ id: "Rename session", message: "Rename session" })} value={name} maxLength={120}
         onChange={(event) => setName(event.target.value)} onBlur={() => commit(false)}
@@ -76,6 +78,7 @@ export function SessionRow({ session, currentId, actions, onOpen, mobile = false
         <span className="flex min-w-0 flex-1 flex-col">
           <span className={cn("min-w-0 truncate", unread && "font-semibold")}>{session.title}</span>
           {failedLine ? <span data-slot="code-row-failure" className="line-clamp-2 text-supporting text-muted-foreground">{failedLine}</span> : null}
+          {waitingLine ? <span data-slot="code-row-waiting" className="line-clamp-2 text-supporting text-muted-foreground">{waitingLine}</span> : null}
         </span>
         {mobile && session.state === "needs_you" ? <span data-slot="code-row-needs-you" className="shrink-0 text-supporting" style={{ color: "var(--status-attention-ink)" }}>{stateWord("needs_you")}</span> : null}
         {unread ? <span className="sr-only">{i18n._({ id: "New activity", message: "New activity" })}</span> : null}

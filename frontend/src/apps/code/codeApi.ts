@@ -22,6 +22,8 @@ export interface CodeSession {
   unread?: boolean;
   /** CODE-FIX-01: why the last turn stopped, as a plain sentence with the next step. Set on a failed session and on one settled to idle with the reason kept. Retry is offered while it is set. */
   failure?: string | null;
+  /** W2-H: why the session waits on the owner, set while it reads needs_you: the question's own text, else the plain line for the held effect. */
+  waiting_reason?: string | null;
 }
 
 export interface CodeView {

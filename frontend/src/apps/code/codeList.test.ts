@@ -53,3 +53,34 @@ describe("arrangeSessions", () => {
     expect(arrangeSessions(rows, { now, query: "gone", showArchived: true }).shown.map((s) => s.id)).toEqual(["gone"]);
   });
 });
+
+describe("W2-H row reason and Needs you filter", () => {
+  const rows = [
+    row("wait-a", { state: "needs_you", waiting_reason: "Allow running the command?", last_activity_at: "2026-11-22T12:00:00" }),
+    row("idle-b", { last_activity_at: "2026-11-22T11:00:00" }),
+    row("wait-c", { state: "needs_you", last_activity_at: "2026-11-22T10:00:00" }),
+    row("gone-wait", { state: "needs_you", waiting_reason: "Push this branch?", archived_at: "2026-11-20T00:00:00Z" }),
+  ];
+  test("the row carries its waiting reason beside the title", () => {
+    expect(rows[0]!.waiting_reason).toBe("Allow running the command?");
+    expect(rowMarker(rows[0]!, undefined)).toBe("needs_you");
+    expect(rows[1]!.waiting_reason).toBeUndefined();
+  });
+  test("arrangeSessions counts the sessions that need you over what is not archived", () => {
+    expect(arrangeSessions(rows, { now }).needsYouCount).toBe(2);
+    expect(arrangeSessions([], { now }).needsYouCount).toBe(0);
+  });
+  test("the filter lists only the needs_you sessions, pinned still leading", () => {
+    const all = arrangeSessions(rows, { now });
+    expect(all.shown.map((s) => s.id)).toEqual(["wait-a", "idle-b", "wait-c"]);
+    const only = arrangeSessions(rows, { now, onlyNeedsYou: true });
+    expect(only.shown.map((s) => s.id)).toEqual(["wait-a", "wait-c"]);
+    expect(only.needsYouCount).toBe(2);
+    const pinnedFirst = arrangeSessions([row("pin-wait", { state: "needs_you", waiting_reason: "Change a file?", pinned_at: "2026-11-10T00:00:00Z", last_activity_at: "2026-11-22T09:00:00" }), ...rows], { now, onlyNeedsYou: true });
+    expect(pinnedFirst.groups.map((g) => g.label)).toEqual(["Pinned", "Today"]);
+    expect(pinnedFirst.shown.map((s) => s.id)).toEqual(["pin-wait", "wait-a", "wait-c"]);
+  });
+  test("the filter lets go once nothing is waiting", () => {
+    expect(arrangeSessions([row("idle-b", {})], { now, onlyNeedsYou: true }).shown.map((s) => s.id)).toEqual(["idle-b"]);
+  });
+});

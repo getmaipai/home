@@ -19,14 +19,18 @@ export function rowMarker(session: Pick<CodeSession, "id" | "state" | "unread">,
 export const needsSeenMark = (session: Pick<CodeSession, "id" | "unread"> & { state?: CodeSession["state"] } | undefined, currentId: string | undefined): boolean => Boolean(session && session.id === currentId && (session.unread === true || session.state === "failed"));
 
 export interface SessionGroup { id: string; label: string; rows: CodeSession[] }
-export interface Arranged { groups: SessionGroup[]; archivedCount: number; shown: CodeSession[] }
+export interface Arranged { groups: SessionGroup[]; archivedCount: number; needsYouCount: number; shown: CodeSession[] }
 
 /** Pinned first (newest pin first), then Today, Yesterday and Earlier by last activity; archived rows appear last, in their own group, only when `showArchived`.
- *  A search matches title and repository over whatever is visible. `shown` is every row in drawn order (Enter in the search opens the first). */
-export function arrangeSessions(sessions: readonly CodeSession[], { query = "", showArchived = false, now = new Date() }: { query?: string; showArchived?: boolean; now?: Date } = {}): Arranged {
+ *  A search matches title and repository over whatever is visible. `onlyNeedsYou` keeps just the sessions that wait on the owner. `needsYouCount` counts them over
+ *  everything not archived, so the filter's count never drops below what waits. `shown` is every row in drawn order (Enter in the search opens the first). */
+export function arrangeSessions(sessions: readonly CodeSession[], { query = "", showArchived = false, onlyNeedsYou = false, now = new Date() }: { query?: string; showArchived?: boolean; onlyNeedsYou?: boolean; now?: Date } = {}): Arranged {
   const q = query.trim().toLowerCase();
   const matches = (s: CodeSession) => !q || `${s.title} ${s.repo.full_name ?? ""}`.toLowerCase().includes(q);
-  const live = sessions.filter((s) => !s.archived_at);
+  const open = sessions.filter((s) => !s.archived_at);
+  const needsYouCount = open.filter((s) => s.state === "needs_you").length;
+  // With nothing left waiting the filter is off: its button is gone, so it must not leave an empty list behind.
+  const live = open.filter((s) => !onlyNeedsYou || needsYouCount === 0 || s.state === "needs_you");
   const archived = sessions.filter((s) => s.archived_at);
   const groups: SessionGroup[] = [];
   const byActivity = (a: CodeSession, b: CodeSession) => Date.parse(b.last_activity_at) - Date.parse(a.last_activity_at);
@@ -40,5 +44,5 @@ export function arrangeSessions(sessions: readonly CodeSession[], { query = "", 
   }
   const shownArchived = showArchived ? archived.filter(matches).sort(byActivity) : [];
   if (shownArchived.length) groups.push({ id: "archived", label: i18n._({ id: "Archived", message: "Archived" }), rows: shownArchived });
-  return { groups, archivedCount: archived.length, shown: groups.flatMap((g) => g.rows) };
+  return { groups, archivedCount: archived.length, needsYouCount, shown: groups.flatMap((g) => g.rows) };
 }

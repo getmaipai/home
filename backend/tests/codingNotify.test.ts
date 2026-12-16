@@ -12,7 +12,7 @@ import { codingActivityLine } from "@/lib/statusApps";
 import { syncCodingHealthIssue } from "@/lib/codingHealthIssue";
 import { listIssues } from "@/lib/issues";
 import { setHouseholdSettingValue } from "@/lib/settings";
-import { __resetExpiryWarningsForTests, countActiveSessions, createCodingSession, markSessionDeleted, notifyExpiringWorkspaces } from "@/lib/codingSessions";
+import { __resetExpiryWarningsForTests, countActiveSessions, createCodingSession, listCodingSessions, markSessionDeleted, notifyExpiringWorkspaces } from "@/lib/codingSessions";
 import { answerHostRequest, pendingRequestsFor } from "@/lib/codingBridge";
 import { sendMessage, submitTurn, turnFinished } from "@/lib/codingTurns";
 import { input, owner, settled, startRig } from "./codingRig";
@@ -30,6 +30,19 @@ describe("notifications", () => {
     expect(pending).toHaveLength(1); expect(pending[0]!.text).not.toMatch(/Private plan|secret|a\.ts/);
     answerHostRequest(a, s.id, pendingRequestsFor(a.id, s.id)[0]!.request_id, "allow"); await settled();
     rig.agent.finishAll(); await turnFinished(sent.turn_id);
+  });
+  test("W2-H: a held approval gives the owner's list row a waiting reason, and no log line holds it", async () => {
+    rig = startRig({ script: async (host) => { await host.permit({ effect: "command", detail: { command: "npm run secret-build" } }); } });
+    const a = owner(); const s = createCodingSession(a, input({ mode: "ask", title: "Private plan" }));
+    const sent = submitTurn(a, s.id, "go"); await settled();
+    const listed = listCodingSessions(a).find((row) => row.id === s.id)!;
+    expect(listed.state).toBe("needs_you");
+    expect(listed.waiting_reason).toBe("Allow running the command?");
+    const note = listPending(a).find((n) => n.typeId === "coding.needs_you")!;
+    expect(note.text).not.toMatch(/Private plan|secret-build/);
+    answerHostRequest(a, s.id, pendingRequestsFor(a.id, s.id)[0]!.request_id, "allow"); await settled();
+    expect(listCodingSessions(a).find((row) => row.id === s.id)!.waiting_reason).toBeNull();
+    rig.agent.finishAll(); await turnFinished(sent.turn_id); await settled();
   });
   test("finishing the work tells the owner; a message typed ahead holds the ping until the last one is done", async () => {
     rig = startRig();
