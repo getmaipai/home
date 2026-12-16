@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T10:41:08.967Z",
+  "generatedAt": "2026-12-16T12:58:40.371Z",
   "kitTag": "ui-v0.5.953",
   "items": [
     {
@@ -2117,6 +2117,14 @@
       "verdict": "no-fit",
       "verdictReason": "No current Home feature needs this Element’s specific data and interaction; the audit records the current scope decision.",
       "implemented": true
+    },
+    {
+      "file": "terminal-view.tsx",
+      "name": "terminal-view",
+      "group": "terminal",
+      "verdict": "later",
+      "verdictReason": "New in ui-v0.5.953; not drawn by a Home page yet (verdict \"later\" set automatically by the pin); assess and wire it when a page uses it.",
+      "implemented": false
     },
     {
       "file": "thinking-indicator.tsx",
