@@ -107,7 +107,7 @@ describe("the Code app page", () => {
     const shell = await waitFor(() => { const el = document.querySelector('[data-slot="code-new-session"] [data-slot="aui_composer-shell"]'); if (!el) throw new Error("no composer"); return el; });
     expect(shell.getAttribute("data-density")).toBe(THREAD_SLOTS.composerDensity);
     expect(document.querySelector('[data-slot="code-new-session"] textarea')?.getAttribute("rows")).not.toBeNull();
-    expect(document.querySelector('[data-slot="composer-mode-pill"]')!.textContent).toContain("Ask before changes");
+    expect(document.querySelector('[data-slot="composer-mode-pill"]')!.textContent).toContain("Asks first");
     fireEvent.click(within(document.body).getByText("Fix a failing test"));
     await waitFor(() => expect((document.querySelector('[data-slot="code-new-session"] textarea') as HTMLTextAreaElement).value).toContain("failing test"));
   });
@@ -174,7 +174,7 @@ describe("the Code app page", () => {
     await waitFor(() => expect(document.querySelector('[data-slot="aui_composer-shell"]')).toBeTruthy());
     await waitFor(() => expect(document.querySelector('button[aria-label^="Level"]')).toBeTruthy());
     await waitFor(() => expect(document.querySelector('[data-slot="code-context"]')?.getAttribute("title")).toBe("52K of 64K tokens used"));
-    expect(document.querySelector('[data-slot="composer-mode-pill"]')!.textContent).toContain("Ask before changes");
+    expect(document.querySelector('[data-slot="composer-mode-pill"]')!.textContent).toContain("Asks first");
     expect(document.querySelector('[data-slot="composer-input"], textarea.aui-composer-input')).toBeTruthy();
   });
 

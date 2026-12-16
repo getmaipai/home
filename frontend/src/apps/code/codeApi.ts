@@ -32,6 +32,8 @@ export interface CodeView {
   queued_messages: string[];
   /** The held messages with their text, so the queue can show what waits (beside queued_messages). */
   queued: { id: string; text: string }[];
+  /** W2-B: who the session speaks as: the person's own companion (the plain default when companions are off) and its voice. */
+  speaker?: { name: string; voice_id: string | null };
 }
 
 export type CodePart =

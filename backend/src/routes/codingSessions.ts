@@ -39,7 +39,11 @@ async function view(person: PersonRow, id: string) {
   if (!session) return null;
   const turn = activeTurnOf(id);
   const concern = await codingConcern();
-  return { session, coding_notice: concern.cause ? codingNotice(concern.cause) : null, waiting: turn ? { turn_id: turn, line: turnQueueLine(person, turn) } : null, requests: pendingRequestsFor(person.id, id), queued_messages: queuedMessageIds(person, id), queued: queuedMessages(person, id) };
+  // W2-B: the person's own companion speaks for the session; companions off means the plain default persona.
+  const { conversationPersona } = await import("@/lib/turnMachine/turnNext");
+  const { companionOwnVoice } = await import("@/lib/voiceForSpeech");
+  const persona = conversationPersona(person, null);
+  return { session, coding_notice: concern.cause ? codingNotice(concern.cause) : null, waiting: turn ? { turn_id: turn, line: turnQueueLine(person, turn) } : null, requests: pendingRequestsFor(person.id, id), queued_messages: queuedMessageIds(person, id), queued: queuedMessages(person, id), speaker: { name: persona.display_name, voice_id: companionOwnVoice(persona.id) ?? null } };
 }
 const ViewSchema = z.object({
   session: CodingSessionListed,
@@ -50,6 +54,8 @@ const ViewSchema = z.object({
   queued_messages: z.array(z.string()),
   /** The waiting messages with the person's own words, in queue order. */
   queued: z.array(z.object({ id: z.string(), text: z.string() })),
+  /** W2-B: who the session speaks as: the person's own companion (the plain default when companions are off) and its voice. */
+  speaker: z.object({ name: z.string(), voice_id: z.string().nullable() }),
 });
 
 const createR = createRoute({

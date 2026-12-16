@@ -25,6 +25,7 @@ import type { ComposerModeData, ComposerQualityData } from "@maipai/ui/src/eleme
 import { getIcon } from "@maipai/ui/src/icons";
 import { codeApi, type CodeContext, type CodeMessage, type CodeSession, type CodeTier, type TreeEntry } from "./codeApi";
 import { CODE_UNGROUPED, approvalWords, groupWords, modeHelp, outputLines, runsInFacts, stopWords, tierWord } from "./codeTranscript";
+import { messageWords, modeName } from "./codeWords";
 import { THREAD_SLOTS } from "@/apps/chat/elementBindings";
 import { ChatComposerNotice, ComposerEngage } from "@/apps/chat/chatThreadSlots";
 import { ChatComposerNoticeContext } from "@/apps/chat/chatThreadContexts";
@@ -40,6 +41,8 @@ export interface CodeThreadState {
   context: CodeContext | undefined;
   statusLine: string;
   busy: boolean;
+  /** W2-B: who the session speaks as (the person's own companion), so the composer can name them. */
+  speaker?: { name: string; voice_id: string | null };
   stage: { label: string; elapsed: string } | null;
   held: readonly PendingAction[];
   queued: readonly { id: string; text: string }[];
@@ -120,6 +123,7 @@ function NumberedQuestion({ requestId, question, options, answered }: { requestI
       ref={nodeRef}
       steps={[{ id: requestId, question, description: i18n._({ id: "Pick a number or type your own answer below.", message: "Pick a number or type your own answer below." }), options: choices }]}
       numbered
+      {...(s.speaker ? { askedBy: s.speaker.name } : {})}
       collapsed={!seen && !forced && answered === undefined}
       onExpand={() => setForced(true)}
       choice={receipt}
@@ -185,12 +189,14 @@ const ExtraEnd = () => { const s = useState_(); return <span data-slot="code-sta
 const THREAD_COMPONENTS = { composerDensity: THREAD_SLOTS.composerDensity, ToolFallback: CodeToolFallback, ungroupedTools: CODE_UNGROUPED, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeReserve: true, composerNoticeLayout: "wrap" as const, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
 
 /** The composer's mode pill and level chip, one definition for the session view and the New session page so they cannot drift. */
-export function codeComposerModes({ mode, onMode, tier, tiers, onTier, facts }: { mode: CodeSession["mode"]; onMode: (mode: CodeSession["mode"]) => void; tier: CodeTier; tiers: readonly CodeTier[]; onTier: (tier: CodeTier) => void; facts?: readonly string[] }): ThreadComposerModes {
+export function codeComposerModes({ mode, onMode, tier, tiers, onTier, facts, speaker }: { mode: CodeSession["mode"]; onMode: (mode: CodeSession["mode"]) => void; tier: CodeTier; tiers: readonly CodeTier[]; onTier: (tier: CodeTier) => void; facts?: readonly string[]; speaker?: { name: string; voice_id: string | null } }): ThreadComposerModes {
   const placeholder = i18n._({ id: "Message the agent. Type @ to point at a file.", message: "Message the agent. Type @ to point at a file." });
+  // W2-B: with a speaker the placeholder names the companion; without one the plain line stands.
+  const opening = speaker ? messageWords(speaker.name) : placeholder;
   const modes: ComposerModeData[] = [
-    { id: "ask", label: i18n._({ id: "Ask before changes", message: "Ask before changes" }), icon: "shield-check", placeholder, description: modeHelp("ask") },
-    { id: "auto_edit", label: i18n._({ id: "Auto edit", message: "Auto edit" }), icon: "pencil", placeholder, description: modeHelp("auto_edit") },
-    { id: "plan", label: i18n._({ id: "Plan", message: "Plan" }), icon: "square-pen", placeholder, description: modeHelp("plan") },
+    { id: "ask", label: modeName("ask"), icon: "shield-check", placeholder: opening, description: modeHelp("ask") },
+    { id: "auto_edit", label: modeName("auto_edit"), icon: "pencil", placeholder: opening, description: modeHelp("auto_edit") },
+    { id: "plan", label: modeName("plan"), icon: "square-pen", placeholder: opening, description: modeHelp("plan") },
   ];
   const quality: ComposerQualityData = { value: tier, onValueChange: (v) => onTier(v as CodeTier), options: tiers.map((t) => ({ value: t, label: tierWord(t) })), band: "adult", label: i18n._({ id: "Level", message: "Level" }) };
   // One tier on offer is no choice, so the chip is left out.
@@ -224,7 +230,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
     onCancel: async () => onStop(),
     adapters: { attachments },
   });
-  const composerModes = codeComposerModes({ mode: session.mode, onMode: state.onMode, tier: session.tier ?? "standard", tiers, onTier, facts: runsInFacts(session) });
+  const composerModes = codeComposerModes({ mode: session.mode, onMode: state.onMode, tier: session.tier ?? "standard", tiers, onTier, facts: runsInFacts(session), speaker: state.speaker });
   const mentions = tree.filter((e) => e.kind === "file").slice(0, 400).map((e) => ({ id: e.path, type: "file", label: e.path }));
   // W2-D: Command F (Ctrl F off a Mac) opens the kit's find box over the transcript; Escape closes it and
   // leaves the turn running, since stopping takes its own double Escape here.
