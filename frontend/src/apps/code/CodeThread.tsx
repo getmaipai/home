@@ -5,7 +5,6 @@
 import { i18n } from "@lingui/core";
 import { Fragment, createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { createSttDictationAdapter } from "@/lib/voice/sttDictationAdapter";
 import { createSttSocket } from "@/lib/voice/sttSocket";
@@ -315,16 +314,16 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
   }), [sessionId]);
   // W2-C: the same Speak button and sentence bar as Chat.
   const speech = useMemo(() => createChatSpeechAdapter(), []);
-  // CODE-UI-04: the same mic as Chat: the hub's own speech-to-text fills the box (nothing leaves the home); a hub without it says so.
+  // CODE-UI-04: the same mic as Chat, shown only once the hub's own speech-to-text is installed (nothing leaves the home; never a dead button).
   const sttStatus = useQuery({ queryKey: ["stt-status"], queryFn: api.sttStatus, retry: false });
-  const sttInstalled = sttStatus.data?.installed ?? true;
-  const dictation = useMemo(() => createSttDictationAdapter({
+  const sttInstalled = sttStatus.data?.installed === true;
+  const dictation = useMemo(() => sttInstalled ? createSttDictationAdapter({
     createSocket: createSttSocket,
     turnSchedulerRef: { current: null },
-    sttInstalled: () => sttInstalled,
-    onNotInstalled: () => toast.error(i18n._({ id: "Voice input needs a one-time download that hasn't finished on this hub yet.", message: "Voice input needs a one-time download that hasn't finished on this hub yet." }), { id: "stt-not-installed" }),
+    sttInstalled: () => true,
+    onNotInstalled: () => undefined,
     onFinalReady: () => undefined,
-  }), [sttInstalled]);
+  }) : undefined, [sttInstalled]);
   // CODE-UI-04: a session that waits on the person is not thinking, so no "Thinking" line and no stop button in the box (the header keeps Stop).
   const running = state.busy && session.state !== "needs_you";
   const waiting = useMemo(() => pendingCards(messages), [messages]);
@@ -339,7 +338,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
       await onSend(files.length ? `${text}\n\n${i18n._({ id: "Files I added:", message: "Files I added:" })} ${files.join(", ")}`.trim() : text);
     },
     onCancel: async () => onStop(),
-    adapters: { attachments, speech, dictation },
+    adapters: { attachments, speech, ...(dictation ? { dictation } : {}) },
   });
   const composerModes = codeComposerModes({ mode: session.mode, onMode: state.onMode, tier: session.tier ?? "standard", tiers, onTier, speaker: state.speaker, answering: waiting.some((w) => w.name === "question") });
   const mentions = tree.filter((e) => e.kind === "file").slice(0, 400).map((e) => ({ id: e.path, type: "file", label: e.path }));

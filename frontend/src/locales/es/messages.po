@@ -2271,7 +2271,7 @@ msgid "setting.home.access_token.help"
 msgstr "Un token de acceso de larga duración de tu página de perfil de Home Assistant, usado para controlar tus dispositivos de hogar inteligente."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:184
+#: src/apps/code/CodeThread.tsx:183
 #, needs-review
 msgid "A look, when you can"
 msgstr "Una revisión, cuando puedas"
@@ -5426,7 +5426,7 @@ msgid "Brain"
 msgstr "Cerebro"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:264
+#: src/apps/code/CodeThread.tsx:263
 msgid "Branch {branch}"
 msgstr ""
 
@@ -6025,7 +6025,7 @@ msgid "Changed"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:202
+#: src/apps/code/CodeThread.tsx:201
 msgid "Changed {path}"
 msgstr ""
 
@@ -12481,7 +12481,7 @@ msgid "setting.person.family_files.exclude.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:339
+#: src/apps/code/CodeThread.tsx:338
 msgid "Files I added:"
 msgstr ""
 
@@ -18093,7 +18093,7 @@ msgid "setting.coding.api.away.does"
 msgstr "Permite que tu clave se conecte a través de tu Tailscale cuando estás fuera."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:297
+#: src/apps/code/CodeThread.tsx:296
 #: src/apps/code/SessionView.tsx:187
 #: src/shell/library/LibraryViewer.tsx:164
 msgid "Level"
@@ -20588,7 +20588,7 @@ msgid "setting.chat.paused_message.label"
 msgstr "Mensaje mostrado mientras el chat está pausado"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:287
+#: src/apps/code/CodeThread.tsx:286
 msgid "Message the agent. Type @ to point at a file."
 msgstr ""
 
@@ -21827,7 +21827,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodePage.tsx:58
-#: src/apps/code/CodeThread.tsx:375
+#: src/apps/code/CodeThread.tsx:374
 #: src/apps/code/NewSession.tsx:164
 #: src/apps/code/SessionList.tsx:52
 #: src/apps/code/SessionList.tsx:64
@@ -22852,7 +22852,7 @@ msgid "Not allowed"
 msgstr "No permitido"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:213
+#: src/apps/code/CodeThread.tsx:212
 msgid "Not answered"
 msgstr ""
 
@@ -23237,7 +23237,7 @@ msgid "Nothing yet."
 msgstr "Nada todavía."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:239
+#: src/apps/code/CodeThread.tsx:238
 msgid "Nothing yet. Tell the agent what to do."
 msgstr ""
 
@@ -24611,7 +24611,7 @@ msgid "Or enter this setup link in your app:"
 msgstr "O introduce este enlace de configuración en tu aplicación:"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:290
+#: src/apps/code/CodeThread.tsx:289
 msgid "Or type your own answer"
 msgstr ""
 
@@ -25325,7 +25325,7 @@ msgid "Pick a model set. Downloads resume if interrupted."
 msgstr "Elige un conjunto de modelos. Las descargas se reanudan si se interrumpen."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:158
+#: src/apps/code/CodeThread.tsx:157
 msgid "Pick a number or type your own answer below."
 msgstr "Elige un número o escribe tu propia respuesta abajo."
 
@@ -25859,7 +25859,7 @@ msgid "Plan"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:204
+#: src/apps/code/CodeThread.tsx:203
 msgid "Plan updated: {done} of {total} steps done."
 msgstr ""
 
@@ -27620,7 +27620,7 @@ msgid "Replies: \"{text}\""
 msgstr "Responde: \"{text}\""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:190
+#: src/apps/code/CodeThread.tsx:189
 #, needs-review
 msgid "Reply"
 msgstr "Responder"
@@ -27881,8 +27881,8 @@ msgstr "Resultados copiados."
 
 #. js-lingui-explicit-id
 #: src/apps/clock/StopwatchTab.tsx:68
-#: src/apps/code/CodeThread.tsx:220
-#: src/apps/code/CodeThread.tsx:253
+#: src/apps/code/CodeThread.tsx:219
+#: src/apps/code/CodeThread.tsx:252
 #, needs-review
 msgid "Resume"
 msgstr "Reanudar"
@@ -27934,7 +27934,7 @@ msgstr "Retirado. El MaiPai Stack ahora decide qué motor hace cada tarea, así 
 #: src/apps/clock/AlarmsTab.tsx:71
 #: src/apps/clock/AlarmsTab.tsx:72
 #: src/apps/clock/TimersTab.tsx:148
-#: src/apps/code/CodeThread.tsx:253
+#: src/apps/code/CodeThread.tsx:252
 #: src/apps/code/SessionRow.tsx:108
 #: src/apps/reminders/RemindersPage.tsx:193
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
@@ -28066,7 +28066,7 @@ msgid "Review your computers, files, checks, and plan."
 msgstr "Revisa tus computadoras, archivos, comprobaciones y plan."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:191
+#: src/apps/code/CodeThread.tsx:190
 #, needs-review
 msgid "Reviewed"
 msgstr "Revisado"
@@ -28574,13 +28574,13 @@ msgid "Runs in"
 msgstr "Se ejecuta en"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:274
+#: src/apps/code/CodeThread.tsx:273
 #: src/apps/code/codeTranscript.ts:248
 msgid "Runs in {where}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:263
+#: src/apps/code/CodeThread.tsx:262
 msgid "Runs on {computer}"
 msgstr ""
 
@@ -28968,7 +28968,7 @@ msgid "Say what to change, review it, then Home makes it."
 msgstr "Di qué cambiar, revísalo y luego Home lo crea."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:188
+#: src/apps/code/CodeThread.tsx:187
 #, needs-review
 msgid "Say what to change, then send."
 msgstr "Di qué cambiar y envíalo."
@@ -29721,7 +29721,7 @@ msgid "setting.chat.photo_uploads.label"
 msgstr "Enviar fotos en el chat"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:189
+#: src/apps/code/CodeThread.tsx:188
 #, needs-review
 msgid "Send reply"
 msgstr "Enviar respuesta"
@@ -33044,7 +33044,7 @@ msgid "Take a quick tour"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:252
+#: src/apps/code/CodeThread.tsx:251
 msgid "Take back"
 msgstr ""
 
@@ -34068,7 +34068,7 @@ msgid "The agent is asking first"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:253
+#: src/apps/code/CodeThread.tsx:252
 #: src/apps/code/codeTranscript.ts:63
 msgid "The agent stopped"
 msgstr ""
@@ -38308,7 +38308,6 @@ msgid "Voice for this synth"
 msgstr "Voz para este synth"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:325
 #: src/shell/pages/ChatPage.tsx:482
 #: src/shell/useSideChat.tsx:57
 #, needs-review
@@ -40140,18 +40139,18 @@ msgid "You need Chrome or Edge on a computer, Home opened at its https address, 
 msgstr "Necesitas Chrome o Edge en una computadora, Home abierto en su dirección https, y el StackChan conectado a esta computadora con un cable de datos USB-C."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:185
+#: src/apps/code/CodeThread.tsx:184
 #, needs-review
 msgid "You reviewed it"
 msgstr "Ya lo revisaste"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:213
+#: src/apps/code/CodeThread.tsx:212
 msgid "You said no"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:213
+#: src/apps/code/CodeThread.tsx:212
 msgid "You said yes"
 msgstr ""
 
@@ -40629,7 +40628,7 @@ msgid "api.error.upload_profile_gone"
 msgstr "Tu perfil ya no está disponible. Inicia sesión de nuevo."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:188
+#: src/apps/code/CodeThread.tsx:187
 #, needs-review
 msgid "Your reply"
 msgstr "Tu respuesta"
