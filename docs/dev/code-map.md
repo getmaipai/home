@@ -569,6 +569,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/proactiveWiring.ts` | replyAlertsAllowed, replyAlertChecks |
 | `backend/src/lib/accounts/redact.ts` | HIDDEN_CODE, createInboundRedactor |
 | `backend/src/lib/accounts/replyAlerts.ts` | checkReplies, mutedSenderSet, REPLY_ALERT_FOLDER, imapPeekSource, imapSentIdsSource |
+| `backend/src/lib/accounts/replySummary.ts` | summarizeReply |
 | `backend/src/lib/accounts/replyWorth.ts` | replyExcerpt, replyWorth |
 | `backend/src/lib/accounts/restoreRecipes.ts` | RestoreConflictError, buildRestoreRunners, recipeToJournalRestore, isRestoreConflict |
 | `backend/src/lib/accounts/routes.ts` | setAccountVerifierForTests, setOAuthDepsForTests, oauthDepsInUse, accountsRoutes, reportAccountFailure |
