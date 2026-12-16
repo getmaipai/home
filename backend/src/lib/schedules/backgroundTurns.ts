@@ -4,7 +4,6 @@
 import { chatCatalogEntry } from "@/lib/modelCatalog";
 import { cachedRoleHealth } from "@/lib/roleHealth";
 import { getHouseholdSettingValue } from "@/lib/settings";
-import { resolveTurnBudgetAndEngineModel } from "@/lib/turnMachine/budget";
 
 /** The record's own word about unattended turns. No model, no record, no turn budget: false (rule 8, fail safe). */
 function recordAllows(engineModelId: string | undefined): boolean {
@@ -28,7 +27,8 @@ export function modelAllowsBackgroundTurns(): boolean | Promise<boolean> {
     const running = runningChatModel();
     if (running) return recordAllows(running);
     // Nothing named yet: ask the engine, which names the model it runs, and read that model's record.
-    return resolveTurnBudgetAndEngineModel().then(({ engineModelId }) => recordAllows(engineModelId ?? runningChatModel()));
+    // Imported late: a static import of the turn budget closes a module cycle through the project tool table.
+    return import("@/lib/turnMachine/budget").then(({ resolveTurnBudgetAndEngineModel }) => resolveTurnBudgetAndEngineModel()).then(({ engineModelId }) => recordAllows(engineModelId ?? runningChatModel()));
   } catch {
     return false;
   }
