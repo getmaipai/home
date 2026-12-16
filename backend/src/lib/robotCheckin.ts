@@ -66,3 +66,5 @@ export function getRobotCheckin(deviceId: string, now = Date.now()): (RobotCheck
 export function getRobotUnitOnlineAt(deviceId: string): number | null { return unitOnlineAt.get(deviceId) ?? null; }
 
 export function forgetRobotCheckin(deviceId: string): void { latest.delete(deviceId); unitOnlineAt.delete(deviceId); }
+
+export function __forgetRobotCheckinsForTests(): void { latest.clear(); }

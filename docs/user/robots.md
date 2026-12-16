@@ -103,6 +103,8 @@ The **Voice** row on the **This robot** card decides how the robot sounds.
 
 A robot set to child or teen can use any voice in the list, including a voice made from a recording. Everything it says still follows the same safety rules for a child or teen.
 
+A Reachy Mini also keeps a few short lines on board, such as what it says when you pick it up and its call for help after a fall. Home records those lines in the same voice and records them again when you change the voice or the companion. The robot picks up the new set within a few minutes, or the next time it turns on, and can say them with Home off.
+
 To rename a voice you made, open **Settings**, **Voice**, **Voices**, find the voice, and choose **Rename**.
 
 For what the robot does, its lights, touch and voice commands, see the StackChan guide in the Bot repository.

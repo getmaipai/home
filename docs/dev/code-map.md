@@ -1411,8 +1411,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/robotAddressedOffer.ts` | OFFER_TIMING, makeOfferState, offerStateFor, resetOfferStates |
 | `backend/src/lib/robotAddressedTuner.ts` | TUNER_LABELS_USED, TUNER_STEP_MS, TUNER_MIN_OFFSET_MS, TUNER_MAX_OFFSET_MS, FOLLOW_UP_FLOOR_MS, FOLLOW_UP_CEILING_MS |
 | `backend/src/lib/robotAssets.ts` | ROBOT_ASSETS, robotAssetPath, verifyRobotAssetFile, isRobotAssetAvailable, ensureRobotAssets, ensureRobotAssetIds |
-| `backend/src/lib/robotCheckin.ts` | ROBOT_CHECKIN_ONLINE_MS, recordRobotCheckin, getRobotCheckin, getRobotUnitOnlineAt, forgetRobotCheckin |
-| `backend/src/lib/robotClips.ts` | buildRobotClips, clipTextPassesFloor, robotClipBundlePath, robotClipBundleExists, readRobotClipBundle, robotClipAssetForDevice |
+| `backend/src/lib/robotCheckin.ts` | ROBOT_CHECKIN_ONLINE_MS, recordRobotCheckin, getRobotCheckin, getRobotUnitOnlineAt, forgetRobotCheckin, __forgetRobotCheckinsForTests |
+| `backend/src/lib/robotClips.ts` | REACHY_BOARD, REACHY_CLIPS, buildRobotClips, clipTextPassesFloor, robotClipBundlePath, robotClipBundleExists |
 | `backend/src/lib/robotCommands.ts` | ROBOT_COMMAND_IDS, VOLUME_STEP, VOLUME_FLOOR, VOLUME_CEILING, MAX_TURN_DEG_PER_S, parseRobotCommand |
 | `backend/src/lib/robotCompanion.ts` | ROBOT_CONTROLS_KEY, ROBOT_COMPANION_KEY, ROBOT_GUISE_KEY, companionAudienceOf, companionFloor, companionInfo |
 | `backend/src/lib/robotCredentials.ts` | storeRobotCredential, getRobotCredential, getRobotCredentialForHostKey, hasRotatedRobotCredential, robotNeedsPasswordRotation |

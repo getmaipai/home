@@ -27,7 +27,7 @@ import { discoverRobots } from "@/lib/robotDiscovery";
 import { rotateRobotPassword, readRobotHostKey, RobotPasswordRotationError } from "@/lib/robotSsh";
 import { storeRobotCredential, hasRotatedRobotCredential, getRobotCredential, getRobotCredentialForHostKey } from "@/lib/robotCredentials";
 import { ensureRobotAssets, isRobotAssetAvailable, readVerifiedRobotAsset, robotAssetById, ROBOT_ASSETS } from "@/lib/robotAssets";
-import { readRobotClipBundle, readVerifiedRobotClipAsset, robotClipAssetForDevice, robotClipBundleExists } from "@/lib/robotClips";
+import { ensureBoardClips, readRobotClipBundle, readVerifiedRobotClipAsset, robotClipAssetForDevice, robotClipBundleExists } from "@/lib/robotClips";
 import { closeDeviceCommandChannel, deviceCommandWebSocket, issueDeviceCommand, sendEphemeralDeviceCommand } from "@/lib/deviceCommands";
 import { listHubEndpoints } from "@/lib/hubEndpoints";
 import { getHubInstanceId } from "@/lib/hubIdentity";
@@ -306,6 +306,7 @@ devicesRoutes.openapi(robotCheckinRoute, (c) => {
   if (!device) return c.json({ error: "Not signed in" }, 401);
   // body.device_id is the unit's MAC; the signed-in robot session decides which device this report belongs to.
   recordRobotCheckin(device.id, body, device.personId);
+  ensureBoardClips(device.id);
   return c.body(null, 204);
 });
 

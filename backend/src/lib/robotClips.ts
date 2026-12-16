@@ -10,6 +10,7 @@ import { dataDir } from "@/lib/paths";
 import { evaluateReply } from "@/lib/safety";
 import { safetySensorMappings, type SafetyAlarmKind } from "@/lib/safetyAlarm";
 import { getDeviceSettingValue } from "@/lib/settings";
+import { getRobotCheckin } from "@/lib/robotCheckin";
 import { speakerAgeBand } from "@/lib/ageBand";
 import { VOICE_SETTINGS_KEYS, VOICE_ENGINE_DEFAULT } from "@/settings/voiceKeys";
 import { synthesizeRecordedSpeech } from "@/lib/tts";
@@ -57,6 +58,28 @@ const FIXED_CLIPS: readonly RobotClip[] = [
   { id: "alarm-generic", class: "alarm", text: "A home alarm is on." },
 ];
 
+/** The lines a Reachy Mini keeps on board (its spark/clips pack, ids with dashes). Recorded for boards that check in as "reachy-mini". */
+export const REACHY_BOARD = "reachy-mini";
+export const REACHY_CLIPS: readonly RobotClip[] = [
+  { id: "brain-lost", class: "reachy", text: "I can't reach my brain right now. I'll keep trying." },
+  { id: "brain-back", class: "reachy", text: "I'm back." },
+  { id: "brain-retry", class: "reachy", text: "Still trying to reconnect." },
+  { id: "battery-low", class: "reachy", text: "My battery is low." },
+  { id: "sleep-going", class: "reachy", text: "Going to sleep now." },
+  { id: "hello", class: "reachy", text: "Hi there." },
+  { id: "goodbye", class: "reachy", text: "Goodbye for now." },
+  { id: "error-generic", class: "reachy", text: "Sorry, something went wrong." },
+  { id: "again", class: "reachy", text: "Could you say that again?" },
+  { id: "wait", class: "reachy", text: "One moment." },
+  { id: "line-carry-1", class: "reachy", text: "Oh, hello up there." },
+  { id: "line-carry-2", class: "reachy", text: "I like the view from here." },
+  { id: "line-carry-3", class: "reachy", text: "Carry me gently, please." },
+  { id: "line-help-1", class: "reachy", text: "Help. I fell over. Can you stand me up?" },
+  { id: "line-help-2", class: "reachy", text: "Oops. I tipped over and I can't get up. A hand, please?" },
+  { id: "line-help-3", class: "reachy", text: "Hello? I'm on my side. Could someone set me upright?" },
+  { id: "line-cant-see-1", class: "reachy", text: "I can't see you. Step in front of me." },
+];
+
 const ALARM_LABELS: Record<SafetyAlarmKind, string> = {
   smoke: "Smoke alarm",
   carbon_monoxide: "Carbon monoxide alarm",
@@ -65,14 +88,22 @@ const ALARM_LABELS: Record<SafetyAlarmKind, string> = {
   alarm_panel: "Alarm panel",
 };
 
-export function buildRobotClips(): RobotClip[] {
+export function buildRobotClips(deviceId?: string): RobotClip[] {
   const alarms = safetySensorMappings().map(({ entityId, area, kind }) => {
     const id = `alarm-${kind}-${createHash("sha256").update(entityId).digest("hex").slice(0, 12)}`;
     const label = ALARM_LABELS[kind];
     const text = area ? `${label} in the ${area}.` : `${label}.`;
     return { id, class: "alarm-area", text };
   });
-  return [...FIXED_CLIPS, ...alarms].sort((a, b) => a.id.localeCompare(b.id));
+  const reachy = deviceId !== undefined && wantsReachyClips(deviceId) ? [...REACHY_CLIPS] : [];
+  return [...FIXED_CLIPS, ...alarms, ...reachy].sort((a, b) => a.id.localeCompare(b.id));
+}
+
+function wantsReachyClips(deviceId: string): boolean {
+  if (getRobotCheckin(deviceId)?.board === REACHY_BOARD) return true;
+  // Home forgets check-ins on restart; a bundle that had the set keeps it.
+  const bundle = safeBundle(deviceId);
+  return bundle !== null && bundle.clips.some((entry) => entry.id === "line-carry-1");
 }
 
 function floorReason(text: string): string | null {
@@ -250,7 +281,7 @@ async function render(deviceId: string): Promise<RobotClipBundle | null> {
   const voice = adultVoice(deviceId);
   const rendered: Array<{ clip: RobotClip; bytes: Uint8Array; sha256: string }> = [];
   let synthesisFailed = false;
-  for (const clip of buildRobotClips()) {
+  for (const clip of buildRobotClips(deviceId)) {
     const reason = floorReason(clip.text);
     if (reason) {
       await raiseClipIssue(deviceId, clip, reason, "warning");
@@ -283,7 +314,7 @@ async function render(deviceId: string): Promise<RobotClipBundle | null> {
   const manifestBytes = new TextEncoder().encode(`${JSON.stringify(bundle, null, 2)}\n`);
   atomicWrite(robotClipBundlePath(deviceId), manifestBytes);
   atomicWrite(bundleDigestPath(deviceId), new TextEncoder().encode(`${createHash("sha256").update(manifestBytes).digest("hex")}\n`));
-  const currentClips = buildRobotClips();
+  const currentClips = buildRobotClips(deviceId);
   const currentIds = new Set(currentClips.map((clip) => clip.id));
   for (const clip of currentClips) {
     if (floorReason(clip.text) === null) await resolveIssue("robot-clips", issueKey(deviceId, clip.id));
@@ -304,3 +335,18 @@ export function renderClipBundle(deviceId: string): Promise<RobotClipBundle | nu
   renderFlights.set(deviceId, flight);
   return flight;
 }
+
+const boardCheckAt = new Map<string, number>();
+const BOARD_CHECK_GAP_MS = 10 * 60_000;
+/** Called on every robot check-in: a Reachy Mini whose bundle lacks its on-board lines gets the bundle recorded, at most once every ten minutes. */
+export function ensureBoardClips(deviceId: string, now = Date.now()): void {
+  if (getRobotCheckin(deviceId)?.board !== REACHY_BOARD) return;
+  const bundle = safeBundle(deviceId);
+  if (bundle && REACHY_CLIPS.every((clip) => bundle.clips.some((entry) => entry.id === clip.id))) return;
+  const last = boardCheckAt.get(deviceId);
+  if (last !== undefined && now - last < BOARD_CHECK_GAP_MS) return;
+  boardCheckAt.set(deviceId, now);
+  void renderClipBundle(deviceId).catch(() => { console.error("[robot-clips] check-in render failed; check Repairs to retry the bundle"); });
+}
+export function clipRenderRunning(deviceId: string): boolean { return renderFlights.has(deviceId); }
+export function __resetBoardClipChecksForTests(): void { boardCheckAt.clear(); }
