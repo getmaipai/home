@@ -67358,6 +67358,136 @@
         }
       }
     },
+    "/api/code/import/upload": {
+      "post": {
+        "tags": [
+          "Code"
+        ],
+        "summary": "Upload a folder or one .zip / .tar.gz archive into a new subfolder of your projects folder",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "folder": {
+                    "type": "string",
+                    "description": "The name of the new subfolder, such as thermostat."
+                  },
+                  "files": {
+                    "nullable": true,
+                    "description": "The folder's files, each with its path in the file name."
+                  },
+                  "archive": {
+                    "nullable": true,
+                    "description": "Or one .zip or .tar.gz archive instead of loose files."
+                  }
+                },
+                "required": [
+                  "folder"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The upload landed in a new subfolder.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "host_id": {
+                      "type": "string",
+                      "description": "Always \"hub\" today."
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "Where the upload landed, relative to the projects folder: projects/<folder>."
+                    },
+                    "files": {
+                      "type": "number",
+                      "description": "How many files landed."
+                    },
+                    "bytes": {
+                      "type": "number",
+                      "description": "How many bytes they hold."
+                    },
+                    "skipped": {
+                      "type": "number",
+                      "description": "How many entries were left out: links, hard links, other disks."
+                    },
+                    "scan": {
+                      "type": "string",
+                      "description": "What the secret check said: clean."
+                    }
+                  },
+                  "required": [
+                    "host_id",
+                    "path",
+                    "files",
+                    "bytes",
+                    "skipped",
+                    "scan"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The upload is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A folder of that name is already there",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/search/web-results": {
       "get": {
         "tags": [

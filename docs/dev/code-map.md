@@ -678,11 +678,12 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/codingBridge.ts` | OUTPUT_KEEP, isSessionTainted, markSessionTainted, startTaint, pendingRequestsFor, answerHostRequest |
 | `backend/src/lib/codingChanges.ts` | parseChangeCounts, parseChangeFiles, readChangeSummary, readChangeCounts |
 | `backend/src/lib/codingContext.ts` | __resetCodingWindowCacheForTests, codingWindow, sessionContext |
-| `backend/src/lib/codingEvents.ts` | recordCodingEvent, listCodingEvents |
+| `backend/src/lib/codingEvents.ts` | FOLDER_IMPORT_KINDS, recordCodingEvent, listCodingEvents |
 | `backend/src/lib/codingFailureCopy.ts` | CODING_FAILURE_COPY, codingFailureLine |
 | `backend/src/lib/codingGatewayAddress.ts` | DEFAULT_SANDBOX_GATEWAY_HOST, sandboxGatewayPort, sandboxGatewayUrl |
 | `backend/src/lib/codingGitleaks.ts` | GITLEAKS_MISSING_LINE, realGitleaksRunner, findingsFromReport, createGitleaksScanner |
 | `backend/src/lib/codingHealthIssue.ts` | syncCodingHealthIssue |
+| `backend/src/lib/codingImport.ts` | IMPORT_LIMITS, ImportRefusal, __setImportHooksForTests, setImportScanner, setStorageCapBytes, copyFolder |
 | `backend/src/lib/codingImportRoots.ts` | projectsRootFor, ensureProjectsRoot, parseStoredRepoPath, deniedReason, resolveBrowseTarget, listBrowseFolders |
 | `backend/src/lib/codingInstructions.ts` | codingInstructions |
 | `backend/src/lib/codingMode.ts` | codingModeReadiness |
