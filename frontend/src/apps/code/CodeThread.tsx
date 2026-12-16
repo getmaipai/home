@@ -7,7 +7,7 @@ import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { AssistantRuntimeProvider, ComposerPrimitive, unstable_defaultDirectiveFormatter, useExternalStoreRuntime, type AppendMessage, type AttachmentAdapter, type ThreadMessageLike, type ToolCallMessagePartComponent } from "@assistant-ui/react";
-import { Thread, type ThreadComposerModes } from "@maipai/ui/src/elements/thread.aui";
+import { Thread, type ThreadComposerModes, type ThreadGroupPart } from "@maipai/ui/src/elements/thread.aui";
 import { ComposerMentions } from "@maipai/ui/src/elements/composer-mentions.aui";
 import { ApprovalCard } from "@maipai/ui/src/elements/approval-card";
 import { MessageQueue } from "@maipai/ui/src/elements/message-queue";
@@ -21,7 +21,7 @@ import { ThinkingIndicator } from "@maipai/ui/src/elements/thinking-indicator";
 import type { ComposerModeData, ComposerQualityData } from "@maipai/ui/src/elements/composer-parts";
 import { getIcon } from "@maipai/ui/src/icons";
 import { codeApi, type CodeContext, type CodeMessage, type CodeSession, type CodeTier, type TreeEntry } from "./codeApi";
-import { approvalWords, outputLines, stopWords, tierWord } from "./codeTranscript";
+import { CODE_UNGROUPED, approvalWords, groupWords, modeHelp, outputLines, runsInFacts, stopWords, tierWord } from "./codeTranscript";
 import { THREAD_SLOTS } from "@/apps/chat/elementBindings";
 import { ChatComposerNotice, ComposerEngage } from "@/apps/chat/chatThreadSlots";
 import { ChatComposerNoticeContext } from "@/apps/chat/chatThreadContexts";
@@ -101,7 +101,6 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
 };
 
 const CodeToolFallback: ToolCallMessagePartComponent = ({ toolName, args, result }) => <>{toolNode(toolName, args as Record<string, unknown>, result as Record<string, unknown> | undefined, useState_().onAnswer)}</>;
-const Plain = ({ children }: { children?: ReactNode }) => <>{children}</>;
 const Welcome = () => <p className="p-6 text-center text-body text-muted-foreground">{i18n._({ id: "Nothing yet. Tell the agent what to do.", message: "Nothing yet. Tell the agent what to do." })}</p>;
 
 /** Above the composer: what the agent is doing, held requests, the waiting messages, a failure, a problem. */
@@ -123,19 +122,19 @@ const Notice = () => { const s = useState_(); const readiness = useContext(ChatC
 const ExtraEnd = () => { const s = useState_(); return <span data-slot="code-statusbar" className="flex shrink-0 items-center gap-2 text-body text-muted-foreground"><ContextRing context={s.context} /></span>; };
 
 // The density is Chat's, read from its one definition (THREAD_SLOTS), so a change there moves both. The mode, level and context ring sit in the quiet footer row below the composer (owner reversal, 2026-11-22).
-const THREAD_COMPONENTS = { composerDensity: THREAD_SLOTS.composerDensity, ToolFallback: CodeToolFallback, ToolGroup: Plain, ReasoningGroup: Plain, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeReserve: true, composerNoticeLayout: "wrap" as const, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
+const THREAD_COMPONENTS = { composerDensity: THREAD_SLOTS.composerDensity, ToolFallback: CodeToolFallback, ungroupedTools: CODE_UNGROUPED, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeReserve: true, composerNoticeLayout: "wrap" as const, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
 
 /** The composer's mode pill and level chip, one definition for the session view and the New session page so they cannot drift. */
-export function codeComposerModes({ mode, onMode, tier, tiers, onTier }: { mode: CodeSession["mode"]; onMode: (mode: CodeSession["mode"]) => void; tier: CodeTier; tiers: readonly CodeTier[]; onTier: (tier: CodeTier) => void }): ThreadComposerModes {
+export function codeComposerModes({ mode, onMode, tier, tiers, onTier, facts }: { mode: CodeSession["mode"]; onMode: (mode: CodeSession["mode"]) => void; tier: CodeTier; tiers: readonly CodeTier[]; onTier: (tier: CodeTier) => void; facts?: readonly string[] }): ThreadComposerModes {
   const placeholder = i18n._({ id: "Message the agent. Type @ to point at a file.", message: "Message the agent. Type @ to point at a file." });
   const modes: ComposerModeData[] = [
-    { id: "ask", label: i18n._({ id: "Ask before changes", message: "Ask before changes" }), icon: "shield-check", placeholder },
-    { id: "auto_edit", label: i18n._({ id: "Auto edit", message: "Auto edit" }), icon: "pencil", placeholder },
-    { id: "plan", label: i18n._({ id: "Plan", message: "Plan" }), icon: "square-pen", placeholder },
+    { id: "ask", label: i18n._({ id: "Ask before changes", message: "Ask before changes" }), icon: "shield-check", placeholder, description: modeHelp("ask") },
+    { id: "auto_edit", label: i18n._({ id: "Auto edit", message: "Auto edit" }), icon: "pencil", placeholder, description: modeHelp("auto_edit") },
+    { id: "plan", label: i18n._({ id: "Plan", message: "Plan" }), icon: "square-pen", placeholder, description: modeHelp("plan") },
   ];
   const quality: ComposerQualityData = { value: tier, onValueChange: (v) => onTier(v as CodeTier), options: tiers.map((t) => ({ value: t, label: tierWord(t) })), band: "adult", label: i18n._({ id: "Level", message: "Level" }) };
   // One tier on offer is no choice, so the chip is left out.
-  return { modes, mode, placement: "footer" as const, onModeChange: (id) => onMode(id as CodeSession["mode"]), ...(tiers.length > 1 ? { quality } : {}) };
+  return { modes, mode, placement: "footer" as const, onModeChange: (id) => onMode(id as CodeSession["mode"]), ...(tiers.length > 1 ? { quality } : {}), ...(facts ? { facts } : {}) };
 }
 
 export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tree }: {
@@ -165,7 +164,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
     onCancel: async () => onStop(),
     adapters: { attachments },
   });
-  const composerModes = codeComposerModes({ mode: session.mode, onMode: state.onMode, tier: session.tier ?? "standard", tiers, onTier });
+  const composerModes = codeComposerModes({ mode: session.mode, onMode: state.onMode, tier: session.tier ?? "standard", tiers, onTier, facts: runsInFacts(session) });
   const mentions = tree.filter((e) => e.kind === "file").slice(0, 400).map((e) => ({ id: e.path, type: "file", label: e.path }));
   return <AssistantRuntimeProvider runtime={runtime}>
     <StateContext.Provider value={state}>

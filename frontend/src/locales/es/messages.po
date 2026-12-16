@@ -4399,7 +4399,7 @@ msgid "Ask anything"
 msgstr "Pregunta lo que quieras"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:132
+#: src/apps/code/CodeThread.tsx:131
 msgid "Ask before changes"
 msgstr ""
 
@@ -4478,6 +4478,11 @@ msgstr ""
 #, needs-review
 msgid "Asking the bare model…"
 msgstr "Preguntando al modelo base…"
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:216
+msgid "Asks before it changes a file or runs a command."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AiLevelAccess.tsx:23
@@ -4593,7 +4598,7 @@ msgid "setting.podcasts.skip.mode.option_label.auto"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:133
+#: src/apps/code/CodeThread.tsx:132
 msgid "Auto edit"
 msgstr ""
 
@@ -11394,6 +11399,11 @@ msgid "Edit profile"
 msgstr "Editar perfil"
 
 #. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:217
+msgid "Edits files and runs commands by itself."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicStudioView.tsx:186
 msgid "Effect"
 msgstr ""
@@ -12349,6 +12359,16 @@ msgid "setting.music.album_art_online.label"
 msgstr "Obtener portadas de álbumes de Cover Art Archive"
 
 #. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:207
+msgid "Fetched {n} pages"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:206
+msgid "Fetched 1 page"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/FilesPage.tsx:205
 #: src/shell/pages/FilesPage.tsx:227
 #, needs-review
@@ -12372,7 +12392,7 @@ msgid "setting.person.family_files.exclude.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:163
+#: src/apps/code/CodeThread.tsx:162
 msgid "Files I added:"
 msgstr ""
 
@@ -17945,7 +17965,7 @@ msgid "setting.coding.api.away.does"
 msgstr "Permite que tu clave se conecte a través de tu Tailscale cuando estás fuera."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:136
+#: src/apps/code/CodeThread.tsx:135
 #: src/apps/code/SessionView.tsx:110
 #: src/shell/library/LibraryViewer.tsx:164
 msgid "Level"
@@ -20433,7 +20453,7 @@ msgid "setting.chat.paused_message.label"
 msgstr "Mensaje mostrado mientras el chat está pausado"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:130
+#: src/apps/code/CodeThread.tsx:129
 msgid "Message the agent. Type @ to point at a file."
 msgstr ""
 
@@ -21643,7 +21663,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodePage.tsx:57
-#: src/apps/code/CodeThread.tsx:173
+#: src/apps/code/CodeThread.tsx:172
 #: src/apps/code/NewSession.tsx:151
 #: src/apps/code/SessionList.tsx:51
 #: src/apps/code/SessionList.tsx:63
@@ -23037,7 +23057,7 @@ msgid "Nothing was idle, so nothing changed."
 msgstr "Nada estaba inactivo, así que no cambió nada."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:105
+#: src/apps/code/CodeThread.tsx:104
 msgid "Nothing yet. Tell the agent what to do."
 msgstr ""
 
@@ -25626,7 +25646,7 @@ msgid "Plain-language health and medicine pages from the US National Library of 
 msgstr "Páginas de salud y medicina en lenguaje claro de la Biblioteca Nacional de Medicina de EE. UU."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:134
+#: src/apps/code/CodeThread.tsx:133
 #: src/apps/code/SessionTabs.tsx:79
 #: src/apps/code/SessionView.tsx:94
 msgid "Plan"
@@ -26462,6 +26482,16 @@ msgid "Raise or lower volume"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:201
+msgid "Ran {n} commands"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:200
+msgid "Ran 1 command"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicComposer.tsx:334
 #: src/shell/pages/MusicComposer.tsx:335
 msgid "Random"
@@ -26490,6 +26520,16 @@ msgstr ""
 #, needs-review
 msgid "setting.engines.stack.remote.allow_tailnet.label"
 msgstr "Alcanzar el equipo motor cuando estás fuera de casa"
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:198
+msgid "Read {n} files"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:197
+msgid "Read 1 file"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:671
@@ -26567,6 +26607,11 @@ msgstr ""
 #, needs-review
 msgid "Reading the details…"
 msgstr "Leyendo los detalles…"
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:218
+msgid "Reads and proposes a plan. Changes nothing."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: ../backend/src/routes/settings.ts:78
@@ -27640,7 +27685,7 @@ msgstr "Retirado. El MaiPai Stack ahora decide qué motor hace cada tarea, así 
 #: src/apps/clock/AlarmsTab.tsx:71
 #: src/apps/clock/AlarmsTab.tsx:72
 #: src/apps/clock/TimersTab.tsx:148
-#: src/apps/code/CodeThread.tsx:116
+#: src/apps/code/CodeThread.tsx:115
 #: src/apps/code/SessionRow.tsx:83
 #: src/apps/reminders/RemindersPage.tsx:193
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
@@ -28266,6 +28311,11 @@ msgstr ""
 #, needs-review
 msgid "Running..."
 msgstr "Ejecutando..."
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:224
+msgid "Runs in {where}"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/settings/PersonAccessEditor.tsx:22
@@ -33709,7 +33759,7 @@ msgid "The agent is asking first"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:116
+#: src/apps/code/CodeThread.tsx:115
 #: src/apps/code/codeTranscript.ts:63
 msgid "The agent stopped"
 msgstr ""
@@ -39322,6 +39372,16 @@ msgstr "Escribiendo…"
 #: src/lib/draft/DraftControls.tsx:23
 msgid "Written for you. Edit anything, then press Make."
 msgstr "Escrita para ti. Edita lo que quieras y luego haz la canción."
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:204
+msgid "Wrote {n} files"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:203
+msgid "Wrote 1 file"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:382

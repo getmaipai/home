@@ -30,6 +30,8 @@ export interface CodeView {
   waiting: { turn_id: string; line: string | null; offers_standard: boolean } | null;
   requests: { request_id: string; effect: string }[];
   queued_messages: string[];
+  /** The held messages with their text, so the queue can show what waits (beside queued_messages). */
+  queued: { id: string; text: string }[];
 }
 
 export type CodePart =
