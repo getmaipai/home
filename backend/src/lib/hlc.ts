@@ -34,6 +34,7 @@ export const HLC_BEARING_TABLES = [
   "coding_sessions",
   "coding_messages",
   "coding_events",
+  "coding_project_notes",
   "memory_records",
   "memory_embeddings",
   "episodes",

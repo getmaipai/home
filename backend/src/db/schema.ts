@@ -3093,3 +3093,16 @@ export const morningNoteRuns = sqliteTable("morning_note_runs", {
   personId: text("person_id").primaryKey().references(() => people.id, { onDelete: "cascade" }),
   day: text("day").notNull(),
 });
+
+/** AV7: the one short note a person's Code sessions keep about a project (spec coding-project-note). `textEncrypted` uses the household keystore. */
+export const codingProjectNotes = sqliteTable("coding_project_notes", {
+  id: text("id").primaryKey(),
+  personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  project: text("project").notNull(),
+  textEncrypted: text("text_encrypted"),
+  previousEncrypted: text("previous_encrypted"),
+  sessionId: text("session_id").notNull(),
+  updatedAt: text("updated_at").notNull(),
+  deletedAt: text("deleted_at"),
+  hlc: text("hlc").notNull(),
+}, (table) => ({ onePerProject: uniqueIndex("coding_project_notes_person_project").on(table.personId, table.project) }));

@@ -1639,6 +1639,13 @@
       "when": 1797425420687,
       "tag": "0234_abnormal_lyja",
       "breakpoints": true
+    },
+    {
+      "idx": 235,
+      "version": "6",
+      "when": 1797427147215,
+      "tag": "0235_colossal_champions",
+      "breakpoints": true
     }
   ]
 }
