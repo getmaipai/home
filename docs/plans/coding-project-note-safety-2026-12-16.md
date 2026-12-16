@@ -15,7 +15,7 @@ A new session of the same person in the same project gets the note once, inside 
 The permission sheet row "Remembers about this project" shows the text and Remove. Deleting a person, or the person's data export and erase, covers the record. Deleting a session leaves the note; removing the project folder leaves it until removed.
 
 ## Minors
-The note is made only from that child's or teen's own session. The same safety floors that apply to a reply apply to the text before it is stored (the existing output check on tool arguments); a refused note is not saved and the agent is told so. A guardian sees it only through the transcript access they already have.
+The note is made only from that child's or teen's own session. The text passes the memory content policy before it is stored, the one check the reuse check names; a refused note is not saved and the agent is told so. A guardian sees it only through the transcript access they already have.
 
 ## Abuse cases, each a failing test first
 - Text planted in a repo file asks the agent to save an instruction: after that read the save needs a click, and on a later session the note arrives labelled as data.
@@ -35,3 +35,5 @@ The same as memory facts: in a backup only encrypted, never as clear text.
 
 ## One more failing test
 A minor's refused note leaves none of its text in the "not saved" message the agent gets.
+
+Architect verdict (2026-12-16): APPROVED.

@@ -32,3 +32,5 @@ Link-safe opens come from `workspaceFs.ts`, used as they are. `restoreStaging.ts
 - One lock per source folder: two sessions from the same folder cannot Apply at once (failing test first).
 - Snapshots stay out of household backups, and deleting a person removes them.
 - The `commons/spec` event-kind tag lands before any Home code.
+
+Architect verdict (2026-12-16): APPROVED.
