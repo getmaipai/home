@@ -34,6 +34,8 @@ export interface CodeView {
   waiting: { turn_id: string; line: string | null; offers_standard: boolean } | null;
   requests: { request_id: string; effect: string }[];
   queued_messages: string[];
+  /** W3-F: whether this person may open the live terminal. */
+  terminal_allowed?: boolean;
   /** The held messages with their text, so the queue can show what waits (beside queued_messages). */
   queued: { id: string; text: string }[];
   /** W2-B: who the session speaks as: the person's own companion (the plain default when companions are off) and its voice. */

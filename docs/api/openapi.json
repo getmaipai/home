@@ -62481,6 +62481,9 @@
                         "name",
                         "voice_id"
                       ]
+                    },
+                    "terminal_allowed": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -62490,7 +62493,8 @@
                     "requests",
                     "queued_messages",
                     "queued",
-                    "speaker"
+                    "speaker",
+                    "terminal_allowed"
                   ]
                 }
               }

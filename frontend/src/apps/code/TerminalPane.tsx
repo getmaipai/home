@@ -1,0 +1,57 @@
+// W3-F T4: the live shell of a coding session. Home relays bytes to the sandbox (backend/src/routes/codingTerminal.ts); nothing typed here is stored.
+import { i18n } from "@lingui/core";
+import { useEffect, useState } from "react";
+import { TerminalView, type TerminalLink } from "@maipai/ui/src/elements/terminal-view";
+import { Button } from "@maipai/ui/src/ui/button";
+import { Stack } from "./layout";
+
+export const terminalSocketUrl = (id: string, at: { protocol: string; host: string } = window.location) =>
+  `${at.protocol === "https:" ? "wss" : "ws"}://${at.host}/api/code/sessions/${encodeURIComponent(id)}/terminal`;
+
+type State = "connecting" | "open" | "closed" | "not_allowed" | "unreachable";
+
+function words(state: State): string | undefined {
+  if (state === "connecting") return i18n._({ id: "Opening the terminal…", message: "Opening the terminal…" });
+  if (state === "closed") return i18n._({ id: "The terminal closed.", message: "The terminal closed." });
+  if (state === "not_allowed") return i18n._({ id: "The terminal is not available to you right now. Ask a guardian or the household owner.", message: "The terminal is not available to you right now. Ask a guardian or the household owner." });
+  if (state === "unreachable") return i18n._({ id: "The terminal could not be reached. Try again in a moment.", message: "The terminal could not be reached. Try again in a moment." });
+  return undefined;
+}
+
+export function TerminalPane({ id, connect = (url: string) => new WebSocket(url) }: { id: string; connect?: (url: string) => WebSocket }) {
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<State>("connecting");
+  const [link, setLink] = useState<TerminalLink | null>(null);
+
+  useEffect(() => {
+    setState("connecting");
+    const socket = connect(terminalSocketUrl(id));
+    socket.binaryType = "arraybuffer";
+    // The view sizes itself before the socket is open, and output can arrive before it listens: both wait here.
+    const unsent: (string | Uint8Array)[] = [];
+    const unread: (string | Uint8Array)[] = [];
+    let listener: ((chunk: string | Uint8Array) => void) | null = null;
+    const send = (frame: string | Uint8Array) => { if (socket.readyState === 1) socket.send(frame as never); else if (socket.readyState === 0) unsent.push(frame); };
+    socket.onopen = () => { setState("open"); for (const frame of unsent.splice(0)) socket.send(frame as never); };
+    socket.onmessage = (event) => {
+      const chunk = typeof event.data === "string" ? event.data : new Uint8Array(event.data as ArrayBuffer);
+      if (listener) listener(chunk); else unread.push(chunk);
+    };
+    socket.onclose = (event) => setState(event.code === 1008 ? "not_allowed" : event.code === 1011 ? "unreachable" : "closed");
+    setLink({
+      write: (data) => send(new TextEncoder().encode(data)),
+      resize: (cols, rows) => send(JSON.stringify({ resize: { cols, rows } })),
+      subscribe: (onData) => { listener = onData; for (const chunk of unread.splice(0)) onData(chunk); return () => { listener = null; }; },
+    });
+    return () => { socket.onclose = null; socket.close(); setLink(null); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `connect` is only replaced by tests; a new socket belongs to a new session or a new try.
+  }, [id, attempt]);
+
+  const ended = state !== "connecting" && state !== "open";
+  return (
+    <Stack gap="tight" className="min-h-0 flex-1 px-4 pb-4" data-slot="code-terminal">
+      <TerminalView key={attempt} link={link} label={i18n._({ id: "Terminal", message: "Terminal" })} {...(words(state) ? { status: words(state)! } : {})} />
+      {ended ? <div><Button size="sm" variant="outline" onClick={() => setAttempt((n) => n + 1)}>{i18n._({ id: "Open again", message: "Open again" })}</Button></div> : null}
+    </Stack>
+  );
+}

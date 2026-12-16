@@ -1,3 +1,5 @@
+import { getPersonSettingValue } from "@/lib/settings";
+import { audienceBand } from "@/lib/audience";
 // CODE-AGENT-01 (slice two): the Code app's session routes, /api/code/sessions. Thin: every rule (access, admission copy, tier clamp, queue, brake, redaction)
 // lives in lib/codingSessions.ts, lib/codingTurns.ts, lib/codingBridge.ts and lib/codingShare.ts. Every route needs a signed-in person and reads only that
 // person's own sessions; a refusal says what went wrong and what to do (the household's admission copy). No route returns a token or another person's record.
@@ -43,7 +45,7 @@ async function view(person: PersonRow, id: string) {
   const { conversationPersona } = await import("@/lib/turnMachine/turnNext");
   const { companionOwnVoice } = await import("@/lib/voiceForSpeech");
   const persona = conversationPersona(person, null);
-  return { session, coding_notice: concern.cause ? codingNotice(concern.cause) : null, waiting: turn ? { turn_id: turn, line: turnQueueLine(person, turn) } : null, requests: pendingRequestsFor(person.id, id), queued_messages: queuedMessageIds(person, id), queued: queuedMessages(person, id), speaker: { name: persona.display_name, voice_id: companionOwnVoice(persona.id) ?? null } };
+  return { session, coding_notice: concern.cause ? codingNotice(concern.cause) : null, waiting: turn ? { turn_id: turn, line: turnQueueLine(person, turn) } : null, requests: pendingRequestsFor(person.id, id), queued_messages: queuedMessageIds(person, id), queued: queuedMessages(person, id), terminal_allowed: audienceBand(person) === "adult" || getPersonSettingValue(person, "coding.person.terminal") === true, speaker: { name: persona.display_name, voice_id: companionOwnVoice(persona.id) ?? null } };
 }
 const ViewSchema = z.object({
   session: CodingSessionListed,
@@ -56,6 +58,7 @@ const ViewSchema = z.object({
   queued: z.array(z.object({ id: z.string(), text: z.string() })),
   /** W2-B: who the session speaks as: the person's own companion (the plain default when companions are off) and its voice. */
   speaker: z.object({ name: z.string(), voice_id: z.string().nullable() }),
+  terminal_allowed: z.boolean(),
 });
 
 const createR = createRoute({

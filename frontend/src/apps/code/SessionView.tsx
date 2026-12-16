@@ -19,6 +19,8 @@ import { mergeMessages, pollCursor, refreshWindow, type TranscriptWindow } from 
 import { stopWords, activityOf, canResume, changesTabTarget, elapsedWords, isBusy, queuedWords, repoLine, stageOf, stateWord, tierWord } from "./codeTranscript";
 import { CODE_SESSIONS_KEY, CODE_TIERS_KEY, tierOptions } from "./NewSession";
 import { PermissionSheet } from "./PermissionSheet";
+import { TerminalPane } from "./TerminalPane";
+import { ToggleGroup, ToggleGroupItem } from "@maipai/ui/src/ui/toggle-group";
 const ShieldCheck = getIcon("shield-check");
 import { ChangesTab, FilesTab, PlanTab, TerminalTab } from "./SessionTabs";
 import { Stack } from "./layout";
@@ -42,6 +44,7 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
     return refreshWindow(queryClient.getQueryData<TranscriptWindow>(["code-messages", id]), { messages: page.messages, hasEarlier: page.has_earlier });
   }, retry: false });
   const [loadingEarlier, setLoadingEarlier] = useState(false);
+  const [surface, setSurface] = useState<"chat" | "terminal">("chat");
   // CODE-NOTIFY-01: the alert opens this screen, so the card that waits is brought to the middle once per opening. After that the scroll belongs to the person.
   const threadBox = useRef<HTMLDivElement | null>(null);
   const scrolledFor = useRef<string | null>(null);
@@ -177,8 +180,15 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
             {maxNext ? <TierChip tier="max" label={i18n._({ id: "Max from the next message", message: "Max from the next message" })} /> : null}
           </div>} />
         <p className="truncate px-4 pb-1 text-body text-muted-foreground" data-slot="code-subtitle">{subtitle}</p>
+        {view.data.terminal_allowed ? (
+          <div className="px-4 pb-2" data-slot="code-surface"><ToggleGroup type="single" variant="outline" size="sm" aria-label={i18n._({ id: "View", message: "View" })} value={surface} onValueChange={(next) => { if (next) setSurface(next as "chat" | "terminal"); }}>
+            <ToggleGroupItem value="chat">{i18n._({ id: "Chat", message: "Chat" })}</ToggleGroupItem>
+            <ToggleGroupItem value="terminal">{i18n._({ id: "Terminal", message: "Terminal" })}</ToggleGroupItem>
+          </ToggleGroup></div>
+        ) : null}
+        {surface === "terminal" && view.data.terminal_allowed ? <TerminalPane id={id} /> : null}
         <PermissionSheet open={permissionsOpen} onOpenChange={setPermissionsOpen} session={session} isPhone={phone} />
-        <div className="flex min-h-0 flex-1 flex-col pb-(--phone-nav-offset)" data-slot="code-thread" ref={threadBox}>
+        <div className={surface === "terminal" && view.data.terminal_allowed ? "hidden" : "flex min-h-0 flex-1 flex-col pb-(--phone-nav-offset)"} data-slot="code-thread" ref={threadBox}>
           <ChatComposerNoticeContext.Provider value={readiness.notice}>
           <CodeThread messages={list} tiers={tiers.data?.tiers ?? ["standard"]} tree={tree.data?.entries ?? []} onTier={(next) => void changeTier(next)}
             earlier={{ hasEarlier: messages.data?.hasEarlier ?? false, loading: loadingEarlier, onLoad: () => void loadEarlier() }}
