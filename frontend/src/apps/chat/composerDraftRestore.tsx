@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { useAui, useAuiState } from "@assistant-ui/react";
 import { DraftConversationContext, TemporaryChatContext } from "@/apps/chat/chatThreadContexts";
+import { formatDateTime } from "@/lib/format";
 import { DRAFT_DELAY_MS, discardDraft, readDraft, saveDraft, type ChatDraft } from "@/apps/chat/draftStore";
 
 /** Owns draft persistence for ComposerInputOverride; the slot renders the
@@ -29,7 +30,7 @@ export function useComposerDraftRestore() {
   if (temporary || text || !savedDraft) return null;
   return {
     draft: savedDraft.text,
-    savedAt: savedDraft.savedAt,
+    savedAt: formatDateTime(savedDraft.savedAt, { year: undefined }),
     onRestore: () => {
       aui.composer.setText(savedDraft.text);
       setSavedDraft(null);
