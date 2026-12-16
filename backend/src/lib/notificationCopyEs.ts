@@ -25,5 +25,6 @@ export const NOTIFICATION_ES: Readonly<Record<string, string>> = {
   "timer.done": "Tu temporizador de {duration_text} terminó.",
   "task.finished": "Se ejecutó una tarea que programaste.",
   "mail.reply_arrived": "Llegó una respuesta a un mensaje que enviaste.",
+  "calendar.clash": "Dos cosas en tu calendario se superponen.",
   "proactive.check_failed": "Home no pudo revisar {mailbox}. Abre Ajustes, luego Cuentas, y vuelve a iniciar sesión en ella.",
 };

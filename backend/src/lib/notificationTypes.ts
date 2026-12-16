@@ -475,6 +475,9 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   // record). `passive`, `toast: true` and `defaultChannels: ["in_app"]` match coding.session_done exactly; nothing sends it yet.
   { id: "task.finished", level: "passive", audience: "person", template: "A task you scheduled has run.", configurable: true, defaultChannels: ["in_app"], toast: true },
   { id: "mail.reply_arrived", level: "passive", audience: "person", template: "A reply came in to a message you sent.", configurable: true, defaultChannels: ["in_app"], toast: true },
+  // CALENDAR-CLASH: two timed events on this person's calendar overlap. Fixed words, no title, person or time (rule 6a); the
+  // details live in the person's own calendar. `time_sensitive`: a clash is something to resolve soon, not a record for later.
+  { id: "calendar.clash", level: "time_sensitive", audience: "person", template: "Two things on your calendar overlap.", configurable: true, defaultChannels: ["in_app"], toast: true },
   // W3-B part 1: a scheduled mail check stopped working, so its owner is told what to do about it
   // (lib/accounts/proactiveScheduler.ts). Same posture as coding.needs_you: `time_sensitive`, `person`
   // audience, in-app only, and `configurable: true` like coding.needs_you itself (the `notifications.<id>.telegram`

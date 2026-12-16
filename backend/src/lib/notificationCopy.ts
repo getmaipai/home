@@ -29,5 +29,6 @@ export const NOTIFICATION_COPY: Readonly<Record<string, NotificationLine>> = {
   "timer.done": /*i18n*/ { id: "notification.timer.done", message: "Your {duration_text} timer is up." },
   "task.finished": /*i18n*/ { id: "notification.task.finished", message: "A task you scheduled has run." },
   "mail.reply_arrived": /*i18n*/ { id: "notification.mail.reply_arrived", message: "A reply came in to a message you sent." },
+  "calendar.clash": /*i18n*/ { id: "notification.calendar.clash", message: "Two things on your calendar overlap." },
   "proactive.check_failed": /*i18n*/ { id: "notification.proactive.check_failed", message: "Home could not check {mailbox}. Open Settings, then Accounts, and sign in to it again." },
 };
