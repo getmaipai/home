@@ -95,20 +95,20 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | 50 | See a line of help for each mode and which folder it runs in | F | Works on live hub | yes (dev hub): folder, mode and context in one line under the box | C4 |
 | 51 | Start a new session here with the same setup | F | Works on live hub | no | N2 |
 | 52 | Pick or upload a folder from your own projects folder | F | Works on live hub | yes (dev hub) | H1, H2, H3 |
-| 53 | Pick which computer or environment it runs in | F | Not started | no | N1, CODE-UX-02 |
+| 53 | Pick which computer or environment it runs in | F | On main, not live (the pick appears only once a second environment exists; today there is one, so not seen on screen) | no | N1, CODE-UX-02 |
 | 54 | Apply the session's changes back to your own folder | F | Works on live hub | yes (dev hub): apply and undo | H-apply |
 | 55 | Answer a numbered question from the agent with a key or in your own words | F | Works on live hub | yes (dev hub, compact ask above the box) | C2 |
-| 56 | See which answer the agent suggests | F | Not started | no | AV3 |
+| 56 | See which answer the agent suggests | F | On main, not live (tests only; no real agent question seen on screen) | no | AV3 |
 | 57 | Be asked to review something while the agent keeps working | F | Works on live hub | yes (dev hub, above the box) | W2-I |
 | 58 | See the exact command or path before allowing it, once or for the session | F S | Works on live hub | yes (dev hub, above the box) | SC4 |
 | 59 | See and remove what a session may do without asking | S | Works on live hub | no | SC5 |
 | 60 | Get an alert when a session needs you or is done | F S | Works on live hub | no | CODE-NOTIFY-01 |
 | 61 | Tap the alert to land on the waiting card; see why each session waits | F S | Works on live hub | no | SC8, CODE-UX-03 |
 | 62 | Open a long session fast and load earlier messages | F | Works on live hub | no | F3 |
-| 63 | Step through a record of everything a session did | S | Partly (the record is kept; no screen shows it) | no | SC6 |
+| 63 | Step through a record of everything a session did | S | Partly (the Activity tab lists the record with command output and undo; Previous and Next stepping is not built) | no | SC6 |
 | 64 | Open a live terminal in the sandbox | F S | On main, not live (a shell ran commands in a real sandbox on a dev hub and followed a phone-width screen; Home pins Stack 79b09d0; the live hub needs a ship and its sandbox image rebuilt with tmux) | yes (dev hub) | T1 to T4 |
 | 65 | Use the agent's own terminal interface, with one driver at a time | F S | Not started | no | T5, SC3 |
-| 66 | Run a session on another computer | F S | Not started | no | safety note approved |
+| 66 | Run a session on another computer | F S | Not started (threat review landed; its first slice needs a new key scope, so it waits for the owner) | no | safety note approved |
 | 67 | Keep a session going in a terminal on your own computer | F | Not started | no | CODE-ATTACH-01 |
 
 ## Voice and character of the coding agent, and reading
@@ -121,7 +121,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | 71 | Have it remember notes about a project between sessions | F | On main, not live (the Notes tab shows it, with Undo and Remove) | yes (dev hub, Notes tab) | AV7 |
 | 72 | Have a reply read aloud as one whole clip in Chat | F | Works on live hub | no | chat Speak |
 | 73 | Hear it sentence by sentence with pause, previous, next and stop | F | Works on live hub | no | R2, R3, R4 |
-| 74 | Hear coding replies in your companion's voice | F | Partly (main reads aloud, but does not use the session's companion voice) | no | AV5 |
+| 74 | Hear coding replies in your companion's voice | F | On main, not live (tests only; not heard) | no | AV5 |
 | 75 | Find text in a chat, with next and previous | F | Works on live hub | no | Command F |
 | 76 | Find in Code too, with every hit counted and marked | F | Works on live hub | yes (dev hub, pinned, "1 of 6", Done) | F1, F2 |
 
