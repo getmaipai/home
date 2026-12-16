@@ -553,7 +553,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/mailSession.ts` | MailError, capOutput, checkAddress |
 | `backend/src/lib/accounts/mailSignals.ts` | parseAuthResults, registeredDomain, lookalikeOf, linkHosts, linkMismatch |
 | `backend/src/lib/accounts/mailTool.ts` | MAIL_TOOL_ID, MAIL_ACTIONS, MAIL_BUDGET, MAIL_ROLE_DEFAULTS, mailAllowed, mailToolSpec |
-| `backend/src/lib/accounts/mailTrigger.ts` | TRIGGER_POLL_MS, TRIGGER_RUNS_PER_HOUR, isPollDue, pollMailTrigger, imapHeaderSource, MAIL_TRIGGER_ENABLED |
+| `backend/src/lib/accounts/mailTrigger.ts` | TRIGGER_POLL_MS, TRIGGER_RUNS_PER_HOUR, isPollDue, readFromAddress, pollMailTrigger, imapHeaderSource |
 | `backend/src/lib/accounts/mailUnsubscribe.ts` | parseListUnsubscribe, planUnsubscribe, applyUnsubscribePlan, defaultPostOneClick |
 | `backend/src/lib/accounts/oauth.ts` | OAuthError, OAUTH_KEYS, resolveIssuer, beginAuthorization, completeAuthorization, startDeviceFlow |
 | `backend/src/lib/accounts/oauthRoutes.ts` | googleScopes, microsoftScopes, oauthMessage, oauthRoutes |
@@ -562,6 +562,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/privacyRows.ts` | accountPrivacyRows |
 | `backend/src/lib/accounts/proactiveScheduler.ts` | createProactiveScheduler |
 | `backend/src/lib/accounts/redact.ts` | HIDDEN_CODE, createInboundRedactor |
+| `backend/src/lib/accounts/replyAlerts.ts` | checkReplies, REPLY_ALERT_FOLDER, imapPeekSource, imapSentIdsSource |
 | `backend/src/lib/accounts/restoreRecipes.ts` | RestoreConflictError, buildRestoreRunners, recipeToJournalRestore, isRestoreConflict |
 | `backend/src/lib/accounts/routes.ts` | setAccountVerifierForTests, setOAuthDepsForTests, oauthDepsInUse, accountsRoutes, reportAccountFailure |
 | `backend/src/lib/accounts/runMemory.ts` | sharedKeyFor, __resetRunMemoryForTests |
