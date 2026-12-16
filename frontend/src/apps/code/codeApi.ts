@@ -104,8 +104,8 @@ export interface ProjectNoteView { project: string | null; note: { text: string;
 export const codeApi = {
   list: () => request<CodeSession[]>(base),
   tiers: () => request<{ tiers: CodeTier[]; last: CodeTier }>(`${base}/tiers`),
-  /** SC6: the record of what a session did, newest page, oldest first. */
-  events: (id: string) => request<{ events: CodeEvent[] }>(`${base}/${id}/events`),
+  /** SC6: the record of what a session did, oldest first (the person's audit trail). */
+  events: (id: string) => request<CodeEvent[]>(`${base}/${id}/events`),
   /** CODE-UX-02 (N1): the environments this person may start a session in, default first, each naming the computer it runs on. */
   environments: () => request<CodeEnvironments>(`${base}/environments`),
   view: (id: string) => request<CodeView>(`${base}/${id}`),
