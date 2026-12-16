@@ -16,12 +16,11 @@ import { ApiError } from "@/lib/api";
 import { codeApi, type CodeTier } from "./codeApi";
 import { waitingWords } from "./codeWords";
 import { mergeMessages, pollCursor, refreshWindow, type TranscriptWindow } from "./transcriptWindow";
-import { stopWords, activityOf, canResume, changesTabTarget, elapsedWords, isBusy, queuedWords, repoLine, stageOf, stateWord, tierWord } from "./codeTranscript";
+import { stopWords, activityOf, canResume, changesTabTarget, elapsedWords, isBusy, queuedWords, stageOf, stateWord, tierWord } from "./codeTranscript";
 import { CODE_SESSIONS_KEY, CODE_TIERS_KEY, tierOptions } from "./NewSession";
 import { PermissionSheet } from "./PermissionSheet";
 import { TerminalPane } from "./TerminalPane";
 import { ToggleGroup, ToggleGroupItem } from "@maipai/ui/src/ui/toggle-group";
-const ShieldCheck = getIcon("shield-check");
 import { ChangesTab, FilesTab, PlanTab, TerminalTab } from "./SessionTabs";
 import { Stack } from "./layout";
 import { codeErrorLine, pollDelay } from "./codeShared";
@@ -30,6 +29,7 @@ import { useCodeReadiness } from "./useCodeReadiness";
 import { ChatComposerNoticeContext } from "@/apps/chat/chatThreadContexts";
 
 const TerminalIcon = getIcon("terminal");
+const ChatIcon = getIcon("message-circle");
 /** W2-E: how many messages the transcript opens on; earlier pages load in chunks of the same size. */
 const TRANSCRIPT_PAGE = 50;
 
@@ -86,7 +86,8 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
   const [busy, setBusy] = useState(false);
   const [notices, setNotices] = useState<{ text: string }[]>([]);
   const [maxNext, setMaxNext] = useState(false);
-  const [paneOpen, setPaneOpen] = useState(!phone && (typeof window === "undefined" || window.innerWidth >= 1280));
+  // CODE-UI-04: the chat fills the page; the changes panel opens beside it from Changes or a changed file, and Close puts it away.
+  const [paneOpen, setPaneOpen] = useState(false);
   const [paneTab, setPaneTab] = useState("changes");
   /** W3-G: the "Runs in" sheet, open from the header. */
   const [permissionsOpen, setPermissionsOpen] = useState(false);
@@ -163,7 +164,6 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
   ];
   const [first, ...rest] = tabs;
   const pane = <RightPane open={paneOpen} onOpenChange={setPaneOpen} pinned={phone ? false : pinned} onPinnedChange={setPinned} companionTab={first!} tabs={rest} activeTab={paneTab} onActiveTabChange={setPaneTab} avatar={null} pinLabel={i18n._({ id: "Keep open", message: "Keep open" })} closeLabel={i18n._({ id: "Close", message: "Close" })} label={i18n._({ id: "Session details", message: "Session details" })} />;
-  const subtitle = repoLine(session.repo);
 
   return (
     <Stack row gap="none" data-slot="code-session" className="min-h-0 min-w-0 flex-1">
@@ -173,19 +173,16 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
             {working ? <Button size="sm" variant="outline" onClick={() => void run(() => codeApi.stop(id), i18n._({ id: "Could not stop. Try again.", message: "Could not stop. Try again." }))}>{i18n._({ id: "Stop", message: "Stop" })}</Button> : null}
             {session.archived_at ? <Button size="sm" variant="outline" data-slot="code-unarchive" onClick={() => void run(() => codeApi.archive(id, false), i18n._({ id: "Could not unarchive this session. Try again.", message: "Could not unarchive this session. Try again." }))}>{i18n._({ id: "Unarchive", message: "Unarchive" })}</Button> : null}
             {!paneOpen || phone ? <Button size="sm" variant="ghost" onClick={() => setPaneOpen(true)}>{i18n._({ id: "Changes", message: "Changes" })}</Button> : null}
-            <Button size={phone ? "icon-sm" : "sm"} variant="outline" data-slot="code-runs-in" aria-label={i18n._({ id: "Runs in", message: "Runs in" })} onClick={() => setPermissionsOpen(true)}>{phone ? <ShieldCheck /> : i18n._({ id: "Runs in", message: "Runs in" })}</Button>
+            {/* CODE-UI-04: the Chat and Terminal switch sits in the header, as in the references. */}
+            {view.data.terminal_allowed ? <ToggleGroup type="single" variant="outline" size="sm" data-slot="code-surface" aria-label={i18n._({ id: "View", message: "View" })} value={surface} onValueChange={(next) => { if (next) setSurface(next as "chat" | "terminal"); }}>
+              <ToggleGroupItem value="chat" aria-label={i18n._({ id: "Chat", message: "Chat" })}><ChatIcon aria-hidden /></ToggleGroupItem>
+              <ToggleGroupItem value="terminal" aria-label={i18n._({ id: "Terminal", message: "Terminal" })}><TerminalIcon aria-hidden /></ToggleGroupItem>
+            </ToggleGroup> : null}
           </>}
           end={<div className="flex flex-wrap items-center gap-2" data-slot="code-header-tier">
             {(tiers.data?.tiers.length ?? 0) > 1 ? <TierSegment value={tier} onValueChange={(next) => void changeTier(next)} tiers={tierOptions(tiers.data!.tiers)} presentation={phone ? "dropdown" : "segment"} density="compact" label={i18n._({ id: "Level", message: "Level" })} /> : <TierChip tier={tier} />}
             {maxNext ? <TierChip tier="max" label={i18n._({ id: "Max from the next message", message: "Max from the next message" })} /> : null}
           </div>} />
-        <p className="truncate px-4 pb-1 text-body text-muted-foreground" data-slot="code-subtitle">{subtitle}</p>
-        {view.data.terminal_allowed ? (
-          <div className="px-4 pb-2" data-slot="code-surface"><ToggleGroup type="single" variant="outline" size="sm" aria-label={i18n._({ id: "View", message: "View" })} value={surface} onValueChange={(next) => { if (next) setSurface(next as "chat" | "terminal"); }}>
-            <ToggleGroupItem value="chat">{i18n._({ id: "Chat", message: "Chat" })}</ToggleGroupItem>
-            <ToggleGroupItem value="terminal">{i18n._({ id: "Terminal", message: "Terminal" })}</ToggleGroupItem>
-          </ToggleGroup></div>
-        ) : null}
         {surface === "terminal" && view.data.terminal_allowed ? <TerminalPane id={id} /> : null}
         <PermissionSheet open={permissionsOpen} onOpenChange={setPermissionsOpen} session={session} isPhone={phone} />
         <div className={surface === "terminal" && view.data.terminal_allowed ? "hidden" : "flex min-h-0 flex-1 flex-col pb-(--phone-nav-offset)"} data-slot="code-thread" ref={threadBox}>
@@ -197,6 +194,7 @@ export function SessionView({ id, onOpenSessions }: { id: string; onOpenSessions
             state={{ session, context: context.data, statusLine, busy: busyNow, problem, notices: notices.map((n) => n.text), held: useStandard, speaker: view.data.speaker,
               stage: busyNow ? { label: stageOf(session.state, waiting?.line, list), elapsed: elapsedWords(now - Date.parse([...list].reverse().find((m) => m.role === "user")?.created_at ?? new Date(now).toISOString())) } : null,
               queued: (view.data.queued ?? queued.map((qid, index) => ({ id: qid, text: i18n._({ id: "Message {n} is waiting", message: "Message {n} is waiting", values: { n: index + 1 } }) }))).map((q) => ({ id: q.id, text: queuedWords(q.text) })),
+              onWhere: () => setPermissionsOpen(true),
               onRetry: () => void run(() => codeApi.retry(id), i18n._({ id: "Could not retry. Try again.", message: "Could not retry. Try again." })),
               failure: failed ? `${session.failure ?? stopWords("error", stoppedCode)}${ready.data && !ready.data.ready && ready.data.first_missing ? ` ${ready.data.first_missing.say} ${i18n._({ id: "Who can fix this: {who}.", message: "Who can fix this: {who}.", values: { who: ready.data.first_missing.who } })}` : ""}` : null,
               onMode: (mode) => void run(() => codeApi.setMode(id, mode), i18n._({ id: "Could not change that. Try again.", message: "Could not change that. Try again." })),

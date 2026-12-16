@@ -25,7 +25,7 @@ import { ThinkingIndicator } from "@maipai/ui/src/elements/thinking-indicator";
 import type { ComposerModeData, ComposerQualityData } from "@maipai/ui/src/elements/composer-parts";
 import { getIcon } from "@maipai/ui/src/icons";
 import { codeApi, type CodeContext, type CodeMessage, type CodeSession, type CodeTier, type TreeEntry } from "./codeApi";
-import { CODE_UNGROUPED, approvalWords, groupWords, modeHelp, outputLines, runsInFacts, stopWords, tierWord } from "./codeTranscript";
+import { CODE_UNGROUPED, approvalWords, groupWords, modeHelp, outputLines, repoLine, stopWords, tierWord } from "./codeTranscript";
 import { messageWords, modeName } from "./codeWords";
 import { THREAD_SLOTS } from "@/apps/chat/elementBindings";
 import { createChatSpeechAdapter } from "@/apps/chat/chatSpeechAdapter";
@@ -38,6 +38,7 @@ import { CodeComposerContexts } from "./codeShared";
 import { ChatShortcutReference, ChatShortcutRegistration } from "@/shell/pages/ChatShortcutReference";
 
 const ShieldIcon = getIcon("shield-check");
+const FolderIcon = getIcon("folder");
 
 /** What the Thread's slots read: the session's live bits the host owns. */
 export interface CodeThreadState {
@@ -57,6 +58,8 @@ export interface CodeThreadState {
   notices: readonly string[];
   /** TIER-LEASE-04: the composer was used (the shared lease hook renews the lease; throttled there). */
   onEngage?: () => void;
+  /** CODE-UI-04: the folder chip in the line under the composer opens "Runs in" (where the session runs and what the agent may do). */
+  onWhere?: () => void;
   onAnswer: (requestId: string, answer: "allow" | "deny", scope?: "once" | "session") => void;
   onCancelQueued: (id: string) => void;
   /** W2-F: send a waiting message now: it moves to the front of the queue and runs after the current tool step. */
@@ -224,10 +227,17 @@ const Queue = () => {
 };
 /** The composer line: Chat's notice while Code cannot run a message (CODE-FIX-02), else the session's own status line. */
 const Notice = () => { const s = useState_(); const readiness = useContext(ChatComposerNoticeContext); return readiness ? <ChatComposerNotice /> : <span data-slot="code-status">{s.statusLine}{s.onEngage ? <ComposerEngage onEngage={s.onEngage} /> : null}</span>; };
+/** CODE-UI-04: first in the line under the composer: where the session runs, as a quiet chip that opens Runs in. */
+const WhereStart = () => {
+  const s = useState_();
+  return <span data-slot="code-where" className="inline-flex items-center"><Button type="button" variant="ghost" size="xs" data-slot="code-runs-in" aria-label={i18n._({ id: "Runs in {where}", message: "Runs in {where}", values: { where: repoLine(s.session.repo) } })} onClick={() => s.onWhere?.()}>
+    <FolderIcon aria-hidden /><span data-slot="code-subtitle">{repoLine(s.session.repo)}</span>
+  </Button></span>;
+};
 const ExtraEnd = () => { const s = useState_(); return <span data-slot="code-statusbar" className="flex shrink-0 items-center gap-2 text-body text-muted-foreground"><ContextRing context={s.context} /></span>; };
 
 // The density is Chat's, read from its one definition (THREAD_SLOTS), so a change there moves both. The mode, level and context ring sit in the quiet footer row below the composer (owner reversal, 2026-11-22).
-const THREAD_COMPONENTS = { composerDensity: THREAD_SLOTS.composerDensity, ToolFallback: CodeToolFallback, ungroupedTools: CODE_UNGROUPED, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeReserve: true, composerNoticeLayout: "wrap" as const, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
+const THREAD_COMPONENTS = { composerDensity: THREAD_SLOTS.composerDensity, ToolFallback: CodeToolFallback, ungroupedTools: CODE_UNGROUPED, toolGroupLabel: (_group: ThreadGroupPart, parts: readonly { type: string; toolName?: string }[]) => groupWords(parts), ReasoningGroup: ({ children }: { children?: ReactNode }) => <>{children}</>, Welcome, ComposerQueue: Queue, ComposerNotice: Notice, composerNoticeLayout: "wrap" as const, ComposerFooterStart: WhereStart, ComposerFooterEnd: ExtraEnd, viewport: { turnAnchor: "bottom" as const, autoScroll: true, scrollToBottomOnRunStart: true, scrollToBottomOnInitialize: true } };
 
 /** The composer's mode pill and level chip, one definition for the session view and the New session page so they cannot drift. */
 export function codeComposerModes({ mode, onMode, tier, tiers, onTier, facts, speaker }: { mode: CodeSession["mode"]; onMode: (mode: CodeSession["mode"]) => void; tier: CodeTier; tiers: readonly CodeTier[]; onTier: (tier: CodeTier) => void; facts?: readonly string[]; speaker?: { name: string; voice_id: string | null } }): ThreadComposerModes {
@@ -241,7 +251,7 @@ export function codeComposerModes({ mode, onMode, tier, tiers, onTier, facts, sp
   ];
   const quality: ComposerQualityData = { value: tier, onValueChange: (v) => onTier(v as CodeTier), options: tiers.map((t) => ({ value: t, label: tierWord(t) })), band: "adult", label: i18n._({ id: "Level", message: "Level" }) };
   // One tier on offer is no choice, so the chip is left out.
-  return { modes, mode, placement: "footer" as const, onModeChange: (id) => onMode(id as CodeSession["mode"]), ...(tiers.length > 1 ? { quality } : {}), ...(facts ? { facts } : {}) };
+  return { modes, mode, placement: "footer" as const, footerAlign: "center" as const, onModeChange: (id) => onMode(id as CodeSession["mode"]), ...(tiers.length > 1 ? { quality } : {}), ...(facts ? { facts } : {}) };
 }
 
 export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tree, earlier }: {
@@ -273,7 +283,7 @@ export function CodeThread({ state, messages, tiers, onTier, onSend, onStop, tre
     onCancel: async () => onStop(),
     adapters: { attachments, speech },
   });
-  const composerModes = codeComposerModes({ mode: session.mode, onMode: state.onMode, tier: session.tier ?? "standard", tiers, onTier, facts: runsInFacts(session), speaker: state.speaker });
+  const composerModes = codeComposerModes({ mode: session.mode, onMode: state.onMode, tier: session.tier ?? "standard", tiers, onTier, speaker: state.speaker });
   const mentions = tree.filter((e) => e.kind === "file").slice(0, 400).map((e) => ({ id: e.path, type: "file", label: e.path }));
   // W2-D: Command F (Ctrl F off a Mac) opens the kit's find box over the transcript; Escape closes it and
   // leaves the turn running, since stopping takes its own double Escape here.

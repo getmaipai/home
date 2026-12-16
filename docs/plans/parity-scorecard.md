@@ -19,7 +19,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 - **Live hub `sha-50a4ba6` (checked 2026-12-16):** not on it yet are muted senders and the working habits. The counts table above was not recomputed.
 
 - **Every Coding sessions row rests on its first row.** "Works on live hub" there means the control is in the shipped code, not that a real run was seen.
-- **Seen on screen:** filled for the screens opened on a dev hub on 2026-12-16; "no" means not yet opened. Broken there: the "Code is not ready" line is long enough to be cut off; on a phone it shrinks to a dot.
+- **Seen on screen:** filled for the screens opened on a dev hub on 2026-12-16; "no" means not yet opened. The "Code is not ready" line now wraps in full under the box at every width (CODE-UI-04).
 - **Biggest gaps:** nothing speaks first on the live hub; no real coding run is proven; no real mail account is proven.
 - **Who:** O is Dots, D is Duet, M is Muse, F is the friend's app, S is the Skydive supervision note.
 - **Sources:** the five design notes of 2026-12-15 in this folder. Product claims are theirs and were not rechecked.
@@ -89,15 +89,15 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | 44 | Keep waiting messages through a restart | S | Works on live hub | no | SC7q |
 | 45 | See the words of a waiting message and take it back | F | Works on live hub | no | C5 |
 | 46 | Send a waiting message now | F S | Works on live hub | no | SC2b |
-| 47 | See routine steps folded into one line | F | Works on live hub | no | C1 |
-| 48 | See the files each turn changed and open them | F | Works on live hub | no | C3 |
+| 47 | See routine steps folded into one line | F | Works on live hub | yes (dev hub, CODE-UI-04 look) | C1 |
+| 48 | See the files each turn changed and open them | F | Works on live hub | yes (dev hub, CODE-UI-04 look) | C3 |
 | 49 | Read the diff, undo to a checkpoint, push or open a pull request | F S | Works on live hub | no | CODE-APP-01 |
-| 50 | See a line of help for each mode and which folder it runs in | F | Works on live hub | no | C4 |
+| 50 | See a line of help for each mode and which folder it runs in | F | Works on live hub | yes (dev hub): folder, mode and context in one line under the box | C4 |
 | 51 | Start a new session here with the same setup | F | Works on live hub | no | N2 |
 | 52 | Pick or upload a folder from your own projects folder | F | Works on live hub | yes (dev hub) | H1, H2, H3 |
 | 53 | Pick which computer or environment it runs in | F | Not started | no | N1, CODE-UX-02 |
 | 54 | Apply the session's changes back to your own folder | F | Works on live hub | yes (dev hub): apply and undo | H-apply |
-| 55 | Answer a numbered question from the agent with a key or in your own words | F | Works on live hub | yes (dev hub) | C2 |
+| 55 | Answer a numbered question from the agent with a key or in your own words | F | Works on live hub | yes (dev hub; card sits in the transcript, not above the box) | C2 |
 | 56 | See which answer the agent suggests | F | Not started | no | AV3 |
 | 57 | Be asked to review something while the agent keeps working | F | Works on live hub | yes (dev hub) | W2-I |
 | 58 | See the exact command or path before allowing it, once or for the session | F S | Works on live hub | yes (dev hub) | SC4 |

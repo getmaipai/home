@@ -2008,7 +2008,7 @@ msgid "setting.home.access_token.help"
 msgstr "A long-lived access token from your Home Assistant profile page, used to control your smart-home devices."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:154
+#: src/apps/code/CodeThread.tsx:157
 msgid "A look, when you can"
 msgstr "A look, when you can"
 
@@ -4300,7 +4300,7 @@ msgid "Back to robots"
 msgstr "Back to robots"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:137
+#: src/apps/code/SessionView.tsx:138
 msgid "Back to sessions"
 msgstr "Back to sessions"
 
@@ -5398,7 +5398,7 @@ msgid "Changed"
 msgstr "Changed"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:172
+#: src/apps/code/CodeThread.tsx:175
 msgid "Changed {path}"
 msgstr "Changed {path}"
 
@@ -5414,7 +5414,7 @@ msgstr "Changed. Now: {proposed}."
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionTabs.tsx:47
-#: src/apps/code/SessionView.tsx:159
+#: src/apps/code/SessionView.tsx:160
 #: src/apps/code/SessionView.tsx:175
 msgid "Changes"
 msgstr "Changes"
@@ -5477,7 +5477,7 @@ msgid "setting.tts.voice_id.option_label.charles"
 msgstr "Charles"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:185
+#: src/apps/code/SessionView.tsx:178
 #: src/apps/settings/AiFeatureModes.tsx:18
 #: src/apps/settings/performanceModel.ts:9
 #: src/shell/AmbientCompanionPane.tsx:329
@@ -6743,7 +6743,7 @@ msgid "Clone settings"
 msgstr "Clone settings"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:165
+#: src/apps/code/SessionView.tsx:166
 #: src/apps/settings/EngineLinkCredentialSection.tsx:288
 #: src/apps/settings/StackChanInstallDialog.tsx:153
 #: src/apps/setup/AwayFromHome.tsx:175
@@ -7578,7 +7578,7 @@ msgid "Could not change access. Try again."
 msgstr "Could not change access. Try again."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:202
+#: src/apps/code/SessionView.tsx:200
 msgid "Could not change that. Try again."
 msgstr "Could not change that. Try again."
 
@@ -8203,7 +8203,7 @@ msgid "Could not open the live view of {name}. Check that it is switched on, the
 msgstr "Could not open the live view of {name}. Check that it is switched on, then try again."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:159
+#: src/apps/code/SessionView.tsx:160
 msgid "Could not open the pull request. Try again."
 msgstr "Could not open the pull request. Try again."
 
@@ -8213,7 +8213,7 @@ msgid "Could not open this app. Check your connection and try again."
 msgstr "Could not open this app. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:137
+#: src/apps/code/SessionView.tsx:138
 msgid "Could not open this session. Try again."
 msgstr "Could not open this session. Try again."
 
@@ -8244,7 +8244,7 @@ msgid "Could not post the note."
 msgstr "Could not post the note."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:159
+#: src/apps/code/SessionView.tsx:160
 msgid "Could not push. Try again."
 msgstr "Could not push. Try again."
 
@@ -8342,7 +8342,7 @@ msgid "Could not restore this chat. Try again."
 msgstr "Could not restore this chat. Try again."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:208
+#: src/apps/code/SessionView.tsx:206
 msgid "Could not resume. Try again."
 msgstr "Could not resume. Try again."
 
@@ -8352,7 +8352,7 @@ msgid "Could not retry this session."
 msgstr "Could not retry this session."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:200
+#: src/apps/code/SessionView.tsx:198
 msgid "Could not retry. Try again."
 msgstr "Could not retry. Try again."
 
@@ -8539,7 +8539,7 @@ msgid "Could not search your network for a robot."
 msgstr "Could not search your network for a robot."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:205
+#: src/apps/code/SessionView.tsx:203
 msgid "Could not send that message now. Try again."
 msgstr "Could not send that message now. Try again."
 
@@ -8555,12 +8555,12 @@ msgid "Could not send that to {name}. Check that it is switched on, then try aga
 msgstr "Could not send that to {name}. Check that it is switched on, then try again."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:195
+#: src/apps/code/SessionView.tsx:192
 msgid "Could not send that. Try again."
 msgstr "Could not send that. Try again."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:203
+#: src/apps/code/SessionView.tsx:201
 msgid "Could not send your answer. Try again."
 msgstr "Could not send your answer. Try again."
 
@@ -8626,7 +8626,7 @@ msgstr "Could not stop that. Try again."
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionView.tsx:173
-#: src/apps/code/SessionView.tsx:196
+#: src/apps/code/SessionView.tsx:193
 msgid "Could not stop. Try again."
 msgstr "Could not stop. Try again."
 
@@ -8646,7 +8646,7 @@ msgid "Could not unarchive this session. Try again."
 msgstr "Could not unarchive this session. Try again."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:159
+#: src/apps/code/SessionView.tsx:160
 msgid "Could not undo that. Try again."
 msgstr "Could not undo that. Try again."
 
@@ -11157,7 +11157,7 @@ msgid "api.error.file_unavailable_to_share"
 msgstr "File unavailable. Ask the owner to share a suitable file."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:160
+#: src/apps/code/SessionView.tsx:161
 msgid "Files"
 msgstr "Files"
 
@@ -11167,7 +11167,7 @@ msgid "setting.person.family_files.exclude.label"
 msgstr "Files Home must skip"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:271
+#: src/apps/code/CodeThread.tsx:281
 msgid "Files I added:"
 msgstr "Files I added:"
 
@@ -15238,7 +15238,7 @@ msgid "Keep network"
 msgstr "Keep network"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:165
+#: src/apps/code/SessionView.tsx:166
 msgid "Keep open"
 msgstr "Keep open"
 
@@ -16189,8 +16189,8 @@ msgid "setting.coding.api.away.does"
 msgstr "Lets your key connect through your Tailscale when you are out."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:242
-#: src/apps/code/SessionView.tsx:179
+#: src/apps/code/CodeThread.tsx:252
+#: src/apps/code/SessionView.tsx:183
 #: src/shell/library/LibraryViewer.tsx:164
 msgid "Level"
 msgstr "Level"
@@ -18280,7 +18280,7 @@ msgid "setting.access.tier.max.label"
 msgstr "Max for"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:180
+#: src/apps/code/SessionView.tsx:184
 msgid "Max from the next message"
 msgstr "Max from the next message"
 
@@ -18419,7 +18419,7 @@ msgid "Memory used by the whole system."
 msgstr "Memory used by the whole system."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:199
+#: src/apps/code/SessionView.tsx:196
 msgid "Message {n} is waiting"
 msgstr "Message {n} is waiting"
 
@@ -18439,7 +18439,7 @@ msgid "setting.chat.paused_message.label"
 msgstr "Message shown while chat is paused"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:234
+#: src/apps/code/CodeThread.tsx:244
 msgid "Message the agent. Type @ to point at a file."
 msgstr "Message the agent. Type @ to point at a file."
 
@@ -19564,7 +19564,7 @@ msgstr "New project"
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodePage.tsx:58
-#: src/apps/code/CodeThread.tsx:307
+#: src/apps/code/CodeThread.tsx:317
 #: src/apps/code/NewSession.tsx:162
 #: src/apps/code/SessionList.tsx:52
 #: src/apps/code/SessionList.tsx:64
@@ -20492,7 +20492,7 @@ msgid "Not allowed"
 msgstr "Not allowed"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:183
+#: src/apps/code/CodeThread.tsx:186
 msgid "Not answered"
 msgstr "Not answered"
 
@@ -20838,7 +20838,7 @@ msgid "Nothing yet."
 msgstr "Nothing yet."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:209
+#: src/apps/code/CodeThread.tsx:212
 msgid "Nothing yet. Tell the agent what to do."
 msgstr "Nothing yet. Tell the agent what to do."
 
@@ -22732,7 +22732,7 @@ msgid "Pick a model set. Downloads resume if interrupted."
 msgstr "Pick a model set. Downloads resume if interrupted."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:129
+#: src/apps/code/CodeThread.tsx:132
 msgid "Pick a number or type your own answer below."
 msgstr "Pick a number or type your own answer below."
 
@@ -23210,12 +23210,12 @@ msgstr "Plain-language health and medicine pages from the US National Library of
 
 #. js-lingui-explicit-id
 #: src/apps/code/SessionTabs.tsx:83
-#: src/apps/code/SessionView.tsx:162
+#: src/apps/code/SessionView.tsx:163
 msgid "Plan"
 msgstr "Plan"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:174
+#: src/apps/code/CodeThread.tsx:177
 msgid "Plan updated: {done} of {total} steps done."
 msgstr "Plan updated: {done} of {total} steps done."
 
@@ -24795,7 +24795,7 @@ msgid "Replies: \"{text}\""
 msgstr "Replies: \"{text}\""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:160
+#: src/apps/code/CodeThread.tsx:163
 msgid "Reply"
 msgstr "Reply"
 
@@ -25025,8 +25025,8 @@ msgstr "Results copied."
 
 #. js-lingui-explicit-id
 #: src/apps/clock/StopwatchTab.tsx:68
-#: src/apps/code/CodeThread.tsx:190
-#: src/apps/code/CodeThread.tsx:220
+#: src/apps/code/CodeThread.tsx:193
+#: src/apps/code/CodeThread.tsx:223
 msgid "Resume"
 msgstr "Resume"
 
@@ -25070,7 +25070,7 @@ msgstr "Off, Home's own engine does this. Turn on only after the Stack has been 
 #: src/apps/clock/AlarmsTab.tsx:71
 #: src/apps/clock/AlarmsTab.tsx:72
 #: src/apps/clock/TimersTab.tsx:148
-#: src/apps/code/CodeThread.tsx:220
+#: src/apps/code/CodeThread.tsx:223
 #: src/apps/code/SessionRow.tsx:108
 #: src/apps/reminders/RemindersPage.tsx:193
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
@@ -25185,7 +25185,7 @@ msgid "Review your computers, files, checks, and plan."
 msgstr "Review your computers, files, checks, and plan."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:161
+#: src/apps/code/CodeThread.tsx:164
 msgid "Reviewed"
 msgstr "Reviewed"
 
@@ -25652,12 +25652,11 @@ msgstr "Running..."
 
 #. js-lingui-explicit-id
 #: src/apps/code/PermissionSheet.tsx:38
-#: src/apps/code/SessionView.tsx:176
-#: src/apps/code/SessionView.tsx:176
 msgid "Runs in"
 msgstr "Runs in"
 
 #. js-lingui-explicit-id
+#: src/apps/code/CodeThread.tsx:233
 #: src/apps/code/codeTranscript.ts:248
 msgid "Runs in {where}"
 msgstr "Runs in {where}"
@@ -26008,7 +26007,7 @@ msgid "Say what to change, review it, then Home makes it."
 msgstr "Say what to change, review it, then Home makes it."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:158
+#: src/apps/code/CodeThread.tsx:161
 msgid "Say what to change, then send."
 msgstr "Say what to change, then send."
 
@@ -26674,7 +26673,7 @@ msgid "setting.chat.photo_uploads.label"
 msgstr "Send photos in chat"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:159
+#: src/apps/code/CodeThread.tsx:162
 msgid "Send reply"
 msgstr "Send reply"
 
@@ -26725,7 +26724,7 @@ msgid "Service, e.g. turn_off"
 msgstr "Service, e.g. turn_off"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:165
+#: src/apps/code/SessionView.tsx:166
 msgid "Session details"
 msgstr "Session details"
 
@@ -29591,7 +29590,7 @@ msgid "Switch the chat engine only"
 msgstr "Switch the chat engine only"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:150
+#: src/apps/code/SessionView.tsx:151
 msgid "Switched to {tier}"
 msgstr "Switched to {tier}"
 
@@ -29976,8 +29975,8 @@ msgid "setting.coding.person.terminal.label"
 msgstr "Terminal"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:161
-#: src/apps/code/SessionView.tsx:186
+#: src/apps/code/SessionView.tsx:162
+#: src/apps/code/SessionView.tsx:179
 #: src/apps/code/TerminalPane.tsx:53
 msgid "Terminal"
 msgstr "Terminal"
@@ -30367,12 +30366,12 @@ msgid "That message is no longer available. This chat is open at the end."
 msgstr "That message is no longer available. This chat is open at the end."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:204
+#: src/apps/code/SessionView.tsx:202
 msgid "That message is not waiting any more."
 msgstr "That message is not waiting any more."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:156
+#: src/apps/code/SessionView.tsx:157
 msgid "That message is not waiting for Max any more."
 msgstr "That message is not waiting for Max any more."
 
@@ -30483,7 +30482,7 @@ msgid "that session"
 msgstr "that session"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:137
+#: src/apps/code/SessionView.tsx:138
 msgid "That session was not found. It may have been deleted."
 msgstr "That session was not found. It may have been deleted."
 
@@ -30605,7 +30604,7 @@ msgid "The agent is asking first"
 msgstr "The agent is asking first"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:220
+#: src/apps/code/CodeThread.tsx:223
 #: src/apps/code/codeTranscript.ts:63
 msgid "The agent stopped"
 msgstr "The agent stopped"
@@ -33891,7 +33890,7 @@ msgid "setting.coding.engine.option.splash"
 msgstr "Use Splash, a fast engine for some Apple computers."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:156
+#: src/apps/code/SessionView.tsx:157
 msgid "Use Standard for this message"
 msgstr "Use Standard for this message"
 
@@ -34278,7 +34277,7 @@ msgid "setting.access.tier.max.option.video"
 msgstr "Videos with full power."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:184
+#: src/apps/code/SessionView.tsx:177
 #: src/shell/pages/CompanionsPage.tsx:322
 #: src/shell/pages/FilesPage.tsx:453
 msgid "View"
@@ -35368,7 +35367,7 @@ msgid "Who can control what"
 msgstr "Who can control what"
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:201
+#: src/apps/code/SessionView.tsx:199
 msgid "Who can fix this: {who}."
 msgstr "Who can fix this: {who}."
 
@@ -35988,7 +35987,7 @@ msgid "You cannot open this profile."
 msgstr "You cannot open this profile."
 
 #. js-lingui-explicit-id
-#: src/apps/code/SessionView.tsx:153
+#: src/apps/code/SessionView.tsx:154
 msgid "You cannot use that level for coding. Pick another level."
 msgstr "You cannot use that level for coding. Pick another level."
 
@@ -36068,17 +36067,17 @@ msgid "You need Chrome or Edge on a computer, Home opened at its https address, 
 msgstr "You need Chrome or Edge on a computer, Home opened at its https address, and the StackChan plugged into this computer with a USB-C data cable."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:155
+#: src/apps/code/CodeThread.tsx:158
 msgid "You reviewed it"
 msgstr "You reviewed it"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:183
+#: src/apps/code/CodeThread.tsx:186
 msgid "You said no"
 msgstr "You said no"
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:183
+#: src/apps/code/CodeThread.tsx:186
 msgid "You said yes"
 msgstr "You said yes"
 
@@ -36509,7 +36508,7 @@ msgid "api.error.upload_profile_gone"
 msgstr "Your profile is no longer available. Sign in again."
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:158
+#: src/apps/code/CodeThread.tsx:161
 msgid "Your reply"
 msgstr "Your reply"
 

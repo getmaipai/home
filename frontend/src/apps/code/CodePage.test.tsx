@@ -99,6 +99,8 @@ describe("the Code app page", () => {
   });
   test("the session view has Changes, Files, Terminal and Plan tabs", async () => {
     open("/apps/code/csess-abc123");
+    // CODE-UI-04: the changes panel opens beside the chat from the header's Changes.
+    fireEvent.click(await within(document.body).findByRole("button", { name: "Changes" }));
     for (const name of ["Changes", "Files", "Terminal", "Plan"]) expect((await within(document.body).findAllByText(name)).length).toBeGreaterThan(0);
   });
   test("the New session page is the kit's Thread with Chat's composer, one quiet heading and starting ideas that fill the box", async () => {
@@ -144,6 +146,8 @@ describe("the Code app page", () => {
   });
   test("Changes shows the diff and Files lists the workspace tree from the hub", async () => {
     open("/apps/code/csess-abc123");
+    // CODE-UI-04: the changes panel opens beside the chat from the header's Changes.
+    fireEvent.click(await within(document.body).findByRole("button", { name: "Changes" }));
     await waitFor(() => expect(document.querySelector('[data-slot="code-diff"]')).toBeTruthy());
     expect(calls.some((c) => c.endsWith("/csess-abc123/changes"))).toBe(true);
   });
@@ -316,6 +320,8 @@ describe("the Code app page", () => {
     const base = globalThis.fetch;
     globalThis.fetch = mock((input: RequestInfo | URL, init?: RequestInit) => String(input).endsWith("/changes") ? Promise.resolve(Response.json({ error: "x" }, { status: 500 })) : base(input, init)) as unknown as typeof fetch;
     open("/apps/code/csess-abc123");
+    // CODE-UI-04: the changes panel opens beside the chat from the header's Changes.
+    fireEvent.click(await within(document.body).findByRole("button", { name: "Changes" }));
     expect((await within(document.body).findAllByRole("button", { name: /retry/i })).length).toBeGreaterThan(0);
   });
   test("an empty sessions column says where sessions will show up", async () => {
