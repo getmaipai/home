@@ -370,7 +370,7 @@ msgid "{count, plural, one {Forget # memory? This cannot be undone.} other {Forg
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:185
+#: src/apps/reminders/RemindersPage.tsx:190
 msgid "{count, plural, one {Its # item goes too.} other {Its # items go too.}}"
 msgstr ""
 
@@ -5093,7 +5093,7 @@ msgstr ""
 #: src/apps/memory/PersonMemories.tsx:120
 #: src/apps/people/ProfileForm.tsx:195
 #: src/apps/people/ProfileForm.tsx:200
-#: src/apps/reminders/RemindersPage.tsx:188
+#: src/apps/reminders/RemindersPage.tsx:193
 #: src/apps/settings/AddRobotSection.tsx:258
 #: src/apps/settings/AddVoiceForm.tsx:150
 #: src/apps/settings/AiLevelAccess.tsx:67
@@ -5104,7 +5104,7 @@ msgstr ""
 #: src/apps/settings/CodingSettings.tsx:141
 #: src/apps/settings/ConnectedAccounts.tsx:196
 #: src/apps/settings/PersonMore.tsx:87
-#: src/apps/settings/PlacesSection.tsx:122
+#: src/apps/settings/PlacesSection.tsx:105
 #: src/apps/settings/ReferenceLibrarySettings.tsx:242
 #: src/apps/settings/RobotPasswordSection.tsx:110
 #: src/apps/settings/UsersSection.tsx:284
@@ -7934,7 +7934,7 @@ msgid "Could not load quick timers. Check your connection and try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:193
+#: src/apps/reminders/RemindersPage.tsx:198
 msgid "Could not load reminders. Check your connection and try again."
 msgstr ""
 
@@ -8861,8 +8861,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/CreateListSheet.tsx:41
-#: src/apps/reminders/ListColumn.tsx:28
-#: src/apps/reminders/RemindersPage.tsx:31
+#: src/apps/reminders/ListColumn.tsx:30
+#: src/apps/reminders/RemindersPage.tsx:33
 msgid "Create list"
 msgstr ""
 
@@ -9116,6 +9116,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/ReferencePage.tsx:53
 msgid "date unavailable"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskSchedulesView.tsx:53
+msgid "Days (none means every day)"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -9428,7 +9433,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/clock/TimersTab.tsx:184
-#: src/apps/reminders/RemindersPage.tsx:184
+#: src/apps/reminders/RemindersPage.tsx:189
 #: src/shell/pages/CompanionsPage.tsx:187
 msgid "Delete {name}?"
 msgstr ""
@@ -9472,7 +9477,7 @@ msgid "Delete forever?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:189
+#: src/apps/reminders/RemindersPage.tsx:194
 msgid "Delete list"
 msgstr ""
 
@@ -9480,6 +9485,17 @@ msgstr ""
 #: src/shell/pages/MusicLibrary.tsx:121
 #: src/shell/pages/MusicSongDetails.tsx:163
 msgid "Delete song"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskSchedulesView.tsx:67
+#: src/apps/reminders/TaskSchedulesView.tsx:79
+msgid "Delete task"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskSchedulesView.tsx:67
+msgid "Delete task: {what}"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -9500,6 +9516,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/code/codeTranscript.ts:76
 msgid "Delete this session?"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskSchedulesView.tsx:74
+msgid "Delete this task?"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -9707,7 +9728,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/DeviceSchedulesView.tsx:18
-#: src/apps/reminders/ListColumn.tsx:38
+#: src/apps/reminders/ListColumn.tsx:40
 msgid "Device schedules"
 msgstr ""
 
@@ -9944,6 +9965,7 @@ msgstr ""
 #: src/apps/people/FaceEnrollmentPage.tsx:603
 #: src/apps/reminders/ComingUpRow.tsx:43
 #: src/apps/reminders/ComingUpRow.tsx:58
+#: src/apps/reminders/TaskSchedulesView.tsx:66
 #: src/apps/settings/AddRobotSection.tsx:213
 #: src/apps/settings/AddRobotSection.tsx:229
 #: src/apps/settings/CodingSettings.tsx:140
@@ -10740,6 +10762,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/clock/AlarmRecordRow.tsx:11
+#: src/apps/reminders/TaskSchedulesView.tsx:19
 msgid "Every day"
 msgstr ""
 
@@ -11753,20 +11776,20 @@ msgid "For the household"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PlacesSection.tsx:142
-#: src/apps/settings/PlacesSection.tsx:146
+#: src/apps/settings/PlacesSection.tsx:125
+#: src/apps/settings/PlacesSection.tsx:129
 #: src/apps/settings/RobotWifi.tsx:56
 #: src/shell/pages/CompanionsPage.tsx:350
 msgid "Forget"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PlacesSection.tsx:146
+#: src/apps/settings/PlacesSection.tsx:129
 msgid "Forget {label}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PlacesSection.tsx:109
+#: src/apps/settings/PlacesSection.tsx:148
 msgid "Forget {name}"
 msgstr ""
 
@@ -11812,8 +11835,8 @@ msgid "Forget selected"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PlacesSection.tsx:103
-#: src/apps/settings/PlacesSection.tsx:109
+#: src/apps/settings/PlacesSection.tsx:142
+#: src/apps/settings/PlacesSection.tsx:148
 msgid "Forget this place"
 msgstr ""
 
@@ -15304,13 +15327,14 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/DeviceSchedulesView.tsx:42
+#: src/apps/reminders/TaskSchedulesView.tsx:78
 #: src/apps/settings/AssistantKeysSettings.tsx:113
 #: src/apps/settings/AwaySessionsSection.tsx:50
 #: src/apps/settings/ConnectedAccounts.tsx:200
 #: src/apps/settings/DevicesSection.tsx:142
 #: src/apps/settings/DevicesSection.tsx:223
 #: src/apps/settings/HouseholdRobotsSection.tsx:218
-#: src/apps/settings/PlacesSection.tsx:104
+#: src/apps/settings/PlacesSection.tsx:126
 #: src/apps/settings/PlacesSection.tsx:143
 #: src/shell/pages/FilesPage.tsx:467
 #: src/shell/pages/MusicStudioPages.tsx:189
@@ -15365,7 +15389,7 @@ msgid "Keep the defaults or pick your own."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListColumn.tsx:55
+#: src/apps/reminders/ListColumn.tsx:60
 msgid "Keep the little things somewhere safe, so you can stay with the moment."
 msgstr ""
 
@@ -16556,7 +16580,7 @@ msgid "Link your own mail and calendar so Home can answer questions about them. 
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:184
+#: src/apps/reminders/RemindersPage.tsx:189
 msgid "list"
 msgstr ""
 
@@ -16629,7 +16653,7 @@ msgid "setting.stack.engines.stt.smart_turn.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListColumn.tsx:27
+#: src/apps/reminders/ListColumn.tsx:29
 #: src/apps/reminders/ListMain.tsx:51
 msgid "Lists"
 msgstr ""
@@ -19646,7 +19670,7 @@ msgid "New lyrics (optional)"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PlacesSection.tsx:120
+#: src/apps/settings/PlacesSection.tsx:103
 msgid "New name for this place"
 msgstr ""
 
@@ -20411,6 +20435,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1108
 msgid "setting.music.dj.option.off"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskSchedulesView.tsx:59
+msgid "No tasks yet."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -21479,6 +21508,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/reminders/DeviceSchedulesView.tsx:29
+#: src/apps/reminders/TaskSchedulesView.tsx:66
 #: src/apps/settings/RobotBody.tsx:213
 #: src/apps/settings/RobotBody.tsx:214
 #: src/apps/settings/SafetyChangesSection.tsx:13
@@ -21807,6 +21837,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/PrivacyPage.tsx:74
 msgid "Only if an adult sets it up on purpose, for a specific app or device you choose."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskSchedulesView.tsx:50
+msgid "Only on one date"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -24497,7 +24532,7 @@ msgid "setting.ui.activity_seen_at.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/RemindersPage.tsx:83
+#: src/apps/reminders/RemindersPage.tsx:86
 msgid "Reminder"
 msgstr ""
 
@@ -24507,7 +24542,7 @@ msgid "setting.tools.remind.mode.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListColumn.tsx:25
+#: src/apps/reminders/ListColumn.tsx:27
 msgid "Reminder lists"
 msgstr ""
 
@@ -24760,7 +24795,7 @@ msgstr ""
 #: src/apps/code/SessionRow.tsx:116
 #: src/apps/reminders/ListMenu.tsx:36
 #: src/apps/settings/CodingSettings.tsx:133
-#: src/apps/settings/PlacesSection.tsx:108
+#: src/apps/settings/PlacesSection.tsx:147
 #: src/apps/settings/VoiceManagerSection.tsx:126
 #: src/shell/library/LibraryItems.tsx:49
 #: src/shell/library/LibraryItems.tsx:50
@@ -24771,7 +24806,7 @@ msgid "Rename"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PlacesSection.tsx:108
+#: src/apps/settings/PlacesSection.tsx:147
 msgid "Rename {name}"
 msgstr ""
 
@@ -25219,7 +25254,7 @@ msgstr ""
 #: src/apps/clock/TimersTab.tsx:148
 #: src/apps/code/CodeThread.tsx:254
 #: src/apps/code/SessionRow.tsx:108
-#: src/apps/reminders/RemindersPage.tsx:193
+#: src/apps/reminders/RemindersPage.tsx:198
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
 #: src/apps/settings/StackChanInstallDialog.tsx:147
 #: src/shell/GlobalMiniPlayer.tsx:167
@@ -25894,7 +25929,7 @@ msgstr ""
 #: src/apps/settings/CodingSettings.tsx:141
 #: src/apps/settings/HuggingFaceTokenSection.tsx:108
 #: src/apps/settings/PersonMore.tsx:86
-#: src/apps/settings/PlacesSection.tsx:121
+#: src/apps/settings/PlacesSection.tsx:104
 #: src/apps/settings/VoiceLibraryBrowser.tsx:252
 #: src/shell/pages/MusicSongDetails.tsx:143
 #: src/shell/pages/MusicSpeechPage.tsx:110
@@ -25963,6 +25998,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/companionFlow/CustomizeStep.tsx:222
 msgid "Save Synth"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskSchedulesView.tsx:56
+msgid "Save task"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -26288,7 +26328,7 @@ msgid "Schedule maintenance"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/reminders/ListColumn.tsx:35
+#: src/apps/reminders/ListColumn.tsx:37
 #: src/apps/reminders/SmartListView.tsx:14
 #: src/shell/pages/status/StatusBoard.tsx:26
 msgid "Scheduled"
@@ -28264,6 +28304,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/reminders/DeviceSchedulesView.tsx:17
 #: src/apps/reminders/SmartListView.tsx:17
+#: src/apps/reminders/TaskSchedulesView.tsx:39
 msgid "SMART LIST"
 msgstr ""
 
@@ -29458,6 +29499,7 @@ msgid "Stop this robot's installation."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/TaskSchedulesView.tsx:66
 #: src/shell/pages/CompanionsPage.tsx:316
 #: src/shell/pages/CompanionsPage.tsx:331
 #: src/shell/pages/EnginesPage.tsx:61
@@ -29904,9 +29946,16 @@ msgid "Task"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/reminders/ListColumn.tsx:43
+#: src/apps/reminders/TaskSchedulesView.tsx:40
 #: src/shell/pages/CompanionsPage.tsx:334
 #: src/shell/pages/CompanionsPage.tsx:339
 msgid "Tasks"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskSchedulesView.tsx:42
+msgid "Tasks are saved but will not run yet: the model in use has not been approved to work with nobody watching."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -30110,6 +30159,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/MakeSongPage.tsx:192
 msgid "Tell Home what you want to hear. Add your own words, a saved style or a band's sound if you like."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskSchedulesView.tsx:46
+msgid "Tell me what is on my calendar today."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -30349,7 +30403,7 @@ msgstr ""
 #: src/apps/people/ProfileForm.tsx:180
 #: src/apps/people/ProfileForm.tsx:191
 #: src/apps/people/VoiceEnrollmentBody.tsx:103
-#: src/apps/reminders/RemindersPage.tsx:193
+#: src/apps/reminders/RemindersPage.tsx:198
 #: src/apps/settings/AddVoiceForm.tsx:101
 #: src/apps/settings/AddVoiceForm.tsx:147
 #: src/apps/settings/AssistantKeysSettings.tsx:74
@@ -32184,7 +32238,7 @@ msgid "They lose access now."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/settings/PlacesSection.tsx:125
+#: src/apps/settings/PlacesSection.tsx:108
 msgid "Things in {name}"
 msgstr ""
 
@@ -32751,6 +32805,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/clock/AlarmEditor.tsx:77
 #: src/apps/clock/AlarmEditor.tsx:78
+#: src/apps/reminders/TaskSchedulesView.tsx:49
 msgid "Time"
 msgstr ""
 
@@ -32837,7 +32892,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/clock/WorldClocksTab.tsx:50
-#: src/apps/reminders/ListColumn.tsx:32
+#: src/apps/reminders/ListColumn.tsx:34
 #: src/apps/reminders/SmartListView.tsx:14
 #: src/i18n.chain.test.tsx:96
 #: src/i18n.test.tsx:53
@@ -35119,6 +35174,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/apps/reminders/ListMain.tsx:31
 msgid "What needs doing"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/reminders/TaskSchedulesView.tsx:45
+msgid "What should it do?"
 msgstr ""
 
 #. js-lingui-explicit-id
