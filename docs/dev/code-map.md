@@ -1361,6 +1361,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/posture.ts` | STILL_MS, ANSWER_WAIT_MS, createPostureCare |
 | `backend/src/lib/perception/privateScreen.ts` | lookAtScreen, screenEvidence |
 | `backend/src/lib/perception/ptzAim.ts` | aimCamera |
+| `backend/src/lib/perception/robotRemarks.ts` | ROBOT_JOB_KEY, remarkOnScene, __resetRemarksForTests |
 | `backend/src/lib/perception/robotVoiceName.ts` | VOICE_NAME_MIN_SCORE, VOICE_NAME_MARGIN, voicePrintAllowed, nameVoice, scoreVoice |
 | `backend/src/lib/perception/scenarios.ts` | SCENARIOS, BUILT_RULES, offeredScenarios, scenarioFor |
 | `backend/src/lib/perception/seenBefore.ts` | SEEN_BEFORE_TTL_MS, seenBefore, __resetSeenBeforeForTests |
