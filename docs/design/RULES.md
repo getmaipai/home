@@ -732,6 +732,35 @@ A5. **A heard sound may move a robot's head and wake it, never speak for it.** O
 
 A6. **A voice print is held in memory only, for any voice, and says whether a voice is the same one heard before, never who it is.** A device may keep a print of any voice it hears (an adult, a child, a guest or a loudspeaker), only to tell whether a new turn is a voice it has heard before and to give the addressed gate a cue about it. No print is written to disk, a log, a backup or the cloud, a print expires after 30 days of not being heard, and a restart clears them all. A print never carries a name or a person id, and linking a print to a person still needs that person's own `person.voice.match` opt-in (A2). This narrows A1 and A2 instead of breaking them: prints join the things A1 keeps off disk, and A2's "never identify a person it is not enrolled to recognise" still holds because an unlinked print stays "a voice heard before", never a name.
 
+## Perception and identification
+
+Record: [investigate and identify](investigate-and-identify-2026-12-16.md). Owner-approved 2026-12-16 (chat): Jesse ruled that Home
+behaves like a person, who hears, reads and sees all the time, recalls faces and matches them to facts, then approved I1 to I7.
+Nothing here is built yet.
+
+Governs: backend/src/lib/robotVision.ts, backend/src/lib/robotFaces.ts, backend/src/lib/hear.ts, backend/src/lib/placeMemory*.ts,
+and every module that identifies what a camera or microphone takes in.
+
+These rules override robot vision R1 and R3, place memory P1 and P3 and ambient sensing A1 and A2 only where they say something
+different below. The camera and listening settings (`robot.vision`, `device.ambient`) still decide what may see and hear.
+
+I1. **Home identifies without being asked.** On a source whose camera or listening setting allows it, Home may read screens, name
+    performers, and turn dialogue into text to work out what is playing. It never moves a camera or body unasked beyond what the
+    scan rules allow.
+I2. **What is taken in is dropped.** Apart from the face memory of I4, frames, audio, transcripts, screen text and evidence stay in
+    memory and are dropped as robot vision R1 and ambient sensing A1 drop theirs. Nothing from them is written to disk or a log. A
+    spoken answer is stored as any reply is.
+I3. **Screens may be read.** Place records still keep nothing shown on a screen, and paper and mail stay unread in surveys.
+I4. **Home remembers faces as a person does.** People met at home, learned from what is said with no enrollment, and performers in
+    published media may be kept as face prints, encrypted like today's, under the same age protections, and an admin can see and
+    forget any of them. A stranger is never looked up on the internet by face, and no face is sent out of the home.
+I5. **Only words leave the home,** never words describing a person or copied from a private screen (messages, mail, accounts,
+    documents, passwords). No picture or crop leaves it (place memory P4). Song lookup keeps its own setting and sends a
+    fingerprint, never audio.
+I6. **Ratings and gates apply.** Child and teen ratings and search gates apply to what is fetched and said. Private screen content
+    is never said aloud.
+I7. **Another camera is added by an admin.** A camera that is not a robot needs an admin to add it, and follows the same data rules.
+
 ## Words in pictures
 
 Record: the owner's rule of 2026-11-13, design in the link [text in pictures](text-in-pictures-2026-11-14.md).

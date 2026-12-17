@@ -5,7 +5,7 @@ audience: developer
 ---
 Home should answer "what is that?" from any camera or microphone: aim, collect evidence, guess, check, and repeat until it knows or runs out of budget. It adds media, logo and performer identification on top of the scene, sight and place records Home already has.
 
-Design note, never published. Status: proposed; nothing is built. Architect verdict 2026-12-16: NEEDS-RULE-CHANGE. The owner ruled on screens, performers and room audio on 2026-12-16; the rule text in section 6 awaits his approval.
+Design note, never published. Status: proposed; nothing is built. Architect verdict 2026-12-16: NEEDS-RULE-CHANGE. The owner approved section 6 on 2026-12-16; it is in RULES.md under Perception and identification.
 
 ## The principle
 
@@ -84,7 +84,7 @@ The same memory covers people met at home: see a face, hear a name, remember bot
 
 ## 6. Rules this needs (owner only)
 
-Place memory P1 and P3 and robot vision R1 block parts of this. The owner ruled on 2026-12-16 that Home always reads screens, always names performers and transcribes dialogue automatically. The wording below is for his approval; RULES.md is unchanged.
+Place memory P1 and P3 and robot vision R1 block parts of this. The owner ruled on 2026-12-16 that Home always reads screens, always names performers and transcribes dialogue automatically. He approved the wording below; RULES.md is the authority.
 
 - I1. Home may identify what a source sees and hears without being asked, on a source whose camera or listening setting allows it. It never moves a camera or body unasked beyond what the scan rules allow.
 - I2. Apart from the face memory of I4, frames, audio, transcripts, screen text and evidence stay in memory and are dropped as robot vision R1 and ambient sensing A1 drop theirs. Nothing from them is written to disk or a log. A spoken answer is stored as any reply is.

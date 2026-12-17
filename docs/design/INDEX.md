@@ -25,7 +25,7 @@ and a proposed design; otherwise the household IP gets blocked.
 
 | Record | Status | Owner row(s) in `docs/BACKLOG.md` |
 |---|---|---|
-| [investigate-and-identify-2026-12-16.md](investigate-and-identify-2026-12-16.md) | proposed; "what is that?" loop for robots and cameras, media and performer identification | none yet |
+| [investigate-and-identify-2026-12-16.md](investigate-and-identify-2026-12-16.md) | owner rules approved (RULES.md), not built; "what is that?" loop for robots and cameras, media and performer identification | none yet |
 | [grounded-answers-2026-12-09.md](grounded-answers-2026-12-09.md) | current; the quote-backed support verdict after a search | GROUNDED-ANSWERS-01 |
 | [attentive-listening-2026-12-08.md](attentive-listening-2026-12-08.md) | current; the no-wake-word speak gate | ATTENTIVE-01 |
 | [hear-over-media-2026-12-15.md](hear-over-media-2026-12-15.md) | proposed; hearing a person over a video or TV, offline bench | ATTENTIVE-01 |
