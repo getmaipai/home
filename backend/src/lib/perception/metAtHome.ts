@@ -92,6 +92,22 @@ function mayConsent(age: MetAge, consenter: MetConsenter): boolean {
   return consenter.from === "parent" && consenter.verifiedOwnParent === true;
 }
 
+/** Drop entries unseen for longer than MET_EXPIRY_MS, then pick the stored entry whose print is closest to this vector at or above the match
+ * threshold, or null when none qualifies. Shared by recognize() and the naming layer's lookups. */
+function bestMatch(store: MetStore, embedding: number[], at: number): MetEntry | null {
+  for (const entry of store.all()) {
+    if (at - entry.lastSeenAt > MET_EXPIRY_MS) store.remove(entry.id);
+  }
+  let best: { entry: MetEntry; score: number } | null = null;
+  for (const entry of store.all()) {
+    const stored = decodeEmbedding(entry.embeddingEncrypted);
+    if (!stored || stored.length !== embedding.length) continue;
+    const score = cosine(embedding, stored);
+    if (score >= MET_MATCH_THRESHOLD && (best === null || score > best.score)) best = { entry, score };
+  }
+  return best ? best.entry : null;
+}
+
 export function createMetAtHome(store: MetStore, now: () => number) {
   // Mid-ask state lives here and nowhere else: a restart forgets whoever was being asked.
   const pending = new Map<string, Pending>();
@@ -138,20 +154,33 @@ export function createMetAtHome(store: MetStore, now: () => number) {
      * forward. */
     recognize(embedding: number[]): { name: string } | null {
       const at = now();
-      for (const entry of store.all()) {
-        if (at - entry.lastSeenAt > MET_EXPIRY_MS) store.remove(entry.id);
-      }
-      let best: { entry: MetEntry; score: number } | null = null;
-      for (const entry of store.all()) {
-        const stored = decodeEmbedding(entry.embeddingEncrypted);
-        if (!stored || stored.length !== embedding.length) continue;
-        const score = cosine(embedding, stored);
-        if (score >= MET_MATCH_THRESHOLD && (best === null || score > best.score)) best = { entry, score };
-      }
+      const best = bestMatch(store, embedding, at);
       if (!best) return null;
-      const updated: MetEntry = { ...best.entry, lastSeenAt: at };
+      const updated: MetEntry = { ...best, lastSeenAt: at };
       store.put(updated);
       return { name: updated.name };
+    },
+
+    /** The stored entry a live vector belongs to, or null. Same expiry and match rules as recognize(), but hands back the whole entry so a caller
+     * can act on its id, and leaves lastSeenAt alone. */
+    match(embedding: number[]): MetEntry | null {
+      return bestMatch(store, embedding, now());
+    },
+
+    /** Change the name on one stored entry, keeping its print, consent and times. False when the id is gone. */
+    rename(id: string, name: string): boolean {
+      const entry = store.all().find((e) => e.id === id);
+      if (!entry) return false;
+      store.put({ ...entry, name: name.trim() });
+      return true;
+    },
+
+    /** Drop one stored entry by id. Returns whether anything went away. */
+    drop(id: string): boolean {
+      const entry = store.all().find((e) => e.id === id);
+      if (!entry) return false;
+      store.remove(id);
+      return true;
     },
 
     /** Everyone currently kept, oldest first by the order they were stored. */
