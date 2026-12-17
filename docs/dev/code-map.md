@@ -1328,6 +1328,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/paths.ts` | PACKAGES_DIR, isValidPackageId, repoRoot, defaultDataDir, bootLocations, classDir |
 | `backend/src/lib/pendingLogin.ts` | issuePendingLogin, consumePendingLogin, getPendingLoginPerson, __resetPendingLoginsForTests, __pendingLoginTtlForTests |
 | `backend/src/lib/peopleGate.ts` | GATE_DIRECTION_TOLERANCE_DEG, GATE_MAX_ALIGN_MS, GATE_MIN_FACE_PX, GATE_MAX_FACE_AGE_MS, sourceEvidenceSchema, sourceGateVerdict |
+| `backend/src/lib/perception/companionPresence.ts` | presenceOf, companionPresenceFor |
+| `backend/src/lib/perception/intake.ts` | takeIn |
 | `backend/src/lib/perception/noticeOffer.ts` | NOTICE_OFFER_PROVENANCE, noticeOffer |
 | `backend/src/lib/perception/outboundWords.ts` | buildOutboundQuery |
 | `backend/src/lib/perception/whatIsPlaying.ts` | whatIsPlaying |
