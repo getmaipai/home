@@ -576,7 +576,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/mailTrigger.ts` | TRIGGER_POLL_MS, TRIGGER_RUNS_PER_HOUR, isPollDue, readFromAddress, pollMailTrigger, imapHeaderSource |
 | `backend/src/lib/accounts/mailUnsubscribe.ts` | parseListUnsubscribe, planUnsubscribe, applyUnsubscribePlan, defaultPostOneClick |
 | `backend/src/lib/accounts/morningNote.ts` | morningNoteChecks |
-| `backend/src/lib/accounts/muteFromAlert.ts` | muteSenderFromAlert |
+| `backend/src/lib/accounts/muteFromAlert.ts` | muteSenderFromAlert, muteThreadFromAlert |
 | `backend/src/lib/accounts/oauth.ts` | OAuthError, OAUTH_KEYS, resolveIssuer, beginAuthorization, completeAuthorization, startDeviceFlow |
 | `backend/src/lib/accounts/oauthRoutes.ts` | googleScopes, microsoftScopes, oauthMessage, oauthRoutes |
 | `backend/src/lib/accounts/organizeSessions.ts` | openOrganizeSessionFor |
@@ -585,7 +585,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/accounts/proactiveScheduler.ts` | createProactiveScheduler |
 | `backend/src/lib/accounts/proactiveWiring.ts` | replyAlertsAllowed, replyAlertChecks |
 | `backend/src/lib/accounts/redact.ts` | HIDDEN_CODE, createInboundRedactor |
-| `backend/src/lib/accounts/replyAlerts.ts` | checkReplies, mutedSenderSet, REPLY_ALERT_FOLDER, imapPeekSource, imapSentIdsSource |
+| `backend/src/lib/accounts/replyAlerts.ts` | checkReplies, replyThreadId, mutedSenderSet, mutedThreadSet, REPLY_ALERT_FOLDER, imapPeekSource |
 | `backend/src/lib/accounts/replySummary.ts` | summarizeReply |
 | `backend/src/lib/accounts/replyWorth.ts` | replyExcerpt, replyWorth |
 | `backend/src/lib/accounts/restoreRecipes.ts` | RestoreConflictError, buildRestoreRunners, recipeToJournalRestore, isRestoreConflict |
