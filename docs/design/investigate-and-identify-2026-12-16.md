@@ -85,6 +85,23 @@ Most of this is already in the Stack or Home. Speeds published for these models 
 
 Turned down: [MobileCLIP2](https://arxiv.org/html/2508.20691v1), whose model files do not allow use in a product.
 
+## Fast alerts from cameras
+
+This is for cameras an admin has added (I7). The robot is not part of it: robot vision R1 allows one picture at a time, so a stream from the robot would need an owner rule. A camera alert does not wait for a description. Work is a funnel, each step running only when the one before it fires:
+
+1. Motion check on a low-resolution stream.
+2. Object detection where something moved.
+3. Tracking, so a person or car keeps one identity and its position over time.
+4. A simple rule on positions: in a zone, lingering, or touching another object.
+5. The alert goes out through the existing gated paths (ambient sensing A3), with repeats held back until the thing leaves or changes.
+6. A description comes later, only when asked or when an approved rule allows it.
+
+Steps 1 to 5 use positions, not stored frames. Tracks live in memory. Frigate already does all of this, so Home takes its events and builds none of it. Who is alerted and which rules exist by default are not yet designed.
+
+Frigate can save recordings and snapshots. I2 and I7 say camera frames are not written to disk, so both stay off unless the owner changes that rule.
+
+A moving camera, such as a PTZ mid-turn, changes the whole picture, so motion checks run only while it holds still.
+
 ## Actions over time
 
 Not approved and not to be built: it needs an owner rule. Robot vision R1 drops each picture after one look and sends no crop of a person, and I2 grants no frame buffer. The rule would have to allow a window of a few seconds in memory, with person-and-object crops used only to describe the action.
@@ -140,13 +157,19 @@ For a face in a film or show, never send the face out.
 3. Compare the face on screen with those headshots on the hub, in memory.
 4. Report a name only above a benched threshold, and drop every face and headshot when the request ends.
 
-With no title, the loop tries other clues (a channel logo, a character name in dialogue). If none works, it says it cannot tell who that is.
+With no title, the loop first tries to find it from visible clues and dialogue (section 3), then other clues (a channel logo, a character name). If none works, it says it cannot tell who that is.
 
 This applies only to a performer in published media. A live person in a room or at a door is named only by the enrolled household match Home already has. Turned down: sending a face crop to a reverse face search. It sends a picture out of the home, and it works just as well on a neighbor at the door.
 
 A performer learned once is remembered: the hub keeps the name, the facts and a face print of a public performer, so the next recognition is recall, with no search.
 
 The same memory covers people met at home: see a face, hear a name, remember both, with no enrollment. That is new biometric data about guests and children, so it follows the encryption, forgetting and age protections of today's face prints.
+
+## Matching at home first
+
+Words find a title or a logo with readable text. They can miss an unknown clip, a face with no title or an unfamiliar plain symbol. Before anything else is considered, the hub compares against images it holds: a library of brand logos and headshots of well-known performers. Nothing leaves the home. Headshot images are dropped once their face prints are made, the prints follow I4 (encrypted, visible to an admin and forgettable), and they are matched only against faces on a screen or in published media, never a live person (section 4). Coverage is limited, and no source for either library has been checked for license; that comes before any download.
+
+Not approved: sending a crop out when local matching fails, to a celebrity-only or logo service (Amazon Rekognition, Google Cloud Vision). It would change I4, I5 and place memory P4, cost money and need an account. If the owner approves it, it is off by default, takes only a face or logo from a screen or published media, and never a live person. What those services keep is unchecked.
 
 ## Logos
 
@@ -157,7 +180,7 @@ The same memory covers people met at home: see a face, hear a name, remember bot
 5. It compares the logo images that come back with the crop, on the hub.
 6. On a match it remembers the brand and a fingerprint of the logo, so next time there is no search. Without one it says it does not recognize the logo.
 
-The owner approved this memory on 2026-12-16 (RULES.md I2): a brand name and a logo fingerprint, encrypted and forgettable, never the picture, and nothing read off a private screen. A plain symbol that is hard to put into words is the weak case. Bench about 20 household logos before building past step 3.
+The owner approved this memory on 2026-12-16 (RULES.md I2): a brand name and a logo fingerprint, encrypted and forgettable, never the picture, and nothing read off a private screen. A plain symbol that is hard to put into words is the weak case; a vision model may still name a famous one. Bench about 20 household logos before building past step 3.
 
 Turned down as the recognizer: training on a logo dataset. [LogoDet-3K](https://arxiv.org/html/2008.05359v1) covers 3,000 brands and its copies list different licenses. [WebLogo-2M](https://weblogo2m.github.io/) covers 194 and is for academic research only.
 
@@ -194,7 +217,21 @@ A proof of concept for step 1 is retired when the loop in step 2 replaces it.
 
 ## 8. Open questions
 
+Needs the owner:
+
+- A short frame window for actions over time.
+- Sending a face or logo crop out when local matching fails.
+- Whether security cameras may record (I2, I7).
 - Which cameras should the second source support first? Default: whatever Home Assistant already exposes.
+
+Not yet designed or checked:
+
+- Who receives an alert, and the default alert rules.
+- The robot complete without a hub: this note puts the judgment in Home, and the org rule says the robot stands alone.
+- Following an object of interest with the robot's head.
+- The shared record shapes (thing, face, logo, evidence) in commons `spec`, defined before anything is stored.
+- The chat upload screen, camera adapters, and Spanish and Portuguese spoken voices.
+- License of every model weight, checked on the exact file. A permissive code license does not cover the weights.
 
 ## Reuse check
 
