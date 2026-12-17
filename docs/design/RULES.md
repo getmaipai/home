@@ -741,7 +741,7 @@ Nothing here is built yet.
 Governs: backend/src/lib/robotVision.ts, backend/src/lib/robotFaces.ts, backend/src/lib/hear.ts, backend/src/lib/placeMemory*.ts,
 and every module that identifies what a camera or microphone takes in.
 
-These rules override robot vision R1 and R3, place memory P1 and P3 and ambient sensing A1, A2, A3, A5
+These rules override robot vision R1 and R3, place memory P1, P3 and P4 and ambient sensing A1, A2, A3, A5
 and A6 only where they say something
 different below. The camera and listening settings (`robot.vision`, `device.ambient`) still decide what may see and hear.
 
@@ -808,9 +808,10 @@ I17. **In a mode an adult turns on, Home may speak first outside a task:** a dan
     private with others present. It goes through the offer gates and treats listeners as A3 does. This widens A3 and A5; the
     sensor safety-alarm path and A5's fixed notice wording are unchanged.
 I18. **A still of published media on a screen may be sent to one named image search** (Owner-approved 2026-12-17, chat: "Yes, allow TV
-    stills") when the checks at home cannot tell what it is. It widens I5 and P4 for that picture only, is off until an admin turns it
+    stills") when the checks at home cannot tell what it is. It widens I5 and P4 for that picture only, and I4 for faces inside that media still only, is off until an admin turns it
     on, and runs only for something a person asked about. The still is cut to the media itself: never the room, a person in the home,
-    a call, a camera feed, a home photo or video, or a private screen; unsure means it is not sent. Home keeps no copy, a child or
+    a call, a camera feed, a home photo or video, a private screen, or anything showing a child (unsure age counts as a child);
+    unsure means it is not sent. It never names a child. Home keeps no copy, a child or
     teen ask passes its search and rating gates, and a face match from it names only a public performer in a published work.
 
 ## Words in pictures

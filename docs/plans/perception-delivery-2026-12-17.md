@@ -139,7 +139,7 @@ Order of value: PERCEPT-24 with 20 and 21 gives "what is that?" on the robot and
 
 ## Decisions for the owner
 
-Decided 2026-12-17: D1 to D6 and D9 to D11 are RULES.md I9 to I17; D7 and D8 are turned down.
+Decided 2026-12-17: D1 to D6 and D9 to D11 are RULES.md I9 to I17; D7 is RULES.md I18 (TV stills only); D8 is turned down.
 
 1. **Where do performer headshots come from, and do face prints of performers and guests need legal advice before other homes get this?** Face prints are regulated in some places.
 2. **AcoustID's free song lookup is for non-commercial use.** Keep it, pay for it, or turn outside song lookup off by default?
