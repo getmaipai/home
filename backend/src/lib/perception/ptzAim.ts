@@ -1,5 +1,5 @@
 // PERCEPT-44 (rule I7): an adult asks a listed PTZ camera to turn, and it takes one step through Home Assistant's onvif.ptz service.
-// Only asked moves happen here; unasked movement belongs to rule I9 and is not built. Nothing calls this yet: no route and no setting point at it.
+// Only asked moves happen here; unasked movement belongs to rule I9 and is not built. The look_camera chat tool calls it.
 import { CAMERA_TIMEOUT_MS, cameraFetch, homeConnection, requireAdultActor, requireCameraAdded } from "./cameraSource";
 
 /** One relative step per direction, mapped to the fields onvif.ptz understands. */

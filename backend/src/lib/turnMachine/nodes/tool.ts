@@ -218,6 +218,7 @@ import { runLookNow } from "@/lib/robotVision";
 
 // PERCEPT-WIRED: the one tool that looks through a camera an admin added.
 import { listCameras, lookCameraAllowed, pictureFrom } from "@/lib/perception/cameraSource";
+import { aimCamera } from "@/lib/perception/ptzAim";
 import { describePictureBytes } from "@/lib/chatPictures";
 
 export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal) => {
@@ -447,13 +448,19 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
         if (!lookCameraAllowed(state.actor, band)) text = "Only an adult can look through a camera. Have an adult ask instead.";
         else if (!chosen) text = cameras.length > 1 ? `Name which camera to look through. This home has these: ${cameras.join(", ")}.` : "No camera has been added yet. An owner or admin can add one in Settings, then Integrations.";
         else {
-          const taken = await pictureFrom(state.actor, chosen);
-          if (!taken.ok) text = taken.error;
+          // PERCEPT-44: an asked move happens first, so a camera that cannot turn says why and no picture is wasted on it.
+          const move = typeof args.move === "string" ? args.move.trim() : "";
+          const turned = move ? await aimCamera(state.actor, chosen, move as Parameters<typeof aimCamera>[2]) : null;
+          if (turned && !turned.ok) text = turned.error;
           else {
-            const bytes = taken.value.bytes;
-            const mediaType = bytes[0] === 0xff && bytes[1] === 0xd8 ? "image/jpeg" : bytes[0] === 0x89 ? "image/png" : bytes.slice(0, 4).join(" ") === "231 119 80 114" ? "image/webp" : "image/jpeg";
-            const described = await describePictureBytes(bytes, mediaType);
-            text = described ?? `I have a picture from ${chosen} but no description of it right now.`;
+            const taken = await pictureFrom(state.actor, chosen);
+            if (!taken.ok) text = taken.error;
+            else {
+              const bytes = taken.value.bytes;
+              const mediaType = bytes[0] === 0xff && bytes[1] === 0xd8 ? "image/jpeg" : bytes[0] === 0x89 ? "image/png" : bytes.slice(0, 4).join(" ") === "231 119 80 114" ? "image/webp" : "image/jpeg";
+              const described = await describePictureBytes(bytes, mediaType);
+              text = described ?? `I have a picture from ${chosen} but no description of it right now.`;
+            }
           }
         }
       } catch {
