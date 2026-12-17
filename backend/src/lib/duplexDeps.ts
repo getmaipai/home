@@ -28,6 +28,8 @@ import { automaticTvDirectionDropForTurn, tvDirectionDropForTurn, updateRobotTvD
 import { gateOutcome, makeAddressedGate } from "@/lib/robotAddressedGate";
 import { summarizeEvidence } from "@/lib/robotSourceEvidence";
 import { judgeAddressed } from "@/lib/robotAddressedJudge";
+import { hearForMeeting } from "@/lib/perception/meetVoice";
+import { parseNaming } from "@/lib/perception/naming";
 
 type RunTurn = typeof runTurnNextStream;
 
@@ -189,6 +191,14 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
       return "calibrated";
     }
     if (decision.drop) return "drop";
+    // PERCEPT-29 (rule I12): a naming line heard in this speaker's own voice is learned here, behind one household switch. Errors are swallowed
+    // and the gate result never changes.
+    if (parseNaming(input.text) !== null) {
+      try {
+        const metEmbedding = await embedClip(input.clip);
+        if (metEmbedding) void hearForMeeting({ text: input.text, embedding: metEmbedding, actor });
+      } catch { /* learning a name never blocks a turn */ }
+    }
     // The safety pass sets `learn`; a line it took over is never judged for address.
     if (!decision.learn || !addressed) return "allow";
     if (demoLine(input.text)) return "allow";

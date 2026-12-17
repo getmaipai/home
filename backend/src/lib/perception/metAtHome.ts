@@ -1,7 +1,6 @@
-// PERCEPT-29 (rules I12 and I13): a person met at home. Pure decision logic, library only, no caller yet. Before anything calls this the
-// following must be settled: which spec record carries a met-at-home guest, how those prints sync out to robots, how a guest counts as an adult
-// rather than a child, and what biometric-law advice the household is given for keeping a stranger's face. Storage is only the injected store;
-// pending answers live in the instance's memory and die with it, so a restart drops whatever was mid-ask. Nothing is written before a clear yes.
+// PERCEPT-29 (rules I12 and I13): a person met at home. Pure decision logic over an injected store, so nothing here touches a table, a file or
+// the network. A line that names somebody is kept on the spot: no ask, no reply to wait for (rule I12), while the household switch, the room
+// source and the gates still decide whether anything is stored at all. Storage is only the injected store, so a caller owns durability.
 import { randomSuffix } from "@/lib/id";
 import { encryptSecret, decryptSecret } from "@/lib/secrets";
 
@@ -17,21 +16,14 @@ export interface MetEntry {
   name: string;
   subjectKind: "met_at_home";
   embeddingEncrypted: string;
-  consentedBy: MetConsenter;
-  consentAt: number;
   lastSeenAt: number;
 }
 
 export type MetAge = "adult" | "child" | "unsure";
 
-export interface MetConsenter {
-  from: "self" | "child" | "parent";
-  personId: string;
-  verifiedOwnParent?: boolean;
-}
-
 export interface MetStore {
-  put(entry: MetEntry): void;
+  /** Store one entry under its own id and hand that id back, so a caller can act on what it just stored. */
+  put(entry: MetEntry): string;
   all(): MetEntry[];
   remove(id: string): void;
 }
@@ -46,14 +38,6 @@ export interface MetGates {
 export interface MetIntroduceInput {
   gates: MetGates;
   source: string;
-  name: string;
-  embedding: number[];
-  age: MetAge;
-}
-
-export type MetReply = "yes" | "no" | "silence" | "unclear";
-
-interface Pending {
   name: string;
   embedding: number[];
   age: MetAge;
@@ -85,13 +69,6 @@ function decodeEmbedding(value: string): number[] | null {
   }
 }
 
-/** True when this consenter may speak for that age. A child, or an age nobody could read, needs their own verified parent; an adult speaks for
- * themself. */
-function mayConsent(age: MetAge, consenter: MetConsenter): boolean {
-  if (age === "adult") return consenter.from === "self";
-  return consenter.from === "parent" && consenter.verifiedOwnParent === true;
-}
-
 /** Drop entries unseen for longer than MET_EXPIRY_MS, then pick the stored entry whose print is closest to this vector at or above the match
  * threshold, or null when none qualifies. Shared by recognize() and the naming layer's lookups. */
 function bestMatch(store: MetStore, embedding: number[], at: number): MetEntry | null {
@@ -109,45 +86,22 @@ function bestMatch(store: MetStore, embedding: number[], at: number): MetEntry |
 }
 
 export function createMetAtHome(store: MetStore, now: () => number) {
-  // Mid-ask state lives here and nowhere else: a restart forgets whoever was being asked.
-  const pending = new Map<string, Pending>();
-  const asked = new Set<string>();
-
   return {
-    /** Open the ask, or null while any gate is closed, the source is not the room, or this name was already answered during this visit. The id
-     * handed back is what answer() takes. */
+    /** Store the name now, and hand back its id. Null while any gate is closed, when the source is not the room, or when the name is empty. */
     introduce(input: MetIntroduceInput): string | null {
       const { gates } = input;
       if (!gates.switchOn || !gates.cameraOn || gates.quietHours || gates.dontLearnToday) return null;
       if (input.source !== "room") return null;
-      const key = input.name.trim().toLowerCase();
-      if (!key || asked.has(key)) return null;
-      const id = newMetId();
-      pending.set(id, { name: input.name.trim(), embedding: input.embedding, age: input.age });
-      return id;
-    },
-
-    /** Take the reply. False when the ask is gone, when the reply is not a clear yes, or when the consenter does not cover that age; nothing
-     * reaches the store until then. */
-    answer(pendingId: string, reply: MetReply, consenter: MetConsenter): boolean {
-      const held = pending.get(pendingId);
-      if (!held) return false;
-      pending.delete(pendingId);
-      const key = held.name.toLowerCase();
-      asked.add(key);
-      if (reply !== "yes") return false;
-      if (!mayConsent(held.age, consenter)) return false;
+      const name = input.name.trim();
+      if (!name) return null;
       const at = now();
-      store.put({
+      return store.put({
         id: newMetId(),
-        name: held.name,
+        name,
         subjectKind: "met_at_home",
-        embeddingEncrypted: encryptSecret(JSON.stringify(held.embedding)),
-        consentedBy: consenter,
-        consentAt: at,
+        embeddingEncrypted: encryptSecret(JSON.stringify(input.embedding)),
         lastSeenAt: at,
       });
-      return true;
     },
 
     /** The name a live vector belongs to, or null. Entries unseen for longer than MET_EXPIRY_MS are dropped first, and a match moves lastSeenAt
@@ -167,7 +121,7 @@ export function createMetAtHome(store: MetStore, now: () => number) {
       return bestMatch(store, embedding, now());
     },
 
-    /** Change the name on one stored entry, keeping its print, consent and times. False when the id is gone. */
+    /** Change the name on one stored entry, keeping its print and times. False when the id is gone. */
     rename(id: string, name: string): boolean {
       const entry = store.all().find((e) => e.id === id);
       if (!entry) return false;

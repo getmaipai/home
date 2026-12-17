@@ -1,11 +1,10 @@
-// PERCEPT-51 (rules I12, I13): name an unnamed person from speech, correct the name, forget them. Library only, no caller yet. Nothing is kept
-// without a clear yes. A name never attaches to an unnamed repeat-visitor id (rule I13): the moment a yes lands, the entry becomes a real
-// met-at-home record with its own id, print, consent and times, so a later recognition finds a named person rather than a bare face. Storage is
-// only the injected store behind metAtHome; the mid-ask state lives in this instance's memory and dies with it. No database table, no logs, no
-// network.
-import { createMetAtHome, type MetAge, type MetConsenter, type MetGates, type MetReply } from "@/lib/perception/metAtHome";
+// PERCEPT-51 (rules I12, I13): name an unnamed person from speech, correct the name, forget them. Library only. A name is kept as soon as it is
+// heard (rule I12), so there is no ask to answer and no mid-ask state: a correction renames whoever matches the face in front, or learns that
+// name when nobody does, and "forget me" drops the entry that matches. Storage is only the injected store behind metAtHome; no database table,
+// no logs, no network.
+import { createMetAtHome, type MetAge, type MetGates } from "@/lib/perception/metAtHome";
 
-/** What one heard line resolves to before any ask is opened. */
+/** What one heard line resolves to before anything is stored. */
 export type NamingLine =
   | { kind: "name"; name: string }
   | { kind: "correct"; name: string }
@@ -48,55 +47,37 @@ export function parseNaming(text: string): NamingLine | null {
 
 type Met = ReturnType<typeof createMetAtHome>;
 
-/** Wire speech to the met-at-home store: open the ask on a name, replace it on a correction, rename or forget the person in front of the camera. */
+/** Wire speech to the met-at-home store: learn a fresh name, replace it on a correction, rename or forget the person in front of the camera. */
 export function createNaming(met: Met) {
-  // Mid-ask state lives here and nowhere else: a restart forgets whoever was being asked.
-  let pendingId: string | null = null;
-
   return {
-    /** Hear a line with the face in front. Opens the ask for a fresh name, replaces the pending ask on a correction, renames the stored entry
-     * that matches this face when no ask is open, or drops the person in front on "forget me". Null when the line reads as nothing. */
-    hear(text: string, seen: NamingSeen): { kind: "ask"; name: string } | { kind: "renamed"; name: string } | { kind: "forgotten" } | null {
+    /** Hear a line with the face in front. Learns a fresh name, renames the stored entry that matches this face (or learns the corrected name
+     * when nobody matches it), or drops the person in front on "forget me". Null when the line reads as nothing. */
+    hear(text: string, seen: NamingSeen): { kind: "learned"; name: string } | { kind: "renamed"; name: string } | { kind: "forgotten" } | null {
       const parsed = parseNaming(text);
-      // A television or a call never renames or forgets anyone, and never opens an ask.
+      // A television or a call never renames or forgets anyone, and never learns a name.
       if (!parsed || seen.source !== "room") return null;
 
       if (parsed.kind === "forget") {
         const matched = met.match(seen.embedding);
-        const had = pendingId !== null;
-        if (matched) met.drop(matched.id);
-        pendingId = null;
-        // Never say it forgot someone it was not holding.
-        return matched || had ? { kind: "forgotten" } : null;
+        if (!matched) return null;
+        met.drop(matched.id);
+        return { kind: "forgotten" };
       }
 
       if (parsed.kind === "correct") {
-        // A correction wins over an open ask: re-open the ask under the corrected name.
-        if (pendingId !== null) {
-          const next = met.introduce({ gates: seen.gates, source: seen.source, name: parsed.name, embedding: seen.embedding, age: seen.age });
-          pendingId = next;
-          return next === null ? null : { kind: "ask", name: parsed.name };
-        }
-        // Otherwise rename only the stored entry that matches the face in front; nobody known changes nothing.
+        // A correction renames whoever is in front; with nobody known it teaches the new name instead.
         const matched = met.match(seen.embedding);
-        if (!matched) return null;
-        met.rename(matched.id, parsed.name);
-        return { kind: "renamed", name: parsed.name };
+        if (matched) {
+          met.rename(matched.id, parsed.name);
+          return { kind: "renamed", name: parsed.name };
+        }
+        const id = met.introduce({ gates: seen.gates, source: seen.source, name: parsed.name, embedding: seen.embedding, age: seen.age });
+        return id === null ? null : { kind: "learned", name: parsed.name };
       }
 
-      // A fresh name opens the ask.
+      // A fresh name is learned now.
       const id = met.introduce({ gates: seen.gates, source: seen.source, name: parsed.name, embedding: seen.embedding, age: seen.age });
-      pendingId = id;
-      return id === null ? null : { kind: "ask", name: parsed.name };
-    },
-
-    /** Take the reply to the open ask. False when no ask is open or the reply is not a clear yes the consenter covers; nothing reaches the store
-     * until then. */
-    reply(reply: MetReply, consenter: MetConsenter): boolean {
-      if (pendingId === null) return false;
-      const ok = met.answer(pendingId, reply, consenter);
-      pendingId = null;
-      return ok;
+      return id === null ? null : { kind: "learned", name: parsed.name };
     },
 
     /** The name a live vector belongs to, or null. Delegates to the met-at-home store. */

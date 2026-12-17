@@ -354,6 +354,20 @@ export function enrollVoiceSample(actor: PersonRow, personId: string, embedding:
   return { ok: true, status: 201, value: summary };
 }
 
+/** PERCEPT-29 (rule I12): one voice sample for a person met at home. A guest is the record a met-at-home name lands on, and guests are outside
+ * the ordinary consent rules above, so this path carries no permission check beyond the role itself: only a guest may hold one. Reuses the same
+ * model allow-list, validation and tombstone helpers as every other voice print. */
+export function enrollMetVoicePrint(actor: PersonRow, personId: string, embedding: number[]): OpResult<BiometricPrintSummary> {
+  const target = findTarget(personId);
+  if (!target) return { ok: false, status: 400, error: "person_id does not name an existing person" };
+  if (!isGuestRole(target.role)) return { ok: false, status: 403, error: "A met-at-home voice print belongs to a guest profile" };
+  const built = buildPrint(actor, { person_id: personId, model_id: "nemo-titanet-small-v1", embedding }, new Date().toISOString());
+  if (!built.ok) return built;
+  insertPrint(db, built.value);
+  const { embedding: _embedding, ...summary } = built.value;
+  return { ok: true, status: 201, value: summary };
+}
+
 /** Consent preflight so callers do not send audio to Stack for an ineligible enrollment. */
 export function canEnrollVoiceSample(actor: PersonRow, personId: string): OpResult<true> {
   const target = findTarget(personId);

@@ -99,4 +99,16 @@ export const PERCEPTION_SETTINGS_KEYS: SettingsKey[] = [
     lives_in: "household.integrations",
     honoured_by: ["home"],
   }),
+  // PERCEPT-29 (rule I12): who was met at home. Off until an admin turns it on, because a voice print of a stranger is a record worth choosing.
+  SettingsKey.parse({
+    key: "people.learn_at_home",
+    scope: "household",
+    selector: "boolean",
+    default: false,
+    label: "Learn the names of people met at home",
+    help: "When someone says their name to the robot, Home remembers their voice, encrypted, on this hub. They can say forget me.",
+    level: "advanced",
+    lives_in: "household.integrations",
+    honoured_by: ["home"],
+  }),
 ];
