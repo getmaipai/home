@@ -31,7 +31,7 @@ function checkout() {
   const backend = join(repo, "backend");
   mkdirSync(join(backend, "src", "lib"), { recursive: true });
   const source = join(import.meta.dir, "..");
-  for (const name of ["bootGuard", "paths", "instanceLock", "dataRecord", "dataClasses", "holdMode"]) {
+  for (const name of ["bootGuard", "paths", "instanceLock", "dataRecord", "dataClasses", "holdMode", "holdServer"]) {
     copyFileSync(join(source, "src", "lib", `${name}.ts`), join(backend, "src", "lib", `${name}.ts`));
   }
   copyFileSync(join(source, "tsconfig.json"), join(backend, "tsconfig.json"));

@@ -110,6 +110,9 @@ export interface RunMoveOptions extends MoveSeams {
   locations: BootLocations;
   moves: MoveRequest[];
   fault?: MoveFault;
+  /** Run the move planned under this id (planMove()). Its planned steps are
+   * replaced by the run's own; any other recorded state refuses. */
+  moveId?: string;
   /** Test seam for the volume reading a step records. */
   volumeOf?: (path: string) => { id: string; label: string; relativePath: string };
 }
@@ -607,11 +610,19 @@ function placeAt(source: string, to: string, title: string): void {
  * (`healthy`), and deleteOldCopy() reads the old folder from them. */
 export async function runMove(input: RunMoveOptions): Promise<RunMoveResult> {
   const { locations, moves, fault } = input;
-  requireRecord(locations);
+  const current = requireRecord(locations);
+  if (input.moveId && current.move?.id === input.moveId) {
+    // The plan written before the hub stopped: nothing was touched yet, so
+    // dropping it and recording each step afresh changes nothing on disk.
+    if (current.move.steps.some((step) => step.state !== "planned")) throw new Error(text(COPY.refused, { problems: `move ${input.moveId} has already started.` }));
+    updateRecord(locations, (record) => {
+      record.move = null;
+    });
+  }
   const preflight = preflightMove(input);
   if (!preflight.ok) throw new Error(text(COPY.refused, { problems: preflight.problems.join(" ") }));
 
-  const moveId = newMoveId();
+  const moveId = input.moveId ?? newMoveId();
   const result: RunMoveResult = { moveId, steps: [] };
 
   for (const size of preflight.sizes) {
@@ -844,6 +855,135 @@ function removeOldCopy(locations: BootLocations, classId: string, moveId: string
   rmSync(from, { recursive: true, force: true });
   clearStep(locations, classId);
   return { classId, deleted, removedFolder: true };
+}
+
+// ── Planning, first boots and rollback (steps 3, 8 and 9) ───────────────
+
+/** Records an accepted move as `planned` before the hub stops (step 3): one
+ * step per class, nothing touched. Preflight must pass. A killed stop leaves
+ * these steps, which recoverMove() abandons. Returns the move id. */
+export function planMove(input: { locations: BootLocations; moves: MoveRequest[] } & MoveSeams): string {
+  const { locations } = input;
+  const preflight = preflightMove(input);
+  if (!preflight.ok) throw new Error(text(COPY.refused, { problems: preflight.problems.join(" ") }));
+  const moveId = newMoveId();
+  updateRecord(locations, (record) => {
+    record.move = {
+      id: moveId,
+      bootAttempts: 0,
+      steps: preflight.sizes.map((size) => ({
+        class: size.classId,
+        from: size.from,
+        to: size.to,
+        mode: dataClassById(size.classId).move,
+        staging: null,
+        state: "planned" as const,
+        previous: structuredClone(record.classes[size.classId] ?? { path: null, generation: 1 }),
+      })),
+    };
+  });
+  return moveId;
+}
+
+/** Steps switched to a new folder that no boot has proved yet. */
+export function unprovenSteps(record: DataLocation | null): NonNullable<DataLocation["move"]>["steps"] {
+  return record?.move?.steps.filter((step) => step.state === "switched") ?? [];
+}
+
+/** Counts one boot on switched folders that are not yet proven (step 8).
+ * Returns the count after this boot, or 0 when nothing waits for proof. */
+export function noteBootAttempt(locations: BootLocations): number {
+  if (unprovenSteps(locations.record).length === 0) return 0;
+  return updateRecord(locations, (record) => {
+    record.move!.bootAttempts += 1;
+  }).move!.bootAttempts;
+}
+
+/** The first boot proved the move: every switched step becomes `healthy`.
+ * Reads the record from disk first, so a stale copy never overwrites it. */
+export function markMoveHealthy(locations: BootLocations, moveId: string): string[] {
+  const fresh = readDataLocation(locations.recordPath, { knownClassIds: DATA_CLASSES.map((cls) => cls.id) });
+  if (fresh) locations.record = fresh;
+  if (locations.record?.move?.id !== moveId) return [];
+  const proved = unprovenSteps(locations.record).map((step) => step.class);
+  if (proved.length === 0) return [];
+  updateRecord(locations, (record) => {
+    for (const step of record.move!.steps) if (step.state === "switched") step.state = "healthy";
+    record.move!.bootAttempts = 0;
+  });
+  return proved;
+}
+
+export interface RollbackResult {
+  moveId: string | null;
+  /** Classes back on their old folders. */
+  rolledBack: string[];
+  /** Classes that could not go back, each with the reason; they stay switched. */
+  kept: Array<{ classId: string; reason: string }>;
+}
+
+/** Step 9: two boots without `healthy`, so every switched step goes back to
+ * its old folder. Per class: the old folder is put back first (a rename back,
+ * or its marker un-retired at the previous generation), then one record write
+ * restores path and generation and drops the step, then the new folder's
+ * marker is retired by this failed move. A kill between those writes leaves a
+ * record that matches one live folder; running it again finishes. No
+ * household write reached a new folder before `healthy`, so this loses
+ * nothing. A class whose old folder is gone (its drive away) stays switched. */
+export function rollbackMove(input: { locations: BootLocations }): RollbackResult {
+  const { locations } = input;
+  const record = requireRecord(locations);
+  const move = record.move;
+  const result: RollbackResult = { moveId: move?.id ?? null, rolledBack: [], kept: [] };
+  if (!move) return result;
+  const household = record.householdFolderId;
+  const retireNew: Array<{ classId: string; from: string; to: string }> = [];
+
+  for (const step of unprovenSteps(record)) {
+    const from = resolve(step.from);
+    const to = resolve(step.to);
+    const wasRename = step.staging === null && step.mode !== "empty" && step.mode !== "refetch";
+    const marker = { product: "home" as const, class: step.class, householdFolderId: household, generation: step.previous.generation };
+    if (wasRename) {
+      if (!isDirectory(from)) {
+        if (!isDirectory(to) || !isDirectory(dirname(from))) {
+          result.kept.push({ classId: step.class, reason: `neither ${from} nor ${to} can take the folder back` });
+          continue;
+        }
+        renameSync(to, from);
+      }
+      writeFolderMarker(from, marker);
+    } else {
+      const old = markerOrNull(from);
+      const ours = old && old.class === step.class && old.householdFolderId === household && (!old.retired || old.retired.moveId === move.id);
+      if (!isDirectory(from) || !ours) {
+        result.kept.push({ classId: step.class, reason: `the old folder at ${from} is not there or is not this household's` });
+        continue;
+      }
+      writeFolderMarker(from, marker);
+      retireNew.push({ classId: step.class, from, to });
+    }
+    result.rolledBack.push(step.class);
+  }
+
+  if (result.rolledBack.length > 0) {
+    updateRecord(locations, (next) => {
+      for (const step of next.move!.steps) {
+        if (!result.rolledBack.includes(step.class)) continue;
+        const previous = step.previous;
+        next.classes[step.class] = { path: previous.path, generation: previous.generation, ...(previous.volume ? { volume: previous.volume } : {}) };
+      }
+      next.move!.steps = next.move!.steps.filter((step) => !result.rolledBack.includes(step.class));
+      if (next.move!.steps.length === 0) next.move = null;
+    });
+  }
+  for (const { classId, from, to } of retireNew) {
+    const marker = markerOrNull(to);
+    if (marker && marker.class === classId && marker.householdFolderId === household && marker.moveId === move.id && !marker.retired) {
+      retireFolderMarker(to, { movedTo: from, moveId: move.id });
+    }
+  }
+  return result;
 }
 
 // ── Reading a move back ──────────────────────────────────────────────────

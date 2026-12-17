@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { readDataLocation } from "@maipai/core/src/dataLocation";
 import { bootLocations, classSource, dataDir, repoRoot } from "@/lib/paths";
 import { adoptHousehold, checkClasses, initNewClasses, markEnvFolders } from "@/lib/dataRecord";
 import {
@@ -66,6 +67,25 @@ export const instanceLock: InstanceLock = (() => {
 // hard kill (SIGKILL, power loss) leaves a stale lock that the next boot
 // reclaims by checking the pid.
 process.on("exit", () => instanceLock.release());
+
+// DATA-LOCATION-02c: a move from Settings that is not proven yet runs, is
+// recovered, counted or rolled back in a database-free child, before the
+// marker check and before anything opens a database. Synchronous for the same
+// reason as hold mode below. Exit 75 means the class paths changed, so this
+// process (whose paths were read at import) must not go on.
+if (bootLocations.record?.move?.steps.some((step) => step.state !== "healthy")) {
+  const moving = Bun.spawnSync([process.execPath, join(import.meta.dir, "moveMode.ts")], {
+    env: { ...process.env, MAIPAI_HOLD_REPO_ROOT: repoRoot },
+    stdio: ["inherit", "inherit", "inherit"],
+  });
+  // Killed by a signal (no exit code): start again, and the next boot's
+  // recovery abandons whatever had not switched.
+  if (moving.exitCode === null) process.exit(75);
+  if (moving.exitCode !== 0) process.exit(moving.exitCode);
+  // The child may have counted this boot or cleared steps: read its record so
+  // a later write here (adoption, markers) starts from it.
+  bootLocations.record = readDataLocation(bootLocations.recordPath);
+}
 
 // DATA-LOCATION-01a: the marker check for every class, then markers or
 // adoption. After the lock, so only the one hub ever writes them.

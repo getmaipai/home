@@ -9,6 +9,7 @@ import { checkFolderMarker, classGeneration, resolveClassLocation, writeDataLoca
 import { findVolume } from "@maipai/core/src/volumeIdentity";
 import { DATA_CLASSES, dataClassById } from "./dataClasses";
 import { resolveLocations, type BootLocations } from "./dataRecord";
+import { escapeHtml, holdPage, isFromThisMachine, startHoldServer } from "./holdServer";
 
 /** The exit that asks the service manager to start the hub again. */
 export const HOLD_RESTART_CODE = 75;
@@ -69,14 +70,7 @@ export async function relinkByVolume(locations: BootLocations, find: typeof find
   return changed;
 }
 
-const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
-
-/** Only the machine itself sees full paths: this page has no sign-in. A
- * forwarded request came through a proxy, so it is not the machine itself. */
-export function isFromThisMachine(address: string | undefined, headers: Headers): boolean {
-  if (headers.has("x-forwarded-for") || headers.has("forwarded")) return false;
-  return address === "127.0.0.1" || address === "::1" || address === "::ffff:127.0.0.1";
-}
+export { isFromThisMachine };
 
 export function holdResponse(url: URL, missing: MissingClass[], local: boolean): Response {
   const items = missing.filter((m) => m.holds).map((m) => ({
@@ -91,18 +85,16 @@ export function holdResponse(url: URL, missing: MissingClass[], local: boolean):
     return Response.json(body, { status: url.pathname === "/api/health" ? 200 : 503 });
   }
   const list = items.map((i) => `<li>${escapeHtml(i.detail)}</li>`).join("");
-  return new Response(
-    `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="30"><title>MaiPai is waiting</title>` +
-      `<body style="font-family:system-ui;max-width:32rem;margin:3rem auto;padding:0 1rem"><h1>MaiPai can't find its storage drive</h1>` +
-      `<p>Nothing was created or changed. MaiPai starts by itself once the drive is back.</p><ul>${list}</ul>`,
-    { status: 503, headers: { "content-type": "text/html; charset=utf-8" } },
+  return holdPage(
+    "MaiPai is waiting",
+    `<h1>MaiPai can't find its storage drive</h1><p>Nothing was created or changed. MaiPai starts by itself once the drive is back.</p><ul>${list}</ul>`,
+    30,
   );
 }
 
 async function serve(): Promise<never> {
   const locations = resolveLocations({ env: process.env, repoRoot: process.env.MAIPAI_HOLD_REPO_ROOT! });
   const holdPath = join(dirname(locations.recordPath), HOLD_FILE);
-  const parent = process.ppid;
   const interval = Number(process.env.MAIPAI_HOLD_INTERVAL_MS) || 30_000;
 
   const back = async () => {
@@ -116,17 +108,8 @@ async function serve(): Promise<never> {
   if (!existsSync(holdPath)) {
     writeFileSync(holdPath, JSON.stringify({ since: new Date().toISOString(), reason: "storage missing", classes }), { mode: 0o600 });
   }
-  const server = Bun.serve({
-    port: Number(process.env.PORT) || 8787,
-    fetch: (req, srv) => holdResponse(new URL(req.url), missingClasses(locations), isFromThisMachine(srv.requestIP(req)?.address, req.headers)),
-  });
+  const server = startHoldServer((url, local) => holdResponse(url, missingClasses(locations), local));
   console.log(`Home is waiting for its storage drive (port ${server.port}).`);
-
-  // The guard that started us is blocked in a synchronous wait and cannot
-  // pass a signal on, so follow it out if it dies.
-  setInterval(() => {
-    if (process.ppid !== parent) process.exit(0);
-  }, 500);
   for (;;) {
     await Bun.sleep(interval);
     if (await back()) process.exit(HOLD_RESTART_CODE);

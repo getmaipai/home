@@ -4,6 +4,7 @@
 import { instanceLock } from "@/lib/bootGuard";
 import { reportStorageWait } from "@/lib/holdNotice";
 import { startStorageWatch } from "@/lib/storageWatch";
+import { MOVE_EXIT_CODE, proveMoveAtBoot, reportMoveOutcome } from "@/lib/moveControl";
 import { bootLocations } from "@/lib/paths";
 import { startInboundLoop } from "@/lib/inbound/service";
 import { resumeMusicJobs } from "@/lib/music/jobs";
@@ -541,6 +542,17 @@ function printStartupUrls(): void {
 // The local source launcher asks for current addresses without restarting.
 if (process.platform !== "win32") process.on("SIGUSR1", printStartupUrls);
 printStartupUrls();
+
+// DATA-LOCATION-02c step 8: the first boot on folders a move switched proves
+// them (database check, one secret, one print, the CA key, sign-in, one file
+// per moved irreplaceable class) and only then marks the move healthy. A
+// failed proof ends this boot; after two the boot guard moves back.
+void proveMoveAtBoot({ port: listeners.port }).then((proof) => {
+  if (!proof || proof.ok) return;
+  console.error(`[move] MaiPai could not prove the moved data on this start (${proof.failures.join("; ")}); starting again.`);
+  void shutdownEngines().finally(() => process.exit(MOVE_EXIT_CODE));
+}, (err: unknown) => console.error("[move] the moved data could not be checked:", err));
+void reportMoveOutcome().catch((err: unknown) => console.warn("could not report the data move:", err));
 
 // mDNS advertisement (lib/mdns.ts): best-effort, never blocks boot - a
 // household on a network that filters multicast just doesn't get

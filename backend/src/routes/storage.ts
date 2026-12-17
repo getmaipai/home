@@ -16,6 +16,9 @@ import { clearPackageCache, getCacheSourceStats, getCacheStats, OTHER_CACHE_SOUR
 import { getStackClient, isStackConfigured } from "@/lib/stackEngine";
 import { loadManifestOnly } from "@/lib/plugins";
 import { existsSync } from "node:fs";
+import { isAbsolute } from "node:path";
+import { DATA_CLASSES } from "@/lib/dataClasses";
+import { deleteOldCopyFromSettings, moveStatus, preflightFromSettings, startMove } from "@/lib/moveControl";
 // Renamed from the bare `File` export, same reason attachments.ts's own
 // toRecord() does: `File` is a Bun/Fetch global, so importing the spec's
 // zod object under that name would shadow it.
@@ -201,6 +204,86 @@ const locationsRoute = createRoute({
   },
 });
 storageRoutes.openapi(locationsRoute, async (c) => c.json(await listLocations(bootLocations), 200));
+
+// DATA-LOCATION-02c: the move from Settings > Storage. Owner or admin only.
+// Preflight changes nothing; a move takes a backup, records the plan, and
+// stops the hub (exit 75) so the boot guard's move-mode child can copy.
+const MoveRequestsSchema = z.object({
+  moves: z.array(z.object({ classId: z.string().min(1), to: z.string().min(1) })).min(1).max(DATA_CLASSES.length),
+});
+const MoveSizeSchema = z.object({ classId: z.string(), title: z.string(), from: z.string(), to: z.string(), bytes: z.number(), sameVolume: z.boolean(), kind: z.enum(["rename", "copy", "empty"]) });
+const MovePreflightSchema = z.object({ ok: z.boolean(), problems: z.array(z.string()), notes: z.array(z.string()), sizes: z.array(MoveSizeSchema), supervised: z.boolean(), busy: z.array(z.string()) });
+const absoluteTargets = (moves: Array<{ to: string }>) => moves.every((m) => isAbsolute(m.to));
+const RELATIVE_TARGET = "Each target must be a full folder path, for example /Volumes/Mirror/MaiPai.";
+
+const movePreflightRoute = createRoute({
+  method: "post", path: "/move/preflight", tags: ["Storage"], summary: "Check a move of data classes without changing anything",
+  middleware: [requireRole("owner", "admin")] as const,
+  request: { body: { content: { "application/json": { schema: MoveRequestsSchema } } } },
+  responses: { 200: { content: { "application/json": { schema: MovePreflightSchema } }, description: "The plan, its space per class, and every reason it is refused (empty when it may start)." }, ...errorResponses({ 400: "A target is not a full path", 403: "Not owner/admin" }) },
+});
+storageRoutes.openapi(movePreflightRoute, (c) => {
+  const { moves } = c.req.valid("json");
+  if (!absoluteTargets(moves)) return c.json({ error: RELATIVE_TARGET }, 400);
+  return c.json(preflightFromSettings(moves), 200);
+});
+
+const moveStartRoute = createRoute({
+  method: "post", path: "/move", tags: ["Storage"], summary: "Back up, then stop MaiPai and move the chosen data classes",
+  middleware: [requireRole("owner", "admin")] as const,
+  request: { body: { content: { "application/json": { schema: MoveRequestsSchema } } } },
+  responses: {
+    202: { content: { "application/json": { schema: z.object({ moveId: z.string(), backup: z.object({ filename: z.string(), createdAt: z.string() }), preflight: MovePreflightSchema }) } }, description: "The backup succeeded and the move is planned; MaiPai stops in a moment and starts again when the move is done." },
+    409: { content: { "application/json": { schema: z.object({ error: z.string(), problems: z.array(z.string()) }) } }, description: "Refused; nothing changed." },
+    ...errorResponses({ 400: "A target is not a full path", 403: "Not owner/admin" }),
+  },
+});
+storageRoutes.openapi(moveStartRoute, async (c) => {
+  const { moves } = c.req.valid("json");
+  if (!absoluteTargets(moves)) return c.json({ error: RELATIVE_TARGET }, 400);
+  const result = await startMove(moves);
+  if (!result.ok) return c.json({ error: result.problems[0] ?? "The move did not start.", problems: result.problems }, 409);
+  return c.json({ moveId: result.moveId, backup: result.backup, preflight: result.preflight }, 202);
+});
+
+const MoveStepSchema = z.object({ class: z.string(), from: z.string(), to: z.string(), mode: z.string(), staging: z.string().nullable(), state: z.string() }).passthrough();
+const moveStatusRoute = createRoute({
+  method: "get", path: "/move", tags: ["Storage"], summary: "The move in progress or the last one, and the old copies kept",
+  middleware: [requireRole("owner", "admin")] as const,
+  responses: {
+    200: {
+      content: {
+        "application/json": {
+          schema: z.object({
+            supervised: z.boolean(),
+            move: z.object({ id: z.string(), bootAttempts: z.number(), steps: z.array(MoveStepSchema) }).nullable(),
+            plan: z.object({ moveId: z.string(), state: z.string(), requests: z.array(z.object({ classId: z.string(), to: z.string() })), requestedAt: z.string(), updatedAt: z.string(), backup: z.object({ filename: z.string(), createdAt: z.string() }).nullable(), message: z.string().optional() }).passthrough().nullable(),
+            oldCopies: z.array(z.object({ classId: z.string(), moveId: z.string(), path: z.string(), retiredAt: z.string().nullable(), deletable: z.boolean(), reason: z.string().nullable() })),
+          }),
+        },
+      },
+      description: "The record's move field, the move's note, and each old copy that may be deleted.",
+    },
+    ...errorResponses({ 403: "Not owner/admin" }),
+  },
+});
+storageRoutes.openapi(moveStatusRoute, (c) => c.json(moveStatus(), 200));
+
+const deleteOldCopyRoute = createRoute({
+  method: "post", path: "/move/delete-old-copy", tags: ["Storage"], summary: "Delete the old copy a proven move left behind, for one class",
+  middleware: [requireRole("owner", "admin")] as const,
+  request: { body: { content: { "application/json": { schema: z.object({ moveId: z.string().min(1), classId: z.string().min(1) }) } } } },
+  responses: {
+    200: { content: { "application/json": { schema: z.object({ deleted: z.array(z.string()), removedFolder: z.boolean() }) } }, description: "What was deleted." },
+    409: { content: { "application/json": { schema: z.object({ error: z.string() }) } }, description: "Refused; nothing was deleted." },
+    ...errorResponses({ 400: "Unknown class", 403: "Not owner/admin" }),
+  },
+});
+storageRoutes.openapi(deleteOldCopyRoute, (c) => {
+  const result = deleteOldCopyFromSettings(c.req.valid("json"));
+  if (!result.ok) return c.json({ error: result.reason }, result.status);
+  return c.json({ deleted: result.deleted, removedFolder: result.removedFolder }, 200);
+});
 
 const StorageImpactSchema = z.object({
   disk: z.object({ totalBytes: z.number(), freeBytes: z.number() }),
