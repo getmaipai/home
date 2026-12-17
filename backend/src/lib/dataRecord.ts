@@ -103,7 +103,7 @@ function markerOrNull(folder: string): DataFolder | null {
 /** The reason this folder may not be used, or null. A class found through the
  * record must exist and carry its own marker; any other only must not be
  * retired. */
-function refusal(locations: BootLocations, id: string, path: string, source: ClassPathSource): string | null {
+function folderRefusal(locations: BootLocations, id: string, path: string, source: ClassPathSource): string | null {
   if (source === "record" && locations.record) {
     const check = checkFolderMarker(path, {
       class: id,
@@ -126,7 +126,7 @@ export function checkClasses(locations: BootLocations): string | null {
   unavailable.clear();
   for (const cls of DATA_CLASSES) {
     const { path, source } = locateClass(locations, cls.id);
-    const reason = refusal(locations, cls.id, path, source);
+    const reason = folderRefusal(locations, cls.id, path, source);
     if (!reason) continue;
     if (cls.whenMissing === "hold") {
       return (
@@ -183,7 +183,7 @@ export function initNewClasses(locations: BootLocations): void {
   const record = locations.record;
   if (!record) return;
   // Only while the records folder itself is the right one.
-  if (refusal(locations, "records", locateClass(locations, "records").path, "record")) return;
+  if (folderRefusal(locations, "records", locateClass(locations, "records").path, "record")) return;
   let changed = false;
   for (const cls of DATA_CLASSES) {
     if (record.classes[cls.id]) continue;
