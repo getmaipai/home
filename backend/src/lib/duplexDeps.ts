@@ -2,6 +2,7 @@ import { computeVoiceVerdict } from "@/lib/voiceMatch";
 // Bridges the duplex socket session onto Home's turn pipeline so a full-
 // duplex conversation runs through the same safety, child gates and
 // memory as every other surface.
+import { languageHeard } from "@/lib/stt";
 import { runTurnNextStream } from "@/lib/turnMachine/turnNext";
 import { makeSynthesizer, makeTranscriber } from "@/lib/duplexSpeech";
 import { prewarmPrefix } from "@/lib/prefixPrewarm";
@@ -118,7 +119,9 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   const robot = deviceId ? getDeviceById(deviceId) : null;
   const robotDeviceId = robot?.kind === "robot" ? deviceId : undefined;
   const speech = makeTranscriber();
-  const synthesize = makeSynthesizer(synthesizeSpeechImpl, robotDeviceId ? () => voiceForSpeech({ actor, deviceId: robotDeviceId }) : undefined);
+  // PERCEPT-13: a robot answers in the voice of the language it was just spoken to in, when nobody chose a voice.
+  let spoken: string | undefined;
+  const synthesize = makeSynthesizer(synthesizeSpeechImpl, robotDeviceId ? () => voiceForSpeech({ actor, deviceId: robotDeviceId, spoken }) : undefined);
   let conversationId: string | undefined;
   /** Wall clock ms of the last prompt cache prime, for the warm throttle. */
   let lastWarmAt = 0;
@@ -185,6 +188,7 @@ export function makeDuplexDeps(actor: PersonRow, runTurn: RunTurn = runTurnNextS
   }
 
   async function safetyFirstGate(input: { text: string; clip: Float32Array; directionRad?: number; evidence?: unknown[] }): Promise<GateResult> {
+    spoken = languageHeard(input.text) ?? spoken;
     if (!robotDeviceId) return "allow";
     const voice = await computeVoiceVerdict({ person: actor, clip: input.clip, sampleRate: DUPLEX_SAMPLE_RATE });
     const seen = addressed?.on() && input.evidence?.length ? summarizeEvidence(input.evidence) : undefined;

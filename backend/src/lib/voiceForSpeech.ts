@@ -13,8 +13,8 @@ import type { AgeBand } from "@/lib/ageBand";
 const LANGUAGE_VOICES: Record<string, { id: string; url: string }> = { es: { id: "pocket-tts-voice-es-alba", url: "es/alba" } };
 
 /** The installed voice for the household's language, or undefined: an English home, or the voice is not downloaded. */
-function languageVoice(): string | undefined {
-  const wanted = LANGUAGE_VOICES[String(getHouseholdSettingValue("household.locale") ?? "").split("-")[0] ?? ""];
+function languageVoice(spoken?: string): string | undefined {
+  const wanted = LANGUAGE_VOICES[(spoken ?? String(getHouseholdSettingValue("household.locale") ?? "")).split("-")[0] ?? ""];
   if (!wanted) return undefined;
   const offered = peekOfferedVoices();
   if (!offered) void getOfferedVoices();    // nothing read yet: this sentence speaks the default, the next one knows
@@ -33,7 +33,7 @@ export function companionOwnVoice(id: string): string | undefined {
   return typeof own === "string" && own && own !== VOICE_ENGINE_DEFAULT ? own : undefined;
 }
 
-export function voiceForSpeech(input: { actor: PersonRow; deviceId?: string; companionVoice?: string; band?: AgeBand }): string {
+export function voiceForSpeech(input: { actor: PersonRow; deviceId?: string; companionVoice?: string; band?: AgeBand; spoken?: string }): string {
   const personVoice = String(getPersonSettingValue(input.actor, "tts.voice_id") ?? VOICE_ENGINE_DEFAULT);
   let selected = input.companionVoice ?? personVoice;
   if (input.deviceId && getDeviceById(input.deviceId)?.kind === "robot") {
@@ -55,5 +55,5 @@ export function voiceForSpeech(input: { actor: PersonRow; deviceId?: string; com
   // text floors as every voice. A guest speaks a preset or the engine default only (no clip voice in a guest session).
   if (!mayUseClipVoices(input.actor) && !isPresetVoice(selected)) selected = isPresetVoice(personVoice) ? personVoice : VOICE_ENGINE_DEFAULT;
   // A preset of the engine, so every band and a guest may hear it; anything anyone chose still wins.
-  return selected === VOICE_ENGINE_DEFAULT ? (languageVoice() ?? selected) : selected;
+  return selected === VOICE_ENGINE_DEFAULT ? (languageVoice(input.spoken) ?? selected) : selected;
 }
