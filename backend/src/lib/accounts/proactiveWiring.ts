@@ -13,7 +13,7 @@ import { audienceBand, isGuestRole } from "@/lib/audience";
 import type { PersonRow } from "@/types";
 import { briefPersonAllowed } from "./briefReadonly";
 import type { ReplyCheckClient } from "./sessions";
-import { checkReplies, imapPeekSource, imapSentIdsSource, mutedSenderSet } from "./replyAlerts";
+import { checkReplies, imapPeekSource, imapSentIdsSource, mutedSenderSet, mutedThreadSet } from "./replyAlerts";
 import { replyExcerpt, replyWorth } from "./replyWorth";
 import { readFromAddress } from "./mailTrigger";
 import { summarizeReply, type ReplySummaryDeps } from "./replySummary";
@@ -77,6 +77,7 @@ export async function replyAlertChecks(deps: {
               sentIds: imapSentIdsSource(client),
               authservId,
               mutedSenders: mutedSenderSet(getPersonSettingValue(person, "mail.muted_senders")),
+              mutedThreads: mutedThreadSet(getPersonSettingValue(person, "mail.muted_threads")),
               latestUid: async () => {
                 const uids = await client.search("INBOX", {}, { all: true });
                 return uids.length === 0 ? 0 : Math.max(...uids);
@@ -99,7 +100,10 @@ export async function replyAlertChecks(deps: {
                 }
                 // The sender rides only on the person's own alert row, so "Mute this sender" has something to mute.
                 const from = readFromAddress(reply.raw);
-                await trigger("mail.reply_arrived", from === undefined ? {} : { sender: from }, {
+                await trigger("mail.reply_arrived", {
+                  ...(from === undefined ? {} : { sender: from }),
+                  ...(reply.thread === undefined ? {} : { thread: reply.thread }),
+                }, {
                   personId: person.id,
                   ...(summary ? { subjectTurnId: summary.turnId, telegramText: summary.text } : {}),
                   ...(getPersonSettingValue(person, "mail.reply_delivery") === "morning" ? { holdUntil: nextMorning(person, new Date()).toISOString() } : {}),

@@ -6,7 +6,7 @@ import { NOTIFICATIONS_HISTORY_QUERY_KEY, notificationLine, NOTIFICATION_RESULT_
 // ACTIVITY-MERGE-01: Activity and Notifications are one list. A notification becomes a feed row shaped like a job row so the kit
 // popover (and later the Activity page) can render one merged, time-sorted feed instead of two surfaces saying the same thing.
 
-export type FeedItem = Omit<ActivityItemView, "source"> & { source: ActivityItemView["source"] | "notice"; notificationId?: string; canMuteSender?: boolean };
+export type FeedItem = Omit<ActivityItemView, "source"> & { source: ActivityItemView["source"] | "notice"; notificationId?: string; canMuteSender?: boolean; canMuteThread?: boolean };
 
 const THIRTY_DAYS_MS = 30 * 24 * 3_600_000;
 
@@ -26,6 +26,7 @@ export function noticeToFeedItem(n: NotificationDeliveryView): FeedItem {
     thumbnailUrl: null,
     notificationId: n.id,
     ...(n.typeId === "mail.reply_arrived" && n.values?.sender ? { canMuteSender: true } : {}),
+    ...(n.typeId === "mail.reply_arrived" && n.values?.thread ? { canMuteThread: true } : {}),
   };
 }
 

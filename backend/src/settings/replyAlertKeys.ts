@@ -12,6 +12,10 @@ export const REPLY_ALERT_SETTINGS_KEYS = [SettingsKey.parse({
   help: "No reply alert for mail from these addresses. Separate them with commas or spaces.",
   level: "basic", lives_in: "person.notifications", honoured_by: ["home"],
 }), SettingsKey.parse({
+  key: "mail.muted_threads", scope: "person", selector: "text", default: "", label: "Muted conversations",
+  help: "No reply alert for these conversations. Separate message ids with spaces.",
+  level: "basic", lives_in: "person.notifications", honoured_by: ["home"],
+}), SettingsKey.parse({
   key: "mail.reply_delivery", scope: "person", selector: "select", range: { options: ["now", "morning"], option_labels: { now: "As they arrive", morning: "Once, in the morning" } }, default: "now", label: "When to tell you about replies",
   help: "Choose an alert as each reply arrives, or keep them until 8 in the morning.", copy: { does: "Alert as replies arrive, or keep them until 8 in the morning." },
   level: "basic", lives_in: "person.notifications", honoured_by: ["home"],

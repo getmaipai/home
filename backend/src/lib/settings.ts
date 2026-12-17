@@ -420,7 +420,7 @@ function isListedFor(actor: PersonRow, personId: string, key: string): boolean {
   const other = actor.id !== personId;
   if (isOverrideKey(key)) return other && isOwnerOrAdmin(actor);
   if (key === FILTERS_KEY) return mayHoldFilters(actor, personId);
-  if (key === "mail.reply_alerts" || key === "mail.muted_senders") return getSettingValueForPerson(personId, "access.reply_alerts") === true;
+  if (key === "mail.reply_alerts" || key === "mail.muted_senders" || key === "mail.muted_threads") return getSettingValueForPerson(personId, "access.reply_alerts") === true;
   if (key.startsWith("content.own_ceiling") || key === "content.own_unrated") {
     if (other) return false;
     const pass = (require("@/lib/filter/pass") as typeof import("@/lib/filter/pass")).passFor(personId); // lazy: the pass reads settings

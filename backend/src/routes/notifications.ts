@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { muteSenderFromAlert } from "@/lib/accounts/muteFromAlert";
+import { muteSenderFromAlert, muteThreadFromAlert } from "@/lib/accounts/muteFromAlert";
 import { apiRouter, errorResponses, idParamSchema } from "@/lib/openapi";
 import { requireAuth } from "@/middleware/auth";
 import { listPending, listHistory, markRead, dismiss, dismissMany } from "@/lib/notifications";
@@ -110,6 +110,24 @@ const muteSenderRoute = createRoute({
 });
 notificationsRoutes.openapi(muteSenderRoute, (c) => {
   const result = muteSenderFromAlert(c.get("person"), c.req.valid("param").id);
+  if (result.ok) return c.json({ ok: true as const }, 200);
+  return result.status === 404 ? c.json({ error: result.error }, 404) : c.json({ error: result.error }, 400);
+});
+
+const muteThreadRoute = createRoute({
+  method: "post",
+  path: "/{id}/mute-thread",
+  tags: ["Notifications"],
+  summary: "Mute the conversation of one of the signed-in person's own reply alerts",
+  middleware: [requireAuth] as const,
+  request: { params: IdParamSchema },
+  responses: {
+    200: { content: { "application/json": { schema: z.object({ ok: z.literal(true) }) } }, description: "Muted." },
+    ...errorResponses({ 400: "Cannot mute from this alert", 401: "Not signed in", 404: "No such alert of yours" }),
+  },
+});
+notificationsRoutes.openapi(muteThreadRoute, (c) => {
+  const result = muteThreadFromAlert(c.get("person"), c.req.valid("param").id);
   if (result.ok) return c.json({ ok: true as const }, 200);
   return result.status === 404 ? c.json({ error: result.error }, 404) : c.json({ error: result.error }, 400);
 });

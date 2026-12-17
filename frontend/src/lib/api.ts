@@ -1214,6 +1214,7 @@ export const api = {
   lists: () => request<ListRecord[]>("/api/lists"),
   comingUp: () => request<ComingUpItem[]>("/api/coming-up"),
   muteReplySender: (id: string) => request<{ ok: true }>(`/api/notifications/${encodeURIComponent(id)}/mute-sender`, { method: "POST" }),
+  muteReplyThread: (id: string) => request<{ ok: true }>(`/api/notifications/${encodeURIComponent(id)}/mute-thread`, { method: "POST" }),
   connectors: () => request<{ connectors: Connector[] }>("/api/connectors"),
   addConnector: (body: { label: string; address: string; status_page: string }) => request<Connector>("/api/connectors", { method: "POST", body: JSON.stringify(body) }),
   removeConnector: (id: string) => request<{ ok: true }>(`/api/connectors/${encodeURIComponent(id)}`, { method: "DELETE" }),

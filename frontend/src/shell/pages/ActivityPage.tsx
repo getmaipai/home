@@ -45,7 +45,8 @@ export function ActivityPage() {
   const [clearFailed, setClearFailed] = useState(false);
   const [stopping, setStopping] = useState<FeedItem | null>(null);
   const [stopFailed, setStopFailed] = useState(false);
-  const [muted, setMuted] = useState<"done" | "failed" | null>(null);
+  const [muting, setMuting] = useState<FeedItem | null>(null);
+  const [muted, setMuted] = useState<"done" | "failed" | "thread-done" | "thread-failed" | null>(null);
   const clearable = feed.items.some(isFinished);
   const noticeIds = feed.items.flatMap((item) => (item.source === "notice" && item.notificationId ? [item.notificationId] : []));
 
@@ -85,6 +86,15 @@ export function ActivityPage() {
     } catch { setMuted("failed"); }
   }
 
+  async function muteThread(notificationId: string) {
+    setMuted(null);
+    try {
+      await api.muteReplyThread(notificationId);
+      setMuted("thread-done");
+      void client.invalidateQueries({ queryKey: NOTIFICATIONS_HISTORY_QUERY_KEY });
+    } catch { setMuted("thread-failed"); }
+  }
+
   // Opening the page clears the "finished, not opened" dot: record it once the list has been read.
   useEffect(() => {
     if (!feed.activity.data || marked.current) return;
@@ -109,6 +119,12 @@ export function ActivityPage() {
       ) : null}
       {muted === "failed" ? (
         <StatusCard kind="problem" stateWord={i18n._({ id: "Could not finish", message: "Could not finish" })} title={i18n._({ id: "The sender was not muted", message: "The sender was not muted" })} line={i18n._({ id: "Check that this computer is online, then try again.", message: "Check that this computer is online, then try again." })} icon={leadIcon("failed")} />
+      ) : null}
+      {muted === "thread-done" ? (
+        <StatusCard kind="done" stateWord={i18n._({ id: "Done", message: "Done" })} title={i18n._({ id: "Conversation muted", message: "Conversation muted" })} line={i18n._({ id: "You will not get reply alerts for this conversation. You can change the muted conversations list in Settings.", message: "You will not get reply alerts for this conversation. You can change the muted conversations list in Settings." })} icon={leadIcon("done")} />
+      ) : null}
+      {muted === "thread-failed" ? (
+        <StatusCard kind="problem" stateWord={i18n._({ id: "Could not finish", message: "Could not finish" })} title={i18n._({ id: "The conversation was not muted", message: "The conversation was not muted" })} line={i18n._({ id: "Check that this computer is online, then try again.", message: "Check that this computer is online, then try again." })} icon={leadIcon("failed")} />
       ) : null}
       <AsyncState
         data={feed.activity.data ?? (feed.items.length ? { items: [], seenAt: null, dot: "none" as const } : undefined)}
@@ -137,7 +153,7 @@ export function ActivityPage() {
                         thumb={item.thumbnailUrl ?? undefined}
                         icon={feedIcon(item)}
                         progress={item.state === "making" && item.percent !== null ? item.percent : undefined}
-                        secondary={item.canMuteSender && item.notificationId ? { label: i18n._({ id: "Mute this sender", message: "Mute this sender" }), onSelect: () => { void mute(item.notificationId!); } } : isFinished(item) ? { label: i18n._({ id: "Clear this", message: "Clear this" }), onSelect: () => { void (item.source === "notice" && item.notificationId ? clear(null, [item.notificationId]) : clear({ keys: [item.id] })); } } : item.state === "making" && item.id.startsWith("job:") ? { label: i18n._({ id: "Stop", message: "Stop" }), onSelect: () => setStopping(item) } : undefined}
+                        secondary={(item.canMuteThread || item.canMuteSender) && item.notificationId ? { label: item.canMuteThread && item.canMuteSender ? i18n._({ id: "Mute", message: "Mute" }) : item.canMuteThread ? i18n._({ id: "Mute this conversation", message: "Mute this conversation" }) : i18n._({ id: "Mute this sender", message: "Mute this sender" }), onSelect: () => { if (item.canMuteThread && item.canMuteSender) setMuting(item); else if (item.canMuteThread) void muteThread(item.notificationId!); else void mute(item.notificationId!); } } : isFinished(item) ? { label: i18n._({ id: "Clear this", message: "Clear this" }), onSelect: () => { void (item.source === "notice" && item.notificationId ? clear(null, [item.notificationId]) : clear({ keys: [item.id] })); } } : item.state === "making" && item.id.startsWith("job:") ? { label: i18n._({ id: "Stop", message: "Stop" }), onSelect: () => setStopping(item) } : undefined}
                         action={item.href ? { label: actionLabel(item), onSelect: () => navigate(item.href!), tone: item.state === "waiting" || item.state === "making" ? "quiet" : "primary" } : undefined}
                       />
                     </li>
@@ -148,6 +164,19 @@ export function ActivityPage() {
           </>
         )}
       </AsyncState>
+      <AlertDialog open={muting !== null} onOpenChange={(open) => { if (!open) setMuting(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{i18n._({ id: "Stop these reply alerts?", message: "Stop these reply alerts?" })}</AlertDialogTitle>
+            <AlertDialogDescription>{i18n._({ id: "Choose this conversation only, or everything from this sender.", message: "Choose this conversation only, or everything from this sender." })}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{i18n._({ id: "Cancel", message: "Cancel" })}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { if (muting?.notificationId) void muteThread(muting.notificationId); setMuting(null); }}>{i18n._({ id: "This conversation", message: "This conversation" })}</AlertDialogAction>
+            <AlertDialogAction onClick={() => { if (muting?.notificationId) void mute(muting.notificationId); setMuting(null); }}>{i18n._({ id: "This sender", message: "This sender" })}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog open={stopping !== null} onOpenChange={(open) => { if (!open && !busy) setStopping(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>

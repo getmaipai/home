@@ -35,6 +35,7 @@ export const CHILD_VISIBLE_SETTING_KEYS: readonly string[] = [
   "tts.voice_id",
   "notifications.browser.enabled",
   "notifications.file_shared.muted_senders",
+  "mail.muted_threads",
   "person.quiet_hours.from",
   "person.quiet_hours.to",
   "notifications.telegram.chat_id",

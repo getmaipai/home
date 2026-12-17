@@ -2,7 +2,7 @@
 // newest uid so turning the switch on never floods old mail; after that every message above the cursor is checked for
 // being a reply to something this person sent, and however many replies arrive in one run produce exactly one alert.
 // Nothing about the mail is stored beyond the uid cursor. Logs and results carry counts, never content.
-import { isReplyToSent, parseReplyHeaders } from "./mailHeaders";
+import { isReplyToSent, parseReplyHeaders, type ReplyHeaders } from "./mailHeaders";
 import { imapHeaderSource, readFromAddress } from "./mailTrigger";
 import { checkTriggerAuth } from "./triggerAuth";
 import { fetchImapSentIds, type ImapLike } from "./imap";
@@ -19,10 +19,12 @@ export interface ReplyAlertDeps {
 	authservId: string | undefined;
 	/** Addresses (lower case) this person muted; a reply from one is not alerted. */
 	mutedSenders?: ReadonlySet<string>;
+	/** Root Message-IDs (lower case, brackets kept) this person muted. */
+	mutedThreads?: ReadonlySet<string>;
 	getCursor(): number | null;
 	setCursor(uid: number): void;
 	/** One "a reply came in" alert for the newest counted reply of the run, with no sender or subject in it. */
-	notify(reply: { uid: number; raw: string }): Promise<void>;
+	notify(reply: { uid: number; raw: string; thread?: string }): Promise<void>;
 	/** What one reply is worth to the home's own model. Optional: without it every counted reply alerts. */
 	worth?(uid: number, raw: string): Promise<Worth>;
 }
@@ -50,13 +52,15 @@ export async function checkReplies(deps: ReplyAlertDeps): Promise<ReplyAlertCoun
 
 	let highest = cursor;
 	// The newest counted reply, so the one alert of a run can be about the message that just landed.
-	let newest: { uid: number; raw: string } | undefined;
+	let newest: { uid: number; raw: string; thread?: string } | undefined;
 	for (const msg of messages) {
 		counts.seen += 1;
 		if (msg.uid > highest) highest = msg.uid;
 		try {
 			const headers = await parseReplyHeaders(msg.raw);
 			if (!isReplyToSent(headers, sentIds)) continue;
+			const thread = replyThreadId(headers);
+			if (thread !== undefined && deps.mutedThreads?.has(thread)) continue;
 			const auth = checkTriggerAuth(msg.raw, { authservId: deps.authservId, fromAddress: readFromAddress(msg.raw) });
 			if (!auth.ok) {
 				counts.failedAuth += 1;
@@ -75,7 +79,7 @@ export async function checkReplies(deps: ReplyAlertDeps): Promise<ReplyAlertCoun
 			}
 			if (worthValue === "silent") continue;
 			counts.replies += 1;
-			newest = { uid: msg.uid, raw: msg.raw };
+			newest = { uid: msg.uid, raw: msg.raw, thread };
 		} catch {
 			// a per-message failure changes nothing else; the loop goes on with the next message
 		}
@@ -86,9 +90,21 @@ export async function checkReplies(deps: ReplyAlertDeps): Promise<ReplyAlertCoun
 	return counts;
 }
 
+/** The root id for a reply thread, lower case with the parser's angle brackets retained. */
+export function replyThreadId(headers: ReplyHeaders): string | undefined {
+	const firstReference = headers.references?.match(/<[^<>]+>/)?.[0];
+	const candidate = firstReference ?? headers.inReplyTo?.match(/<[^<>]+>/)?.[0] ?? headers.messageId;
+	return candidate?.trim().toLowerCase() || undefined;
+}
+
 /** The addresses in the muted-senders text, lower case. */
 export function mutedSenderSet(value: unknown): ReadonlySet<string> {
 	return new Set(String(value ?? "").toLowerCase().split(/[\s,;]+/).filter((part) => part.includes("@")));
+}
+
+/** Thread ids in the muted-conversations text, lower case with angle brackets retained. */
+export function mutedThreadSet(value: unknown): ReadonlySet<string> {
+	return new Set(String(value ?? "").match(/<[^<>]+>/g)?.map((id) => id.toLowerCase()) ?? []);
 }
 
 /** The folder one account's replies are watched in. Kept in one place so every run reads the same folder. */
