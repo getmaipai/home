@@ -60,6 +60,7 @@ export interface RobotScene {
 export interface SceneFaces {
   names: Array<{ personId: string; name: string }>;
   unknown: number;
+  seenBefore?: number;
   at: number;
 }
 
@@ -80,6 +81,8 @@ export interface EnrolledFace {
 export interface FaceRecognition {
   names: Array<{ personId: string; name: string }>;
   unknown: number;
+  /** How many of the faces that matched nobody were already met before. Only present when robot.perception.seen_before is on. */
+  seenBefore?: number;
 }
 
 /** Recognition runs again on a changed picture, or on the same picture once this much time has passed since the last result. */
@@ -89,6 +92,8 @@ export const FACE_RECOGNITION_STALE_MS = 30_000;
 export interface FaceHooks {
   /** Every live face print of every enrolled person, each with the name it belongs to. An empty list means recognition never runs. */
   enrolled(deviceId: string): EnrolledFace[];
+  /** True when this robot also remembers unnamed faces (rule I13), so matching runs even with nobody enrolled. */
+  remembers(deviceId: string): boolean;
   /** Match the faces in one picture against the enrolled prints. */
   recognize(jpeg: Uint8Array, deviceId: string): Promise<FaceRecognition>;
   /** True while this person may still be named: their print is live, they are not deleted, and they are not now off. */
@@ -485,7 +490,7 @@ export function sceneContextLine(deviceId: string, now = Date.now()): string | n
     // Anyone whose print is gone, who is deleted or who is now off drops out of the cached names before the line is built.
     const current = faceHooks ? scene.faces.names.filter((entry) => faceHooks!.stillNameable(entry.personId)) : [];
     const recognized = current.length ? current.map((entry) => entry.name).join(", ") : "none";
-    parts.push(`Recognized from enrolled faces: ${recognized}.${scene.faces.unknown > 0 ? ` plus ${scene.faces.unknown} not recognized.` : ""}`);
+    parts.push(`Recognized from enrolled faces: ${recognized}.${scene.faces.unknown > 0 ? ` plus ${scene.faces.unknown} not recognized.` : ""}${scene.faces.seenBefore ? ` ${scene.faces.seenBefore} of them seen before; who they are is not known.` : ""}`);
   }
   const light = scene.brightness === "unknown" && scene.look ? scene.look.light : scene.brightness;
   const joined = parts.join("; ");
@@ -631,13 +636,13 @@ export async function acceptFrame(input: FrameInput): Promise<FrameOutcome> {
       caption = await describeWithVisionRole(input.bytes);
     }
     const faceSignature = `${signature}|${input.people ?? "unknown"}`;
-    const facesWorthRunning = eligible.length > 0 && (input.purpose === "ask" || !rememberedFaces || rememberedFaces.signature !== faceSignature || now - rememberedFaces.at >= FACE_RECOGNITION_STALE_MS);
+    const facesWorthRunning = (eligible.length > 0 || faceHooks?.remembers(input.deviceId) === true) && (input.purpose === "ask" || !rememberedFaces || rememberedFaces.signature !== faceSignature || now - rememberedFaces.at >= FACE_RECOGNITION_STALE_MS);
     // PLACE-06: a face in a picture or on a screen is never someone here, so those are painted black first. A picture that cannot be
     // checked is not matched: the names already kept stand.
     const safe = facesWorthRunning && !(scene && activeTurnCount() > 0) ? await maskPictured(input.bytes) : null;
     if (safe) {
       const matched = await faceHooks!.recognize(safe, input.deviceId);
-      faces = { names: matched.names, unknown: matched.unknown, at: now };
+      faces = { names: matched.names, unknown: matched.unknown, ...(matched.seenBefore === undefined ? {} : { seenBefore: matched.seenBefore }), at: now };
       lastRecognition.set(input.deviceId, { at: now, signature: faceSignature });
     } else {
       // Nothing new to match: the names already kept stand until the scene they came from expires.

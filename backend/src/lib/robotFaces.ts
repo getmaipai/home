@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { people } from "@/db/schema";
 import { listPrintsForSync } from "@/lib/biometricPrints";
 import { detectFaces, embedFace, faceCosine, type Face } from "@/lib/pictures/likeness/faces";
+import { seenBefore } from "@/lib/perception/seenBefore";
 import { setFaceHooks, type EnrolledFace, type FaceRecognition, type FaceWatchLevel } from "@/lib/robotVision";
 import { getDeviceSettingValue } from "@/lib/settings";
 
@@ -85,12 +86,21 @@ function bestMatch(vector: Float32Array, enrolled: EnrolledFace[]): { personId: 
   return best;
 }
 
+/** PERCEPT-49 (rule I13): an admin turned on remembering unnamed faces for this robot, and its camera is not off. */
+export function remembersUnnamed(deviceId: string): boolean {
+  return getDeviceSettingValue(deviceId, "robot.perception.seen_before") === true && robotCameraWatchLevel(deviceId) !== "off";
+}
+
 /** Match the faces in one picture against the enrolled prints. Each face takes its best match, a person is named once however many
  * faces of theirs are in the picture, and every face that reached nobody is counted as unknown. A picture the models cannot read is
  * simply nothing recognized. */
 export async function recognizeFaces(jpeg: Uint8Array, deviceId: string): Promise<FaceRecognition> {
   const enrolled = enrolledFaces(deviceId);
-  if (!enrolled.length) return { names: [], unknown: 0 };
+  // When an admin turned on remembering, a face that reached nobody is still checked against the faces this process has
+  // already met, so the same unnamed face comes back as the same one. Recognition runs even with nobody enrolled, since there is then
+  // nothing to match against but the remembered faces.
+  const remember = remembersUnnamed(deviceId);
+  if (!enrolled.length && !remember) return { names: [], unknown: 0 };
   // A print counts unless the person or the robot's own camera level is explicitly off. A robot set to off names nobody, and its
   // faces are counted as unrecognized rather than guessed at.
   const device = robotCameraWatchLevel(deviceId);
@@ -110,6 +120,7 @@ export async function recognizeFaces(jpeg: Uint8Array, deviceId: string): Promis
   }
   const names: Array<{ personId: string; name: string }> = [];
   let unknown = 0;
+  let seen = 0;
   for (const face of detected) {
     let vector: Float32Array | null = null;
     try {
@@ -118,11 +129,14 @@ export async function recognizeFaces(jpeg: Uint8Array, deviceId: string): Promis
       vector = null;
     }
     const match = vector === null ? null : bestMatch(vector, naming);
-    if (match === null) unknown++;
-    else if (!names.some((entry) => entry.personId === match.personId)) names.push({ personId: match.personId, name: match.name });
+    if (match === null) {
+      unknown++;
+      // Somebody enrolled who is not to be named (watch off) is never remembered as an unnamed face either.
+      if (vector !== null && remember && bestMatch(vector, enrolled) === null && seenBefore(vector).seenBefore) seen++;
+    } else if (!names.some((entry) => entry.personId === match.personId)) names.push({ personId: match.personId, name: match.name });
   }
-  return { names, unknown };
+  return remember ? { names, unknown, seenBefore: seen } : { names, unknown };
 }
 
 // The turn path reaches these seams through lib/robotVision.ts alone; loading this module installs them.
-setFaceHooks({ enrolled: enrolledFaces, recognize: recognizeFaces, stillNameable });
+setFaceHooks({ enrolled: enrolledFaces, remembers: remembersUnnamed, recognize: recognizeFaces, stillNameable });

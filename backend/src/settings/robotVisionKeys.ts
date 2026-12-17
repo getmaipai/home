@@ -32,6 +32,17 @@ export const ROBOT_VISION_SETTINGS_KEYS: SettingsKey[] = [
     honoured_by: ["home", "bot"],
   }),
   SettingsKey.parse({
+    key: "robot.perception.seen_before",
+    scope: "device",
+    selector: "boolean",
+    default: false,
+    label: "Remember faces it has seen",
+    help: "When on, the robot can tell that it has seen a face before. It does not know who that face is. Faces are kept in memory for up to 30 days and forgotten when the robot restarts.",
+    level: "basic",
+    lives_in: "robot.hello",
+    honoured_by: ["home"],
+  }),
+  SettingsKey.parse({
     key: "robot.sleep.on_request",
     scope: "device",
     selector: "boolean",
