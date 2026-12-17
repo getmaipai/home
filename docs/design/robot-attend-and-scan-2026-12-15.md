@@ -5,7 +5,7 @@ audience: developer
 ---
 The robot should turn toward sounds that matter and scan the room, not face a corner. Home ranks the Stack's 12 sound classes and decides; the robot only moves and sends facts. Safety sounds are alert-only. Owner decisions are in section 7; rule A5 (section 8) is in RULES.md and natural attention (section 9) is a proposal; nothing is built.
 
-Design note, never published. Status: decided by the owner 2026-12-15 (relayed by the coordinator session); rule A5 is in RULES.md. Sections 9 to 11, added 2026-12-17, are not approved.
+Design note, never published. Status: decided by the owner 2026-12-15 (relayed by the coordinator session); rule A5 is in RULES.md. Sections 9 to 12, added 2026-12-17, are not approved.
 
 ## 1. Sounds and what each one does
 
@@ -167,4 +167,17 @@ Without Home the robot still wakes, follows faces and turns to sound, and names 
 The robot's computer has four Cortex-A72 cores. One sample on 2026-12-09 showed about 58% idle with the chat app running. A published Pi 4 test, the same chip, ran [YOLOX nano](https://github.com/Qengineering/YoloX-ncnn-Raspberry-Pi-4) at 416 pixels at 7 frames a second, model time only. That suggests 3 to 5 frames a second may fit. It is not proven.
 
 Bench before building: YOLOX nano at 320, on the robot, with the chat app running. Pass is at least 3 frames a second on no more than one core, without throttling. If it fails, the first version uses faces, movement and sound direction only.
+
+## 12. Scenarios
+
+Proposed. A scenario is more than a mode: it is a mode plus what is noticed, who is told and what the robot may say. Choosing one is a setting, never a second attention system.
+
+| Scenario | Mode | Told or noticed | Today's rules |
+|---|---|---|---|
+| Hang out, be a buddy (default) | Company | nothing is sent | unasked movement needs a rule |
+| Away, keep watch | Watch, plus Quiet's sound listening | owners: glass break, smoke alarm, siren, shouting, a person seen | sounds are allowed by A5; a person seen is not; quiet hours must not stop it |
+| Companion for a senior with dementia | Company, calmer: stays with the person, little drifting to the TV | a named carer: shouting or smoke, later long stillness or night wandering | A5 notices go to owners only, so a carer who is not an owner needs a rule; so do stillness and wandering, with consent |
+| Baby monitor | Watch on the crib, never loses interest | parents: crying | crying is cut from A5, so it needs a rule; live video to a phone is not designed |
+
+Limits that hold in every scenario: a robot is not a smoke alarm, a fall detector or a medical or baby safety device, and the setting says so. It never reports that someone is safe. It can miss things when it is asleep, unpowered, offline from Home or facing the wrong way. Care scenarios need an adult to turn them on, A2 and A5 never let a child's device or a guest turn listening on (so a robot set up as a baby's own cannot listen), and consent for the person being looked after is not yet designed.
 
