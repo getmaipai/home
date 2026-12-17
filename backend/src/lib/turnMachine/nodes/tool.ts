@@ -220,6 +220,7 @@ import { runLookNow } from "@/lib/robotVision";
 import { listCameras, lookCameraAllowed, pictureFrom } from "@/lib/perception/cameraSource";
 import { aimCamera } from "@/lib/perception/ptzAim";
 import { runWhoIsThat, whoIsThatAllowed } from "@/lib/perception/whoIsThat";
+import { identifyThingAllowed, identifyThingInChat } from "@/lib/identifyThing";
 import { describePictureBytes } from "@/lib/chatPictures";
 
 export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal) => {
@@ -452,6 +453,24 @@ export const toolNode: Node<ToolInput, ToolOutput> = async (state, input, signal
       }
       outcomes.push(failed
         ? outcomeOf({ callId, packageId: tool, status: "failed", via: "tool_call", args, errorCode: "who_is_that_failed", failureKind: "unavailable", userMessage: text, durationMs: 0 })
+        : outcomeOf({ callId, packageId: tool, status: "succeeded", via: "tool_call", args, result: { reply: { text }, actions: [] }, durationMs: 0 }));
+      toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: failed ? { text, error_code: "unavailable" } : { text } });
+      continue;
+    }
+
+    if (tool === "identify_thing") {
+      const band = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
+      let text: string;
+      let failed = false;
+      try {
+        if (!identifyThingAllowed(state.actor, band, true)) text = "Only an adult can ask what a thing is this way. Have an adult ask instead.";
+        else text = await identifyThingInChat({ actor: state.actor, rememberAs: typeof args.remember_as === "string" ? args.remember_as.trim() : "", conversationId: state.conversationId, temporary: state.temporary || state.ephemeral === true });
+      } catch {
+        text = "I could not look at that picture just now. Try again in a moment.";
+        failed = true;
+      }
+      outcomes.push(failed
+        ? outcomeOf({ callId, packageId: tool, status: "failed", via: "tool_call", args, errorCode: "identify_thing_failed", failureKind: "unavailable", userMessage: text, durationMs: 0 })
         : outcomeOf({ callId, packageId: tool, status: "succeeded", via: "tool_call", args, result: { reply: { text }, actions: [] }, durationMs: 0 }));
       toolEvents.push({ t: "tool_result", call_id: callId, package_id: tool, outcome: failed ? { text, error_code: "unavailable" } : { text } });
       continue;

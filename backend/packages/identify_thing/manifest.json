@@ -1,0 +1,60 @@
+{
+  "id": "identify_thing",
+  "version": "0.1.0",
+  "kind": "plugin",
+  "category": "Utilities",
+  "display": "What is this thing?",
+  "description": "Recognise a thing in a picture from what this home has been taught, or keep its name for next time.",
+  "offer": {
+    "mode": "conditional",
+    "gate": "identifyThingAllowed",
+    "bench_row": "identify-thing",
+    "priority": 32
+  },
+  "author": "MaiPai",
+  "license": "AGPL-3.0",
+  "homepage": "https://github.com/getmaipai/home",
+  "routing": {
+    "examples": [
+      "remember this is my kettle",
+      "do you recognise this thing",
+      "what is this object of ours",
+      "this is the garage remote, remember it",
+      "have you seen this before",
+      "which of our things is this"
+    ],
+    "patterns": []
+  },
+  "args": {
+    "type": "object",
+    "properties": {
+      "remember_as": {
+        "type": "string"
+      }
+    },
+    "additionalProperties": false
+  },
+  "incognito": "ephemeral",
+  "requires": [],
+  "optional": [],
+  "platforms": [
+    "home"
+  ],
+  "min_role": "adult",
+  "consequential": false,
+  "offline": "full",
+  "config": [],
+  "data_sources": [],
+  "permissions": [],
+  "notifications": [],
+  "backup": "hot",
+  "background": false,
+  "contributes": {},
+  "smoke": {
+    "kind": "recipe_fixture",
+    "fixture": "tests/smoke.json"
+  },
+  "min_app": "0.1.0",
+  "tier": 0,
+  "quality_scale": "bronze"
+}
