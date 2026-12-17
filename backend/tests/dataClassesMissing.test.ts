@@ -13,6 +13,10 @@ import { missingClasses } from "@/lib/holdMode";
 import { STORAGE_CLASS_ISSUE_SOURCE, checkStorageOnce, startStorageWatch } from "@/lib/storageWatch";
 import { listIssues } from "@/lib/issues";
 import { resetDb } from "./reset-db";
+import { TestClient } from "./client";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { notificationDeliveries } from "@/db/schema";
 
 const HOUSEHOLD = "01J9ZZZZZZZZZZZZZZZZZZZZZZ";
 const dirs: string[] = [];
@@ -68,6 +72,8 @@ function locations(c: Checkout) {
 function folderFor(c: Checkout, id: string): string {
   return resolveClassLocation(DATA_CLASSES.find((cls) => cls.id === id)!, locations(c)).path;
 }
+
+const repairNotices = () => db.select().from(notificationDeliveries).where(eq(notificationDeliveries.typeId, "repairs.new")).all().length;
 
 function exitSpy(): { codes: number[]; exit: (code: number) => void } {
   const codes: number[] = [];
@@ -154,5 +160,19 @@ describe("the storage watch", () => {
     const logs = folderFor(c, "logs");
     expect(checkFolderMarker(logs, { class: "logs", householdFolderId: HOUSEHOLD, generation: classGeneration(loc.record!, "logs") }).ok).toBe(true);
     expect(missingClasses(loc)).toHaveLength(0);
+  });
+
+  test("several classes on one missing disk send one notification", async () => {
+    await new TestClient().post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+    const entry = (id: string) => ({ id, title: id, path: `/Volumes/Big/${id}`, label: "Big", holds: false });
+    const before = repairNotices();
+    await checkStorageOnce({ missing: () => [entry("people-files")], exit: exitSpy().exit });
+    const single = repairNotices() - before;
+    expect(single).toBeGreaterThan(0);
+    resetDb();
+    await new TestClient().post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+    const start = repairNotices();
+    await checkStorageOnce({ missing: () => [entry("people-files"), entry("projects"), entry("backups")], exit: exitSpy().exit });
+    expect(repairNotices() - start).toBe(single);
   });
 });

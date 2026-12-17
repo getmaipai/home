@@ -32,12 +32,19 @@ export async function checkStorageOnce(deps: StorageWatchDeps): Promise<void> {
     deps.exit(HOLD_RESTART_CODE);
     return;
   }
+  // Several classes on one missing disk send one notification.
+  const notified = new Set<string>();
   for (const entry of missing) {
+    const disk = entry.label ?? entry.path.split(/[\\/]/).slice(0, 3).join("/");
+    const isError = ERROR_SEVERITY_CLASSES.has(entry.id);
+    const quiet = isError && notified.has(disk);
+    if (isError) notified.add(disk);
     const place = entry.label ? `on the drive "${entry.label}"` : `at ${entry.path}`;
     await raiseIssue({
       source: STORAGE_CLASS_ISSUE_SOURCE,
       key: entry.id,
-      severity: ERROR_SEVERITY_CLASSES.has(entry.id) ? "error" : "warning",
+      severity: isError ? "error" : "warning",
+      suppressNotification: quiet,
       title: "MaiPai can't find its storage drive",
       detail: `${entry.title} is not there ${place}. Plug the drive in and MaiPai picks the folder up again on its own.`,
     });
