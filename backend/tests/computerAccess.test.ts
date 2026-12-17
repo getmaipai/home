@@ -11,6 +11,8 @@ import { __resetComputersForTests, computerById, createPairingCode, listOwnCompu
 import { createComputerCodingAgent } from "@/lib/codingComputerAgent";
 import { accessFor, grantAccess, liveGrants } from "@/lib/computerAccess";
 import { createCodingSession } from "@/lib/codingSessions";
+import { __setComputerAskTimeoutForTests, answerHostRequest, listAllowances, pendingRequestsFor } from "@/lib/codingBridge";
+import { listCodingMessages } from "@/lib/codingTranscript";
 import { setCodingRuntime, submitTurn, turnFinished } from "@/lib/codingTurns";
 import { mintSessionKeyFor } from "@/lib/codingRuntime";
 import { createGrant } from "@/lib/grants";
@@ -162,4 +164,90 @@ describe("taking it away ends the work", () => {
     await turnFinished(turn_id);
     expect(Date.now() - began).toBeLessThan(5000);
   }, 10_000);
+});
+
+describe("per-command cards (slice 2)", () => {
+  afterEach(() => __setComputerAskTimeoutForTests(null));
+  async function running(mode: "ask" | "auto_edit" | "plan" = "auto_edit", approval: "ask_each" | "no_ask" = "ask_each") {
+    const boss = owner(); const adult = person(); const pc = await computer(boss);
+    setCodingRuntime({ agent: fakeAgent().agent, sandbox: fakeSandbox().sandbox, computerAgent: createComputerCodingAgent(async (who) => mintSessionKeyFor(who)) });
+    grantAccess(boss, pc.row(), { person_id: adult.id, level: "folders", folders: ["site"], approval });
+    const s = createCodingSession(adult, { ...input({ environment_id: `computer:${pc.id}`, folder: "site" }), mode });
+    const { turn_id } = submitTurn(adult, s.id, "go");
+    await until(() => pc.frames.some((f) => f.t === "run"));
+    const ask = (ask_id: string, command: string) => pc.send({ t: "ask", session_id: s.id, ask_id, permission: "bash", command });
+    const answers = () => pc.frames.filter((f) => f.t === "answer").map((f) => `${f.ask_id as string} ${f.reply as string}`);
+    const cards = () => listCodingMessages(adult.id, s.id).flatMap((m) => m.parts).filter((p) => p.type === "approval");
+    const finish = async () => { pc.send({ t: "done", session_id: s.id, exit: 0 }); await turnFinished(turn_id); };
+    return { boss, adult, pc, s, ask, answers, cards, finish };
+  }
+  test("two commands give two cards with the computer, level, folder and whole command; a yes is once and nothing is remembered", async () => {
+    const r = await running();
+    r.ask("per_1", "rm -rf build && make"); r.ask("per_2", "rm -rf build && make");
+    await until(() => r.cards().length === 2);
+    expect(r.cards()[0]).toMatchObject({ detail: "rm -rf build && make", where: { computer: "Studio", level: "folders", folder: "site" } });
+    expect(r.cards()[0]).not.toHaveProperty("session_scope");
+    const first = pendingRequestsFor(r.adult.id, r.s.id);
+    answerHostRequest(r.adult, r.s.id, first[0]!.request_id, "allow", "session");
+    answerHostRequest(r.adult, r.s.id, first[1]!.request_id, "deny");
+    await until(() => r.answers().length === 2);
+    expect(r.answers().sort()).toEqual(["per_1 once", "per_2 reject"]);
+    r.ask("per_3", "rm -rf build && make");
+    await until(() => r.cards().length === 3);
+    expect(listAllowances(r.s.id)).toEqual([]);
+    answerHostRequest(r.adult, r.s.id, pendingRequestsFor(r.adult.id, r.s.id)[0]!.request_id, "deny");
+    await r.finish();
+  });
+  test("only the session's own person answers, and a frame cannot answer for them", async () => {
+    const r = await running();
+    r.ask("per_1", "ls");
+    await until(() => r.cards().length === 1);
+    const [held] = pendingRequestsFor(r.adult.id, r.s.id);
+    expect(() => answerHostRequest(r.boss, r.s.id, held!.request_id, "allow")).toThrow();
+    r.pc.send({ t: "answer", session_id: r.s.id, ask_id: "per_1", reply: "once" });
+    await Bun.sleep(100);
+    expect(r.answers()).toEqual([]);
+    answerHostRequest(r.adult, r.s.id, held!.request_id, "deny");
+    await r.finish();
+  });
+  test("silence rejects", async () => {
+    __setComputerAskTimeoutForTests(100);
+    const r = await running();
+    r.ask("per_1", "ls");
+    await until(() => r.answers().length === 1);
+    expect(r.answers()).toEqual(["per_1 reject"]);
+    await r.finish();
+  });
+  test("a grant that was taken away voids its open cards", async () => {
+    const r = await running();
+    r.ask("per_1", "ls");
+    await until(() => r.cards().length === 1);
+    expect((await call(r.boss, "DELETE", `/api/code/computers/${r.pc.id}/access/${liveGrants(r.pc.id)[0]!.id}`)).status).toBe(200);
+    expect(pendingRequestsFor(r.adult.id, r.s.id)).toEqual([]);
+    expect(r.answers().filter((a) => a.endsWith("once"))).toEqual([]);
+  });
+  test("a grant without asking changes a file in auto edit with no card; a command still asks, as a computer's folder is outside content", async () => {
+    const free = await running("auto_edit", "no_ask");
+    free.pc.send({ t: "ask", session_id: free.s.id, ask_id: "per_1", permission: "edit", path: "notes.txt" });
+    await until(() => free.answers().length === 1);
+    expect([free.answers(), free.cards()]).toEqual([["per_1 once"], []]);
+    free.ask("per_2", "ls");
+    await until(() => free.cards().length === 1);
+    answerHostRequest(free.adult, free.s.id, pendingRequestsFor(free.adult.id, free.s.id)[0]!.request_id, "deny");
+    await free.finish();
+  });
+  test("a grant without asking still asks in ask mode", async () => {
+    const asking = await running("ask", "no_ask");
+    asking.ask("per_1", "ls");
+    await until(() => asking.cards().length === 1);
+    answerHostRequest(asking.adult, asking.s.id, pendingRequestsFor(asking.adult.id, asking.s.id)[0]!.request_id, "deny");
+    await asking.finish();
+  });
+  test("plan never runs anything", async () => {
+    const plan = await running("plan", "no_ask");
+    plan.ask("per_1", "ls");
+    await until(() => plan.answers().length === 1);
+    expect([plan.answers(), plan.cards()]).toEqual([["per_1 reject"], []]);
+    await plan.finish();
+  });
 });

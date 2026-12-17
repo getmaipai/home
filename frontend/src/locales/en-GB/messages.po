@@ -759,7 +759,7 @@ msgid "{label} version"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:182
+#: src/apps/code/codeTranscript.ts:188
 msgid "{label}: {files} files saved"
 msgstr ""
 
@@ -769,7 +769,7 @@ msgid "{label}: {flavour}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:182
+#: src/apps/code/codeTranscript.ts:188
 msgid "{label}: 1 file saved"
 msgstr ""
 
@@ -3692,7 +3692,7 @@ msgid "Another computer, over your home network or tailnet"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:194
+#: src/apps/code/codeTranscript.ts:200
 msgid "Another program is using the port the coding gateway needs (3100 unless changed). Ask an admin to close it or change the gateway port in Settings, Coding, then send your message again."
 msgstr ""
 
@@ -4164,7 +4164,7 @@ msgid "Asking the bare model…"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:245
+#: src/apps/code/codeTranscript.ts:251
 msgid "Asks before it changes a file or runs a command."
 msgstr ""
 
@@ -4921,7 +4921,7 @@ msgid "Books that live on this Home, like Wikipedia and health information. Each
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:83
+#: src/apps/code/codeTranscript.ts:89
 #: src/apps/settings/AiFeatureModes.tsx:33
 #: src/apps/settings/AiLevelAccess.tsx:22
 #: src/apps/settings/CapabilityTable.tsx:12
@@ -4983,7 +4983,7 @@ msgid "Brain"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:266
+#: src/apps/code/CodeThread.tsx:267
 msgid "Branch {branch}"
 msgstr ""
 
@@ -5444,7 +5444,7 @@ msgid "Change a few settings"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:78
+#: src/apps/code/codeTranscript.ts:84
 msgid "Change a file?"
 msgstr ""
 
@@ -6710,6 +6710,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/settingCopy.generated.ts:1923
 msgid "setting.search.web_sources.does"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:73
+msgid "Chosen folders"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -9708,7 +9713,7 @@ msgid "Delete this file forever?"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:76
+#: src/apps/code/codeTranscript.ts:82
 msgid "Delete this session?"
 msgstr ""
 
@@ -10582,7 +10587,7 @@ msgid "Edits by itself"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:246
+#: src/apps/code/codeTranscript.ts:252
 msgid "Edits files and runs commands by itself."
 msgstr ""
 
@@ -11447,12 +11452,12 @@ msgid "setting.music.album_art_online.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:236
+#: src/apps/code/codeTranscript.ts:242
 msgid "Fetched {n} pages"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:235
+#: src/apps/code/codeTranscript.ts:241
 msgid "Fetched 1 page"
 msgstr ""
 
@@ -11469,7 +11474,7 @@ msgid "api.error.file_unavailable_to_share"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:296
+#: src/apps/code/CodeThread.tsx:297
 #: src/apps/code/SessionView.tsx:169
 msgid "Files"
 msgstr ""
@@ -11480,12 +11485,12 @@ msgid "setting.person.family_files.exclude.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:363
+#: src/apps/code/CodeThread.tsx:364
 msgid "Files I added:"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:296
+#: src/apps/code/CodeThread.tsx:297
 msgid "Files in {folder}"
 msgstr ""
 
@@ -11770,7 +11775,7 @@ msgid "Folder"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:161
+#: src/apps/code/codeTranscript.ts:167
 msgid "Folder {path}"
 msgstr ""
 
@@ -13608,7 +13613,7 @@ msgid "Home could not make that voiceover. Try again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:197
+#: src/apps/code/codeTranscript.ts:203
 msgid "Home could not reach the AI engine. Check that it is running, then send your message again."
 msgstr ""
 
@@ -13860,7 +13865,7 @@ msgid "Home fetches downloads, updates, and searches you ask for the way you wou
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:161
+#: src/apps/code/codeTranscript.ts:167
 msgid "Home folder"
 msgstr ""
 
@@ -13998,7 +14003,7 @@ msgid "setting.coding.engine.option.auto"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:191
+#: src/apps/code/codeTranscript.ts:197
 msgid "Home restarted while this was running. Press Resume to carry on."
 msgstr ""
 
@@ -15446,7 +15451,7 @@ msgid "It will need to be paired again. This also deletes the robot's memories a
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:79
+#: src/apps/code/codeTranscript.ts:85
 msgid "It will wait until you answer."
 msgstr ""
 
@@ -16627,7 +16632,7 @@ msgid "setting.coding.api.away.does"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:320
+#: src/apps/code/CodeThread.tsx:321
 #: src/apps/code/SessionView.tsx:192
 #: src/shell/library/LibraryViewer.tsx:164
 msgid "Level"
@@ -17636,6 +17641,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/shell/pages/settings/DeviceAppearanceControl.tsx:25
 msgid "Look on this device"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:73
+msgid "Look only"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -18711,7 +18721,7 @@ msgid "setting.ui.look.option_label.mauve"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:83
+#: src/apps/code/codeTranscript.ts:89
 #: src/apps/settings/AiFeatureModes.tsx:34
 #: src/apps/settings/AiLevelAccess.tsx:22
 #: src/apps/settings/CapabilityTable.tsx:12
@@ -18902,7 +18912,7 @@ msgid "setting.chat.paused_message.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:310
+#: src/apps/code/CodeThread.tsx:311
 msgid "Message the agent. Type @ to point at a file."
 msgstr ""
 
@@ -20055,7 +20065,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/code/CodePage.tsx:58
-#: src/apps/code/CodeThread.tsx:399
+#: src/apps/code/CodeThread.tsx:400
 #: src/apps/code/NewSession.tsx:196
 #: src/apps/code/NewSessionChoices.tsx:50
 #: src/apps/code/SessionList.tsx:52
@@ -21015,7 +21025,7 @@ msgid "Not allowed"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:215
+#: src/apps/code/CodeThread.tsx:216
 msgid "Not answered"
 msgstr ""
 
@@ -21383,7 +21393,7 @@ msgid "Nothing yet."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:241
+#: src/apps/code/CodeThread.tsx:242
 msgid "Nothing yet. Tell the agent what to do."
 msgstr ""
 
@@ -22336,7 +22346,7 @@ msgid "Open a clip in the Studio first"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:74
+#: src/apps/code/codeTranscript.ts:80
 msgid "Open a pull request?"
 msgstr ""
 
@@ -22652,7 +22662,7 @@ msgid "Or enter this setup link in your app:"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:313
+#: src/apps/code/CodeThread.tsx:314
 msgid "Or type your own answer"
 msgstr ""
 
@@ -24327,7 +24337,7 @@ msgid "Push branch"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:73
+#: src/apps/code/codeTranscript.ts:79
 msgid "Push this branch?"
 msgstr ""
 
@@ -24576,12 +24586,12 @@ msgid "Ran {command}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:230
+#: src/apps/code/codeTranscript.ts:236
 msgid "Ran {n} commands"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:229
+#: src/apps/code/codeTranscript.ts:235
 msgid "Ran 1 command"
 msgstr ""
 
@@ -24603,7 +24613,7 @@ msgid "Re-enroll"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:75
+#: src/apps/code/codeTranscript.ts:81
 msgid "Reach a new website?"
 msgstr ""
 
@@ -24613,7 +24623,7 @@ msgid "setting.engines.stack.remote.allow_tailnet.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:227
+#: src/apps/code/codeTranscript.ts:233
 msgid "Read {n} files"
 msgstr ""
 
@@ -24623,7 +24633,7 @@ msgid "Read {price}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:226
+#: src/apps/code/codeTranscript.ts:232
 msgid "Read 1 file"
 msgstr ""
 
@@ -24686,7 +24696,7 @@ msgid "setting.ease.reading_level.label"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:142
+#: src/apps/code/codeTranscript.ts:148
 msgid "Reading the code"
 msgstr ""
 
@@ -24696,7 +24706,7 @@ msgid "Reading the details…"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:247
+#: src/apps/code/codeTranscript.ts:253
 msgid "Reads and proposes a plan. Changes nothing."
 msgstr ""
 
@@ -25445,7 +25455,7 @@ msgid "Reply time per day"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:163
+#: src/apps/code/codeTranscript.ts:169
 #: src/apps/code/NewSession.tsx:175
 msgid "Repository"
 msgstr ""
@@ -25655,8 +25665,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/clock/StopwatchTab.tsx:68
-#: src/apps/code/CodeThread.tsx:222
-#: src/apps/code/CodeThread.tsx:255
+#: src/apps/code/CodeThread.tsx:223
+#: src/apps/code/CodeThread.tsx:256
 #: src/apps/reminders/ErrandsView.tsx:47
 msgid "Resume"
 msgstr ""
@@ -25701,7 +25711,7 @@ msgstr ""
 #: src/apps/clock/AlarmsTab.tsx:71
 #: src/apps/clock/AlarmsTab.tsx:72
 #: src/apps/clock/TimersTab.tsx:148
-#: src/apps/code/CodeThread.tsx:255
+#: src/apps/code/CodeThread.tsx:256
 #: src/apps/code/SessionRow.tsx:109
 #: src/apps/reminders/RemindersPage.tsx:203
 #: src/apps/settings/EngineLinkCredentialSection.tsx:279
@@ -26220,7 +26230,7 @@ msgid "Rules fired:"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:77
+#: src/apps/code/codeTranscript.ts:83
 msgid "Run a command?"
 msgstr ""
 
@@ -26266,7 +26276,7 @@ msgid "Running"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:120
+#: src/apps/code/codeTranscript.ts:126
 msgid "Running {n} commands"
 msgstr ""
 
@@ -26281,8 +26291,8 @@ msgid "Running a big job: {gb} GB"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:119
-#: src/apps/code/codeTranscript.ts:140
+#: src/apps/code/codeTranscript.ts:125
+#: src/apps/code/codeTranscript.ts:146
 msgid "Running a command"
 msgstr ""
 
@@ -26297,13 +26307,13 @@ msgid "Runs in"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:276
-#: src/apps/code/codeTranscript.ts:253
+#: src/apps/code/CodeThread.tsx:277
+#: src/apps/code/codeTranscript.ts:259
 msgid "Runs in {where}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:265
+#: src/apps/code/CodeThread.tsx:266
 msgid "Runs on {computer}"
 msgstr ""
 
@@ -26856,7 +26866,7 @@ msgid "Score for {song}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:157
+#: src/apps/code/codeTranscript.ts:163
 msgid "Scratch folder"
 msgstr ""
 
@@ -29523,7 +29533,7 @@ msgid "Staged"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:83
+#: src/apps/code/codeTranscript.ts:89
 #: src/apps/settings/AiFeatureModes.tsx:32
 #: src/apps/settings/AiLevelAccess.tsx:22
 #: src/apps/settings/CapabilityTable.tsx:12
@@ -29774,7 +29784,7 @@ msgid "Starting the music engine"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:132
+#: src/apps/code/codeTranscript.ts:138
 msgid "Starting the sandbox"
 msgstr ""
 
@@ -30044,7 +30054,7 @@ msgid "Stopped at {formatElapsed}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:188
+#: src/apps/code/codeTranscript.ts:194
 msgid "Stopped because you said no. Send a message to carry on another way."
 msgstr ""
 
@@ -30427,7 +30437,7 @@ msgid "Take a quick tour"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:254
+#: src/apps/code/CodeThread.tsx:255
 msgid "Take back"
 msgstr ""
 
@@ -31377,7 +31387,7 @@ msgid "setting.home.base_url.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:79
+#: src/apps/code/codeTranscript.ts:85
 msgid "The agent is asking first"
 msgstr ""
 
@@ -31392,43 +31402,43 @@ msgid "The agent may"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:255
+#: src/apps/code/CodeThread.tsx:256
 #: src/apps/code/codeTranscript.ts:63
 msgid "The agent stopped"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:201
+#: src/apps/code/codeTranscript.ts:207
 msgid "The agent stopped because of a problem on this computer. Send your message again, or ask an admin to check Settings, Coding."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:76
+#: src/apps/code/codeTranscript.ts:82
 msgid "The agent wants to delete this session."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:75
+#: src/apps/code/codeTranscript.ts:81
 msgid "The agent wants to open a connection to a site it has not used in this session."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:74
+#: src/apps/code/codeTranscript.ts:80
 msgid "The agent wants to open a pull request for its branch."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:77
+#: src/apps/code/codeTranscript.ts:83
 msgid "The agent wants to run a command in its workspace."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:73
+#: src/apps/code/codeTranscript.ts:79
 msgid "The agent wants to send its work to your git host."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:78
+#: src/apps/code/codeTranscript.ts:84
 msgid "The agent wants to write to a file in its workspace."
 msgstr ""
 
@@ -31598,12 +31608,12 @@ msgid "setting.integrations.microsoft_client_secret.help"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:196
+#: src/apps/code/codeTranscript.ts:202
 msgid "The coding agent quit unexpectedly. Send your message again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:192
+#: src/apps/code/codeTranscript.ts:198
 msgid "The coding engine is too old for this. Ask an admin to update it in Settings, then send your message again."
 msgstr ""
 
@@ -31613,7 +31623,7 @@ msgid "failure.coding.offline"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:198
+#: src/apps/code/codeTranscript.ts:204
 msgid "The coding model is not loaded. Give it a minute to start, then send your message again."
 msgstr ""
 
@@ -32445,12 +32455,12 @@ msgid "The same seed with the same words makes a very similar song."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:195
+#: src/apps/code/codeTranscript.ts:201
 msgid "The sandbox could not reach the coding gateway. Ask an admin to check Settings, Coding, then send your message again."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:193
+#: src/apps/code/codeTranscript.ts:199
 msgid "The sandbox is not ready yet. Wait a minute, then send your message again."
 msgstr ""
 
@@ -32843,7 +32853,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:263
-#: src/apps/code/codeTranscript.ts:146
+#: src/apps/code/codeTranscript.ts:152
 #: src/apps/settings/RobotBody.tsx:21
 msgid "Thinking"
 msgstr ""
@@ -33236,7 +33246,7 @@ msgid "This sends the password across your home network to the robot. OK on your
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:199
+#: src/apps/code/codeTranscript.ts:205
 msgid "This session ran out of its budget. Start a new session to carry on."
 msgstr ""
 
@@ -33306,7 +33316,7 @@ msgid "This station did not start. Check your connection, then press Retry."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:189
+#: src/apps/code/codeTranscript.ts:195
 msgid "This step used up its time. Send a message to carry on, or break the task into smaller parts."
 msgstr ""
 
@@ -35449,7 +35459,7 @@ msgid "Waiting for sign-in"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:145
+#: src/apps/code/codeTranscript.ts:151
 msgid "Waiting for the model's first words"
 msgstr ""
 
@@ -35469,7 +35479,7 @@ msgid "Waiting for you"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:133
+#: src/apps/code/codeTranscript.ts:139
 msgid "Waiting for your answer"
 msgstr ""
 
@@ -35479,7 +35489,7 @@ msgid "Waiting for your choice"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:131
+#: src/apps/code/codeTranscript.ts:137
 msgid "Waiting in line"
 msgstr ""
 
@@ -36409,6 +36419,11 @@ msgid "Who uses it"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/apps/code/codeTranscript.ts:73
+msgid "Whole machine"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/shell/library/TranscriptFindReplace.tsx:104
 msgid "Whole word"
 msgstr ""
@@ -36650,18 +36665,18 @@ msgid "Writing"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:122
+#: src/apps/code/codeTranscript.ts:128
 msgid "Writing {n} files"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:121
-#: src/apps/code/codeTranscript.ts:141
+#: src/apps/code/codeTranscript.ts:127
+#: src/apps/code/codeTranscript.ts:147
 msgid "Writing a file"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:143
+#: src/apps/code/codeTranscript.ts:149
 msgid "Writing the answer"
 msgstr ""
 
@@ -36681,7 +36696,7 @@ msgid "Written for you. Edit anything, then press Make."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:233
+#: src/apps/code/codeTranscript.ts:239
 msgid "Wrote {n} files"
 msgstr ""
 
@@ -36691,7 +36706,7 @@ msgid "Wrote {path}"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:232
+#: src/apps/code/codeTranscript.ts:238
 msgid "Wrote 1 file"
 msgstr ""
 
@@ -37033,12 +37048,12 @@ msgid "You reviewed it"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:215
+#: src/apps/code/CodeThread.tsx:216
 msgid "You said no"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/CodeThread.tsx:215
+#: src/apps/code/CodeThread.tsx:216
 msgid "You said yes"
 msgstr ""
 
@@ -37053,7 +37068,7 @@ msgid "You sign in with a password."
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:187
+#: src/apps/code/codeTranscript.ts:193
 msgid "You stopped this. Nothing more is running. Press Resume to carry on, or send a message."
 msgstr ""
 
@@ -37175,7 +37190,7 @@ msgid "Your chats, people, and memories stay on your computers. Home goes online
 msgstr ""
 
 #. js-lingui-explicit-id
-#: src/apps/code/codeTranscript.ts:200
+#: src/apps/code/codeTranscript.ts:206
 msgid "Your coding access changed, so this stopped. Ask an admin to check your Coding access in Settings."
 msgstr ""
 

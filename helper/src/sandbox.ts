@@ -5,7 +5,8 @@ import { accessSync, constants, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-export interface Box { tool: string; folder: string; scratch: string; agent: string; hubPort: number }
+/** `serverPort`: the one loopback port the agent listens on, for the helper to talk to. */
+export interface Box { tool: string; folder: string; scratch: string; agent: string; hubPort: number; serverPort?: number }
 
 /** The developer tools' own programs go first: /usr/bin/git is a shim that needs to write outside the sandbox. */
 export function toolPath(): string {
@@ -44,7 +45,10 @@ export function sandboxProfile(box: Omit<Box, "tool">): string {
     '(deny file-write* (regex #"/\\.git$") (regex #"/\\.git/((modules|worktrees)/.*)?(hooks|config|config\\.worktree)($|/)"))',
     '(deny process-exec (literal "/usr/bin/security") (literal "/usr/bin/open") (literal "/usr/bin/osascript"))',
     '(deny mach-lookup (global-name "com.apple.securityd") (global-name "com.apple.SecurityServer") (global-name "com.apple.pasteboard.1"))',
+    // The agent's own settings in a project would let a later session allow itself anything.
+    '(deny file-write* (regex #"/(opencode\\.jsonc?|\\.opencode)($|/)"))',
     `(allow network-outbound (remote ip "localhost:${box.hubPort || 1}"))`,
+    ...(box.serverPort ? [`(allow network-bind network-inbound (local ip "localhost:${box.serverPort}"))`] : []),
   ].join("\n");
 }
 

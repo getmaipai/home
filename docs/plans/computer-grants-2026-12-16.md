@@ -34,9 +34,10 @@ unless you turned that off. Stop ends what the agent started, not programs it se
 ## Per-command cards
 The helper runs OpenCode in server mode inside the sandbox, reachable only from the helper. Each permission ask becomes an `ask` frame; the
 hub writes the audit row and shows the card (computer, level, folder, whole command). The helper replies `once` or `reject`, never `always`;
-10 minutes of silence rejects. Its inline config sets every permission to ask; a folder holding `opencode.json` or `.opencode/` is refused,
-and the sandbox denies writing them. The hub sandbox keeps today's run mode and brake. UNVERIFIED against the pinned OpenCode: slice 2's
-first test proves the ask event and the `once` reply.
+10 minutes of silence rejects. A computer session starts with outside content, so a command asks even with `no_ask`; only reads and file
+changes in Auto edit run without a card. Its inline config sets every permission to ask; a folder holding `opencode.json` or `.opencode/` is refused,
+and the sandbox denies writing them. The hub sandbox keeps today's run mode and brake. Proved against OpenCode 1.19.3 in the sandbox
+(`helper/tests/helper.test.ts`, "the pinned agent, for real").
 
 ## Data model
 - **Spec first:** a `computer-access` record in `commons/spec`: id, person, computer, level (`look`, `folders`, `machine`), folders (from

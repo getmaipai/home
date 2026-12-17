@@ -29,7 +29,7 @@ import type { ComposerModeData, ComposerQualityData } from "@maipai/ui/src/eleme
 import { getIcon } from "@maipai/ui/src/icons";
 import { codeApi, type CodeContext, type CodeMessage, type CodePart, type CodeSession, type CodeTier, type TreeEntry } from "./codeApi";
 import { whereWords } from "./SessionRow";
-import { CODE_UNGROUPED, approvalWords, groupWords, modeHelp, outputLines, questionChoices, repoLine, stopWords, tierWord } from "./codeTranscript";
+import { CODE_UNGROUPED, approvalWords, computerWords, groupWords, modeHelp, outputLines, questionChoices, repoLine, stopWords, tierWord } from "./codeTranscript";
 import { messageWords, modeName } from "./codeWords";
 import { THREAD_SLOTS } from "@/apps/chat/elementBindings";
 import { createChatSpeechAdapter } from "@/apps/chat/chatSpeechAdapter";
@@ -96,7 +96,7 @@ export function pendingCards(messages: readonly CodeMessage[]): WaitingCard[] {
   return messages.flatMap((m): WaitingCard[] => m.role === "system" ? [] : m.parts.flatMap((p, i): WaitingCard[] => {
     if (!isPendingCard(p)) return [];
     const id = `${m.id}:${i}`;
-    if (p.type === "approval") return [{ id, name: "approval", args: { request_id: p.request_id, effect: p.effect, ...(p.detail ? { detail: p.detail } : {}), sessionScope: p.session_scope === true }, result: { status: p.status } }];
+    if (p.type === "approval") return [{ id, name: "approval", args: { request_id: p.request_id, effect: p.effect, ...(p.detail ? { detail: p.detail } : {}), ...(p.where ? { where: p.where } : {}), sessionScope: p.session_scope === true }, result: { status: p.status } }];
     if (p.type === "question") return [{ id, name: "question", args: { request_id: p.request_id, question: p.question, options: p.options, ...(p.suggested !== undefined ? { suggested: p.suggested } : {}) }, result: { answered: null } }];
     if (p.type === "review") return [{ id, name: "review", args: { request_id: p.request_id, summary: p.summary }, result: { done: false } }];
     return [];
@@ -123,7 +123,7 @@ export function toThreadMessages(messages: readonly CodeMessage[], running: bool
       else if (p.type === "plan") content.push({ type: "tool-call", toolCallId: id, toolName: "plan", args: { done: p.items.filter((x) => x.done).length, total: p.items.length }, result: {} });
       // CODE-UI-04: a card still waiting on the person sits above the composer (pendingCards), not in the transcript.
       else if (isPendingCard(p)) return;
-      else if (p.type === "approval") content.push({ type: "tool-call", toolCallId: id, toolName: "approval", args: { request_id: p.request_id, effect: p.effect, ...(p.detail ? { detail: p.detail } : {}), sessionScope: p.session_scope === true }, result: { status: p.status } });
+      else if (p.type === "approval") content.push({ type: "tool-call", toolCallId: id, toolName: "approval", args: { request_id: p.request_id, effect: p.effect, ...(p.detail ? { detail: p.detail } : {}), ...(p.where ? { where: p.where } : {}), sessionScope: p.session_scope === true }, result: { status: p.status } });
       else if (p.type === "question") content.push({ type: "tool-call", toolCallId: id, toolName: "question", args: { request_id: p.request_id, question: p.question, options: p.options, ...(p.suggested !== undefined ? { suggested: p.suggested } : {}) }, result: { answered: p.answered ?? null } });
       else if (p.type === "review") content.push({ type: "tool-call", toolCallId: id, toolName: "review", args: { request_id: p.request_id, summary: p.summary }, result: { done: p.done === true } });
       else if (p.type === "stopped") { if (!(hideErrorStop && p.reason === "error" && mi === lastReal)) content.push({ type: "tool-call", toolCallId: id, toolName: "stopped", args: { reason: p.reason, code: p.code ?? "", last: mi === lastStop.mi && i === lastStop.i }, result: {} }); }
@@ -210,7 +210,8 @@ const toolNode = (name: string, args: Record<string, unknown>, result: Record<st
       const detail = typeof args.detail === "string" && args.detail.length > 0 ? args.detail : undefined;
       // W2-G: the hub says when "for this session" would actually hold (a command or file write, nothing from outside the house); otherwise it is not offered.
       const scopes: readonly ("once" | "session")[] = args.sessionScope === true ? ["once", "session"] : ["once"];
-      const card = <ApprovalCard {...(fill ? { width: "fill" as const } : {})} state={status === "pending" ? "request" : status === "allowed" ? "done" : "denied"} icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={words.subtitle}
+      const where = args.where as { computer: string; level: string; folder: string } | undefined;
+      const card = <ApprovalCard {...(fill ? { width: "fill" as const } : {})} state={status === "pending" ? "request" : status === "allowed" ? "done" : "denied"} icon={<ShieldIcon aria-hidden />} title={words.title} subtitle={where ? computerWords(where) : words.subtitle}
         {...(detail ? { detail } : {})} numbered
         statusLabels={{ done: i18n._({ id: "You said yes", message: "You said yes" }), denied: status === "dismissed" ? i18n._({ id: "Not answered", message: "Not answered" }) : i18n._({ id: "You said no", message: "You said no" }) }}
         {...(status === "pending" ? { scopes, onDecide: (decision: "allow" | "deny", scope: "once" | "session") => s.onAnswer(String(args.request_id), decision, scope) } : {})} />;

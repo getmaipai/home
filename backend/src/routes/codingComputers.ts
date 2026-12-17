@@ -230,6 +230,10 @@ codingComputersRoutes.get("/channel",
         if (owner?.environmentId !== `cenv-${who.computerId}` || !getSessionRow(owner.personId, sessionId)) return;
         const reply = channel.runs.get(sessionId);
         if (frame.t === "event" && typeof frame.line === "string") reply?.({ t: "event", line: frame.line });
+        else if (frame.t === "ask" && typeof frame.ask_id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(frame.ask_id) && typeof frame.permission === "string") {
+          const text = (v: unknown): string | undefined => (typeof v === "string" && v ? v : undefined);
+          reply?.({ t: "ask", ask_id: frame.ask_id, permission: frame.permission.slice(0, 40), ...(text(frame.command) ? { command: text(frame.command) } : {}), ...(text(frame.path) ? { path: text(frame.path) } : {}) });
+        }
         else if (frame.t === "done" && typeof frame.exit === "number") reply?.({ t: "done", exit: frame.exit });
         else if (frame.t === "refused" && typeof frame.reason === "string" && frame.reason !== "stopped") reply?.({ t: "refused", reason: frame.reason });
         else if (frame.t === "stopped" || (frame.t === "refused" && frame.reason === "stopped")) {

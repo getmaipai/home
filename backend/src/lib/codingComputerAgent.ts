@@ -3,7 +3,8 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { codingSessions } from "@/db/schema";
-import { channelOf, computerOfEnvironment, type Channel } from "@/lib/codingComputers";
+import { denyPendingFor } from "@/lib/codingBridge";
+import { channelOf, computerOfEnvironment, type Channel, type ComputerAskFrame } from "@/lib/codingComputers";
 import { accessFor } from "@/lib/computerAccess";
 import { classDir, dataDir, repoRoot } from "@/lib/paths";
 import { createOpenCodeAgent, type RunRound } from "@/lib/codingOpencode";
@@ -11,7 +12,7 @@ import { CodingTurnError, type CodingAgent } from "@/lib/codingTurns";
 import { getHouseholdSettingValue } from "@/lib/settings";
 import type { Tier } from "@/lib/tiers";
 
-const REFUSALS = ["folder_not_allowed", "sandbox_missing", "sandbox_leaks", "stopped", "update_pending", "agent_unverified", "no_access", "level_not_supported", "hub_data_refused"] as const;
+const REFUSALS = ["folder_not_allowed", "sandbox_missing", "sandbox_leaks", "stopped", "update_pending", "agent_unverified", "no_access", "level_not_supported", "hub_data_refused", "agent_config"] as const;
 type Refusal = (typeof REFUSALS)[number];
 
 const sessionRow = (id: string) => db.select().from(codingSessions).where(eq(codingSessions.id, id)).get();
@@ -31,11 +32,17 @@ export function endRunsWithoutAccess(channel: Channel): void {
   for (const [sessionId, reply] of [...channel.runs]) {
     if (reach(sessionId).folderOk) continue;
     channel.send({ t: "stop", session_id: sessionId });
+    // Its open cards are void.
+    denyPendingFor(sessionId);
     reply({ t: "refused", reason: "no_access" });
   }
 }
 
-const runRound: RunRound = ({ sessionId, message, continued, config, signal, onLine }) => new Promise((resolve, reject) => {
+/** What the agent wants, as the brake knows it. Anything unnamed is treated as a command, the strictest. */
+const effectOf = (permission: string): "command" | "file_write" | "read" =>
+  ["edit", "write", "patch"].includes(permission) ? "file_write" : ["read", "glob", "grep", "list", "todowrite", "todoread"].includes(permission) ? "read" : "command";
+
+const runRound: RunRound = ({ sessionId, message, continued, config, signal, onLine, permit }) => new Promise((resolve, reject) => {
   const { computer, channel, access, folder, folderOk } = reach(sessionId);
   if (!access) return reject(new CodingTurnError("no_access"));
   if (!channel) return reject(new CodingTurnError("computer_offline"));
@@ -43,8 +50,20 @@ const runRound: RunRound = ({ sessionId, message, continued, config, signal, onL
   if (signal.aborted) return resolve({ exit: null, stderrTail: "" });
   const end = (): void => { channel.runs.delete(sessionId); signal.removeEventListener("abort", onAbort); };
   const onAbort = (): void => { end(); channel.send({ t: "stop", session_id: sessionId }); resolve({ exit: null, stderrTail: "" }); };
+  const asked = new Set<string>();
+  const answer = async (ask: ComputerAskFrame): Promise<void> => {
+    // The grant is read again for each ask: a changed one is the one that decides.
+    const now = reach(sessionId).access;
+    const effect = effectOf(ask.permission);
+    const what = ask.command ?? ask.path ?? ask.permission;
+    const verdict = now ? await permit({ effect, detail: effect === "command" ? { command: what } : { path: what }, computer: { approval: now.approval, name: computer!.name, level: now.level, folder } }) : "deny";
+    // Still allowed to work here when the yes arrives, or it is a no.
+    channel.send({ t: "answer", session_id: sessionId, ask_id: ask.ask_id, reply: verdict === "allow" && !signal.aborted && reach(sessionId).folderOk ? "once" : "reject" });
+  };
   channel.runs.set(sessionId, (reply) => {
     if (reply.t === "event") return onLine(reply.line);
+    // One card for one ask: a repeated id is not asked twice.
+    if (reply.t === "ask") { if (!asked.has(reply.ask_id)) { asked.add(reply.ask_id); void answer(reply).catch(() => channel.send({ t: "answer", session_id: sessionId, ask_id: reply.ask_id, reply: "reject" })); } return; }
     end();
     if (reply.t === "done") return resolve({ exit: reply.exit, stderrTail: "" });
     if (reply.t === "offline") return reject(new CodingTurnError("computer_offline"));

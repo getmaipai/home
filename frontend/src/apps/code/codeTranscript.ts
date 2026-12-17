@@ -68,6 +68,12 @@ export const stateWord = (state: CodeState): string => ({
 export const isBusy = (state: CodeState): boolean => state === "queued" || state === "starting" || state === "working" || state === "needs_you";
 
 /** What a held request asks, in the words a person reads (the four actions only the person starts, design section 8). */
+/** PC-GRANTS-01: where an action on a paired computer would happen: the computer, the level and the folder. */
+export function computerWords(where: { computer: string; level: string; folder: string }): string {
+  const level = where.level === "machine" ? i18n._({ id: "Whole machine", message: "Whole machine" }) : where.level === "look" ? i18n._({ id: "Look only", message: "Look only" }) : i18n._({ id: "Chosen folders", message: "Chosen folders" });
+  return [where.computer, level, where.folder].filter(Boolean).join(" · ");
+}
+
 export function approvalWords(effect: string): { title: string; subtitle: string } {
   switch (effect) {
     case "push": return { title: i18n._({ id: "Push this branch?", message: "Push this branch?" }), subtitle: i18n._({ id: "The agent wants to send its work to your git host.", message: "The agent wants to send its work to your git host." }) };

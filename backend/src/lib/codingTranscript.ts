@@ -13,7 +13,7 @@ export type CodingPart =
   | { type: "plan"; items: { text: string; done: boolean }[] }
   | { type: "tool"; tool: "command" | "file_write" | "read" | "fetch"; status: "running" | "done" | "failed"; summary: string; exit_code?: number; output?: string }
   /** W2-G: `detail` names the exact command, path or host behind the ask (redacted on the way in like every other string). */
-  | { type: "approval"; request_id: string; effect: string; status: "pending" | "allowed" | "denied" | "dismissed"; detail?: string; session_scope?: boolean }
+  | { type: "approval"; request_id: string; effect: string; status: "pending" | "allowed" | "denied" | "dismissed"; detail?: string; session_scope?: boolean; where?: { computer: string; level: "look" | "folders" | "machine"; folder: string } }
   /** W2-A: one numbered question from the agent (the ask_person tool). `answered` holds the person's words once they answer. AV3: `suggested` is the 1-based number of the option the agent would pick, when it named one. */
   | { type: "question"; request_id: string; question: string; options: string[]; answered?: string; suggested?: number }
   /** W2-I: a look the agent asked for while it kept working (the request_review tool). `done` is set when the owner marks it reviewed. */

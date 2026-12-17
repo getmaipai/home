@@ -42,12 +42,19 @@ export type AgentEvent =
 export const OUTPUT_KEEP = 20_000;
 const tailOf = (text: string): string => (text.length > OUTPUT_KEEP ? `[earlier output cut]\n${text.slice(-OUTPUT_KEEP)}` : text);
 
-export interface PermissionRequest { effect: CodeEffect; detail?: { host?: string; branch?: string; path?: string; command?: string } }
+/** PC-GRANTS-01: an action on a paired computer. `approval` is the grant's; the rest names where it would happen, on the card. */
+export interface ComputerAsk { approval: "ask_each" | "no_ask"; name: string; level: "look" | "folders" | "machine"; folder: string }
+export interface PermissionRequest { effect: CodeEffect; detail?: { host?: string; branch?: string; path?: string; command?: string }; computer?: ComputerAsk }
+/** A card about a computer that nobody answers is a no. */
+export const COMPUTER_ASK_TIMEOUT_MS = 10 * 60_000;
+let computerAskTimeoutMs = COMPUTER_ASK_TIMEOUT_MS;
+/** Tests only. */
+export const __setComputerAskTimeoutForTests = (ms: number | null): void => { computerAskTimeoutMs = ms ?? COMPUTER_ASK_TIMEOUT_MS; };
 export type PermissionAnswer = "allow" | "deny";
 /** What the bridge gives the agent for one turn. */
 export interface CodingHost { emit(event: AgentEvent): void; permit(request: PermissionRequest): Promise<PermissionAnswer> }
 
-interface Pending { requestId: string; sessionId: string; personId: string; effect: CodeEffect; detail: PermissionRequest["detail"]; messageId: string; parts: CodingPart[]; resolve: (a: PermissionAnswer) => void }
+interface Pending { requestId: string; sessionId: string; personId: string; effect: CodeEffect; detail: PermissionRequest["detail"]; messageId: string; parts: CodingPart[]; resolve: (a: PermissionAnswer) => void; once?: boolean }
 const pending = new Map<string, Pending>();
 const tainted = new Set<string>();
 /** W2-I: reviews the owner marked while the turn that asked for them may still be writing; the turn's next write keeps the mark. */
@@ -89,7 +96,7 @@ function settleRequest(p: Pending, answer: PermissionAnswer): void {
   replaceCodingMessageParts(p.personId, p.messageId, p.parts.map((part) => (part.type === "approval" && part.request_id === p.requestId ? { ...part, status } : part)));
   recordCodingEvent({ sessionId: p.sessionId, personId: p.personId, kind: "approval", detail: { what: p.effect, answer } });
   if (p.effect === "host_new" && p.detail?.host) recordCodingEvent({ sessionId: p.sessionId, personId: p.personId, kind: answer === "allow" ? "host_allowed" : "host_blocked", detail: { host: p.detail.host } });
-  if (getSessionRow(p.personId, p.sessionId)?.state === "needs_you") updateSession(p.sessionId, { state: "working" });
+  if (getSessionRow(p.personId, p.sessionId)?.state === "needs_you" && ![...pending.values()].some((other) => other.sessionId === p.sessionId)) updateSession(p.sessionId, { state: "working" });
   appendLogLine(`coding request_${status} request=${p.requestId} session=${p.sessionId} effect=${p.effect}`);
   p.resolve(answer);
 }
@@ -101,7 +108,7 @@ export function answerHostRequest(person: PersonRow, sessionId: string, requestI
   if (!p || p.sessionId !== sessionId || p.personId !== person.id) throw new CodingSessionError("not_found", "That request is no longer waiting. It may have been answered or the session stopped.");
   settleRequest(p, answer);
   const detail = detailOf(p.detail);
-  if (answer === "allow" && scope === "session" && SESSION_SCOPED.includes(p.effect) && detail) {
+  if (answer === "allow" && scope === "session" && !p.once && SESSION_SCOPED.includes(p.effect) && detail) {
     const key = allowanceKey(p.effect, detail);
     const mine = allowances.get(sessionId) ?? new Map<string, SessionAllowance>();
     // The same command allowed twice keeps the id it already has, so the sheet lists it once.
@@ -252,7 +259,11 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
       if (!person || !session || signal.aborted) return "deny";
       const verdict = brakeFor({ tool: "code", action: request.effect, args: {}, actor: { id: person.id, role: person.role, band: audienceBand(person) }, tainted: tainted.has(sessionId), mode: brakeModeOf(session.mode) });
       appendLogLine(`coding brake session=${sessionId} effect=${request.effect} decision=${verdict.decision} reason=${verdict.reason ?? "none"}`);
-      if (verdict.decision === "do") return "allow";
+      const computer = request.computer;
+      // Plan never writes or runs, whatever the grant says.
+      if (computer && session.mode === "plan" && request.effect !== "read") return "deny";
+      // On a paired computer only a grant without asking lets the mode's "do" through: the default asks for every command and file change.
+      if (verdict.decision === "do" && (!computer || computer.approval === "no_ask")) return "allow";
       if (verdict.decision === "never") {
         if (request.effect === "host_new" && request.detail?.host) recordCodingEvent({ sessionId, personId, kind: "host_blocked", detail: { host: request.detail.host } });
         return "deny";
@@ -260,16 +271,17 @@ export function createTurnHost(input: { sessionId: string; personId: string; sig
       // ask: a held host request. The approval card is the transcript part; the session reads "needs you" until the person answers.
       const detail = detailOf(request.detail);
       // W2-G: an allowance from earlier in this session covers the same effect on the same command or path. A tainted session asks again every time.
-      if (SESSION_SCOPED.includes(request.effect) && detail && !isSessionTainted(sessionId) && allowances.get(sessionId)?.has(allowanceKey(request.effect, detail)) === true) {
+      if (!computer && SESSION_SCOPED.includes(request.effect) && detail && !isSessionTainted(sessionId) && allowances.get(sessionId)?.has(allowanceKey(request.effect, detail)) === true) {
         appendLogLine(`coding session_allowance session=${sessionId} effect=${request.effect}`);
         return "allow";
       }
       const requestId = newCodingRequestId();
-      write({ type: "approval", request_id: requestId, effect: request.effect, status: "pending", ...(detail ? { detail } : {}), ...(SESSION_SCOPED.includes(request.effect) && detail && !isSessionTainted(sessionId) ? { session_scope: true } : {}) });
+      write({ type: "approval", request_id: requestId, effect: request.effect, status: "pending", ...(detail ? { detail } : {}), ...(!computer && SESSION_SCOPED.includes(request.effect) && detail && !isSessionTainted(sessionId) ? { session_scope: true } : {}), ...(computer ? { where: { computer: computer.name, level: computer.level, folder: computer.folder } } : {}) });
       updateSession(sessionId, { state: "needs_you" });
       void trigger("coding.needs_you", { session: sessionId }, { personId }); // CODE-NOTIFY-01: no session name, repository or request in the line (rule 6a)
       return await new Promise<PermissionAnswer>((resolve) => {
-        const held: Pending = { requestId, sessionId, personId, effect: request.effect, detail: request.detail, messageId: messageId!, parts, resolve };
+        const timer = computer ? setTimeout(() => { if (pending.has(requestId)) settleRequest(held, "deny"); }, computerAskTimeoutMs) : null;
+        const held: Pending = { requestId, sessionId, personId, effect: request.effect, detail: request.detail, messageId: messageId!, parts, resolve: (answer) => { if (timer) clearTimeout(timer); resolve(answer); }, ...(computer ? { once: true } : {}) };
         pending.set(requestId, held);
         signal.addEventListener("abort", () => { if (pending.has(requestId)) settleRequest(held, "deny"); }, { once: true });
       });

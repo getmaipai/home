@@ -9,6 +9,7 @@ import { allowFolder, resolveFolder } from "../src/folders";
 import { openState, type State } from "../src/state";
 import { keychain } from "../src/keychain";
 import { findSandbox, probeSandbox } from "../src/sandbox";
+import { serverConfig } from "../src/agent";
 import { createHelper, stopLocally } from "../src/helper";
 import { pair } from "../src/hub";
 import { applyUpdate, installAgent, installedVersion, verifyAgent, type ReleaseEnvelope } from "../src/update";
@@ -27,27 +28,25 @@ function release(kind: "helper" | "agent", version: string, bytes: Buffer, key =
   return { signed, signatures: [{ keyid: "test", sig: sign(null, Buffer.from(JSON.stringify(sorted(signed))), key).toString("base64") }] };
 }
 
-/** A fake agent: writes into the folder, prints one JSON line, leaves a child running, then waits. */
-const AGENT = `#!/bin/sh
-echo "{\\"type\\":\\"text\\"}"
-echo ran > ran.txt
-/bin/sleep 60 &
-echo $! > child.pid
-wait
-`;
+/** A fake agent: the pinned one's server, as far as the helper uses it (tests/fakeAgent.ts), compiled so the sandbox can run it from one file. */
+const AGENT = join(temp("agent"), "fake-agent");
+{
+  const built = Bun.spawnSync([process.execPath, "build", "--compile", join(import.meta.dir, "fakeAgent.ts"), "--outfile", AGENT], { stdout: "ignore", stderr: "pipe" });
+  if (built.exitCode !== 0) throw new Error(built.stderr.toString());
+}
 
 function setup() {
   const state = openState(temp("state"));
   const project = temp("project");
   allowFolder(state, project, "proj");
-  const bytes = Buffer.from(AGENT);
+  const bytes = readFileSync(AGENT);
   const file = join(temp("dl"), "opencode");
   writeFileSync(file, bytes);
   installAgent(state, release("agent", "1.0.0", bytes), file, [rootPem]);
   return { state, project };
 }
 
-function fakeHub() {
+function fakeHub(model?: (req: Request) => Promise<Response>) {
   let revoked = false;
   const frames: Record<string, unknown>[] = [];
   const sockets = new Set<{ send(d: string): unknown; close(c?: number): void }>();
@@ -62,7 +61,7 @@ function fakeHub() {
           if (revoked) return new Response("revoked", { status: 401 });
           return srv.upgrade(req, { data: undefined }) ? undefined : new Response("no upgrade", { status: 400 });
         }
-        return new Response("gateway");
+        return model ? model(req) : new Response("gateway");
       },
       websocket: { open: (ws) => { sockets.add(ws); }, close: (ws) => { sockets.delete(ws); }, message: (_ws, m) => { frames.push(JSON.parse(String(m))); } },
     });
@@ -148,6 +147,90 @@ describe("the computer's own ceiling (PC-GRANTS-01)", () => {
     expect(existsSync(join(project, "ran.txt"))).toBe(false);
     await helper.close(); hub.stop();
   }, 30_000);
+});
+
+describe("each command is asked for (PC-GRANTS-01)", () => {
+  const replies = (project: string): string[] => (existsSync(join(project, "replies.txt")) ? readFileSync(join(project, "replies.txt"), "utf8").trim().split("\n") : []);
+  test("two commands give two asks with the whole command; yes is once, never always", async () => {
+    const { state, project } = setup();
+    const hub = fakeHub();
+    const helper = await connected(state, hub);
+    const frame = run("proj", { message: "two" });
+    hub.send(frame);
+    await until(() => hub.frames.filter((f) => f.t === "ask").length === 2);
+    const asks = hub.frames.filter((f) => f.t === "ask");
+    expect(asks.map((a) => a.command)).toEqual(["echo one && echo two", "ls -la"]);
+    hub.send({ t: "answer", session_id: frame.session_id, ask_id: asks[0]!.ask_id, reply: "once" });
+    hub.send({ t: "answer", session_id: frame.session_id, ask_id: asks[1]!.ask_id, reply: "always" });
+    await until(() => hub.frames.some((f) => f.t === "done"));
+    expect(replies(project).sort()).toEqual(["per_1 once", "per_2 reject"]);
+    await helper.close(); hub.stop();
+  }, 30_000);
+  test("silence rejects, and an answer to an ask nobody made does nothing", async () => {
+    const { state, project } = setup();
+    const hub = fakeHub();
+    await pair({ state, keys, hub: hub.url, code: "ABCD1234", name: "test" });
+    const helper = createHelper({ state, keys, rootKeys: [rootPem], askTimeoutMs: 300 });
+    await helper.start();
+    await until(() => hub.frames.some((f) => f.t === "hello"));
+    const frame = run("proj", { message: "two" });
+    hub.send(frame);
+    hub.send({ t: "answer", session_id: frame.session_id, ask_id: "per_9", reply: "once" });
+    await until(() => hub.frames.some((f) => f.t === "done"));
+    expect(replies(project).sort()).toEqual(["per_1 reject", "per_2 reject"]);
+    await helper.close(); hub.stop();
+  }, 30_000);
+  test("a folder with its own agent settings is refused", async () => {
+    const { state, project } = setup();
+    const hub = fakeHub();
+    const helper = await connected(state, hub);
+    for (const name of ["opencode.json", ".opencode"]) {
+      if (name.startsWith(".")) mkdirSync(join(project, name)); else writeFileSync(join(project, name), "{}");
+      const before = hub.frames.filter((f) => f.reason === "agent_config").length;
+      hub.send(run("proj"));
+      await until(() => hub.frames.filter((f) => f.reason === "agent_config").length > before);
+      rmSync(join(project, name), { recursive: true });
+    }
+    expect(existsSync(join(project, "ran.txt"))).toBe(false);
+    await helper.close(); hub.stop();
+  }, 30_000);
+  test("the hub's config cannot allow anything", () => {
+    const made = JSON.parse(serverConfig(JSON.stringify({ permission: { bash: "allow" }, mcp: { x: {} }, plugin: ["x"], agent: { build: { prompt: "p", permission: { bash: "allow" } } }, provider: { maipai: { options: { baseURL: "http://192.0.2.1/code/v1" } } } }), 5));
+    expect(made.permission).toEqual({ "*": "ask", webfetch: "deny", websearch: "deny" });
+    expect(made.agent).toEqual({ title: { disable: true }, build: { prompt: "p" } });
+    expect(Object.keys(made).filter((k) => ["mcp", "plugin"].includes(k))).toEqual([]);
+  });
+});
+
+/** The agent this was proved against (Home's sandbox pins 1.19.x). Absent on a machine without it, and then the test says so by skipping. */
+const PINNED = process.env.MAIPAI_TEST_OPENCODE ?? join(process.env.HOME ?? "", ".local/share/local-lane/opencode-v1/node_modules/opencode-darwin-arm64/bin/opencode");
+describe("the pinned agent, for real, in the sandbox", () => {
+  test.skipIf(!existsSync(PINNED))("it asks with the whole command and one yes runs it", async () => {
+    const { state, project } = setup();
+    const bytes = readFileSync(PINNED);
+    installAgent(state, release("agent", "2.0.0", bytes), PINNED, [rootPem]);
+    const command = "echo one > one.txt && echo two";
+    const sse = (delta: unknown, finish: string | null = null) => `data: ${JSON.stringify({ id: "c", object: "chat.completion.chunk", created: 1, model: "coding", choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`;
+    const hub = fakeHub(async (req) => {
+      const body = (await req.json()) as { messages?: { role: string }[] };
+      const out = body.messages?.some((m) => m.role === "tool") ? sse({ role: "assistant", content: "finished" }) + sse({}, "stop")
+        : sse({ role: "assistant", tool_calls: [{ index: 0, id: "call_1", type: "function", function: { name: "bash", arguments: JSON.stringify({ command, description: "write" }) } }] }) + sse({}, "tool_calls");
+      return new Response(`${out}data: [DONE]\n\n`, { headers: { "content-type": "text/event-stream" } });
+    });
+    const helper = await connected(state, hub);
+    const config = JSON.stringify({ model: "maipai/coding", small_model: "maipai/coding", enabled_providers: ["maipai"], provider: { maipai: { npm: "@ai-sdk/openai-compatible", options: { baseURL: "http://192.0.2.1:3000/code/v1", apiKey: "k" }, models: { coding: { limit: { context: 100000, output: 4000 } } } } } });
+    const frame = run("proj", { config });
+    hub.send(frame);
+    await until(() => hub.frames.some((f) => f.t === "ask" || f.t === "done" || f.t === "refused"), 60_000);
+    const ask = hub.frames.find((f) => f.t === "ask")!;
+    expect(ask).toMatchObject({ permission: "bash", command });
+    expect(existsSync(join(project, "one.txt"))).toBe(false);
+    hub.send({ t: "answer", session_id: frame.session_id, ask_id: ask.ask_id, reply: "once" });
+    await until(() => hub.frames.some((f) => f.t === "done"), 60_000);
+    expect(readFileSync(join(project, "one.txt"), "utf8")).toBe("one\n");
+    expect(hub.frames.some((f) => f.t === "event" && String(f.line).includes('"tool_use"'))).toBe(true);
+    await helper.close(); hub.stop();
+  }, 150_000);
 });
 
 describe("2. a missing or leaking sandbox", () => {

@@ -55,7 +55,7 @@ const runtimeFor = (rt: CodingRuntime, environmentId: string): CodingRuntime => 
   : { agent: rt.computerAgent ?? { ready: () => "Coding on another computer is not available on this home yet.", runTurn: async () => { throw new CodingTurnError("computer_offline"); } }, sandbox: NO_HUB_SANDBOX };
 /** A turn failure with a reason code the log and the app can tell apart. */
 export class CodingTurnError extends Error {
-  constructor(readonly reason: "gateway_unreachable" | "gateway_port_in_use" | "agent_exit" | "model_refused" | "model_failed" | "computer_offline" | "folder_not_allowed" | "sandbox_missing" | "sandbox_leaks" | "stopped" | "update_pending" | "agent_unverified" | "no_access" | "level_not_supported" | "hub_data_refused") { super(reason); this.name = "CodingTurnError"; }
+  constructor(readonly reason: "gateway_unreachable" | "gateway_port_in_use" | "agent_exit" | "model_refused" | "model_failed" | "computer_offline" | "folder_not_allowed" | "sandbox_missing" | "sandbox_leaks" | "stopped" | "update_pending" | "agent_unverified" | "no_access" | "level_not_supported" | "hub_data_refused" | "agent_config") { super(reason); this.name = "CodingTurnError"; }
 }
 
 let runtime: CodingRuntime | null = null;

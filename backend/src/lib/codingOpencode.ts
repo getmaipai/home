@@ -27,7 +27,8 @@ export const MAX_ARG_CHARS = 100_000;
 export const GATEWAY_MODEL = "coding";
 
 /** One run of the agent somewhere else than the hub's sandbox (a paired computer). */
-export type RunRound = (input: { sessionId: string; message: string; continued: boolean; config: string; signal: AbortSignal; onLine: (line: string) => void }) => Promise<{ exit: number | null; stderrTail: string }>;
+/** A paired computer asks for each action while it runs (PC-GRANTS-01); `permit` is the turn's brake. */
+export type RunRound = (input: { sessionId: string; message: string; continued: boolean; config: string; signal: AbortSignal; onLine: (line: string) => void; permit: CodingHost["permit"] }) => Promise<{ exit: number | null; stderrTail: string }>;
 
 export interface OpenCodeDeps {
   /** The hub's sandbox. Absent when `runRound` runs the agent. */
@@ -201,7 +202,7 @@ export function createOpenCodeAgent(deps: OpenCodeDeps): CodingAgent {
       const gateway = deps.gatewayUrl(input.sessionId); if (!gateway) throw new Error("gateway_missing");
       if (input.message.length > MAX_ARG_CHARS) throw new Error("message_too_long");
       // Ask mode starts with nothing granted and asks per action; auto edit asks the brake once; plan grants nothing.
-      const granted = row.mode === "auto_edit" ? await permissions(host, row.mode) : { edit: false, bash: false };
+      const granted = row.mode === "auto_edit" && !deps.runRound ? await permissions(host, row.mode) : { edit: false, bash: false };
       if (signal.aborted) return {};
       const key = await deps.sessionKey({ personId: row.personId, sessionId: row.id, tier: input.tier });
       if (!key) throw new Error("no_session_key");
@@ -227,7 +228,9 @@ export function createOpenCodeAgent(deps: OpenCodeDeps): CodingAgent {
         };
         let exit: number | null = null; let stderrTail = "";
         if (deps.runRound) {
-          ({ exit, stderrTail } = await deps.runRound({ sessionId: input.sessionId, message, continued, config, signal, onLine: feed }));
+          ({ exit, stderrTail } = await deps.runRound({ sessionId: input.sessionId, message, continued, config, signal, onLine: feed, permit: (request) => host.permit(request) }));
+          // It asked while it ran: a refusal there is the answer, not a reason for another round.
+          blocked.length = 0;
         } else {
           const sandbox = deps.sandbox!;
           const argv = ["opencode", "run", "--format", "json", "--model", `maipai/${GATEWAY_MODEL}`, ...(continued ? ["--continue"] : []), message];
