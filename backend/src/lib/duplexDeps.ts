@@ -10,12 +10,12 @@ import type { PersonRow } from "@/types";
 import { StreamSafetyRefusal, type StreamOutcome } from "@/lib/turnShared";
 import { safetyRefusalLine } from "@/lib/failureCopy";
 import { speakerAgeBand } from "@/lib/ageBand";
-import { isVoicePrintRoleAllowed } from "@/lib/audience";
+import { voicePrintAllowed } from "@/lib/perception/robotVoiceName";
 import { getDeviceById } from "@/lib/devices";
 import { askForPicture, onSlowLook } from "@/lib/robotVision";
 import { voiceForSpeech } from "@/lib/voiceForSpeech";
 import { decide, newState, type PartnerState } from "@/lib/duplexPartner";
-import { getDeviceSettingValue, getHouseholdSettingValue, getSettingValueForPerson, setValue } from "@/lib/settings";
+import { getDeviceSettingValue, getHouseholdSettingValue, setValue } from "@/lib/settings";
 import { parseRobotCommand, runRobotCommand, VOLUME_FLOOR } from "@/lib/robotCommands";
 import { parseDemoCommand, runDemoCommand, setDemoMode } from "@/lib/robotDemoMode";
 import { robotControlsOf } from "@/lib/robotCompanion";
@@ -96,10 +96,6 @@ function isDigit(char: string | undefined): boolean {
 const WARM_MIN_GAP_MS = 20_000;
 const DUPLEX_SAMPLE_RATE = 16000;
 const FALLBACK_PARTNER_NAME = "Reachy";
-function voicePrintAllowed(person: PersonRow): boolean {
-  if (!isVoicePrintRoleAllowed(person.role)) return false;
-  return getSettingValueForPerson(person.id, "person.voice.match") === true;
-}
 async function embedClip(clip: Float32Array): Promise<number[] | null> {
   try {
     const form = new FormData();
