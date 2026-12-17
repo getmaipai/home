@@ -33,14 +33,15 @@ import { refuseIfGateRunning } from "./liveHubQuiet";
 import { startRecordingProxy, type RecordedRequest } from "./recordingProxy";
 import { addStrictFlag, BASE_TOOLS, countRows, pairedInterval, rewriteToolDescriptions, rowMeans, summarizeArm, validateFixture, type Metric, type Row, type Run, type Slice, type WireToolsBody } from "./toolsRecallScore";
 
-type Arm = "base" | "variant" | "accounts" | "strict";
+type Arm = "base" | "variant" | "accounts" | "strict" | "noassist";
 interface RunRecord extends Run {
   arm: Arm; band: Row["band"]; kind: Row["kind"]; heldOut: boolean; prompt: string;
   reply: string; totalMs: number; toolsOffered: number | null; promptTokens: number | null; engineRequests: number; rewritten: number; strictApplied: number;
   priorError?: string | null;
 }
 
-const rows = dataset.rows as Row[];
+// CHAT-ASSIST-01: MAIPAI_TR_DATASET names another fixture of the same shape; arm `noassist` removes the assistant tool on the wire.
+const rows = (process.env.MAIPAI_TR_DATASET ? (JSON.parse(readFileSync(process.env.MAIPAI_TR_DATASET, "utf-8")) as typeof dataset) : dataset).rows as Row[];
 const argOf = (name: string): string | null => {
   const at = process.argv.indexOf(name);
   return at < 0 ? null : (process.argv[at + 1] ?? null);
@@ -48,7 +49,7 @@ const argOf = (name: string): string | null => {
 const OUT_DIR = process.env.MAIPAI_KS_OUT ?? join(process.cwd(), "..", "data-scratch", "chat-ab", "tools-recall-01");
 const RESULTS = join(OUT_DIR, "results.json");
 const SLICES: Slice[] = ["all", "tuning", "heldout"];
-const ARM_NAMES: readonly Arm[] = ["base", "variant", "accounts", "strict"];
+const ARM_NAMES: readonly Arm[] = ["base", "variant", "accounts", "strict", "noassist"];
 const isArm = (name: string): name is Arm => (ARM_NAMES as readonly string[]).includes(name);
 const parseArms = (): Arm[] => {
   const requested = (argOf("--arms") ?? "base,variant").split(",").map((s) => s.trim()).filter(Boolean);
@@ -191,6 +192,10 @@ const standIn = Bun.serve({
     if (req.method === "POST" && path === "/v1/embeddings") return Response.json({ error: "No engine is ready for role 'embed'.", role: "embed", state: "offline", offline_reason: "bench: embed is offline on the remote Stack" }, { status: 503, headers: engineHeaders });
     if (req.method === "POST" && path === "/v1/chat/completions") {
       let bodyText = await req.text();
+      if (state.arm === "noassist") {
+        const parsed = JSON.parse(bodyText) as { tools?: { function: { name: string } }[] };
+        if (parsed.tools) bodyText = JSON.stringify({ ...parsed, tools: parsed.tools.filter((tool) => tool.function.name !== "assistant") });
+      }
       if (state.arm === "variant") {
         const out = rewriteToolDescriptions(bodyText, variantDescriptions);
         bodyText = out.body;

@@ -2,6 +2,7 @@
 // deleted, scheduled). checkEffects asks the light model which effects the reply claims, compares them with
 // this turn's receipts (successful tool outcomes), and gives one repair round before falling back to a
 // code-written "Nothing was X." line. A judge that is unavailable or unreadable leaves the text as written.
+import { ASSISTANT_TOOL_ID } from "@/lib/assistant/tool";
 import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
 import { MAIL_TOOL_ID } from "@/lib/accounts/mailTool";
 import { CODE_TOOL_ID } from "@/lib/coding/chatTool";
@@ -59,6 +60,7 @@ export function receiptEffects(outcomes: readonly ToolExecutionOutcome[], found 
       if (action === "start") receipts.add("code_started");
       else if (action === "read" || action === "status") receipts.add("code_ran");
     }
+    if (outcome.packageId === ASSISTANT_TOOL_ID && action === "task_add") receipts.add("scheduled");
     if (outcome.packageId === CALENDAR_TOOL_ID) {
       if (action === "add") receipts.add("scheduled");
       else if (action === "change") receipts.add("moved");

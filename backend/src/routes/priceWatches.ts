@@ -43,6 +43,7 @@ priceWatchRoutes.openapi(createRoute({
   const person = context.get("person");
   if (!isAdultRole(person.role)) return context.json({ error: ADULTS }, 403);
   const row = await createWatch(person.id, context.req.valid("json"));
+  if (row === "refused") return context.json({ error: ADULTS }, 403);
   if (row === "full") return context.json({ error: "You're already watching 20 prices. Remove one to add another." }, 409);
   return context.json(view(row), 201);
 });

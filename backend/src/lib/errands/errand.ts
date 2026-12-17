@@ -58,6 +58,8 @@ export const realDeps: ErrandDeps = {
 };
 
 const live = (personId: string) => and(eq(errands.personId, personId), isNull(errands.deletedAt));
+/** The same check for the screen and for Chat (and every other caller of createErrand). */
+const isAdultPerson = (personId: string): boolean => isAdultRole(db.select().from(people).where(eq(people.id, personId)).get()?.role ?? "");
 export const listErrands = (personId: string): ErrandRow[] => db.select().from(errands).where(live(personId)).all();
 const own = (personId: string, id: string) => db.select().from(errands).where(and(live(personId), eq(errands.id, id))).get();
 export const isOpen = (status: string): boolean => status === "working" || status === "waiting" || status === "paused";
@@ -70,7 +72,7 @@ function write(row: ErrandRow, change: Partial<ErrandRow>): ErrandRow | null {
 }
 
 export async function createErrand(personId: string, goal: string): Promise<ErrandRow | "refused" | "full"> {
-  if (gateText(personId, goal).gate === "failed") return "refused";
+  if (!isAdultPerson(personId) || gateText(personId, goal).gate === "failed") return "refused";
   if (listErrands(personId).filter((row) => isOpen(row.status)).length >= MAX_OPEN_ERRANDS) return "full";
   const now = new Date();
   const row: ErrandRow = {

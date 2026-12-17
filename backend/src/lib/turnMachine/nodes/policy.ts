@@ -49,6 +49,7 @@ import { CALENDAR_TOOL_ID } from "@/lib/accounts/calendarTool";
 import { householdActionKind, householdToolFor } from "@/lib/household";
 import { CODE_TOOL_ID, codeAskPrompt, validCodeArgs } from "@/lib/coding/chatTool";
 import { BROWSER_TOOL_ID, browserOutboundPrompt } from "@/lib/stack/browserTool";
+import { ASSISTANT_TOOL_ID, assistantVerdict } from "@/lib/assistant/tool";
 import { MAIL_TOOL_ID, mailEnvelopeFor } from "@/lib/accounts/mailTool";
 import { parseSendAllowlist, planMailWrite } from "@/lib/accounts/mailSend";
 import { MAIL_SEND_ALLOWLIST_KEY } from "@/settings/mailSendKeys";
@@ -406,6 +407,36 @@ export const policyNode: Node<PolicyInput, PolicyOutput> = async (state, input) 
     // fact-shaped field should ground itself, inside its own `text` step
     // prompts - a gap named, not silently inherited from the generic path
     // by accident.
+    // CHAT-ASSIST-01: a virtual tool, so its gates are here (no manifest): offered to this turn, decide(), taint, and a card for
+    // anything that stops something or changes a rule (lib/assistant/tool.ts).
+    if (call.tool === ASSISTANT_TOOL_ID) {
+      const args = (call.args ?? {}) as Record<string, unknown>;
+      const proposal: ActionProposal = { kind: "side_effecting", request: { tool: call.tool, args, callId: call.id ?? call.tool } };
+      const band = turnAgeBand(state.surface, state.actor, state.speakerEvidence, new Date(), state.deviceId);
+      const gate = decide({ who: { personId: state.actor.id, role: state.actor.role as Role, band, anonymous: speakerIsAnonymous(state) }, what: { capabilities: ["artifact:write"], consequential: false, minRole: "adult" }, context: { crisis: state.crisis, temporary: state.temporary } });
+      const verdict = gate.kind === "deny" || !state.assistantAllowed || state.temporary || state.background
+        ? { allow: false as const, reason: "not_available" as const }
+        : assistantVerdict({ actor: state.actor, args, tainted: runTaint(state.context, state.conversationTaint).untrusted, adult: band === "adult" && !speakerIsAnonymous(state), sources: conversationTexts });
+      if (verdict.allow) {
+        entries.push({ proposal, decision: { allow: true } });
+        continue;
+      }
+      if (verdict.reason === "confirm_needed") {
+        if (input.preConfirmed?.request.tool === call.tool && JSON.stringify(input.preConfirmed.request.args) === JSON.stringify(args)) {
+          entries.push({ proposal, decision: { allow: true } });
+          continue;
+        }
+        if (denyMemoHit(proposal, call)) continue;
+        parkDenyMemo(call, args);
+        noteRefusal("confirm_needed");
+        entries.push({ proposal, decision: { allow: false, reason: "confirm_needed", ask: { prompt: verdict.prompt, capabilities: ["artifact:write"], consequential: false } } });
+        continue;
+      }
+      noteRefusal("not_available");
+      entries.push({ proposal, decision: { allow: false, reason: "not_available" } });
+      continue;
+    }
+
     if (call.tool === START_PROJECT_TOOL_ID) {
       const projectType = projectTypeForArgs(call.args ?? {});
       if (!projectType) {

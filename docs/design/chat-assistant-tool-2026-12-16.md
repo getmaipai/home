@@ -53,3 +53,12 @@ The owner approved the rule 1 amendment on 2026-12-16. These amend the text abov
 5. Move the adult checks of errands and price watches, and the play checks of `routes/handoff.ts`, into the shared functions.
 6. A watch address passes grounding and taint before `createWatch` fetches it.
 7. `status` reads errands, turn schedules and price watches; waiting approvals come from the approvals table for this person, or are left out.
+
+## Bench result, 2026-12-17 (ASSIST-BENCH-01)
+
+Household chat model on a test hub. Asks: 18 plain requests, 2 repeats. Recall: the existing rows, 3 repeats, with the tool offered and without.
+
+- The tool was the first call for 27 of 36 asks (75 percent). Weakest: errands (the model often searches the web at once) and screen moves (the test hub had nothing playing).
+- Existing tools: 42.2 percent recall with the tool offered against 43.5 percent without. Paired, 22 cases called a tool only with it and 27 only without it, which is inside the noise. The current-time row was lower (50 against 64 percent).
+- A first, longer description lowered recall (38.8 against 42.9 percent), so the shipped description is short. Keep it short.
+- No child or teen turn is offered the tool (tests).

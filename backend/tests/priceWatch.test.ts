@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { people } from "@/db/schema";
 import { listPending } from "@/lib/notifications";
-import { checkDueWatches, createWatch, confirmWatch, listWatches, removeWatch } from "@/lib/priceWatch/watch";
+import { checkDueWatches, createWatch, confirmWatch, listWatches, removeWatch, type WatchRow } from "@/lib/priceWatch/watch";
 import { TestClient } from "./client";
 import { resetDb } from "./reset-db";
 
@@ -22,8 +22,7 @@ const later = (hours: number) => new Date(Date.now() + hours * 3_600_000);
 
 test("confirm, then one alert when the price drops to the number", async () => {
   const { person } = await sage();
-  const row = await createWatch(person.id, { url: "https://example.com/kettle", below: 30, label: "Kettle" }, async () => page(40));
-  if (row === "full") throw new Error("full");
+  const row = await createWatch(person.id, { url: "https://example.com/kettle", below: 30, label: "Kettle" }, async () => page(40)) as WatchRow;
   expect(row.status).toBe("confirming");
   expect(await checkDueWatches(async () => page(10), later(7))).toBe(0); // nothing is compared before the person confirms
   expect((await confirmWatch(person.id, row.id))?.status).toBe("watching");
@@ -37,8 +36,7 @@ test("confirm, then one alert when the price drops to the number", async () => {
 
 test("three failed reads mark it stuck and say so; removing it forgets the address", async () => {
   const { person } = await sage();
-  const row = await createWatch(person.id, { url: "https://example.com/kettle", below: 30 }, async () => page(40));
-  if (row === "full") throw new Error("full");
+  const row = await createWatch(person.id, { url: "https://example.com/kettle", below: 30 }, async () => page(40)) as WatchRow;
   await confirmWatch(person.id, row.id);
   for (const hours of [7, 14, 21]) await checkDueWatches(async () => "<p>$1</p>", later(hours));
   expect(listWatches(person.id)[0]!.status).toBe("stuck");
@@ -58,8 +56,7 @@ test("a child cannot use it, and an address that is not https is refused", async
 
 test("a watch is left alone once its owner is no longer an adult", async () => {
   const { person } = await sage();
-  const row = await createWatch(person.id, { url: "https://example.com/kettle", below: 30 }, async () => page(40));
-  if (row === "full") throw new Error("full");
+  const row = await createWatch(person.id, { url: "https://example.com/kettle", below: 30 }, async () => page(40)) as WatchRow;
   await confirmWatch(person.id, row.id);
   db.update(people).set({ role: "teen" }).where(eq(people.id, person.id)).run();
   expect(await checkDueWatches(async () => page(1), later(7))).toBe(0);

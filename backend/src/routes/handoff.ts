@@ -5,11 +5,9 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { createMiddleware } from "hono/factory";
 import type { apiRouter } from "@/lib/openapi";
 import { createDevice, touchDevice } from "@/lib/devices";
-import { issueDeviceCommand, isDeviceConnected, PLAY_COMMAND_MS } from "@/lib/deviceCommands";
+import { isDeviceConnected } from "@/lib/deviceCommands";
 import { resolveRequestDevice } from "@/lib/deviceStates";
-import { mayCastTo, ownBrowserScreen, ownScreens, reusableScreen, setMediaPresence } from "@/lib/handoff";
-import { readableItem } from "@/lib/media/access";
-import { mediaTimeUpRefusal } from "@/lib/media/watchTime";
+import { ownBrowserScreen, ownScreens, playOnScreen, reusableScreen, setMediaPresence } from "@/lib/handoff";
 import { sameHostOrigin } from "@/lib/browserRelay";
 import { requireAuth, requireDeviceSession } from "@/middleware/auth";
 import type { AppEnv, PersonRow } from "@/types";
@@ -76,13 +74,10 @@ export function registerHandoffRoutes(routes: ReturnType<typeof apiRouter>): voi
 
   routes.openapi(createRoute({ method: "post", path: "/{id}/play", tags: ["Devices"], summary: "Play something on another of your screens", middleware: [requireAuth] as const, request: { params: z.object({ id: z.string().max(80) }), body: json(z.object({ media_id: mediaId, position_s: position }).strict()) }, responses: answers }), (c) => {
     const person = c.get("person") as PersonRow;
-    const target = ownScreens(person).find((row) => row.id === c.req.valid("param").id);
-    // Another person's screen and a missing one read the same: a refusal must not say a screen exists.
-    if (!target || !mayCastTo(person, target)) return c.json({ error: "That screen is not one of yours." }, 403);
-    const sent = c.req.valid("json");
-    if (!readableItem(person, sent.media_id) || mediaTimeUpRefusal(person)) return c.json({ error: CANT_PLAY }, 403);
-    if (!isDeviceConnected(target.id)) return c.json({ error: "That screen is not on right now. Open Home on it and try again." }, 404);
-    issueDeviceCommand(target.id, "play_media", sent, PLAY_COMMAND_MS);
+    const sent = playOnScreen(person, c.req.valid("param").id, c.req.valid("json"));
+    if (sent === "not_yours") return c.json({ error: "That screen is not one of yours." }, 403);
+    if (sent === "cant_play") return c.json({ error: CANT_PLAY }, 403);
+    if (sent === "off") return c.json({ error: "That screen is not on right now. Open Home on it and try again." }, 404);
     return c.json({ ok: true }, 200);
   });
 }

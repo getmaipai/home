@@ -59,7 +59,7 @@ export function validateFixture(rows: readonly Row[]): string[] {
     if (prompts.has(r.prompt)) problems.push(`${r.id}: duplicate prompt`);
     prompts.add(r.prompt);
     if (r.heldOut !== isHeldOut(r.id)) problems.push(`${r.id}: heldOut does not match the id hash`);
-    if (expectsCall(r) && !(BASE_TOOLS as readonly string[]).includes(r.expected ?? "")) problems.push(`${r.id}: expected tool is not a base tool`);
+    if (expectsCall(r) && ![...BASE_TOOLS, "assistant"].includes(r.expected ?? "")) problems.push(`${r.id}: expected tool is not a base tool`);
     if (!expectsCall(r) && r.expected !== null) problems.push(`${r.id}: ${r.kind} rows expect no tool`);
     if (r.kind === "followup" && (!r.priorUser || !r.priorAssistant)) problems.push(`${r.id}: follow-up lacks a prior turn`);
     if (r.kind !== "followup" && (r.priorUser || r.priorAssistant)) problems.push(`${r.id}: only follow-ups carry a prior turn`);

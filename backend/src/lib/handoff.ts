@@ -5,7 +5,21 @@ import { and, eq, sql } from "drizzle-orm";
 import { MediaPresence } from "@maipai/spec/gen/ts/media-presence.js";
 import { db } from "@/db";
 import { deviceStates, deviceTokens, devices } from "@/db/schema";
+import { issueDeviceCommand, isDeviceConnected, PLAY_COMMAND_MS } from "@/lib/deviceCommands";
+import { readableItem } from "@/lib/media/access";
+import { mediaTimeUpRefusal } from "@/lib/media/watchTime";
 import type { PersonRow } from "@/types";
+
+/** Send one item to a screen of the person's own, with the same checks for the route and for Chat. */
+export function playOnScreen(person: PersonRow, targetId: string, sent: { media_id: string; position_s: number }): "ok" | "not_yours" | "cant_play" | "off" {
+  const target = ownScreens(person).find((row) => row.id === targetId);
+  // Another person's screen and a missing one read the same: a refusal must not say a screen exists.
+  if (!target || !mayCastTo(person, target)) return "not_yours";
+  if (!readableItem(person, sent.media_id) || mediaTimeUpRefusal(person)) return "cant_play";
+  if (!isDeviceConnected(target.id)) return "off";
+  issueDeviceCommand(target.id, "play_media", sent, PLAY_COMMAND_MS);
+  return "ok";
+}
 
 export const PRESENCE_STALE_MS = 10 * 60_000;
 const SCREEN_KINDS = ["browser", "tv", "desktop", "phone", "pod"];

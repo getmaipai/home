@@ -1,0 +1,187 @@
+// CHAT-ASSIST-01 (docs/design/chat-assistant-tool-2026-12-16.md; RULES rule 1, third amendment): the one tool that lets Chat do what
+// the Errands, scheduled task, price watch, screen handoff and permission screens do. It calls their own functions; nothing is stored here.
+// Offered only to an identified adult on their own chat, outside a temporary conversation. Writes are refused on a tainted turn.
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { people } from "@/db/schema";
+import { answerErrand, cancelErrand, createErrand, isOpen, listErrands } from "@/lib/errands/errand";
+import { cancelTurnSchedule, createTurnSchedule, listTurnSchedules } from "@/lib/schedules/turnSchedules";
+import { confirmWatch, createWatch, listWatches, removeWatch } from "@/lib/priceWatch/watch";
+import { freshMediaPresence, ownScreens, playOnScreen } from "@/lib/handoff";
+import { isDeviceConnected } from "@/lib/deviceCommands";
+import { getHouseholdSettingValue, getPersonSettingValue, setValue } from "@/lib/settings";
+import { MAIL_SEND_ALLOWLIST_KEY } from "@/settings/mailSendKeys";
+import { isAdultRole } from "@/lib/audience";
+import { outcomeOf, type ToolExecutionOutcome } from "@/lib/turnContext";
+import type { ToolSpec } from "@/lib/llm";
+import type { PersonRow } from "@/types";
+
+export const ASSISTANT_TOOL_ID = "assistant";
+
+const MODE_RULES: Record<string, { key: string; label: string }> = {
+  reminders: { key: "tools.remind.mode", label: "Reminder actions" },
+  timers: { key: "tools.timer.mode", label: "Timer actions" },
+  smart_home: { key: "tools.house.mode", label: "Smart home actions" },
+  lists: { key: "tools.lists.mode", label: "List actions" },
+};
+const MAIL_RULE = "mail_recipients";
+
+const ACTIONS = ["status", "errand_start", "errand_answer", "errand_stop", "task_add", "task_stop", "watch_add", "watch_confirm", "watch_stop", "media_move", "rules_list", "rule_set"] as const;
+/** These ask the person first, on a card that names what will change. */
+const CONFIRM: ReadonlySet<string> = new Set(["errand_stop", "task_stop", "watch_confirm", "watch_stop", "rule_set"]);
+const READS: ReadonlySet<string> = new Set(["status", "rules_list"]);
+
+export type AssistantArgs = {
+  action?: string; goal?: string; id?: string; choice?: number; text?: string; at?: string; time?: string; days?: number[];
+  url?: string; below?: number; label?: string; screen?: string; rule?: string; value?: string;
+};
+
+export function assistantToolSpec(): ToolSpec {
+  return {
+    id: ASSISTANT_TOOL_ID,
+    description:
+      "Only for these, not for anything you can answer or do now: an errand to keep looking into over time (errand_start goal; errand_answer id choice), a request to run later or repeatedly (task_add text, at or time days 0=Sunday), " +
+      "a price watch (watch_add url below; watch_confirm id), moving what is playing to another screen (media_move screen), what is running (status), stopping one (errand_stop, task_stop, watch_stop id), " +
+      `or your permission rules (rules_list; rule_set rule value: ${Object.keys(MODE_RULES).join(", ")} take do, ask or never, ${MAIL_RULE} the whole address list).`,
+    args: {
+      type: "object",
+      required: ["action"],
+      properties: {
+        action: { type: "string", enum: [...ACTIONS] },
+        goal: { type: "string" }, id: { type: "string" }, choice: { type: "integer" }, text: { type: "string" }, at: { type: "string" },
+        time: { type: "string" }, days: { type: "array", items: { type: "integer" } }, url: { type: "string" }, below: { type: "number" },
+        label: { type: "string" }, screen: { type: "string" }, rule: { type: "string" }, value: { type: "string" },
+      },
+      additionalProperties: false,
+    },
+  };
+}
+
+export type AssistantVerdict = { allow: true } | { allow: false; reason: "not_available" } | { allow: false; reason: "confirm_needed"; prompt: string };
+
+const isAdmin = (role: string): boolean => role === "owner" || role === "admin";
+
+function settingText(actor: PersonRow, rule: string): string {
+  if (rule === MAIL_RULE) return String(getPersonSettingValue(actor, MAIL_SEND_ALLOWLIST_KEY) ?? "") || "anyone";
+  return String(getHouseholdSettingValue(MODE_RULES[rule]!.key) ?? "do");
+}
+
+/** What the card says for a call that asks first, or null when the thing it names is not this person's. */
+function confirmPrompt(actor: PersonRow, args: AssistantArgs): string | null {
+  const id = args.id ?? "";
+  if (args.action === "errand_stop") {
+    const row = listErrands(actor.id).find((item) => item.id === id && isOpen(item.status));
+    return row ? `Stop the errand "${row.goal}"?` : null;
+  }
+  if (args.action === "task_stop") {
+    const row = listTurnSchedules(actor.id).find((item) => item.id === id);
+    return row ? `Stop the scheduled task "${row.text}"?` : null;
+  }
+  if (args.action === "watch_stop" || args.action === "watch_confirm") {
+    const row = listWatches(actor.id).find((item) => item.id === id);
+    if (!row) return null;
+    const name = row.label ?? row.url;
+    if (args.action === "watch_stop") return `Stop watching the price of ${name}?`;
+    const price = row.observations.at(-1)?.price;
+    return price === undefined ? null : `Home read ${row.currency ?? ""} ${price} for ${name}. Is that the right price to watch (tell you at ${row.below} or less)?`;
+  }
+  const rule = args.rule ?? "";
+  const next = args.value ?? "";
+  if (rule === MAIL_RULE) return `Change who Home may email for you from "${settingText(actor, rule)}" to "${next || "anyone"}"?`;
+  if (!MODE_RULES[rule] || !isAdmin(actor.role) || !["do", "ask", "never"].includes(next)) return null;
+  return `Change ${MODE_RULES[rule].label} from "${settingText(actor, rule)}" to "${next}" for everyone in your home?`;
+}
+
+/** The policy node's whole decision for one call. `sources` are the person's own words in this conversation. */
+export function assistantVerdict(input: { actor: PersonRow; args: AssistantArgs; tainted: boolean; adult: boolean; sources: readonly string[] }): AssistantVerdict {
+  const { actor, args } = input;
+  const no: AssistantVerdict = { allow: false, reason: "not_available" };
+  if (!input.adult || !isAdultRole(actor.role)) return no;
+  const action = args.action ?? "";
+  if (READS.has(action)) return { allow: true };
+  if (input.tainted) return no;
+  // The address is fetched as soon as the watch is made, so it must be one the person wrote themselves.
+  if (action === "watch_add" && !(args.url && input.sources.some((text) => text.includes(args.url!)))) return no;
+  if (!CONFIRM.has(action)) return { allow: true };
+  const prompt = confirmPrompt(actor, args);
+  return prompt === null ? no : { allow: false, reason: "confirm_needed", prompt };
+}
+
+function statusText(personId: string): string {
+  const lines = [
+    ...listErrands(personId).filter((row) => isOpen(row.status)).map((row) => `errand ${row.id}: "${row.goal}" (${row.status}${row.question ? `; asking: ${row.question} ${row.choices.map((c, i) => `${i}: ${c.title}`).join(", ")}` : ""})`),
+    ...listTurnSchedules(personId).filter((row) => row.state === "active").map((row) => `scheduled task ${row.id}: "${row.text}"${row.next_run ? `, next ${row.next_run}` : ""}`),
+    ...listWatches(personId).map((row) => `price watch ${row.id}: ${row.label ?? row.url}, at ${row.below} or less (${row.status})`),
+  ];
+  return lines.length > 0 ? lines.join("\n") : "Nothing is running or waiting.";
+}
+
+/** The reply text of one call, or `{ error }` in words the model can pass on. */
+async function perform(actor: PersonRow, args: AssistantArgs): Promise<string | { error: string }> {
+  const fail = (error: string) => ({ error });
+  switch (args.action) {
+    case "status": return statusText(actor.id);
+    case "errand_start": {
+      const row = await createErrand(actor.id, (args.goal ?? "").trim().slice(0, 500));
+      if (!args.goal?.trim()) return fail("there is no goal to work on");
+      if (row === "refused") return fail("Home can't take that on");
+      if (row === "full") return fail("there are already 10 errands open");
+      return `Started the errand "${row.goal}". Home works on it in the background and sends a notification when it has choices.`;
+    }
+    case "errand_answer": {
+      const row = answerErrand(actor.id, args.id ?? "", args.choice ?? -1);
+      return row ? `Picked. The errand "${row.goal}" goes on.` : fail("that errand has no question with that choice waiting");
+    }
+    case "errand_stop": {
+      const row = cancelErrand(actor.id, args.id ?? "");
+      return row ? `Stopped the errand "${row.goal}".` : fail("there is no open errand like that");
+    }
+    case "task_add": {
+      const result = createTurnSchedule({ person: actor, text: args.text ?? "", onceAt: args.at, time: args.time, days: args.days });
+      return result.ok ? `Scheduled "${result.task.text}"${result.task.next_run ? `, next run ${result.task.next_run}` : ""}.` : fail(result.text);
+    }
+    case "task_stop": return cancelTurnSchedule(actor.id, args.id ?? "") ? "Stopped that scheduled task." : fail("there is no scheduled task like that");
+    case "watch_add": {
+      if (!args.url?.startsWith("https://") || !(Number(args.below) > 0)) return fail("a watch needs an https address and a price to wait for");
+      const row = await createWatch(actor.id, { url: args.url, below: Number(args.below), ...(args.label ? { label: args.label.slice(0, 120) } : {}) });
+      if (row === "full") return fail("there are already 20 price watches");
+      if (row === "refused") return fail("price watches are for adults");
+      const price = row.observations.at(-1)?.price;
+      return price === undefined
+        ? `Saved watch ${row.id}, but no price could be read from that page yet.`
+        : `Home read ${row.currency ?? ""} ${price} on that page. Watch ${row.id} waits for the person to say that is right (watch_confirm).`;
+    }
+    case "watch_confirm": return (await confirmWatch(actor.id, args.id ?? "")) ? "Watching that price now." : fail("that watch has nothing to confirm");
+    case "watch_stop": return removeWatch(actor.id, args.id ?? "") ? "Stopped watching that price." : fail("there is no price watch like that");
+    case "media_move": {
+      const source = freshMediaPresence(actor)[0];
+      if (!source) return fail("nothing is playing on any of your screens");
+      const others = ownScreens(actor).filter((row) => row.id !== source.device.id && isDeviceConnected(row.id));
+      const wanted = (args.screen ?? "").trim().toLowerCase();
+      const target = others.find((row) => row.name.toLowerCase().includes(wanted) && wanted) ?? (others.length === 1 && !wanted ? others[0] : undefined);
+      if (!target) return fail(others.length === 0 ? "none of your other screens is on right now" : `which screen? ${others.map((row) => row.name).join(", ")}`);
+      const sent = playOnScreen(actor, target.id, { media_id: source.media.media_id, position_s: source.media.position_s });
+      return sent === "ok" ? `Playing on ${target.name} now.` : fail("that can't be played on that screen right now");
+    }
+    case "rules_list":
+      return [...Object.keys(MODE_RULES), MAIL_RULE].map((rule) => `${rule}: ${settingText(actor, rule)}`).join("\n");
+    case "rule_set": {
+      const rule = args.rule ?? "";
+      if (rule !== MAIL_RULE && !MODE_RULES[rule]) return fail("there is no rule by that name");
+      const result = rule === MAIL_RULE
+        ? setValue(actor, `person:${actor.id}`, MAIL_SEND_ALLOWLIST_KEY, args.value ?? "")
+        : setValue(actor, "household", MODE_RULES[rule]!.key, args.value);
+      return result.ok ? `Changed. ${rule} is now ${settingText(actor, rule)}.` : fail(result.error);
+    }
+    default: return fail("that is not something this tool does");
+  }
+}
+
+export async function runAssistantTool(input: { actor: PersonRow; args: AssistantArgs; callId: string }): Promise<ToolExecutionOutcome> {
+  const actor = db.select().from(people).where(eq(people.id, input.actor.id)).get() ?? input.actor;
+  const result = await perform(actor, input.args);
+  const base = { callId: input.callId, packageId: ASSISTANT_TOOL_ID, via: "tool_call" as const, args: input.args as Record<string, unknown> };
+  return typeof result === "string"
+    ? outcomeOf({ ...base, status: "succeeded", result: { reply: { text: result }, actions: [] } })
+    : outcomeOf({ ...base, status: "failed", errorCode: "assistant_refused", userMessage: result.error });
+}

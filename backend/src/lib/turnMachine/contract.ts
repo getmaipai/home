@@ -322,6 +322,8 @@ export interface TurnState {
   uptimeAllowed?: boolean;
   /** BROWSER-TOOL-01b: an owner/admin/adult on a written chat turn with the Stack browser engine configured; `browser` is offered only then. */
   browserAllowed?: boolean;
+  /** CHAT-ASSIST-01: the assistant tool is offered (an identified adult on their own chat, not temporary). */
+  assistantAllowed?: boolean;
   /** MAIL-READ-01: an allowed-role speaker (adults, or teens where the household opens it) with a linked mail_read account. */
   mailAllowed?: boolean;
   /** CAL-TOOL-01: an allowed-role speaker (adults, or teens where the household opens it) with a linked calendar_read account. */

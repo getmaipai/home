@@ -1,0 +1,89 @@
+import { beforeEach, describe, expect, test } from "bun:test";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { people } from "@/db/schema";
+import { assistantVerdict, runAssistantTool, ASSISTANT_TOOL_ID } from "@/lib/assistant/tool";
+import { resolveTurnBudget, withTurnToolGates } from "@/lib/turnMachine/budget";
+import { catalogEntries } from "@/lib/modelCatalog";
+import { listErrands, createErrand } from "@/lib/errands/errand";
+import { listTurnSchedules } from "@/lib/schedules/turnSchedules";
+import { getHouseholdSettingValue } from "@/lib/settings";
+import { resetDb } from "./reset-db";
+import { TestClient } from "./client";
+
+describe("CHAT-ASSIST-01", () => {
+  type Person = typeof people.$inferSelect;
+  let sage: Person;
+  let n = 0;
+  const make = (role: "adult" | "child" | "owner"): Person => {
+    const row = { ...sage, id: `person-assist${++n}`, displayName: `Nova ${n}`, role };
+    db.insert(people).values(row).run();
+    return row;
+  };
+  const owner = (): Person => sage;
+  const child = (): Person => make("child");
+  beforeEach(async () => {
+    resetDb();
+    await new TestClient().post("/api/auth/setup", { displayName: "Sage", secret: "correcthorse" });
+    sage = db.select().from(people).where(eq(people.displayName, "Sage")).get()!;
+  });
+  const run = (actor: ReturnType<typeof owner>, args: Record<string, unknown>) => runAssistantTool({ actor, args, callId: "c1" });
+  const verdict = (actor: ReturnType<typeof owner>, args: Record<string, unknown>, extra: { tainted?: boolean; sources?: string[] } = {}) =>
+    assistantVerdict({ actor, args, tainted: extra.tainted ?? false, adult: true, sources: extra.sources ?? [] });
+
+  test("an errand starts from the tool and shows in status", async () => {
+    const me = owner();
+    expect((await run(me, { action: "errand_start", goal: "Find a quiet robot vacuum under 300" })).status).toBe("succeeded");
+    expect(listErrands(me.id)).toHaveLength(1);
+    expect((await run(me, { action: "status" })).result?.reply?.text).toContain("robot vacuum");
+  });
+
+  test("stopping asks on a card that names the errand; a stranger's id is refused", async () => {
+    const me = owner();
+    await run(me, { action: "errand_start", goal: "Find a quiet robot vacuum" });
+    const id = listErrands(me.id)[0]!.id;
+    const ask = verdict(me, { action: "errand_stop", id });
+    expect(ask).toMatchObject({ allow: false, reason: "confirm_needed" });
+    expect(JSON.stringify(ask)).toContain("robot vacuum");
+    expect(verdict(make("adult"), { action: "errand_stop", id })).toMatchObject({ reason: "not_available" });
+  });
+
+  test("a scheduled task is created for the person", async () => {
+    const me = owner();
+    expect((await run(me, { action: "task_add", text: "Tell me the weather", time: "07:00", days: [1] })).status).toBe("succeeded");
+    expect(listTurnSchedules(me.id)).toHaveLength(1);
+  });
+
+  test("a child is refused every action, in the gate and in the shared functions", async () => {
+    const kid = child();
+    expect(assistantVerdict({ actor: kid, args: { action: "status" }, tainted: false, adult: false, sources: [] }).allow).toBe(false);
+    expect(await createErrand(kid.id, "Find a quiet robot vacuum")).toBe("refused");
+  });
+
+  test("a tainted turn reads but never writes; a watch needs an address the person wrote", () => {
+    const me = owner();
+    expect(verdict(me, { action: "status" }, { tainted: true }).allow).toBe(true);
+    expect(verdict(me, { action: "errand_start", goal: "x" }, { tainted: true }).allow).toBe(false);
+    const add = { action: "watch_add", url: "https://example.com/item", below: 10 };
+    expect(verdict(me, add).allow).toBe(false);
+    expect(verdict(me, add, { sources: ["watch https://example.com/item for me"] }).allow).toBe(true);
+  });
+
+  test("a rule change always asks, names old and new, and only an admin may change a household one", async () => {
+    const me = owner();
+    const ask = verdict(me, { action: "rule_set", rule: "reminders", value: "ask" });
+    expect(JSON.stringify(ask)).toContain('from \\"do\\" to \\"ask\\" for everyone');
+    const adult = make("adult");
+    expect(verdict(adult, { action: "rule_set", rule: "reminders", value: "ask" }).allow).toBe(false);
+    expect((await run(me, { action: "rule_set", rule: "reminders", value: "ask" })).status).toBe("succeeded");
+    expect(getHouseholdSettingValue("tools.remind.mode")).toBe("ask");
+  });
+
+  test("offered only when the gate says so, and first to give way at the cap", () => {
+    const budget = resolveTurnBudget(catalogEntries().find((m) => m.role === "chat" && m.turn_budget?.max_tools === 16)!.id, "adult");
+    const off = (n: number) => Array<boolean>(n).fill(false);
+    const offered = (ok: boolean) => (withTurnToolGates as (...args: unknown[]) => ReturnType<typeof withTurnToolGates>)(budget, ...off(8), null, ...off(17), [], false, false, ok).tools_offered;
+    expect(offered(false)).not.toContain(ASSISTANT_TOOL_ID);
+    if (budget.rounds > 0) expect(offered(true)).toContain(ASSISTANT_TOOL_ID);
+  });
+});

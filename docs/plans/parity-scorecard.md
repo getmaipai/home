@@ -20,6 +20,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 
 - **Rows 3 to 37 updated 2026-12-16** for work landed that day and not on the live hub; the counts table was not recomputed.
 - **Every Coding sessions row rests on its first row.** "Works on live hub" there means the control is in the shipped code, not that a real run was seen.
+- **From Chat (CHAT-ASSIST-01, 2026-12-17):** an adult can ask Chat to start, answer or stop an errand, add or stop a scheduled task, watch a price, move playback to another of their screens, say what is running, and change the tool permission rules. Stops, price confirmation and rule changes show an approval card. Tested in code and with the household model on a test hub; not seen in a browser, not on the live hub. Device schedules and timers were already possible.
 - **Seen on screen:** filled for the screens opened on a dev hub on 2026-12-16; "no" means not yet opened. The "Code is not ready" line now wraps in full under the box at every width (CODE-UI-04).
 - **Biggest gaps:** nothing speaks first on the live hub; no coding run has been tried from the live hub; no real mail account is proven.
 - **Who:** O is Dots, D is Duet, M is Muse, F is the friend's app, S is the Skydive supervision note.
@@ -51,7 +52,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | 15 | Schedule a task in words that it runs on its own | D O | Partly (on main: a Tasks screen and a result alert; tasks do not run until a model is approved to run unattended) | dev hub | SCHED-02, ST2 |
 | 16 | Set reminders, timers, alarms and device routines | D M | Works on live hub | no | ASSIST-REMIND-01, schedules |
 | 17 | Be followed up on something you said you would do | M O | Not started | no | OPENLOOP-01 |
-| 18 | Hand it a task that runs for days | D O M | On main (from the Errands screen: look up, compare, ask, finish; not from chat) | no | ERRAND-01, PROJ-TOOLSTEP-01 |
+| 18 | Hand it a task that runs for days | D O M | On main (from the Errands screen: look up, compare, ask, finish; an adult can start one from Chat) | no | ERRAND-01, PROJ-TOOLSTEP-01 |
 | 19 | Ask it to watch a price | M | On main (price screen and hourly check; needs an adult owner; screen checked at both widths, no real page watched yet) | no | PRICEWATCH-01 |
 | 20 | Get a phone or browser alert outside the app (Telegram, browser alerts) | D O M | Works on live hub | no | NOTIFY-OUT-01 |
 | 21 | Get push alerts through a self-hosted Bark server | O M | Not started | no | NOTIFY-BARK-01 |

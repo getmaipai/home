@@ -35,6 +35,7 @@ import { MAIL_TOOL_ID, mailToolSpec } from "@/lib/accounts/mailTool";
 import { CALENDAR_TOOL_ID, calendarToolSpec } from "@/lib/accounts/calendarTool";
 import { householdToolFor } from "@/lib/household";
 import { CODE_TOOL_ID, codeToolSpec } from "@/lib/coding/chatTool";
+import { ASSISTANT_TOOL_ID } from "@/lib/assistant/tool";
 import { BROWSER_TOOL_ID, browserToolSpec } from "@/lib/stack/browserTool";
 import { listAccounts } from "@/lib/accounts/store";
 import { collapseSpaces, isBarePronoun, ownWordsQuery } from "@/lib/text";
@@ -200,6 +201,7 @@ export function toolSpecFor(id: string, lane: Lane = "adult", state?: TurnState)
   if (id === HOUSE_TOOL_ID) return state?.houseAllowed && state.houseContext ? houseToolSpec({ ...state.houseContext, actor: { id: state.actor.id, role: state.actor.role as import("@/lib/house/access").HouseActor["role"], band: audienceBand(state.actor) } }) : null;
   if (id === UPTIME_TOOL_ID) return state?.uptimeAllowed ? uptimeToolSpec(visibleUptimeInstances()) : null;
   if (id === CODE_TOOL_ID) return state?.codeAllowed ? codeToolSpec() : null;
+  if (id === ASSISTANT_TOOL_ID && !state?.assistantAllowed) return null;
   if (id === BROWSER_TOOL_ID) return state?.browserAllowed ? browserToolSpec() : null;
   // MAIL-SEND-01b: draft and send join the schema only when this person has an
   // active mail_send account to write from; reads stay offered on mail_read alone.

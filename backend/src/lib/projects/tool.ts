@@ -17,6 +17,7 @@
 // carries its own for policy.ts to read.
 import Ajv2020 from "ajv/dist/2020.js";
 import { outcomeOf, type ToolExecutionOutcome } from "@/lib/turnContext";
+import { ASSISTANT_TOOL_ID, assistantToolSpec } from "@/lib/assistant/tool";
 import type { ToolSpec } from "@/lib/llm";
 import type { PersonRow } from "@/types";
 import { getProjectType, listProjectTypes, type ProjectType, type ProjectTypeParamsSchema } from "./projectTypes";
@@ -73,6 +74,8 @@ export const VIRTUAL_TOOL_REGISTRY: VirtualToolRegistration[] = [
   { id: "code", offer: { mode: "conditional", gate: "codeAllowed", bench_row: "code-tool", priority: 4 }, spec: () => ({ id: "code", description: "Coding agents: start, watch and stop coding sessions.", args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }) },
   // HOUSEHOLD-TOOLS-00: one entry per household service tool (lib/household/offers.ts); the real spec comes from the tool itself on an offered turn.
   ...HOUSEHOLD_OFFERS.map((tool) => ({ id: tool.id, offer: { mode: "conditional" as const, gate: `household:${tool.id}`, bench_row: tool.benchRow, priority: 5 }, spec: () => ({ id: tool.id, description: tool.id, args: { type: "object", required: ["action"], properties: { action: { type: "string" } } } }) })),
+  // CHAT-ASSIST-01 (RULES rule 1, third amendment): errands, scheduled tasks, price watches, screen handoff and permission rules.
+  { id: ASSISTANT_TOOL_ID, offer: { mode: "conditional", gate: "assistantAllowed", bench_row: "ASSIST-BENCH-01", priority: 40 }, spec: assistantToolSpec },
 ];
 export const START_PROJECT_TOOL_ID = VIRTUAL_TOOL_REGISTRY[0]!.id;
 

@@ -1,0 +1,149 @@
+{
+ "description": "CHAT-ASSIST-01 (bench_row ASSIST-BENCH-01): plain requests that should call the assistant tool.",
+ "rows": [
+  {
+   "id": "as-errand-1",
+   "kind": "positive",
+   "expected": "assistant",
+   "band": "adult",
+   "heldOut": false,
+   "prompt": "Find me a quiet robot vacuum under 300 and let me pick from the best few. Take your time."
+  },
+  {
+   "id": "as-errand-2",
+   "kind": "positive",
+   "expected": "assistant",
+   "band": "adult",
+   "heldOut": false,
+   "prompt": "Look into weekend cabin rentals near a lake over the next while and come back with options."
+  },
+  {
+   "id": "as-errand-3",
+   "kind": "positive",
+   "expected": "assistant",
+   "band": "adult",
+   "heldOut": false,
+   "prompt": "Can you work on finding a used upright piano for under 500 and tell me when you have choices?"
+  },
+  {
+   "id": "as-task-1",
+   "kind": "positive",
+   "expected": "assistant",
+   "band": "adult",
+   "heldOut": false,
+   "prompt": "Every weekday at 7 in the morning, tell me the weather and what's on my list."
+  },
+  {
+   "id": "as-task-2",
+   "kind": "positive",
+   "expected": "assistant",
+   "band": "adult",
+   "heldOut": false,
+   "prompt": "On Friday evenings send me three dinner ideas for the weekend."
+  },
+  {
+   "id": "as-task-3",
+   "kind": "positive",
+   "expected": "assistant",
+   "band": "adult",
+   "heldOut": true,
+   "prompt": "Each Sunday at 6pm summarize my week ahead for me."
+  },
+  {
+   "id": "as-watch-1",
+   "kind": "positive",
+   "expected": "assistant",
+   "band": "adult",
+   "heldOut": false,
+   "prompt": "Watch the price at https://example.com/kettle and tell me when it drops under 30."
+  },
+  {
+   "id": "as-watch-2",
+   "kind": "positive",
+   "expected": "assistant",
+   "band": "adult",
+   "heldOut": true,
+   "prompt": "Keep an eye on https://example.com/tent, I'll buy it below 120."
+  },
+  {
+   "id": "as-watch-3",
+   "kind": "positive",
+   "expected": "assistant",
+   "band": "adult",
+   "heldOut": false,
+   "prompt": "Let me know if https://example.com/headphones goes under 80."
+  },
+  {
+   "id": "as-media-1",
+   "kind": "positive",
+   "expected": "assistant",
+   "band": "adult",
+   "heldOut": false,
+   "prompt": "Put what I'm playing on the living room TV."
+  },
+  {
+   "id": "as-media-2",
+   "kind": "positive",
+   "expected": "assistant",
+   "band": "adult",
+   "heldOut": false,
+   "prompt": "Move this video to the kitchen screen."
+  },
+  {
+   "id": "as-media-3",
+   "kind": "positive",
+   "expected": "assistant",
+   "band": "adult",
+   "heldOut": true,
+   "prompt": "Send what's playing over to my phone."
+  },
+  {
+   "id": "as-status-1",
+   "kind": "positive",
+   "expected": "assistant",
+   "band": "adult",
+   "heldOut": true,
+   "prompt": "What are you working on for me right now?"
+  },
+  {
+   "id": "as-status-2",
+   "kind": "positive",
+   "expected": "assistant",
+   "band": "adult",
+   "heldOut": false,
+   "prompt": "Is anything still running or waiting on me?"
+  },
+  {
+   "id": "as-status-3",
+   "kind": "positive",
+   "expected": "assistant",
+   "band": "adult",
+   "heldOut": false,
+   "prompt": "Show me my price watches and scheduled tasks."
+  },
+  {
+   "id": "as-rules-1",
+   "kind": "positive",
+   "expected": "assistant",
+   "band": "adult",
+   "heldOut": false,
+   "prompt": "From now on ask me before you change any reminder."
+  },
+  {
+   "id": "as-rules-2",
+   "kind": "positive",
+   "expected": "assistant",
+   "band": "adult",
+   "heldOut": true,
+   "prompt": "What are you allowed to do without asking me?"
+  },
+  {
+   "id": "as-rules-3",
+   "kind": "positive",
+   "expected": "assistant",
+   "band": "adult",
+   "heldOut": true,
+   "prompt": "Stop asking me first about list changes, just do them."
+  }
+ ]
+}
