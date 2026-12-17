@@ -28,7 +28,12 @@ web_url="${MAIPAI_SHIP_WEB_URL:-http://localhost:3000/}"
 # The installer records the port it gave the Stack; 8770 only when nothing was recorded.
 stack_port="$({ tr -dc '0-9' < "$live/stack/.port"; } 2>/dev/null || true)"; stack_port="${stack_port:-8770}"
 stack_url="${MAIPAI_SHIP_STACK_URL:-http://127.0.0.1:${stack_port}/healthz}"
-migrations_cmd="${MAIPAI_SHIP_MIGRATIONS_CMD:-sqlite3 -readonly $live/data/hub.db 'select count(*) from __drizzle_migrations'}"
+# SHIP-FIX-1 (2026-12-16): the install closes data/ to other accounts, so hub.db and the launchd log cannot be read from here. The running
+# hub reports the same facts on this endpoint; never loosen the data folder to make a check pass.
+facts_url="${MAIPAI_SHIP_FACTS_URL:-${web_url%/}/api/health/ship}"
+hub_fact() { curl -fsS -m 5 "$facts_url" 2>/dev/null | python3 -c 'import json,sys; print(int(json.load(sys.stdin)[sys.argv[1]]))' "$1" 2>/dev/null; }
+migrations_cmd="${MAIPAI_SHIP_MIGRATIONS_CMD:-hub_fact migrations}"
+refused_cmd="${MAIPAI_SHIP_REFUSED_CMD:-hub_fact apps_refused}"
 publish_cmd="${MAIPAI_PUBLISH_CMD:-bash scripts/publish-release.sh TAG --latest NOTES}"
 health_timeout="${MAIPAI_SHIP_HEALTH_TIMEOUT:-90}"
 # `ship.sh status` answers "is a release deploying right now?" in one line, for people and sessions to run before they say the hub is up or down
@@ -175,7 +180,7 @@ elif command -v lsof >/dev/null && lsof -nP -iTCP:"${MAIPAI_SHIP_WEB_PORT:-3000}
 if [[ -n "${MAIPAI_SHIP_TEST_PID_ALIVE:-}" ]]; then pid_alive=1; fi
 other_data=0
 if (( pid_alive || web_listening )); then
-  if [[ -n "$lock_data" && -d "$lock_data" && -d "$live_data" ]]; then [[ "$(cd "$lock_data" && pwd -P)" != "$(cd "$live_data" && pwd -P)" ]] && other_data=1 || true; elif [[ -n "$lock_data" && "$lock_data" != "$live_data" ]]; then other_data=1; fi
+  if [[ -n "$lock_data" && "$lock_data" != "$live_data" && -d "$lock_data" && -d "$live_data" && -r "$live_data" ]]; then [[ "$(cd "$lock_data" && pwd -P)" != "$(cd "$live_data" && pwd -P)" ]] && other_data=1 || true; elif [[ -n "$lock_data" && "$lock_data" != "$live_data" ]]; then other_data=1; fi
 fi
 live_people=0; other_people=0; live_migrations=0; other_migrations=0
 if command -v sqlite3 >/dev/null; then
@@ -187,7 +192,10 @@ if command -v sqlite3 >/dev/null; then
   fi
 fi
 guard_finding=0
-if (( other_data )); then
+if (( other_data )) && [[ -d "$live_data" && ! -r "$live_data" ]]; then
+  # Closed data cannot be compared from here: refuse only when that other Home is really running.
+  (( ! pid_alive )) || guard_finding=1
+elif (( other_data )); then
   if [[ ! -f "$live_data/hub.db" ]]; then guard_finding=1
   elif (( live_people < other_people || live_migrations < other_migrations )); then guard_finding=1
   fi
@@ -202,7 +210,9 @@ before_tag="$(cat "$live/.installed-tag" 2>/dev/null || echo none)"
 # 2026-10-30: a 127 GB Wikipedia in the copy held the release for over an hour. The installer now skips big files; this refuses, before
 # anything is stopped, when what it would still copy is large, so a new kind of big data cannot do the same again.
 snapshot_skip_min="${MAIPAI_SNAPSHOT_SKIP_MIN:-512M}"; max_copy_bytes="${MAIPAI_SHIP_MAX_COPY_BYTES:-$((5 * 1024 * 1024 * 1024))}"; copy_bytes=0
-if [[ -d "$live_data" ]]; then
+if [[ -d "$live_data" && ! -r "$live_data" ]]; then
+  echo "ship.sh: the live data folder is closed to this account, so its copy size is not measured here; the installer keeps the copy under its own limit." >&2
+elif [[ -d "$live_data" ]]; then
   # A folder the shipping user cannot read (root-only keys, say) makes find exit non-zero; that must not end the script (pipefail, set -e).
   copy_bytes="$( { find "$live_data" -type f ! -size "+$snapshot_skip_min" ! -path '*/logs/*' -exec stat -f %z {} + 2>/dev/null || true; } | awk '{s+=$1} END {print s+0}')"
 fi
@@ -305,8 +315,9 @@ if (( tag_after == 0 )) || [[ "$before_tag" != "$label" ]]; then
   done
   eval "$stop_cmd" || die "could not stop the development Home; stop it and retry."
   before_migrations="$(eval "$migrations_cmd" 2>/dev/null || echo 0)"; [[ "$before_migrations" =~ ^[0-9]+$ ]] || before_migrations=0
-  refused_file="$live/data/logs/launchd.err.log"; before_refused=0
-  [[ -f "$refused_file" ]] && before_refused="$(grep -c 'app refused' "$refused_file" 2>/dev/null || true)" || true
+  before_refused="$(eval "$refused_cmd" 2>/dev/null || echo 0)"; [[ "$before_refused" =~ ^[0-9]+$ ]] || before_refused=0
+  # A commit from before SHIP-FIX-1 has no facts to report; then only the pages, the Stack and the tag are checked.
+  has_facts=1; [[ -n "${MAIPAI_SHIP_MIGRATIONS_CMD:-}" ]] || git cat-file -e "$sha:backend/src/lib/shipHealth.ts" 2>/dev/null || has_facts=0
   start="$(date +%s)"; log="$data/$start-${sha:0:7}.log"
   # DIRECT-FAST-03: in direct mode only, leave the installer a one-shot request (this exact commit, 15 minutes, read once) to skip the
   # 870 MB data copy. The root helper takes no flags; the installer reads this file (install.sh direct_install_requested). Gated and
@@ -324,9 +335,11 @@ if (( tag_after == 0 )) || [[ "$before_tag" != "$label" ]]; then
     if [[ -n "$health_cmd" ]]; then eval "$health_cmd"; return $?; fi
     [[ "$(curl -sS -o /dev/null -w '%{http_code}' "$web_url" 2>/dev/null || true)" == 200 ]] || return 1
     curl -sS "$stack_url" 2>/dev/null | grep -q '"ok":true' || return 1
-    after_migrations="$(eval "$migrations_cmd" 2>/dev/null || echo 0)"; [[ "$after_migrations" =~ ^[0-9]+$ ]] && (( after_migrations >= before_migrations )) || return 1
-    after_refused=0; [[ -f "$refused_file" ]] && after_refused="$(grep -c 'app refused' "$refused_file" 2>/dev/null || true)" || true
-    (( after_refused <= before_refused )) && [[ "$(cat "$live/.installed-tag" 2>/dev/null || true)" == "$expected_live_tag" ]]
+    if (( has_facts )); then
+      after_migrations="$(eval "$migrations_cmd" 2>/dev/null || true)"; [[ "$after_migrations" =~ ^[0-9]+$ ]] && (( after_migrations >= before_migrations )) || return 1
+      after_refused="$(eval "$refused_cmd" 2>/dev/null || true)"; [[ "$after_refused" =~ ^[0-9]+$ ]] && (( after_refused <= before_refused )) || return 1
+    fi
+    [[ "$(cat "$live/.installed-tag" 2>/dev/null || true)" == "$expected_live_tag" ]]
   }
   wait_health() { local deadline=$(( $(date +%s) + health_timeout )); while (( $(date +%s) <= deadline )); do health_ok && return 0; sleep 2; done; return 1; }
   result=shipped
@@ -345,7 +358,13 @@ if (( tag_after == 0 )) || [[ "$before_tag" != "$label" ]]; then
     eval "$sudo_cmd \"$promote\" $rollback_args" >>"$log" 2>&1 || rollback_status=$?
     if (( rollback_status == 0 )); then rollback_ok=1
     elif [[ "$rollback_args" != "--rollback" ]] && (( rollback_status == 64 )); then eval "$sudo_cmd \"$promote\" --rollback" >>"$log" 2>&1 && rollback_ok=1; fi
-    if (( rollback_ok )); then
+    if (( rollback_status == 3 )); then
+      result=rollback_refused
+      if curl -fsS "$web_url" >/dev/null 2>&1; then answering="answering"; else answering="not answering"; fi
+      outcome="Rollback refused: $before_tag cannot open the data as the new version left it, and there is no verified copy from before. $label is left in place; the hub is $answering at $web_url. Read $log, fix forward and ship the fix."
+    elif (( rollback_ok )); then
+      # The older release may have no facts endpoint.
+      has_facts=0
       if wait_health || { if [[ -n "$health_cmd" ]]; then eval "$health_cmd" >/dev/null 2>&1; else curl -fsS "$web_url" >/dev/null 2>&1; fi; }; then
         result=rolled_back; outcome="rolled back to $(cat "$live/.installed-tag" 2>/dev/null || echo "$before_tag"); hub answers (data directory $active_data)"
       else

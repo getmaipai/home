@@ -13,7 +13,7 @@ beforeAll(() => {
   spawnSync("git", ["init", "--bare", "--initial-branch=main", origin]); spawnSync("git", ["clone", origin, main]);
   git(main, "config", "user.name", "Ship Test"); git(main, "config", "user.email", "ship@example.test");
   mkdirSync(join(main, "scripts"), { recursive: true }); copyFileSync(shipScript, join(main, "scripts", "ship.sh"));
-  writeFileSync(join(main, "file.txt"), "fixture\n"); git(main, "add", "."); git(main, "commit", "-m", "fixture main"); git(main, "push", "-u", "origin", "main"); sha = git(main, "rev-parse", "HEAD");
+  writeFileSync(join(main, "file.txt"), "fixture\n"); mkdirSync(join(main, "backend", "src", "lib"), { recursive: true }); writeFileSync(join(main, "backend", "src", "lib", "shipHealth.ts"), "// the hub reports its own health facts\n"); git(main, "add", "."); git(main, "commit", "-m", "fixture main"); git(main, "push", "-u", "origin", "main"); sha = git(main, "rev-parse", "HEAD");
   git(main, "tag", "-a", "v0.0.1", "-m", "v0.0.1", sha); git(main, "push", "origin", "v0.0.1");
   mkdirSync(live, { recursive: true }); writeFileSync(join(live, ".installed-tag"), "v0.0.1\n"); mkdirSync(watch, { recursive: true });
   const promote = join(scratch, "fake-promote");
@@ -26,6 +26,35 @@ beforeAll(() => {
 describe("ship pipeline", () => {
   // Each test starts from a hub on the previous release, so a test that promotes does not make the next one a no-op "already live".
   beforeEach(() => { writeFileSync(join(live, ".installed-tag"), "v0.0.1\n"); });
+  // SHIP-FIX-1 (2026-12-16): the install closed data/ to other accounts, the health check read 0 and rolled back a good install.
+  test.each([
+    ["the hub reports them", '{"schema_version":187,"migrations":3,"apps_refused":0}', 0],
+    ["the hub reports fewer migrations than before", '{"schema_version":1,"migrations":1,"apps_refused":0}', 1],
+    ["the hub reports a refused app", '{"schema_version":187,"migrations":3,"apps_refused":1}', 1],
+  ] as const)("health passes with data/ closed only when the facts are good: %s", async (_name, facts, status) => {
+    const factsFile = join(scratch, "facts.json"); writeFileSync(factsFile, '{"schema_version":187,"migrations":3,"apps_refused":0}');
+    const server = Bun.spawn(["bun", "-e", `const s = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch(r) { const p = new URL(r.url).pathname; if (p === "/api/health/ship") return new Response(require("node:fs").readFileSync(process.env.FACTS_FILE)); return new Response(p === "/healthz" ? '{"ok":true}' : "home"); } }); console.log(s.port);`], { env: { ...process.env, FACTS_FILE: factsFile }, stdout: "pipe" });
+    const port = new TextDecoder().decode((await server.stdout.getReader().read()).value).trim();
+    const closedLive = join(scratch, "closed-live"), dir = join(closedLive, "data");
+    rmSync(closedLive, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
+    writeFileSync(join(closedLive, ".installed-tag"), "v0.0.1\n"); writeFileSync(`${closedLive}.live-hub`, "");
+    spawnSync("sqlite3", [join(dir, "hub.db"), "create table __drizzle_migrations(id); create table people(id); insert into __drizzle_migrations values (1),(2),(3)"]);
+    const promote = join(scratch, "closing-promote");
+    writeFileSync(promote, `#!/usr/bin/env bash\nif [[ "$1" == --check ]]; then echo ok; exit 0; fi\nif [[ "$1" == --rollback ]]; then echo v0.0.1 > '${closedLive}/.installed-tag'; else echo "sha-\${1:0:7}" > '${closedLive}/.installed-tag'; chmod 000 '${dir}'; echo '${facts}' > '${factsFile}'; fi\n`); chmodSync(promote, 0o755);
+    try {
+      const out = run([sha, "--before-green"], { MAIPAI_SHIP_LIVE: closedLive, MAIPAI_PROMOTE_BIN: promote, MAIPAI_SHIP_HEALTH_CMD: "", MAIPAI_SHIP_MIGRATIONS_CMD: "", MAIPAI_SHIP_WEB_URL: `http://127.0.0.1:${port}/`, MAIPAI_SHIP_STACK_URL: `http://127.0.0.1:${port}/healthz`, MAIPAI_SHIP_LOCK: join(scratch, "closed-lock.d") });
+      expect(out.status).toBe(status);
+      expect(readFileSync(join(closedLive, ".installed-tag"), "utf8").trim()).toBe(status === 0 ? `sha-${sha.slice(0, 7)}` : "v0.0.1");
+    } finally { server.kill(); if (existsSync(dir)) chmodSync(dir, 0o755); }
+  }, 60_000);
+  test("a refused rollback says the new version was left in place", () => {
+    const promote = join(scratch, "refusing-promote");
+    writeFileSync(promote, `#!/usr/bin/env bash\nif [[ "$1" == --check ]]; then echo ok; exit 0; fi\nif [[ "$1" == --rollback ]]; then exit 3; fi\nexit 1\n`); chmodSync(promote, 0o755);
+    const out = run([sha, "--before-green"], { MAIPAI_PROMOTE_BIN: promote, MAIPAI_SHIP_LOCK: join(scratch, "refused-lock.d") });
+    expect(out.status).toBe(1);
+    expect(out.stdout).toContain("Rollback refused");
+    expect(out.stdout).toContain("left in place");
+  }, 60_000);
   test("status says no deploy is running and reports the live tag and hub", () => {
     const out = run(["status"], { MAIPAI_SHIP_HEALTH_CMD: "true", MAIPAI_SHIP_LOCK: join(scratch, "no-such-lock") });
     expect(out.status).toBe(0); expect(out.stdout).toContain("deploy: none running"); expect(out.stdout).toContain("live tag v0.0.1"); expect(out.stdout).toContain("hub answering: yes");
@@ -159,7 +188,7 @@ describe("ship pipeline", () => {
     rmSync(join(scratch, "promote.calls"), { force: true });
     writeFileSync(join(watch, "green", sha), "green\n");
     const p75 = join(scratch, "promote75"); writeFileSync(p75, "#!/usr/bin/env bash\necho \"$*\" >> '" + join(scratch, "promote.calls") + "'\nif [[ \"$1\" == --check ]]; then echo ok; exit 0; fi\nexit 75\n"); chmodSync(p75, 0o755);
-    const out = run([sha], { MAIPAI_PROMOTE_BIN: p75 }); expect(out.status).toBe(1);
+    const out = run([sha, "--before-green"], { MAIPAI_PROMOTE_BIN: p75 }); expect(out.status).toBe(1);
     expect(readFileSync(join(scratch, "promote.calls"), "utf8")).not.toContain("--rollback"); expect(out.stdout).toContain("aborted before the install started"); expect(readFileSync(join(data, "shipped.jsonl"), "utf8")).toContain("aborted_before_install");
   }, 60_000);
   test("a commit that is already live and answering is not promoted again, unless asked", () => {

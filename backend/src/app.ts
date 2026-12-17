@@ -157,6 +157,7 @@ import { answerImageRoutes } from "@/routes/answerImage";
 import { referenceRoutes } from "@/routes/reference";
 import { dashboardRoutes } from "@/routes/dashboard";
 import { requireAuth } from "@/middleware/auth";
+import { shipHealth } from "@/lib/shipHealth";
 import { pageCsp } from "@/middleware/pageCsp";
 import { collectHealth } from "@/lib/healthSnapshot";
 import { slowRequestMiddleware } from "@/lib/perfWatch";
@@ -270,6 +271,8 @@ app.doc("/api/openapi.json", {
   openapi: "3.0.0",
   info: { title: "MaiPai Home API", version: "0.1.0" },
 });
+// SHIP-FIX-1: what a ship checks, for an account that cannot read data/ (lib/shipHealth.ts).
+app.get("/api/health/ship", (c) => c.json(shipHealth()));
 app.get("/api/docs", apiReference({ url: "/api/openapi.json" }));
 
 app.route("/api/auth", auth);

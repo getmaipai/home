@@ -74,7 +74,9 @@ if [[ -z "$INSTALL" ]]; then
   git tag -a "$TAG" -m "$TAG" origin/main
   git push origin "$TAG" || { git tag -d "$TAG" >/dev/null; echo "Pushing $TAG failed; the local tag was removed so the next run starts clean." >&2; exit 1; }
 fi
-BEFORE_MIGRATIONS="$(sqlite3 -readonly "$LIVE/data/hub.db" 'select count(*) from __drizzle_migrations' 2>/dev/null || echo 0)"
+# data/ is closed to this account (SHIP-FIX-1), so the running hub reports its own facts.
+hub_fact() { curl -fsS -m 5 localhost:3000/api/health/ship 2>/dev/null | python3 -c 'import json,sys; print(int(json.load(sys.stdin)[sys.argv[1]]))' "$1" 2>/dev/null; }
+BEFORE_MIGRATIONS="$(hub_fact migrations || echo 0)"
 sudo -n /usr/local/libexec/maipai-install "$TAG"
 sleep 5
 ok=1
@@ -82,7 +84,12 @@ ok=1
 [[ "$(curl -s -o /dev/null -w '%{http_code}' localhost:3000/)" == 200 ]] || { echo "FAIL: web page is not 200"; ok=0; }
 STACK_PORT="$(tr -dc 0-9 < "$LIVE/stack/.port" 2>/dev/null)"; STACK_PORT="${STACK_PORT:-8770}"
 curl -s -m 5 "127.0.0.1:${STACK_PORT}/healthz" | grep -q '"ok":true' || { echo "FAIL: Stack health check is not ok"; ok=0; }
-AFTER_MIGRATIONS="$(sqlite3 -readonly "$LIVE/data/hub.db" 'select count(*) from __drizzle_migrations')"
-(( AFTER_MIGRATIONS >= BEFORE_MIGRATIONS )) || { echo "FAIL: migrations went from $BEFORE_MIGRATIONS to $AFTER_MIGRATIONS"; ok=0; }
-[[ "$(grep -c 'app refused' "$LIVE/data/logs/launchd.err.log" 2>/dev/null || true)" == 0 ]] || { echo "FAIL: 'app refused' in the launchd log"; ok=0; }
+AFTER_MIGRATIONS="$(hub_fact migrations || true)"
+if [[ "$AFTER_MIGRATIONS" =~ ^[0-9]+$ ]]; then
+  (( AFTER_MIGRATIONS >= BEFORE_MIGRATIONS )) || { echo "FAIL: migrations went from $BEFORE_MIGRATIONS to $AFTER_MIGRATIONS"; ok=0; }
+  [[ "$(hub_fact apps_refused)" == 0 ]] || { echo "FAIL: the hub reports a refused app"; ok=0; }
+else
+  echo "Note: $TAG does not report its database facts, so migrations and refused apps were not checked."
+  AFTER_MIGRATIONS=unknown
+fi
 (( ok )) && echo "OK: live hub is on $TAG (migrations $AFTER_MIGRATIONS)" || exit 1
