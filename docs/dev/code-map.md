@@ -1366,6 +1366,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/perception/seenBefore.ts` | SEEN_BEFORE_TTL_MS, seenBefore, __resetSeenBeforeForTests |
 | `backend/src/lib/perception/taskSession.ts` | TASK_TIMEOUT_MS, TASK_LOOK_EVERY_MS, startTask, activeTask, endTask, heardDuringTask |
 | `backend/src/lib/perception/thingMemory.ts` | THING_MATCH_THRESHOLD, cosine, rememberThing, recallThing, listThings, forgetThing |
+| `backend/src/lib/perception/watchTask.ts` | SAY_MAX, WATCH_JUDGE_TIMEOUT_MS, parseWatchRequest, judgeScene, onScene |
 | `backend/src/lib/perception/whatIsPlaying.ts` | whatIsPlaying |
 | `backend/src/lib/perception/whoIsThat.ts` | whoIsThat, runWhoIsThat |
 | `backend/src/lib/perception/whoIsThatGate.ts` | whoIsThatAllowed |
