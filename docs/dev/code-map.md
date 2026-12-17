@@ -797,6 +797,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/dataClasses.ts` | DATA_CLASSES, dataClassById |
 | `backend/src/lib/dataLocation.ts` | describeFolder |
 | `backend/src/lib/dataModes.ts` | closeDataToOtherAccounts |
+| `backend/src/lib/dataRecord.ts` | resolveLocations, locateClass, unavailableClasses, checkClasses, initNewClasses, markEnvFolders |
 | `backend/src/lib/deliveryChoice.ts` | DELIVERY_DEADLINE_MS, parseDelivery, chooseDelivery, __setDeliveryRunnerForTests |
 | `backend/src/lib/deliveryTags.ts` | planDelivery, deliveryNote |
 | `backend/src/lib/denoHost.ts` | buildDenoRunArgs, denoEnv, killLiveProcessForInstallChange, callTier1Handle, startIdleSweep, registerDenoHostGracefulExit |
@@ -1308,7 +1309,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/pageContext.ts` | resolvePageContext, pageContextForTurn |
 | `backend/src/lib/partialRestore.ts` | PartialRestoreRefused, restorePersonFromBackup |
 | `backend/src/lib/passkeys.ts` | __resetPasskeyChallengesForTests, registrationOptions, verifyRegistration, authenticationOptions, verifyAuthentication, listPasskeys |
-| `backend/src/lib/paths.ts` | PACKAGES_DIR, isValidPackageId, repoRoot, defaultDataDir, dataDirIsExplicit, dataDir |
+| `backend/src/lib/paths.ts` | PACKAGES_DIR, isValidPackageId, repoRoot, defaultDataDir, bootLocations, classDir |
 | `backend/src/lib/pendingLogin.ts` | issuePendingLogin, consumePendingLogin, getPendingLoginPerson, __resetPendingLoginsForTests, __pendingLoginTtlForTests |
 | `backend/src/lib/peopleGate.ts` | GATE_DIRECTION_TOLERANCE_DEG, GATE_MAX_ALIGN_MS, GATE_MIN_FACE_PX, GATE_MAX_FACE_AGE_MS, sourceEvidenceSchema, sourceGateVerdict |
 | `backend/src/lib/perfWatch.ts` | markBusy, markIdle, getPerfSnapshot, slowRequestMiddleware, startPerfWatch, __resetPerfWatchForTests |
