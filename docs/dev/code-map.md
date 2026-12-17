@@ -1330,6 +1330,7 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/peopleGate.ts` | GATE_DIRECTION_TOLERANCE_DEG, GATE_MAX_ALIGN_MS, GATE_MIN_FACE_PX, GATE_MAX_FACE_AGE_MS, sourceEvidenceSchema, sourceGateVerdict |
 | `backend/src/lib/perception/actionWindow.ts` | WINDOW_MS, createActionWindow |
 | `backend/src/lib/perception/cameraSource.ts` | __setCameraFetchForTests, cameraFetch, CAMERA_TIMEOUT_MS, requireAdultActor, requireCameraAdded, homeConnection |
+| `backend/src/lib/perception/careSensors.ts` | initialCareState, careRecipients, careNoticeText, observeSensor, careTick |
 | `backend/src/lib/perception/chatUpload.ts` | answerUpload |
 | `backend/src/lib/perception/chatVideo.ts` | MAX_FRAMES, answerVideo |
 | `backend/src/lib/perception/companionPresence.ts` | presenceOf, companionPresenceFor |
