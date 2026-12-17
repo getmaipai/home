@@ -1,0 +1,157 @@
+// PERCEPT-19 (rules I2 and I4): the thing store. A thing is words and a vector - what it is called, who made it, and the embedding that lets a
+// capture match back to it - with everything encrypted at rest, nothing here a picture, and forgetting a real delete. Matching follows
+// lib/placeMemory.ts: same model_id and model_sha256 or no comparison at all, since a different model is a different embedding space.
+import { and, eq } from "drizzle-orm";
+import { ThingRecord } from "@maipai/spec/gen/ts/thing-record.js";
+import { db } from "@/db";
+import { thingMemory } from "@/db/schema";
+import { randomSuffix } from "@/lib/id";
+import { nextHlc } from "@/lib/hlc";
+import { decryptSecret, encryptSecret } from "@/lib/secrets";
+import { getHouseholdSettingValue } from "@/lib/settings";
+
+/** The household key that turns this on (settings/perceptionKeys.ts). Off until an admin says otherwise. */
+const THING_MEMORY_KEY = "perception.thing_memory";
+
+/** Cosine similarity at or above which a live vector counts as the remembered thing. Below it the thing stays unknown. */
+export const THING_MATCH_THRESHOLD = 0.85;
+
+export interface ThingFingerprint {
+  model_id: string;
+  model_sha256: string;
+  dim: number;
+  embedding: number[];
+}
+
+interface Detail {
+  kind: string;
+  brand: string | null;
+  model: string | null;
+  facts: Array<{ text: string; learned_at: string }>;
+  provenance: { source: string; at: string };
+}
+
+/** Matches spec/schemas/thing-record.schema.json's `^thing-[a-z0-9]{6,}$`, the same way lib/placeMemory.ts mints its own ids. */
+function newThingId(): string {
+  return `thing-${randomSuffix(10)}`;
+}
+
+function enabled(): boolean {
+  return getHouseholdSettingValue(THING_MEMORY_KEY) === true;
+}
+
+function encode(value: unknown): string {
+  return encryptSecret(JSON.stringify(value));
+}
+
+function decode<T>(value: string): T | null {
+  try {
+    return JSON.parse(decryptSecret(value)) as T;
+  } catch {
+    return null;
+  }
+}
+
+function cosine(a: number[], b: number[]): number {
+  let dot = 0;
+  let na = 0;
+  let nb = 0;
+  for (let i = 0; i < Math.min(a.length, b.length); i++) {
+    dot += a[i]! * b[i]!;
+    na += a[i]! * a[i]!;
+    nb += b[i]! * b[i]!;
+  }
+  if (na === 0 || nb === 0) return 0;
+  return dot / (Math.sqrt(na) * Math.sqrt(nb));
+}
+
+function recordOf(row: typeof thingMemory.$inferSelect, fingerprint: ThingFingerprint | null): ThingRecord | null {
+  const detail = decode<Detail>(row.detailEncrypted);
+  if (!detail) return null;
+  return ThingRecord.parse({
+    id: row.id,
+    kind: detail.kind,
+    brand: detail.brand,
+    model: detail.model,
+    provenance: detail.provenance,
+    facts: detail.facts,
+    fingerprint,
+    created_at: row.createdAt,
+    updated_at: row.updatedAt,
+    deleted_at: null,
+    hlc: row.hlc,
+  });
+}
+
+/** Remember one thing. Null, and nothing written, while the household setting is off. */
+export function rememberThing(input: { kind: string; brand?: string | null; model?: string | null; source: string; at: string; fingerprint: ThingFingerprint }): ThingRecord | null {
+  if (!enabled()) return null;
+  const now = new Date().toISOString();
+  const record = ThingRecord.parse({
+    id: newThingId(),
+    kind: input.kind,
+    brand: input.brand ?? null,
+    model: input.model ?? null,
+    provenance: { source: input.source, at: input.at },
+    facts: [],
+    fingerprint: input.fingerprint,
+    created_at: input.at,
+    updated_at: now,
+    deleted_at: null,
+    hlc: nextHlc(),
+  });
+  const detail: Detail = { kind: record.kind, brand: record.brand, model: record.model, facts: record.facts, provenance: record.provenance };
+  db.insert(thingMemory)
+    .values({
+      id: record.id,
+      detailEncrypted: encode(detail),
+      embeddingEncrypted: encode(record.fingerprint!.embedding),
+      modelId: record.fingerprint!.model_id,
+      modelSha256: record.fingerprint!.model_sha256,
+      dim: record.fingerprint!.dim,
+      createdAt: record.created_at,
+      updatedAt: record.updated_at,
+      hlc: record.hlc,
+    })
+    .run();
+  return record;
+}
+
+/** The remembered thing a live vector matches best, or null: only rows of the same model and sha and dim are compared, and the best cosine has
+ * to reach THING_MATCH_THRESHOLD. Null while the setting is off. */
+export function recallThing(vector: number[], modelId: string, modelSha256: string): ThingRecord | null {
+  if (!enabled()) return null;
+  const rows = db.select().from(thingMemory)
+    .where(and(eq(thingMemory.modelId, modelId), eq(thingMemory.modelSha256, modelSha256), eq(thingMemory.dim, vector.length)))
+    .all();
+  let best: { row: (typeof rows)[number]; score: number } | null = null;
+  for (const row of rows) {
+    const stored = decode<number[]>(row.embeddingEncrypted);
+    if (!stored) continue;
+    const score = cosine(vector, stored);
+    if (score >= THING_MATCH_THRESHOLD && (best === null || score > best.score)) best = { row, score };
+  }
+  if (!best) return null;
+  const stored = decode<number[]>(best.row.embeddingEncrypted)!;
+  return recordOf(best.row, { model_id: best.row.modelId, model_sha256: best.row.modelSha256, dim: best.row.dim, embedding: stored });
+}
+
+/** Everything the admin page shows. Fingerprints are never returned, so a list carries names and facts only. */
+export function listThings(): ThingRecord[] {
+  const out: ThingRecord[] = [];
+  for (const row of db.select().from(thingMemory).all()) {
+    const record = recordOf(row, null);
+    if (record) out.push(record);
+  }
+  return out;
+}
+
+/** Forget one thing for good. True when a row went away. */
+export function forgetThing(id: string): boolean {
+  return db.delete(thingMemory).where(eq(thingMemory.id, id)).returning({ id: thingMemory.id }).all().length > 0;
+}
+
+/** Forget every thing for good. */
+export function forgetAllThings(): void {
+  db.delete(thingMemory).run();
+}

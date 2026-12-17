@@ -1803,6 +1803,21 @@ export const placeLandmarks = sqliteTable(
   (table) => [index("place_landmarks_place_id_idx").on(table.placeId)],
 );
 
+// PERCEPT-19 (rules I2, I4): things the household showed Home. What names a thing and its fingerprint are encrypted at rest; no
+// picture is kept, and forgetting one is a real delete.
+export const thingMemory = sqliteTable("thing_memory", {
+  id: text("id").primaryKey(),
+  // JSON of { kind, brand, model, facts, provenance }, encrypted.
+  detailEncrypted: text("detail_encrypted").notNull(),
+  embeddingEncrypted: text("embedding_encrypted").notNull(),
+  modelId: text("model_id").notNull(),
+  modelSha256: text("model_sha256").notNull(),
+  dim: integer("dim").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+  hlc: text("hlc").notNull(),
+});
+
 // --- Session F, step 7: entities, relationships, grants, approvals ---
 //
 // Mirrors spec/schemas/entity.schema.json. aliases is JSON text (sqlite

@@ -18,4 +18,17 @@ export const PERCEPTION_SETTINGS_KEYS: SettingsKey[] = [
     lives_in: "household.integrations",
     honoured_by: ["home"],
   }),
+  // PERCEPT-19 (rules I2 and I4): what Home keeps about the things it is shown. Off until an admin turns it on, because a name and a
+  // fingerprint of every object in the house is a record worth choosing.
+  SettingsKey.parse({
+    key: "perception.thing_memory",
+    scope: "household",
+    selector: "boolean",
+    default: false,
+    label: "Remember things at home",
+    help: "Home keeps a name and an encrypted fingerprint of things it is shown, never a picture; an admin can see and forget them.",
+    level: "advanced",
+    lives_in: "household.integrations",
+    honoured_by: ["home"],
+  }),
 ];

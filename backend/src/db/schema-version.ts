@@ -11,7 +11,8 @@ import type { Database } from "bun:sqlite";
 // CODE-COMPUTER-01: coding_computers table and coding_sessions.computer_folder
 // PC-GRANTS-01: computer_access; coding_computers paired_by_person_id, ceiling, offered_folders, hub_host
 // PC-GRANTS-01: computer_audit and its append-only triggers
-export const CURRENT_SCHEMA_VERSION = 187;
+// PERCEPT-19: thing_memory table
+export const CURRENT_SCHEMA_VERSION = 188;
 
 export class SchemaTooNewError extends Error {
   constructor(
