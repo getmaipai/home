@@ -87,6 +87,11 @@ All allowed by rules I1 to I8 unless marked.
 | PERCEPT-28 | Performer recall: cast by words, compare on the hub, keep a print. Waits on the headshot source decision | 09, 24 | `bun test tests/perception/performer.test.ts`, a child or teen ask passes the rating and search gates, nothing from a private screen is said, and a measured false name rate in `docs/reports/` |
 | PERCEPT-29 | People met at home: a face and a spoken name, no enrollment. Waits on a consent design, a safety review and an architect verdict | 09 | `bun test tests/perception/metAtHome.test.ts`: a child's print needs a parent's yes; an admin can forget it |
 | PERCEPT-30 | Languages in Home: a `pt-BR` locale, reply language on spoken turns, language carried on transcripts and read text | 13, 14 | `bun test tests/perception/languages.test.ts` |
+| PERCEPT-48 | Name an enrolled, opted-in speaker by voice on a robot (is ROBOT-VOICE-ID-01; build it once, under that ID) | | | `bun test tests/perception/robotVoiceName.test.ts`: an opted-in voice is named, any other is unknown, and the age band does not change |
+| PERCEPT-49 | An unnamed person record: seen or heard again, linked to nothing until named. Faces only; voices stay in memory as A6 says | 09 | | `bun test tests/perception/unnamedPerson.test.ts`: the same face returns as the same unnamed person; no voice print reaches disk |
+| PERCEPT-50 | Link a voice to a face when the person is seen speaking more than once; split a wrong link | 49 | D10 | `bun test tests/perception/linkVoiceFace.test.ts`, and a measured wrong-link rate with two people and a television |
+| PERCEPT-51 | Name an unnamed person from speech, correct it, and forget them | 49, 29 | D10 for voice | `bun test tests/perception/naming.test.ts`: "this is Sam" names, a correction wins, forgetting removes prints and link |
+| PERCEPT-52 | Memories attach to a named person through the existing memory system (uses MEM-SPEAKER-01's confidence) | 51 | | `bun test tests/perception/personMemory.test.ts`: a low-confidence speaker writes nothing; naming someone opens no one's memories |
 
 ## Phase E: companion behavior in Home
 
@@ -126,8 +131,9 @@ PTZ tracking on its own waits on D1 and has no deliverable yet.
 
 - **At once, in parallel:** the six benches (01 to 06), the four shapes (07 to 10), and PERCEPT-12, 15, 21, 22, 32, 39 and 40.
 - **Next, as their inputs land:** the rest of phases C and D, then 31, 33, 36, 41, 43 and 44.
+- **Also at once:** 48 (enrolled voices) and 49 (unnamed faces, after 09).
 - **Blocked on a decision, not a rule:** 28 (headshot source) and 29 (consent design).
-- **Blocked on a draft rule:** 34 (D4), 35 (D9), 37 (D5, D6), 38 (D2, D5, D9), 42 (D1, D3), 46 (D5) and 47 (D2).
+- **Blocked on a draft rule:** 34 (D4), 35 (D9), 37 (D5, D6), 38 (D2, D5, D9), 42 (D1, D3), 46 (D5), 47 (D2), and 50 and 51 (D10); 52 follows 51.
 
 Order of value: PERCEPT-24 with 20 and 21 gives "what is that?" on the robot and in chat. PERCEPT-40 to 42 give the buddy behavior. Care scenarios come last and need the most proof.
 

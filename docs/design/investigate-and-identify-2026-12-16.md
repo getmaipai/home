@@ -176,6 +176,28 @@ Open before any build:
 - **Consent for people met at home.** I4 keeps today's age protections, but nothing yet says how a guest or a child's parent agrees to, sees or removes a print. This needs its own design and a safety review.
 - **Law.** Face prints are biometric data, and some places regulate keeping them (Illinois and the European Union, for example). The owner should decide whether that needs advice before other homes get this.
 
+### Getting to know a person
+
+A person learns someone over time: a face, then a voice, then a name, then what they are like. Home should do the same, and most of the parts exist.
+
+| Part | Today |
+|---|---|
+| Enrolled faces, and naming them in a robot's picture | built (rule "Robot vision", `robotFaces.ts`) |
+| Voice enrollment and a "same voice" check in a signed-in session | partly built (`voicePrints.ts`, `voiceMatch.ts`; VOICE-MATCH-01 is still open) |
+| A voice heard before, with no name | built (A6, ATTENTIVE-04) |
+| Naming an enrolled person by voice on a robot | not built (ROBOT-VOICE-ID-01) |
+| Learning a new person with no enrollment | not built; I4 covers faces, nothing covers voices (draft D10) |
+
+The ladder:
+
+1. **Stranger.** A face or voice with no match. Nothing is named.
+2. **Seen again.** The same unnamed face or voice comes back. Home knows that much and no more. A voice like this is forgotten as A6 says.
+3. **Linked.** A face and a voice are one person only when they are seen speaking, more than once.
+4. **Named.** Someone says the name ("this is Sam"). The person can correct it, and the correction wins.
+5. **Known.** What they say about themselves becomes memories on that person, through the memory system Home already has. No second memory store.
+
+Recognition only names. It never raises an age band, opens anyone's memories or authorizes an action. A wrong merge of two people can be split, and forgetting a person removes their prints and the link. A household member's prints follow today's opt-in. A child is learned only with a parent's yes.
+
 ## 9. Logos
 
 1. The vision model finds a logo and Home crops it, in memory.
