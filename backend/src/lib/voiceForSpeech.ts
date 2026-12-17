@@ -5,9 +5,21 @@ import { mayUseClipVoices } from "@/lib/access";
 import { companionLayersOf, recentRobotTurnBand } from "@/lib/robotCompanion";
 import { getHouseholdCompanion } from "@/lib/householdCompanions";
 import { VOICE_ENGINE_DEFAULT, VOICE_PRESET_NAMES } from "@/settings/voiceKeys";
-import { voicePresetName } from "@/lib/voiceResolve";
+import { getOfferedVoices, peekOfferedVoices, voicePresetName } from "@/lib/voiceResolve";
 import { companionVoiceKey } from "@/settings/companionVoiceKeys";
 import type { AgeBand } from "@/lib/ageBand";
+
+/** PERCEPT-14: the voice for a household language when nobody chose one. `id` is how the Stack lists it, `url` what its engine is asked for. */
+const LANGUAGE_VOICES: Record<string, { id: string; url: string }> = { es: { id: "pocket-tts-voice-es-alba", url: "es/alba" } };
+
+/** The installed voice for the household's language, or undefined: an English home, or the voice is not downloaded. */
+function languageVoice(): string | undefined {
+  const wanted = LANGUAGE_VOICES[String(getHouseholdSettingValue("household.locale") ?? "").split("-")[0] ?? ""];
+  if (!wanted) return undefined;
+  const offered = peekOfferedVoices();
+  if (!offered) void getOfferedVoices();    // nothing read yet: this sentence speaks the default, the next one knows
+  return offered?.some((voice) => voice.id === wanted.id) ? wanted.url : undefined;
+}
 
 export function isPresetVoice(id: string): boolean {
   return id === VOICE_ENGINE_DEFAULT || VOICE_PRESET_NAMES.some((name) => id === name || voicePresetName(id) === name);
@@ -41,6 +53,7 @@ export function voiceForSpeech(input: { actor: PersonRow; deviceId?: string; com
   if (selected === VOICE_ENGINE_DEFAULT) selected = String(getHouseholdSettingValue("tts.home_voice") ?? VOICE_ENGINE_DEFAULT);
   // AUDIO-PARITY-01 V4 (owner-approved 2026-11-05): a voice made from a clip is spoken in every band, a minor's robot included, under the same
   // text floors as every voice. A guest speaks a preset or the engine default only (no clip voice in a guest session).
-  if (!mayUseClipVoices(input.actor) && !isPresetVoice(selected)) return isPresetVoice(personVoice) ? personVoice : VOICE_ENGINE_DEFAULT;
-  return selected;
+  if (!mayUseClipVoices(input.actor) && !isPresetVoice(selected)) selected = isPresetVoice(personVoice) ? personVoice : VOICE_ENGINE_DEFAULT;
+  // A preset of the engine, so every band and a guest may hear it; anything anyone chose still wins.
+  return selected === VOICE_ENGINE_DEFAULT ? (languageVoice() ?? selected) : selected;
 }
