@@ -152,6 +152,17 @@ export interface StorageLocations {
   }>;
 }
 
+/** DATA-LOCATION-02c: the move routes under /api/storage/move (owner/admin only). */
+export interface StorageMovePreflight {
+  ok: boolean;
+  problems: string[];
+  notes: string[];
+  sizes: Array<{ classId: string; title: string; from: string; to: string; bytes: number; sameVolume: boolean; kind: "rename" | "copy" | "empty" }>;
+}
+export interface StorageMoveStatus {
+  oldCopies: Array<{ classId: string; moveId: string; path: string; deletable: boolean; reason: string | null }>;
+}
+
 export interface SiteBlocksView {
   band: "child" | "teen" | "adult";
   label: string;
@@ -1675,6 +1686,10 @@ export const api = {
   // GET /api/storage/locations (DATA-LOCATION-02a): owner/admin only - one row per class of stored data
   // plus one row per mounted disk, so the storage page can say where the data actually sits.
   storageLocations: () => request<StorageLocations>("/api/storage/locations"),
+  storageMovePreflight: (moves: Array<{ classId: string; to: string }>) => request<StorageMovePreflight>("/api/storage/move/preflight", { method: "POST", body: JSON.stringify({ moves }) }),
+  storageMove: (moves: Array<{ classId: string; to: string }>) => request<{ moveId: string }>("/api/storage/move", { method: "POST", body: JSON.stringify({ moves }) }),
+  storageMoveStatus: () => request<StorageMoveStatus>("/api/storage/move"),
+  storageDeleteOldCopy: (moveId: string, classId: string) => request<{ deleted: string[] }>("/api/storage/move/delete-old-copy", { method: "POST", body: JSON.stringify({ moveId, classId }) }),
   packageCacheSources: () => request<PackageCacheSourceRow[]>("/api/storage/package-cache"),
   clearPackageCache: (source?: string) => request<{ removed: number; bytes: number }>("/api/storage/package-cache/clear", {
     method: "POST",

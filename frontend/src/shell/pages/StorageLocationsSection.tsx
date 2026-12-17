@@ -9,6 +9,7 @@ import { Button } from "@maipai/ui/src/dashboard/components/ui/button";
 import { DataTable, type DataTableColumn } from "@maipai/ui/src/elements/data-table";
 import { formatBytes } from "@maipai/ui/src/format";
 import { api, type StorageLocations } from "@/lib/api";
+import { StorageMove } from "./StorageMove";
 
 type Disk = StorageLocations["disks"][number];
 type Folder = StorageLocations["classes"][number];
@@ -112,6 +113,7 @@ export function StorageLocationsSection() {
                 {i18n._({ id: "Show all folders", message: "Show all folders" })}
               </Button>
             )}
+            <StorageMove folders={loaded?.classes ?? []} />
           </>
         )}
       </AsyncState>

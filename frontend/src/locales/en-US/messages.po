@@ -1490,6 +1490,11 @@ msgid "{title} will be marked as cancelled."
 msgstr "{title} will be marked as cancelled."
 
 #. js-lingui-explicit-id
+#: src/shell/pages/StorageMove.tsx:87
+msgid "{title}: {size} to {to}"
+msgstr "{title}: {size} to {to}"
+
+#. js-lingui-explicit-id
 #: src/apps/chat/chatThreadSlots.tsx:841
 msgid "{tokens} tokens"
 msgstr "{tokens} tokens"
@@ -5315,6 +5320,7 @@ msgstr "Can use it now"
 #: src/shell/pages/settings/SettingsRenderer.tsx:179
 #: src/shell/pages/status/StatusBoard.tsx:72
 #: src/shell/pages/status/StatusComponents.tsx:161
+#: src/shell/pages/StorageMove.tsx:106
 #: src/shell/pages/StoragePage.tsx:238
 #: src/shell/pages/TrashPage.tsx:67
 #: src/shell/pages/UpdatesPage.tsx:318
@@ -5930,6 +5936,11 @@ msgstr "Chat with {name}"
 #: src/apps/chat/useChatAvailability.ts:136
 msgid "Chat works, but a part is down."
 msgstr "Chat works, but a part is down."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/StorageMove.tsx:75
+msgid "Check"
+msgstr "Check"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/AddRobotSection.tsx:245
@@ -9776,6 +9787,12 @@ msgid "Delete list"
 msgstr "Delete list"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/StorageMove.tsx:96
+#: src/shell/pages/StorageMove.tsx:119
+msgid "Delete old copy"
+msgstr "Delete old copy"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/MusicLibrary.tsx:121
 #: src/shell/pages/MusicSongDetails.tsx:163
 msgid "Delete song"
@@ -9791,6 +9808,11 @@ msgstr "Delete task"
 #: src/apps/reminders/TaskSchedulesView.tsx:67
 msgid "Delete task: {what}"
 msgstr "Delete task: {what}"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/StorageMove.tsx:114
+msgid "Delete the old copy?"
+msgstr "Delete the old copy?"
 
 #. js-lingui-explicit-id
 #: src/apps/clock/AlarmEditor.tsx:119
@@ -10514,13 +10536,13 @@ msgid "Drawing your character..."
 msgstr "Drawing your character..."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StorageLocationsSection.tsx:51
-#: src/shell/pages/StorageLocationsSection.tsx:73
+#: src/shell/pages/StorageLocationsSection.tsx:52
+#: src/shell/pages/StorageLocationsSection.tsx:74
 msgid "Drive"
 msgstr "Drive"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StorageLocationsSection.tsx:106
+#: src/shell/pages/StorageLocationsSection.tsx:107
 msgid "Drives"
 msgstr "Drives"
 
@@ -11902,8 +11924,14 @@ msgid "Folder on that computer"
 msgstr "Folder on that computer"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/StorageMove.tsx:66
+#: src/shell/pages/StorageMove.tsx:67
+msgid "Folder to move"
+msgstr "Folder to move"
+
+#. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:148
-#: src/shell/pages/StorageLocationsSection.tsx:108
+#: src/shell/pages/StorageLocationsSection.tsx:109
 msgid "Folders"
 msgstr "Folders"
 
@@ -12267,7 +12295,7 @@ msgid "Frank answers on most subjects, still no adult content, replies checked."
 msgstr "Frank answers on most subjects, still no adult content, replies checked."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StorageLocationsSection.tsx:53
+#: src/shell/pages/StorageLocationsSection.tsx:54
 msgid "Free"
 msgstr "Free"
 
@@ -12422,6 +12450,11 @@ msgstr "Full"
 #: src/lib/settingCopy.generated.ts:1649
 msgid "setting.robot.barge_in.open_mic.label"
 msgstr "Full open-mic interruption"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/StorageMove.tsx:73
+msgid "Full path of the new folder"
+msgstr "Full path of the new folder"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/UpdatesPage.tsx:303
@@ -13664,6 +13697,11 @@ msgstr "Home could not delete that take. Try again."
 #: src/shell/pages/TrashPage.tsx:50
 msgid "Home could not delete this item forever. Refresh Trash and try again."
 msgstr "Home could not delete this item forever. Refresh Trash and try again."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/StorageMove.tsx:31
+msgid "Home could not do that. Check that Home is running and try again."
+msgstr "Home could not do that. Check that Home is running and try again."
 
 #. js-lingui-explicit-id
 #: src/apps/settings/EngineLinkCredentialSection.tsx:101
@@ -15780,6 +15818,7 @@ msgstr "Keep installing"
 #: src/shell/pages/MusicStudioPages.tsx:189
 #: src/shell/pages/settings/WebSearchSettings.tsx:130
 #: src/shell/pages/status/StatusBoard.tsx:73
+#: src/shell/pages/StorageMove.tsx:118
 msgid "Keep it"
 msgstr "Keep it"
 
@@ -18191,6 +18230,11 @@ msgid "MaiPai is checking on it."
 msgstr "MaiPai is checking on it."
 
 #. js-lingui-explicit-id
+#: src/shell/pages/StorageMove.tsx:91
+msgid "MaiPai is stopping to move the folder. It starts again by itself; reload this page in a few minutes."
+msgstr "MaiPai is stopping to move the folder. It starts again by itself; reload this page in a few minutes."
+
+#. js-lingui-explicit-id
 #: src/apps/people/FaceEnrollmentPage.tsx:677
 msgid "MaiPai needs your camera to guide face enrollment. Turn on camera access for this site in your browser's settings, then try again."
 msgstr "MaiPai needs your camera to guide face enrollment. Turn on camera access for this site in your browser's settings, then try again."
@@ -18209,6 +18253,11 @@ msgstr "MaiPai Stack"
 #: src/lib/settingCopy.generated.ts:838
 msgid "setting.engines.stack.url.label"
 msgstr "MaiPai Stack address"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/StorageMove.tsx:103
+msgid "MaiPai stops, moves the folder and starts again. The old copy stays until you delete it."
+msgstr "MaiPai stops, moves the folder and starts again. The old copy stays until you delete it."
 
 #. js-lingui-explicit-id
 #: src/apps/people/FaceEnrollmentBody.tsx:26
@@ -19517,6 +19566,11 @@ msgid "motors"
 msgstr "motors"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/StorageMove.tsx:76
+msgid "Move"
+msgstr "Move"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/FilesPage.tsx:465
 msgid "Move {count} files to Trash?"
 msgstr "Move {count} files to Trash?"
@@ -19551,6 +19605,11 @@ msgid "Move an EQ band in the EQ panel first."
 msgstr "Move an EQ band in the EQ panel first."
 
 #. js-lingui-explicit-id
+#: src/shell/pages/StorageMove.tsx:107
+msgid "Move and restart"
+msgstr "Move and restart"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/dashboard/ArrangeHome.tsx:101
 msgid "Move section {title} down"
 msgstr "Move section {title} down"
@@ -19559,6 +19618,11 @@ msgstr "Move section {title} down"
 #: src/shell/pages/dashboard/ArrangeHome.tsx:100
 msgid "Move section {title} up"
 msgstr "Move section {title} up"
+
+#. js-lingui-explicit-id
+#: src/shell/pages/StorageMove.tsx:102
+msgid "Move this folder?"
+msgstr "Move this folder?"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/FilesPage.tsx:406
@@ -20191,6 +20255,7 @@ msgstr "New episodes of shows you follow are saved."
 #. js-lingui-explicit-id
 #: src/apps/code/ProjectFolder.tsx:30
 #: src/apps/setup/StorageStep.tsx:29
+#: src/shell/pages/StorageMove.tsx:73
 msgid "New folder"
 msgstr "New folder"
 
@@ -20638,7 +20703,7 @@ msgid "No devices paired to your profile yet."
 msgstr "No devices paired to your profile yet."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StorageLocationsSection.tsx:90
+#: src/shell/pages/StorageLocationsSection.tsx:91
 msgid "No drives are mounted yet."
 msgstr "No drives are mounted yet."
 
@@ -21234,7 +21299,7 @@ msgstr "Not checked yet"
 #. js-lingui-explicit-id
 #: src/apps/settings/CodingComputers.tsx:31
 #: src/apps/settings/ComputersAdmin.tsx:94
-#: src/shell/pages/StorageLocationsSection.tsx:37
+#: src/shell/pages/StorageLocationsSection.tsx:38
 msgid "Not connected"
 msgstr "Not connected"
 
@@ -21404,7 +21469,7 @@ msgid "Not used in your chats"
 msgstr "Not used in your chats"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StorageLocationsSection.tsx:37
+#: src/shell/pages/StorageLocationsSection.tsx:38
 msgid "Not used yet"
 msgstr "Not used yet"
 
@@ -21501,7 +21566,7 @@ msgid "Nothing is scheduled."
 msgstr "Nothing is scheduled."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StorageLocationsSection.tsx:93
+#: src/shell/pages/StorageLocationsSection.tsx:94
 msgid "Nothing is stored yet."
 msgstr "Nothing is stored yet."
 
@@ -22069,6 +22134,11 @@ msgstr "Often, like a chatty friend."
 #: src/lib/settingCopy.generated.ts:344
 msgid "setting.companion.speech_rate.tutor.option.lively"
 msgstr "Often, like a chatty friend."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/StorageMove.tsx:94
+msgid "Old copy of {title}"
+msgstr "Old copy of {title}"
 
 #. js-lingui-explicit-id
 #: src/shell/pages/PrivacyPage.tsx:114
@@ -28255,7 +28325,7 @@ msgid "Show all files"
 msgstr "Show all files"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StorageLocationsSection.tsx:112
+#: src/shell/pages/StorageLocationsSection.tsx:113
 msgid "Show all folders"
 msgstr "Show all folders"
 
@@ -28716,7 +28786,7 @@ msgstr "Six-digit code"
 #. js-lingui-explicit-id
 #: src/shell/library/LibraryViewer.tsx:163
 #: src/shell/pages/performance/DiskHardwareBody.tsx:28
-#: src/shell/pages/StorageLocationsSection.tsx:74
+#: src/shell/pages/StorageLocationsSection.tsx:75
 #: src/shell/pages/StoragePage.tsx:55
 msgid "Size"
 msgstr "Size"
@@ -31299,6 +31369,7 @@ msgstr "That did not send. Try again."
 #: src/shell/pages/status/StatusBoard.tsx:133
 #: src/shell/pages/status/StatusComponents.tsx:125
 #: src/shell/pages/StatusPage.tsx:100
+#: src/shell/pages/StorageMove.tsx:78
 #: src/shell/pages/StoragePage.tsx:200
 #: src/shell/pages/StoragePage.tsx:219
 #: src/shell/pages/UpdatesPage.tsx:256
@@ -32153,7 +32224,7 @@ msgid "The line to say"
 msgstr "The line to say"
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StorageLocationsSection.tsx:102
+#: src/shell/pages/StorageLocationsSection.tsx:103
 msgid "The list of places your data is kept did not load. Reload the page and try again."
 msgstr "The list of places your data is kept did not load. Reload the page and try again."
 
@@ -33396,6 +33467,11 @@ msgid "This month"
 msgstr "This month"
 
 #. js-lingui-explicit-id
+#: src/shell/pages/StorageMove.tsx:81
+msgid "This move cannot start yet"
+msgstr "This move cannot start yet"
+
+#. js-lingui-explicit-id
 #: src/shell/pages/ActivityPage.tsx:167
 msgid "This only removes the list. Your pictures, videos and songs stay where they are."
 msgstr "This only removes the list. Your pictures, videos and songs stay where they are."
@@ -33469,6 +33545,11 @@ msgstr "This registration attempt has expired. Try again."
 #: src/shell/pages/CompanionsPage.tsx:187
 msgid "This removes it for the whole home."
 msgstr "This removes it for the whole home."
+
+#. js-lingui-explicit-id
+#: src/shell/pages/StorageMove.tsx:115
+msgid "This removes the files at {path} for good. The new folder is not touched."
+msgstr "This removes the files at {path} for good. The new folder is not touched."
 
 #. js-lingui-explicit-id
 #: src/shell/pages/TrashPage.tsx:67
@@ -34407,7 +34488,7 @@ msgid "Two-step sign-in is on."
 msgstr "Two-step sign-in is on."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StorageLocationsSection.tsx:52
+#: src/shell/pages/StorageLocationsSection.tsx:53
 msgid "Type"
 msgstr "Type"
 
@@ -34591,7 +34672,7 @@ msgstr "unknown"
 #: src/apps/settings/RobotBody.tsx:210
 #: src/apps/settings/RobotBody.tsx:226
 #: src/apps/settings/RobotBody.tsx:227
-#: src/shell/pages/StorageLocationsSection.tsx:26
+#: src/shell/pages/StorageLocationsSection.tsx:27
 #: src/shell/pages/UpdatesPage.tsx:75
 msgid "Unknown"
 msgstr "Unknown"
@@ -36004,7 +36085,7 @@ msgstr "Welcome to MaiPai Home"
 
 #. js-lingui-explicit-id
 #: src/apps/settings/ComputersAdmin.tsx:105
-#: src/shell/pages/StorageLocationsSection.tsx:72
+#: src/shell/pages/StorageLocationsSection.tsx:73
 msgid "What"
 msgstr "What"
 
@@ -36456,7 +36537,7 @@ msgid "Where this voice comes from."
 msgstr "Where this voice comes from."
 
 #. js-lingui-explicit-id
-#: src/shell/pages/StorageLocationsSection.tsx:96
+#: src/shell/pages/StorageLocationsSection.tsx:97
 msgid "Where your data is kept"
 msgstr "Where your data is kept"
 
