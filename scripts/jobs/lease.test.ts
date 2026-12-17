@@ -1,6 +1,6 @@
 // HOST-LAUNCH-02: the lease broker (scripts/jobs/lease.ts): classes, queueing among dev sessions, direct and gated modes.
 import { afterAll, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, utimesSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, utimesSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readAudit } from "./lib";
@@ -201,4 +201,24 @@ describe("broker CLI", () => {
     expect(r.exitCode).toBe(0);
     expect(withDir(e, () => readAudit()).some((x) => x.action === "flag-not-written")).toBe(true);
   });
+});
+
+// SHIP-FIX-4: the hub's data folder is closed to this account, so the family claim file cannot be read. The hub's own facts answer; no answer means yield.
+describe("family priority with the live data folder closed", () => {
+  test.each([
+    ["a family turn is running", '{"family_active":1}', 75],
+    ["nobody is chatting", '{"family_active":0}', 0],
+    ["the hub does not report it", '{}', 75],
+    ["the hub does not answer", null, 75],
+  ] as const)("gated mode, %s", async (_name, facts, code) => {
+    const server = facts === null ? null : Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => new Response(facts) });
+    const e: Record<string, string> = env({ MAIPAI_DEV_MODE: "gated", MAIPAI_HUB_FACTS_URL: `http://127.0.0.1:${server?.port ?? 1}/api/health/ship` });
+    delete e.MAIPAI_FAMILY_ACTIVITY;
+    const live = join(e.MAIPAI_JOBS_DIR!, "live"), data = join(live, "data");
+    mkdirSync(data, { recursive: true }); chmodSync(data, 0o000); e.MAIPAI_LIVE_INSTALL_ROOT = live;
+    try {
+      const child = Bun.spawn(["bun", LEASE, "acquire", "--session", "one", "--pid", me, "--wait", "1"], { env: e, stdout: "pipe", stderr: "pipe" });
+      expect(await child.exited).toBe(code);
+    } finally { chmodSync(data, 0o755); server?.stop(true); }
+  }, 20000);
 });

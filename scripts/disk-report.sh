@@ -26,11 +26,15 @@ fi
 echo "Free space (what a download can use, from statfs):"
 df -k /System/Volumes/Data 2>/dev/null | awk 'NR==2 { printf "  %.1f GB free of %.0f GB\n", $4 / 1048576, $2 / 1048576 }'
 echo
+live_data="${MAIPAI_LIVE_INSTALL:-/usr/local/maipai-home}/data"
+for dir in "$HOME/Developer/github.com/getmaipai/home/data" "$live_data"; do
+  [[ -d "$dir" && ! -r "$dir" ]] && echo "Not counted: $dir is closed to this account, so its size is unknown (it is not small)."
+done
 echo "Biggest folders (largest first; nothing here is deleted):"
 {
   for dir in "$HOME/video-bench" "$HOME/.cache/huggingface" "$HOME/Library/Caches" "$HOME/Library/Developer/Xcode/DerivedData" \
-             "$HOME/Developer/github.com/getmaipai/home/data" "/usr/local/maipai-home/data" ; do
-    [[ -e "$dir" ]] && du -sk "$dir" 2>/dev/null
+             "$HOME/Developer/github.com/getmaipai/home/data" "$live_data" ; do
+    [[ -e "$dir" && ( ! -d "$dir" || -r "$dir" ) ]] && du -sk "$dir" 2>/dev/null
   done
   for scratch in "$HOME"/Developer/github.com/getmaipai/*/data-scratch "$HOME"/Developer/github.com/getmaipai/wt/*/data-scratch; do
     [[ -d "$scratch" ]] && du -sk "$scratch" 2>/dev/null

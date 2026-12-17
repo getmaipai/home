@@ -44,7 +44,7 @@ export function decide(req: Lease, held: Lease[], queue: Lease[], mode: Mode, _s
   }
   if (req.whole && mode === "gated") return { verdict: "deny", why: "gated mode: the family is on the hub, so development work cannot take the whole machine. Switch to direct mode first." };
   const family = held.filter((l) => l.cls === "family").length + queue.filter((l) => l.cls === "family").length;
-  if (mode === "gated" && family > 0) return { verdict: "wait", why: "gated mode: a family turn is running, so development work waits" };
+  if (mode === "gated" && family > 0) return { verdict: "wait", why: held.some((l) => l.id === "hub-unknown") ? "gated mode: the hub cannot say whether a family turn is running, so development work waits" : "gated mode: a family turn is running, so development work waits" };
   const ahead = queue.filter((l) => l.cls === "dev" && l.session !== req.session && before(l, req));
   if (ahead.length) return { verdict: "wait", why: `${ahead.length} session(s) queued ahead (${ahead.map((l) => l.session).join(", ")})` };
   const dev = held.filter((l) => l.cls === "dev" && l.session !== req.session); // one session may run several things (a hub is a backend and a Vite)
@@ -69,13 +69,32 @@ const liveData = (): string => join(process.env.MAIPAI_LIVE_INSTALL_ROOT ?? "/us
 export const maintenanceFlag = (): string => process.env.MAIPAI_MAINTENANCE_FLAG ?? join(process.env.MAIPAI_DATA_DIR ?? liveData(), "local-app", "maintenance.json");
 /** Where the hub says a family turn is running (backend/src/lib/familyActivity.ts writes it, as root or as the user). */
 export const familyActivityFiles = (): string[] => process.env.MAIPAI_FAMILY_ACTIVITY ? [process.env.MAIPAI_FAMILY_ACTIVITY] : [...new Set([join(process.env.MAIPAI_DATA_DIR ?? liveData(), "local-app", "family-active.json"), join(liveData(), "local-app", "family-active.json")])];
-/** The hub's running family turns, as one synthetic family lease while any claim is fresh. It is never stored, so it cannot go stale. */
-function hubFamily(): Lease[] {
+/** Where the running hub answers: MAIPAI_HUB_FACTS_URL, else the port in the live service file. */
+function factsUrl(): string {
+  if (process.env.MAIPAI_HUB_FACTS_URL) return process.env.MAIPAI_HUB_FACTS_URL;
+  let port = "3000";
+  try { port = /<key>PORT<\/key><string>(\d+)<\/string>/.exec(readFileSync("/Library/LaunchDaemons/com.maipai.home.plist", "utf-8"))?.[1] ?? port; } catch { /* no service file */ }
+  return `http://127.0.0.1:${port}/api/health/ship`;
+}
+/** Family turns the hub reports, or null when it cannot say. */
+function hubReportedTurns(): number | null {
+  const r = spawnSync("curl", ["-fsS", "-m", "2", factsUrl()], { encoding: "utf-8", timeout: 5_000 });
+  try { const n = (JSON.parse(r.stdout) as { family_active?: unknown }).family_active; return r.status === 0 && typeof n === "number" ? n : null; } catch { return null; }
+}
+const familyLease = (id: string, now: number, until: number): Lease => ({ id, cls: "family", kind: "chat", session: "hub", pid: process.pid, whole: false, since: now, until, seq: 0 });
+/** The hub's running family turns, as one synthetic family lease. It is never stored, so it cannot go stale. A data folder closed to this
+ * account (SHIP-FIX-4) cannot show the claim file, so the hub is asked; when it cannot say either, development work yields. */
+function hubFamily(mode: Mode): Lease[] {
   const now = Date.now() / 1000;
+  let closed = false;
   for (const f of familyActivityFiles()) {
-    try { const c = JSON.parse(readFileSync(f, "utf-8")) as { active?: number; until?: number }; if ((c.active ?? 0) > 0 && (c.until ?? 0) > now) return [{ id: "hub-family", cls: "family", kind: "chat", session: "hub", pid: process.pid, whole: false, since: now, until: c.until!, seq: 0 }]; } catch { /* no claim */ }
+    try { const c = JSON.parse(readFileSync(f, "utf-8")) as { active?: number; until?: number }; if ((c.active ?? 0) > 0 && (c.until ?? 0) > now) return [familyLease("hub-family", now, c.until!)]; }
+    catch (e) { if (["EACCES", "EPERM"].includes((e as NodeJS.ErrnoException).code ?? "")) closed = true; }
   }
-  return [];
+  if (!closed || mode !== "gated") return [];
+  const turns = hubReportedTurns();
+  if (turns === 0) return [];
+  return [familyLease(turns === null ? "hub-unknown" : "hub-family", now, now + 60)];
 }
 
 function withLock<T>(fn: () => T): T {
@@ -121,7 +140,7 @@ function reap(mode: Mode): void {
   }
   // A held development lease with no sign of life for the idle time is returned and the next in line gets it (nobody kills anything).
   for (const l of readAll("held")) if (l.cls === "dev" && !l.manualUntil && now - (l.beat ?? l.since) > leaseIdleS()) { drop("held", l.id); au(l, "lease-reaped", `idle for ${Math.round((now - (l.beat ?? l.since)) / 60)} minutes with no activity`); }
-  if (mode === "gated" && (readAll("held").some((l) => l.cls === "family") || hubFamily().length)) for (const l of readAll("held")) if (l.cls === "dev" && !l.yieldRequested) { put("held", { ...l, yieldRequested: true }); au(l, "yield-requested", "family request arrived"); }
+  if (mode === "gated" && (readAll("held").some((l) => l.cls === "family") || hubFamily(mode).length)) for (const l of readAll("held")) if (l.cls === "dev" && !l.yieldRequested) { put("held", { ...l, yieldRequested: true }); au(l, "yield-requested", "family request arrived"); }
   syncFlag(mode);
 }
 
@@ -131,7 +150,7 @@ function attempt(req: Lease, mode: Mode): Decision {
     reap(mode);
     if (!readAll("queue").some((l) => l.id === req.id) && !readAll("held").some((l) => l.id === req.id)) put("queue", req);
     const queue = readAll("queue").filter((l) => l.id !== req.id);
-    const d = decide(req, [...readAll("held"), ...hubFamily()], queue, mode);
+    const d = decide(req, [...readAll("held"), ...hubFamily(mode)], queue, mode);
     if (d.verdict === "grant") { drop("queue", req.id); put("held", req); au(req, "lease-granted", `mode ${mode}`); if (req.cls === "family" && mode === "gated") reap(mode); syncFlag(mode); }
     else if (d.verdict === "deny") { drop("queue", req.id); au(req, "lease-denied", d.why); }
     return d;

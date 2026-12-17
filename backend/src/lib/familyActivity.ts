@@ -42,4 +42,7 @@ export function trackFamilyTurn<T extends { release(): void }>(lease: T): T {
   return lease;
 }
 
+/** For the health facts (lib/shipHealth.ts): the claim file sits in a folder only the service account reads. */
+export const familyActiveCount = (): number => active;
+
 export function __resetFamilyActivityForTests(): void { active = 0; if (timer) { clearInterval(timer); timer = null; } }

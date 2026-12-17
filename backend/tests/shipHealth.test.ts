@@ -8,9 +8,10 @@ describe("GET /api/health/ship", () => {
     const res = await app.request("/api/health/ship", { headers: { host: "localhost" } });
     expect(res.status).toBe(200);
     const facts = (await res.json()) as Record<string, number>;
-    expect(Object.keys(facts).sort()).toEqual(["apps_refused", "migrations", "schema_version"]);
+    expect(Object.keys(facts).sort()).toEqual(["apps_refused", "family_active", "migrations", "schema_version"]);
     expect(facts.schema_version).toBe(CURRENT_SCHEMA_VERSION);
     expect(facts.migrations).toBeGreaterThan(0);
     expect(facts.apps_refused).toBe(0);
+    expect(facts.family_active).toBe(0);
   });
 });

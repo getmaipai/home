@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdtempSync, mkdirSync, symlinkSync, writeFileSync, existsSync, readFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, mkdirSync, symlinkSync, writeFileSync, existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -23,4 +23,15 @@ test("--links with a missing folder is refused with a plain line", () => {
   const out = run(tmpdir(), "--links", "/nonexistent-folder-xyz");
   expect(out.exitCode).toBe(2);
   expect(out.stderr.toString()).toContain("give an existing folder");
+});
+
+test("a data folder this account cannot read is named, not counted as small", () => {
+  const home = mkdtempSync(join(tmpdir(), "disk-report-"));
+  const data = join(home, "Developer", "github.com", "getmaipai", "home", "data"); mkdirSync(data, { recursive: true });
+  writeFileSync(join(data, "hub.db"), "x".repeat(4096)); chmodSync(data, 0o000);
+  try {
+    const out = run(home).stdout.toString();
+    expect(out).toContain(`Not counted: ${data} is closed to this account`);
+    expect(out.split("\n").filter((l) => l.endsWith(data))).toEqual([]);
+  } finally { chmodSync(data, 0o755); }
 });
