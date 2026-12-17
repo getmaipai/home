@@ -21,6 +21,7 @@ import { loadManifestOnly } from "@/lib/plugins";
 import { createHouseholdCompanion, householdCompanionFolder, setHouseholdCompanionAudience, setHouseholdCompanionStatus } from "@/lib/householdCompanions";
 import { __reloadPersonasForTests, DEFAULT_PERSONA } from "@/lib/persona";
 import { pictureInterestsNote } from "@/lib/perception/companionPresence";
+import { LOOK_QUESTION_NOTE } from "@/lib/perception/lookQuestion";
 import { drainStream, withEngine } from "../turnMachine/modeHarness";
 import type { ChatCompletionRequest } from "@maipai/spec/llm/ts/types.js";
 
@@ -97,6 +98,8 @@ describe("PERCEPT-31: the presence block reaches a picture turn", () => {
       const prompt = promptText(seen.at(-1)!);
       expect(prompt).toContain("When you look at this picture, you notice: shadows on the wall, the corner by the window.");
       expect(prompt.split("When you look at this picture").length - 1).toBe(1);
+      // PERCEPT-33: the ask-do-not-assert line rides with the same picture turn, once.
+      expect(prompt.split(LOOK_QUESTION_NOTE).length - 1).toBe(1);
       expect(JSON.stringify(seen.at(-1)!.messages)).toContain("image_url");
     });
   });
@@ -137,6 +140,7 @@ describe("PERCEPT-31: the presence block reaches a picture turn", () => {
     await withEngine(() => "Hello.", async (seen) => {
       await drainStream(await runTurnNextStream(people.owner, "chat", "hello there", {}));
       expect(promptText(seen.at(-1)!)).not.toContain("When you look at this picture");
+      expect(promptText(seen.at(-1)!)).not.toContain(LOOK_QUESTION_NOTE);
     });
   });
 });
