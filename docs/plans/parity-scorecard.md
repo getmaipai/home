@@ -1,28 +1,28 @@
 # Parity scorecard: Dots, Duet, Muse and the friend's app
 
-Page type: status scorecard (a working record, never published). Audience: the owner and developers. Read against `origin/main` at `d854c5fc6`; the live hub runs `sha-50a4ba6`.
+Page type: status scorecard (a working record, never published). Audience: the owner and developers. Read against `origin/main` at `d854c5fc6`; the live hub runs `sha-c89499e`.
 
-Home chats, remembers and acts with approval on the live hub. It does not yet speak first: reply alerts are live but never tried on a real account, and the morning note is dark. Coding works on a dev hub with a real agent; on the live hub a turn waits about two minutes and the agent cannot ask a question (fixed on main).
+Home chats, remembers and acts with approval on the live hub. It does not yet speak first: reply alerts are live but never tried on a real account, and the morning note has not been seen working there. Coding works on a dev hub with a real agent; on the live hub a turn waits about two minutes and the agent cannot ask a question (fixed on main).
 
 ## Counts
 
 | Source | Working on live hub | On main, not live | Partly | Not started | Not planned |
 |---|---|---|---|---|---|
-| ChatGPT Dots | 10 of 30 | 6 | 8 | 2 | 4 |
-| Claude Duet | 9 of 27 | 5 | 9 | 0 | 4 |
-| Meta Muse | 11 of 31 | 7 | 8 | 2 | 3 |
+| ChatGPT Dots | 10 of 30 | 8 | 6 | 2 | 4 |
+| Claude Duet | 9 of 27 | 9 | 5 | 0 | 4 |
+| Meta Muse | 11 of 31 | 9 | 6 | 2 | 3 |
 | Friend's app | 22 of 35 | 11 | 2 | 0 | 0 |
 | Skydive note (extra) | 11 of 19 | 5 | 1 | 0 | 2 |
 
 ## Read this first
 
-- **Live hub `sha-50a4ba6` (checked 2026-12-16):** not on it yet are muted senders and the working habits.
+- **Live hub `sha-c89499e` (checked 2026-12-17):** not on it yet are the morning-note fix and muting one conversation.
 
 - **Coding proof 2026-12-17:** dev hub, real sandbox, a small local model (Qwen3 8B) behind a stand-in Stack, not the household's model or the live hub.
 - **Every Coding sessions row rests on its first row.** "Works on live hub" there means the control is in the shipped code, not that a live run was seen.
-- **From Chat (CHAT-ASSIST-01, 2026-12-17):** an adult can ask Chat to start, answer or stop an errand, add or stop a scheduled task, watch a price, move playback to another of their screens, say what is running, and change the tool permission rules. Stops, price confirmation and rule changes show an approval card. **Not usable yet on a full hub:** where picture, music, video and film tools are on, the model's 16-tool limit is already full and this tool is the one dropped (seen on a dev hub 2026-12-17), so Chat searches the web and may say it will keep checking when it cannot. Fixing it needs an owner decision on RULES rule 1. Not on the live hub. Device schedules and timers were already possible.
+- **From Chat (CHAT-ASSIST-01, 2026-12-17):** an adult can ask Chat to start, answer or stop an errand, add or stop a scheduled task, watch a price, move playback to another of their screens, say what is running, and change the tool permission rules. Stops, price confirmation and rule changes show an approval card. A full turn keeps this tool; a rarely used one gives way (RULES rule 1, on the live hub). Device schedules and timers were already possible.
 - **Seen on screen:** filled for the screens opened on a dev hub on 2026-12-16; "no" means not yet opened. The "Code is not ready" line now wraps in full under the box at every width (CODE-UI-04).
-- **Biggest gaps:** nothing speaks first on the live hub; no coding run has been tried from the live hub, and it needs the fixes above; no real mail account is proven.
+- **Biggest gaps:** nothing has been seen speaking first on the live hub; no coding run has been tried from the live hub, and it needs the fixes above; no real mail account is proven.
 - **Who:** O is Dots, D is Duet, M is Muse, F is the friend's app, S is the Skydive supervision note.
 - **Sources:** the five design notes of 2026-12-15 in this folder. Product claims are theirs and were not rechecked.
 
@@ -42,14 +42,14 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 
 | # | A person can | Who | Status | Seen | IDs |
 |---|---|---|---|---|---|
-| 8 | Get a morning note about mail and calendar, only when something changed | D M | Partly (switch is live, but no model is allowed to run unattended, so it never runs) | settings only (dev hub) | MN1, HEARTBEAT-01 |
-| 9 | Get the morning note on the phone through Telegram (adults) | D M | Partly (on main, never sends while the note is dark) | settings only (dev hub) | owner decision 2 |
+| 8 | Get a morning note about mail and calendar, only when something changed | D M | On main (the switch and unattended runs are live; the fix that stops a mail's own words wiping the note is not. Household model: spoke when needed 16 of 18, stayed quiet when nothing needed it 12 of 18; no real account tried) | settings only (dev hub) | MN1, HEARTBEAT-01 |
+| 9 | Get the morning note on the phone through Telegram (adults) | D M | On main (goes out with the note; never tried on a real Telegram chat) | settings only (dev hub) | owner decision 2 |
 | 10 | Be told when someone replies to mail you sent | O D M | Partly (live; app-password mail accounts, no Microsoft; never tried on a real account) | settings only (dev hub) | PA1, PA2, PA5 |
 | 11 | Read a short summary of that reply, on screen or on the phone | O | On main (adults, when the model may run unattended; otherwise the alert has fixed words) | no | PA4, gap note steps 3 to 5 |
-| 12 | Mute a thread or sender, or choose alert or digest | O D | Partly (on main: a mute button on the alert, and alerts as they arrive or once in the morning; no thread mute) | no | PA3, PA6 |
+| 12 | Mute a thread or sender, or choose alert or digest | O D | On main (mute a conversation or a sender from the alert; alerts as they arrive or once in the morning) | dev hub | PA3, PA6 |
 | 13 | Let an admin allow reply alerts for a child or teen | O | Works on live hub | no | access.reply_alerts |
 | 14 | Be warned about other things it spots, such as a calendar clash | D O M | Partly (on main: calendar clash alerts; follow-ups on things you said are not started) | no | OPENLOOP-01 and none |
-| 15 | Schedule a task in words that it runs on its own | D O | Partly (on main: a Tasks screen and a result alert; tasks do not run until a model is approved to run unattended) | dev hub | SCHED-02, ST2 |
+| 15 | Schedule a task in words that it runs on its own | D O | On main (a Tasks screen and a result alert; unattended runs are approved on the live hub, where no run has been watched) | dev hub | SCHED-02, ST2 |
 | 16 | Set reminders, timers, alarms and device routines | D M | Works on live hub | no | ASSIST-REMIND-01, schedules |
 | 17 | Be followed up on something you said you would do | M O | Not started | no | OPENLOOP-01 |
 | 18 | Hand it a task that runs for days | D O M | On main (from the Errands screen: look up, compare, ask, finish; not from Chat on a hub with all media tools on) | no | ERRAND-01, PROJ-TOOLSTEP-01 |
