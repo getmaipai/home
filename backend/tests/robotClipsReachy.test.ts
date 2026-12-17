@@ -85,7 +85,8 @@ describe("the Reachy Mini clip set", () => {
   test("the set holds every line the robot keeps on board, by the robot's id with dashes", async () => {
     const { REACHY_CLIPS, clipTextPassesFloor } = await clips();
     expect(REACHY_CLIPS.map((clip) => clip.id).sort()).toEqual([
-      "again", "battery-low", "brain-back", "brain-lost", "brain-retry", "error-generic", "goodbye", "hello", "line-cant-see-1",
+      "again", "battery-low", "brain-back", "brain-back-2", "brain-back-3", "brain-lost", "brain-lost-2", "brain-lost-3",
+      "brain-retry", "brain-retry-2", "brain-retry-3", "error-generic", "goodbye", "hello", "line-cant-see-1",
       "line-carry-1", "line-carry-2", "line-carry-3", "line-help-1", "line-help-2", "line-help-3", "sleep-going", "wait",
     ]);
     for (const clip of REACHY_CLIPS) expect(clipTextPassesFloor(clip.text)).toBe(true);

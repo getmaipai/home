@@ -63,8 +63,14 @@ const FIXED_CLIPS: readonly RobotClip[] = [
 export const REACHY_BOARD = "reachy-mini";
 export const REACHY_CLIPS: readonly RobotClip[] = [
   { id: "brain-lost", class: "reachy", text: "I can't reach my brain right now. I'll keep trying." },
+  { id: "brain-lost-2", class: "reachy", text: "I can't connect right now. I'll keep trying." },
+  { id: "brain-lost-3", class: "reachy", text: "I've lost my connection. Give me a moment." },
   { id: "brain-back", class: "reachy", text: "I'm back." },
+  { id: "brain-back-2", class: "reachy", text: "I'm connected again." },
+  { id: "brain-back-3", class: "reachy", text: "Okay, I'm back with you." },
   { id: "brain-retry", class: "reachy", text: "Still trying to reconnect." },
+  { id: "brain-retry-2", class: "reachy", text: "I'm still trying to get through." },
+  { id: "brain-retry-3", class: "reachy", text: "No connection yet. I'm still trying." },
   { id: "battery-low", class: "reachy", text: "My battery is low." },
   { id: "sleep-going", class: "reachy", text: "Going to sleep now." },
   { id: "hello", class: "reachy", text: "Hi there." },
