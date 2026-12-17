@@ -1,15 +1,17 @@
 // DATA-LOCATION-06: the backup's file set comes from the class list. Every
 // class folder here is a throwaway temp folder; the live data is never read.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, truncateSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { TestClient } from "./client";
 import { resetDb } from "./reset-db";
 import { __resetThrottleForTests } from "@/lib/secretThrottle";
-import { runBackup, stageRestore, pendingRestore, cancelPendingRestore, applyPendingRestore } from "@/lib/backup";
-import { OBJECTS_DIR, backupHolding, collectUnusedObjects, manifestNameFor, readManifest, type BackupManifest } from "@/lib/backupClasses";
+import { runBackup, stageRestore, pendingRestore, cancelPendingRestore, applyPendingRestore, pruneBackups, listBackups } from "@/lib/backup";
+import { OBJECTS_DIR, backupHolding, collectUnusedObjects, manifestNameFor, objectPath, readManifest, swapClassFolder, type BackupManifest } from "@/lib/backupClasses";
+import { listIssues } from "@/lib/issues";
+import { setHouseholdSettingValue } from "@/lib/settings";
 import { decryptFile } from "@/lib/backupCrypto";
 import { deleteBlocker } from "@/lib/moveControl";
 import { getOrCreateHexKey } from "@/lib/keystore";
@@ -251,8 +253,10 @@ describe("deleting an old copy after a move", () => {
     // A backup from before the move, or of another folder, proves nothing.
     expect(deleteBlocker(gate, "people-files", retiredAfter, folders["people-files"]!)).toContain("Back up first");
     expect(deleteBlocker(gate, "people-files", retiredBefore, join(root, "elsewhere"))).toContain("Back up first");
-    // Package data is not in backups yet.
-    expect(deleteBlocker(gate, "packages", retiredBefore, join(root, "packages"))).toContain("Back up first");
+    // Package data is not in backups yet, so running one would not help: the old copy is kept.
+    const packages = deleteBlocker(gate, "packages", retiredBefore, join(root, "packages"));
+    expect(packages).toContain("keeps it");
+    expect(packages).not.toContain("Run a backup");
     // Keys are never in a backup, so their old copy is never deleted by MaiPai.
     expect(deleteBlocker(gate, "keys", retiredBefore, join(root, "keys"))).toContain("never puts");
     // A rebuildable class needs no backup.
@@ -277,5 +281,163 @@ describe("stored files no backup needs", () => {
     unlinkSync(join(backupDir, manifestNameFor(first.filename)));
     expect(collectUnusedObjects(backupDir)).toEqual({ deleted: 1, skipped: null });
     expect(objectFiles().length).toBe(4);
+  });
+});
+
+/** Sets a backup's file date (the listing and the retention tiers read it). */
+function ageBackup(filename: string, msAgo: number): void {
+  const when = new Date(Date.now() - msAgo);
+  utimesSync(join(backupDir, filename), when, when);
+}
+
+function objectOf(filename: string, classId: string, p: string): string {
+  const f = manifestOf(filename).classes.find((c) => c.id === classId)!.files!.find((x) => x.p === p)!;
+  return objectPath(backupDir, f.o);
+}
+
+describe("a stored file is checked before it is trusted", () => {
+  test("a truncated object is written again by the next backup, not reused by name", async () => {
+    await owner();
+    seed();
+    const first = await runBackup();
+    const obj = objectOf(first.filename, "people-files", "person-1/2026/photo.jpg");
+    const good = statSync(obj).size;
+    truncateSync(obj, 100);
+    const second = await runBackup();
+    const again = objectOf(second.filename, "people-files", "person-1/2026/photo.jpg");
+    expect(statSync(again).size).toBe(good);
+  });
+
+  test("the delete gate does not pass on a backup whose stored object is truncated", async () => {
+    await owner();
+    seed();
+    const retiredBefore = new Date(Date.now() - 60_000).toISOString();
+    const info = await runBackup();
+    expect(backupHolding(backupDir, "people-files", retiredBefore, folders["people-files"]!)).toBe(info.filename);
+    truncateSync(objectOf(info.filename, "people-files", "person-1/note.txt"), 10);
+    expect(backupHolding(backupDir, "people-files", retiredBefore, folders["people-files"]!)).toBeNull();
+    unlinkSync(objectOf(info.filename, "people-files", "person-1/note.txt"));
+    expect(backupHolding(backupDir, "people-files", retiredBefore, folders["people-files"]!)).toBeNull();
+  });
+});
+
+describe("a restore swap that crashed", () => {
+  test("a marker left by an earlier restore never makes the next one overwrite newer files", async () => {
+    const folder = join(root, "swap");
+    mkdirSync(join(folder, ".maipai-restore-pending", "person-1"), { recursive: true });
+    writeFileSync(join(folder, ".maipai-restore-pending", "person-1", "old.txt"), "from the backup");
+    writeFileSync(join(folder, ".maipai-restore-pending", "note.txt"), "backup note");
+    // The earlier restore crashed after moving its files in, before it removed its marker.
+    writeFileSync(join(folder, ".maipai-restore-swapping"), "2026-01-01T00-00-00-000Z");
+    mkdirSync(join(folder, "person-1"), { recursive: true });
+    writeFileSync(join(folder, "person-1", "newer.txt"), "made after that restore");
+    writeFileSync(join(folder, "note.txt"), "newer note");
+
+    expect(() => swapClassFolder(folder, "2026-02-02T00-00-00-000Z")).not.toThrow();
+    expect(readFileSync(join(folder, "person-1", "old.txt"), "utf8")).toBe("from the backup");
+    expect(readFileSync(join(folder, "note.txt"), "utf8")).toBe("backup note");
+    const aside = join(folder, ".maipai-pre-restore-2026-02-02T00-00-00-000Z");
+    expect(readFileSync(join(aside, "person-1", "newer.txt"), "utf8")).toBe("made after that restore");
+    expect(readFileSync(join(aside, "note.txt"), "utf8")).toBe("newer note");
+    expect(existsSync(join(folder, ".maipai-restore-swapping"))).toBe(false);
+  });
+
+  test("a stale marker with nothing staged is cleared", () => {
+    const folder = join(root, "swap-done");
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, ".maipai-restore-swapping"), "2026-01-01T00-00-00-000Z");
+    swapClassFolder(folder, "2026-01-01T00-00-00-000Z");
+    expect(existsSync(join(folder, ".maipai-restore-swapping"))).toBe(false);
+  });
+
+  test("a crash halfway through moving the staged files in finishes on the next run without losing anything", () => {
+    const folder = join(root, "swap-half");
+    const stamp = "2026-03-03T00-00-00-000Z";
+    mkdirSync(join(folder, ".maipai-restore-pending"), { recursive: true });
+    writeFileSync(join(folder, ".maipai-restore-pending", "b.txt"), "staged b");
+    writeFileSync(join(folder, ".maipai-restore-swapping"), stamp);
+    mkdirSync(join(folder, `.maipai-pre-restore-${stamp}`), { recursive: true });
+    writeFileSync(join(folder, `.maipai-pre-restore-${stamp}`, "a.txt"), "old a");
+    writeFileSync(join(folder, "a.txt"), "staged a"); // already moved in before the crash
+    swapClassFolder(folder, stamp);
+    expect(readFileSync(join(folder, "a.txt"), "utf8")).toBe("staged a");
+    expect(readFileSync(join(folder, "b.txt"), "utf8")).toBe("staged b");
+    expect(readFileSync(join(folder, `.maipai-pre-restore-${stamp}`, "a.txt"), "utf8")).toBe("old a");
+    expect(existsSync(join(folder, ".maipai-restore-pending"))).toBe(false);
+  });
+});
+
+describe("a backup that could not read everything", () => {
+  test("a missing class folder marks the backup incomplete, raises a Repairs item, and keeps the last complete copy", async () => {
+    await owner();
+    seed();
+    const complete = await runBackup();
+    ageBackup(complete.filename, 1000);
+    __setClassDirForTests("cloned-voices", join(root, "unplugged"), true);
+    const partial = await runBackup();
+    expect(partial.incomplete?.map((c) => c.classId)).toEqual(["cloned-voices"]);
+    expect(listIssues().some((i) => i.source === "backup" && i.key === "local-incomplete")).toBe(true);
+
+    // Same day: the newer, incomplete backup must not push out the only copy of cloned voices.
+    pruneBackups();
+    expect(listBackups().map((b) => b.filename)).toContain(complete.filename);
+    expect(existsSync(objectOf(complete.filename, "cloned-voices", "person-1/sample.wav"))).toBe(true);
+
+    // A complete backup later clears the Repairs item.
+    __setClassDirForTests("cloned-voices", folders["cloned-voices"]!);
+    const fixed = await runBackup();
+    expect(fixed.incomplete).toBeUndefined();
+    expect(listIssues().some((i) => i.source === "backup" && i.key === "local-incomplete")).toBe(false);
+  });
+
+  test("one unreadable file keeps the database and the rest, and marks its class incomplete", async () => {
+    await owner();
+    seed();
+    const locked = join(folders.projects!, "run-1", "index.html");
+    chmodSync(locked, 0o000);
+    try {
+      const info = await runBackup();
+      expect(existsSync(join(backupDir, info.filename))).toBe(true);
+      const projects = manifestOf(info.filename).classes.find((c) => c.id === "projects")!;
+      expect(projects.state).toBe("incomplete");
+      expect(projects.skipped?.map((s) => s.p)).toEqual(["run-1/index.html"]);
+      expect(manifestOf(info.filename).classes.find((c) => c.id === "people-files")!.state).toBe("included");
+      expect(info.incomplete?.map((c) => c.classId)).toEqual(["projects"]);
+      expect(backupHolding(backupDir, "projects", new Date(0).toISOString(), folders.projects!)).toBeNull();
+    } finally {
+      chmodSync(locked, 0o644);
+    }
+  });
+});
+
+describe("the size cap counts shared stored files", () => {
+  afterEach(() => setHouseholdSettingValue("backup.max_total_gb", 0));
+
+  test("stored files count once toward the cap, and a pruned backup takes only its own", async () => {
+    await owner();
+    seed();
+    const older = await runBackup();
+    ageBackup(older.filename, 86_400_000);
+    // A new 5 MB photo: the older backup alone needs the old one.
+    writeFileSync(join(folders["people-files"]!, "person-1", "2026", "photo.jpg"), randomBytes(5 * 1024 * 1024));
+    const newer = await runBackup();
+    // Each backup is a 2 MB database plus 5 MB of files. 10 MB fits one
+    // backup's files but not both; their own bytes alone are far under it.
+    setHouseholdSettingValue("backup.max_total_gb", (10 * 1024 * 1024) / (1024 * 1024 * 1024));
+    pruneBackups();
+    expect(listBackups().map((b) => b.filename)).toEqual([newer.filename]);
+    for (const cls of manifestOf(newer.filename).classes) for (const f of cls.files ?? []) expect(existsSync(objectPath(backupDir, f.o))).toBe(true);
+  });
+
+  test("files shared by two backups are not counted twice", async () => {
+    await owner();
+    seed();
+    const older = await runBackup();
+    ageBackup(older.filename, 86_400_000);
+    const newer = await runBackup();
+    // Two 2 MB databases plus one shared 5 MB of files fit; counted twice they would not.
+    setHouseholdSettingValue("backup.max_total_gb", (10 * 1024 * 1024) / (1024 * 1024 * 1024));
+    pruneBackups();
+    expect(listBackups().map((b) => b.filename).sort()).toEqual([older.filename, newer.filename].sort());
   });
 });

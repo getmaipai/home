@@ -256,7 +256,9 @@ export async function stageRestore(
 async function stageClassFiles(manifest: BackupManifest, progress: (done: Array<{ classId: string; path: string }>) => void): Promise<Array<{ classId: string; path: string }>> {
   const done: Array<{ classId: string; path: string }> = [];
   for (const cls of manifest.classes) {
-    if (cls.state !== "included" || !cls.files || cls.id === "records") continue;
+    // An incomplete class restores the files it holds; what it could not
+    // read stays in the set-aside copy of the current folder.
+    if ((cls.state !== "included" && cls.state !== "incomplete") || !cls.files || cls.id === "records") continue;
     const title = (() => {
       try {
         return dataClassById(cls.id).title.toLowerCase();

@@ -646,8 +646,8 @@ Where display rules apply: a package screen (news, music, buddy and the rest) is
 | `backend/src/lib/backgroundPriority.ts` | atBackgroundPriority |
 | `backend/src/lib/backgroundWork.ts` | trackBackgroundWork, __drainBackgroundWorkForTests |
 | `backend/src/lib/backup.ts` | cleanupStaleSnapshots, listBackups, runBackup, restoreBackup, pruneBackups, getBackupHealth |
-| `backend/src/lib/backupClasses.ts` | DB_SUFFIX, MANIFEST_SUFFIX, OBJECTS_DIR, manifestNameFor, objectPath, writeManifest |
-| `backend/src/lib/backupCrypto.ts` | BACKUP_KEY_NAME, encryptFile, decryptFile, encryptFileHashed, decryptFileHashed, encryptBytes |
+| `backend/src/lib/backupClasses.ts` | DB_SUFFIX, MANIFEST_SUFFIX, OBJECTS_DIR, neverBackedUpReason, incompleteClasses, objectIntact |
+| `backend/src/lib/backupCrypto.ts` | BACKUP_KEY_NAME, ARCHIVE_OVERHEAD, encryptFile, decryptFile, encryptFileHashed, decryptFileHashed |
 | `backend/src/lib/backupTargets.ts` | getSmbTarget, setSmbTarget, removeSmbTarget |
 | `backend/src/lib/bench/browserBench.ts` | BROWSER_BENCH_MARKS, pageText, scoreAnswer, markAnswer, summarize |
 | `backend/src/lib/benchSampling.ts` | benchChatSampling, seedFields, __setSamplingSeedForBench, promptNow, __setPromptClockForBench, seededOutcomeFor |

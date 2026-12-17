@@ -18,7 +18,12 @@ import { backupDir } from "@/lib/paths";
 
 export const backupsRoutes = apiRouter();
 
-const BackupInfoSchema = z.object({ filename: z.string(), createdAt: z.string(), bytes: z.number() });
+const BackupInfoSchema = z.object({
+  filename: z.string(),
+  createdAt: z.string(),
+  bytes: z.number(),
+  incomplete: z.array(z.object({ classId: z.string(), reason: z.string() })).optional(),
+});
 const PendingRestoreSchema = z.object({
   filename: z.string(),
   stagedAt: z.string(),

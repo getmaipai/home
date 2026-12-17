@@ -15,7 +15,7 @@
 // the declaration (DATA-LOCATION-06). Besides the database snapshot, each
 // backup copies every class declared `hot` into an encrypted object store
 // and seals a manifest of what it holds: lib/backupClasses.ts.
-import { existsSync, unlinkSync, readdirSync, copyFileSync } from "node:fs";
+import { existsSync, unlinkSync, readdirSync, copyFileSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
@@ -30,9 +30,11 @@ import { raiseIssue, resolveIssue } from "@/lib/issues";
 import { trigger } from "@/lib/notifications";
 import { getSmbTarget } from "@/lib/backupTargets";
 import { isMoving } from "@/lib/moveUsers";
-import { backupClassFiles, cleanupTempFiles, collectUnusedObjects, manifestNameFor, manifestsNewestFirst, mirrorClassFiles, ownBytes, writeManifest } from "@/lib/backupClasses";
+import { backupClassFiles, classIntact, cleanupTempFiles, collectUnusedObjects, incompleteClasses, manifestNameFor, manifestsNewestFirst, mirrorClassFiles, objectPath, ownBytes, readManifest, writeManifest, type BackupManifest } from "@/lib/backupClasses";
 
 const FILE_SUFFIX = ".db.enc";
+/** The Repairs item for a backup that could not copy every class whole. */
+const INCOMPLETE_ISSUE_KEY = "local-incomplete";
 /** Backups being written right now (a backups move and the object sweep wait for them). */
 let backupsRunning = 0;
 const SNAPSHOT_PREFIX = ".snapshot-";
@@ -152,6 +154,21 @@ export async function runBackup(): Promise<BackupInfo> {
       await encryptFile(tmpPath, dbOut);
       // The manifest is written last: a backup without one holds the database only.
       writeManifest(backupDir, { format: 2, backup: filename, createdAt: createdAt.toISOString(), classes });
+      // A backup that could not copy a class whole still keeps the database
+      // and the rest, but it says so: on the result and as a Repairs item
+      // until a later backup holds everything again.
+      const incomplete = incompleteClasses({ classes });
+      if (incomplete.length > 0) {
+        await raiseIssue({
+          source: "backup",
+          key: INCOMPLETE_ISSUE_KEY,
+          severity: "warning",
+          title: "The last backup is missing some files",
+          detail: `${incomplete.map((c) => c.reason).join(" ")} The database and everything else were backed up, and MaiPai keeps the last backup that holds these files.`,
+        });
+        return { ...toInfo(filename), incomplete };
+      }
+      resolveIssue("backup", INCOMPLETE_ISSUE_KEY);
       return toInfo(filename);
     } catch (err) {
       try { unlinkSync(dbOut); } catch {}
@@ -260,14 +277,52 @@ export function pruneBackups(): { deleted: number } {
     if (placed) kept.add(b.filename);
   }
 
+  // The newest backup that holds each class whole is never pruned, by the
+  // tiers or the cap: a newer backup that missed a class (its drive away, a
+  // file unreadable) must not push out the last complete copy of it.
+  const manifests = new Map<string, BackupManifest | null>();
+  for (const b of all) {
+    try {
+      manifests.set(b.filename, readManifest(backupDir, b.filename));
+    } catch {
+      manifests.set(b.filename, null);
+    }
+  }
+  const lastComplete = new Set<string>();
+  const covered = new Set<string>();
+  for (const b of all) {
+    for (const cls of manifests.get(b.filename)?.classes ?? []) {
+      if (covered.has(cls.id) || cls.files === undefined || !classIntact(backupDir, cls)) continue;
+      covered.add(cls.id);
+      lastComplete.add(b.filename);
+    }
+  }
+  for (const f of lastComplete) kept.add(f);
+
   const maxBytes = (getHouseholdSettingValue("backup.max_total_gb") as number) * GB;
   if (maxBytes > 0) {
     const keptOldestFirst = all
       .filter((b) => kept.has(b.filename))
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-    let total = keptOldestFirst.reduce((sum, b) => sum + b.bytes, 0);
+    // Shared stored files count once, toward every backup that needs them:
+    // pruning a backup frees only the files no other kept backup names.
+    const objectsOf = (filename: string): Set<string> => {
+      const ids = new Set<string>();
+      for (const cls of manifests.get(filename)?.classes ?? []) for (const f of cls.files ?? []) ids.add(f.o);
+      return ids;
+    };
+    const objectSize = new Map<string, number>();
+    const users = new Map<string, number>();
+    for (const b of keptOldestFirst) {
+      for (const o of objectsOf(b.filename)) {
+        users.set(o, (users.get(o) ?? 0) + 1);
+        if (!objectSize.has(o)) objectSize.set(o, statSync(objectPath(backupDir, o), { throwIfNoEntry: false })?.size ?? 0);
+      }
+    }
+    let total = keptOldestFirst.reduce((sum, b) => sum + b.bytes, 0) + [...objectSize.values()].reduce((sum, n) => sum + n, 0);
     for (const b of keptOldestFirst) {
       if (total <= maxBytes) break;
+      if (lastComplete.has(b.filename)) continue;
       // A code review (2026-09-04) found no floor here: a cap smaller
       // than even the single newest backup (a typo'd GB-for-MB value, or
       // just a number smaller than the current snapshot) would evict
@@ -280,6 +335,11 @@ export function pruneBackups(): { deleted: number } {
       if (kept.size <= 1) break;
       kept.delete(b.filename);
       total -= b.bytes;
+      for (const o of objectsOf(b.filename)) {
+        const left = (users.get(o) ?? 1) - 1;
+        users.set(o, left);
+        if (left === 0) total -= objectSize.get(o) ?? 0;
+      }
     }
   }
 

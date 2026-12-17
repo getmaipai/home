@@ -668,6 +668,8 @@ export interface BackupInfo {
   filename: string;
   createdAt: string;
   bytes: number;
+  /** Classes this backup could not copy whole, with why. Absent when it holds everything. */
+  incomplete?: Array<{ classId: string; reason: string }>;
 }
 
 // Mirrors lib/clonedVoices.ts's ClonedVoiceInfo (hand-copied, same reason

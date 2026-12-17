@@ -18,6 +18,8 @@ import { AES_GCM_AUTH_TAG_BYTES, AES_GCM_IV_BYTES } from "@maipai/core/src/aesGc
 import { getOrCreateHexKey } from "@/lib/keystore";
 
 export const BACKUP_KEY_NAME = "backup";
+/** Bytes an archive adds to its plaintext: the IV and the auth tag (GCM does not pad). */
+export const ARCHIVE_OVERHEAD = AES_GCM_IV_BYTES + AES_GCM_AUTH_TAG_BYTES;
 
 function key(): Buffer {
   return Buffer.from(getOrCreateHexKey(BACKUP_KEY_NAME), "hex");

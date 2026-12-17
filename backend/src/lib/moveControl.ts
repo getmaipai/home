@@ -19,7 +19,7 @@ import { readDataLocation, readFolderMarker } from "@maipai/core/src/dataLocatio
 import { db, sqlite } from "@/db";
 import { biometricPrints, jobs, modelDownloadJobs } from "@/db/schema";
 import { runBackupAndMirror } from "@/lib/backup";
-import { backupHolding } from "@/lib/backupClasses";
+import { backupHolding, neverBackedUpReason } from "@/lib/backupClasses";
 import { decryptSecret } from "@/lib/secrets";
 import { DATA_CLASSES, dataClassById } from "@/lib/dataClasses";
 import { deleteOldCopy, markMoveHealthy, planMove, preflightMove, readMove, runMove, unprovenSteps, type MoveRequest, type MoveSeams, type OnlineUsers, type PreflightResult } from "@/lib/dataMove";
@@ -292,6 +292,10 @@ export function deleteBlocker(d: Pick<MoveControlDeps, "backupHolding">, classId
   const title = cls.title.toLowerCase();
   if (cls.backup === "kit") {
     return `MaiPai never puts ${title} in a backup, so the old copy is the only other copy of them and MaiPai keeps it. Save your backup key in Settings > Backups. Remove the old copy yourself only after MaiPai has started from the new folder.`;
+  }
+  const never = neverBackedUpReason(classId);
+  if (never !== null) {
+    return `MaiPai does not back up ${title} yet: ${never} The old copy is the only other copy of them, so MaiPai keeps it. Remove the old copy yourself only after MaiPai has started from the new folder and you no longer need it.`;
   }
   if (d.backupHolding(classId, retiredAt, newFolder)) return null;
   return `Back up first: the old copy of ${title} is the only other copy until a backup of the new folder holds it. Run a backup in Settings > Backups, then delete it.`;

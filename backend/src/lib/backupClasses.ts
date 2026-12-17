@@ -28,7 +28,7 @@
 // already stored under the same content is never written again. An object's
 // name is a keyed hash, so the name alone never confirms that a known file
 // is in the archive; the real paths are only inside the sealed manifest.
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync, copyFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync, copyFileSync } from "node:fs";
 import { lstat, readdir } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
@@ -36,7 +36,7 @@ import { randomSuffix } from "@/lib/id";
 import { DATA_CLASSES } from "@/lib/dataClasses";
 import { classDir } from "@/lib/paths";
 import { classFolderMissing } from "@/lib/classFolders";
-import { decryptBytes, encryptBytes, encryptFileHashed, objectIdFor } from "@/lib/backupCrypto";
+import { ARCHIVE_OVERHEAD, decryptBytes, encryptBytes, encryptFileHashed, objectIdFor } from "@/lib/backupCrypto";
 
 export const DB_SUFFIX = ".db.enc";
 export const MANIFEST_SUFFIX = ".manifest.enc";
@@ -64,7 +64,8 @@ export interface ManifestFile {
   o: string;
 }
 
-export type ClassState = "included" | "missing" | "listed" | "kit" | "deferred";
+/** `incomplete`: copied, but some files could not be read (`skipped`). */
+export type ClassState = "included" | "incomplete" | "missing" | "listed" | "kit" | "deferred";
 
 export interface ManifestClass {
   id: string;
@@ -75,6 +76,8 @@ export interface ManifestClass {
   bytes: number;
   files?: ManifestFile[];
   listed?: Array<{ p: string; n: number }>;
+  /** Files that could not be read, with why. */
+  skipped?: Array<{ p: string; reason: string }>;
   reason?: string;
 }
 
@@ -84,6 +87,31 @@ export interface BackupManifest {
   backup: string;
   createdAt: string;
   classes: ManifestClass[];
+}
+
+/** Classes declared to be copied but never yet backed up, with why. */
+export function neverBackedUpReason(classId: string): string | null {
+  return classId !== "records" && classId in DEFERRED ? DEFERRED[classId]! : null;
+}
+
+/** Classes this backup meant to copy but could not copy whole. */
+export function incompleteClasses(m: Pick<BackupManifest, "classes">): Array<{ classId: string; reason: string }> {
+  return m.classes
+    .filter((c) => c.state === "missing" || c.state === "incomplete")
+    .map((c) => ({ classId: c.id, reason: c.reason ?? "Some files could not be read." }));
+}
+
+/** True when the stored object is there and has the size its plaintext needs.
+ * Catches a truncated or partly copied object without reading it. */
+export function objectIntact(dir: string, id: string, plainBytes: number): boolean {
+  const st = statSync(objectPath(dir, id), { throwIfNoEntry: false });
+  return st !== undefined && st.isFile() && st.size === plainBytes + ARCHIVE_OVERHEAD;
+}
+
+/** True when this backup holds the class whole and every stored file it names is intact. */
+export function classIntact(dir: string, cls: ManifestClass): boolean {
+  if (cls.state !== "included") return false;
+  return (cls.files ?? []).every((f) => objectIntact(dir, f.o, f.n));
 }
 
 export function manifestNameFor(dbFilename: string): string {
@@ -142,7 +170,8 @@ export function backupHolding(dir: string, classId: string, afterIso: string, fo
   for (const m of manifestsNewestFirst(dir)) {
     if (Date.parse(m.createdAt) <= after) break;
     const entry = m.classes.find((c) => c.id === classId);
-    if (entry?.state === "included" && entry.path !== null && resolve(entry.path) === resolve(folder)) return m.backup;
+    // The name alone proves nothing: every stored file must be there whole.
+    if (entry && entry.path !== null && resolve(entry.path) === resolve(folder) && classIntact(dir, entry)) return m.backup;
   }
   return null;
 }
@@ -166,13 +195,17 @@ function otherClassFolders(classId: string): Set<string> {
 /** Every regular file under `root`, depth first and sorted. Skips links,
  * MaiPai's own bookkeeping, the folder marker and any other class's folder
  * nested inside. A file that vanishes during the walk is skipped. */
-async function* walk(root: string, skipDirs: Set<string>, dir = root): AsyncGenerator<{ path: string; rel: string; size: number; mtimeMs: number }> {
+type Walked = { path: string; rel: string; size: number; mtimeMs: number; unreadable?: string };
+
+async function* walk(root: string, skipDirs: Set<string>, dir = root): AsyncGenerator<Walked> {
   let names: string[];
   try {
     names = (await readdir(dir)).sort();
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") return;
-    throw err;
+    // A folder that cannot be read is reported, never the end of the backup.
+    yield { path: dir, rel: relative(root, dir).split(sep).join("/") || ".", size: 0, mtimeMs: 0, unreadable: (err as Error).message };
+    return;
   }
   for (const name of names) {
     if (name.startsWith(OWN_PREFIX)) continue;
@@ -183,7 +216,8 @@ async function* walk(root: string, skipDirs: Set<string>, dir = root): AsyncGene
       st = await lstat(path);
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code === "ENOENT") continue;
-      throw err;
+      yield { path, rel: relative(root, path).split(sep).join("/"), size: 0, mtimeMs: 0, unreadable: (err as Error).message };
+      continue;
     }
     if (st.isDirectory()) {
       if (skipDirs.has(resolve(path))) continue;
@@ -195,7 +229,9 @@ async function* walk(root: string, skipDirs: Set<string>, dir = root): AsyncGene
 }
 
 async function storeObject(dir: string, file: string, cachedSize: number, cached: { h: string; o: string } | undefined): Promise<{ h: string; o: string; n: number }> {
-  if (cached && existsSync(objectPath(dir, cached.o))) return { ...cached, n: cachedSize };
+  // Reused by name only when the stored object is still whole; a truncated
+  // or missing one is written again below.
+  if (cached && objectIntact(dir, cached.o, cachedSize)) return { ...cached, n: cachedSize };
   const tmpDir = join(dir, OBJECTS_DIR);
   mkdirSync(tmpDir, { recursive: true, mode: 0o700 });
   const tmp = join(tmpDir, `${TMP_PREFIX}${randomSuffix(12)}`);
@@ -204,9 +240,10 @@ async function storeObject(dir: string, file: string, cachedSize: number, cached
   const { sha256: h, bytes: n } = await encryptFileHashed(file, tmp);
   const o = objectIdFor(h);
   const dest = objectPath(dir, o);
-  if (existsSync(dest)) {
+  if (objectIntact(dir, o, n)) {
     unlinkSync(tmp);
   } else {
+    // Missing, or damaged (wrong size): the fresh copy replaces it in one rename.
     mkdirSync(dirname(dest), { recursive: true, mode: 0o700 });
     renameSync(tmp, dest);
   }
@@ -239,22 +276,36 @@ export async function backupClassFiles(dir: string, previous: BackupManifest | n
     const skip = otherClassFolders(cls.id);
     if (mode === "library") {
       const listed: Array<{ p: string; n: number }> = [];
-      for await (const f of walk(folder, skip)) listed.push({ p: f.rel, n: f.size });
+      for await (const f of walk(folder, skip)) if (!f.unreadable) listed.push({ p: f.rel, n: f.size });
       out.push({ id: cls.id, mode, state: "listed", path: folder, bytes: listed.reduce((s, f) => s + f.n, 0), listed });
       continue;
     }
     const files: ManifestFile[] = [];
+    const skipped: Array<{ p: string; reason: string }> = [];
     for await (const f of walk(folder, skip)) {
+      if (f.unreadable) {
+        skipped.push({ p: f.rel, reason: f.unreadable });
+        continue;
+      }
       let stored;
       try {
         stored = await storeObject(dir, f.path, f.size, cache.get(`${cls.id}\0${f.rel}\0${f.size}\0${f.mtimeMs}`));
       } catch (err) {
         if (!existsSync(f.path)) continue; // deleted while the backup ran
-        throw new Error(`could not back up ${f.rel} in ${cls.title.toLowerCase()}: ${err instanceof Error ? err.message : String(err)}`);
+        // One unreadable file never fails the whole backup: the class is
+        // recorded as incomplete and the rest (and the database) are kept.
+        skipped.push({ p: f.rel, reason: err instanceof Error ? err.message : String(err) });
+        continue;
       }
       files.push({ p: f.rel, n: stored.n, t: f.mtimeMs, h: stored.h, o: stored.o });
     }
-    out.push({ id: cls.id, mode, state: "included", path: folder, bytes: files.reduce((s, f) => s + f.n, 0), files });
+    const bytes = files.reduce((s, f) => s + f.n, 0);
+    if (skipped.length > 0) {
+      const what = skipped.length === 1 ? `${skipped[0]!.p} could not be read` : `${skipped.length} files could not be read`;
+      out.push({ id: cls.id, mode, state: "incomplete", path: folder, bytes, files, skipped, reason: `In ${cls.title.toLowerCase()}, ${what}. Check that MaiPai may read them.` });
+    } else {
+      out.push({ id: cls.id, mode, state: "included", path: folder, bytes, files });
+    }
   }
   return out;
 }
@@ -318,7 +369,9 @@ export function mirrorClassFiles(dir: string, target: string, kept: Set<string>)
       for (const obj of readdirSync(join(root, sub))) {
         local.add(`${sub}/${obj}`);
         const dest = join(target, OBJECTS_DIR, sub, obj);
-        if (existsSync(dest)) continue;
+        // A copy there of another size is a broken copy: it is copied again.
+        const there = statSync(dest, { throwIfNoEntry: false });
+        if (there && there.size === statSync(join(root, sub, obj)).size) continue;
         mkdirSync(dirname(dest), { recursive: true });
         copyFileSync(join(root, sub, obj), dest);
       }
@@ -356,18 +409,39 @@ export function safeRelative(p: string): boolean {
  * staged files move in. Safe to run again after a crash at any point. */
 export function swapClassFolder(folder: string, stamp: string): void {
   const staged = join(folder, RESTORE_STAGE);
-  if (!existsSync(staged)) return;
   const swapping = join(folder, SWAPPING);
-  if (!existsSync(swapping)) {
-    const aside = join(folder, `${OWN_PREFIX}pre-restore-${stamp}`);
+  // The marker names its own restore: one left by an earlier restore that
+  // crashed after its files were in proves nothing about this one.
+  const marked = existsSync(swapping) && readFileSync(swapping, "utf8") === stamp;
+  if (!existsSync(staged)) {
+    rmSync(swapping, { force: true });
+    return;
+  }
+  const aside = join(folder, `${OWN_PREFIX}pre-restore-${stamp}`);
+  if (!marked) {
     mkdirSync(aside, { recursive: true, mode: 0o700 });
     for (const name of readdirSync(folder)) {
       if (name === MARKER_FILE || name.startsWith(OWN_PREFIX)) continue;
-      renameSync(join(folder, name), join(aside, name));
+      renameSync(join(folder, name), freeName(aside, name));
     }
     writeFileSync(swapping, stamp);
   }
-  for (const name of readdirSync(staged)) renameSync(join(staged, name), join(folder, name));
+  for (const name of readdirSync(staged)) {
+    const dest = join(folder, name);
+    // Never overwrite: anything already in the way is set aside too.
+    if (lstatSync(dest, { throwIfNoEntry: false })) {
+      mkdirSync(aside, { recursive: true, mode: 0o700 });
+      renameSync(dest, freeName(aside, name));
+    }
+    renameSync(join(staged, name), dest);
+  }
   rmSync(staged, { recursive: true, force: true });
-  unlinkSync(swapping);
+  rmSync(swapping, { force: true });
+}
+
+/** A path for `name` in `dir` that holds nothing yet. */
+function freeName(dir: string, name: string): string {
+  let path = join(dir, name);
+  for (let i = 1; lstatSync(path, { throwIfNoEntry: false }); i++) path = join(dir, `${name}.${i}`);
+  return path;
 }
