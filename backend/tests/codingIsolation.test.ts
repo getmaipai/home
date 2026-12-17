@@ -86,6 +86,7 @@ const ROUTES: Record<string, Route> = {
   "GET /api/code/computers/:id/access": own("admins only: another person gets 403"),
   "POST /api/code/computers/:id/access": own("admins only: another person gets 403"),
   "DELETE /api/code/computers/:id/access/:accessId": own("admins only: another person gets 403"),
+  "POST /api/code/computers/:id/stop": own("admins only, a grant is not enough: it stops everyone's sessions there"),
   "GET /api/code/computers/audit": own("the caller's own rows"),
   "GET /api/code/computers/audit/all": own("admins only: another person gets 403"),
   "POST /api/code/computers/pairing": own("a code pairs only to the person who made it"),
@@ -297,6 +298,21 @@ describe("another person's computer", () => {
     expect(computerById(computer_id)!.pairedByPersonId).toBe(admin.id);
     expect(listOwnComputers(willow.id).map((c) => c.id)).toEqual([pc.id]);
     expect(liveGrants(computer_id)).toEqual([]);
+  });
+
+  test("only an admin stops every session on it; a grant or another account is not enough", async () => {
+    asked = true;
+    const pc = await computer(willow);
+    const s = createCodingSession(willow, input({ environment_id: `computer:${pc.id}` }));
+    const { turn_id } = submitTurn(willow, s.id, "go");
+    await until(() => pc.frames.length);
+    const state = () => db.select().from(codingSessions).where(eq(codingSessions.id, s.id)).get()!.state;
+    for (const who of [willow, bruno]) expect((await call(who, "POST", `/api/code/computers/${pc.id}/stop`)).status).toBe(403);
+    expect(state()).not.toBe("idle");
+    const res = await call(admin, "POST", `/api/code/computers/${pc.id}/stop`);
+    expect([res.status, JSON.parse(res.text)]).toEqual([200, { stopped: 1 }]);
+    pc.send({ t: "stopped", session_id: s.id });
+    await turnFinished(turn_id);
   });
 
   test("frames from another person's computer for this session are ignored", async () => {
