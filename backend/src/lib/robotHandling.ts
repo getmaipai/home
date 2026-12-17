@@ -77,6 +77,7 @@ const FALLBACK: Record<HandlingEvent, readonly string[]> = {
 interface PoolFile { made_at: number; companion_id: string; lines: Record<HandlingEvent, string[]> }
 
 const recentLines = new Map<string, { texts: string[]; at: number | null }>();
+const inFlight = new Set<string>();
 
 function poolPath(deviceId: string): string { return join(ROOT, deviceId, "pool.json"); }
 
@@ -194,12 +195,14 @@ export async function liveHandlingLine(
 ): Promise<{ text: string; bytes: Uint8Array; contentType: string; voice?: string } | null> {
   const now = deps.now ?? Date.now();
   const remembered = recentLines.get(deviceId) ?? { texts: [], at: null };
-  if (remembered.at !== null && now - remembered.at < RATE_GAP_MS) return null;
+  if (inFlight.has(deviceId) || (remembered.at !== null && now - remembered.at < RATE_GAP_MS)) return null;
+  inFlight.add(deviceId);
   const completion = deps.complete ?? complete;
   const speak = deps.synthesize ?? synthesizeRecordedSpeech;
   const budgetMs = deps.budgetMs ?? 800;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const deadline = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), budgetMs); });
+  const abort = new AbortController();
+  const deadline = new Promise<null>((resolve) => { timer = setTimeout(() => { abort.abort(); resolve(null); }, budgetMs); });
   const work = (async (): Promise<{ text: string; bytes: Uint8Array; contentType: string; voice?: string } | null> => {
     const voicePrompt = personaPromptFor(deviceId);
     const result = await completion("chat", [
@@ -211,8 +214,8 @@ export async function liveHandlingLine(
           "The listener may be a child. One line only, nothing else.",
         ].join("\n"),
       },
-    ], { max_tokens: 120, thinking: false });
-    if (!result.ok) return null;
+    ], { max_tokens: 120, thinking: false, signal: abort.signal });
+    if (!result.ok || abort.signal.aborted) return null;
     const text = cleanLines(result.value.text)[0];
     if (!text || !clipTextPassesFloor(text)) return null;
     if (remembered.texts.includes(text)) return null;
@@ -227,7 +230,7 @@ export async function liveHandlingLine(
     remembered.at = now;
     recentLines.set(deviceId, remembered);
     return line;
-  } finally { clearTimeout(timer); }
+  } finally { clearTimeout(timer); inFlight.delete(deviceId); }
 }
 
-export function __resetHandlingForTests(): void { recentLines.clear(); }
+export function __resetHandlingForTests(): void { recentLines.clear(); inFlight.clear(); }
