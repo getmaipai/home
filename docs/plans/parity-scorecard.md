@@ -1,28 +1,28 @@
 # Parity scorecard: Dots, Duet, Muse and the friend's app
 
-Page type: status scorecard (a working record, never published). Audience: the owner and developers. Read against `origin/main` at `c02895fb3`; the live hub runs `sha-50a4ba6`.
+Page type: status scorecard (a working record, never published). Audience: the owner and developers. Read against `origin/main` at `d854c5fc6`; the live hub runs `sha-50a4ba6`.
 
-Home chats, remembers and acts with approval on the live hub. It does not yet speak first: reply alerts are live but never tried on a real account, and the morning note is dark. Coding screens are broad, but a real agent run is unproven.
+Home chats, remembers and acts with approval on the live hub. It does not yet speak first: reply alerts are live but never tried on a real account, and the morning note is dark. Coding works on a dev hub with a real agent; on the live hub a turn waits about two minutes and the agent cannot ask a question (fixed on main).
 
 ## Counts
 
 | Source | Working on live hub | On main, not live | Partly | Not started | Not planned |
 |---|---|---|---|---|---|
-| ChatGPT Dots | 9 of 30 | 1 | 8 | 8 | 4 |
-| Claude Duet | 9 of 27 | 0 | 9 | 5 | 4 |
-| Meta Muse | 11 of 31 | 0 | 9 | 8 | 3 |
-| Friend's app | 13 of 35 | 13 | 5 | 4 | 0 |
-| Skydive note (extra) | 5 of 19 | 7 | 4 | 1 | 2 |
+| ChatGPT Dots | 10 of 30 | 6 | 8 | 2 | 4 |
+| Claude Duet | 9 of 27 | 5 | 9 | 0 | 4 |
+| Meta Muse | 11 of 31 | 7 | 8 | 2 | 3 |
+| Friend's app | 22 of 35 | 11 | 2 | 0 | 0 |
+| Skydive note (extra) | 11 of 19 | 5 | 1 | 0 | 2 |
 
 ## Read this first
 
-- **Live hub `sha-50a4ba6` (checked 2026-12-16):** not on it yet are muted senders and the working habits. The counts table above was not recomputed.
+- **Live hub `sha-50a4ba6` (checked 2026-12-16):** not on it yet are muted senders and the working habits.
 
-- **Rows 3 to 37 updated 2026-12-16** for work landed that day and not on the live hub; the counts table was not recomputed.
-- **Every Coding sessions row rests on its first row.** "Works on live hub" there means the control is in the shipped code, not that a real run was seen.
+- **Coding proof 2026-12-17:** dev hub, real sandbox, a small local model (Qwen3 8B) behind a stand-in Stack, not the household's model or the live hub.
+- **Every Coding sessions row rests on its first row.** "Works on live hub" there means the control is in the shipped code, not that a live run was seen.
 - **From Chat (CHAT-ASSIST-01, 2026-12-17):** an adult can ask Chat to start, answer or stop an errand, add or stop a scheduled task, watch a price, move playback to another of their screens, say what is running, and change the tool permission rules. Stops, price confirmation and rule changes show an approval card. **Not usable yet on a full hub:** where picture, music, video and film tools are on, the model's 16-tool limit is already full and this tool is the one dropped (seen on a dev hub 2026-12-17), so Chat searches the web and may say it will keep checking when it cannot. Fixing it needs an owner decision on RULES rule 1. Not on the live hub. Device schedules and timers were already possible.
 - **Seen on screen:** filled for the screens opened on a dev hub on 2026-12-16; "no" means not yet opened. The "Code is not ready" line now wraps in full under the box at every width (CODE-UI-04).
-- **Biggest gaps:** nothing speaks first on the live hub; no coding run has been tried from the live hub; no real mail account is proven.
+- **Biggest gaps:** nothing speaks first on the live hub; no coding run has been tried from the live hub, and it needs the fixes above; no real mail account is proven.
 - **Who:** O is Dots, D is Duet, M is Muse, F is the friend's app, S is the Skydive supervision note.
 - **Sources:** the five design notes of 2026-12-15 in this folder. Product claims are theirs and were not rechecked.
 
@@ -83,7 +83,7 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 
 | # | A person can | Who | Status | Seen | IDs |
 |---|---|---|---|---|---|
-| 39 | Start a coding session and have the agent do real work in a sandbox | F D O M | On main, not live (a real agent wrote a file and ran commands in the sandbox on a dev hub on 2026-12-16, using the live engine for the model) | yes (dev hub) | CODE-AGENT-01, CODE-SANDBOX-01 |
+| 39 | Start a coding session and have the agent do real work in a sandbox | F D O M | On main, not live (a real agent wrote a script, ran it and showed the change; a small local model, not the household's) | yes (dev hub, small local model) | CODE-AGENT-01, CODE-SANDBOX-01 |
 | 40 | Stop a turn by pressing Escape twice | F S | Works on live hub | no | SC2a |
 | 41 | See what it is doing now, how many and for how long | F S | Works on live hub | no | SC1 |
 | 42 | Stop a turn and then resume it | F S | Works on live hub | no | SC7 |
@@ -97,41 +97,41 @@ Home chats, remembers and acts with approval on the live hub. It does not yet sp
 | 50 | See a line of help for each mode and which folder it runs in | F | Works on live hub | yes (dev hub): folder, mode and context in one line under the box | C4 |
 | 51 | Start a new session here with the same setup | F | Works on live hub | no | N2 |
 | 52 | Pick or upload a folder from your own projects folder | F | Works on live hub | yes (dev hub) | H1, H2, H3 |
-| 53 | Pick which computer or environment it runs in | F | On main, not live (the pick appears only once a second environment exists; today there is one, so not seen on screen) | no | N1, CODE-UX-02 |
+| 53 | Pick which computer or environment it runs in | F | On main, not live (the pick needs a second environment, which needs a second computer) | no | N1, CODE-UX-02 |
 | 54 | Apply the session's changes back to your own folder | F | Works on live hub | yes (dev hub): apply and undo | H-apply |
-| 55 | Answer a numbered question from the agent with a key or in your own words | F | Works on live hub | yes (dev hub, compact ask above the box) | C2 |
-| 56 | See which answer the agent suggests | F | On main, not live (tests only; no real agent question seen on screen) | no | AV3 |
-| 57 | Be asked to review something while the agent keeps working | F | Works on live hub | yes (dev hub, above the box) | W2-I |
+| 55 | Answer a numbered question from the agent with a key or in your own words | F | Partly (card is live; the agent's question tool is broken on the live hub, fixed on main) | yes (dev hub, real agent) | C2 |
+| 56 | See which answer the agent suggests | F | On main, not live (a real agent's question showed "suggests" on its pick) | yes (dev hub, small local model) | AV3 |
+| 57 | Be asked to review something while the agent keeps working | F | Partly (card is live; the agent's review tool is broken on the live hub, fixed on main) | yes (dev hub, real agent) | W2-I |
 | 58 | See the exact command or path before allowing it, once or for the session | F S | Works on live hub | yes (dev hub, above the box) | SC4 |
 | 59 | See and remove what a session may do without asking | S | Works on live hub | no | SC5 |
 | 60 | Get an alert when a session needs you or is done | F S | Works on live hub | no | CODE-NOTIFY-01 |
 | 61 | Tap the alert to land on the waiting card; see why each session waits | F S | Works on live hub | no | SC8, CODE-UX-03 |
 | 62 | Open a long session fast and load earlier messages | F | Works on live hub | no | F3 |
-| 63 | Step through a record of everything a session did | S | On main, not live (the Activity tab lists the record, steps through it with Previous and Next, and undoes) | no | SC6 |
-| 64 | Open a live terminal in the sandbox | F S | On main, not live (a shell ran commands in a real sandbox on a dev hub and followed a phone-width screen; Home pins Stack 79b09d0; the live hub needs a ship and its sandbox image rebuilt with tmux) | yes (dev hub) | T1 to T4 |
-| 65 | Use the agent's own terminal interface, with one driver at a time | F S | On main, not live (Shell or Agent in the Terminal view; Chat cannot send while the agent is open there. The live Stack needs its next install. Work done in Terminal is not yet copied into the transcript) | no | T5, SC3 |
+| 63 | Step through a record of everything a session did | S | On main, not live (Previous and Next stepped through a real run, and Undo removed its file) | yes (dev hub, small local model) | SC6 |
+| 64 | Open a live terminal in the sandbox | F S | On main, not live (Home pins a Stack with it; the live hub needs a ship and its sandbox image rebuilt with tmux) | yes (dev hub) | T1 to T4 |
+| 65 | Use the agent's own terminal interface, with one driver at a time | F S | On main, not live (the agent's own screen answered and Chat sent again after leaving; the lock and copy-back to the transcript are not checked or built; the live Stack needs its next install) | yes (dev hub, small local model) | T5, SC3 |
 | 66 | Run a session on another computer | F S | On main, not live (hub pairing and channel plus a macOS helper; tested with stand-ins only, not against a real hub or a second computer; no installer or signed release) | no | safety note approved |
-| 67 | Keep a session going in a terminal on your own computer | F | On main, not live (a handoff copy: transcript and committed patch download; tests apply the patch with git; the menu was not clicked in a browser and no OpenCode run continued from a copy) | no | CODE-ATTACH-01 |
+| 67 | Keep a session going in a terminal on your own computer | F | On main, not live (the menu downloads the transcript; patch tested with git only; no OpenCode run continued from a copy) | yes (dev hub, menu) | CODE-ATTACH-01 |
 
 ## Voice and character of the coding agent, and reading
 
 | # | A person can | Who | Status | Seen | IDs |
 |---|---|---|---|---|---|
 | 68 | See the agent speak as your companion, with plain mode names | F | Works on live hub | name only (dev hub) | AV2, AV6 |
-| 69 | Get an agent that narrates, admits mistakes and ends with a next step | F | On main, not live (it narrates; a run that stops on a command result is now asked once to close, tested with a stand-in agent, not yet seen with the real model) | yes (dev hub) | AV1 |
-| 70 | Get the companion's tone in coding replies | F | On main, not live (behind "Companion tone in coding replies", off by default; the blind test has not run and no real model reply was read) | no | AV4 |
-| 71 | Have it remember notes about a project between sessions | F | On main, not live (the Notes tab keeps it and a new session repeated it on a dev hub) | yes (dev hub, Notes tab) | AV7 |
+| 69 | Get an agent that narrates, admits mistakes and ends with a next step | F | On main, not live (a real reply told what failed and ended with a next step) | yes (dev hub, small local model) | AV1 |
+| 70 | Get the companion's tone in coding replies | F | On main, not live (off by default; the companion's voice reached the model and it sounded mildly friendly; blind test not run) | yes (dev hub, small local model) | AV4 |
+| 71 | Have it remember notes about a project between sessions | F | On main, not live (a real agent saved a note and a new session repeated it; the tool fix is needed) | yes (dev hub, Notes tab) | AV7 |
 | 72 | Have a reply read aloud as one whole clip in Chat | F | Works on live hub | no | chat Speak |
 | 73 | Hear it sentence by sentence with pause, previous, next and stop | F | Works on live hub | no | R2, R3, R4 |
-| 74 | Hear coding replies in your companion's voice | F | On main, not live (tests only; not heard) | no | AV5 |
+| 74 | Hear coding replies in your companion's voice | F | On main, not live (tests only; hearing it needs a person) | no | AV5 |
 | 75 | Find text in a chat, with next and previous | F | Works on live hub | no | Command F |
-| 76 | Find in Code too, with every hit counted and marked | F | Works on live hub | yes (dev hub, pinned, "1 of 6", Done) | F1, F2 |
+| 76 | Find in Code too, with every hit counted and marked | F | Works on live hub | yes (dev hub, pinned, hits marked and counted) | F1, F2 |
 
 ## Desktop control (Skydive)
 
 | # | A person can | Who | Status | Seen | IDs |
 |---|---|---|---|---|---|
-| 77 | Let it see and act on your whole desktop | S | Partly (on main: one listed window captured, a click or typing, each allowed at that computer, adults only; fakes only, never run on a real screen; the hub and the model cannot ask for it, no picture leaves the computer, no whole-desktop view) | no | desktop control review, RULES D1 |
+| 77 | Let it see and act on your whole desktop | S | Partly (on main: one listed window captured, a click or typing, each allowed at that computer, adults only; 10 helper tests pass with fakes, never run on a real screen; the hub and the model cannot ask for it, no picture leaves the computer, no whole-desktop view) | no | desktop control review, RULES D1 |
 | 78 | Have it draw on your screen | S | Not planned (not possible from a web page) | no | skydive row 3 |
-| 79 | Speak a request to a coding session | S | On main, not live (the mic turned a synthesized sentence into text on a dev hub; a real microphone was not tried) | yes (dev hub) | skydive row 15 |
+| 79 | Speak a request to a coding session | S | On main, not live (a synthesized sentence became text on a dev hub; a real microphone needs a person) | yes (dev hub) | skydive row 15 |
 | 80 | Let a risky step go ahead after a short pause | S | Not planned (a click is stricter and stays) | no | skydive conflict 4 |
